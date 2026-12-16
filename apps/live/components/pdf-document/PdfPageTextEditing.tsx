@@ -88,6 +88,8 @@ export function PdfPageTextEditing({
   const svg = useRef<HTMLDivElement>(null);
   // Whether the box open now was changed: its change is counted once.
   const typed = useRef(false);
+  // The keys typed while a box opens, its layout not yet answered: placed at its caret once it opens.
+  const opening = useRef<{ keys: string } | null>(null);
 
   const key = open ? textEditKey(index, open.box) : null;
   const words = open ? (edits.texts.get(key!) ?? open.box.runs) : [];
@@ -142,12 +144,15 @@ export function PdfPageTextEditing({
     const boxKey = textEditKey(index, box);
     const current = edits.texts.get(boxKey) ?? box.runs;
     const known = edits.laid.get(boxKey);
+    const pending = { keys: '' };
+    opening.current = pending;
     void (
       known
         ? Promise.resolve(known)
         : engine.layTextBox({ page: index, lines: box.lines, text: current })
     )
       .then((answer) => {
+        if (opening.current === pending) opening.current = null;
         if (!answer) {
           debugLog(`[pdf] text-edit-failed page=${index + 1} reason=gone`);
           return;
@@ -160,10 +165,20 @@ export function PdfPageTextEditing({
         // The field holds the box's words before the caret is set in them.
         target.value = plain;
         const at = place(answer, plain);
-        select(at.start, at.end, at.backward);
+        if (pending.keys) {
+          const fallback = box.runs[0]?.look ?? box.fragments[0]!;
+          const next = BoxText.replace(current, at.start, at.end, pending.keys, fallback);
+          edits.edit(index, box, next);
+          typed.current = true;
+          track('Pdf', 'Changed', 'Text.Typed');
+          target.value = BoxText.plain(next);
+          const end = at.start + pending.keys.length;
+          select(end, end);
+        } else select(at.start, at.end, at.backward);
         target.focus();
       })
       .catch((error: unknown) => {
+        if (opening.current === pending) opening.current = null;
         debugLog(`[pdf] text-edit-failed page=${index + 1} reason=engine`, error);
       });
   };
@@ -213,6 +228,10 @@ export function PdfPageTextEditing({
     openBox(box, (_, plain) => ({ start: plain.length, end: plain.length, backward: false }));
 
   const onChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    if (opening.current) {
+      opening.current.keys += changeOf(text, event.target.value).typed;
+      return;
+    }
     if (!open) return;
     const next = event.target.value;
     const { from, to, typed: inserted } = changeOf(text, next);

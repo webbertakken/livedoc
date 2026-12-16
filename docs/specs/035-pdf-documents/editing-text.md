@@ -55,6 +55,7 @@ Entering Editing groups each page's text into **text boxes**: lines and paragrap
 
 - **A press in a box places a caret**; typing, deleting and replacing work as in a text field, with selection by
   drag, double press (word), triple press (paragraph), and the usual keys.
+- **Keys typed while a box opens** are kept and land at its caret once it opens; none is lost to its layout.
 - **Reflow inside the box**: a line that grows or shrinks re-breaks the box's lines, keeping its width, alignment,
   leading and first-line indent as measured from the fragments; the box grows or shrinks at its bottom edge.
 - **What is measured** `(default)`: the width is the box's widest line; the leading is the middle of its lines' steps,

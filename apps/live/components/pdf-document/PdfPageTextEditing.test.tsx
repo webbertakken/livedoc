@@ -13,7 +13,7 @@ import {
   type TextBoxShape,
 } from '@livedoc/pdf-documents';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
-import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import { textEditKey, type PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { track } from '@/lib/telemetry';
 import { PDF_TEXT_BOX_FULL, PdfPageTextEditing } from './PdfPageTextEditing';
 
@@ -165,6 +165,35 @@ describe('a text box in Editing', () => {
     fireEvent.change(field, { target: { value: 'aaXY bb cc' } });
     expect(track).toHaveBeenCalledTimes(1);
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Text.Typed');
+  });
+
+  // editing-text.md "Typing": keys typed while a box opens are kept and land at its caret once it opens.
+  it('keeps the keys typed while the box opens, at its caret once it opens', async () => {
+    // The store keeps the words typed, as the document's does.
+    const texts = new Map<string, BoxText>();
+    const store = editsOf({
+      texts,
+      edit: vi.fn((page: number, typedIn: TextBox, words: BoxText) => {
+        texts.set(textEditKey(page, typedIn), words);
+      }),
+    });
+    const { field, outline, edits, engine } = await shown([box(3)], store);
+    let answer: (laid: TextBoxLaidOut) => void = () => undefined;
+    vi.mocked(engine.layTextBox).mockReturnValueOnce(
+      new Promise<TextBoxLaidOut>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await press(outline(3), 121, 702);
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: 'X' } });
+    fireEvent.change(field, { target: { value: 'Y' } });
+    expect(edits.edit).not.toHaveBeenCalled();
+    await act(async () => answer(laidOf(WORDS)));
+    const typed: BoxText = [{ text: 'aaXY bb cc', look: 3 }];
+    expect(edits.edit).toHaveBeenCalledExactlyOnceWith(2, box(3), typed);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([4, 4]);
+    expect(track).toHaveBeenCalledExactlyOnceWith('Pdf', 'Changed', 'Text.Typed');
   });
 
   it('moves along the box’s own lines with ↑ ↓ Home End', async () => {
