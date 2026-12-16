@@ -1910,6 +1910,15 @@ export const PDF_TEXT_CHANGED = chart(
   { types: ['Text.Typed', 'Text.Formatted'], rising: 'good' },
 );
 
+// editing-text.md "Missing glyphs": a PDF text box set partly in a face of LiveDoc's, its file's font lacking a glyph.
+export const PDF_FONTS_SUBSTITUTED = chart(
+  'Pdf',
+  'Changed',
+  'Fonts Stood In',
+  'A PDF text box typed in needed a font of LiveDoc’s for characters its file’s font has no glyph for.',
+  { types: ['FontSubstituted'], rising: 'neutral' },
+);
+
 // document-tools.md "Flattening": Tools > Flatten, by what was flattened into the stored file's pages.
 export const PDF_FLATTENED = chart(
   'Pdf',
@@ -2243,6 +2252,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_CUSTOM_STAMPS_DELETED,
     PDF_FIELDS_FILLED,
     PDF_TEXT_CHANGED,
+    PDF_FONTS_SUBSTITUTED,
     PDF_FIELDS_CLEARED,
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
