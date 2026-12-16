@@ -158,6 +158,8 @@ export const MARK_FONT = 'mark-font-control';
 export const MARK_FONT_SIZE = 'mark-font-size-control';
 /** The Editing toolbar's controls for the caret's box (editing-text.md "Formatting"). */
 export const TEXT_SIZE_CONTROL = 'font-size-control';
+/** The caret's box's font (editing-text.md "Formatting"): the shell's font menu, a fixed list. */
+export const TEXT_FONT_CONTROL = 'font-control';
 export const TEXT_COLOUR_CONTROL = 'text-colour-control';
 export const TEXT_ALIGN_CONTROL = 'alignment-control';
 
@@ -252,14 +254,14 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
       button(ORGANISE_PAGES, 'Organise pages', 'edit', lucideLayoutGrid),
     ]),
     group('text', 'Text', [
+      // The caret's box's (editing-text.md "Formatting"): usePdfTextFormat.ts.
       {
-        id: 'font-control',
+        id: TEXT_FONT_CONTROL,
         label: 'Font',
         level: 'edit',
-        status: 'comingSoon',
-        look: { kind: 'text', text: 'Font', width: 96, list: true },
+        status: 'built',
+        look: { kind: 'font' },
       },
-      // The caret's box's (editing-text.md "Formatting"): usePdfTextFormat.ts.
       {
         id: TEXT_SIZE_CONTROL,
         label: 'Font size',

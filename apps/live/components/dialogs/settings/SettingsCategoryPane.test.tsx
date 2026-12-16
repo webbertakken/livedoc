@@ -86,6 +86,20 @@ describe('SettingsCategoryPane telemetry', () => {
     fireEvent.click(footer);
     expect(track).toHaveBeenCalledWith('UI', 'Changed', 'ElementIndicatorsFooter');
   });
+
+  // A list row names the setting alone, never the option: a PDF's Default font (editing-text.md "Formatting").
+  it('sets a list row’s option, tracked by the setting alone', () => {
+    const category = SETTINGS_CATEGORIES.find((c) =>
+      c.rows.some((r) => r.key === 'pdfDefaultFont'),
+    )!;
+    const onChange = show(vi.fn(), category);
+    const list = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Default Font' });
+    expect(list.value).toBe('Arimo');
+    expect(list.getAttribute('aria-describedby')).toBe('pdfDefaultFont-description');
+    fireEvent.change(list, { target: { value: 'Lora' } });
+    expect(onChange).toHaveBeenCalledWith({ pdfDefaultFont: 'Lora' });
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'DefaultFont');
+  });
 });
 
 describe('SettingsCategoryPane: targeting a section', () => {

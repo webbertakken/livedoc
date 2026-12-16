@@ -1328,6 +1328,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone turned on screen reader support in a text document, from Tools > Accessibility or its shortcut: the Accessibility menu shows.',
   'UI|Toggled|TextDocumentScreenReaderOff':
     'Someone turned off screen reader support in a text document: the Accessibility menu goes.',
+  'Pdf|Changed|DefaultFont':
+    'Someone chose their Default font for PDF text boxes in Settings: the font for characters a PDF’s own font can’t draw.',
   'Pdf|Toggled|DarkPagesOn':
     'Someone turned on Dark pages: PDF pages shown dark for them alone, in the dark colour scheme.',
   'Pdf|Toggled|DarkPagesOff': 'Someone turned off Dark pages: PDF pages shown as the file says.',

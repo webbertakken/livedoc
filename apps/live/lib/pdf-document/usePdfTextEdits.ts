@@ -4,7 +4,7 @@
 // live changes hold, whoever made it, and this person's words still being typed, which win for their box until they
 // are written. A box's words are written as one live change per pause in typing (PDF_UNDO_GROUP_MS without a
 // keystroke) and as the caret leaves it: the box's whole value, one step of this person's undo; words typed back to
-// what the box held, with no format, take its edit away. A box's format (editing-text.md "Formatting") is kept as it is
+// what the box held, with no format but a fallback, take its edit away. A box's format (editing-text.md "Formatting") is kept as it is
 // typed in, and set with its words by a restyle. Every change tells the engine every edit, which lays each out against its
 // page's fonts and draws it into its page; then each page whose edits changed has its drawing count moved on, so it,
 // its tiles and its thumbnail are drawn again, and the other pages are left as they are. An answer overtaken by a
@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
 import {
-  BoxFormat,
+  type BoxFormat,
   BoxText,
   PDF_UNDO_GROUP_MS,
   PdfChange,
@@ -27,6 +27,7 @@ import {
   type TextBoxLaidOut,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
+import { fallbackAlone, withBoxFallback } from './pdf-default-font';
 import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
 import { PdfTextCaretStore } from './pdf-text-caret-store';
 
@@ -182,7 +183,7 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
       const first = ObjectName.of(typed.box.fragments[0]!);
       const { doc } = live.binding;
       const change =
-        !sameWords(typed.text, typed.box.runs) || !BoxFormat.same(typed.format, undefined)
+        !sameWords(typed.text, typed.box.runs) || !fallbackAlone(typed.format)
           ? PdfChange.editTextBox(name, TextBoxEntry.of(typed.box.lines, typed.text, typed.format))
           : doc.getMap('objects').has(ObjectKey.of(name, first))
             ? PdfChange.clearTextBox(name, first)
@@ -222,7 +223,8 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
     (page: number, box: TextBox, text: BoxText) => {
       const key = textEditKey(page, box);
       const format = typing.current.get(key)?.format ?? heldFormats.current.get(key);
-      restyle(page, box, text, format);
+      // The Default font is kept with the box (editing-text.md "Formatting"), from its first change.
+      restyle(page, box, text, withBoxFallback(format));
     },
     [restyle],
   );

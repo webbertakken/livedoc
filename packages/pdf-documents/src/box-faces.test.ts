@@ -103,4 +103,26 @@ describe('the faces a missing character is looked for in', () => {
     expect(nearestStyle(['400-normal'], true, true)).toBe('400-normal');
     expect(nearestStyle(['700-normal'], false, false)).toBe('700-normal');
   });
+
+  // editing-text.md "Formatting" (Font): a run in a chosen family looks there first, every character; then on.
+  it('starts with a chosen family, every character, at the fragment’s weight and slant', () => {
+    const steps = BoxFaces.chain(FileFontNames.read('Helvetica-Bold'), { font: 'Lora' });
+    expect(steps.map((step) => [step.answer, step.family])).toEqual([
+      ['chosen', 'Lora'],
+      ['default', 'Arimo'],
+      ['script', 'Noto Sans'],
+    ]);
+    expect(steps[0]!.files[0]!.file).toBe('lora/files/lora-latin-700-normal.woff');
+  });
+
+  // "The Default font is kept with the box": the box's fallback stands for the default family.
+  it('takes the box’s fallback as the default family', () => {
+    const steps = BoxFaces.chain(FileFontNames.read('Nonesuch'), { fallback: 'Roboto' });
+    expect(steps.map((step) => [step.answer, step.family])).toEqual([
+      ['default', 'Roboto'],
+      ['script', 'Noto Sans'],
+    ]);
+    const known = BoxFaces.chain(FileFontNames.read('Helvetica'), { fallback: 'Roboto' });
+    expect(known.map((step) => step.family)).toEqual(['Arimo', 'Roboto', 'Noto Sans']);
+  });
 });

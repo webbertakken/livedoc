@@ -1,7 +1,7 @@
 'use client';
 
 // The caret's text box formatted from the toolbar, Format > Text and Format > Align text (docs/specs/035-pdf-documents/
-// editing-text.md "Formatting"): a character format changes the selected characters, or the whole box with none
+// editing-text.md "Formatting"): the Font, the size and the lines; a character format changes the selected characters, or the whole box with none
 // selected; an alignment always the whole box. The controls read the selection's format, or the character's before the
 // caret, and show nothing where the selection mixes two (pdf-text-caret-format.ts); after each change the caret's field
 // is focused again so typing goes on. Only an Editor reaches Editing, so only
@@ -14,6 +14,7 @@ import {
   lucideAlignRight,
 } from '@livedoc/icons/lucide';
 import {
+  MARK_FONTS,
   type BoxAlign,
   type BoxRun,
   type RunFormatPatch,
@@ -21,6 +22,7 @@ import {
 } from '@livedoc/pdf-documents';
 import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import type { OfficeColours } from '@/components/office/OfficeColourControl';
+import type { OfficeFontFamily } from '@/components/office/OfficeFontMenu';
 import type { OfficeFontSize } from '@/components/office/OfficeFontSizeField';
 import type { OfficeActions, OfficeEntry } from '@/lib/office/office-catalogue';
 import { clampFontSize } from '@/lib/office/office-font-size';
@@ -35,6 +37,7 @@ import {
 } from './pdf-menus';
 import { TEXT_ALIGN_CONTROL, TEXT_COLOUR_CONTROL } from './pdf-toolbar';
 import { caretFormat } from './pdf-text-caret-format';
+import { addMarkFont } from './pdf-mark-faces';
 import type { PdfTextEdits } from './usePdfTextEdits';
 
 export type PdfTextFormat = {
@@ -42,9 +45,21 @@ export type PdfTextFormat = {
   readonly choices: OfficeChoices;
   readonly colours: OfficeColours | null;
   readonly fontSize: OfficeFontSize | null;
+  readonly fontFamily: OfficeFontFamily | null;
 };
 
-const NONE: PdfTextFormat = { actions: {}, choices: {}, colours: null, fontSize: null };
+const NONE: PdfTextFormat = {
+  actions: {},
+  choices: {},
+  colours: null,
+  fontSize: null,
+  fontFamily: null,
+};
+
+/** The Font menu's families each drawn in its own face as the menu opens. */
+const addFontFaces = () => {
+  for (const font of MARK_FONTS) addMarkFont(font);
+};
 
 const ALIGN_LABELS: Readonly<Record<BoxAlign, string>> = {
   left: 'Left',
@@ -101,6 +116,16 @@ export function usePdfTextFormat(edits: PdfTextEdits, editing: boolean): PdfText
       checked: scripted(kind),
     });
     const size = common(sizeOf);
+    // The file's font a run is in, as the file names it; the first character's where the selection's differ.
+    const ownFontOf = (run: BoxRun) => at.laid.fonts[run.look] ?? '';
+    const ownFont = runs[0] ? ownFontOf(runs[0]) : '';
+    const fontFamily: OfficeFontFamily = {
+      read: () => (runs.length === 0 ? null : common((run) => run.format?.font ?? ownFontOf(run))),
+      set: (family) => apply({ font: family === ownFont ? null : family }),
+      // The own font first, apart from the document fonts (OfficeFontMenu's fixed list).
+      families: ownFont ? [ownFont, ...MARK_FONTS.filter((each) => each !== ownFont)] : MARK_FONTS,
+      onOpen: addFontFaces,
+    };
     const step = (delta: number) => ({
       run: () => apply({ size: clampFontSize((size ?? sizeOf(runs[0]!)) + delta) }),
       disabled: runs.length === 0,
@@ -146,6 +171,7 @@ export function usePdfTextFormat(edits: PdfTextEdits, editing: boolean): PdfText
         },
       },
       fontSize: { read: () => size, set: (pt) => apply({ size: pt }) },
+      fontFamily,
     };
   }, [editing, at, edits, caret]);
 }

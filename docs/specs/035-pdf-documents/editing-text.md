@@ -6,8 +6,9 @@ deleting and replacing reflow the box, drawn by the engine; each box's edit is s
 written into every bake, the same bytes in the browser, the room and the command line; a run's size, colour,
 underline, strikethrough and script, and a box's alignment, from the toolbar, Format and the keys; its line and
 paragraph spacing, character spacing and scale from the Spacing panel; a character the file's font has no glyph for
-set in a document font, with its notice, and embedded as a subset. Font and weight, the Default font setting, licence
-flags and Type 3 fonts, holds, guards, Split and Join are not built yet.
+set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
+control, and the Default font setting. The file's other fonts in the Font control, weight, licence flags and Type 3
+fonts, holds, guards, Split and Join are not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -125,6 +126,11 @@ On the toolbar, the Format menu and the context menu, for the selection or the w
     `PDF_TEXT_SPACING_MAX`; **horizontal scale** widens or narrows the glyphs, `PDF_TEXT_SCALE_MIN` to
     `PDF_TEXT_SCALE_MAX` per cent. Characters stand where the layout puts them, so a run with spacing is written a
     character a text object where the reader has no spacing of its own.
+  - **Font** sets a run in a served family of the document fonts' menu: every character in the family's face nearest
+    the run's weight and slant, embedded as a subset as [Missing glyphs](#missing-glyphs) writes one. A character
+    the family lacks follows Missing glyphs with the family in place of the file's font, and only that character
+    gives the notice, naming the family. The menu lists the selection's own font first, as the file names it;
+    choosing it puts the file's font back.
   - **Alignment** replaces what was measured.
   - **Line spacing** sets each line `PDF_TEXT_SINGLE_LEADING` of the box's largest size times the multiple below the
     last, `PDF_TEXT_LINE_SPACING_MIN` to `PDF_TEXT_LINE_SPACING_MAX`; with none set, the measured leading stays.
@@ -134,15 +140,20 @@ On the toolbar, the Format menu and the context menu, for the selection or the w
 - **Keys** while the caret is in a box are a text document's, so one habit serves both: ⌘U underline, strikethrough
   (⌘⇧X on a Mac, Alt+Shift+5 elsewhere), ⌘. superscript, ⌘, subscript, ⌘⇧. and ⌘⇧, a point up and down, ⌘⇧L,
   ⌘⇧E, ⌘⇧R and ⌘⇧J left, centred, right and justified, which a Text mark's alignment shares.
-- **Where they are** `(default)`: the Editing toolbar's Text group holds the size, Underline, the text colour and the
-  alignment; Format > Text holds Underline, Strikethrough, Superscript, Subscript and the size steps, and Format >
-  Align text the alignments, and Format > Spacing opens [the Spacing panel](#the-spacing-panel). Bold, Italic and
-  Font wait on a font of the family.
+- **Where they are** `(default)`: the Editing toolbar's Text group holds the Font, the size, Underline, the text
+  colour and the alignment; Format > Text holds Underline, Strikethrough, Superscript, Subscript and the size steps, and Format >
+  Align text the alignments, and Format > Spacing opens [the Spacing panel](#the-spacing-panel). Bold and Italic
+  wait on a font of the family.
 - **The box stays open** while the toolbar, a menu, a control's popup or the Spacing panel has focus, so a format
   reaches the box the caret was in; a press anywhere else leaves it `(default)`.
-- **Default font** (Settings > PDF documents): the font new text boxes start in, and the one used when a file's font
-  cannot take a character and no better match exists; Arimo, the document fonts' default family, until changed
-  `(default)`.
+- **Default font** (Settings > Appearance > PDF Documents, a list): the font new text boxes start in, and the one
+  used when a file's font cannot take a character and no better match exists; Arimo, the document fonts' default
+  family, until changed `(default)`. Its choices are Arimo, then the Font control's document fonts; its description
+  is "The font for characters a PDF's own font can't draw, in the text boxes you change."
+- **The Default font is kept with the box** `(default)`: the first change to a box by a person whose Default font is
+  not Arimo holds it as the box's fallback, in its format. The step "The default font" of Missing glyphs takes the
+  box's fallback, so every browser, the room and the command line draw and bake the box alike. A box keeps its
+  fallback after it is set; another person's Default font does not change it.
 
 ### The Spacing panel
 
@@ -311,7 +322,7 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 
 - `Pdf · Changed · Text.<Typed|Formatted|Moved|Resized|Split|Joined>`, `Pdf · Added · TextBox`,
   `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`, and the shell's
-  `UI · Opened · PdfDocumentPanelSpacing` (the Spacing panel opened). Never text or a font's name.
+  `UI · Opened · PdfDocumentPanelSpacing` (the Spacing panel opened), and the setting's `Pdf · Changed · DefaultFont`. Never text or a font's name.
 - Fingerprints: `[pdf] text-rewrite count=<n> lost=<n> ms=<n>` (the boxes a bake wrote, those it could not place),
   `[pdf] text-rewrite unavailable` (a bake holding an edited box where no reader runs),
   `[pdf] boxes source=<tags|geometry> page=<n> count=<n>`, `[pdf] boxes-failed page=<n>` (the read

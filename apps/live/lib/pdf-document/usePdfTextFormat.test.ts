@@ -16,6 +16,8 @@ import { usePdfTextFormat } from './usePdfTextFormat';
 
 const tracked = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock('@/lib/telemetry', () => tracked);
+const faces = vi.hoisted(() => ({ addMarkFont: vi.fn() }));
+vi.mock('./pdf-mark-faces', () => faces);
 
 // editing-text.md "Formatting": a character format changes the selection, or the whole box with none selected; an
 // alignment the whole box; the controls read the selection's format, or the character's before the caret, and nothing
@@ -28,6 +30,7 @@ const WORDS: BoxText = [
 const box = { fragments: [3, 5], lines: [[3, 5]], runs: WORDS } as unknown as TextBox;
 const LAID = {
   sizes: { 3: 12, 5: 12 },
+  fonts: { 3: 'Helvetica', 5: 'Helvetica' },
   shape: { align: 'left', size: 12 },
 } as unknown as TextBoxLaidOut;
 
@@ -116,5 +119,38 @@ describe('the caret’s box formatted', () => {
     expect(control.read()).toBe('Left');
     act(() => control.actions['align-text-centre']!.run());
     expect(edits.restyle).toHaveBeenCalledWith(0, box, WORDS, { align: 'centre' });
+  });
+
+  // editing-text.md "Formatting" (Font): the selection's own font first, then the document fonts; choosing the own
+  // font puts it back, so a run holds no font of its own.
+  it('reads the file’s font, lists it first, sets a document font and puts the file’s back', () => {
+    const { edits, view, place, focus } = setUp();
+    place(0, 5);
+    const font = view.result.current.fontFamily!;
+    expect(font.read()).toBe('Helvetica');
+    expect(font.families![0]).toBe('Helvetica');
+    expect(font.families).toContain('Lora');
+    expect(font.families).not.toContain('Arimo');
+    font.onOpen!();
+    expect(faces.addMarkFont).toHaveBeenCalledWith('Lora');
+    act(() => font.set('Lora'));
+    const [, , text] = edits.restyle.mock.calls[0]!;
+    expect((text as BoxText)[0]).toEqual({ text: 'Hello', look: 3, format: { font: 'Lora' } });
+    expect(focus).toHaveBeenCalled();
+    act(() => font.set('Helvetica'));
+    const [, , back] = edits.restyle.mock.calls[1]!;
+    expect((back as BoxText)[0]).toEqual({ text: 'Hello', look: 3 });
+  });
+
+  it('reads a chosen font, and nothing where the selection mixes two', () => {
+    const { view, place, edits } = setUp();
+    edits.texts.set(textEditKey(0, box), [
+      { text: 'Hello ', look: 3, format: { font: 'Lora' } },
+      { text: 'there', look: 5 },
+    ]);
+    place(0, 3);
+    expect(view.result.current.fontFamily!.read()).toBe('Lora');
+    place(0, 9);
+    expect(view.result.current.fontFamily!.read()).toBeNull();
   });
 });

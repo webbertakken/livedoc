@@ -755,7 +755,10 @@ export function PdfDocumentSurface({
         fontSize={
           textFormat.fontSize ?? (ready && tools.inHand === 'select' ? markRestyle.fontSize : null)
         }
-        fontFamily={ready && tools.inHand === 'select' ? markRestyle.fontFamily : null}
+        fontFamily={
+          textFormat.fontFamily ??
+          (ready && tools.inHand === 'select' ? markRestyle.fontFamily : null)
+        }
         mode={open.phase === 'ready' ? choice : null}
         contextMenu={ready ? reading.contextMenu : null}
         bare={readMode.on ? { leave: 'Leave read mode', onLeave: readMode.leave } : null}

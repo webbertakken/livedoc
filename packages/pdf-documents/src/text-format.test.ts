@@ -136,3 +136,29 @@ describe('BoxFormat', () => {
     expect(BoxFormat.patch(undefined, { lineSpacing: 2 })).toEqual({ lineSpacing: 2 });
   });
 });
+
+// editing-text.md "Formatting" (Font) and "The Default font is kept with the box": a run's font and a box's fallback
+// are served families of the document fonts' menu, spelt as the catalogue spells them; anything else is refused.
+describe('a font in a format', () => {
+  it('reads a run’s font and a box’s fallback, as the catalogue spells them', () => {
+    expect(RunFormat.parse({ font: 'Lora' })).toEqual({ font: 'Lora' });
+    expect(BoxFormat.parse({ fallback: 'Roboto' })).toEqual({ fallback: 'Roboto' });
+    expect(RunFormat.patch(undefined, { font: 'lora' })).toEqual({ font: 'Lora' });
+    expect(BoxFormat.patch({ align: 'left' }, { fallback: 'roboto' })).toEqual({
+      align: 'left',
+      fallback: 'Roboto',
+    });
+  });
+
+  it('refuses a family LiveDoc does not serve, or no name at all', () => {
+    for (const font of ['Arial', 'Helvetica', 'Nonesuch', '', 7])
+      expect(RunFormat.parse({ font })).toBeNull();
+    expect(BoxFormat.parse({ fallback: 'Arial' })).toBeNull();
+  });
+
+  it('takes the font away with null, and holds no fallback of Arimo, the default family', () => {
+    expect(RunFormat.patch({ font: 'Lora', size: 9 }, { font: null })).toEqual({ size: 9 });
+    expect(BoxFormat.patch(undefined, { fallback: 'Arimo' })).toBeUndefined();
+    expect(BoxFormat.parse({ fallback: 'Arimo' })).toBeNull();
+  });
+});

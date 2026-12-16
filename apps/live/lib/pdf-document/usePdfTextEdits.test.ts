@@ -23,8 +23,13 @@ import {
 
 const logged = vi.hoisted(() => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/debug-log', () => logged);
+const preferences = vi.hoisted(() => ({ pdfDefaultFont: undefined as string | undefined }));
+vi.mock('@/lib/user-preferences', () => ({ readUserPreferences: () => ({ ...preferences }) }));
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  preferences.pdfDefaultFont = undefined;
+});
 
 // editing-text.md "Typing", "Together": each change tells the engine every box edited, whoever edited it; the pages
 // whose edits changed are drawn again once the engine answers, and an answer overtaken by a later change is dropped.
@@ -257,6 +262,45 @@ describe('a box’s format', () => {
     act(() => view.result.current.settle());
     expect(PdfLiveChanges.textBoxEdits(doc)).toHaveLength(1);
     act(() => view.result.current.restyle(1, box, box.runs, undefined));
+    act(() => view.result.current.settle());
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
+  });
+});
+
+// editing-text.md "The Default font is kept with the box": the first change by a person whose Default font is not
+// Arimo holds it as the box's fallback; a box keeps its fallback; a fallback alone is no change to a box.
+describe('a box’s fallback', () => {
+  it('is the Default font of the person who first types in the box, kept after', () => {
+    preferences.pdfDefaultFont = 'Lora';
+    const { engine, told } = engineAnswering();
+    const { live } = liveOf(engine);
+    const view = hookOf(live);
+    const box = boxAt(3);
+    act(() => view.result.current.edit(1, box, [{ text: 'Words!', look: 3 }]));
+    expect(told.at(-1)![0]!.format).toEqual({ fallback: 'Lora' });
+    preferences.pdfDefaultFont = 'Roboto';
+    act(() => view.result.current.edit(1, box, [{ text: 'Words!!', look: 3 }]));
+    expect(told.at(-1)![0]!.format).toEqual({ fallback: 'Lora' });
+  });
+
+  it('is none for Arimo, or a family LiveDoc does not serve', () => {
+    for (const font of [undefined, 'Arimo', 'Nonesuch']) {
+      preferences.pdfDefaultFont = font;
+      const { engine, told } = engineAnswering();
+      const view = hookOf(liveOf(engine).live);
+      act(() => view.result.current.edit(1, boxAt(3), [{ text: 'Words!', look: 3 }]));
+      expect(told.at(-1)![0]!.format).toBeUndefined();
+    }
+  });
+
+  it('alone is no change: words typed back take the box’s edit away', () => {
+    preferences.pdfDefaultFont = 'Lora';
+    const { engine } = engineAnswering();
+    const { doc, live } = liveOf(engine);
+    const view = hookOf(live);
+    act(() => view.result.current.edit(0, boxAt(2), [{ text: 'Other', look: 2 }]));
+    act(() => view.result.current.settle());
+    act(() => view.result.current.edit(0, boxAt(2), boxAt(2).runs));
     act(() => view.result.current.settle());
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
   });

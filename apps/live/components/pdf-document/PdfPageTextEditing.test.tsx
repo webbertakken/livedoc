@@ -46,6 +46,7 @@ const laidOf = (text: string): TextBoxLaidOut => ({
   ),
   missing: 0,
   sizes: {},
+  fonts: {},
 });
 const box = (first: number, readable = true): TextBox => ({
   fragments: [first],

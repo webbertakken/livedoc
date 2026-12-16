@@ -266,6 +266,8 @@ export type TextBoxLaidOut = {
   readonly substitutes?: readonly FontSubstitute[];
   /** Each look's own size on the page, in points, by the page object index of its fragment: what a format changes. */
   readonly sizes: Readonly<Record<number, number>>;
+  /** Each look's font as the file names it, by the page object index of its fragment: the Font control's own. */
+  readonly fonts: Readonly<Record<number, string>>;
 };
 
 /**
