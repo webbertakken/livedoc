@@ -50,6 +50,8 @@ export type LiveBake =
   | (Extract<Written, { ok: true }> & {
       /** The pages turned, by name: the engine checks the bake stands so. */
       readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
+      /** The face files text boxes were set in (editing-text.md "Missing glyphs"): the room needs them too. */
+      readonly boxFaces: readonly string[];
     })
   | { readonly ok: true; readonly kind: 'unchanged'; readonly bytes: Uint8Array<ArrayBuffer> }
   | { readonly ok: false; readonly refusal: BakeRefusal };
@@ -99,6 +101,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   // editing-text.md "In the file": edited boxes are a rewrite, made first; what Reviewing added is appended to it.
   const edits = PdfLiveChanges.textBoxEdits(changes);
   let base = stored;
+  let boxFaces: readonly string[] = [];
   if (edits.length > 0) {
     if (!inputs.rewrite) {
       log('[pdf] text-rewrite unavailable');
@@ -107,13 +110,20 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     const started = Date.now();
     let rewritten: Awaited<ReturnType<TextRewrite>>;
     try {
-      rewritten = await inputs.rewrite(stored, edits, inputs.password ?? null);
+      rewritten = await inputs.rewrite(stored, edits, {
+        password: inputs.password ?? null,
+        faces,
+        log,
+      });
     } catch {
       // The reader did not start, or did not write the file: the edits are kept, the bake refused by name.
       log('[pdf] text-rewrite unavailable');
       return { ok: false, refusal: 'rewrite-unavailable' };
     }
     if (!rewritten) return { ok: false, refusal: 'unreadable' };
+    // editing-text.md "Missing glyphs": a face a box needs that did not load stops the bake by name, as a mark's.
+    if ('faceFailed' in rewritten) return { ok: false, refusal: 'faces-unavailable' };
+    boxFaces = rewritten.faces;
     log(
       `[pdf] text-rewrite count=${rewritten.count} lost=${rewritten.lost} ms=${Date.now() - started}`,
     );
@@ -142,5 +152,10 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   if (baked.glyphsMissing > 0) log(`[pdf] glyphs-missing count=${baked.glyphsMissing}`);
   if (baked.xfaRemoved) log('[pdf] xfa-removed');
   // Written on a rewrite of the stored file, the bake is one whatever the writer appended to it.
-  return { ...baked, ...(base === stored ? {} : { kind: 'rewrite' as const }), turns };
+  return {
+    ...baked,
+    ...(base === stored ? {} : { kind: 'rewrite' as const }),
+    turns,
+    boxFaces,
+  };
 }

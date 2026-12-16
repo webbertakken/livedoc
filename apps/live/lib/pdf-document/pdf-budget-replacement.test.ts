@@ -34,6 +34,7 @@ const addition: BakeResult = {
   kind: 'addition',
   anchorsLost: 0,
   fieldsLost: 0,
+  boxFaces: [],
 };
 
 function watching(over: Partial<PdfBudgetDeps> = {}) {

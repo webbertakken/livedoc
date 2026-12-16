@@ -183,6 +183,7 @@ export type {
   TextSelection,
   TextBoxEdit,
   TextBoxLaidOut,
+  FontSubstitute,
 } from './engine-contract';
 export { EmbeddedFile, type EmbeddedFileInput, type EmbeddedFiles } from './embedded-file';
 export type { FieldOption, PageField, PdfFieldType } from './file-field';

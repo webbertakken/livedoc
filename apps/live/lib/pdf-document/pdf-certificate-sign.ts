@@ -92,7 +92,8 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
   // is a file only an Editor may write anew (signing.md "The signed file is checked by the room").
   if (deps.participant && baked.kind !== 'addition' && !PdfLiveChanges.rewrites(doc))
     return refused('not_an_addition');
-  if (deps.participant && !(await storeFaces(deps, update))) return refused('failed', 'faces');
+  if (deps.participant && !(await storeFaces(deps, update, baked.boxFaces)))
+    return refused('failed', 'faces');
   const signed = await sign(baked.bytes);
   if (!signed.ok) {
     // Verification information after signing with none to add: nothing is replaced, and it is said as missing.
@@ -139,13 +140,19 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
 }
 
 /**
- * Stores, for the document, each mark face file a bake of the live changes reads, under the key the room takes it
- * by (signing.md "The signed file is checked by the room"); false where one could not be.
+ * Stores, for the document, each face file a bake of the live changes reads (its marks', and those its text boxes
+ * were set in, `boxFaces`), under the key the room takes it by (signing.md "The signed file is checked by the room");
+ * false where one could not be.
  */
-async function storeFaces(deps: PdfSigningDeps, update: Uint8Array): Promise<boolean> {
+async function storeFaces(
+  deps: PdfSigningDeps,
+  update: Uint8Array,
+  boxFaces: readonly string[],
+): Promise<boolean> {
   const { MARK_FACE_HASHES, fetchMarkFace, markFaceFilesOfMarks } = await loadFaceFiles();
-  const files = await markFaceFilesOfMarks(PdfLiveChanges.marks(PdfLiveChanges.load([update])));
-  if (!files) return false;
+  const marked = await markFaceFilesOfMarks(PdfLiveChanges.marks(PdfLiveChanges.load([update])));
+  if (!marked) return false;
+  const files = [...new Set([...marked, ...boxFaces])];
   const read = deps.readFace ?? fetchMarkFace;
   try {
     for (const file of files) {

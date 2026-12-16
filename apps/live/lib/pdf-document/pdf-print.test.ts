@@ -87,6 +87,7 @@ function deps(over: Partial<PdfPrintDeps> = {}): PdfPrintDeps {
         kind: 'addition' as const,
         anchorsLost: 0,
         fieldsLost: 0,
+        boxFaces: [],
       })),
       cutPages: vi.fn(async () => CUT),
       appendPdf: vi.fn(async () => JOINED),

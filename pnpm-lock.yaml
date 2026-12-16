@@ -1699,13 +1699,34 @@ importers:
       '@fontsource/amatic-sc':
         specifier: 5.3.1
         version: 5.3.1
+      '@fontsource/anton':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/arimo':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/caladea':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/carlito':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/caveat':
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource/comfortaa':
         specifier: 5.3.1
         version: 5.3.1
+      '@fontsource/comic-neue':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/cousine':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/eb-garamond':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/gelasio':
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource/lexend':
@@ -1820,6 +1841,9 @@ importers:
         specifier: 5.3.2
         version: 5.3.2
       '@fontsource/spectral':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/tinos':
         specifier: 5.3.1
         version: 5.3.1
       '@libpdf/core':
@@ -2757,14 +2781,26 @@ packages:
   '@fontsource/anton@5.3.0':
     resolution: {integrity: sha512-OR1D5n124n2XRs66SbX7IjcOSptljEJE8FcDNnlni2y1/M6KpTx7cU2PIWzTSsBj4WFkHPw24On8qw3qkQZuTw==}
 
+  '@fontsource/anton@5.3.1':
+    resolution: {integrity: sha512-pwBxmiujC534yqy9tn2AXtBTavn9tXFADurVOSJmcu6W3QFTNr4A9r+u/BP50dJBDljkByH+neXr7ISteKt0Fg==}
+
   '@fontsource/arimo@5.3.0':
     resolution: {integrity: sha512-nhxZ2sTVZYX8DJBgLuyX360B5vE4mxqpmjlKTRfucIqfcWRVx9vOYzWBc1IgEX0ist48VMC10PRKbFyH+4QFvQ==}
+
+  '@fontsource/arimo@5.3.1':
+    resolution: {integrity: sha512-lmRWOGRXT8x7GdxZF0OGdxVNyRdwhXWn9ovwkW5qiFacvBSbNqOdvdyaZU7T4OtTNEBctjoowK49ZNoyqWsOMA==}
 
   '@fontsource/caladea@5.3.0':
     resolution: {integrity: sha512-ErBJWj9Gp/tTS33h0SUHmU3MCHzQa3RJS405ccznE8xxVK41J+mrKhjjcf3oIrnQTCgICMbl9nAH3XMXN9ANUg==}
 
+  '@fontsource/caladea@5.3.1':
+    resolution: {integrity: sha512-ED2GovsGAl5b3jzLw5+Oml+zyiaXwQi87yRO6wz5IYLi/gbK8XtRNs2d8R13h514PyKxh7ftnTq9hKu72f4cQw==}
+
   '@fontsource/carlito@5.3.0':
     resolution: {integrity: sha512-oPqvLGK/dtVzC4KjdDcV/YzQq37sZdMXxD58ADvguPo3dm6yzbBKs40ADmevJF0wLvyvJY7/fPl5YkCQ1njWUw==}
+
+  '@fontsource/carlito@5.3.1':
+    resolution: {integrity: sha512-mKfNBvuexGg2pQ67sQQf5TdlIk3K9+MoVh/p/6Rnp8h28tl/C/0FO8nDbfTEWRPnXy3wWXYZ2RTTgmZ4L/I4mQ==}
 
   '@fontsource/caveat@5.3.0':
     resolution: {integrity: sha512-eHTfzQxFSW9ABERRLNruHoNJmKed2J7pqTUc5lp4a4POMgXGKpxmWj3d9Hz10kmAg6iuTTLe6UagbA4bnsmfQw==}
@@ -2781,8 +2817,14 @@ packages:
   '@fontsource/comic-neue@5.3.0':
     resolution: {integrity: sha512-uZsyUTExw8tCySNhL65dN6rEUhASMPGintSS5Kw/ZkrQTK1vcAgramzOLT/mZKtZ+EXr03MHj0s5osVVJITCow==}
 
+  '@fontsource/comic-neue@5.3.1':
+    resolution: {integrity: sha512-6ERto+92eOpG2inOrQf4KdgObng3W266D00qsq7DMaGms/MfUZTzupIJeX1Id+SzOF4of8ymY78WbruyWPWPGA==}
+
   '@fontsource/cousine@5.3.0':
     resolution: {integrity: sha512-EhVes1KpHrmPwGVCoVxYpdiIi/L2LRGxbAuv07m3TdY76f9Vmwyhd/TNqi2RC0NOvMCNt2FtYPJcAfFfkK9DoQ==}
+
+  '@fontsource/cousine@5.3.1':
+    resolution: {integrity: sha512-uwmubVPWWAgbwvanGrzApCdO51/jZeoHZ54rS7AFMXPgqYA+OD3Atq3IzT8UOoB6IsdzrwltX7Dsc59X+L5AiA==}
 
   '@fontsource/eb-garamond@5.3.0':
     resolution: {integrity: sha512-VplwHpB8FLuzl+4G5LDci1b3Z4SghiuXH8XEgaxjnOb5aue5mEt1njmDKeO6iyLeGa73LffU7PC7hzncLRx0ZA==}
@@ -2792,6 +2834,9 @@ packages:
 
   '@fontsource/gelasio@5.3.0':
     resolution: {integrity: sha512-V95Jr9GxtSCkigiWKEDTIqajefhJHk8251aQYrMBmrdSeYnjgbKRYxLjGpr3/NjpOAf2bejIiZPwtzJ9Bcpsgw==}
+
+  '@fontsource/gelasio@5.3.1':
+    resolution: {integrity: sha512-ZYEJaVp8K7Dj3iz9erCMfNYxMtXUWUSineYCKYVI78feNPxT8vqqOUUVlEmoQnFs0Br+FFDvlUeVRKuGdshd8A==}
 
   '@fontsource/lexend@5.3.0':
     resolution: {integrity: sha512-4igbsooynC6xwfagkAW6eo9JMrw8ALFGkWn1YChYmYchufMJSPgWihD+cy5ruX5YX/gDk/gllcl1Oj7q6KUZmw==}
@@ -2951,6 +2996,9 @@ packages:
 
   '@fontsource/tinos@5.3.0':
     resolution: {integrity: sha512-VVDyyZdbcsLKxo/W7rClAvacD/7DsGc7J5xzzp51Tndib8kDkEe/0bqbb3Xb3iH6+IUjt07aRsvtQ9MGeGGi4w==}
+
+  '@fontsource/tinos@5.3.1':
+    resolution: {integrity: sha512-bXnM8Sg4+g2ooAqgxq4MJOypjiYuI0vxNUFdw1pMXHDrAynqwDi+oaRRGDMbe0FidsGO51dg65LqhLXsNngdAA==}
 
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
@@ -6158,11 +6206,19 @@ snapshots:
 
   '@fontsource/anton@5.3.0': {}
 
+  '@fontsource/anton@5.3.1': {}
+
   '@fontsource/arimo@5.3.0': {}
+
+  '@fontsource/arimo@5.3.1': {}
 
   '@fontsource/caladea@5.3.0': {}
 
+  '@fontsource/caladea@5.3.1': {}
+
   '@fontsource/carlito@5.3.0': {}
+
+  '@fontsource/carlito@5.3.1': {}
 
   '@fontsource/caveat@5.3.0': {}
 
@@ -6174,13 +6230,19 @@ snapshots:
 
   '@fontsource/comic-neue@5.3.0': {}
 
+  '@fontsource/comic-neue@5.3.1': {}
+
   '@fontsource/cousine@5.3.0': {}
+
+  '@fontsource/cousine@5.3.1': {}
 
   '@fontsource/eb-garamond@5.3.0': {}
 
   '@fontsource/eb-garamond@5.3.1': {}
 
   '@fontsource/gelasio@5.3.0': {}
+
+  '@fontsource/gelasio@5.3.1': {}
 
   '@fontsource/lexend@5.3.0': {}
 
@@ -6287,6 +6349,8 @@ snapshots:
   '@fontsource/stix-two-math@5.3.0': {}
 
   '@fontsource/tinos@5.3.0': {}
+
+  '@fontsource/tinos@5.3.1': {}
 
   '@hono/node-server@2.1.11(hono@4.13.19)':
     dependencies:
