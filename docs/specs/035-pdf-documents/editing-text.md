@@ -275,7 +275,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   failed: the page shows no boxes), `[pdf] text-edits count=<n> gone=<n> missing=<n>` (the boxes typed in, laid out and
   drawn), `[pdf] text-edit-failed page=<n> reason=<gone|engine|refusal>` (a box not laid out: its page shows as it
   was; or an edit not written, `refusal` the live change's name, as `pdf_certified`),
-  `[pdf] edit-guard failed reason=<pixels|readback> share=<n>`,
+  `[pdf] text-format page=<n> fields=<names>` (a format applied to the caret's box, the fields it set, never their
+  values), `[pdf] edit-guard failed reason=<pixels|readback> share=<n>`,
   `[pdf] glyph-missing count=<n> answered=<family|substitute|default>`, `[pdf] font-subset bytes=<n> glyphs=<n>`.
 
 ## Errors
