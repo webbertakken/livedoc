@@ -2,7 +2,6 @@
 // security.md "The boundary"). With the files it calls, the only code that drives the reader's C interface;
 // everything it answers is typed and bounded on the way out. No script runtime is built into the engine, so no
 // script of a file can run.
-import { init } from '@embedpdf/pdfium';
 import type {
   EmbeddedFileRead,
   FileMark,
@@ -57,6 +56,8 @@ const CERTIFICATE_HANDLER = new TextEncoder().encode('/Adobe.PubSec');
 
 /** The reader, started once from its WebAssembly binary. */
 export async function startReader(wasm: ArrayBuffer | Uint8Array): Promise<Pdfium> {
+  // Loaded here, not at the top: a host that never starts the reader never resolves it (the CLI, cli.md CLI54).
+  const { init } = await import('@embedpdf/pdfium');
   const pdfium = await init({ wasmBinary: wasm as ArrayBuffer });
   pdfium.PDFiumExt_Init();
   return pdfium;

@@ -422,7 +422,8 @@ The code cites each by its id.
   CLI never signs, so the certificate libraries under the writer's signing (pkijs, asn1js) are a stub in its bundle,
   never bundled. The reader (`@embedpdf/pdfium`), which a sync's bake of an edited text box needs, is the package's
   one npm dependency, pinned to the version the editor and the room run, and never bundled: its 4.6 MB binary stays
-  outside the 12 MiB. All three are checked by the build test; the bundle's syntax is shortened, its lines and names
+  outside the 12 MiB. The bundle loads the reader only when a bake starts it, so every other command runs without it
+  installed. All three are checked by the build test; the bundle's syntax is shortened, its lines and names
   kept so a stack trace still reads (default).
 - **CLI55** How Node-only verbs sit in an isomorphic catalogue: Declared in `@livedoc/agent-verbs` with `local: true`
   and no `run`; `apps/cli` supplies the handler; a test fails on a local verb without one (default).

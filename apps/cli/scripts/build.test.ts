@@ -99,7 +99,20 @@ describe('the built CLI package', () => {
     });
     const bundle = await readFile(join(out, 'livedoc.mjs'), 'utf8');
     expect(bundle).not.toMatch(/node_modules\/\.pnpm\/@embedpdf\+pdfium@/);
-    expect(bundle).toMatch(/from ["']@embedpdf\/pdfium["']/);
+    expect(bundle).not.toMatch(/from ["']@embedpdf\/pdfium["']/);
+    expect(bundle).toMatch(/import\(["']@embedpdf\/pdfium["']\)/);
+  });
+
+  // CLI54: only a bake that holds an edited text box starts the reader; every other command runs without it.
+  it('runs where the reader is not installed', async () => {
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      [join(out, 'livedoc.mjs'), '--version'],
+      {
+        cwd: out,
+      },
+    );
+    expect(stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
   it(`weighs at most CLI_PACKAGE_MAX_BYTES (${CLI_PACKAGE_MAX_BYTES}) unpacked`, async () => {
