@@ -7,7 +7,7 @@ written into every bake, the same bytes in the browser, the room and the command
 underline, strikethrough and script, and a box's alignment, from the toolbar, Format and the keys; its line and
 paragraph spacing, character spacing and scale from the Spacing panel; a character the file's font has no glyph for
 set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
-control, and the Default font setting. The file's other fonts in the Font control, weight, licence flags and Type 3
+control, and the Default font setting; a run set in another of its page's own fonts. Weight, licence flags and Type 3
 fonts, holds, guards, Split and Join are not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
@@ -126,11 +126,18 @@ On the toolbar, the Format menu and the context menu, for the selection or the w
     `PDF_TEXT_SPACING_MAX`; **horizontal scale** widens or narrows the glyphs, `PDF_TEXT_SCALE_MIN` to
     `PDF_TEXT_SCALE_MAX` per cent. Characters stand where the layout puts them, so a run with spacing is written a
     character a text object where the reader has no spacing of its own.
-  - **Font** sets a run in a served family of the document fonts' menu: every character in the family's face nearest
-    the run's weight and slant, embedded as a subset as [Missing glyphs](#missing-glyphs) writes one. A character
-    the family lacks follows Missing glyphs with the family in place of the file's font, and only that character
-    gives the notice, naming the family. The menu lists the selection's own font first, as the file names it;
-    choosing it puts the file's font back.
+  - **Font** sets a run in a family: one of the page's own fonts, or a served family of the document fonts' menu.
+    Every character is set in the family's face nearest the run's weight and slant: a page's font draws the
+    characters it has a glyph for and is never embedded again; a served family is embedded as a subset as
+    [Missing glyphs](#missing-glyphs) writes one. A character the family lacks follows Missing glyphs with the family
+    in place of the file's font, and only that character gives the notice, naming the family.
+  - **The menu** lists the selection's own font first, as the file names it, then the page's other fonts, a family
+    once each, then the document fonts the page does not hold; choosing the own font puts the file's font back.
+  - **The file's fonts are the page's** `(default)`: the fonts of the box's page, as reading every page on each
+    change would cost a large file seconds; a family the page and the document fonts both hold is the page's.
+  - **Each of the file's fonts says how many glyphs it holds** ("38 glyphs", "1 glyph"), read
+    from its embedded program (TrueType and OpenType, CFF, Type 1); a family of several faces says its fullest
+    face's; a font the file does not embed says nothing, as the reader draws it whole `(default)`.
   - **Alignment** replaces what was measured.
   - **Line spacing** sets each line `PDF_TEXT_SINGLE_LEADING` of the box's largest size times the multiple below the
     last, `PDF_TEXT_LINE_SPACING_MIN` to `PDF_TEXT_LINE_SPACING_MAX`; with none set, the measured leading stays.

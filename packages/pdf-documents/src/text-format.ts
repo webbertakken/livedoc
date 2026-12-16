@@ -46,7 +46,10 @@ export type RunFormat = {
   readonly spacing?: number;
   /** Per cent, never 100. */
   readonly scale?: number;
-  /** A served family of the document fonts' menu, as the catalogue spells it: every character drawn in its face. */
+  /**
+   * A family every character is drawn in: a served family of the document fonts' menu, as the catalogue spells it, or
+   * one of the page's own fonts, as a notice names it.
+   */
   readonly font?: string;
 };
 
@@ -86,6 +89,9 @@ export type RunSetting = {
 const COLOUR = /^#[0-9a-f]{6}$/i;
 const ALIGNS: ReadonlySet<string> = new Set<BoxAlign>(['left', 'centre', 'right', 'justified']);
 const SCRIPTS: ReadonlySet<string> = new Set<TextScript>(['super', 'sub']);
+/** The longest name of a file's font a notice shows or a run chooses, in characters. */
+export const PDF_TEXT_FONT_NAME_MAX = 64;
+const PRINTABLE = /^[\x20-\x7e]+$/;
 
 /** (default) The family a box falls back to with no fallback of its own: the default family as LiveDoc draws it. */
 export const PDF_TEXT_DEFAULT_FAMILY = DocumentFonts.drawnIn(DOCUMENT_DEFAULT_FONT)!;
@@ -120,7 +126,16 @@ const RUN_FIELDS: Readonly<Record<keyof RunFormat, Field>> = {
     read: (value) => (within(value, PDF_TEXT_SCALE_MIN, PDF_TEXT_SCALE_MAX) ? value : null),
     own: 100,
   },
-  font: { read: MarkFonts.of },
+  font: {
+    read: (value) =>
+      MarkFonts.of(value) ??
+      (typeof value === 'string' &&
+      value.trim() &&
+      value.length <= PDF_TEXT_FONT_NAME_MAX &&
+      PRINTABLE.test(value)
+        ? value
+        : null),
+  },
 };
 
 const BOX_FIELDS: Readonly<Record<keyof BoxFormat, Field>> = {
