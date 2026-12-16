@@ -5,8 +5,8 @@
 import type { BoxAlign } from './text-box-shape';
 
 /** The least and the most a run's size may be, in points. */
-export const PDF_TEXT_SIZE_MIN_PT = 1;
-export const PDF_TEXT_SIZE_MAX_PT = 400;
+export const PDF_TEXT_RUN_SIZE_MIN_PT = 1;
+export const PDF_TEXT_RUN_SIZE_MAX_PT = 400;
 /** (default) A superscript's or a subscript's size, as a share of its run's: a text document's usual. */
 export const PDF_TEXT_SCRIPT_SIZE = 0.65;
 /** (default) How far a superscript is raised and a subscript lowered, in ems of its run's size. */
@@ -94,7 +94,8 @@ type Field = { read: (value: unknown) => unknown; own?: unknown };
 /** Each field's check, and the value that is no change at all. */
 const RUN_FIELDS: Readonly<Record<keyof RunFormat, Field>> = {
   size: {
-    read: (value) => (within(value, PDF_TEXT_SIZE_MIN_PT, PDF_TEXT_SIZE_MAX_PT) ? value : null),
+    read: (value) =>
+      within(value, PDF_TEXT_RUN_SIZE_MIN_PT, PDF_TEXT_RUN_SIZE_MAX_PT) ? value : null,
   },
   colour: {
     read: (value) => (typeof value === 'string' && COLOUR.test(value) ? value.toLowerCase() : null),
@@ -145,7 +146,7 @@ function parsed<F>(fields: Readonly<Record<string, Field>>, value: unknown): F |
 
 /** Numbers brought into their limits before they are checked: a patch is this person's own, never refused. */
 const RUN_CLAMPS: Readonly<Partial<Record<keyof RunFormat, [number, number]>>> = {
-  size: [PDF_TEXT_SIZE_MIN_PT, PDF_TEXT_SIZE_MAX_PT],
+  size: [PDF_TEXT_RUN_SIZE_MIN_PT, PDF_TEXT_RUN_SIZE_MAX_PT],
   spacing: [PDF_TEXT_SPACING_MIN, PDF_TEXT_SPACING_MAX],
   scale: [PDF_TEXT_SCALE_MIN, PDF_TEXT_SCALE_MAX],
 };

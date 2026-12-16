@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { BoxFormat, BoxText, TextBox, TextBoxLaidOut } from '@livedoc/pdf-documents';
+import { PdfTextCaretStore } from './pdf-text-caret-store';
+import {
+  TEXT_SIZE_DOWN,
+  TEXT_SIZE_UP,
+  TEXT_STRIKETHROUGH,
+  TEXT_SUPERSCRIPT,
+  TEXT_UNDERLINE,
+} from './pdf-menus';
+import { TEXT_ALIGN_CONTROL, TEXT_COLOUR_CONTROL } from './pdf-toolbar';
+import { textEditKey, type PdfTextEdits } from './usePdfTextEdits';
+import { usePdfTextFormat } from './usePdfTextFormat';
+
+const tracked = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock('@/lib/telemetry', () => tracked);
+
+// editing-text.md "Formatting": a character format changes the selection, or the whole box with none selected; an
+// alignment the whole box; the controls read the selection's format, or the character's before the caret, and nothing
+// where it mixes two.
+
+const WORDS: BoxText = [
+  { text: 'Hello ', look: 3 },
+  { text: 'there', look: 5, format: { underline: true, colour: '#aa0000' } },
+];
+const box = { fragments: [3, 5], lines: [[3, 5]], runs: WORDS } as unknown as TextBox;
+const LAID = {
+  sizes: { 3: 12, 5: 12 },
+  shape: { align: 'left', size: 12 },
+} as unknown as TextBoxLaidOut;
+
+function setUp(format?: BoxFormat) {
+  const caret = PdfTextCaretStore.create();
+  const focus = vi.fn();
+  caret.onRefocus(focus);
+  const key = textEditKey(0, box);
+  const edits = {
+    drawings: new Map(),
+    laid: new Map(),
+    texts: new Map([[key, WORDS]]),
+    formats: new Map(format ? [[key, format]] : []),
+    caret,
+    edit: vi.fn(),
+    restyle: vi.fn(),
+    settle: vi.fn(),
+  } satisfies PdfTextEdits;
+  const view = renderHook(({ editing }) => usePdfTextFormat(edits, editing), {
+    initialProps: { editing: true },
+  });
+  const place = (start: number, end = start) =>
+    act(() => caret.set({ page: 0, box, start, end, laid: LAID }));
+  return { edits, view, place, focus };
+}
+
+describe('the caret’s box formatted', () => {
+  it('offers nothing outside Editing or with no caret in a box', () => {
+    const { view, place } = setUp();
+    expect(view.result.current.fontSize).toBeNull();
+    place(2);
+    view.rerender({ editing: false });
+    expect(view.result.current.actions).toEqual({});
+  });
+
+  it('underlines the selection alone, then focuses the caret’s field again', () => {
+    const { edits, view, place, focus } = setUp({ lineSpacing: 2 });
+    place(0, 5);
+    act(() => view.result.current.actions[TEXT_UNDERLINE]!.run());
+    expect(edits.restyle).toHaveBeenCalledWith(
+      0,
+      box,
+      [{ text: 'Hello', look: 3, format: { underline: true } }, { text: ' ', look: 3 }, WORDS[1]],
+      { lineSpacing: 2 },
+    );
+    expect(focus).toHaveBeenCalled();
+    expect(tracked.track).toHaveBeenCalledWith('Pdf', 'Changed', 'Text.Formatted');
+  });
+
+  it('formats the whole box with nothing selected, reading the character before the caret', () => {
+    const { edits, view, place } = setUp();
+    place(8);
+    expect(view.result.current.actions[TEXT_UNDERLINE]!.checked).toBe(true);
+    act(() => view.result.current.actions[TEXT_STRIKETHROUGH]!.run());
+    const [, , text] = edits.restyle.mock.calls[0]!;
+    expect((text as BoxText).every((run) => run.format?.strike)).toBe(true);
+    act(() => view.result.current.actions[TEXT_SUPERSCRIPT]!.run());
+    expect(edits.restyle).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads nothing where the selection mixes two, and the colour of one alike', () => {
+    const { view, place } = setUp();
+    place(4, 8);
+    expect(view.result.current.actions[TEXT_UNDERLINE]!.checked).toBe(false);
+    expect(view.result.current.colours![TEXT_COLOUR_CONTROL]!.read()).toBeNull();
+    place(7, 9);
+    expect(view.result.current.colours![TEXT_COLOUR_CONTROL]!.read()).toBe('#aa0000');
+    place(0, 3);
+    expect(view.result.current.colours![TEXT_COLOUR_CONTROL]!.read()).toBeUndefined();
+  });
+
+  it('reads a run’s own size and steps it a point', () => {
+    const { edits, view, place } = setUp();
+    place(2);
+    expect(view.result.current.fontSize!.read()).toBe(12);
+    act(() => view.result.current.actions[TEXT_SIZE_UP]!.run());
+    expect((edits.restyle.mock.calls[0]![2] as BoxText)[0]!.format).toEqual({ size: 13 });
+    act(() => view.result.current.actions[TEXT_SIZE_DOWN]!.run());
+    expect((edits.restyle.mock.calls[1]![2] as BoxText)[0]!.format).toEqual({ size: 11 });
+  });
+
+  it('aligns the whole box, its words as they are, and reads the alignment measured until then', () => {
+    const { edits, view, place } = setUp();
+    place(2);
+    const control = view.result.current.choices[TEXT_ALIGN_CONTROL]!;
+    expect(control.read()).toBe('Left');
+    act(() => control.actions['align-text-centre']!.run());
+    expect(edits.restyle).toHaveBeenCalledWith(0, box, WORDS, { align: 'centre' });
+  });
+});

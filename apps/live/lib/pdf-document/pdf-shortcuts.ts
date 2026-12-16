@@ -39,6 +39,17 @@ const SHARED = new Set([
   'help-menu',
   'switch-to-editing',
   'switch-to-viewing',
+  // A text box's formats (editing-text.md "Formatting"): a text document's keys, so one habit serves both.
+  'underline',
+  'strikethrough',
+  'superscript',
+  'subscript',
+  'increase-font-size',
+  'decrease-font-size',
+  'left-align',
+  'center-align',
+  'right-align',
+  'justify',
 ]);
 
 const MODES = 'Editing modes';

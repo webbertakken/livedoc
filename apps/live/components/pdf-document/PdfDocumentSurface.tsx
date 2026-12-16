@@ -52,6 +52,7 @@ import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden'
 import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
 import { usePdfUndoReturn } from '@/lib/pdf-document/usePdfUndoReturn';
 import { usePdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import { usePdfTextFormat } from '@/lib/pdf-document/usePdfTextFormat';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
@@ -265,6 +266,7 @@ export function PdfDocumentSurface({
   );
   // editing-text.md "Typing", "Together": the boxes edited, drawn in every mode; written where page text may change.
   const textEdits = usePdfTextEdits(ready, drawnLevel === 'edit');
+  const textFormat = usePdfTextFormat(textEdits, mode === 'editing');
   // "Dark pages": this person's look; "Layers": theirs too, and the drawer their pages are drawn with.
   const darkPages = usePdfDarkPages({ ownerId: scope.ownerId, onProblem: setProblem });
   const layerView = usePdfLayerView(
@@ -652,6 +654,7 @@ export function PdfDocumentSurface({
     tools: tools.actions,
     selection: markSelection.actions,
     restyle: markRestyle.actions,
+    text: textFormat.actions,
     lines: tools.lineActions,
     properties: markProperties.actions,
     turns: markTurns,
@@ -728,9 +731,15 @@ export function PdfDocumentSurface({
         onFollow={goToPerson}
         saveStatus={ready?.binding.saveStatus ?? null}
         toolbar={pdfToolbar(mode)}
-        choices={ready ? { ...viewChrome.choices, ...tools.choices, ...looked?.choices } : null}
-        colours={lookColours}
-        fontSize={ready && tools.inHand === 'select' ? markRestyle.fontSize : null}
+        choices={
+          ready
+            ? { ...viewChrome.choices, ...tools.choices, ...looked?.choices, ...textFormat.choices }
+            : null
+        }
+        colours={textFormat.colours ?? lookColours}
+        fontSize={
+          textFormat.fontSize ?? (ready && tools.inHand === 'select' ? markRestyle.fontSize : null)
+        }
         fontFamily={ready && tools.inHand === 'select' ? markRestyle.fontFamily : null}
         mode={open.phase === 'ready' ? choice : null}
         contextMenu={ready ? reading.contextMenu : null}

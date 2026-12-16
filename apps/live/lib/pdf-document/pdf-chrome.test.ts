@@ -105,6 +105,14 @@ import {
 import { PDF_MODES, type PdfMode } from './pdf-modes';
 import { PDF_SHORTCUTS, PDF_TOOL_KEYS } from './pdf-shortcuts';
 import {
+  TEXT_SIZE_DOWN,
+  TEXT_SIZE_UP,
+  TEXT_STRIKETHROUGH,
+  TEXT_SUBSCRIPT,
+  TEXT_SUPERSCRIPT,
+  TEXT_UNDERLINE,
+} from './pdf-menus';
+import {
   ALIGN_ITEMS,
   COMB_ITEM,
   END_ITEMS,
@@ -284,6 +292,13 @@ describe("a PDF document's menus and toolbar", () => {
     FULL_SCREEN,
     // usePdfDarkPages.ts: bound in the dark scheme.
     DARK_PAGES,
+    // usePdfTextFormat.ts: the caret's text box's formats (editing-text.md "Formatting").
+    TEXT_UNDERLINE,
+    TEXT_STRIKETHROUGH,
+    TEXT_SUPERSCRIPT,
+    TEXT_SUBSCRIPT,
+    TEXT_SIZE_UP,
+    TEXT_SIZE_DOWN,
   ];
 
   it('has no built item nothing runs, no shortcut its registry lacks, no id twice', () => {

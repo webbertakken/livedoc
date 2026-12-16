@@ -6,7 +6,7 @@ import {
   PDF_TEXT_SCALE_MAX,
   PDF_TEXT_SCALE_MIN,
   PDF_TEXT_SCRIPT_SIZE,
-  PDF_TEXT_SIZE_MAX_PT,
+  PDF_TEXT_RUN_SIZE_MAX_PT,
   PDF_TEXT_SPACING_MAX,
   PDF_TEXT_SPACING_MIN,
   PDF_TEXT_SUBSCRIPT_EM,
@@ -39,7 +39,7 @@ describe('RunFormat.parse', () => {
   it('refuses a format outside its limits, or malformed', () => {
     for (const value of [
       { size: 0 },
-      { size: PDF_TEXT_SIZE_MAX_PT + 1 },
+      { size: PDF_TEXT_RUN_SIZE_MAX_PT + 1 },
       { size: Number.NaN },
       { colour: 'red' },
       { colour: '#12345' },
@@ -77,7 +77,7 @@ describe('RunFormat.patch', () => {
 
   it('clamps a size, a spacing and a scale into their limits', () => {
     expect(RunFormat.patch(undefined, { size: 1000, spacing: 5000, scale: 1 })).toEqual({
-      size: PDF_TEXT_SIZE_MAX_PT,
+      size: PDF_TEXT_RUN_SIZE_MAX_PT,
       spacing: PDF_TEXT_SPACING_MAX,
       scale: PDF_TEXT_SCALE_MIN,
     });

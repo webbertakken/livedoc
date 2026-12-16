@@ -127,9 +127,12 @@ On the toolbar, the Format menu and the context menu, for the selection or the w
   - **Paragraph spacing**: a paragraph is the box's text between two line breaks; space after each but the last and
     before each but the first is added between them, 0 to `PDF_TEXT_PARAGRAPH_SPACING_MAX` points, so the box's first
     line keeps its place.
-- **Keys** while the caret is in a box: ⌘U underline, ⌘⇧X strikethrough, ⌘. superscript, ⌘, subscript, ⌘⇧. and
-  ⌘⇧, a size step up and down, ⌘⇧L, ⌘⇧E, ⌘⇧R and ⌘⇧J left, centred, right and justified `(default)`: a text
-  document's keys, as ⌘L, ⌘E and ⌘R are the browser's.
+- **Keys** while the caret is in a box are a text document's, so one habit serves both: ⌘U underline, strikethrough
+  (⌘⇧X on a Mac, Alt+Shift+5 elsewhere), ⌘. superscript, ⌘, subscript, ⌘⇧. and ⌘⇧, a point up and down, ⌘⇧L,
+  ⌘⇧E, ⌘⇧R and ⌘⇧J left, centred, right and justified, which a Text mark's alignment shares.
+- **Where they are** `(default)`: the Editing toolbar's Text group holds the size, Underline, the text colour and the
+  alignment; Format > Text holds Underline, Strikethrough, Superscript, Subscript and the size steps, and Format >
+  Align text the alignments. Bold, Italic and Font wait on a font of the family; Spacing waits on its panel.
 - **The box stays open** while the toolbar, a menu or a control's popup has focus, so a format reaches the box the
   caret was in; a press anywhere else leaves it `(default)`.
 - **Default font** (Settings > PDF documents): the font new text boxes start in, and the one used when a file's font
@@ -228,7 +231,7 @@ replace it silently.
 | `PDF_REPLACE_ALL_MAX`                                    | 10,000      | `(default)` Replacements in one Replace all; more asks to narrow the search              |
 | `PDF_PAGE_FRAGMENTS_MAX`                                 | 20,000      | `(default)` Fragments read from one page; the rest are left as they are drawn, counted   |
 | `PDF_FONT_SUBSET_MAX_BYTES`                              | 2,097,152   | `(default)` One embedded subset; a large CJK subset is under a megabyte                  |
-| `PDF_TEXT_SIZE_MIN_PT`, `PDF_TEXT_SIZE_MAX_PT`           | 1, 400      | A run's size, in points                                                                  |
+| `PDF_TEXT_RUN_SIZE_MIN_PT`, `PDF_TEXT_RUN_SIZE_MAX_PT`   | 1, 400      | A run's size, in points                                                                  |
 | `PDF_TEXT_SCRIPT_SIZE`                                   | 0.65        | `(default)` A superscript's or a subscript's size, as a share of its run's               |
 | `PDF_TEXT_SUPERSCRIPT_EM`, `PDF_TEXT_SUBSCRIPT_EM`       | 0.35, 0.15  | `(default)` How far a script is raised or lowered, in ems of its run's size              |
 | `PDF_TEXT_RULE_EM`                                       | 0.06        | `(default)` An underline's or a strikethrough's thickness, in ems                        |
