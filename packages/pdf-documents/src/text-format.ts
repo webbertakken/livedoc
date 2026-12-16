@@ -1,0 +1,214 @@
+// A text box's formats (docs/specs/035-pdf-documents/editing-text.md "Formatting"): what a run changes of the look of
+// the fragment it takes its look from, and what a box changes of what was measured. A format put back to the
+// fragment's own is no format, so a run or a box with nothing changed holds none. Read as they arrive, since they
+// come from other people's browsers: a format outside its limits is refused. Pure: plain values only.
+import type { BoxAlign } from './text-box-shape';
+
+/** The least and the most a run's size may be, in points. */
+export const PDF_TEXT_SIZE_MIN_PT = 1;
+export const PDF_TEXT_SIZE_MAX_PT = 400;
+/** (default) A superscript's or a subscript's size, as a share of its run's: a text document's usual. */
+export const PDF_TEXT_SCRIPT_SIZE = 0.65;
+/** (default) How far a superscript is raised and a subscript lowered, in ems of its run's size. */
+export const PDF_TEXT_SUPERSCRIPT_EM = 0.35;
+export const PDF_TEXT_SUBSCRIPT_EM = 0.15;
+/** (default) An underline's or a strikethrough's thickness, in ems: a Latin face's usual underline. */
+export const PDF_TEXT_RULE_EM = 0.06;
+/** (default) Where an underline lies below the baseline and a strikethrough above it, in ems. */
+export const PDF_TEXT_UNDERLINE_EM = 0.12;
+export const PDF_TEXT_STRIKE_EM = 0.28;
+/** (default) Character spacing, thousandths of an em: tight as a display face, loose as letterspaced capitals. */
+export const PDF_TEXT_SPACING_MIN = -200;
+export const PDF_TEXT_SPACING_MAX = 1_000;
+/** (default) Horizontal scale, per cent. */
+export const PDF_TEXT_SCALE_MIN = 25;
+export const PDF_TEXT_SCALE_MAX = 400;
+/** (default) Line spacing, a multiple of single: set tight to four lines apart. */
+export const PDF_TEXT_LINE_SPACING_MIN = 0.5;
+export const PDF_TEXT_LINE_SPACING_MAX = 4;
+/** (default) Space before or after a paragraph, in points. */
+export const PDF_TEXT_PARAGRAPH_SPACING_MAX = 400;
+
+export type TextScript = 'super' | 'sub';
+
+/** What a run changes of its fragment's look; each absent where it is the fragment's own. */
+export type RunFormat = {
+  /** Points. */
+  readonly size?: number;
+  /** `#rrggbb`, lower case. */
+  readonly colour?: string;
+  readonly underline?: true;
+  readonly strike?: true;
+  readonly script?: TextScript;
+  /** Thousandths of an em, never 0. */
+  readonly spacing?: number;
+  /** Per cent, never 100. */
+  readonly scale?: number;
+};
+
+/** What a box changes of what was measured. */
+export type BoxFormat = {
+  readonly align?: BoxAlign;
+  /** A multiple of single. */
+  readonly lineSpacing?: number;
+  /** Points between paragraphs, before and after each. */
+  readonly before?: number;
+  readonly after?: number;
+};
+
+/** A change to a format: a value sets it, null takes it away. */
+export type FormatPatch<F> = { readonly [K in keyof F]-?: F[K] | null | false | undefined };
+export type RunFormatPatch = Partial<
+  Omit<FormatPatch<RunFormat>, 'underline' | 'strike'> & {
+    underline: boolean | null;
+    strike: boolean | null;
+  }
+>;
+export type BoxFormatPatch = Partial<FormatPatch<BoxFormat>>;
+
+/** How a run is set, from its fragment's own size: the size it is drawn at, its rise, its scale and its spacing. */
+export type RunSetting = {
+  readonly size: number;
+  /** Points above the line's baseline. */
+  readonly rise: number;
+  /** A share: 1 as the font is. */
+  readonly scale: number;
+  /** Points after each character. */
+  readonly spacing: number;
+};
+
+const COLOUR = /^#[0-9a-f]{6}$/i;
+const ALIGNS: ReadonlySet<string> = new Set<BoxAlign>(['left', 'centre', 'right', 'justified']);
+const SCRIPTS: ReadonlySet<string> = new Set<TextScript>(['super', 'sub']);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const within = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+type Field = { read: (value: unknown) => unknown; own?: unknown };
+
+/** Each field's check, and the value that is no change at all. */
+const RUN_FIELDS: Readonly<Record<keyof RunFormat, Field>> = {
+  size: {
+    read: (value) => (within(value, PDF_TEXT_SIZE_MIN_PT, PDF_TEXT_SIZE_MAX_PT) ? value : null),
+  },
+  colour: {
+    read: (value) => (typeof value === 'string' && COLOUR.test(value) ? value.toLowerCase() : null),
+  },
+  underline: { read: (value) => (value === true ? true : null) },
+  strike: { read: (value) => (value === true ? true : null) },
+  script: { read: (value) => (typeof value === 'string' && SCRIPTS.has(value) ? value : null) },
+  spacing: {
+    read: (value) => (within(value, PDF_TEXT_SPACING_MIN, PDF_TEXT_SPACING_MAX) ? value : null),
+    own: 0,
+  },
+  scale: {
+    read: (value) => (within(value, PDF_TEXT_SCALE_MIN, PDF_TEXT_SCALE_MAX) ? value : null),
+    own: 100,
+  },
+};
+
+const BOX_FIELDS: Readonly<Record<keyof BoxFormat, Field>> = {
+  align: { read: (value) => (typeof value === 'string' && ALIGNS.has(value) ? value : null) },
+  lineSpacing: {
+    read: (value) =>
+      within(value, PDF_TEXT_LINE_SPACING_MIN, PDF_TEXT_LINE_SPACING_MAX) ? value : null,
+  },
+  before: {
+    read: (value) => (within(value, 0, PDF_TEXT_PARAGRAPH_SPACING_MAX) ? value : null),
+    own: 0,
+  },
+  after: {
+    read: (value) => (within(value, 0, PDF_TEXT_PARAGRAPH_SPACING_MAX) ? value : null),
+    own: 0,
+  },
+};
+
+/** A format read field by field: undefined where it holds nothing, null where a field is unknown or out of bounds. */
+function parsed<F>(fields: Readonly<Record<string, Field>>, value: unknown): F | null | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) return null;
+  const out: Record<string, unknown> = {};
+  for (const [name, raw] of Object.entries(value)) {
+    const field = fields[name];
+    if (!field) return null;
+    const read = field.read(raw);
+    if (read === null || read === field.own) return null;
+    out[name] = read;
+  }
+  return Object.keys(out).length > 0 ? (out as F) : undefined;
+}
+
+/** Numbers brought into their limits before they are checked: a patch is this person's own, never refused. */
+const RUN_CLAMPS: Readonly<Partial<Record<keyof RunFormat, [number, number]>>> = {
+  size: [PDF_TEXT_SIZE_MIN_PT, PDF_TEXT_SIZE_MAX_PT],
+  spacing: [PDF_TEXT_SPACING_MIN, PDF_TEXT_SPACING_MAX],
+  scale: [PDF_TEXT_SCALE_MIN, PDF_TEXT_SCALE_MAX],
+};
+const BOX_CLAMPS: Readonly<Partial<Record<keyof BoxFormat, [number, number]>>> = {
+  lineSpacing: [PDF_TEXT_LINE_SPACING_MIN, PDF_TEXT_LINE_SPACING_MAX],
+  before: [0, PDF_TEXT_PARAGRAPH_SPACING_MAX],
+  after: [0, PDF_TEXT_PARAGRAPH_SPACING_MAX],
+};
+
+function patched<F extends object>(
+  fields: Readonly<Record<string, Field>>,
+  clamps: Readonly<Record<string, [number, number] | undefined>>,
+  format: F | undefined,
+  patch: object,
+): F | undefined {
+  const out: Record<string, unknown> = { ...format };
+  for (const [name, raw] of Object.entries(patch) as [string, unknown][]) {
+    const field = fields[name];
+    if (!field || raw === undefined) continue;
+    const bounds = clamps[name];
+    const value = typeof raw === 'number' && bounds ? clamp(raw, bounds[0], bounds[1]) : raw;
+    const read = value === null || value === false ? null : field.read(value);
+    if (read === null || read === field.own) delete out[name];
+    else out[name] = read;
+  }
+  return Object.keys(out).length > 0 ? (out as F) : undefined;
+}
+
+function same(one: object | undefined, other: object | undefined): boolean {
+  const a = Object.entries(one ?? {});
+  const b: Record<string, unknown> = { ...other };
+  return a.length === Object.keys(b).length && a.every(([name, value]) => b[name] === value);
+}
+
+export const RunFormat = {
+  /** A run's format: undefined where it holds none, null where it is malformed or outside its limits. */
+  parse: (value: unknown): RunFormat | null | undefined => parsed<RunFormat>(RUN_FIELDS, value),
+  /** The format with the patch's values set and its nulls taken away; undefined where nothing is left. */
+  patch: (format: RunFormat | undefined, patch: RunFormatPatch): RunFormat | undefined =>
+    patched(RUN_FIELDS, RUN_CLAMPS, format, patch),
+  same: (one: RunFormat | undefined, other: RunFormat | undefined): boolean => same(one, other),
+  /** How a run of this format is set, its fragment's own size `own`. */
+  setting: (format: RunFormat | undefined, own: number): RunSetting => {
+    const base = format?.size ?? own;
+    const size = format?.script ? base * PDF_TEXT_SCRIPT_SIZE : base;
+    const rise =
+      format?.script === 'super'
+        ? base * PDF_TEXT_SUPERSCRIPT_EM
+        : format?.script === 'sub'
+          ? -base * PDF_TEXT_SUBSCRIPT_EM
+          : 0;
+    return {
+      size,
+      rise,
+      scale: (format?.scale ?? 100) / 100,
+      spacing: ((format?.spacing ?? 0) / 1000) * size,
+    };
+  },
+} as const;
+
+export const BoxFormat = {
+  parse: (value: unknown): BoxFormat | null | undefined => parsed<BoxFormat>(BOX_FIELDS, value),
+  patch: (format: BoxFormat | undefined, patch: BoxFormatPatch): BoxFormat | undefined =>
+    patched(BOX_FIELDS, BOX_CLAMPS, format, patch),
+  same: (one: BoxFormat | undefined, other: BoxFormat | undefined): boolean => same(one, other),
+} as const;

@@ -68,14 +68,7 @@ export function rewriteTextBoxes(
     let lost = 0;
     for (const { page, edit } of edits) {
       const index = indexOf.get(page);
-      const laid =
-        index === undefined
-          ? null
-          : layTextEdit(file, {
-              page: index,
-              lines: TextBoxEntry.lines(edit),
-              text: TextBoxEntry.text(edit),
-            });
+      const laid = index === undefined ? null : layTextEdit(file, TextBoxEntry.edit(index, edit));
       if (index === undefined || !laid) {
         lost += 1;
         continue;

@@ -59,3 +59,42 @@ describe('BoxText', () => {
     ).toEqual([1, 1, 2]);
   });
 });
+
+// editing-text.md "Formatting": a format changes the characters it is given; typed text takes the format at the caret.
+describe('BoxText formats', () => {
+  const text: BoxText = [
+    { text: 'Hello ', look: 3 },
+    { text: 'there', look: 5 },
+  ];
+
+  it('formats the characters between two indexes, splitting runs where it starts and ends', () => {
+    expect(BoxText.format(text, 2, 8, { underline: true })).toEqual([
+      { text: 'He', look: 3 },
+      { text: 'llo ', look: 3, format: { underline: true } },
+      { text: 'th', look: 5, format: { underline: true } },
+      { text: 'ere', look: 5 },
+    ]);
+  });
+
+  it('joins runs again when a format is taken away', () => {
+    const underlined = BoxText.format(text, 2, 8, { underline: true });
+    expect(BoxText.format(underlined, 0, 11, { underline: null })).toEqual(text);
+  });
+
+  it('types in the format at the caret', () => {
+    const sized = BoxText.format(text, 0, 6, { size: 20 });
+    expect(BoxText.replace(sized, 6, 6, '!', 3)).toEqual([
+      { text: 'Hello !', look: 3, format: { size: 20 } },
+      { text: 'there', look: 5 },
+    ]);
+  });
+
+  it('reads the runs between two indexes, and each character’s format', () => {
+    const sized = BoxText.format(text, 0, 2, { size: 20 });
+    expect(BoxText.between(sized, 1, 4)).toEqual([
+      { text: 'e', look: 3, format: { size: 20 } },
+      { text: 'll', look: 3 },
+    ]);
+    expect(BoxText.formats(sized).slice(0, 3)).toEqual([{ size: 20 }, { size: 20 }, undefined]);
+  });
+});

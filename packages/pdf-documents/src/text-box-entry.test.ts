@@ -95,3 +95,35 @@ describe('TextBoxEntry', () => {
     expect(TextBoxEntry.parse(many)).toBeNull();
   });
 });
+
+// live-editing-and-storage.md "The layout": runs `{ text, look, format? }` and the box's own `format?`.
+describe('TextBoxEntry formats', () => {
+  const formatted = BoxText.format(
+    [
+      { text: 'Hello ', look: 3 },
+      { text: 'there', look: 5 },
+    ],
+    0,
+    5,
+    { size: 18, colour: '#aa0000' },
+  );
+
+  it('carries each run’s format and the box’s, and gives them back', () => {
+    const entry = TextBoxEntry.of([[3, 5]], formatted, { align: 'centre' });
+    expect(entry.format).toEqual({ align: 'centre' });
+    expect(entry.runs[0]).toEqual({
+      text: 'Hello',
+      look: 'o:3',
+      format: { size: 18, colour: '#aa0000' },
+    });
+    expect(TextBoxEntry.parse(JSON.parse(JSON.stringify(entry)))).toEqual(entry);
+    expect(TextBoxEntry.text(entry)).toEqual(formatted);
+  });
+
+  it('reads an entry holding a format outside its limits as no edit', () => {
+    const entry = TextBoxEntry.of([[3, 5]], formatted);
+    const sized = { ...entry, runs: [{ ...entry.runs[0], format: { size: 4000 } }] };
+    expect(TextBoxEntry.parse(sized)).toBeNull();
+    expect(TextBoxEntry.parse({ ...entry, format: { align: 'middle' } })).toBeNull();
+  });
+});

@@ -144,3 +144,97 @@ describe('a text box typed in', () => {
     await engine.close();
   });
 });
+
+// editing-text.md "Formatting": what each format is, drawn by the engine in the fragment's own font.
+describe('a formatted text box', () => {
+  const formatted = (
+    box: { lines: readonly (readonly number[])[]; fragments: readonly number[] },
+    words: string,
+    format: Parameters<typeof BoxText.format>[3],
+    boxFormat?: TextBoxEdit['format'],
+  ): TextBoxEdit => ({
+    page: 0,
+    lines: box.lines,
+    text: BoxText.format(
+      BoxText.of([{ text: words, look: box.fragments[0]! }]),
+      0,
+      words.length,
+      format,
+    ),
+    ...(boxFormat ? { format: boxFormat } : {}),
+  });
+
+  const advanceOf = async (format: Parameters<typeof BoxText.format>[3]) => {
+    reader.open(await textPdf(1));
+    const box = reader.pageTextBoxes(0)!.boxes[0]!;
+    const [laid] = reader.showTextEdits([formatted(box, 'HH', format)]);
+    reader.close();
+    const line = laid!.layout.lines[0]!;
+    return { advance: line.x[1]! - line.x[0]!, size: line.size, sizes: laid!.sizes };
+  };
+
+  it('sets a run at its size, its scale and its spacing, from the fragment’s own 12 points', async () => {
+    const plain = await advanceOf({});
+    expect(plain.advance).toBeCloseTo(0.722 * 12, 2);
+    expect(Object.values(plain.sizes)).toContain(12);
+    const sized = await advanceOf({ size: 24 });
+    expect(sized.advance).toBeCloseTo(0.722 * 24, 2);
+    expect(sized.size).toBe(24);
+    expect((await advanceOf({ scale: 50 })).advance).toBeCloseTo(0.722 * 6, 2);
+    expect((await advanceOf({ spacing: 100 })).advance).toBeCloseTo(0.722 * 12 + 1.2, 2);
+  });
+
+  it('draws a run in its colour', async () => {
+    reader.open(await textPdf(1));
+    const box = reader.pageTextBoxes(0)!.boxes[0]!;
+    reader.showTextEdits([formatted(box, 'Hello there', { colour: '#ff0000', size: 30 })]);
+    const page = reader.drawPage(0, 1)!;
+    reader.close();
+    let red = 0;
+    for (let at = 0; at < page.rgba.length; at += 4)
+      if (page.rgba[at]! > 200 && page.rgba[at + 1]! < 80 && page.rgba[at + 2]! < 80) red += 1;
+    expect(red).toBeGreaterThan(50);
+  });
+
+  it('draws an underline as a band below the baseline, and a strikethrough not there', async () => {
+    const inkBelow = async (format: Parameters<typeof BoxText.format>[3]) => {
+      reader.open(await textPdf(1));
+      const box = reader.pageTextBoxes(0)!.boxes[0]!;
+      const [laid] = reader.showTextEdits([formatted(box, 'xxxx', { ...format, size: 40 })]);
+      const page = reader.drawPage(0, 1)!;
+      reader.close();
+      const line = laid!.layout.lines[0]!;
+      // The view row a little below the baseline, where an x draws nothing of its own, across the run alone.
+      const y = line.baseline - 0.12 * 40;
+      const from = PageView.toView(page.toView, { x: line.x[0]!, y });
+      const to = PageView.toView(page.toView, { x: line.x[4]!, y });
+      const row = Math.round(from.y);
+      let dark = 0;
+      for (let x = Math.ceil(from.x); x < Math.floor(to.x); x += 1)
+        if (page.rgba[(row * page.width + x) * 4]! < 128) dark += 1;
+      return dark;
+    };
+    // The page's own number may lie on that row: the underline adds a band across the run's width.
+    const plain = await inkBelow({});
+    expect((await inkBelow({ underline: true })) - plain).toBeGreaterThan(40);
+    expect(await inkBelow({ strike: true })).toBe(plain);
+  });
+
+  it('lays a box out with its own alignment and line spacing', async () => {
+    reader.open(await textPdf(1));
+    const box = reader.pageTextBoxes(0)!.boxes[0]!;
+    const words =
+      'one two three four five six seven eight nine ten eleven twelve thirteen fourteen';
+    const [plain] = reader.showTextEdits([formatted(box, words, { size: 30 })]);
+    const [spaced] = reader.showTextEdits([
+      formatted(box, words, { size: 30 }, { lineSpacing: 2, align: 'right' }),
+    ]);
+    reader.close();
+    const step = (laid: typeof plain) =>
+      laid!.layout.lines[0]!.baseline - laid!.layout.lines[1]!.baseline;
+    expect(step(spaced)).toBeCloseTo(2 * 1.2 * 30, 3);
+    expect(step(spaced)).toBeGreaterThan(step(plain));
+    const right = spaced!.layout.lines[0]!;
+    expect(right.x[0]).toBeGreaterThan(plain!.layout.lines[0]!.x[0]!);
+  });
+});

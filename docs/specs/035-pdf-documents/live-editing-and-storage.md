@@ -59,9 +59,11 @@ writes one shape `(default)`:
 - **An object's edit is keyed by its page name and its object name together** (`p:4/o:0`), one entry each, so two
   people's first edits of one page never race to make one map for the page `(default)`.
 - **An edited text box** is put whole under its first fragment's name: `kind` `text`; `lines`, each line's fragments
-  by object name, as the box was grouped; `runs`, its words as runs `{ text, look }`, `look` the object name of the
-  fragment whose look a run takes ([Editing text](editing-text.md#together)). An entry naming an object or a page
-  twice, passing `PDF_TEXT_BOX_MAX_CHARS` or `PDF_PAGE_FRAGMENTS_MAX`, or malformed is read as no edit `(default)`.
+  by object name, as the box was grouped; `runs`, its words as runs `{ text, look, format? }`, `look` the object name
+  of the fragment whose look a run takes, `format` what the run changes of it; and `format?`, the box's own
+  ([Editing text](editing-text.md#formatting)). An entry naming an object or a page twice, passing
+  `PDF_TEXT_BOX_MAX_CHARS` or `PDF_PAGE_FRAGMENTS_MAX`, holding a format outside its limits, or malformed is read as no
+  edit `(default)`.
 - **The state names its stored file.** A client never applies live changes to a stored file other than `stored.blob`:
   it fetches that file first. A state without `stored` is read as changes on the tab's `blob`, empty.
 - **Empty is the common case.** A PDF nobody changed has no state at all; nothing is written by reading

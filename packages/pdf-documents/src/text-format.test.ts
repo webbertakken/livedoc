@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BoxFormat,
+  PDF_TEXT_LINE_SPACING_MAX,
+  PDF_TEXT_PARAGRAPH_SPACING_MAX,
+  PDF_TEXT_SCALE_MAX,
+  PDF_TEXT_SCALE_MIN,
+  PDF_TEXT_SCRIPT_SIZE,
+  PDF_TEXT_SIZE_MAX_PT,
+  PDF_TEXT_SPACING_MAX,
+  PDF_TEXT_SPACING_MIN,
+  PDF_TEXT_SUBSCRIPT_EM,
+  PDF_TEXT_SUPERSCRIPT_EM,
+  RunFormat,
+} from './text-format';
+
+// editing-text.md "Formatting": each run holds the formats it changes, the box its own; a format put back to the
+// fragment's own is no format; a format outside its limits is refused, as it comes from other people's browsers.
+
+describe('RunFormat.parse', () => {
+  it('reads every format within its limits', () => {
+    const format = {
+      size: 14,
+      colour: '#1a2b3c',
+      underline: true,
+      strike: true,
+      script: 'super',
+      spacing: 50,
+      scale: 120,
+    };
+    expect(RunFormat.parse(format)).toEqual(format);
+  });
+
+  it('reads nothing as no format', () => {
+    expect(RunFormat.parse(undefined)).toBeUndefined();
+    expect(RunFormat.parse({})).toBeUndefined();
+  });
+
+  it('refuses a format outside its limits, or malformed', () => {
+    for (const value of [
+      { size: 0 },
+      { size: PDF_TEXT_SIZE_MAX_PT + 1 },
+      { size: Number.NaN },
+      { colour: 'red' },
+      { colour: '#12345' },
+      { underline: false },
+      { underline: 'yes' },
+      { script: 'middle' },
+      { spacing: PDF_TEXT_SPACING_MIN - 1 },
+      { spacing: PDF_TEXT_SPACING_MAX + 1 },
+      { scale: PDF_TEXT_SCALE_MIN - 1 },
+      { scale: PDF_TEXT_SCALE_MAX + 1 },
+      { weight: 700 },
+      [],
+      'bold',
+    ])
+      expect(RunFormat.parse(value), JSON.stringify(value)).toBeNull();
+  });
+});
+
+describe('RunFormat.patch', () => {
+  it('sets what the patch sets and clears what it clears', () => {
+    expect(RunFormat.patch({ size: 10, underline: true }, { size: 12, underline: null })).toEqual({
+      size: 12,
+    });
+  });
+
+  it('keeps no format a fragment has of its own: no spacing, a scale of 100, no line', () => {
+    expect(RunFormat.patch({ spacing: 40 }, { spacing: 0 })).toBeUndefined();
+    expect(RunFormat.patch(undefined, { scale: 100 })).toBeUndefined();
+    expect(RunFormat.patch(undefined, { underline: false })).toBeUndefined();
+  });
+
+  it('writes the colour in lower case', () => {
+    expect(RunFormat.patch(undefined, { colour: '#AABBCC' })).toEqual({ colour: '#aabbcc' });
+  });
+
+  it('clamps a size, a spacing and a scale into their limits', () => {
+    expect(RunFormat.patch(undefined, { size: 1000, spacing: 5000, scale: 1 })).toEqual({
+      size: PDF_TEXT_SIZE_MAX_PT,
+      spacing: PDF_TEXT_SPACING_MAX,
+      scale: PDF_TEXT_SCALE_MIN,
+    });
+  });
+});
+
+describe('RunFormat.same', () => {
+  it('compares by value, no format and an empty one alike', () => {
+    expect(RunFormat.same({ size: 9, underline: true }, { underline: true, size: 9 })).toBe(true);
+    expect(RunFormat.same(undefined, undefined)).toBe(true);
+    expect(RunFormat.same({ size: 9 }, undefined)).toBe(false);
+  });
+});
+
+describe('RunFormat.setting', () => {
+  it('sets a run from its fragment’s own size: the size, its script and its rise', () => {
+    expect(RunFormat.setting(undefined, 10)).toEqual({ size: 10, rise: 0, scale: 1, spacing: 0 });
+    expect(RunFormat.setting({ size: 20, script: 'super' }, 10)).toEqual({
+      size: 20 * PDF_TEXT_SCRIPT_SIZE,
+      rise: 20 * PDF_TEXT_SUPERSCRIPT_EM,
+      scale: 1,
+      spacing: 0,
+    });
+    expect(RunFormat.setting({ script: 'sub', scale: 50, spacing: 100 }, 10)).toEqual({
+      size: 10 * PDF_TEXT_SCRIPT_SIZE,
+      rise: -10 * PDF_TEXT_SUBSCRIPT_EM,
+      scale: 0.5,
+      // A thousandth of an em of the size the run is set at.
+      spacing: (100 / 1000) * 10 * PDF_TEXT_SCRIPT_SIZE,
+    });
+  });
+});
+
+describe('BoxFormat', () => {
+  it('reads a box format within its limits', () => {
+    const format = { align: 'centre', lineSpacing: 1.5, before: 6, after: 12 };
+    expect(BoxFormat.parse(format)).toEqual(format);
+    expect(BoxFormat.parse(undefined)).toBeUndefined();
+  });
+
+  it('refuses one outside its limits', () => {
+    for (const value of [
+      { align: 'middle' },
+      { lineSpacing: PDF_TEXT_LINE_SPACING_MAX + 1 },
+      { before: -1 },
+      { after: PDF_TEXT_PARAGRAPH_SPACING_MAX + 1 },
+      { size: 3 },
+    ])
+      expect(BoxFormat.parse(value), JSON.stringify(value)).toBeNull();
+  });
+
+  it('patches, keeping no zero spacing', () => {
+    expect(
+      BoxFormat.patch({ align: 'right', before: 4 }, { align: null, before: 0 }),
+    ).toBeUndefined();
+    expect(BoxFormat.patch(undefined, { lineSpacing: 2 })).toEqual({ lineSpacing: 2 });
+  });
+});
