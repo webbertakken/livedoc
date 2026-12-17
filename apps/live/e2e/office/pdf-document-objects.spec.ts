@@ -161,6 +161,7 @@ test('a picture is inserted, described, dropped, replaced and saved as it came',
     'aria-pressed',
     'true',
   );
+  await (await officeMenuItem(page, ['View', 'Zoom', 'Fit page'])).click();
   await page.screenshot({ path: test.info().outputPath('pdf-picture-inserted.png') });
   const inserted = await downloadedPdf(page);
   expect(colourAt(inserted, 306, 396)).toEqual(GREEN);
