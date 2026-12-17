@@ -267,7 +267,8 @@ replace it silently.
   far it is turned anticlockwise about its middle as read, each absent where it is the box's own. It is kept with
   the box's edit, so everyone, the room and the command line draw and bake it alike; a box moved, resized or turned
   is written as an edited box is ([In the file](#in-the-file)).
-- **The edge** `(default)`: a band `PDF_TEXT_BOX_EDGE_PX` wide along a box's outline, its cursor a move cursor; a drag
+- **The edge** `(default)`: the outer half of a band `PDF_TEXT_BOX_EDGE_PX` wide along a box's outline, its cursor a
+  move cursor; inside the outline a press is the box's and places the caret. A drag
   from it moves the box, shown as an outline as it goes, the pointer held on the page, and written once let go
   as one step of undo. A pointer moved less than `PDF_DRAG_SLOP_PX` is a press, which places the caret.
 - **The handles** `(default)`: the box holding the caret shows a handle on its left and right sides and a rotate handle
@@ -346,28 +347,28 @@ replace it silently.
 
 ## Limits
 
-| Constant                                                 | Value       | Why                                                                                      |
-| -------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
-| `PDF_TEXT_BOX_MAX_CHARS`                                 | 50,000      | `(default)` One box; a page of dense text is about 5,000                                 |
-| `PDF_TEXT_BOX_HOLD_MS`                                   | 5,000       | `(default)` A box is held this long after its last keystroke; safe range 2,000 to 30,000 |
-| `PDF_EDIT_GUARD_TOLERANCE`                               | 0.0001      | `(default)` Share of pixels outside the box that may differ: anti-aliasing noise only    |
-| `PDF_REPLACE_ALL_MAX`                                    | 10,000      | `(default)` Replacements in one Replace all; more asks to narrow the search              |
-| `PDF_PAGE_FRAGMENTS_MAX`                                 | 20,000      | `(default)` Fragments read from one page; the rest are left as they are drawn, counted   |
-| `PDF_FONT_SUBSET_MAX_BYTES`                              | 2,097,152   | `(default)` One embedded subset; a large CJK subset is under a megabyte                  |
-| `PDF_TEXT_RUN_SIZE_MIN_PT`, `PDF_TEXT_RUN_SIZE_MAX_PT`   | 1, 400      | A run's size, in points                                                                  |
-| `PDF_TEXT_SCRIPT_SIZE`                                   | 0.65        | `(default)` A superscript's or a subscript's size, as a share of its run's               |
-| `PDF_TEXT_SUPERSCRIPT_EM`, `PDF_TEXT_SUBSCRIPT_EM`       | 0.35, 0.15  | `(default)` How far a script is raised or lowered, in ems of its run's size              |
-| `PDF_TEXT_RULE_EM`                                       | 0.06        | `(default)` An underline's or a strikethrough's thickness, in ems                        |
-| `PDF_TEXT_UNDERLINE_EM`, `PDF_TEXT_STRIKE_EM`            | 0.12, 0.28  | `(default)` Where they lie: below and above the baseline, in ems                         |
-| `PDF_TEXT_SPACING_MIN`, `PDF_TEXT_SPACING_MAX`           | -200, 1,000 | `(default)` Character spacing, in thousandths of an em                                   |
-| `PDF_TEXT_SCALE_MIN`, `PDF_TEXT_SCALE_MAX`               | 25, 400     | `(default)` Horizontal scale, per cent                                                   |
-| `PDF_TEXT_LINE_SPACING_MIN`, `PDF_TEXT_LINE_SPACING_MAX` | 0.5, 4      | `(default)` Line spacing, a multiple of single                                           |
-| `PDF_TEXT_PARAGRAPH_SPACING_MAX`                         | 400         | `(default)` Space before or after a paragraph, in points                                 |
-| `PDF_TEXT_BOX_MIN_WIDTH_PT`                              | 12          | `(default)` A box's narrowest width, about two letters at 10 points                      |
-| `PDF_TEXT_BOX_PLACE_MAX_PT`                              | 14,400      | The farthest a box moves and its widest width: the largest page side PDF allows          |
-| `PDF_TEXT_BOX_NEW_WIDTH_PT`                              | 200         | `(default)` A new box's width from a press with no drag, in points                       |
-| `PDF_TEXT_BOX_NEW_SIZE_PT`                               | 12          | `(default)` A new box's size, in points: a document's usual body text                    |
-| `PDF_TEXT_BOX_EDGE_PX`                                   | 8           | `(default)` The band along a box's outline a drag moves it by, in pixels                 |
+| Constant                                                 | Value       | Why                                                                                       |
+| -------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
+| `PDF_TEXT_BOX_MAX_CHARS`                                 | 50,000      | `(default)` One box; a page of dense text is about 5,000                                  |
+| `PDF_TEXT_BOX_HOLD_MS`                                   | 5,000       | `(default)` A box is held this long after its last keystroke; safe range 2,000 to 30,000  |
+| `PDF_EDIT_GUARD_TOLERANCE`                               | 0.0001      | `(default)` Share of pixels outside the box that may differ: anti-aliasing noise only     |
+| `PDF_REPLACE_ALL_MAX`                                    | 10,000      | `(default)` Replacements in one Replace all; more asks to narrow the search               |
+| `PDF_PAGE_FRAGMENTS_MAX`                                 | 20,000      | `(default)` Fragments read from one page; the rest are left as they are drawn, counted    |
+| `PDF_FONT_SUBSET_MAX_BYTES`                              | 2,097,152   | `(default)` One embedded subset; a large CJK subset is under a megabyte                   |
+| `PDF_TEXT_RUN_SIZE_MIN_PT`, `PDF_TEXT_RUN_SIZE_MAX_PT`   | 1, 400      | A run's size, in points                                                                   |
+| `PDF_TEXT_SCRIPT_SIZE`                                   | 0.65        | `(default)` A superscript's or a subscript's size, as a share of its run's                |
+| `PDF_TEXT_SUPERSCRIPT_EM`, `PDF_TEXT_SUBSCRIPT_EM`       | 0.35, 0.15  | `(default)` How far a script is raised or lowered, in ems of its run's size               |
+| `PDF_TEXT_RULE_EM`                                       | 0.06        | `(default)` An underline's or a strikethrough's thickness, in ems                         |
+| `PDF_TEXT_UNDERLINE_EM`, `PDF_TEXT_STRIKE_EM`            | 0.12, 0.28  | `(default)` Where they lie: below and above the baseline, in ems                          |
+| `PDF_TEXT_SPACING_MIN`, `PDF_TEXT_SPACING_MAX`           | -200, 1,000 | `(default)` Character spacing, in thousandths of an em                                    |
+| `PDF_TEXT_SCALE_MIN`, `PDF_TEXT_SCALE_MAX`               | 25, 400     | `(default)` Horizontal scale, per cent                                                    |
+| `PDF_TEXT_LINE_SPACING_MIN`, `PDF_TEXT_LINE_SPACING_MAX` | 0.5, 4      | `(default)` Line spacing, a multiple of single                                            |
+| `PDF_TEXT_PARAGRAPH_SPACING_MAX`                         | 400         | `(default)` Space before or after a paragraph, in points                                  |
+| `PDF_TEXT_BOX_MIN_WIDTH_PT`                              | 12          | `(default)` A box's narrowest width, about two letters at 10 points                       |
+| `PDF_TEXT_BOX_PLACE_MAX_PT`                              | 14,400      | The farthest a box moves and its widest width: the largest page side PDF allows           |
+| `PDF_TEXT_BOX_NEW_WIDTH_PT`                              | 200         | `(default)` A new box's width from a press with no drag, in points                        |
+| `PDF_TEXT_BOX_NEW_SIZE_PT`                               | 12          | `(default)` A new box's size, in points: a document's usual body text                     |
+| `PDF_TEXT_BOX_EDGE_PX`                                   | 12          | `(default)` The band along a box's outline a drag moves it by, half outside it, in pixels |
 
 ## Share roles
 
