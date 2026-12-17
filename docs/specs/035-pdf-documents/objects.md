@@ -179,7 +179,8 @@ page furniture: followed in every mode, changed in Editing.
 Replaced|Arranged|Aligned>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`. Never an address
   or a description.
 - Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|deleted>`,
-  `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] object-edits count=<n> removed=<n>`,
+  `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] objects-failed page=<n>`,
+  `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
   `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|readback>`, `[pdf] picture-added bytes=<n>
 type=<type>`, `[pdf] link-refused reason=<scheme|length>`.
 
