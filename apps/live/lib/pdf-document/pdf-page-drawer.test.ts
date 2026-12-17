@@ -1,5 +1,5 @@
 // docs/specs/035-pdf-documents/reading-surface.md "The pages": one draw at a time, the page asked for last first.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   PageName,
   PDF_PAGE_PICTURE_MAX_PIXELS,
@@ -7,6 +7,9 @@ import {
   type PageInfo,
 } from '@livedoc/pdf-documents';
 import { pdfPageDrawer, pictureScale } from './pdf-page-drawer';
+
+const logged = vi.hoisted(() => ({ debugLog: vi.fn() }));
+vi.mock('@/lib/debug-log', () => logged);
 
 const bitmap = (index: number): PageBitmap => ({
   width: index,
@@ -194,6 +197,22 @@ describe('the page drawer', () => {
     const good = drawer.draw(4, 1);
     pdf.finish();
     expect((await good)?.width).toBe(4);
+  });
+
+  // A draw the engine refuses (a stopped worker) answers nothing and is logged; the line goes on, never stalled.
+  it('answers a draw the engine refuses with nothing, logs it, and goes on', async () => {
+    let refuse = true;
+    const drawer = pdfPageDrawer({
+      drawPage: async (index: number) => {
+        if (refuse) throw new Error('stopped');
+        return bitmap(index);
+      },
+      drawTile: async () => null,
+    });
+    expect(await drawer.draw(2, 1)).toBeNull();
+    expect(logged.debugLog).toHaveBeenCalledWith('[pdf] draw-failed key=page:2', expect.any(Error));
+    refuse = false;
+    expect((await drawer.draw(4, 1))?.width).toBe(4);
   });
 });
 

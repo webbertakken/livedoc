@@ -10,6 +10,7 @@ import {
   type PdfEngine,
   type TileRect,
 } from '@livedoc/pdf-documents';
+import { debugLog } from '@/lib/debug-log';
 
 // One draw waiting its turn, by its name: a page's picture (`page:<index>`) or a tile (its own key).
 type Waiting = {
@@ -71,7 +72,11 @@ export function pdfPageDrawer(engine: Pick<PdfEngine, 'drawPage' | 'drawTile'>):
     const turn = waiting.pop() ?? thumbnails.pop();
     if (!turn) return;
     drawing = true;
-    const bitmap = await turn.run();
+    // A draw the engine refuses answers nothing: the line goes on, never stalled behind it.
+    const bitmap = await turn.run().catch((error: unknown) => {
+      debugLog(`[pdf] draw-failed key=${turn.key}`, error);
+      return null;
+    });
     drawing = false;
     turn.settle(bitmap);
     if (bitmap && turn.key.startsWith(PAGE_KEY)) pictureDrawn();
