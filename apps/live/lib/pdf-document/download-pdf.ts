@@ -7,6 +7,7 @@ import type { BlobKey } from '@livedoc/document';
 import {
   PdfLiveChanges,
   pdfDigest,
+  type BakeGuard,
   type BakeRefusal,
   type PdfEngine,
 } from '@livedoc/pdf-documents';
@@ -20,7 +21,7 @@ export type PdfDownload =
       bytes: Uint8Array<ArrayBuffer>;
       fileName: string;
     }
-  | { ok: false; refusal: BakeRefusal };
+  | { ok: false; refusal: BakeRefusal; guard?: BakeGuard };
 
 /** "This PDF couldn't be written. Your changes are safe." (saving.md "Errors"). */
 export const BAKE_FAILED_COPY = "This PDF couldn't be written. Your changes are safe.";
@@ -33,13 +34,31 @@ export const FACES_FAILED_COPY =
 export const PICTURES_FAILED_COPY =
   "Some of this PDF's stamps need a picture that couldn't be read. Check your connection, then try again. Your changes are safe.";
 
+/**
+ * A page that failed a guard (editing-text.md "Guards"): the page named, which guard as its Details, the edit kept.
+ */
+export const pdfEditGuardProblem = ({ page, reason }: BakeGuard): string =>
+  `Page ${page} couldn't be written without changing other parts of it. ${
+    reason === 'pixels'
+      ? 'Other parts of the page would look different.'
+      : 'The edited text would read back differently.'
+  } Your changes are safe.`;
+
 /** What a person is told of a bake that was not handed out. */
-export const bakeProblemOf = (refusal: BakeRefusal): string =>
-  refusal === 'faces-unavailable'
-    ? FACES_FAILED_COPY
-    : refusal === 'pictures-unavailable'
-      ? PICTURES_FAILED_COPY
-      : BAKE_FAILED_COPY;
+export const bakeProblemOf = ({
+  refusal,
+  guard,
+}: {
+  refusal: BakeRefusal;
+  guard?: BakeGuard;
+}): string =>
+  guard
+    ? pdfEditGuardProblem(guard)
+    : refusal === 'faces-unavailable'
+      ? FACES_FAILED_COPY
+      : refusal === 'pictures-unavailable'
+        ? PICTURES_FAILED_COPY
+        : BAKE_FAILED_COPY;
 
 /** Reads a picture a mark names, by its key, from where the document holds it. */
 export type ReadPicture = (key: BlobKey) => Promise<Uint8Array<ArrayBuffer>>;

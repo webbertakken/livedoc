@@ -3,7 +3,7 @@
 // live changes, their pictures and the mark faces alone. No reader is needed: what the form's calculations come to is
 // handed in by the engine, and the room bakes only a form that calculates nothing. Deterministic: the same inputs give
 // the same bytes wherever it runs.
-import type { BakeRefusal, PdfEngineLog } from '../engine-contract';
+import type { BakeGuard, BakeRefusal, PdfEngineLog } from '../engine-contract';
 import { StampPictureBytes } from '../custom-stamp';
 import { pdfDigest } from '../digest';
 import type { FieldBehaviour } from '../field-scripts';
@@ -54,7 +54,7 @@ export type LiveBake =
       readonly boxFaces: readonly string[];
     })
   | { readonly ok: true; readonly kind: 'unchanged'; readonly bytes: Uint8Array<ArrayBuffer> }
-  | { readonly ok: false; readonly refusal: BakeRefusal };
+  | { readonly ok: false; readonly refusal: BakeRefusal; readonly guard?: BakeGuard };
 
 /** The stored file with the live changes written in; the stored file itself where there are none. */
 export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake> {
@@ -123,6 +123,11 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     if (!rewritten) return { ok: false, refusal: 'unreadable' };
     // editing-text.md "Missing glyphs": a face a box needs that did not load stops the bake by name, as a mark's.
     if ('faceFailed' in rewritten) return { ok: false, refusal: 'faces-unavailable' };
+    // editing-text.md "Guards": a page that would not be written as drawn refuses the bake, naming the page.
+    if ('guardFailed' in rewritten) {
+      const { page, reason } = rewritten.guardFailed;
+      return { ok: false, refusal: 'edit-guard', guard: { page, reason } };
+    }
     boxFaces = rewritten.faces;
     log(
       `[pdf] text-rewrite count=${rewritten.count} lost=${rewritten.lost} ms=${Date.now() - started}`,

@@ -202,7 +202,12 @@ export type BakeRefusal =
   | 'faces-unavailable'
   | 'pictures-unavailable'
   /** The changes hold an edited text box and the runtime has no reader to write it (editing-text.md "In the file"). */
-  | 'rewrite-unavailable';
+  | 'rewrite-unavailable'
+  /** A page regenerated for an edited text box failed a guard (editing-text.md "Guards"): `guard` names it. */
+  | 'edit-guard';
+
+/** The page a guard refused a bake for, from 1, and which guard failed (editing-text.md "Guards"). */
+export type BakeGuard = { readonly page: number; readonly reason: 'pixels' | 'readback' };
 
 export type BakeResult =
   | {
@@ -220,7 +225,7 @@ export type BakeResult =
       /** The face files text boxes were set in where the file's fonts lack a character (editing-text.md). */
       readonly boxFaces: readonly string[];
     }
-  | { readonly ok: false; readonly refusal: BakeRefusal };
+  | { readonly ok: false; readonly refusal: BakeRefusal; readonly guard?: BakeGuard };
 
 /** What a flattening writes into the page content (document-tools.md "Flattening"). */
 export type FlattenTarget = 'marks' | 'fields' | 'both';

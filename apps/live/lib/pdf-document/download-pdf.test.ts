@@ -157,6 +157,13 @@ describe('a custom stamp’s picture in a bake', () => {
     });
     expect(engine.bake).toHaveBeenCalledWith(expect.any(Uint8Array), new Map());
     expect(download).toEqual({ ok: false, refusal: 'pictures-unavailable' });
-    expect(bakeProblemOf('pictures-unavailable')).toBe(PICTURES_FAILED_COPY);
+    expect(bakeProblemOf({ refusal: 'pictures-unavailable' })).toBe(PICTURES_FAILED_COPY);
+  });
+
+  // editing-text.md "Guards": the page named, which guard failed as its Details, the edit kept.
+  it('names the page a guard refused the bake for, and which guard', () => {
+    expect(bakeProblemOf({ refusal: 'edit-guard', guard: { page: 2, reason: 'readback' } })).toBe(
+      "Page 2 couldn't be written without changing other parts of it. The edited text would read back differently. Your changes are safe.",
+    );
   });
 });
