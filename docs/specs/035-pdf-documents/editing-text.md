@@ -227,8 +227,13 @@ replace it silently.
   `(default)`.
 - **The notice** is shown once each time a box first needs a face in place of a file's font, as a message, and is
   the box's description while it holds the caret `(default)`.
-- A font whose licence flags forbid embedding or editing is never embedded; its text is replaced in a document font,
-  with the notice saying why.
+- **A font whose licence flags forbid editing is never written with**: a box's characters in it, typed or as read,
+  are set as a character it lacks is, down the steps above, and the notice says why: "This text uses Arimo, because
+  the licence of Helvetica in this file does not allow editing." Bold and Italic never take its face.
+- **The licence flags** are the `fsType` of the font's embedded program's OS/2 table, read once a page as its glyph
+  count is: Restricted or Preview and Print forbid editing unless Editable is set too, and Bitmap only always;
+  Installable, Editable, a program with no OS/2 table (Type 1, bare CFF) and a font the file does not embed allow it
+  `(default)`.
 - A Type 3 font (glyphs as drawings) has no characters to type with: its box is edited only by replacing all of it
   in a document font, asked first.
 

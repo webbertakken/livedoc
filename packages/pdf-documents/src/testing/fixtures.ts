@@ -48,8 +48,15 @@ export async function textPdf(pages = 2): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 /** A face of the Fontsource packages cut to the characters of `text`, glyph ids kept, with a character map of them. */
-async function subsetOf(file: string, text: string): Promise<Uint8Array> {
-  const tables = await woffTables(await markFaceFiles(file));
+/** A face's subset holding `text`'s glyphs; its OS/2 licence flags set to `fsType` where given. */
+async function subsetOf(file: string, text: string, fsType?: number): Promise<Uint8Array> {
+  const read = await woffTables(await markFaceFiles(file));
+  const tables = new Map(read);
+  if (fsType !== undefined) {
+    const os2 = read.get('OS/2')!.slice();
+    new DataView(os2.buffer).setUint16(8, fsType);
+    tables.set('OS/2', os2);
+  }
   const characters = Sfnt.characters(tables);
   const kept = new Map(
     [...new Set(text)].flatMap((character) => {
@@ -74,6 +81,27 @@ export async function pageFontsPdf(): Promise<Uint8Array<ArrayBuffer>> {
   const bold = pdf.embedFont(await subsetOf('lora/files/lora-latin-700-normal.woff', boldLine));
   page.drawText('A heading in Helvetica', { x: 72, y: 730, size: 14 });
   page.drawText(line, { x: 72, y: 690, size: 12, font: lora });
+  page.drawText(boldLine, { x: 72, y: 600, size: 12, font: bold });
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/** OS/2's fsType of a face its licence restricts: no embedding, so no editing (editing-text.md "Missing glyphs"). */
+export const FS_TYPE_RESTRICTED = 0x0002;
+
+/**
+ * One US Letter page with a line in a Lora subset whose licence flags forbid editing, and a line in a Lora Bold one
+ * whose flags allow it (editing-text.md "Missing glyphs": a font whose licence flags forbid editing).
+ */
+export async function lockedFontPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  const page = pdf.addPage({ width: 612, height: 792 });
+  const line = 'A line its licence locks';
+  const boldLine = 'Lora Bold sets this one';
+  const locked = pdf.embedFont(
+    await subsetOf('lora/files/lora-latin-400-normal.woff', line, FS_TYPE_RESTRICTED),
+  );
+  const bold = pdf.embedFont(await subsetOf('lora/files/lora-latin-700-normal.woff', boldLine));
+  page.drawText(line, { x: 72, y: 690, size: 12, font: locked });
   page.drawText(boldLine, { x: 72, y: 600, size: 12, font: bold });
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }

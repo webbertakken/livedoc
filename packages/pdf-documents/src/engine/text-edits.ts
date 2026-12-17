@@ -340,7 +340,12 @@ function answersOf(
     counts[answer] = (counts[answer] ?? 0) + 1;
     const font = chosen[at] ?? shownFontName(fontOf(looks[at]!)?.name.family ?? '');
     const family = answer === 'none' ? null : (face as { step: BoxFaceStep }).step.family;
-    substitutes.set(`${font}:${family}`, { font, family });
+    const licence = face.kind === 'face' && face.licence === true;
+    substitutes.set(`${font}:${family}:${licence}`, {
+      font,
+      family,
+      ...(licence ? { licence } : {}),
+    });
   });
   return Object.keys(counts).length > 0
     ? { answered: counts, substitutes: [...substitutes.values()] }
@@ -412,7 +417,10 @@ export function layTextEdit(
         pageFonts: ownFonts.map(({ family, glyphs, faces }) => ({
           family,
           ...(glyphs === null ? {} : { glyphs }),
-          faces: faces.map(({ name }) => ({ bold: name.bold, italic: name.italic })),
+          // A face its licence locks is no face Bold and Italic may take.
+          faces: faces
+            .filter(({ editable }) => editable)
+            .map(({ name }) => ({ bold: name.bold, italic: name.italic })),
         })),
         ...answersOf(answered.faces, measured.missing, looks, fontOf, choices.fonts),
       },

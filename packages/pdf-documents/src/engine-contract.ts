@@ -249,10 +249,15 @@ export type TextBoxEdit = {
 };
 
 /**
- * A face set in place of a file's font for characters it has no glyph for (editing-text.md "Missing glyphs"): the
- * file's font as its name reads, and LiveDoc's family, or null where no face holds them.
+ * A face set in place of a file's font (editing-text.md "Missing glyphs"): the file's font as its name reads, and
+ * LiveDoc's family, or null where no face holds them; `licence` where the font's licence flags forbid editing with it,
+ * rather than it having no glyph for them.
  */
-export type FontSubstitute = { readonly font: string; readonly family: string | null };
+export type FontSubstitute = {
+  readonly font: string;
+  readonly family: string | null;
+  readonly licence?: true;
+};
 
 /**
  * A family of a page's own fonts as the Font control lists it: its glyph count absent where the file does not embed

@@ -48,7 +48,13 @@ export type CharacterChoices = {
 export type CharacterFace =
   | { readonly kind: 'own' }
   | { readonly kind: 'file'; readonly look: number }
-  | { readonly kind: 'face'; readonly file: string; readonly step: BoxFaceStep }
+  | {
+      readonly kind: 'face';
+      readonly file: string;
+      readonly step: BoxFaceStep;
+      /** Set in a face of the chain because the file's font may not be edited by its licence, not for a glyph it lacks. */
+      readonly licence?: true;
+    }
   | { readonly kind: 'none' };
 
 export type AnsweredCharacters = {
@@ -184,6 +190,13 @@ export function answerCharacters(
     if (!notdefs.has(at)) notdefs.set(at, outlineOf(file, font, NOTDEF_PROBE));
     return notdefs.get(at)!;
   };
+  /** The fonts of the page whose licence flags forbid editing: never written with. */
+  const locked = new Set(
+    (choices.pageFonts ?? []).flatMap(({ faces: each }) =>
+      each.filter(({ editable }) => !editable).map(({ look }) => fontOf(look)?.font),
+    ),
+  );
+  const isLocked = (at: number) => locked.has(fontOf(at)?.font);
   const holds = (at: number, index: number) => {
     const font = fontOf(at);
     const unit = text.charCodeAt(index);
@@ -200,6 +213,7 @@ export function answerCharacters(
         key,
         text[index] === '\n' ||
           (!!font &&
+            !locked.has(font.font) &&
             !pair &&
             (isSpace(text[index]!) || drawn()) &&
             p.FPDFFont_GetGlyphWidth(font.font, unit, font.own, width)),
@@ -208,7 +222,13 @@ export function answerCharacters(
     return owns.get(key)!;
   };
   /** The face of a chain that holds `unit`: the look's own, or a page family's in the look's weight and slant. */
-  const inFaces = (key: string, name: FileFontName, choice: BoxFaceChoice, unit: number) => {
+  const inFaces = (
+    key: string,
+    name: FileFontName,
+    choice: BoxFaceChoice,
+    unit: number,
+    licence: boolean,
+  ) => {
     let steps = chains.get(key);
     if (!steps) {
       steps = BoxFaces.chain(name, choice);
@@ -216,12 +236,17 @@ export function answerCharacters(
     }
     const answer = rack ? rack.answer(steps, unit) : null;
     if (answer && 'wanted' in answer) wanted.add(answer.wanted);
-    faces.push(answer && 'file' in answer ? { kind: 'face', ...answer } : { kind: 'none' });
+    faces.push(
+      answer && 'file' in answer
+        ? { kind: 'face', ...answer, ...(licence ? { licence: true as const } : {}) }
+        : { kind: 'none' },
+    );
   };
   const { fallback } = choices;
+  // A face its licence locks holds no weight or slant Bold and Italic may take.
   const heldFamilies = (choices.pageFonts ?? []).map(({ family, faces: each }) => ({
     family,
-    faces: each.map(({ name }) => name),
+    faces: each.filter(({ editable }) => editable).map(({ name }) => name),
   }));
   try {
     for (let at = 0; at < text.length; at += 1) {
@@ -245,17 +270,24 @@ export function answerCharacters(
       const styleKey = `${+style.bold}${+style.italic}`;
       if (!chosen && !held) {
         if (holds(look, at)) faces.push({ kind: 'own' });
-        else inFaces(`${look}:`, font.name, { fallback }, unit);
+        else inFaces(`${look}:`, font.name, { fallback }, unit, isLocked(look));
       } else if (family && held !== 'served') {
-        const face = nearestPageFace(family, style.bold, style.italic);
+        const editable = family.faces.filter((each) => each.editable);
+        const face = nearestPageFace(
+          editable.length > 0 ? { ...family, faces: editable } : family,
+          style.bold,
+          style.italic,
+        );
         if (holds(face.look, at)) faces.push({ kind: 'file', look: face.look });
         else {
           const name = { ...style, family: face.name.family };
-          inFaces(`${look}:page:${named}:${styleKey}`, name, { fallback }, unit);
+          const key = `${look}:page:${named}:${styleKey}`;
+          inFaces(key, name, { fallback }, unit, isLocked(face.look));
         }
       } else {
         const name = { ...font.name, ...style };
-        inFaces(`${look}:${named}:${styleKey}`, name, { font: named, fallback }, unit);
+        const key = `${look}:${named}:${styleKey}`;
+        inFaces(key, name, { font: named, fallback }, unit, false);
       }
     }
     return { faces, wanted };

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { columnsPdf } from '@livedoc/pdf-documents/testing';
+import { columnsPdf, lockedFontPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import {
   chooseEditing,
@@ -65,5 +65,48 @@ test('a character the file’s font lacks is set in Arimo, said once and written
   const { text, fonts } = popplerOf(await downloadedPdf(page));
   expect(text.replace(/\s+/g, ' ')).toContain('both őő');
   expect(fonts).toMatch(/Arimo/);
+  expectNoPageErrors(pageErrors);
+});
+
+// A font whose licence flags forbid editing (editing-text.md "Missing glyphs"): the box's text is set in the document
+// fonts' face of its family, the notice says why, and the file is written without the locked font in that box.
+/** The object numbers of the fonts named Lora-Regular, as pdffonts lists them. */
+const regularObjects = (fonts: string): string[] =>
+  [...fonts.matchAll(/^Lora-Regular\s.*?\s(\d+)\s+\d+\s*$/gm)].map((match) => match[1]!);
+
+test('a box in a font its licence locks is set in a document font, saying why', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = await lockedFontPdf();
+  await dropPdf(page, 'Locked font.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const line = page.locator(`${PAGE_ONE} [data-pdf-text-box]`).first();
+  const box = (await line.boundingBox())!;
+  await line.click({ position: { x: box.width - 2, y: box.height / 2 } });
+  const field = page.locator(`${PAGE_ONE} [data-pdf-text-field]`);
+  await expect(field).toBeFocused();
+
+  await page.keyboard.type('!');
+  const notice =
+    'This text uses Lora, because the licence of Lora in this file does not allow editing.';
+  await expect(page.getByText(notice)).toHaveCount(1);
+  await expect(field).toHaveAttribute('aria-description', notice);
+  await page.screenshot({ path: test.info().outputPath('pdf-locked-font.png') });
+
+  await page.keyboard.press('Escape');
+  const { text, fonts } = popplerOf(await downloadedPdf(page));
+  expect(text.replace(/\s+/g, ' ')).toContain('A line its licence locks!');
+  // LiveDoc's Lora, a font object of its own, in place of the file's locked Lora, which nothing sets any more.
+  expect(regularObjects(fonts)).toHaveLength(1);
+  expect(regularObjects(fonts)).not.toEqual(regularObjects(popplerOf(stored).fonts));
   expectNoPageErrors(pageErrors);
 });

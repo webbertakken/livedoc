@@ -4,7 +4,7 @@
 // CharStrings dictionary in its encrypted part. Pure, and bounded by the bytes: a program it cannot read, or one cut
 // short, says nothing.
 
-const SFNT_VERSIONS = new Set([0x00010000, 0x4f54544f /* OTTO */, 0x74727565 /* true */]);
+export const SFNT_VERSIONS = new Set([0x00010000, 0x4f54544f /* OTTO */, 0x74727565 /* true */]);
 const COLLECTION = 0x74746366; // ttcf
 const MAXP = 0x6d617870; // maxp
 const HEAD = 0x68656164; // head
@@ -25,20 +25,23 @@ const EEXEC_C2 = 22719;
 const EEXEC_LEAD = 4;
 const CHARSTRINGS = /\/CharStrings\s+(\d+)/;
 
-type Reader = { readonly bytes: Uint8Array; readonly view: DataView };
+export type Reader = { readonly bytes: Uint8Array; readonly view: DataView };
 
-const readerOf = (bytes: Uint8Array): Reader => ({
+export const readerOf = (bytes: Uint8Array): Reader => ({
   bytes,
   view: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
 });
 
-const u16 = ({ view }: Reader, at: number): number | null =>
+export const u16 = ({ view }: Reader, at: number): number | null =>
   at >= 0 && at + 2 <= view.byteLength ? view.getUint16(at) : null;
 const u32 = ({ view }: Reader, at: number): number | null =>
   at >= 0 && at + 4 <= view.byteLength ? view.getUint32(at) : null;
 
 /** An sfnt's tables from the font starting at `start`: each one's offset and length, by tag. */
-function sfntTables(reader: Reader, start: number): Map<number, { at: number; length: number }> {
+export function sfntTables(
+  reader: Reader,
+  start: number,
+): Map<number, { at: number; length: number }> {
   const found = new Map<number, { at: number; length: number }>();
   const tables = u16(reader, start + 4) ?? 0;
   for (let table = 0; table < tables; table += 1) {
