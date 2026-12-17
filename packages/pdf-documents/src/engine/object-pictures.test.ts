@@ -33,9 +33,9 @@ beforeAll(async () => {
 });
 
 const BLUE = 1;
-const GREEN = pngOf(4, 2, [0, 200, 0, 255]);
+const GREEN = new Uint8Array(pngOf(4, 2, [0, 200, 0, 255]));
 
-async function pictureOf(bytes: Uint8Array, type: StampPicture['type']) {
+async function pictureOf(bytes: Uint8Array<ArrayBuffer>, type: StampPicture['type']) {
   const key = await blobKeyOf(bytes);
   const picture: StampPicture = { key, type, width: 4, height: 2 };
   return { picture, pictures: new Map([[key, bytes]]) };

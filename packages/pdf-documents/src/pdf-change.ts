@@ -174,6 +174,9 @@ function write(doc: Y.Doc, change: PdfChange): void {
   }
 }
 
+/** What a picture's entry holds now of its description and the picture in its place. */
+type HeldPicture = { readonly alt?: string; readonly picture?: StampPicture };
+
 /**
  * One property of an object's entry set, or unset where `value` is undefined: put whole as an object of the file's
  * where it has no entry (`held` null). Null where nothing changes.
@@ -289,7 +292,7 @@ export const PdfChange = {
   describeObject: (
     page: PageName,
     object: ObjectName | AddedName,
-    held: { readonly alt?: string } | null,
+    held: HeldPicture | null,
     alt: string,
   ): PdfChange | null => objectProperty(page, object, held, 'alt', alt || undefined),
   /**
@@ -299,7 +302,7 @@ export const PdfChange = {
   replacePicture: (
     page: PageName,
     object: ObjectName | AddedName,
-    held: { readonly picture?: StampPicture } | null,
+    held: HeldPicture | null,
     picture: StampPicture,
   ): PdfChange | null =>
     held?.picture?.key === picture.key
