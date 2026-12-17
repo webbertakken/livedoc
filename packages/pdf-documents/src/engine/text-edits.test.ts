@@ -383,7 +383,13 @@ describe('an added text box', () => {
     const changed = differences(before, after, [70, top - 2, 136, top + 60]);
     expect(changed.inside).toBeGreaterThan(50);
     expect(changed.outside).toBe(0);
-    const turned = await engine.layTextBox({ page: 0, lines: [], text, added: look, format: { turn: 90 } });
+    const turned = await engine.layTextBox({
+      page: 0,
+      lines: [],
+      text,
+      added: look,
+      format: { turn: 90 },
+    });
     expect(turned!.shape.angle).toBe(90);
     await engine.close();
   });

@@ -123,10 +123,14 @@ describe('a change', () => {
     const typed = (words: string) => TextBoxEntry.of([[2], [4]], [{ text: words, look: 2 }]);
     const first = made(doc, PdfChange.editTextBox(page, typed('Hello')));
     const second = made(doc, PdfChange.editTextBox(page, typed('Hello there')));
-    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([{ page, object: 'o:2', edit: typed('Hello there') }]);
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([
+      { page, object: 'o:2', edit: typed('Hello there') },
+    ]);
     expect(PdfLiveChanges.isEmpty(doc)).toBe(false);
     made(doc, second!);
-    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([{ page, object: 'o:2', edit: typed('Hello') }]);
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([
+      { page, object: 'o:2', edit: typed('Hello') },
+    ]);
     made(doc, first!);
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
     expect(PdfLiveChanges.isEmpty(doc)).toBe(true);
@@ -134,17 +138,18 @@ describe('a change', () => {
     const cleared = made(doc, PdfChange.clearTextBox(page, 'o:2'));
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
     made(doc, cleared!);
-    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([{ page, object: 'o:2', edit: typed('Gone') }]);
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([
+      { page, object: 'o:2', edit: typed('Gone') },
+    ]);
   });
 
   // live-editing-and-storage.md "The layout": an added text box is put whole under its own fresh name, and taken
   // back by removing it.
   it('puts an added text box under its own name, and takes it back', () => {
     const doc = PdfLiveChanges.load();
-    const added = AddedTextBox.of(
-      { at: { x: 72, y: 700 }, width: 200, size: 12, font: 'Arimo' },
-      [{ text: 'New', look: ADDED_LOOK }],
-    );
+    const added = AddedTextBox.of({ at: { x: 72, y: 700 }, width: 200, size: 12, font: 'Arimo' }, [
+      { text: 'New', look: ADDED_LOOK },
+    ]);
     const put = made(doc, PdfChange.addTextBox(page, 'n:box1', added));
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([{ page, object: 'n:box1', edit: added }]);
     expect(PdfLiveChanges.rewrites(doc)).toBe(true);
@@ -152,7 +157,9 @@ describe('a change', () => {
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
     // An added box's entry under a stored object's name is no edit, and an edit under an added name none either.
     doc.getMap('objects').set('p:3/o:9', new Y.Map(Object.entries(added)));
-    doc.getMap('objects').set('p:3/n:x', new Y.Map(Object.entries(TextBoxEntry.of([[2]], [{ text: 'a', look: 2 }]))));
+    doc
+      .getMap('objects')
+      .set('p:3/n:x', new Y.Map(Object.entries(TextBoxEntry.of([[2]], [{ text: 'a', look: 2 }]))));
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
   });
 
