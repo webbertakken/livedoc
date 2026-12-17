@@ -36,9 +36,9 @@ const element = (tag: string, parent: number, kids: string, extra = ''): string 
   `<< /Type /StructElem /S /${tag} /P ${parent} 0 R /Pg 3 0 R /K ${kids} ${extra}>>`;
 
 /**
- * Two pages. The first is tagged: a heading, a paragraph over two lines, a list of one item, a table of a header row
- * and a row, and a figure with alternative text, drawn in another order than its tags read; its page number is an
- * artifact. The second holds a tagged paragraph and a line no tag reaches.
+ * Two pages. The first is tagged, its catalogue saying British English: a heading, a paragraph over two lines, a list
+ * of one item, a table in German of a header row and a row, and a figure with alternative text, drawn in another order
+ * than its tags read; its page number is an artifact. The second holds a tagged paragraph and a line no tag reaches.
  */
 export const taggedPdf = (): Uint8Array<ArrayBuffer> =>
   rawPdf([
@@ -55,7 +55,7 @@ export const taggedPdf = (): Uint8Array<ArrayBuffer> =>
     element('LI', 10, '[12 0 R 13 0 R]'),
     element('Lbl', 11, '2'),
     element('LBody', 11, '3'),
-    element('Table', 7, '[15 0 R 18 0 R]'),
+    element('Table', 7, '[15 0 R 18 0 R]', '/Lang (de-DE) '),
     element('TR', 14, '[16 0 R 17 0 R]'),
     element('TH', 15, '4'),
     element('TH', 15, '5'),

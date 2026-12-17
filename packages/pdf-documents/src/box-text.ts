@@ -102,6 +102,14 @@ export const BoxText = {
     ]);
   },
 
+  /** The characters `from` to `to` replaced by `put`, in the look and the format of `like`. */
+  put: (text: BoxText, from: number, to: number, put: string, like: BoxRun): BoxText =>
+    merged([
+      ...slice(text, 0, from),
+      run(put, like.look, like.format),
+      ...slice(text, to, lengthOf(text)),
+    ]),
+
   /**
    * The characters `from` to `to` (at least one) replaced by `put`, in the look and the format of the first of them
    * (editing-text.md "Find and replace").

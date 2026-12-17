@@ -62,6 +62,31 @@ describe('BoxLayout.lay', () => {
   });
 });
 
+// editing-text.md "Lists": a tab moves to the next stop, PDF_TEXT_TAB_EM (15 at size 10); an item's lines hang.
+describe('BoxLayout.lay with lists', () => {
+  it('moves a tab to the next stop and hangs an item’s lines after its first under its text', () => {
+    const { lines } = lay('\t• ab cd', { width: 80 });
+    expect(lines[0]!.x).toEqual([100, 115, 125, 135, 145, 155, 165]);
+    expect(lines[1]!.x[0]).toBe(135);
+    expect(ranges('\t• ab cd', { width: 80 })).toEqual(['\t• ab ', 'cd']);
+  });
+
+  it('hangs only a list item, and starts the next paragraph at the box’s edge', () => {
+    expect(lay('ab cd ef\nx', { width: 50 }).lines.map((line) => line.x[0])).toEqual([
+      100, 100, 100,
+    ]);
+    expect(lay('- ab cd\nx', { width: 50 }).lines.map((line) => line.x[0])).toEqual([
+      100, 120, 100,
+    ]);
+  });
+
+  it('stretches a justified line’s spaces, never its tabs', () => {
+    const { lines } = lay('\ta b cc', { align: 'justified', width: 50 });
+    // '\ta b' inks 45 in 50: its one inner space takes the 5 over, the tab none.
+    expect(lines[0]!.x).toEqual([100, 115, 125, 140, 150, 160]);
+  });
+});
+
 describe('BoxLayout caret', () => {
   const text = 'aa bb cc';
   const layout = lay(text);

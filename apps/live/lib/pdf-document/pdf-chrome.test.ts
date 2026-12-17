@@ -113,6 +113,7 @@ import {
   TEXT_SPACING,
   TEXT_SPLIT_BOX,
   TEXT_JOIN_BOXES,
+  TEXT_LIST_ITEMS,
   TEXT_SIZE_UP,
   TEXT_STRIKETHROUGH,
   TEXT_SUBSCRIPT,
@@ -314,6 +315,7 @@ describe("a PDF document's menus and toolbar", () => {
     TEXT_SPACING,
     TEXT_SPLIT_BOX,
     TEXT_JOIN_BOXES,
+    ...Object.values(TEXT_LIST_ITEMS),
     // usePdfTextBoxToolAction.ts: the Text box tool (editing-text.md "Boxes as objects").
     INSERT_TEXT_BOX,
   ];

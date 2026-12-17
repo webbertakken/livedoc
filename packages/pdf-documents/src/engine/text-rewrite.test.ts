@@ -74,6 +74,16 @@ describe('rewriting edited text boxes', () => {
     expect(await pageNamesOf(written.bytes)).toEqual(await pageNamesOf(stored));
   });
 
+  it('writes a list item’s marker and words, its tabs drawing nothing', async () => {
+    // editing-text.md "Lists": a tab is placed by the layout, never written as a glyph.
+    const stored = await textPdf(1);
+    const box = await edited(stored, '\t• Milk\n\t• Eggs');
+    const page = textOf((await rewritten(stored, [box])).bytes, 0);
+    expect(page).toContain('• Milk');
+    expect(page).toContain('• Eggs');
+    expect(page).not.toContain('\t');
+  });
+
   it('writes the same bytes each time', async () => {
     const stored = await textPdf(1);
     const box = await edited(stored, 'Hello there');

@@ -6,6 +6,7 @@
 import { PDF_TEXT_SINGLE_LEADING, type TextBoxShape } from './text-box-shape';
 import type { BoxFormat } from './text-format';
 import type { PagePoint } from './engine-contract';
+import { BoxList } from './box-lists';
 
 /** One character as it is set: how far it moves the pen, at what size; a UTF-16 unit each, a pair's second moving 0. */
 export type SetCharacter = { readonly advance: number; readonly size: number };
@@ -47,35 +48,57 @@ export const PDF_TEXT_ASCENT_EM = 0.8;
 export const PDF_TEXT_DESCENT_EM = 0.2;
 
 const BREAK = '\n';
-const isSpace = (character: string | undefined) => character === ' ' || character === '\t';
+const TAB = '\t';
+const isSpace = (character: string | undefined) => character === ' ' || character === TAB;
 
-/** Where each line of `text` ends, set in `width`, the first in `width - indent`. */
-function breaks(
-  text: string,
-  glyphs: readonly SetCharacter[],
-  shape: TextBoxShape,
-): [number, number][] {
-  const lines: [number, number][] = [];
+/** A character the layout places but nothing draws: a line break, or a tab (editing-text.md "Lists"). */
+export const drawsNothing = (character: string | undefined): boolean =>
+  character === BREAK || character === TAB;
+
+/** A line's characters, and how far in from the box's left edge it starts. */
+type Range = { readonly start: number; readonly end: number; readonly base: number };
+
+/** How far character `at` moves a pen `pen` from the box's left edge: a tab to the next stop ("Lists"). */
+const advancer =
+  (text: string, glyphs: readonly SetCharacter[], shape: TextBoxShape) =>
+  (at: number, pen: number): number =>
+    text[at] === TAB ? BoxList.tabStop(pen, shape.size) - pen : glyphs[at]!.advance;
+
+/**
+ * Where each line of `text` ends, set in `width`: the first `indent` in, a list item's lines after its first in as far
+ * as its text after the marker (editing-text.md "Lists").
+ */
+function breaks(text: string, glyphs: readonly SetCharacter[], shape: TextBoxShape): Range[] {
+  const advance = advancer(text, glyphs, shape);
+  const hangs = BoxList.hangs(text);
+  const lines: Range[] = [];
   let start = 0;
+  // The hanging indent of the paragraph the line is in, once its marker is set.
+  let hang = 0;
   while (start < text.length || lines.length === 0) {
-    const room = shape.width - (lines.length === 0 ? shape.indent : 0);
+    const opens = start === 0 || text[start - 1] === BREAK;
+    if (opens) hang = 0;
+    const base = lines.length === 0 ? shape.indent : opens ? 0 : hang;
+    const marker = opens ? hangs.get(start) : undefined;
+    const room = shape.width - base;
     let used = 0;
     let lastBreak = -1;
     let at = start;
     let end = text.length;
     for (; at < text.length; at += 1) {
+      if (at === marker) hang = base + used;
       const character = text[at];
       if (character === BREAK) {
         end = at + 1;
         break;
       }
       if (isSpace(character)) {
-        used += glyphs[at]!.advance;
+        used += advance(at, base + used);
         lastBreak = at + 1;
         continue;
       }
       // A space's width counts only once a word follows it: a line's last spaces hang.
-      const ink = used + glyphs[at]!.advance;
+      const ink = used + advance(at, base + used);
       if (ink > room + 1e-6 && at > start) {
         end = lastBreak > start ? lastBreak : at;
         break;
@@ -85,11 +108,11 @@ function breaks(
     if (at === text.length) end = text.length;
     // Spaces after a soft break belong to the line they end.
     while (end < text.length && isSpace(text[end])) end += 1;
-    lines.push([start, end]);
+    lines.push({ start, end, base });
     if (end === text.length && text[end - 1] !== BREAK) break;
     start = end;
     if (start === text.length) {
-      lines.push([start, start]);
+      lines.push({ start, end: start, base: 0 });
       break;
     }
   }
@@ -146,24 +169,31 @@ export const BoxLayout = {
     format?: BoxFormat,
   ): BoxLayout => {
     const shape = format?.align ? { ...measured, align: format.align } : measured;
+    const advance = advancer(text, glyphs, shape);
     const ranges = breaks(text, glyphs, shape);
-    const laid = ranges.map(([start, end], line) => {
-      const room = shape.width - (line === 0 ? shape.indent : 0);
+    const laid = ranges.map(({ start, end, base }) => {
+      const room = shape.width - base;
       const ink = inkEnd(text, start, end);
-      const widthOf = (from: number, to: number) =>
-        glyphs.slice(from, to).reduce((sum, glyph) => sum + glyph.advance, 0);
-      const inked = widthOf(start, ink);
+      // Each character's left edge from the line's start, tabs at their stops.
+      const steps: number[] = [];
+      let used = 0;
+      for (let at = start; at < end; at += 1) {
+        steps.push(advance(at, base + used));
+        used += steps.at(-1)!;
+      }
+      const inked = steps.slice(0, ink - start).reduce((sum, step) => sum + step, 0);
       const ended = text[end - 1] === BREAK || end === text.length;
-      const inner = [...text.slice(start, ink)].filter((character) => isSpace(character)).length;
+      // A justified line stretches its spaces, never its tabs.
+      const inner = [...text.slice(start, ink)].filter((character) => character === ' ').length;
       const stretch =
         shape.align === 'justified' && !ended && inner > 0 ? (room - inked) / inner : 0;
       const offset =
         shape.align === 'right' ? room - inked : shape.align === 'centre' ? (room - inked) / 2 : 0;
       const x: number[] = [];
-      let pen = shape.left + (line === 0 ? shape.indent : 0) + Math.max(0, offset);
+      let pen = shape.left + base + Math.max(0, offset);
       for (let at = start; at < end; at += 1) {
         x.push(pen);
-        pen += glyphs[at]!.advance + (at < ink && isSpace(text[at]) ? stretch : 0);
+        pen += steps[at - start]! + (at < ink && text[at] === ' ' ? stretch : 0);
       }
       x.push(pen);
       const sizes = glyphs.slice(start, Math.max(end, start + 1)).map((glyph) => glyph.size);

@@ -37,6 +37,9 @@ describe('PdfTextCaretStore', () => {
     first();
     store.refocus();
     expect(other).toHaveBeenCalledTimes(1);
+    // A format that put new words in the box says where the caret stands in them (editing-text.md "Lists").
+    store.refocus({ value: '• a', start: 3, end: 3 });
+    expect(other).toHaveBeenLastCalledWith({ value: '• a', start: 3, end: 3 });
   });
 });
 

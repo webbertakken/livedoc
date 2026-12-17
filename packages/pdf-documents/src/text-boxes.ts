@@ -60,6 +60,8 @@ export type TextBox = {
   readonly readable: boolean;
   /** Where it was added (editing-text.md "Boxes as objects": Add): its name and its own look; it has no fragments. */
   readonly added?: { readonly name: AddedName; readonly look: AddedTextBoxLook };
+  /** The language the file gives its words, BCP 47 (editing-text.md "Typing": Spelling); absent where it gives none. */
+  readonly lang?: string;
 };
 
 export type PageTextBoxes = {
@@ -68,6 +70,8 @@ export type PageTextBoxes = {
   readonly boxes: readonly TextBox[];
   /** Whether the page held more fragments than were read (`PDF_PAGE_FRAGMENTS_MAX`). */
   readonly cut: boolean;
+  /** The file's own language, BCP 47, an added box's; absent where the file gives none. */
+  readonly language?: string;
 };
 
 /** What groups a page besides its fragments: the lines it draws, and its tags' blocks of marked content. */

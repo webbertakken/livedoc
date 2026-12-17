@@ -8,6 +8,7 @@
 import { ADDED_LOOK } from '../added-text-box';
 import {
   BoxLayout,
+  drawsNothing,
   PDF_TEXT_ASCENT_EM,
   PDF_TEXT_DESCENT_EM,
   type SetCharacter,
@@ -114,7 +115,7 @@ function measure(
       const own = ownSize(look);
       const setting = settings[at];
       const shown =
-        text[at] === '\n' || advance === null
+        drawsNothing(text[at]) || advance === null
           ? 0
           : setting
             ? advance * (setting.size / own) * setting.scale
@@ -124,7 +125,7 @@ function measure(
       drawn.push(shown);
       faces.push(advance === null ? undefined : face);
       fontLooks.push(advance === null ? undefined : fontLook);
-      missing.push(advance === null && text[at] !== '\n');
+      missing.push(advance === null && !drawsNothing(text[at]));
     }
     return { glyphs, drawn, faces, fontLooks, missing };
   } finally {
@@ -178,7 +179,7 @@ function runsOf(
     for (let at = line.start; at < line.end; at += 1) {
       const character = text[at]!;
       const x = line.x[at - line.start]!;
-      if (character === '\n' || missing[at]) {
+      if (drawsNothing(character) || missing[at]) {
         close();
         continue;
       }
@@ -251,7 +252,7 @@ function rulesOf(
       };
       for (let at = line.start; at < line.end; at += 1) {
         const format = formats[at];
-        const ruled = format?.[kind] === true && text[at] !== '\n';
+        const ruled = format?.[kind] === true && !drawsNothing(text[at]);
         if (!ruled) {
           close();
           continue;
