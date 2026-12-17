@@ -21,7 +21,7 @@ export const PdfObjectSelection = {
       set: (next) => {
         if (
           next === chosen ||
-          (next && chosen && next.page === chosen.page && next.object.index === chosen.object.index)
+          (next && chosen && next.page === chosen.page && next.object.name === chosen.object.name)
         )
           return;
         chosen = next;

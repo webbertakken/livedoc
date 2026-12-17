@@ -124,6 +124,7 @@ export {
   type PdfLimitRefusal,
   type PdfRoot,
   type ObjectEdited,
+  type AddedPictureEdited,
   type PdfStored,
 } from './live-changes';
 export { PdfStoredReplacement } from './stored-replacement';
@@ -249,7 +250,21 @@ export {
 } from './page-tags';
 export { PageText, type CharacterBox } from './page-text';
 export type { PagePicture, PagePictureBytes, PagePictures } from './page-pictures';
-export type { ObjectEdit, PageObject, PageObjectKind, PageObjects } from './page-objects';
+export type {
+  AddedObjectEdit,
+  ObjectEdit,
+  PageObject,
+  PageObjectKind,
+  PageObjects,
+} from './page-objects';
+export {
+  AddedPicture,
+  ObjectAlt,
+  PDF_PICTURE_POINTS_PER_PIXEL,
+  type AddedPictureEntry,
+  type AddedPictureRead,
+} from './added-picture';
+export { ObjectEntry, type ObjectEntryRead } from './object-entry';
 export { PageRules } from './page-rules';
 export { TextLook, type TextFace } from './text-look';
 export { intoFrame, outOfFrame, TextFragment, type TextFragmentRead } from './text-fragment';

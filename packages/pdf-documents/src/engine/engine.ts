@@ -7,7 +7,7 @@ import { FieldTabOrder } from '../field-tab-order';
 import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
 import type { FileThread } from '../file-threads';
 import type { FieldValue } from '../field-value';
-import type { ObjectEdit } from '../page-objects';
+import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
 import { StampPictureBytes } from '../custom-stamp';
 import { bakeChanges } from './bake';
 import { bakeLiveChanges } from './bake-live-changes';
@@ -105,6 +105,8 @@ export function pdfEngineOver(
   let pictureValues: readonly FieldValue[] = [];
   // The pictures and shapes placed or deleted (objects.md "Placing"), drawn by every reader of the file.
   let objectEdits: readonly ObjectEdit[] = [];
+  let addedObjects: readonly AddedObjectEdit[] = [];
+  let objectPictures: ReadonlyMap<string, Uint8Array> = new Map();
   let pictureBytes: ReadonlyMap<string, Uint8Array> = new Map();
   // fields.md "Picture fields": the file's picture fields, read once a file through the writer.
   let picturing: Promise<ReadonlySet<string>> | null = null;
@@ -188,7 +190,7 @@ export function pdfEngineOver(
       if (drawer && read?.ok) {
         drawer.hideMarks(marksHidden);
         textEdits.drawnBy(drawer);
-        drawer.showObjectEdits(objectEdits);
+        drawer.showObjectEdits(objectEdits, addedObjects, objectPictures);
         drawer.showFieldValues(drawnByReaders(), await orderOf());
         view = { key, reader: drawer, layered: copy!.layered };
         if (copy!.layered) log(`[pdf] layer-view hidden=${layers!.length}`);
@@ -214,7 +216,9 @@ export function pdfEngineOver(
     reader.hideMarks(marksHidden);
     textEdits.forget();
     objectEdits = [];
-    reader.showObjectEdits(objectEdits);
+    addedObjects = [];
+    objectPictures = new Map();
+    reader.showObjectEdits(objectEdits, addedObjects, objectPictures);
     fieldValues = [];
     pictureValues = [];
     pictureBytes = new Map();
@@ -313,10 +317,25 @@ export function pdfEngineOver(
     },
     showTextEdits: (edits) => textEdits.show(edits, () => view?.reader),
     pageObjects: async (index) => said(reader.pageObjects(index)),
-    showObjectEdits: async (edits) => {
+    objectPicture: async (index, object) => said(reader.objectPicture(index, object)),
+    showObjectEdits: async (edits, added = [], handed) => {
       objectEdits = [...edits];
-      reader.showObjectEdits(objectEdits);
-      view?.reader?.showObjectEdits(objectEdits);
+      addedObjects = [...added];
+      // No pictures handed keeps those handed last.
+      const pictures = handed ?? objectPictures;
+      objectPictures = pictures;
+      reader.showObjectEdits(objectEdits, addedObjects, objectPictures);
+      view?.reader?.showObjectEdits(objectEdits, addedObjects, objectPictures);
+      // A picture whose bytes were not handed in, or are not its form's, is not drawn: said by count.
+      const missing = [...objectEdits, ...addedObjects].filter(
+        ({ picture }) =>
+          picture &&
+          !(
+            pictures.has(picture.key) &&
+            StampPictureBytes.fit(picture.type, pictures.get(picture.key)!)
+          ),
+      ).length;
+      if (missing > 0) log(`[pdf] object-pictures-missing count=${missing}`);
       const removed = objectEdits.filter((each) => !each.place).length;
       log(`[pdf] object-edits count=${objectEdits.length} removed=${removed}`);
     },

@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   PdfChange,
   PdfLiveChanges,
+  type AddedObjectEdit,
   type ObjectEdit,
+  type StampPicture,
   type PageName,
   type PageObject,
 } from '@livedoc/pdf-documents';
@@ -19,24 +21,28 @@ const { track } = await import('@/lib/telemetry');
 // page content writes nothing.
 
 const PAGES: { name: PageName }[] = [{ name: 'p:3' }, { name: 'p:9' }];
-const PICTURE: PageObject = { index: 4, kind: 'picture', bounds: [0, 0, 100, 50] };
-const SHAPE: PageObject = { index: 2, kind: 'shape', bounds: [0, 0, 10, 10] };
+const PICTURE: PageObject = { name: 'o:4', kind: 'picture', bounds: [0, 0, 100, 50] };
+const SHAPE: PageObject = { name: 'o:2', kind: 'shape', bounds: [0, 0, 10, 10] };
 
 function liveOf() {
   const doc = PdfLiveChanges.load();
   const told: (readonly ObjectEdit[])[] = [];
+  const added: (readonly AddedObjectEdit[] | undefined)[] = [];
+  const handed: (ReadonlyMap<string, Uint8Array> | undefined)[] = [];
   const undo = pdfUndo(doc);
   const live: PdfObjectLive = {
     engine: {
-      showObjectEdits: async (edits) => {
+      showObjectEdits: async (edits, pictures, bytes) => {
         told.push(edits);
+        added.push(pictures);
+        handed.push(bytes);
       },
     },
     binding: { doc },
     pages: PAGES,
     undo,
   };
-  return { doc, told, live, undo };
+  return { doc, told, added, handed, live, undo };
 }
 
 describe('the objects’ edits', () => {
@@ -51,7 +57,7 @@ describe('the objects’ edits', () => {
     ]);
     await waitFor(() => expect(view.result.current.drawings.get(1)).toBe(1));
     expect(told.at(-1)).toEqual([{ page: 1, object: 4, place: { moveX: 5 } }]);
-    expect(view.result.current.places.get(objectKey(1, 4))).toEqual({ moveX: 5 });
+    expect(view.result.current.places.get(objectKey(1, 'o:4'))).toEqual({ moveX: 5 });
     expect(view.result.current.drawings.has(0)).toBe(false);
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Object.Moved');
     // A later change sets only what differs: a turn keeps the move another made.
@@ -71,7 +77,7 @@ describe('the objects’ edits', () => {
     act(() => view.result.current.selection.set({ page: 0, object: SHAPE }));
     act(() => view.result.current.remove(0, SHAPE));
     expect(PdfLiveChanges.objectEdits(doc)).toEqual([{ page: 'p:3', object: 'o:2', place: null }]);
-    await waitFor(() => expect(view.result.current.removed.has(objectKey(0, 2))).toBe(true));
+    await waitFor(() => expect(view.result.current.removed.has(objectKey(0, 'o:2'))).toBe(true));
     expect(view.result.current.selection.get()).toBeNull();
     expect(track).toHaveBeenCalledWith('Pdf', 'Deleted', 'Shape');
   });
@@ -98,5 +104,97 @@ describe('the objects’ edits', () => {
     act(() => {
       expect(writable.result.current.place(0, PICTURE, {}, 'moved')).toBe(false);
     });
+  });
+});
+
+// objects.md "Pictures": a picture added, described and replaced, each one step of undo; its bytes read once a key and
+// handed to the engine only when the pictures named change.
+describe('the pictures’ edits', () => {
+  const GREEN: StampPicture = {
+    key: 'a'.repeat(64) as StampPicture['key'],
+    type: 'png',
+    width: 4,
+    height: 2,
+  };
+  const BLUE: StampPicture = {
+    key: 'b'.repeat(64) as StampPicture['key'],
+    type: 'jpeg',
+    width: 4,
+    height: 2,
+  };
+  const BYTES = new Uint8Array([1, 2, 3]);
+
+  it('adds a picture selected with the tool in hand, drawn from its bytes, and takes it back', async () => {
+    const { doc, added, handed, live, undo } = liveOf();
+    const read = vi.fn(async () => new Uint8Array(BYTES));
+    const view = renderHook(() => usePdfObjectEdits(live, true, read));
+    let object: PageObject | null = null;
+    act(() => {
+      object = view.result.current.add(1, GREEN, [10, 20, 110, 70], 'Drop');
+    });
+    expect(object).toMatchObject({ kind: 'picture', bounds: [10, 20, 110, 70] });
+    expect(PdfLiveChanges.addedPictures(doc)).toEqual([
+      { page: 'p:9', name: object!.name, picture: GREEN, box: [10, 20, 110, 70], place: {} },
+    ]);
+    expect(view.result.current.tool.inHand()).toBe(true);
+    expect(view.result.current.selection.get()).toEqual({ page: 1, object });
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'PictureDropped');
+    await waitFor(() => expect(view.result.current.drawings.get(1)).toBe(1));
+    expect(view.result.current.added.get(1)).toEqual([object]);
+    expect(added.at(-1)).toEqual([
+      { page: 1, name: object!.name, picture: GREEN, box: [10, 20, 110, 70], place: {} },
+    ]);
+    expect(handed.at(-1)).toEqual(new Map([[GREEN.key, BYTES]]));
+    // Moved, the same picture: its bytes are not handed again.
+    act(() => {
+      view.result.current.place(1, object!, { moveX: 3 }, 'moved');
+    });
+    await waitFor(() => expect(view.result.current.drawings.get(1)).toBe(2));
+    expect(handed.at(-1)).toBeUndefined();
+    expect(read).toHaveBeenCalledTimes(1);
+    act(() => view.result.current.remove(1, object!));
+    expect(PdfLiveChanges.addedPictures(doc)).toEqual([]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Deleted', 'Picture');
+    act(() => undo.undo());
+    expect(PdfLiveChanges.addedPictures(doc)).toHaveLength(1);
+  });
+
+  it('describes and replaces a picture of the file, each one step of undo', async () => {
+    const { doc, live, undo } = liveOf();
+    const view = renderHook(() => usePdfObjectEdits(live, true, async () => BYTES));
+    act(() => {
+      expect(view.result.current.describe(1, PICTURE, 'A chart')).toBe(true);
+      expect(view.result.current.describe(1, PICTURE, 'A chart')).toBe(false);
+      expect(view.result.current.replace(1, PICTURE, BLUE)).toBe(true);
+    });
+    expect(PdfLiveChanges.objectEdits(doc)).toEqual([
+      { page: 'p:9', object: 'o:4', place: {}, alt: 'A chart', picture: BLUE },
+    ]);
+    await waitFor(() => expect(view.result.current.alts.get(objectKey(1, 'o:4'))).toBe('A chart'));
+    expect(view.result.current.pictures.get(objectKey(1, 'o:4'))).toEqual(BLUE);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'AltText');
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Object.Replaced');
+    act(() => undo.undo());
+    expect(PdfLiveChanges.objectEdits(doc)[0]).not.toHaveProperty('picture');
+    act(() => {
+      view.result.current.describe(1, PICTURE, '');
+    });
+    expect(PdfLiveChanges.objectEdits(doc)[0]).not.toHaveProperty('alt');
+  });
+
+  it('reads a picture again that failed to be read, the next time it is named', async () => {
+    const { live, handed } = liveOf();
+    const read = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(BYTES);
+    const view = renderHook(() => usePdfObjectEdits(live, true, read));
+    act(() => {
+      view.result.current.replace(0, PICTURE, GREEN);
+    });
+    await waitFor(() => expect(view.result.current.drawings.get(0)).toBe(1));
+    expect(handed.at(-1)).toEqual(new Map());
+    act(() => {
+      view.result.current.describe(0, PICTURE, 'Now');
+    });
+    await waitFor(() => expect(view.result.current.drawings.get(0)).toBe(2));
+    expect(handed.at(-1)).toEqual(new Map([[GREEN.key, BYTES]]));
   });
 });

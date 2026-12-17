@@ -1140,6 +1140,13 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Object.Flipped': 'Someone flipped a picture or a shape of a PDF page, in Editing.',
   'Pdf|Deleted|Picture': 'Someone deleted a picture from a PDF page, in Editing.',
   'Pdf|Deleted|Shape': 'Someone deleted a shape from a PDF page, in Editing.',
+  'Pdf|Added|Picture': 'Someone added a picture to a PDF page with Insert > Picture, in Editing.',
+  'Pdf|Added|PictureDropped': 'Someone dropped a picture file on a PDF page, in Editing.',
+  'Pdf|Added|PicturePasted': 'Someone pasted a picture onto a PDF page, in Editing.',
+  'Pdf|Changed|Object.Replaced':
+    'Someone put another picture in the place of a picture of a PDF page, in Editing.',
+  'Pdf|Changed|AltText': 'Someone described a picture of a PDF page with its alt text, in Editing.',
+  'Pdf|Exported|Picture': 'Someone saved a picture of a PDF page, as the file holds it.',
   'Pdf|Changed|Text.Replaced':
     'Someone set a PDF text box drawn in a Type 3 font (letters as pictures) in a font of LiveDoc’s, to edit it.',
   'Pdf|Changed|Text.ReplacedOne':

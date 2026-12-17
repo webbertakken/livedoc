@@ -14,6 +14,9 @@ import {
 /** What a chosen file is, read from its bytes, never its name. */
 export type PictureSource = 'png' | 'jpeg' | 'svg' | 'pdf';
 
+/** What the browser reads as a picture: a PNG, a JPEG, an SVG, and for a page's picture a GIF, a WebP or an AVIF. */
+export type DrawnSource = 'png' | 'jpeg' | 'svg' | 'gif' | 'webp' | 'avif';
+
 /** Why a file did not become a picture. */
 export type PictureRefusal = 'unreadable' | 'too_large';
 
@@ -44,7 +47,7 @@ export type PictureDrawing<Held> = {
   /** The picture of the bytes, as the browser reads it (an SVG as a picture: no script of it runs); null where it cannot. */
   readonly read: (
     bytes: Uint8Array<ArrayBuffer>,
-    source: 'png' | 'jpeg' | 'svg',
+    source: DrawnSource,
   ) => Promise<(DrawnPicture & { readonly held: Held }) | null>;
   /** It drawn at that size, encoded in that form (a JPEG on white). */
   readonly encode: (
@@ -122,7 +125,7 @@ export function stampNameOf(fileName: string, max: number): string {
 }
 
 /** Draws the held picture smaller until it fits `most` bytes, from `size`; null where it never does. */
-async function drawnToFit<Held>(
+export async function drawnToFit<Held>(
   drawing: PictureDrawing<Held>,
   held: Held,
   size: DrawnPicture,

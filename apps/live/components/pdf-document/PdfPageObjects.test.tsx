@@ -6,7 +6,7 @@ import { PdfObjectSelection } from '@/lib/pdf-document/pdf-object-selection';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
 import { objectKey, type PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
-import { PdfPageObjects } from './PdfPageObjects';
+import { NO_DESCRIPTION_HINT, PdfPageObjects } from './PdfPageObjects';
 
 // objects.md "Selecting", "Placing", "Keyboard and accessibility": with the Object tool in hand each picture and shape
 // is a button; a press selects the topmost and shows its handles; a drag moves it, a handle sizes it, the rotate handle
@@ -14,20 +14,29 @@ import { PdfPageObjects } from './PdfPageObjects';
 
 // A letter page drawn upright at one view unit a point, the window's pixels the view's.
 const MATRIX: PageMatrix = [1, 0, 0, -1, 0, 792];
-const SHAPE: PageObject = { index: 0, kind: 'shape', bounds: [72, 600, 172, 650] };
+const SHAPE: PageObject = { name: 'o:0', kind: 'shape', bounds: [72, 600, 172, 650] };
 // Over the shape's right half, drawn after it.
-const PICTURE: PageObject = { index: 1, kind: 'picture', bounds: [120, 600, 240, 680] };
+const PICTURE: PageObject = { name: 'o:1', kind: 'picture', bounds: [120, 600, 240, 680] };
 const DRAWER = {} as PdfPageDrawer;
 
-function setUp(places: ReadonlyMap<string, ObjectPlace> = new Map()) {
+function setUp(
+  places: ReadonlyMap<string, ObjectPlace> = new Map(),
+  { alts = new Map(), added = new Map() }: Pick<Partial<PdfObjectEdits>, 'alts' | 'added'> = {},
+) {
   const edits: PdfObjectEdits = {
     drawings: new Map(),
     places,
     removed: new Set(),
+    alts,
+    added,
+    pictures: new Map(),
     tool: PdfTextBoxTool.create(),
     selection: PdfObjectSelection.create(),
     place: vi.fn(() => true),
     remove: vi.fn(),
+    add: vi.fn(() => null),
+    describe: vi.fn(() => true),
+    replace: vi.fn(() => true),
   };
   const engine = { pageObjects: vi.fn(async () => ({ objects: [SHAPE, PICTURE], cut: false })) };
   const view = render(
@@ -75,13 +84,30 @@ describe('a page’s pictures and shapes with the Object tool', () => {
     ]);
   });
 
+  // objects.md "Keyboard and accessibility": a picture announced with its description, or the action that adds one.
+  it('names a picture by its description, a picture added after the file’s own', async () => {
+    setUp(new Map(), {
+      alts: new Map([[objectKey(0, 'o:1'), 'A blue square']]),
+      added: new Map([[0, [{ name: 'n:new', kind: 'picture', bounds: [10, 10, 50, 50] }]]]),
+    });
+    await waitFor(() => expect(screen.getAllByRole('button')).toHaveLength(3));
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Shape, page 1',
+      'Picture: A blue square, page 1',
+      'Picture, no description, page 1',
+    ]);
+    expect(buttons[2]!.getAttribute('aria-description')).toBe(NO_DESCRIPTION_HINT);
+    expect(buttons[1]!.hasAttribute('aria-description')).toBe(false);
+  });
+
   it('selects the topmost under a press, focused, with its handles; ⌥ the one beneath', async () => {
     const { edits, layer } = setUp();
     await screen.findAllByRole('button');
     fireEvent.pointerDown(layer, { button: 0, clientX: 150, clientY: 792 - 620, pointerId: 1 });
     fireEvent.pointerUp(layer, { clientX: 150, clientY: 792 - 620, pointerId: 1 });
     expect(edits.selection.get()?.object).toEqual(PICTURE);
-    expect(document.activeElement?.getAttribute('data-pdf-object')).toBe('1');
+    expect(document.activeElement?.getAttribute('data-pdf-object')).toBe('o:1');
     expect(layer.querySelectorAll('[data-pdf-object-handle]')).toHaveLength(9);
     // A press that never became a drag changed nothing.
     expect(edits.place).not.toHaveBeenCalled();
@@ -123,15 +149,17 @@ describe('a page’s pictures and shapes with the Object tool', () => {
     await screen.findAllByRole('button');
     fireEvent.pointerDown(layer, { button: 0, clientX: 100, clientY: 792 - 610, pointerId: 1 });
     fireEvent.pointerMove(layer, { clientX: 140, clientY: 792 - 610, pointerId: 1 });
-    expect(layer.querySelector('[data-pdf-object="0"]')!.getAttribute('points')).toContain('112,');
+    expect(layer.querySelector('[data-pdf-object="o:0"]')!.getAttribute('points')).toContain(
+      '112,',
+    );
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.pointerUp(layer, { clientX: 140, clientY: 792 - 610, pointerId: 1 });
     expect(edits.place).not.toHaveBeenCalled();
-    expect(layer.querySelector('[data-pdf-object="0"]')!.getAttribute('points')).toContain('72,');
+    expect(layer.querySelector('[data-pdf-object="o:0"]')!.getAttribute('points')).toContain('72,');
   });
 
   it('moves, resizes and deletes the focused object by keys, from its place now', async () => {
-    const { edits } = setUp(new Map([[objectKey(0, 0), { moveX: 5 }]]));
+    const { edits } = setUp(new Map([[objectKey(0, 'o:0'), { moveX: 5 }]]));
     const [shape] = await screen.findAllByRole('button');
     fireEvent.keyDown(shape!, { key: 'ArrowRight', shiftKey: true });
     expect(edits.place).toHaveBeenLastCalledWith(0, SHAPE, { moveX: 15 }, 'moved');

@@ -20,9 +20,9 @@ import { BoxFaceRack } from './box-face-rack';
 import { ReaderFile, type Pdfium } from './reader-file';
 import type { HeldTextEdit } from './drawn-text-edits';
 import { applyPageEdits, heldObjectEdits } from './drawn-object-edits';
-import type { ObjectEdited } from '../live-changes';
+import type { AddedPictureEdited, ObjectEdited } from '../live-changes';
 import { ObjectName } from '../text-box-entry';
-import type { ObjectEdit } from '../page-objects';
+import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
 import { drawPage } from './draw-page';
 import { readPageText } from './read-text';
@@ -55,6 +55,10 @@ export type TextRewriteOptions = {
   readonly log?: PdfEngineLog;
   /** The pictures and shapes placed or deleted (objects.md "In the file"), written with the boxes. */
   readonly objects?: readonly ObjectEdited[];
+  /** The pictures added (objects.md "Pictures"), drawn above each page's own content. */
+  readonly added?: readonly AddedPictureEdited[];
+  /** The bytes of the pictures the objects and the pictures added name, by key. */
+  readonly pictures?: ReadonlyMap<string, Uint8Array>;
 };
 
 /** How a runtime writes edited boxes into a file: null where the reader does not open the file. */
@@ -139,7 +143,7 @@ export async function rewriteTextBoxes(
   pdfium: Pdfium,
   stored: Uint8Array<ArrayBuffer>,
   edits: readonly TextBoxEdited[],
-  { password, faces, log, objects = [] }: TextRewriteOptions,
+  { password, faces, log, objects = [], added = [], pictures = new Map() }: TextRewriteOptions,
 ): Promise<TextRewritten | null> {
   const file = new ReaderFile(pdfium);
   try {
@@ -185,20 +189,33 @@ export async function rewriteTextBoxes(
       else guarded.set(edit.page, [box]);
     }
     const count = edits.length - lost;
-    const objectsPlaced = objects.flatMap(({ page, object, place }): ObjectEdit[] => {
+    const objectsPlaced = objects.flatMap(({ page, object, ...edit }): ObjectEdit[] => {
       const index = indexOf.get(page);
-      return index === undefined ? [] : [{ page: index, object: ObjectName.index(object), place }];
+      return index === undefined
+        ? []
+        : [{ ...edit, page: index, object: ObjectName.index(object) }];
     });
-    const objectsLost = objects.length - objectsPlaced.length;
-    if (objects.length > 0)
-      log?.(`[pdf] object-edit count=${objectsPlaced.length} lost=${objectsLost}`);
+    const addedPlaced = added.flatMap(({ page, ...picture }): AddedObjectEdit[] => {
+      const index = indexOf.get(page);
+      return index === undefined ? [] : [{ ...picture, page: index }];
+    });
+    const objectsLost = objects.length + added.length - objectsPlaced.length - addedPlaced.length;
+    const objectCount = objectsPlaced.length + addedPlaced.length;
+    if (objects.length + added.length > 0)
+      log?.(`[pdf] object-edit count=${objectCount} lost=${objectsLost}`);
     const objectsWritten =
-      objects.length > 0 ? { objects: { count: objectsPlaced.length, lost: objectsLost } } : {};
-    if (count === 0 && objectsPlaced.length === 0)
+      objects.length + added.length > 0
+        ? { objects: { count: objectCount, lost: objectsLost } }
+        : {};
+    if (count === 0 && objectCount === 0)
       return { bytes: stored, count, lost, faces: [], ...objectsWritten };
     file.textEdits = held;
     file.objectEdits = heldObjectEdits(objectsPlaced);
-    const pages = [...new Set([...held.keys(), ...file.objectEdits.keys()])].sort((a, b) => a - b);
+    file.addedObjects = heldObjectEdits(addedPlaced);
+    file.objectPictures = pictures;
+    const pages = [
+      ...new Set([...held.keys(), ...file.objectEdits.keys(), ...file.addedObjects.keys()]),
+    ].sort((a, b) => a - b);
     // editing-text.md "Guards": each page as the engine draws it with its edits, before its regeneration.
     const before = new Map(
       pages.map((index) => [index, drawPage(file, index, PDF_EDIT_GUARD_SCALE)]),

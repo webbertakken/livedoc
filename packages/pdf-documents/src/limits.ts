@@ -437,3 +437,12 @@ export const PDF_OBJECT_MOVE_MAX_PT = 14_400;
 /** (default) A page's pictures and shapes offered to Editing: past it, only the first that many (objects.md
  *  "Limits"). Safe range: 1,000 to 20,000. */
 export const PDF_PAGE_MAX_OBJECTS_SHOWN = 5_000;
+/** (default) One picture added to a page, as kept (objects.md "Limits"): the gallery's own cap. Safe range: 2 MiB to
+ *  25 MiB. */
+export const PDF_PICTURE_MAX_BYTES = 10_485_760;
+/** (default) A picture drawn into a PNG, on its longer side, in pixels (objects.md "Limits"): 64 MB of pixels. Safe
+ *  range: 2,048 to 8,192. */
+export const PDF_PICTURE_MAX_SIDE_PX = 4_096;
+/** (default) The margin an added picture is held within, each side of its page, in points (objects.md "Limits"):
+ *  half an inch. Safe range: 0 to 72. */
+export const PDF_PICTURE_PAGE_MARGIN_PT = 36;

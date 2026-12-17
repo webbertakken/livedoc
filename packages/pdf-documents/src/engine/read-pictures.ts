@@ -105,6 +105,53 @@ function pixelsOf(file: ReaderFile, object: number): PagePictureBytes | null {
   }
 }
 
+/** The room a picture is read in: its metadata, its matrix and a filter's name. */
+type Buffers = { meta: number; matrix: number; name: number };
+
+function withBuffers<T>(file: ReaderFile, read: (buffers: Buffers) => T): T {
+  const buffers = {
+    meta: file.alloc(METADATA_BYTES),
+    matrix: file.alloc(24),
+    name: file.alloc(FILTER_NAME_BYTES),
+  };
+  try {
+    return read(buffers);
+  } finally {
+    file.free(buffers.meta);
+    file.free(buffers.matrix);
+    file.free(buffers.name);
+  }
+}
+
+/** The image object `object` of the loaded page `page`, drawn by `placed`, with its bytes; null where none is read. */
+function pictureOf(
+  file: ReaderFile,
+  page: number,
+  object: number,
+  placed: PageMatrix,
+  { meta, name }: Buffers,
+  limits: PictureLimits,
+): PagePicture | null {
+  const { p } = file;
+  if (!p.FPDFImageObj_GetImageMetadata(object, page, meta)) return null;
+  const width = file.runtime.getValue(meta, 'i32') >>> 0;
+  const height = file.runtime.getValue(meta + 4, 'i32') >>> 0;
+  const space = file.runtime.getValue(meta + COLOUR_SPACE_AT, 'i32');
+  const at = { matrix: placed, box: boxOf(placed), width, height };
+  if (width * height > limits.pixels) {
+    file.clamped('picture');
+    return { ...at, picture: null };
+  }
+  const filters = filtersOf(file, object, name);
+  const jpeg = filters.length === 1 && filters[0] === JPEG_FILTER && SHOWN_AS_MEANT.has(space);
+  const raw = jpeg ? rawBytes(file, object) : null;
+  const bytes: PagePictureBytes | null = raw
+    ? { type: 'image/jpeg', bytes: raw }
+    : pixelsOf(file, object);
+  if (!bytes) file.clamped('picture');
+  return { ...at, picture: bytes };
+}
+
 /**
  * The page's pictures in the order its content draws them, at most `limits.most`; each with its bytes unless past
  * `limits.pixels` or not decoded (each held back counted). Null where there is no such page.
@@ -115,60 +162,58 @@ export function readPagePictures(
   limits: PictureLimits = LIMITS,
 ): PagePictures | null {
   const { p } = file;
-  return file.withPage(index, (page) => {
-    const pictures: PagePicture[] = [];
-    let cut = false;
-    const meta = file.alloc(METADATA_BYTES);
-    const matrix = file.alloc(24);
-    const name = file.alloc(FILTER_NAME_BYTES);
-    const picture = (object: number, placed: PageMatrix): PagePicture | null => {
-      if (!p.FPDFImageObj_GetImageMetadata(object, page, meta)) return null;
-      const width = file.runtime.getValue(meta, 'i32') >>> 0;
-      const height = file.runtime.getValue(meta + 4, 'i32') >>> 0;
-      const space = file.runtime.getValue(meta + COLOUR_SPACE_AT, 'i32');
-      const at = { matrix: placed, box: boxOf(placed), width, height };
-      if (width * height > limits.pixels) {
-        file.clamped('picture');
-        return { ...at, picture: null };
-      }
-      const filters = filtersOf(file, object, name);
-      const jpeg = filters.length === 1 && filters[0] === JPEG_FILTER && SHOWN_AS_MEANT.has(space);
-      const raw = jpeg ? rawBytes(file, object) : null;
-      const bytes: PagePictureBytes | null = raw
-        ? { type: 'image/jpeg', bytes: raw }
-        : pixelsOf(file, object);
-      if (!bytes) file.clamped('picture');
-      return { ...at, picture: bytes };
-    };
-    const visit = (object: number, outer: PageMatrix, depth: number): void => {
-      if (cut) return;
-      const type = p.FPDFPageObj_GetType(object);
-      if (type !== OBJECT_IMAGE && (type !== OBJECT_FORM || depth >= PDF_MAX_TREE_DEPTH)) return;
-      const own = matrixOf(file, object, matrix);
-      if (!own) return;
-      const placed = compose(own, outer);
-      if (type === OBJECT_FORM) {
-        const count = p.FPDFFormObj_CountObjects(object);
-        for (let at = 0; at < count; at += 1)
-          visit(p.FPDFFormObj_GetObject(object, at), placed, depth + 1);
-        return;
-      }
-      if (pictures.length === limits.most) {
-        cut = true;
-        file.clamped('list');
-        return;
-      }
-      const read = picture(object, placed);
-      if (read) pictures.push(read);
-    };
-    try {
+  return file.withPage(index, (page) =>
+    withBuffers(file, (buffers) => {
+      const pictures: PagePicture[] = [];
+      let cut = false;
+      const visit = (object: number, outer: PageMatrix, depth: number): void => {
+        if (cut) return;
+        const type = p.FPDFPageObj_GetType(object);
+        if (type !== OBJECT_IMAGE && (type !== OBJECT_FORM || depth >= PDF_MAX_TREE_DEPTH)) return;
+        const own = matrixOf(file, object, buffers.matrix);
+        if (!own) return;
+        const placed = compose(own, outer);
+        if (type === OBJECT_FORM) {
+          const count = p.FPDFFormObj_CountObjects(object);
+          for (let at = 0; at < count; at += 1)
+            visit(p.FPDFFormObj_GetObject(object, at), placed, depth + 1);
+          return;
+        }
+        if (pictures.length === limits.most) {
+          cut = true;
+          file.clamped('list');
+          return;
+        }
+        const read = pictureOf(file, page, object, placed, buffers, limits);
+        if (read) pictures.push(read);
+      };
       const count = p.FPDFPage_CountObjects(page);
       for (let at = 0; at < count; at += 1) visit(p.FPDFPage_GetObject(page, at), IDENTITY, 0);
-    } finally {
-      file.free(meta);
-      file.free(matrix);
-      file.free(name);
-    }
-    return { pictures, cut };
+      return { pictures, cut };
+    }),
+  );
+}
+
+/**
+ * One picture of the page's own content, its index in the page's content `object` (objects.md "Pictures": Save
+ * picture): its bytes as the file holds them, a JPEG as its own and any other as its pixels; null where the object is
+ * no picture, or is past `limits.pixels` or not decoded.
+ */
+export function readObjectPicture(
+  file: ReaderFile,
+  index: number,
+  object: number,
+  limits: PictureLimits = LIMITS,
+): PagePictureBytes | null {
+  const { p } = file;
+  return file.withPage(index, (page) => {
+    if (!Number.isInteger(object) || object < 0 || object >= p.FPDFPage_CountObjects(page))
+      return null;
+    const handle = p.FPDFPage_GetObject(page, object);
+    if (p.FPDFPageObj_GetType(handle) !== OBJECT_IMAGE) return null;
+    return withBuffers(
+      file,
+      (buffers) => pictureOf(file, page, handle, IDENTITY, buffers, limits)?.picture ?? null,
+    );
   });
 }

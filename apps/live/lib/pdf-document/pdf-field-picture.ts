@@ -27,7 +27,8 @@ export type FieldPictureSend = (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) =>
 /** The files a picture field takes, as the browser's file picker offers them. */
 export const FIELD_PICTURE_ACCEPT = 'image/png,image/jpeg,image/svg+xml,application/pdf';
 
-const sendRefusal = (error: unknown): FieldPictureRefusal => {
+/** Why a picture was not sent, by the api's refusal: files full, too large, or failed. */
+export const pictureSendRefusal = (error: unknown): 'files_full' | 'too_large' | 'failed' => {
   const code = error instanceof ApiError ? error.code : null;
   if (code === 'usage_exceeded') return 'files_full';
   if (code === 'file_too_large') return 'too_large';
@@ -54,7 +55,7 @@ export async function keepFieldPicture<Held>(
       picture: { key, type: picture.type, width: picture.width, height: picture.height },
     };
   } catch (error) {
-    const reason = sendRefusal(error);
+    const reason = pictureSendRefusal(error);
     debugLog(`[pdf] field-picture-refused reason=${reason}`, String(error));
     return { ok: false, reason };
   }

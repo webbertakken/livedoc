@@ -33,7 +33,8 @@ import { useOfficePanels } from '@/lib/office/useOfficePanels';
 import { openEmbeddedPdf } from '@/lib/pdf-document/open-embedded-pdf';
 import { UNTITLED_PDF } from '@/lib/pdf-document/open-pdf-file';
 import { sendBlob } from '@/lib/blob-store/send-blob';
-import { watchPdfBudget, type PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
+import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
+import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
@@ -128,6 +129,7 @@ import { SignatureDialog } from './SignatureDialog';
 import { ManageStampsDialog } from './ManageStampsDialog';
 import { usePdfStampIdentity } from '@/lib/pdf-document/usePdfStampIdentity';
 import { PdfClearFieldsDialog } from './PdfClearFieldsDialog';
+import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
@@ -275,8 +277,6 @@ export function PdfDocumentSurface({
   const textEdits = usePdfTextEdits(ready, drawnLevel === 'edit');
   const textFormat = usePdfTextFormat(textEdits, mode === 'editing');
   const textBoxTool = usePdfTextBoxToolAction(textEdits, mode === 'editing');
-  // objects.md "Placing": the pictures and shapes placed and deleted, drawn in every mode; changed with the Object tool.
-  const objects = usePdfObjects(ready, textEdits, drawnLevel === 'edit', mode === 'editing');
   // editing-text.md "Split and Join": the caret's box split, the boxes chosen joined, shared at once.
   const textGrouping = usePdfTextGrouping(
     ready,
@@ -309,21 +309,9 @@ export function PdfDocumentSurface({
     }),
     [ownerId, documentId, shareCode, tabId],
   );
-  useEffect(() => {
-    if (!ready || home !== 'room') return undefined;
-    const watch = watchPdfBudget({
-      ...storedRoom,
-      tabId,
-      doc: ready.binding.doc,
-      storedFile: ready.storedFile,
-      pages: ready.pages.length,
-      engine: ready.engine,
-      readPicture: readStampPicture,
-      canReplace: () => live.current.level === 'edit',
-      isSaved: ready.binding.isSaved,
-    });
-    return watch.stop;
-  }, [ready, home, storedRoom, readStampPicture, tabId]);
+  usePdfBudgetWatch(ready, home === 'room' ? storedRoom : null, {
+    ...{ tabId, readPicture: readStampPicture, live },
+  });
   // document-tools.md "Flattening": Tools > Flatten, an Editor's; in This Browser the stored file is replaced here
   // (live-editing-and-storage.md "Flattening here replaces the stored file").
   const localStoredRoom = useMemo(() => pdfLocalStoredRoom({ documentId }), [documentId]);
@@ -465,6 +453,21 @@ export function PdfDocumentSurface({
           }
         : null,
     [filesEnabled, home, ownerId, documentId, tabId, shareCode],
+  );
+  // objects.md: the pictures and shapes placed, deleted and added, drawn in every mode; changed with the Object tool.
+  const objects = usePdfObjects(
+    ready,
+    textEdits,
+    { writable: drawnLevel === 'edit', editing: mode === 'editing' },
+    {
+      ...{
+        page: viewer.page,
+        turns: viewer.view.turns,
+        pagesElement,
+        send: customStamps?.send ?? null,
+      },
+      ...{ readPicture: readStampPicture, documentName, onProblem: setProblem },
+    },
   );
   // marks.md "Stamps": the person's stamp identity, kept in their preferences.
   const stampIdentity = usePdfStampIdentity({ ownerId });
@@ -952,6 +955,7 @@ export function PdfDocumentSurface({
       />
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
       <PdfClearFieldsDialog clearing={fields.clearing} />
+      <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />
       <CustomStampDialog {...tools.customStampDialog} />
       <ManageStampsDialog {...tools.manageStampsDialog} />

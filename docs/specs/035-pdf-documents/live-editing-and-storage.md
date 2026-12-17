@@ -71,7 +71,13 @@ writes one shape `(default)`:
   edit `(default)`.
 - **A placed picture or shape** is put under its object name: `kind` `object`; `moveX`, `moveY`, `scaleX`,
   `scaleY`, `turn`, `flipX` and `flipY`, each absent where it is the object's own; a later change sets only what it
-  changes ([Objects](objects.md#placing)) `(default)`.
+  changes ([Objects](objects.md#placing)) `(default)`. A picture's entry may hold `alt`, its description, and
+  `picture`, the picture it was replaced by: `{ key, type, width, height }`, its blob, `png` or `jpeg`, and its size
+  in pixels ([Objects](objects.md#pictures)) `(default)`.
+- **An added picture** is put under a fresh object name (`n:<id>`): `kind` `picture`; `picture`, as a replacement's;
+  `box`, its bounds as added, `[left, bottom, right, top]` in page space; `alt?`; and its place's properties, placed
+  about `box` as a picture of the file is about its bounds `(default)`. Deleting it removes its entry. An entry with a
+  property outside its limits, a box of no area or past `PDF_MAX_COORDINATE`, or malformed is read as no edit.
 - **A text box grouped by hand** is put under its first fragment's name: `lines`, each line's fragments by object
   name. A split puts both boxes, a join puts the one box and removes the others' entries, as one changeset. A
   grouping changes no file: a state holding only groupings is unchanged ([Saving](saving.md#an-unchanged-file)), and
