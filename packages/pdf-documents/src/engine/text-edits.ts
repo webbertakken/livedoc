@@ -312,9 +312,12 @@ export function boxFaceNeeds(
   return { wanted, used };
 }
 
-/** What an edit's characters choose: each run's font, the box's fallback, and its page's own fonts. */
+/** What an edit's characters choose: each run's font, weight and slant, the box's fallback, and its page's own fonts. */
 const choicesOf = (edit: TextBoxEdit, fonts: readonly PageFont[]): CharacterChoices => ({
   fonts: BoxText.formats(edit.text).map((format) => format?.font),
+  styles: BoxText.formats(edit.text).map(
+    (format) => format && { bold: format.bold, italic: format.italic },
+  ),
   fallback: edit.format?.fallback,
   pageFonts: fonts,
 });
@@ -392,6 +395,12 @@ export function layTextEdit(
         .flat()
         .map((fragment) => [fragment.at, shownFontName(fontOf(fragment.at)?.name.family ?? '')]),
     );
+    const styles = Object.fromEntries(
+      known.flat().map((fragment) => {
+        const name = fontOf(fragment.at)?.name;
+        return [fragment.at, { bold: name?.bold ?? false, italic: name?.italic ?? false }];
+      }),
+    );
     return {
       laidOut: {
         shape,
@@ -399,9 +408,12 @@ export function layTextEdit(
         missing,
         sizes,
         fonts,
-        pageFonts: ownFonts.map(({ family, glyphs }) =>
-          glyphs === null ? { family } : { family, glyphs },
-        ),
+        styles,
+        pageFonts: ownFonts.map(({ family, glyphs, faces }) => ({
+          family,
+          ...(glyphs === null ? {} : { glyphs }),
+          faces: faces.map(({ name }) => ({ bold: name.bold, italic: name.italic })),
+        })),
         ...answersOf(answered.faces, measured.missing, looks, fontOf, choices.fonts),
       },
       held: {

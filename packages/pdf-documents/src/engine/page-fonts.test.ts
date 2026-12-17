@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BoxText } from '../box-text';
+import type { RunFormatPatch } from '../text-format';
 import type { PdfEngine, TextBoxEdit } from '../engine-contract';
 import { TextBoxEntry } from '../text-box-entry';
 import { markFaceFiles, pageFontsPdf, pageNamesOf, readerWasm } from '../testing/fixtures';
@@ -58,9 +59,14 @@ describe('a page’s own fonts', () => {
   it('lists each family once, its fullest face’s glyphs counted, none for a font the file does not embed', async () => {
     const engine = await opened();
     const laid = await engine.layTextBox(await heading(engine, 'A heading'));
+    const regular = { bold: false, italic: false };
     expect(laid!.pageFonts).toEqual([
-      { family: 'Helvetica' },
-      { family: 'Lora', glyphs: Math.max(LORA_GLYPHS, LORA_BOLD_GLYPHS) },
+      { family: 'Helvetica', faces: [regular] },
+      {
+        family: 'Lora',
+        glyphs: Math.max(LORA_GLYPHS, LORA_BOLD_GLYPHS),
+        faces: [regular, { bold: true, italic: false }],
+      },
     ]);
     await engine.close();
   });
@@ -135,5 +141,96 @@ describe('a character an embedded subset lacks', () => {
     expect(laid!.answered).toEqual({ family: 1 });
     expect(laid!.substitutes).toEqual([{ font: 'Lora', family: 'Lora' }]);
     await engine.close();
+  });
+});
+
+// editing-text.md "Formatting" (Bold and italic): a run set bold or italic is drawn in its family's face of that weight
+// and slant, the page's own where the page holds it, else the document fonts' face of the family or its stand-in.
+describe('a run set bold or italic', () => {
+  /** The box whose words read `text`, its words set to `words` with the format given. */
+  const boxOf = async (
+    engine: PdfEngine,
+    text: string,
+    words: string,
+    format: RunFormatPatch,
+  ): Promise<TextBoxEdit> => {
+    const box = (await engine.pageTextBoxes(0))!.boxes.find((each) => each.text === text)!;
+    const plain = BoxText.of([{ text: words, look: box.fragments[0]! }]);
+    return { page: 0, lines: box.lines, text: BoxText.format(plain, 0, words.length, format) };
+  };
+  const LORA_LINE = 'A heading in Helvetica, set in Lora';
+
+  /** The faces a rewrite of the edit embeds. */
+  const embedded = async (edit: TextBoxEdit) => {
+    const [page] = await pageNamesOf(stored);
+    const written = await rewriteTextBoxes(
+      pdfium,
+      stored,
+      [{ page: page!, edit: TextBoxEntry.of(edit.lines, edit.text) }],
+      { password: null, faces: markFaceFiles },
+    );
+    return (written as { faces: readonly string[] }).faces;
+  };
+
+  it('reads each look’s weight and slant', async () => {
+    const engine = await opened();
+    const edit = await boxOf(engine, LORA_LINE, 'Lot', {});
+    const bolder = await boxOf(engine, 'Lora Bold sets this one', 'Lot', {});
+    expect((await engine.layTextBox(edit))!.styles[edit.text[0]!.look]).toEqual({
+      bold: false,
+      italic: false,
+    });
+    expect((await engine.layTextBox(bolder))!.styles[bolder.text[0]!.look]).toEqual({
+      bold: true,
+      italic: false,
+    });
+    await engine.close();
+  });
+
+  it('draws bold in the page’s own bold face, saying nothing and embedding nothing new', async () => {
+    const engine = await opened();
+    const own = await engine.layTextBox(await boxOf(engine, LORA_LINE, 'Lot', {}));
+    const edit = await boxOf(engine, LORA_LINE, 'Lot', { bold: true });
+    const bold = await engine.layTextBox(edit);
+    await engine.close();
+    expect(bold!.missing).toBe(0);
+    expect(bold!.answered).toBeUndefined();
+    expect(bold!.layout.lines[0]!.x).not.toEqual(own!.layout.lines[0]!.x);
+    expect(await embedded(edit)).toEqual([]);
+  });
+
+  it('draws italic the page lacks in the document fonts’ face of the family, saying nothing', async () => {
+    const engine = await opened();
+    const edit = await boxOf(engine, LORA_LINE, 'Lot', { italic: true });
+    const italic = await engine.layTextBox(edit);
+    await engine.close();
+    expect(italic!.answered).toBeUndefined();
+    expect(await embedded(edit)).toEqual(['lora/files/lora-latin-400-italic.woff']);
+  });
+
+  it('draws bold of a family LiveDoc cannot ship in its stand-in’s bold', async () => {
+    const engine = await opened();
+    const edit = await boxOf(engine, 'A heading in Helvetica', 'Bold', { bold: true });
+    expect((await engine.layTextBox(edit))!.answered).toBeUndefined();
+    await engine.close();
+    expect(await embedded(edit)).toEqual(['arimo/files/arimo-latin-700-normal.woff']);
+  });
+
+  it('draws a bold fragment set regular in the page’s regular face', async () => {
+    const engine = await opened();
+    const own = await engine.layTextBox(await boxOf(engine, 'Lora Bold sets this one', 'Lot', {}));
+    const edit = await boxOf(engine, 'Lora Bold sets this one', 'Lot', { bold: false });
+    const regular = await engine.layTextBox(edit);
+    expect(regular!.answered).toBeUndefined();
+    expect(regular!.layout.lines[0]!.x).not.toEqual(own!.layout.lines[0]!.x);
+    await engine.close();
+    expect(await embedded(edit)).toEqual([]);
+  });
+
+  it('draws bold of a chosen family that has none in its regular face, never faked', async () => {
+    const engine = await opened();
+    const edit = await boxOf(engine, LORA_LINE, 'Lot', { font: 'Lobster', bold: true });
+    await engine.close();
+    expect(await embedded(edit)).toEqual(['lobster/files/lobster-latin-400-normal.woff']);
   });
 });

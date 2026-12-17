@@ -126,3 +126,29 @@ describe('the faces a missing character is looked for in', () => {
     expect(known.map((step) => step.family)).toEqual(['Arimo', 'Roboto', 'Noto Sans']);
   });
 });
+
+// editing-text.md "Formatting" (Bold and italic): a family's face of a weight and slant is held by the page where the
+// page has it, else by the document fonts where they serve the family or its stand-in in it; never faked.
+describe('where a family’s face of a weight and slant is held', () => {
+  const bold = { bold: true, italic: false };
+  const italic = { bold: false, italic: true };
+  const lora = { family: 'Lora', faces: [{ bold: false, italic: false }, bold] };
+
+  it('is the page where the page holds that face, matched without regard to case', () => {
+    expect(BoxFaces.held('lora', bold, [lora])).toBe('page');
+    expect(BoxFaces.held('FooSans', bold, [{ family: 'FooSans', faces: [bold] }])).toBe('page');
+  });
+
+  it('is the document fonts where they serve the family or its stand-in in it', () => {
+    expect(BoxFaces.held('Lora', italic, [lora])).toBe('served');
+    expect(BoxFaces.held('Helvetica', bold, [])).toBe('served');
+    expect(BoxFaces.held('ArialMT', italic, [])).toBe('served');
+  });
+
+  it('is nowhere where neither holds it', () => {
+    expect(BoxFaces.held('Lobster', bold, [])).toBeNull();
+    expect(BoxFaces.held('Verdana', bold, [])).toBeNull();
+    expect(BoxFaces.held('FooSans', bold, [{ family: 'FooSans', faces: [italic] }])).toBeNull();
+    expect(BoxFaces.held('FooSans', bold, [{ family: 'FooSans' }])).toBeNull();
+  });
+});

@@ -105,12 +105,24 @@ export const BoxText = {
   /** The runs between two character indexes, as they are formatted. */
   between: (text: BoxText, from: number, to: number): BoxText => merged(slice(text, from, to)),
 
-  /** The characters `from` to `to` with the patch applied to each one's format. */
-  format: (text: BoxText, from: number, to: number, patch: RunFormatPatch): BoxText =>
+  /**
+   * The characters `from` to `to` with the patch applied to each one's format; a patch read of each run where what it
+   * sets depends on the run's look.
+   */
+  format: (
+    text: BoxText,
+    from: number,
+    to: number,
+    patch: RunFormatPatch | ((run: BoxRun) => RunFormatPatch),
+  ): BoxText =>
     merged([
       ...slice(text, 0, from),
       ...slice(text, from, to).map((each) =>
-        run(each.text, each.look, RunFormat.patch(each.format, patch)),
+        run(
+          each.text,
+          each.look,
+          RunFormat.patch(each.format, typeof patch === 'function' ? patch(each) : patch),
+        ),
       ),
       ...slice(text, to, lengthOf(text)),
     ]),

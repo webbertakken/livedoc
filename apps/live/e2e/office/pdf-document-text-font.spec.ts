@@ -12,6 +12,7 @@ import {
   pageOneDrawn,
   withEditing,
 } from './pdf-document-pages';
+import { officeMenuItem } from './office-menus';
 
 // The Font control (docs/specs/035-pdf-documents/editing-text.md "Formatting"): with the caret in a text box, the
 // toolbar's Font is the file's font until a document font is chosen; its menu lists the file's font first, then the
@@ -115,5 +116,65 @@ test('a text box set in another of its page’s fonts, listed with its glyphs an
   const { text, fonts } = popplerOf(await downloadedPdf(page));
   expect(text).toContain('A heading in Helvetica');
   expect((fonts.match(/Lora/g) ?? []).length).toBe(embedded);
+  expectNoPageErrors(pageErrors);
+});
+
+// Bold and italic (editing-text.md "Formatting"): the family's own face, the page's where it holds it, else the
+// document fonts' face of the family; ⌘B as in a text document.
+test('a text box set bold in its page’s own bold face, and italic in the document fonts’ face', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = await pageFontsPdf();
+  const embedded = (popplerOf(stored).fonts.match(/Lora/g) ?? []).length;
+  await dropPdf(page, 'Page fonts.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  const toolbar = page.getByRole('toolbar', { name: 'Toolbar' });
+  const bold = toolbar.getByRole('button', { name: 'Bold' });
+
+  // The line in Lora: its own face is regular, so Bold is not pressed, and the page holds Lora Bold.
+  const line = page.locator(`${PAGE_ONE} [data-pdf-text-box]`).nth(1);
+  const box = (await line.boundingBox())!;
+  await line.click({ position: { x: 4, y: box.height / 2 } });
+  const field = page.locator(`${PAGE_ONE} [data-pdf-text-field]`);
+  await expect(field).toBeFocused();
+  await expect(toolbar.getByRole('button', { name: 'Font: Lora' })).toBeVisible();
+  await expect(bold).toHaveAttribute('aria-pressed', 'false');
+  await expect(bold).toBeEnabled();
+  const drawn = await page.locator(PAGE_ONE).screenshot();
+
+  await page.keyboard.press('ControlOrMeta+b');
+  await expect(bold).toHaveAttribute('aria-pressed', 'true');
+  await expect(field).toBeFocused();
+  await expect
+    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(drawn))
+    .toBe(false);
+  await page.screenshot({ path: test.info().outputPath('pdf-text-bold.png') });
+
+  // Written with the page's own Lora Bold: no font is embedded anew.
+  await page.keyboard.press('Escape');
+  const boldFile = popplerOf(await downloadedPdf(page));
+  expect(boldFile.text).toContain('A heading in Helvetica, set in Lora');
+  expect((boldFile.fonts.match(/Lora/g) ?? []).length).toBe(embedded);
+
+  // Italic, which the page lacks, from Format > Text: Lora's italic of the document fonts, embedded as a subset.
+  await line.click({ position: { x: 4, y: box.height / 2 } });
+  await expect(field).toBeFocused();
+  await (await officeMenuItem(page, ['Format', 'Text', 'Italic'])).click();
+  await expect(field).toBeFocused();
+  await expect(toolbar.getByRole('button', { name: 'Italic' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  const italicFile = popplerOf(await downloadedPdf(page));
+  expect((italicFile.fonts.match(/Lora/g) ?? []).length).toBe(embedded + 1);
   expectNoPageErrors(pageErrors);
 });

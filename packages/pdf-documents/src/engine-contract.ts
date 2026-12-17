@@ -1,7 +1,7 @@
 // The one interface a PDF is read, drawn and written through (docs/specs/035-pdf-documents/security.md "The
 // boundary", opening.md "What is read", saving.md): the surface, the api and the CLI speak only this, never the
 // library beneath it. Every value that crosses it is typed and bounded; nothing of a file crosses as markup.
-import type { GlyphAnswer } from './box-faces';
+import type { FaceStyle, GlyphAnswer } from './box-faces';
 import type { BoxLayout } from './box-layout';
 import type { TextBoxShape } from './text-box-shape';
 import type { BoxText } from './box-text';
@@ -254,8 +254,15 @@ export type TextBoxEdit = {
  */
 export type FontSubstitute = { readonly font: string; readonly family: string | null };
 
-/** A family of a page's own fonts as the Font control lists it: its glyph count absent where the file does not embed it. */
-export type PageFontListed = { readonly family: string; readonly glyphs?: number };
+/**
+ * A family of a page's own fonts as the Font control lists it: its glyph count absent where the file does not embed
+ * it, and the weights and slants of its faces, which Bold and Italic look for.
+ */
+export type PageFontListed = {
+  readonly family: string;
+  readonly glyphs?: number;
+  readonly faces: readonly FaceStyle[];
+};
 
 /** A box typed in, laid out against its page's fonts: in its direction's frame, with the characters no font could draw. */
 export type TextBoxLaidOut = {
@@ -271,6 +278,8 @@ export type TextBoxLaidOut = {
   readonly sizes: Readonly<Record<number, number>>;
   /** Each look's font as the file names it, by the page object index of its fragment: the Font control's own. */
   readonly fonts: Readonly<Record<number, string>>;
+  /** Each look's font's own weight and slant, by the page object index of its fragment: what Bold and Italic change. */
+  readonly styles: Readonly<Record<number, FaceStyle>>;
   /** The page's own fonts, each family once as the file names it, with its fullest face's glyphs where embedded. */
   readonly pageFonts: readonly PageFontListed[];
 };

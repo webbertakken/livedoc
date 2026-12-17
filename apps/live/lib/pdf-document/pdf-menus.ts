@@ -589,8 +589,8 @@ export const PDF_MENUS: OfficeCatalogue = [
     SEPARATOR,
     // The selection's or the caret's box's (editing-text.md "Formatting"); the keys a text document's.
     submenu('text', 'Text', [
-      item(TEXT_BOLD, 'Bold', 'edit', CHECK),
-      item(TEXT_ITALIC, 'Italic', 'edit', CHECK),
+      item(TEXT_BOLD, 'Bold', 'edit', { ...CHECK, ...BUILT, shortcut: 'bold' }),
+      item(TEXT_ITALIC, 'Italic', 'edit', { ...CHECK, ...BUILT, shortcut: 'italicize' }),
       item(TEXT_UNDERLINE, 'Underline', 'edit', { ...CHECK, ...BUILT, shortcut: 'underline' }),
       item(TEXT_STRIKETHROUGH, 'Strikethrough', 'edit', {
         ...CHECK,

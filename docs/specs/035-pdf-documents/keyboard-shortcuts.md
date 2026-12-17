@@ -116,14 +116,14 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 
 A text document's keys, while the caret is in a text box ([Editing text](editing-text.md#formatting)).
 
-| Action                          | Keys                                   | Acrobat's | Status    |
-| ------------------------------- | -------------------------------------- | --------- | --------- |
-| Underline                       | ⌘U                                     | None      | built     |
-| Strikethrough                   | ⌘⇧X (Alt+Shift+5 on Windows and Linux) | None      | built     |
-| Superscript, subscript          | ⌘., ⌘,                                 | None      | built     |
-| A point bigger, a point smaller | ⌘⇧., ⌘⇧,                               | None      | built     |
-| Left, centred, right, justified | ⌘⇧L, ⌘⇧E, ⌘⇧R, ⌘⇧J                     | None      | built     |
-| Bold, italic                    | ⌘B, ⌘I                                 | The same  | specified |
+| Action                          | Keys                                   | Acrobat's | Status |
+| ------------------------------- | -------------------------------------- | --------- | ------ |
+| Underline                       | ⌘U                                     | None      | built  |
+| Strikethrough                   | ⌘⇧X (Alt+Shift+5 on Windows and Linux) | None      | built  |
+| Superscript, subscript          | ⌘., ⌘,                                 | None      | built  |
+| A point bigger, a point smaller | ⌘⇧., ⌘⇧,                               | None      | built  |
+| Left, centred, right, justified | ⌘⇧L, ⌘⇧E, ⌘⇧R, ⌘⇧J                     | None      | built  |
+| Bold, italic                    | ⌘B, ⌘I                                 | The same  | built  |
 
 ## Fields
 
