@@ -116,3 +116,58 @@ test('a text box is moved by its edge, turned by its handle and deleted, each wr
   expect(sha256(await downloadedPdf(page))).toBe(sha256(bytes));
   expectNoPageErrors(pageErrors);
 });
+
+test('the Text box tool adds a box where it is dragged, typed in and written into the file', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const bytes = await columnsPdf();
+  await dropPdf(page, 'Two columns.pdf', bytes);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await expect(page.locator(BOXES)).toHaveCount(3);
+
+  // The toolbar's Text box takes the tool; a drag below the columns adds a box there, open with the caret.
+  const tool = page.getByRole('button', { name: 'Text box' });
+  await tool.click();
+  await expect(tool).toHaveAttribute('aria-pressed', 'true');
+  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
+  const columns = (await page.locator(BOXES).nth(1).boundingBox())!;
+  const from = { x: sheet.x + sheet.width * 0.2, y: columns.y + columns.height + 60 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + sheet.width * 0.4, from.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-text-field]`)).toBeFocused();
+  await expect(tool).toHaveAttribute('aria-pressed', 'false');
+  const drawnBefore = await page.locator(PAGE_ONE).screenshot();
+  await page.keyboard.type('A note added on the page');
+  // The engine draws the words into the page, in the Default font.
+  await expect
+    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(drawnBefore))
+    .toBe(false);
+  await expect(page.locator(BOXES)).toHaveCount(4);
+  await page.screenshot({ path: test.info().outputPath('pdf-text-box-added.png') });
+  await page.keyboard.press('Escape');
+
+  // The downloaded file holds the words, below the columns, every other text kept.
+  await chooseMode(page, 'Reviewing');
+  const added = await downloadedPdf(page);
+  const words = wordsOf(added);
+  expect(words.map(({ word }) => word).join(' ')).toContain('A note added on the page');
+  expect(words.find(({ word }) => word === 'note')!.top).toBeGreaterThan(
+    Math.max(...words.filter(({ word }) => word === 'line').map(({ top }) => top)),
+  );
+  expect(words.map(({ word }) => word).join(' ')).toContain('heading across');
+
+  // One step of Undo takes the box away: the file is the one dropped.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});

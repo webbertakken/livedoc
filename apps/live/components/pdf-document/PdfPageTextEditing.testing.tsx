@@ -10,6 +10,7 @@ import {
   type TextBoxShape,
 } from '@livedoc/pdf-documents';
 import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
+import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { PdfPageTextEditing } from './PdfPageTextEditing';
 
@@ -60,6 +61,8 @@ export function editsOf(over: Partial<PdfTextEdits> = {}): PdfTextEdits {
     texts: new Map(),
     formats: new Map(),
     caret: PdfTextCaretStore.create(),
+    tool: PdfTextBoxTool.create(),
+    added: new Map(),
     edit: vi.fn(),
     restyle: vi.fn(),
     settle: vi.fn(),
@@ -72,7 +75,7 @@ export type ShownEditing = {
   readonly view: RenderResult;
   readonly engine: Pick<PdfEngine, 'pageTextBoxes' | 'layTextBox'>;
   readonly field: HTMLTextAreaElement;
-  readonly outline: (first: number) => SVGPolygonElement;
+  readonly outline: (first: number | string) => SVGPolygonElement;
   readonly edits: PdfTextEdits;
 };
 
@@ -100,7 +103,7 @@ export async function shown(
   );
   await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
   const field = view.container.querySelector('textarea')!;
-  const outline = (first: number) =>
+  const outline = (first: number | string) =>
     view.container.querySelector<SVGPolygonElement>(`[data-pdf-text-box="${first}"]`)!;
   return { view, engine, field, outline, edits };
 }

@@ -43,6 +43,7 @@ import {
   PAGE_DISPLAY_TWO,
   PAGE_DISPLAY_TWO_CONTINUOUS,
   INSERT_COMMENT,
+  INSERT_TEXT_BOX,
   PANEL_COMMENTS,
   PANEL_EMBEDDED_FILES,
   PANEL_LAYERS,
@@ -306,6 +307,8 @@ describe("a PDF document's menus and toolbar", () => {
     TEXT_SIZE_DOWN,
     // usePdfTextSpacing.ts: Format > Spacing, the caret's box's spacing in the side panel.
     TEXT_SPACING,
+    // usePdfTextBoxToolAction.ts: the Text box tool (editing-text.md "Boxes as objects").
+    INSERT_TEXT_BOX,
   ];
 
   it('has no built item nothing runs, no shortcut its registry lacks, no id twice', () => {

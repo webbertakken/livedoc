@@ -8,8 +8,8 @@ underline, strikethrough and script, and a box's alignment, from the toolbar, Fo
 paragraph spacing, character spacing and scale from the Spacing panel; a character the file's font has no glyph for
 set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
 control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
-and Type 3 fonts; a box moved, resized, turned and deleted. Adding a box, holds, guards, Split and Join are not built
-yet.
+and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted. Holds, guards, Split and
+Join are not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says

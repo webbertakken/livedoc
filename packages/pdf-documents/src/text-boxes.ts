@@ -3,6 +3,7 @@
 // the page's geometry decides: a line is fragments on one baseline with word-sized gaps, a paragraph lines below one
 // another sharing a left edge, a font and a leading, and a line the page draws keeps what it lies between apart.
 // Grouping changes no file. Pure: numbers and text only.
+import type { AddedName, AddedTextBoxLook } from './added-text-box';
 import type { PagePoint } from './engine-contract';
 import { BoxText, type BoxRun } from './box-text';
 import type { Segment } from './mark';
@@ -55,6 +56,8 @@ export type TextBox = {
   readonly runs: BoxText;
   /** False where its font maps no characters: it is moved and deleted as an object, never typed in. */
   readonly readable: boolean;
+  /** Where it was added (editing-text.md "Boxes as objects": Add): its name and its own look; it has no fragments. */
+  readonly added?: { readonly name: AddedName; readonly look: AddedTextBoxLook };
 };
 
 export type PageTextBoxes = {

@@ -70,6 +70,23 @@ export function indexAtView(
   return page ? BoxLayout.indexAt(layout, text, intoFrame(page, layout.angle)) : text.length;
 }
 
+/** What a press selects at a place in view space: a caret, a word at a double press, the box at a triple. */
+export function pressedSelection(
+  matrix: PageMatrix,
+  laid: TextBoxLaidOut,
+  text: string,
+  view: PagePoint,
+  clicks: number,
+): { start: number; end: number; backward: false } {
+  const at = indexAtView(matrix, laid, text, view);
+  if (clicks === 2) {
+    const [start, end] = wordAround(text, at);
+    return { start, end, backward: false };
+  }
+  if (clicks >= 3) return { start: 0, end: text.length, backward: false };
+  return { start: at, end: at, backward: false };
+}
+
 /** The word around `index`: its run of letters and digits, or the one character there when it is none. */
 export function wordAround(text: string, index: number): readonly [number, number] {
   const word = /[\p{L}\p{N}_'’-]/u;

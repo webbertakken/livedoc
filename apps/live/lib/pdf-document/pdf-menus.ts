@@ -503,7 +503,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(SIGN_TIME_STAMP, 'Time stamp', 'participate', BUILT),
     ]),
     SEPARATOR,
-    item(INSERT_TEXT_BOX, 'Text box', 'edit'),
+    item(INSERT_TEXT_BOX, 'Text box', 'edit', { ...BUILT, ...CHECK }),
     item(INSERT_PICTURE, 'Picture', 'edit', { keywords: ['image'] }),
     item(INSERT_LINK, 'Link', 'edit'),
     choices('field', 'Field', 'edit', [

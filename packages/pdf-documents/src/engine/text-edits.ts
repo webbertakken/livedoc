@@ -22,7 +22,7 @@ import {
   RunFormat,
   type RunSetting,
 } from '../text-format';
-import type { BoxFaceStep, GlyphAnswer } from '../box-faces';
+import type { BoxFaceStep, FaceStyle, GlyphAnswer } from '../box-faces';
 import type { AddedTextBoxLook } from '../added-text-box';
 import type { FontSubstitute, PagePoint, TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
 import type { BoxFaceRack } from './box-face-rack';
@@ -282,7 +282,12 @@ function readEdit(file: ReaderFile, edit: TextBoxEdit) {
   if (edit.added) {
     const looks = BoxText.looks(edit.text);
     if (looks.some((look) => look !== ADDED_LOOK)) return null;
-    return { byAt: new Map<number, TextFragment>(), known: [], text: BoxText.plain(edit.text), looks };
+    return {
+      byAt: new Map<number, TextFragment>(),
+      known: [],
+      text: BoxText.plain(edit.text),
+      looks,
+    };
   }
   const read = readTextFragments(file, edit.page);
   if (!read) return null;
@@ -460,16 +465,21 @@ export function layTextEdit(
     );
     const layout = BoxLayout.lay(text, measured.glyphs, shape, edit.format);
     const missing = measured.missing.filter(Boolean).length;
-    const sizes = Object.fromEntries([
-      ...known.flat().map((fragment) => [fragment.at, fragment.size]),
-      ...(added ? [[ADDED_LOOK, added.size]] : []),
-    ]);
-    const fonts = Object.fromEntries([
-      ...known
-        .flat()
-        .map((fragment) => [fragment.at, shownFontName(fontOf(fragment.at)?.name.family ?? '')]),
-      ...(added ? [[ADDED_LOOK, added.font]] : []),
-    ]);
+    // Each look's own size, font and weight and slant, by its fragment's object index; an added box's own look's too.
+    const sizes: Record<number, number> = {};
+    const fonts: Record<number, string> = {};
+    const styles: Record<number, FaceStyle> = {};
+    for (const fragment of known.flat()) {
+      const name = fontOf(fragment.at)?.name;
+      sizes[fragment.at] = fragment.size;
+      fonts[fragment.at] = shownFontName(name?.family ?? '');
+      styles[fragment.at] = { bold: name?.bold ?? false, italic: name?.italic ?? false };
+    }
+    if (added) {
+      sizes[ADDED_LOOK] = added.size;
+      fonts[ADDED_LOOK] = added.font;
+      styles[ADDED_LOOK] = { bold: false, italic: false };
+    }
     // The box holds Type 3 text where one of its fragments is set in a font the page reads as drawings.
     const drawn = new Set(
       ownFonts.flatMap(({ faces }) =>
@@ -477,13 +487,6 @@ export function layTextEdit(
       ),
     );
     const drawings = known.flat().some((fragment) => drawn.has(fontOf(fragment.at)?.font));
-    const styles = Object.fromEntries([
-      ...known.flat().map((fragment) => {
-        const name = fontOf(fragment.at)?.name;
-        return [fragment.at, { bold: name?.bold ?? false, italic: name?.italic ?? false }];
-      }),
-      ...(added ? [[ADDED_LOOK, { bold: false, italic: false }]] : []),
-    ]);
     return {
       laidOut: {
         shape,

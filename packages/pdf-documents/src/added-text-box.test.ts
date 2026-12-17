@@ -81,3 +81,13 @@ describe('AddedTextBox', () => {
     expect(PageTextEntry.parse('o:3', entry)).toBeNull();
   });
 });
+
+describe('an added box as Editing shows it', () => {
+  it('is outlined round its first line as added, upright, with no fragments', () => {
+    const box = AddedTextBox.box('n:a', LOOK, [{ text: 'Hi', look: ADDED_LOOK }]);
+    expect(box).toMatchObject({ fragments: [], lines: [], angle: 0, text: 'Hi', readable: true });
+    expect(box.added).toEqual({ name: 'n:a', look: LOOK });
+    expect(box.corners[0]).toEqual({ x: 72, y: 700 - 0.2 * 12 });
+    expect(box.corners[2]).toEqual({ x: 272, y: 700 + 0.8 * 12 });
+  });
+});

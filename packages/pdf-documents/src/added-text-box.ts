@@ -3,8 +3,10 @@
 // starts on its baseline, its width, its size and its family, and its words as runs that take the box's own look,
 // each with what its format changes of it. It has no fragments: every run's look is the box's own, `ADDED_LOOK`. Pure:
 // plain values, checked as they arrive, since they come from other people's browsers.
-import type { BoxText } from './box-text';
+import { PDF_TEXT_ASCENT_EM, PDF_TEXT_DESCENT_EM } from './box-layout';
+import { BoxText } from './box-text';
 import type { PagePoint, TextBoxEdit } from './engine-contract';
+import type { TextBox } from './text-boxes';
 import { PDF_MAX_COORDINATE, PDF_TEXT_BOX_MAX_CHARS } from './limits';
 import { MarkFonts } from './mark-fonts';
 import {
@@ -95,7 +97,9 @@ export const AddedTextBox = {
     width: look.width,
     size: look.size,
     font: look.font,
-    runs: text.map(({ text: words, format: own }) => (own ? { text: words, format: own } : { text: words })),
+    runs: text.map(({ text: words, format: own }) =>
+      own ? { text: words, format: own } : { text: words },
+    ),
     ...(format ? { format } : {}),
   }),
   /** The entry, when the value is one within its limits; else null, read as no box. */
@@ -129,6 +133,30 @@ export const AddedTextBox = {
     entry.runs.map(({ text, format }) =>
       format ? { text, look: ADDED_LOOK, format } : { text, look: ADDED_LOOK },
     ),
+  /**
+   * The box as Editing outlines and opens it: its corners round its first line as it was added, upright, and its
+   * words; it has no fragments.
+   */
+  box: (name: AddedName, look: AddedTextBoxLook, text: BoxText): TextBox => {
+    const { at, width, size } = look;
+    const bottom = at.y - PDF_TEXT_DESCENT_EM * size;
+    const top = at.y + PDF_TEXT_ASCENT_EM * size;
+    return {
+      fragments: [],
+      lines: [],
+      corners: [
+        { x: at.x, y: bottom },
+        { x: at.x + width, y: bottom },
+        { x: at.x + width, y: top },
+        { x: at.x, y: top },
+      ],
+      angle: 0,
+      text: BoxText.plain(text),
+      runs: text,
+      readable: true,
+      added: { name, look },
+    };
+  },
   /** The edit the engine lays out, on the page at `page`. */
   edit: (page: number, entry: AddedTextBoxEntry): TextBoxEdit => ({
     page,

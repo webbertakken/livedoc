@@ -146,7 +146,7 @@ describe('the text boxes edited', () => {
       vi.advanceTimersByTime(PDF_UNDO_GROUP_MS);
     });
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([
-      { page: 'p:6', edit: TextBoxEntry.of([[3]], [{ text: 'Hi', look: 3 }]) },
+      { page: 'p:6', object: 'o:3', edit: TextBoxEntry.of([[3]], [{ text: 'Hi', look: 3 }]) },
     ]);
     expect(undo.get()).toEqual({ canUndo: true, canRedo: false });
     await act(async () => answers.at(-1)!([LAID]));
@@ -245,6 +245,7 @@ describe('a box’s format', () => {
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([
       {
         page: 'p:6',
+        object: 'o:3',
         edit: TextBoxEntry.of([[3]], [{ text: 'Words!', look: 3 }], { align: 'centre' }),
       },
     ]);

@@ -68,6 +68,7 @@ import { usePdfNoFieldsNotice } from '@/lib/pdf-document/usePdfNoFieldsNotice';
 import { pdfXfaNotice } from '@/lib/pdf-document/pdf-notices';
 import { usePdfMarkProperties } from '@/lib/pdf-document/usePdfMarkProperties';
 import { usePdfMarkTurns } from '@/lib/pdf-document/usePdfMarkTurns';
+import { usePdfTextBoxToolAction } from '@/lib/pdf-document/usePdfTextBoxToolAction';
 import { usePdfFullScreen } from '@/lib/pdf-document/usePdfFullScreen';
 import { PdfLookContext } from '@/lib/pdf-document/pdf-look';
 import { PdfStampPicturesContext } from '@/lib/pdf-document/pdf-stamp-pictures';
@@ -269,6 +270,7 @@ export function PdfDocumentSurface({
   // editing-text.md "Typing", "Together": the boxes edited, drawn in every mode; written where page text may change.
   const textEdits = usePdfTextEdits(ready, drawnLevel === 'edit');
   const textFormat = usePdfTextFormat(textEdits, mode === 'editing');
+  const textBoxTool = usePdfTextBoxToolAction(textEdits, mode === 'editing');
   // "Dark pages": this person's look; "Layers": theirs too, and the drawer their pages are drawn with.
   const darkPages = usePdfDarkPages({ ownerId: scope.ownerId, onProblem: setProblem });
   const layerView = usePdfLayerView(
@@ -547,8 +549,8 @@ export function PdfDocumentSurface({
     onOpen: closeFindList,
   });
   const textActions = useMemo(
-    () => ({ ...textFormat.actions, ...textSpacing.actions }),
-    [textFormat.actions, textSpacing.actions],
+    () => ({ ...textFormat.actions, ...textSpacing.actions, ...textBoxTool }),
+    [textFormat.actions, textSpacing.actions, textBoxTool],
   );
   const markTurns = usePdfMarkTurns({
     ready,

@@ -15,6 +15,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
+  AddedName,
+  AddedTextBox,
   BoxText,
   PDF_TEXT_BOX_MAX_CHARS,
   type PageMatrix,
@@ -25,7 +27,11 @@ import {
 } from '@livedoc/pdf-documents';
 import { useConfirm } from '@/hooks/ui/useConfirm';
 import { debugLog } from '@/lib/debug-log';
-import { isEmptied } from '@/lib/pdf-document/pdf-text-box-place';
+import { pdfDefaultFont } from '@/lib/pdf-document/pdf-default-font';
+import { followPointer } from '@/lib/pdf-document/pdf-follow-pointer';
+import { addedLookOf } from '@/lib/pdf-document/pdf-text-box-add';
+import { textBoxesShown } from '@/lib/pdf-document/pdf-text-boxes-shown';
+import { readUserPreferences } from '@/lib/user-preferences';
 import { wordsToChange } from '@/lib/pdf-document/pdf-text-box-ready';
 import { usePdfTextBoxObjects } from '@/lib/pdf-document/usePdfTextBoxObjects';
 import { inOfficeChrome } from '@/lib/office/office-chrome';
@@ -34,16 +40,21 @@ import {
   caretLine,
   changeOf,
   indexAtView,
-  laidOutBox,
+  pressedSelection,
   selectionPolygons,
-  wordAround,
 } from '@/lib/pdf-document/pdf-text-caret';
 import { usePdfFontNotice } from '@/lib/pdf-document/usePdfFontNotice';
 import { usePdfPageTextBoxes } from '@/lib/pdf-document/usePdfPageTextBoxes';
 import { usePdfTextCaretHold } from '@/lib/pdf-document/usePdfTextCaretHold';
-import { textEditKey, type PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import {
+  firstLookOf,
+  textBoxId,
+  textEditKey,
+  type PdfTextEdits,
+} from '@/lib/pdf-document/usePdfTextEdits';
 import { track } from '@/lib/telemetry';
 import { PdfPageTextBoxes, textBoxName } from './PdfPageTextBoxes';
+import { PdfTextBoxDraw } from './PdfTextBoxDraw';
 import { PdfTextBoxHandles } from './PdfTextBoxHandles';
 import { PdfTextCaretMarks } from './PdfTextCaretMarks';
 
@@ -141,7 +152,12 @@ export function PdfPageTextEditing({
     void (
       known
         ? Promise.resolve(known)
-        : engine.layTextBox({ page: index, lines: box.lines, text: current })
+        : engine.layTextBox({
+            page: index,
+            lines: box.lines,
+            text: current,
+            ...(box.added ? { added: box.added.look } : {}),
+          })
     )
       .then(async (answer) => {
         if (opening.current === pending) opening.current = null;
@@ -163,7 +179,7 @@ export function PdfPageTextEditing({
         target.value = plain;
         const at = place(answer, plain);
         if (pending.keys) {
-          const fallback = box.runs[0]?.look ?? box.fragments[0]!;
+          const fallback = firstLookOf(box);
           const next = BoxText.replace(words, at.start, at.end, pending.keys, fallback);
           edits.edit(index, box, next);
           typed.current = true;
@@ -186,16 +202,9 @@ export function PdfPageTextEditing({
     event.stopPropagation();
     const view = viewOf(event);
     const clicks = event.detail;
-    const placed = (at: TextBoxLaidOut, plain: string): Selection => {
-      const at0 = indexAtView(matrix, at, plain, view);
-      if (clicks === 2) {
-        const [start, end] = wordAround(plain, at0);
-        return { start, end, backward: false };
-      }
-      if (clicks >= 3) return { start: 0, end: plain.length, backward: false };
-      return { start: at0, end: at0, backward: false };
-    };
-    if (!open || open.box.fragments[0] !== box.fragments[0] || !laid) {
+    const placed = (at: TextBoxLaidOut, plain: string): Selection =>
+      pressedSelection(matrix, at, plain, view, clicks);
+    if (!open || textBoxId(open.box) !== textBoxId(box) || !laid) {
       openBox(box, placed);
       return;
     }
@@ -204,26 +213,19 @@ export function PdfPageTextEditing({
     field.current?.focus();
     if (clicks > 1) return;
     // A drag from the press selects to wherever it goes.
-    const target = event.currentTarget;
-    target.setPointerCapture?.(event.pointerId);
     const anchor = first.start;
-    const move = (moved: PointerEvent) => {
-      const at = indexAtView(matrix, laid, text, viewOf(moved));
-      select(Math.min(anchor, at), Math.max(anchor, at), at < anchor);
-    };
-    const up = () => {
-      target.removeEventListener('pointermove', move);
-      target.removeEventListener('pointerup', up);
-      target.removeEventListener('pointercancel', up);
-    };
-    target.addEventListener('pointermove', move);
-    target.addEventListener('pointerup', up);
-    target.addEventListener('pointercancel', up);
+    followPointer(event.currentTarget, event.pointerId, {
+      move: (moved) => {
+        const at = indexAtView(matrix, laid, text, viewOf(moved));
+        select(Math.min(anchor, at), Math.max(anchor, at), at < anchor);
+      },
+      end: () => undefined,
+    });
   };
 
   // A press on a box's edge that never became a drag is a press in the box.
   const onTap = (box: TextBox, view: PagePoint) => {
-    if (open && open.box.fragments[0] === box.fragments[0] && laid) {
+    if (open && textBoxId(open.box) === textBoxId(box) && laid) {
       const at = indexAtView(matrix, laid, text, view);
       select(at, at);
       field.current?.focus();
@@ -234,13 +236,17 @@ export function PdfPageTextEditing({
       return { start: at, end: at, backward: false };
     });
   };
-  // A box deleted from its keys gives the next box the keys.
-  const onDeleted = (box: TextBox) => {
-    const outlines = [...(svg.current?.querySelectorAll<SVGElement>('[data-pdf-text-box]') ?? [])];
-    const at = outlines.findIndex((each) => each.dataset.pdfTextBox === String(box.fragments[0]));
-    (outlines[at + 1] ?? outlines[at - 1])?.focus();
+  // editing-text.md "Boxes as objects": a box added with the Text box tool opens with the caret in it.
+  const onAdd = (from: PagePoint, to: PagePoint, dragged: boolean) => {
+    edits.tool.set(false);
+    const look = addedLookOf(matrix, from, to, dragged, pdfDefaultFont(readUserPreferences()));
+    if (!look) return;
+    openBox(AddedTextBox.box(AddedName.fresh(), look, []), () => COLLAPSED);
   };
-  const objects = usePdfTextBoxObjects({ engine, edits, index, matrix, viewOf, onTap, onDeleted });
+  const objects = usePdfTextBoxObjects({
+    ...{ engine, edits, index, matrix, viewOf, onTap },
+    outlines: svg,
+  });
 
   const onOpen = (box: TextBox) =>
     openBox(box, (_, plain) => ({ start: plain.length, end: plain.length, backward: false }));
@@ -253,7 +259,7 @@ export function PdfPageTextEditing({
     if (!open) return;
     const next = event.target.value;
     const { from, to, typed: inserted } = changeOf(text, next);
-    const fallback = open.box.runs[0]?.look ?? open.box.fragments[0]!;
+    const fallback = firstLookOf(open.box);
     edits.edit(index, open.box, BoxText.replace(words, from, to, inserted, fallback));
     if (!typed.current) {
       typed.current = true;
@@ -268,7 +274,7 @@ export function PdfPageTextEditing({
 
   // editing-text.md "Together": the words typed are written as the caret leaves the box.
   const leave = () => {
-    const first = open?.box.fragments[0];
+    const first = open ? textBoxId(open.box) : null;
     edits.settle();
     setOpen(null);
     field.current?.blur();
@@ -294,17 +300,15 @@ export function PdfPageTextEditing({
   };
 
   if (!editing || !boxes) return null;
-  const openFirst = open?.box.fragments[0] ?? null;
-  // Each box where it lies now: where a gesture has it, or where its edit laid it; a box emptied is gone.
-  const { draft } = objects;
-  const shown = boxes.flatMap((box) => {
-    const first = box.fragments[0];
-    if (first !== openFirst && isEmptied(edits, index, box)) return [];
-    if (draft && draft.first === first) return [{ ...box, corners: draft.corners }];
-    const each = edits.laid.get(textEditKey(index, box));
-    return [each ? laidOutBox(box, each) : box];
+  const openFirst = open ? textBoxId(open.box) : null;
+  const shown = textBoxesShown({
+    boxes,
+    edits,
+    index,
+    open: open?.box ?? null,
+    draft: objects.draft,
   });
-  const openShown = shown.find((box) => box.fragments[0] === openFirst);
+  const openShown = shown.find((box) => textBoxId(box) === openFirst);
 
   const caret =
     laid && selection.start === selection.end ? caretLine(matrix, laid, selection.start) : null;
@@ -323,11 +327,18 @@ export function PdfPageTextEditing({
         height={height}
         boxes={shown}
         pageNumber={index + 1}
-        held={open?.box.fragments[0] ?? null}
+        held={openFirst}
         onPress={onPress}
         onOpen={onOpen}
         onEdge={(box, event) => objects.startDrag(box, 'move', event)}
         onKey={objects.onBoxKey}
+      />
+      <PdfTextBoxDraw
+        tool={edits.tool}
+        width={width}
+        height={height}
+        viewOf={viewOf}
+        onAdd={onAdd}
       />
       {open && openShown && laid ? (
         <PdfTextBoxHandles

@@ -1920,6 +1920,15 @@ export const PDF_TEXT_CHANGED = chart(
   },
 );
 
+// editing-text.md "Boxes as objects": a text box added to a PDF page with the Text box tool, once typed in.
+export const PDF_TEXT_BOXES_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Text Boxes Added',
+  'A text box added to a PDF page and typed in, in Editing.',
+  { types: ['TextBox'], rising: 'good' },
+);
+
 // editing-text.md "Boxes as objects": a text box of a PDF page's own text deleted in Editing.
 export const PDF_TEXT_BOXES_DELETED = chart(
   'Pdf',
@@ -2271,6 +2280,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_CUSTOM_STAMPS_DELETED,
     PDF_FIELDS_FILLED,
     PDF_TEXT_CHANGED,
+    PDF_TEXT_BOXES_ADDED,
     PDF_TEXT_BOXES_DELETED,
     PDF_FONTS_SUBSTITUTED,
     PDF_FIELDS_CLEARED,
