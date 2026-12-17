@@ -14,7 +14,8 @@ import {
   TEXT_UNDERLINE,
 } from './pdf-menus';
 import { TEXT_ALIGN_CONTROL, TEXT_COLOUR_CONTROL } from './pdf-toolbar';
-import { textEditKey, type PdfTextEdits } from './usePdfTextEdits';
+import { type PdfTextEdits } from './usePdfTextEdits';
+import { textEditKey } from './pdf-text-edit-changes';
 import { usePdfTextFormat } from './usePdfTextFormat';
 
 const tracked = vi.hoisted(() => ({ track: vi.fn() }));
@@ -59,6 +60,7 @@ function setUp(format?: BoxFormat, laid: TextBoxLaidOut = LAID) {
     edit: vi.fn(),
     restyle: vi.fn(),
     settle: vi.fn(),
+    rewrite: vi.fn(() => null),
   } satisfies PdfTextEdits;
   const view = renderHook(({ editing }) => usePdfTextFormat(edits, editing), {
     initialProps: { editing: true },

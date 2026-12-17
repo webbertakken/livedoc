@@ -99,6 +99,7 @@ export const PRINT = 'print';
 export const COPY = 'copy';
 export const SELECT_ALL = 'select-all';
 export const FIND = 'find';
+export const FIND_AND_REPLACE = 'find-and-replace';
 export const FORMAT_COLOUR = 'format-colour';
 export const FORMAT_FILL_COLOUR = 'format-fill-colour';
 export const TOOL_SELECT = 'tool-select';
@@ -296,7 +297,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(SELECT_ALL, 'Select all', 'view', { shortcut: SELECT_ALL, status: 'built' }),
     SEPARATOR,
     item(FIND, 'Find', 'view', { keywords: ['search'], shortcut: FIND, status: 'built' }),
-    item('find-and-replace', 'Find and replace', 'edit', { keywords: ['search'] }),
+    item(FIND_AND_REPLACE, 'Find and replace', 'edit', {
+      keywords: ['search', 'replace all'],
+      status: 'built',
+    }),
     SEPARATOR,
     item(EDIT_TEXT, 'Edit text', 'edit'),
     item(EDIT_OBJECTS, 'Edit objects', 'edit', { keywords: ['object tool'] }),

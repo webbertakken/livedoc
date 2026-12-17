@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import {
   PDF_UNDO_GROUP_MS,
+  PdfCertifiedChanges,
   PdfChange,
   PdfLiveChanges,
   TextBoxEntry,
@@ -14,12 +15,8 @@ import {
   type TextBoxLaidOut,
 } from '@livedoc/pdf-documents';
 import { pdfUndo } from './pdf-undo';
-import {
-  textEditKey,
-  usePdfTextEdits,
-  type PdfTextEdits,
-  type PdfTextLive,
-} from './usePdfTextEdits';
+import { usePdfTextEdits, type PdfTextEdits, type PdfTextLive } from './usePdfTextEdits';
+import { textEditKey } from './pdf-text-edit-changes';
 
 const logged = vi.hoisted(() => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/debug-log', () => logged);
@@ -172,6 +169,51 @@ describe('the text boxes edited', () => {
     act(() => view.result.current.edit(0, boxAt(2), boxAt(2).runs));
     act(() => view.result.current.settle());
     expect(doc.getMap('objects').size).toBe(0);
+  });
+
+  it('rewrites boxes across pages as one live change and one step, after what was typed is written', () => {
+    // editing-text.md "Find and replace": Replace all is one undo step and one live change; words typed go first.
+    const { engine } = engineAnswering();
+    const { doc, undo, live } = liveOf(engine);
+    const view = hookOf(live);
+    act(() => view.result.current.edit(0, boxAt(2), [{ text: 'Typed', look: 2 }]));
+    let updates = 0;
+    doc.on('update', () => (updates += 1));
+    let refusal: string | null = 'none';
+    act(() => {
+      refusal = view.result.current.rewrite([
+        { page: 0, box: boxAt(2), text: [{ text: 'One', look: 2 }] },
+        { page: 3, box: boxAt(7), text: [{ text: 'Two', look: 7 }] },
+        { page: 9, box: boxAt(1), text: [{ text: 'Gone', look: 1 }] },
+      ]);
+    });
+    expect(refusal).toBeNull();
+    // The words typed, then the rewrite: two changes, the page this file lacks left out.
+    expect(updates).toBe(2);
+    expect(PdfLiveChanges.textBoxEdits(doc).map(({ page, edit }) => [page, edit.runs])).toEqual([
+      ['p:12', [{ text: 'Two', look: 'o:7' }]],
+      ['p:3', [{ text: 'One', look: 'o:2' }]],
+    ]);
+    act(() => undo.undo());
+    expect(PdfLiveChanges.textBoxEdits(doc).map(({ edit }) => edit.runs)).toEqual([
+      [{ text: 'Typed', look: 'o:2' }],
+    ]);
+  });
+
+  it('rewrites nothing for no words, and refuses where page text may not change or the file forbids it', () => {
+    const { engine } = engineAnswering();
+    const { doc, live } = liveOf(engine);
+    const words = [{ page: 0, box: boxAt(2), text: [{ text: 'One', look: 2 }] }];
+    expect(hookOf(live).result.current.rewrite([])).toBeNull();
+    expect(hookOf(live, false).result.current.rewrite(words)).toBe('pdf_unwritable');
+    expect(hookOf(null).result.current.rewrite(words)).toBe('pdf_unwritable');
+    PdfCertifiedChanges.hold(doc, 'no-changes');
+    expect(hookOf(live).result.current.rewrite(words)).toBe('pdf_certified');
+    expect(doc.getMap('objects').size).toBe(0);
+    PdfCertifiedChanges.hold(doc, null);
+    const unundone = { ...live, undo: null };
+    expect(hookOf(unundone).result.current.rewrite(words)).toBeNull();
+    expect(doc.getMap('objects').size).toBe(1);
   });
 
   it('writes nothing where page text may not change, still drawing what was typed', () => {

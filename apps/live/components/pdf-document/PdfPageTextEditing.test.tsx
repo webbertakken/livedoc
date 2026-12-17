@@ -7,7 +7,7 @@ import {
   type TextBox,
   type TextBoxLaidOut,
 } from '@livedoc/pdf-documents';
-import { textEditKey } from '@/lib/pdf-document/usePdfTextEdits';
+import { textEditKey } from '@/lib/pdf-document/pdf-text-edit-changes';
 import { track } from '@/lib/telemetry';
 import { PDF_TEXT_BOX_FULL, PdfPageTextEditing } from './PdfPageTextEditing';
 import { box, editsOf, laidOf, MATRIX, press, shown, WORDS } from './PdfPageTextEditing.testing';

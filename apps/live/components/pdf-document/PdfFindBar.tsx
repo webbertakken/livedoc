@@ -3,6 +3,8 @@
 // Find's field on a PDF's pages (docs/specs/035-pdf-documents/reading-surface.md "Find"): at the top right of the
 // pages, the query, the count as a polite live region, Previous and Next, Options (Match case, Whole words, Include
 // comments and marks' text, Include bookmarks), All results and Close. Enter and Shift+Enter step; Escape closes.
+// Opened by Find and replace (editing-text.md "Find and replace") it has a second row: Replace with, Replace and
+// Replace all, Enter in the field replacing; its options are then Match case and Whole words alone.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   lucideChevronDown,
@@ -15,6 +17,7 @@ import type { IconPrim } from '@livedoc/icons';
 import { Glyph, Prims, Tooltip } from '@livedoc/ui';
 import type { PdfFindOptions } from '@/lib/pdf-document/pdf-find';
 import type { PdfFind } from '@/lib/pdf-document/usePdfFind';
+import type { PdfReplace } from '@/lib/pdf-document/usePdfReplace';
 
 /** Find's options, in the spec's order, with their words. */
 export const PDF_FIND_OPTION_NAMES: readonly (readonly [keyof PdfFindOptions, string])[] = [
@@ -23,6 +26,15 @@ export const PDF_FIND_OPTION_NAMES: readonly (readonly [keyof PdfFindOptions, st
   ['marks', 'Include comments and marks’ text'],
   ['bookmarks', 'Include bookmarks'],
 ];
+
+/** The options that apply to the text boxes' words while replacing. */
+const REPLACE_OPTIONS: ReadonlySet<keyof PdfFindOptions> = new Set(['matchCase', 'wholeWords']);
+
+const FIELD =
+  'h-field min-w-0 flex-1 rounded-control border border-(--office-line) bg-transparent px-2 text-(--office-ink) pointer-coarse:h-11 pointer-coarse:text-base outline-none placeholder:text-(--office-muted) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
+
+const WORD_BUTTON =
+  'touch-target-y inline-flex h-field shrink-0 items-center rounded-control border border-(--office-line) px-2 text-supporting text-(--office-ink) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 disabled:hover:bg-transparent pointer-coarse:h-11';
 
 const BUTTON =
   'relative flex size-row touch-target-y shrink-0 items-center justify-center rounded-control text-(--office-icon) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:bg-(--office-pressed) aria-pressed:text-(--office-pressed-ink) aria-expanded:bg-(--office-pressed) aria-expanded:text-(--office-pressed-ink)';
@@ -64,7 +76,54 @@ function BarButton({
   );
 }
 
-export function PdfFindBar({ find, onClosed }: { find: PdfFind; onClosed: () => void }) {
+/** The Replace row: what replaces, Replace (the current match) and Replace all. */
+function ReplaceRow({ find, replace }: { find: PdfFind; replace: PdfReplace }): ReactNode {
+  const current = find.progress?.results[find.current ?? 0];
+  return (
+    <div className="mt-1 flex items-center gap-1">
+      <input
+        type="text"
+        aria-label="Replace with"
+        placeholder="Replace with"
+        value={replace.replacement}
+        onChange={(event) => replace.setReplacement(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          void replace.replace();
+        }}
+        className={FIELD}
+      />
+      <button
+        type="button"
+        disabled={replace.busy || current?.kind !== 'box'}
+        onClick={() => void replace.replace()}
+        className={WORD_BUTTON}
+      >
+        Replace
+      </button>
+      <button
+        type="button"
+        disabled={replace.busy || find.query.trim().length === 0}
+        onClick={() => void replace.replaceAll()}
+        className={WORD_BUTTON}
+      >
+        Replace all
+      </button>
+    </div>
+  );
+}
+
+export function PdfFindBar({
+  find,
+  replace = null,
+  onClosed,
+}: {
+  find: PdfFind;
+  // Find and replace's row, where this person may replace the text boxes' words.
+  replace?: PdfReplace | null;
+  onClosed: () => void;
+}) {
   const field = useRef<HTMLInputElement | null>(null);
   const [showOptions, setShowOptions] = useState(false);
   const optionsId = useId();
@@ -74,6 +133,10 @@ export function PdfFindBar({ find, onClosed }: { find: PdfFind; onClosed: () => 
     field.current?.select();
   }, [focusNonce]);
   const results = find.progress?.results.length ?? 0;
+  const replacing = find.replacing && replace !== null;
+  const options = replacing
+    ? PDF_FIND_OPTION_NAMES.filter(([name]) => REPLACE_OPTIONS.has(name))
+    : PDF_FIND_OPTION_NAMES;
   const close = () => {
     find.close();
     onClosed();
@@ -82,7 +145,7 @@ export function PdfFindBar({ find, onClosed }: { find: PdfFind; onClosed: () => 
   return (
     <div
       role="search"
-      aria-label="Find in this PDF"
+      aria-label={replacing ? 'Find and replace in this PDF' : 'Find in this PDF'}
       className="absolute top-2 right-4 z-20 w-[22rem] max-w-[calc(100%-2rem)] rounded-menu bg-(--office-toolbar) p-1 text-body text-(--office-ink) shadow-md outline outline-1 outline-(--office-line)"
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
@@ -104,7 +167,7 @@ export function PdfFindBar({ find, onClosed }: { find: PdfFind; onClosed: () => 
             event.preventDefault();
             find.step(event.shiftKey ? -1 : 1);
           }}
-          className="h-field min-w-0 flex-1 rounded-control border border-(--office-line) bg-transparent px-2 text-(--office-ink) pointer-coarse:h-11 pointer-coarse:text-base outline-none placeholder:text-(--office-muted) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+          className={FIELD}
         />
         <span
           role="status"
@@ -140,10 +203,11 @@ export function PdfFindBar({ find, onClosed }: { find: PdfFind; onClosed: () => 
         />
         <BarButton label="Close find" icon={lucideX} onPress={close} />
       </div>
+      {replacing ? <ReplaceRow find={find} replace={replace} /> : null}
       {showOptions ? (
         <fieldset id={optionsId} className="mt-1.5 grid gap-1 px-1 pb-0.5 pointer-coarse:gap-0">
           <legend className="sr-only">Options</legend>
-          {PDF_FIND_OPTION_NAMES.map(([name, words]) => (
+          {options.map(([name, words]) => (
             <label
               key={name}
               className="flex h-row cursor-pointer items-center gap-2 pointer-coarse:h-11"

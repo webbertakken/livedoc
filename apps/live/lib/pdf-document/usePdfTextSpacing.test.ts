@@ -5,7 +5,8 @@ import type { BoxFormat, BoxText, TextBox, TextBoxLaidOut } from '@livedoc/pdf-d
 import { TEXT_SPACING } from './pdf-menus';
 import { PdfTextCaretStore } from './pdf-text-caret-store';
 import { PdfTextBoxTool } from './pdf-text-box-tool';
-import { textEditKey, type PdfTextEdits } from './usePdfTextEdits';
+import { type PdfTextEdits } from './usePdfTextEdits';
+import { textEditKey } from './pdf-text-edit-changes';
 import { usePdfTextSpacing } from './usePdfTextSpacing';
 
 const tracked = vi.hoisted(() => ({ track: vi.fn() }));
@@ -41,6 +42,7 @@ function setUp(format?: BoxFormat) {
     edit: vi.fn(),
     restyle: vi.fn(),
     settle: vi.fn(),
+    rewrite: vi.fn(() => null),
   } satisfies PdfTextEdits;
   const onOpen = vi.fn();
   const view = renderHook(

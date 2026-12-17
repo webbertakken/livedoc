@@ -12,12 +12,16 @@ import {
   type FileMark,
   type PageInfo,
   type PageMatrix,
+  type BoxText,
+  type TextBox,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { FIND } from './pdf-menus';
+import type { PdfFindResult } from './pdf-find';
+import { FIND, FIND_AND_REPLACE } from './pdf-menus';
+import type { PdfReplaceSource } from './pdf-replace';
 import { FIND_NEXT, FIND_PREVIOUS } from './pdf-shortcuts';
-import { pdfFindCount, usePdfFind } from './usePdfFind';
+import { pdfFindCount, resumedAt, usePdfFind } from './usePdfFind';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -194,5 +198,160 @@ describe('what the count says', () => {
     expect(pdfFindCount({ results: [result], total: 41, searched: 2 }, 0, 2)).toBe('1 of 1+');
     expect(pdfFindCount({ results: [result, result], total: 2, searched: 2 }, 1, 2)).toBe('2 of 2');
     expect(pdfFindCount({ results: [result], total: 1, searched: 2 }, null, 2)).toBe('1 of 1');
+  });
+});
+
+// editing-text.md "Find and replace": Find and replace opens the field with its Replace row, which searches the text
+// boxes' words as they stand; a change to them searches again quietly, keeping the current match; after a Replace the
+// match past what it put is current.
+describe('finding with the Replace row', () => {
+  const boxOf = (first: number, words: string): TextBox => ({
+    fragments: [first],
+    lines: [[first]],
+    corners: [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 1, y: 1 },
+      { x: 0, y: 1 },
+    ],
+    angle: 0,
+    text: words,
+    runs: [{ text: words, look: first }],
+    readable: true,
+  });
+  const BOXES = [boxOf(1, 'a fox'), boxOf(2, 'fox b')];
+  const sourceOf = (texts = new Map<string, BoxText>()): PdfReplaceSource => ({
+    pages: 2,
+    pageTextBoxes: async (index) => ({ source: 'geometry', boxes: [BOXES[index]!], cut: false }),
+    pageText: async () => null,
+    layTextBox: async () => null,
+    words: { texts, formats: new Map(), added: new Map() },
+  });
+
+  function replacing(boxes: PdfReplaceSource | null) {
+    const jump = vi.fn();
+    const { engine } = find();
+    const hook = renderHook(
+      (props: { boxes: PdfReplaceSource | null }) =>
+        usePdfFind({ engine, pages: PAGES, turns: 0, jump, follow: vi.fn(), boxes: props.boxes }),
+      { initialProps: { boxes } },
+    );
+    return { hook, jump };
+  }
+
+  it('is offered only where the boxes may be replaced, and Find alone opens without the row', async () => {
+    expect(replacing(null).hook.result.current.actions[FIND_AND_REPLACE]).toBeUndefined();
+    const { hook } = replacing(sourceOf());
+    act(() => hook.result.current.actions[FIND_AND_REPLACE]!.run());
+    expect(hook.result.current.replacing).toBe(true);
+    act(() => hook.result.current.ask('fox'));
+    await settle();
+    expect(hook.result.current.progress?.results.map((result) => result.kind)).toEqual([
+      'box',
+      'box',
+    ]);
+    act(() => hook.result.current.actions[FIND]!.run());
+    expect(hook.result.current.replacing).toBe(false);
+  });
+
+  it('closes the row as the boxes may no longer be replaced', () => {
+    const { hook } = replacing(sourceOf());
+    act(() => hook.result.current.actions[FIND_AND_REPLACE]!.run());
+    hook.rerender({ boxes: null });
+    expect(hook.result.current.replacing).toBe(false);
+  });
+
+  it('searches again quietly as the words change, keeping the current match where it can', async () => {
+    const { hook, jump } = replacing(sourceOf());
+    act(() => hook.result.current.actions[FIND_AND_REPLACE]!.run());
+    act(() => hook.result.current.ask('fox'));
+    await settle();
+    await act(async () => hook.result.current.step(1));
+    expect(hook.result.current.current).toBe(1);
+    const jumps = jump.mock.calls.length;
+    hook.rerender({ boxes: sourceOf(new Map([['0:1', [{ text: 'a fox fox', look: 1 }]]])) });
+    await settle();
+    expect(hook.result.current.current).toBe(1);
+    expect(hook.result.current.progress?.results).toHaveLength(3);
+    expect(jump.mock.calls.length).toBe(jumps);
+    expect(track).toHaveBeenCalledTimes(1);
+    // Fewer matches than the current: the last; none: none.
+    hook.rerender({ boxes: sourceOf(new Map([['1:2', [{ text: 'b', look: 2 }]]])) });
+    await settle();
+    expect(hook.result.current.current).toBe(0);
+    hook.rerender({
+      boxes: sourceOf(
+        new Map([
+          ['0:1', [{ text: 'a', look: 1 }]],
+          ['1:2', [{ text: 'b', look: 2 }]],
+        ]),
+      ),
+    });
+    await settle();
+    expect(hook.result.current.current).toBeNull();
+  });
+
+  it('goes on past a replacement, round to the first, or nowhere with none left', async () => {
+    const { hook, jump } = replacing(sourceOf());
+    act(() => hook.result.current.actions[FIND_AND_REPLACE]!.run());
+    act(() => hook.result.current.ask('fox'));
+    await settle();
+    // "fox" replaced by "foxes" in the first box: the match it made is passed over.
+    act(() => hook.result.current.resume({ at: 0, key: '0:1', from: 7 }));
+    hook.rerender({ boxes: sourceOf(new Map([['0:1', [{ text: 'a foxes', look: 1 }]]])) });
+    await settle();
+    expect(hook.result.current.current).toBe(1);
+    expect(jump).toHaveBeenLastCalledWith(1, expect.anything());
+    // The last replaced: round to the first.
+    act(() => hook.result.current.resume({ at: 1, key: '1:2', from: 3 }));
+    hook.rerender({
+      boxes: sourceOf(
+        new Map([
+          ['0:1', [{ text: 'a foxes', look: 1 }]],
+          ['1:2', [{ text: 'cat b', look: 2 }]],
+        ]),
+      ),
+    });
+    await settle();
+    expect(hook.result.current.current).toBe(0);
+    act(() => hook.result.current.resume({ at: 0, key: '0:1', from: 7 }));
+    hook.rerender({
+      boxes: sourceOf(
+        new Map([
+          ['0:1', [{ text: 'a cat', look: 1 }]],
+          ['1:2', [{ text: 'cat b', look: 2 }]],
+        ]),
+      ),
+    });
+    await settle();
+    expect(hook.result.current.current).toBeNull();
+  });
+});
+
+describe('where a Replace goes on', () => {
+  const result = (page: number, first: number, start: number) =>
+    ({
+      kind: 'box',
+      page,
+      box: { fragments: [first] },
+      span: [start, start + 3],
+      quads: [],
+      snippet: { before: '', match: '', after: '' },
+    }) as unknown as PdfFindResult;
+
+  it('waits for the search to reach the match past the replacement', () => {
+    const progress = { results: [result(0, 1, 0)], total: 1, searched: 1 };
+    expect(resumedAt(progress, 3, { at: 0, key: '0:1', from: 5 })).toBeNull();
+    expect(resumedAt({ ...progress, searched: 3 }, 3, { at: 0, key: '0:1', from: 5 })).toBe(0);
+    const on = {
+      results: [result(0, 1, 0), result(0, 1, 6), result(1, 2, 0)],
+      total: 3,
+      searched: 2,
+    };
+    expect(resumedAt(on, 3, { at: 0, key: '0:1', from: 5 })).toBe(1);
+    expect(resumedAt(on, 3, { at: 0, key: '0:1', from: 9 })).toBe(2);
+    expect(
+      resumedAt({ results: [], total: 0, searched: 3 }, 3, { at: 0, key: '0:1', from: 1 }),
+    ).toBeNull();
   });
 });

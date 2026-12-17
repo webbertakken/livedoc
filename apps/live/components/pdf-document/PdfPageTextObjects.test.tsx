@@ -3,7 +3,7 @@ import { act, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADDED_LOOK, AddedTextBox, type BoxText } from '@livedoc/pdf-documents';
 import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
-import { textEditKey } from '@/lib/pdf-document/usePdfTextEdits';
+import { textEditKey } from '@/lib/pdf-document/pdf-text-edit-changes';
 import { track } from '@/lib/telemetry';
 import { box, editsOf, laidOf, press, shown, WORDS } from './PdfPageTextEditing.testing';
 

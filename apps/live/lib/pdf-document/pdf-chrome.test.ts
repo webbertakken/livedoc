@@ -30,6 +30,7 @@ import {
   FILL_IN_EXPORT_FIELD_DATA,
   DOWNLOAD_FIELD_DATA,
   FIND,
+  FIND_AND_REPLACE,
   GO_TO_FIRST_PAGE,
   GO_TO_LAST_PAGE,
   GO_TO_NEXT_PAGE,
@@ -257,6 +258,8 @@ describe("a PDF document's menus and toolbar", () => {
     COPY,
     SELECT_ALL,
     FIND,
+    // usePdfFind.ts: Edit > Find and replace, in Editing (editing-text.md "Find and replace").
+    FIND_AND_REPLACE,
     'mode-reviewing',
     'mode-viewing',
     // pdf-view-actions.ts: View > Page display, Zoom and Go to.

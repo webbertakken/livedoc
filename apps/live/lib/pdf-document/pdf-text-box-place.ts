@@ -4,7 +4,8 @@
 import { BoxFormat, type BoxText, type TextBox } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { textEditKey, type PdfTextEdits } from './usePdfTextEdits';
+import { type PdfTextEdits } from './usePdfTextEdits';
+import { textEditKey } from './pdf-text-edit-changes';
 
 /** How a box's place changed. */
 export type TextBoxPlaceChange = 'moved' | 'resized' | 'rotated';

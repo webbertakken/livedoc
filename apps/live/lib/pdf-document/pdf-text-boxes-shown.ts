@@ -6,7 +6,8 @@ import type { TextBox } from '@livedoc/pdf-documents';
 import { laidOutBox } from './pdf-text-caret';
 import { isEmptied } from './pdf-text-box-place';
 import type { TextBoxShown } from './usePdfTextBoxObjects';
-import { textBoxId, textEditKey, type PdfTextEdits } from './usePdfTextEdits';
+import { type PdfTextEdits } from './usePdfTextEdits';
+import { textBoxId, textEditKey } from './pdf-text-edit-changes';
 
 export function textBoxesShown({
   boxes,

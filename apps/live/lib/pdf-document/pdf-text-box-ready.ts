@@ -8,7 +8,8 @@ import { track } from '@/lib/telemetry';
 import { readUserPreferences } from '@/lib/user-preferences';
 import { pdfDefaultFont } from './pdf-default-font';
 import { asksType3, pdfType3Question, replacedIn } from './pdf-type3-replace';
-import { textEditKey, type PdfTextEdits } from './usePdfTextEdits';
+import { type PdfTextEdits } from './usePdfTextEdits';
+import { textEditKey } from './pdf-text-edit-changes';
 
 type Confirm = (question: ReturnType<typeof pdfType3Question>) => Promise<boolean>;
 
