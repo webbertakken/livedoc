@@ -1353,3 +1353,28 @@ export function annotationAppended(bake: Uint8Array): Uint8Array<ArrayBuffer> {
   out.set(new TextEncoder().encode(tail), bake.byteLength);
   return out;
 }
+
+/** `objectsPdf`'s line of text, which no edit of its pictures and shapes may touch. */
+export const OBJECTS_LINE = 'Fixed words';
+
+/**
+ * One US Letter page of pictures and shapes (objects.md "Selecting"): a red rectangle (object 0) at 72, 600, 100 by
+ * 50; a blue picture (object 1), 2 by 2 pixels drawn 120 by 80 at 300, 600 inside a clip of its own size; then a line
+ * of text (object 2). A clip with nothing painted draws no object.
+ */
+export function objectsPdf(): Uint8Array<ArrayBuffer> {
+  const content = [
+    '1 0 0 rg 72 600 100 50 re f',
+    'q 300 600 120 80 re W n 120 0 0 80 300 600 cm /Im1 Do Q',
+    `BT /F1 12 Tf 72 720 Td (${OBJECTS_LINE}) Tj ET`,
+  ].join('\n');
+  const pixels = '0000FF'.repeat(4);
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << /Im1 5 0 R >> /Font << /F1 6 0 R >> >> >>',
+    stream('', content),
+    `<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length ${pixels.length + 1} >>\nstream\n${pixels}>\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]);
+}

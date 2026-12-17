@@ -33,7 +33,10 @@ export type PdfSurfaceActionSlices = {
   tools: OfficeActions;
   selection: OfficeActions;
   restyle: OfficeActions;
-  /** The caret's text box's formats, over a Text mark's alignment while a caret stands in a box. */
+  /**
+   * The caret's text box's formats and the selected picture's or shape's, over a Text mark's alignment and the marks'
+   * turns while a caret stands in a box or an object is selected.
+   */
   text: OfficeActions;
   lines: OfficeActions;
   properties: OfficeActions;
@@ -104,10 +107,11 @@ export function usePdfSurfaceActions({
             ...tools,
             ...selection,
             ...restyle,
-            ...text,
             ...lines,
             ...properties,
             ...turns,
+            // After the marks' own: Format > Rotate and Flip turn the caret's box or the selected object in Editing.
+            ...text,
             ...threads,
             ...filters,
             ...fields,

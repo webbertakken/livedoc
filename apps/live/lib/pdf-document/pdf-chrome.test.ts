@@ -2,6 +2,7 @@
 // toolbar"; keyboard-shortcuts.md: a PDF document's modes, menus, toolbar and shortcuts as the office shell's data.
 import { describe, expect, it } from 'vitest';
 import { TURN_ITEMS } from './pdf-mark-turns';
+import { FLIP_ITEMS } from './usePdfObjectActions';
 import { catalogueFaults, catalogueItems, visibleMenus } from '@/lib/office/office-catalogue';
 import { levelInMode, modesFor, startingMode } from '@/lib/office/office-mode';
 import { visibleToolbar } from '@/lib/office/office-toolbar';
@@ -45,6 +46,7 @@ import {
   PAGE_DISPLAY_TWO_CONTINUOUS,
   INSERT_COMMENT,
   INSERT_TEXT_BOX,
+  EDIT_OBJECTS,
   PANEL_COMMENTS,
   PANEL_EMBEDDED_FILES,
   PANEL_LAYERS,
@@ -318,6 +320,9 @@ describe("a PDF document's menus and toolbar", () => {
     ...Object.values(TEXT_LIST_ITEMS),
     // usePdfTextBoxToolAction.ts: the Text box tool (editing-text.md "Boxes as objects").
     INSERT_TEXT_BOX,
+    // usePdfObjectActions.ts: the Object tool and Format > Flip (objects.md "Selecting", "Placing").
+    EDIT_OBJECTS,
+    ...Object.keys(FLIP_ITEMS),
   ];
 
   it('has no built item nothing runs, no shortcut its registry lacks, no id twice', () => {

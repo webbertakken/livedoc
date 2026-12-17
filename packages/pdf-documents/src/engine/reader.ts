@@ -27,6 +27,8 @@ import type { PageField } from '../file-field';
 import type { PageTags } from '../page-tags';
 import type { PagePictures } from '../page-pictures';
 import { readPagePictures, type PictureLimits } from './read-pictures';
+import { heldObjectEdits, readPageObjects } from './drawn-object-edits';
+import type { ObjectEdit, PageObjects } from '../page-objects';
 import { readPageRules } from './read-rules';
 import { readTextLook } from './read-text-look';
 import type { TextLook } from '../text-look';
@@ -228,6 +230,16 @@ export class PdfReader {
 
   pagePictures(index: number, limits?: PictureLimits): PagePictures | null {
     return readPagePictures(this.file, index, limits);
+  }
+
+  /** The page's pictures and shapes as Editing reaches them (objects.md "Selecting"). */
+  pageObjects(index: number, most?: number): PageObjects | null {
+    return readPageObjects(this.file, index, most);
+  }
+
+  /** The pictures and shapes placed or deleted, drawn into its pages from now on (objects.md "Placing"). */
+  showObjectEdits(edits: readonly ObjectEdit[]): void {
+    this.file.objectEdits = heldObjectEdits(edits);
   }
 
   pageRules(index: number, most?: number): PageRules | null {

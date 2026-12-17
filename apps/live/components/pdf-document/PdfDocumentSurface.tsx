@@ -70,6 +70,7 @@ import { pdfXfaNotice } from '@/lib/pdf-document/pdf-notices';
 import { usePdfMarkProperties } from '@/lib/pdf-document/usePdfMarkProperties';
 import { usePdfMarkTurns } from '@/lib/pdf-document/usePdfMarkTurns';
 import { usePdfTextBoxToolAction } from '@/lib/pdf-document/usePdfTextBoxToolAction';
+import { usePdfObjects } from '@/lib/pdf-document/usePdfObjects';
 import { usePdfFullScreen } from '@/lib/pdf-document/usePdfFullScreen';
 import { PdfLookContext } from '@/lib/pdf-document/pdf-look';
 import { PdfStampPicturesContext } from '@/lib/pdf-document/pdf-stamp-pictures';
@@ -274,6 +275,8 @@ export function PdfDocumentSurface({
   const textEdits = usePdfTextEdits(ready, drawnLevel === 'edit');
   const textFormat = usePdfTextFormat(textEdits, mode === 'editing');
   const textBoxTool = usePdfTextBoxToolAction(textEdits, mode === 'editing');
+  // objects.md "Placing": the pictures and shapes placed and deleted, drawn in every mode; changed with the Object tool.
+  const objects = usePdfObjects(ready, textEdits, drawnLevel === 'edit', mode === 'editing');
   // editing-text.md "Split and Join": the caret's box split, the boxes chosen joined, shared at once.
   const textGrouping = usePdfTextGrouping(
     ready,
@@ -569,8 +572,14 @@ export function PdfDocumentSurface({
     onOpen: closeFindList,
   });
   const textActions = useMemo(
-    () => ({ ...textFormat.actions, ...textSpacing.actions, ...textBoxTool, ...textGrouping }),
-    [textFormat.actions, textSpacing.actions, textBoxTool, textGrouping],
+    () => ({
+      ...textFormat.actions,
+      ...textSpacing.actions,
+      ...textBoxTool,
+      ...textGrouping,
+      ...objects.actions,
+    }),
+    [textFormat.actions, textSpacing.actions, textBoxTool, textGrouping, objects.actions],
   );
   const markTurns = usePdfMarkTurns({
     ready,
@@ -823,7 +832,7 @@ export function PdfDocumentSurface({
                       page={viewer.page}
                       engine={ready.engine}
                       drawer={layerView.drawer ?? ready.drawer}
-                      drawings={textEdits.drawings}
+                      drawings={objects.drawings}
                       marks={marks}
                       onGoTo={jump}
                       onFollow={links.follow}
@@ -898,6 +907,7 @@ export function PdfDocumentSurface({
                     keyPlacing={keyPlacing.keys}
                     editing={mode === 'editing'}
                     textEdits={textEdits}
+                    objectEdits={objects.edits}
                   />
                   <PdfThreadMargin
                     threads={threads}

@@ -1943,6 +1943,27 @@ export const PDF_TEXT_BOXES_DELETED = chart(
   { types: ['TextBox'], rising: 'neutral' },
 );
 
+// objects.md "Telemetry and observability": a picture or a shape of a PDF page placed in Editing, by how.
+export const PDF_OBJECTS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Objects Placed',
+  'A picture or a shape of a PDF page moved, resized, turned or flipped in Editing.',
+  {
+    types: ['Object.Moved', 'Object.Resized', 'Object.Rotated', 'Object.Flipped'],
+    rising: 'good',
+  },
+);
+
+// objects.md "Telemetry and observability": a picture or a shape of a PDF page deleted in Editing.
+export const PDF_OBJECTS_DELETED = chart(
+  'Pdf',
+  'Deleted',
+  'PDF Objects Deleted',
+  'A picture or a shape of a PDF page deleted in Editing.',
+  { types: ['Picture', 'Shape'], rising: 'neutral' },
+);
+
 // editing-text.md "Missing glyphs": a PDF text box set partly in a face of LiveDoc's, its file's font lacking a glyph.
 export const PDF_FONTS_SUBSTITUTED = chart(
   'Pdf',
@@ -2287,6 +2308,8 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_TEXT_CHANGED,
     PDF_TEXT_BOXES_ADDED,
     PDF_TEXT_BOXES_DELETED,
+    PDF_OBJECTS_CHANGED,
+    PDF_OBJECTS_DELETED,
     PDF_FONTS_SUBSTITUTED,
     PDF_FIELDS_CLEARED,
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,

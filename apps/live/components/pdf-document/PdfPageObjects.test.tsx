@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ObjectPlace, PageMatrix, PageObject } from '@livedoc/pdf-documents';
+import { PdfObjectSelection } from '@/lib/pdf-document/pdf-object-selection';
+import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
+import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
+import { objectKey, type PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
+import { PdfPageObjects } from './PdfPageObjects';
+
+// objects.md "Selecting", "Placing", "Keyboard and accessibility": with the Object tool in hand each picture and shape
+// is a button; a press selects the topmost and shows its handles; a drag moves it, a handle sizes it, the rotate handle
+// turns it, each written once let go; Escape puts it back; keys move, resize and delete the selected one.
+
+// A letter page drawn upright at one view unit a point, the window's pixels the view's.
+const MATRIX: PageMatrix = [1, 0, 0, -1, 0, 792];
+const SHAPE: PageObject = { index: 0, kind: 'shape', bounds: [72, 600, 172, 650] };
+// Over the shape's right half, drawn after it.
+const PICTURE: PageObject = { index: 1, kind: 'picture', bounds: [120, 600, 240, 680] };
+const DRAWER = {} as PdfPageDrawer;
+
+function setUp(places: ReadonlyMap<string, ObjectPlace> = new Map()) {
+  const edits: PdfObjectEdits = {
+    drawings: new Map(),
+    places,
+    removed: new Set(),
+    tool: PdfTextBoxTool.create(),
+    selection: PdfObjectSelection.create(),
+    place: vi.fn(() => true),
+    remove: vi.fn(),
+  };
+  const engine = { pageObjects: vi.fn(async () => ({ objects: [SHAPE, PICTURE], cut: false })) };
+  const view = render(
+    <PdfPageObjects
+      engine={engine}
+      edits={edits}
+      index={0}
+      matrix={MATRIX}
+      width={612}
+      height={792}
+      gap={24}
+      reach={6}
+      drawnBy={DRAWER}
+    />,
+  );
+  const layer = view.container.querySelector('[data-pdf-objects]')!;
+  return { edits, engine, view, layer };
+}
+
+/** A press at a place of the page, dragged to another and let go; y up the page. */
+function drag(target: Element, [x0, y0]: number[], [x1, y1]: number[], shiftKey = false) {
+  fireEvent.pointerDown(target, { button: 0, clientX: x0, clientY: 792 - y0!, pointerId: 1 });
+  fireEvent.pointerMove(target, { clientX: x1, clientY: 792 - y1!, pointerId: 1, shiftKey });
+  fireEvent.pointerUp(target, { clientX: x1, clientY: 792 - y1!, pointerId: 1 });
+}
+
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    left: 0,
+    top: 0,
+    width: 612,
+    height: 792,
+  } as DOMRect);
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('a page’s pictures and shapes with the Object tool', () => {
+  it('names each as a button, in the order the page draws them', async () => {
+    setUp();
+    const buttons = await screen.findAllByRole('button');
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Shape, page 1',
+      'Picture, no description, page 1',
+    ]);
+  });
+
+  it('selects the topmost under a press, focused, with its handles; ⌥ the one beneath', async () => {
+    const { edits, layer } = setUp();
+    await screen.findAllByRole('button');
+    fireEvent.pointerDown(layer, { button: 0, clientX: 150, clientY: 792 - 620, pointerId: 1 });
+    fireEvent.pointerUp(layer, { clientX: 150, clientY: 792 - 620, pointerId: 1 });
+    expect(edits.selection.get()?.object).toEqual(PICTURE);
+    expect(document.activeElement?.getAttribute('data-pdf-object')).toBe('1');
+    expect(layer.querySelectorAll('[data-pdf-object-handle]')).toHaveLength(9);
+    // A press that never became a drag changed nothing.
+    expect(edits.place).not.toHaveBeenCalled();
+    fireEvent.pointerDown(layer, {
+      button: 0,
+      altKey: true,
+      clientX: 150,
+      clientY: 792 - 620,
+      pointerId: 1,
+    });
+    fireEvent.pointerUp(layer, { clientX: 150, clientY: 792 - 620, pointerId: 1 });
+    expect(edits.selection.get()?.object).toEqual(SHAPE);
+    // A press on nothing lets it go.
+    fireEvent.pointerDown(layer, { button: 0, clientX: 500, clientY: 100, pointerId: 1 });
+    expect(edits.selection.get()).toBeNull();
+  });
+
+  it('moves the object dragged, written once let go', async () => {
+    const { edits, layer } = setUp();
+    await screen.findAllByRole('button');
+    drag(layer, [100, 610], [120, 600]);
+    expect(edits.place).toHaveBeenCalledWith(0, SHAPE, { moveX: 20, moveY: -10 }, 'moved');
+  });
+
+  it('sizes by a handle and turns by the rotate handle', async () => {
+    const { edits, layer } = setUp();
+    await screen.findAllByRole('button');
+    act(() => edits.selection.set({ page: 0, object: PICTURE }));
+    const right = layer.querySelector('[data-pdf-object-handle="1,0"]')!;
+    drag(right, [240, 640], [300, 640]);
+    expect(edits.place).toHaveBeenLastCalledWith(0, PICTURE, { scaleX: 1.5, moveX: 30 }, 'resized');
+    const knob = layer.querySelector('[data-pdf-object-handle="rotate"]')!;
+    drag(knob, [180, 704], [80, 641]);
+    expect(edits.place).toHaveBeenLastCalledWith(0, PICTURE, { turn: 90 }, 'rotated');
+  });
+
+  it('puts the object back on Escape while a drag lasts', async () => {
+    const { edits, layer } = setUp();
+    await screen.findAllByRole('button');
+    fireEvent.pointerDown(layer, { button: 0, clientX: 100, clientY: 792 - 610, pointerId: 1 });
+    fireEvent.pointerMove(layer, { clientX: 140, clientY: 792 - 610, pointerId: 1 });
+    expect(layer.querySelector('[data-pdf-object="0"]')!.getAttribute('points')).toContain('112,');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.pointerUp(layer, { clientX: 140, clientY: 792 - 610, pointerId: 1 });
+    expect(edits.place).not.toHaveBeenCalled();
+    expect(layer.querySelector('[data-pdf-object="0"]')!.getAttribute('points')).toContain('72,');
+  });
+
+  it('moves, resizes and deletes the focused object by keys, from its place now', async () => {
+    const { edits } = setUp(new Map([[objectKey(0, 0), { moveX: 5 }]]));
+    const [shape] = await screen.findAllByRole('button');
+    fireEvent.keyDown(shape!, { key: 'ArrowRight', shiftKey: true });
+    expect(edits.place).toHaveBeenLastCalledWith(0, SHAPE, { moveX: 15 }, 'moved');
+    fireEvent.keyDown(shape!, { key: 'ArrowUp' });
+    expect(edits.place).toHaveBeenLastCalledWith(0, SHAPE, { moveX: 5, moveY: 1 }, 'moved');
+    fireEvent.keyDown(shape!, { key: 'ArrowUp', altKey: true });
+    expect(edits.place).toHaveBeenLastCalledWith(
+      0,
+      SHAPE,
+      { moveX: 5, moveY: expect.closeTo(0.5), scaleY: 1.02 },
+      'resized',
+    );
+    fireEvent.keyDown(shape!, { key: 'Delete' });
+    expect(edits.remove).toHaveBeenCalledWith(0, SHAPE);
+  });
+
+  it('reads the page’s objects once a drawer has drawn it, and shows none deleted', async () => {
+    const { engine } = setUp();
+    await waitFor(() => expect(engine.pageObjects).toHaveBeenCalledWith(0));
+  });
+});

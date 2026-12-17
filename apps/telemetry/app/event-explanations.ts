@@ -1134,6 +1134,12 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone made paragraphs of a PDF text box bulleted, numbered or plain with Format > List, in Editing.',
   'Pdf|Added|TextBox': 'Someone added a text box to a PDF page and typed in it, in Editing.',
   'Pdf|Deleted|TextBox': 'Someone deleted a text box of a PDF page’s own text, in Editing.',
+  'Pdf|Changed|Object.Moved': 'Someone moved a picture or a shape of a PDF page, in Editing.',
+  'Pdf|Changed|Object.Resized': 'Someone resized a picture or a shape of a PDF page, in Editing.',
+  'Pdf|Changed|Object.Rotated': 'Someone turned a picture or a shape of a PDF page, in Editing.',
+  'Pdf|Changed|Object.Flipped': 'Someone flipped a picture or a shape of a PDF page, in Editing.',
+  'Pdf|Deleted|Picture': 'Someone deleted a picture from a PDF page, in Editing.',
+  'Pdf|Deleted|Shape': 'Someone deleted a shape from a PDF page, in Editing.',
   'Pdf|Changed|Text.Replaced':
     'Someone set a PDF text box drawn in a Type 3 font (letters as pictures) in a font of LiveDoc’s, to edit it.',
   'Pdf|Changed|Text.ReplacedOne':

@@ -1,0 +1,166 @@
+'use client';
+
+// A page's pictures and shapes with the Object tool in hand (docs/specs/035-pdf-documents/objects.md "Selecting",
+// "Placing", "Keyboard and accessibility"): the page takes every press, so text is not selected under the tool. The
+// object under the pointer is outlined in the focus colour; the selected one shows its outline, four corner and four
+// side handles and a rotate handle above its top, each a 24 px target, 44 on touch. Each object is a button to
+// assistive technology, named by what it is and its page, reached by ⇥ in the order the page draws them; focused, it
+// is selected and takes the keys that move, resize and delete it. Nothing of the file is drawn as markup.
+import { useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import {
+  ObjectPlace,
+  PageView,
+  type PageMatrix,
+  type PageObject,
+  type PagePoint,
+  type PdfEngine,
+} from '@livedoc/pdf-documents';
+import { objectHandlePlaces } from '@/lib/pdf-document/pdf-object-gesture';
+import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
+import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
+import { usePdfPageObjects } from '@/lib/pdf-document/usePdfPageObjects';
+
+/** An object's name to assistive technology: what it is, and its page. */
+export function pageObjectName(object: PageObject, pageNumber: number): string {
+  return `${object.kind === 'picture' ? 'Picture, no description' : 'Shape'}, page ${pageNumber}`;
+}
+
+export function PdfPageObjects({
+  engine,
+  edits,
+  index,
+  matrix,
+  width,
+  height,
+  gap,
+  reach,
+  drawnBy,
+}: {
+  engine: Pick<PdfEngine, 'pageObjects'>;
+  edits: PdfObjectEdits;
+  index: number;
+  // Page space to view space, as the page is drawn.
+  matrix: PageMatrix;
+  // The page as it shows, in points: the view space's size.
+  width: number;
+  height: number;
+  // PDF_ROTATE_HANDLE_GAP_PX in view units at the page's scale.
+  gap: number;
+  // How far from an outline a press still reaches its object, in view units.
+  reach: number;
+  drawnBy: PdfPageDrawer | null;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const viewOf = (event: { clientX: number; clientY: number }): PagePoint => {
+    const rect = box.current!.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / (rect.width || 1)) * width,
+      y: ((event.clientY - rect.top) / (rect.height || 1)) * height,
+    };
+  };
+  const page = usePdfPageObjects({
+    ...{ engine, edits, index, matrix, drawnBy, reach, viewOf },
+    active: true,
+  });
+  const { objects, selected, hovered } = page;
+  const outline = (object: PageObject) =>
+    ObjectPlace.corners(page.placeOf(object), object.bounds)
+      .map((corner) => PageView.toView(matrix, corner))
+      .map(({ x, y }) => `${x},${y}`)
+      .join(' ');
+  const at = ({ x, y }: PagePoint) => ({
+    left: `${(x / width) * 100}%`,
+    top: `${(y / height) * 100}%`,
+  });
+  const onKeyDown = (object: PageObject, event: ReactKeyboardEvent<SVGElement>) => {
+    if (page.onKey(object, event)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  const handles = selected
+    ? objectHandlePlaces(page.placeOf(selected), selected.bounds, matrix, gap)
+    : null;
+
+  return (
+    <div
+      ref={box}
+      data-pdf-objects={index + 1}
+      className="pointer-events-auto absolute inset-0 cursor-default touch-none"
+      onPointerDown={(event) => {
+        const object = page.onPress(event);
+        // The press is the page's, so the object's control is focused by hand: its keys follow.
+        if (object)
+          box.current?.querySelector<SVGElement>(`[data-pdf-object="${object.index}"]`)?.focus();
+      }}
+      onPointerMove={page.onHover}
+      onPointerLeave={page.leave}
+    >
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        preserveAspectRatio="none"
+        className="absolute inset-0 h-full w-full"
+      >
+        {objects.map((object) => {
+          const strong = object.index === hovered || object.index === selected?.index;
+          return (
+            <polygon
+              key={object.index}
+              role="button"
+              tabIndex={0}
+              aria-label={pageObjectName(object, index + 1)}
+              aria-pressed={object.index === selected?.index}
+              data-pdf-object={object.index}
+              data-pdf-object-kind={object.kind}
+              points={outline(object)}
+              vectorEffect="non-scaling-stroke"
+              strokeWidth={strong ? 1.5 : 0}
+              className="cursor-move fill-transparent stroke-(--office-focus) outline-none focus-visible:stroke-[2px]"
+              onFocus={() => page.select(object)}
+              onKeyDown={(event) => onKeyDown(object, event)}
+            />
+          );
+        })}
+        {handles ? (
+          <line
+            aria-hidden="true"
+            data-pdf-object-rotate-line=""
+            x1={handles.foot.x}
+            y1={handles.foot.y}
+            x2={handles.knob.x}
+            y2={handles.knob.y}
+            strokeWidth={1.5}
+            vectorEffect="non-scaling-stroke"
+            className="stroke-(--office-focus)"
+          />
+        ) : null}
+      </svg>
+      {selected && handles
+        ? [
+            ...handles.handles.map(({ handle, at: place, cursor }) => (
+              <span
+                key={`${handle.x},${handle.y}`}
+                aria-hidden="true"
+                data-pdf-object-handle={`${handle.x},${handle.y}`}
+                className="absolute flex size-chip -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center pointer-coarse:size-11"
+                style={{ ...at(place), cursor }}
+                onPointerDown={(event) => page.startDrag(selected, { kind: 'size', handle }, event)}
+              >
+                <span className="size-2 rounded-control bg-(--office-focus) outline outline-1 outline-(--office-ground)" />
+              </span>
+            )),
+            <span
+              key="rotate"
+              aria-hidden="true"
+              data-pdf-object-handle="rotate"
+              className="absolute flex size-chip -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center pointer-coarse:size-11"
+              style={at(handles.knob)}
+              onPointerDown={(event) => page.startDrag(selected, { kind: 'rotate' }, event)}
+            >
+              <span className="size-icon-chevron rounded-full bg-(--office-focus) outline outline-1 outline-(--office-ground)" />
+            </span>,
+          ]
+        : null}
+    </div>
+  );
+}

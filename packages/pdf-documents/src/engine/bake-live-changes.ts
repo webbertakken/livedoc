@@ -100,9 +100,11 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   }
   // editing-text.md "In the file": edited boxes are a rewrite, made first; what Reviewing added is appended to it.
   const edits = PdfLiveChanges.textBoxEdits(changes);
+  // objects.md "In the file": pictures and shapes placed or deleted are a rewrite too, written with the boxes.
+  const objects = PdfLiveChanges.objectEdits(changes);
   let base = stored;
   let boxFaces: readonly string[] = [];
-  if (edits.length > 0) {
+  if (edits.length > 0 || objects.length > 0) {
     if (!inputs.rewrite) {
       log('[pdf] text-rewrite unavailable');
       return { ok: false, refusal: 'rewrite-unavailable' };
@@ -114,6 +116,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
         password: inputs.password ?? null,
         faces,
         log,
+        objects,
       });
     } catch {
       // The reader did not start, or did not write the file: the edits are kept, the bake refused by name.

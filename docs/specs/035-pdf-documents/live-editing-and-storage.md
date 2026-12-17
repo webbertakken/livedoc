@@ -69,6 +69,9 @@ writes one shape `(default)`:
   ([Editing text](editing-text.md#boxes-as-objects)) `(default)`. An entry naming an object or a page twice, passing
   `PDF_TEXT_BOX_MAX_CHARS` or `PDF_PAGE_FRAGMENTS_MAX`, holding a format outside its limits, or malformed is read as no
   edit `(default)`.
+- **A placed picture or shape** is put under its object name: `kind` `object`; `moveX`, `moveY`, `scaleX`,
+  `scaleY`, `turn`, `flipX` and `flipY`, each absent where it is the object's own; a later change sets only what it
+  changes ([Objects](objects.md#placing)) `(default)`.
 - **A text box grouped by hand** is put under its first fragment's name: `lines`, each line's fragments by object
   name. A split puts both boxes, a join puts the one box and removes the others' entries, as one changeset. A
   grouping changes no file: a state holding only groupings is unchanged ([Saving](saving.md#an-unchanged-file)), and

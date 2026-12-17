@@ -18,6 +18,7 @@ import type {
 } from './mark';
 import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
+import { ObjectPlace } from './object-place';
 import type { AddedName, AddedTextBoxEntry } from './added-text-box';
 import { ObjectKey, ObjectName, TextBoxEntry, TextBoxGroupEntry } from './text-box-entry';
 import { wordsDiff } from './words-diff';
@@ -223,6 +224,32 @@ export const PdfChange = {
     root: 'objects',
     id: ObjectKey.of(page, first),
     remove: true,
+  }),
+
+  /**
+   * A picture or a shape of the stored file placed (objects.md "Placing"): put whole where it has no place yet, else
+   * only the properties that differ set, so another person's change to the others stands. Null where nothing changes.
+   */
+  placeObject: (
+    page: PageName,
+    object: ObjectName,
+    before: ObjectPlace | null,
+    place: ObjectPlace,
+  ): PdfChange | null => {
+    const id = ObjectKey.of(page, object);
+    if (!before)
+      return ObjectPlace.isOwn(place)
+        ? null
+        : { root: 'objects', id, put: { kind: 'object', ...place } };
+    if (ObjectPlace.same(before, place)) return null;
+    const { set, unset } = ObjectPlace.delta(before, place);
+    return { root: 'objects', id, set, unset };
+  },
+  /** A picture or a shape of the stored file deleted (objects.md "Placing"): named gone under its key. */
+  removeObject: (page: PageName, object: ObjectName): PdfChange => ({
+    root: 'removed',
+    id: ObjectKey.of(page, object),
+    put: { kind: 'object' },
   }),
 
   /** A text box grouped by hand (editing-text.md "Split and Join"), put whole under its page and first fragment. */

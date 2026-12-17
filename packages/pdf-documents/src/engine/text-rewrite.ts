@@ -18,7 +18,11 @@ import { PageTextEntry } from '../text-box-entry';
 import type { PageBitmap, PdfEngineLog, TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
 import { BoxFaceRack } from './box-face-rack';
 import { ReaderFile, type Pdfium } from './reader-file';
-import { applyTextEdits, type HeldTextEdit } from './drawn-text-edits';
+import type { HeldTextEdit } from './drawn-text-edits';
+import { applyPageEdits, heldObjectEdits } from './drawn-object-edits';
+import type { ObjectEdited } from '../live-changes';
+import { ObjectName } from '../text-box-entry';
+import type { ObjectEdit } from '../page-objects';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
 import { drawPage } from './draw-page';
 import { readPageText } from './read-text';
@@ -37,6 +41,8 @@ export type TextRewritten =
       readonly count: number;
       readonly lost: number;
       readonly faces: readonly string[];
+      /** The pictures and shapes placed or deleted (objects.md "In the file"), and those whose page is gone. */
+      readonly objects?: { readonly count: number; readonly lost: number };
     }
   | { readonly faceFailed: string }
   /** A page that failed a guard (editing-text.md "Guards"): its number from 1, and which guard. */
@@ -47,6 +53,8 @@ export type TextRewriteOptions = {
   readonly password: string | null;
   readonly faces: MarkFaceSource | null;
   readonly log?: PdfEngineLog;
+  /** The pictures and shapes placed or deleted (objects.md "In the file"), written with the boxes. */
+  readonly objects?: readonly ObjectEdited[];
 };
 
 /** How a runtime writes edited boxes into a file: null where the reader does not open the file. */
@@ -131,7 +139,7 @@ export async function rewriteTextBoxes(
   pdfium: Pdfium,
   stored: Uint8Array<ArrayBuffer>,
   edits: readonly TextBoxEdited[],
-  { password, faces, log }: TextRewriteOptions,
+  { password, faces, log, objects = [] }: TextRewriteOptions,
 ): Promise<TextRewritten | null> {
   const file = new ReaderFile(pdfium);
   try {
@@ -177,16 +185,30 @@ export async function rewriteTextBoxes(
       else guarded.set(edit.page, [box]);
     }
     const count = edits.length - lost;
-    if (count === 0) return { bytes: stored, count, lost, faces: [] };
+    const objectsPlaced = objects.flatMap(({ page, object, place }): ObjectEdit[] => {
+      const index = indexOf.get(page);
+      return index === undefined ? [] : [{ page: index, object: ObjectName.index(object), place }];
+    });
+    const objectsLost = objects.length - objectsPlaced.length;
+    if (objects.length > 0)
+      log?.(`[pdf] object-edit count=${objectsPlaced.length} lost=${objectsLost}`);
+    const objectsWritten =
+      objects.length > 0 ? { objects: { count: objectsPlaced.length, lost: objectsLost } } : {};
+    if (count === 0 && objectsPlaced.length === 0)
+      return { bytes: stored, count, lost, faces: [], ...objectsWritten };
     file.textEdits = held;
-    const pages = [...held.keys()].sort((a, b) => a - b);
+    file.objectEdits = heldObjectEdits(objectsPlaced);
+    const pages = [...new Set([...held.keys(), ...file.objectEdits.keys()])].sort((a, b) => a - b);
     // editing-text.md "Guards": each page as the engine draws it with its edits, before its regeneration.
     const before = new Map(
       pages.map((index) => [index, drawPage(file, index, PDF_EDIT_GUARD_SCALE)]),
     );
     for (const index of pages)
       file.withPage(index, (page) => {
-        applyTextEdits(file, index, page);
+        const placed = applyPageEdits(file, index, page);
+        const boxes = guarded.get(index) ?? [];
+        for (const bounds of placed) boxes.push({ ...bounds, text: '' });
+        if (placed.length > 0) guarded.set(index, boxes);
         if (!pdfium.FPDFPage_GenerateContent(page))
           throw new Error('the reader did not regenerate the page');
       });
@@ -194,7 +216,13 @@ export async function rewriteTextBoxes(
     const bytes = written(file);
     const guard = guardWritten(pdfium, bytes, password, before, guarded, log);
     if (guard) return { guardFailed: guard };
-    return { bytes, count, lost, faces: used };
+    return {
+      bytes,
+      count,
+      lost,
+      faces: used,
+      ...objectsWritten,
+    };
   } finally {
     file.close();
   }

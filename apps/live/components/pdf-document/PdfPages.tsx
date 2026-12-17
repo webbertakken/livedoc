@@ -18,6 +18,7 @@ import { CSS_PER_POINT, type PdfPageLayout } from '@/lib/pdf-document/pdf-page-l
 import { changeableOnPage, type PdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
 import { PdfDevice } from '@/lib/pdf-document/pdf-device';
 import { pdfTileCache } from '@/lib/pdf-document/pdf-tile-cache';
 import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
@@ -92,6 +93,7 @@ export function PdfPages({
   keyPlacing = null,
   editing = false,
   textEdits = null,
+  objectEdits = null,
 }: {
   // Hands the scroller to the view that lays the pages out and scrolls them.
   attach: (element: HTMLDivElement | null) => void;
@@ -109,7 +111,7 @@ export function PdfPages({
   pages: readonly PageInfo[];
   engine: Pick<
     PdfEngine,
-    'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes' | 'layTextBox'
+    'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes' | 'layTextBox' | 'pageObjects'
   >;
   drawer: PdfPageDrawer;
   // The marks a person may change, by page: LiveDoc's and the file's own read as each page is drawn.
@@ -152,6 +154,9 @@ export function PdfPages({
   // `textEdits` holds.
   editing?: boolean;
   textEdits?: PdfTextEdits | null;
+  // The pictures and shapes placed and deleted, drawn in every mode; reached with the Object tool in Editing
+  // (objects.md "Selecting").
+  objectEdits?: PdfObjectEdits | null;
 }) {
   const scroller = useRef<HTMLDivElement | null>(null);
   const ref = useCallback(
@@ -290,6 +295,7 @@ export function PdfPages({
                   keyPlacing={keyPlacing}
                   editing={editing}
                   textEdits={textEdits}
+                  objectEdits={objectEdits}
                 />
               );
             })

@@ -12,6 +12,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type MouseEvent,
   type PointerEvent,
 } from 'react';
@@ -85,7 +86,9 @@ import { usePdfPageFields } from '@/lib/pdf-document/usePdfPageFields';
 import { usePdfPageLinks } from '@/lib/pdf-document/usePdfPageLinks';
 import { usePdfPagePicture } from '@/lib/pdf-document/usePdfPagePicture';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
 import { PdfPageTextEditing } from './PdfPageTextEditing';
+import { PdfPageObjects } from './PdfPageObjects';
 
 // `by`: the drawer that drew it. A replaced stored file comes with another, and the page is then drawn again,
 // its picture staying until the new one arrives (live-editing-and-storage.md "Replacing the stored file").
@@ -138,6 +141,7 @@ export const PdfPage = memo(function PdfPage({
   keyPlacing = null,
   editing = false,
   textEdits = null,
+  objectEdits = null,
 }: {
   index: number;
   count: number;
@@ -156,7 +160,7 @@ export const PdfPage = memo(function PdfPage({
   held: boolean;
   engine: Pick<
     PdfEngine,
-    'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes' | 'layTextBox'
+    'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes' | 'layTextBox' | 'pageObjects'
   >;
   drawer: PdfPageDrawer;
   // The marks a person may change on the page: LiveDoc's, and the file's own its picture draws (marks.md "Changing a
@@ -217,6 +221,9 @@ export const PdfPage = memo(function PdfPage({
   // `textEdits` holds, which draw into the page in every mode.
   editing?: boolean;
   textEdits?: PdfTextEdits | null;
+  // The pictures and shapes placed and deleted, drawn in every mode; reached with the Object tool in Editing
+  // (objects.md "Selecting").
+  objectEdits?: PdfObjectEdits | null;
 }) {
   // The mark being typed is its box's while it is typed (live-editing-and-storage.md "A mark as it is made").
   const typingId = typing?.id ?? null;
@@ -233,10 +240,17 @@ export const PdfPage = memo(function PdfPage({
     },
     [register, index],
   );
-  // Its picture, drawn again at once for its text typed in (editing-text.md "Typing").
+  // objects.md "Selecting": the page's pictures and shapes are reached with the Object tool in hand, in Editing.
+  const objectTool = objectEdits?.tool ?? null;
+  const objectToolInHand = useSyncExternalStore(
+    objectTool?.subscribe ?? NO_SUBSCRIBE,
+    objectTool?.inHand ?? NOT_IN_HAND,
+    NOT_IN_HAND,
+  );
+  // Its picture, drawn again at once for its text typed in and its objects placed (editing-text.md "Typing").
   const { canvas, drawn, failed } = usePdfPagePicture({
     ...{ index, page, cssPerPoint, turns, wanted, held, drawer, engine, onFileMarks },
-    drawing: textEdits?.drawings.get(index) ?? 0,
+    drawing: (textEdits?.drawings.get(index) ?? 0) + (objectEdits?.drawings.get(index) ?? 0),
   });
   const drawnBy = drawn?.by ?? null;
   // A page is drawn: what is fetched ahead may come now (lib/open-path/opened-content.ts).
@@ -510,6 +524,17 @@ export const PdfPage = memo(function PdfPage({
           peerTyping={peerTyping}
         />
       ) : null}
+      {matrix && objectEdits && editing && objectToolInHand ? (
+        <PdfPageObjects
+          {...{ engine, index, matrix }}
+          edits={objectEdits}
+          width={shown.width}
+          height={shown.height}
+          gap={PDF_ROTATE_HANDLE_GAP_PX / cssPerPoint}
+          reach={PDF_MARK_REACH_PX / cssPerPoint}
+          drawnBy={drawnBy}
+        />
+      ) : null}
       {matrix ? (
         <PdfMarksOverlay
           matrix={matrix}
@@ -676,3 +701,7 @@ export const PdfPage = memo(function PdfPage({
     </div>
   );
 });
+
+// No Object tool to watch: never in hand.
+const NO_SUBSCRIBE = () => () => {};
+const NOT_IN_HAND = () => false;
