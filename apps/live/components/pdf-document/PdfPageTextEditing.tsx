@@ -5,7 +5,8 @@
 // the browser's own keys, input methods, spelling and undo work in it; each change is told to the edits, which the
 // engine lays out and draws into the page. ↑ ↓ Home End move along the box's own lines as drawn. Escape, a press
 // outside or ⇥ leaves the box; focus moving into the shell's chrome keeps it, so a format reaches it ("Formatting").
-// Every gesture here is an Editor's: the person reaches Editing only as one.
+// A box is moved, resized, turned and deleted as an object ("Boxes as objects": usePdfTextBoxObjects.ts), the one
+// holding the caret with its handles. Every gesture here is an Editor's: the person reaches Editing only as one.
 import {
   useRef,
   useState,
@@ -14,7 +15,6 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
-  BoxLayout,
   BoxText,
   PDF_TEXT_BOX_MAX_CHARS,
   type PageMatrix,
@@ -25,12 +25,14 @@ import {
 } from '@livedoc/pdf-documents';
 import { useConfirm } from '@/hooks/ui/useConfirm';
 import { debugLog } from '@/lib/debug-log';
-import { pdfDefaultFont } from '@/lib/pdf-document/pdf-default-font';
-import { asksType3, pdfType3Question, replacedIn } from '@/lib/pdf-document/pdf-type3-replace';
-import { readUserPreferences } from '@/lib/user-preferences';
+import { isEmptied } from '@/lib/pdf-document/pdf-text-box-place';
+import { wordsToChange } from '@/lib/pdf-document/pdf-text-box-ready';
+import { usePdfTextBoxObjects } from '@/lib/pdf-document/usePdfTextBoxObjects';
 import { inOfficeChrome } from '@/lib/office/office-chrome';
 import {
+  caretKeyTo,
   caretLine,
+  changeOf,
   indexAtView,
   laidOutBox,
   selectionPolygons,
@@ -42,26 +44,14 @@ import { usePdfTextCaretHold } from '@/lib/pdf-document/usePdfTextCaretHold';
 import { textEditKey, type PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { track } from '@/lib/telemetry';
 import { PdfPageTextBoxes, textBoxName } from './PdfPageTextBoxes';
+import { PdfTextBoxHandles } from './PdfTextBoxHandles';
+import { PdfTextCaretMarks } from './PdfTextCaretMarks';
 
 export const PDF_TEXT_BOX_FULL = 'This text box is full. Start another.';
 
 type Selection = { readonly start: number; readonly end: number; readonly backward: boolean };
 
 const COLLAPSED: Selection = { start: 0, end: 0, backward: false };
-
-/** Where `next` differs from `before`: the characters replaced, and what replaced them. */
-function changeOf(before: string, next: string): { from: number; to: number; typed: string } {
-  let from = 0;
-  while (from < before.length && from < next.length && before[from] === next[from]) from += 1;
-  let tail = 0;
-  while (
-    tail < before.length - from &&
-    tail < next.length - from &&
-    before[before.length - 1 - tail] === next[next.length - 1 - tail]
-  )
-    tail += 1;
-  return { from, to: before.length - tail, typed: next.slice(from, next.length - tail) };
-}
 
 export function PdfPageTextEditing({
   engine,
@@ -72,6 +62,7 @@ export function PdfPageTextEditing({
   matrix,
   width,
   height,
+  gap,
 }: {
   engine: Pick<PdfEngine, 'pageTextBoxes' | 'layTextBox'>;
   index: number;
@@ -83,6 +74,8 @@ export function PdfPageTextEditing({
   matrix: PageMatrix;
   width: number;
   height: number;
+  // PDF_ROTATE_HANDLE_GAP_PX in view units at the page's scale.
+  gap: number;
 }) {
   const boxes = usePdfPageTextBoxes(engine, index, drawn, editing);
   // A box of Type 3 text asks before it opens (editing-text.md "Missing glyphs").
@@ -121,12 +114,6 @@ export function PdfPageTextEditing({
   // editing-text.md "Missing glyphs": the caret's box set partly in a face of LiveDoc's says so, once.
   const fontNotice = usePdfFontNotice(editing ? key : null, laid?.substitutes);
 
-  if (!editing || !boxes) return null;
-  const shown = boxes.map((box) => {
-    const each = edits.laid.get(textEditKey(index, box));
-    return each ? laidOutBox(box, each) : box;
-  });
-
   const select = (start: number, end: number, backward = false) => {
     const target = field.current;
     if (!target) return;
@@ -162,18 +149,10 @@ export function PdfPageTextEditing({
           debugLog(`[pdf] text-edit-failed page=${index + 1} reason=gone`);
           return;
         }
-        let words = current;
-        if (asksType3(answer, edits.texts.has(boxKey))) {
-          const family = pdfDefaultFont(readUserPreferences());
-          const replace = await confirm(pdfType3Question(family));
-          debugLog(`[pdf] text-replace page=${index + 1} answer=${replace ? 'replace' : 'cancel'}`);
-          if (!replace) {
-            field.current?.blur();
-            return;
-          }
-          words = replacedIn(current, family);
-          edits.edit(index, box, words);
-          track('Pdf', 'Changed', 'Text.Replaced');
+        const words = await wordsToChange(confirm, edits, index, box, answer, current);
+        if (!words) {
+          field.current?.blur();
+          return;
         }
         typed.current = false;
         setOpen({ box, laid: answer });
@@ -242,6 +221,27 @@ export function PdfPageTextEditing({
     target.addEventListener('pointercancel', up);
   };
 
+  // A press on a box's edge that never became a drag is a press in the box.
+  const onTap = (box: TextBox, view: PagePoint) => {
+    if (open && open.box.fragments[0] === box.fragments[0] && laid) {
+      const at = indexAtView(matrix, laid, text, view);
+      select(at, at);
+      field.current?.focus();
+      return;
+    }
+    openBox(box, (answer, plain) => {
+      const at = indexAtView(matrix, answer, plain, view);
+      return { start: at, end: at, backward: false };
+    });
+  };
+  // A box deleted from its keys gives the next box the keys.
+  const onDeleted = (box: TextBox) => {
+    const outlines = [...(svg.current?.querySelectorAll<SVGElement>('[data-pdf-text-box]') ?? [])];
+    const at = outlines.findIndex((each) => each.dataset.pdfTextBox === String(box.fragments[0]));
+    (outlines[at + 1] ?? outlines[at - 1])?.focus();
+  };
+  const objects = usePdfTextBoxObjects({ engine, edits, index, matrix, viewOf, onTap, onDeleted });
+
   const onOpen = (box: TextBox) =>
     openBox(box, (_, plain) => ({ start: plain.length, end: plain.length, backward: false }));
 
@@ -286,16 +286,25 @@ export function PdfPageTextEditing({
     const backward = target.selectionDirection === 'backward';
     const focus = backward ? target.selectionStart : target.selectionEnd;
     const anchor = backward ? target.selectionEnd : target.selectionStart;
-    let to: number | null = null;
-    if (event.key === 'ArrowUp' || event.key === 'ArrowDown')
-      to = BoxLayout.vertical(laid.layout, text, focus, event.key === 'ArrowUp' ? -1 : 1);
-    else if (event.key === 'Home') to = BoxLayout.lineEdges(laid.layout, text, focus)[0];
-    else if (event.key === 'End') to = BoxLayout.lineEdges(laid.layout, text, focus)[1];
+    const to = caretKeyTo(laid, text, event.key, focus);
     if (to === null) return;
     event.preventDefault();
     if (event.shiftKey) select(Math.min(anchor, to), Math.max(anchor, to), to < anchor);
     else select(to, to);
   };
+
+  if (!editing || !boxes) return null;
+  const openFirst = open?.box.fragments[0] ?? null;
+  // Each box where it lies now: where a gesture has it, or where its edit laid it; a box emptied is gone.
+  const { draft } = objects;
+  const shown = boxes.flatMap((box) => {
+    const first = box.fragments[0];
+    if (first !== openFirst && isEmptied(edits, index, box)) return [];
+    if (draft && draft.first === first) return [{ ...box, corners: draft.corners }];
+    const each = edits.laid.get(textEditKey(index, box));
+    return [each ? laidOutBox(box, each) : box];
+  });
+  const openShown = shown.find((box) => box.fragments[0] === openFirst);
 
   const caret =
     laid && selection.start === selection.end ? caretLine(matrix, laid, selection.start) : null;
@@ -317,35 +326,27 @@ export function PdfPageTextEditing({
         held={open?.box.fragments[0] ?? null}
         onPress={onPress}
         onOpen={onOpen}
+        onEdge={(box, event) => objects.startDrag(box, 'move', event)}
+        onKey={objects.onBoxKey}
       />
+      {open && openShown && laid ? (
+        <PdfTextBoxHandles
+          corners={openShown.corners}
+          matrix={matrix}
+          width={width}
+          height={height}
+          gap={gap}
+          onStart={(gesture, event) => objects.startDrag(open.box, gesture, event)}
+        />
+      ) : null}
       {laid ? (
-        <svg
-          aria-hidden="true"
-          data-pdf-text-caret={caret ? selection.start : undefined}
-          viewBox={`0 0 ${width} ${height}`}
-          preserveAspectRatio="none"
-          className="absolute inset-0 h-full w-full"
-        >
-          {tints.map((points, at) => (
-            <polygon
-              key={at}
-              data-pdf-text-selection=""
-              points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
-              className="fill-(--pdf-text-selection) mix-blend-multiply"
-            />
-          ))}
-          {caret ? (
-            <line
-              x1={caret[0].x}
-              y1={caret[0].y}
-              x2={caret[1].x}
-              y2={caret[1].y}
-              vectorEffect="non-scaling-stroke"
-              strokeWidth={1.5}
-              className="stroke-(--pdf-text-caret)"
-            />
-          ) : null}
-        </svg>
+        <PdfTextCaretMarks
+          caret={caret}
+          at={selection.start}
+          tints={tints}
+          width={width}
+          height={height}
+        />
       ) : null}
       <textarea
         ref={field}

@@ -1907,7 +1907,26 @@ export const PDF_TEXT_CHANGED = chart(
   'Changed',
   'Text Edited',
   'A PDF page’s own text changed in Editing, by how it changed.',
-  { types: ['Text.Typed', 'Text.Formatted', 'Text.Replaced'], rising: 'good' },
+  {
+    types: [
+      'Text.Typed',
+      'Text.Formatted',
+      'Text.Replaced',
+      'Text.Moved',
+      'Text.Resized',
+      'Text.Rotated',
+    ],
+    rising: 'good',
+  },
+);
+
+// editing-text.md "Boxes as objects": a text box of a PDF page's own text deleted in Editing.
+export const PDF_TEXT_BOXES_DELETED = chart(
+  'Pdf',
+  'Deleted',
+  'PDF Text Boxes Deleted',
+  'A text box of a PDF page’s own text deleted in Editing.',
+  { types: ['TextBox'], rising: 'neutral' },
 );
 
 // editing-text.md "Missing glyphs": a PDF text box set partly in a face of LiveDoc's, its file's font lacking a glyph.
@@ -2252,6 +2271,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_CUSTOM_STAMPS_DELETED,
     PDF_FIELDS_FILLED,
     PDF_TEXT_CHANGED,
+    PDF_TEXT_BOXES_DELETED,
     PDF_FONTS_SUBSTITUTED,
     PDF_FIELDS_CLEARED,
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,

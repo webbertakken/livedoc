@@ -496,6 +496,7 @@ export const PdfPage = memo(function PdfPage({
           edits={textEdits}
           width={shown.width}
           height={shown.height}
+          gap={PDF_ROTATE_HANDLE_GAP_PX / cssPerPoint}
         />
       ) : null}
       {matrix ? (

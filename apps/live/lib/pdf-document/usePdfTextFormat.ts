@@ -39,6 +39,7 @@ import {
 } from './pdf-menus';
 import { TEXT_ALIGN_CONTROL, TEXT_COLOUR_CONTROL } from './pdf-toolbar';
 import { caretFormat } from './pdf-text-caret-format';
+import { textBoxTurns } from './pdf-text-box-turns';
 import { faceToggle } from './pdf-text-face-toggle';
 import { addMarkFont } from './pdf-mark-faces';
 import { pdfFontMenu } from './pdf-font-menu';
@@ -155,6 +156,8 @@ export function usePdfTextFormat(edits: PdfTextEdits, editing: boolean): PdfText
       [TEXT_SIZE_UP]: step(1),
       [TEXT_SIZE_DOWN]: step(-1),
       ...alignActions,
+      // editing-text.md "Boxes as objects": Format > Rotate turns the caret's box.
+      ...textBoxTurns(edits, at, caret.refocus),
     };
     return {
       actions,

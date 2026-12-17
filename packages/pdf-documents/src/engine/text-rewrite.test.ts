@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { BoxPlace } from '../box-place';
 import { BoxText } from '../box-text';
 import { TextBoxEntry } from '../text-box-entry';
+import type { BoxFormat } from '../text-format';
 import { FIXTURE_LINE, markFaceFiles, pageNamesOf, readerWasm, textPdf } from '../testing/fixtures';
 import { PdfReader, startReader } from './reader';
 import type { Pdfium } from './reader-file';
@@ -178,5 +180,62 @@ describe('rewriting edited text boxes', () => {
     expect(await rewriteTextBoxes(pdfium, stored, [box], { password: null, faces: null })).toEqual({
       faceFailed: 'arimo/files/arimo-latin-ext-400-normal.woff',
     });
+  });
+});
+
+// editing-text.md "Boxes as objects": a box's place is part of its format, written as an edited box is.
+describe('rewriting a placed text box', () => {
+  /** The first box of page one with its own words and the format, written, then read back. */
+  async function placed(format: BoxFormat) {
+    const stored = await textPdf(1);
+    reader.open(stored);
+    const read = reader.pageTextBoxes(0)!.boxes[0]!;
+    reader.close();
+    const [page] = await pageNamesOf(stored);
+    const box = { page: page!, edit: TextBoxEntry.of(read.lines, read.runs, format) };
+    const written = await rewritten(stored, [box]);
+    reader.open(written.bytes);
+    const after = reader.pageTextBoxes(0)!.boxes.find((each) => each.text === read.text)!;
+    reader.close();
+    return { read, after };
+  }
+
+  it('writes a moved box where it was moved to', async () => {
+    const { read, after } = await placed({ moveX: 20, moveY: -100 });
+    after.corners.forEach((corner, at) => {
+      expect(corner.x).toBeCloseTo(read.corners[at]!.x + 20, 0);
+      expect(corner.y).toBeCloseTo(read.corners[at]!.y - 100, 0);
+    });
+  });
+
+  it('writes a turned box at its angle, about its middle as read', async () => {
+    const { read, after } = await placed({ turn: 90 });
+    expect(after.angle).toBe(90);
+    const middle = BoxPlace.middle(read.corners);
+    const now = BoxPlace.middle(after.corners);
+    expect(now.x).toBeCloseTo(middle.x, -1);
+    expect(now.y).toBeCloseTo(middle.y, -1);
+  });
+
+  it('takes a deleted box’s fragments out, its words all gone', async () => {
+    const stored = await textPdf(1);
+    const { page, edit } = await edited(stored, 'x');
+    const deleted = { page, edit: TextBoxEntry.of(TextBoxEntry.lines(edit), []) };
+    const written = await rewritten(stored, [deleted]);
+    expect(written).toMatchObject({ count: 1, lost: 0 });
+    expect(textOf(written.bytes, 0)).not.toContain('quick brown');
+  });
+
+  it('lays a narrowed box out on more lines, its right edge kept by its left handle', async () => {
+    reader.open(await textPdf(1));
+    const read = reader.pageTextBoxes(0)!.boxes[0]!;
+    const own = reader.layTextBox({ page: 0, lines: read.lines, text: read.runs })!;
+    const format = BoxPlace.sized(undefined, own.shape, 'left', own.shape.width - 120);
+    const laid = reader.layTextBox({ page: 0, lines: read.lines, text: read.runs, format })!;
+    reader.close();
+    expect(own.layout.lines).toHaveLength(1);
+    expect(laid.layout.lines.length).toBeGreaterThan(1);
+    expect(laid.shape.width).toBe(120);
+    expect(laid.shape.left + laid.shape.width).toBeCloseTo(own.shape.left + own.shape.width, 3);
   });
 });

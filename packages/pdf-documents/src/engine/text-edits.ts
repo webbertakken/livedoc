@@ -6,6 +6,7 @@
 // strikethrough bands. Characters stand where the layout puts them: a run breaks where the reader's own advance would
 // put a character elsewhere, so spaced characters are a text object each.
 import { BoxLayout, type SetCharacter } from '../box-layout';
+import { BoxPlace } from '../box-place';
 import { TextBoxShape } from '../text-box-shape';
 import { BoxText } from '../box-text';
 import {
@@ -137,7 +138,12 @@ type Characters = {
  * The runs a laid-out box is drawn as: a run breaks at another look, face or format, a missing glyph, or wherever the
  * reader's own advance would put the next character elsewhere (a stretched space, a spaced character).
  */
-function runsOf(chars: Characters, measured: Measured, layout: BoxLayout): DrawnRun[] {
+function runsOf(
+  chars: Characters,
+  measured: Measured,
+  layout: BoxLayout,
+  turn: number,
+): DrawnRun[] {
   const { missing, drawn, faces, fontLooks } = measured;
   const { text, looks, formats, settings } = chars;
   const runs: DrawnRun[] = [];
@@ -157,6 +163,7 @@ function runsOf(chars: Characters, measured: Measured, layout: BoxLayout): Drawn
           ...(format?.colour ? { colour: format.colour } : {}),
           ...(faces[run.at] ? { face: faces[run.at] } : {}),
           ...(fontLooks[run.at] === undefined ? {} : { fontLook: fontLooks[run.at] }),
+          ...(turn ? { turn } : {}),
         });
       }
       run = null;
@@ -387,7 +394,12 @@ export function layTextEdit(
         : 0;
       return last.rect[0] + advance - inked.left;
     });
-    const shape = { ...inked, width: Math.max(inked.width, ...set) };
+    // editing-text.md "Boxes as objects": the box laid out where its format places it.
+    const shape = BoxPlace.shape(
+      { ...inked, width: Math.max(inked.width, ...set) },
+      BoxPlace.middleOf(known.flat(), inked.angle),
+      edit.format,
+    );
     const layout = BoxLayout.lay(text, measured.glyphs, shape, edit.format);
     const missing = measured.missing.filter(Boolean).length;
     const sizes = Object.fromEntries(known.flat().map((fragment) => [fragment.at, fragment.size]));
@@ -430,7 +442,7 @@ export function layTextEdit(
       },
       held: {
         remove: known.flat().map((fragment) => fragment.at),
-        runs: runsOf(chars, measured, layout),
+        runs: runsOf(chars, measured, layout, edit.format?.turn ?? 0),
         rules: rulesOf(chars, layout, measured.glyphs),
       },
     };

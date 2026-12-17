@@ -1,0 +1,118 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { columnsPdf } from '@livedoc/pdf-documents/testing';
+import { expect, expectNoPageErrors, test } from '../fixtures';
+import {
+  chooseEditing,
+  chooseMode,
+  downloadedPdf,
+  dropPdf,
+  PAGE_ONE,
+  pageOneDrawn,
+  sha256,
+  withEditing,
+} from './pdf-document-pages';
+
+// Boxes as objects (docs/specs/035-pdf-documents/editing-text.md "Boxes as objects"): a drag of a box's edge moves it,
+// its rotate handle turns it, snapped, and Delete on the selected box deletes it; each is drawn into the page, written
+// into the downloaded file, and one step of Undo takes it back.
+
+const BOXES = `${PAGE_ONE} [data-pdf-text-box]`;
+
+/** The first page's words, each with its top edge in points from the page's top, as poppler reads them. */
+function wordsOf(bytes: Uint8Array): { word: string; top: number; wide: number; high: number }[] {
+  const file = join(mkdtempSync(join(tmpdir(), 'pdf-text-box-objects-')), 'placed.pdf');
+  writeFileSync(file, bytes);
+  const html = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-bbox', file, '-'], {
+    encoding: 'utf8',
+  });
+  return [
+    ...html.matchAll(
+      /<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/g,
+    ),
+  ].map(([, x0, y0, x1, y1, word]) => ({
+    word: word!,
+    top: Number(y0),
+    wide: Number(x1) - Number(x0),
+    high: Number(y1) - Number(y0),
+  }));
+}
+
+test('a text box is moved by its edge, turned by its handle and deleted, each written and undone', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const bytes = await columnsPdf();
+  await dropPdf(page, 'Two columns.pdf', bytes);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  const reviewingBefore = await page.locator(PAGE_ONE).screenshot();
+  const [own] = wordsOf(bytes).filter(({ word }) => word === 'Two');
+
+  await chooseEditing(page);
+  const heading = page.locator(BOXES).first();
+  await expect(heading).toHaveAttribute('role', 'textbox');
+  const before = (await heading.boundingBox())!;
+
+  // A drag from the heading's top edge, just outside its outline, moves it down the page.
+  await page.mouse.move(before.x + before.width / 2, before.y - 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width / 2, before.y + 60, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await heading.boundingBox())!.y - before.y).toBeGreaterThan(50);
+  await page.screenshot({ path: test.info().outputPath('pdf-text-box-moved.png') });
+
+  // The downloaded file holds the heading lower on the page.
+  await chooseMode(page, 'Reviewing');
+  const moved = wordsOf(await downloadedPdf(page)).find(({ word }) => word === 'Two')!;
+  expect(moved.top - own!.top).toBeGreaterThan(30);
+
+  // Its rotate handle, dragged to the box's left, turns it a quarter: it stands taller than wide.
+  await chooseEditing(page);
+  const placed = (await heading.boundingBox())!;
+  await heading.click({ position: { x: placed.width / 2, y: placed.height / 2 } });
+  const knob = page.locator(`${PAGE_ONE} [data-pdf-text-box-handle="rotate"]`);
+  const at = (await knob.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(placed.x - 200, placed.y + placed.height / 2 + 3, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => {
+      const box = (await heading.boundingBox())!;
+      return box.height > box.width;
+    })
+    .toBe(true);
+  await page.screenshot({ path: test.info().outputPath('pdf-text-box-turned.png') });
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Reviewing');
+  const turned = wordsOf(await downloadedPdf(page)).find(({ word }) => word === 'columns')!;
+  expect(turned.high).toBeGreaterThan(turned.wide);
+
+  // Delete on the selected heading deletes it: no longer outlined, and gone from the file.
+  await chooseEditing(page);
+  await expect(page.locator(BOXES)).toHaveCount(3);
+  await page.locator(BOXES).first().focus();
+  await page.keyboard.press('Delete');
+  await expect(page.locator(BOXES)).toHaveCount(2);
+  await chooseMode(page, 'Reviewing');
+  const words = wordsOf(await downloadedPdf(page)).map(({ word }) => word);
+  expect(words.join(' ')).not.toContain('heading across');
+
+  // Three steps of Undo take the delete, the turn and the move back: the file is the one dropped.
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect
+    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(reviewingBefore))
+    .toBe(true);
+  expect(sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});

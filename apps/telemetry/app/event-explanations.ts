@@ -1122,6 +1122,11 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Text.Typed': 'Someone typed in a text box of a PDF page’s own text, in Editing.',
   'Pdf|Changed|Text.Formatted':
     'Someone changed the format of a text box of a PDF page’s own text (size, colour, a line, a script or alignment), in Editing.',
+  'Pdf|Changed|Text.Moved': 'Someone moved a text box of a PDF page’s own text, in Editing.',
+  'Pdf|Changed|Text.Resized':
+    'Someone made a text box of a PDF page’s own text wider or narrower, its lines broken again, in Editing.',
+  'Pdf|Changed|Text.Rotated': 'Someone turned a text box of a PDF page’s own text, in Editing.',
+  'Pdf|Deleted|TextBox': 'Someone deleted a text box of a PDF page’s own text, in Editing.',
   'Pdf|Changed|Text.Replaced':
     'Someone set a PDF text box drawn in a Type 3 font (letters as pictures) in a font of LiveDoc’s, to edit it.',
   'Pdf|Changed|FontSubstituted':
