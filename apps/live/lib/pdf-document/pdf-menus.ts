@@ -297,7 +297,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(SELECT_ALL, 'Select all', 'view', { shortcut: SELECT_ALL, status: 'built' }),
     SEPARATOR,
     item(FIND, 'Find', 'view', { keywords: ['search'], shortcut: FIND, status: 'built' }),
-    item(FIND_AND_REPLACE, 'Find and replace', 'edit', { keywords: ['search', 'replace all'], status: 'built' }),
+    item(FIND_AND_REPLACE, 'Find and replace', 'edit', {
+      keywords: ['search', 'replace all'],
+      status: 'built',
+    }),
     SEPARATOR,
     item(EDIT_TEXT, 'Edit text', 'edit'),
     item(EDIT_OBJECTS, 'Edit objects', 'edit', { keywords: ['object tool'] }),
