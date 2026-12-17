@@ -340,12 +340,8 @@ function answersOf(
     counts[answer] = (counts[answer] ?? 0) + 1;
     const font = chosen[at] ?? shownFontName(fontOf(looks[at]!)?.name.family ?? '');
     const family = answer === 'none' ? null : (face as { step: BoxFaceStep }).step.family;
-    const licence = face.kind === 'face' && face.licence === true;
-    substitutes.set(`${font}:${family}:${licence}`, {
-      font,
-      family,
-      ...(licence ? { licence } : {}),
-    });
+    const lock = face.kind === 'face' ? face.lock : undefined;
+    substitutes.set(`${font}:${family}:${lock}`, { font, family, ...(lock ? { lock } : {}) });
   });
   return Object.keys(counts).length > 0
     ? { answered: counts, substitutes: [...substitutes.values()] }
@@ -400,6 +396,13 @@ export function layTextEdit(
         .flat()
         .map((fragment) => [fragment.at, shownFontName(fontOf(fragment.at)?.name.family ?? '')]),
     );
+    // The box holds Type 3 text where one of its fragments is set in a font the page reads as drawings.
+    const drawn = new Set(
+      ownFonts.flatMap(({ faces }) =>
+        faces.flatMap(({ look, lock }) => (lock === 'drawings' ? [fontOf(look)?.font] : [])),
+      ),
+    );
+    const drawings = known.flat().some((fragment) => drawn.has(fontOf(fragment.at)?.font));
     const styles = Object.fromEntries(
       known.flat().map((fragment) => {
         const name = fontOf(fragment.at)?.name;
@@ -417,12 +420,13 @@ export function layTextEdit(
         pageFonts: ownFonts.map(({ family, glyphs, faces }) => ({
           family,
           ...(glyphs === null ? {} : { glyphs }),
-          // A face its licence locks is no face Bold and Italic may take.
+          // A locked face is no face Bold and Italic may take.
           faces: faces
-            .filter(({ editable }) => editable)
+            .filter(({ lock }) => !lock)
             .map(({ name }) => ({ bold: name.bold, italic: name.italic })),
         })),
         ...answersOf(answered.faces, measured.missing, looks, fontOf, choices.fonts),
+        ...(drawings ? { drawings } : {}),
       },
       held: {
         remove: known.flat().map((fragment) => fragment.at),

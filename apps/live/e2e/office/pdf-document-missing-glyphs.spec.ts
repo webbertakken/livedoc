@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { columnsPdf, lockedFontPdf } from '@livedoc/pdf-documents/testing';
+import { columnsPdf, lockedFontPdf, TYPE3_TEXT, type3Pdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import {
   chooseEditing,
@@ -108,5 +108,48 @@ test('a box in a font its licence locks is set in a document font, saying why', 
   // LiveDoc's Lora, a font object of its own, in place of the file's locked Lora, which nothing sets any more.
   expect(regularObjects(fonts)).toHaveLength(1);
   expect(regularObjects(fonts)).not.toEqual(regularObjects(popplerOf(stored).fonts));
+  expectNoPageErrors(pageErrors);
+});
+
+// A Type 3 font (editing-text.md "Missing glyphs"): its box is replaced only when asked first; Cancel leaves it as
+// written, Replace sets all of it in the Default font and opens it, and the file holds it in that font.
+test('a box of Type 3 text is replaced in the Default font only when asked first', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Type 3.pdf', type3Pdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const line = page.locator(`${PAGE_ONE} [data-pdf-text-box]`).first();
+  const box = (await line.boundingBox())!;
+  const field = page.locator(`${PAGE_ONE} [data-pdf-text-field]`);
+  const question = page.getByRole('dialog', { name: "Replace this text's font?" });
+
+  await line.click({ position: { x: box.width - 2, y: box.height / 2 } });
+  await expect(question).toContainText('Replacing sets this text in Arimo');
+  await page.screenshot({ path: test.info().outputPath('pdf-type3-question.png') });
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(field).not.toBeFocused();
+
+  await line.click({ position: { x: box.width - 2, y: box.height / 2 } });
+  await question.getByRole('button', { name: 'Replace' }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(TYPE3_TEXT);
+  await page.keyboard.press('End');
+  await page.keyboard.type('!');
+
+  await page.keyboard.press('Escape');
+  const { text, fonts } = popplerOf(await downloadedPdf(page));
+  expect(text).toContain(`${TYPE3_TEXT}!`);
+  expect(fonts).toMatch(/Arimo/);
+  expect(fonts).not.toMatch(/Type 3/);
   expectNoPageErrors(pageErrors);
 });

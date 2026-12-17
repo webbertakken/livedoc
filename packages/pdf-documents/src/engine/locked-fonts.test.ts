@@ -2,7 +2,15 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BoxText } from '../box-text';
 import type { PdfEngine, TextBoxEdit } from '../engine-contract';
 import { TextBoxEntry } from '../text-box-entry';
-import { lockedFontPdf, markFaceFiles, pageNamesOf, readerWasm } from '../testing/fixtures';
+import {
+  lockedFontPdf,
+  markFaceFiles,
+  pageNamesOf,
+  readerWasm,
+  TYPE3_PLAIN_TEXT,
+  TYPE3_TEXT,
+  type3Pdf,
+} from '../testing/fixtures';
 import { createPdfEngine } from './index';
 import { startReader } from './reader';
 import type { Pdfium } from './reader-file';
@@ -45,7 +53,7 @@ describe('a font its licence locks', () => {
     await engine.close();
     expect(laid!.missing).toBe(0);
     expect(laid!.answered).toEqual({ family: 'A line'.length });
-    expect(laid!.substitutes).toEqual([{ font: 'Lora', family: 'Lora', licence: true }]);
+    expect(laid!.substitutes).toEqual([{ font: 'Lora', family: 'Lora', lock: 'licence' }]);
   });
 
   it('writes the box in that face, never in the locked font', async () => {
@@ -77,5 +85,47 @@ describe('a font its licence locks', () => {
     await engine.close();
     expect(laid!.answered).toBeUndefined();
     expect(laid!.substitutes).toBeUndefined();
+  });
+});
+
+// editing-text.md "Missing glyphs": a Type 3 font draws its glyphs as pictures; it is never written with, its
+// characters set as a locked font's are, and the box says it holds such text so it is asked about first.
+describe('a Type 3 font', () => {
+  async function type3(): Promise<PdfEngine> {
+    const engine = await createPdfEngine({ wasm: readerWasm(), faces: markFaceFiles });
+    await engine.open(type3Pdf());
+    return engine;
+  }
+
+  it('sets its characters in the default family, saying it draws pictures, and says the box holds it', async () => {
+    const engine = await type3();
+    const laid = await engine.layTextBox(await boxOf(engine, TYPE3_TEXT, TYPE3_TEXT));
+    await engine.close();
+    expect(laid!.missing).toBe(0);
+    expect(laid!.drawings).toBe(true);
+    expect(laid!.substitutes).toEqual([{ font: 'its font', family: 'Arimo', lock: 'drawings' }]);
+  });
+
+  it('leaves a box in another font as it was', async () => {
+    const engine = await type3();
+    const laid = await engine.layTextBox(await boxOf(engine, TYPE3_PLAIN_TEXT, 'Plain'));
+    await engine.close();
+    expect(laid!.drawings).toBeUndefined();
+    expect(laid!.substitutes).toBeUndefined();
+  });
+
+  it('writes the box in the default family', async () => {
+    const engine = await type3();
+    const edit = await boxOf(engine, TYPE3_TEXT, TYPE3_TEXT);
+    await engine.close();
+    const bytes = type3Pdf();
+    const [page] = await pageNamesOf(bytes);
+    const written = await rewriteTextBoxes(
+      pdfium,
+      bytes,
+      [{ page: page!, edit: TextBoxEntry.of(edit.lines, edit.text) }],
+      { password: null, faces: markFaceFiles },
+    );
+    expect(written).toMatchObject({ count: 1, faces: ['arimo/files/arimo-latin-400-normal.woff'] });
   });
 });

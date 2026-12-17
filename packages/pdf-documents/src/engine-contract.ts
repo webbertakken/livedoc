@@ -249,14 +249,20 @@ export type TextBoxEdit = {
 };
 
 /**
+ * Why a file's font is never written with (editing-text.md "Missing glyphs"): its licence flags forbid editing, or it
+ * is a Type 3 font, its glyphs drawings with no characters to type.
+ */
+export type FontLock = 'licence' | 'drawings';
+
+/**
  * A face set in place of a file's font (editing-text.md "Missing glyphs"): the file's font as its name reads, and
- * LiveDoc's family, or null where no face holds them; `licence` where the font's licence flags forbid editing with it,
- * rather than it having no glyph for them.
+ * LiveDoc's family, or null where no face holds them; `lock` where the font is never written with, rather than it
+ * having no glyph for them.
  */
 export type FontSubstitute = {
   readonly font: string;
   readonly family: string | null;
-  readonly licence?: true;
+  readonly lock?: FontLock;
 };
 
 /**
@@ -287,6 +293,8 @@ export type TextBoxLaidOut = {
   readonly styles: Readonly<Record<number, FaceStyle>>;
   /** The page's own fonts, each family once as the file names it, with its fullest face's glyphs where embedded. */
   readonly pageFonts: readonly PageFontListed[];
+  /** Set where the box holds text in a Type 3 font: it is replaced only when asked first. */
+  readonly drawings?: true;
 };
 
 /**

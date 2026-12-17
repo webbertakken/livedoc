@@ -19,6 +19,8 @@ import { PDF_TEXT_BOX_FULL, PdfPageTextEditing } from './PdfPageTextEditing';
 const logged = vi.hoisted(() => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/debug-log', () => logged);
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+const asked = vi.hoisted(() => ({ confirm: vi.fn(async () => true) }));
+vi.mock('@/hooks/ui/useConfirm', () => ({ useConfirm: () => asked.confirm }));
 
 // editing-text.md "Typing", "Keyboard and accessibility": a press in a box places a caret, typing changes the box's
 // words in the look at the caret, ↑ ↓ Home End follow its lines as drawn, Escape leaves it; a box is a text field to
@@ -316,5 +318,48 @@ describe('a text box as formats reach it', () => {
     expect(edits.caret.get()).toBeNull();
     expect(view.container.querySelector('[data-pdf-text-caret]')).toBeNull();
     toolbar.remove();
+  });
+});
+
+// editing-text.md "Missing glyphs": a box holding Type 3 text is replaced only when asked first; Replace sets all of
+// it in the person's Default font and opens it, Cancel leaves it closed and as written; a box changed is not asked.
+describe('a text box holding Type 3 text', () => {
+  const drawn: TextBoxLaidOut = { ...laidOf(WORDS), drawings: true };
+
+  it('asks first, and Cancel leaves it closed and as written', async () => {
+    asked.confirm.mockResolvedValueOnce(false);
+    const { outline, edits, field } = await shown([box(3)], editsOf(), drawn);
+    await press(outline(3), 121, 702);
+    expect(asked.confirm).toHaveBeenCalledWith({
+      title: "Replace this text's font?",
+      message:
+        "Its font draws each letter as a picture, so it can't be typed in. Replacing sets this text in Arimo; the rest of the page stays as it is.",
+      confirmLabel: 'Replace',
+      cancelLabel: 'Cancel',
+    });
+    expect(edits.edit).not.toHaveBeenCalled();
+    expect(edits.caret.get()).toBeNull();
+    expect(field.value).toBe('');
+    expect(logged.debugLog).toHaveBeenCalledWith('[pdf] text-replace page=3 answer=cancel');
+  });
+
+  it('sets all of it in the Default font on Replace, and opens it', async () => {
+    asked.confirm.mockResolvedValueOnce(true);
+    const { outline, edits, field } = await shown([box(3)], editsOf(), drawn);
+    await press(outline(3), 121, 702);
+    expect(edits.edit).toHaveBeenCalledWith(2, box(3), [
+      { text: WORDS, look: 3, format: { font: 'Arimo' } },
+    ]);
+    expect(field.value).toBe(WORDS);
+    expect(logged.debugLog).toHaveBeenCalledWith('[pdf] text-replace page=3 answer=replace');
+  });
+
+  it('does not ask again of a box already changed', async () => {
+    asked.confirm.mockClear();
+    const edits = editsOf({ texts: new Map([[textEditKey(2, box(3)), box(3).runs]]) });
+    const { outline, field } = await shown([box(3)], edits, drawn);
+    await press(outline(3), 121, 702);
+    expect(asked.confirm).not.toHaveBeenCalled();
+    expect(field.value).toBe(WORDS);
   });
 });
