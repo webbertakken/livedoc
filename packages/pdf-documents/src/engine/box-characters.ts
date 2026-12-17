@@ -9,6 +9,7 @@ import {
   type FaceStyle,
   type FileFontName,
 } from '../box-faces';
+import type { FontLock } from '../engine-contract';
 import type { BoxFaceRack } from './box-face-rack';
 import { matrixOf } from './object-matrix';
 import type { ReaderFile } from './reader-file';
@@ -52,8 +53,8 @@ export type CharacterFace =
       readonly kind: 'face';
       readonly file: string;
       readonly step: BoxFaceStep;
-      /** Set in a face of the chain because the file's font may not be edited by its licence, not for a glyph it lacks. */
-      readonly licence?: true;
+      /** Why the file's font is never written with, where that set it here rather than a glyph it lacks. */
+      readonly lock?: FontLock;
     }
   | { readonly kind: 'none' };
 
@@ -190,13 +191,13 @@ export function answerCharacters(
     if (!notdefs.has(at)) notdefs.set(at, outlineOf(file, font, NOTDEF_PROBE));
     return notdefs.get(at)!;
   };
-  /** The fonts of the page whose licence flags forbid editing: never written with. */
-  const locked = new Set(
+  /** The fonts of the page never written with, by the reader's handle, and why. */
+  const locked = new Map(
     (choices.pageFonts ?? []).flatMap(({ faces: each }) =>
-      each.filter(({ editable }) => !editable).map(({ look }) => fontOf(look)?.font),
+      each.flatMap(({ look, lock }) => (lock ? [[fontOf(look)?.font, lock] as const] : [])),
     ),
   );
-  const isLocked = (at: number) => locked.has(fontOf(at)?.font);
+  const lockOf = (at: number) => locked.get(fontOf(at)?.font) ?? null;
   const holds = (at: number, index: number) => {
     const font = fontOf(at);
     const unit = text.charCodeAt(index);
@@ -227,7 +228,7 @@ export function answerCharacters(
     name: FileFontName,
     choice: BoxFaceChoice,
     unit: number,
-    licence: boolean,
+    lock: FontLock | null,
   ) => {
     let steps = chains.get(key);
     if (!steps) {
@@ -238,15 +239,15 @@ export function answerCharacters(
     if (answer && 'wanted' in answer) wanted.add(answer.wanted);
     faces.push(
       answer && 'file' in answer
-        ? { kind: 'face', ...answer, ...(licence ? { licence: true as const } : {}) }
+        ? { kind: 'face', ...answer, ...(lock ? { lock } : {}) }
         : { kind: 'none' },
     );
   };
   const { fallback } = choices;
-  // A face its licence locks holds no weight or slant Bold and Italic may take.
+  // A locked face holds no weight or slant Bold and Italic may take.
   const heldFamilies = (choices.pageFonts ?? []).map(({ family, faces: each }) => ({
     family,
-    faces: each.filter(({ editable }) => editable).map(({ name }) => name),
+    faces: each.filter(({ lock }) => !lock).map(({ name }) => name),
   }));
   try {
     for (let at = 0; at < text.length; at += 1) {
@@ -270,9 +271,9 @@ export function answerCharacters(
       const styleKey = `${+style.bold}${+style.italic}`;
       if (!chosen && !held) {
         if (holds(look, at)) faces.push({ kind: 'own' });
-        else inFaces(`${look}:`, font.name, { fallback }, unit, isLocked(look));
+        else inFaces(`${look}:`, font.name, { fallback }, unit, lockOf(look));
       } else if (family && held !== 'served') {
-        const editable = family.faces.filter((each) => each.editable);
+        const editable = family.faces.filter((each) => !each.lock);
         const face = nearestPageFace(
           editable.length > 0 ? { ...family, faces: editable } : family,
           style.bold,
@@ -282,12 +283,12 @@ export function answerCharacters(
         else {
           const name = { ...style, family: face.name.family };
           const key = `${look}:page:${named}:${styleKey}`;
-          inFaces(key, name, { fallback }, unit, isLocked(face.look));
+          inFaces(key, name, { fallback }, unit, lockOf(face.look));
         }
       } else {
         const name = { ...font.name, ...style };
         const key = `${look}:${named}:${styleKey}`;
-        inFaces(key, name, { font: named, fallback }, unit, false);
+        inFaces(key, name, { font: named, fallback }, unit, null);
       }
     }
     return { faces, wanted };

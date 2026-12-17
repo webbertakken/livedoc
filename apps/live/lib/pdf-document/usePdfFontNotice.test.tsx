@@ -32,8 +32,15 @@ describe('the notice of a box set partly in a face of LiveDoc’s', () => {
   // editing-text.md "Missing glyphs": a font whose licence flags forbid editing is never written with; the notice
   // says why.
   it('says why where the file’s font may not be edited by its licence', () => {
-    expect(pdfFontNotices([{ font: 'Lora', family: 'Lora', licence: true }])).toEqual([
+    expect(pdfFontNotices([{ font: 'Lora', family: 'Lora', lock: 'licence' }])).toEqual([
       'This text uses Lora, because the licence of Lora in this file does not allow editing.',
+    ]);
+  });
+
+  // editing-text.md "Missing glyphs": a Type 3 font draws pictures; the notice says so.
+  it('says why where the file’s font draws pictures', () => {
+    expect(pdfFontNotices([{ font: 'its font', family: 'Arimo', lock: 'drawings' }])).toEqual([
+      'This text uses Arimo, because its font in this file draws pictures, not letters you can type.',
     ]);
   });
 

@@ -1,11 +1,13 @@
 // A page's own fonts, as the Font control lists them (docs/specs/035-pdf-documents/editing-text.md "Formatting": Font):
 // each family once, as a notice names it, with its faces (a look that is set in each) and how many glyphs its fullest
 // face holds, read from the program the file embeds; a font the file does not embed holds no count. Each face says
-// whether its licence flags allow editing with it ("Missing glyphs"). Read once a page while the file is open: a page
+// why it is never written with, if it is ("Missing glyphs"): its licence flags forbid editing, or it is a Type 3 font,
+// which the reader says is embedded yet holds no program. Read once a page while the file is open: a page
 // is laid out on each change, and its own text does not change while it is.
 import { fontGlyphCount } from '../font-glyph-count';
 import { fontEditable } from '../font-licence';
 import type { FileFontName } from '../box-faces';
+import type { FontLock } from '../engine-contract';
 import { shownFontName, type LookFont } from './box-characters';
 import type { ReaderFile } from './reader-file';
 
@@ -15,13 +17,13 @@ const OBJECT_TEXT = 1;
 export const FONT_PROGRAM_MAX_BYTES = 32 * 1024 * 1024;
 
 /**
- * A face of a page's family: a look set in it, its name as a family, a weight and a slant, and whether its licence
- * flags allow editing with it.
+ * A face of a page's family: a look set in it, its name as a family, a weight and a slant, and why it is never written
+ * with, or null.
  */
 export type PageFontFace = {
   readonly look: number;
   readonly name: FileFontName;
-  readonly editable: boolean;
+  readonly lock: FontLock | null;
 };
 
 /** A family of a page's own fonts: as a notice names it, its faces, and its fullest face's glyphs where embedded. */
@@ -31,10 +33,11 @@ export type PageFont = {
   readonly glyphs: number | null;
 };
 
-/** What a font's embedded program says: its glyphs (null where unread) and whether its licence allows editing. */
-type ProgramRead = { readonly glyphs: number | null; readonly editable: boolean };
+/** What a font's embedded program says: its glyphs (null where unread) and why it is never written with, or null. */
+type ProgramRead = { readonly glyphs: number | null; readonly lock: FontLock | null };
 
-const UNREAD: ProgramRead = { glyphs: null, editable: true };
+const UNREAD: ProgramRead = { glyphs: null, lock: null };
+const DRAWINGS: ProgramRead = { glyphs: null, lock: 'drawings' };
 
 /** A font's embedded program read: not embedded, too large or unread, it holds no count and allows editing. */
 function programOf(file: ReaderFile, font: number): ProgramRead {
@@ -44,12 +47,14 @@ function programOf(file: ReaderFile, font: number): ProgramRead {
   try {
     if (!p.FPDFFont_GetFontData(font, 0, 0, length)) return UNREAD;
     const size = file.runtime.getValue(length, 'i32');
-    if (size <= 0 || size > FONT_PROGRAM_MAX_BYTES) return UNREAD;
+    // Embedded with no program: a Type 3 font, its glyphs content streams of the file's own.
+    if (size === 0) return DRAWINGS;
+    if (size < 0 || size > FONT_PROGRAM_MAX_BYTES) return UNREAD;
     const at = file.alloc(size);
     try {
       if (!p.FPDFFont_GetFontData(font, at, size, length)) return UNREAD;
       const program = file.heap.slice(at, at + size);
-      return { glyphs: fontGlyphCount(program), editable: fontEditable(program) };
+      return { glyphs: fontGlyphCount(program), lock: fontEditable(program) ? null : 'licence' };
     } finally {
       file.free(at);
     }
@@ -78,8 +83,8 @@ export function pageFonts(
     if (!font || seen.has(font.font)) continue;
     seen.add(font.font);
     const family = shownFontName(font.name.family);
-    const { glyphs, editable } = programOf(file, font.font);
-    const face = { look, name: font.name, editable };
+    const { glyphs, lock } = programOf(file, font.font);
+    const face = { look, name: font.name, lock };
     const known = families.get(family);
     if (!known) {
       families.set(family, { faces: [face], glyphs });

@@ -1907,7 +1907,7 @@ export const PDF_TEXT_CHANGED = chart(
   'Changed',
   'Text Edited',
   'A PDF page’s own text changed in Editing, by how it changed.',
-  { types: ['Text.Typed', 'Text.Formatted'], rising: 'good' },
+  { types: ['Text.Typed', 'Text.Formatted', 'Text.Replaced'], rising: 'good' },
 );
 
 // editing-text.md "Missing glyphs": a PDF text box set partly in a face of LiveDoc's, its file's font lacking a glyph.

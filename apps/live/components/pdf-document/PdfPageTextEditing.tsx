@@ -23,7 +23,11 @@ import {
   type TextBox,
   type TextBoxLaidOut,
 } from '@livedoc/pdf-documents';
+import { useConfirm } from '@/hooks/ui/useConfirm';
 import { debugLog } from '@/lib/debug-log';
+import { pdfDefaultFont } from '@/lib/pdf-document/pdf-default-font';
+import { asksType3, pdfType3Question, replacedIn } from '@/lib/pdf-document/pdf-type3-replace';
+import { readUserPreferences } from '@/lib/user-preferences';
 import { inOfficeChrome } from '@/lib/office/office-chrome';
 import {
   caretLine,
@@ -81,6 +85,8 @@ export function PdfPageTextEditing({
   height: number;
 }) {
   const boxes = usePdfPageTextBoxes(engine, index, drawn, editing);
+  // A box of Type 3 text asks before it opens (editing-text.md "Missing glyphs").
+  const confirm = useConfirm();
   const [open, setOpen] = useState<{ box: TextBox; laid: TextBoxLaidOut } | null>(null);
   const [selection, setSelection] = useState<Selection>(COLLAPSED);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -150,15 +156,28 @@ export function PdfPageTextEditing({
         ? Promise.resolve(known)
         : engine.layTextBox({ page: index, lines: box.lines, text: current })
     )
-      .then((answer) => {
+      .then(async (answer) => {
         if (opening.current === pending) opening.current = null;
         if (!answer) {
           debugLog(`[pdf] text-edit-failed page=${index + 1} reason=gone`);
           return;
         }
+        let words = current;
+        if (asksType3(answer, edits.texts.has(boxKey))) {
+          const family = pdfDefaultFont(readUserPreferences());
+          const replace = await confirm(pdfType3Question(family));
+          debugLog(`[pdf] text-replace page=${index + 1} answer=${replace ? 'replace' : 'cancel'}`);
+          if (!replace) {
+            field.current?.blur();
+            return;
+          }
+          words = replacedIn(current, family);
+          edits.edit(index, box, words);
+          track('Pdf', 'Changed', 'Text.Replaced');
+        }
         typed.current = false;
         setOpen({ box, laid: answer });
-        const plain = BoxText.plain(current);
+        const plain = BoxText.plain(words);
         const target = field.current;
         if (!target) return;
         // The field holds the box's words before the caret is set in them.
@@ -166,7 +185,7 @@ export function PdfPageTextEditing({
         const at = place(answer, plain);
         if (pending.keys) {
           const fallback = box.runs[0]?.look ?? box.fragments[0]!;
-          const next = BoxText.replace(current, at.start, at.end, pending.keys, fallback);
+          const next = BoxText.replace(words, at.start, at.end, pending.keys, fallback);
           edits.edit(index, box, next);
           typed.current = true;
           track('Pdf', 'Changed', 'Text.Typed');

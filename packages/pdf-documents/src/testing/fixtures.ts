@@ -158,6 +158,42 @@ export function rawPdf(
     : new Uint8Array(new TextEncoder().encode(body));
 }
 
+/** The text of `type3Pdf`'s line set in its Type 3 font, and of its line in Helvetica. */
+export const TYPE3_TEXT = 'abba';
+export const TYPE3_PLAIN_TEXT = 'Plain words in Helvetica';
+
+/**
+ * One US Letter page with a line in a Type 3 font, its glyphs drawn as squares and mapped to the letters a and b, and a
+ * line in Helvetica (editing-text.md "Missing glyphs": a Type 3 font has no characters to type with).
+ */
+export function type3Pdf(): Uint8Array<ArrayBuffer> {
+  const square = '800 0 0 0 750 750 d1 0 0 750 750 re f';
+  const cmap = [
+    '/CIDInit /ProcSet findresource begin 12 dict begin begincmap',
+    '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def',
+    '/CMapName /Adobe-Identity-UCS def /CMapType 2 def',
+    '1 begincodespacerange <00> <FF> endcodespacerange',
+    '2 beginbfchar <61> <0061> <62> <0062> endbfchar',
+    'endcmap CMapName currentdict /CMapResource defineresource pop end end',
+  ].join('\n');
+  const content = [
+    `BT /T3 24 Tf 72 700 Td (${TYPE3_TEXT}) Tj ET`,
+    `BT /F1 12 Tf 72 600 Td (${TYPE3_PLAIN_TEXT}) Tj ET`,
+  ].join('\n');
+  const stream = (body: string, dict = '') =>
+    `<< ${dict} /Length ${body.length} >>\nstream\n${body}\nendstream`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /T3 5 0 R /F1 6 0 R >> >> /Contents 4 0 R >>',
+    stream(content),
+    '<< /Type /Font /Subtype /Type3 /FontBBox [0 0 750 750] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /a 7 0 R /b 7 0 R >> /Encoding << /Type /Encoding /Differences [97 /a /b] >> /FirstChar 97 /LastChar 98 /Widths [800 800] /ToUnicode 8 0 R /Resources << >> >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    stream(square),
+    stream(cmap),
+  ]);
+}
+
 /** A well-formed PDF whose page tree holds no page. */
 export const noPagesPdf = (): Uint8Array<ArrayBuffer> =>
   rawPdf(['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [] /Count 0 >>']);

@@ -234,8 +234,16 @@ replace it silently.
   count is: Restricted or Preview and Print forbid editing unless Editable is set too, and Bitmap only always;
   Installable, Editable, a program with no OS/2 table (Type 1, bare CFF) and a font the file does not embed allow it
   `(default)`.
-- A Type 3 font (glyphs as drawings) has no characters to type with: its box is edited only by replacing all of it
-  in a document font, asked first.
+- **A Type 3 font** (glyphs as drawings) has no characters to type with, and is never written with either: a box's
+  characters in it are set as a locked font's are, the notice saying "This text uses Arimo, because its font in this
+  file draws pictures, not letters you can type." It is known by what the reader says of it: embedded, with no
+  program `(default)`.
+- **A box holding Type 3 text is replaced only when asked first**: opening it asks "Replace this text's font?" with
+  "Its font draws each letter as a picture, so it can't be typed in. Replacing sets this text in Arimo; the rest of
+  the page stays as it is.", naming the person's Default font; Replace sets all of the box's text in that family, as
+  the Font control sets it, and opens the box; Cancel leaves it closed and as written. A box already changed is not
+  asked again; an agent's change is never asked, its Type 3 characters set as a locked font's are `(default)`.
+- Each answer is logged `[pdf] text-replace page=<n> answer=replace|cancel` `(default)`.
 
 ## Boxes as objects
 
@@ -344,7 +352,7 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 
 ## Telemetry and observability
 
-- `Pdf · Changed · Text.<Typed|Formatted|Moved|Resized|Split|Joined>`, `Pdf · Added · TextBox`,
+- `Pdf · Changed · Text.<Typed|Formatted|Replaced|Moved|Resized|Split|Joined>` (Replaced: a box of Type 3 text), `Pdf · Added · TextBox`,
   `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`, and the shell's
   `UI · Opened · PdfDocumentPanelSpacing` (the Spacing panel opened), and the setting's `Pdf · Changed · DefaultFont`. Never text or a font's name.
 - Fingerprints: `[pdf] text-rewrite count=<n> lost=<n> ms=<n>` (the boxes a bake wrote, those it could not place),
