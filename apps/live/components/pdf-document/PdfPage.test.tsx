@@ -5,6 +5,7 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
 import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
+import { PdfTextJoinChoice } from '@/lib/pdf-document/pdf-text-join-choice';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FieldBehaviour,
@@ -44,6 +45,8 @@ const NO_TEXT_EDITS: PdfTextEdits = {
   formats: new Map(),
   caret: PdfTextCaretStore.create(),
   tool: PdfTextBoxTool.create(),
+  join: PdfTextJoinChoice.create(),
+  claims: new Map(),
   added: new Map(),
   edit: () => {},
   restyle: () => {},

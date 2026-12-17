@@ -184,6 +184,8 @@ to act on is dimmed. Colours come from the one colour picker
 | Properties           | The selected mark's, in the side panel ([Marks](marks.md#changing-a-mark))                                                                         | participate | Reviewing |
 | Text ▸               | Bold; Italic; Underline; Strikethrough; Superscript; Subscript; Increase font size; Decrease font size. [Editing text](editing-text.md#formatting) | edit        | Editing   |
 | Spacing              | Line, paragraph and character spacing and the horizontal scale, in the side panel                                                                  | edit        | Editing   |
+| Split box            | The caret's box parted at the caret ([Editing text](editing-text.md#split-and-join))                                                               | edit        | Editing   |
+| Join boxes           | The boxes chosen to join made one ([Editing text](editing-text.md#split-and-join))                                                                 | edit        | Editing   |
 | List ▸               | Bulleted; Numbered; None                                                                                                                           | edit        | Editing   |
 | Align objects ▸      | Left; Centre; Right; Top; Middle; Bottom. [Objects](objects.md#arranging)                                                                          | edit        | Editing   |
 | Distribute ▸         | Horizontally; Vertically                                                                                                                           | edit        | Editing   |

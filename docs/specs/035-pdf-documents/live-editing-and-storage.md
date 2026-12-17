@@ -47,6 +47,7 @@ writes one shape `(default)`:
 | `threads`     | Map   | By mark id: the comment thread on that mark, as LiveDoc's comments are ([Comments](comments.md))                   |
 | `fieldValues` | Map   | By the field's full name: its value and who set it ([Fields](fields.md))                                           |
 | `objects`     | Map   | By `<page name>/<object name>`: an edit to page content ([Editing text](editing-text.md), [Objects](objects.md))   |
+| `boxes`       | Map   | By `<page name>/<object name>`: a text box grouped by hand ([Split and Join](editing-text.md#split-and-join))      |
 | `fields`      | Map   | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                           |
 | `document`    | Map   | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed |
 | `recognised`  | Map   | By page name: a scanned page's recognised words with their places ([Scans](scans.md))                              |
@@ -68,6 +69,11 @@ writes one shape `(default)`:
   ([Editing text](editing-text.md#boxes-as-objects)) `(default)`. An entry naming an object or a page twice, passing
   `PDF_TEXT_BOX_MAX_CHARS` or `PDF_PAGE_FRAGMENTS_MAX`, holding a format outside its limits, or malformed is read as no
   edit `(default)`.
+- **A text box grouped by hand** is put under its first fragment's name: `lines`, each line's fragments by object
+  name. A split puts both boxes, a join puts the one box and removes the others' entries, as one changeset. A
+  grouping changes no file: a state holding only groupings is unchanged ([Saving](saving.md#an-unchanged-file)), and
+  across a replacement of the stored file it is lost as an object's edit is; a certification never refuses it
+  ([Signing](signing.md#certified-files)) `(default)`.
 - **The state names its stored file.** A client never applies live changes to a stored file other than `stored.blob`:
   it fetches that file first. A state without `stored` is read as changes on the tab's `blob`, empty.
 - **Empty is the common case.** A PDF nobody changed has no state at all; nothing is written by reading
@@ -283,9 +289,9 @@ writes one shape `(default)`:
 | `pdf-draft`    | A Drawing's stroke as it is drawn, never stored        | `PRESENCE_OP_KINDS` | Editor; Participant                                  |
 
 - **The room checks what an update touches**, not only who sent it: a Participant's update may change `marks`,
-  `threads`, `fieldValues`, `recognised` and `removed` entries for marks; one touching `pageOrder`, `pages`,
-  `objects`, `fields` or `document` is refused whole with `level_too_low`. The check reads the update's changed
-  roots, never trusting a client's claim ([Editing modes](editing-modes.md#share-roles)).
+  `threads`, `fieldValues`, `recognised` and `removed` entries for marks; one touching `pageOrder`,
+  `pages`, `objects`, `boxes`, `fields` or `document` is refused whole with `level_too_low`. The check reads the
+  update's changed roots, never trusting a client's claim ([Editing modes](editing-modes.md#share-roles)).
 - **What an update touches** `(default)`: every root in which it adds, sets or removes anything, however deep. A
   root the layout does not name asks an Editor.
 - **`removed`**: a Participant's update may add or take back no entry: one that is a `mark`'s is a file's own mark

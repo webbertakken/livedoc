@@ -259,6 +259,7 @@ export {
   type TextBox,
   type TextBoxContext,
 } from './text-boxes';
+export { TextBoxGrouping, type BoxLines, type PageClaims } from './text-box-grouping';
 export { BoxText, type BoxRun } from './box-text';
 export { BoxReplace } from './box-replace';
 export * from './text-format';
@@ -269,6 +270,7 @@ export {
   ObjectName,
   PageTextEntry,
   TextBoxEntry,
+  TextBoxGroupEntry,
   type TextBoxEntryRun,
 } from './text-box-entry';
 export {

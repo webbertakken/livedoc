@@ -91,6 +91,9 @@ export const TEXT_SIZE_UP = 'text-size-up';
 export const TEXT_SIZE_DOWN = 'text-size-down';
 /** Format > Spacing: the caret's box's spacing, in the side panel (editing-text.md "The Spacing panel"). */
 export const TEXT_SPACING = 'spacing';
+/** Format > Split box and Join boxes: the caret's box parted, the boxes chosen joined (editing-text.md "Split and Join"). */
+export const TEXT_SPLIT_BOX = 'split-box';
+export const TEXT_JOIN_BOXES = 'join-boxes';
 
 /** Format > Properties: the selected mark's, in the side panel (marks.md "Changing a mark"). */
 export const MARK_PROPERTIES = 'mark-properties';
@@ -621,6 +624,14 @@ export const PDF_MENUS: OfficeCatalogue = [
       ...CHECK,
       ...BUILT,
       keywords: ['line', 'paragraph', 'character', 'scale', 'leading', 'tracking'],
+    }),
+    item(TEXT_SPLIT_BOX, 'Split box', 'edit', {
+      ...BUILT,
+      keywords: ['text box', 'divide', 'grouping'],
+    }),
+    item(TEXT_JOIN_BOXES, 'Join boxes', 'edit', {
+      ...BUILT,
+      keywords: ['text box', 'merge', 'grouping'],
     }),
     choices('list', 'List', 'edit', ['Bulleted', 'Numbered', 'None'], ONE_OF),
     SEPARATOR,

@@ -49,6 +49,7 @@ import {
 } from '@/lib/pdf-document/pdf-text-caret';
 import { usePdfFontNotice } from '@/lib/pdf-document/usePdfFontNotice';
 import { usePdfPageTextBoxes } from '@/lib/pdf-document/usePdfPageTextBoxes';
+import { usePdfPageTextJoin } from '@/lib/pdf-document/usePdfPageTextJoin';
 import { usePdfTextCaretHold } from '@/lib/pdf-document/usePdfTextCaretHold';
 import { type PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { firstLookOf, textBoxId, textEditKey } from '@/lib/pdf-document/pdf-text-edit-changes';
@@ -94,7 +95,7 @@ export function PdfPageTextEditing({
   // Collaborators typing in a box of this page (editing-text.md "Together").
   peerTyping?: readonly PdfPeerTyping[];
 }) {
-  const boxes = usePdfPageTextBoxes(engine, index, drawn, editing);
+  const boxes = usePdfPageTextBoxes(engine, index, drawn, editing, edits.claims.get(index));
   // A box of Type 3 text asks before it opens (editing-text.md "Missing glyphs").
   const confirm = useConfirm();
   const [open, setOpen] = useState<{ box: TextBox; laid: TextBoxLaidOut } | null>(null);
@@ -118,6 +119,12 @@ export function PdfPageTextEditing({
     edits.settle();
     setOpen(null);
   };
+  // editing-text.md "Split and Join": boxes chosen to join, and the caret's box left once split or joined.
+  const join = usePdfPageTextJoin({
+    ...{ edits, index, editing, boxes, field },
+    open: open?.box ?? null,
+    leave: close,
+  });
   usePdfTextCaretHold({
     caret: edits.caret,
     page: index,
@@ -208,6 +215,11 @@ export function PdfPageTextEditing({
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
+    if (event.shiftKey) {
+      join.choose(box);
+      return;
+    }
+    join.clear();
     const view = viewOf(event);
     const clicks = event.detail;
     const placed = (at: TextBoxLaidOut, plain: string): Selection =>
@@ -255,6 +267,9 @@ export function PdfPageTextEditing({
     ...{ engine, edits, index, matrix, viewOf, onTap },
     outlines: svg,
   });
+
+  const onBoxKey = (box: TextBox, event: ReactKeyboardEvent<SVGPolygonElement>): boolean =>
+    join.onKey(event) || objects.onBoxKey(box, event);
 
   const onOpen = (box: TextBox) =>
     openBox(box, (_, plain) => ({ start: plain.length, end: plain.length, backward: false }));
@@ -346,13 +361,15 @@ export function PdfPageTextEditing({
         boxes={shown}
         pageNumber={index + 1}
         held={openFirst}
+        chosen={join.chosen}
         taken={taken}
         onTaken={onTaken}
         onHover={setHoveredTaken}
         onPress={onPress}
         onOpen={onOpen}
+        onChoose={join.choose}
         onEdge={(box, event) => objects.startDrag(box, 'move', event)}
-        onKey={objects.onBoxKey}
+        onKey={onBoxKey}
       />
       <PdfTextBoxTakers
         boxes={shown}
@@ -411,6 +428,7 @@ export function PdfPageTextEditing({
         }
         onKeyDown={onKeyDown}
         onBlur={(event) => {
+          if (join.choosing()) return;
           if (inOfficeChrome(event.relatedTarget)) {
             edits.settle();
             return;

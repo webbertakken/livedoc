@@ -1917,6 +1917,8 @@ export const PDF_TEXT_CHANGED = chart(
       'Text.Moved',
       'Text.Resized',
       'Text.Rotated',
+      'Text.Split',
+      'Text.Joined',
     ],
     rising: 'good',
   },

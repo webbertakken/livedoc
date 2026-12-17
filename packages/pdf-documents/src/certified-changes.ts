@@ -61,7 +61,10 @@ export const PdfCertifiedChanges = {
   forbids: (doc: Y.Doc, change: PdfChange, there?: unknown): boolean => {
     const certification = held.get(doc);
     return (
-      certification !== undefined && certificationForbids(certification, reachOf(change, there))
+      certification !== undefined &&
+      // A text box grouped by hand changes no file (live-editing-and-storage.md "The layout").
+      change.root !== 'boxes' &&
+      certificationForbids(certification, reachOf(change, there))
     );
   },
   /**

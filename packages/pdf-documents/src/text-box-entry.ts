@@ -95,6 +95,31 @@ function runsOf(value: unknown, fragments: ReadonlySet<ObjectName>): TextBoxEntr
   return runs;
 }
 
+/**
+ * A text box grouped by hand (editing-text.md "Split and Join"; the layout's `boxes`): its lines' fragments, put under
+ * its first fragment's name.
+ */
+export type TextBoxGroupEntry = { readonly lines: readonly (readonly ObjectName[])[] };
+
+export const TextBoxGroupEntry = {
+  /** A grouping from its lines' fragments as page object indexes. */
+  of: (lines: readonly (readonly number[])[]): TextBoxGroupEntry => ({
+    lines: lines.map((line) => line.map(ObjectName.of)),
+  }),
+  /** The grouping, when the value is one: lines of fragments, none twice; else null, read as no grouping. */
+  parse: (value: unknown): TextBoxGroupEntry | null => {
+    if (!isRecord(value)) return null;
+    const lines = linesOf(value.lines);
+    return lines ? { lines } : null;
+  },
+  /** Where it is held: its page and its first fragment. */
+  keyOf: (page: PageName, entry: TextBoxGroupEntry): ObjectKey =>
+    ObjectKey.of(page, entry.lines[0]![0]!),
+  /** The lines' fragments as page object indexes. */
+  lines: (entry: TextBoxGroupEntry): number[][] =>
+    entry.lines.map((line) => line.map(ObjectName.index)),
+} as const;
+
 /** A page's text edited: a box of its own text, or a box added to it. */
 export type PageTextEntry = TextBoxEntry | AddedTextBoxEntry;
 

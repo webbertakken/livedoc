@@ -23,6 +23,7 @@ import type { PagePictures } from './page-pictures';
 import type { PageRules } from './page-rules';
 import type { TextLook } from './text-look';
 import type { PageTextBoxes } from './text-boxes';
+import type { PageClaims } from './text-box-grouping';
 import type { PdfPermissions } from './permissions';
 
 /** A named reason a PDF is not opened (opening.md "Refusals"). */
@@ -373,10 +374,11 @@ export type PdfEngine = {
    */
   pageRules(index: number): Promise<PageRules | null>;
   /**
-   * The page's text boxes as Editing shows them (editing-text.md "Text boxes"): its fragments grouped by its tags or its
-   * geometry; null where there is no such page.
+   * The page's text boxes as Editing shows them (editing-text.md "Text boxes"): its fragments grouped by `claims` first
+   * (its edits' boxes and those grouped by hand: "Split and Join"), the rest by its tags or its geometry; null where
+   * there is no such page.
    */
-  pageTextBoxes(index: number): Promise<PageTextBoxes | null>;
+  pageTextBoxes(index: number, claims?: PageClaims): Promise<PageTextBoxes | null>;
   /**
    * The text boxes typed in (editing-text.md "Typing"), drawn into every page, tile and thumbnail from now on, each
    * box's fragments taken out and its words laid out in their place; answers each laid out, in order, null for one

@@ -66,9 +66,25 @@ describe("a page's text boxes", () => {
     reader.close();
   });
 
+  // editing-text.md "Split and Join": the boxes grouped by hand, and edited, are read as their claims say.
+  it('reads a page as its claims group it, the rest as read', async () => {
+    reader.open(await columnsPdf());
+    const [, left] = reader.pageTextBoxes(0)!.boxes;
+    const top = left!.lines.slice(0, 4);
+    expect(reader.pageTextBoxes(0, [top])!.boxes.map((box) => box.lines.length)).toEqual([
+      1, 4, 8, 12,
+    ]);
+    reader.close();
+    const engine = await createPdfEngine({ wasm: readerWasm() });
+    await engine.open(await columnsPdf());
+    const read = await engine.pageTextBoxes(0, [top, left!.lines.slice(4)]);
+    expect(read!.boxes.map((box) => box.lines.length)).toEqual([1, 4, 8, 12]);
+    await engine.close();
+  });
+
   it('cuts a page past the most fragments it reads, and answers null where there is no such page', async () => {
     reader.open(await columnsPdf());
-    const read = reader.pageTextBoxes(0, 3)!;
+    const read = reader.pageTextBoxes(0, [], 3)!;
     expect([read.boxes.flatMap((box) => box.fragments).length, read.cut]).toEqual([3, true]);
     expect(reader.takeClamped()).toEqual(new Map([['list', 1]]));
     expect(reader.pageTextBoxes(5)).toBeNull();

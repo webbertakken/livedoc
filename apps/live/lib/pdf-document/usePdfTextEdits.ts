@@ -21,6 +21,7 @@ import {
   type PageInfo,
   type PdfEngine,
   type TextBox,
+  type PageClaims,
   type TextBoxEdit,
   type TextBoxLaidOut,
 } from '@livedoc/pdf-documents';
@@ -36,6 +37,8 @@ import {
 import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
 import { PdfTextBoxTool } from './pdf-text-box-tool';
 import { PdfTextCaretStore } from './pdf-text-caret-store';
+import { pageClaimsOf } from './pdf-text-claims';
+import { PdfTextJoinChoice } from './pdf-text-join-choice';
 
 type Engine = Pick<PdfEngine, 'showTextEdits'>;
 
@@ -62,6 +65,10 @@ export type PdfTextEdits = {
   readonly caret: PdfTextCaretStore;
   /** Whether the Text box tool is in hand: a drag on a page adds a box. */
   readonly tool: PdfTextBoxTool;
+  /** The boxes chosen to join (editing-text.md "Split and Join"). */
+  readonly join: PdfTextJoinChoice;
+  /** Each page's claims, by page index: its edits' boxes and those grouped by hand, as its boxes are read. */
+  readonly claims: ReadonlyMap<number, PageClaims>;
   /** A box's words changed, its format kept. */
   edit: (page: number, box: TextBox, text: BoxText) => void;
   /** A box's words and its format set together: a format applied. */
@@ -78,7 +85,10 @@ export type PdfTextEdits = {
 /** A box's words as they are to stand. */
 export type BoxWords = { readonly page: number; readonly box: TextBox; readonly text: BoxText };
 
-type Shown = Omit<PdfTextEdits, 'caret' | 'tool' | 'edit' | 'restyle' | 'settle' | 'rewrite'> & {
+type Shown = Omit<
+  PdfTextEdits,
+  'caret' | 'tool' | 'join' | 'edit' | 'restyle' | 'settle' | 'rewrite'
+> & {
   readonly engine: Engine | null;
 };
 
@@ -89,6 +99,7 @@ const shownFor = (engine: Engine | null): Shown => ({
   texts: new Map(),
   formats: new Map(),
   added: new Map(),
+  claims: new Map(),
 });
 
 /**
@@ -109,9 +120,13 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
   const [shown, setShown] = useState<Shown>(() => shownFor(engine));
   const [caret] = useState(PdfTextCaretStore.create);
   const [tool] = useState(PdfTextBoxTool.create);
+  const [join] = useState(PdfTextJoinChoice.create);
+  // The claims as last told, to tell the pages only when they change.
+  const toldClaims = useRef('');
 
   const tell = useCallback(() => {
     if (!live) return;
+    const own = (before: Shown) => (before.engine === live.engine ? before : shownFor(live.engine));
     const held = heldEdits(live.binding.doc, live.pages);
     const { edits } = held;
     const added = new Map(held.added);
@@ -131,6 +146,12 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
       if (list) list.push(edit);
       else byPage.set(edit.page, [edit]);
     }
+    const claims = pageClaimsOf(live.binding.doc, live.pages, edits);
+    const claimsKey = JSON.stringify([...claims]);
+    if (claimsKey !== toldClaims.current) {
+      toldClaims.current = claimsKey;
+      setShown((before) => ({ ...own(before), claims }));
+    }
     const pages = new Map([...byPage].map(([page, each]) => [page, JSON.stringify(each)]));
     const changed = [...new Set([...toldPages.current.keys(), ...pages.keys()])].filter(
       (page) => toldPages.current.get(page) !== pages.get(page),
@@ -147,7 +168,6 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
       ),
     );
     heldFormats.current = formats;
-    const own = (before: Shown) => (before.engine === live.engine ? before : shownFor(live.engine));
     setShown((before) => ({ ...own(before), texts, formats, added: addedByPage(added) }));
     const now = (told.current += 1);
     live.engine
@@ -249,13 +269,14 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
   // Every edit the live changes hold, drawn as it lands, whoever made it; another file starts with none typed.
   useEffect(() => {
     if (!live) return undefined;
-    const root = live.binding.doc.getMap('objects');
+    const roots = [live.binding.doc.getMap('objects'), live.binding.doc.getMap('boxes')];
     const pending = timers.current;
     const typed = typing.current;
     tell();
-    root.observeDeep(tell);
+    for (const root of roots) root.observeDeep(tell);
     return () => {
-      root.unobserveDeep(tell);
+      for (const root of roots) root.unobserveDeep(tell);
+      toldClaims.current = '';
       // Words typed and not yet written are written as the surface closes.
       for (const key of [...pending.keys()]) write(key);
       typed.clear();
@@ -275,8 +296,10 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
       texts: current.texts,
       formats: current.formats,
       added: current.added,
+      claims: current.claims,
       caret,
       tool,
+      join,
       edit,
       restyle,
       settle,
@@ -288,8 +311,10 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
       current.texts,
       current.formats,
       current.added,
+      current.claims,
       caret,
       tool,
+      join,
       edit,
       restyle,
       settle,
