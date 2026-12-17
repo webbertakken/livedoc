@@ -6,6 +6,7 @@ import {
   FileFontNames,
   type BoxFaceChoice,
   type BoxFaceStep,
+  type FaceStyle,
   type FileFontName,
 } from '../box-faces';
 import type { BoxFaceRack } from './box-face-rack';
@@ -31,9 +32,13 @@ export type LookFont = {
   readonly name: FileFontName;
 };
 
-/** What a box's characters choose: each one's run's font, the box's fallback family, and the page's fonts. */
+/**
+ * What a box's characters choose: each one's run's font and its weight and slant where set, the box's fallback family,
+ * and the page's fonts.
+ */
 export type CharacterChoices = {
   readonly fonts: readonly (string | undefined)[];
+  readonly styles?: readonly (Partial<FaceStyle> | undefined)[];
   readonly fallback?: string;
   /** The page's own fonts: a chosen family the page holds is drawn in its face. */
   readonly pageFonts?: readonly PageFont[];
@@ -153,9 +158,10 @@ export function lookFonts(file: ReaderFile, page: number): (look: number) => Loo
 
 /**
  * Each character's face: its look's own where that draws it (white space always), else the first face of its chain
- * that holds it; with no rack, none. A character of a run in a chosen family is never its look's own, but a line
- * break: the page's face of that family nearest its look's weight and slant draws it where it holds it, else the
- * family's chain. Null where a look is no text.
+ * that holds it; with no rack, none. A character of a run in a chosen family, or set in a weight or slant its family
+ * holds a face of other than its look's, is never its look's own, but a line break: the page's face of that family
+ * nearest the run's weight and slant draws it where the page holds the face, or the family is chosen and served in
+ * none, else the family's served face (its stand-in's) heads its chain. Null where a look is no text.
  */
 export function answerCharacters(
   file: ReaderFile,
@@ -213,26 +219,44 @@ export function answerCharacters(
     faces.push(answer && 'file' in answer ? { kind: 'face', ...answer } : { kind: 'none' });
   };
   const { fallback } = choices;
+  const heldFamilies = (choices.pageFonts ?? []).map(({ family, faces: each }) => ({
+    family,
+    faces: each.map(({ name }) => name),
+  }));
   try {
     for (let at = 0; at < text.length; at += 1) {
       const look = looks[at]!;
       const font = fontOf(look);
       if (!font) return null;
       const unit = text.charCodeAt(at);
-      const chosen = text[at] === '\n' ? undefined : choices.fonts[at];
-      const family = chosen
-        ? choices.pageFonts?.find((each) => each.family.toLowerCase() === chosen.toLowerCase())
-        : undefined;
-      if (family) {
-        const face = nearestPageFace(family, font.name.bold, font.name.italic);
+      const broken = text[at] === '\n';
+      const chosen = broken ? undefined : choices.fonts[at];
+      const set = broken ? undefined : choices.styles?.[at];
+      const style = {
+        bold: set?.bold ?? font.name.bold,
+        italic: set?.italic ?? font.name.italic,
+      };
+      const restyled = style.bold !== font.name.bold || style.italic !== font.name.italic;
+      const named = chosen ?? shownFontName(font.name.family);
+      const held = chosen || restyled ? BoxFaces.held(named, style, heldFamilies) : null;
+      const family = choices.pageFonts?.find(
+        (each) => each.family.toLowerCase() === named.toLowerCase(),
+      );
+      const styleKey = `${+style.bold}${+style.italic}`;
+      if (!chosen && !held) {
+        if (holds(look, at)) faces.push({ kind: 'own' });
+        else inFaces(`${look}:`, font.name, { fallback }, unit);
+      } else if (family && held !== 'served') {
+        const face = nearestPageFace(family, style.bold, style.italic);
         if (holds(face.look, at)) faces.push({ kind: 'file', look: face.look });
         else {
-          const name = { ...font.name, family: face.name.family };
-          inFaces(`${look}:page:${chosen}`, name, { fallback }, unit);
+          const name = { ...style, family: face.name.family };
+          inFaces(`${look}:page:${named}:${styleKey}`, name, { fallback }, unit);
         }
-      } else if (chosen) inFaces(`${look}:${chosen}`, font.name, { font: chosen, fallback }, unit);
-      else if (holds(look, at)) faces.push({ kind: 'own' });
-      else inFaces(`${look}:`, font.name, { fallback }, unit);
+      } else {
+        const name = { ...font.name, ...style };
+        inFaces(`${look}:${named}:${styleKey}`, name, { font: named, fallback }, unit);
+      }
     }
     return { faces, wanted };
   } finally {

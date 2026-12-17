@@ -6,9 +6,9 @@ import { glyphsNote, pdfFontMenu } from './pdf-font-menu';
 // and each saying how many glyphs it holds, then the document fonts the page does not hold.
 describe('a PDF text box’s Font menu', () => {
   const page = [
-    { family: 'Helvetica' },
-    { family: 'Garamond', glyphs: 38 },
-    { family: 'lora', glyphs: 1 },
+    { family: 'Helvetica', faces: [] },
+    { family: 'Garamond', glyphs: 38, faces: [] },
+    { family: 'lora', glyphs: 1, faces: [] },
   ];
 
   it('leads with the own font and the page’s others, then the document fonts the page does not hold', () => {

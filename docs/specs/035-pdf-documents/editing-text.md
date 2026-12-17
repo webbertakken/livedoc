@@ -140,19 +140,29 @@ On the toolbar, the Format menu and the context menu, for the selection or the w
   - **Each of the file's fonts says how many glyphs it holds** ("38 glyphs", "1 glyph"), read
     from its embedded program (TrueType and OpenType, CFF, Type 1); a family of several faces says its fullest
     face's; a font the file does not embed says nothing, as the reader draws it whole `(default)`.
+  - **Bold and italic** set a run in its family's face of that weight and slant, as Font sets a family: the page's
+    own face where the page holds it, else the document fonts' face of the family, or of its metric-compatible
+    stand-in (Arimo's bold for Helvetica's), with no notice, as a chosen family gives none `(default)`. A run's
+    family is its chosen family, or its fragment's font. Bold is weight 700 and regular 400.
+  - **Only a face that exists**: Bold and Italic are unavailable where a run of the selection has no face of its family
+    in the weight and slant it would take; a run kept bold whose family then has no bold face is drawn in the family's
+    nearest face, never made bold by a stroke or a slant `(default)`.
+  - **Bold and Italic show checked** where every run read is bold, or italic: its format's weight or slant, else its
+    fragment's own; pressing one sets every run of the selection to the other, so a fragment bold of its own is made
+    regular by Bold. A run set back to its fragment's own weight or slant holds no format for it.
   - **Alignment** replaces what was measured.
   - **Line spacing** sets each line `PDF_TEXT_SINGLE_LEADING` of the box's largest size times the multiple below the
     last, `PDF_TEXT_LINE_SPACING_MIN` to `PDF_TEXT_LINE_SPACING_MAX`; with none set, the measured leading stays.
   - **Paragraph spacing**: a paragraph is the box's text between two line breaks; space after each but the last and
     before each but the first is added between them, 0 to `PDF_TEXT_PARAGRAPH_SPACING_MAX` points, so the box's first
     line keeps its place.
-- **Keys** while the caret is in a box are a text document's, so one habit serves both: ⌘U underline, strikethrough
-  (⌘⇧X on a Mac, Alt+Shift+5 elsewhere), ⌘. superscript, ⌘, subscript, ⌘⇧. and ⌘⇧, a point up and down, ⌘⇧L,
-  ⌘⇧E, ⌘⇧R and ⌘⇧J left, centred, right and justified, which a Text mark's alignment shares.
-- **Where they are** `(default)`: the Editing toolbar's Text group holds the Font, the size, Underline, the text
-  colour and the alignment; Format > Text holds Underline, Strikethrough, Superscript, Subscript and the size steps, and Format >
-  Align text the alignments, and Format > Spacing opens [the Spacing panel](#the-spacing-panel). Bold and Italic
-  wait on a font of the family.
+- **Keys** while the caret is in a box are a text document's, so one habit serves both: ⌘B bold, ⌘I italic, ⌘U underline,
+  strikethrough (⌘⇧X on a Mac, Alt+Shift+5 elsewhere), ⌘. superscript, ⌘, subscript, ⌘⇧. and ⌘⇧, a point up and
+  down, ⌘⇧L, ⌘⇧E, ⌘⇧R and ⌘⇧J left, centred, right and justified, which a Text mark's alignment shares.
+- **Where they are** `(default)`: the Editing toolbar's Text group holds the Font, the size, Bold, Italic, Underline,
+  the text colour and the alignment; Format > Text holds Bold, Italic, Underline, Strikethrough, Superscript, Subscript
+  and the size steps, and Format > Align text the alignments, and Format > Spacing opens
+  [the Spacing panel](#the-spacing-panel).
 - **The box stays open** while the toolbar, a menu, a control's popup or the Spacing panel has focus, so a format
   reaches the box the caret was in; a press anywhere else leaves it `(default)`.
 - **Default font** (Settings > Appearance > PDF Documents, a list): the font new text boxes start in, and the one

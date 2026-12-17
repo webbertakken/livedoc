@@ -269,8 +269,8 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
         status: 'built',
         look: { kind: 'fontSize' },
       },
-      toggle(TEXT_BOLD, 'Bold', 'edit', lucideBold),
-      toggle(TEXT_ITALIC, 'Italic', 'edit', lucideItalic),
+      toggle(TEXT_BOLD, 'Bold', 'edit', lucideBold, BUILT),
+      toggle(TEXT_ITALIC, 'Italic', 'edit', lucideItalic, BUILT),
       toggle(TEXT_UNDERLINE, 'Underline', 'edit', lucideUnderline, BUILT),
       {
         id: TEXT_COLOUR_CONTROL,

@@ -47,6 +47,15 @@ export type FileFontName = {
   readonly italic: boolean;
 };
 
+/** A face's weight and slant: bold or regular, italic or upright. */
+export type FaceStyle = Pick<FileFontName, 'bold' | 'italic'>;
+
+/** A family of a page's own fonts as the faces it holds; none known where it is not read. */
+export type HeldFamily = { readonly family: string; readonly faces?: readonly FaceStyle[] };
+
+/** Where a family's face of a weight and slant is: the page's own fonts, the document fonts, or nowhere. */
+export type FaceHeld = 'page' | 'served' | null;
+
 /** A CSS unicode-range's code points, as inclusive pairs. */
 export const rangePairs = (range: string): (readonly [number, number])[] =>
   range.split(',').map((part) => {
@@ -163,13 +172,28 @@ function scriptFiles(bold: boolean): BoxFaceFile[] {
 
 const scriptChains = new Map<boolean, BoxFaceStep>();
 
-/** A served family by name, or its stand-in where it is not served. */
+/** A served family by name as a file or the menu writes it, or its stand-in where it is not served. */
 const servedAs = (name: string): DocumentFont | undefined => {
-  const font = DocumentFonts.find(name);
+  const font = catalogued(name);
   return font?.served ? font : DocumentFonts.find(font?.standIn ?? '');
 };
 
+/** A document font style of a weight and slant. */
+const styleOf = ({ bold, italic }: FaceStyle): DocumentFontStyle =>
+  `${bold ? 700 : 400}-${italic ? 'italic' : 'normal'}`;
+
 export const BoxFaces = {
+  /**
+   * Where `family`'s face of a weight and slant is held: the page where one of its fonts of that family (matched
+   * without regard to case) is that face, else the document fonts where they serve the family or its stand-in in it.
+   */
+  held: (family: string, style: FaceStyle, pageFonts: readonly HeldFamily[]): FaceHeld => {
+    const name = family.toLowerCase();
+    const page = pageFonts.find((each) => each.family.toLowerCase() === name);
+    if (page?.faces?.some((face) => face.bold === style.bold && face.italic === style.italic))
+      return 'page';
+    return servedAs(family)?.served?.styles.includes(styleOf(style)) ? 'served' : null;
+  },
   /**
    * The steps a character the file's font lacks is looked for in: the same family where LiveDoc serves it, its
    * stand-in, the default family (the box's fallback where it has one), then the mark faces; a step that names the

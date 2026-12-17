@@ -22,17 +22,19 @@ export type PdfCaretFormat = {
   readonly format: BoxFormat | undefined;
   /** The runs a character format reads: the selection's, or the one before the caret. */
   readonly runs: readonly BoxRun[];
+  /** The runs a character format changes: the selection's, or the whole box's with none selected. */
+  readonly changed: readonly BoxRun[];
   /** The one value every run read holds, or null where two differ or none is read. */
   readonly common: <T>(of: (run: BoxRun) => T) => T | null;
-  /** The selected characters, or the whole box with none selected, given the patch. */
-  readonly setRuns: (patch: RunFormatPatch) => void;
+  /** The selected characters, or the whole box with none selected, given the patch, or each run its own. */
+  readonly setRuns: (patch: RunFormatPatch | ((run: BoxRun) => RunFormatPatch)) => void;
   /** The whole box given the patch. */
   readonly setBox: (patch: BoxFormatPatch) => void;
 };
 
-function told(at: PdfTextCaretAt, patch: object) {
+function told(at: PdfTextCaretAt, fields: readonly string[]) {
   track('Pdf', 'Changed', 'Text.Formatted');
-  debugLog(`[pdf] text-format page=${at.page + 1} fields=${Object.keys(patch).join(',')}`);
+  debugLog(`[pdf] text-format page=${at.page + 1} fields=${fields.join(',')}`);
 }
 
 /** What a format of the caret's box reads and changes. */
@@ -45,20 +47,23 @@ export function caretFormat(edits: PdfTextEdits, at: PdfTextCaretAt): PdfCaretFo
   const runs = selected ? BoxText.between(words, at.start, at.end) : before ? [before] : [];
   const from = selected ? at.start : 0;
   const to = selected ? at.end : BoxText.plain(words).length;
+  const changed = BoxText.between(words, from, to);
   return {
     words,
     format,
     runs,
+    changed,
     common: (of) => {
       const values = runs.map(of);
       return values.length > 0 && values.every((value) => value === values[0]) ? values[0]! : null;
     },
     setRuns: (patch) => {
-      told(at, patch);
+      const patches = typeof patch === 'function' ? changed.map(patch) : [patch];
+      told(at, [...new Set(patches.flatMap((each) => Object.keys(each)))]);
       edits.restyle(at.page, at.box, BoxText.format(words, from, to, patch), format);
     },
     setBox: (patch) => {
-      told(at, patch);
+      told(at, Object.keys(patch));
       edits.restyle(at.page, at.box, words, BoxFormat.patch(format, patch));
     },
   };

@@ -81,6 +81,14 @@ describe('BoxText formats', () => {
     expect(BoxText.format(underlined, 0, 11, { underline: null })).toEqual(text);
   });
 
+  it('patches each run by its own look, where a format depends on it', () => {
+    const bolded = BoxText.format(text, 0, 11, (run) => ({ bold: run.look === 3 ? null : true }));
+    expect(bolded).toEqual([
+      { text: 'Hello ', look: 3 },
+      { text: 'there', look: 5, format: { bold: true } },
+    ]);
+  });
+
   it('types in the format at the caret', () => {
     const sized = BoxText.format(text, 0, 6, { size: 20 });
     expect(BoxText.replace(sized, 6, 6, '!', 3)).toEqual([

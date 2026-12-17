@@ -41,6 +41,10 @@ export type RunFormat = {
   readonly colour?: string;
   readonly underline?: true;
   readonly strike?: true;
+  /** The weight the run is set in, bold or regular, where it is not its fragment's own. */
+  readonly bold?: boolean;
+  /** The slant the run is set in, where it is not its fragment's own. */
+  readonly italic?: boolean;
   readonly script?: TextScript;
   /** Thousandths of an em, never 0. */
   readonly spacing?: number;
@@ -104,9 +108,11 @@ const within = (value: unknown, min: number, max: number): value is number =>
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-type Field = { read: (value: unknown) => unknown; own?: unknown };
+/** A field's check, the value that is no change at all, and whether false is a value of it rather than none. */
+type Field = { read: (value: unknown) => unknown; own?: unknown; either?: true };
 
-/** Each field's check, and the value that is no change at all. */
+const yesOrNo = (value: unknown) => (typeof value === 'boolean' ? value : null);
+
 const RUN_FIELDS: Readonly<Record<keyof RunFormat, Field>> = {
   size: {
     read: (value) =>
@@ -118,6 +124,8 @@ const RUN_FIELDS: Readonly<Record<keyof RunFormat, Field>> = {
   underline: { read: (value) => (value === true ? true : null) },
   strike: { read: (value) => (value === true ? true : null) },
   script: { read: (value) => (typeof value === 'string' && SCRIPTS.has(value) ? value : null) },
+  bold: { read: yesOrNo, either: true },
+  italic: { read: yesOrNo, either: true },
   spacing: {
     read: (value) => (within(value, PDF_TEXT_SPACING_MIN, PDF_TEXT_SPACING_MAX) ? value : null),
     own: 0,
@@ -194,7 +202,7 @@ function patched<F extends object>(
     if (!field || raw === undefined) continue;
     const bounds = clamps[name];
     const value = typeof raw === 'number' && bounds ? clamp(raw, bounds[0], bounds[1]) : raw;
-    const read = value === null || value === false ? null : field.read(value);
+    const read = value === null || (value === false && !field.either) ? null : field.read(value);
     if (read === null || read === field.own) delete out[name];
     else out[name] = read;
   }

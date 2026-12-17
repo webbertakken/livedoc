@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { BoxFormat, BoxText, TextBox, TextBoxLaidOut } from '@livedoc/pdf-documents';
 import { PdfTextCaretStore } from './pdf-text-caret-store';
 import {
+  TEXT_BOLD,
+  TEXT_ITALIC,
   TEXT_SIZE_DOWN,
   TEXT_SIZE_UP,
   TEXT_STRIKETHROUGH,
@@ -28,14 +30,19 @@ const WORDS: BoxText = [
   { text: 'there', look: 5, format: { underline: true, colour: '#aa0000' } },
 ];
 const box = { fragments: [3, 5], lines: [[3, 5]], runs: WORDS } as unknown as TextBox;
+const REGULAR = { bold: false, italic: false };
 const LAID = {
   sizes: { 3: 12, 5: 12 },
   fonts: { 3: 'Helvetica', 5: 'Helvetica' },
-  pageFonts: [{ family: 'Helvetica' }, { family: 'Garamond', glyphs: 38 }],
+  styles: { 3: REGULAR, 5: REGULAR },
+  pageFonts: [
+    { family: 'Helvetica', faces: [REGULAR] },
+    { family: 'Garamond', glyphs: 38, faces: [REGULAR] },
+  ],
   shape: { align: 'left', size: 12 },
 } as unknown as TextBoxLaidOut;
 
-function setUp(format?: BoxFormat) {
+function setUp(format?: BoxFormat, laid: TextBoxLaidOut = LAID) {
   const caret = PdfTextCaretStore.create();
   const focus = vi.fn();
   caret.onRefocus(focus);
@@ -54,7 +61,7 @@ function setUp(format?: BoxFormat) {
     initialProps: { editing: true },
   });
   const place = (start: number, end = start) =>
-    act(() => caret.set({ page: 0, box, start, end, laid: LAID }));
+    act(() => caret.set({ page: 0, box, start, end, laid }));
   return { edits, view, place, focus };
 }
 
@@ -169,5 +176,64 @@ describe('the caret’s box formatted', () => {
     expect(view.result.current.fontFamily!.read()).toBe('Lora');
     place(0, 9);
     expect(view.result.current.fontFamily!.read()).toBeNull();
+  });
+
+  // editing-text.md "Formatting" (Bold and italic): the family's own face of that weight and slant, never a faked one;
+  // checked where every run read is bold, its format's or its fragment's own; set back to its own, it holds no format.
+  it('sets the selection bold, checked after, and Bold puts it back to no format', () => {
+    const { edits, view, place, focus } = setUp();
+    place(0, 5);
+    const bold = view.result.current.actions[TEXT_BOLD]!;
+    expect(bold).toMatchObject({ checked: false, disabled: false });
+    act(() => bold.run());
+    const [, , text] = edits.restyle.mock.calls[0]!;
+    expect((text as BoxText)[0]).toEqual({ text: 'Hello', look: 3, format: { bold: true } });
+    expect(focus).toHaveBeenCalled();
+    edits.texts.set(textEditKey(0, box), text as BoxText);
+    place(1);
+    place(0, 5);
+    expect(view.result.current.actions[TEXT_BOLD]!.checked).toBe(true);
+    act(() => view.result.current.actions[TEXT_BOLD]!.run());
+    expect(edits.restyle.mock.calls[1]![2]).toEqual(WORDS);
+  });
+
+  it('makes a fragment bold of its own regular, and bold again with no format', () => {
+    const own: TextBoxLaidOut = {
+      ...LAID,
+      styles: { 3: { bold: true, italic: false }, 5: REGULAR },
+    };
+    const { edits, view, place } = setUp(undefined, own);
+    place(0, 5);
+    expect(view.result.current.actions[TEXT_BOLD]!.checked).toBe(true);
+    act(() => view.result.current.actions[TEXT_BOLD]!.run());
+    const [, , text] = edits.restyle.mock.calls[0]!;
+    expect((text as BoxText)[0]).toEqual({ text: 'Hello', look: 3, format: { bold: false } });
+    edits.texts.set(textEditKey(0, box), text as BoxText);
+    place(1);
+    place(0, 5);
+    act(() => view.result.current.actions[TEXT_BOLD]!.run());
+    expect(edits.restyle.mock.calls[1]![2]).toEqual(WORDS);
+  });
+
+  it('sets the whole box italic with nothing selected, each run by its own', () => {
+    const { edits, view, place } = setUp();
+    place(2);
+    act(() => view.result.current.actions[TEXT_ITALIC]!.run());
+    const [, , text] = edits.restyle.mock.calls[0]!;
+    expect((text as BoxText).every((run) => run.format?.italic === true)).toBe(true);
+  });
+
+  it('is unavailable where a run’s family has no face of that weight or slant', () => {
+    const { view, place, edits } = setUp();
+    edits.texts.set(textEditKey(0, box), [
+      { text: 'Hello ', look: 3, format: { font: 'Garamond' } },
+      { text: 'there', look: 5, format: { font: 'Lobster' } },
+    ]);
+    place(0, 3);
+    expect(view.result.current.actions[TEXT_BOLD]!.disabled).toBe(true);
+    place(7, 9);
+    expect(view.result.current.actions[TEXT_ITALIC]!.disabled).toBe(true);
+    place(2);
+    expect(view.result.current.actions[TEXT_BOLD]!.disabled).toBe(true);
   });
 });

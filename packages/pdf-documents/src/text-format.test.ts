@@ -177,3 +177,21 @@ describe('a font in a format', () => {
     expect(BoxFormat.parse({ fallback: 'Arimo' })).toBeNull();
   });
 });
+
+// editing-text.md "Formatting" (Bold and italic): a run holds the weight and slant it is set to, regular as bold, as
+// a fragment bold of its own is made regular; set back to its own, the app takes the format away with null.
+describe('a weight and a slant in a format', () => {
+  it('reads bold and italic, either way', () => {
+    expect(RunFormat.parse({ bold: true, italic: false })).toEqual({ bold: true, italic: false });
+  });
+
+  it('refuses one that is no yes or no', () => {
+    expect(RunFormat.parse({ bold: 700 })).toBeNull();
+    expect(RunFormat.parse({ italic: 'yes' })).toBeNull();
+  });
+
+  it('keeps regular as a format, and takes it away with null', () => {
+    expect(RunFormat.patch(undefined, { bold: false })).toEqual({ bold: false });
+    expect(RunFormat.patch({ bold: true, italic: true }, { bold: null })).toEqual({ italic: true });
+  });
+});

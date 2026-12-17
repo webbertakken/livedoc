@@ -105,6 +105,8 @@ import {
 import { PDF_MODES, type PdfMode } from './pdf-modes';
 import { PDF_SHORTCUTS, PDF_TOOL_KEYS } from './pdf-shortcuts';
 import {
+  TEXT_BOLD,
+  TEXT_ITALIC,
   TEXT_SIZE_DOWN,
   TEXT_SPACING,
   TEXT_SIZE_UP,
@@ -294,6 +296,8 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfDarkPages.ts: bound in the dark scheme.
     DARK_PAGES,
     // usePdfTextFormat.ts: the caret's text box's formats (editing-text.md "Formatting").
+    TEXT_BOLD,
+    TEXT_ITALIC,
     TEXT_UNDERLINE,
     TEXT_STRIKETHROUGH,
     TEXT_SUPERSCRIPT,

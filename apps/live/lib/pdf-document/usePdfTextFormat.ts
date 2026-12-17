@@ -1,11 +1,11 @@
 'use client';
 
 // The caret's text box formatted from the toolbar, Format > Text and Format > Align text (docs/specs/035-pdf-documents/
-// editing-text.md "Formatting"): the Font, the size and the lines; a character format changes the selected characters, or the whole box with none
-// selected; an alignment always the whole box. The controls read the selection's format, or the character's before the
-// caret, and show nothing where the selection mixes two (pdf-text-caret-format.ts); after each change the caret's field
-// is focused again so typing goes on. Only an Editor reaches Editing, so only
-// an Editor's caret is ever in a box.
+// editing-text.md "Formatting"): the Font, the size, Bold and Italic (pdf-text-face-toggle.ts), and the lines; a
+// character format changes the selected characters, or the whole box with none selected; an alignment always the whole
+// box. The controls read the selection's format, or the character's before the caret, and show nothing where the
+// selection mixes two (pdf-text-caret-format.ts); after each change the caret's field is focused again so typing goes
+// on. Only an Editor reaches Editing, so only an Editor's caret is ever in a box.
 import { useMemo, useSyncExternalStore } from 'react';
 import {
   lucideAlignCenter,
@@ -28,6 +28,8 @@ import type { OfficeActions, OfficeEntry } from '@/lib/office/office-catalogue';
 import { clampFontSize } from '@/lib/office/office-font-size';
 import { ALIGN_ITEMS } from './pdf-mark-restyle';
 import {
+  TEXT_BOLD,
+  TEXT_ITALIC,
   TEXT_SIZE_DOWN,
   TEXT_SIZE_UP,
   TEXT_STRIKETHROUGH,
@@ -37,6 +39,7 @@ import {
 } from './pdf-menus';
 import { TEXT_ALIGN_CONTROL, TEXT_COLOUR_CONTROL } from './pdf-toolbar';
 import { caretFormat } from './pdf-text-caret-format';
+import { faceToggle } from './pdf-text-face-toggle';
 import { addMarkFont } from './pdf-mark-faces';
 import { pdfFontMenu } from './pdf-font-menu';
 import type { PdfTextEdits } from './usePdfTextEdits';
@@ -93,7 +96,8 @@ export function usePdfTextFormat(edits: PdfTextEdits, editing: boolean): PdfText
 
   return useMemo((): PdfTextFormat => {
     if (!editing || !at) return NONE;
-    const { runs, common, setRuns, setBox, format } = caretFormat(edits, at);
+    const caretAt = caretFormat(edits, at);
+    const { runs, common, setRuns, setBox, format } = caretAt;
     const sizeOf = (run: BoxRun) =>
       run.format?.size ?? at.laid.sizes[run.look] ?? at.laid.shape.size;
     const apply = (patch: RunFormatPatch) => {
@@ -142,6 +146,8 @@ export function usePdfTextFormat(edits: PdfTextEdits, editing: boolean): PdfText
     );
 
     const actions: OfficeActions = {
+      [TEXT_BOLD]: faceToggle('bold', at.laid, caretAt, caret.refocus),
+      [TEXT_ITALIC]: faceToggle('italic', at.laid, caretAt, caret.refocus),
       [TEXT_UNDERLINE]: toggleLine('underline'),
       [TEXT_STRIKETHROUGH]: toggleLine('strike'),
       [TEXT_SUPERSCRIPT]: toggleScript('super'),
