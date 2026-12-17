@@ -2,12 +2,13 @@
 
 // The open text box as formats reach it (docs/specs/035-pdf-documents/editing-text.md "Formatting"): the caret's box
 // and selection told to the caret store as they change, so the toolbar and the Format menu read and change them; its
-// field focused again when a format asks; and, while focus is in the shell's chrome and not in the field, a press
-// anywhere but the chrome and the page's own boxes leaves the box, as a press outside it does with the field focused.
+// field focused again when a format asks, given new words and a selection where the format put some (Format > List);
+// and, while focus is in the shell's chrome and not in the field, a press anywhere but the chrome and the page's own
+// boxes leaves the box, as a press outside it does with the field focused.
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { TextBox, TextBoxLaidOut } from '@livedoc/pdf-documents';
 import { inOfficeChrome } from '@/lib/office/office-chrome';
-import type { PdfTextCaretStore } from './pdf-text-caret-store';
+import type { PdfTextCaretPlace, PdfTextCaretStore } from './pdf-text-caret-store';
 
 export function usePdfTextCaretHold({
   caret,
@@ -19,6 +20,7 @@ export function usePdfTextCaretHold({
   field,
   boxes,
   leave,
+  place,
 }: {
   caret: PdfTextCaretStore;
   page: number;
@@ -32,10 +34,14 @@ export function usePdfTextCaretHold({
   boxes: RefObject<HTMLElement | null>;
   // The box left: its words written, no caret.
   leave: () => void;
+  // New words put in the field from outside it, and the caret placed in them.
+  place: (to: PdfTextCaretPlace) => void;
 }) {
   const latest = useRef(leave);
+  const placing = useRef(place);
   useLayoutEffect(() => {
     latest.current = leave;
+    placing.current = place;
   });
 
   useEffect(() => {
@@ -44,7 +50,10 @@ export function usePdfTextCaretHold({
 
   useEffect(() => {
     if (!box) return undefined;
-    const release = caret.onRefocus(() => field.current?.focus());
+    const release = caret.onRefocus((to) => {
+      if (to) placing.current(to);
+      field.current?.focus();
+    });
     const press = (event: PointerEvent) => {
       if (document.activeElement === field.current) return;
       if (inOfficeChrome(event.target)) return;

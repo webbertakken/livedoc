@@ -1130,6 +1130,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone split a text box of a PDF page’s own text in two at the caret, in Editing.',
   'Pdf|Changed|Text.Joined':
     'Someone joined two or more text boxes of a PDF page’s own text into one, in Editing.',
+  'Pdf|Changed|Text.Listed':
+    'Someone made paragraphs of a PDF text box bulleted, numbered or plain with Format > List, in Editing.',
   'Pdf|Added|TextBox': 'Someone added a text box to a PDF page and typed in it, in Editing.',
   'Pdf|Deleted|TextBox': 'Someone deleted a text box of a PDF page’s own text, in Editing.',
   'Pdf|Changed|Text.Replaced':

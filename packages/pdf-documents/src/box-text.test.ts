@@ -28,6 +28,18 @@ describe('BoxText', () => {
     expect(BoxText.lookAt([], 0)).toBeNull();
   });
 
+  it('puts characters in the look and the format of a run given', () => {
+    // editing-text.md "Lists": a marker in the look of the text it stands before.
+    const text: BoxText = [
+      { text: 'ab', look: 1 },
+      { text: 'cd', look: 2, format: { bold: true } },
+    ];
+    expect(BoxText.put(text, 2, 3, 'X', text[0]!)).toEqual([
+      { text: 'abX', look: 1 },
+      { text: 'd', look: 2, format: { bold: true } },
+    ]);
+  });
+
   it('swaps characters for words in the look of the first swapped, and swaps nothing in no words', () => {
     // editing-text.md "Find and replace": a replacement takes the look of the first character it replaces.
     const text = BoxText.of([

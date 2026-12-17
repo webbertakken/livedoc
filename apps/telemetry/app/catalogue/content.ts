@@ -1919,6 +1919,7 @@ export const PDF_TEXT_CHANGED = chart(
       'Text.Rotated',
       'Text.Split',
       'Text.Joined',
+      'Text.Listed',
     ],
     rising: 'good',
   },

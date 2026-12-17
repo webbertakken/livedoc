@@ -261,7 +261,19 @@ export {
   type TextBoxContext,
 } from './text-boxes';
 export { TextBoxGrouping, type BoxLines, type PageClaims } from './text-box-grouping';
+export { TextBoxLanguage } from './text-box-language';
 export { BoxText, type BoxRun } from './box-text';
+export {
+  BoxList,
+  PDF_TEXT_LIST_LEVELS,
+  PDF_TEXT_TAB_EM,
+  type ListChange,
+  type ListEdit,
+  type ListItem,
+  type ListKind,
+  type ListMarker,
+  type NumberForm,
+} from './box-lists';
 export { BoxReplace } from './box-replace';
 export * from './text-format';
 export { TextBoxShape, type BoxAlign } from './text-box-shape';

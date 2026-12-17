@@ -34,6 +34,7 @@ describe('a page’s text boxes', () => {
       source: 'geometry',
       boxes: [BOX],
       cut: false,
+      language: 'en-GB',
     })),
   });
   type Props = { engine: ReturnType<typeof engineOf>; drawn: boolean; editing: boolean };
@@ -52,7 +53,8 @@ describe('a page’s text boxes', () => {
     view.rerender({ engine, drawn: true, editing: true });
     await settle();
     const read = view.result.current;
-    expect(read).toEqual([BOX]);
+    // The file's own language comes with them (editing-text.md "Typing": Spelling).
+    expect(read).toEqual({ boxes: [BOX], language: 'en-GB' });
     expect(engine.pageTextBoxes).toHaveBeenCalledWith(2, []);
     // Drawn again in another look (dark pages, layers, values filled): the very boxes kept, so the caret's stays.
     view.rerender({ engine, drawn: false, editing: true });
@@ -85,13 +87,13 @@ describe('a page’s text boxes', () => {
       { initialProps: { claims: [] as number[][][] } },
     );
     await settle();
-    const [first] = view.result.current!;
+    const [first] = view.result.current!.boxes;
     view.rerender({ claims: [[[1]]] });
     // Until read again, the page keeps the boxes it has.
-    expect(view.result.current![0]).toBe(first);
+    expect(view.result.current!.boxes[0]).toBe(first);
     await settle();
-    expect(view.result.current).toEqual([BOX, other]);
-    expect(view.result.current![0]).toBe(first);
+    expect(view.result.current!.boxes).toEqual([BOX, other]);
+    expect(view.result.current!.boxes[0]).toBe(first);
     view.rerender({ claims: [[[1]]] });
     await settle();
     expect(engine.pageTextBoxes).toHaveBeenCalledTimes(2);
@@ -101,7 +103,7 @@ describe('a page’s text boxes', () => {
     const empty = { pageTextBoxes: async () => null };
     const none = renderHook(() => usePdfPageTextBoxes(empty, 0, true, true));
     await settle();
-    expect(none.result.current).toEqual([]);
+    expect(none.result.current).toEqual({ boxes: [] });
     const stopped = { pageTextBoxes: async () => Promise.reject(new Error('stopped')) };
     const failed = renderHook(() => usePdfPageTextBoxes(stopped, 4, true, true));
     await settle();

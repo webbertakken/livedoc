@@ -14,6 +14,13 @@ export type PdfTextCaretAt = {
   readonly laid: TextBoxLaidOut;
 };
 
+/** Where the caret stands once a change made outside its field put new words in it: the words, and the selection. */
+export type PdfTextCaretPlace = {
+  readonly value: string;
+  readonly start: number;
+  readonly end: number;
+};
+
 export type PdfTextCaretStore = {
   get: () => PdfTextCaretAt | null;
   /** The page's caret moved, or left its box (null). */
@@ -23,10 +30,10 @@ export type PdfTextCaretStore = {
   /** A key pressed, or text put in, with the caret in its box. */
   keyed: () => void;
   subscribe: (listener: () => void) => () => void;
-  /** The caret's field focused again, by the page that holds it. */
-  refocus: () => void;
+  /** The caret's field focused again, by the page that holds it; `to` its new words and selection (Format > List). */
+  refocus: (to?: PdfTextCaretPlace) => void;
   /** Set by the page holding the caret: how its field is focused. Answers its release, which leaves another's be. */
-  onRefocus: (focus: () => void) => () => void;
+  onRefocus: (focus: (to?: PdfTextCaretPlace) => void) => () => void;
 };
 
 const same = (one: PdfTextCaretAt | null, other: PdfTextCaretAt | null) =>
@@ -47,7 +54,7 @@ export const PdfTextCaretStore = {
   create: (now: () => number = Date.now): PdfTextCaretStore => {
     let at: PdfTextCaretAt | null = null;
     let keyedAt: number | null = null;
-    let focus: (() => void) | null = null;
+    let focus: ((to?: PdfTextCaretPlace) => void) | null = null;
     const listeners = new Set<() => void>();
     const tell = () => {
       for (const listener of [...listeners]) listener();
@@ -71,7 +78,7 @@ export const PdfTextCaretStore = {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
-      refocus: () => focus?.(),
+      refocus: (to) => focus?.(to),
       onRefocus: (next) => {
         focus = next;
         return () => {

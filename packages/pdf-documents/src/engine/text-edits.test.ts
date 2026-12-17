@@ -110,6 +110,22 @@ describe('a text box typed in', () => {
     reader.close();
   });
 
+  it('sets a list item’s tab at its stop and draws nothing for it, its lines after its first hanging', async () => {
+    // editing-text.md "Lists": a tab moves the pen to the next stop, PDF_TEXT_TAB_EM of the box’s 12 points.
+    reader.open(await textPdf(1));
+    const box = reader.pageTextBoxes(0)!.boxes[0]!;
+    const look = box.fragments[0]!;
+    const text = `\t• ${FIXTURE_LINE} ${FIXTURE_LINE}`;
+    const [laid] = reader.showTextEdits([{ page: 0, lines: box.lines, text: [{ text, look }] }]);
+    expect(laid!.missing).toBe(0);
+    expect(laid!.substitutes ?? []).toEqual([]);
+    const [first, second] = laid!.layout.lines;
+    expect(first!.x[1]! - first!.x[0]!).toBeCloseTo(1.5 * 12, 3);
+    // The second line starts under the text after the marker: the tab, the bullet and its space in.
+    expect(second!.x[0]).toBeCloseTo(first!.x[3]!, 3);
+    reader.close();
+  });
+
   it('lays a box out for the caret without drawing it', async () => {
     reader.open(await textPdf(1));
     const box = reader.pageTextBoxes(0)!.boxes[0]!;

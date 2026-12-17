@@ -94,6 +94,12 @@ export const TEXT_SPACING = 'spacing';
 /** Format > Split box and Join boxes: the caret's box parted, the boxes chosen joined (editing-text.md "Split and Join"). */
 export const TEXT_SPLIT_BOX = 'split-box';
 export const TEXT_JOIN_BOXES = 'join-boxes';
+/** Format > List: the paragraphs the selection touches bulleted, numbered or none (editing-text.md "Lists"). */
+export const TEXT_LIST_ITEMS = {
+  bulleted: 'list-bulleted',
+  numbered: 'list-numbered',
+  none: 'list-none',
+} as const;
 
 /** Format > Properties: the selected mark's, in the side panel (marks.md "Changing a mark"). */
 export const MARK_PROPERTIES = 'mark-properties';
@@ -633,7 +639,11 @@ export const PDF_MENUS: OfficeCatalogue = [
       ...BUILT,
       keywords: ['text box', 'merge', 'grouping'],
     }),
-    choices('list', 'List', 'edit', ['Bulleted', 'Numbered', 'None'], ONE_OF),
+    choices('list', 'List', 'edit', ['Bulleted', 'Numbered', 'None'], {
+      ...ONE_OF,
+      ...BUILT,
+      keywords: ['bullets', 'numbering', 'indent'],
+    }),
     SEPARATOR,
     choices('align-objects', 'Align objects', 'edit', [
       'Left',

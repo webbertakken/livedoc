@@ -9,6 +9,7 @@ import {
   type FaceStyle,
   type FileFontName,
 } from '../box-faces';
+import { drawsNothing } from '../box-layout';
 import type { FontLock } from '../engine-contract';
 import type { BoxFaceRack } from './box-face-rack';
 import { matrixOf } from './object-matrix';
@@ -212,7 +213,7 @@ export function answerCharacters(
       };
       owns.set(
         key,
-        text[index] === '\n' ||
+        drawsNothing(text[index]) ||
           (!!font &&
             !locked.has(font.font) &&
             !pair &&
@@ -255,7 +256,7 @@ export function answerCharacters(
       const font = fontOf(look);
       if (!font) return null;
       const unit = text.charCodeAt(at);
-      const broken = text[at] === '\n';
+      const broken = drawsNothing(text[at]);
       const chosen = broken ? undefined : choices.fonts[at];
       const set = broken ? undefined : choices.styles?.[at];
       const style = {

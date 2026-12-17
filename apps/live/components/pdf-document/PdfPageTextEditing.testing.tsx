@@ -90,9 +90,16 @@ export async function shown(
   laid = laidOf(WORDS),
   // Collaborators typing in a box of the page (editing-text.md "Together").
   peerTyping: readonly PdfPeerTyping[] = [],
+  // The file's own language (editing-text.md "Typing": Spelling).
+  language?: string,
 ): Promise<ShownEditing> {
   const engine: Pick<PdfEngine, 'pageTextBoxes' | 'layTextBox'> = {
-    pageTextBoxes: async () => ({ source: 'geometry', boxes, cut: false }),
+    pageTextBoxes: async () => ({
+      source: 'geometry',
+      boxes,
+      cut: false,
+      ...(language ? { language } : {}),
+    }),
     layTextBox: vi.fn(async () => laid),
   };
   const view = render(

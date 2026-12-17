@@ -9,8 +9,8 @@ paragraph spacing, character spacing and scale from the Spacing panel; a charact
 set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
 control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
 and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted; a box typed in held for its
-typist; Split box and Join boxes; the guards at a bake. Show changes in version history (with version history
-itself) is not built yet.
+typist; Split box and Join boxes; the guards at a bake; lists; spelling in the file's languages. Show changes in
+version history (with version history itself) is not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -107,8 +107,8 @@ Entering Editing groups each page's text into **text boxes**: lines and paragrap
   touched by drawing. The page under the caret is drawn again at once, others as they come into view.
 - **The caret and the selection** are LiveDoc's own, drawn where the laid-out characters lie, the caret the height of
   its line's size, the selection a tint a line, both at the box's angle, in the page's own colours `(default)`.
-- **Leaving a box**: Escape, a press outside it, or ⇥. A box left empty draws nothing: its fragments are taken out
-  `(default)`.
+- **Leaving a box**: Escape, a press outside it, or ⇥ outside a list item ([Lists](#lists)). A box left empty draws
+  nothing: its fragments are taken out `(default)`.
 - **Nothing outside the box moves.** A PDF page does not flow: a box that grows over what is below it shows a warning
   edge and the tooltip "This text now overlaps what is below it.", and is left to the person to move or resize.
 - **Typed text takes the look at the caret**: font, size, colour, weight, slant, character spacing and horizontal
@@ -116,12 +116,47 @@ Entering Editing groups each page's text into **text boxes**: lines and paragrap
 - **Paste** takes plain text in the look at the caret; pasting formatted text keeps bold, italic, size and colour
   where the box's font family has those faces `(default)`.
 - **Lists**: a paragraph that starts with a bullet or a number is recognised as a list item; Enter continues the
-  list and renumbers the items below it in the same box; ⇥ and ⇧⇥ indent and outdent.
+  list and renumbers the items below it in the same box; ⇥ and ⇧⇥ indent and outdent ([Lists](#lists)).
 - **Spelling** is the browser's own, on while the caret is in a box, in the language the file gives for the text, or
   the person's; accepted words are the browser's dictionary's.
+- **The language the file gives** `(default)`: that of the tagged element drawing the box's first fragment, its own or
+  its nearest ancestor's, else the file's own (its catalogue's), else none, and the browser checks in the person's.
+  An added box takes the file's own. A document-wide check is left out.
 - **Complex scripts**: new text in a script that needs shaping (Arabic, Indic scripts) or runs right to left is laid
   out by the browser's text engine in a whole font and written as positioned glyphs. Vertical text is edited in
   place glyph by glyph, without reflow `(default)`.
+
+### Lists
+
+- **A paragraph** is the box's text between two line breaks; **a list item** is a paragraph whose text, after its
+  tabs, starts with a marker and one space `(default)`.
+- **A bullet** is one of `•`, `◦`, `▪`, `‣`, `–`, `-` and `*`; **a number** is 1 to 4 digits or one letter, followed by
+  `.` or `)`: "1.", "2)", "a.", "B)" `(default)`.
+- **Its level** is the number of tabs before its marker, 0 to `PDF_TEXT_LIST_LEVELS` less one `(default)`.
+- **A tab** moves the pen to the next tab stop, every `PDF_TEXT_TAB_EM` of the box's size from its left edge, and
+  draws nothing; a list item's lines after its first start where its text after the marker starts, a hanging indent
+  `(default)`.
+- **Enter** in a list item starts the next one: a line break, the item's tabs and its next marker, a bullet the same
+  bullet, a number one more in the same form. In an item holding only its marker, Enter ends the list instead: the
+  marker and its tabs are taken away. With the caret in an item's tabs or marker, the break falls after the marker.
+  ⇧Enter breaks the line without a marker `(default)`.
+- **⇥ and ⇧⇥** in a list item, or with a selection touching one, indent and outdent each item the selection
+  touches by a tab; an item at the last level is not indented, one at the first not outdented. Outside a list item ⇥
+  leaves the box as before `(default)`.
+- **Renumbering** `(default)`: a list is the paragraphs around the change that are list items, one after another.
+  Its numbered items of one level count on from the first of them, each in that first's form (digits, a lower or
+  upper letter, and its `.` or `)`); an item of a shallower level, or a bullet of the same, starts a new count; a
+  letter past z counts on in digits. Enter, ⇥, ⇧⇥ and List renumber the list they change, an indented or outdented
+  item counting on in its new level or starting at 1; a number typed by hand is kept as typed.
+- **Format > List** sets the paragraphs the selection touches, or the caret's `(default)`: **Bulleted** puts `•` in
+  place of each one's marker or before its text, **Numbered** a number in the form "1." in place of a bullet or before
+  the text, counting on from a numbered item before it, a numbered one kept, and **None** takes the marker and its
+  tabs away. It shows checked the choice every touched paragraph holds, None where none is an item, and nothing where
+  they mix.
+- **Each change is one edit of the box**, its markers in the look of the text they stand before, or of the text before
+  them at the box's end, undone as a step.
+- Counted `Pdf · Changed · Text.Listed` (Format > List) and logged
+  `[pdf] text-list page=<n> change=<continued|ended|indented|outdented|bulleted|numbered|none>` `(default)`.
 
 ## Formatting
 
@@ -455,6 +490,8 @@ share=<n>` where it fails, the share of pixels differing (0 for a read back), ne
 | `PDF_TEXT_BOX_PLACE_MAX_PT`                              | 14,400      | The farthest a box moves and its widest width: the largest page side PDF allows                                                                   |
 | `PDF_TEXT_BOX_NEW_WIDTH_PT`                              | 200         | `(default)` A new box's width from a press with no drag, in points                                                                                |
 | `PDF_TEXT_BOX_NEW_SIZE_PT`                               | 12          | `(default)` A new box's size, in points: a document's usual body text                                                                             |
+| `PDF_TEXT_TAB_EM`                                        | 1.5         | `(default)` A tab stop's step, in ems of the box's size: 18 points at 12, a usual list indent; safe range 0.5 to 4                                |
+| `PDF_TEXT_LIST_LEVELS`                                   | 8           | `(default)` A list's levels; a text document's lists have 9, and few go past 4                                                                    |
 | `PDF_TEXT_BOX_EDGE_PX`                                   | 12          | `(default)` The band along a box's outline a drag moves it by, half outside it, in pixels                                                         |
 
 ## Share roles
@@ -471,7 +508,7 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 ## Keyboard and accessibility
 
 - ⇥ moves between a page's boxes and objects in reading order; Enter enters a box, Escape leaves it; every format has
-  a key or a menu item.
+  a key or a menu item. In a list item ⇥ and ⇧⇥ indent and outdent, so Escape, then ⇥, moves on from it.
 - A box is a text field to assistive technology, named by its first words, with its page; its notices (overlap,
   substitute font) are its description and are announced once.
 - The caret's text field holds the box's text, so the browser's own keys, input methods, spelling and undo work in it;
@@ -480,7 +517,7 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 
 ## Telemetry and observability
 
-- `Pdf · Changed · Text.<Typed|Formatted|Replaced|ReplacedOne|Moved|Resized|Rotated|Split|Joined>` (Replaced: a box of Type 3 text; ReplacedOne: Find and replace's Replace), `Pdf · Added · TextBox`,
+- `Pdf · Changed · Text.<Typed|Formatted|Replaced|ReplacedOne|Moved|Resized|Rotated|Split|Joined|Listed>` (Replaced: a box of Type 3 text; ReplacedOne: Find and replace's Replace), `Pdf · Added · TextBox`,
   `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`, and the shell's
   `UI · Opened · PdfDocumentPanelSpacing` (the Spacing panel opened), and the setting's `Pdf · Changed · DefaultFont`. Never text or a font's name.
 - Fingerprints: `[pdf] text-rewrite count=<n> lost=<n> ms=<n>` (the boxes a bake wrote, those it could not place),
@@ -497,6 +534,7 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` (a box moved, resized, turned or deleted),
   `[pdf] text-added page=<n>` (a new box's first words written), `[pdf] text-box-held page=<n>` (a press in a box
   another person holds), `[pdf] text-group page=<n> change=<split|joined> boxes=<n>` (a box split or boxes joined),
+  `[pdf] text-list page=<n> change=<...>` (a list continued, ended, indented, outdented or set: [Lists](#lists)),
   `[pdf] replace-all ...` and `[pdf] replace-failed ...`
   ([Find and replace](#find-and-replace)).
 

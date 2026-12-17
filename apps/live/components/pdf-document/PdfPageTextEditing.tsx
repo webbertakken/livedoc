@@ -3,8 +3,10 @@
 // A page's text in Editing (docs/specs/035-pdf-documents/editing-text.md "Typing", "Keyboard and accessibility"): its
 // boxes outlined, and the caret in the box a press or Enter opens. The caret's text field holds the box's words, so
 // the browser's own keys, input methods, spelling and undo work in it; each change is told to the edits, which the
-// engine lays out and draws into the page. ↑ ↓ Home End move along the box's own lines as drawn. Escape, a press
-// outside or ⇥ leaves the box; focus moving into the shell's chrome keeps it, so a format reaches it ("Formatting").
+// engine lays out and draws into the page. ↑ ↓ Home End move along the box's own lines as drawn. In a list item Enter,
+// ⇥ and ⇧⇥ continue, indent and outdent it ("Lists": pdf-text-list.ts). Escape, a press outside or ⇥ elsewhere leaves
+// the box; focus moving into the shell's chrome keeps it, so a format reaches it ("Formatting"). Its field is checked
+// in the language the file gives its words ("Typing": Spelling).
 // A box is moved, resized, turned and deleted as an object ("Boxes as objects": usePdfTextBoxObjects.ts), the one
 // holding the caret with its handles. Every gesture here is an Editor's: the person reaches Editing only as one. A
 // box another person types in is theirs ("Together"): outlined in their colour, named, and taking no gesture here;
@@ -51,6 +53,8 @@ import { usePdfFontNotice } from '@/lib/pdf-document/usePdfFontNotice';
 import { usePdfPageTextBoxes } from '@/lib/pdf-document/usePdfPageTextBoxes';
 import { usePdfPageTextJoin } from '@/lib/pdf-document/usePdfPageTextJoin';
 import { usePdfTextCaretHold } from '@/lib/pdf-document/usePdfTextCaretHold';
+import { listFits, listKeyOf, logList } from '@/lib/pdf-document/pdf-text-list';
+import { usePdfTextFieldPlace } from '@/lib/pdf-document/usePdfTextFieldPlace';
 import { type PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { firstLookOf, textBoxId, textEditKey } from '@/lib/pdf-document/pdf-text-edit-changes';
 import { track } from '@/lib/telemetry';
@@ -95,7 +99,8 @@ export function PdfPageTextEditing({
   // Collaborators typing in a box of this page (editing-text.md "Together").
   peerTyping?: readonly PdfPeerTyping[];
 }) {
-  const boxes = usePdfPageTextBoxes(engine, index, drawn, editing, edits.claims.get(index));
+  const read = usePdfPageTextBoxes(engine, index, drawn, editing, edits.claims.get(index));
+  const boxes = read?.boxes ?? null;
   // A box of Type 3 text asks before it opens (editing-text.md "Missing glyphs").
   const confirm = useConfirm();
   const [open, setOpen] = useState<{ box: TextBox; laid: TextBoxLaidOut } | null>(null);
@@ -113,6 +118,24 @@ export function PdfPageTextEditing({
   const words = open ? (edits.texts.get(key!) ?? open.box.runs) : [];
   const text = BoxText.plain(words);
   const laid = key ? (edits.laid.get(key) ?? open!.laid) : null;
+
+  const select = (start: number, end: number, backward = false) => {
+    const target = field.current;
+    if (!target) return;
+    target.setSelectionRange(start, end, backward ? 'backward' : 'forward');
+    setSelection({ start, end, backward });
+  };
+
+  const placeCaret = usePdfTextFieldPlace(text, ({ value, start, end }) => {
+    if (field.current) field.current.value = value;
+    select(start, end);
+  });
+  // The box's change counted once.
+  const typedOnce = () => {
+    if (typed.current) return;
+    typed.current = true;
+    track('Pdf', 'Changed', 'Text.Typed');
+  };
 
   // The box left with focus elsewhere: its words written, no caret.
   const close = () => {
@@ -135,17 +158,11 @@ export function PdfPageTextEditing({
     field,
     boxes: svg,
     leave: close,
+    place: placeCaret,
   });
 
   // editing-text.md "Missing glyphs": the caret's box set partly in a face of LiveDoc's says so, once.
   const fontNotice = usePdfFontNotice(editing ? key : null, laid?.substitutes);
-
-  const select = (start: number, end: number, backward = false) => {
-    const target = field.current;
-    if (!target) return;
-    target.setSelectionRange(start, end, backward ? 'backward' : 'forward');
-    setSelection({ start, end, backward });
-  };
 
   const viewOf = (event: { clientX: number; clientY: number }): PagePoint => {
     const rect = svg.current!.getBoundingClientRect();
@@ -197,8 +214,7 @@ export function PdfPageTextEditing({
           const fallback = firstLookOf(box);
           const next = BoxText.replace(words, at.start, at.end, pending.keys, fallback);
           edits.edit(index, box, next);
-          typed.current = true;
-          track('Pdf', 'Changed', 'Text.Typed');
+          typedOnce();
           target.value = BoxText.plain(next);
           const end = at.start + pending.keys.length;
           select(end, end);
@@ -292,10 +308,7 @@ export function PdfPageTextEditing({
     const { from, to, typed: inserted } = changeOf(text, next);
     const fallback = firstLookOf(open.box);
     edits.edit(index, open.box, BoxText.replace(words, from, to, inserted, fallback));
-    if (!typed.current) {
-      typed.current = true;
-      track('Pdf', 'Changed', 'Text.Typed');
-    }
+    typedOnce();
     setSelection({
       start: event.target.selectionStart,
       end: event.target.selectionEnd,
@@ -321,6 +334,17 @@ export function PdfPageTextEditing({
     }
     if (!laid || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.currentTarget;
+    // editing-text.md "Lists": Enter, ⇥ and ⇧⇥ in a list item; elsewhere they do what they do.
+    const listed = open ? listKeyOf(event, words) : null;
+    if (listed) {
+      event.preventDefault();
+      if (!listed.changed || !listFits(listed)) return;
+      edits.edit(index, open!.box, listed.words);
+      typedOnce();
+      logList(index, listed.change);
+      placeCaret({ value: BoxText.plain(listed.words), start: listed.start, end: listed.end });
+      return;
+    }
     const backward = target.selectionDirection === 'backward';
     const focus = backward ? target.selectionStart : target.selectionEnd;
     const anchor = backward ? target.selectionEnd : target.selectionStart;
@@ -417,6 +441,7 @@ export function PdfPageTextEditing({
         tabIndex={open ? 0 : -1}
         maxLength={PDF_TEXT_BOX_MAX_CHARS}
         spellCheck={Boolean(open)}
+        lang={open ? (open.box.lang ?? read?.language) : undefined}
         value={text}
         onChange={onChange}
         onSelect={(event) =>

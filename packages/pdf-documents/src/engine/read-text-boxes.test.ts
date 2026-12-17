@@ -41,6 +41,18 @@ describe("a page's text boxes", () => {
     reader.close();
   });
 
+  it('gives each box the language of the element drawing it, else the file’s own', () => {
+    // editing-text.md "Typing": Spelling, in the language the file gives for the text.
+    reader.open(taggedPdf());
+    const read = reader.pageTextBoxes(0)!;
+    expect(read.language).toBe('en-GB');
+    const langOf = (text: string) => read.boxes.find((box) => box.text === text)?.lang;
+    expect(langOf('Annual report')).toBe('en-GB');
+    expect(langOf('Ada')).toBe('de-DE');
+    expect(langOf('Page 1')).toBe('en-GB');
+    reader.close();
+  });
+
   it('reads a page its tags cover by its tags, in their order, its artifacts after', () => {
     reader.open(taggedPdf());
     const read = reader.pageTextBoxes(0)!;

@@ -3,9 +3,10 @@
 // The caret's text box formatted from the toolbar, Format > Text and Format > Align text (docs/specs/035-pdf-documents/
 // editing-text.md "Formatting"): the Font, the size, Bold and Italic (pdf-text-face-toggle.ts), and the lines; a
 // character format changes the selected characters, or the whole box with none selected; an alignment always the whole
-// box. The controls read the selection's format, or the character's before the caret, and show nothing where the
-// selection mixes two (pdf-text-caret-format.ts); after each change the caret's field is focused again so typing goes
-// on. Only an Editor reaches Editing, so only an Editor's caret is ever in a box.
+// box; Format > List the paragraphs the selection touches (pdf-text-list.ts). The controls read the selection's
+// format, or the character's before the caret, and show nothing where the selection mixes two
+// (pdf-text-caret-format.ts); after each change the caret's field is focused again so typing goes on. Only an Editor
+// reaches Editing, so only an Editor's caret is ever in a box.
 import { useMemo, useSyncExternalStore } from 'react';
 import {
   lucideAlignCenter,
@@ -40,6 +41,7 @@ import {
 import { TEXT_ALIGN_CONTROL, TEXT_COLOUR_CONTROL } from './pdf-toolbar';
 import { caretFormat } from './pdf-text-caret-format';
 import { textBoxTurns } from './pdf-text-box-turns';
+import { textListActions } from './pdf-text-list';
 import { faceToggle } from './pdf-text-face-toggle';
 import { addMarkFont } from './pdf-mark-faces';
 import { pdfFontMenu } from './pdf-font-menu';
@@ -158,6 +160,8 @@ export function usePdfTextFormat(edits: PdfTextEdits, editing: boolean): PdfText
       ...alignActions,
       // editing-text.md "Boxes as objects": Format > Rotate turns the caret's box.
       ...textBoxTurns(edits, at, caret.refocus),
+      // editing-text.md "Lists": Format > List on the paragraphs the selection touches.
+      ...textListActions(edits, at, caret.refocus),
     };
     return {
       actions,
