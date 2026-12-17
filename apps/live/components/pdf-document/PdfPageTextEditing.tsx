@@ -46,12 +46,8 @@ import {
 import { usePdfFontNotice } from '@/lib/pdf-document/usePdfFontNotice';
 import { usePdfPageTextBoxes } from '@/lib/pdf-document/usePdfPageTextBoxes';
 import { usePdfTextCaretHold } from '@/lib/pdf-document/usePdfTextCaretHold';
-import {
-  firstLookOf,
-  textBoxId,
-  textEditKey,
-  type PdfTextEdits,
-} from '@/lib/pdf-document/usePdfTextEdits';
+import { type PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import { firstLookOf, textBoxId, textEditKey } from '@/lib/pdf-document/pdf-text-edit-changes';
 import { track } from '@/lib/telemetry';
 import { PdfPageTextBoxes, textBoxName } from './PdfPageTextBoxes';
 import { PdfTextBoxDraw } from './PdfTextBoxDraw';

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BoxLayout, type TextBox, type TextBoxLaidOut } from '@livedoc/pdf-documents';
 import { textBoxTurns } from './pdf-text-box-turns';
-import { textEditKey } from './usePdfTextEdits';
+import { textEditKey } from './pdf-text-edit-changes';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));

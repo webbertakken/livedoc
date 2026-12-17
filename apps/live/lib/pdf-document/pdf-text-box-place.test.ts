@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BoxFormat, BoxText, TextBox } from '@livedoc/pdf-documents';
 import { deleteTextBox, isEmptied, placeTextBox } from './pdf-text-box-place';
-import { textEditKey } from './usePdfTextEdits';
+import { textEditKey } from './pdf-text-edit-changes';
 
 const logged = vi.hoisted(() => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/debug-log', () => logged);

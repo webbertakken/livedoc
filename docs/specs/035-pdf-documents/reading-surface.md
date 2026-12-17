@@ -589,6 +589,8 @@ Bottom centre, floating over the pages, in the shell's tokens: a group named "Pa
 - A PDF with scanned pages and no recognised text says "12 pages are scans and weren't searched." with **Recognise
   text**.
 - Nothing is found by a regular expression `(default)`.
+- **Edit > Find and replace** opens the field with a Replace row, in Editing
+  ([Editing text](editing-text.md#find-and-replace)).
 - **Any script** is read, found and copied as the file maps it to Unicode: Arabic, Japanese, any other.
 - A font with no map to Unicode reads as the codes it holds, as in any reader; recognising it waits on [Scans](scans.md).
 - **What matches** `(default)`: the query and the text are read alike: a run of spaces or a line break is one space, a

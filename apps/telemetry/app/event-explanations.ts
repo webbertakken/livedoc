@@ -1130,6 +1130,10 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Deleted|TextBox': 'Someone deleted a text box of a PDF page’s own text, in Editing.',
   'Pdf|Changed|Text.Replaced':
     'Someone set a PDF text box drawn in a Type 3 font (letters as pictures) in a font of LiveDoc’s, to edit it.',
+  'Pdf|Changed|Text.ReplacedOne':
+    'Someone replaced one match of Find and replace in a PDF page’s text, in Editing.',
+  'Pdf|Changed|ReplaceAll':
+    'Someone replaced every match of Find and replace across a PDF’s pages at once, in Editing.',
   'Pdf|Changed|FontSubstituted':
     'Someone typed a character a PDF text box’s own font has no glyph for, and it was set in a font of LiveDoc’s.',
   'Pdf|Changed|Field.Text': 'Someone filled a text field of a PDF.',

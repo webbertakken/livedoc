@@ -1912,6 +1912,8 @@ export const PDF_TEXT_CHANGED = chart(
       'Text.Typed',
       'Text.Formatted',
       'Text.Replaced',
+      'Text.ReplacedOne',
+      'ReplaceAll',
       'Text.Moved',
       'Text.Resized',
       'Text.Rotated',

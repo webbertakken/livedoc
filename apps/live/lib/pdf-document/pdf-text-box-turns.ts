@@ -6,7 +6,8 @@ import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { TURN_ITEMS } from './pdf-mark-turns';
 import type { PdfTextCaretAt } from './pdf-text-caret-store';
 import { placeTextBox } from './pdf-text-box-place';
-import { textEditKey, type PdfTextEdits } from './usePdfTextEdits';
+import { type PdfTextEdits } from './usePdfTextEdits';
+import { textEditKey } from './pdf-text-edit-changes';
 
 /** A quarter turn's degrees, anticlockwise. */
 const QUARTER = 90;

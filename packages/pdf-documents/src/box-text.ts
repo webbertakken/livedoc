@@ -102,6 +102,19 @@ export const BoxText = {
     ]);
   },
 
+  /**
+   * The characters `from` to `to` (at least one) replaced by `put`, in the look and the format of the first of them
+   * (editing-text.md "Find and replace").
+   */
+  swap: (text: BoxText, from: number, to: number, put: string): BoxText => {
+    const first = BoxText.runAt(text, from + 1);
+    return merged([
+      ...slice(text, 0, from),
+      ...(first ? [run(put, first.look, first.format)] : []),
+      ...slice(text, to, lengthOf(text)),
+    ]);
+  },
+
   /** The runs between two character indexes, as they are formatted. */
   between: (text: BoxText, from: number, to: number): BoxText => merged(slice(text, from, to)),
 

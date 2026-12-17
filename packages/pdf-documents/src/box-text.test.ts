@@ -28,6 +28,19 @@ describe('BoxText', () => {
     expect(BoxText.lookAt([], 0)).toBeNull();
   });
 
+  it('swaps characters for words in the look of the first swapped, and swaps nothing in no words', () => {
+    // editing-text.md "Find and replace": a replacement takes the look of the first character it replaces.
+    const text = BoxText.of([
+      { text: 'ab', look: 1 },
+      { text: 'cd', look: 2 },
+    ]);
+    expect(BoxText.swap(text, 2, 3, 'X')).toEqual([
+      { text: 'ab', look: 1 },
+      { text: 'Xd', look: 2 },
+    ]);
+    expect(BoxText.swap([], 0, 0, 'X')).toEqual([]);
+  });
+
   it('replaces a selection across runs in the look at its start', () => {
     const text = BoxText.of([
       { text: 'ab', look: 1 },

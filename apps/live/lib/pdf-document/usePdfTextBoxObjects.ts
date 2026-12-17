@@ -38,7 +38,8 @@ import {
 } from './pdf-text-box-gesture';
 import { deleteTextBox, placeTextBox, type TextBoxPlaceChange } from './pdf-text-box-place';
 import { wordsToChange } from './pdf-text-box-ready';
-import { textBoxId, textEditKey, type PdfTextEdits } from './usePdfTextEdits';
+import { type PdfTextEdits } from './usePdfTextEdits';
+import { textBoxId, textEditKey } from './pdf-text-edit-changes';
 
 /** What each gesture changes, as it is counted. */
 const CHANGES: Readonly<Record<TextBoxGesture, TextBoxPlaceChange>> = {

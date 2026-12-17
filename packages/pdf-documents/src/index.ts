@@ -260,6 +260,7 @@ export {
   type TextBoxContext,
 } from './text-boxes';
 export { BoxText, type BoxRun } from './box-text';
+export { BoxReplace } from './box-replace';
 export * from './text-format';
 export { TextBoxShape, type BoxAlign } from './text-box-shape';
 export { BoxPlace, type BoxSide } from './box-place';

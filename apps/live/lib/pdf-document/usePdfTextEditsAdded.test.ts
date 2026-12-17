@@ -11,14 +11,8 @@ import {
   type TextBoxLaidOut,
 } from '@livedoc/pdf-documents';
 import { pdfUndo } from './pdf-undo';
-import {
-  firstLookOf,
-  textBoxId,
-  textEditKey,
-  usePdfTextEdits,
-  type PdfTextEdits,
-  type PdfTextLive,
-} from './usePdfTextEdits';
+import { usePdfTextEdits, type PdfTextEdits, type PdfTextLive } from './usePdfTextEdits';
+import { firstLookOf, textBoxId, textEditKey } from './pdf-text-edit-changes';
 
 const logged = vi.hoisted(() => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/debug-log', () => logged);

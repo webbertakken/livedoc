@@ -294,13 +294,45 @@ replace it silently.
 
 ## Find and replace
 
-- Edit > Find and replace: Find, Replace with, **Match case**, **Whole words**; **Replace**, **Replace all**, and the
-  count.
+- Edit > Find and replace opens [Find](reading-surface.md#find) with a second row: **Replace with**, **Replace** and
+  **Replace all**; Find alone opens it without that row. It is offered in Editing to whoever may change page text; on
+  leaving Editing the row closes and Find goes on as Find `(default)`.
+- **With the row open, Find searches the text boxes' words as they stand**: every person's edits, added boxes, and
+  words still being typed, box by box in each page's reading order, under **Match case** and **Whole words**; the
+  options for marks' text and bookmarks do not apply. It finds only the matches Replace can reach. A match is tinted
+  where its box lays it out, the whole box where it can't be laid out; the count, the steps and All results are
+  Find's `(default)`.
+- **A change to the words** (anyone's) searches again quietly: the current match stays current, or the last one where
+  fewer are left, and the view does not move `(default)`.
+- **A replacement takes the look and the format of the first character it replaces**, so a word replaced in bold
+  stays bold `(default)`.
+- **Replace** replaces the current match, one undo step and one live change, and makes the next match current, round
+  to the first after the last; a match the replacement itself makes is passed over. Where the box's words no longer
+  hold the match where it was found, it replaces nothing and the search that follows shows where the matches now lie;
+  where the replacement would take its box past its limit, it says "This text box would be too full. Nothing was
+  replaced." `(default)`.
 - **Replace all is one undo step** and one live change, across every page; each replacement reflows its box by the
-  rules above.
+  rules above. It reads every page, never only the matches Find listed; a message then says how many it replaced:
+  "Replaced 14 matches.", or "No matches to replace." `(default)`.
+- Words being typed are written first, so a replacement never races them. **Words that change while a replacing reads
+  them** (another person typing) are never written over: nothing is replaced, and it says "The text changed while it
+  was being replaced. Nothing was replaced. Try again." Where the engine fails, it says "The text couldn't be
+  replaced. Try again." `(default)`.
 - A replacement needing a glyph its font lacks follows [Missing glyphs](#missing-glyphs); the notice counts them
-  once ("14 replacements use Arimo.").
-- Text in marks and comments is not replaced; scanned pages are skipped and counted.
+  once, after the replacing: "14 replacements use Arimo." (the faces named once each, joined by "and"), and "Some
+  characters can't be typed here: no font LiveDoc has draws them." where a face is wanting. A replacement counts
+  where its box needs a face it did not need before `(default)`.
+- Text in marks and comments is not replaced; scanned pages are skipped and counted. **A scanned page** is one whose
+  words are read but that has no text boxes ([Scans](scans.md#editing-a-scans-words)); it is counted where its words
+  hold a match: "2 scanned pages were skipped." `(default)`.
+- **Also skipped and counted** `(default)`: a box of Type 3 text not yet changed, which asks before it changes ("1
+  text box drawn as pictures was skipped."); a box that can't be edited as text ("1 text box that can't be edited as
+  text was skipped."); and a box the replacing would take past `PDF_TEXT_BOX_MAX_CHARS` ("1 text box would be too
+  full and was skipped.").
+- Logged `[pdf] replace-all count=<n> boxes=<n> scans=<n> skipped=<n> ms=<n>` and
+  `[pdf] replace-failed reason=<refusal|moved|changed|engine>` (the live change refused, as `pdf_certified`; the match
+  moved; the words changed meanwhile; the engine failed: nothing replaced); counted
+  as `Pdf · Changed · ReplaceAll` and `Pdf · Changed · Text.ReplacedOne`, never with the words `(default)`.
 
 ## Together
 
@@ -393,7 +425,7 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 
 ## Telemetry and observability
 
-- `Pdf · Changed · Text.<Typed|Formatted|Replaced|Moved|Resized|Rotated|Split|Joined>` (Replaced: a box of Type 3 text), `Pdf · Added · TextBox`,
+- `Pdf · Changed · Text.<Typed|Formatted|Replaced|ReplacedOne|Moved|Resized|Rotated|Split|Joined>` (Replaced: a box of Type 3 text; ReplacedOne: Find and replace's Replace), `Pdf · Added · TextBox`,
   `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`, and the shell's
   `UI · Opened · PdfDocumentPanelSpacing` (the Spacing panel opened), and the setting's `Pdf · Changed · DefaultFont`. Never text or a font's name.
 - Fingerprints: `[pdf] text-rewrite count=<n> lost=<n> ms=<n>` (the boxes a bake wrote, those it could not place),
@@ -408,7 +440,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   file's font lacks, a line for each answer), `[pdf] font-subset bytes=<n> glyphs=<n>` (a face a bake embeds),
   `[pdf] faces-failed face=<file>` (a face that did not load), `[pdf] font-notice page=<n>` (a box's notice shown),
   `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` (a box moved, resized, turned or deleted),
-  `[pdf] text-added page=<n>` (a new box's first words written).
+  `[pdf] text-added page=<n>` (a new box's first words written), `[pdf] replace-all ...` and `[pdf] replace-failed ...`
+  ([Find and replace](#find-and-replace)).
 
 ## Errors
 

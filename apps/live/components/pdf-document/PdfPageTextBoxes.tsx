@@ -18,7 +18,7 @@ import {
   type TextBox,
 } from '@livedoc/pdf-documents';
 
-import { textBoxId } from '@/lib/pdf-document/usePdfTextEdits';
+import { textBoxId } from '@/lib/pdf-document/pdf-text-edit-changes';
 
 export const PDF_TEXT_BOX_UNREADABLE = "This text can't be edited as text.";
 

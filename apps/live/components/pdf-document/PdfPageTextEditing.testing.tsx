@@ -66,6 +66,7 @@ export function editsOf(over: Partial<PdfTextEdits> = {}): PdfTextEdits {
     edit: vi.fn(),
     restyle: vi.fn(),
     settle: vi.fn(),
+    rewrite: vi.fn(() => null),
     ...over,
   };
 }

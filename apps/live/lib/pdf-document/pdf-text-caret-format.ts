@@ -13,7 +13,8 @@ import {
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import type { PdfTextCaretAt } from './pdf-text-caret-store';
-import { textEditKey, type PdfTextEdits } from './usePdfTextEdits';
+import { type PdfTextEdits } from './usePdfTextEdits';
+import { textEditKey } from './pdf-text-edit-changes';
 
 export type PdfCaretFormat = {
   /** The box's words as they stand, typed or as read. */

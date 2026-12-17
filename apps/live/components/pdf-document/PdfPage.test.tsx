@@ -48,6 +48,7 @@ const NO_TEXT_EDITS: PdfTextEdits = {
   edit: () => {},
   restyle: () => {},
   settle: () => {},
+  rewrite: () => null,
 };
 
 vi.mock('@/lib/pdf-document/pdf-paint', () => ({ paintPicture: vi.fn(), REDRAW_SETTLE_MS: 0 }));

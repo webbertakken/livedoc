@@ -146,6 +146,7 @@ import { usePdfThreadArrival } from '@/lib/pdf-document/usePdfThreadArrival';
 import { openThreadCounts, placedDraftOf } from '@/lib/pdf-document/pdf-page-threads';
 import { usePdfChangeRefusals } from '@/lib/pdf-document/pdf-certified-refusals';
 import { usePdfUndoSteps } from '@/lib/pdf-document/usePdfUndoSteps';
+import { usePdfReplace, usePdfReplaceSource } from '@/lib/pdf-document/usePdfReplace';
 import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 
 const NO_PAGES: readonly PageInfo[] = [];
@@ -271,6 +272,12 @@ export function PdfDocumentSurface({
   const textEdits = usePdfTextEdits(ready, drawnLevel === 'edit');
   const textFormat = usePdfTextFormat(textEdits, mode === 'editing');
   const textBoxTool = usePdfTextBoxToolAction(textEdits, mode === 'editing');
+  // editing-text.md "Find and replace": the boxes' words, while this person may replace them.
+  const replaceSource = usePdfReplaceSource(
+    ready,
+    textEdits,
+    mode === 'editing' && drawnLevel === 'edit',
+  );
   // "Dark pages": this person's look; "Layers": theirs too, and the drawer their pages are drawn with.
   const darkPages = usePdfDarkPages({ ownerId: scope.ownerId, onProblem: setProblem });
   const layerView = usePdfLayerView(
@@ -428,8 +435,10 @@ export function PdfDocumentSurface({
     follow: links.follow,
     step: history.step,
     onProblem: setProblem,
+    boxes: replaceSource,
   });
   const { selection: textSelection, find } = reading;
+  const replace = usePdfReplace({ find, source: replaceSource, edits: textEdits });
   // "Making a mark": the tool in hand, and the text marks it makes.
   // "A mark as it is made": this person's Drawing stroke sent as it grows, and the others' drawn.
   const sendStroke = usePdfDraftSend({ tabId, pages });
@@ -895,7 +904,11 @@ export function PdfDocumentSurface({
                     view={viewer.viewStore}
                   />
                   {find.open ? (
-                    <PdfFindBar find={find} onClosed={() => pagesElement?.focus()} />
+                    <PdfFindBar
+                      find={find}
+                      replace={replaceSource ? replace : null}
+                      onClosed={() => pagesElement?.focus()}
+                    />
                   ) : null}
                   {fullScreen.on ? null : (
                     <PdfViewerPageBar
