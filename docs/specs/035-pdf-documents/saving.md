@@ -162,6 +162,10 @@ shows, keeping its place ([Live editing and storage](live-editing-and-storage.md
   share and what differs (hairlines, a Type 3 glyph's colour, a page a few pixels high); the tolerance is never
   raised for one, and a named file that comes to draw alike fails until it is named no more. The second renderer
   is a tool of the validation, as qpdf is, and ships nowhere.
+- **Edited text against the second renderer**: a page whose text boxes are typed in, formatted, set partly in a
+  document font and made a list is baked as a rewrite and drawn by the engine and by PDF.js, within the same
+  tolerance, adding under half of it to what the two differ on for the file as stored
+  ([Editing text](editing-text.md#in-the-file)). Measured: 0.12% before the edit and after it.
 - A bake LiveDoc's servers make is the same code as a browser's; a file past `PDF_SERVER_BAKE_MAX_BYTES`, or a
   protected one, is baked only where a person or the CLI is
   ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)).

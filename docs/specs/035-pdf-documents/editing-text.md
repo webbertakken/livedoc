@@ -437,6 +437,8 @@ replace it silently.
   the rest, and logs `[pdf] text-rewrite count=<n> lost=<n> ms=<n>`; a runtime without the reader refuses the bake,
   logged `[pdf] text-rewrite unavailable`.
 - Text is written as text, in its font's own encoding, with a character map so other readers select and search it.
+- **Another reader draws it as LiveDoc does**: an edited page drawn by PDF.js stands within the second renderer's
+  tolerance of the engine's drawing ([Saving](saving.md#the-validators-claim)).
 - **A tagged file's structure** keeps its link to the edited text; where the engine cannot keep it, the file's
   PDF/UA claim is removed with a notice ([Accessibility](accessibility.md#what-a-written-file-keeps)).
 - A file with certificate signatures is edited only after the warning of
