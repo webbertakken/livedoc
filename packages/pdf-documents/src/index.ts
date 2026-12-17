@@ -123,6 +123,7 @@ export {
   PdfLiveChanges,
   type PdfLimitRefusal,
   type PdfRoot,
+  type ObjectEdited,
   type PdfStored,
 } from './live-changes';
 export { PdfStoredReplacement } from './stored-replacement';
@@ -248,6 +249,7 @@ export {
 } from './page-tags';
 export { PageText, type CharacterBox } from './page-text';
 export type { PagePicture, PagePictureBytes, PagePictures } from './page-pictures';
+export type { ObjectEdit, PageObject, PageObjectKind, PageObjects } from './page-objects';
 export { PageRules } from './page-rules';
 export { TextLook, type TextFace } from './text-look';
 export { intoFrame, outOfFrame, TextFragment, type TextFragmentRead } from './text-fragment';
@@ -278,6 +280,13 @@ export { BoxReplace } from './box-replace';
 export * from './text-format';
 export { TextBoxShape, type BoxAlign } from './text-box-shape';
 export { BoxPlace, type BoxSide } from './box-place';
+export {
+  OBJECT_HANDLES,
+  OBJECT_PLACE_KEYS,
+  ObjectPlace,
+  type ObjectBounds,
+  type ObjectHandle,
+} from './object-place';
 export {
   ObjectKey,
   ObjectName,

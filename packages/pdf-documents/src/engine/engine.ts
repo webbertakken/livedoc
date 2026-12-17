@@ -7,6 +7,7 @@ import { FieldTabOrder } from '../field-tab-order';
 import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
 import type { FileThread } from '../file-threads';
 import type { FieldValue } from '../field-value';
+import type { ObjectEdit } from '../page-objects';
 import { StampPictureBytes } from '../custom-stamp';
 import { bakeChanges } from './bake';
 import { bakeLiveChanges } from './bake-live-changes';
@@ -102,6 +103,8 @@ export function pdfEngineOver(
   let fieldValues: readonly FieldValue[] = [];
   // The values of the picture fields, drawn from the copy, and the bytes of each picture they name that was handed in.
   let pictureValues: readonly FieldValue[] = [];
+  // The pictures and shapes placed or deleted (objects.md "Placing"), drawn by every reader of the file.
+  let objectEdits: readonly ObjectEdit[] = [];
   let pictureBytes: ReadonlyMap<string, Uint8Array> = new Map();
   // fields.md "Picture fields": the file's picture fields, read once a file through the writer.
   let picturing: Promise<ReadonlySet<string>> | null = null;
@@ -185,6 +188,7 @@ export function pdfEngineOver(
       if (drawer && read?.ok) {
         drawer.hideMarks(marksHidden);
         textEdits.drawnBy(drawer);
+        drawer.showObjectEdits(objectEdits);
         drawer.showFieldValues(drawnByReaders(), await orderOf());
         view = { key, reader: drawer, layered: copy!.layered };
         if (copy!.layered) log(`[pdf] layer-view hidden=${layers!.length}`);
@@ -209,6 +213,8 @@ export function pdfEngineOver(
     marksHidden = [];
     reader.hideMarks(marksHidden);
     textEdits.forget();
+    objectEdits = [];
+    reader.showObjectEdits(objectEdits);
     fieldValues = [];
     pictureValues = [];
     pictureBytes = new Map();
@@ -306,6 +312,14 @@ export function pdfEngineOver(
       return read;
     },
     showTextEdits: (edits) => textEdits.show(edits, () => view?.reader),
+    pageObjects: async (index) => said(reader.pageObjects(index)),
+    showObjectEdits: async (edits) => {
+      objectEdits = [...edits];
+      reader.showObjectEdits(objectEdits);
+      view?.reader?.showObjectEdits(objectEdits);
+      const removed = objectEdits.filter((each) => !each.place).length;
+      log(`[pdf] object-edits count=${objectEdits.length} removed=${removed}`);
+    },
     layTextBox: async (edit) => said(await textEdits.lay(edit)),
     textLookAt: async (index, at) => said(reader.textLookAt(index, at)),
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),

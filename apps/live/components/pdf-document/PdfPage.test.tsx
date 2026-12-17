@@ -152,6 +152,7 @@ async function page(
         fields: async () => fields,
         pageTextBoxes: async () => ({ source: 'geometry', boxes: textBoxes, cut: false }),
         layTextBox: async () => null,
+        pageObjects: async () => ({ objects: [], cut: false }),
       }}
       drawer={drawer}
       marks={{ marks, fileOwn: new Set(fileOwn) }}

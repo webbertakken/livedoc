@@ -1,0 +1,141 @@
+// A picture's or a shape's gestures (docs/specs/035-pdf-documents/objects.md "Placing"): what a drag of the object,
+// of one of its handles or of its rotate handle asks of its place, and where its handles stand on screen. Pure: page
+// space in, page space out; view space only for where the handles are drawn.
+import {
+  BoxPlace,
+  OBJECT_HANDLES,
+  ObjectPlace,
+  PageView,
+  type ObjectBounds,
+  type ObjectHandle,
+  type PageMatrix,
+  type PagePoint,
+} from '@livedoc/pdf-documents';
+
+/** A drag of an object: of the object itself, of a handle, or of its rotate handle. */
+export type ObjectGesture =
+  | { readonly kind: 'move' }
+  | { readonly kind: 'size'; readonly handle: ObjectHandle }
+  | { readonly kind: 'rotate' };
+
+/** How a place changed, as it is counted and logged. */
+export type ObjectPlaceChange = 'moved' | 'resized' | 'rotated' | 'flipped';
+
+/** What each gesture changes. */
+export const GESTURE_CHANGES: Readonly<Record<ObjectGesture['kind'], ObjectPlaceChange>> = {
+  move: 'moved',
+  size: 'resized',
+  rotate: 'rotated',
+};
+
+/** The place a drag from `from` to `to` on the page asks; `free` (⇧) frees a corner's proportions. */
+export function placeOfDrag(
+  gesture: ObjectGesture,
+  place: ObjectPlace | undefined,
+  bounds: ObjectBounds,
+  from: PagePoint,
+  to: PagePoint,
+  free: boolean,
+): ObjectPlace {
+  const by = { x: to.x - from.x, y: to.y - from.y };
+  if (gesture.kind === 'move') return ObjectPlace.moved(place, by);
+  if (gesture.kind === 'size') return ObjectPlace.sized(place, bounds, gesture.handle, by, free);
+  return ObjectPlace.turnedTo(place, BoxPlace.handleAngle(ObjectPlace.pivot(place, bounds), to));
+}
+
+/** A handle as it is drawn: which it is, where it stands in view space, and its cursor. */
+export type ObjectHandleShown = {
+  readonly handle: ObjectHandle;
+  readonly at: PagePoint;
+  readonly cursor: string;
+};
+
+const CURSORS: Readonly<Record<string, string>> = {
+  '-1,1': 'nwse-resize',
+  '1,-1': 'nwse-resize',
+  '1,1': 'nesw-resize',
+  '-1,-1': 'nesw-resize',
+  '0,1': 'ns-resize',
+  '0,-1': 'ns-resize',
+  '1,0': 'ew-resize',
+  '-1,0': 'ew-resize',
+};
+
+/**
+ * Where an object's handles stand in view space as its place puts it, and the rotate handle's foot (its top side's
+ * middle) and knob, `gap` view units beyond it, away from its middle.
+ */
+export function objectHandlePlaces(
+  place: ObjectPlace | undefined,
+  bounds: ObjectBounds,
+  matrix: PageMatrix,
+  gap: number,
+): { handles: ObjectHandleShown[]; foot: PagePoint; knob: PagePoint } {
+  const [left, bottom, right, top] = bounds;
+  const placed = ObjectPlace.matrix(place, bounds);
+  const middle = { x: (left + right) / 2, y: (bottom + top) / 2 };
+  const view = (handle: { x: number; y: number }) =>
+    PageView.toView(
+      matrix,
+      PageView.toView(placed, {
+        x: middle.x + (handle.x * (right - left)) / 2,
+        y: middle.y + (handle.y * (top - bottom)) / 2,
+      }),
+    );
+  const handles = OBJECT_HANDLES.map((handle) => ({
+    handle,
+    at: view(handle),
+    cursor: CURSORS[`${handle.x},${handle.y}`]!,
+  }));
+  const centre = view({ x: 0, y: 0 });
+  const foot = view({ x: 0, y: 1 });
+  // Away from the middle; for a flat object, square to its length, up the screen.
+  const along = view({ x: 1, y: 0 });
+  const away =
+    Math.hypot(foot.x - centre.x, foot.y - centre.y) > 1e-6
+      ? { x: foot.x - centre.x, y: foot.y - centre.y }
+      : { x: along.y - centre.y, y: -(along.x - centre.x) };
+  const length = Math.hypot(away.x, away.y) || 1;
+  return {
+    handles,
+    foot,
+    knob: { x: foot.x + (away.x / length) * gap, y: foot.y + (away.y / length) * gap },
+  };
+}
+
+/** How far `point` is from the segment `a` to `b`. */
+function distanceTo(a: PagePoint, b: PagePoint, point: PagePoint): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const length = dx * dx + dy * dy;
+  const t =
+    length === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length));
+  return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy));
+}
+
+/**
+ * Whether `point` lies within the convex outline `corners`, either way round, or within `reach` of it: a flat
+ * outline, a line's, is reached along its length only.
+ */
+export function reachesOutline(
+  corners: readonly PagePoint[],
+  point: PagePoint,
+  reach: number,
+): boolean {
+  let sign = 0;
+  let inside = true;
+  for (let at = 0; at < corners.length; at += 1) {
+    const a = corners[at]!;
+    const b = corners[(at + 1) % corners.length]!;
+    const cross = (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
+    if (cross === 0) continue;
+    if (sign === 0) sign = Math.sign(cross);
+    else if (Math.sign(cross) !== sign) inside = false;
+  }
+  if (inside && sign !== 0) return true;
+  return corners.some(
+    (a, at) => distanceTo(a, corners[(at + 1) % corners.length]!, point) <= reach,
+  );
+}

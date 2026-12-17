@@ -1,6 +1,6 @@
 # Objects
 
-**Status: specified.** Nothing is built.
+**Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -10,15 +10,43 @@ The pieces of a PDF page's content other than its text: **pictures**, **shapes**
 
 ## Selecting
 
-- The **Object tool** (O) selects pictures and shapes; in Editing the Select tool selects them too, and text boxes.
-- A press selects the topmost object under the pointer; ⌥ with a press cycles to the ones beneath; a drag from empty
-  space selects every object it touches; ⇧ adds.
+- The **Object tool** (O) selects pictures and shapes. The toolbar's Object tool and View > Edit objects take it in
+  hand, checked while it is; Escape or taking it again puts it down. The Select tool keeps a press for text
+  `(default)`.
+- With the Object tool in hand, a page's pictures and shapes are outlined as the pointer passes over them and a
+  press selects the topmost under the pointer; ⌥ with a press cycles to the ones beneath; a drag from empty space
+  selects every object it touches; ⇧ adds.
 - A selected object shows its bounds, eight handles and a rotate handle; its size and place show in the side panel in
   the page's own units.
-- **What is one object** is the file's own: a picture is one; a shape is one path, or a group of paths the file drew
-  together (a form object), entered by a double press.
+- **What is one object** `(default)`: each of the page's own content objects that is not text, as the page's content
+  lists it: an image is a **picture**; a path, a form object or a shading is a **shape**. A form object, a group of
+  paths the file drew together, is one shape, never entered. An object is named by its index in the stored file's
+  page (`o:<n>`), as a text fragment is ([Live editing and storage](live-editing-and-storage.md#the-layout)).
+- **Its bounds** are the box around what it draws, as the engine reads it.
 - Objects the engine reads and LiveDoc does not change (shadings, patterns as fills, clipping paths, inline
   pictures) are selected and moved as wholes, never taken apart.
+
+## Placing
+
+- **An object's place** `(default)`: how far it is moved across and up the page (`moveX`, `moveY`, points), its
+  width and height as shares of its own (`scaleX`, `scaleY`), how far it is turned anticlockwise (`turn`, degrees)
+  and whether it is flipped (`flipX`, `flipY`), each absent where it is the object's own. About its middle as read,
+  it is sized and flipped along the page's axes, then turned, then moved: a moved object turns about its own middle
+  wherever it went.
+- **A drag** of a selected object moves it, shown as an outline as it goes, the pointer held on the page, and written
+  once let go as one step of undo. A pointer moved less than `PDF_DRAG_SLOP_PX` is a press.
+- **The handles** `(default)`: four corner handles and four side handles on its outline, and a rotate handle
+  `PDF_ROTATE_HANDLE_GAP_PX` above its top, as a mark's ([Marks](marks.md)). A handle moves its side or corner, the
+  opposite one staying; a corner keeps the proportions, ⇧ frees them. A side never comes nearer the opposite one than
+  `PDF_OBJECT_MIN_SIZE_PT`. The rotate handle turns it about its middle, snapped to `PDF_ROTATE_SNAP_DEGREES`.
+- **Selected** `(default)`: arrow keys move it `PDF_MARK_NUDGE_PT` the way they point on screen, ⇧
+  `PDF_MARK_NUDGE_FAR_PT`; ⌥ with an arrow resizes it by as much, the right side and the top moving; **Delete** or
+  **Backspace** deletes it. Each press is one step of undo.
+- **Format > Flip** flips the selected object horizontally or vertically about its middle; **Format > Rotate** turns
+  it a quarter, clockwise or counterclockwise.
+- **Escape** while a drag lasts puts the object back.
+- **Deleting** an object names it in `removed` as an `object` under its key (`p:4/o:7`): the page draws without it,
+  and Undo brings it back.
 
 ## Pictures
 
@@ -101,13 +129,17 @@ page furniture: followed in every mode, changed in Editing.
   once, the later write winning per property (its place, its size, its style).
 - An object's change is a live change naming the page and the object
   ([Live editing and storage](live-editing-and-storage.md#the-layout)); a new object has an id of its own.
+- **A placed object** is put under its key with `kind` `object` and its place's properties; a later change sets only
+  the properties it changes, so one person's move and another's turn both stand `(default)`. An entry with a
+  property outside its limits, or malformed, is read as no edit.
 - Deleting an object another person is moving ends their drag with "Ada deleted this."
 
 ## In the file
 
 - Every change here but a link's is a **rewrite** of the page's content, guarded as text edits are: the page is drawn
   before and after, and pixels changed outside the object's old and new bounds undo the change
-  ([Editing text](editing-text.md#guards)).
+  ([Editing text](editing-text.md#guards)). A placed object is written as its own matrix followed by its place; a
+  deleted one is left out of the page's content `(default)`.
 - A link is an annotation, and adding or changing one is written as an **addition**
   ([Saving](saving.md#addition-or-rewrite)); it is still an Editor's change, since it alters where the author's page
   leads.
@@ -116,11 +148,14 @@ page furniture: followed in every mode, changed in Editing.
 
 ## Limits
 
-| Constant                     | Value      | Why                                                                                       |
-| ---------------------------- | ---------- | ----------------------------------------------------------------------------------------- |
-| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                                      |
-| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it a page's objects are selected by dragging only, not outlined on hover |
-| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                               |
+| Constant                     | Value      | Why                                                                           |
+| ---------------------------- | ---------- | ----------------------------------------------------------------------------- |
+| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                          |
+| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered |
+| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                   |
+| `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                         |
+| `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                          |
+| `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side       |
 
 ## Share roles
 
@@ -143,7 +178,9 @@ page furniture: followed in every mode, changed in Editing.
 - `Pdf · Added · <Picture|Shape|Link>`, `Pdf · Changed · Object.<Moved|Resized|Rotated|Flipped|Cropped|Restyled|
 Replaced|Arranged|Aligned>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`. Never an address
   or a description.
-- Fingerprints: `[pdf] object-edit page=<name> kind=<kind> guard=<ok|failed>`, `[pdf] picture-added bytes=<n>
+- Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|deleted>`,
+  `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] object-edits count=<n> removed=<n>`,
+  `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|readback>`, `[pdf] picture-added bytes=<n>
 type=<type>`, `[pdf] link-refused reason=<scheme|length>`.
 
 ## Errors

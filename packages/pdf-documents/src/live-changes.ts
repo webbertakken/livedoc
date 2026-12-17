@@ -9,14 +9,15 @@ import { FieldValue } from './field-value';
 import { PDF_MAX_PAGES } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
+import { ObjectPlace } from './object-place';
 import { PdfChange, type RemovedKind } from './pdf-change';
 import type { AddedName } from './added-text-box';
 import {
   ObjectKey,
+  ObjectName,
   PageTextEntry,
   TextBoxEntry,
   TextBoxGroupEntry,
-  type ObjectName,
 } from './text-box-entry';
 
 /** Every root of the layout, in the spec's order. */
@@ -36,7 +37,13 @@ export const PDF_ROOTS = [
 ] as const;
 export type PdfRoot = (typeof PDF_ROOTS)[number];
 
-/** The stored file a state's changes are on. */
+/** A picture or a shape of the stored file placed, or deleted (`place` null), on its page. */
+export type ObjectEdited = {
+  readonly page: PageName;
+  readonly object: ObjectName;
+  readonly place: ObjectPlace | null;
+};
+
 /** The stored file: its key, its pages, and whether it holds comment threads a bake wrote into it (comments.md "In
  *  the file"), which a room's replacement says. */
 export type PdfStored = {
@@ -195,11 +202,33 @@ export const PdfLiveChanges = {
       .map(({ page, lines }) => ({ page, lines }));
   },
   /**
-   * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, or a text
-   * box edited. Such a bake does not begin with the stored file.
+   * The pictures and shapes of the stored file placed or deleted (objects.md "Placing"), each with its page and its
+   * object name, in the order of their keys: a deleted one's place null. An entry that is no place is left out.
+   */
+  objectEdits: (doc: Y.Doc): ObjectEdited[] => {
+    const edits = new Map<string, ObjectEdited>();
+    for (const [key, entry] of doc.getMap<unknown>('objects').entries()) {
+      const named = ObjectKey.parse(key);
+      const object = named && ObjectName.parse(named.object);
+      const place = entry instanceof Y.Map ? ObjectPlace.parse(entry.toJSON()) : null;
+      if (named && object && place) edits.set(key, { page: named.page, object, place });
+    }
+    for (const [key, entry] of doc.getMap<unknown>('removed').entries()) {
+      const named = ObjectKey.parse(key);
+      const object = named && ObjectName.parse(named.object);
+      if (named && object && entry instanceof Y.Map && entry.get('kind') === 'object')
+        edits.set(key, { page: named.page, object, place: null });
+    }
+    return [...edits].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, edit]) => edit);
+  },
+  /**
+   * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, a text
+   * box edited, or a picture or shape placed or deleted. Such a bake does not begin with the stored file.
    */
   rewrites: (doc: Y.Doc): boolean =>
-    PdfLiveChanges.pageTurns(doc).size > 0 || PdfLiveChanges.textBoxEdits(doc).length > 0,
+    PdfLiveChanges.pageTurns(doc).size > 0 ||
+    PdfLiveChanges.textBoxEdits(doc).length > 0 ||
+    PdfLiveChanges.objectEdits(doc).length > 0,
   /** What of the stored file was deleted, by id. */
   removed: (doc: Y.Doc): ReadonlyMap<string, RemovedKind> => {
     const removed = new Map<string, RemovedKind>();

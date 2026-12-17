@@ -426,3 +426,14 @@ export const PDF_REVOCATION_MAX_REDIRECTS = 2;
 /** (default) Revisions after the bake in a Participant's signed file (signing.md "The signed file is checked by the
  *  room"): a signature or a time stamp, then its verification information. Safe range: 2 to 4. */
 export const PDF_SIGNATURE_ADDITION_MAX_REVISIONS = 2;
+
+/** (default) An object's narrowest side after a resize, in points (objects.md "Limits"). Safe range: 1 to 12. */
+export const PDF_OBJECT_MIN_SIZE_PT = 4;
+/** (default) The most an object is sized up, each way, as a share of its own (objects.md "Limits"). Safe range: 10 to
+ *  1,000. */
+export const PDF_OBJECT_SCALE_MAX = 100;
+/** (default) How far an object may be moved, each way, in points: a page's largest side (objects.md "Limits"). */
+export const PDF_OBJECT_MOVE_MAX_PT = 14_400;
+/** (default) A page's pictures and shapes offered to Editing: past it, only the first that many (objects.md
+ *  "Limits"). Safe range: 1,000 to 20,000. */
+export const PDF_PAGE_MAX_OBJECTS_SHOWN = 5_000;

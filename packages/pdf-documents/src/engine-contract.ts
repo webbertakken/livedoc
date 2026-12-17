@@ -11,6 +11,7 @@ import type { CommentsExported, CommentsFileFormat, CommentsImported } from './c
 import type { EmbeddedFiles } from './embedded-file';
 import type { FileThread } from './file-threads';
 import type { FieldValue } from './field-value';
+import type { ObjectEdit, PageObjects } from './page-objects';
 import type { PageField } from './file-field';
 import type { FileSignature, SignatureCheck } from './file-signature';
 import type { LaterChanges } from './later-changes';
@@ -391,6 +392,17 @@ export type PdfEngine = {
    * never changed.
    */
   showTextEdits(edits: readonly TextBoxEdit[]): Promise<readonly (TextBoxLaidOut | null)[]>;
+  /**
+   * The page's pictures and shapes as Editing reaches them (objects.md "Selecting"), in the order its content draws
+   * them; null where there is no such page.
+   */
+  pageObjects(index: number): Promise<PageObjects | null>;
+  /**
+   * The pictures and shapes placed or deleted (objects.md "Placing"), drawn into every page, tile and thumbnail from
+   * now on, each in place of what the last call held. None until asked, and none again for a file opened after. The
+   * file is never changed.
+   */
+  showObjectEdits(edits: readonly ObjectEdit[]): Promise<void>;
   /**
    * A box laid out as it would be typed in, nothing drawn (editing-text.md "Typing": where the caret stands before a
    * box is changed); null where its page or fragments are not there.
