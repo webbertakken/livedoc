@@ -161,10 +161,11 @@ test('a text box set bold in its page’s own bold face, and italic in the docum
   // Written with the page's own Lora Bold: no font is embedded anew.
   await page.keyboard.press('Escape');
   const boldFile = popplerOf(await downloadedPdf(page));
-  expect(boldFile.text).toContain('A heading in Helvetica, set in Lora');
+  // Bold is wider: the line reflows inside its box.
+  expect(boldFile.text).toMatch(/A heading in Helvetica, set in\s+Lora/);
   expect((boldFile.fonts.match(/Lora/g) ?? []).length).toBe(embedded);
 
-  // Italic, which the page lacks, from Format > Text: Lora's italic of the document fonts, embedded as a subset.
+  // Italic, which the page lacks, from Format > Text: Lora's of the document fonts, embedded as a subset.
   await line.click({ position: { x: 4, y: box.height / 2 } });
   await expect(field).toBeFocused();
   await (await officeMenuItem(page, ['Format', 'Text', 'Italic'])).click();
@@ -175,6 +176,8 @@ test('a text box set bold in its page’s own bold face, and italic in the docum
   );
   await page.keyboard.press('Escape');
   const italicFile = popplerOf(await downloadedPdf(page));
-  expect((italicFile.fonts.match(/Lora/g) ?? []).length).toBe(embedded + 1);
+  // The bold line now italic too: Lora's bold italic, which the page lacks, embedded once.
+  expect(italicFile.fonts).toMatch(/Lora-BoldItalic\s+CID TrueType/);
+  expect(popplerOf(stored).fonts).not.toMatch(/Italic/);
   expectNoPageErrors(pageErrors);
 });
