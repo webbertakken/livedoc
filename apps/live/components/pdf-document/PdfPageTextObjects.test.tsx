@@ -50,6 +50,12 @@ describe('a text box moved by its edge', () => {
     const { view, edits } = await shown([box(3)]);
     // Only the band along its outline takes the pointer.
     expect((edgeOf(view.container, 3) as SVGElement).style.pointerEvents).toBe('stroke');
+    // It lies under the box, so a press inside the outline is the box's.
+    expect(
+      edgeOf(view.container, 3).compareDocumentPosition(
+        view.container.querySelector('[data-pdf-text-box="3"]')!,
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     await drag(edgeOf(view.container, 3), [100, 690], [130, 650]);
     expect(edits.restyle).toHaveBeenCalledWith(2, box(3), box(3).runs, { moveX: 30, moveY: -40 });
     expect(edits.settle).toHaveBeenCalled();

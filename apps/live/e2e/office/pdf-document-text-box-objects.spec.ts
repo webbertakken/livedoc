@@ -61,8 +61,8 @@ test('a text box is moved by its edge, turned by its handle and deleted, each wr
   await expect(heading).toHaveAttribute('role', 'textbox');
   const before = (await heading.boundingBox())!;
 
-  // A drag from the heading's top edge moves it down the page.
-  await page.mouse.move(before.x + before.width / 2, before.y + 1);
+  // A drag from the heading's top edge, just outside its outline, moves it down the page.
+  await page.mouse.move(before.x + before.width / 2, before.y - 2);
   await page.mouse.down();
   await page.mouse.move(before.x + before.width / 2, before.y + 60, { steps: 6 });
   await page.mouse.up();

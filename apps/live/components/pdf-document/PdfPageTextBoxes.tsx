@@ -7,7 +7,7 @@
 // a press places the caret, Enter opens it. Text that can't be edited as text says so under the pointer. Nothing of
 // the file is drawn as markup: geometry and LiveDoc's own words. A box that can be edited has an edge, a band
 // PDF_TEXT_BOX_EDGE_PX wide along its outline, a drag from which moves it ("Boxes as objects"); a focused box takes
-// the keys that move and delete it.
+// the keys that move and delete it. The edge lies under the boxes, so only its rim outside the outline is reached.
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import {
   PageView,
@@ -71,6 +71,25 @@ export function PdfPageTextBoxes({
       preserveAspectRatio="none"
       className="pointer-events-none absolute inset-0 h-full w-full"
     >
+      {onEdge
+        ? boxes
+            .filter((box) => box.readable)
+            .map((box) => (
+              <polygon
+                key={`edge-${box.fragments[0]}`}
+                aria-hidden="true"
+                data-pdf-text-box-edge={box.fragments[0]}
+                points={pointsOf(box)}
+                vectorEffect="non-scaling-stroke"
+                strokeWidth={PDF_TEXT_BOX_EDGE_PX}
+                onPointerDown={(event) => onEdge(box, event)}
+                // Only the band along the outline takes the pointer, and under the boxes: inside its outline a
+                // press is the box's, placing the caret; the rim outside it moves the box.
+                style={{ pointerEvents: 'stroke' }}
+                className="cursor-move fill-none stroke-transparent"
+              />
+            ))
+        : null}
       {boxes.map((box) => {
         const first = box.fragments[0]!;
         const editable = box.readable && Boolean(onPress);
@@ -106,24 +125,6 @@ export function PdfPageTextBoxes({
           </polygon>
         );
       })}
-      {onEdge
-        ? boxes
-            .filter((box) => box.readable)
-            .map((box) => (
-              <polygon
-                key={`edge-${box.fragments[0]}`}
-                aria-hidden="true"
-                data-pdf-text-box-edge={box.fragments[0]}
-                points={pointsOf(box)}
-                vectorEffect="non-scaling-stroke"
-                strokeWidth={PDF_TEXT_BOX_EDGE_PX}
-                onPointerDown={(event) => onEdge(box, event)}
-                // Only the band along the outline takes the pointer: the box inside it takes the caret.
-                style={{ pointerEvents: 'stroke' }}
-                className="cursor-move fill-none stroke-transparent"
-              />
-            ))
-        : null}
     </svg>
   );
 }
