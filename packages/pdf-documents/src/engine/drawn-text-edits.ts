@@ -5,6 +5,7 @@
 // filled, and its underline and strikethrough a filled band. The page's content is never regenerated here, so closing
 // the page drops every change: the stored file is never touched by drawing.
 import type { PagePoint } from '../engine-contract';
+import { ADDED_LOOK } from '../added-text-box';
 import { cosSinOf } from '../turn-geometry';
 import { matrixOf } from './object-matrix';
 import type { ReaderFile } from './reader-file';
@@ -38,11 +39,15 @@ export type DrawnRule = {
   readonly colour?: string;
 };
 
-/** An edit as a page is drawn with it: the fragments it takes out, by object index, and the runs and rules it puts in. */
+/**
+ * An edit as a page is drawn with it: the fragments it takes out, by object index, and the runs and rules it puts in;
+ * for an added box, its own size, the look its runs take (editing-text.md "Boxes as objects": Add).
+ */
 export type HeldTextEdit = {
   readonly remove: readonly number[];
   readonly runs: readonly DrawnRun[];
   readonly rules: readonly DrawnRule[];
+  readonly own?: number;
 };
 
 /** The look a run is drawn in, read from its fragment's object before anything of the page changes. */
@@ -126,19 +131,26 @@ export function applyTextEdits(file: ReaderFile, index: number, page: number): v
     return looks.get(at) ?? null;
   };
   try {
+    /** A run's look: its fragment's, or an added box's own, black and upright at its size. */
+    const lookOf = (edit: HeldTextEdit, at: number): Look | null =>
+      at === ADDED_LOOK
+        ? edit.own === undefined
+          ? null
+          : { font: 0, size: edit.own, matrix: [1, 0, 0, 1], fill: BLACK, stroke: null, mode: 0 }
+        : lookAt(at);
     for (const edit of edits) {
       for (const run of edit.runs) {
-        lookAt(run.look);
+        if (run.look !== ADDED_LOOK) lookAt(run.look);
         if (run.fontLook !== undefined) lookAt(run.fontLook);
       }
-      for (const rule of edit.rules) lookAt(rule.look);
+      for (const rule of edit.rules) if (rule.look !== ADDED_LOOK) lookAt(rule.look);
     }
     const removed = edits.flatMap((edit) =>
       edit.remove.map((at) => p.FPDFPage_GetObject(page, at)),
     );
     for (const edit of edits)
       for (const run of edit.runs) {
-        const look = lookAt(run.look);
+        const look = lookOf(edit, run.look);
         if (!look) continue;
         const font = run.face
           ? (file.boxFonts.get(run.face) ?? 0)
@@ -167,7 +179,7 @@ export function applyTextEdits(file: ReaderFile, index: number, page: number): v
       }
     for (const edit of edits)
       for (const rule of edit.rules) {
-        const fill = colourOf(rule.colour, lookAt(rule.look)?.fill ?? null) ?? BLACK;
+        const fill = colourOf(rule.colour, lookOf(edit, rule.look)?.fill ?? null) ?? BLACK;
         const [first, ...rest] = rule.corners;
         const path = p.FPDFPageObj_CreateNewPath(first.x, first.y);
         if (!path) continue;

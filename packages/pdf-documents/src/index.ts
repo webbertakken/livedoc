@@ -263,7 +263,23 @@ export { BoxText, type BoxRun } from './box-text';
 export * from './text-format';
 export { TextBoxShape, type BoxAlign } from './text-box-shape';
 export { BoxPlace, type BoxSide } from './box-place';
-export { ObjectKey, ObjectName, TextBoxEntry, type TextBoxEntryRun } from './text-box-entry';
+export {
+  ObjectKey,
+  ObjectName,
+  PageTextEntry,
+  TextBoxEntry,
+  type TextBoxEntryRun,
+} from './text-box-entry';
+export {
+  ADDED_LOOK,
+  AddedName,
+  AddedTextBox,
+  PDF_TEXT_BOX_NEW_SIZE_PT,
+  PDF_TEXT_BOX_NEW_WIDTH_PT,
+  type AddedTextBoxEntry,
+  type AddedTextBoxLook,
+  type AddedTextBoxRun,
+} from './added-text-box';
 export {
   BoxLayout,
   PDF_TEXT_ASCENT_EM,

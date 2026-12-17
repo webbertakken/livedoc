@@ -61,7 +61,11 @@ writes one shape `(default)`:
 - **An edited text box** is put whole under its first fragment's name: `kind` `text`; `lines`, each line's fragments
   by object name, as the box was grouped; `runs`, its words as runs `{ text, look, format? }`, `look` the object name
   of the fragment whose look a run takes, `format` what the run changes of it; and `format?`, the box's own
-  ([Editing text](editing-text.md#formatting)). An entry naming an object or a page twice, passing
+  ([Editing text](editing-text.md#formatting)).
+- **An added text box** is put under a fresh object name (`n:<id>`): `kind` `added`; `at`, its first line's start on
+  its baseline, `[x, y]` in page space; `width`; `size`; `font`, its family as the Default font was when it was
+  added; `runs`, its words as runs `{ text, format? }`, each taking the box's own look; and `format?`, the box's own
+  ([Editing text](editing-text.md#boxes-as-objects)) `(default)`. An entry naming an object or a page twice, passing
   `PDF_TEXT_BOX_MAX_CHARS` or `PDF_PAGE_FRAGMENTS_MAX`, holding a format outside its limits, or malformed is read as no
   edit `(default)`.
 - **The state names its stored file.** A client never applies live changes to a stored file other than `stored.blob`:

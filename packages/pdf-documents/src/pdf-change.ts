@@ -18,6 +18,7 @@ import type {
 } from './mark';
 import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
+import type { AddedName, AddedTextBoxEntry } from './added-text-box';
 import { ObjectKey, TextBoxEntry, type ObjectName } from './text-box-entry';
 import { wordsDiff } from './words-diff';
 
@@ -211,8 +212,14 @@ export const PdfChange = {
     id: TextBoxEntry.keyOf(page, entry),
     put: { ...entry },
   }),
-  /** A text box's edit taken away: the box is the stored file's again. */
-  clearTextBox: (page: PageName, first: ObjectName): PdfChange => ({
+  /** An added text box put whole under its own name (editing-text.md "Boxes as objects": Add). */
+  addTextBox: (page: PageName, name: AddedName, entry: AddedTextBoxEntry): PdfChange => ({
+    root: 'objects',
+    id: ObjectKey.of(page, name),
+    put: { ...entry },
+  }),
+  /** A text box's edit taken away: the box is the stored file's again, or an added box is gone. */
+  clearTextBox: (page: PageName, first: ObjectName | AddedName): PdfChange => ({
     root: 'objects',
     id: ObjectKey.of(page, first),
     remove: true,

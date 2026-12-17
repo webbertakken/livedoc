@@ -7,7 +7,7 @@
 // added is appended to the result afterwards, by the bake.
 import type { PageName } from '../page-name';
 import { PageName as PageNames } from '../page-name';
-import { TextBoxEntry } from '../text-box-entry';
+import { PageTextEntry } from '../text-box-entry';
 import type { PdfEngineLog, TextBoxEdit } from '../engine-contract';
 import { BoxFaceRack } from './box-face-rack';
 import { ReaderFile, type Pdfium } from './reader-file';
@@ -16,7 +16,7 @@ import { boxFaceNeeds, layTextEdit } from './text-edits';
 import type { MarkFaceSource } from './typesetter';
 
 /** A text box's edit as the live changes hold it, on its page. */
-export type TextBoxEdited = { readonly page: PageName; readonly edit: TextBoxEntry };
+export type TextBoxEdited = { readonly page: PageName; readonly edit: PageTextEntry };
 
 /**
  * The file with the boxes written in; `count` the boxes written, `lost` those whose page or fragments it lacks, and
@@ -84,7 +84,7 @@ export async function rewriteTextBoxes(
       );
     const placed = edits.map(({ page, edit }) => {
       const index = indexOf.get(page);
-      return index === undefined ? null : TextBoxEntry.edit(index, edit);
+      return index === undefined ? null : PageTextEntry.edit(index, edit);
     });
     const onPages = placed.filter((edit): edit is TextBoxEdit => edit !== null);
     // Every face the boxes ask for is read before any is laid out, so each face is cut once, to every box's glyphs.

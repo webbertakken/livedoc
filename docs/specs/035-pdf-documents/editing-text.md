@@ -249,6 +249,18 @@ replace it silently.
 ## Boxes as objects
 
 - **Add** a text box: the Text box tool, a drag for its width, then typing in the default font.
+- **The Text box tool** `(default)`: the toolbar's Text box and Insert > Text box take it in hand, checked while it is;
+  Escape or taking it again puts it down. A drag on a page sets the new box's left side and its width, its first
+  line's top where the drag starts, at least `PDF_TEXT_BOX_MIN_WIDTH_PT` wide; a press that never moves past
+  `PDF_DRAG_SLOP_PX` makes a box `PDF_TEXT_BOX_NEW_WIDTH_PT` wide. The box opens with the caret in it and the tool is
+  put down.
+- **A new box's look** `(default)`: the person's Default font, `PDF_TEXT_BOX_NEW_SIZE_PT`, black, left-aligned,
+  single-spaced, upright on the page; typed text takes it as it takes a fragment's look, and every format changes it.
+  Its words are drawn in the family's face and embedded as a subset, as [Missing glyphs](#missing-glyphs) embeds one.
+- **A new box left empty** as the caret leaves it is no box: nothing is written, and it is not outlined `(default)`.
+- **A new box is a box like any other**: typed in, formatted, moved, resized, turned and deleted as above, one step of
+  undo each; its place in the page's reading order is last. It is counted `Pdf · Added · TextBox` once its first words
+  are written, and logged `[pdf] text-added page=<n>`.
 - **Move** by its edge; **resize** by its handles, re-breaking its lines; **rotate** by its handle, snapping at 15°;
   **delete** with the box selected.
 - **A box's place is part of its format** `(default)`: how far it is moved across and up the page, its width, and how
@@ -353,6 +365,8 @@ replace it silently.
 | `PDF_TEXT_PARAGRAPH_SPACING_MAX`                         | 400         | `(default)` Space before or after a paragraph, in points                                 |
 | `PDF_TEXT_BOX_MIN_WIDTH_PT`                              | 12          | `(default)` A box's narrowest width, about two letters at 10 points                      |
 | `PDF_TEXT_BOX_PLACE_MAX_PT`                              | 14,400      | The farthest a box moves and its widest width: the largest page side PDF allows          |
+| `PDF_TEXT_BOX_NEW_WIDTH_PT`                              | 200         | `(default)` A new box's width from a press with no drag, in points                       |
+| `PDF_TEXT_BOX_NEW_SIZE_PT`                               | 12          | `(default)` A new box's size, in points: a document's usual body text                    |
 | `PDF_TEXT_BOX_EDGE_PX`                                   | 8           | `(default)` The band along a box's outline a drag moves it by, in pixels                 |
 
 ## Share roles
@@ -392,7 +406,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   `[pdf] glyph-missing count=<n> answered=<family|substitute|default|script|none>` (characters typed that the
   file's font lacks, a line for each answer), `[pdf] font-subset bytes=<n> glyphs=<n>` (a face a bake embeds),
   `[pdf] faces-failed face=<file>` (a face that did not load), `[pdf] font-notice page=<n>` (a box's notice shown),
-  `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` (a box moved, resized, turned or deleted).
+  `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` (a box moved, resized, turned or deleted),
+  `[pdf] text-added page=<n>` (a new box's first words written).
 
 ## Errors
 

@@ -5,9 +5,15 @@
 // out and puts in (drawn-text-edits.ts): runs of one look, face and format a line, and the underline and
 // strikethrough bands. Characters stand where the layout puts them: a run breaks where the reader's own advance would
 // put a character elsewhere, so spaced characters are a text object each.
-import { BoxLayout, type SetCharacter } from '../box-layout';
+import { ADDED_LOOK } from '../added-text-box';
+import {
+  BoxLayout,
+  PDF_TEXT_ASCENT_EM,
+  PDF_TEXT_DESCENT_EM,
+  type SetCharacter,
+} from '../box-layout';
 import { BoxPlace } from '../box-place';
-import { TextBoxShape } from '../text-box-shape';
+import { PDF_TEXT_SINGLE_LEADING, TextBoxShape } from '../text-box-shape';
 import { BoxText } from '../box-text';
 import {
   PDF_TEXT_RULE_EM,
@@ -17,6 +23,7 @@ import {
   type RunSetting,
 } from '../text-format';
 import type { BoxFaceStep, GlyphAnswer } from '../box-faces';
+import type { AddedTextBoxLook } from '../added-text-box';
 import type { FontSubstitute, PagePoint, TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
 import type { BoxFaceRack } from './box-face-rack';
 import {
@@ -66,7 +73,7 @@ function measure(
   text: string,
   looks: readonly number[],
   answered: readonly CharacterFace[],
-  byAt: ReadonlyMap<number, TextFragment>,
+  ownSize: (look: number) => number,
   settings: readonly (RunSetting | undefined)[] = [],
   supply: BoxFaceSupply | null = null,
 ): Measured {
@@ -104,7 +111,7 @@ function measure(
         );
       }
       const advance = known.get(key) ?? null;
-      const own = byAt.get(look)!.size;
+      const own = ownSize(look);
       const setting = settings[at];
       const shown =
         text[at] === '\n' || advance === null
@@ -267,8 +274,16 @@ function rulesOf(
   return rules;
 }
 
-/** A box's text, its looks and its fragments by object index, as an edit names them; null where one is gone. */
+/**
+ * A box's text, its looks and its fragments by object index, as an edit names them; null where one is gone. An added
+ * box has no fragments: each of its looks is its own (editing-text.md "Boxes as objects": Add).
+ */
 function readEdit(file: ReaderFile, edit: TextBoxEdit) {
+  if (edit.added) {
+    const looks = BoxText.looks(edit.text);
+    if (looks.some((look) => look !== ADDED_LOOK)) return null;
+    return { byAt: new Map<number, TextFragment>(), known: [], text: BoxText.plain(edit.text), looks };
+  }
   const read = readTextFragments(file, edit.page);
   if (!read) return null;
   const byAt = new Map(read.fragments.map((fragment) => [fragment.at, fragment]));
@@ -279,6 +294,45 @@ function readEdit(file: ReaderFile, edit: TextBoxEdit) {
   if (looks.some((look) => !byAt.has(look))) return null;
   return { byAt, known: lines as TextFragment[][], text: BoxText.plain(edit.text), looks };
 }
+
+/**
+ * The fonts of an edit's looks on the loaded `page`: the page's own, and for an added box its own look, no font of the
+ * file's, its size and its family as the name its chain is read from.
+ */
+function editFonts(
+  file: ReaderFile,
+  page: number,
+  edit: TextBoxEdit,
+): (look: number) => LookFont | null {
+  const fontOf = lookFonts(file, page);
+  const { added } = edit;
+  if (!added) return fontOf;
+  const own: LookFont = {
+    font: 0,
+    own: added.size,
+    scale: 1,
+    name: { family: added.font, bold: false, italic: false },
+  };
+  return (look) => (look === ADDED_LOOK ? own : fontOf(look));
+}
+
+/** An added box's shape: upright, its first line's start where it was added, single-spaced, left-aligned. */
+const addedShape = ({ at, width, size }: AddedTextBoxLook): TextBoxShape => ({
+  angle: 0,
+  left: at.x,
+  width,
+  indent: 0,
+  firstBaseline: at.y,
+  leading: size * PDF_TEXT_SINGLE_LEADING,
+  align: 'left',
+  size,
+});
+
+/** An added box's middle as it was added: the middle of its first line. */
+const addedMiddle = ({ at, width, size }: AddedTextBoxLook): PagePoint => ({
+  x: at.x + width / 2,
+  y: at.y + ((PDF_TEXT_ASCENT_EM - PDF_TEXT_DESCENT_EM) * size) / 2,
+});
 
 /** What the edits ask of the faces: the files to read first, and each face's characters, every box's. */
 export type BoxFaceNeeds = {
@@ -298,7 +352,7 @@ export function boxFaceNeeds(
     const read = readEdit(file, edit);
     if (!read) continue;
     file.withPage(edit.page, (page) => {
-      const fontOf = lookFonts(file, page);
+      const fontOf = editFonts(file, page, edit);
       const answered = answerCharacters(
         file,
         fontOf,
@@ -319,9 +373,12 @@ export function boxFaceNeeds(
   return { wanted, used };
 }
 
-/** What an edit's characters choose: each run's font, weight and slant, the box's fallback, and its page's own fonts. */
+/**
+ * What an edit's characters choose: each run's font, weight and slant, the box's fallback, and its page's own fonts;
+ * an added box's every character its run's family or the box's own, as no fragment's font draws it.
+ */
 const choicesOf = (edit: TextBoxEdit, fonts: readonly PageFont[]): CharacterChoices => ({
-  fonts: BoxText.formats(edit.text).map((format) => format?.font),
+  fonts: BoxText.formats(edit.text).map((format) => format?.font ?? edit.added?.font),
   styles: BoxText.formats(edit.text).map(
     (format) => format && { bold: format.bold, italic: format.italic },
   ),
@@ -367,27 +424,28 @@ export function layTextEdit(
   const read = readEdit(file, edit);
   if (!read) return null;
   const { byAt, known, text, looks } = read;
-  const inked = TextBoxShape.of(known, known[0]![0]!.angle);
+  const { added } = edit;
+  const inked = added ? addedShape(added) : TextBoxShape.of(known, known[0]![0]!.angle);
   const formats = BoxText.formats(edit.text);
-  const own = (look: number) => byAt.get(look)!.size;
+  const own = (look: number) => (look === ADDED_LOOK ? added!.size : byAt.get(look)!.size);
   const settings = formats.map((format, at) =>
     format ? RunFormat.setting(format, own(looks[at]!)) : undefined,
   );
   const chars: Characters = { text, looks, formats, settings, own };
   return file.withPage(edit.page, (page) => {
-    const fontOf = lookFonts(file, page);
+    const fontOf = editFonts(file, page, edit);
     const ownFonts = pageFonts(file, edit.page, page, fontOf);
     const choices = choicesOf(edit, ownFonts);
     const answered = answerCharacters(file, fontOf, text, looks, supply?.rack ?? null, choices);
     if (!answered) return null;
-    const measured = measure(file, fontOf, text, looks, answered.faces, byAt, settings, supply);
+    const measured = measure(file, fontOf, text, looks, answered.faces, own, settings, supply);
     // A line's glyphs reach past their ink by their side bearings: the box is as wide as its widest line set as it was.
     const set = known.map((line) => {
       const last = line.at(-1)!;
       const lastLooks = Array.from({ length: last.text.length }, () => last.at);
       const lastAnswered = answerCharacters(file, fontOf, last.text, lastLooks, null);
       const advance = lastAnswered
-        ? measure(file, fontOf, last.text, lastLooks, lastAnswered.faces, byAt).glyphs.reduce(
+        ? measure(file, fontOf, last.text, lastLooks, lastAnswered.faces, own).glyphs.reduce(
             (sum, glyph) => sum + glyph.advance,
             0,
           )
@@ -397,17 +455,21 @@ export function layTextEdit(
     // editing-text.md "Boxes as objects": the box laid out where its format places it.
     const shape = BoxPlace.shape(
       { ...inked, width: Math.max(inked.width, ...set) },
-      BoxPlace.middleOf(known.flat(), inked.angle),
+      added ? addedMiddle(added) : BoxPlace.middleOf(known.flat(), inked.angle),
       edit.format,
     );
     const layout = BoxLayout.lay(text, measured.glyphs, shape, edit.format);
     const missing = measured.missing.filter(Boolean).length;
-    const sizes = Object.fromEntries(known.flat().map((fragment) => [fragment.at, fragment.size]));
-    const fonts = Object.fromEntries(
-      known
+    const sizes = Object.fromEntries([
+      ...known.flat().map((fragment) => [fragment.at, fragment.size]),
+      ...(added ? [[ADDED_LOOK, added.size]] : []),
+    ]);
+    const fonts = Object.fromEntries([
+      ...known
         .flat()
         .map((fragment) => [fragment.at, shownFontName(fontOf(fragment.at)?.name.family ?? '')]),
-    );
+      ...(added ? [[ADDED_LOOK, added.font]] : []),
+    ]);
     // The box holds Type 3 text where one of its fragments is set in a font the page reads as drawings.
     const drawn = new Set(
       ownFonts.flatMap(({ faces }) =>
@@ -415,12 +477,13 @@ export function layTextEdit(
       ),
     );
     const drawings = known.flat().some((fragment) => drawn.has(fontOf(fragment.at)?.font));
-    const styles = Object.fromEntries(
-      known.flat().map((fragment) => {
+    const styles = Object.fromEntries([
+      ...known.flat().map((fragment) => {
         const name = fontOf(fragment.at)?.name;
         return [fragment.at, { bold: name?.bold ?? false, italic: name?.italic ?? false }];
       }),
-    );
+      ...(added ? [[ADDED_LOOK, { bold: false, italic: false }]] : []),
+    ]);
     return {
       laidOut: {
         shape,
@@ -444,6 +507,7 @@ export function layTextEdit(
         remove: known.flat().map((fragment) => fragment.at),
         runs: runsOf(chars, measured, layout, edit.format?.turn ?? 0),
         rules: rulesOf(chars, layout, measured.glyphs),
+        ...(added ? { own: added.size } : {}),
       },
     };
   });

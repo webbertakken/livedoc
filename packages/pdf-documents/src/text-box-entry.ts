@@ -5,6 +5,7 @@
 // lines' fragments and its words as runs, each run's look the name of the fragment whose look it takes and its format
 // what it changes of it, and the box's own format (editing-text.md "Formatting"). Pure: plain values, checked as they
 // arrive, since they come from other people's browsers.
+import { AddedName, AddedTextBox, type AddedTextBoxEntry } from './added-text-box';
 import type { BoxText } from './box-text';
 import type { TextBoxEdit } from './engine-contract';
 import { PDF_PAGE_FRAGMENTS_MAX, PDF_TEXT_BOX_MAX_CHARS } from './limits';
@@ -14,8 +15,8 @@ import { BoxFormat, RunFormat } from './text-format';
 /** An object of the stored file's page, by its index there. */
 export type ObjectName = `o:${number}`;
 
-/** An object's edit, by its page name and its object name. */
-export type ObjectKey = `${PageName}/${ObjectName}`;
+/** An object's edit, by its page name and its object name: a stored object's, or an added box's. */
+export type ObjectKey = `${PageName}/${ObjectName | AddedName}`;
 
 /** A run of one look and format, its look named by the fragment it takes it from. */
 export type TextBoxEntryRun = {
@@ -43,14 +44,14 @@ export const ObjectName = {
 } as const;
 
 export const ObjectKey = {
-  of: (page: PageName, object: ObjectName): ObjectKey => `${page}/${object}`,
+  of: (page: PageName, object: ObjectName | AddedName): ObjectKey => `${page}/${object}`,
   /** The page and the object a key names; null where it is no key. */
-  parse: (value: unknown): { page: PageName; object: ObjectName } | null => {
+  parse: (value: unknown): { page: PageName; object: ObjectName | AddedName } | null => {
     if (typeof value !== 'string') return null;
     const parts = value.split('/');
     if (parts.length !== 2) return null;
     const page = PageName.parse(parts[0]);
-    const object = ObjectName.parse(parts[1]);
+    const object = ObjectName.parse(parts[1]) ?? AddedName.parse(parts[1]);
     return page && object ? { page, object } : null;
   },
 } as const;
@@ -93,6 +94,18 @@ function runsOf(value: unknown, fragments: ReadonlySet<ObjectName>): TextBoxEntr
   }
   return runs;
 }
+
+/** A page's text edited: a box of its own text, or a box added to it. */
+export type PageTextEntry = TextBoxEntry | AddedTextBoxEntry;
+
+export const PageTextEntry = {
+  /** The entry an edit's value holds, read as its name says: an added box's under an added name. */
+  parse: (name: ObjectName | AddedName, value: unknown): PageTextEntry | null =>
+    AddedName.parse(name) ? AddedTextBox.parse(value) : TextBoxEntry.parse(value),
+  /** The edit the engine lays out, on the page at `page`. */
+  edit: (page: number, entry: PageTextEntry): TextBoxEdit =>
+    entry.kind === 'added' ? AddedTextBox.edit(page, entry) : TextBoxEntry.edit(page, entry),
+} as const;
 
 export const TextBoxEntry = {
   /** A box's edit from its lines' fragments, its words and its format, as the engine reads them. */
