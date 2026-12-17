@@ -4,6 +4,7 @@
 // selection is drawn over the page in the shell's focus colour.
 import { act, fireEvent, render } from '@testing-library/react';
 import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
+import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FieldBehaviour,
@@ -42,6 +43,8 @@ const NO_TEXT_EDITS: PdfTextEdits = {
   texts: new Map(),
   formats: new Map(),
   caret: PdfTextCaretStore.create(),
+  tool: PdfTextBoxTool.create(),
+  added: new Map(),
   edit: () => {},
   restyle: () => {},
   settle: () => {},

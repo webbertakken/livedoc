@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type RefObject,
 } from 'react';
 import {
   outOfFrame,
@@ -27,6 +28,7 @@ import {
 } from '@livedoc/pdf-documents';
 import { useConfirm } from '@/hooks/ui/useConfirm';
 import { debugLog } from '@/lib/debug-log';
+import { followPointer } from './pdf-follow-pointer';
 import { laidOutBox } from './pdf-text-caret';
 import {
   draftOf,
@@ -36,7 +38,7 @@ import {
 } from './pdf-text-box-gesture';
 import { deleteTextBox, placeTextBox, type TextBoxPlaceChange } from './pdf-text-box-place';
 import { wordsToChange } from './pdf-text-box-ready';
-import { textEditKey, type PdfTextEdits } from './usePdfTextEdits';
+import { textBoxId, textEditKey, type PdfTextEdits } from './usePdfTextEdits';
 
 /** What each gesture changes, as it is counted. */
 const CHANGES: Readonly<Record<TextBoxGesture, TextBoxPlaceChange>> = {
@@ -56,8 +58,8 @@ const ARROWS: Readonly<Record<string, PagePoint>> = {
 
 const ORIGIN: PagePoint = { x: 0, y: 0 };
 
-/** A box's outline while a gesture lasts: the box by its first fragment, and its corners in page space. */
-export type TextBoxShown = { readonly first: number; readonly corners: TextBox['corners'] };
+/** A box's outline while a gesture lasts: the box by its name on its page, and its corners in page space. */
+export type TextBoxShown = { readonly first: string; readonly corners: TextBox['corners'] };
 
 export type PdfTextBoxObjects = {
   /** The outline a gesture shows while it lasts. */
@@ -82,7 +84,7 @@ export function usePdfTextBoxObjects({
   matrix,
   viewOf,
   onTap,
-  onDeleted,
+  outlines,
 }: {
   engine: Pick<PdfEngine, 'layTextBox'>;
   edits: PdfTextEdits;
@@ -93,8 +95,8 @@ export function usePdfTextBoxObjects({
   viewOf: (event: { clientX: number; clientY: number }) => PagePoint;
   // A press on a box's edge that never became a drag, at a place in view space.
   onTap: (box: TextBox, view: PagePoint) => void;
-  // A box deleted from the keys: where focus goes.
-  onDeleted: (box: TextBox) => void;
+  // What holds the page's box outlines: a box deleted from the keys gives the next one the keys.
+  outlines: RefObject<HTMLElement | null>;
 }): PdfTextBoxObjects {
   const confirm = useConfirm();
   const [draft, setDraft] = useState<TextBoxShown | null>(null);
@@ -160,23 +162,13 @@ export function usePdfTextBoxObjects({
       if (event.button !== 0) return;
       event.preventDefault();
       event.stopPropagation();
-      // The pointer's events, captured on the edge or the handle it pressed (an SVG or an HTML element alike).
-      const target = event.currentTarget as HTMLElement;
-      target.setPointerCapture?.(event.pointerId);
       const geometry = geometryOf(box, edits.laid.get(textEditKey(index, box)));
       const startView = viewOf(event);
       const startPage = PageView.toPage(matrix, startView);
-      const first = box.fragments[0]!;
+      const first = textBoxId(box);
       // A side or the rotate handle drags at once; the edge only once it moves past the slop.
       let dragging = gesture !== 'move';
       let last: TextBoxDraft | null = null;
-      const stop = () => {
-        target.removeEventListener('pointermove', move);
-        target.removeEventListener('pointerup', up);
-        target.removeEventListener('pointercancel', stop);
-        cancel.current = null;
-        setDraft(null);
-      };
       const move = (moved: PointerEvent) => {
         const view = viewOf(moved);
         if (
@@ -191,17 +183,24 @@ export function usePdfTextBoxObjects({
         last = draftOf(gesture, geometry, startPage, page);
         setDraft({ first, corners: last.corners });
       };
-      const up = () => {
-        const done = last;
-        const tapped = !dragging;
-        stop();
-        if (tapped) onTap(box, startView);
-        else if (done) commit(box, () => done.format, CHANGES[gesture]);
+      const stopFollowing = followPointer(event.currentTarget, event.pointerId, {
+        move,
+        end: (_, cancelled) => {
+          const done = last;
+          const tapped = !dragging;
+          cancel.current = null;
+          setDraft(null);
+          if (cancelled) return;
+          if (tapped) onTap(box, startView);
+          else if (done) commit(box, () => done.format, CHANGES[gesture]);
+        },
+      });
+      // Escape puts the box back: the drag is no longer followed.
+      cancel.current = () => {
+        stopFollowing();
+        cancel.current = null;
+        setDraft(null);
       };
-      cancel.current = stop;
-      target.addEventListener('pointermove', move);
-      target.addEventListener('pointerup', up);
-      target.addEventListener('pointercancel', stop);
     },
     [commit, edits.laid, geometryOf, index, matrix, onTap, viewOf],
   );
@@ -222,8 +221,12 @@ export function usePdfTextBoxObjects({
   const onBoxKey = useCallback(
     (box: TextBox, event: { key: string; shiftKey: boolean; altKey: boolean }): boolean => {
       if (event.key === 'Delete' || event.key === 'Backspace') {
+        const each = [
+          ...(outlines.current?.querySelectorAll<SVGElement>('[data-pdf-text-box]') ?? []),
+        ];
+        const at = each.findIndex((outline) => outline.dataset.pdfTextBox === textBoxId(box));
         deleteTextBox(edits, index, box);
-        onDeleted(box);
+        (each[at + 1] ?? each[at - 1])?.focus();
         return true;
       }
       const arrow = ARROWS[event.key];
@@ -252,7 +255,7 @@ export function usePdfTextBoxObjects({
       commit(box, (geometry) => draftOf('move', geometry, origin, to).format, 'moved');
       return true;
     },
-    [commit, edits, index, matrix, onDeleted],
+    [commit, edits, index, matrix, outlines],
   );
 
   return { draft, startDrag, onBoxKey };

@@ -10,7 +10,8 @@ import { PDF_MAX_PAGES } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
 import { PdfChange, type RemovedKind } from './pdf-change';
-import { ObjectKey, TextBoxEntry } from './text-box-entry';
+import type { AddedName } from './added-text-box';
+import { ObjectKey, PageTextEntry, TextBoxEntry, type ObjectName } from './text-box-entry';
 
 /** Every root of the layout, in the spec's order. */
 export const PDF_ROOTS = [
@@ -144,19 +145,30 @@ export const PdfLiveChanges = {
     }
     return values.sort((a, b) => (a.field < b.field ? -1 : a.field > b.field ? 1 : 0));
   },
-  /** The text boxes edited, each with its page, in the order of their keys; an entry that is no edit is left out. */
-  textBoxEdits: (doc: Y.Doc): { page: PageName; edit: TextBoxEntry }[] => {
-    const edits: { key: string; page: PageName; edit: TextBoxEntry }[] = [];
+  /**
+   * The text boxes edited and added, each with its page and its object name, in the order of their keys; an entry
+   * that is no edit is left out.
+   */
+  textBoxEdits: (
+    doc: Y.Doc,
+  ): { page: PageName; object: ObjectName | AddedName; edit: PageTextEntry }[] => {
+    const edits: {
+      key: string;
+      page: PageName;
+      object: ObjectName | AddedName;
+      edit: PageTextEntry;
+    }[] = [];
     for (const [key, entry] of doc.getMap<unknown>('objects').entries()) {
       const named = ObjectKey.parse(key);
-      const edit = entry instanceof Y.Map ? TextBoxEntry.parse(entry.toJSON()) : null;
-      // An edit is held under its own first fragment's name, never another's.
-      if (named && edit && TextBoxEntry.keyOf(named.page, edit) === key)
-        edits.push({ key, page: named.page, edit });
+      if (!named || !(entry instanceof Y.Map)) continue;
+      const edit = PageTextEntry.parse(named.object, entry.toJSON());
+      // An edit is held under its own first fragment's name, never another's; an added box under its own.
+      if (edit && (edit.kind === 'added' || TextBoxEntry.keyOf(named.page, edit) === key))
+        edits.push({ key, page: named.page, object: named.object, edit });
     }
     return edits
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
-      .map(({ page, edit }) => ({ page, edit }));
+      .map(({ page, object, edit }) => ({ page, object, edit }));
   },
   /**
    * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, or a text

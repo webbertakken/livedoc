@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { BoxFormat, BoxText, TextBox, TextBoxLaidOut } from '@livedoc/pdf-documents';
 import { PdfTextCaretStore } from './pdf-text-caret-store';
+import { PdfTextBoxTool } from './pdf-text-box-tool';
 import {
   TEXT_BOLD,
   TEXT_ITALIC,
@@ -53,6 +54,8 @@ function setUp(format?: BoxFormat, laid: TextBoxLaidOut = LAID) {
     texts: new Map([[key, WORDS]]),
     formats: new Map(format ? [[key, format]] : []),
     caret,
+    tool: PdfTextBoxTool.create(),
+    added: new Map(),
     edit: vi.fn(),
     restyle: vi.fn(),
     settle: vi.fn(),

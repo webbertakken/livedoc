@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { BoxFormat, BoxText, TextBox, TextBoxLaidOut } from '@livedoc/pdf-documents';
 import { TEXT_SPACING } from './pdf-menus';
 import { PdfTextCaretStore } from './pdf-text-caret-store';
+import { PdfTextBoxTool } from './pdf-text-box-tool';
 import { textEditKey, type PdfTextEdits } from './usePdfTextEdits';
 import { usePdfTextSpacing } from './usePdfTextSpacing';
 
@@ -35,6 +36,8 @@ function setUp(format?: BoxFormat) {
     texts: new Map([[key, WORDS]]),
     formats: new Map(format ? [[key, format]] : []),
     caret,
+    tool: PdfTextBoxTool.create(),
+    added: new Map(),
     edit: vi.fn(),
     restyle: vi.fn(),
     settle: vi.fn(),

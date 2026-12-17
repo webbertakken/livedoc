@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ADDED_LOOK, AddedTextBox } from '../added-text-box';
 import { BoxPlace } from '../box-place';
 import { BoxText } from '../box-text';
 import { TextBoxEntry } from '../text-box-entry';
@@ -237,5 +238,28 @@ describe('rewriting a placed text box', () => {
     expect(laid.layout.lines.length).toBeGreaterThan(1);
     expect(laid.shape.width).toBe(120);
     expect(laid.shape.left + laid.shape.width).toBeCloseTo(own.shape.left + own.shape.width, 3);
+  });
+});
+
+// editing-text.md "Boxes as objects": Add. An added box is written in its family's face, embedded as a subset, where
+// it was added; every other text of the page kept.
+describe('rewriting an added text box', () => {
+  it('writes its words in its family’s face where it was added', async () => {
+    const stored = await textPdf(1);
+    const [page] = await pageNamesOf(stored);
+    const look = { at: { x: 72, y: 300 }, width: 300, size: 18, font: 'Lora' };
+    const entry = AddedTextBox.of(look, [{ text: 'A new box of words', look: ADDED_LOOK }]);
+    const written = await rewritten(stored, [{ page: page!, edit: entry }]);
+    expect(written).toMatchObject({ count: 1, lost: 0 });
+    expect(written.faces.some((face) => face.startsWith('lora/'))).toBe(true);
+    const text = textOf(written.bytes, 0);
+    expect(text).toContain('A new box of words');
+    expect(text).toContain('quick brown');
+    reader.open(written.bytes);
+    const box = reader.pageTextBoxes(0)!.boxes.find((each) => each.text === 'A new box of words')!;
+    reader.close();
+    expect(box.corners[0].x).toBeCloseTo(72, -1);
+    expect(box.corners[0].y).toBeGreaterThan(290);
+    expect(box.corners[0].y).toBeLessThan(300);
   });
 });

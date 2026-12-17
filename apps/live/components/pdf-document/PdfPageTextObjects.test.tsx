@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BoxText } from '@livedoc/pdf-documents';
+import { ADDED_LOOK, AddedTextBox, type BoxText } from '@livedoc/pdf-documents';
+import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
 import { textEditKey } from '@/lib/pdf-document/usePdfTextEdits';
 import { track } from '@/lib/telemetry';
 import { box, editsOf, laidOf, press, shown, WORDS } from './PdfPageTextEditing.testing';
@@ -15,6 +16,8 @@ vi.mock('@/hooks/ui/useConfirm', () => ({ useConfirm: () => asked.confirm }));
 // editing-text.md "Boxes as objects": a drag of a box's edge moves it, the side handles resize it and the rotate handle
 // turns it, each written once let go; a selected box's arrow keys move it, ⌥← ⌥→ resize it and Delete deletes it; a
 // box deleted is no longer outlined.
+
+const LOOK_ADDED = { at: { x: 72, y: 300 }, width: 100, size: 12, font: 'Arimo' };
 
 const settled = async () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 
@@ -153,5 +156,48 @@ describe('a selected text box', () => {
     fireEvent.keyDown(outline(3), { key: 'a' });
     await settled();
     expect(edits.restyle).not.toHaveBeenCalled();
+  });
+});
+
+// editing-text.md "Boxes as objects": The Text box tool. A drag sets a new box's left side and width, its first line's
+// top where it starts; the box opens with the caret, the tool put down; typed text takes the box's own look.
+describe('the Text box tool', () => {
+  it('adds a box where it is dragged, opens it, and types in its own look', async () => {
+    const tool = PdfTextBoxTool.create();
+    tool.set(true);
+    const { view, engine, edits, field } = await shown([box(3)], editsOf({ tool }));
+    const draw = view.container.querySelector('[data-pdf-text-box-draw]')!;
+    await drag(draw, [300, 500], [400, 480]);
+    expect(tool.inHand()).toBe(false);
+    expect(engine.layTextBox).toHaveBeenCalledWith({
+      page: 2,
+      lines: [],
+      text: [],
+      added: { at: { x: 300, y: 500 - 0.8 * 12 }, width: 100, size: 12, font: 'Arimo' },
+    });
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { value: 'Hi' } });
+    const [page, added, words] = vi.mocked(edits.edit).mock.calls.at(-1)!;
+    expect(page).toBe(2);
+    expect(added.added?.look.width).toBe(100);
+    expect(words).toEqual([{ text: 'Hi', look: ADDED_LOOK }]);
+    expect(view.container.querySelector('[data-pdf-text-box-draw]')).toBeNull();
+  });
+
+  it('is put down at Escape, adding nothing', async () => {
+    const tool = PdfTextBoxTool.create();
+    tool.set(true);
+    const { view, engine } = await shown([box(3)], editsOf({ tool }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await settled();
+    expect(tool.inHand()).toBe(false);
+    expect(view.container.querySelector('[data-pdf-text-box-draw]')).toBeNull();
+    expect(engine.layTextBox).not.toHaveBeenCalled();
+  });
+
+  it('outlines the boxes added to the page after its own', async () => {
+    const added = AddedTextBox.box('n:a', LOOK_ADDED, [{ text: 'New', look: ADDED_LOOK }]);
+    const { outline } = await shown([box(3)], editsOf({ added: new Map([[2, [added]]]) }));
+    expect(outline('n:a').getAttribute('aria-label')).toBe('New, page 3');
   });
 });

@@ -20,6 +20,11 @@ import {
   TextBoxEntry,
   ObjectKey,
   ObjectName,
+  ADDED_LOOK,
+  AddedTextBox,
+  PageTextEntry,
+  type AddedName,
+  type PageName,
   type PageInfo,
   type PdfEngine,
   type TextBox,
@@ -27,8 +32,10 @@ import {
   type TextBoxLaidOut,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
+import { track } from '@/lib/telemetry';
 import { fallbackAlone, withBoxFallback } from './pdf-default-font';
 import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
+import { PdfTextBoxTool } from './pdf-text-box-tool';
 import { PdfTextCaretStore } from './pdf-text-caret-store';
 
 type Engine = Pick<PdfEngine, 'showTextEdits'>;
@@ -50,8 +57,12 @@ export type PdfTextEdits = {
   readonly texts: ReadonlyMap<string, BoxText>;
   /** Each box's own format, by `textEditKey`: none for a box laid out as measured. */
   readonly formats: ReadonlyMap<string, BoxFormat>;
+  /** The boxes added to each page, by page index, as written or being typed (editing-text.md "Boxes as objects"). */
+  readonly added: ReadonlyMap<number, readonly TextBox[]>;
   /** Where the caret is among the boxes: what the toolbar and the Format menu change. */
   readonly caret: PdfTextCaretStore;
+  /** Whether the Text box tool is in hand: a drag on a page adds a box. */
+  readonly tool: PdfTextBoxTool;
   /** A box's words changed, its format kept. */
   edit: (page: number, box: TextBox, text: BoxText) => void;
   /** A box's words and its format set together: a format applied. */
@@ -60,11 +71,19 @@ export type PdfTextEdits = {
   settle: () => void;
 };
 
-/** A box's name among the edits: its page and its first fragment. */
-export const textEditKey = (page: number, box: Pick<TextBox, 'fragments'>): string =>
-  `${page}:${box.fragments[0]}`;
+/** A box's name on its page: its first fragment, or an added box's own name. */
+export const textBoxId = (box: Pick<TextBox, 'fragments' | 'added'>): string =>
+  box.added ? box.added.name : String(box.fragments[0]);
 
-type Shown = Omit<PdfTextEdits, 'caret' | 'edit' | 'restyle' | 'settle'> & {
+/** The look typed text takes where nothing in the box comes before it: its first run's, or the box's own. */
+export const firstLookOf = (box: Pick<TextBox, 'fragments' | 'added' | 'runs'>): number =>
+  box.runs[0]?.look ?? (box.added ? ADDED_LOOK : box.fragments[0]!);
+
+/** A box's name among the edits: its page and its name on it. */
+export const textEditKey = (page: number, box: Pick<TextBox, 'fragments' | 'added'>): string =>
+  `${page}:${textBoxId(box)}`;
+
+type Shown = Omit<PdfTextEdits, 'caret' | 'tool' | 'edit' | 'restyle' | 'settle'> & {
   readonly engine: Engine | null;
 };
 
@@ -82,21 +101,65 @@ const shownFor = (engine: Engine | null): Shown => ({
   laid: new Map(),
   texts: new Map(),
   formats: new Map(),
+  added: new Map(),
 });
 
 const sameWords = (one: BoxText, other: BoxText) => JSON.stringify(one) === JSON.stringify(other);
 
-/** Every edit the live changes hold on a page of the file, by its key, as the engine takes it. */
+/** Every edit the live changes hold on a page of the file, by its key, as the engine takes it; and the boxes added. */
 function heldEdits(doc: Y.Doc, pages: readonly Pick<PageInfo, 'name'>[]) {
   const index = new Map(pages.map(({ name }, at) => [name, at]));
   const edits = new Map<string, TextBoxEdit>();
-  for (const { page, edit } of PdfLiveChanges.textBoxEdits(doc)) {
+  const added = new Map<string, TextBox>();
+  for (const { page, object, edit } of PdfLiveChanges.textBoxEdits(doc)) {
     const at = index.get(page);
     if (at === undefined) continue;
-    const held = TextBoxEntry.edit(at, edit);
-    edits.set(textEditKey(at, { fragments: held.lines[0]! }), held);
+    const held = PageTextEntry.edit(at, edit);
+    if (edit.kind === 'added') {
+      const name = object as AddedName;
+      const box = AddedTextBox.box(name, AddedTextBox.look(edit), held.text);
+      added.set(textEditKey(at, box), box);
+      edits.set(textEditKey(at, box), held);
+    } else edits.set(textEditKey(at, { fragments: held.lines[0]! }), held);
   }
-  return edits;
+  return { edits, added };
+}
+
+/** Each page's added boxes, by page index, in the order of their keys. */
+function addedByPage(added: ReadonlyMap<string, TextBox>): Map<number, TextBox[]> {
+  const pages = new Map<number, TextBox[]>();
+  for (const [key, box] of added) {
+    const page = Number(key.slice(0, key.indexOf(':')));
+    const list = pages.get(page);
+    if (list) list.push(box);
+    else pages.set(page, [box]);
+  }
+  return pages;
+}
+
+/**
+ * The change that writes a box's words typed: its whole edit, or its edit taken away where the words are the box's
+ * own again; an added box put whole, or taken away once it holds no words (editing-text.md "Boxes as objects": Add).
+ */
+function changeOf(doc: Y.Doc, page: PageName, typed: Typing): PdfChange | null {
+  const { box, text, format } = typed;
+  const name = box.added ? box.added.name : ObjectName.of(box.fragments[0]!);
+  const held = doc.getMap('objects').has(ObjectKey.of(page, name));
+  if (box.added) {
+    if (BoxText.plain(text) === '') return held ? PdfChange.clearTextBox(page, name) : null;
+    if (!held) {
+      track('Pdf', 'Added', 'TextBox');
+      debugLog(`[pdf] text-added page=${typed.page + 1}`);
+    }
+    return PdfChange.addTextBox(
+      page,
+      box.added.name,
+      AddedTextBox.of(box.added.look, text, format),
+    );
+  }
+  if (!sameWords(text, box.runs) || !fallbackAlone(format))
+    return PdfChange.editTextBox(page, TextBoxEntry.of(box.lines, text, format));
+  return held ? PdfChange.clearTextBox(page, name) : null;
 }
 
 /**
@@ -116,12 +179,23 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
   const heldFormats = useRef(new Map<string, BoxFormat>());
   const [shown, setShown] = useState<Shown>(() => shownFor(engine));
   const [caret] = useState(PdfTextCaretStore.create);
+  const [tool] = useState(PdfTextBoxTool.create);
 
   const tell = useCallback(() => {
     if (!live) return;
-    const edits = heldEdits(live.binding.doc, live.pages);
-    for (const [key, { page, box, text, format }] of typing.current)
-      edits.set(key, { page, lines: box.lines, text, ...(format ? { format } : {}) });
+    const held = heldEdits(live.binding.doc, live.pages);
+    const { edits } = held;
+    const added = new Map(held.added);
+    for (const [key, { page, box, text, format }] of typing.current) {
+      edits.set(key, {
+        page,
+        lines: box.lines,
+        text,
+        ...(format ? { format } : {}),
+        ...(box.added ? { added: box.added.look } : {}),
+      });
+      if (box.added) added.set(key, box);
+    }
     const byPage = new Map<number, TextBoxEdit[]>();
     for (const edit of edits.values()) {
       const list = byPage.get(edit.page);
@@ -145,7 +219,7 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
     );
     heldFormats.current = formats;
     const own = (before: Shown) => (before.engine === live.engine ? before : shownFor(live.engine));
-    setShown((before) => ({ ...own(before), texts, formats }));
+    setShown((before) => ({ ...own(before), texts, formats, added: addedByPage(added) }));
     const now = (told.current += 1);
     live.engine
       .showTextEdits(all.map(([, each]) => each))
@@ -180,14 +254,8 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
       if (!typed || !live || !writable) return;
       const name = live.pages[typed.page]?.name;
       if (!name) return;
-      const first = ObjectName.of(typed.box.fragments[0]!);
       const { doc } = live.binding;
-      const change =
-        !sameWords(typed.text, typed.box.runs) || !fallbackAlone(typed.format)
-          ? PdfChange.editTextBox(name, TextBoxEntry.of(typed.box.lines, typed.text, typed.format))
-          : doc.getMap('objects').has(ObjectKey.of(name, first))
-            ? PdfChange.clearTextBox(name, first)
-            : null;
+      const change = changeOf(doc, name, typed);
       if (!change) return;
       const apply = () => PdfChange.apply(doc, change, PDF_LOCAL_ORIGIN);
       const refusal = live.undo ? live.undo.step({ page: name }, apply) : apply();
@@ -257,11 +325,24 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
       laid: current.laid,
       texts: current.texts,
       formats: current.formats,
+      added: current.added,
       caret,
+      tool,
       edit,
       restyle,
       settle,
     }),
-    [current.drawings, current.laid, current.texts, current.formats, caret, edit, restyle, settle],
+    [
+      current.drawings,
+      current.laid,
+      current.texts,
+      current.formats,
+      current.added,
+      caret,
+      tool,
+      edit,
+      restyle,
+      settle,
+    ],
   );
 }

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { ADDED_LOOK } from '../added-text-box';
 import { BoxText } from '../box-text';
 import type { PageBitmap, TextBoxEdit } from '../engine-contract';
 import { PageView } from '../page-view';
@@ -356,6 +357,40 @@ describe('a run in a chosen font', () => {
     const greek = await engine.layTextBox(inFont(box.lines, 'aΩ', look, 'Lora'));
     expect(greek!.answered).toEqual({ script: 1 });
     expect(greek!.substitutes).toEqual([{ font: 'Lora', family: 'Noto Sans' }]);
+    await engine.close();
+  });
+});
+
+// editing-text.md "Boxes as objects": Add. An added box has no fragments: its words are laid out in its family's face
+// within its width, where it was added, and drawn there.
+describe('an added text box', () => {
+  it('is laid out in its family within its width, turned by its format, and drawn', async () => {
+    const engine = await createPdfEngine({ wasm: readerWasm(), faces: markFaceFiles });
+    await engine.open(await textPdf(1));
+    const before = (await engine.drawPage(0, 1))!;
+    const look = { at: { x: 72, y: 300 }, width: 60, size: 12, font: 'Arimo' };
+    const text = [{ text: 'one two three four', look: ADDED_LOOK }];
+    const [laid] = await engine.showTextEdits([{ page: 0, lines: [], text, added: look }]);
+    expect(laid!.missing).toBe(0);
+    expect(laid!.layout.lines.length).toBeGreaterThan(1);
+    expect(laid!.layout.lines[0]!.baseline).toBe(300);
+    expect(laid!.sizes[ADDED_LOOK]).toBe(12);
+    expect(laid!.fonts[ADDED_LOOK]).toBe('Arimo');
+    expect(laid!.substitutes).toBeUndefined();
+    const after = (await engine.drawPage(0, 1))!;
+    // Its first line's top, 12 points over its baseline 300 points up a page 792 points high, in view points.
+    const top = 792 - 300 - 12;
+    const changed = differences(before, after, [70, top - 2, 136, top + 60]);
+    expect(changed.inside).toBeGreaterThan(50);
+    expect(changed.outside).toBe(0);
+    const turned = await engine.layTextBox({
+      page: 0,
+      lines: [],
+      text,
+      added: look,
+      format: { turn: 90 },
+    });
+    expect(turned!.shape.angle).toBe(90);
     await engine.close();
   });
 });

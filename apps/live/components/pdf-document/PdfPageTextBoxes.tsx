@@ -18,6 +18,8 @@ import {
   type TextBox,
 } from '@livedoc/pdf-documents';
 
+import { textBoxId } from '@/lib/pdf-document/usePdfTextEdits';
+
 export const PDF_TEXT_BOX_UNREADABLE = "This text can't be edited as text.";
 
 // How many of a box's words name it.
@@ -50,8 +52,8 @@ export function PdfPageTextBoxes({
   // Each box as it is outlined now: where a box typed in lies after its edit.
   boxes: readonly TextBox[];
   pageNumber: number;
-  // The first fragment of the box holding the caret.
-  held?: number | null;
+  // The name of the box holding the caret.
+  held?: string | null;
   // A press on a box that can be edited, and Enter on one.
   onPress?: (box: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => void;
   onOpen?: (box: TextBox) => void;
@@ -76,9 +78,9 @@ export function PdfPageTextBoxes({
             .filter((box) => box.readable)
             .map((box) => (
               <polygon
-                key={`edge-${box.fragments[0]}`}
+                key={`edge-${textBoxId(box)}`}
                 aria-hidden="true"
-                data-pdf-text-box-edge={box.fragments[0]}
+                data-pdf-text-box-edge={textBoxId(box)}
                 points={pointsOf(box)}
                 vectorEffect="non-scaling-stroke"
                 strokeWidth={PDF_TEXT_BOX_EDGE_PX}
@@ -91,7 +93,7 @@ export function PdfPageTextBoxes({
             ))
         : null}
       {boxes.map((box) => {
-        const first = box.fragments[0]!;
+        const first = textBoxId(box);
         const editable = box.readable && Boolean(onPress);
         return (
           <polygon

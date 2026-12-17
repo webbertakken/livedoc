@@ -2,6 +2,7 @@
 // boundary", opening.md "What is read", saving.md): the surface, the api and the CLI speak only this, never the
 // library beneath it. Every value that crosses it is typed and bounded; nothing of a file crosses as markup.
 import type { FaceStyle, GlyphAnswer } from './box-faces';
+import type { AddedTextBoxLook } from './added-text-box';
 import type { BoxLayout } from './box-layout';
 import type { TextBoxShape } from './text-box-shape';
 import type { BoxText } from './box-text';
@@ -246,6 +247,8 @@ export type TextBoxEdit = {
   readonly text: BoxText;
   /** What the box changes of what was measured (editing-text.md "Formatting"). */
   readonly format?: BoxFormat;
+  /** An added box's own look (editing-text.md "Boxes as objects": Add): it has no lines, its runs take this look. */
+  readonly added?: AddedTextBoxLook;
 };
 
 /**

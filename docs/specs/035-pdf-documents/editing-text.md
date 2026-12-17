@@ -8,8 +8,8 @@ underline, strikethrough and script, and a box's alignment, from the toolbar, Fo
 paragraph spacing, character spacing and scale from the Spacing panel; a character the file's font has no glyph for
 set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
 control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
-and Type 3 fonts; a box moved, resized, turned and deleted. Adding a box, holds, guards, Split and Join are not built
-yet.
+and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted. Holds, guards, Split and
+Join are not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -249,6 +249,18 @@ replace it silently.
 ## Boxes as objects
 
 - **Add** a text box: the Text box tool, a drag for its width, then typing in the default font.
+- **The Text box tool** `(default)`: the toolbar's Text box and Insert > Text box take it in hand, checked while it is;
+  Escape or taking it again puts it down. A drag on a page sets the new box's left side and its width, its first
+  line's top where the drag starts, at least `PDF_TEXT_BOX_MIN_WIDTH_PT` wide; a press that never moves past
+  `PDF_DRAG_SLOP_PX` makes a box `PDF_TEXT_BOX_NEW_WIDTH_PT` wide. The box opens with the caret in it and the tool is
+  put down.
+- **A new box's look** `(default)`: the person's Default font, `PDF_TEXT_BOX_NEW_SIZE_PT`, black, left-aligned,
+  single-spaced, upright on the page; typed text takes it as it takes a fragment's look, and every format changes it.
+  Its words are drawn in the family's face and embedded as a subset, as [Missing glyphs](#missing-glyphs) embeds one.
+- **A new box left empty** as the caret leaves it is no box: nothing is written, and it is not outlined `(default)`.
+- **A new box is a box like any other**: typed in, formatted, moved, resized, turned and deleted as above, one step of
+  undo each; its place in the page's reading order is last. It is counted `Pdf · Added · TextBox` once its first words
+  are written, and logged `[pdf] text-added page=<n>`.
 - **Move** by its edge; **resize** by its handles, re-breaking its lines; **rotate** by its handle, snapping at 15°;
   **delete** with the box selected.
 - **A box's place is part of its format** `(default)`: how far it is moved across and up the page, its width, and how
@@ -354,6 +366,8 @@ replace it silently.
 | `PDF_TEXT_PARAGRAPH_SPACING_MAX`                         | 400         | `(default)` Space before or after a paragraph, in points                                  |
 | `PDF_TEXT_BOX_MIN_WIDTH_PT`                              | 12          | `(default)` A box's narrowest width, about two letters at 10 points                       |
 | `PDF_TEXT_BOX_PLACE_MAX_PT`                              | 14,400      | The farthest a box moves and its widest width: the largest page side PDF allows           |
+| `PDF_TEXT_BOX_NEW_WIDTH_PT`                              | 200         | `(default)` A new box's width from a press with no drag, in points                        |
+| `PDF_TEXT_BOX_NEW_SIZE_PT`                               | 12          | `(default)` A new box's size, in points: a document's usual body text                     |
 | `PDF_TEXT_BOX_EDGE_PX`                                   | 12          | `(default)` The band along a box's outline a drag moves it by, half outside it, in pixels |
 
 ## Share roles
@@ -393,7 +407,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   `[pdf] glyph-missing count=<n> answered=<family|substitute|default|script|none>` (characters typed that the
   file's font lacks, a line for each answer), `[pdf] font-subset bytes=<n> glyphs=<n>` (a face a bake embeds),
   `[pdf] faces-failed face=<file>` (a face that did not load), `[pdf] font-notice page=<n>` (a box's notice shown),
-  `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` (a box moved, resized, turned or deleted).
+  `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` (a box moved, resized, turned or deleted),
+  `[pdf] text-added page=<n>` (a new box's first words written).
 
 ## Errors
 

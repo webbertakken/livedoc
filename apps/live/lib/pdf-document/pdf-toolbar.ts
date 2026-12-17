@@ -247,7 +247,7 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
   editing: [
     group('content', 'Content', [
       toggle(EDIT_TEXT, 'Edit text', 'edit', lucideTextCursorInput),
-      toggle(INSERT_TEXT_BOX, 'Text box', 'edit', lucideType),
+      toggle(INSERT_TEXT_BOX, 'Text box', 'edit', lucideType, BUILT),
       button(INSERT_PICTURE, 'Picture', 'edit', lucideImage),
       toggle(INSERT_LINK, 'Link', 'edit', lucideLink),
       toggle(EDIT_OBJECTS, 'Object tool', 'edit', lucideSquareDashedMousePointer),
