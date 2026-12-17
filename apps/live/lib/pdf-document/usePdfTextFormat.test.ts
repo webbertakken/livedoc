@@ -198,8 +198,11 @@ describe('the caret’s box formatted', () => {
   });
 
   it('makes a fragment bold of its own regular, and bold again with no format', () => {
-    const own = { ...LAID, styles: { 3: { bold: true, italic: false }, 5: REGULAR } };
-    const { edits, view, place } = setUp(undefined, own as TextBoxLaidOut);
+    const own: TextBoxLaidOut = {
+      ...LAID,
+      styles: { 3: { bold: true, italic: false }, 5: REGULAR },
+    };
+    const { edits, view, place } = setUp(undefined, own);
     place(0, 5);
     expect(view.result.current.actions[TEXT_BOLD]!.checked).toBe(true);
     act(() => view.result.current.actions[TEXT_BOLD]!.run());
