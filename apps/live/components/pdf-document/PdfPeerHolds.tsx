@@ -64,8 +64,11 @@ function quadsBounds(quads: readonly Quad[]): Bounds {
 const within = ([left, bottom, right, top]: Bounds, at: PagePoint): boolean =>
   at.x >= left && at.x <= right && at.y >= bottom && at.y <= top;
 
-/** One hold's box: drawn afresh each time it moves (keyed by what is held and where), so its name shows from then. */
-function PeerBox({
+/**
+ * One hold's box: drawn afresh each time it moves (keyed by what is held and where), so its name shows from then. A
+ * text box typed in (editing-text.md "Together") is outlined by the page's boxes, and named here.
+ */
+export function PeerBox({
   kind,
   held,
   person,
@@ -77,7 +80,7 @@ function PeerBox({
   height,
   hover,
 }: {
-  kind: 'mark' | 'text' | 'field';
+  kind: 'mark' | 'text' | 'field' | 'typing';
   held: string;
   person: { id: string; name: string };
   color: string;
@@ -94,6 +97,7 @@ function PeerBox({
       data-pdf-peer-hold={kind === 'mark' ? held : undefined}
       data-pdf-peer-text={kind === 'text' ? held : undefined}
       data-pdf-peer-field={kind === 'field' ? held : undefined}
+      data-pdf-peer-typing={kind === 'typing' ? held : undefined}
       data-pdf-peer={person.id}
       className="pointer-events-none absolute"
       style={{

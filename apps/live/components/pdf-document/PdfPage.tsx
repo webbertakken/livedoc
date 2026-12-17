@@ -42,7 +42,12 @@ import { linkBox, PdfPageLinks, percentStyle } from './PdfPageLinks';
 import { PdfPeerHolds, peerFieldBoxesOf } from './PdfPeerHolds';
 import { PdfPageFields } from './PdfPageFields';
 import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
-import type { PdfPeerField, PdfPeerHold, PdfPeerText } from '@/lib/pdf-document/pdf-presence-held';
+import type {
+  PdfPeerField,
+  PdfPeerHold,
+  PdfPeerText,
+  PdfPeerTyping,
+} from '@/lib/pdf-document/pdf-presence-held';
 import { usePdfPeerTexts } from '@/lib/pdf-document/usePdfPeerTexts';
 import type { PdfPeerDraft } from '@/lib/pdf-document/pdf-draft-store';
 import { PdfPageReading, pageRegionName } from './PdfPageReading';
@@ -87,6 +92,8 @@ import { PdfPageTextEditing } from './PdfPageTextEditing';
 
 /** No collaborator in a field of the page. */
 const NO_PEER_FIELDS: readonly PdfPeerField[] = [];
+/** Nobody typing in a text box of the page. */
+const NO_PEER_TYPING: readonly PdfPeerTyping[] = [];
 
 export const PdfPage = memo(function PdfPage({
   index,
@@ -124,6 +131,7 @@ export const PdfPage = memo(function PdfPage({
   holds,
   peerTexts,
   peerFields = NO_PEER_FIELDS,
+  peerTyping = NO_PEER_TYPING,
   peerDrafts,
   threads = null,
   filling = null,
@@ -195,6 +203,8 @@ export const PdfPage = memo(function PdfPage({
   peerTexts: readonly PdfPeerText[];
   // The collaborators in a field of this page, by its place in the page's tab order (fields.md "Together").
   peerFields?: readonly PdfPeerField[];
+  // The collaborators typing in a text box of this page (editing-text.md "Together").
+  peerTyping?: readonly PdfPeerTyping[];
   // Collaborators' Drawing strokes on the page as they are drawn.
   peerDrafts: readonly PdfPeerDraft[];
   // The threads on this page's marks: their counts, the one selected, and how a press opens one (comments.md).
@@ -497,6 +507,7 @@ export const PdfPage = memo(function PdfPage({
           width={shown.width}
           height={shown.height}
           gap={PDF_ROTATE_HANDLE_GAP_PX / cssPerPoint}
+          peerTyping={peerTyping}
         />
       ) : null}
       {matrix ? (

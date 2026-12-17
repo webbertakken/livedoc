@@ -13,8 +13,8 @@ another owner, a PDF tab never shared between documents, the Trash, and This Bro
 arriving there, synced, taken offline, copied and purged, and a cloud PDF's file kept once read. Opening a cloud PDF
 without a connection, the stored file replaced for the budget in This Browser, branches, the copy dialog, versions,
 what the servers make (but a browser's thumbnail, which is built), the selection an undo puts back and the line a
-dimmed Undo says are not built; nor, of presence, a person's colour on a thumbnail, anything held (a text selection,
-a mark, an object, a text box typed in) and the mode in an avatar's tooltip, each drawn with the area that shows it.
+dimmed Undo says are not built; nor, of presence, an object held and the mode in an avatar's tooltip, each drawn with
+the area that shows it.
 
 How a [PDF document](pdf-document.md) is changed by people and agents at once, stored, kept offline, branched,
 copied, versioned, searched and listed, when the thing they share is a file of bytes only an engine reads. The
@@ -172,7 +172,8 @@ writes one shape `(default)`:
 
 - **On the wire**: `pdf-presence` with the tab, the page name in view, the person's
   [editing mode](editing-modes.md#what-the-others-see), and at most one of: a text selection (page name, first and
-  last character), a selected mark or object (its name), a text box being typed in (its name), a field being filled
+  last character), a selected mark or object (its name), a text box being typed in (its page name and its name on the
+  page), a field being filled
   (its page name and its place in that page's tab order, since a field's full name may be any text) `(default)`. A
   person who leaves the tab says the tab with no page. Never stored or replayed.
 - **Refused** by whoever receives it, drawing nothing, when a name is malformed or the op passes

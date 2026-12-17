@@ -39,3 +39,43 @@ describe('PdfTextCaretStore', () => {
     expect(other).toHaveBeenCalledTimes(1);
   });
 });
+
+// editing-text.md "Together": the hold starts as the caret is placed in a box, and every key with it there again.
+describe('PdfTextCaretStore keyed', () => {
+  const box = { fragments: [3] } as unknown as TextBox;
+  const other = { fragments: [8] } as unknown as TextBox;
+  const at = { page: 1, box, start: 0, end: 0, laid: {} as TextBoxLaidOut };
+
+  it('starts the clock as the caret is placed in a box, and not as it moves within it', () => {
+    let now = 1_000;
+    const store = PdfTextCaretStore.create(() => now);
+    expect(store.keyedAt()).toBeNull();
+    store.set(at);
+    expect(store.keyedAt()).toBe(1_000);
+    now = 2_000;
+    store.set({ ...at, start: 1, end: 1 });
+    expect(store.keyedAt()).toBe(1_000);
+    store.set({ ...at, box: other });
+    expect(store.keyedAt()).toBe(2_000);
+    now = 3_000;
+    store.set({ ...at, box: other, page: 2 });
+    expect(store.keyedAt()).toBe(3_000);
+  });
+
+  it('starts it again at each key, telling its listeners, and forgets it as the caret leaves', () => {
+    let now = 1_000;
+    const store = PdfTextCaretStore.create(() => now);
+    const heard = vi.fn();
+    store.subscribe(heard);
+    store.keyed();
+    expect(store.keyedAt()).toBeNull();
+    expect(heard).not.toHaveBeenCalled();
+    store.set(at);
+    now = 4_000;
+    store.keyed();
+    expect(store.keyedAt()).toBe(4_000);
+    expect(heard).toHaveBeenCalledTimes(2);
+    store.set(null);
+    expect(store.keyedAt()).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
-import { Mark, PageName, PdfChange, PdfLiveChanges } from '@livedoc/pdf-documents';
+import { Mark, ObjectName, PageName, PdfChange, PdfLiveChanges } from '@livedoc/pdf-documents';
 import { PDF_CARRY_ORIGIN } from './pdf-carry';
 import { PDF_LOCAL_ORIGIN, pdfUndo, type PdfUndoPlace } from './pdf-undo';
 
@@ -303,5 +303,37 @@ describe('pdfUndo, an open step', () => {
     expect(ids(doc)).toEqual([]);
     undo.redo();
     expect(PdfLiveChanges.mark(doc, 't')).toEqual({ ...text, words: 'Hi there' });
+  });
+});
+
+// editing-text.md "Together": two edits to one box, the later winning; the other kept in its maker's undo.
+describe('pdfUndo, two people writing one text box', () => {
+  const look = ObjectName.of(4);
+  const boxEdit = (text: string) =>
+    PdfChange.editTextBox(page, { kind: 'text', lines: [[look]], runs: [{ text, look }] });
+  const words = (doc: Y.Doc) =>
+    PdfLiveChanges.textBoxEdits(doc).map(({ edit }) =>
+      edit.kind === 'text' ? edit.runs.map((run) => run.text).join('') : null,
+    );
+  const hear = (from: Y.Doc, to: Y.Doc) => Y.applyUpdate(to, PdfLiveChanges.encode(from));
+
+  it('leaves the later words standing where the earlier writer undoes', () => {
+    const ada = person();
+    const grace = person();
+    ada.undo.step({ page }, () => PdfChange.apply(ada.doc, boxEdit('Ada’s'), PDF_LOCAL_ORIGIN));
+    hear(ada.doc, grace.doc);
+    grace.undo.step({ page }, () =>
+      PdfChange.apply(grace.doc, boxEdit('Grace’s'), PDF_LOCAL_ORIGIN),
+    );
+    hear(grace.doc, ada.doc);
+    ada.undo.undo();
+    hear(ada.doc, grace.doc);
+    expect(words(ada.doc)).toEqual(['Grace’s']);
+    expect(words(grace.doc)).toEqual(['Grace’s']);
+    // The later writer's undo takes theirs back to the words they wrote over.
+    grace.undo.undo();
+    hear(grace.doc, ada.doc);
+    expect(words(grace.doc)).toEqual(['Ada’s']);
+    expect(words(ada.doc)).toEqual(['Ada’s']);
   });
 });

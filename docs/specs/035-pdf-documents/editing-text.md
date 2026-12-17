@@ -8,8 +8,8 @@ underline, strikethrough and script, and a box's alignment, from the toolbar, Fo
 paragraph spacing, character spacing and scale from the Spacing panel; a character the file's font has no glyph for
 set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
 control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
-and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted. Holds, guards, Split and
-Join are not built yet.
+and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted; a box typed in held for its
+typist. Guards, Split and Join, and Show changes in version history (with version history itself) are not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -340,6 +340,17 @@ replace it silently.
   person's colour with their name, and cannot place a caret in it until the caret leaves or
   `PDF_TEXT_BOX_HOLD_MS` passes without a keystroke. Different boxes of one page are edited by different people at
   once.
+- **The hold** starts as the caret is placed in a box, and every key pressed or text put in with the caret there
+  starts it again `(default)`. It is said as the person's presence: the box's page name and its name on that page, its
+  first fragment's `o:<n>` or an added box's own name ([Presence](live-editing-and-storage.md#presence)); it is
+  held before a field, a mark or text selected.
+- **Drawn for whoever is in Editing**, where boxes show: an outline round the box where its lines now lie, its
+  person's name over it for `PDF_PRESENCE_FRESH_MS` after the hold starts and while the pointer is over it, as a
+  held mark is. In Viewing and Reviewing the words change as typed, unoutlined, as boxes are not read there
+  `(default)`.
+- **A held box is not the others' to change**: a press in it, Enter on it, a drag from its edge and the keys that move
+  or delete it do nothing; to assistive technology it is a text field unavailable, described "<name> is typing
+  here." A press is logged `[pdf] text-box-held page=<n>`.
 - A box's edit is one live change per pause in typing (`PDF_UNDO_GROUP_MS` without a keystroke) and as the caret
   leaves it: the box's whole value, put under its first fragment's name, replacing the fragments it came from
   ([Live editing and storage](live-editing-and-storage.md#the-layout)). Everyone draws it as the person typing does,
@@ -440,7 +451,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   file's font lacks, a line for each answer), `[pdf] font-subset bytes=<n> glyphs=<n>` (a face a bake embeds),
   `[pdf] faces-failed face=<file>` (a face that did not load), `[pdf] font-notice page=<n>` (a box's notice shown),
   `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` (a box moved, resized, turned or deleted),
-  `[pdf] text-added page=<n>` (a new box's first words written), `[pdf] replace-all ...` and `[pdf] replace-failed ...`
+  `[pdf] text-added page=<n>` (a new box's first words written), `[pdf] text-box-held page=<n>` (a press in a box
+  another person holds), `[pdf] replace-all ...` and `[pdf] replace-failed ...`
   ([Find and replace](#find-and-replace)).
 
 ## Errors

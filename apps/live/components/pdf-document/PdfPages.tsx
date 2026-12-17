@@ -38,9 +38,11 @@ import {
   peerHoldsOn,
   peerFieldsOn,
   peerTextsOn,
+  peerTypingOn,
   type PdfPeerField,
   type PdfPeerHold,
   type PdfPeerText,
+  type PdfPeerTyping,
 } from '@/lib/pdf-document/pdf-presence-held';
 import type { PdfPresencePeer } from '@/lib/pdf-document/pdf-presence-store';
 import type { PdfPeerDraft } from '@/lib/pdf-document/pdf-draft-store';
@@ -53,6 +55,7 @@ const NO_MARKS_CHOSEN: readonly string[] = [];
 const NO_HOLDS: readonly PdfPeerHold[] = [];
 const NO_TEXTS: readonly PdfPeerText[] = [];
 const NO_PEER_FIELDS: readonly PdfPeerField[] = [];
+const NO_PEER_TYPING: readonly PdfPeerTyping[] = [];
 const NO_DRAFTS: readonly PdfPeerDraft[] = [];
 
 export function PdfPages({
@@ -208,6 +211,14 @@ export function PdfPages({
         out.set(peer.place.held.page, peerFieldsOn(peers, peer.place.held.page));
     return out;
   }, [peers]);
+  // The text boxes they type in, by page name (editing-text.md "Together").
+  const peerTyping = useMemo(() => {
+    const out = new Map<string, readonly PdfPeerTyping[]>();
+    for (const peer of peers)
+      if (peer.place.held?.what === 'typing' && !out.has(peer.place.held.page))
+        out.set(peer.place.held.page, peerTypingOn(peers, peer.place.held.page));
+    return out;
+  }, [peers]);
   const draftsByPage = useMemo(() => {
     const out = new Map<string, PdfPeerDraft[]>();
     for (const draft of drafts) {
@@ -272,6 +283,7 @@ export function PdfPages({
                   holds={holds.get(page.name) ?? NO_HOLDS}
                   peerTexts={peerTexts.get(page.name) ?? NO_TEXTS}
                   peerFields={peerFields.get(page.name) ?? NO_PEER_FIELDS}
+                  peerTyping={peerTyping.get(page.name) ?? NO_PEER_TYPING}
                   peerDrafts={draftsByPage.get(page.name) ?? NO_DRAFTS}
                   threads={threads}
                   filling={filling}

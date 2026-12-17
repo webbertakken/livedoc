@@ -42,10 +42,30 @@ describe('pdf-presence on the wire', () => {
     const text = { what: 'text', page: 'p:3', first: 0, last: 41 };
     expect(parsePdfPresence({ ...place, held: text })?.page).toBe('p:12');
     expect(parsePdfPresence({ ...place, held: text })).toMatchObject({ held: text });
-    for (const what of ['mark', 'object', 'typing'] as const) {
+    for (const what of ['mark', 'object'] as const) {
       const held = { what, name: '7c9e6679-7425-40de-944b-e07fc1f90ae7' };
       expect(parsePdfPresence({ ...place, held })).toMatchObject({ held });
     }
+    const typing = { what: 'typing', page: 'p:3', name: 'o:12' };
+    expect(parsePdfPresence({ ...place, held: typing })).toMatchObject({ held: typing });
+  });
+
+  // editing-text.md "Together": a text box typed in, by its page name and its name on that page.
+  it('keeps a text box typed in by its page and its name there, and refuses a malformed one', () => {
+    const held = { what: 'typing', page: 'p:3', name: 'n:7c9e6679' };
+    expect(parsePdfPresence({ ...place, held })).toEqual({
+      tabId: 't',
+      page: 'p:12',
+      mode: 'reviewing',
+      held,
+    });
+    for (const wrong of [
+      { what: 'typing', name: 'o:12' },
+      { ...held, page: 'a page' },
+      { ...held, name: 'o/12' },
+      { ...held, page: 3 },
+    ])
+      expect(parsePdfPresence({ ...place, held: wrong }), JSON.stringify(wrong)).toBeNull();
   });
 
   // fields.md "Together": a field being filled, by its page and its place in the page's tab order.
