@@ -30,6 +30,10 @@ export const PDF_TEXT_LINE_SPACING_MIN = 0.5;
 export const PDF_TEXT_LINE_SPACING_MAX = 4;
 /** (default) Space before or after a paragraph, in points. */
 export const PDF_TEXT_PARAGRAPH_SPACING_MAX = 400;
+/** (default) A box's narrowest width, in points: about two letters at 10 points. Safe range: 6 to 36. */
+export const PDF_TEXT_BOX_MIN_WIDTH_PT = 12;
+/** The farthest a box is moved, and its widest width, in points: the largest page side PDF allows (200 inches). */
+export const PDF_TEXT_BOX_PLACE_MAX_PT = 14_400;
 
 export type TextScript = 'super' | 'sub';
 
@@ -67,6 +71,13 @@ export type BoxFormat = {
   readonly after?: number;
   /** The family standing for the default one in Missing glyphs: a served family of the menu, never Arimo. */
   readonly fallback?: string;
+  /** How far the box is moved across and up its page, in points ("Boxes as objects"). */
+  readonly moveX?: number;
+  readonly moveY?: number;
+  /** Its width, in points, where it is not its own as measured. */
+  readonly width?: number;
+  /** How far it is turned anticlockwise about its middle as read, in degrees: over -180, up to 180, never 0. */
+  readonly turn?: number;
 };
 
 /** A change to a format: a value sets it, null takes it away. */
@@ -108,8 +119,22 @@ const within = (value: unknown, min: number, max: number): value is number =>
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** A field's check, the value that is no change at all, and whether false is a value of it rather than none. */
-type Field = { read: (value: unknown) => unknown; own?: unknown; either?: true };
+/**
+ * A field's check, the value that is no change at all, whether false is a value of it rather than none, and how a
+ * patch's number is brought to the field's own form before it is checked.
+ */
+type Field = {
+  read: (value: unknown) => unknown;
+  own?: unknown;
+  either?: true;
+  normal?: (value: number) => number;
+};
+
+/** A turn in degrees taken into over -180 and up to 180. */
+const halfTurn = (degrees: number): number => {
+  const turned = ((((degrees + 180) % 360) + 360) % 360) - 180;
+  return turned === -180 ? 180 : turned;
+};
 
 const yesOrNo = (value: unknown) => (typeof value === 'boolean' ? value : null);
 
@@ -161,6 +186,25 @@ const BOX_FIELDS: Readonly<Record<keyof BoxFormat, Field>> = {
     own: 0,
   },
   fallback: { read: MarkFonts.of },
+  moveX: {
+    read: (value) =>
+      within(value, -PDF_TEXT_BOX_PLACE_MAX_PT, PDF_TEXT_BOX_PLACE_MAX_PT) ? value : null,
+    own: 0,
+  },
+  moveY: {
+    read: (value) =>
+      within(value, -PDF_TEXT_BOX_PLACE_MAX_PT, PDF_TEXT_BOX_PLACE_MAX_PT) ? value : null,
+    own: 0,
+  },
+  width: {
+    read: (value) =>
+      within(value, PDF_TEXT_BOX_MIN_WIDTH_PT, PDF_TEXT_BOX_PLACE_MAX_PT) ? value : null,
+  },
+  turn: {
+    read: (value) => (within(value, -180, 180) && value !== -180 ? value : null),
+    own: 0,
+    normal: halfTurn,
+  },
 };
 
 /** A format read field by field: undefined where it holds nothing, null where a field is unknown or out of bounds. */
@@ -188,6 +232,9 @@ const BOX_CLAMPS: Readonly<Partial<Record<keyof BoxFormat, [number, number]>>> =
   lineSpacing: [PDF_TEXT_LINE_SPACING_MIN, PDF_TEXT_LINE_SPACING_MAX],
   before: [0, PDF_TEXT_PARAGRAPH_SPACING_MAX],
   after: [0, PDF_TEXT_PARAGRAPH_SPACING_MAX],
+  moveX: [-PDF_TEXT_BOX_PLACE_MAX_PT, PDF_TEXT_BOX_PLACE_MAX_PT],
+  moveY: [-PDF_TEXT_BOX_PLACE_MAX_PT, PDF_TEXT_BOX_PLACE_MAX_PT],
+  width: [PDF_TEXT_BOX_MIN_WIDTH_PT, PDF_TEXT_BOX_PLACE_MAX_PT],
 };
 
 function patched<F extends object>(
@@ -201,7 +248,9 @@ function patched<F extends object>(
     const field = fields[name];
     if (!field || raw === undefined) continue;
     const bounds = clamps[name];
-    const value = typeof raw === 'number' && bounds ? clamp(raw, bounds[0], bounds[1]) : raw;
+    const normal = typeof raw === 'number' && field.normal ? field.normal(raw) : raw;
+    const value =
+      typeof normal === 'number' && bounds ? clamp(normal, bounds[0], bounds[1]) : normal;
     const read = value === null || (value === false && !field.either) ? null : field.read(value);
     if (read === null || read === field.own) delete out[name];
     else out[name] = read;

@@ -7,8 +7,9 @@ written into every bake, the same bytes in the browser, the room and the command
 underline, strikethrough and script, and a box's alignment, from the toolbar, Format and the keys; its line and
 paragraph spacing, character spacing and scale from the Spacing panel; a character the file's font has no glyph for
 set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
-control, and the Default font setting; a run set in another of its page's own fonts. Weight, licence flags and Type 3
-fonts, holds, guards, Split and Join are not built yet.
+control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
+and Type 3 fonts; a box moved, resized, turned and deleted. Adding a box, holds, guards, Split and Join are not built
+yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -250,6 +251,28 @@ replace it silently.
 - **Add** a text box: the Text box tool, a drag for its width, then typing in the default font.
 - **Move** by its edge; **resize** by its handles, re-breaking its lines; **rotate** by its handle, snapping at 15°;
   **delete** with the box selected.
+- **A box's place is part of its format** `(default)`: how far it is moved across and up the page, its width, and how
+  far it is turned anticlockwise about its middle as read, each absent where it is the box's own. It is kept with
+  the box's edit, so everyone, the room and the command line draw and bake it alike; a box moved, resized or turned
+  is written as an edited box is ([In the file](#in-the-file)).
+- **The edge** `(default)`: a band `PDF_TEXT_BOX_EDGE_PX` wide along a box's outline, its cursor a move cursor; a drag
+  from it moves the box, shown as an outline as it goes, the pointer held on the page, and written once let go
+  as one step of undo. A pointer moved less than `PDF_DRAG_SLOP_PX` is a press, which places the caret.
+- **The handles** `(default)`: the box holding the caret shows a handle on its left and right sides and a rotate handle
+  `PDF_ROTATE_HANDLE_GAP_PX` above its top, as a mark's ([Marks](marks.md)). A side handle moves that side, the
+  lines re-broken at the new width, never under `PDF_TEXT_BOX_MIN_WIDTH_PT`; the rotate handle turns the box about its
+  middle as read, its angle snapped to `PDF_ROTATE_SNAP_DEGREES`. Each is written once let go, one step of undo; the
+  caret stays in the box.
+- **Selected** `(default)`: a box with the keyboard's focus and no caret is selected. Arrow keys move it
+  `PDF_MARK_NUDGE_PT` the way they point on screen, ⇧ `PDF_MARK_NUDGE_FAR_PT`; ⌥← and ⌥→ narrow and widen it by as
+  much; **Delete** or **Backspace** deletes it. Each press is one step of undo.
+- **Format > Rotate** turns the box holding the caret a quarter, clockwise or counterclockwise, as it turns a mark
+  `(default)`: the rotate handle's keyboard and single-pointer equal.
+- **Deleting** a box takes all of its words away: it draws nothing, is no longer outlined, and Undo brings it back. A
+  box typed empty is outlined until the caret leaves it, then likewise `(default)`.
+- **A box that can't be edited as text** is never resized or turned, since its words cannot be laid out again; it is
+  moved and deleted as an object, with the pictures and shapes of [Objects](objects.md) `(default)`.
+- Each is logged `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` `(default)`.
 - **Copy, cut, paste, duplicate** within and across pages and PDF documents, keeping fonts where the target holds or
   can embed them.
 - **Arrange, align, distribute** with other objects ([Objects](objects.md#arranging)).
@@ -328,6 +351,9 @@ replace it silently.
 | `PDF_TEXT_SCALE_MIN`, `PDF_TEXT_SCALE_MAX`               | 25, 400     | `(default)` Horizontal scale, per cent                                                   |
 | `PDF_TEXT_LINE_SPACING_MIN`, `PDF_TEXT_LINE_SPACING_MAX` | 0.5, 4      | `(default)` Line spacing, a multiple of single                                           |
 | `PDF_TEXT_PARAGRAPH_SPACING_MAX`                         | 400         | `(default)` Space before or after a paragraph, in points                                 |
+| `PDF_TEXT_BOX_MIN_WIDTH_PT`                              | 12          | `(default)` A box's narrowest width, about two letters at 10 points                      |
+| `PDF_TEXT_BOX_PLACE_MAX_PT`                              | 14,400      | The farthest a box moves and its widest width: the largest page side PDF allows          |
+| `PDF_TEXT_BOX_EDGE_PX`                                   | 8           | `(default)` The band along a box's outline a drag moves it by, in pixels                 |
 
 ## Share roles
 
@@ -352,7 +378,7 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 
 ## Telemetry and observability
 
-- `Pdf · Changed · Text.<Typed|Formatted|Replaced|Moved|Resized|Split|Joined>` (Replaced: a box of Type 3 text), `Pdf · Added · TextBox`,
+- `Pdf · Changed · Text.<Typed|Formatted|Replaced|Moved|Resized|Rotated|Split|Joined>` (Replaced: a box of Type 3 text), `Pdf · Added · TextBox`,
   `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`, and the shell's
   `UI · Opened · PdfDocumentPanelSpacing` (the Spacing panel opened), and the setting's `Pdf · Changed · DefaultFont`. Never text or a font's name.
 - Fingerprints: `[pdf] text-rewrite count=<n> lost=<n> ms=<n>` (the boxes a bake wrote, those it could not place),
@@ -365,7 +391,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   values), `[pdf] edit-guard failed reason=<pixels|readback> share=<n>`,
   `[pdf] glyph-missing count=<n> answered=<family|substitute|default|script|none>` (characters typed that the
   file's font lacks, a line for each answer), `[pdf] font-subset bytes=<n> glyphs=<n>` (a face a bake embeds),
-  `[pdf] faces-failed face=<file>` (a face that did not load), `[pdf] font-notice page=<n>` (a box's notice shown).
+  `[pdf] faces-failed face=<file>` (a face that did not load), `[pdf] font-notice page=<n>` (a box's notice shown),
+  `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` (a box moved, resized, turned or deleted).
 
 ## Errors
 

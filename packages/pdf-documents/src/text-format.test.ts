@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   BoxFormat,
+  PDF_TEXT_BOX_MIN_WIDTH_PT,
+  PDF_TEXT_BOX_PLACE_MAX_PT,
   PDF_TEXT_FONT_NAME_MAX,
   PDF_TEXT_LINE_SPACING_MAX,
   PDF_TEXT_PARAGRAPH_SPACING_MAX,
@@ -128,6 +130,39 @@ describe('BoxFormat', () => {
       { size: 3 },
     ])
       expect(BoxFormat.parse(value), JSON.stringify(value)).toBeNull();
+  });
+
+  // editing-text.md "Boxes as objects": a box's place is part of its format, each absent where it is the box's own.
+  it('reads a box’s place: moved, its width and its turn', () => {
+    const format = { moveX: -20, moveY: 4.5, width: 180, turn: 15 };
+    expect(BoxFormat.parse(format)).toEqual(format);
+    expect(BoxFormat.parse({ turn: 180 })).toEqual({ turn: 180 });
+  });
+
+  it('refuses a place outside its limits, and one that is the box’s own', () => {
+    for (const value of [
+      { moveX: PDF_TEXT_BOX_PLACE_MAX_PT + 1 },
+      { moveY: -PDF_TEXT_BOX_PLACE_MAX_PT - 1 },
+      { moveX: 0 },
+      { width: PDF_TEXT_BOX_MIN_WIDTH_PT - 1 },
+      { width: PDF_TEXT_BOX_PLACE_MAX_PT + 1 },
+      { turn: 0 },
+      { turn: -180 },
+      { turn: 181 },
+      { turn: Number.NaN },
+      { moveX: '3' },
+    ])
+      expect(BoxFormat.parse(value), JSON.stringify(value)).toBeNull();
+  });
+
+  it('patches a place within its limits, its turn taken into a half turn either way', () => {
+    expect(BoxFormat.patch(undefined, { width: 2, moveX: 99_999, turn: 270 })).toEqual({
+      width: PDF_TEXT_BOX_MIN_WIDTH_PT,
+      moveX: PDF_TEXT_BOX_PLACE_MAX_PT,
+      turn: -90,
+    });
+    expect(BoxFormat.patch({ turn: 15, moveY: 3 }, { turn: 360, moveY: 0 })).toBeUndefined();
+    expect(BoxFormat.patch(undefined, { turn: -180 })).toEqual({ turn: 180 });
   });
 
   it('patches, keeping no zero spacing', () => {

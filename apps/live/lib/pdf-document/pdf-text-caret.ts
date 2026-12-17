@@ -79,3 +79,34 @@ export function wordAround(text: string, index: number): readonly [number, numbe
   while (end < text.length && word.test(text[end]!)) end += 1;
   return start === end ? [index, Math.min(index + 1, text.length)] : [start, end];
 }
+
+/** Where `next` differs from `before`: the characters replaced, and what replaced them. */
+export function changeOf(
+  before: string,
+  next: string,
+): { from: number; to: number; typed: string } {
+  let from = 0;
+  while (from < before.length && from < next.length && before[from] === next[from]) from += 1;
+  let tail = 0;
+  while (
+    tail < before.length - from &&
+    tail < next.length - from &&
+    before[before.length - 1 - tail] === next[next.length - 1 - tail]
+  )
+    tail += 1;
+  return { from, to: before.length - tail, typed: next.slice(from, next.length - tail) };
+}
+
+/** Where ↑ ↓ Home End take the caret from `focus`, along the box's lines as drawn; null for any other key. */
+export function caretKeyTo(
+  { layout }: TextBoxLaidOut,
+  text: string,
+  key: string,
+  focus: number,
+): number | null {
+  if (key === 'ArrowUp' || key === 'ArrowDown')
+    return BoxLayout.vertical(layout, text, focus, key === 'ArrowUp' ? -1 : 1);
+  if (key === 'Home') return BoxLayout.lineEdges(layout, text, focus)[0];
+  if (key === 'End') return BoxLayout.lineEdges(layout, text, focus)[1];
+  return null;
+}

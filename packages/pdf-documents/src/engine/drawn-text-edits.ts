@@ -5,6 +5,7 @@
 // filled, and its underline and strikethrough a filled band. The page's content is never regenerated here, so closing
 // the page drops every change: the stored file is never touched by drawing.
 import type { PagePoint } from '../engine-contract';
+import { cosSinOf } from '../turn-geometry';
 import { matrixOf } from './object-matrix';
 import type { ReaderFile } from './reader-file';
 
@@ -26,6 +27,8 @@ export type DrawnRun = {
   readonly face?: string;
   /** The page's look whose font draws it, where its run is set in another of the page's own fonts (Font). */
   readonly fontLook?: number;
+  /** How far its box is turned from its look's own direction, degrees anticlockwise ("Boxes as objects"). */
+  readonly turn?: number;
 };
 
 /** An underline or a strikethrough: a band's four corners on the page, in a colour or its look's fill. */
@@ -56,6 +59,14 @@ type Rgba = [number, number, number, number];
 const BLACK: Rgba = [0, 0, 0, 255];
 // FPDF_FILLMODE_WINDING.
 const FILL_WINDING = 2;
+
+/** A look's matrix turned `degrees` anticlockwise on the page: both its axes turned, its place left to the run. */
+function turnedMatrix(own: readonly number[], degrees: number): readonly number[] {
+  const [a = 1, b = 0, c = 0, d = 1] = own;
+  if (degrees === 0) return [a, b, c, d];
+  const [cos, sin] = cosSinOf(degrees);
+  return [cos * a - sin * b, sin * a + cos * b, cos * c - sin * d, sin * c + cos * d];
+}
 
 /** A format's `#rrggbb` with the look's own opacity, or the look's own colour where the format sets none. */
 function colourOf(colour: string | undefined, own: readonly number[] | null): Rgba | null {
@@ -140,7 +151,7 @@ export function applyTextEdits(file: ReaderFile, index: number, page: number): v
         const words = file.wide(run.text);
         p.FPDFText_SetText(object, words);
         file.free(words);
-        const [a = 1, b = 0, c = 0, d = 1] = look.matrix;
+        const [a = 1, b = 0, c = 0, d = 1] = turnedMatrix(look.matrix, run.turn ?? 0);
         const floats = new DataView(file.heap.buffer, matrix, 24);
         // Widened along its own direction: the matrix's first column is the text's x axis on the page.
         [a * run.widen, b * run.widen, c, d, run.origin.x, run.origin.y].forEach((value, at) =>

@@ -28,6 +28,9 @@ export const PDF_TEXT_LEADING_SLACK = 0.1;
 
 /** (default) How far a box's outline stands clear of its text, in points: a hairline never touching a glyph. */
 export const PDF_TEXT_BOX_GAP_PT = 2;
+/** (default) The band along a box's outline a drag moves it by, in pixels (editing-text.md "Boxes as objects"). Safe
+ *  range: 6 to 16. */
+export const PDF_TEXT_BOX_EDGE_PX = 8;
 
 // A gap wider than this, in ems, reads as a space between two fragments that hold none, whatever the reader read: half
 // a monospaced advance, past the side bearings a glyph's ink leaves.

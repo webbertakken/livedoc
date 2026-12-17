@@ -1,20 +1,16 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render } from '@testing-library/react';
-import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  BoxLayout,
   PDF_TEXT_BOX_MAX_CHARS,
   type BoxText,
-  type PageMatrix,
-  type PdfEngine,
   type TextBox,
   type TextBoxLaidOut,
-  type TextBoxShape,
 } from '@livedoc/pdf-documents';
-import { textEditKey, type PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import { textEditKey } from '@/lib/pdf-document/usePdfTextEdits';
 import { track } from '@/lib/telemetry';
 import { PDF_TEXT_BOX_FULL, PdfPageTextEditing } from './PdfPageTextEditing';
+import { box, editsOf, laidOf, MATRIX, press, shown, WORDS } from './PdfPageTextEditing.testing';
 
 const logged = vi.hoisted(() => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/debug-log', () => logged);
@@ -25,92 +21,6 @@ vi.mock('@/hooks/ui/useConfirm', () => ({ useConfirm: () => asked.confirm }));
 // editing-text.md "Typing", "Keyboard and accessibility": a press in a box places a caret, typing changes the box's
 // words in the look at the caret, ↑ ↓ Home End follow its lines as drawn, Escape leaves it; a box is a text field to
 // assistive technology, named by its first words and its page.
-
-const MATRIX: PageMatrix = [1, 0, 0, -1, 0, 792];
-const WORDS = 'aa bb cc';
-const SHAPE: TextBoxShape = {
-  angle: 0,
-  left: 100,
-  width: 50,
-  indent: 0,
-  firstBaseline: 700,
-  leading: 12,
-  align: 'left',
-  size: 10,
-};
-const laidOf = (text: string): TextBoxLaidOut => ({
-  shape: SHAPE,
-  layout: BoxLayout.lay(
-    text,
-    [...text].map(() => ({ advance: 10, size: 10 })),
-    SHAPE,
-  ),
-  missing: 0,
-  sizes: {},
-  fonts: {},
-  styles: {},
-  pageFonts: [],
-});
-const box = (first: number, readable = true): TextBox => ({
-  fragments: [first],
-  lines: [[first]],
-  corners: [
-    { x: 100, y: 686 },
-    { x: 150, y: 686 },
-    { x: 150, y: 708 },
-    { x: 100, y: 708 },
-  ],
-  angle: 0,
-  text: WORDS,
-  runs: [{ text: WORDS, look: first }],
-  readable,
-});
-
-function editsOf(over: Partial<PdfTextEdits> = {}): PdfTextEdits {
-  return {
-    drawings: new Map(),
-    laid: new Map(),
-    texts: new Map(),
-    formats: new Map(),
-    caret: PdfTextCaretStore.create(),
-    edit: vi.fn(),
-    restyle: vi.fn(),
-    settle: vi.fn(),
-    ...over,
-  };
-}
-
-async function shown(boxes: readonly TextBox[], edits = editsOf(), laid = laidOf(WORDS)) {
-  const engine: Pick<PdfEngine, 'pageTextBoxes' | 'layTextBox'> = {
-    pageTextBoxes: async () => ({ source: 'geometry', boxes, cut: false }),
-    layTextBox: vi.fn(async () => laid),
-  };
-  const view = render(
-    <PdfPageTextEditing
-      engine={engine}
-      index={2}
-      drawn
-      editing
-      edits={edits}
-      matrix={MATRIX}
-      width={612}
-      height={792}
-    />,
-  );
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-  const field = view.container.querySelector('textarea')!;
-  const outline = (first: number) =>
-    view.container.querySelector<SVGPolygonElement>(`[data-pdf-text-box="${first}"]`)!;
-  return { view, engine, field, outline, edits };
-}
-
-/** A press at a place on the page, in points from its bottom left. */
-async function press(target: Element, x: number, y: number, detail = 1) {
-  await act(async () => {
-    fireEvent.pointerDown(target, { button: 0, clientX: x, clientY: 792 - y, detail });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-}
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
@@ -275,6 +185,7 @@ describe('a text box in Editing', () => {
         matrix={MATRIX}
         width={612}
         height={792}
+        gap={24}
       />,
     );
     expect(view.container.innerHTML).toBe('');

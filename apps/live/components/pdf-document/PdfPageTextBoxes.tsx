@@ -5,10 +5,13 @@
 // under the pointer or holding the caret at 3:1, at the box's own angle; a box typed in outlined where its lines now
 // lie. Each box that can be edited is a text field to assistive technology, named by its first words and its page:
 // a press places the caret, Enter opens it. Text that can't be edited as text says so under the pointer. Nothing of
-// the file is drawn as markup: geometry and LiveDoc's own words.
-import type { PointerEvent as ReactPointerEvent } from 'react';
+// the file is drawn as markup: geometry and LiveDoc's own words. A box that can be edited has an edge, a band
+// PDF_TEXT_BOX_EDGE_PX wide along its outline, a drag from which moves it ("Boxes as objects"); a focused box takes
+// the keys that move and delete it.
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import {
   PageView,
+  PDF_TEXT_BOX_EDGE_PX,
   PDF_TEXT_BOX_GAP_PT,
   TextBoxes,
   type PageMatrix,
@@ -36,6 +39,8 @@ export function PdfPageTextBoxes({
   held = null,
   onPress,
   onOpen,
+  onEdge,
+  onKey,
 }: {
   // Page space to view space, as the picture under it was drawn.
   matrix: PageMatrix;
@@ -50,7 +55,15 @@ export function PdfPageTextBoxes({
   // A press on a box that can be edited, and Enter on one.
   onPress?: (box: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => void;
   onOpen?: (box: TextBox) => void;
+  // A press on a box's edge; a key on a focused box, which says whether it took it.
+  onEdge?: (box: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => void;
+  onKey?: (box: TextBox, event: ReactKeyboardEvent<SVGPolygonElement>) => boolean;
 }) {
+  const pointsOf = (box: TextBox) =>
+    TextBoxes.outline(box, PDF_TEXT_BOX_GAP_PT)
+      .map((corner) => PageView.toView(matrix, corner))
+      .map(({ x, y }) => `${x},${y}`)
+      .join(' ');
   return (
     <svg
       data-pdf-text-boxes={boxes.length}
@@ -67,10 +80,7 @@ export function PdfPageTextBoxes({
             data-pdf-text-box={first}
             data-pdf-text-box-readable={box.readable ? 'true' : 'false'}
             data-pdf-text-box-held={held === first ? 'true' : undefined}
-            points={TextBoxes.outline(box, PDF_TEXT_BOX_GAP_PT)
-              .map((corner) => PageView.toView(matrix, corner))
-              .map(({ x, y }) => `${x},${y}`)
-              .join(' ')}
+            points={pointsOf(box)}
             vectorEffect="non-scaling-stroke"
             strokeWidth={1}
             role={editable ? 'textbox' : undefined}
@@ -78,15 +88,16 @@ export function PdfPageTextBoxes({
             aria-hidden={editable ? undefined : true}
             tabIndex={editable ? 0 : undefined}
             onPointerDown={editable ? (event) => onPress?.(box, event) : undefined}
-            onKeyDown={
-              editable
-                ? (event) => {
-                    if (event.key !== 'Enter') return;
-                    event.preventDefault();
-                    onOpen?.(box);
-                  }
-                : undefined
-            }
+            onKeyDown={(event) => {
+              if (editable && event.key === 'Enter') {
+                event.preventDefault();
+                onOpen?.(box);
+                return;
+              }
+              if (event.ctrlKey || event.metaKey || !onKey?.(box, event)) return;
+              event.preventDefault();
+              event.stopPropagation();
+            }}
             className={`pointer-events-auto fill-transparent outline-none hover:stroke-(--pdf-text-box-hover) focus-visible:stroke-(--pdf-text-box-hover) ${
               held === first ? 'stroke-(--pdf-text-box-hover)' : 'stroke-(--pdf-text-box)'
             } ${editable ? 'cursor-text' : ''}`}
@@ -95,6 +106,24 @@ export function PdfPageTextBoxes({
           </polygon>
         );
       })}
+      {onEdge
+        ? boxes
+            .filter((box) => box.readable)
+            .map((box) => (
+              <polygon
+                key={`edge-${box.fragments[0]}`}
+                aria-hidden="true"
+                data-pdf-text-box-edge={box.fragments[0]}
+                points={pointsOf(box)}
+                vectorEffect="non-scaling-stroke"
+                strokeWidth={PDF_TEXT_BOX_EDGE_PX}
+                onPointerDown={(event) => onEdge(box, event)}
+                // Only the band along the outline takes the pointer: the box inside it takes the caret.
+                style={{ pointerEvents: 'stroke' }}
+                className="cursor-move fill-none stroke-transparent"
+              />
+            ))
+        : null}
     </svg>
   );
 }

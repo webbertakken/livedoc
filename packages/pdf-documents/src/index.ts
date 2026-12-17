@@ -250,7 +250,9 @@ export type { PagePicture, PagePictureBytes, PagePictures } from './page-picture
 export { PageRules } from './page-rules';
 export { TextLook, type TextFace } from './text-look';
 export { intoFrame, outOfFrame, TextFragment, type TextFragmentRead } from './text-fragment';
+export { turnedPoint } from './turn-geometry';
 export {
+  PDF_TEXT_BOX_EDGE_PX,
   PDF_TEXT_BOX_GAP_PT,
   TextBoxes,
   type PageTextBoxes,
@@ -260,6 +262,7 @@ export {
 export { BoxText, type BoxRun } from './box-text';
 export * from './text-format';
 export { TextBoxShape, type BoxAlign } from './text-box-shape';
+export { BoxPlace, type BoxSide } from './box-place';
 export { ObjectKey, ObjectName, TextBoxEntry, type TextBoxEntryRun } from './text-box-entry';
 export {
   BoxLayout,
