@@ -44,6 +44,8 @@ Entering Editing groups each page's text into **text boxes**: lines and paragrap
 - **A box's order** is the tags' where they are used, else the order its first fragment is drawn in.
 - **A person can always correct the grouping**: **Split box** at the caret, **Join boxes** on a selection of two or
   more. A split or a join changes nothing in the file until text is edited.
+- **A split or a join is shared at once** (Webber, 2026-12-17): a live change in a root of its own, seen by everyone
+  on the PDF, checked by the room as every change is, and one step of its maker's undo.
 - Boxes are outlined faintly in Editing, the one under the pointer more strongly, the one holding the caret with
   handles: a faint hairline `PDF_TEXT_BOX_GAP_PT` clear of the text, in the page's own colours (dark ones on Dark
   pages), the one under the pointer at 3:1 against the page `(default)`.
@@ -380,13 +382,12 @@ replace it silently.
 
 ## Guards
 
-- **Before and after**: the page is drawn before and after an edit; pixels that changed outside the edited box's old
-  and new bounds mean the regeneration lost something, so the edit is undone and reported: "This page couldn't be
-  edited without changing other parts of it." with **Details**. The tolerance is `PDF_EDIT_GUARD_TOLERANCE`.
-- **Read back**: the edited text is extracted again and compared with what was typed; a mismatch undoes the edit
-  with the same report.
-- Both run in the engine's worker before the change is sent, so a page that does not survive editing is never
-  changed for anyone.
+- **Before and after**: the page is drawn before and after its regeneration; pixels that changed outside the edited
+  boxes' old and new bounds mean the regeneration lost something. The tolerance is `PDF_EDIT_GUARD_TOLERANCE`.
+- **Read back**: the edited text is extracted again and compared with what was typed.
+- **Both run at a bake**, where the page is regenerated (Webber, 2026-12-17): a page that fails either refuses the
+  bake, which names the page: "Page <n> couldn't be written without changing other parts of it." with **Details**.
+  The edit is kept in the live changes, so it can be changed or undone and the bake tried again.
 
 ## Limits
 
@@ -457,10 +458,10 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 
 ## Errors
 
-| When                          | A person sees                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------- |
-| The guard fails               | "This page couldn't be edited without changing other parts of it." The edit is undone |
-| A font may not be embedded    | "This file's font can't be used for new text. LiveDoc used Arimo instead."            |
-| A box is held by someone else | "Ada is editing this text."                                                           |
-| Text cannot be edited as text | "This text can't be edited as text. You can move it, delete it or replace it."        |
-| The box would pass its limit  | "This text box is full. Start another."                                               |
+| When                          | A person sees                                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| The guard fails               | "Page <n> couldn't be written without changing other parts of it." The edit is kept |
+| A font may not be embedded    | "This file's font can't be used for new text. LiveDoc used Arimo instead."          |
+| A box is held by someone else | "Ada is editing this text."                                                         |
+| Text cannot be edited as text | "This text can't be edited as text. You can move it, delete it or replace it."      |
+| The box would pass its limit  | "This text box is full. Start another."                                             |
