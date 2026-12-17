@@ -28,6 +28,11 @@ export const PDF_TEXT_BOX_UNREADABLE = "This text can't be edited as text.";
 /** A held box's description: who is typing in it. */
 export const pdfTextBoxTaken = (name: string): string => `${name} is typing here.`;
 
+/** A box chosen to join, as assistive technology hears it (editing-text.md "Split and Join"). */
+export const PDF_TEXT_BOX_CHOSEN = 'Chosen to join.';
+
+const NONE_CHOSEN: ReadonlySet<string> = new Set();
+
 const NOBODY: ReadonlyMap<string, PdfTextBoxTaker> = new Map();
 
 // How many of a box's words name it.
@@ -47,11 +52,13 @@ export function PdfPageTextBoxes({
   boxes,
   pageNumber,
   held = null,
+  chosen = NONE_CHOSEN,
   taken = NOBODY,
   onTaken,
   onHover,
   onPress,
   onOpen,
+  onChoose,
   onEdge,
   onKey,
 }: {
@@ -65,6 +72,8 @@ export function PdfPageTextBoxes({
   pageNumber: number;
   // The name of the box holding the caret.
   held?: string | null;
+  // The names of the boxes chosen to join.
+  chosen?: ReadonlySet<string>;
   // The boxes others type in, by name, and a press in one of them; the pointer over one of them, or off them (null).
   taken?: ReadonlyMap<string, PdfTextBoxTaker>;
   onTaken?: (box: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => void;
@@ -72,6 +81,8 @@ export function PdfPageTextBoxes({
   // A press on a box that can be edited, and Enter on one.
   onPress?: (box: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => void;
   onOpen?: (box: TextBox) => void;
+  // ⇧Enter on a box: taken in or out of the boxes to join.
+  onChoose?: (box: TextBox) => void;
   // A press on a box's edge; a key on a focused box, which says whether it took it.
   onEdge?: (box: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => void;
   onKey?: (box: TextBox, event: ReactKeyboardEvent<SVGPolygonElement>) => boolean;
@@ -111,21 +122,30 @@ export function PdfPageTextBoxes({
         const first = textBoxId(box);
         const taker = taken.get(first);
         const editable = box.readable && Boolean(onPress);
+        const isChosen = chosen.has(first);
+        const strong = held === first || isChosen;
         return (
           <polygon
             key={first}
             data-pdf-text-box={first}
             data-pdf-text-box-readable={box.readable ? 'true' : 'false'}
             data-pdf-text-box-held={held === first ? 'true' : undefined}
+            data-pdf-text-box-chosen={isChosen ? 'true' : undefined}
             data-pdf-text-box-taken={taker?.id}
             points={pointsOf(box)}
             vectorEffect="non-scaling-stroke"
-            strokeWidth={taker ? 2 : 1}
+            strokeWidth={taker || isChosen ? 2 : 1}
             style={taker ? { stroke: taker.color } : undefined}
             role={editable ? 'textbox' : undefined}
             aria-label={editable ? textBoxName(box, pageNumber) : undefined}
             aria-disabled={editable && taker ? true : undefined}
-            aria-description={editable && taker ? pdfTextBoxTaken(taker.name) : undefined}
+            aria-description={
+              editable && taker
+                ? pdfTextBoxTaken(taker.name)
+                : editable && isChosen
+                  ? PDF_TEXT_BOX_CHOSEN
+                  : undefined
+            }
             aria-hidden={editable ? undefined : true}
             tabIndex={editable ? 0 : undefined}
             onPointerDown={
@@ -139,7 +159,8 @@ export function PdfPageTextBoxes({
               if (taker) return;
               if (editable && event.key === 'Enter') {
                 event.preventDefault();
-                onOpen?.(box);
+                if (event.shiftKey && onChoose) onChoose(box);
+                else onOpen?.(box);
                 return;
               }
               if (event.ctrlKey || event.metaKey || !onKey?.(box, event)) return;
@@ -147,7 +168,7 @@ export function PdfPageTextBoxes({
               event.stopPropagation();
             }}
             className={`pointer-events-auto fill-transparent outline-none hover:stroke-(--pdf-text-box-hover) focus-visible:stroke-(--pdf-text-box-hover) ${
-              held === first ? 'stroke-(--pdf-text-box-hover)' : 'stroke-(--pdf-text-box)'
+              strong ? 'stroke-(--pdf-text-box-hover)' : 'stroke-(--pdf-text-box)'
             } ${editable && !taker ? 'cursor-text' : ''}`}
           >
             {box.readable ? null : <title>{PDF_TEXT_BOX_UNREADABLE}</title>}

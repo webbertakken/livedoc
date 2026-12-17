@@ -46,6 +46,7 @@ import { readPageTags, type TagLimits } from './read-tags';
 import { readPageText, selectText } from './read-text';
 import { readTextBoxes } from './read-text-boxes';
 import type { PageTextBoxes } from '../text-boxes';
+import type { PageClaims } from '../text-box-grouping';
 import { ReaderFile, type Clamped, type DarkStep, type Pdfium } from './reader-file';
 
 export type { Pdfium } from './reader-file';
@@ -233,8 +234,8 @@ export class PdfReader {
     return readPageRules(this.file, index, most);
   }
 
-  pageTextBoxes(index: number, most?: number): PageTextBoxes | null {
-    return readTextBoxes(this.file, index, most);
+  pageTextBoxes(index: number, claims: PageClaims = [], most?: number): PageTextBoxes | null {
+    return readTextBoxes(this.file, index, claims, most);
   }
 
   textLookAt(index: number, at: PagePoint): TextLook | null {

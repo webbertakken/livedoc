@@ -53,6 +53,7 @@ import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
 import { usePdfUndoReturn } from '@/lib/pdf-document/usePdfUndoReturn';
 import { usePdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { usePdfTextFormat } from '@/lib/pdf-document/usePdfTextFormat';
+import { usePdfTextGrouping } from '@/lib/pdf-document/usePdfTextGrouping';
 import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
@@ -273,6 +274,12 @@ export function PdfDocumentSurface({
   const textEdits = usePdfTextEdits(ready, drawnLevel === 'edit');
   const textFormat = usePdfTextFormat(textEdits, mode === 'editing');
   const textBoxTool = usePdfTextBoxToolAction(textEdits, mode === 'editing');
+  // editing-text.md "Split and Join": the caret's box split, the boxes chosen joined, shared at once.
+  const textGrouping = usePdfTextGrouping(
+    ready,
+    textEdits,
+    mode === 'editing' && drawnLevel === 'edit',
+  );
   // editing-text.md "Find and replace": the boxes' words, while this person may replace them.
   const replaceSource = usePdfReplaceSource(
     ready,
@@ -562,8 +569,8 @@ export function PdfDocumentSurface({
     onOpen: closeFindList,
   });
   const textActions = useMemo(
-    () => ({ ...textFormat.actions, ...textSpacing.actions, ...textBoxTool }),
-    [textFormat.actions, textSpacing.actions, textBoxTool],
+    () => ({ ...textFormat.actions, ...textSpacing.actions, ...textBoxTool, ...textGrouping }),
+    [textFormat.actions, textSpacing.actions, textBoxTool, textGrouping],
   );
   const markTurns = usePdfMarkTurns({
     ready,

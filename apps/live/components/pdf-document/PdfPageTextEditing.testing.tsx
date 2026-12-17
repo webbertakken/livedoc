@@ -11,6 +11,7 @@ import {
 } from '@livedoc/pdf-documents';
 import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
 import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
+import { PdfTextJoinChoice } from '@/lib/pdf-document/pdf-text-join-choice';
 import type { PdfPeerTyping } from '@/lib/pdf-document/pdf-presence-held';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { PdfPageTextEditing } from './PdfPageTextEditing';
@@ -63,6 +64,8 @@ export function editsOf(over: Partial<PdfTextEdits> = {}): PdfTextEdits {
     formats: new Map(),
     caret: PdfTextCaretStore.create(),
     tool: PdfTextBoxTool.create(),
+    join: PdfTextJoinChoice.create(),
+    claims: new Map(),
     added: new Map(),
     edit: vi.fn(),
     restyle: vi.fn(),

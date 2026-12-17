@@ -53,7 +53,7 @@ describe('a page’s text boxes', () => {
     await settle();
     const read = view.result.current;
     expect(read).toEqual([BOX]);
-    expect(engine.pageTextBoxes).toHaveBeenCalledWith(2);
+    expect(engine.pageTextBoxes).toHaveBeenCalledWith(2, []);
     // Drawn again in another look (dark pages, layers, values filled): the very boxes kept, so the caret's stays.
     view.rerender({ engine, drawn: false, editing: true });
     view.rerender({ engine, drawn: true, editing: true });
@@ -67,6 +67,34 @@ describe('a page’s text boxes', () => {
     view.rerender({ engine: replaced, drawn: true, editing: true });
     await settle();
     expect(replaced.pageTextBoxes).toHaveBeenCalledTimes(1);
+  });
+
+  // editing-text.md "Split and Join": a box split or joined, or an edit made, reads the page again; a box that reads as
+  // it did is the very box, so a caret in it stays.
+  it('reads them again as the page’s claims change, keeping each box that reads as it did', async () => {
+    const other: TextBox = { ...BOX, fragments: [1], lines: [[1]] };
+    const engine = {
+      pageTextBoxes: vi.fn(async (_index: number, claims: unknown) => ({
+        source: 'geometry' as const,
+        boxes: JSON.stringify(claims) === '[]' ? [{ ...BOX }] : [{ ...BOX }, other],
+        cut: false,
+      })),
+    };
+    const view = renderHook(
+      ({ claims }: { claims: number[][][] }) => usePdfPageTextBoxes(engine, 0, true, true, claims),
+      { initialProps: { claims: [] as number[][][] } },
+    );
+    await settle();
+    const [first] = view.result.current!;
+    view.rerender({ claims: [[[1]]] });
+    // Until read again, the page keeps the boxes it has.
+    expect(view.result.current![0]).toBe(first);
+    await settle();
+    expect(view.result.current).toEqual([BOX, other]);
+    expect(view.result.current![0]).toBe(first);
+    view.rerender({ claims: [[[1]]] });
+    await settle();
+    expect(engine.pageTextBoxes).toHaveBeenCalledTimes(2);
   });
 
   it('answers no boxes for a page the engine has none of, and logs a read that fails', async () => {

@@ -299,8 +299,8 @@ export function pdfEngineOver(
         );
       return rules;
     },
-    pageTextBoxes: async (index) => {
-      const read = said(reader.pageTextBoxes(index));
+    pageTextBoxes: async (index, claims) => {
+      const read = said(reader.pageTextBoxes(index, claims));
       if (read)
         log(`[pdf] boxes source=${read.source} page=${index + 1} count=${read.boxes.length}`);
       return read;

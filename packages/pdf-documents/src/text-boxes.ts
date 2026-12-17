@@ -342,6 +342,10 @@ export const TextBoxes = {
     ];
   },
 
+  /** A box of the given lines' fragments, each line in its order, at `angle`: a box grouped by hand. */
+  ofLines: (lines: readonly (readonly TextFragment[])[], angle: number): TextBox =>
+    boxOf({ lines: lines.map(lineOf), left: 0, leading: null }, angle),
+
   /** A box's corners moved `gap` points out along its own sides: where its outline is drawn. */
   outline: (box: TextBox, gap: number): readonly PagePoint[] => {
     const out = [

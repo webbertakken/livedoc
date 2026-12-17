@@ -81,7 +81,7 @@ describe('pdfLevelAsked', () => {
     );
   });
 
-  it.each(['pageOrder', 'pages', 'objects', 'fields', 'document'] as const)(
+  it.each(['pageOrder', 'pages', 'objects', 'boxes', 'fields', 'document'] as const)(
     'asks an Editor for a change to %s',
     (root) => {
       const person = onState();

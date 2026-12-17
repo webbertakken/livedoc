@@ -9,7 +9,8 @@ paragraph spacing, character spacing and scale from the Spacing panel; a charact
 set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
 control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
 and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted; a box typed in held for its
-typist. Guards, Split and Join, and Show changes in version history (with version history itself) are not built yet.
+typist; Split box and Join boxes. Guards, and Show changes in version history (with version history itself) are
+not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -45,7 +46,8 @@ Entering Editing groups each page's text into **text boxes**: lines and paragrap
 - **A person can always correct the grouping**: **Split box** at the caret, **Join boxes** on a selection of two or
   more. A split or a join changes nothing in the file until text is edited.
 - **A split or a join is shared at once** (Webber, 2026-12-17): a live change in a root of its own, seen by everyone
-  on the PDF, checked by the room as every change is, and one step of its maker's undo.
+  on the PDF, checked by the room as every change is, and one step of its maker's undo
+  ([Split and Join](#split-and-join)).
 - Boxes are outlined faintly in Editing, the one under the pointer more strongly, the one holding the caret with
   handles: a faint hairline `PDF_TEXT_BOX_GAP_PT` clear of the text, in the page's own colours (dark ones on Dark
   pages), the one under the pointer at 3:1 against the page `(default)`.
@@ -56,6 +58,31 @@ Entering Editing groups each page's text into **text boxes**: lines and paragrap
 - Text that is a picture (a scanned page) has no boxes ([Scans](scans.md#editing-a-scans-words)); text in a font that
   maps no characters is a box marked "This text can't be edited as text.", moved and deleted as an object; it is a
   box of its own, never joined with text that can be edited `(default)`.
+
+### Split and Join
+
+- **Split box** (Format > Split box) parts the box holding the caret in two: the fragments before the split are one
+  box, the rest the other. The split falls before the fragment the caret is in, or where it stands between two; in
+  the box's first fragment, after that fragment. A box of one fragment is not split `(default)`.
+- **The boxes to join** are the caret's box and every box ⇧-pressed, or given ⇧Enter with the keyboard's focus on it:
+  each takes a box in or out, outlined as the caret's box is, while the caret stays where it was. A press without ⇧,
+  Escape with no caret, leaving Editing and a join empty them `(default)`.
+- **Join boxes** (Format > Join boxes) makes them one box: each one's lines after the last one's, in the page's order
+  of boxes. It is offered for two or more boxes of one page, at one angle, each of text that can be edited `(default)`.
+- **Only text as the file has it is split or joined** `(default)`: a box holding an edit (typed in, formatted, moved,
+  resized, turned or deleted) and an added box are neither split nor joined, since its words are no longer its
+  fragments; the items are unavailable for it. Undo takes its edit back, and then it can be.
+- **The caret leaves a box split or joined**, as the boxes are read again; the new boxes are outlined, and a polite
+  message says "Split into 2 text boxes." or "Joined 3 text boxes." `(default)`.
+- **How a page's boxes are made** `(default)`: each edit's box first, its lines as the edit holds them; then each
+  box grouped by hand, in the order of its first fragment, unless a box before it holds one of its fragments; then
+  the rest of the page's fragments by tags or geometry, as above. A box stands in the page's order where its first
+  fragment's box stood as read. So an edit made on a box split by hand keeps its box when the split is undone, and
+  two people splitting and joining one box at once end with one grouping, the same for both.
+- A grouping naming a fragment the page does not hold, a fragment twice, or text that can and cannot be edited
+  together is no box `(default)`.
+- Counted `Pdf · Changed · Text.Split` and `Pdf · Changed · Text.Joined`; logged
+  `[pdf] text-group page=<n> change=<split|joined> boxes=<n>` `(default)`.
 
 ## Typing
 
@@ -433,7 +460,7 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   substitute font) are its description and are announced once.
 - The caret's text field holds the box's text, so the browser's own keys, input methods, spelling and undo work in it;
   ↑ and ↓, Home and End move along the box's own lines as drawn `(default)`.
-- Split and Join are menu items, not only gestures.
+- Split and Join are menu items, not only gestures; ⇧Enter on a focused box takes it in or out of the boxes to join.
 
 ## Telemetry and observability
 
@@ -453,7 +480,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   `[pdf] faces-failed face=<file>` (a face that did not load), `[pdf] font-notice page=<n>` (a box's notice shown),
   `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` (a box moved, resized, turned or deleted),
   `[pdf] text-added page=<n>` (a new box's first words written), `[pdf] text-box-held page=<n>` (a press in a box
-  another person holds), `[pdf] replace-all ...` and `[pdf] replace-failed ...`
+  another person holds), `[pdf] text-group page=<n> change=<split|joined> boxes=<n>` (a box split or boxes joined),
+  `[pdf] replace-all ...` and `[pdf] replace-failed ...`
   ([Find and replace](#find-and-replace)).
 
 ## Errors

@@ -206,7 +206,8 @@ export function pdfEngineClient(
     pageTags: (index) => ask<PageTags | null>({ method: 'pageTags', args: [index] }),
     pagePictures: (index) => ask<PagePictures | null>({ method: 'pagePictures', args: [index] }),
     pageRules: (index) => ask<PageRules | null>({ method: 'pageRules', args: [index] }),
-    pageTextBoxes: (index) => ask<PageTextBoxes | null>({ method: 'pageTextBoxes', args: [index] }),
+    pageTextBoxes: (index, claims) =>
+      ask<PageTextBoxes | null>({ method: 'pageTextBoxes', args: [index, claims] }),
     showTextEdits: (edits) =>
       ask<readonly (TextBoxLaidOut | null)[]>({ method: 'showTextEdits', args: [edits] }),
     layTextBox: (edit) => ask<TextBoxLaidOut | null>({ method: 'layTextBox', args: [edit] }),

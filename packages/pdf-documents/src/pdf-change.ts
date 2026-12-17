@@ -19,11 +19,11 @@ import type {
 import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
 import type { AddedName, AddedTextBoxEntry } from './added-text-box';
-import { ObjectKey, TextBoxEntry, type ObjectName } from './text-box-entry';
+import { ObjectKey, ObjectName, TextBoxEntry, TextBoxGroupEntry } from './text-box-entry';
 import { wordsDiff } from './words-diff';
 
 /** The roots a change reaches; the others join as what they hold is built. */
-export type PdfChangeRoot = 'marks' | 'fieldValues' | 'pages' | 'objects' | 'removed';
+export type PdfChangeRoot = 'marks' | 'fieldValues' | 'pages' | 'objects' | 'boxes' | 'removed';
 
 /** An entry's properties, each a whole value. */
 export type PdfEntry = Readonly<Record<string, unknown>>;
@@ -222,6 +222,18 @@ export const PdfChange = {
   clearTextBox: (page: PageName, first: ObjectName | AddedName): PdfChange => ({
     root: 'objects',
     id: ObjectKey.of(page, first),
+    remove: true,
+  }),
+
+  /** A text box grouped by hand (editing-text.md "Split and Join"), put whole under its page and first fragment. */
+  groupTextBox: (page: PageName, lines: readonly (readonly number[])[]): PdfChange => {
+    const entry = TextBoxGroupEntry.of(lines);
+    return { root: 'boxes', id: TextBoxGroupEntry.keyOf(page, entry), put: { ...entry } };
+  },
+  /** A grouping by hand taken away, by its first fragment: those fragments are grouped as read again. */
+  ungroupTextBox: (page: PageName, first: number): PdfChange => ({
+    root: 'boxes',
+    id: ObjectKey.of(page, ObjectName.of(first)),
     remove: true,
   }),
 

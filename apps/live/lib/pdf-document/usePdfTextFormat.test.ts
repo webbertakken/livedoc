@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { BoxFormat, BoxText, TextBox, TextBoxLaidOut } from '@livedoc/pdf-documents';
 import { PdfTextCaretStore } from './pdf-text-caret-store';
 import { PdfTextBoxTool } from './pdf-text-box-tool';
+import { PdfTextJoinChoice } from './pdf-text-join-choice';
 import {
   TEXT_BOLD,
   TEXT_ITALIC,
@@ -56,6 +57,8 @@ function setUp(format?: BoxFormat, laid: TextBoxLaidOut = LAID) {
     formats: new Map(format ? [[key, format]] : []),
     caret,
     tool: PdfTextBoxTool.create(),
+    join: PdfTextJoinChoice.create(),
+    claims: new Map(),
     added: new Map(),
     edit: vi.fn(),
     restyle: vi.fn(),

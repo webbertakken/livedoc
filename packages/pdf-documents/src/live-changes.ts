@@ -11,7 +11,13 @@ import { Mark } from './mark';
 import { PageName } from './page-name';
 import { PdfChange, type RemovedKind } from './pdf-change';
 import type { AddedName } from './added-text-box';
-import { ObjectKey, PageTextEntry, TextBoxEntry, type ObjectName } from './text-box-entry';
+import {
+  ObjectKey,
+  PageTextEntry,
+  TextBoxEntry,
+  TextBoxGroupEntry,
+  type ObjectName,
+} from './text-box-entry';
 
 /** Every root of the layout, in the spec's order. */
 export const PDF_ROOTS = [
@@ -22,6 +28,7 @@ export const PDF_ROOTS = [
   'threads',
   'fieldValues',
   'objects',
+  'boxes',
   'fields',
   'document',
   'recognised',
@@ -171,6 +178,23 @@ export const PdfLiveChanges = {
       .map(({ page, object, edit }) => ({ page, object, edit }));
   },
   /**
+   * The text boxes grouped by hand (editing-text.md "Split and Join"), each with its page and its lines' fragments, in
+   * the order of their keys; an entry that is no grouping, or under another fragment's name, is left out.
+   */
+  textBoxGroups: (doc: Y.Doc): { page: PageName; lines: number[][] }[] => {
+    const groups: { key: string; page: PageName; lines: number[][] }[] = [];
+    for (const [key, entry] of doc.getMap<unknown>('boxes').entries()) {
+      const named = ObjectKey.parse(key);
+      if (!named || !(entry instanceof Y.Map)) continue;
+      const group = TextBoxGroupEntry.parse(entry.toJSON());
+      if (group && TextBoxGroupEntry.keyOf(named.page, group) === key)
+        groups.push({ key, page: named.page, lines: TextBoxGroupEntry.lines(group) });
+    }
+    return groups
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+      .map(({ page, lines }) => ({ page, lines }));
+  },
+  /**
    * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, or a text
    * box edited. Such a bake does not begin with the stored file.
    */
@@ -225,9 +249,9 @@ export const PdfLiveChanges = {
   /**
    * Whether nothing was changed since the stored file: such a state is never baked (saving.md "An unchanged file").
    * A stored file that holds threads a bake wrote is never unchanged: a thread deleted since leaves nothing behind,
-   * and only a bake takes it out of the file.
+   * and only a bake takes it out of the file. Text boxes grouped by hand change no file.
    */
   isEmpty: (doc: Y.Doc): boolean =>
     PdfLiveChanges.stored(doc)?.holdsThreads !== true &&
-    PDF_ROOTS.every((root) => root === 'stored' || holdsNothing(doc, root)),
+    PDF_ROOTS.every((root) => root === 'stored' || root === 'boxes' || holdsNothing(doc, root)),
 } as const;

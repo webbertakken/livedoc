@@ -331,6 +331,19 @@ describe('carrying the unconfirmed changes onto a new stored file', () => {
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
   });
 
+  it('reads a text box grouped here, and loses it on a new stored file', () => {
+    const read = unconfirmed([], [PdfChange.groupTextBox(page, [[2], [3]])]);
+    expect(read.map((change) => [change.root, change.id])).toEqual([['boxes', `${page}/o:2`]]);
+    expect(PdfUnconfirmed.parse(JSON.parse(JSON.stringify(read)))).toEqual(read);
+    const doc = replaced();
+    expect(PdfUnconfirmed.carry(doc, read, anchors())).toEqual({
+      carried: 0,
+      already: 0,
+      lost: read,
+    });
+    expect(PdfLiveChanges.textBoxGroups(doc)).toEqual([]);
+  });
+
   it('writes nothing where there is nothing to carry', () => {
     const doc = replaced();
     let transactions = 0;

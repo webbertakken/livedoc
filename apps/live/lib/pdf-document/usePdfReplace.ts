@@ -48,10 +48,10 @@ export type PdfReplace = {
  */
 export function usePdfReplaceSource(
   ready: { readonly engine: PdfReplaceEngine; readonly pages: readonly unknown[] } | null,
-  edits: Pick<PdfTextEdits, 'texts' | 'formats' | 'added'>,
+  edits: Pick<PdfTextEdits, 'texts' | 'formats' | 'added' | 'claims'>,
   allowed: boolean,
 ): PdfReplaceSource | null {
-  const { texts, formats, added } = edits;
+  const { texts, formats, added, claims } = edits;
   const engine = ready?.engine ?? null;
   const pages = ready?.pages.length ?? 0;
   return useMemo(
@@ -59,13 +59,14 @@ export function usePdfReplaceSource(
       engine && allowed
         ? {
             pages,
-            pageTextBoxes: (index) => engine.pageTextBoxes(index),
+            // editing-text.md "Split and Join": the boxes as the page shows them, grouped by hand and edited.
+            pageTextBoxes: (index) => engine.pageTextBoxes(index, claims.get(index) ?? []),
             pageText: (index) => engine.pageText(index),
             layTextBox: (edit) => engine.layTextBox(edit),
             words: { texts, formats, added },
           }
         : null,
-    [engine, pages, allowed, texts, formats, added],
+    [engine, pages, allowed, texts, formats, added, claims],
   );
 }
 

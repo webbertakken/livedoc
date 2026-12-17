@@ -111,6 +111,8 @@ import {
   TEXT_ITALIC,
   TEXT_SIZE_DOWN,
   TEXT_SPACING,
+  TEXT_SPLIT_BOX,
+  TEXT_JOIN_BOXES,
   TEXT_SIZE_UP,
   TEXT_STRIKETHROUGH,
   TEXT_SUBSCRIPT,
@@ -310,6 +312,8 @@ describe("a PDF document's menus and toolbar", () => {
     TEXT_SIZE_DOWN,
     // usePdfTextSpacing.ts: Format > Spacing, the caret's box's spacing in the side panel.
     TEXT_SPACING,
+    TEXT_SPLIT_BOX,
+    TEXT_JOIN_BOXES,
     // usePdfTextBoxToolAction.ts: the Text box tool (editing-text.md "Boxes as objects").
     INSERT_TEXT_BOX,
   ];

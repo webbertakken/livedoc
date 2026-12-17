@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import { describe, expect, it } from 'vitest';
 import { PDF_MAX_MARKS } from './limits';
+import { PdfCertifiedChanges } from './certified-changes';
 import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
 import { PageName } from './page-name';
@@ -393,5 +394,51 @@ describe('a locked mark', () => {
     expect(PdfChange.apply(doc, PdfChange.changeMark('m1', { colour: '#000000' }))).toBeNull();
     expect(PdfChange.apply(doc, PdfChange.changeMark('m1', { locked: true }))).toBeNull();
     expect(PdfLiveChanges.mark(doc, 'm1')).toMatchObject({ locked: true });
+  });
+});
+
+// live-editing-and-storage.md "The layout": a text box grouped by hand, under its first fragment's name in `boxes`.
+describe('a text box grouped by hand', () => {
+  it('is put under its first fragment, read back by page, and taken back as one step', () => {
+    const doc = PdfLiveChanges.load();
+    const split = PdfChangeset.apply(doc, [
+      PdfChange.groupTextBox(page, [[1], [2]]),
+      PdfChange.groupTextBox(page, [[3, 4]]),
+    ]);
+    expect(doc.getMap('boxes').has(`${page}/o:1`)).toBe(true);
+    expect(PdfLiveChanges.textBoxGroups(doc)).toEqual([
+      { page, lines: [[1], [2]] },
+      { page, lines: [[3, 4]] },
+    ]);
+    // Grouping changes no file: nothing is baked for it, and nothing is rewritten.
+    expect(PdfLiveChanges.isEmpty(doc)).toBe(true);
+    expect(PdfLiveChanges.rewrites(doc)).toBe(false);
+    expect(split.ok).toBe(true);
+    if (split.ok) PdfChangeset.apply(doc, split.back);
+    expect(PdfLiveChanges.textBoxGroups(doc)).toEqual([]);
+  });
+
+  it('is taken away by its first fragment', () => {
+    const doc = PdfLiveChanges.load();
+    made(doc, PdfChange.groupTextBox(page, [[3, 4]]));
+    made(doc, PdfChange.ungroupTextBox(page, 3));
+    expect(PdfLiveChanges.textBoxGroups(doc)).toEqual([]);
+  });
+
+  it('reads an entry that is no grouping, or under another key, as nothing', () => {
+    const doc = PdfLiveChanges.load();
+    const boxes = doc.getMap<unknown>('boxes');
+    boxes.set(`${page}/o:5`, new Y.Map([['lines', [['o:6']]]]));
+    boxes.set(`${page}/o:7`, new Y.Map([['lines', [['o:7', 'o:7']]]]));
+    boxes.set(`${page}/o:8`, new Y.Map([['lines', []]]));
+    boxes.set('nowhere', new Y.Map([['lines', [['o:1']]]]));
+    boxes.set(`${page}/o:9`, 'o:9');
+    expect(PdfLiveChanges.textBoxGroups(doc)).toEqual([]);
+  });
+
+  it('is never refused by a certification: it changes no file', () => {
+    const doc = PdfLiveChanges.load();
+    PdfCertifiedChanges.hold(doc, 'no-changes');
+    expect(PdfChange.apply(doc, PdfChange.groupTextBox(page, [[1]]))).toBeNull();
   });
 });
