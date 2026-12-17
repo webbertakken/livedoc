@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { objectsPdf } from '@livedoc/pdf-documents/testing';
+import { objectsPdf, pngOf, TINY_JPEG } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import {
   chooseEditing,
@@ -114,5 +114,112 @@ test('a picture is moved and flipped and a shape deleted with the Object tool, e
   const back = await downloadedPdf(page);
   expect(sha256(back)).toBe(sha256(bytes));
   expect(colourAt(back, 120, 625)).toEqual(RED);
+  expectNoPageErrors(pageErrors);
+});
+
+const GREEN: [number, number, number] = [0, 160, 0];
+
+/** Whether two colours are within a JPEG's rounding of each other. */
+const near = (one: readonly number[], two: readonly number[]) =>
+  one.every((value, at) => Math.abs(value - two[at]!) <= 6);
+
+// objects.md "Pictures": Insert > Picture puts a picture on the page in view at its natural size, its alt text asked
+// at once; a picture file dropped lands where it was dropped; Format > Replace picture puts another in its place,
+// Save picture saves it as it came, and each is written into the downloaded file.
+test('a picture is inserted, described, dropped, replaced and saved as it came', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Objects.pdf', objectsPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  // Insert > Picture: a green PNG of 40 by 20 pixels lands 30 by 15 points on the page's middle, its alt text asked.
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'Picture', exact: true }).click(),
+  ]);
+  await chooser.setFiles({
+    name: 'bar.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(pngOf(40, 20, [...GREEN, 255])),
+  });
+  const asked = page.getByRole('dialog', { name: 'Alt text' });
+  await expect(asked).toBeVisible();
+  await asked.getByLabel('Description').fill('A green bar');
+  await page.screenshot({ path: test.info().outputPath('pdf-picture-alt-text.png') });
+  await asked.getByRole('button', { name: 'OK' }).click();
+  const added = page.getByRole('button', { name: 'Picture: A green bar, page 1' });
+  await expect(added).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Object tool' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await (await officeMenuItem(page, ['View', 'Zoom', 'Fit page'])).click();
+  await page.screenshot({ path: test.info().outputPath('pdf-picture-inserted.png') });
+  const inserted = await downloadedPdf(page);
+  expect(colourAt(inserted, 306, 396)).toEqual(GREEN);
+  expect(colourAt(inserted, 330, 396)).toEqual(WHITE);
+
+  // A picture file dropped on the page lands centred where it was dropped; its alt text skipped.
+  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
+  const perPoint = sheet.width / 612;
+  const png = [...pngOf(40, 20, [...GREEN, 255])];
+  await page.locator(PAGE_ONE).evaluate(
+    (element, { bytes, x, y }) => {
+      const data = new DataTransfer();
+      data.items.add(new File([new Uint8Array(bytes)], 'drop.png', { type: 'image/png' }));
+      element.dispatchEvent(
+        new DragEvent('drop', {
+          bubbles: true,
+          cancelable: true,
+          clientX: x,
+          clientY: y,
+          dataTransfer: data,
+        }),
+      );
+    },
+    { bytes: png, x: sheet.x + 150 * perPoint, y: sheet.y + (792 - 200) * perPoint },
+  );
+  await expect(asked).toBeVisible();
+  await asked.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('button', { name: 'Picture, no description, page 1' })).toHaveCount(
+    2,
+  );
+  const dropped = await downloadedPdf(page);
+  expect(colourAt(dropped, 150, 200)).toEqual(GREEN);
+
+  // Format > Replace picture puts a blue JPEG in the inserted picture's place and bounds.
+  await added.focus();
+  const [replacing] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    (await officeMenuItem(page, ['Format', 'Replace picture'])).click(),
+  ]);
+  await replacing.setFiles({
+    name: 'blue.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from(TINY_JPEG),
+  });
+  await expect
+    .poll(async () => near(colourAt(await downloadedPdf(page), 306, 396), [51, 102, 204]))
+    .toBe(true);
+  await expect(added).toBeVisible();
+
+  // Format > Save picture saves the JPEG as it came.
+  await added.focus();
+  const [saved] = await Promise.all([
+    page.waitForEvent('download'),
+    (await officeMenuItem(page, ['Format', 'Save picture'])).click(),
+  ]);
+  expect(saved.suggestedFilename()).toBe('Objects picture.jpg');
+  const file = join(mkdtempSync(join(tmpdir(), 'pdf-picture-')), 'saved.jpg');
+  await saved.saveAs(file);
+  expect(readFileSync(file).equals(Buffer.from(TINY_JPEG))).toBe(true);
   expectNoPageErrors(pageErrors);
 });

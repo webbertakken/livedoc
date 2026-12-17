@@ -29,6 +29,7 @@ import type {
   PageTags,
   PageObjects,
   PagePictures,
+  PagePictureBytes,
   PageRules,
   PageTextBoxes,
   TextBoxLaidOut,
@@ -94,6 +95,7 @@ const STOPPED = {
   showTextEdits: [] as readonly (TextBoxLaidOut | null)[],
   pageObjects: null,
   showObjectEdits: undefined,
+  objectPicture: null,
   layTextBox: null,
   textLookAt: null,
   selectText: null,
@@ -215,7 +217,10 @@ export function pdfEngineClient(
       ask<readonly (TextBoxLaidOut | null)[]>({ method: 'showTextEdits', args: [edits] }),
     layTextBox: (edit) => ask<TextBoxLaidOut | null>({ method: 'layTextBox', args: [edit] }),
     pageObjects: (index) => ask<PageObjects | null>({ method: 'pageObjects', args: [index] }),
-    showObjectEdits: (edits) => ask<void>({ method: 'showObjectEdits', args: [edits] }),
+    showObjectEdits: (edits, added, pictures) =>
+      ask<void>({ method: 'showObjectEdits', args: [edits, added, pictures] }),
+    objectPicture: (index, object) =>
+      ask<PagePictureBytes | null>({ method: 'objectPicture', args: [index, object] }),
     textLookAt: (index, at) => ask<TextLook | null>({ method: 'textLookAt', args: [index, at] }),
     selectText: (index, from, to) =>
       ask<TextSelection | null>({ method: 'selectText', args: [index, from, to] }),

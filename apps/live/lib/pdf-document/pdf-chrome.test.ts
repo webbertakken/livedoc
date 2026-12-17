@@ -47,6 +47,10 @@ import {
   INSERT_COMMENT,
   INSERT_TEXT_BOX,
   EDIT_OBJECTS,
+  INSERT_PICTURE,
+  REPLACE_PICTURE,
+  PICTURE_ALT_TEXT,
+  SAVE_PICTURE,
   PANEL_COMMENTS,
   PANEL_EMBEDDED_FILES,
   PANEL_LAYERS,
@@ -323,6 +327,12 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfObjectActions.ts: the Object tool and Format > Flip (objects.md "Selecting", "Placing").
     EDIT_OBJECTS,
     ...Object.keys(FLIP_ITEMS),
+    // usePdfPictures.ts: Insert > Picture and Format's Replace picture, Alt text and Save picture (objects.md
+    // "Pictures").
+    INSERT_PICTURE,
+    REPLACE_PICTURE,
+    PICTURE_ALT_TEXT,
+    SAVE_PICTURE,
   ];
 
   it('has no built item nothing runs, no shortcut its registry lacks, no id twice', () => {

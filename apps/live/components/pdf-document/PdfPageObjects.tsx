@@ -20,10 +20,22 @@ import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
 import { usePdfPageObjects } from '@/lib/pdf-document/usePdfPageObjects';
 
-/** An object's name to assistive technology: what it is, and its page. */
+/**
+ * An object's name to assistive technology: what it is, a picture with its description, and its page (objects.md
+ * "Keyboard and accessibility").
+ */
 export function pageObjectName(object: PageObject, pageNumber: number): string {
-  return `${object.kind === 'picture' ? 'Picture, no description' : 'Shape'}, page ${pageNumber}`;
+  const what =
+    object.kind === 'shape'
+      ? 'Shape'
+      : object.alt
+        ? `Picture: ${object.alt}`
+        : 'Picture, no description';
+  return `${what}, page ${pageNumber}`;
 }
+
+/** What a picture with no description says it lacks: the action that adds one. */
+export const NO_DESCRIPTION_HINT = 'Format, Alternative text describes it.';
 
 export function PdfPageObjects({
   engine,
@@ -91,7 +103,7 @@ export function PdfPageObjects({
         const object = page.onPress(event);
         // The press is the page's, so the object's control is focused by hand: its keys follow.
         if (object)
-          box.current?.querySelector<SVGElement>(`[data-pdf-object="${object.index}"]`)?.focus();
+          box.current?.querySelector<SVGElement>(`[data-pdf-object="${object.name}"]`)?.focus();
       }}
       onPointerMove={page.onHover}
       onPointerLeave={page.leave}
@@ -102,15 +114,18 @@ export function PdfPageObjects({
         className="absolute inset-0 h-full w-full"
       >
         {objects.map((object) => {
-          const strong = object.index === hovered || object.index === selected?.index;
+          const strong = object.name === hovered || object.name === selected?.name;
           return (
             <polygon
-              key={object.index}
+              key={object.name}
               role="button"
               tabIndex={0}
               aria-label={pageObjectName(object, index + 1)}
-              aria-pressed={object.index === selected?.index}
-              data-pdf-object={object.index}
+              aria-description={
+                object.kind === 'picture' && !object.alt ? NO_DESCRIPTION_HINT : undefined
+              }
+              aria-pressed={object.name === selected?.name}
+              data-pdf-object={object.name}
               data-pdf-object-kind={object.kind}
               points={outline(object)}
               vectorEffect="non-scaling-stroke"

@@ -1378,3 +1378,21 @@ export function objectsPdf(): Uint8Array<ArrayBuffer> {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ]);
 }
+
+/**
+ * `objectsPdf`'s blue picture alone, tagged (objects.md "Pictures": Read back): drawn as the marked content of a
+ * `Figure` whose alternative text is "A blue square", at 300, 600, 120 by 80.
+ */
+export function taggedPicturePdf(): Uint8Array<ArrayBuffer> {
+  const pixels = '0000FF'.repeat(4);
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << /Im1 5 0 R >> >> /StructParents 0 >>',
+    stream('', '/Figure <</MCID 0>> BDC q 120 0 0 80 300 600 cm /Im1 Do Q EMC'),
+    `<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length ${pixels.length + 1} >>\nstream\n${pixels}>\nendstream`,
+    '<< /Type /StructTreeRoot /K 7 0 R /ParentTree << /Nums [0 [8 0 R]] >> /ParentTreeNextKey 1 >>',
+    '<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R] >>',
+    '<< /Type /StructElem /S /Figure /P 7 0 R /Pg 3 0 R /K 0 /Alt (A blue square) >>',
+  ]);
+}

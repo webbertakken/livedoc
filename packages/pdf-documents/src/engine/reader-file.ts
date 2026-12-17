@@ -3,7 +3,7 @@
 // of the file, typed and bounded on the way out.
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import type { HeldTextEdit } from './drawn-text-edits';
-import type { ObjectEdit } from '../page-objects';
+import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
 import type { PageFont } from './page-fonts';
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS } from '../limits';
 import type { ShownFields } from './show-fields';
@@ -65,6 +65,12 @@ export class ReaderFile {
   textEdits: ReadonlyMap<number, readonly HeldTextEdit[]> = new Map();
   /** The pictures and shapes placed or deleted, by page index, as its pages are drawn (objects.md "Placing"). */
   objectEdits: ReadonlyMap<number, readonly ObjectEdit[]> = new Map();
+  /** The pictures added, by page index, drawn above each page's own content (objects.md "Pictures"). */
+  addedObjects: ReadonlyMap<number, readonly AddedObjectEdit[]> = new Map();
+  /** The bytes of the pictures the edits name, by key: a picture not here is not drawn. */
+  objectPictures: ReadonlyMap<string, Uint8Array> = new Map();
+  /** The pictures named by an edit whose bytes were not handed in or not taken, since last counted. */
+  picturesMissing = 0;
   /**
    * The faces a text box's characters are set in where the file's font has no glyph (editing-text.md "Missing
    * glyphs"), each loaded into the file once, by its face file: the reader's font, released as the file closes.

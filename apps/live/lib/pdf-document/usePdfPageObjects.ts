@@ -8,6 +8,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -33,7 +34,7 @@ import {
   type ObjectGesture,
 } from './pdf-object-gesture';
 import type { PdfPageDrawer } from './pdf-page-drawer';
-import { objectKey, type PdfObjectEdits } from './usePdfObjectEdits';
+import { objectKey, type PdfObjectEdits, type PdfObjectName } from './usePdfObjectEdits';
 
 /** Each arrow's way on screen, in view units. */
 const ARROWS: Readonly<Record<string, PagePoint>> = {
@@ -44,14 +45,14 @@ const ARROWS: Readonly<Record<string, PagePoint>> = {
 };
 
 /** An object's place while a drag lasts. */
-export type ObjectDraft = { readonly index: number; readonly place: ObjectPlace };
+export type ObjectDraft = { readonly name: PdfObjectName; readonly place: ObjectPlace };
 
 export type PdfPageObjects = {
   /** The page's objects still drawn, in the order its content draws them; none before they are read. */
   readonly objects: readonly PageObject[];
   /** The object selected on this page, as read. */
   readonly selected: PageObject | null;
-  readonly hovered: number | null;
+  readonly hovered: PdfObjectName | null;
   readonly draft: ObjectDraft | null;
   /** An object's place now: as a drag has it, or as the edits hold it. */
   readonly placeOf: (object: PageObject) => ObjectPlace | undefined;
@@ -100,7 +101,7 @@ export function usePdfPageObjects({
   const [read, setRead] = useState<{ by: PdfPageDrawer; objects: readonly PageObject[] } | null>(
     null,
   );
-  const [hovered, setHovered] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<PdfObjectName | null>(null);
   const [draft, setDraft] = useState<ObjectDraft | null>(null);
   const cancel = useRef<(() => void) | null>(null);
   const { selection } = edits;
@@ -124,19 +125,28 @@ export function usePdfPageObjects({
     };
   }, [active, drawnBy, read, engine, index]);
 
-  const objects = (read && read.by === drawnBy ? read.objects : []).filter(
-    (object) => !edits.removed.has(objectKey(index, object.index)),
+  // The file's own still drawn, then the pictures added, each with its description as edited.
+  const objects = useMemo(
+    () =>
+      [
+        ...(read && read.by === drawnBy ? read.objects : []).filter(
+          (object) => !edits.removed.has(objectKey(index, object.name)),
+        ),
+        ...(edits.added.get(index) ?? []),
+      ].map((object) => {
+        const alt = edits.alts.get(objectKey(index, object.name));
+        return alt ? { ...object, alt } : object;
+      }),
+    [read, drawnBy, edits.removed, edits.added, edits.alts, index],
   );
   const selected =
     chosen?.page === index
-      ? (objects.find((each) => each.index === chosen.object.index) ?? null)
+      ? (objects.find((each) => each.name === chosen.object.name) ?? null)
       : null;
 
   const placeOf = useCallback(
     (object: PageObject): ObjectPlace | undefined =>
-      draft?.index === object.index
-        ? draft.place
-        : edits.places.get(objectKey(index, object.index)),
+      draft?.name === object.name ? draft.place : edits.places.get(objectKey(index, object.name)),
     [draft, edits.places, index],
   );
 
@@ -168,7 +178,7 @@ export function usePdfPageObjects({
     event.preventDefault();
     event.stopPropagation();
     const start = PageView.toPage(matrix, viewOf(event));
-    const before = edits.places.get(objectKey(index, object.index));
+    const before = edits.places.get(objectKey(index, object.name));
     // A handle drags at once; the object itself only once it moves past the slop.
     let dragging = gesture.kind !== 'move';
     let last: ObjectPlace | null = null;
@@ -184,7 +194,7 @@ export function usePdfPageObjects({
         const to = PageView.toPage(matrix, viewOf(moved));
         if (!start || !to) return;
         last = placeOfDrag(gesture, before, object.bounds, start, to, moved.shiftKey);
-        setDraft({ index: object.index, place: last });
+        setDraft({ name: object.name, place: last });
       },
       end: (_, cancelled) => {
         const done = last;
@@ -207,7 +217,7 @@ export function usePdfPageObjects({
     const found = under(viewOf(event));
     // ⌥ cycles to the one beneath the one selected.
     const at =
-      event.altKey && selected ? found.findIndex((each) => each.index === selected.index) : -1;
+      event.altKey && selected ? found.findIndex((each) => each.name === selected.name) : -1;
     const object = found[(at + 1) % Math.max(found.length, 1)] ?? null;
     select(object);
     if (object) startDrag(object, { kind: 'move' }, event);
@@ -216,7 +226,7 @@ export function usePdfPageObjects({
 
   const onHover = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.buttons !== 0) return;
-    setHovered(under(viewOf(event))[0]?.index ?? null);
+    setHovered(under(viewOf(event))[0]?.name ?? null);
   };
 
   // Escape puts the object back while a drag lasts.
@@ -243,7 +253,7 @@ export function usePdfPageObjects({
     const arrow = ARROWS[event.key];
     if (!arrow) return false;
     const step = event.shiftKey ? PDF_MARK_NUDGE_FAR_PT : PDF_MARK_NUDGE_PT;
-    const place = edits.places.get(objectKey(index, object.index));
+    const place = edits.places.get(objectKey(index, object.name));
     if (event.altKey) {
       // The right side and the top move: → and ↑ grow it, ← and ↓ shrink it.
       const handle = arrow.x === 0 ? ({ x: 0, y: 1 } as const) : ({ x: 1, y: 0 } as const);

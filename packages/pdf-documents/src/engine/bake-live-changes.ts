@@ -71,6 +71,8 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   const named = [
     ...marks.flatMap((mark) => (mark.kind === 'stamp' && mark.picture ? [mark.picture] : [])),
     ...fieldValues.flatMap((value) => (value.picture ? [value.picture] : [])),
+    ...PdfLiveChanges.objectEdits(changes).flatMap((edit) => (edit.picture ? [edit.picture] : [])),
+    ...PdfLiveChanges.addedPictures(changes).map((added) => added.picture),
   ];
   const unfit = named.filter(
     (picture) =>
@@ -102,9 +104,10 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   const edits = PdfLiveChanges.textBoxEdits(changes);
   // objects.md "In the file": pictures and shapes placed or deleted are a rewrite too, written with the boxes.
   const objects = PdfLiveChanges.objectEdits(changes);
+  const added = PdfLiveChanges.addedPictures(changes);
   let base = stored;
   let boxFaces: readonly string[] = [];
-  if (edits.length > 0 || objects.length > 0) {
+  if (edits.length > 0 || objects.length > 0 || added.length > 0) {
     if (!inputs.rewrite) {
       log('[pdf] text-rewrite unavailable');
       return { ok: false, refusal: 'rewrite-unavailable' };
@@ -117,6 +120,8 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
         faces,
         log,
         objects,
+        added,
+        pictures,
       });
     } catch {
       // The reader did not start, or did not write the file: the edits are kept, the bake refused by name.

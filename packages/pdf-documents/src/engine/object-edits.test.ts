@@ -57,14 +57,14 @@ describe('a page’s pictures and shapes', () => {
     reader.close();
     expect(read.cut).toBe(false);
     expect(read.objects).toEqual([
-      { index: RED, kind: 'shape', bounds: [72, 600, 172, 650] },
-      { index: BLUE, kind: 'picture', bounds: [300, 600, 420, 680] },
+      { name: 'o:0', kind: 'shape', bounds: [72, 600, 172, 650] },
+      { name: 'o:1', kind: 'picture', bounds: [300, 600, 420, 680] },
     ]);
   });
 
   it('lists no more than it is given, saying so', () => {
     reader.open(objectsPdf());
-    expect(reader.pageObjects(0, 1)).toMatchObject({ cut: true, objects: [{ index: RED }] });
+    expect(reader.pageObjects(0, 1)).toMatchObject({ cut: true, objects: [{ name: 'o:0' }] });
     reader.close();
   });
 
@@ -91,7 +91,7 @@ describe('a page’s pictures and shapes', () => {
     expect(written.objects).toEqual({ count: 2, lost: 0 });
     reader.open(written.bytes);
     expect(reader.pageObjects(0)!.objects).toEqual([
-      { index: 0, kind: 'picture', bounds: [100, 300, 220, 380] },
+      { name: 'o:0', kind: 'picture', bounds: [100, 300, 220, 380] },
     ]);
     expect(reader.pageText(0)!.text).toContain(OBJECTS_LINE);
     reader.close();

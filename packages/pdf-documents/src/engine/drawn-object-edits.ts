@@ -1,14 +1,25 @@
 // A page's pictures and shapes as Editing reads and changes them (docs/specs/035-pdf-documents/objects.md "Selecting",
-// "Placing"): each of the page's own content objects that is not text, and the edits held for the page applied as it
-// is drawn or written. An edit names an object by its index in the page as the file has it, so every object is found
-// before anything of the page changes: the text edits' own objects put in and taken out after, then each object
-// placed, its clip with it, or taken out. Nothing is written to the page's content here.
+// "Placing", "Pictures"): each of the page's own content objects that is not text, a picture with its description,
+// and the edits held for the page applied as it is drawn or written. An edit names an object by its index in the page
+// as the file has it, so every object is found before anything of the page changes: the text edits' own objects put
+// in and taken out after, then each object given its picture and description, placed, its clip with it, or taken out;
+// last, each picture added drawn above the rest. Nothing is written to the page's content here.
 import type { GuardedBounds } from '../edit-guard';
 import { ObjectPlace, type ObjectBounds } from '../object-place';
-import { PDF_PAGE_MAX_OBJECTS_SHOWN } from '../limits';
-import type { ObjectEdit, PageObject, PageObjectKind, PageObjects } from '../page-objects';
+import { PDF_PAGE_MAX_OBJECTS_SHOWN, PDF_PROPERTY_MAX_CHARS } from '../limits';
+import type {
+  AddedObjectEdit,
+  ObjectEdit,
+  PageObject,
+  PageObjectKind,
+  PageObjects,
+} from '../page-objects';
+import { ObjectName } from '../text-box-entry';
 import { applyTextEdits } from './drawn-text-edits';
+import { altOf, describe, newPicture, pictureBytesOf, putPicture } from './object-pictures';
+import { readPageTags } from './read-tags';
 import type { ReaderFile } from './reader-file';
+import type { TagElement } from '../page-tags';
 
 // FPDF_PAGEOBJ_PATH, FPDF_PAGEOBJ_IMAGE, FPDF_PAGEOBJ_SHADING and FPDF_PAGEOBJ_FORM.
 const KINDS: Readonly<Record<number, PageObjectKind>> = {
@@ -18,6 +29,8 @@ const KINDS: Readonly<Record<number, PageObjectKind>> = {
   5: 'shape',
 };
 const OBJECT_PATH = 2;
+const OBJECT_IMAGE = 3;
+const FIGURE = 'Figure';
 
 /** The box around what an object draws, as the reader reckons it; null where it gives none. */
 function boundsOf(file: ReaderFile, object: number, at: number): ObjectBounds | null {
@@ -35,14 +48,29 @@ function draws(file: ReaderFile, object: number, at: number): boolean {
   return file.runtime.getValue(at, 'i32') !== 0 || file.runtime.getValue(at + 4, 'i32') !== 0;
 }
 
-/** The page's pictures and shapes, as the file has them, at most `most`. */
+/** Each tagged `Figure`'s description, by the marked content it names. */
+function figureAlts(elements: readonly TagElement[]): Map<number, string> {
+  const alts = new Map<number, string>();
+  const visit = (element: TagElement) => {
+    for (const kid of element.kids) {
+      if (typeof kid !== 'number') visit(kid);
+      else if (element.type === FIGURE && element.alt) alts.set(kid, element.alt);
+    }
+  };
+  for (const element of elements) visit(element);
+  return alts;
+}
+
+/** The page's pictures and shapes, as the file has them, at most `most`; a picture with its description. */
 export function readPageObjects(
   file: ReaderFile,
   index: number,
   most = PDF_PAGE_MAX_OBJECTS_SHOWN,
 ): PageObjects | null {
   const { p } = file;
-  return file.withPage(index, (page) => {
+  // A picture with no description of its own, by the marked content its tagged Figure may name.
+  const tagged = new Map<number, number>();
+  const read = file.withPage(index, (page): { objects: PageObject[]; cut: boolean } => {
     const at = file.alloc(16);
     try {
       const objects: PageObject[] = [];
@@ -57,22 +85,78 @@ export function readPageObjects(
           file.clamped('list');
           return { objects, cut: true };
         }
-        objects.push({ index: object, kind, bounds });
+        const alt = kind === 'picture' ? altOf(file, handle, PDF_PROPERTY_MAX_CHARS) : '';
+        const content = kind === 'picture' && !alt ? p.FPDFPageObj_GetMarkedContentID(handle) : -1;
+        if (content >= 0) tagged.set(objects.length, content);
+        objects.push({ name: ObjectName.of(object), kind, bounds, ...(alt ? { alt } : {}) });
       }
       return { objects, cut: false };
     } finally {
       file.free(at);
     }
   });
+  if (!read || tagged.size === 0) return read;
+  const alts = figureAlts(readPageTags(file, index)?.elements ?? []);
+  for (const [at, content] of tagged) {
+    const alt = alts.get(content);
+    if (alt) read.objects[at] = { ...read.objects[at]!, alt };
+  }
+  return read;
 }
 
 /** An object found for its edit before the page changes, with its bounds as read. */
-type Found = { object: number; bounds: ObjectBounds; place: ObjectPlace | null };
+type Found = { object: number; bounds: ObjectBounds; edit: ObjectEdit };
+
+/** Where a placed object stands now, as a guard judges it: the box around its corners. */
+function guardedOf(place: ObjectPlace | undefined, bounds: ObjectBounds): GuardedBounds {
+  const corners = ObjectPlace.corners(place, bounds);
+  const xs = corners.map(({ x }) => x);
+  const ys = corners.map(({ y }) => y);
+  return {
+    left: Math.min(...xs),
+    bottom: Math.min(...ys),
+    right: Math.max(...xs),
+    top: Math.max(...ys),
+    angle: 0,
+  };
+}
+
+/** Carries an object, its clip with it, to where its place puts it about `bounds`. */
+function placed(file: ReaderFile, object: number, place: ObjectPlace, bounds: ObjectBounds): void {
+  if (ObjectPlace.isOwn(place)) return;
+  const [a, b, c, d, e, f] = ObjectPlace.matrix(place, bounds);
+  file.p.FPDFPageObj_Transform(object, a, b, c, d, e, f);
+  // A clip is held in page space: it goes where its object goes, or the object is cut away where it went.
+  file.p.FPDFPageObj_TransformClipPath(object, a, b, c, d, e, f);
+}
+
+/** Each picture added to the page drawn above the rest; answers where each stands, for the guards. */
+function addPictures(
+  file: ReaderFile,
+  page: number,
+  added: readonly AddedObjectEdit[],
+): GuardedBounds[] {
+  const guarded: GuardedBounds[] = [];
+  for (const { box, place, picture, alt } of added) {
+    const bytes = pictureBytesOf(file, picture);
+    const object = bytes ? newPicture(file, page, box, picture, bytes) : 0;
+    if (!object) {
+      file.picturesMissing += 1;
+      continue;
+    }
+    placed(file, object, place, box);
+    if (alt) describe(file, object, alt);
+    file.p.FPDFPage_InsertObject(page, object);
+    guarded.push(guardedOf(place, box));
+  }
+  return guarded;
+}
 
 /**
  * The page loaded as `page` changed for drawing by the edits held for it: its pictures and shapes found, the text
- * edits applied, then each placed or taken out. Answers where each object placed now stands, for the guards; an edit
- * whose object is not there, or is text, is not applied.
+ * edits applied, then each given its picture and description, placed or taken out, and the pictures added drawn.
+ * Answers where each object changed now stands, for the guards; an edit whose object is not there, or is text, is
+ * not applied, and a picture whose bytes are not handed in is left as it was (counted in `picturesMissing`).
  */
 export function applyPageEdits(file: ReaderFile, index: number, page: number): GuardedBounds[] {
   const edits = file.objectEdits.get(index) ?? [];
@@ -87,40 +171,37 @@ export function applyPageEdits(file: ReaderFile, index: number, page: number): G
         const object = p.FPDFPage_GetObject(page, edit.object);
         if (!object || !KINDS[p.FPDFPageObj_GetType(object)]) continue;
         const bounds = boundsOf(file, object, at);
-        if (bounds) found.push({ object, bounds, place: edit.place });
+        if (bounds) found.push({ object, bounds, edit });
       }
     } finally {
       file.free(at);
     }
   }
   applyTextEdits(file, index, page);
-  const placed: GuardedBounds[] = [];
-  for (const { object, bounds, place } of found) {
-    if (!place) {
+  const guarded: GuardedBounds[] = [];
+  for (const { object, bounds, edit } of found) {
+    if (!edit.place) {
       if (p.FPDFPage_RemoveObject(page, object)) p.FPDFPageObj_Destroy(object);
       continue;
     }
-    const [a, b, c, d, e, f] = ObjectPlace.matrix(place, bounds);
-    p.FPDFPageObj_Transform(object, a, b, c, d, e, f);
-    // A clip is held in page space: it goes where its object goes, or the object is cut away where it went.
-    p.FPDFPageObj_TransformClipPath(object, a, b, c, d, e, f);
-    const corners = ObjectPlace.corners(place, bounds);
-    const xs = corners.map(({ x }) => x);
-    const ys = corners.map(({ y }) => y);
-    placed.push({
-      left: Math.min(...xs),
-      bottom: Math.min(...ys),
-      right: Math.max(...xs),
-      top: Math.max(...ys),
-      angle: 0,
-    });
+    const picture = p.FPDFPageObj_GetType(object) === OBJECT_IMAGE;
+    if (picture && edit.picture) {
+      const bytes = pictureBytesOf(file, edit.picture);
+      if (!bytes || !putPicture(file, page, object, edit.picture, bytes)) file.picturesMissing += 1;
+    }
+    if (picture && edit.alt) describe(file, object, edit.alt);
+    placed(file, object, edit.place, bounds);
+    guarded.push(guardedOf(edit.place, bounds));
   }
-  return placed;
+  guarded.push(...addPictures(file, page, file.addedObjects.get(index) ?? []));
+  return guarded;
 }
 
 /** The edits held for each page, by page index. */
-export function heldObjectEdits(edits: readonly ObjectEdit[]): Map<number, ObjectEdit[]> {
-  const held = new Map<number, ObjectEdit[]>();
+export function heldObjectEdits<T extends { readonly page: number }>(
+  edits: readonly T[],
+): Map<number, T[]> {
+  const held = new Map<number, T[]>();
   for (const edit of edits) {
     const list = held.get(edit.page);
     if (list) list.push(edit);

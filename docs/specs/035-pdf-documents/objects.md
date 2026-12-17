@@ -1,6 +1,7 @@
 # Objects
 
-**Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built.**
+**Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
+replacing, describing and saving a picture.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -64,9 +65,35 @@ The pieces of a PDF page's content other than its text: **pictures**, **shapes**
 
 - **A picture is kept as it came**: a JPEG stays a JPEG, never re-encoded by moving, resizing, rotating or cropping,
   which change only how it is placed. A picture added is stored in its own encoding where the format allows one
-  (JPEG as is; others losslessly), with its colour profile.
+  (a JPEG as is, its colour profile within it; a PNG as is); a GIF (its first frame), a WebP, an AVIF and an SVG are
+  drawn by the browser into a PNG, losslessly from what it decoded `(default)`. An SVG is drawn as a picture: none of
+  its scripts run and nothing it names is fetched.
 - A picture added is a blob named in the change ([Live editing and storage](live-editing-and-storage.md#storage)),
-  capped at `PDF_PICTURE_MAX_BYTES`; a larger one is scaled down on request, never silently.
+  capped at `PDF_PICTURE_MAX_BYTES` and at `PDF_PICTURE_MAX_SIDE_PX` on its longer side `(default)`; a larger one is
+  scaled down on request, never silently: drawn smaller, as a PNG for a PNG and a JPEG for a JPEG, until it fits. A
+  picture drawn into a PNG is held to `PDF_PICTURE_MAX_SIDE_PX` without asking `(default)`.
+- **Where it lands** `(default)`: its natural size is its pixels at 96 to the inch, three quarters of a point each.
+  Held within the page less `PDF_PICTURE_PAGE_MARGIN_PT` each side, its proportions kept, it is centred on the page
+  in view (Insert > Picture, a paste), or where it was dropped, on the page dropped on, moved only as far as keeps it
+  within those margins. It draws above the page's own content; added pictures draw in the order of their names.
+- **Insert > Picture** opens the computer's file chooser for one picture; a **drop** of a picture file or a **paste**
+  of one puts it in `(default)`. A drop or paste of anything else is left to the page. The picture added is selected,
+  the Object tool in hand.
+- **Alternative text** is asked as soon as a picture is added, in the office's Alt text dialog (its Description,
+  **Cancel** and **OK**, as a text document's); cancelling leaves it with none. **Format > Alt text** asks again for
+  the selected picture, its description filled in `(default)`. Each description set or changed is one step of undo;
+  an empty one takes the description away. A description is at most `PDF_PROPERTY_MAX_CHARS` characters `(default)`.
+- **In the file**, a description is written on the picture's own marked content as its alternative text (`Alt`, ISO
+  32000 §14.9.3): a picture drawn in none is wrapped in a `Span`; one already in marked content (a tagged file's
+  `Figure`) has `Alt` set on its innermost. A tagged file's structure element keeps its own `Alt` `(default)`.
+- **Read back**, a picture's description is its marked content's `Alt`, else its tagged `Figure`'s; an edit's
+  description stands over both.
+- **Format > Replace picture** asks for one picture file, kept as an added one is, and draws it in the selected
+  picture's place and bounds, stretched to them: its place, its description and its order stay. One step of undo.
+- **Format > Save picture** saves the selected picture: one the file holds as a JPEG as its own bytes
+  (`<document name> picture.jpg`), any other as a PNG of its pixels (`<document name> picture.png`) `(default)`. It
+  is an Editor's, with the Object tool; saving one in Viewing and Reviewing is not built yet.
+- **Crop** is not built yet.
 - Editing a picture in another program is left out; **Replace** takes the result.
 - A scanned page's one picture is the page: it is not offered as an object while [Scans](scans.md) names the page a
   scanned page, so it is not dragged away by mistake; **Edit as a picture** on the page's menu offers it.
@@ -148,14 +175,16 @@ page furniture: followed in every mode, changed in Editing.
 
 ## Limits
 
-| Constant                     | Value      | Why                                                                           |
-| ---------------------------- | ---------- | ----------------------------------------------------------------------------- |
-| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                          |
-| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered |
-| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                   |
-| `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                         |
-| `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                          |
-| `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side       |
+| Constant                     | Value      | Why                                                                            |
+| ---------------------------- | ---------- | ------------------------------------------------------------------------------ |
+| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                           |
+| `PDF_PICTURE_MAX_SIDE_PX`    | 4,096      | `(default)` An added picture's longer side, in pixels: 64 MB of pixels decoded |
+| `PDF_PICTURE_PAGE_MARGIN_PT` | 36         | `(default)` Half an inch: the margin an added picture is held within           |
+| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered  |
+| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                    |
+| `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                          |
+| `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                           |
+| `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side        |
 
 ## Share roles
 
@@ -176,19 +205,27 @@ page furniture: followed in every mode, changed in Editing.
 ## Telemetry and observability
 
 - `Pdf · Added · <Picture|Shape|Link>`, `Pdf · Changed · Object.<Moved|Resized|Rotated|Flipped|Cropped|Restyled|
-Replaced|Arranged|Aligned>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`. Never an address
-  or a description.
+Replaced|Arranged|Aligned>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`,
+  `Pdf · Exported · Picture`. Never an address or a description.
+- A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
+  `Pdf · Added · PictureDropped`, `Pdf · Added · PicturePasted`.
 - Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|deleted>`,
   `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] objects-failed page=<n>`,
   `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
   `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|readback>`, `[pdf] picture-added bytes=<n>
-type=<type>`, `[pdf] link-refused reason=<scheme|length>`.
+type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|failed>`,
+  `[pdf] picture-saved type=<jpeg|png>`, `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,
+  `[pdf] link-refused reason=<scheme|length>`.
 
 ## Errors
 
 | When                       | A person sees                                                                            |
 | -------------------------- | ---------------------------------------------------------------------------------------- |
 | A picture cannot be read   | "That picture couldn't be read. Choose a PNG, JPEG, GIF, WebP, AVIF or SVG."             |
-| A picture is too large     | "This picture is larger than 10 MB. Add it smaller?" **Scale down**                      |
+| A picture is too large     | "This picture is too large to add as it is. Add it smaller?" **Scale down**              |
+| No smaller drawing fits    | "That picture is too large. Choose a smaller one."                                       |
+| The files are full         | "Your files are full. Free some space, then try again."                                  |
+| A picture is not sent      | "That picture couldn't be added. Try again."                                             |
+| A picture is not saved     | "That picture couldn't be saved. Try again."                                             |
 | An address is not accepted | "Links can go to web addresses (http, https) and email addresses."                       |
 | The guard fails            | "This page couldn't be changed without changing other parts of it." The change is undone |

@@ -1,30 +1,56 @@
 'use client';
 
 // A PDF document's pictures and shapes as the surface holds them (docs/specs/035-pdf-documents/objects.md): their
-// edits, drawn in every mode; the Object tool and Format's actions on the object it selects, in Editing; and each
-// page's drawing count, its text's and its objects' together, for its thumbnail.
+// edits, drawn in every mode; the Object tool and Format's actions on the object it selects, in Editing; the pictures
+// added and changed; and each page's drawing count, its text's and its objects' together, for its thumbnail.
 import { useMemo } from 'react';
+import type { PageInfo, PdfEngine } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { usePdfObjectActions } from './usePdfObjectActions';
 import { usePdfObjectEdits, type PdfObjectEdits, type PdfObjectLive } from './usePdfObjectEdits';
+import { usePdfPictures, type PdfPictures } from './usePdfPictures';
 import type { PdfTextEdits } from './usePdfTextEdits';
 
+/** The open file's objects, with what its pictures are drawn and kept from. */
+export type PdfObjectsLive = PdfObjectLive & {
+  readonly engine: PdfObjectLive['engine'] & Pick<PdfEngine, 'pageMatrix' | 'objectPicture'>;
+  readonly pages: readonly PageInfo[];
+};
+
+/** What adding and saving a picture needs besides the file (usePdfPictures.ts). */
+export type PdfObjectsPictures = Omit<
+  Parameters<typeof usePdfPictures>[0],
+  'edits' | 'engine' | 'pages' | 'editing'
+>;
+
 export function usePdfObjects(
-  live: PdfObjectLive | null,
+  live: PdfObjectsLive | null,
   text: PdfTextEdits,
-  writable: boolean,
-  editing: boolean,
+  { writable, editing }: { writable: boolean; editing: boolean },
+  pictures: PdfObjectsPictures,
 ): {
   edits: PdfObjectEdits;
   actions: OfficeActions;
+  pictures: PdfPictures;
   drawings: ReadonlyMap<number, number>;
 } {
-  const edits = usePdfObjectEdits(live, writable);
-  const actions = usePdfObjectActions(edits, text, editing);
+  const edits = usePdfObjectEdits(live, writable, pictures.readPicture);
+  const objectActions = usePdfObjectActions(edits, text, editing);
+  const adding = usePdfPictures({
+    ...pictures,
+    edits,
+    engine: live?.engine ?? null,
+    pages: live?.pages ?? null,
+    editing: writable && editing,
+  });
+  const actions = useMemo(
+    () => ({ ...objectActions, ...adding.actions }),
+    [objectActions, adding.actions],
+  );
   const drawings = useMemo(() => {
     const sum = new Map(text.drawings);
     for (const [page, count] of edits.drawings) sum.set(page, (sum.get(page) ?? 0) + count);
     return sum;
   }, [text.drawings, edits.drawings]);
-  return { edits, actions, drawings };
+  return { edits, actions, pictures: adding, drawings };
 }

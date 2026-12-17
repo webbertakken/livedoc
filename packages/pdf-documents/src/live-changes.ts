@@ -9,9 +9,12 @@ import { FieldValue } from './field-value';
 import { PDF_MAX_PAGES } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
-import { ObjectPlace } from './object-place';
+import type { ObjectPlace } from './object-place';
+import { ObjectEntry } from './object-entry';
+import { AddedPicture, type AddedPictureRead } from './added-picture';
+import type { StampPicture } from './custom-stamp';
 import { PdfChange, type RemovedKind } from './pdf-change';
-import type { AddedName } from './added-text-box';
+import { AddedName } from './added-text-box';
 import {
   ObjectKey,
   ObjectName,
@@ -37,11 +40,22 @@ export const PDF_ROOTS = [
 ] as const;
 export type PdfRoot = (typeof PDF_ROOTS)[number];
 
-/** A picture or a shape of the stored file placed, or deleted (`place` null), on its page. */
+/**
+ * A picture or a shape of the stored file placed, or deleted (`place` null), on its page; a picture's description,
+ * and the picture drawn in its place.
+ */
 export type ObjectEdited = {
   readonly page: PageName;
   readonly object: ObjectName;
   readonly place: ObjectPlace | null;
+  readonly alt?: string;
+  readonly picture?: StampPicture;
+};
+
+/** A picture added to a page (objects.md "Pictures"), by its own name. */
+export type AddedPictureEdited = AddedPictureRead & {
+  readonly page: PageName;
+  readonly name: AddedName;
 };
 
 /** The stored file: its key, its pages, and whether it holds comment threads a bake wrote into it (comments.md "In
@@ -210,8 +224,8 @@ export const PdfLiveChanges = {
     for (const [key, entry] of doc.getMap<unknown>('objects').entries()) {
       const named = ObjectKey.parse(key);
       const object = named && ObjectName.parse(named.object);
-      const place = entry instanceof Y.Map ? ObjectPlace.parse(entry.toJSON()) : null;
-      if (named && object && place) edits.set(key, { page: named.page, object, place });
+      const read = entry instanceof Y.Map ? ObjectEntry.parse(entry.toJSON()) : null;
+      if (named && object && read) edits.set(key, { page: named.page, object, ...read });
     }
     for (const [key, entry] of doc.getMap<unknown>('removed').entries()) {
       const named = ObjectKey.parse(key);
@@ -222,13 +236,31 @@ export const PdfLiveChanges = {
     return [...edits].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, edit]) => edit);
   },
   /**
+   * The pictures added to pages (objects.md "Pictures"), each with its page and its name, in the order of their keys:
+   * the order they draw in. An entry that is no added picture is left out.
+   */
+  addedPictures: (doc: Y.Doc): AddedPictureEdited[] => {
+    const added: { key: string; picture: AddedPictureEdited }[] = [];
+    for (const [key, entry] of doc.getMap<unknown>('objects').entries()) {
+      const named = ObjectKey.parse(key);
+      const name = named && AddedName.parse(named.object);
+      const read = name && entry instanceof Y.Map ? AddedPicture.parse(entry.toJSON()) : null;
+      if (named && name && read) added.push({ key, picture: { page: named.page, name, ...read } });
+    }
+    return added
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+      .map(({ picture }) => picture);
+  },
+  /**
    * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, a text
-   * box edited, or a picture or shape placed or deleted. Such a bake does not begin with the stored file.
+   * box edited, a picture or shape placed or deleted, or a picture added. Such a bake does not begin with the stored
+   * file.
    */
   rewrites: (doc: Y.Doc): boolean =>
     PdfLiveChanges.pageTurns(doc).size > 0 ||
     PdfLiveChanges.textBoxEdits(doc).length > 0 ||
-    PdfLiveChanges.objectEdits(doc).length > 0,
+    PdfLiveChanges.objectEdits(doc).length > 0 ||
+    PdfLiveChanges.addedPictures(doc).length > 0,
   /** What of the stored file was deleted, by id. */
   removed: (doc: Y.Doc): ReadonlyMap<string, RemovedKind> => {
     const removed = new Map<string, RemovedKind>();

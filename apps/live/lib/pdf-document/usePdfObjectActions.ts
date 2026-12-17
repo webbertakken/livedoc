@@ -60,7 +60,7 @@ export function usePdfObjectActions(
       },
     };
     if (!inHand || !chosen) return toggle;
-    const current = places.get(objectKey(chosen.page, chosen.object.index));
+    const current = places.get(objectKey(chosen.page, chosen.object.name));
     const flips = Object.fromEntries(
       Object.entries(FLIP_ITEMS).map(([item, axis]) => [
         item,

@@ -19,8 +19,8 @@ export type PdfDigest = {
   readonly searchText: string;
   readonly marks: number;
   /**
-   * The blobs its marks and field values name (a custom stamp's picture, a Pinned file's file, a picture field's
-   * picture), each once, in order: what the tab holds of the blob store besides its stored file (blob-store.md "Holds
+   * The blobs its marks, field values and objects name (a custom stamp's picture, a Pinned file's file, a picture
+   * field's picture, a picture added or drawn in another's place), each once, in order: what the tab holds of the blob store besides its stored file (blob-store.md "Holds
    * and retention").
    */
   readonly blobKeys: readonly BlobKey[];
@@ -52,6 +52,10 @@ export function pdfDigest(doc: Y.Doc): PdfDigest {
         ...PdfLiveChanges.fieldValues(doc).flatMap((value) =>
           value.picture ? [value.picture.key] : [],
         ),
+        ...PdfLiveChanges.objectEdits(doc).flatMap((edit) =>
+          edit.picture ? [edit.picture.key] : [],
+        ),
+        ...PdfLiveChanges.addedPictures(doc).map((added) => added.picture.key),
       ]),
     ].sort(),
     collab: pdfCollabRows(

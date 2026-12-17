@@ -193,6 +193,9 @@ to act on is dimmed. Colours come from the one colour picker
 | Flip ▸               | Horizontally; Vertically                                                                                                                           | edit        | Editing   |
 | Rotate ▸             | Clockwise; Counterclockwise. The selected marks that turn a quarter ([Marks](marks.md#changing-a-mark)), or objects                                | participate | Reviewing |
 | Crop                 | A picture ([Objects](objects.md#pictures))                                                                                                         | edit        | Editing   |
+| Replace picture      | The selected picture, by another ([Objects](objects.md#pictures))                                                                                  | edit        | Editing   |
+| Alt text             | The selected picture's description ([Objects](objects.md#pictures))                                                                                | edit        | Editing   |
+| Save picture         | The selected picture, as the file holds it ([Objects](objects.md#pictures))                                                                        | edit        | Editing   |
 
 - The table is Format's items `(default)`: every one is a function [Marks](marks.md#changing-a-mark),
   [Editing text](editing-text.md#formatting) or [Objects](objects.md#arranging) names, and none is new here.

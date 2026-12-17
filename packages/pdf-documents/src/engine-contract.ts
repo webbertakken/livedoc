@@ -11,7 +11,7 @@ import type { CommentsExported, CommentsFileFormat, CommentsImported } from './c
 import type { EmbeddedFiles } from './embedded-file';
 import type { FileThread } from './file-threads';
 import type { FieldValue } from './field-value';
-import type { ObjectEdit, PageObjects } from './page-objects';
+import type { AddedObjectEdit, ObjectEdit, PageObjects } from './page-objects';
 import type { PageField } from './file-field';
 import type { FileSignature, SignatureCheck } from './file-signature';
 import type { LaterChanges } from './later-changes';
@@ -20,7 +20,7 @@ import type { Mark, Quad } from './mark';
 import type { PageName } from './page-name';
 import type { PageText } from './page-text';
 import type { PageTags } from './page-tags';
-import type { PagePictures } from './page-pictures';
+import type { PagePictureBytes, PagePictures } from './page-pictures';
 import type { PageRules } from './page-rules';
 import type { TextLook } from './text-look';
 import type { PageTextBoxes } from './text-boxes';
@@ -398,11 +398,21 @@ export type PdfEngine = {
    */
   pageObjects(index: number): Promise<PageObjects | null>;
   /**
-   * The pictures and shapes placed or deleted (objects.md "Placing"), drawn into every page, tile and thumbnail from
-   * now on, each in place of what the last call held. None until asked, and none again for a file opened after. The
-   * file is never changed.
+   * The pictures and shapes placed, described, replaced or deleted, and the pictures added (objects.md "Placing",
+   * "Pictures"), drawn into every page, tile and thumbnail from now on, each in place of what the last call held;
+   * each picture from `pictures`, by its key, or from those handed last where none are: one not handed in is not
+   * drawn. None until asked, and none again for a file opened after. The file is never changed.
    */
-  showObjectEdits(edits: readonly ObjectEdit[]): Promise<void>;
+  showObjectEdits(
+    edits: readonly ObjectEdit[],
+    added?: readonly AddedObjectEdit[],
+    pictures?: ReadonlyMap<string, Uint8Array>,
+  ): Promise<void>;
+  /**
+   * One picture of a page's own content, by its index in the page (objects.md "Pictures": Save picture), as the file
+   * holds it: a JPEG as its own bytes, any other as its pixels; null where it is no picture or is not read.
+   */
+  objectPicture(index: number, object: number): Promise<PagePictureBytes | null>;
   /**
    * A box laid out as it would be typed in, nothing drawn (editing-text.md "Typing": where the caret stands before a
    * box is changed); null where its page or fragments are not there.

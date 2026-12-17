@@ -164,6 +164,10 @@ export const INSERT_PICTURE = 'insert-picture';
 export const INSERT_LINK = 'insert-link';
 export const EDIT_TEXT = 'edit-text';
 export const EDIT_OBJECTS = 'edit-objects';
+/** Format > Replace picture, Alt text and Save picture: the selected picture's (objects.md "Pictures"). */
+export const REPLACE_PICTURE = 'replace-picture';
+export const PICTURE_ALT_TEXT = 'picture-alt-text';
+export const SAVE_PICTURE = 'save-picture';
 export const ORGANISE_PAGES = 'organise-pages';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
@@ -517,7 +521,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     ]),
     SEPARATOR,
     item(INSERT_TEXT_BOX, 'Text box', 'edit', { ...BUILT, ...CHECK }),
-    item(INSERT_PICTURE, 'Picture', 'edit', { keywords: ['image'] }),
+    item(INSERT_PICTURE, 'Picture', 'edit', { ...BUILT, keywords: ['image'] }),
     item(INSERT_LINK, 'Link', 'edit'),
     choices('field', 'Field', 'edit', [
       'Text field',
@@ -658,6 +662,12 @@ export const PDF_MENUS: OfficeCatalogue = [
     choices('flip', 'Flip', 'edit', ['Horizontally', 'Vertically'], BUILT),
     choices('rotate', 'Rotate', 'participate', ['Clockwise', 'Counterclockwise'], BUILT),
     item('crop-picture', 'Crop', 'edit'),
+    item(REPLACE_PICTURE, 'Replace picture', 'edit', { ...BUILT, keywords: ['image', 'swap'] }),
+    item(PICTURE_ALT_TEXT, 'Alt text', 'edit', {
+      ...BUILT,
+      keywords: ['alternative text', 'description', 'accessibility'],
+    }),
+    item(SAVE_PICTURE, 'Save picture', 'edit', { ...BUILT, keywords: ['image', 'export'] }),
   ]),
   menu('pages', 'Pages', [
     item(ORGANISE_PAGES, 'Organise pages', 'edit', { keywords: ['reorder', 'organize'] }),

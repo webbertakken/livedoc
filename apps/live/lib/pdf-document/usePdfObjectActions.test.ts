@@ -11,7 +11,7 @@ import { objectKey } from './usePdfObjectEdits';
 // objects.md "Selecting", "Placing": the Object tool taken in hand and put down, the Text box tool put down as it is
 // taken; with an object selected, Format > Flip and Rotate change it; outside Editing nothing is offered.
 
-const PICTURE: PageObject = { index: 4, kind: 'picture', bounds: [0, 0, 100, 50] };
+const PICTURE: PageObject = { name: 'o:4', kind: 'picture', bounds: [0, 0, 100, 50] };
 
 function setUp(places: ReadonlyMap<string, ObjectPlace> = new Map()) {
   const edits = {
@@ -56,7 +56,7 @@ describe('the Object tool’s actions', () => {
   });
 
   it('flips and turns the selected object, from its place now', () => {
-    const { edits, view } = setUp(new Map([[objectKey(2, 4), { turn: 90 }]]));
+    const { edits, view } = setUp(new Map([[objectKey(2, 'o:4'), { turn: 90 }]]));
     expect(view.result.current['flip-horizontally']).toBeUndefined();
     act(() => edits.tool.set(true));
     act(() => edits.selection.set({ page: 2, object: PICTURE }));

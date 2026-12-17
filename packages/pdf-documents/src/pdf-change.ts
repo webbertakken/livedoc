@@ -20,6 +20,8 @@ import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
 import { ObjectPlace } from './object-place';
 import type { AddedName, AddedTextBoxEntry } from './added-text-box';
+import type { AddedPictureEntry } from './added-picture';
+import type { StampPicture } from './custom-stamp';
 import { ObjectKey, ObjectName, TextBoxEntry, TextBoxGroupEntry } from './text-box-entry';
 import { wordsDiff } from './words-diff';
 
@@ -172,6 +174,31 @@ function write(doc: Y.Doc, change: PdfChange): void {
   }
 }
 
+/** What a picture's entry holds now of its description and the picture in its place. */
+type HeldPicture = { readonly alt?: string; readonly picture?: StampPicture };
+
+/**
+ * One property of an object's entry set, or unset where `value` is undefined: put whole as an object of the file's
+ * where it has no entry (`held` null). Null where nothing changes.
+ */
+function objectProperty(
+  page: PageName,
+  object: ObjectName | AddedName,
+  held: object | null,
+  key: 'alt' | 'picture',
+  value: unknown,
+): PdfChange | null {
+  const id = ObjectKey.of(page, object);
+  if (!held)
+    return value === undefined
+      ? null
+      : { root: 'objects', id, put: { kind: 'object', [key]: value } };
+  const was = (held as Record<string, unknown>)[key];
+  if (value === undefined)
+    return was === undefined ? null : { root: 'objects', id, set: {}, unset: [key] };
+  return was === value ? null : { root: 'objects', id, set: { [key]: value }, unset: [] };
+}
+
 export const PdfChange = {
   /** A mark made. */
   addMark: (mark: Mark): PdfChange => ({ root: 'marks', id: mark.id, put: { ...mark } }),
@@ -227,12 +254,13 @@ export const PdfChange = {
   }),
 
   /**
-   * A picture or a shape of the stored file placed (objects.md "Placing"): put whole where it has no place yet, else
-   * only the properties that differ set, so another person's change to the others stands. Null where nothing changes.
+   * A picture or a shape placed (objects.md "Placing"): put whole where it has no entry yet, else only the properties
+   * that differ set, so another person's change to the others stands. An added picture always has its entry. Null
+   * where nothing changes.
    */
   placeObject: (
     page: PageName,
-    object: ObjectName,
+    object: ObjectName | AddedName,
     before: ObjectPlace | null,
     place: ObjectPlace,
   ): PdfChange | null => {
@@ -245,6 +273,41 @@ export const PdfChange = {
     const { set, unset } = ObjectPlace.delta(before, place);
     return { root: 'objects', id, set, unset };
   },
+  /** A picture added to a page (objects.md "Pictures"), put whole under its own fresh name. */
+  addPicture: (page: PageName, name: AddedName, entry: AddedPictureEntry): PdfChange => ({
+    root: 'objects',
+    id: ObjectKey.of(page, name),
+    put: { ...entry },
+  }),
+  /** An added picture deleted: its entry gone. */
+  removeAddedPicture: (page: PageName, name: AddedName): PdfChange => ({
+    root: 'objects',
+    id: ObjectKey.of(page, name),
+    remove: true,
+  }),
+  /**
+   * A picture's description set, or taken away where empty (objects.md "Pictures": Alternative text); `held` its
+   * entry's description now, null where it has no entry. Null where nothing changes.
+   */
+  describeObject: (
+    page: PageName,
+    object: ObjectName | AddedName,
+    held: HeldPicture | null,
+    alt: string,
+  ): PdfChange | null => objectProperty(page, object, held, 'alt', alt || undefined),
+  /**
+   * Another picture drawn in a picture's place (objects.md "Pictures": Replace); `held` its entry's now, null where
+   * it has no entry. Null where nothing changes.
+   */
+  replacePicture: (
+    page: PageName,
+    object: ObjectName | AddedName,
+    held: HeldPicture | null,
+    picture: StampPicture,
+  ): PdfChange | null =>
+    held?.picture?.key === picture.key
+      ? null
+      : objectProperty(page, object, held, 'picture', { ...picture }),
   /** A picture or a shape of the stored file deleted (objects.md "Placing"): named gone under its key. */
   removeObject: (page: PageName, object: ObjectName): PdfChange => ({
     root: 'removed',

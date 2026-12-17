@@ -25,10 +25,10 @@ import type { BoxFaceRack } from './box-face-rack';
 import type { EmbeddedFiles } from '../embedded-file';
 import type { PageField } from '../file-field';
 import type { PageTags } from '../page-tags';
-import type { PagePictures } from '../page-pictures';
-import { readPagePictures, type PictureLimits } from './read-pictures';
+import type { PagePictureBytes, PagePictures } from '../page-pictures';
+import { readObjectPicture, readPagePictures, type PictureLimits } from './read-pictures';
 import { heldObjectEdits, readPageObjects } from './drawn-object-edits';
-import type { ObjectEdit, PageObjects } from '../page-objects';
+import type { AddedObjectEdit, ObjectEdit, PageObjects } from '../page-objects';
 import { readPageRules } from './read-rules';
 import { readTextLook } from './read-text-look';
 import type { TextLook } from '../text-look';
@@ -237,9 +237,23 @@ export class PdfReader {
     return readPageObjects(this.file, index, most);
   }
 
-  /** The pictures and shapes placed or deleted, drawn into its pages from now on (objects.md "Placing"). */
-  showObjectEdits(edits: readonly ObjectEdit[]): void {
+  /**
+   * The pictures and shapes placed, described, replaced or deleted, and the pictures added, drawn into its pages from
+   * now on (objects.md "Placing", "Pictures"), each picture from the bytes handed in by its key.
+   */
+  showObjectEdits(
+    edits: readonly ObjectEdit[],
+    added: readonly AddedObjectEdit[] = [],
+    pictures: ReadonlyMap<string, Uint8Array> = this.file.objectPictures,
+  ): void {
     this.file.objectEdits = heldObjectEdits(edits);
+    this.file.addedObjects = heldObjectEdits(added);
+    this.file.objectPictures = pictures;
+  }
+
+  /** One picture of a page's own content, as the file holds it (objects.md "Pictures": Save picture). */
+  objectPicture(index: number, object: number): PagePictureBytes | null {
+    return readObjectPicture(this.file, index, object);
   }
 
   pageRules(index: number, most?: number): PageRules | null {

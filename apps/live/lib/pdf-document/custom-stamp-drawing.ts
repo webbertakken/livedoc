@@ -3,12 +3,19 @@
 // nothing it would load is fetched), drawn on a canvas and encoded; a PDF's page drawn by an engine of its own, closed
 // once drawn. What is decided about the picture is custom-stamp-picture.ts's.
 import type { PdfEngine } from '@livedoc/pdf-documents';
-import type { DrawnPicture, PictureDrawing } from './custom-stamp-picture';
+import type { DrawnPicture, DrawnSource, PictureDrawing } from './custom-stamp-picture';
 
 /** What the browser holds of a picture to draw it again: an image it decoded, or a page's pixels. */
 type Held = CanvasImageSource;
 
-const MIME = { png: 'image/png', jpeg: 'image/jpeg', svg: 'image/svg+xml' } as const;
+const MIME = {
+  png: 'image/png',
+  jpeg: 'image/jpeg',
+  svg: 'image/svg+xml',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+} as const;
 
 /** (default) A JPEG's quality as kept. */
 const JPEG_QUALITY = 0.9;
@@ -30,7 +37,7 @@ async function svgImage(bytes: Uint8Array<ArrayBuffer>): Promise<HTMLImageElemen
 
 async function read(
   bytes: Uint8Array<ArrayBuffer>,
-  source: 'png' | 'jpeg' | 'svg',
+  source: DrawnSource,
 ): Promise<(DrawnPicture & { held: Held }) | null> {
   if (source === 'svg') {
     const image = await svgImage(bytes);
