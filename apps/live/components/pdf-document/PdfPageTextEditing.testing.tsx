@@ -11,6 +11,7 @@ import {
 } from '@livedoc/pdf-documents';
 import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
 import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
+import type { PdfPeerTyping } from '@/lib/pdf-document/pdf-presence-held';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { PdfPageTextEditing } from './PdfPageTextEditing';
 
@@ -84,6 +85,8 @@ export async function shown(
   boxes: readonly TextBox[],
   edits = editsOf(),
   laid = laidOf(WORDS),
+  // Collaborators typing in a box of the page (editing-text.md "Together").
+  peerTyping: readonly PdfPeerTyping[] = [],
 ): Promise<ShownEditing> {
   const engine: Pick<PdfEngine, 'pageTextBoxes' | 'layTextBox'> = {
     pageTextBoxes: async () => ({ source: 'geometry', boxes, cut: false }),
@@ -100,6 +103,7 @@ export async function shown(
       width={612}
       height={792}
       gap={24}
+      peerTyping={peerTyping}
     />,
   );
   await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));

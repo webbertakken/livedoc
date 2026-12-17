@@ -17,12 +17,20 @@ type Props = {
   chosen: PdfMarksChosen | null;
   text?: { page: number; spans: readonly (readonly [number, number])[] } | null;
   reviews?: boolean;
+  box?: { page: string; name: string } | null;
 };
 
 function place(initial: Partial<Props> = {}) {
   return renderHook(
     (props: Props) =>
-      usePdfPresencePlace({ tabId: 't', pages: PAGES, text: null, reviews: true, ...props }),
+      usePdfPresencePlace({
+        tabId: 't',
+        pages: PAGES,
+        text: null,
+        reviews: true,
+        box: null,
+        ...props,
+      }),
     {
       initialProps: { present: true, page: 0, mode: 'reviewing', chosen: null, ...initial },
     },
@@ -66,6 +74,22 @@ describe('usePdfPresencePlace', () => {
     act(() => {
       result.current.onBlur();
       result.current.onFocus({ target: document.body });
+    });
+    expect(getLocalPdfPresence()?.held).toEqual({ what: 'mark', name: 'm1' });
+  });
+
+  // editing-text.md "Together": the box typed in, held before the field, a mark or text.
+  it('holds the text box typed in before anything selected, and lets it go as the hold passes', () => {
+    const box = { page: 'p:2', name: 'o:12' };
+    const { result, rerender } = place({ chosen: { page: 0, ids: ['m1'] }, box });
+    act(() => result.current.onFocus());
+    expect(getLocalPdfPresence()?.held).toEqual({ what: 'typing', page: 'p:2', name: 'o:12' });
+    rerender({
+      present: true,
+      page: 0,
+      mode: 'editing',
+      chosen: { page: 0, ids: ['m1'] },
+      box: null,
     });
     expect(getLocalPdfPresence()?.held).toEqual({ what: 'mark', name: 'm1' });
   });

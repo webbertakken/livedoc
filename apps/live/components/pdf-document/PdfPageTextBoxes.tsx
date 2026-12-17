@@ -8,6 +8,8 @@
 // the file is drawn as markup: geometry and LiveDoc's own words. A box that can be edited has an edge, a band
 // PDF_TEXT_BOX_EDGE_PX wide along its outline, a drag from which moves it ("Boxes as objects"); a focused box takes
 // the keys that move and delete it. The edge lies under the boxes, so only its rim outside the outline is reached.
+// A box another person types in ("Together") is outlined in their colour and is theirs: no caret, no Enter, no edge
+// and no keys; assistive technology hears it unavailable, and who is typing.
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import {
   PageView,
@@ -19,8 +21,14 @@ import {
 } from '@livedoc/pdf-documents';
 
 import { textBoxId } from '@/lib/pdf-document/pdf-text-edit-changes';
+import type { PdfTextBoxTaker } from '@/lib/pdf-document/pdf-text-box-taken';
 
 export const PDF_TEXT_BOX_UNREADABLE = "This text can't be edited as text.";
+
+/** A held box's description: who is typing in it. */
+export const pdfTextBoxTaken = (name: string): string => `${name} is typing here.`;
+
+const NOBODY: ReadonlyMap<string, PdfTextBoxTaker> = new Map();
 
 // How many of a box's words name it.
 const NAME_WORDS = 6;
@@ -39,6 +47,9 @@ export function PdfPageTextBoxes({
   boxes,
   pageNumber,
   held = null,
+  taken = NOBODY,
+  onTaken,
+  onHover,
   onPress,
   onOpen,
   onEdge,
@@ -54,6 +65,10 @@ export function PdfPageTextBoxes({
   pageNumber: number;
   // The name of the box holding the caret.
   held?: string | null;
+  // The boxes others type in, by name, and a press in one of them; the pointer over one of them, or off them (null).
+  taken?: ReadonlyMap<string, PdfTextBoxTaker>;
+  onTaken?: (box: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => void;
+  onHover?: (first: string | null) => void;
   // A press on a box that can be edited, and Enter on one.
   onPress?: (box: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => void;
   onOpen?: (box: TextBox) => void;
@@ -75,7 +90,7 @@ export function PdfPageTextBoxes({
     >
       {onEdge
         ? boxes
-            .filter((box) => box.readable)
+            .filter((box) => box.readable && !taken.has(textBoxId(box)))
             .map((box) => (
               <polygon
                 key={`edge-${textBoxId(box)}`}
@@ -94,6 +109,7 @@ export function PdfPageTextBoxes({
         : null}
       {boxes.map((box) => {
         const first = textBoxId(box);
+        const taker = taken.get(first);
         const editable = box.readable && Boolean(onPress);
         return (
           <polygon
@@ -101,15 +117,26 @@ export function PdfPageTextBoxes({
             data-pdf-text-box={first}
             data-pdf-text-box-readable={box.readable ? 'true' : 'false'}
             data-pdf-text-box-held={held === first ? 'true' : undefined}
+            data-pdf-text-box-taken={taker?.id}
             points={pointsOf(box)}
             vectorEffect="non-scaling-stroke"
-            strokeWidth={1}
+            strokeWidth={taker ? 2 : 1}
+            style={taker ? { stroke: taker.color } : undefined}
             role={editable ? 'textbox' : undefined}
             aria-label={editable ? textBoxName(box, pageNumber) : undefined}
+            aria-disabled={editable && taker ? true : undefined}
+            aria-description={editable && taker ? pdfTextBoxTaken(taker.name) : undefined}
             aria-hidden={editable ? undefined : true}
             tabIndex={editable ? 0 : undefined}
-            onPointerDown={editable ? (event) => onPress?.(box, event) : undefined}
+            onPointerDown={
+              editable
+                ? (event) => (taker ? onTaken?.(box, event) : onPress?.(box, event))
+                : undefined
+            }
+            onPointerEnter={taker ? () => onHover?.(first) : undefined}
+            onPointerLeave={taker ? () => onHover?.(null) : undefined}
             onKeyDown={(event) => {
+              if (taker) return;
               if (editable && event.key === 'Enter') {
                 event.preventDefault();
                 onOpen?.(box);
@@ -121,7 +148,7 @@ export function PdfPageTextBoxes({
             }}
             className={`pointer-events-auto fill-transparent outline-none hover:stroke-(--pdf-text-box-hover) focus-visible:stroke-(--pdf-text-box-hover) ${
               held === first ? 'stroke-(--pdf-text-box-hover)' : 'stroke-(--pdf-text-box)'
-            } ${editable ? 'cursor-text' : ''}`}
+            } ${editable && !taker ? 'cursor-text' : ''}`}
           >
             {box.readable ? null : <title>{PDF_TEXT_BOX_UNREADABLE}</title>}
           </polygon>

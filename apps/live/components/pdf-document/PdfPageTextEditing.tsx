@@ -6,7 +6,9 @@
 // engine lays out and draws into the page. ↑ ↓ Home End move along the box's own lines as drawn. Escape, a press
 // outside or ⇥ leaves the box; focus moving into the shell's chrome keeps it, so a format reaches it ("Formatting").
 // A box is moved, resized, turned and deleted as an object ("Boxes as objects": usePdfTextBoxObjects.ts), the one
-// holding the caret with its handles. Every gesture here is an Editor's: the person reaches Editing only as one.
+// holding the caret with its handles. Every gesture here is an Editor's: the person reaches Editing only as one. A
+// box another person types in is theirs ("Together"): outlined in their colour, named, and taking no gesture here;
+// each key in the caret's box holds it again for this person.
 import {
   useRef,
   useState,
@@ -34,6 +36,8 @@ import { textBoxesShown } from '@/lib/pdf-document/pdf-text-boxes-shown';
 import { readUserPreferences } from '@/lib/user-preferences';
 import { wordsToChange } from '@/lib/pdf-document/pdf-text-box-ready';
 import { usePdfTextBoxObjects } from '@/lib/pdf-document/usePdfTextBoxObjects';
+import type { PdfPeerTyping } from '@/lib/pdf-document/pdf-presence-held';
+import { takenBoxesOf } from '@/lib/pdf-document/pdf-text-box-taken';
 import { inOfficeChrome } from '@/lib/office/office-chrome';
 import {
   caretKeyTo,
@@ -53,6 +57,9 @@ import { PdfPageTextBoxes, textBoxName } from './PdfPageTextBoxes';
 import { PdfTextBoxDraw } from './PdfTextBoxDraw';
 import { PdfTextBoxHandles } from './PdfTextBoxHandles';
 import { PdfTextCaretMarks } from './PdfTextCaretMarks';
+import { PdfTextBoxTakers } from './PdfTextBoxTakers';
+
+const NOBODY_TYPING: readonly PdfPeerTyping[] = [];
 
 export const PDF_TEXT_BOX_FULL = 'This text box is full. Start another.';
 
@@ -70,6 +77,7 @@ export function PdfPageTextEditing({
   width,
   height,
   gap,
+  peerTyping = NOBODY_TYPING,
 }: {
   engine: Pick<PdfEngine, 'pageTextBoxes' | 'layTextBox'>;
   index: number;
@@ -83,12 +91,16 @@ export function PdfPageTextEditing({
   height: number;
   // PDF_ROTATE_HANDLE_GAP_PX in view units at the page's scale.
   gap: number;
+  // Collaborators typing in a box of this page (editing-text.md "Together").
+  peerTyping?: readonly PdfPeerTyping[];
 }) {
   const boxes = usePdfPageTextBoxes(engine, index, drawn, editing);
   // A box of Type 3 text asks before it opens (editing-text.md "Missing glyphs").
   const confirm = useConfirm();
   const [open, setOpen] = useState<{ box: TextBox; laid: TextBoxLaidOut } | null>(null);
   const [selection, setSelection] = useState<Selection>(COLLAPSED);
+  // The box another person holds under the pointer: their name shows over it.
+  const [hoveredTaken, setHoveredTaken] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const svg = useRef<HTMLDivElement>(null);
   // Whether the box open now was changed: its change is counted once.
@@ -247,7 +259,15 @@ export function PdfPageTextEditing({
   const onOpen = (box: TextBox) =>
     openBox(box, (_, plain) => ({ start: plain.length, end: plain.length, backward: false }));
 
+  // "Together": a press in a box another person holds places no caret.
+  const onTaken = (_: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    debugLog(`[pdf] text-box-held page=${index + 1}`);
+  };
+
   const onChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    edits.caret.keyed();
     if (opening.current) {
       opening.current.keys += changeOf(text, event.target.value).typed;
       return;
@@ -278,6 +298,7 @@ export function PdfPageTextEditing({
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    edits.caret.keyed();
     if (event.key === 'Escape') {
       event.preventDefault();
       leave();
@@ -305,6 +326,7 @@ export function PdfPageTextEditing({
     draft: objects.draft,
   });
   const openShown = shown.find((box) => textBoxId(box) === openFirst);
+  const taken = takenBoxesOf(peerTyping, shown);
 
   const caret =
     laid && selection.start === selection.end ? caretLine(matrix, laid, selection.start) : null;
@@ -324,10 +346,21 @@ export function PdfPageTextEditing({
         boxes={shown}
         pageNumber={index + 1}
         held={openFirst}
+        taken={taken}
+        onTaken={onTaken}
+        onHover={setHoveredTaken}
         onPress={onPress}
         onOpen={onOpen}
         onEdge={(box, event) => objects.startDrag(box, 'move', event)}
         onKey={objects.onBoxKey}
+      />
+      <PdfTextBoxTakers
+        boxes={shown}
+        taken={taken}
+        hovered={hoveredTaken}
+        matrix={matrix}
+        width={width}
+        height={height}
       />
       <PdfTextBoxDraw
         tool={edits.tool}

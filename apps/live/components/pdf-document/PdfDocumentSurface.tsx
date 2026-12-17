@@ -75,6 +75,7 @@ import { PdfStampPicturesContext } from '@/lib/pdf-document/pdf-stamp-pictures';
 import { usePdfReadMode } from '@/lib/pdf-document/usePdfReadMode';
 import { pdfPresencePeersOf, usePdfPresencePeers } from '@/lib/pdf-document/pdf-presence-store';
 import { usePdfPresencePlace } from '@/lib/pdf-document/usePdfPresencePlace';
+import { usePdfTextBoxHold } from '@/lib/pdf-document/usePdfTextBoxHold';
 import { settlePdfDrafts, usePdfDraftPeers } from '@/lib/pdf-document/pdf-draft-store';
 import { usePdfDraftSend } from '@/lib/pdf-document/usePdfDraftSend';
 import { PDF_MENUS } from '@/lib/pdf-document/pdf-menus';
@@ -515,6 +516,8 @@ export function PdfDocumentSurface({
   });
   // "Changing a mark": the selected marks' colour, fill, size and Format menu looks.
   // "Presence": the page in view, the mode and the mark held, said for the tab this person is on; the others' held marks.
+  // editing-text.md "Together": the box typed in is this person's while they type.
+  const boxHeld = usePdfTextBoxHold(textEdits.caret, pages);
   const presenceFocus = usePdfPresencePlace({
     tabId,
     present,
@@ -524,6 +527,7 @@ export function PdfDocumentSurface({
     chosen: markSelection.chosen,
     text: textSelection.selected,
     reviews: canReview,
+    box: boxHeld,
   });
   const peers = usePdfPresencePeers(tabId);
   const drafts = usePdfDraftPeers(tabId);
