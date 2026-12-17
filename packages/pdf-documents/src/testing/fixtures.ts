@@ -22,6 +22,9 @@ import * as pkijs from 'pkijs';
 import type { PdfDocumentInfo } from '../engine-contract';
 import { loadTypesetter } from '../engine/typesetter';
 import { readCertificateFile, signWithCertificate } from '../engine/certificate-signing';
+import { Sfnt } from '../engine/sfnt';
+import { subsetFace } from '../engine/subset-face';
+import { woffTables } from '../engine/woff';
 import { PageName } from '../page-name';
 import { PdfPermissions } from '../permissions';
 
@@ -41,6 +44,37 @@ export async function textPdf(pages = 2): Promise<Uint8Array<ArrayBuffer>> {
     page.drawText(FIXTURE_LINE, { x: 72, y: 720, size: 12 });
     page.drawText(`Page ${n}`, { x: 72, y: 690, size: 12 });
   }
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/** A face of the Fontsource packages cut to the characters of `text`, glyph ids kept, with a character map of them. */
+async function subsetOf(file: string, text: string): Promise<Uint8Array> {
+  const tables = await woffTables(await markFaceFiles(file));
+  const characters = Sfnt.characters(tables);
+  const kept = new Map(
+    [...new Set(text)].flatMap((character) => {
+      const code = character.codePointAt(0)!;
+      const glyph = characters.get(code);
+      return glyph === undefined ? [] : [[code, glyph] as const];
+    }),
+  );
+  return subsetFace(tables, kept.values(), kept);
+}
+
+/**
+ * One US Letter page with a heading in Helvetica, which the file does not embed, then a line in Lora and a line in
+ * Lora Bold, each embedded as a subset (editing-text.md "Formatting": Font, the page's own fonts).
+ */
+export async function pageFontsPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  const page = pdf.addPage({ width: 612, height: 792 });
+  const line = 'A heading in Helvetica, set in Lora';
+  const boldLine = 'Lora Bold sets this one';
+  const lora = pdf.embedFont(await subsetOf('lora/files/lora-latin-400-normal.woff', line));
+  const bold = pdf.embedFont(await subsetOf('lora/files/lora-latin-700-normal.woff', boldLine));
+  page.drawText('A heading in Helvetica', { x: 72, y: 730, size: 14 });
+  page.drawText(line, { x: 72, y: 690, size: 12, font: lora });
+  page.drawText(boldLine, { x: 72, y: 600, size: 12, font: bold });
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }
 

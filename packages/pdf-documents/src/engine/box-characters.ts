@@ -11,6 +11,8 @@ import {
 import type { BoxFaceRack } from './box-face-rack';
 import { matrixOf } from './object-matrix';
 import type { ReaderFile } from './reader-file';
+import { PDF_TEXT_FONT_NAME_MAX } from '../text-format';
+import { nearestPageFace, type PageFont } from './page-fonts';
 
 // FPDF_PAGEOBJ_TEXT.
 const OBJECT_TEXT = 1;
@@ -20,27 +22,27 @@ const FLAG_FORCE_BOLD = 1 << 18;
 const BOLD_FROM = 600;
 /** A base font name is read up to this many bytes; a longer one is a file's noise. */
 const NAME_MAX_BYTES = 128;
-/** The longest name of a file's font a notice shows. */
-const NAME_SHOWN_MAX = 64;
 
-/** A look's font: the reader's handle, its own size, the scale its matrix sets it at, and its chain. */
+/** A look's font: the reader's handle, its own size, the scale its matrix sets it at, and its name. */
 export type LookFont = {
   readonly font: number;
   readonly own: number;
   readonly scale: number;
   readonly name: FileFontName;
-  readonly steps: readonly BoxFaceStep[];
 };
 
-/** What a box's characters choose of their chains: each one's run's font, and the box's fallback family. */
+/** What a box's characters choose: each one's run's font, the box's fallback family, and the page's fonts. */
 export type CharacterChoices = {
   readonly fonts: readonly (string | undefined)[];
   readonly fallback?: string;
+  /** The page's own fonts: a chosen family the page holds is drawn in its face. */
+  readonly pageFonts?: readonly PageFont[];
 };
 
-/** How a character is drawn: in its look's font, in a face of its chain, or not at all. */
+/** How a character is drawn: in its look's font, in another look's font of the page, in a face of its chain, or not at all. */
 export type CharacterFace =
   | { readonly kind: 'own' }
+  | { readonly kind: 'file'; readonly look: number }
   | { readonly kind: 'face'; readonly file: string; readonly step: BoxFaceStep }
   | { readonly kind: 'none' };
 
@@ -52,9 +54,38 @@ export type AnsweredCharacters = {
 
 const isSpace = (character: string) => /\s/.test(character);
 
+/**
+ * A character no font maps, so a font draws it with its .notdef: a subset answers every character it lacks with that
+ * glyph, and its .notdef mostly has an outline (an empty box), so a missing glyph is known by that outline.
+ */
+const NOTDEF_PROBE = 0xffff;
+
+/** The outline a font draws a character with, as its segments' kinds and points; null where it draws none. */
+function outlineOf(file: ReaderFile, font: LookFont, unit: number): string | null {
+  const { p } = file;
+  const path = p.FPDFFont_GetGlyphPath(font.font, unit, font.own);
+  if (!path) return null;
+  const count = p.FPDFGlyphPath_CountGlyphSegments(path);
+  if (count <= 0) return null;
+  const point = file.alloc(8);
+  try {
+    const parts: string[] = [];
+    for (let at = 0; at < count; at += 1) {
+      const segment = p.FPDFGlyphPath_GetGlyphPathSegment(path, at);
+      if (!segment || !p.FPDFPathSegment_GetPoint(segment, point, point + 4)) continue;
+      const x = file.runtime.getValue(point, 'float');
+      const y = file.runtime.getValue(point + 4, 'float');
+      parts.push(`${p.FPDFPathSegment_GetType(segment)}:${x},${y}`);
+    }
+    return parts.join(' ');
+  } finally {
+    file.free(point);
+  }
+}
+
 /** A file's font name as a notice may show it: printable, and short. */
 export const shownFontName = (name: string): string =>
-  name.replace(/[^\x20-\x7e]/g, '').slice(0, NAME_SHOWN_MAX) || 'its font';
+  name.replace(/[^\x20-\x7e]/g, '').slice(0, PDF_TEXT_FONT_NAME_MAX) || 'its font';
 
 function nameOf(file: ReaderFile, font: number): FileFontName {
   const { p } = file;
@@ -109,7 +140,6 @@ export function lookFonts(file: ReaderFile, page: number): (look: number) => Loo
             own,
             scale: Math.hypot(a, b),
             name,
-            steps: BoxFaces.chain(name),
           });
         } else fonts.set(look, null);
       } finally {
@@ -123,8 +153,9 @@ export function lookFonts(file: ReaderFile, page: number): (look: number) => Loo
 
 /**
  * Each character's face: its look's own where that draws it (white space always), else the first face of its chain
- * that holds it; with no rack, none. A character of a run in a chosen font is never its look's own, but a line break.
- * Null where a look is no text.
+ * that holds it; with no rack, none. A character of a run in a chosen family is never its look's own, but a line
+ * break: the page's face of that family nearest its look's weight and slant draws it where it holds it, else the
+ * family's chain. Null where a look is no text.
  */
 export function answerCharacters(
   file: ReaderFile,
@@ -140,47 +171,68 @@ export function answerCharacters(
   const chains = new Map<string, readonly BoxFaceStep[]>();
   const faces: CharacterFace[] = [];
   const wanted = new Set<string>();
-  /** The face of the look's chain, as the character's run chooses it, that holds `unit`. */
-  const inFaces = (look: number, font: LookFont, unit: number, chosen: string | undefined) => {
-    const choice: BoxFaceChoice = { font: chosen, fallback: choices.fallback };
-    const key = `${look}:${chosen ?? ''}`;
-    let steps = chosen || choices.fallback ? chains.get(key) : font.steps;
+  /** Whether the font of look `at` draws the character `index` of the text; a line break is always drawn. */
+  const notdefs = new Map<number, string | null>();
+  /** The outline the font of look `at` draws a character it has no glyph for with: its .notdef's, or none. */
+  const notdefOf = (at: number, font: LookFont) => {
+    if (!notdefs.has(at)) notdefs.set(at, outlineOf(file, font, NOTDEF_PROBE));
+    return notdefs.get(at)!;
+  };
+  const holds = (at: number, index: number) => {
+    const font = fontOf(at);
+    const unit = text.charCodeAt(index);
+    const key = `${at}:${unit}`;
+    if (!owns.has(key)) {
+      const pair = unit >= 0xd800 && unit <= 0xdfff;
+      // A glyph the font draws has an outline of its own, never its .notdef's; white space draws none and is measured
+      // as it is.
+      const drawn = () => {
+        const outline = outlineOf(file, font!, unit);
+        return outline !== null && outline !== notdefOf(at, font!);
+      };
+      owns.set(
+        key,
+        text[index] === '\n' ||
+          (!!font &&
+            !pair &&
+            (isSpace(text[index]!) || drawn()) &&
+            p.FPDFFont_GetGlyphWidth(font.font, unit, font.own, width)),
+      );
+    }
+    return owns.get(key)!;
+  };
+  /** The face of a chain that holds `unit`: the look's own, or a page family's in the look's weight and slant. */
+  const inFaces = (key: string, name: FileFontName, choice: BoxFaceChoice, unit: number) => {
+    let steps = chains.get(key);
     if (!steps) {
-      steps = BoxFaces.chain(font.name, choice);
+      steps = BoxFaces.chain(name, choice);
       chains.set(key, steps);
     }
     const answer = rack ? rack.answer(steps, unit) : null;
     if (answer && 'wanted' in answer) wanted.add(answer.wanted);
     faces.push(answer && 'file' in answer ? { kind: 'face', ...answer } : { kind: 'none' });
   };
+  const { fallback } = choices;
   try {
     for (let at = 0; at < text.length; at += 1) {
       const look = looks[at]!;
       const font = fontOf(look);
       if (!font) return null;
       const unit = text.charCodeAt(at);
-      const chosen = choices.fonts[at];
-      if (chosen && text[at] !== '\n') {
-        inFaces(look, font, unit, chosen);
-        continue;
-      }
-      const key = `${look}:${unit}`;
-      if (!owns.has(key)) {
-        const pair = unit >= 0xd800 && unit <= 0xdfff;
-        // A glyph the font draws has a path; white space draws none and is measured as it is.
-        owns.set(
-          key,
-          text[at] === '\n' ||
-            (!pair &&
-              (isSpace(text[at]!) || p.FPDFFont_GetGlyphPath(font.font, unit, font.own) !== 0) &&
-              p.FPDFFont_GetGlyphWidth(font.font, unit, font.own, width)),
-        );
-      }
-      if (owns.get(key)) {
-        faces.push({ kind: 'own' });
-        continue;
-      }
-      inFaces(look, font, unit, undefined);
+      const chosen = text[at] === '\n' ? undefined : choices.fonts[at];
+      const family = chosen
+        ? choices.pageFonts?.find((each) => each.family.toLowerCase() === chosen.toLowerCase())
+        : undefined;
+      if (family) {
+        const face = nearestPageFace(family, font.name.bold, font.name.italic);
+        if (holds(face.look, at)) faces.push({ kind: 'file', look: face.look });
+        else {
+          const name = { ...font.name, family: face.name.family };
+          inFaces(`${look}:page:${chosen}`, name, { fallback }, unit);
+        }
+      } else if (chosen) inFaces(`${look}:${chosen}`, font.name, { font: chosen, fallback }, unit);
+      else if (holds(look, at)) faces.push({ kind: 'own' });
+      else inFaces(`${look}:`, font.name, { fallback }, unit);
     }
     return { faces, wanted };
   } finally {

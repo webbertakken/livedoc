@@ -445,6 +445,8 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
     from there, not drawn again.
   - During a zoom the tiles already there grow and shrink with the page at once; tiles at the new zoom are drawn once
     it has rested `REDRAW_SETTLE_MS` and take their place `(default)`.
+  - Pages and tiles are drawn one at a time, the latest asked first; a draw the engine refuses shows nothing there,
+    is logged `[pdf] draw-failed key=<page or tile>`, and the next is drawn, so one refusal never stalls the rest.
 - **Virtualised**: only pages near the viewport have canvases; the rest are boxes of their true size, read before
   anything is drawn.
 - **Page display**: continuous (default) or one row at a time; one or two pages across, with or without a cover

@@ -24,6 +24,8 @@ export type DrawnRun = {
   readonly colour?: string;
   /** The face file it is drawn in where its look's own font lacks its characters (editing-text.md "Missing glyphs"). */
   readonly face?: string;
+  /** The page's look whose font draws it, where its run is set in another of the page's own fonts (Font). */
+  readonly fontLook?: number;
 };
 
 /** An underline or a strikethrough: a band's four corners on the page, in a colour or its look's fill. */
@@ -114,7 +116,10 @@ export function applyTextEdits(file: ReaderFile, index: number, page: number): v
   };
   try {
     for (const edit of edits) {
-      for (const run of edit.runs) lookAt(run.look);
+      for (const run of edit.runs) {
+        lookAt(run.look);
+        if (run.fontLook !== undefined) lookAt(run.fontLook);
+      }
       for (const rule of edit.rules) lookAt(rule.look);
     }
     const removed = edits.flatMap((edit) =>
@@ -124,7 +129,11 @@ export function applyTextEdits(file: ReaderFile, index: number, page: number): v
       for (const run of edit.runs) {
         const look = lookAt(run.look);
         if (!look) continue;
-        const font = run.face ? (file.boxFonts.get(run.face) ?? 0) : look.font;
+        const font = run.face
+          ? (file.boxFonts.get(run.face) ?? 0)
+          : run.fontLook === undefined
+            ? look.font
+            : (lookAt(run.fontLook)?.font ?? 0);
         if (!font) continue;
         const object = p.FPDFPageObj_CreateTextObj(file.doc, font, look.size * run.grow);
         if (!object) continue;

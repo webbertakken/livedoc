@@ -254,6 +254,9 @@ export type TextBoxEdit = {
  */
 export type FontSubstitute = { readonly font: string; readonly family: string | null };
 
+/** A family of a page's own fonts as the Font control lists it: its glyph count absent where the file does not embed it. */
+export type PageFontListed = { readonly family: string; readonly glyphs?: number };
+
 /** A box typed in, laid out against its page's fonts: in its direction's frame, with the characters no font could draw. */
 export type TextBoxLaidOut = {
   readonly shape: TextBoxShape;
@@ -268,6 +271,8 @@ export type TextBoxLaidOut = {
   readonly sizes: Readonly<Record<number, number>>;
   /** Each look's font as the file names it, by the page object index of its fragment: the Font control's own. */
   readonly fonts: Readonly<Record<number, string>>;
+  /** The page's own fonts, each family once as the file names it, with its fullest face's glyphs where embedded. */
+  readonly pageFonts: readonly PageFontListed[];
 };
 
 /**

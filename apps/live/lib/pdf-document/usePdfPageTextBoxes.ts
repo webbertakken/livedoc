@@ -1,29 +1,32 @@
 'use client';
 
 // A page's text boxes while Editing (docs/specs/035-pdf-documents/editing-text.md "Text boxes"): read once its
-// picture is drawn, again for another drawer (a replaced stored file), only while the person is in Editing; leaving
-// it shows the page as written. A read that fails leaves the page without boxes and says so in the log.
+// picture is drawn, once a file opened (a replaced stored file opens in another engine), only while the person is in
+// Editing; a page drawn again in another look keeps the very boxes, so a caret in one stays. Leaving Editing shows the
+// page as written. A read that fails leaves the page without boxes and says so in the log.
 import { useEffect, useState } from 'react';
 import type { PdfEngine, TextBox } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
-import type { PdfPageDrawer } from './pdf-page-drawer';
+
+type Reader = Pick<PdfEngine, 'pageTextBoxes'>;
 
 export function usePdfPageTextBoxes(
-  engine: Pick<PdfEngine, 'pageTextBoxes'>,
+  engine: Reader,
   index: number,
-  // The drawer the page's picture was drawn by; none until it is drawn.
-  drawnBy: PdfPageDrawer | null,
+  // The page's picture is drawn: the boxes are read after it, never ahead of it.
+  drawn: boolean,
   // The person is in Editing.
   editing: boolean,
 ): readonly TextBox[] | null {
-  const [held, setHeld] = useState<{ by: PdfPageDrawer; boxes: readonly TextBox[] } | null>(null);
+  const [held, setHeld] = useState<{ from: Reader; boxes: readonly TextBox[] } | null>(null);
+  const read = held?.from === engine;
   useEffect(() => {
-    if (!drawnBy || !editing || held?.by === drawnBy) return;
+    if (!drawn || !editing || read) return;
     let gone = false;
     engine
       .pageTextBoxes(index)
-      .then((read) => {
-        if (!gone) setHeld({ by: drawnBy, boxes: read?.boxes ?? [] });
+      .then((answer) => {
+        if (!gone) setHeld({ from: engine, boxes: answer?.boxes ?? [] });
       })
       .catch((error: unknown) => {
         debugLog(`[pdf] boxes-failed page=${index + 1}`, error);
@@ -31,6 +34,6 @@ export function usePdfPageTextBoxes(
     return () => {
       gone = true;
     };
-  }, [drawnBy, held, editing, engine, index]);
-  return editing && held && held.by === drawnBy ? held.boxes : null;
+  }, [drawn, read, editing, engine, index]);
+  return editing && read ? held.boxes : null;
 }

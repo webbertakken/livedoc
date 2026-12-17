@@ -14,6 +14,22 @@ const MENU = DocumentFonts.menu();
 
 // docs/specs/035-pdf-documents/marks.md "Changing a mark": a fixed list, with no More fonts and no recent families.
 describe('fixedFontMenuEntries', () => {
+  // editing-text.md "Formatting" (Font): a PDF text box's own font and the page's others lead, each with its note.
+  it('leads with as many families as told, each with its note', () => {
+    const entries = fixedFontMenuEntries(['Helvetica', 'Garamond', 'Lora'], {
+      leading: 2,
+      notes: { Garamond: '38 glyphs' },
+    });
+    expect(entries).toEqual([
+      expect.objectContaining({ id: 'all-font:Helvetica' }),
+      expect.objectContaining({ id: 'all-font:Garamond', note: '38 glyphs' }),
+      { kind: 'separator' },
+      expect.objectContaining({ id: 'all-font:Lora' }),
+    ]);
+    expect(entries[0]).not.toHaveProperty('note');
+    expect(fixedFontMenuEntries([])).toEqual([]);
+  });
+
   it('lists its first family, a separator, then the rest, each in its face', () => {
     const entries = fixedFontMenuEntries(['Helvetica', 'Lora', 'Roboto']);
     expect(entries).toEqual([

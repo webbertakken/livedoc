@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BoxFormat,
+  PDF_TEXT_FONT_NAME_MAX,
   PDF_TEXT_LINE_SPACING_MAX,
   PDF_TEXT_PARAGRAPH_SPACING_MAX,
   PDF_TEXT_SCALE_MAX,
@@ -150,9 +151,23 @@ describe('a font in a format', () => {
     });
   });
 
-  it('refuses a family LiveDoc does not serve, or no name at all', () => {
-    for (const font of ['Arial', 'Helvetica', 'Nonesuch', '', 7])
+  // A family of the page's own fonts is named as a notice names it: printable, and short.
+  it('takes a page font’s name, and refuses no name, an unprintable one or a long one', () => {
+    for (const font of ['Helvetica', 'Garamond Premier'])
+      expect(RunFormat.parse({ font })).toEqual({ font });
+    for (const font of [
+      '',
+      '   ',
+      'Bad\u0000name',
+      'Ŵide',
+      'x'.repeat(PDF_TEXT_FONT_NAME_MAX + 1),
+      7,
+    ])
       expect(RunFormat.parse({ font })).toBeNull();
+    expect(RunFormat.parse({ font: 'x'.repeat(PDF_TEXT_FONT_NAME_MAX) })).not.toBeNull();
+  });
+
+  it('holds a fallback only of a family LiveDoc serves', () => {
     expect(BoxFormat.parse({ fallback: 'Arial' })).toBeNull();
   });
 

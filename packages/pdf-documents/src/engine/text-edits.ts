@@ -28,6 +28,7 @@ import {
 } from './box-characters';
 import { outOfFrame, type TextFragment } from '../text-fragment';
 import type { DrawnRule, DrawnRun, HeldTextEdit } from './drawn-text-edits';
+import { pageFonts, type PageFont } from './page-fonts';
 import { readTextFragments } from './read-text-fragments';
 import type { ReaderFile } from './reader-file';
 
@@ -48,6 +49,8 @@ type Measured = {
   drawn: number[];
   /** The face file each character is drawn in where its look's own font lacks it. */
   faces: (string | undefined)[];
+  /** The page's look whose font draws each character in a family chosen of the page's own fonts. */
+  fontLooks: (number | undefined)[];
   missing: boolean[];
 };
 
@@ -73,6 +76,7 @@ function measure(
     const glyphs: SetCharacter[] = [];
     const drawn: number[] = [];
     const faces: (string | undefined)[] = [];
+    const fontLooks: (number | undefined)[] = [];
     const missing: boolean[] = [];
     for (let at = 0; at < text.length; at += 1) {
       const look = looks[at]!;
@@ -80,14 +84,17 @@ function measure(
       const unit = text.charCodeAt(at);
       const answer = answered[at]!;
       const face = answer.kind === 'face' ? answer.file : undefined;
-      const key = `${look}:${face ?? ''}:${unit}`;
+      const fontLook = answer.kind === 'file' ? answer.look : undefined;
+      const key = `${look}:${face ?? fontLook ?? ''}:${unit}`;
       if (!known.has(key)) {
         const handle =
           answer.kind === 'own'
             ? font.font
-            : face && supply
-              ? supply.rack.fontOf(file, face, supply.used?.get(face))
-              : 0;
+            : fontLook !== undefined
+              ? (fontOf(fontLook)?.font ?? 0)
+              : face && supply
+                ? supply.rack.fontOf(file, face, supply.used?.get(face))
+                : 0;
         known.set(
           key,
           handle && p.FPDFFont_GetGlyphWidth(handle, unit, font.own, width)
@@ -108,9 +115,10 @@ function measure(
       glyphs.push({ advance: shown + spacing, size: setting?.size ?? own });
       drawn.push(shown);
       faces.push(advance === null ? undefined : face);
+      fontLooks.push(advance === null ? undefined : fontLook);
       missing.push(advance === null && text[at] !== '\n');
     }
-    return { glyphs, drawn, faces, missing };
+    return { glyphs, drawn, faces, fontLooks, missing };
   } finally {
     file.free(width);
   }
@@ -130,7 +138,7 @@ type Characters = {
  * reader's own advance would put the next character elsewhere (a stretched space, a spaced character).
  */
 function runsOf(chars: Characters, measured: Measured, layout: BoxLayout): DrawnRun[] {
-  const { missing, drawn, faces } = measured;
+  const { missing, drawn, faces, fontLooks } = measured;
   const { text, looks, formats, settings } = chars;
   const runs: DrawnRun[] = [];
   for (const line of layout.lines) {
@@ -148,6 +156,7 @@ function runsOf(chars: Characters, measured: Measured, layout: BoxLayout): Drawn
           widen: setting?.scale ?? 1,
           ...(format?.colour ? { colour: format.colour } : {}),
           ...(faces[run.at] ? { face: faces[run.at] } : {}),
+          ...(fontLooks[run.at] === undefined ? {} : { fontLook: fontLooks[run.at] }),
         });
       }
       run = null;
@@ -163,6 +172,7 @@ function runsOf(chars: Characters, measured: Measured, layout: BoxLayout): Drawn
         run !== null &&
         looks[run.at] === looks[at] &&
         faces[run.at] === faces[at] &&
+        fontLooks[run.at] === fontLooks[at] &&
         RunFormat.same(formats[run.at], formats[at]) &&
         Math.abs(run.pen - x) <= PEN_SLACK_PT;
       if (!joins) {
@@ -281,13 +291,14 @@ export function boxFaceNeeds(
     const read = readEdit(file, edit);
     if (!read) continue;
     file.withPage(edit.page, (page) => {
+      const fontOf = lookFonts(file, page);
       const answered = answerCharacters(
         file,
-        lookFonts(file, page),
+        fontOf,
         read.text,
         read.looks,
         rack,
-        choicesOf(edit),
+        choicesOf(edit, pageFonts(file, edit.page, page, fontOf)),
       );
       for (const each of answered?.wanted ?? []) wanted.add(each);
       answered?.faces.forEach((face, at) => {
@@ -301,10 +312,11 @@ export function boxFaceNeeds(
   return { wanted, used };
 }
 
-/** What an edit's characters choose of their chains: each run's font, and the box's fallback. */
-const choicesOf = (edit: TextBoxEdit): CharacterChoices => ({
+/** What an edit's characters choose: each run's font, the box's fallback, and its page's own fonts. */
+const choicesOf = (edit: TextBoxEdit, fonts: readonly PageFont[]): CharacterChoices => ({
   fonts: BoxText.formats(edit.text).map((format) => format?.font),
   fallback: edit.format?.fallback,
+  pageFonts: fonts,
 });
 
 /** How the characters a box's own fonts lack were answered: each answer's count, and the faces that stand in. */
@@ -318,7 +330,7 @@ function answersOf(
   const counts: Partial<Record<GlyphAnswer, number>> = {};
   const substitutes = new Map<string, FontSubstitute>();
   answered.forEach((face, at) => {
-    if (face.kind === 'own') return;
+    if (face.kind === 'own' || face.kind === 'file') return;
     const answer: GlyphAnswer = face.kind === 'face' && !missing[at] ? face.step.answer : 'none';
     // A chosen family drawing its run is no stand-in; a character it lacks names it in the notice.
     if (answer === 'chosen') return;
@@ -353,7 +365,8 @@ export function layTextEdit(
   const chars: Characters = { text, looks, formats, settings, own };
   return file.withPage(edit.page, (page) => {
     const fontOf = lookFonts(file, page);
-    const choices = choicesOf(edit);
+    const ownFonts = pageFonts(file, edit.page, page, fontOf);
+    const choices = choicesOf(edit, ownFonts);
     const answered = answerCharacters(file, fontOf, text, looks, supply?.rack ?? null, choices);
     if (!answered) return null;
     const measured = measure(file, fontOf, text, looks, answered.faces, byAt, settings, supply);
@@ -386,6 +399,9 @@ export function layTextEdit(
         missing,
         sizes,
         fonts,
+        pageFonts: ownFonts.map(({ family, glyphs }) =>
+          glyphs === null ? { family } : { family, glyphs },
+        ),
         ...answersOf(answered.faces, measured.missing, looks, fontOf, choices.fonts),
       },
       held: {

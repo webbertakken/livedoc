@@ -38,6 +38,7 @@ import {
 import { TEXT_ALIGN_CONTROL, TEXT_COLOUR_CONTROL } from './pdf-toolbar';
 import { caretFormat } from './pdf-text-caret-format';
 import { addMarkFont } from './pdf-mark-faces';
+import { pdfFontMenu } from './pdf-font-menu';
 import type { PdfTextEdits } from './usePdfTextEdits';
 
 export type PdfTextFormat = {
@@ -119,11 +120,13 @@ export function usePdfTextFormat(edits: PdfTextEdits, editing: boolean): PdfText
     // The file's font a run is in, as the file names it; the first character's where the selection's differ.
     const ownFontOf = (run: BoxRun) => at.laid.fonts[run.look] ?? '';
     const ownFont = runs[0] ? ownFontOf(runs[0]) : '';
+    const menu = pdfFontMenu(ownFont, at.laid.pageFonts);
     const fontFamily: OfficeFontFamily = {
       read: () => (runs.length === 0 ? null : common((run) => run.format?.font ?? ownFontOf(run))),
       set: (family) => apply({ font: family === ownFont ? null : family }),
-      // The own font first, apart from the document fonts (OfficeFontMenu's fixed list).
-      families: ownFont ? [ownFont, ...MARK_FONTS.filter((each) => each !== ownFont)] : MARK_FONTS,
+      // The own font and the page's others first, apart from the document fonts (OfficeFontMenu's fixed list).
+      families: menu.families,
+      layout: menu.layout,
       onOpen: addFontFaces,
     };
     const step = (delta: number) => ({
