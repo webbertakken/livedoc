@@ -1,8 +1,10 @@
 // A page's own fonts, as the Font control lists them (docs/specs/035-pdf-documents/editing-text.md "Formatting": Font):
 // each family once, as a notice names it, with its faces (a look that is set in each) and how many glyphs its fullest
-// face holds, read from the program the file embeds; a font the file does not embed holds no count. Read once a page
-// while the file is open: a page is laid out on each change, and its own text does not change while it is.
+// face holds, read from the program the file embeds; a font the file does not embed holds no count. Each face says
+// whether its licence flags allow editing with it ("Missing glyphs"). Read once a page while the file is open: a page
+// is laid out on each change, and its own text does not change while it is.
 import { fontGlyphCount } from '../font-glyph-count';
+import { fontEditable } from '../font-licence';
 import type { FileFontName } from '../box-faces';
 import { shownFontName, type LookFont } from './box-characters';
 import type { ReaderFile } from './reader-file';
@@ -12,8 +14,15 @@ const OBJECT_TEXT = 1;
 /** (default) The largest font program read for its count, in bytes: a whole CJK face is a few tens of megabytes. */
 export const FONT_PROGRAM_MAX_BYTES = 32 * 1024 * 1024;
 
-/** A face of a page's family: a look set in it, and its name as a family, a weight and a slant. */
-export type PageFontFace = { readonly look: number; readonly name: FileFontName };
+/**
+ * A face of a page's family: a look set in it, its name as a family, a weight and a slant, and whether its licence
+ * flags allow editing with it.
+ */
+export type PageFontFace = {
+  readonly look: number;
+  readonly name: FileFontName;
+  readonly editable: boolean;
+};
 
 /** A family of a page's own fonts: as a notice names it, its faces, and its fullest face's glyphs where embedded. */
 export type PageFont = {
@@ -22,19 +31,25 @@ export type PageFont = {
   readonly glyphs: number | null;
 };
 
-/** How many glyphs a font's embedded program holds; null where it is not embedded, too large, or unread. */
-function glyphsOf(file: ReaderFile, font: number): number | null {
+/** What a font's embedded program says: its glyphs (null where unread) and whether its licence allows editing. */
+type ProgramRead = { readonly glyphs: number | null; readonly editable: boolean };
+
+const UNREAD: ProgramRead = { glyphs: null, editable: true };
+
+/** A font's embedded program read: not embedded, too large or unread, it holds no count and allows editing. */
+function programOf(file: ReaderFile, font: number): ProgramRead {
   const { p } = file;
-  if (p.FPDFFont_GetIsEmbedded(font) !== 1) return null;
+  if (p.FPDFFont_GetIsEmbedded(font) !== 1) return UNREAD;
   const length = file.alloc(4);
   try {
-    if (!p.FPDFFont_GetFontData(font, 0, 0, length)) return null;
+    if (!p.FPDFFont_GetFontData(font, 0, 0, length)) return UNREAD;
     const size = file.runtime.getValue(length, 'i32');
-    if (size <= 0 || size > FONT_PROGRAM_MAX_BYTES) return null;
+    if (size <= 0 || size > FONT_PROGRAM_MAX_BYTES) return UNREAD;
     const at = file.alloc(size);
     try {
-      if (!p.FPDFFont_GetFontData(font, at, size, length)) return null;
-      return fontGlyphCount(file.heap.slice(at, at + size));
+      if (!p.FPDFFont_GetFontData(font, at, size, length)) return UNREAD;
+      const program = file.heap.slice(at, at + size);
+      return { glyphs: fontGlyphCount(program), editable: fontEditable(program) };
     } finally {
       file.free(at);
     }
@@ -63,13 +78,14 @@ export function pageFonts(
     if (!font || seen.has(font.font)) continue;
     seen.add(font.font);
     const family = shownFontName(font.name.family);
-    const glyphs = glyphsOf(file, font.font);
+    const { glyphs, editable } = programOf(file, font.font);
+    const face = { look, name: font.name, editable };
     const known = families.get(family);
     if (!known) {
-      families.set(family, { faces: [{ look, name: font.name }], glyphs });
+      families.set(family, { faces: [face], glyphs });
       continue;
     }
-    known.faces.push({ look, name: font.name });
+    known.faces.push(face);
     if (glyphs !== null) known.glyphs = Math.max(known.glyphs ?? 0, glyphs);
   }
   const fonts = [...families].map(([family, { faces, glyphs }]) => ({ family, faces, glyphs }));

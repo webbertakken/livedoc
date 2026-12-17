@@ -29,6 +29,14 @@ describe('the notice of a box set partly in a face of LiveDoc’s', () => {
     expect(pdfFontNotices(undefined)).toEqual([]);
   });
 
+  // editing-text.md "Missing glyphs": a font whose licence flags forbid editing is never written with; the notice
+  // says why.
+  it('says why where the file’s font may not be edited by its licence', () => {
+    expect(pdfFontNotices([{ font: 'Lora', family: 'Lora', licence: true }])).toEqual([
+      'This text uses Lora, because the licence of Lora in this file does not allow editing.',
+    ]);
+  });
+
   it('is shown once a box, tracked and logged, and is its description', () => {
     const substitutes = [{ font: 'Helvetica', family: 'Arimo' }];
     const { result, rerender } = renderHook(({ key, subs }) => usePdfFontNotice(key, subs), {

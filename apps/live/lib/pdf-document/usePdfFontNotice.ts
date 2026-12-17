@@ -1,7 +1,7 @@
 'use client';
 
 // The notice of a text box set partly in a face of LiveDoc's (docs/specs/035-pdf-documents/editing-text.md "Missing
-// glyphs"): shown once as a message the first time the box holding the caret needs a face in place of a file's font,
+// glyphs", a glyph a file's font lacks or a licence that forbids editing with it): shown once as a message the first time the box holding the caret needs a face in place of a file's font,
 // and the box's description while it holds the caret.
 import { useEffect, useRef } from 'react';
 import type { FontSubstitute } from '@livedoc/pdf-documents';
@@ -12,11 +12,16 @@ import { track } from '@/lib/telemetry';
 export const PDF_FONT_NOTICE_NONE =
   "Some characters can't be typed here: no font LiveDoc has draws them.";
 
-/** What the notice says of one face set in place of a file's font, or of characters no face holds. */
-export const pdfFontNotice = ({ font, family }: FontSubstitute): string =>
-  family
-    ? `Some characters use ${family}, because ${font} in this file has no glyph for them.`
-    : PDF_FONT_NOTICE_NONE;
+/**
+ * What the notice says of one face set in place of a file's font, for a glyph it lacks or a licence that forbids
+ * editing with it, or of characters no face holds.
+ */
+export const pdfFontNotice = ({ font, family, licence }: FontSubstitute): string => {
+  if (!family) return PDF_FONT_NOTICE_NONE;
+  return licence
+    ? `This text uses ${family}, because the licence of ${font} in this file does not allow editing.`
+    : `Some characters use ${family}, because ${font} in this file has no glyph for them.`;
+};
 
 /** The notices of a box's substitutes, each said once, in order. */
 export const pdfFontNotices = (substitutes: readonly FontSubstitute[] | undefined): string[] => [

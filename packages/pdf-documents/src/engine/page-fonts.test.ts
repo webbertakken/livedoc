@@ -110,6 +110,7 @@ describe('a page family’s nearest face', () => {
   const face = (look: number, bold: boolean, italic: boolean) => ({
     look,
     name: { family: 'Lora', bold, italic },
+    editable: true,
   });
   const lora: PageFont = {
     family: 'Lora',
