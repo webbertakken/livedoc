@@ -152,6 +152,24 @@ describe('makePrint', () => {
     ]);
   });
 
+  it('carries the page a guard refused the bake for', async () => {
+    const guard = { page: 1, reason: 'readback' as const };
+    const refused = deps({
+      engine: {
+        fields: async () => [],
+        bake: async () => ({ ok: false as const, refusal: 'edit-guard' as const, guard }),
+        cutPages: async () => CUT,
+        appendPdf: async () => null,
+        drawPage: async () => BITMAP,
+      },
+    });
+    expect(await makePrint({ pages: null, marks: true }, refused)).toEqual({
+      ok: false,
+      step: 'bake',
+      guard,
+    });
+  });
+
   it('says which step failed: the bake, or the cut', async () => {
     const refused = deps({
       engine: {

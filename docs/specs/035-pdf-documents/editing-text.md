@@ -9,8 +9,8 @@ paragraph spacing, character spacing and scale from the Spacing panel; a charact
 set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
 control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
 and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted; a box typed in held for its
-typist; Split box and Join boxes. Guards, and Show changes in version history (with version history itself) are
-not built yet.
+typist; Split box and Join boxes; the guards at a bake. Show changes in version history (with version history
+itself) is not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -409,37 +409,53 @@ replace it silently.
 
 ## Guards
 
-- **Before and after**: the page is drawn before and after its regeneration; pixels that changed outside the edited
-  boxes' old and new bounds mean the regeneration lost something. The tolerance is `PDF_EDIT_GUARD_TOLERANCE`.
-- **Read back**: the edited text is extracted again and compared with what was typed.
+- **Before and after**: the page as the engine draws it with its edits, before its regeneration, and the page as
+  written, after, each drawn at `PDF_EDIT_GUARD_SCALE`; a pixel differs where a channel differs by more than
+  `PDF_EDIT_GUARD_CHANNEL_DELTA`. Pixels within the edited boxes' new lines, their laid-out bounds widened by
+  `PDF_EDIT_GUARD_MARGIN_PX`, are not compared: more than `PDF_EDIT_GUARD_TOLERANCE` of the page's pixels differing
+  outside them means the regeneration lost something. The old fragments are taken out in both pictures, so one the
+  regeneration left in is caught too `(default)`.
+- **Read back**: the written page's characters whose middles lie within an edited box's new bounds are read again, and
+  hold every character the box draws (what was typed, less any left out as no font draws them), whitespace aside and
+  in any order, since a shaped script reads back in its own order; text the box now overlaps may lie there too
+  `(default)`.
 - **Both run at a bake**, where the page is regenerated (Webber, 2026-12-17): a page that fails either refuses the
   bake, which names the page: "Page <n> couldn't be written without changing other parts of it." with **Details**.
   The edit is kept in the live changes, so it can be changed or undone and the bake tried again.
+- **Details** are the message's second sentence, as the shell's problem line holds no disclosure: "Other parts of the
+  page would look different." for the pictures, "The edited text would read back differently." for the read back;
+  then "Your changes are safe." `(default)`. Each run is logged `[pdf] edit-guard failed reason=<pixels|readback>
+share=<n>` where it fails, the share of pixels differing (0 for a read back), never the text.
+- **Where a bake is refused so**, Download, Print, sync and the room's own bake say so by the refusal's name,
+  `edit-guard`, as they do the bake's other refusals `(default)`.
 
 ## Limits
 
-| Constant                                                 | Value       | Why                                                                                       |
-| -------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
-| `PDF_TEXT_BOX_MAX_CHARS`                                 | 50,000      | `(default)` One box; a page of dense text is about 5,000                                  |
-| `PDF_TEXT_BOX_HOLD_MS`                                   | 5,000       | `(default)` A box is held this long after its last keystroke; safe range 2,000 to 30,000  |
-| `PDF_EDIT_GUARD_TOLERANCE`                               | 0.0001      | `(default)` Share of pixels outside the box that may differ: anti-aliasing noise only     |
-| `PDF_REPLACE_ALL_MAX`                                    | 10,000      | `(default)` Replacements in one Replace all; more asks to narrow the search               |
-| `PDF_PAGE_FRAGMENTS_MAX`                                 | 20,000      | `(default)` Fragments read from one page; the rest are left as they are drawn, counted    |
-| `PDF_FONT_SUBSET_MAX_BYTES`                              | 2,097,152   | `(default)` One embedded subset; a large CJK subset is under a megabyte                   |
-| `PDF_TEXT_RUN_SIZE_MIN_PT`, `PDF_TEXT_RUN_SIZE_MAX_PT`   | 1, 400      | A run's size, in points                                                                   |
-| `PDF_TEXT_SCRIPT_SIZE`                                   | 0.65        | `(default)` A superscript's or a subscript's size, as a share of its run's                |
-| `PDF_TEXT_SUPERSCRIPT_EM`, `PDF_TEXT_SUBSCRIPT_EM`       | 0.35, 0.15  | `(default)` How far a script is raised or lowered, in ems of its run's size               |
-| `PDF_TEXT_RULE_EM`                                       | 0.06        | `(default)` An underline's or a strikethrough's thickness, in ems                         |
-| `PDF_TEXT_UNDERLINE_EM`, `PDF_TEXT_STRIKE_EM`            | 0.12, 0.28  | `(default)` Where they lie: below and above the baseline, in ems                          |
-| `PDF_TEXT_SPACING_MIN`, `PDF_TEXT_SPACING_MAX`           | -200, 1,000 | `(default)` Character spacing, in thousandths of an em                                    |
-| `PDF_TEXT_SCALE_MIN`, `PDF_TEXT_SCALE_MAX`               | 25, 400     | `(default)` Horizontal scale, per cent                                                    |
-| `PDF_TEXT_LINE_SPACING_MIN`, `PDF_TEXT_LINE_SPACING_MAX` | 0.5, 4      | `(default)` Line spacing, a multiple of single                                            |
-| `PDF_TEXT_PARAGRAPH_SPACING_MAX`                         | 400         | `(default)` Space before or after a paragraph, in points                                  |
-| `PDF_TEXT_BOX_MIN_WIDTH_PT`                              | 12          | `(default)` A box's narrowest width, about two letters at 10 points                       |
-| `PDF_TEXT_BOX_PLACE_MAX_PT`                              | 14,400      | The farthest a box moves and its widest width: the largest page side PDF allows           |
-| `PDF_TEXT_BOX_NEW_WIDTH_PT`                              | 200         | `(default)` A new box's width from a press with no drag, in points                        |
-| `PDF_TEXT_BOX_NEW_SIZE_PT`                               | 12          | `(default)` A new box's size, in points: a document's usual body text                     |
-| `PDF_TEXT_BOX_EDGE_PX`                                   | 12          | `(default)` The band along a box's outline a drag moves it by, half outside it, in pixels |
+| Constant                                                 | Value       | Why                                                                                                                                               |
+| -------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PDF_TEXT_BOX_MAX_CHARS`                                 | 50,000      | `(default)` One box; a page of dense text is about 5,000                                                                                          |
+| `PDF_TEXT_BOX_HOLD_MS`                                   | 5,000       | `(default)` A box is held this long after its last keystroke; safe range 2,000 to 30,000                                                          |
+| `PDF_EDIT_GUARD_TOLERANCE`                               | 0.00001     | `(default)` Share of pixels outside the new lines that may differ: about 5 on a letter page; a page number is tens; the test files differ by none |
+| `PDF_EDIT_GUARD_SCALE`                                   | 1           | `(default)` The guard's pictures, 72 per inch: a letter page is under half a million pixels                                                       |
+| `PDF_EDIT_GUARD_CHANNEL_DELTA`                           | 24          | `(default)` How far a colour channel may differ, of 255, before a pixel differs: anti-aliasing                                                    |
+| `PDF_EDIT_GUARD_MARGIN_PX`                               | 2           | `(default)` How far past the new lines' bounds is left uncompared, in pixels                                                                      |
+| `PDF_REPLACE_ALL_MAX`                                    | 10,000      | `(default)` Replacements in one Replace all; more asks to narrow the search                                                                       |
+| `PDF_PAGE_FRAGMENTS_MAX`                                 | 20,000      | `(default)` Fragments read from one page; the rest are left as they are drawn, counted                                                            |
+| `PDF_FONT_SUBSET_MAX_BYTES`                              | 2,097,152   | `(default)` One embedded subset; a large CJK subset is under a megabyte                                                                           |
+| `PDF_TEXT_RUN_SIZE_MIN_PT`, `PDF_TEXT_RUN_SIZE_MAX_PT`   | 1, 400      | A run's size, in points                                                                                                                           |
+| `PDF_TEXT_SCRIPT_SIZE`                                   | 0.65        | `(default)` A superscript's or a subscript's size, as a share of its run's                                                                        |
+| `PDF_TEXT_SUPERSCRIPT_EM`, `PDF_TEXT_SUBSCRIPT_EM`       | 0.35, 0.15  | `(default)` How far a script is raised or lowered, in ems of its run's size                                                                       |
+| `PDF_TEXT_RULE_EM`                                       | 0.06        | `(default)` An underline's or a strikethrough's thickness, in ems                                                                                 |
+| `PDF_TEXT_UNDERLINE_EM`, `PDF_TEXT_STRIKE_EM`            | 0.12, 0.28  | `(default)` Where they lie: below and above the baseline, in ems                                                                                  |
+| `PDF_TEXT_SPACING_MIN`, `PDF_TEXT_SPACING_MAX`           | -200, 1,000 | `(default)` Character spacing, in thousandths of an em                                                                                            |
+| `PDF_TEXT_SCALE_MIN`, `PDF_TEXT_SCALE_MAX`               | 25, 400     | `(default)` Horizontal scale, per cent                                                                                                            |
+| `PDF_TEXT_LINE_SPACING_MIN`, `PDF_TEXT_LINE_SPACING_MAX` | 0.5, 4      | `(default)` Line spacing, a multiple of single                                                                                                    |
+| `PDF_TEXT_PARAGRAPH_SPACING_MAX`                         | 400         | `(default)` Space before or after a paragraph, in points                                                                                          |
+| `PDF_TEXT_BOX_MIN_WIDTH_PT`                              | 12          | `(default)` A box's narrowest width, about two letters at 10 points                                                                               |
+| `PDF_TEXT_BOX_PLACE_MAX_PT`                              | 14,400      | The farthest a box moves and its widest width: the largest page side PDF allows                                                                   |
+| `PDF_TEXT_BOX_NEW_WIDTH_PT`                              | 200         | `(default)` A new box's width from a press with no drag, in points                                                                                |
+| `PDF_TEXT_BOX_NEW_SIZE_PT`                               | 12          | `(default)` A new box's size, in points: a document's usual body text                                                                             |
+| `PDF_TEXT_BOX_EDGE_PX`                                   | 12          | `(default)` The band along a box's outline a drag moves it by, half outside it, in pixels                                                         |
 
 ## Share roles
 
@@ -486,10 +502,10 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 
 ## Errors
 
-| When                          | A person sees                                                                       |
-| ----------------------------- | ----------------------------------------------------------------------------------- |
-| The guard fails               | "Page <n> couldn't be written without changing other parts of it." The edit is kept |
-| A font may not be embedded    | "This file's font can't be used for new text. LiveDoc used Arimo instead."          |
-| A box is held by someone else | "Ada is editing this text."                                                         |
-| Text cannot be edited as text | "This text can't be edited as text. You can move it, delete it or replace it."      |
-| The box would pass its limit  | "This text box is full. Start another."                                             |
+| When                          | A person sees                                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| The guard fails               | "Page <n> couldn't be written without changing other parts of it." with its Details. The edit is kept |
+| A font may not be embedded    | "This file's font can't be used for new text. LiveDoc used Arimo instead."                            |
+| A box is held by someone else | "Ada is editing this text."                                                                           |
+| Text cannot be edited as text | "This text can't be edited as text. You can move it, delete it or replace it."                        |
+| The box would pass its limit  | "This text box is full. Start another."                                                               |

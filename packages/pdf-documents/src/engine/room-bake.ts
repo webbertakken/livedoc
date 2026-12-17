@@ -3,7 +3,7 @@
 // it. The room bakes no protected file, nor a form whose fields calculate or format the values filled, since those
 // need the reader the room has not; an Editor signs those. The entry the api loads only on the signing path.
 import { PDF } from '@libpdf/core';
-import type { BakeRefusal } from '../engine-contract';
+import type { BakeGuard, BakeRefusal } from '../engine-contract';
 import { PdfLiveChanges } from '../live-changes';
 import { MARK_FACE_HASHES } from '../mark-face-hashes';
 import { bakeLiveChanges, type LiveBakeInputs } from './bake-live-changes';
@@ -33,7 +33,7 @@ export type RoomBakeRefusal = 'protected' | 'calculated' | BakeRefusal;
 
 export type RoomBake =
   | { readonly ok: true; readonly bytes: Uint8Array<ArrayBuffer> }
-  | { readonly ok: false; readonly refusal: RoomBakeRefusal };
+  | { readonly ok: false; readonly refusal: RoomBakeRefusal; readonly guard?: BakeGuard };
 
 /** The keys of a field's additional actions that change its value or how it is shown (ISO 32000-2, 12.6.3). */
 const RECKONING_ACTIONS = ['K', 'F', 'V', 'C'] as const;

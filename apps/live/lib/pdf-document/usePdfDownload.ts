@@ -55,7 +55,7 @@ export function usePdfDownload({
           readStored,
           ...(readPicture ? { readPicture } : {}),
         });
-        if (!baked.ok) return onProblem(bakeProblemOf(baked.refusal));
+        if (!baked.ok) return onProblem(bakeProblemOf(baked));
         const bytes =
           as === 'flattened'
             ? (await (engine ?? NO_ENGINE).flatten(baked.bytes, 'both'))?.bytes

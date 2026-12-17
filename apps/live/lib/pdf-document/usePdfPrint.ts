@@ -16,7 +16,7 @@ import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { PRINT } from './pdf-menus';
-import type { ReadPicture } from './download-pdf';
+import { pdfEditGuardProblem, type ReadPicture } from './download-pdf';
 import { makePrint, type PdfPrintChoice } from './pdf-print';
 import { encodePdfThumbnail } from './pdf-thumbnail-canvas';
 import { printInFrame } from './print-frame';
@@ -110,7 +110,8 @@ export function usePdfPrint({
         debugLog('[pdf] print-failed step=bake', String(error));
         return null;
       });
-      if (!made?.ok) return onProblem(PRINT_FAILED_COPY);
+      if (!made?.ok)
+        return onProblem(made?.guard ? pdfEditGuardProblem(made.guard) : PRINT_FAILED_COPY);
       track('Pdf', 'Exported', 'Print');
       await printInFrame(made).catch((error: unknown) => {
         debugLog('[pdf] print-failed step=frame', String(error));

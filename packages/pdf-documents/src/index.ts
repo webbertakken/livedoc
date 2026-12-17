@@ -157,6 +157,7 @@ export { PDF_REVIEWING_ROOTS, pdfLevelAsked, type PdfLevelAsked } from './level-
 export { pdfDigest, type PdfDigest } from './digest';
 export { pdfCollabRows, pdfThreadLabel } from './collab-rows';
 export type {
+  BakeGuard,
   BakeRefusal,
   BakeResult,
   EmbeddedFileRead,
