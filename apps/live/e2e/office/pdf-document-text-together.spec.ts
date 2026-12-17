@@ -57,9 +57,10 @@ test('a text box typed in is its typist’s, and another box of the page is anyo
   const heading = page.locator(BOXES).first();
   await expect(heading).toHaveAttribute('role', 'textbox');
   const name = (await heading.getAttribute('data-pdf-text-box'))!;
-  await heading.click();
+  // A press near a box's end places the caret there ("Typing").
+  const headingBox = (await heading.boundingBox())!;
+  await heading.click({ position: { x: headingBox.width - 2, y: headingBox.height / 2 } });
   await expect(page.locator(FIELD)).toBeFocused();
-  await page.keyboard.press('End');
   await page.keyboard.type(' today');
 
   // For the other, the heading is the typist's: outlined in their colour, with their name, unavailable.
@@ -81,9 +82,9 @@ test('a text box typed in is its typist’s, and another box of the page is anyo
   // Another box of the page is the other's to type in at once.
   const other = peer.locator(`${BOXES}:not([data-pdf-text-box="${name}"])[role="textbox"]`).first();
   const otherName = (await other.getAttribute('data-pdf-text-box'))!;
-  await other.click();
+  const otherBox = (await other.boundingBox())!;
+  await other.click({ position: { x: otherBox.width - 2, y: 4 } });
   await expect(peer.locator(FIELD)).toBeFocused();
-  await peer.keyboard.press('End');
   await peer.keyboard.type(' as well');
   await expect(page.locator(`${PAGE_ONE} [data-pdf-text-box="${otherName}"]`)).toHaveAttribute(
     'data-pdf-text-box-taken',
@@ -100,7 +101,7 @@ test('a text box typed in is its typist’s, and another box of the page is anyo
   await peer.keyboard.press('Escape');
   await theirs.click();
   await expect(peer.locator(FIELD)).toBeFocused();
-  await expect(peer.locator(FIELD)).toHaveValue(/ today/);
+  await expect(peer.locator(FIELD)).toHaveValue(/ today$/);
   await ctx.close();
   expectNoPageErrors(pageErrors);
 });
