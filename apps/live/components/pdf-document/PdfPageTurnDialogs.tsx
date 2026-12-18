@@ -1,7 +1,8 @@
 'use client';
 
 // Turning pages' dialogs (docs/specs/035-pdf-documents/organising-pages.md "Rotating, cropping and resizing"): on a
-// signed file Editing's question first (signing.md "Changes after a signature"), and a polite status saying what turned.
+// signed file Editing's question first (signing.md "Changes after a signature"), and a polite status saying what
+// turned.
 import type { PdfPageTurns } from '@/lib/pdf-document/usePdfPageTurns';
 import { PdfEditAnywayDialog } from './PdfEditAnywayDialog';
 
