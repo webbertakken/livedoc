@@ -3,8 +3,9 @@
 **Status: specified; a first slice is built.** Built: the page order as a rank a page, shown and baked in it, and moving
 pages by a thumbnail's drag and by Pages > Move to…, each one undo step, live for everyone, the view kept on its page;
 deleting the page in view by Pages > Delete, ⌘⇧D or Delete on its thumbnail, asked first where bookmarks or links point
-to it, its marks and threads kept for an undo, and its content gone from the baked file. The organise view and its
-selection, the rest of moving and duplicating, and everything else below are not built.
+to it, its marks and threads kept for an undo, and its content gone from the baked file; rotating the page in view in
+the file by Pages > Rotate, shown and baked turned. The organise view and its selection, the rest of moving and
+duplicating, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -79,6 +80,11 @@ Pages > Organise pages (or the Thumbnails panel widened) fills the pages' place 
 
 - **Rotate** turns the selected pages a quarter left or right, or a half, **in the file**: for everyone, in every
   reader. (View > Rotate view turns one person's view only.) Marks turn with their page.
+- Pages > Rotate ▸ Clockwise, Counterclockwise and Half turn turn the selected pages, or the page in view where none
+  is selected `(default)`. Each turn is one undo step, said politely ("Page 3 turned clockwise.", "4 pages turned a
+  half turn."), and the view stays on the page.
+- A page's turn is its `rotation`: the turn it stands at now plus the turn made, a whole quarter, put in place of the
+  file's own. Two people turning one page at once: the later turn stands `(default)`.
 - **Crop** (C): drag a box on a page, or type margins from each edge; apply to this page, the selection, all, odd or
   even pages. It sets the page's crop box: **what is cropped off is hidden, not removed**, and the dialog says so,
   with **Remove hidden information** for removing it
@@ -176,8 +182,8 @@ any byte is written, with the size it would have.
   `Pdf · Created · <Extract|Split|Combine>`. Never a page's content or a file's name.
 - Fingerprints: `[pdf] pages op=<op> count=<n>`, `[pdf] pages-refused reason=<reason>` (`last-page` for deleting every
   page), `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask, `[pdf] combine
-files=<n> pages=<n> bytes=<n>`; the engine, as it puts its pages in the live order, `[pdf] pages-arranged count=<n>
-moved=<n> deleted=<n>`; a bake that removes pages, `[pdf] pages-removed count=<n> fields=<n> links=<n> bookmarks=<n>
+files=<n> pages=<n> bytes=<n>`; the engine, as it puts its pages in the live order and turns, `[pdf] pages-arranged count=<n>
+moved=<n> deleted=<n> turned=<n>`; a bake that removes pages, `[pdf] pages-removed count=<n> fields=<n> links=<n> bookmarks=<n>
 places=<n> other=<n>`; another person's delete of the page in view, `[pdf] page-deleted-here`.
 
 ## Errors

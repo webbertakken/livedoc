@@ -1932,7 +1932,7 @@ export const PDF_PAGES_CHANGED = chart(
   'Changed',
   'PDF Pages Organised',
   'A PDF document’s pages changed in Editing, by how they changed.',
-  { types: ['Pages.Moved'], rising: 'good' },
+  { types: ['Pages.Moved', 'Pages.Rotated'], rising: 'good' },
 );
 
 // organising-pages.md "Deleting, extracting and replacing": pages of a PDF deleted in Editing.

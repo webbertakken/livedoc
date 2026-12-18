@@ -44,6 +44,7 @@ import { usePdfPageFollow } from '@/lib/pdf-document/usePdfPageFollow';
 import { usePdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { usePdfPageMoves } from '@/lib/pdf-document/usePdfPageMoves';
 import { usePdfPageDeletes } from '@/lib/pdf-document/usePdfPageDeletes';
+import { usePdfPageTurns } from '@/lib/pdf-document/usePdfPageTurns';
 import { usePdfDeletedHere } from '@/lib/pdf-document/usePdfDeletedHere';
 import { usePdfTextFormat } from '@/lib/pdf-document/usePdfTextFormat';
 import { usePdfTextGrouping } from '@/lib/pdf-document/usePdfTextGrouping';
@@ -129,6 +130,7 @@ import { usePdfStampIdentity } from '@/lib/pdf-document/usePdfStampIdentity';
 import { PdfClearFieldsDialog } from './PdfClearFieldsDialog';
 import { PdfPageMoveDialogs } from './PdfPageMoveDialogs';
 import { PdfPageDeleteDialogs } from './PdfPageDeleteDialogs';
+import { PdfPageTurnDialogs } from './PdfPageTurnDialogs';
 import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
@@ -395,9 +397,10 @@ export function PdfDocumentSurface({
     places: namedPlaces.places.listed,
     onLanded: followPage,
   });
+  const pageTurns = usePdfPageTurns({ ready, editing: organising, page: viewer.page });
   const pageActions = useMemo(
-    () => ({ ...pageMoves.actions, ...pageDeletes.actions }),
-    [pageMoves.actions, pageDeletes.actions],
+    () => ({ ...pageMoves.actions, ...pageDeletes.actions, ...pageTurns.actions }),
+    [pageMoves.actions, pageDeletes.actions, pageTurns.actions],
   );
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.
@@ -1047,6 +1050,7 @@ export function PdfDocumentSurface({
       <PdfClearFieldsDialog clearing={fields.clearing} />
       <PdfPageMoveDialogs moves={pageMoves} />
       <PdfPageDeleteDialogs deletes={pageDeletes} />
+      <PdfPageTurnDialogs turns={pageTurns} />
       <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />
       <CustomStampDialog {...tools.customStampDialog} />

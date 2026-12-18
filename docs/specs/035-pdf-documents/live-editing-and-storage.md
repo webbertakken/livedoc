@@ -144,7 +144,7 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
   file's own shows again. A link is named as a mark is: its `NM`, else `o:<object number>`
   ([Objects](objects.md#links)); a place by `f:<its name in the file>`.
 - **A page's own changes** are held by its page name; a turn is `rotation`: how far the page is turned, in degrees
-  (0, 90, 180 or 270), in place of the file's own.
+  (0, 90, 180 or 270), in place of the file's own; the engine shows every page at its turn, as it shows the order.
 
 ### Concurrent changes
 

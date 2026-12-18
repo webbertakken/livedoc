@@ -22,7 +22,7 @@ import { tabsOf } from './tab-orders';
 import { cutPages } from './cut-pages';
 import { flatten } from './flatten';
 import { readThreads } from './read-threads';
-import { PdfReader, type Pdfium } from './reader';
+import { PdfReader, type PageTurnsByName, type Pdfium } from './reader';
 import { ShownTextEdits } from './shown-text-edits';
 import type { FieldsShown } from './show-fields';
 import { signerCertificateBytes, signerOf } from './signer';
@@ -74,7 +74,7 @@ export function pdfEngineOver(
   // The stored file's pages by name, in its own order: what the writer reads by place (organising-pages.md "Together").
   let storedNames: readonly PageName[] = [];
   // The order the pages were put in, where they were moved; the readers made later are put in it too.
-  let arranged: readonly PageName[] | null = null;
+  let arranged: { order: readonly PageName[]; turns: PageTurnsByName } | null = null;
   /** The place in the stored file of the page at `index` in the order. */
   const storedIndex = (index: number): number => {
     const name = pages[index]?.name;
@@ -197,7 +197,7 @@ export function pdfEngineOver(
         );
       const drawer = copy?.bytes ? new PdfReader(pdfium) : null;
       const read = drawer?.open(copy!.bytes!, password ?? '');
-      if (drawer && read?.ok && (!arranged || drawer.arrange(arranged))) {
+      if (drawer && read?.ok && (!arranged || drawer.arrange(arranged.order, arranged.turns))) {
         drawer.hideMarks(marksHidden);
         textEdits.drawnBy(drawer);
         drawer.showObjectEdits(objectEdits, addedObjects, objectPictures);
@@ -309,17 +309,19 @@ export function pdfEngineOver(
       const drawer = await drawerFor(hidden);
       return stepped(drawer, drawer.drawTile(index, scale, turns, rect, look));
     },
-    arrangePages: async (order) => {
-      const now = reader.arrange(order);
+    arrangePages: async (order, turns = new Map()) => {
+      const now = reader.arrange(order, turns);
       if (!now) {
         log(`[pdf] pages-refused reason=arrange count=${order.length}`);
         return null;
       }
       const moved = now.filter(({ name }, at) => pages[at]?.name !== name).length;
-      const changed = moved > 0 || now.length !== pages.length;
+      const before = new Map(pages.map(({ name, rotation }) => [name, rotation]));
+      const turned = now.filter(({ name, rotation }) => before.get(name) !== rotation).length;
+      const changed = moved > 0 || turned > 0 || now.length !== pages.length;
       pages = now;
-      arranged = order;
-      if (view?.reader && !view.reader.arrange(order)) dropView();
+      arranged = { order, turns };
+      if (view?.reader && !view.reader.arrange(order, turns)) dropView();
       // What was drawn into the pages by their places is handed in again: the field values here, the edits by the
       // surface as it reads the pages' new places.
       if (changed && fieldValues.length > 0) {
@@ -329,7 +331,9 @@ export function pdfEngineOver(
       }
       const shown = new Set(order);
       const deleted = storedNames.filter((name) => !shown.has(name)).length;
-      log(`[pdf] pages-arranged count=${now.length} moved=${moved} deleted=${deleted}`);
+      log(
+        `[pdf] pages-arranged count=${now.length} moved=${moved} deleted=${deleted} turned=${turned}`,
+      );
       return now;
     },
     pointingAt: async (named) => {
