@@ -174,3 +174,39 @@ export function reachesOutline(
     (a, at) => distanceTo(a, corners[(at + 1) % corners.length]!, point) <= reach,
   );
 }
+
+/** A rectangle drawn by a drag, in view space: its two opposite corners, either way round. */
+export type DragRectangle = { readonly from: PagePoint; readonly to: PagePoint };
+
+/**
+ * Whether an outline touches a rectangle drawn by a drag (objects.md "Several selected"), both in view space: no line
+ * across which they lie apart, of the rectangle's sides or of the outline's, since both are convex.
+ */
+export function touchesRectangle(
+  outline: readonly PagePoint[],
+  { from, to }: DragRectangle,
+): boolean {
+  if (outline.length === 0) return false;
+  const corners = [
+    { x: Math.min(from.x, to.x), y: Math.min(from.y, to.y) },
+    { x: Math.max(from.x, to.x), y: Math.min(from.y, to.y) },
+    { x: Math.max(from.x, to.x), y: Math.max(from.y, to.y) },
+    { x: Math.min(from.x, to.x), y: Math.max(from.y, to.y) },
+  ];
+  const axes = [
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    ...outline.map((point, at) => {
+      const next = outline[(at + 1) % outline.length]!;
+      return { x: point.y - next.y, y: next.x - point.x };
+    }),
+  ];
+  return axes.every((axis) => {
+    const along = (points: readonly PagePoint[]) =>
+      points.map(({ x, y }) => x * axis.x + y * axis.y);
+    const [shape, rectangle] = [along(outline), along(corners)];
+    return (
+      Math.max(...shape) >= Math.min(...rectangle) && Math.max(...rectangle) >= Math.min(...shape)
+    );
+  });
+}

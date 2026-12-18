@@ -4,7 +4,8 @@
 // "Placing", "Keyboard and accessibility"): the page takes every press, so text is not selected under the tool. The
 // object under the pointer is outlined in the focus colour; the selected one shows its outline, four corner and four
 // side handles and a rotate handle above its top, each a 24 px target, 44 on touch. A picture in cropping shows its
-// outline as uncut dashed and hollow handles that cut its sides, and no rotate handle. Each object is a button to
+// outline as uncut dashed and hollow handles that cut its sides, and no rotate handle. Several selected each show their
+// outline and no handles; a drag from where no object is shows its rectangle dashed. Each object is a button to
 // assistive technology, named by what it is and its page, reached by ⇥ in the order the page draws them; focused, it
 // is selected and takes the keys that move, resize and delete it. Nothing of the file is drawn as markup.
 import { useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -75,7 +76,8 @@ export function PdfPageObjects({
     ...{ engine, edits, index, matrix, drawnBy, reach, viewOf },
     active: true,
   });
-  const { objects, selected, hovered, cropping } = page;
+  const { objects, picked, selected, hovered, cropping, rectangle } = page;
+  const isPicked = (object: PageObject) => picked.some(({ name }) => name === object.name);
   const pointsOf = (corners: readonly PagePoint[]) =>
     corners
       .map((corner) => PageView.toView(matrix, corner))
@@ -117,7 +119,7 @@ export function PdfPageObjects({
         className="absolute inset-0 h-full w-full"
       >
         {objects.map((object) => {
-          const strong = object.name === hovered || object.name === selected?.name;
+          const strong = object.name === hovered || isPicked(object);
           return (
             <polygon
               key={object.name}
@@ -127,18 +129,32 @@ export function PdfPageObjects({
               aria-description={
                 object.kind === 'picture' && !object.alt ? NO_DESCRIPTION_HINT : undefined
               }
-              aria-pressed={object.name === selected?.name}
+              aria-pressed={isPicked(object)}
               data-pdf-object={object.name}
               data-pdf-object-kind={object.kind}
               points={outline(object)}
               vectorEffect="non-scaling-stroke"
               strokeWidth={strong ? 1.5 : 0}
               className="cursor-move fill-transparent stroke-(--office-focus) outline-none focus-visible:stroke-[2px]"
-              onFocus={() => page.select(object)}
+              onFocus={() => page.focus(object)}
               onKeyDown={(event) => onKeyDown(object, event)}
             />
           );
         })}
+        {rectangle ? (
+          <rect
+            aria-hidden="true"
+            data-pdf-objects-rectangle=""
+            x={Math.min(rectangle.from.x, rectangle.to.x)}
+            y={Math.min(rectangle.from.y, rectangle.to.y)}
+            width={Math.abs(rectangle.to.x - rectangle.from.x)}
+            height={Math.abs(rectangle.to.y - rectangle.from.y)}
+            vectorEffect="non-scaling-stroke"
+            strokeWidth={1}
+            strokeDasharray="4 3"
+            className="pointer-events-none fill-transparent stroke-(--office-focus)"
+          />
+        ) : null}
         {selected && cropping ? (
           <polygon
             aria-hidden="true"

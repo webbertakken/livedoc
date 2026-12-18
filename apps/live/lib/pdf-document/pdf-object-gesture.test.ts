@@ -5,6 +5,7 @@ import {
   placeOfDrag,
   reachesOutline,
   sideToward,
+  touchesRectangle,
   uncutCorners,
 } from './pdf-object-gesture';
 
@@ -100,5 +101,37 @@ describe('an object’s gestures', () => {
     // Turned a quarter anticlockwise, the object's top faces left on screen.
     expect(sideToward(handles, { x: -1, y: 0 })!.handle).toEqual({ x: 0, y: 1 });
     expect(sideToward([], { x: 1, y: 0 })).toBeNull();
+  });
+});
+
+// objects.md "Several selected": a rectangle drawn from where no object is selects every object it touches.
+describe('touchesRectangle', () => {
+  const SQUARE = [
+    { x: 10, y: 10 },
+    { x: 20, y: 10 },
+    { x: 20, y: 20 },
+    { x: 10, y: 20 },
+  ];
+  // A diamond about (50, 50), its corners 10 away.
+  const DIAMOND = [
+    { x: 50, y: 40 },
+    { x: 60, y: 50 },
+    { x: 50, y: 60 },
+    { x: 40, y: 50 },
+  ];
+
+  it('touches an outline it overlaps, holds or lies within, drawn either way', () => {
+    expect(touchesRectangle(SQUARE, { from: { x: 15, y: 15 }, to: { x: 30, y: 30 } })).toBe(true);
+    expect(touchesRectangle(SQUARE, { from: { x: 0, y: 0 }, to: { x: 30, y: 30 } })).toBe(true);
+    expect(touchesRectangle(SQUARE, { from: { x: 14, y: 14 }, to: { x: 16, y: 16 } })).toBe(true);
+    expect(touchesRectangle(SQUARE, { from: { x: 30, y: 30 }, to: { x: 20, y: 20 } })).toBe(true);
+  });
+
+  it('misses an outline apart from it, a turned one by its own sides', () => {
+    expect(touchesRectangle(SQUARE, { from: { x: 21, y: 0 }, to: { x: 30, y: 30 } })).toBe(false);
+    // Within the diamond's box, yet beyond its slanted side.
+    expect(touchesRectangle(DIAMOND, { from: { x: 40, y: 40 }, to: { x: 43, y: 43 } })).toBe(false);
+    expect(touchesRectangle(DIAMOND, { from: { x: 40, y: 40 }, to: { x: 46, y: 46 } })).toBe(true);
+    expect(touchesRectangle([], { from: { x: 0, y: 0 }, to: { x: 99, y: 99 } })).toBe(false);
   });
 });

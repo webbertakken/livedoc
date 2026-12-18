@@ -22,6 +22,8 @@ import { altOf, describe, newPicture, pictureBytesOf, putPicture } from './objec
 import { clipBoxOf, clipped } from './object-crop';
 import { readPageTags } from './read-tags';
 import { readShapeLook, restyleShape } from './shape-looks';
+import { drawInOrder, forgetTextFragments, ownRanks, type DrawRanks } from './draw-order';
+import { ObjectOrder } from '../object-order';
 import type { ReaderFile } from './reader-file';
 import type { TagElement } from '../page-tags';
 
@@ -89,7 +91,7 @@ export function readPageObjects(
   const { p } = file;
   // A picture with no description of its own, by the marked content its tagged Figure may name.
   const tagged = new Map<number, number>();
-  const read = file.withPage(index, (page): { objects: PageObject[]; cut: boolean } => {
+  const read = file.withPage(index, (page): PageObjects => {
     const at = file.alloc(16);
     try {
       const objects: PageObject[] = [];
@@ -102,7 +104,7 @@ export function readPageObjects(
         if (!bounds) continue;
         if (objects.length === most) {
           file.clamped('list');
-          return { objects, cut: true };
+          return { objects, cut: true, count };
         }
         const alt = kind === 'picture' ? altOf(file, handle, PDF_PROPERTY_MAX_CHARS) : '';
         const look =
@@ -117,18 +119,18 @@ export function readPageObjects(
           ...(look ? { look } : {}),
         });
       }
-      return { objects, cut: false };
+      return { objects, cut: false, count };
     } finally {
       file.free(at);
     }
   });
   if (!read || tagged.size === 0) return read;
   const alts = figureAlts(readPageTags(file, index)?.elements ?? []);
-  for (const [at, content] of tagged) {
-    const alt = alts.get(content);
-    if (alt) read.objects[at] = { ...read.objects[at]!, alt };
-  }
-  return read;
+  const objects = read.objects.map((object, at) => {
+    const alt = alts.get(tagged.get(at) ?? -1);
+    return alt ? { ...object, alt } : object;
+  });
+  return { ...read, objects };
 }
 
 /** An object found for its edit before the page changes, with its bounds as read. */
@@ -172,17 +174,24 @@ function newPath(file: ReaderFile, points: AddedShapeEdit['points'], closed: boo
 
 /**
  * Each picture added to the page drawn above the rest, then each shape added above them (objects.md "Shapes": In the
- * file); answers where each stands, for the guards.
+ * file); answers where each stands, for the guards. Each drawn is ranked in `ranks` from `count` on, pictures first
+ * (objects.md "Arranging": A rank).
  */
 function addObjects(
   file: ReaderFile,
   page: number,
   added: readonly AddedObjectEdit[],
+  { ranks, count }: { ranks: DrawRanks; count: number },
 ): GuardedBounds[] {
   const guarded: GuardedBounds[] = [];
   const pictures = added.filter((each): each is AddedPictureEdit => 'picture' in each);
   const shapes = added.filter((each): each is AddedShapeEdit => 'points' in each);
-  for (const { box, place, picture, alt } of pictures) {
+  const rank = (object: number, at: number, order: number | undefined) =>
+    ranks.set(object, {
+      own: ObjectOrder.addedRank(count, at),
+      ...(order === undefined ? {} : { order }),
+    });
+  for (const [at, { box, place, picture, alt, order }] of pictures.entries()) {
     const bytes = pictureBytesOf(file, picture);
     const drawn = bytes ? newPicture(file, page, box, picture, bytes) : 0;
     if (!drawn) {
@@ -194,9 +203,10 @@ function addObjects(
     placed(file, object, place, box);
     if (alt) describe(file, object, alt);
     file.p.FPDFPage_InsertObject(page, object);
+    rank(object, at, order);
     guarded.push(guardedOf(place, box));
   }
-  for (const { box, place, points, closed, look } of shapes) {
+  for (const [at, { box, place, points, closed, look, order }] of shapes.entries()) {
     const drawn = newPath(file, points, closed);
     if (!drawn) continue;
     const reach = restyleShape(file, drawn, look) * scaleOf(place);
@@ -204,6 +214,7 @@ function addObjects(
     if (!object) continue;
     placed(file, object, place, box);
     file.p.FPDFPage_InsertObject(page, object);
+    rank(object, pictures.length + at, order);
     guarded.push(guardedOf(place, box, reach));
   }
   return guarded;
@@ -218,8 +229,14 @@ function addObjects(
  */
 export function applyPageEdits(file: ReaderFile, index: number, page: number): GuardedBounds[] {
   const edits = file.objectEdits.get(index) ?? [];
+  const added = file.addedObjects.get(index) ?? [];
   const { p } = file;
   const found: Found[] = [];
+  const count = p.FPDFPage_CountObjects(page);
+  // Each object's rank, read before anything of the page changes; only where an order is held for the page.
+  const ranks: DrawRanks = new Map();
+  const ordering = [...edits, ...added].some(({ order }) => order !== undefined);
+  if (ordering) ownRanks(file, page, count, ranks);
   if (edits.length > 0) {
     const at = file.alloc(16);
     try {
@@ -236,19 +253,25 @@ export function applyPageEdits(file: ReaderFile, index: number, page: number): G
         }
         // Cut where it stands, before the text edits put objects in and take them out around it.
         if (!p.FPDFPage_RemoveObject(page, object)) continue;
+        // Carried through a page of its own, it is another object: its handle may be the reader's again.
+        ranks.delete(object);
         const cut = clipped(file, object, ObjectPlace.box(edit.place, bounds));
-        if (cut && p.FPDFPage_InsertObjectAtIndex(page, cut, edit.object))
+        if (cut && p.FPDFPage_InsertObjectAtIndex(page, cut, edit.object)) {
           found.push({ object: cut, bounds, edit });
-        else if (cut) p.FPDFPageObj_Destroy(cut);
+          ranks.set(cut, { own: edit.object });
+        } else if (cut) p.FPDFPageObj_Destroy(cut);
       }
     } finally {
       file.free(at);
     }
   }
+  if (ordering) forgetTextFragments(file, index, page, ranks);
   applyTextEdits(file, index, page);
   const guarded: GuardedBounds[] = [];
   for (const { object, bounds, edit } of found) {
+    if (edit.order !== undefined) ranks.set(object, { own: edit.object, order: edit.order });
     if (!edit.place) {
+      ranks.delete(object);
       if (p.FPDFPage_RemoveObject(page, object)) p.FPDFPageObj_Destroy(object);
       continue;
     }
@@ -266,7 +289,8 @@ export function applyPageEdits(file: ReaderFile, index: number, page: number): G
     placed(file, object, edit.place, bounds);
     guarded.push(guardedOf(edit.place, bounds, reach));
   }
-  guarded.push(...addObjects(file, page, file.addedObjects.get(index) ?? []));
+  guarded.push(...addObjects(file, page, added, { ranks, count }));
+  if (ordering) drawInOrder(file, page, ranks, ObjectOrder.textRank(count));
   return guarded;
 }
 

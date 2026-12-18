@@ -25,7 +25,12 @@ export type PageObject = {
 };
 
 /** A page's pictures and shapes in the order its content draws them; `cut` past PDF_PAGE_MAX_OBJECTS_SHOWN. */
-export type PageObjects = { readonly objects: readonly PageObject[]; readonly cut: boolean };
+export type PageObjects = {
+  readonly objects: readonly PageObject[];
+  readonly cut: boolean;
+  /** How many objects the page's content holds, text among them: the ranks the added stand from (objects.md "Arranging"). */
+  readonly count: number;
+};
 
 /**
  * A picture or a shape of the file placed as `place` says about its bounds as read, or deleted (`place` null); a
@@ -40,6 +45,8 @@ export type ObjectEdit = {
   readonly picture?: StampPicture;
   /** A path's restyle (objects.md "Shapes": Restyle). */
   readonly restyle?: ShapeRestyle;
+  /** Its rank in the page's draw order (objects.md "Arranging"). */
+  readonly order?: number;
 };
 
 /** A picture added to a page: drawn in `box`, placed about it as `place` says, above the page's own content. */
@@ -50,6 +57,7 @@ export type AddedPictureEdit = {
   readonly place: ObjectPlace;
   readonly picture: StampPicture;
   readonly alt?: string;
+  readonly order?: number;
 };
 
 /** A shape added to a page: its outline through `points`, in `look`, placed about `box` as `place` says. */
@@ -61,6 +69,7 @@ export type AddedShapeEdit = {
   readonly points: readonly PagePoint[];
   readonly closed: boolean;
   readonly look: ShapeRestyle;
+  readonly order?: number;
 };
 
 /** A picture or a shape added to a page, drawn above the page's own content. */

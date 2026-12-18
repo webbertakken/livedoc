@@ -203,6 +203,66 @@ describe('the pictures’ edits', () => {
     expect(PdfLiveChanges.objectEdits(doc)).toEqual([]);
   });
 
+  // objects.md "Selecting": With several selected; "Arranging": Align.
+  it('places and deletes several as one step of undo each, letting the deleted go', async () => {
+    const { doc, live, undo } = liveOf();
+    const view = renderHook(() => usePdfObjectEdits(live, true));
+    act(() => {
+      const placed = [
+        { object: PICTURE, place: { moveX: 5 } },
+        { object: SHAPE, place: { moveX: 5 } },
+      ];
+      expect(view.result.current.placeEach(1, placed, 'aligned')).toBe(true);
+    });
+    expect(PdfLiveChanges.objectEdits(doc)).toHaveLength(2);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Object.Aligned');
+    act(() => undo.undo());
+    expect(PdfLiveChanges.objectEdits(doc)).toEqual([]);
+    act(() =>
+      view.result.current.selection.set({ page: 1, object: PICTURE, objects: [PICTURE, SHAPE] }),
+    );
+    act(() => view.result.current.removeEach(1, [SHAPE]));
+    expect(PdfLiveChanges.objectEdits(doc)).toEqual([{ page: 'p:9', object: 'o:2', place: null }]);
+    expect(view.result.current.selection.get()).toEqual({ page: 1, object: PICTURE });
+    act(() => view.result.current.removeEach(1, [PICTURE]));
+    expect(view.result.current.selection.get()).toBeNull();
+    act(() => undo.undo());
+    act(() => undo.undo());
+    expect(PdfLiveChanges.objectEdits(doc)).toEqual([]);
+    expect(view.result.current.placeEach(1, [], 'matched')).toBe(false);
+  });
+
+  // objects.md "Arranging": A rank, The steps.
+  it('orders an object of the file and one added as one step of undo each, held for the page', async () => {
+    const { doc, live, undo } = liveOf();
+    const view = renderHook(() => usePdfObjectEdits(live, true));
+    act(() => {
+      expect(view.result.current.orderEach(1, [{ object: PICTURE, order: -1 }])).toBe(true);
+      expect(view.result.current.orderEach(1, [{ object: PICTURE, order: -1 }])).toBe(false);
+    });
+    expect(PdfLiveChanges.objectEdits(doc)).toEqual([
+      { page: 'p:9', object: 'o:4', place: {}, order: -1 },
+    ]);
+    await waitFor(() => expect(view.result.current.orders.get(objectKey(1, 'o:4'))).toBe(-1));
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Object.Arranged');
+    const entry = AddedShape.of('line', { kind: 'line', line: [0, 0, 10, 10], width: 1 }, {})!;
+    let shape: PageObject | null = null;
+    act(() => {
+      shape = view.result.current.addShape(1, entry);
+    });
+    act(() => {
+      expect(view.result.current.orderEach(1, [{ object: shape!, order: 2.5 }])).toBe(true);
+    });
+    await waitFor(() =>
+      expect(view.result.current.orders.get(objectKey(1, shape!.name))).toBe(2.5),
+    );
+    act(() => undo.undo());
+    expect(PdfLiveChanges.addedShapes(doc)[0]).not.toHaveProperty('order');
+    act(() => undo.undo());
+    act(() => undo.undo());
+    expect(PdfLiveChanges.objectEdits(doc)).toEqual([]);
+  });
+
   // objects.md "Shapes": Add, An added shape.
   it('adds a shape selected with the tool in hand, restyles it over its own look, and takes it back', async () => {
     const { doc, live, undo } = liveOf();

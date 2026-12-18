@@ -2,7 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { objectsPdf, pngOf, TINY_JPEG } from '@livedoc/pdf-documents/testing';
+import {
+  objectsPdf,
+  overlappingObjectsPdf,
+  pngOf,
+  TINY_JPEG,
+} from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import {
   chooseEditing,
@@ -370,6 +375,103 @@ test('a rectangle drawn in Editing is page content, written and undone', async (
   const drawn = await downloadedPdf(page);
   expect(colourAt(drawn, 450, 485)).toEqual(WHITE);
   await page.screenshot({ path: test.info().outputPath('pdf-shape-added.png') });
+
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Reviewing');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});
+
+// objects.md "Arranging": The steps, In the file. Format > Arrange brings the shape beneath to the front and sends it
+// back again, each drawn, written into the file in that order, and one step of Undo.
+test('a shape is brought to front and sent back with Format > Arrange, written and undone', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const bytes = overlappingObjectsPdf();
+  await dropPdf(page, 'Overlapping.pdf', bytes);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await page.getByRole('button', { name: 'Object tool' }).click();
+  const shapes = page.getByRole('button', { name: 'Shape, page 1' });
+  await expect(shapes).toHaveCount(2);
+  // The red rectangle, beneath the blue one where they overlap.
+  await page.locator(`${OBJECTS} [data-pdf-object="o:0"]`).focus();
+  expect(colourAt(bytes, 150, 640)).toEqual(BLUE);
+
+  await (await officeMenuItem(page, ['Format', 'Arrange', 'Bring to front'])).click();
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 150, 640)).toEqual(RED);
+  // Now on top, it is listed last; Bring forward is dimmed for it.
+  await expect(page.locator(`${OBJECTS} [data-pdf-object]`).last()).toHaveAttribute(
+    'data-pdf-object',
+    'o:0',
+  );
+  await expect(await officeMenuItem(page, ['Format', 'Arrange', 'Bring forward'])).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: test.info().outputPath('pdf-shape-brought-to-front.png') });
+
+  await page.locator(`${OBJECTS} [data-pdf-object="o:0"]`).focus();
+  await (await officeMenuItem(page, ['Format', 'Arrange', 'Send to back'])).click();
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 150, 640)).toEqual(BLUE);
+
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Reviewing');
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});
+
+// objects.md "Selecting": Several selected; "Arranging": Align. A rectangle drawn from where no object is selects both
+// rectangles; Format > Align objects > Left lines the blue one up with the red one's left side, written and undone.
+test('two shapes selected by a rectangle are aligned left, written and undone', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const bytes = overlappingObjectsPdf();
+  await dropPdf(page, 'Overlapping.pdf', bytes);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await page.getByRole('button', { name: 'Object tool' }).click();
+  await expect(page.getByRole('button', { name: 'Shape, page 1' })).toHaveCount(2);
+
+  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
+  const perPoint = sheet.width / 612;
+  const at = (x: number, y: number) => ({
+    x: sheet.x + x * perPoint,
+    y: sheet.y + (792 - y) * perPoint,
+  });
+  // From below the blue one's right, up across both.
+  const from = at(250, 590);
+  const to = at(100, 640);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator(`${OBJECTS} [aria-pressed="true"]`)).toHaveCount(2);
+  await page.screenshot({ path: test.info().outputPath('pdf-shapes-selected.png') });
+
+  // The blue rectangle, 122 to 222 across, moves to start at 72 with the red one.
+  expect(colourAt(bytes, 210, 665)).toEqual(BLUE);
+  await (await officeMenuItem(page, ['Format', 'Align objects', 'Left'])).click();
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 210, 665)).toEqual(WHITE);
+  const aligned = await downloadedPdf(page);
+  expect(colourAt(aligned, 80, 665)).toEqual(BLUE);
+  expect(colourAt(aligned, 80, 610)).toEqual(RED);
+  await page.screenshot({ path: test.info().outputPath('pdf-shapes-aligned.png') });
 
   await page.keyboard.press('Escape');
   await chooseMode(page, 'Reviewing');

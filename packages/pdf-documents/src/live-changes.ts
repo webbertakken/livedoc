@@ -53,6 +53,8 @@ export type ObjectEdited = {
   readonly alt?: string;
   readonly picture?: StampPicture;
   readonly restyle?: ShapeRestyle;
+  /** Its rank in the page's draw order (objects.md "Arranging"). */
+  readonly order?: number;
 };
 
 /** A shape added to a page (objects.md "Shapes": Add), by its own name. */

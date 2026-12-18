@@ -1,8 +1,9 @@
 'use client';
 
 // A PDF document's pictures and shapes as the surface holds them (docs/specs/035-pdf-documents/objects.md): their
-// edits, drawn in every mode; the Object tool and Format's actions on the object it selects, in Editing; the pictures
-// added and changed; the shape selected restyled; and each page's drawing count, its text's and its objects' together, for its thumbnail.
+// edits, drawn in every mode; the Object tool and Format's actions on what it selects, in Editing; the pictures added
+// and changed; the shape selected restyled; what is selected ordered, aligned, distributed and matched in size; and
+// each page's drawing count, its text's and its objects' together, for its thumbnail.
 import { useCallback, useMemo } from 'react';
 import {
   ADDED_SHAPE_KINDS,
@@ -15,6 +16,9 @@ import type { ToolShape } from './pdf-shape';
 import type { ToolLook } from './pdf-tool-look';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { usePdfObjectActions } from './usePdfObjectActions';
+import { usePdfObjectAlign } from './usePdfObjectAlign';
+import { usePdfObjectOrder } from './usePdfObjectOrder';
+import { usePdfObjectPage } from './usePdfObjectPage';
 import { usePdfObjectEdits, type PdfObjectEdits, type PdfObjectLive } from './usePdfObjectEdits';
 import { usePdfPictures, type PdfPictures } from './usePdfPictures';
 import { usePdfShapeRestyle } from './usePdfShapeRestyle';
@@ -23,7 +27,8 @@ import type { PdfTextEdits } from './usePdfTextEdits';
 
 /** The open file's objects, with what its pictures are drawn and kept from. */
 export type PdfObjectsLive = PdfObjectLive & {
-  readonly engine: PdfObjectLive['engine'] & Pick<PdfEngine, 'pageMatrix' | 'objectPicture'>;
+  readonly engine: PdfObjectLive['engine'] &
+    Pick<PdfEngine, 'pageMatrix' | 'objectPicture' | 'pageObjects'>;
   readonly pages: readonly PageInfo[];
 };
 
@@ -58,9 +63,17 @@ export function usePdfObjects(
     editing: writable && editing,
   });
   const restyle = usePdfShapeRestyle(edits, writable && editing);
+  const selectedPage = usePdfObjectPage(
+    edits,
+    live?.engine ?? null,
+    live?.pages ?? null,
+    writable && editing,
+  );
+  const arrange = usePdfObjectOrder(edits, selectedPage);
+  const align = usePdfObjectAlign(edits, selectedPage);
   const actions = useMemo(
-    () => ({ ...objectActions, ...adding.actions, ...restyle?.actions }),
-    [objectActions, adding.actions, restyle],
+    () => ({ ...objectActions, ...adding.actions, ...restyle?.actions, ...arrange, ...align }),
+    [objectActions, adding.actions, restyle, arrange, align],
   );
   const drawings = useMemo(() => {
     const sum = new Map(text.drawings);
