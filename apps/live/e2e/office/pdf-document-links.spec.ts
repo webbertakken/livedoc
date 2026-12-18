@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { textPdf } from '@livedoc/pdf-documents/testing';
+import { linksPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import {
   chooseEditing,
@@ -12,6 +12,7 @@ import {
   pageOneDrawn,
   withEditing,
 } from './pdf-document-pages';
+import { officeMenuItem } from './office-menus';
 
 // Links added in Editing (docs/specs/035-pdf-documents/objects.md "Links": The Link tool, A link LiveDoc added, "In
 // the file"): the Link tool draws a rectangle and the link editor sends it to a page; the link is followed in Viewing;
@@ -95,5 +96,54 @@ test('a link is drawn to a page, followed, sent to an address in the file, and r
   await field.press('Enter');
   await expect(first.locator('[data-pdf-added-link]')).toHaveCount(0);
   expect(urlsOf(await downloadedPdf(page))).not.toContain('https://example.com/linked');
+  expectNoPageErrors(pageErrors);
+});
+
+// A link of the file (objects.md "Links": a link of the file, Edit): pressed with the Link tool, it is sent to a page,
+// written as one LiveDoc added in its place; Edit > Remove all links, asked first, takes every link out of the file.
+test('a link of the file is sent to a page, and Remove all links takes every link out', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'File links.pdf', linksPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  expect(urlsOf(await downloadedPdf(page))).toContain('https://example.com/a');
+
+  // With the tool in hand, the file's address link opens the editor holding its address; a page sends it there.
+  await chooseEditing(page);
+  await page.getByRole('button', { name: 'Link', exact: true }).click();
+  await first.getByRole('button', { name: 'Edit link to https://example.com/a' }).click();
+  const field = page.getByRole('form', { name: 'Link' }).getByRole('combobox', { name: 'Link' });
+  await expect(field).toHaveValue('https://example.com/a');
+  await field.fill('#page=2');
+  await field.press('Enter');
+  await expect(
+    first.getByRole('button', { name: 'Edit link to https://example.com/a' }),
+  ).toHaveCount(0);
+  await expect(first.getByRole('button', { name: 'Edit link to page 2' })).toHaveCount(2);
+  await page.screenshot({ path: test.info().outputPath('pdf-file-link-retargeted.png') });
+  expect(urlsOf(await downloadedPdf(page))).not.toContain('https://example.com/a');
+
+  // Edit > Remove all links asks first, then takes out the file's links and the one added.
+  await (await officeMenuItem(page, ['Edit', 'Remove all links'])).click();
+  const asked = page.getByRole('dialog', { name: 'Remove all links' });
+  await expect(asked).toContainText('Remove all 5 links from this PDF?');
+  // Its fade-in finished, so the picture shows the dialog as a person reads it.
+  await asked.evaluate((element) =>
+    Promise.all(element.ownerDocument.getAnimations().map((animation) => animation.finished)),
+  );
+  await page.screenshot({ path: test.info().outputPath('pdf-remove-all-links.png') });
+  await asked.getByRole('button', { name: 'Remove all' }).click();
+  await expect(first.getByRole('button', { name: /^Edit link/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Viewing');
+  await expect(first.getByRole('button', { name: /^Link to/ })).toHaveCount(0);
+  expect(urlsOf(await downloadedPdf(page))).not.toContain('example.com');
   expectNoPageErrors(pageErrors);
 });

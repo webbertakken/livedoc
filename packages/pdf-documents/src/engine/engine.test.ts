@@ -537,17 +537,26 @@ describe('the outline', () => {
 });
 
 describe("a page's links", () => {
-  it('reads each link with its box and where it leads, following none', async () => {
+  it('reads each link with its name, its box and where it leads, following none', async () => {
     const pages = opened(await engine.open(linksPdf()));
     expect(await engine.links(0)).toEqual([
-      { rect: [72, 700, 172, 720], target: { kind: 'place', page: pages[1]!.name, x: 10, y: 20 } },
-      { rect: [72, 660, 172, 680], target: { kind: 'address', address: 'https://example.com/a' } },
       {
+        id: 'o:5',
+        rect: [72, 700, 172, 720],
+        target: { kind: 'place', page: pages[1]!.name, x: 10, y: 20 },
+      },
+      {
+        id: 'o:6',
+        rect: [72, 660, 172, 680],
+        target: { kind: 'address', address: 'https://example.com/a' },
+      },
+      {
+        id: 'o:7',
         rect: [72, 620, 172, 640],
         target: { kind: 'refused', reason: 'link_scheme_refused', address: 'javascript:alert(1)' },
       },
-      { rect: [72, 580, 172, 600], target: { kind: 'file', path: 'other.pdf' } },
-      { rect: [72, 540, 172, 560], target: { kind: 'action', action: 'launch' } },
+      { id: 'o:8', rect: [72, 580, 172, 600], target: { kind: 'file', path: 'other.pdf' } },
+      { id: 'o:9', rect: [72, 540, 172, 560], target: { kind: 'action', action: 'launch' } },
     ]);
   });
 

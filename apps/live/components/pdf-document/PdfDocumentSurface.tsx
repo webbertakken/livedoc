@@ -892,7 +892,7 @@ export function PdfDocumentSurface({
                     editing={mode === 'editing'}
                     textEdits={textEdits}
                     objectEdits={objects.edits}
-                    addedLinks={objects.addedLinks}
+                    linkEdits={objects.linkEdits}
                     linking={objects.linking}
                   />
                   <PdfThreadMargin

@@ -7,6 +7,7 @@ import {
   pdfLinkHref,
   pdfLinkKind,
   pdfLinkOffers,
+  pdfTargetHref,
 } from './pdf-link-editing';
 
 // objects.md "Links": The Link tool.
@@ -61,6 +62,19 @@ describe('pdfLinkHref', () => {
     expect(pdfLinkHref({ page: PAGES[4]!.name }, PAGES)).toBe('#page=5');
     expect(pdfLinkHref({ address: 'https://example.com/' }, PAGES)).toBe('https://example.com/');
     expect(pdfLinkHref({ page: PageName.ofObject(999) }, PAGES)).toBe('');
+  });
+});
+
+describe('pdfTargetHref', () => {
+  it('holds a file’s link to a file, an action or an address refused as nothing to keep', () => {
+    expect(pdfTargetHref({ kind: 'file', path: 'a.pdf' }, PAGES)).toBe('');
+    expect(pdfTargetHref({ kind: 'action', action: 'launch' }, PAGES)).toBe('');
+    expect(
+      pdfTargetHref({ kind: 'refused', reason: 'link_scheme_refused', address: 'x:y' }, PAGES),
+    ).toBe('');
+    expect(pdfTargetHref({ kind: 'place', page: PAGES[2]!.name, x: 1, y: 2 }, PAGES)).toBe(
+      '#page=3',
+    );
   });
 });
 

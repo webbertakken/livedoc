@@ -51,7 +51,7 @@ writes one shape `(default)`:
 | `fields`      | Map   | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                           |
 | `document`    | Map   | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed |
 | `recognised`  | Map   | By page name: a scanned page's recognised words with their places ([Scans](scans.md))                              |
-| `removed`     | Map   | By id: a mark, field or object of the stored file that was deleted                                                 |
+| `removed`     | Map   | By id: a mark, field, object or link of the stored file that was deleted                                           |
 
 - **A page name** is the page's object number in the stored file (`p:<n>`), which page operations never change, or a
   fresh id for an inserted page (`n:<id>`). A page number is where a name sits in the order, never an identity.
@@ -121,8 +121,9 @@ writes one shape `(default)`:
 - **A field value** is held by the field's full name: its value (text, or the options chosen of a list that takes
   several), the display name of who set it and when. It is checked and bounded as a mark is, since it arrives from
   other people's browsers.
-- **A mark, field or object of the stored file that was deleted** is held in `removed` by its id, with what it was
-  (`mark`, `field`, `object`); taking the deletion back removes that entry, and the stored file's own shows again.
+- **A mark, field, object or link of the stored file that was deleted** is held in `removed` by its id, with what it
+  was (`mark`, `field`, `object`, `link`); taking the deletion back removes that entry, and the stored file's own shows
+  again. A link is named as a mark is: its `NM`, else `o:<object number>` ([Objects](objects.md#links)).
 - **A page's own changes** are held by its page name; a turn is `rotation`: how far the page is turned, in degrees
   (0, 90, 180 or 270), in place of the file's own.
 

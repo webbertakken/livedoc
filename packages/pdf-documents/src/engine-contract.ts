@@ -131,6 +131,11 @@ export type Outline = {
 
 /** A link on a page: its box in page space as left, bottom, right, top, and where it leads. */
 export type PageLink = {
+  /**
+   * Its name, as a mark's: its `NM`, else `o:<object number>` (objects.md "Links"); null where the reader reaches no
+   * annotation for it, and it is followed but never changed.
+   */
+  readonly id: string | null;
   readonly rect: readonly [number, number, number, number];
   readonly target: LinkTarget;
 };

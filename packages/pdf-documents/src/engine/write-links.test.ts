@@ -5,7 +5,7 @@ import { AddedName } from '../added-text-box';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfChange, PdfChangeset } from '../pdf-change';
 import { PageName } from '../page-name';
-import { readerWasm, textPdf } from '../testing/fixtures';
+import { linksPdf, readerWasm, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 
 // objects.md "In the file": a link added in Editing is written as a `Link` annotation, an addition.
@@ -68,5 +68,44 @@ describe('the links added in Editing, baked', () => {
     const baked = await engine.bake(PdfLiveChanges.encode(doc));
     if (!baked.ok) throw new Error(`not baked: ${baked.refusal}`);
     expect(logged).toContain('[pdf] links-written count=0 lost=1');
+  });
+
+  // objects.md "Links": a file's link changed is deleted and added anew in its place; one deleted is gone.
+  it('takes out a link of the file deleted, and writes the one put in its place', async () => {
+    const pages = pagesOf(await engine.open(linksPdf()));
+    const [toPage, toAddress] = await engine.links(0);
+    const doc = PdfLiveChanges.load();
+    PdfChangeset.apply(doc, [
+      PdfChange.removeFromFile(toPage!.id!, 'link'),
+      PdfChange.addLink(
+        pages[0]!.name,
+        AddedName.fresh(),
+        AddedLink.of([...toPage!.rect], { address: 'https://example.com/instead' }),
+      ),
+      PdfChange.removeFromFile(toAddress!.id!, 'link'),
+    ]);
+    const baked = await engine.bake(PdfLiveChanges.encode(doc));
+    if (!baked.ok) throw new Error(`not baked: ${baked.refusal}`);
+    expect(baked.kind).toBe('addition');
+    pagesOf(await engine.open(baked.bytes));
+    const after = await engine.links(0);
+    expect(after).toHaveLength(4);
+    expect(after.map((link) => link.target)).toContainEqual({
+      kind: 'address',
+      address: 'https://example.com/instead',
+    });
+    expect(after.map((link) => link.id)).not.toContain(toPage!.id);
+    expect(after.map((link) => link.id)).not.toContain(toAddress!.id);
+  });
+
+  it('takes out nothing but a link for a link deleted', async () => {
+    pagesOf(await engine.open(linksPdf()));
+    const doc = PdfLiveChanges.load();
+    // A name no link of the file holds: the links stay as they are.
+    PdfChangeset.apply(doc, [PdfChange.removeFromFile('o:1', 'link')]);
+    const baked = await engine.bake(PdfLiveChanges.encode(doc));
+    if (!baked.ok) throw new Error(`not baked: ${baked.refusal}`);
+    pagesOf(await engine.open(baked.bytes));
+    expect(await engine.links(0)).toHaveLength(5);
   });
 });

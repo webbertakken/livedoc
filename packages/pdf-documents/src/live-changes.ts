@@ -317,7 +317,8 @@ export const PdfLiveChanges = {
     const removed = new Map<string, RemovedKind>();
     for (const [id, entry] of doc.getMap<Y.Map<unknown>>('removed').entries()) {
       const kind = entry.get('kind');
-      if (kind === 'mark' || kind === 'field' || kind === 'object') removed.set(id, kind);
+      if (kind === 'mark' || kind === 'field' || kind === 'object' || kind === 'link')
+        removed.set(id, kind);
     }
     return removed;
   },

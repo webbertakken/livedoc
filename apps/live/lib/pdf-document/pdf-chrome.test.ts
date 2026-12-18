@@ -53,6 +53,7 @@ import {
   INSERT_COMMENT,
   INSERT_TEXT_BOX,
   INSERT_LINK,
+  REMOVE_ALL_LINKS,
   EDIT_OBJECTS,
   INSERT_PICTURE,
   REPLACE_PICTURE,
@@ -334,6 +335,8 @@ describe("a PDF document's menus and toolbar", () => {
     INSERT_TEXT_BOX,
     // usePdfLinkTool.tsx: the Link tool (objects.md "Links").
     INSERT_LINK,
+    // usePdfRemoveAllLinks.tsx: Edit > Remove all links (objects.md "Links").
+    REMOVE_ALL_LINKS,
     // usePdfObjectActions.ts: the Object tool and Format > Flip (objects.md "Selecting", "Placing").
     EDIT_OBJECTS,
     ...Object.keys(FLIP_ITEMS),

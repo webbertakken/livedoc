@@ -1168,6 +1168,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Link.Document':
     'Someone changed a link of a PDF page to go to another LiveDoc document, in Editing.',
   'Pdf|Deleted|Link': 'Someone removed a link from a PDF page, in Editing.',
+  'Pdf|Deleted|AllLinks':
+    'Someone removed every link of a PDF with Edit > Remove all links, in Editing.',
   'Pdf|Changed|Object.Replaced':
     'Someone put another picture in the place of a picture of a PDF page, in Editing.',
   'Pdf|Changed|AltText': 'Someone described a picture of a PDF page with its alt text, in Editing.',

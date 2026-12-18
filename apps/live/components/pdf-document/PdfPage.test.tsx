@@ -234,7 +234,11 @@ describe('selecting text on a page', () => {
 
   // "Links": over the page with Select in hand, followed on a press; with a mark tool in hand a press marks.
   it('lays the page’s links over it with Select in hand, and follows one on a press', async () => {
-    const link: PageLink = { rect: [72, 692, 272, 712], target: { kind: 'file', path: 'a.pdf' } };
+    const link: PageLink = {
+      id: 'o:9',
+      rect: [72, 692, 272, 712],
+      target: { kind: 'file', path: 'a.pdf' },
+    };
     const { view, onFollow, onText } = await page('select', [], [link]);
     const button = await view.findByRole('button', { name: 'Link to file' });
     fireEvent.pointerDown(button, { button: 0, pointerType: 'mouse' });

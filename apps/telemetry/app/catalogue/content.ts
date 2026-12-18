@@ -2018,8 +2018,8 @@ export const PDF_OBJECTS_DELETED = chart(
   'Pdf',
   'Deleted',
   'PDF Objects Deleted',
-  'A picture, a shape or a link of a PDF page deleted in Editing.',
-  { types: ['Picture', 'Shape', 'Link'], rising: 'neutral' },
+  'A picture, a shape or a link of a PDF page deleted in Editing, or every link with Remove all links.',
+  { types: ['Picture', 'Shape', 'Link', 'AllLinks'], rising: 'neutral' },
 );
 
 // editing-text.md "Missing glyphs": a PDF text box set partly in a face of LiveDoc's, its file's font lacking a glyph.

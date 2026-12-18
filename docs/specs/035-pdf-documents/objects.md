@@ -3,7 +3,7 @@
 **Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
 replacing, describing, cropping and saving a picture; restyling and adding a shape; selecting several, ordering,
 aligning, distributing and matching their sizes; adding a link to a page, a web address or a LiveDoc document with
-the Link tool, and changing where it goes or removing it.**
+the Link tool; changing where a link goes, the file's own or one added, removing it, and Remove all links.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -239,7 +239,11 @@ page furniture: followed in every mode, changed in Editing.
     press outside, closes it and makes nothing.
   - A press on a link LiveDoc added opens the link editor on it, Link holding where it goes; applying changes where
     it goes, and applying an empty Link removes it, each one step of undo.
-  - A link of the file shows its rectangle, and is changed as **Edit** below says.
+  - A press on a link of the file opens the link editor on it as on one LiveDoc added, Link holding its page or
+    address (empty for a link to a file or an action). Changing it makes it one LiveDoc added `(default)`: the file's
+    link is deleted (`removed`, kind `link`) and a link with its rectangle and the new target is added in its place,
+    as one step of undo; applying an empty Link deletes it. Its border and pressed look are not carried over
+    `(default)`.
 - **A link LiveDoc added** is followed as one of the file's, in every mode, and named for where it goes
   ([Reading surface](reading-surface.md#following-a-link)).
 - **Locked**: a locked link is not moved, resized or retargeted until unlocked.
@@ -247,7 +251,9 @@ page furniture: followed in every mode, changed in Editing.
   (solid, dashed, underline); the highlight shown when pressed (none, invert, outline, inset) is kept as the file has
   it.
 - **Edit**: in Editing a link shows its rectangle; it is moved and resized by its handles, and its target changed
-  from its menu. **Remove link** deletes it. **Remove all links** is in the Edit menu, asked first.
+  from its menu. **Remove link** deletes it. **Remove all links** is in the Edit menu, asked first: "Remove all <n>
+  links from this PDF?" with **Remove all** and **Cancel** `(default)`; it deletes the file's links and those added,
+  one step of undo; where the pages hold none it says "This PDF has no links." `(default)`.
 - **Create links from addresses**: finds text on the pages that reads as a web address and offers to link each,
   listed before any is made.
 - A link to a file on a disk, or one that runs an action, is kept untouched and never followed; in Editing it reads
@@ -320,7 +326,8 @@ page furniture: followed in every mode, changed in Editing.
 Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`,
   `Pdf · Exported · Picture`. Never an address or a description.
 - A link is counted by where it goes `(default)`: `Pdf · Added · Link.<Page|Address|Document>`, and
-  `Pdf · Changed · Link.<Page|Address|Document>` when where it goes is changed; `Pdf · Deleted · Link`.
+  `Pdf · Changed · Link.<Page|Address|Document>` when where it goes is changed; `Pdf · Deleted · Link`;
+  `Pdf · Deleted · AllLinks` for Remove all links.
 - A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
   `Pdf · Added · PictureDropped`, `Pdf · Added · PicturePasted`.
 - Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|restyled|arranged|aligned|distributed|matched|deleted>`,
@@ -332,7 +339,7 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
   `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,
   `[pdf] link-address-refused reason=<scheme|length>`, `[pdf] link-added page=<n> to=<page|address|document>`,
   `[pdf] link-changed page=<n> to=<page|address|document>`, `[pdf] link-removed page=<n>`,
-  `[pdf] links-written count=<n> lost=<n>`.
+  `[pdf] links-written count=<n> lost=<n>`, `[pdf] links-removed count=<n>`, `[pdf] links-removed-failed`.
 
 ## Errors
 

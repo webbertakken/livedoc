@@ -1,8 +1,9 @@
 // The link editor of a PDF's Link tool (docs/specs/035-pdf-documents/objects.md "Links": The Link tool): what Link
-// offers as it is typed in (the document's pages, then the person's LiveDoc documents), what an added link's Link holds
-// when it is opened, and what applying what was typed makes of it: a page, an address a reader may open, its removal,
+// offers as it is typed in (the document's pages, then the person's LiveDoc documents), what a link's Link holds when
+// it is opened, and what applying what was typed makes of it: a page, an address a reader may open, its removal,
 // or why it is refused. Pure.
 import {
+  AddedLink,
   LinkTarget,
   PDF_LINK_MAX_CHARS,
   type AddedLinkTo,
@@ -80,12 +81,20 @@ export function pdfLinkOffers(
   ];
 }
 
-/** What Link holds as an added link's editor opens: its page's text, or its address. */
-export function pdfLinkHref(to: AddedLinkTo, pages: readonly Page[]): string {
-  if (!('page' in to)) return to.address;
-  const at = pages.findIndex((page) => page.name === to.page);
+/**
+ * What Link holds as a link's editor opens: its page's text, or its address; empty for a page gone, a file or an
+ * action (objects.md "Links": a link of the file).
+ */
+export function pdfTargetHref(target: LinkTarget, pages: readonly Page[]): string {
+  if (target.kind === 'address') return target.address;
+  if (target.kind !== 'place') return '';
+  const at = pages.findIndex((page) => page.name === target.page);
   return at < 0 ? '' : pageHref(at + 1);
 }
+
+/** What Link holds as an added link's editor opens. */
+export const pdfLinkHref = (to: AddedLinkTo, pages: readonly Page[]): string =>
+  pdfTargetHref(AddedLink.target(to), pages);
 
 /** What applying Link makes: where the link goes, its removal (Link empty), or why it is refused. */
 export type PdfLinkApplied =
