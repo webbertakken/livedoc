@@ -303,7 +303,6 @@ export function usePdfObjectWrites(
       });
       if (how === 'pasted') track('Pdf', 'Added', 'ObjectsPasted');
       else track('Pdf', 'Duplicated', 'Objects');
-      debugLog(`[pdf] objects-${how} page=${page + 1} count=${objects.length}`);
       tool.set(true);
       selection.set(PdfObjectSelection.of(page, objects));
       return objects;

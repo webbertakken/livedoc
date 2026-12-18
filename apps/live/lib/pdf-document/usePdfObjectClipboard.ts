@@ -264,7 +264,9 @@ export function usePdfObjectClipboard({
       1,
       'duplicated',
     );
-    if (!result.ok) onProblem(PASTE_COPY[result.reason]);
+    if (result.ok)
+      debugLog(`[pdf] objects-duplicated page=${chosen.page + 1} count=${result.count}`);
+    else onProblem(PASTE_COPY[result.reason]);
   }, [chosen, taken, copySelected, tab, edits, send, onProblem]);
 
   const actions = useMemo((): OfficeActions => {
