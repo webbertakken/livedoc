@@ -61,6 +61,8 @@ export type PdfPictures = {
   readonly larger: boolean;
   readonly scaleDown: () => void;
   readonly cancelLarger: () => void;
+  /** A picture saved as the file holds it, or as it was added or put in its place (objects.md "Save picture"). */
+  readonly save: (picture: PdfObjectChosen) => Promise<void>;
 };
 
 /** Asks the person for one picture file; its bytes, or null where they chose none. */
@@ -338,5 +340,6 @@ export function usePdfPictures({
       if (waiting) void keep(waiting.bytes, waiting.put, true);
     },
     cancelLarger: () => setLarger(null),
+    save,
   };
 }

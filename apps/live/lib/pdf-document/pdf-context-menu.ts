@@ -8,6 +8,8 @@ import { COPY, INSERT_COMMENT, PDF_MENUS, REPLACE_TEXT, SELECT_ALL } from './pdf
 export const HIGHLIGHT_SELECTION = 'highlight-selection';
 export const UNDERLINE_SELECTION = 'underline-selection';
 export const STRIKETHROUGH_SELECTION = 'strikethrough-selection';
+/** Save picture: the picture under the pointer saved (objects.md "Save picture in the context menu"). */
+export const SAVE_PICTURE_UNDER = 'save-picture-under';
 /** Find "…": Find opened with the selected text. */
 export const FIND_SELECTION = 'find-selection';
 
@@ -49,6 +51,7 @@ export const PDF_PAGE_CONTEXT_MENU: readonly OfficeEntry[] = contextEntries(PDF_
   own(STRIKETHROUGH_SELECTION, 'Strikethrough', 'participate'),
   { id: REPLACE_TEXT, label: 'Replace text' },
   own(FIND_SELECTION, 'Find', 'view'),
+  own(SAVE_PICTURE_UNDER, 'Save picture', 'view'),
   SEPARATOR,
   submenuOf('go-to'),
   submenuOf('rotate-view'),
