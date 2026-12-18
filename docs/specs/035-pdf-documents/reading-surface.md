@@ -542,6 +542,7 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
     its first 30 characters in its label `(default)`, drawn only while text is selected.
   - **Add comment** comments on the selected text ([Comments](comments.md#anchors)); with nothing selected it is
     dimmed until the Note is built.
+  - **Save picture** saves the picture under the pointer ([Objects](objects.md#pictures)).
   - From the keyboard it opens at the selection's first rectangle, or the middle of the pages with none `(default)`.
 - Memory is bounded: pages left behind are closed in the engine and tiles kept to `PDF_TILE_CACHE_BYTES`.
 

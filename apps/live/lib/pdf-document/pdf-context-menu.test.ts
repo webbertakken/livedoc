@@ -26,6 +26,7 @@ describe('a page’s context menu', () => {
       'Strikethrough',
       'Replace text',
       'Find',
+      'Save picture',
       '—',
       'Go to',
       'Rotate view',
