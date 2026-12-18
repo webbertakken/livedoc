@@ -105,8 +105,8 @@ The pieces of a PDF page's content other than its text: **pictures**, **shapes**
   **Save picture** in the pages' context menu, saving the topmost picture under the pointer as Format > Save picture
   does: as it stands now, with the edits drawn into the page. Everyone who may download the document has it; a Viewer
   with downloading off has not. The picture is the one under the pointer as it last moved or pressed on the pages, so
-  the menu opened from the keyboard offers it too while the pointer rests on a picture; the pointer leaving the pages
-  forgets it. A page's pictures are read once the pointer first passes over it, so the item is known as the menu
+  the menu opened from the keyboard offers it too while the pointer rests on a picture; off the pages, on its way to
+  the menu, the pointer keeps it. A page's pictures are read once the pointer first passes over it, so the item is known as the menu
   opens.
 - **Crop** `(default)`: **Format > Crop** puts the selected picture into cropping, checked while it is: its eight
   handles cut its sides, its rotate handle hides and its outline as uncut shows dashed. A handle moves its side or

@@ -4,7 +4,8 @@
 // the context menu): the topmost picture, as it stands with the edits, under where the pointer last moved or pressed
 // on the pages, in any mode, so the context menu knows as it opens whether to offer Save picture. A page's own
 // objects and the matrix its view is drawn with are read once the pointer first passes over it, again for another
-// engine or another turn of the view; the pointer leaving the pages forgets the picture.
+// engine or another turn of the view. Off the pages, on its way to the context menu, the pointer keeps the picture:
+// a press on a page always tells it afresh, so the menu never reads one from elsewhere.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ObjectOrder,
@@ -100,7 +101,9 @@ export function usePdfPictureUnder({
       const sheet = target?.closest<HTMLElement>('[data-pdf-page]');
       const index = sheet ? Number(sheet.dataset.pdfPage) - 1 : -1;
       const info = pages?.[index];
-      if (!sheet || !engine || !info) return setUnder(null);
+      // Over what is no page (the menu opened over the pages, a gap): the picture stays as it was.
+      if (!sheet) return undefined;
+      if (!engine || !info) return setUnder(null);
       const turns = Number(sheet.dataset.pdfPageTurns || 0);
       const key = `${index}:${turns}`;
       const read = reads.current.get(key);
@@ -130,16 +133,13 @@ export function usePdfPictureUnder({
 
   useEffect(() => {
     if (!pagesElement) return undefined;
-    const forget = () => setUnder(null);
     pagesElement.addEventListener('pointermove', pointed);
     pagesElement.addEventListener('pointerdown', pointed, true);
-    pagesElement.addEventListener('pointerleave', forget);
     return () => {
       pagesElement.removeEventListener('pointermove', pointed);
       pagesElement.removeEventListener('pointerdown', pointed, true);
-      pagesElement.removeEventListener('pointerleave', forget);
     };
-  }, [pagesElement, pointed, setUnder]);
+  }, [pagesElement, pointed]);
 
   return found && found.engine === engine ? found.under : null;
 }

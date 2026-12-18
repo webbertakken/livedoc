@@ -6,7 +6,7 @@ import { objectKey } from './usePdfObjectEdits';
 import { pictureAt, usePdfPictureUnder } from './usePdfPictureUnder';
 
 // objects.md "Save picture in the context menu": the topmost picture under where the pointer last moved or pressed on
-// the pages, as the edits place, order, add and delete them; the pointer leaving the pages forgets it.
+// the pages, as the edits place, order, add and delete them; the pointer off the pages, on its way to the context menu, keeps it.
 
 const SHAPE: PageObject = { name: 'o:0', kind: 'shape', bounds: [100, 100, 200, 200] };
 const PICTURE: PageObject = { name: 'o:1', kind: 'picture', bounds: [150, 150, 250, 250] };
@@ -97,15 +97,22 @@ describe('usePdfPictureUnder', () => {
     expect(engine.pageObjects).toHaveBeenCalledTimes(1);
   });
 
-  it('forgets the picture as the pointer leaves the pages', async () => {
+  it('keeps the picture while the pointer is off the pages, until it moves on a page again', async () => {
     const { pages, view, move } = setUp();
     move(175, 175);
     await act(async () => {});
     move(175, 175);
-    expect(view.result.current).not.toBeNull();
+    const under = view.result.current;
+    expect(under).not.toBeNull();
+    // On its way to the context menu: past the pages' edge, and over what is no page.
     act(() => {
       pages.dispatchEvent(new MouseEvent('pointerleave'));
+      pages.dispatchEvent(
+        new MouseEvent('pointermove', { bubbles: true, clientX: 700, clientY: 10 }),
+      );
     });
+    expect(view.result.current).toBe(under);
+    move(20, 20);
     expect(view.result.current).toBeNull();
   });
 });
