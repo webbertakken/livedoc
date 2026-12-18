@@ -254,6 +254,17 @@ page furniture: followed in every mode, changed in Editing.
     only retargeted or deleted `(default)`; one to a point on a page, moved, goes to the page's top as every link LiveDoc
     adds does `(default)`. Arrow keys on a focused link move it `PDF_MARK_NUDGE_PT`, ⇧
     `PDF_MARK_NUDGE_FAR_PT`; Delete or Backspace deletes it.
+- **Linking text** `(default)`: with text selected in Editing, in a text box or on the page, taking the Link tool up
+  opens the link editor beside the selection at once, Link empty; a selection in the caret's box is the one linked.
+  On a phone, the selection's bar offers **Link** beside Comment.
+  - Applying links each line of the selection: one link a line, its rectangle the upright box around the line as the
+    selection draws it, held on its page and grown about its middle to `PDF_OBJECT_MIN_SIZE_PT` where narrower; all
+    one step of undo.
+  - Each link made is one of its own from then on: changed, moved, restyled and removed alone, as one drawn.
+  - Once applied the first line's link is selected; a selection of the page's text is let go, one in a text box
+    kept. Escape, or a press outside, closes the editor and makes nothing: the selection stays and the Link tool
+    stays in hand.
+  - With Link empty, applying makes nothing; an address refused is refused as for a rectangle drawn.
 - **A link LiveDoc added** is followed as one of the file's, in every mode, and named for where it goes
   ([Reading surface](reading-surface.md#following-a-link)).
 - **Locked**: a locked link is not moved, resized, retargeted or restyled until unlocked.
@@ -291,6 +302,23 @@ page furniture: followed in every mode, changed in Editing.
   one step of undo; where the pages hold none it says "This PDF has no links." `(default)`.
 - **Create links from addresses**: finds text on the pages that reads as a web address and offers to link each,
   listed before any is made.
+  - **Where** `(default)`: in Editing, **Edit > Create links from addresses…**, beside Remove all links, opens the
+    dialog **Create links from addresses**. It reads every page's text as the file holds it, saying "Reading page <n>
+    of <m>…" as it goes; **Cancel** stops it and makes nothing.
+  - **What reads as an address** `(default)`: a run of text with no space or line break in it that starts `http://`,
+    `https://` or `www.` and names a domain, or an email address (`name@domain.tld`). Punctuation ending it
+    (`. , ; : ! ? ' "`) is not part of it, nor a closing bracket it does not open. A `www.` address is linked as
+    `https://`, an email address as `mailto:`; one a reader would not open, or longer than `PDF_LINK_MAX_CHARS`, is
+    not listed. An address broken across lines is found as far as the line's end.
+  - **Already linked** `(default)`: an address whose middle lies inside a link, the file's or one added, is not
+    listed.
+  - **The list** `(default)`: each address as written over "Page <label>", in reading order, each with a checkbox,
+    checked; **Select all** and **Select none** above it. Past `PDF_ADDRESS_LINKS_MAX` it lists that many and says
+    "This PDF has more addresses than LiveDoc lists (1,000)." With none: "No addresses were found that aren't
+    linked already." and **Close**.
+  - **Create links** (its label "Create <n> links", "Create 1 link" for one, dimmed with none checked) links each
+    address checked as Linking text does: one link a line, around its characters; all one step of undo. A page whose
+    text cannot be read is passed over, with the notice "Page <label> couldn't be read." under the list.
 - A link to a file on a disk, or one that runs an action, is kept untouched and never followed; in Editing it reads
   "This link can't be followed here." and can be removed or retargeted.
 - **Named places** (the file's named destinations) are listed, added, renamed and deleted in the Outline panel's
@@ -371,23 +399,24 @@ its catalogue's `Dests`; LiveDoc reads both, the tree winning where a name is in
 
 ## Limits
 
-| Constant                     | Value      | Why                                                                                |
-| ---------------------------- | ---------- | ---------------------------------------------------------------------------------- |
-| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                               |
-| `PDF_PICTURE_MAX_SIDE_PX`    | 4,096      | `(default)` An added picture's longer side, in pixels: 64 MB of pixels decoded     |
-| `PDF_PICTURE_PAGE_MARGIN_PT` | 36         | `(default)` Half an inch: the margin an added picture is held within               |
-| `PDF_SHAPE_MAX_POINTS`       | 1,000      | `(default)` An added shape's corners: an ellipse drawn as the marks draw it fits   |
-| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered      |
-| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                        |
-| `PDF_LINK_NEW_WIDTH_PT`      | 144        | `(default)` Two inches: a link drawn with a press alone, across                    |
-| `PDF_LINK_NEW_HEIGHT_PT`     | 18         | `(default)` A line of 12-point text and its leading: a press's link, up            |
-| `PDF_LINK_LINE_WIDTHS_PT`    | 1, 2, 3    | `(default)` A visible link's Thin, Medium and Thick: Acrobat's own                 |
-| `PDF_LINK_DASH_PT`           | 3          | `(default)` A dashed link's dash and gap, Acrobat's own                            |
-| `PDF_PLACE_NAME_MAX`         | 127        | `(default)` A place's name: a PDF name's implementation limit (ISO 32000, Annex C) |
-| `PDF_PLACES_MAX`             | 10,000     | `(default)` Places listed; past it the first that many, and the tab says so        |
-| `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                              |
-| `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                               |
-| `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side            |
+| Constant                     | Value      | Why                                                                                   |
+| ---------------------------- | ---------- | ------------------------------------------------------------------------------------- |
+| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                                  |
+| `PDF_PICTURE_MAX_SIDE_PX`    | 4,096      | `(default)` An added picture's longer side, in pixels: 64 MB of pixels decoded        |
+| `PDF_PICTURE_PAGE_MARGIN_PT` | 36         | `(default)` Half an inch: the margin an added picture is held within                  |
+| `PDF_SHAPE_MAX_POINTS`       | 1,000      | `(default)` An added shape's corners: an ellipse drawn as the marks draw it fits      |
+| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered         |
+| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                           |
+| `PDF_LINK_NEW_WIDTH_PT`      | 144        | `(default)` Two inches: a link drawn with a press alone, across                       |
+| `PDF_LINK_NEW_HEIGHT_PT`     | 18         | `(default)` A line of 12-point text and its leading: a press's link, up               |
+| `PDF_LINK_LINE_WIDTHS_PT`    | 1, 2, 3    | `(default)` A visible link's Thin, Medium and Thick: Acrobat's own                    |
+| `PDF_LINK_DASH_PT`           | 3          | `(default)` A dashed link's dash and gap, Acrobat's own                               |
+| `PDF_ADDRESS_LINKS_MAX`      | 1,000      | `(default)` Addresses Create links from addresses lists: past it, the first that many |
+| `PDF_PLACE_NAME_MAX`         | 127        | `(default)` A place's name: a PDF name's implementation limit (ISO 32000, Annex C)    |
+| `PDF_PLACES_MAX`             | 10,000     | `(default)` Places listed; past it the first that many, and the tab says so           |
+| `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                                 |
+| `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                                  |
+| `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side               |
 
 ## Share roles
 
@@ -414,7 +443,8 @@ Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Sha
   `Pdf · Changed · Link.<Page|Address|Document>` when where it goes is changed,
   `Pdf · Changed · Link.<Moved|Resized|Restyled|Locked|Unlocked>`;
   `Pdf · Deleted · Link`;
-  `Pdf · Deleted · AllLinks` for Remove all links.
+  `Pdf · Deleted · AllLinks` for Remove all links. Linking text is counted once, as one link added `(default)`.
+  Create links from addresses is counted once, `Pdf · Added · AddressLinks` `(default)`.
 - A named place `(default)`: `Pdf · Added · Place`, `Pdf · Changed · Place.Renamed`, `Pdf · Deleted · Place`, and
   `Pdf · Added · Link.Place`, `Pdf · Changed · Link.Place` for a link to one. Never a place's name.
 - A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
@@ -427,6 +457,8 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
   `[pdf] picture-saved type=<jpeg|png>`, `[pdf] shape-added kind=<line|rectangle|ellipse|polygon>`,
   `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,
   `[pdf] link-address-refused reason=<scheme|length|place>`, `[pdf] link-added page=<n> to=<page|place|address|document>`,
+  `[pdf] text-linked page=<n> lines=<n> to=<page|place|address|document>`,
+  `[pdf] addresses-found count=<n> pages=<n> unread=<n> cut=<bool>`, `[pdf] address-links-added count=<n> links=<n>`,
   `[pdf] link-changed page=<n> to=<page|place|address|document>`, `[pdf] link-removed page=<n>`,
   `[pdf] links-written count=<n> lost=<n>`, `[pdf] links-removed count=<n>`, `[pdf] links-removed-failed`,
   `[pdf] link-placed page=<n> change=<moved|resized>`,
