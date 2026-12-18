@@ -7,13 +7,15 @@ import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import {
   ObjectClipboard,
   PageView,
-  type ClipboardObject,
+  type ObjectBounds,
   type ObjectClip,
+  type PagePoint,
   type PageInfo,
   type PdfEngine,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { PdfClipboard } from './pdf-clipboard';
+import { PAGE_PICTURE_COPY } from './pdf-page-picture';
 import { pictureSendRefusal, type FieldPictureSend } from './pdf-field-picture';
 import { orderedObjects } from './usePdfObjectOrder';
 import { pageBoxOf } from './usePdfPictures';
@@ -22,6 +24,14 @@ import type { ObjectCopying } from './usePdfObjectWrites';
 
 /** Why a paste wrote nothing. */
 export type PasteRefusal = 'pictures' | 'files_full' | 'too_large' | 'failed';
+
+/** What a paste refused says, by why, in the words of a picture added (objects.md "Errors"). */
+export const PASTE_REFUSAL_COPY: Readonly<Record<PasteRefusal, string>> = {
+  pictures: PAGE_PICTURE_COPY.unreadable,
+  files_full: PAGE_PICTURE_COPY.files_full,
+  too_large: PAGE_PICTURE_COPY.too_large,
+  failed: PAGE_PICTURE_COPY.failed,
+};
 
 export type PasteResult =
   | { readonly ok: true; readonly count: number }
@@ -37,15 +47,30 @@ export type PasteTarget = {
   readonly send: FieldPictureSend | null;
 };
 
-/** The pictures `objects` name kept for `target`'s document: the keys that are, or why one is not. */
-async function keepPictures(
-  objects: readonly ClipboardObject[],
+/** A page's box in page space and its way right and down as it reads upright; null where it is not read. */
+export async function pageLanding(
+  engine: Pick<PdfEngine, 'pageMatrix'>,
+  pages: readonly Pick<PageInfo, 'width' | 'height'>[],
+  page: number,
+): Promise<{ box: ObjectBounds; down: PagePoint } | null> {
+  const info = pages[page];
+  const matrix = info ? await engine.pageMatrix(page) : null;
+  const box = matrix && info ? pageBoxOf(matrix, info) : null;
+  const origin = matrix && PageView.toPage(matrix, { x: 0, y: 0 });
+  const across = matrix && PageView.toPage(matrix, { x: 1, y: 1 });
+  if (!box || !origin || !across) return null;
+  return { box, down: { x: across.x - origin.x, y: across.y - origin.y } };
+}
+
+/**
+ * The pictures of `keys` kept for `target`'s document, each sent once from `pictures` and only where it is not known
+ * to be: the keys that are, or why one is not. A picture whose bytes are not its key's is left out.
+ */
+export async function keepPictures(
+  keys: ReadonlySet<BlobKey>,
   pictures: ObjectClip['pictures'],
-  target: PasteTarget,
+  target: Pick<PasteTarget, 'tab' | 'send'>,
 ): Promise<{ ok: true; kept: ReadonlySet<BlobKey> } | { ok: false; reason: PasteRefusal }> {
-  const keys = new Set(
-    objects.flatMap((object) => (object.kind === 'picture' ? [object.picture.key] : [])),
-  );
   const kept = new Set<BlobKey>();
   for (const key of keys) {
     if (PdfClipboard.isKept(target.tab, key)) {
@@ -83,22 +108,21 @@ export async function pasteObjects(
     debugLog(`[pdf] objects-paste-refused reason=${reason}`);
     return { ok: false, reason };
   };
-  const pictures = await keepPictures(clip.objects, clip.pictures, target);
+  const keys = new Set(
+    clip.objects.flatMap((object) => (object.kind === 'picture' ? [object.picture.key] : [])),
+  );
+  const pictures = await keepPictures(keys, clip.pictures, target);
   if (!pictures.ok) return refused(pictures.reason);
   const objects = clip.objects.filter(
     (object) => object.kind !== 'picture' || pictures.kept.has(object.picture.key),
   );
   if (objects.length === 0) return refused('pictures');
-  const info = target.pages[page];
-  const [matrix, read] = await Promise.all([
-    target.engine.pageMatrix(page),
+  const [landing, read] = await Promise.all([
+    pageLanding(target.engine, target.pages, page),
     target.engine.pageObjects(page),
   ]);
-  const box = matrix && info ? pageBoxOf(matrix, info) : null;
-  const origin = matrix && PageView.toPage(matrix, { x: 0, y: 0 });
-  const across = matrix && PageView.toPage(matrix, { x: 1, y: 1 });
-  if (!box || !origin || !across || !read) return refused('failed');
-  const down = { x: across.x - origin.x, y: across.y - origin.y };
+  if (!landing || !read) return refused('failed');
+  const { box, down } = landing;
   const ranks = orderedObjects(target.edits, {
     page,
     names: read.objects.map(({ name }) => name),

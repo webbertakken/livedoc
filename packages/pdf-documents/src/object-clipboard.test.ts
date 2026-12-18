@@ -3,6 +3,8 @@ import type { BlobKey } from '@livedoc/document';
 import { AddedPicture } from './added-picture';
 import type { AddedShapeEntry } from './added-shape';
 import type { StampPicture } from './custom-stamp';
+import { Mark } from './mark';
+import { MarkClipboard } from './mark-clipboard';
 import { PDF_CLIPBOARD_MAX_CHARS, PDF_PASTE_OFFSET_PT } from './limits';
 import {
   base64Of,
@@ -35,6 +37,7 @@ const clip: ObjectClip = {
   source: { tab: 'tab-1', page: 2 },
   cut: false,
   objects: [picture, shape],
+  marks: [],
   pictures: new Map([[KEY, PNG]]),
 };
 
@@ -95,6 +98,54 @@ describe('the clipboard text', () => {
   it('keeps only the entries’ own properties', () => {
     const read = ObjectClipboard.read(envelope({ objects: [{ ...shape, who: 'someone' }] }));
     expect(read?.kind === 'clip' && read.clip.objects).toEqual([shape]);
+  });
+});
+
+describe('marks on the clipboard', () => {
+  const mark = Mark.parse({
+    id: 'm1',
+    page: 'p:1',
+    kind: 'rectangle',
+    rect: [10, 10, 50, 40],
+    width: 2,
+    colour: '#d93025',
+    opacity: 1,
+    author: 'Ada',
+    authorKey: 'ada-key',
+    locked: true,
+    order: 3,
+    createdAt: 1,
+    modifiedAt: 1,
+  })!;
+  const stamp = Mark.parse({
+    ...mark,
+    id: 'm2',
+    kind: 'stamp',
+    stamp: 'custom-0b5c6f3e-1f0a-4c2b-9d1e-2a3b4c5d6e7f',
+    lines: ['Logo'],
+    picture: PICTURE,
+  })!;
+
+  it('travel without who made them, their lock or their order, a custom stamp with its picture', () => {
+    const marked = {
+      ...clip,
+      objects: [],
+      marks: [MarkClipboard.travelling(mark), MarkClipboard.travelling(stamp)],
+    };
+    const read = ObjectClipboard.read(ObjectClipboard.text(marked).text);
+    expect(read?.kind === 'clip' && read.clip.marks.map(({ id }) => id)).toEqual(['m1', 'm2']);
+    expect(read?.kind === 'clip' && read.clip.marks[0]).not.toHaveProperty('authorKey');
+    expect(read?.kind === 'clip' && read.clip.marks[0]).toMatchObject({ author: '' });
+    expect(read?.kind === 'clip' && read.clip.marks[0]).not.toHaveProperty('locked');
+  });
+
+  it('leave out a custom stamp whose picture did not travel, and a mark a copy never takes', () => {
+    const highlight = { ...mark, kind: 'highlight', quads: [[0, 0, 1, 0, 0, 1, 1, 1]], text: 'x' };
+    const envelope = JSON.parse(ObjectClipboard.text({ ...clip, objects: [] }).text);
+    const read = ObjectClipboard.read(
+      JSON.stringify({ ...envelope, objects: [], marks: [highlight, stamp, mark], pictures: {} }),
+    );
+    expect(read?.kind === 'clip' && read.clip.marks.map(({ id }) => id)).toEqual(['m1']);
   });
 });
 

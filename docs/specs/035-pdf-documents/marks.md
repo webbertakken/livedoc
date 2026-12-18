@@ -403,6 +403,26 @@ written into the file as a standard annotation, so any reader shows it. The rese
     ([Share roles](#share-roles)) `(default)`.
 - **Copy, cut, paste, duplicate**: within a page, across pages and across PDF documents; a paste lands where the
   pointer is, or offset from its source.
+  - **What a copy takes** `(default)`: with Select in hand and marks selected, Edit > Copy and ⌘C put on the
+    clipboard every Drawing, Line, Arrow, Rectangle, Ellipse, Polygon, Cloud, Connected lines, Text, Callout and stamp
+    selected, as it stands, and a custom stamp's picture; Edit > Cut and ⌘X copy them, then delete them, one step of
+    undo. **Left out, by name**: the text marks, an Insert text and a Replace text, which mark the page's own words; a
+    Note, whose words are its thread's; a Pinned file; and a drawn signature or initials, placed only by its signer.
+    Copy, Cut and Duplicate are dimmed where every mark selected is left out.
+  - **What travels** `(default)`: the marks in the order the page draws them, as the clipboard's
+    `livedoc.pdf-content` text holds objects ([Objects](objects.md#arranging)), and each custom stamp's picture
+    bytes. Text selected on the pages is copied only while no mark is selected.
+  - **A pasted mark** `(default)`: is a new mark of the person who pastes, as one they made now: a fresh id, their name
+    and key, no thread, no order, unlocked, its subject kept; marks copied in one group are one new group.
+  - **Paste** `(default)`: in Reviewing and Editing, for a session that may review, Edit > Paste and ⌘V put the copy's marks on a
+    page, selected, with Select in hand, one step of undo. With the pointer over a page, the box around them is
+    centred on the pointer; otherwise on the page in view, as a paste of objects lands: `PDF_PASTE_OFFSET_PT` on from
+    its source on its own page, at the same place on any other. Either way they move only as far as keeps them on the
+    page, never sized.
+  - **Duplicate** `(default)`: Edit > Duplicate makes a copy of the marks selected on their own page, a step on,
+    selected in their place, one step of undo; the clipboard keeps what it held.
+  - **A copy in another mode** `(default)`: a copy of pictures and shapes pastes only in Editing; pasted in Reviewing,
+    it says "Switch to Editing to paste pictures and shapes." and writes nothing.
 - **Delete** removes the mark; a mark with a thread asks nothing and takes its thread to "on deleted content" in the
   comments panel ([Comments](comments.md#when-the-mark-goes)).
 - **Marks the file arrived with behave the same** as marks made here: selected, moved, restyled, answered, deleted.
@@ -776,12 +796,12 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   Strikethrough and Insert text; the tool taken in hand is `Tool.Stamp`. Never a mark's
   words, a stamp's name or a file's name.
 - A move is counted once a drag or a key press, `Mark.Moved`; a resize the same, `Mark.Resized`; a restyle once a
-  pick or a choice, `Mark.Restyled`; an Arrange step once, `Mark.Arranged` `(default)`; a deletion once a mark, `Mark.<Kind>` of its kind; an erase once a drag that rubs out any stroke, `Mark.Erased`, and
+  pick or a choice, `Mark.Restyled`; an Arrange step once, `Mark.Arranged` `(default)`; a copy once, `Pdf · Copied · Marks`, a paste `Pdf · Added · MarksPasted` and a duplicate `Pdf · Duplicated · Marks` `(default)`; a deletion once a mark, `Mark.<Kind>` of its kind; an erase once a drag that rubs out any stroke, `Mark.Erased`, and
   the tool `Tool.Erase`.
 - Fingerprints: `[pdf] mark-added kind=<kind>`, `[pdf] mark-refused name=<name>`,
   `[pdf] marks-moved count=<n>` (a drag or a key press), `[pdf] marks-boxed count=<n>` (a box drawn from empty space), `[pdf] mark-resized kind=<kind>`,
   `[pdf] marks-restyled count=<n> look=<colour|opacity|width|style|fill|end|size|align|comb|font|glyph>` (a pick or a choice),
-  `[pdf] marks-deleted count=<n>`, `[pdf] marks-grouped count=<n>`, `[pdf] marks-ungrouped count=<n>`, `[pdf] marks-arranged count=<n> step=<front|forward|backward|back> taken=<n>`, `[pdf] tool-look kind=<kind> look=<width|style|fill>` (a tool's line chosen),
+  `[pdf] marks-deleted count=<n>`, `[pdf] marks-grouped count=<n>`, `[pdf] marks-ungrouped count=<n>`, `[pdf] marks-copied count=<n> left=<n>`, `[pdf] marks-copy-failed`, `[pdf] marks-pasted page=<n> count=<n> at=<pointer|source>`, `[pdf] marks-duplicated page=<n> count=<n>`, `[pdf] marks-paste-refused reason=<mode|pictures|limit|failed>`, `[pdf] marks-arranged count=<n> step=<front|forward|backward|back> taken=<n>`, `[pdf] tool-look kind=<kind> look=<width|style|fill>` (a tool's line chosen),
   `[pdf] marks-read count=<n> unknown=<n>` (per open), `[pdf] drawing-joined strokes=<n>` (a stroke joined to a
   Drawing), `[pdf] typing-dropped kind=<kind>` (a Note, an Insert text, a Replace text, a Text or a Callout ended with nothing typed),
   `[pdf] insert-refused reason=no_text page=<n>` (an Insert text pressed where the page has no text),
@@ -814,3 +834,5 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
 | A Participant changes another person's mark       | The change is dropped: "You can change your own marks."                                          |
 | A stamp identity could not be kept                | "Your identity couldn't be saved. It applies until you close this PDF."                          |
 | A certified file forbids marks                    | "The person who certified this PDF doesn't allow marks." ([Signing](signing.md#certified-files)) |
+| A copy of marks is not made                       | "That couldn't be copied. Try again." `(default)`                                                |
+| A paste of marks is not written                   | "Those marks couldn't be pasted. Try again." `(default)`                                         |

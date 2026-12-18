@@ -3,7 +3,7 @@
 // Copy, Cut, Paste and Duplicate of pictures and shapes (docs/specs/035-pdf-documents/objects.md "Arranging"): with
 // the Object tool in hand and objects selected, Edit > Copy and ⌘C put what a copy takes on the clipboard, Edit > Cut
 // and ⌘X copy then delete it, and Edit > Duplicate puts a copy on its own page, the clipboard untouched. In Editing,
-// Edit > Paste and ⌘V put the clipboard's copy on the page in view. Each dimmed where it has nothing to act on, each
+// a copy's pictures and shapes pasted (usePdfPaste.ts) land on the page in view. Each dimmed where it has nothing to act on, each
 // change one step of undo, a refusal said in the spec's words. An Editor's alone: Editing is.
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
@@ -34,27 +34,17 @@ import {
   type ObjectCopy,
 } from './pdf-object-copy';
 import { startPdfEngineWorker } from './pdf-engine-client';
-import { pasteObjects, type PasteRefusal } from './pdf-object-paste';
-import { PAGE_PICTURE_COPY } from './pdf-page-picture';
+import { pasteObjects, PASTE_REFUSAL_COPY } from './pdf-object-paste';
 import { PdfObjectSelection } from './pdf-object-selection';
 import { pngOf } from './pdf-picture-png';
-import { COPY, CUT, DUPLICATE, PASTE } from './pdf-menus';
+import { COPY, CUT, DUPLICATE } from './pdf-menus';
 import type { PdfObjectEdits } from './usePdfObjectEdits';
 import type { PdfObjectPage } from './usePdfObjectPage';
 import { orderedObjects } from './usePdfObjectOrder';
 
-/** What a person sees when a copy stays in another window, or is not made (objects.md "Errors"). */
-export const COPY_IN_ITS_WINDOW =
-  'That copy was too big to leave its window. Paste it there, or copy less.';
+/** What a person sees when a copy is not made (objects.md "Errors"). */
 export const COPY_NOT_MADE = 'That couldn’t be copied. Try again.';
 
-/** What a paste refused says, by why. */
-const PASTE_COPY: Readonly<Record<PasteRefusal, string>> = {
-  pictures: PAGE_PICTURE_COPY.unreadable,
-  files_full: PAGE_PICTURE_COPY.files_full,
-  too_large: PAGE_PICTURE_COPY.too_large,
-  failed: PAGE_PICTURE_COPY.failed,
-};
 
 // The browser's drawing, made once a picture of the file's own is first copied.
 let browserDrawing: PictureDrawing<unknown> | null = null;
@@ -73,6 +63,8 @@ export type PdfObjectClipboard = {
   readonly actions: OfficeActions;
   /** ⌘C and ⌘X on the surface with objects selected: whether the key was theirs. */
   readonly onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
+  /** A copy's pictures and shapes put on the page in view (usePdfPaste.ts); null outside Editing. */
+  readonly land: ((clip: ObjectClip) => Promise<void>) | null;
 };
 
 export function usePdfObjectClipboard({
@@ -86,7 +78,6 @@ export function usePdfObjectClipboard({
   send,
   readPicture,
   keep: keepGiven,
-  pagesElement,
   onProblem,
   clipboard = browserClipboard,
 }: {
@@ -106,7 +97,6 @@ export function usePdfObjectClipboard({
   readPicture: ReadPicture;
   // How a picture of the file's own is held within the limits; the browser's drawing where none is given.
   keep?: CopyKeep;
-  pagesElement: HTMLElement | null;
   onProblem: (message: string) => void;
   clipboard?: SystemClipboard;
 }): PdfObjectClipboard {
@@ -171,7 +161,9 @@ export function usePdfObjectClipboard({
       const id = PdfClipboard.freshId();
       const source = { tab, page: chosen.page };
       const made = copySelected().then((copied): ObjectClip | null =>
-        copied ? { id, source, cut, objects: copied.objects, pictures: copied.pictures } : null,
+        copied
+          ? { id, source, cut, objects: copied.objects, marks: [], pictures: copied.pictures }
+          : null,
       );
       PdfClipboard.hold(id, made);
       const text = made.then((clip) => {
@@ -214,43 +206,8 @@ export function usePdfObjectClipboard({
       debugLog(
         `[pdf] objects-pasted page=${into + 1} count=${result.count} from=${clip.source.tab === here ? 'same' : 'other'}`,
       );
-    else latest.current.onProblem(PASTE_COPY[result.reason]);
+    else latest.current.onProblem(PASTE_REFUSAL_COPY[result.reason]);
   }, []);
-
-  /** A clipboard text pasted: whether it was a copy of objects. */
-  const pasteText = useCallback(
-    (text: string | null): boolean => {
-      const found = ObjectClipboard.read(text);
-      const last = PdfClipboard.last();
-      let clip: Promise<ObjectClip | null> | null = null;
-      if (found?.kind === 'marker') {
-        clip = PdfClipboard.held(found.id);
-        if (!clip) {
-          debugLog('[pdf] objects-paste-refused reason=elsewhere');
-          latest.current.onProblem(COPY_IN_ITS_WINDOW);
-          return true;
-        }
-      } else if (found?.kind === 'clip') clip = Promise.resolve(found.clip);
-      else if (text === null && last) clip = last.clip;
-      if (!clip) return false;
-      void clip.then((made) => (made ? land(made) : undefined));
-      return true;
-    },
-    [land],
-  );
-
-  // ⌘V in Editing: a copy of objects on the clipboard is pasted on the page in view.
-  useEffect(() => {
-    if (!editing || !pagesElement) return undefined;
-    const onPaste = (event: ClipboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, [contenteditable="true"]')) return;
-      if (!pagesElement.contains(target) && target !== document.body) return;
-      if (pasteText(event.clipboardData?.getData('text/plain') ?? '')) event.preventDefault();
-    };
-    document.addEventListener('paste', onPaste);
-    return () => document.removeEventListener('paste', onPaste);
-  }, [editing, pagesElement, pasteText]);
 
   const duplicate = useCallback(async () => {
     if (!chosen || taken.length === 0) return;
@@ -266,25 +223,19 @@ export function usePdfObjectClipboard({
     );
     if (result.ok)
       debugLog(`[pdf] objects-duplicated page=${chosen.page + 1} count=${result.count}`);
-    else onProblem(PASTE_COPY[result.reason]);
+    else onProblem(PASTE_REFUSAL_COPY[result.reason]);
   }, [chosen, taken, copySelected, tab, edits, send, onProblem]);
 
   const actions = useMemo((): OfficeActions => {
     if (!editing) return {};
     const none = taken.length === 0;
-    const paste: OfficeActions = {
-      [PASTE]: {
-        run: () => void clipboard.read().then(pasteText),
-      },
-    };
-    if (!inHand) return paste;
+    if (!inHand) return {};
     return {
-      ...paste,
       [CUT]: { run: () => void copy(true), disabled: none },
       [DUPLICATE]: { run: () => void duplicate(), disabled: none },
       ...(none ? {} : { [COPY]: { run: () => void copy(false) } }),
     };
-  }, [editing, inHand, taken, clipboard, pasteText, copy, duplicate]);
+  }, [editing, inHand, taken, copy, duplicate]);
 
   const onKey = useCallback(
     (event: KeyboardEvent<HTMLElement>): boolean => {
@@ -298,5 +249,5 @@ export function usePdfObjectClipboard({
     [taken, copy],
   );
 
-  return { actions, onKey };
+  return { actions, onKey, land: editing ? land : null };
 }

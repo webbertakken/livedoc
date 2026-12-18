@@ -191,6 +191,15 @@ export function usePdfMarkSelection({
     [clearText, marksOn, widened, mayChange],
   );
   const letGo = useCallback(() => setHeld(null), []);
+  // Marks just made selected whole, as a paste selects what it put (marks.md "Changing a mark": Paste).
+  const select = useCallback(
+    (index: number, ids: readonly string[]) => {
+      if (ids.length === 0) return;
+      clearText();
+      setHeld({ page: index, ids });
+    },
+    [clearText],
+  );
   const leave = useCallback(() => {
     setHeld(null);
     focusPages();
@@ -316,5 +325,5 @@ export function usePdfMarkSelection({
     [changing, remove, group, ungroup, lock, chosen, grouped, allLocked],
   );
 
-  return { chosen, choosing, actions };
+  return { chosen, choosing, actions, select };
 }

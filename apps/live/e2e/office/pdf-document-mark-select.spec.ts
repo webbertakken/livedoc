@@ -604,3 +604,46 @@ test('a mark is brought to the front with Format > Arrange, and undone', async (
   await expect.poll(drawn).toEqual(['rectangle', 'arrow']);
   expectNoPageErrors(pageErrors);
 });
+
+// marks.md "Changing a mark": Copy, cut, paste, duplicate. A rectangle copied by its key is pasted from Edit a step
+// right and down, duplicated a step further, each one step of undo.
+test('a mark is copied, pasted and duplicated a step on, and undone', async ({
+  page,
+  context,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Copy marks.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const rectangles = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="rectangle"]`);
+  await (await officeMenuItem(page, ['Insert', 'Shape', 'Rectangle'])).click();
+  await drag(page, first, [0.5, 0.15], [0.75, 0.25]);
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('v');
+  await page.mouse.click(...(await leftEdge(rectangles.first())));
+  const source = (await rectangles.first().boundingBox())!;
+
+  await page.keyboard.press('ControlOrMeta+c');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('livedoc.pdf-content');
+  await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
+  await expect(rectangles).toHaveCount(2);
+  const pasted = (await rectangles.last().boundingBox())!;
+  expect(pasted.x).toBeGreaterThan(source.x + 5);
+  expect(pasted.y).toBeGreaterThan(source.y + 5);
+  await page.screenshot({ path: test.info().outputPath('pdf-mark-pasted.png') });
+
+  await (await officeMenuItem(page, ['Edit', 'Duplicate'])).click();
+  await expect(rectangles).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(rectangles).toHaveCount(1);
+  expectNoPageErrors(pageErrors);
+});

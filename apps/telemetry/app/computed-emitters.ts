@@ -647,6 +647,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/lib/pdf-document/usePdfMarkSelection.ts Pdf·Deleted': {
     values: PDF_MARK_KIND_NAMES.map((name) => `Mark.${name}`),
   },
+  // A mark cut (marks.md "Changing a mark": Copy, cut, paste, duplicate), counted as each deleted.
+  'apps/live/lib/pdf-document/usePdfMarkClipboard.ts Pdf·Deleted': {
+    values: PDF_MARK_KIND_NAMES.map((name) => `Mark.${name}`),
+  },
   // A fill mark placed (fields.md "Telemetry and observability": `FillMark.<Name>`), each name read from the marks' own.
   'apps/live/lib/pdf-document/usePdfCertificateSigning.ts Pdf·Added': {
     values: PDF_CERTIFIED_NAMES.map((name) => `Certification.${name}`),

@@ -15,7 +15,8 @@ import { PdfClipboard, type SystemClipboard } from './pdf-clipboard';
 import { PAGE_PICTURE_COPY } from './pdf-page-picture';
 import { pdfUndo } from './pdf-undo';
 import { COPY, CUT, DUPLICATE, PASTE } from './pdf-menus';
-import { COPY_IN_ITS_WINDOW, COPY_NOT_MADE, usePdfObjectClipboard } from './usePdfObjectClipboard';
+import { COPY_NOT_MADE, usePdfObjectClipboard } from './usePdfObjectClipboard';
+import { COPY_IN_ITS_WINDOW, usePdfPaste } from './usePdfPaste';
 import { usePdfObjectEdits } from './usePdfObjectEdits';
 import type { PdfObjectPage } from './usePdfObjectPage';
 
@@ -93,11 +94,16 @@ function setUp({ tab = 'tab-1', mayCopy = true, send = vi.fn(async () => {}) } =
         send,
         readPicture,
         keep,
+        onProblem,
+        clipboard,
+      });
+      const paste = usePdfPaste({
+        landing: { objects: objects.land, marks: null },
         pagesElement: document.body,
         onProblem,
         clipboard,
       });
-      return { edits, objects };
+      return { edits, objects, paste };
     },
     { initialProps: props },
   );
@@ -111,7 +117,7 @@ const added = (doc: ReturnType<typeof PdfLiveChanges.load>) =>
 
 async function run(view: View, item: string) {
   await act(async () => {
-    view.result.current.objects.actions[item]!.run();
+    (view.result.current.objects.actions[item] ?? view.result.current.paste[item])!.run();
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }

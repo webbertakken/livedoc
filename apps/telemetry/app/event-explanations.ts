@@ -1160,6 +1160,9 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone pasted copied pictures and shapes onto a PDF page, in Editing.',
   'Pdf|Copied|Objects': 'Someone copied, or cut, pictures and shapes of a PDF page, in Editing.',
   'Pdf|Duplicated|Objects': 'Someone duplicated pictures and shapes of a PDF page, in Editing.',
+  'Pdf|Added|MarksPasted': 'Someone pasted copied marks onto a PDF page.',
+  'Pdf|Copied|Marks': 'Someone copied, or cut, marks of a PDF page.',
+  'Pdf|Duplicated|Marks': 'Someone duplicated marks of a PDF page.',
   'Pdf|Added|Link.Page': 'Someone added a link to another page of a PDF, in Editing.',
   'Pdf|Added|Link.Place': 'Someone added a link to a named place of a PDF, in Editing.',
   'Pdf|Changed|Link.Place':

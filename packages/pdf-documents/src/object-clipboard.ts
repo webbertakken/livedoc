@@ -1,12 +1,14 @@
-// Pictures and shapes on the clipboard (docs/specs/035-pdf-documents/objects.md "Arranging": Copy, Cut, Paste,
-// Duplicate, Where a paste lands, What travels, A copy too large to leave its window, What a paste refuses): the
-// LiveDoc text a copy writes, `livedoc.pdf-content` version 1, each object as an added picture or shape holds it and
-// each picture's bytes; the marker written in its place past PDF_CLIPBOARD_MAX_CHARS; reading either back, checked as
+// Pictures, shapes and marks on the clipboard (docs/specs/035-pdf-documents/objects.md "Arranging": Copy, Cut,
+// Paste, Duplicate, Where a paste lands, What travels, A copy too large to leave its window, What a paste refuses;
+// marks.md "Changing a mark": Copy, cut, paste, duplicate): the LiveDoc text a copy writes, `livedoc.pdf-content`
+// version 1, each object as an added picture or shape holds it, each mark as it travels, and each picture's bytes; the marker written in its place past PDF_CLIPBOARD_MAX_CHARS; reading either back, checked as
 // a string this never wrote; and where a paste lands on its page. Pure; plain values.
 import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { AddedPicture, type AddedPictureEntry } from './added-picture';
 import { AddedShape, type AddedShapeEntry } from './added-shape';
 import { StampPictureBytes } from './custom-stamp';
+import type { Mark } from './mark';
+import { MarkClipboard } from './mark-clipboard';
 import type { PagePoint } from './engine-contract';
 import {
   PDF_CLIPBOARD_MAX_CHARS,
@@ -33,6 +35,8 @@ export type ObjectClip = {
   readonly cut: boolean;
   /** Lowest first, as they drew. */
   readonly objects: readonly ClipboardObject[];
+  /** Lowest first, as they drew; each as it travels (mark-clipboard.ts). */
+  readonly marks: readonly Mark[];
   readonly pictures: ReadonlyMap<BlobKey, Uint8Array>;
 };
 
@@ -144,6 +148,7 @@ export const ObjectClipboard = {
       source: clip.source,
       cut: clip.cut,
       objects: clip.objects,
+      marks: clip.marks,
       pictures: Object.fromEntries(
         [...clip.pictures].map(([key, bytes]) => [key, base64Of(bytes)]),
       ),
@@ -169,11 +174,12 @@ export const ObjectClipboard = {
     if (!isRecord(parsed) || parsed.kind !== PDF_CLIPBOARD_KIND) return null;
     if (parsed.version !== PDF_CLIPBOARD_VERSION || typeof parsed.id !== 'string') return null;
     if (parsed.inWindow === true) return { kind: 'marker', id: parsed.id };
-    const { source, objects, pictures } = parsed;
+    const { source, objects, pictures, marks } = parsed;
     if (!isRecord(source) || typeof source.tab !== 'string') return null;
     if (typeof source.page !== 'number' || !Number.isInteger(source.page) || source.page < 0)
       return null;
     if (!Array.isArray(objects) || !isRecord(pictures)) return null;
+    if (marks !== undefined && !Array.isArray(marks)) return null;
     const bytes = new Map<BlobKey, Uint8Array>();
     for (const [key, held] of Object.entries(pictures)) {
       if (!isBlobKey(key) || typeof held !== 'string') continue;
@@ -189,10 +195,22 @@ export const ObjectClipboard = {
         const held = bytes.get(object.picture.key);
         return held !== undefined && StampPictureBytes.fit(object.picture.type, held);
       });
-    if (kept.length === 0) return null;
-    const used = new Set(
-      kept.flatMap((object) => (object.kind === 'picture' ? [object.picture.key] : [])),
-    );
+    const keptMarks = (marks ?? [])
+      .slice(0, PDF_PAGE_MAX_OBJECTS_SHOWN)
+      .map(MarkClipboard.read)
+      .filter((mark): mark is Mark => {
+        if (!mark) return false;
+        if (mark.kind !== 'stamp' || !mark.picture) return true;
+        const held = bytes.get(mark.picture.key);
+        return held !== undefined && StampPictureBytes.fit(mark.picture.type, held);
+      });
+    if (kept.length === 0 && keptMarks.length === 0) return null;
+    const used = new Set([
+      ...kept.flatMap((object) => (object.kind === 'picture' ? [object.picture.key] : [])),
+      ...keptMarks.flatMap((mark) =>
+        mark.kind === 'stamp' && mark.picture ? [mark.picture.key] : [],
+      ),
+    ]);
     return {
       kind: 'clip',
       clip: {
@@ -200,6 +218,7 @@ export const ObjectClipboard = {
         source: { tab: source.tab, page: source.page },
         cut: parsed.cut === true,
         objects: kept,
+        marks: keptMarks,
         pictures: new Map([...bytes].filter(([key]) => used.has(key))),
       },
     };
@@ -215,6 +234,12 @@ export const ObjectClipboard = {
   steps: (clip: Pick<ObjectClip, 'source' | 'cut'>, tab: string, page: number, nth: number) =>
     nth + (!clip.cut && clip.source.tab === tab && clip.source.page === page ? 1 : 0),
 
+  /** How far `steps` of PDF_PASTE_OFFSET_PT go right and down, `down` that way on the page (of any length). */
+  offset: (steps: number, down: PagePoint): PagePoint => {
+    const along = (steps * PDF_PASTE_OFFSET_PT * Math.SQRT2) / (Math.hypot(down.x, down.y) || 1);
+    return { x: down.x * along, y: down.y * along };
+  },
+
   /**
    * `objects` moved `steps` of PDF_PASTE_OFFSET_PT along `down`, a page point's way right and down as the page reads
    * upright (of any length), then only as far as keeps the box around them on `page`; never sized.
@@ -225,9 +250,7 @@ export const ObjectClipboard = {
     down: PagePoint,
     page: ObjectBounds,
   ): ClipboardObject[] => {
-    const length = Math.hypot(down.x, down.y) || 1;
-    const along = (steps * PDF_PASTE_OFFSET_PT * Math.SQRT2) / length;
-    const by = { x: down.x * along, y: down.y * along };
+    const by = ObjectClipboard.offset(steps, down);
     const boxes = objects.map(standingBox);
     if (boxes.length === 0) return [];
     const around: ObjectBounds = [

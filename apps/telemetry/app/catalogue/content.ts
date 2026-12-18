@@ -1982,22 +1982,22 @@ export const PDF_OBJECTS_COPIED = chart(
   'Pdf',
   'Copied',
   'PDF Objects Copied',
-  'Pictures and shapes of a PDF page copied, or cut, with the Object tool in Editing.',
-  { types: ['Objects'], rising: 'good' },
+  'Pictures and shapes of a PDF page copied, or cut, with the Object tool in Editing; or marks copied.',
+  { types: ['Objects', 'Marks'], rising: 'good' },
 );
 export const PDF_OBJECTS_PASTED = chart(
   'Pdf',
   'Added',
   'PDF Objects Pasted',
-  'Copied pictures and shapes pasted onto a PDF page in Editing.',
-  { types: ['ObjectsPasted'], rising: 'good' },
+  'Copied pictures and shapes pasted onto a PDF page in Editing, or copied marks pasted.',
+  { types: ['ObjectsPasted', 'MarksPasted'], rising: 'good' },
 );
 export const PDF_OBJECTS_DUPLICATED = chart(
   'Pdf',
   'Duplicated',
   'PDF Objects Duplicated',
-  'Pictures and shapes of a PDF page duplicated with Edit > Duplicate in Editing.',
-  { types: ['Objects'], rising: 'good' },
+  'Pictures and shapes, or marks, of a PDF page duplicated with Edit > Duplicate.',
+  { types: ['Objects', 'Marks'], rising: 'good' },
 );
 
 // objects.md "Shapes": Add. A line, rectangle, ellipse or polygon drawn into a PDF page in Editing.

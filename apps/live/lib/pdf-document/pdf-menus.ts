@@ -317,7 +317,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     copiesOut(item(COPY, 'Copy', 'view', { shortcut: COPY, status: 'built' })),
     item(PASTE, 'Paste', 'participate', { status: 'built' }),
     item(DELETE_MARKS, 'Delete', 'participate', { status: 'built' }),
-    item(DUPLICATE, 'Duplicate', 'edit', { status: 'built' }),
+    item(DUPLICATE, 'Duplicate', 'participate', { status: 'built' }),
     SEPARATOR,
     item(SELECT_ALL, 'Select all', 'view', { shortcut: SELECT_ALL, status: 'built' }),
     SEPARATOR,
