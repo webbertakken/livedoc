@@ -43,6 +43,8 @@ import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
 import { usePdfPageFollow } from '@/lib/pdf-document/usePdfPageFollow';
 import { usePdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { usePdfPageMoves } from '@/lib/pdf-document/usePdfPageMoves';
+import { usePdfPageDeletes } from '@/lib/pdf-document/usePdfPageDeletes';
+import { usePdfDeletedHere } from '@/lib/pdf-document/usePdfDeletedHere';
 import { usePdfTextFormat } from '@/lib/pdf-document/usePdfTextFormat';
 import { usePdfTextGrouping } from '@/lib/pdf-document/usePdfTextGrouping';
 import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
@@ -126,6 +128,7 @@ import { ManageStampsDialog } from './ManageStampsDialog';
 import { usePdfStampIdentity } from '@/lib/pdf-document/usePdfStampIdentity';
 import { PdfClearFieldsDialog } from './PdfClearFieldsDialog';
 import { PdfPageMoveDialogs } from './PdfPageMoveDialogs';
+import { PdfPageDeleteDialogs } from './PdfPageDeleteDialogs';
 import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
@@ -373,14 +376,29 @@ export function PdfDocumentSurface({
     () => reveal(PDF_PANELS.find((panel) => panel.id === leftOpen) ?? THUMBNAILS_PANEL),
     [reveal, leftOpen],
   );
-  const followPage = usePdfPageFollow({ undo, pages, view: viewer });
+  // organising-pages.md "Together": the view kept on its page, and moved on, said so, when another deletes it.
+  const deletedHere = usePdfDeletedHere(ready?.binding.doc ?? null);
+  const followPage = usePdfPageFollow({ undo, pages, view: viewer, ...deletedHere });
 
+  const organising = mode === 'editing' && drawnLevel === 'edit';
   const pageMoves = usePdfPageMoves({
     ready,
-    editing: mode === 'editing' && drawnLevel === 'edit',
+    editing: organising,
     page: viewer.page,
     onLanded: followPage,
   });
+  const pageDeletes = usePdfPageDeletes({
+    ready,
+    editing: organising,
+    page: viewer.page,
+    author,
+    places: namedPlaces.places.listed,
+    onLanded: followPage,
+  });
+  const pageActions = useMemo(
+    () => ({ ...pageMoves.actions, ...pageDeletes.actions }),
+    [pageMoves.actions, pageDeletes.actions],
+  );
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.
   const goToPerson = useCallback(
@@ -766,7 +784,7 @@ export function PdfDocumentSurface({
     threads: threads.actions,
     filters: commentFilters.actions,
     fields: fields.actions,
-    pages: pageMoves.actions,
+    pages: pageActions,
     focusPageField,
     undo: marking ? undo : null,
     steps,
@@ -911,6 +929,7 @@ export function PdfDocumentSurface({
                       places={namedPlaces.places}
                       placeEditing={namedPlaces.editing}
                       onMovePages={pageMoves.canMove ? pageMoves.move : null}
+                      onDeletePages={pageDeletes.canDelete ? pageDeletes.remove : null}
                     />
                   )
                 }
@@ -1027,6 +1046,7 @@ export function PdfDocumentSurface({
       {objects.linkEditor}
       <PdfClearFieldsDialog clearing={fields.clearing} />
       <PdfPageMoveDialogs moves={pageMoves} />
+      <PdfPageDeleteDialogs deletes={pageDeletes} />
       <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />
       <CustomStampDialog {...tools.customStampDialog} />

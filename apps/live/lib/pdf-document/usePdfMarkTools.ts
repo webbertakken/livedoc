@@ -98,7 +98,7 @@ export type PdfPageInk = {
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'pages' | 'storedFile' | 'binding' | 'undo'
+  'pages' | 'storedFile' | 'binding' | 'undo' | 'storedPages'
 >;
 
 /** Each text tool's menu item, by which the menus, the chevron's cells and the keys name it. */
@@ -231,7 +231,7 @@ export function usePdfMarkTools({
         addTextMark(
           ready.binding.doc,
           kind,
-          { page: page.name, stored: { blob: ready.storedFile, pages: ready.pages.length } },
+          { page: page.name, stored: { blob: ready.storedFile, pages: ready.storedPages.length } },
           selection,
           { author, authorKey, now: Date.now(), id: crypto.randomUUID() },
           looks[kind],

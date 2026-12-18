@@ -8,6 +8,7 @@ import {
   COPY,
   DARK_PAGES,
   INSERT_COMMENT,
+  PAGES_DELETE,
   PANEL_COMMENTS,
   FIND,
   FULL_SCREEN,
@@ -161,6 +162,17 @@ const SELECTIONS: readonly ShortcutRow[] = [
   },
 ];
 
+/** The pages' keys (keyboard-shortcuts.md "Tools"): Editing's, bound to the Pages menu's items. */
+const PAGES: readonly ShortcutRow[] = [
+  {
+    id: PAGES_DELETE,
+    group: 'Pages',
+    action: 'Delete pages',
+    keys: { pc: 'Ctrl+Shift+D', mac: '⌘+Shift+D', chromeos: 'Ctrl+Shift+D' },
+    status: 'built',
+  },
+];
+
 /** Print (keyboard-shortcuts.md "Reading"): the surface hears ⌘P itself, so a file that asks not to be printed says so
  *  and the browser never prints LiveDoc's page. */
 const PRINTING: ShortcutRow = {
@@ -202,6 +214,7 @@ export const PDF_SHORTCUTS: readonly ShortcutRow[] = [
   PRINTING,
   ...PANELS,
   ...SELECTIONS,
+  ...PAGES,
 ];
 
 /** The tools' own keys, heard on the pages and never in a text field ("Tools"). */

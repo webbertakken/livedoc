@@ -1151,6 +1151,7 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Object.Matched':
     'Someone sized pictures or shapes of a PDF page alike with Format > Match size, in Editing.',
   'Pdf|Changed|Object.Cropped': 'Someone cropped a picture of a PDF page, in Editing.',
+  'Pdf|Deleted|Pages': 'Someone deleted pages of a PDF document, in Editing.',
   'Pdf|Deleted|Picture': 'Someone deleted a picture from a PDF page, in Editing.',
   'Pdf|Deleted|Shape': 'Someone deleted a shape from a PDF page, in Editing.',
   'Pdf|Added|Picture': 'Someone added a picture to a PDF page with Insert > Picture, in Editing.',

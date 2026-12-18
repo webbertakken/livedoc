@@ -5,7 +5,8 @@
 // thumbnail the list's one tab stop and kept in the panel's view; a press goes to the page. Each is drawn near the
 // panel's view on the engine's one line, behind every page and tile, light paper always, the file's own marks in the
 // picture and LiveDoc's over it; who is on a page shows as a dot in their colour. In Editing an Editor drags a
-// thumbnail to a gap, shown by a line, to move its page there (organising-pages.md "Moving and duplicating").
+// thumbnail to a gap, shown by a line, to move its page there (organising-pages.md "Moving and duplicating"), and
+// Delete or Backspace on a thumbnail deletes its page ("Deleting, extracting and replacing").
 import {
   memo,
   useCallback,
@@ -44,6 +45,7 @@ export function PdfThumbnails({
   drawings,
   marks,
   onMove,
+  onDelete,
 }: {
   tabId: string;
   pages: readonly PageInfo[];
@@ -56,6 +58,8 @@ export function PdfThumbnails({
   marks: PdfMarksStore;
   /** Moves the pages named to the gap `to` (0 before the first); none where pages may not be moved here. */
   onMove?: (pages: readonly PageName[], to: number) => void;
+  /** Deletes the pages named; none where pages may not be deleted here. */
+  onDelete?: (pages: readonly PageName[]) => void;
 }) {
   // The page being dragged, and the gap it would land in, shown by a line.
   const [dragging, setDragging] = useState<PageName | null>(null);
@@ -123,6 +127,12 @@ export function PdfThumbnails({
   const onKeyDown = (event: KeyboardEvent<HTMLOListElement>) => {
     const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-pdf-thumbnail]')];
     const at = buttons.indexOf(document.activeElement as HTMLElement);
+    const name = buttons[at]?.dataset['pdfThumbnailPage'];
+    if (onDelete && name && (event.key === 'Delete' || event.key === 'Backspace')) {
+      event.preventDefault();
+      onDelete([name as PageName]);
+      return;
+    }
     const moves: Record<string, number> = {
       ArrowDown: Math.min(at + 1, buttons.length - 1),
       ArrowUp: Math.max(at - 1, 0),

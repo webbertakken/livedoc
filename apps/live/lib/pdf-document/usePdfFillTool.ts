@@ -27,7 +27,7 @@ import type { PdfPageStamping } from './usePdfStampTool';
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'pages' | 'storedFile' | 'binding' | 'undo'
+  'pages' | 'storedFile' | 'binding' | 'undo' | 'storedPages'
 >;
 
 /** What reads a page's lines and boxes and the look of its text: the open PDF's engine. */
@@ -101,7 +101,7 @@ export function usePdfFillTool({
             ? ready.undo.step({ page: page.name }, () =>
                 addMadeMark(
                   ready.binding.doc,
-                  { blob: ready.storedFile, pages: ready.pages.length },
+                  { blob: ready.storedFile, pages: ready.storedPages.length },
                   mark,
                 ),
               )

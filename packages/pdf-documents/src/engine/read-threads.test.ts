@@ -77,6 +77,15 @@ describe("reading a file's own threads", () => {
       '[pdf] threads-read count=4 replies=2 from-file=6',
     ]);
   });
+
+  // organising-pages.md "Together": a thread stays on its page, whatever order the pages stand in or how many show.
+  it('names a thread by its page when the pages were moved or deleted first', async () => {
+    const moved = await engineOver(await reviewedPdf());
+    await moved.engine.arrangePages([moved.pages[1]!]);
+    const threads = await moved.engine.fileThreads();
+    expect(threads.find((thread) => thread.mark === 'sq2')!.page).toBe(moved.pages[1]);
+    expect(threads.find((thread) => thread.mark === 'h1')!.page).toBe(moved.pages[0]);
+  });
 });
 
 describe("reading a file's own states", () => {

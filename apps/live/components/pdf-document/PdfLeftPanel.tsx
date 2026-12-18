@@ -59,6 +59,7 @@ export function PdfLeftPanel({
   places,
   placeEditing,
   onMovePages,
+  onDeletePages,
 }: {
   panels: OfficePanelsState;
   tabId: string;
@@ -94,6 +95,8 @@ export function PdfLeftPanel({
   placeEditing: PdfPlaceEditing | null;
   /** Moves pages by a thumbnail's drag (organising-pages.md "The organise view"); null where pages may not move. */
   onMovePages: ((pages: readonly PageName[], to: number) => void) | null;
+  /** Deletes the pages named (organising-pages.md "Deleting, extracting and replacing"); null where not here. */
+  onDeletePages: ((pages: readonly PageName[]) => void) | null;
 }) {
   const open = PDF_RAIL.find(({ spec }) => spec.id === panels.open.left)?.spec ?? null;
   return (
@@ -115,6 +118,7 @@ export function PdfLeftPanel({
               drawings={drawings}
               marks={marks}
               {...(onMovePages ? { onMove: onMovePages } : {})}
+              {...(onDeletePages ? { onDelete: onDeletePages } : {})}
             />
           ) : null}
           {open.id === OUTLINE_PANEL.id ? (

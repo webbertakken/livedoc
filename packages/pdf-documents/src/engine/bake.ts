@@ -28,6 +28,7 @@ import { holdList, listApart, nameOf } from './page-annotations';
 import { writeThreads, type ThreadsWritten } from './write-threads';
 import { writeLinks, type LinksWritten } from './write-links';
 import { writePlaces, type PlacesWritten } from './write-places';
+import { removePages, type PagesRemoved } from './remove-pages';
 import type { PlaceEntry, PlaceId } from '../named-place';
 import type { AddedLinkEdited } from '../live-changes';
 import { embeddedFaces } from './embedded-faces';
@@ -76,6 +77,8 @@ export type Written =
       readonly linksWritten: LinksWritten;
       /** The named places written into the file, where they changed, and those left out. */
       readonly placesWritten: PlacesWritten;
+      /** What left the file with the pages deleted (organising-pages.md "In the file"); null where none was. */
+      readonly pagesRemoved: PagesRemoved | null;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -104,7 +107,10 @@ async function identify(pdf: PDF, stored: Uint8Array<ArrayBuffer>): Promise<void
 const pagesOf = (pdf: PDF, order: readonly PageName[]): Pages =>
   new Map(pdf.getPages().map((page, at) => [order[at]!, page]));
 
-/** Puts the writer's pages, named `names` in their order now, in `order` (organising-pages.md "In the file"). */
+/**
+ * Puts the writer's pages, named `names` in their order now, in `order` (organising-pages.md "In the file"); the pages
+ * `order` leaves out stand after it, in their own order.
+ */
 function arrange(pdf: PDF, names: readonly PageName[], order: readonly PageName[]): void {
   const now = [...names];
   for (let to = 0; to < order.length; to += 1) {
@@ -113,6 +119,51 @@ function arrange(pdf: PDF, names: readonly PageName[], order: readonly PageName[
     pdf.movePage(from, to);
     now.splice(to, 0, ...now.splice(from, 1));
   }
+}
+
+/**
+ * The changes that stand on the pages written (organising-pages.md "Deleting, extracting and replacing"): what was
+ * made on a deleted page, a link to one, and a value of a field that left with one, leave with it, never counted lost.
+ */
+function standing(
+  changes: BakeChanges,
+  order: readonly PageName[],
+  fieldsRemoved: readonly string[],
+): BakeChanges {
+  const shown = new Set(order);
+  if (fieldsRemoved.length === 0 && [...(changes.places?.values() ?? [])].every((p) => !p.deleted))
+    return changes;
+  const marks = changes.marks.filter((mark) => shown.has(mark.page));
+  const offPage = new Set(
+    changes.marks.filter((mark) => !shown.has(mark.page)).map(({ id }) => id),
+  );
+  const gone = (field: string) =>
+    fieldsRemoved.some((name) => field === name || field.startsWith(`${name}.`));
+  return {
+    ...changes,
+    marks,
+    fieldValues: changes.fieldValues.filter((value) => !gone(value.field)),
+    ...(changes.reckoned
+      ? { reckoned: new Map([...changes.reckoned].filter(([field]) => !gone(field))) }
+      : {}),
+    ...(changes.threads ? { threads: changes.threads.filter((t) => !offPage.has(t.mark)) } : {}),
+    ...(changes.links
+      ? {
+          links: changes.links.filter(
+            (link) => shown.has(link.page) && (!('page' in link.to) || shown.has(link.to.page)),
+          ),
+        }
+      : {}),
+    ...(changes.namedPlaces
+      ? {
+          namedPlaces: new Map(
+            [...changes.namedPlaces].filter(
+              ([, entry]) => entry.kind !== 'added' || shown.has(entry.page),
+            ),
+          ),
+        }
+      : {}),
+  };
 }
 
 /** Turns each page named; answers how many the file does not hold. */
@@ -310,16 +361,23 @@ export async function bakeChanges(
   if (!first) return { ok: false, refusal: 'unreadable' };
   await identify(first, stored);
   const own = first.getPages().map((page) => PageName.ofObject(page.ref.objectNumber));
-  const order = changes.places ? PageOrder.names(own, changes.places) : own;
+  const held = new Set(own);
+  const order = changes.places
+    ? PageOrder.names(own, changes.places).filter((name) => held.has(name))
+    : own;
   const moved = order.some((name, at) => name !== own[at]);
+  const deleting = order.length < own.length;
   // A silent fall back to a rewrite is a defect: the writer says whether it can append before anything is written.
-  const rewrites = changes.turns.size > 0 || moved || first.canSaveIncrementally() !== null;
+  const rewrites =
+    changes.turns.size > 0 || moved || deleting || first.canSaveIncrementally() !== null;
   let base = stored;
   let pdf = first;
   let anchorsLost = 0;
+  let pagesRemoved: PagesRemoved | null = null;
   if (rewrites) {
     anchorsLost += turn(pagesOf(first, own), changes.turns);
-    if (moved) arrange(first, own, order);
+    if (moved || deleting) arrange(first, own, order);
+    if (deleting) pagesRemoved = removePages(first, own.map((_, at) => at).slice(order.length));
     // The writer hands back the bytes it read where it sees nothing changed: the catalogue is marked changed, its
     // content as it was, so a file that cannot take an addition is written anew whatever the changes are.
     first.getCatalog().dirty = true;
@@ -330,6 +388,7 @@ export async function bakeChanges(
     pdf = rewritten;
   }
   const pages = pagesOf(pdf, order);
+  const onPages = standing(changes, order, pagesRemoved?.fields ?? []);
   const faces = typesetter ? embeddedFaces(pdf, typesetter) : null;
   const writing: MarkFaceWriting | null =
     typesetter && faces
@@ -344,22 +403,22 @@ export async function bakeChanges(
         }
       : null;
   // The file's own removed first: a mark of the file changed here is written under its own id, in its place.
-  removeMarks(pdf, pages, changes.removed);
-  anchorsLost += addMarks(pdf, pages, changes.marks, {
+  removeMarks(pdf, pages, onPages.removed);
+  anchorsLost += addMarks(pdf, pages, onPages.marks, {
     writing,
-    pictures: changes.pictures ?? new Map(),
+    pictures: onPages.pictures ?? new Map(),
   });
-  groupMarks(pdf, pages, changes.marks);
-  const threadsWritten = writeThreads(pdf, pages, changes.threads ?? [], changes.marks);
+  groupMarks(pdf, pages, onPages.marks);
+  const threadsWritten = writeThreads(pdf, pages, onPages.threads ?? [], onPages.marks);
   const { nameOf, ...placesWritten } = writePlaces(
     pdf,
     pages,
-    changes.namedPlaces ?? new Map(),
-    changes.removed,
+    onPages.namedPlaces ?? new Map(),
+    onPages.removed,
   );
-  const linksWritten = writeLinks(pdf, pages, changes.links ?? [], nameOf);
+  const linksWritten = writeLinks(pdf, pages, onPages.links ?? [], nameOf);
   const glyphsMissing = faces?.finish().missing ?? 0;
-  const behaviourOf = (name: string) => changes.behaviours?.get(name);
+  const behaviourOf = (name: string) => onPages.behaviours?.get(name);
   // fields.md "In the file": a picture field's value is written as its face; a picture given any other field is not.
   const pictureFields = pictureFieldsOf(pdf);
   // fields.md "XFA": the XFA data holds the fields' own values; a value written other than a field's own, or a picture
@@ -372,7 +431,7 @@ export async function bakeChanges(
     contradicts ||= wrote && valueOf(name) !== was;
     return wrote;
   };
-  const fieldsLost = changes.fieldValues.filter((value) => {
+  const fieldsLost = onPages.fieldValues.filter((value) => {
     if (!pictureFields.has(value.field))
       return (
         value.picture !== undefined ||
@@ -382,12 +441,12 @@ export async function bakeChanges(
       pdf,
       value.field,
       value.picture ?? null,
-      value.picture ? (changes.pictures?.get(value.picture.key) ?? null) : null,
+      value.picture ? (onPages.pictures?.get(value.picture.key) ?? null) : null,
     );
     contradicts ||= placed;
     return !placed;
   }).length;
-  for (const [field, value] of changes.reckoned ?? [])
+  for (const [field, value] of onPages.reckoned ?? [])
     written(field, () => fillField(pdf, { field, value }, behaviourOf(field), true));
   const xfaRemoved = contradicts && removeXfa(pdf);
   const bytes = (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
@@ -404,5 +463,6 @@ export async function bakeChanges(
     threadsWritten,
     linksWritten,
     placesWritten,
+    pagesRemoved,
   };
 }

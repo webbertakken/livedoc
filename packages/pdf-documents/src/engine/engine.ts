@@ -2,6 +2,7 @@
 // writer behind the one interface. It holds one open stored file.
 import type { PDF } from '@libpdf/core';
 import type { BakeResult, PageInfo, PdfEngine, PdfEngineLog, PdfOpened } from '../engine-contract';
+import type { LinkTarget } from '../link-target';
 import type { PageName } from '../page-name';
 import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder } from '../field-tab-order';
@@ -87,12 +88,8 @@ export function pdfEngineOver(
   let threadsRead: Promise<readonly FileThread[]> | null = null;
   const readFileThreads = async (): Promise<readonly FileThread[]> => {
     const pdf = await writer();
-    const threads = pdf
-      ? readThreads(
-          pdf,
-          pages.map((page) => page.name),
-        )
-      : [];
+    // The writer reads the stored file: its pages by their names there, whatever order they are shown in now.
+    const threads = pdf ? readThreads(pdf, storedNames) : [];
     const comments = threads.reduce((sum, thread) => sum + thread.comments.length, 0);
     // A thread's replies are its comments after its first.
     const replies = comments - threads.length;
@@ -272,7 +269,7 @@ export function pdfEngineOver(
     if (!baked.ok) return baked;
     if (baked.kind === 'unchanged')
       return { ...baked, anchorsLost: 0, fieldsLost: 0, boxFaces: [] };
-    const { turns, order } = baked;
+    const { turns, order, pagesRemoved } = baked;
     // Handed out only once the reader has opened it again with the pages it had, each turned page standing as it
     // was turned (saving.md "The validators' claim").
     const check = new PdfReader(pdfium);
@@ -280,9 +277,9 @@ export function pdfEngineOver(
     check.close();
     const stands =
       reopened.ok &&
-      // As many pages as the reader read in the stored file; the turns by the order the writer wrote, its pages by place
-      // (a damaged file may hold pages one reads and the other does not).
-      reopened.pages.length === pages.length &&
+      // As many pages as the reader read in the stored file, less those deleted; the turns by the order the writer
+      // wrote, its pages by place (a damaged file may hold pages one reads and the other does not).
+      reopened.pages.length === storedNames.length - (pagesRemoved?.count ?? 0) &&
       order.every(
         (name, at) => !turns.has(name) || reopened.pages[at]?.rotation === turns.get(name),
       );
@@ -319,18 +316,36 @@ export function pdfEngineOver(
         return null;
       }
       const moved = now.filter(({ name }, at) => pages[at]?.name !== name).length;
+      const changed = moved > 0 || now.length !== pages.length;
       pages = now;
       arranged = order;
       if (view?.reader && !view.reader.arrange(order)) dropView();
       // What was drawn into the pages by their places is handed in again: the field values here, the edits by the
       // surface as it reads the pages' new places.
-      if (moved > 0 && fieldValues.length > 0) {
+      if (changed && fieldValues.length > 0) {
         const calculation = await orderOf();
         reader.showFieldValues(drawnByReaders(), calculation);
         view?.reader?.showFieldValues(drawnByReaders(), calculation);
       }
-      log(`[pdf] pages-arranged count=${now.length} moved=${moved}`);
+      const shown = new Set(order);
+      const deleted = storedNames.filter((name) => !shown.has(name)).length;
+      log(`[pdf] pages-arranged count=${now.length} moved=${moved} deleted=${deleted}`);
       return now;
+    },
+    pointingAt: async (named) => {
+      const chosen = new Set(named);
+      const leads = (target: LinkTarget | null): boolean =>
+        target?.kind === 'place' && chosen.has(target.page);
+      const bookmarks = reader.outline().items.filter((item) => leads(item.target)).length;
+      const links = pages.flatMap(({ name }, index) =>
+        chosen.has(name)
+          ? []
+          : reader
+              .links(index)
+              .filter((link) => leads(link.target))
+              .map((link) => ({ page: name, id: link.id })),
+      );
+      return said({ bookmarks, links });
     },
     pageMatrix: async (index, turns) => said(reader.pageMatrix(index, turns)),
     outline: async () => said(reader.outline()),

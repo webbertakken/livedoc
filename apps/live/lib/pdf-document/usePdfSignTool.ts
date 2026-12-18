@@ -39,7 +39,7 @@ import type { PdfPageStamping } from './usePdfStampTool';
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'pages' | 'storedFile' | 'binding' | 'undo'
+  'pages' | 'storedPages' | 'storedFile' | 'binding' | 'undo'
 >;
 
 /** A drawn signature made in its dialog: its record, its picture's bytes, and the way it was made. */

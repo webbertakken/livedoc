@@ -38,7 +38,7 @@ import {
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'pages' | 'storedFile' | 'binding' | 'undo'
+  'pages' | 'storedFile' | 'binding' | 'undo' | 'storedPages'
 >;
 
 /** What a page does with a press while a placing tool is in hand: places its mark on the page as it reads (marks.md
@@ -150,7 +150,7 @@ export function usePdfStampTool({
           ready.binding.doc,
           {
             page: page.name,
-            stored: { blob: ready.storedFile, pages: ready.pages.length },
+            stored: { blob: ready.storedFile, pages: ready.storedPages.length },
             reading,
           },
           stamp,

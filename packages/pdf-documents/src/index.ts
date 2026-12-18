@@ -175,6 +175,7 @@ export type {
   PageBitmap,
   PageInfo,
   PageLink,
+  PagesPointedAt,
   PageMatrix,
   PagePoint,
   PageTurns,

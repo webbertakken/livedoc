@@ -43,6 +43,7 @@ function filling({
   const onProblem = vi.fn();
   const ready = {
     pages: PAGES,
+    storedPages: PAGES.map(({ name }) => name),
     storedFile: 'ab'.repeat(32) as BlobKey,
     binding: { doc } as never,
     undo: {

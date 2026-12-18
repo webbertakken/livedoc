@@ -250,14 +250,17 @@ export function usePdfDocument(
       );
       let drawer = pdfPageDrawer(client);
       // organising-pages.md "Together": the pages as the engine holds them, in the live order. The stored file's own
-      // order names them; each change to where a page stands puts them in order again, whoever made it, one at a time.
+      // order names them; each change to where a page stands, or whether it is deleted, puts them in order again,
+      // whoever made it, one at a time.
       const storedNames: readonly PageName[] = opened.pages.map(({ name }) => name);
       let pages: readonly PageInfo[] = opened.pages;
       let arranging: Promise<void> = Promise.resolve();
       const arrangeFor = (doc: PdfLiveBinding['doc']): Promise<void> =>
         (arranging = arranging.then(async () => {
           const wanted = PdfLiveChanges.pageOrder(doc, storedNames);
-          if (cancelled || wanted.every((name, at) => pages[at]?.name === name)) return;
+          const same =
+            wanted.length === pages.length && wanted.every((name, at) => pages[at]?.name === name);
+          if (cancelled || same) return;
           const now = await client.arrangePages(wanted);
           if (cancelled) return;
           if (!now) {

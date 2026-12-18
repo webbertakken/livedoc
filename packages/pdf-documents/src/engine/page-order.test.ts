@@ -7,7 +7,7 @@ import { Mark } from '../mark';
 import type { PageName } from '../page-name';
 import { PageOrder } from '../page-order';
 import { PdfChange, PdfChangeset } from '../pdf-change';
-import { readerWasm, textPdf } from '../testing/fixtures';
+import { linksPdf, outlinePdf, readerWasm, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 
 let engine: PdfEngine;
@@ -56,10 +56,23 @@ describe('the page order in the engine', () => {
     expect(await numbers(engine, 4)).toEqual(['1', '2', '3', '4']);
   });
 
+  // organising-pages.md "Deleting, extracting and replacing": a page left out of the order is deleted, and returns.
+  it('hides the pages the order leaves out, and shows them again', async () => {
+    const pages = pagesOf(await engine.open(stored));
+    const names = pages.map(({ name }) => name);
+    const kept = [names[3]!, names[0]!, names[2]!];
+    expect((await engine.arrangePages(kept))?.map(({ name }) => name)).toEqual(kept);
+    expect(await numbers(engine, 3)).toEqual(['4', '1', '3']);
+    expect(await engine.pageText(3)).toBeNull();
+    expect(await engine.drawPage(3, 0.1)).toBeNull();
+    expect((await engine.arrangePages(names))?.map(({ name }) => name)).toEqual(names);
+    expect(await numbers(engine, 4)).toEqual(['1', '2', '3', '4']);
+  });
+
   it('refuses an order of other pages than the file has', async () => {
     const pages = pagesOf(await engine.open(stored));
     const names = pages.map(({ name }) => name);
-    expect(await engine.arrangePages(names.slice(1))).toBeNull();
+    expect(await engine.arrangePages([])).toBeNull();
     expect(await engine.arrangePages([...names.slice(1), 'p:9999'])).toBeNull();
     expect(await engine.arrangePages([names[0]!, ...names.slice(0, 3)])).toBeNull();
     expect(await numbers(engine, 4)).toEqual(['1', '2', '3', '4']);
@@ -90,5 +103,55 @@ describe('the page order in the engine', () => {
     // The highlight made on page 2 stands on page 2, now the fourth.
     expect((await check.fileMarks(3)).map(({ id }) => id)).toEqual(['on-two']);
     expect(await check.fileMarks(1)).toEqual([]);
+  });
+
+  // organising-pages.md "Deleting, extracting and replacing": the bookmarks and links that lead to pages counted.
+  it('counts the bookmarks and the links on other pages that lead to the pages named', async () => {
+    const outlined = pagesOf(await engine.open(outlinePdf())).map(({ name }) => name);
+    expect(await engine.pointingAt([outlined[1]!])).toEqual({ bookmarks: 1, links: [] });
+    expect(await engine.pointingAt(outlined)).toEqual({ bookmarks: 2, links: [] });
+    const linked = pagesOf(await engine.open(linksPdf())).map(({ name }) => name);
+    expect(await engine.pointingAt([linked[1]!])).toEqual({
+      bookmarks: 0,
+      links: [{ page: linked[0], id: 'o:5' }],
+    });
+    // A link on a page named leads nowhere once it goes with it.
+    expect(await engine.pointingAt(linked)).toEqual({ bookmarks: 0, links: [] });
+    expect(await engine.pointingAt([linked[0]!])).toEqual({ bookmarks: 0, links: [] });
+  });
+
+  it('writes no deleted page, nor what was made on it, and counts nothing lost', async () => {
+    const logged: string[] = [];
+    const logging = await createPdfEngine({ wasm: readerWasm(), log: (line) => logged.push(line) });
+    const names = pagesOf(await logging.open(stored)).map(({ name }) => name);
+    const doc = PdfLiveChanges.load();
+    const highlight = (id: string, page: PageName) =>
+      Mark.highlight({
+        id,
+        page,
+        quads: [[74, 730, 180, 730, 74, 718, 180, 718]],
+        text: 'Page',
+        colour: '#fdf1a9',
+        opacity: 1,
+        author: 'Ada',
+        createdAt: Date.UTC(2026, 11, 19, 9, 0, 0),
+      })!;
+    PdfLiveChanges.addMark(doc, highlight('kept', names[0]!));
+    PdfLiveChanges.addMark(doc, highlight('gone', names[1]!));
+    const result = PdfChangeset.apply(doc, [PdfChange.deletePage(names[1]!, null, 'Ada')!]);
+    if (!result.ok) throw new Error('the delete was refused');
+    expect(PdfLiveChanges.pageOrder(doc, names)).toEqual([names[0], names[2], names[3]]);
+    await logging.arrangePages(PdfLiveChanges.pageOrder(doc, names));
+    expect(logged).toContain('[pdf] pages-arranged count=3 moved=2 deleted=1');
+    const baked = await logging.bake(PdfLiveChanges.encode(doc));
+    if (!baked.ok) throw new Error(`the bake was refused: ${baked.refusal}`);
+    expect(baked).toMatchObject({ kind: 'rewrite', anchorsLost: 0, fieldsLost: 0 });
+    expect(logged).toContain(
+      '[pdf] pages-removed count=1 fields=0 links=0 bookmarks=0 places=0 other=0',
+    );
+    const check = await createPdfEngine({ wasm: readerWasm() });
+    expect(pagesOf(await check.open(baked.bytes))).toHaveLength(3);
+    expect(await numbers(check, 3)).toEqual(['1', '3', '4']);
+    expect((await check.fileMarks(0)).map(({ id }) => id)).toEqual(['kept']);
   });
 });

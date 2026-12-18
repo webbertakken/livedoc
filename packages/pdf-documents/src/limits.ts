@@ -481,3 +481,6 @@ export const PDF_PLACES_MAX = 10_000;
 /** (default) The addresses Create links from addresses lists (objects.md "Limits"); past it the first that many, and
  *  the dialog says so. Safe range: 100 to 5,000. */
 export const PDF_ADDRESS_LINKS_MAX = 1_000;
+/** (default) Deleting more pages than this asks first (organising-pages.md "Limits"); a smaller delete is undone as
+ *  easily. Safe range: 1 to 100. */
+export const PDF_DELETE_CONFIRM_PAGES = 10;

@@ -13,7 +13,7 @@ import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'pages' | 'storedFile' | 'binding' | 'undo'
+  'pages' | 'storedFile' | 'binding' | 'undo' | 'storedPages'
 >;
 
 export function usePdfDrawing({
@@ -41,7 +41,7 @@ export function usePdfDrawing({
       const made = ready.undo.step({ page: page.name }, () =>
         addStroke(
           ready.binding.doc,
-          { page: page.name, stored: { blob: ready.storedFile, pages: ready.pages.length } },
+          { page: page.name, stored: { blob: ready.storedFile, pages: ready.storedPages.length } },
           stroke,
           { author, authorKey, now, begunAt, id: crypto.randomUUID(), look, last: last.current },
         ),

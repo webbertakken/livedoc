@@ -62,7 +62,7 @@ export function usePdfThreads({
   notify: emails = NO_SEND,
 }: {
   ready:
-    | (Pick<PdfReady, 'binding' | 'pages' | 'storedFile' | 'undo'> & {
+    | (Pick<PdfReady, 'binding' | 'pages' | 'storedPages' | 'storedFile' | 'undo'> & {
         /** Reads the file's own threads; none read where there is none. */
         readonly engine?: Pick<PdfEngine, 'fileThreads'>;
       })

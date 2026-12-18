@@ -27,7 +27,7 @@ import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'pages' | 'storedFile' | 'binding' | 'undo'
+  'pages' | 'storedPages' | 'storedFile' | 'binding' | 'undo'
 >;
 
 /** Where a person's custom stamps come from and where a placed one's picture goes. */

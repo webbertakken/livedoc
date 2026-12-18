@@ -182,6 +182,8 @@ export const CROP_PICTURE = 'crop-picture';
 export const ORGANISE_PAGES = 'organise-pages';
 /** Pages > Move to…: the page in view moved to a page number (organising-pages.md "Keyboard and accessibility"). */
 export const PAGES_MOVE = 'pages-move';
+/** Pages > Delete: the selected pages, or the page in view (organising-pages.md "Deleting, extracting and replacing"). */
+export const PAGES_DELETE = 'pages-delete';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
 export const DARK_PAGES = 'dark-pages';
@@ -705,7 +707,11 @@ export const PDF_MENUS: OfficeCatalogue = [
       'From a LiveDoc document',
     ]),
     item(PAGES_MOVE, 'Move to…', 'edit', { ...BUILT, keywords: ['reorder', 'page order'] }),
-    item('pages-delete', 'Delete', 'edit'),
+    item(PAGES_DELETE, 'Delete', 'edit', {
+      ...BUILT,
+      shortcut: PAGES_DELETE,
+      keywords: ['remove'],
+    }),
     item('pages-extract', 'Extract', 'edit'),
     item('pages-split', 'Split', 'edit'),
     item('pages-replace', 'Replace', 'edit'),
