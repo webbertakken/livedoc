@@ -117,7 +117,8 @@ export function PdfPageTextEditing({
   // Whether the box open now was changed: its change is counted once.
   const typed = useRef(false);
   // The keys typed while a box opens, its layout not yet answered: placed at its caret once it opens.
-  const opening = useRef<{ keys: string } | null>(null);
+  // A box opening: the keys typed before it is laid out, and whether it was left meanwhile (Escape).
+  const opening = useRef<{ keys: string; left: boolean } | null>(null);
 
   const key = open ? textEditKey(index, open.box) : null;
   const words = open ? (edits.texts.get(key!) ?? open.box.runs) : [];
@@ -184,7 +185,7 @@ export function PdfPageTextEditing({
     const boxKey = textEditKey(index, box);
     const current = edits.texts.get(boxKey) ?? box.runs;
     const known = edits.laid.get(boxKey);
-    const pending = { keys: '' };
+    const pending = { keys: '', left: false };
     opening.current = pending;
     void (
       known
@@ -224,6 +225,16 @@ export function PdfPageTextEditing({
           const end = at.start + pending.keys.length;
           select(end, end);
         } else select(at.start, at.end, at.backward);
+        // Left before it was laid out: what was typed is written, and the box keeps focus, as a leave does.
+        if (pending.left) {
+          edits.settle();
+          setOpen(null);
+          target.blur();
+          svg.current
+            ?.querySelector<SVGElement>(`[data-pdf-text-box="${CSS.escape(textBoxId(box))}"]`)
+            ?.focus();
+          return;
+        }
         target.focus();
       })
       .catch((error: unknown) => {
@@ -346,6 +357,8 @@ export function PdfPageTextEditing({
 
   // editing-text.md "Together": the words typed are written as the caret leaves the box.
   const leave = () => {
+    // A box still opening is left once it is laid out, with what was typed in it.
+    if (opening.current) opening.current.left = true;
     const first = open ? textBoxId(open.box) : null;
     edits.settle();
     setOpen(null);
