@@ -156,6 +156,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       pictures,
       threads: PdfThreads.read(changes),
       links: PdfLiveChanges.addedLinks(changes),
+      places: PdfLiveChanges.placeEntries(changes),
     },
     inputs.password ?? null,
     typesetter,
@@ -165,6 +166,8 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   if (count + lost > 0) log(`[pdf] threads-written count=${count} replies=${replies} lost=${lost}`);
   if (baked.linksWritten.count + baked.linksWritten.lost > 0)
     log(`[pdf] links-written count=${baked.linksWritten.count} lost=${baked.linksWritten.lost}`);
+  if (baked.placesWritten.written)
+    log(`[pdf] places-written count=${baked.placesWritten.count} lost=${baked.placesWritten.lost}`);
   if (baked.glyphsMissing > 0) log(`[pdf] glyphs-missing count=${baked.glyphsMissing}`);
   if (baked.xfaRemoved) log('[pdf] xfa-removed');
   // Written on a rewrite of the stored file, the bake is one whatever the writer appended to it.

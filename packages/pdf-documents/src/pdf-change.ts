@@ -25,12 +25,14 @@ import type { AddedPictureEntry } from './added-picture';
 import type { AddedShapeEntry } from './added-shape';
 import type { AddedLinkEntry, AddedLinkTo } from './added-link';
 import type { LinkLook } from './link-look';
+import { PlaceId } from './named-place';
 import type { StampPicture } from './custom-stamp';
 import { ObjectKey, ObjectName, TextBoxEntry, TextBoxGroupEntry } from './text-box-entry';
 import { wordsDiff } from './words-diff';
 
 /** The roots a change reaches; the others join as what they hold is built. */
-export type PdfChangeRoot = 'marks' | 'fieldValues' | 'pages' | 'objects' | 'boxes' | 'removed';
+export type PdfChangeRoot =
+  'marks' | 'fieldValues' | 'pages' | 'objects' | 'boxes' | 'places' | 'removed';
 
 /** An entry's properties, each a whole value. */
 export type PdfEntry = Readonly<Record<string, unknown>>;
@@ -92,7 +94,7 @@ export type MarkLook = Partial<
 export type MarkChange = MarkLook & Partial<MarkPlace>;
 
 /** What of the stored file a deletion names (the layout's `removed`). */
-export type RemovedKind = 'mark' | 'field' | 'object' | 'link';
+export type RemovedKind = 'mark' | 'field' | 'object' | 'link' | 'place';
 
 export type PdfChangesetResult =
   /** `back`: the changes that take the changeset back, to be made in the order given. */
@@ -197,6 +199,13 @@ function write(doc: Y.Doc, change: PdfChange): void {
     for (const key of change.unset) entry.delete(key);
   }
 }
+
+/** A named place added, as its change puts it (live-editing-and-storage.md "The layout": A named place). */
+export type AddedPlaceEntry = {
+  readonly name: string;
+  readonly page: PageName;
+  readonly at: readonly [number, number] | null;
+};
 
 /** What a picture's entry holds now of its description and the picture in its place. */
 type HeldPicture = { readonly alt?: string; readonly picture?: StampPicture };
@@ -417,6 +426,26 @@ export const PdfChange = {
     id: ObjectKey.of(page, object),
     put: { kind: 'object' },
   }),
+
+  /** A named place added (objects.md "Named places": Add place), put whole under its fresh id. */
+  addPlace: (id: PlaceId, entry: AddedPlaceEntry): PdfChange => ({
+    root: 'places',
+    id,
+    put: { name: entry.name, page: entry.page, at: entry.at ? [...entry.at] : null },
+  }),
+  /**
+   * A named place renamed: an added one's name set, so another person's change to it stands; one of the file put
+   * under its id, its name in the file kept.
+   */
+  renamePlace: (id: PlaceId, name: string): PdfChange =>
+    PlaceId.isFile(id)
+      ? { root: 'places', id, put: { name } }
+      : { root: 'places', id, set: { name }, unset: [] },
+  /** A named place deleted: an added one's entry gone; one of the file named gone in `removed`. */
+  removePlace: (id: PlaceId): PdfChange =>
+    PlaceId.isFile(id)
+      ? { root: 'removed', id, put: { kind: 'place' } }
+      : { root: 'places', id, remove: true },
 
   /** A text box grouped by hand (editing-text.md "Split and Join"), put whole under its page and first fragment. */
   groupTextBox: (page: PageName, lines: readonly (readonly number[])[]): PdfChange => {

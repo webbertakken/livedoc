@@ -39,19 +39,43 @@ describe('AddedLink', () => {
   });
 
   it('leads a press to the page’s top, or to the address', () => {
-    expect(AddedLink.target({ page: PAGE })).toEqual({
+    expect(AddedLink.target({ page: PAGE }, [])).toEqual({
       kind: 'place',
       page: PAGE,
       x: null,
       y: null,
     });
-    expect(AddedLink.target({ address: 'mailto:ada@example.com' })).toEqual({
+    expect(AddedLink.target({ address: 'mailto:ada@example.com' }, [])).toEqual({
       kind: 'address',
       address: 'mailto:ada@example.com',
     });
   });
 
+  // objects.md "Named places": an added link holds the place, never its name.
+  it('leads a press to its place where it is listed, and nowhere where it was deleted', () => {
+    const listed = [{ id: 'f:intro', name: 'Intro', page: PAGE, at: [1, 2] }] as const;
+    expect(AddedLink.target({ place: 'f:intro' }, listed)).toEqual({
+      kind: 'place',
+      page: PAGE,
+      x: 1,
+      y: 2,
+      place: 'f:intro',
+    });
+    expect(AddedLink.target({ place: 'f:gone' }, listed)).toEqual({ kind: 'place-deleted' });
+  });
+
+  it('reads an entry to a place by its id, and none to an id that is no place’s', () => {
+    const good = { kind: 'link', rect: [10, 20, 110, 40], to: { place: 'n:abc' } };
+    expect(AddedLink.parse(good)?.to).toEqual({ place: 'n:abc' });
+    expect(AddedLink.parse({ ...good, to: { place: 'Intro' } })).toBeNull();
+    expect(AddedLink.parse({ ...good, to: { place: 'f:' } })).toBeNull();
+  });
+
   it('carries a file link’s page or address, and nothing else', () => {
+    expect(
+      AddedLink.toOfTarget({ kind: 'place', page: PAGE, x: 10, y: 20, place: 'f:intro' }),
+    ).toEqual({ place: 'f:intro' });
+    expect(AddedLink.toOfTarget({ kind: 'place-deleted' })).toBeNull();
     expect(AddedLink.toOfTarget({ kind: 'place', page: PAGE, x: 10, y: 20 })).toEqual({
       page: PAGE,
     });

@@ -15,6 +15,7 @@ import type { ShapeRestyle } from './shape-look';
 import { AddedPicture, type AddedPictureRead } from './added-picture';
 import { AddedShape, type AddedShapeRead } from './added-shape';
 import { AddedLink, type AddedLinkRead } from './added-link';
+import { NamedPlace, PlaceId, type PlaceEntry } from './named-place';
 import type { StampPicture } from './custom-stamp';
 import { PdfChange, type RemovedKind } from './pdf-change';
 import { AddedName } from './added-text-box';
@@ -38,6 +39,7 @@ export const PDF_ROOTS = [
   'boxes',
   'fields',
   'document',
+  'places',
   'recognised',
   'removed',
 ] as const;
@@ -302,6 +304,19 @@ export const PdfLiveChanges = {
       .map(({ link }) => link);
   },
   /**
+   * The named places added, and the file's renamed (objects.md "Named places"), by id; an entry that is no place is
+   * left out. A place of the file deleted is in `removed`.
+   */
+  placeEntries: (doc: Y.Doc): ReadonlyMap<PlaceId, PlaceEntry> => {
+    const entries = new Map<PlaceId, PlaceEntry>();
+    for (const [key, entry] of doc.getMap<unknown>('places').entries()) {
+      const id = PlaceId.parse(key);
+      const read = id && entry instanceof Y.Map ? NamedPlace.parse(id, entry.toJSON()) : null;
+      if (id && read) entries.set(id, read);
+    }
+    return entries;
+  },
+  /**
    * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, a text
    * box edited, a picture or shape placed or deleted, or a picture added. Such a bake does not begin with the stored
    * file.
@@ -317,7 +332,13 @@ export const PdfLiveChanges = {
     const removed = new Map<string, RemovedKind>();
     for (const [id, entry] of doc.getMap<Y.Map<unknown>>('removed').entries()) {
       const kind = entry.get('kind');
-      if (kind === 'mark' || kind === 'field' || kind === 'object' || kind === 'link')
+      if (
+        kind === 'mark' ||
+        kind === 'field' ||
+        kind === 'object' ||
+        kind === 'link' ||
+        kind === 'place'
+      )
         removed.set(id, kind);
     }
     return removed;

@@ -7,6 +7,7 @@ import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
 import type { PageFont } from './page-fonts';
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS } from '../limits';
 import type { ShownFields } from './show-fields';
+import type { PlacesWalked } from './read-places';
 
 export type Pdfium = WrappedPdfiumModule;
 
@@ -80,6 +81,8 @@ export class ReaderFile {
   readonly pageFonts = new Map<number, readonly PageFont[]>();
   /** The values people filled in, as the form shows them (fields.md "Filling"); null until any is shown. */
   shownFields: ShownFields | null = null;
+  /** The named places, walked once for the open file (read-places.ts). */
+  places: PlacesWalked | null = null;
 
   constructor(pdfium: Pdfium) {
     this.p = pdfium;
@@ -244,6 +247,7 @@ export class ReaderFile {
     this.boxFonts.clear();
     this.pageFonts.clear();
     this.shownFields = null;
+    this.places = null;
     this.doc = 0;
     this.memory = 0;
     this.count = 0;
