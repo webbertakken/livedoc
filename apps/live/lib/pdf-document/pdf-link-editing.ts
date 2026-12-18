@@ -1,10 +1,11 @@
 // The link editor of a PDF's Link tool (docs/specs/035-pdf-documents/objects.md "Links": The Link tool): what Link
-// offers as it is typed in (the document's pages, then the person's LiveDoc documents), what a link's Link holds when
-// it is opened, and what applying what was typed makes of it: a page, an address a reader may open, its removal,
-// or why it is refused. Pure.
+// offers as it is typed in (the document's pages, its named places, then the person's LiveDoc documents), what a
+// link's Link holds when it is opened, and what applying what was typed makes of it: a page, a named place, an
+// address a reader may open, its removal, or why it is refused. Pure.
 import {
   AddedLink,
   LinkTarget,
+  NamedPlace,
   PDF_LINK_MAX_CHARS,
   type AddedLinkTo,
   type PageInfo,
@@ -21,20 +22,36 @@ import {
 /** The groups Link offers, in order (objects.md "Links": The Link tool). */
 export const PDF_LINK_GROUPS = [
   ['pages', 'Pages'],
+  ['places', 'Places'],
   ['documents', 'LiveDoc documents'],
 ] as const;
 
-/** The most pages Link offers at once, as many as it offers documents (default). */
+/** The most pages, and the most places, Link offers at once, as many as it offers documents (default). */
 export const PDF_LINK_PAGES_MAX = 8;
 
 /** Said under Link where the address is one a reader would not open (objects.md "Errors"). */
 export const PDF_LINK_REFUSED = 'Links can go to web addresses (http, https) and email addresses.';
 /** Said under Link where the address is past PDF_LINK_MAX_CHARS (objects.md "Errors"). */
 export const PDF_LINK_TOO_LONG = 'Use a shorter address';
+/** Said under Link where `#nameddest=` names no place of the document (objects.md "Errors", default). */
+export const PDF_PLACE_UNKNOWN = 'No place in this PDF has this name.';
 
 type Page = Pick<PageInfo, 'name' | 'label'>;
 
 const PAGE_HREF = /^#page=(\d+)$/;
+const PLACE_HREF = /^#nameddest=(.+)$/;
+
+/** Link's text for a named place: its name, as a reader's address names one. */
+export const placeHref = (name: string): string => `#nameddest=${name}`;
+
+/** A place's name as Link holds it: as typed, or percent-decoded where it was written so. */
+function placeNameOf(written: string): string {
+  try {
+    return decodeURIComponent(written);
+  } catch {
+    return written;
+  }
+}
 
 /** Link's text for a page of the document: its number, counted from one. */
 export const pageHref = (number: number): string => `#page=${number}`;
@@ -42,12 +59,16 @@ export const pageHref = (number: number): string => `#page=${number}`;
 /** What a page is called in Link's offers: its label where the file gives one, else its number. */
 const pageLabel = (page: Page, at: number): string => `Page ${page.label ?? String(at + 1)}`;
 
-/** What Link offers for what is typed: once a word is typed, the pages it starts, then the documents it names. */
+/**
+ * What Link offers for what is typed: once a word is typed, the pages it starts, the places whose name it starts,
+ * then the documents it names.
+ */
 export function pdfLinkOffers(
   typed: string,
   pages: readonly Page[],
   documents: readonly LinkDocument[],
   origin: string,
+  places: readonly NamedPlace[],
 ): OfficeLinkOffer[] {
   const word = typed
     .trim()
@@ -70,8 +91,22 @@ export function pdfLinkOffers(
             label: pageLabel(page, at),
             value: pageHref(at + 1),
           }));
+  const start = typed.trim().toLowerCase();
+  const placeOffers =
+    start === ''
+      ? []
+      : places
+          .filter((place) => place.name.toLowerCase().startsWith(start))
+          .slice(0, PDF_LINK_PAGES_MAX)
+          .map((place) => ({
+            group: 'places',
+            key: `l:${place.id}`,
+            label: place.name,
+            value: placeHref(place.name),
+          }));
   return [
     ...pageOffers,
+    ...placeOffers,
     ...matchingDocuments(documents, typed).map((d) => ({
       group: 'documents',
       key: `d:${d.id}`,
@@ -82,29 +117,56 @@ export function pdfLinkOffers(
 }
 
 /**
- * What Link holds as a link's editor opens: its page's text, or its address; empty for a page gone, a file or an
- * action (objects.md "Links": a link of the file).
+ * What Link holds as a link's editor opens: its place's name, its page's text, or its address; empty for a page or a
+ * place gone, a file or an action (objects.md "Links": a link of the file).
  */
-export function pdfTargetHref(target: LinkTarget, pages: readonly Page[]): string {
+export function pdfTargetHref(
+  target: LinkTarget,
+  pages: readonly Page[],
+  places: readonly NamedPlace[],
+): string {
   if (target.kind === 'address') return target.address;
   if (target.kind !== 'place') return '';
+  if (target.place) {
+    const place = NamedPlace.find(places, target.place);
+    return place ? placeHref(place.name) : '';
+  }
   const at = pages.findIndex((page) => page.name === target.page);
   return at < 0 ? '' : pageHref(at + 1);
 }
 
 /** What Link holds as an added link's editor opens. */
-export const pdfLinkHref = (to: AddedLinkTo, pages: readonly Page[]): string =>
-  pdfTargetHref(AddedLink.target(to), pages);
+export const pdfLinkHref = (
+  to: AddedLinkTo,
+  pages: readonly Page[],
+  places: readonly NamedPlace[],
+): string => pdfTargetHref(AddedLink.target(to, places), pages, places);
 
 /** What applying Link makes: where the link goes, its removal (Link empty), or why it is refused. */
 export type PdfLinkApplied =
   | { readonly kind: 'to'; readonly to: AddedLinkTo }
   | { readonly kind: 'none' }
-  | { readonly kind: 'refused'; readonly reason: 'scheme' | 'length'; readonly problem: string };
+  | {
+      readonly kind: 'refused';
+      readonly reason: 'scheme' | 'length' | 'place';
+      readonly problem: string;
+    };
 
-export function pdfLinkApplied(typed: string, pages: readonly Page[]): PdfLinkApplied {
+export function pdfLinkApplied(
+  typed: string,
+  pages: readonly Page[],
+  places: readonly NamedPlace[],
+): PdfLinkApplied {
   const text = typed.trim();
   if (text === '') return { kind: 'none' };
+  const named = PLACE_HREF.exec(text);
+  if (named) {
+    const name = placeNameOf(named[1]!);
+    const place = places.find((candidate) => candidate.name === name);
+    return place
+      ? { kind: 'to', to: { place: place.id } }
+      : { kind: 'refused', reason: 'place', problem: PDF_PLACE_UNKNOWN };
+  }
   const page = PAGE_HREF.exec(text);
   if (page) {
     const at = Number(page[1]) - 1;
@@ -127,12 +189,17 @@ export function pdfLinkApplied(typed: string, pages: readonly Page[]): PdfLinkAp
 /** Where a link goes, as telemetry names it (objects.md "Telemetry and observability"). */
 export const PDF_LINK_TYPES = {
   page: 'Page',
+  place: 'Place',
   address: 'Address',
   document: 'Document',
 } as const;
 
 /** Where a link goes, as its telemetry type and log line name it: never the address itself. */
-export function pdfLinkKind(to: AddedLinkTo, origin: string): 'page' | 'address' | 'document' {
+export function pdfLinkKind(
+  to: AddedLinkTo,
+  origin: string,
+): 'page' | 'place' | 'address' | 'document' {
   if ('page' in to) return 'page';
+  if ('place' in to) return 'place';
   return documentIdOf(to.address, origin) === null ? 'address' : 'document';
 }

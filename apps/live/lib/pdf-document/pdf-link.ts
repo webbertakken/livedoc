@@ -9,6 +9,9 @@ import {
   type PageName,
 } from '@livedoc/pdf-documents';
 
+/** Said of a link whose named place was deleted (objects.md "Errors"). */
+export const PDF_PLACE_DELETED = 'This place is no longer in this PDF.';
+
 export type PdfLinkOutcome =
   /** A place: its page, and its point in page space where the file names one. */
   | {
@@ -18,6 +21,8 @@ export type PdfLinkOutcome =
       readonly y: number | null;
     }
   | { readonly kind: 'nowhere' }
+  /** A named place deleted: said so, never followed (objects.md "Named places"). */
+  | { readonly kind: 'place-deleted' }
   | { readonly kind: 'ask'; readonly address: string }
   | { readonly kind: 'refused'; readonly address: string }
   | { readonly kind: 'file'; readonly path: string }
@@ -34,6 +39,8 @@ export function pdfLinkOutcome(
       const index = pages.indexOf(target.page);
       return index < 0 ? { kind: 'nowhere' } : { kind: 'go', index, x: target.x, y: target.y };
     }
+    case 'place-deleted':
+      return { kind: 'place-deleted' };
     case 'address':
       return { kind: 'ask', address: target.address };
     case 'refused':
@@ -59,6 +66,8 @@ export function pdfLinkName(
       if (at < 0) return 'Link that goes nowhere';
       return `Link to page ${pages[at]!.label ?? String(at + 1)}`;
     }
+    case 'place-deleted':
+      return 'Link to a place no longer in this PDF';
     case 'address':
     case 'refused':
       return `Link to ${target.address}`;
@@ -85,4 +94,21 @@ export function placeOnPage(
   const corner = PageView.toPage(matrix, { x: 0, y: 0 }) ?? { x: 0, y: 0 };
   const at = PageView.toView(matrix, { x: point.x ?? corner.x, y: point.y ?? corner.y });
   return { across: within(at.x / shown.width), down: within(at.y / shown.height) };
+}
+
+/**
+ * A place on a page as shown, as fractions of its width and height from its top left, read back into page space
+ * through the page's matrix: where Add place puts a place (objects.md "Named places"). Held to a hundredth of a point.
+ */
+export function pointOnPage(
+  matrix: PageMatrix,
+  shown: { width: number; height: number },
+  place: { across: number; down: number },
+): readonly [number, number] {
+  const point = PageView.toPage(matrix, {
+    x: place.across * shown.width,
+    y: place.down * shown.height,
+  }) ?? { x: 0, y: 0 };
+  const hundredth = (value: number) => Math.round(value * 100) / 100;
+  return [hundredth(point.x), hundredth(point.y)];
 }

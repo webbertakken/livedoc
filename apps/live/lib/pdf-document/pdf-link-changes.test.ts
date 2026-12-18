@@ -39,7 +39,7 @@ const added = (): PdfLinkPressed => {
       name,
       rect: [10, 20, 110, 40],
       to: { page: PAGE },
-      target: AddedLink.target({ page: PAGE }),
+      target: AddedLink.target({ page: PAGE }, []),
       look: LOOK,
     },
   };

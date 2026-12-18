@@ -5,12 +5,12 @@
 // Format > Lock, the marks' check, locks the selected link or unlocks it. Each change is one step of undo; a link of the
 // file restyled or locked becomes one LiveDoc added, its look and lock carried. A locked link is not restyled.
 import { useCallback, useMemo, useState } from 'react';
-import type { LinkLook, PageInfo } from '@livedoc/pdf-documents';
+import { NamedPlace, type LinkLook, type PageInfo } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { LINK_PROPERTIES, LOCK_MARKS } from './pdf-menus';
-import { pdfLinkName } from './pdf-link';
+import { PDF_PLACE_DELETED, pdfLinkName } from './pdf-link';
 import {
   carried,
   lockedOf,
@@ -48,14 +48,20 @@ export type PdfLinkProperties = {
   readonly actions: OfficeActions;
 };
 
-/** Where a link goes, as Goes to reads it: "Page 3", the address, or that it is not followed here. */
+/**
+ * Where a link goes, as Goes to reads it: a named place's name, "Page 3", the address, that its place was deleted,
+ * or that it is not followed here.
+ */
 export function goesToOf(
   pressed: PdfLinkPressed,
   pages: readonly Pick<PageInfo, 'name' | 'label'>[],
+  places: readonly NamedPlace[],
 ): string {
-  const { target } = pressed.link;
+  const target = NamedPlace.resolve(pressed.link.target, places);
   if (target.kind === 'file' || target.kind === 'action') return NOT_FOLLOWED_COPY;
+  if (target.kind === 'place-deleted') return PDF_PLACE_DELETED;
   if (target.kind !== 'place') return target.address;
+  if (target.place) return NamedPlace.find(places, target.place)?.name ?? PDF_PLACE_DELETED;
   // "Link to page 3" as "Page 3".
   return pdfLinkName(target, pages).replace(/^Link to page/, 'Page');
 }
@@ -76,6 +82,7 @@ export function usePdfLinkProperties({
   offered,
   chosen,
   pages,
+  places,
   change,
 }: {
   // The Link tool is in hand in Editing, for a session that may change the page.
@@ -83,6 +90,8 @@ export function usePdfLinkProperties({
   // The selected link as it stands now; null for none.
   chosen: { readonly index: number; readonly pressed: PdfLinkPressed } | null;
   pages: readonly Pick<PageInfo, 'name' | 'label'>[] | null;
+  // The named places as listed: Goes to names a place by its name.
+  places: readonly NamedPlace[];
   // A link changed, one step of undo; whether it was written.
   change: (index: number, changed: PdfLinkChanged | null) => boolean;
 }): PdfLinkProperties {
@@ -137,7 +146,7 @@ export function usePdfLinkProperties({
       link:
         pressed && pages
           ? {
-              goesTo: goesToOf(pressed, pages),
+              goesTo: goesToOf(pressed, pages, places),
               look,
               locked,
               restylable: !locked && carried(pressed),
@@ -148,5 +157,5 @@ export function usePdfLinkProperties({
       setLocked,
       actions,
     };
-  }, [chosen, pages, offered, opened, open, close, focusNonce, change]);
+  }, [chosen, pages, places, offered, opened, open, close, focusNonce, change]);
 }

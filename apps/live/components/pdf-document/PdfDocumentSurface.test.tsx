@@ -125,8 +125,12 @@ function show(
   home: 'room' | 'this-browser' = 'room',
   chrome: OfficeChrome | null = null,
 ) {
-  // Every engine here reads no thread and no signature of its file's own unless a test says so.
-  const unread = { fileThreads: async () => [], signatures: async () => [] };
+  // Every engine here reads no thread, no signature and no named place of its file's own unless a test says so.
+  const unread = {
+    fileThreads: async () => [],
+    signatures: async () => [],
+    places: async () => ({ places: [], cut: false, skipped: 0 }),
+  };
   open.now =
     now.phase === 'ready'
       ? { ...now, engine: { ...unread, ...(now.engine as object) } as never }

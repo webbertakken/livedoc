@@ -5,13 +5,14 @@
 // drawn, so the scrollbar is true from the first frame; only pages near view hold a picture, and a page far from view
 // lets its picture go.
 import { useCallback, useMemo, useRef, useSyncExternalStore, type KeyboardEvent } from 'react';
-import type {
-  LinkTarget,
-  PageInfo,
-  PageTurns,
-  PdfEngine,
-  Quad,
-  TextSelection,
+import {
+  NamedPlace,
+  type LinkTarget,
+  type PageInfo,
+  type PageTurns,
+  type PdfEngine,
+  type Quad,
+  type TextSelection,
 } from '@livedoc/pdf-documents';
 import { pdfLinkName } from '@/lib/pdf-document/pdf-link';
 import { CSS_PER_POINT, type PdfPageLayout } from '@/lib/pdf-document/pdf-page-layout';
@@ -60,7 +61,7 @@ const NO_TEXTS: readonly PdfPeerText[] = [];
 const NO_PEER_FIELDS: readonly PdfPeerField[] = [];
 const NO_PEER_TYPING: readonly PdfPeerTyping[] = [];
 const NO_DRAFTS: readonly PdfPeerDraft[] = [];
-const NO_LINK_EDITS: PdfLinkEdits = { added: new Map(), removed: new Set() };
+const NO_LINK_EDITS: PdfLinkEdits = { added: new Map(), removed: new Set(), places: [] };
 
 export function PdfPages({
   attach,
@@ -198,7 +199,12 @@ export function PdfPages({
     };
   }, [drawer, viewStore]);
   const byPage = useSyncExternalStore(marks.subscribe, marks.get, marks.get);
-  const linkName = useCallback((target: LinkTarget) => pdfLinkName(target, pages), [pages]);
+  // A link naming a place is named for where it goes now (objects.md "Named places").
+  const { places } = linkEdits;
+  const linkName = useCallback(
+    (target: LinkTarget) => pdfLinkName(NamedPlace.resolve(target, places), pages),
+    [pages, places],
+  );
   // The marks collaborators hold, by page name: only a page someone holds a mark of is drawn again as they move.
   const holds = useMemo(() => {
     const out = new Map<string, readonly PdfPeerHold[]>();

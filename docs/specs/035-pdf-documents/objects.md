@@ -315,18 +315,24 @@ its catalogue's `Dests`; LiveDoc reads both, the tree winning where a name is in
 - **Add place** `(default)`, in Editing, a button above the list: adds a place at the view in front, the place at the
   view's top left ([Reading surface](reading-surface.md#the-pages)), named "Place <n>", the lowest `n` no place has,
   and puts its name in a field to rename at once, selected. One step of undo.
+- **The row's menu** `(default)`: in Editing, a row shows a More actions button (⋮) on hover or focus, and a right-click
+  on the row opens the same menu: **Rename**, **Delete**.
 - **Rename** (F2, or the row's menu): the name becomes a field; Enter or leaving it applies, Escape puts it back. A name
   is trimmed; one that is empty, longer than `PDF_PLACE_NAME_MAX`, or another place's already is refused under the
   field, the field kept open. One step of undo.
 - **Delete** (Delete, or the row's menu) deletes it at once, one step of undo, asking nothing `(default)`.
 - **A place of the file renamed** keeps its old name in the file beside its new one, so the file's own links and
-  bookmarks naming it still reach it; only the new name is listed `(default)`. **A place of the file deleted** leaves
-  the file's links and bookmarks naming it going nowhere, as Acrobat does.
+  bookmarks naming it still reach it; only the new name is listed `(default)`. Once the stored file is replaced, the
+  file holds both names and both are listed `(default)`. **A place of the file deleted** leaves the file's links and
+  bookmarks naming it going nowhere, as Acrobat does, here at once as in the file.
 - **A link to a named place**: the link editor's Link offers **Places** after Pages, the places whose name starts with
-  what is typed, at most 8, each "<name>", Link `#nameddest=<name>`; typing `#nameddest=<name>` names one too. An added
+  what is typed, at most 8, each "<name>", Link `#nameddest=<name>`; typing `#nameddest=<name>` names one too, the name
+  as typed or percent-encoded, and one no place has is refused under Link. An added
   link holds the place, never its name, so renaming a place keeps every link to it. A link whose place was deleted
   reads "This place is no longer in this PDF." under Goes to, and a press on it says so and goes nowhere `(default)`.
-  A link of the file naming a place is read as going to that place: Link holds `#nameddest=<name>`.
+  A link to a place reads the place's name under Goes to `(default)`. A link or a bookmark of the file naming a place
+  is read as going to that place: Link holds `#nameddest=<name>`. The reader answers a named destination with the
+  very object the place names, so a link is known to name a place where its destination is that object.
 - **Together**: a place added, renamed or deleted shows for everyone at once; two people renaming one place, the later
   write wins; a name another person took meanwhile is still refused when applied.
 
@@ -420,15 +426,17 @@ Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Sha
 type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|failed>`,
   `[pdf] picture-saved type=<jpeg|png>`, `[pdf] shape-added kind=<line|rectangle|ellipse|polygon>`,
   `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,
-  `[pdf] link-address-refused reason=<scheme|length>`, `[pdf] link-added page=<n> to=<page|address|document>`,
-  `[pdf] link-changed page=<n> to=<page|address|document>`, `[pdf] link-removed page=<n>`,
+  `[pdf] link-address-refused reason=<scheme|length|place>`, `[pdf] link-added page=<n> to=<page|place|address|document>`,
+  `[pdf] link-changed page=<n> to=<page|place|address|document>`, `[pdf] link-removed page=<n>`,
   `[pdf] links-written count=<n> lost=<n>`, `[pdf] links-removed count=<n>`, `[pdf] links-removed-failed`,
   `[pdf] link-placed page=<n> change=<moved|resized>`,
   `[pdf] link-restyled page=<n> look=<visible|invisible|colour|width|style>`,
   `[pdf] link-locked page=<n> locked=<bool>`,
   `[pdf] link-locked-refused page=<n> change=<moved|resized|retargeted|restyled|deleted>`,
-  `[pdf] places-read count=<n> tree=<n> old=<n> cut=<bool>`, `[pdf] places-failed`,
+  `[pdf] places-read count=<n> skipped=<n> cut=<bool>` (skipped: a name read before, one no place id holds, or one
+  naming no destination on a page of the file), `[pdf] places-failed`,
   `[pdf] place-changed change=<added|renamed|deleted>`, `[pdf] place-refused reason=<empty|long|taken>`,
+  `[pdf] place-change-failed reason=<refusal>`,
   `[pdf] places-written count=<n> lost=<n>`.
 
 ## Errors
@@ -447,4 +455,5 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
 | A place's name is too long | "Use a shorter name (127 characters at most)." `(default)`                               |
 | A place's name is taken    | "Another place has this name." `(default)`                                               |
 | A link's place is deleted  | "This place is no longer in this PDF." `(default)`                                       |
+| A link names no place      | "No place in this PDF has this name." `(default)`                                        |
 | The guard fails            | "This page couldn't be changed without changing other parts of it." The change is undone |

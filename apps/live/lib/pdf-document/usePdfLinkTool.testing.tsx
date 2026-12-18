@@ -2,7 +2,7 @@
 import { renderHook } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
-import { PageName, PdfLiveChanges } from '@livedoc/pdf-documents';
+import { PageName, PdfLiveChanges, type NamedPlace } from '@livedoc/pdf-documents';
 import { usePdfLinkEdits } from './usePdfLinkEdits';
 import { usePdfLinkTool, type PdfLinkLive } from './usePdfLinkTool';
 
@@ -10,6 +10,8 @@ export const PAGES = [
   { name: PageName.ofObject(4), label: null },
   { name: PageName.ofObject(9), label: null },
 ];
+/** No named places: a stable list, as the surface hands one. */
+export const NO_PLACES: readonly NamedPlace[] = [];
 export const ANCHOR = { left: 10, top: 20, bottom: 40 };
 export const RECT = [72, 700, 216, 718] as const;
 export const FILE_LINK = {
@@ -32,7 +34,10 @@ export const shownOf = (editor: unknown) => (editor as Shown).props.children;
 export const editorOf = (editor: unknown): EditorProps => shownOf(editor)[0]!.props;
 export const dialogOf = (editor: unknown): DialogProps => shownOf(editor)[1].props;
 
-export function setUp(flags = { writable: true, editing: true }) {
+export function setUp(
+  flags = { writable: true, editing: true },
+  places: readonly NamedPlace[] = NO_PLACES,
+) {
   const doc = PdfLiveChanges.load();
   const onProblem = vi.fn<(problem: string) => void>();
   const steps: string[] = [];
@@ -50,9 +55,15 @@ export function setUp(flags = { writable: true, editing: true }) {
   };
   const view = renderHook(
     (props: { writable: boolean; editing: boolean }) => {
-      const links = usePdfLinkEdits(doc, PAGES);
+      const links = usePdfLinkEdits(doc, PAGES, places);
       return {
-        tool: usePdfLinkTool(live, { ...props, documents: [], edits: links, onProblem }),
+        tool: usePdfLinkTool(live, {
+          ...props,
+          documents: [],
+          places,
+          edits: links,
+          onProblem,
+        }),
         links,
       };
     },

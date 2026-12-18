@@ -1991,8 +1991,8 @@ export const PDF_LINKS_ADDED = chart(
   'Pdf',
   'Added',
   'PDF Links Added',
-  'A link added to a PDF page in Editing, by where it goes: another page, an address or a LiveDoc document.',
-  { types: ['Link.Page', 'Link.Address', 'Link.Document'], rising: 'good' },
+  'A link added to a PDF page in Editing, by where it goes: another page, a named place, an address or a LiveDoc document.',
+  { types: ['Link.Page', 'Link.Place', 'Link.Address', 'Link.Document'], rising: 'good' },
 );
 
 // objects.md "Links": where a link added to a PDF page goes, changed in Editing.
@@ -2004,6 +2004,7 @@ export const PDF_LINKS_CHANGED = chart(
   {
     types: [
       'Link.Page',
+      'Link.Place',
       'Link.Address',
       'Link.Document',
       'Link.Moved',
@@ -2014,6 +2015,23 @@ export const PDF_LINKS_CHANGED = chart(
     ],
     rising: 'neutral',
   },
+);
+
+// objects.md "Named places": a named place of a PDF added, renamed or deleted in Editing.
+export const PDF_PLACES_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Places Added',
+  'A named place added to a PDF with Add place, in Editing.',
+  { types: ['Place'], rising: 'good' },
+);
+
+export const PDF_PLACES_RENAMED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Places Renamed',
+  'A named place of a PDF renamed in the Places tab, in Editing.',
+  { types: ['Place.Renamed'], rising: 'neutral' },
 );
 
 // objects.md "Telemetry and observability": a picture of a PDF page saved as the file holds it.
@@ -2030,8 +2048,8 @@ export const PDF_OBJECTS_DELETED = chart(
   'Pdf',
   'Deleted',
   'PDF Objects Deleted',
-  'A picture, a shape or a link of a PDF page deleted in Editing, or every link with Remove all links.',
-  { types: ['Picture', 'Shape', 'Link', 'AllLinks'], rising: 'neutral' },
+  'A picture, a shape, a link or a named place of a PDF deleted in Editing, or every link with Remove all links.',
+  { types: ['Picture', 'Shape', 'Link', 'AllLinks', 'Place'], rising: 'neutral' },
 );
 
 // editing-text.md "Missing glyphs": a PDF text box set partly in a face of LiveDoc's, its file's font lacking a glyph.
@@ -2384,6 +2402,8 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_SHAPES_ADDED,
     PDF_LINKS_ADDED,
     PDF_LINKS_CHANGED,
+    PDF_PLACES_ADDED,
+    PDF_PLACES_RENAMED,
     PDF_PICTURES_SAVED,
     PDF_FONTS_SUBSTITUTED,
     PDF_FIELDS_CLEARED,
