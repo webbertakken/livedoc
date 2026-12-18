@@ -281,7 +281,10 @@ test('a picture is cropped by its handle and by an arrow, written and undone', a
 
 // objects.md "Shapes": What restyles it. With the shape selected, the Shape group's Fill None empties it, its Colour
 // outlines it and Line width widens the outline; each written into the file, and Undo takes it back.
-test('a shape is restyled from the Shape group, written and undone', async ({ page, pageErrors }) => {
+test('a shape is restyled from the Shape group, written and undone', async ({
+  page,
+  pageErrors,
+}) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await withEditing(page);

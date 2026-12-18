@@ -265,12 +265,7 @@ export {
   type AddedPictureRead,
 } from './added-picture';
 export { ObjectEntry, type ObjectEntryRead } from './object-entry';
-export {
-  ShapeLook,
-  SHAPE_RESTYLE_KEYS,
-  type ShapeColour,
-  type ShapeRestyle,
-} from './shape-look';
+export { ShapeLook, SHAPE_RESTYLE_KEYS, type ShapeColour, type ShapeRestyle } from './shape-look';
 export { PageRules } from './page-rules';
 export { TextLook, type TextFace } from './text-look';
 export { intoFrame, outOfFrame, TextFragment, type TextFragmentRead } from './text-fragment';
