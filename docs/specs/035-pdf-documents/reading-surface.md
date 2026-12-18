@@ -744,6 +744,8 @@ Never a query, a page's text or a name.
 
 Fingerprints: `[pdf] view-display display=<name>`, `[pdf] view-zoomed zoom=<zoom> way=<way>`,
 `[pdf] view-went-to page=<n>`, `[pdf] view-kept page=<n> zoom=<zoom>`, `[pdf] view-turned turns=<0-3>`,
+`[pdf] view-place-kept page=<n> top=<px>`, `[pdf] view-place-dropped by=scroll`,
+`[pdf] page-painted page=<n> drawing=<n>`, `[pdf] page-let-go page=<n>`,
 `[pdf] tile-failed page=<n> again=<yes|no>`, `[pdf] thumbnail-failed page=<n>`,
 `[pdf] outline-failed`, `[pdf] link-opened scheme=<scheme>`,
 `[pdf] link-refused kind=<kind>`, `[pdf] text-copied chars=<n>`, `[pdf] text-copy-refused`, `[pdf] text-copy-failed`,
