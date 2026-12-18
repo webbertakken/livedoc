@@ -223,3 +223,58 @@ test('a picture is inserted, described, dropped, replaced and saved as it came',
   expect(readFileSync(file).equals(Buffer.from(TINY_JPEG))).toBe(true);
   expectNoPageErrors(pageErrors);
 });
+
+// objects.md "Pictures": Crop. Format > Crop puts the picture selected into cropping; a handle cuts its side, what is
+// left staying put, written as a clip; an arrow cuts more; one step of Undo gives each back.
+test('a picture is cropped by its handle and by an arrow, written and undone', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Objects.pdf', objectsPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await page.getByRole('button', { name: 'Object tool' }).click();
+  const picture = page.getByRole('button', { name: 'Picture, no description, page 1' });
+  await picture.focus();
+  await (await officeMenuItem(page, ['Format', 'Crop'])).click();
+  await expect(page.locator(`${OBJECTS} [data-pdf-object-cropping]`)).toHaveCount(8);
+  await expect(page.locator(`${OBJECTS} [data-pdf-object-handle="rotate"]`)).toHaveCount(0);
+
+  // The left handle dragged half way in: the picture's left half cut, its right half where it stood.
+  const left = page.locator(`${OBJECTS} [data-pdf-object-handle="-1,0"]`);
+  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
+  const perPoint = sheet.width / 612;
+  const handle = (await left.boundingBox())!;
+  const from = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 60 * perPoint, from.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator(`${OBJECTS} [data-pdf-object-uncut]`)).toBeVisible();
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 330, 640)).toEqual(WHITE);
+  await page.screenshot({ path: test.info().outputPath('pdf-object-cropped.png') });
+  const cropped = await downloadedPdf(page);
+  expect(colourAt(cropped, 400, 640)).toEqual(BLUE);
+
+  // ↓ cuts the bottom side: ⇧ ten points of it.
+  await picture.focus();
+  await page.keyboard.press('Shift+ArrowDown');
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 400, 605)).toEqual(WHITE);
+  expect(colourAt(await downloadedPdf(page), 400, 640)).toEqual(BLUE);
+
+  // Escape ends cropping, the tool still in hand; two steps of Undo give the picture back whole.
+  await page.keyboard.press('Escape');
+  await expect(page.locator(`${OBJECTS} [data-pdf-object-handle="rotate"]`)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Reviewing');
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 330, 605)).toEqual(BLUE);
+  expectNoPageErrors(pageErrors);
+});

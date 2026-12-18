@@ -10,7 +10,8 @@ import { NO_DESCRIPTION_HINT, PdfPageObjects } from './PdfPageObjects';
 
 // objects.md "Selecting", "Placing", "Keyboard and accessibility": with the Object tool in hand each picture and shape
 // is a button; a press selects the topmost and shows its handles; a drag moves it, a handle sizes it, the rotate handle
-// turns it, each written once let go; Escape puts it back; keys move, resize and delete the selected one.
+// turns it, each written once let go; Escape puts it back; keys move, resize and delete the selected one. In cropping
+// ("Pictures": Crop) its handles and arrows cut its sides.
 
 // A letter page drawn upright at one view unit a point, the window's pixels the view's.
 const MATRIX: PageMatrix = [1, 0, 0, -1, 0, 792];
@@ -32,6 +33,7 @@ function setUp(
     pictures: new Map(),
     tool: PdfTextBoxTool.create(),
     selection: PdfObjectSelection.create(),
+    cropping: PdfTextBoxTool.create(),
     place: vi.fn(() => true),
     remove: vi.fn(),
     add: vi.fn(() => null),
@@ -174,6 +176,41 @@ describe('a page’s pictures and shapes with the Object tool', () => {
     );
     fireEvent.keyDown(shape!, { key: 'Delete' });
     expect(edits.remove).toHaveBeenCalledWith(0, SHAPE);
+  });
+
+  it('cuts a picture in cropping by its handles and by arrows, its outline as uncut shown', async () => {
+    const { edits, layer } = setUp(new Map([[objectKey(0, 'o:1'), { cropTop: 0.5 }]]));
+    const [, picture] = await screen.findAllByRole('button');
+    act(() => edits.selection.set({ page: 0, object: PICTURE }));
+    act(() => edits.cropping.set(true));
+    expect(layer.querySelector('[data-pdf-object-handle="rotate"]')).toBeNull();
+    expect(layer.querySelectorAll('[data-pdf-object-cropping]')).toHaveLength(8);
+    // The outline as uncut reaches the picture's top as read; what is left ends half way.
+    expect(layer.querySelector('[data-pdf-object-uncut]')!.getAttribute('points')).toBe(
+      '120,192 240,192 240,112 120,112',
+    );
+    const left = layer.querySelector('[data-pdf-object-handle="-1,0"]')!;
+    drag(left, [120, 620], [150, 620]);
+    expect(edits.place).toHaveBeenLastCalledWith(
+      0,
+      PICTURE,
+      { cropTop: 0.5, cropLeft: 0.25 },
+      'cropped',
+    );
+    fireEvent.keyDown(picture!, { key: 'ArrowDown' });
+    expect(edits.place).toHaveBeenLastCalledWith(
+      0,
+      PICTURE,
+      { cropTop: 0.5, cropBottom: expect.closeTo(1 / 80) },
+      'cropped',
+    );
+    fireEvent.keyDown(picture!, { key: 'ArrowUp', altKey: true });
+    expect(edits.place).toHaveBeenLastCalledWith(
+      0,
+      PICTURE,
+      { cropTop: expect.closeTo(0.5 - 1 / 80) },
+      'cropped',
+    );
   });
 
   it('reads the page’s objects once a drawer has drawn it, and shows none deleted', async () => {

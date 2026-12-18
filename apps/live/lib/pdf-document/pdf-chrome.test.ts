@@ -49,6 +49,7 @@ import {
   EDIT_OBJECTS,
   INSERT_PICTURE,
   REPLACE_PICTURE,
+  CROP_PICTURE,
   PICTURE_ALT_TEXT,
   SAVE_PICTURE,
   PANEL_COMMENTS,
@@ -327,6 +328,8 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfObjectActions.ts: the Object tool and Format > Flip (objects.md "Selecting", "Placing").
     EDIT_OBJECTS,
     ...Object.keys(FLIP_ITEMS),
+    // Format > Crop puts the picture selected into cropping (objects.md "Pictures": Crop).
+    CROP_PICTURE,
     // usePdfPictures.ts: Insert > Picture and Format's Replace picture, Alt text and Save picture (objects.md
     // "Pictures").
     INSERT_PICTURE,

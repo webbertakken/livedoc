@@ -1,8 +1,9 @@
 // A picture's or a shape's place (docs/specs/035-pdf-documents/objects.md "Placing"): how far it is moved across and
 // up its page, its width and height as shares of its own, how far it is turned anticlockwise and whether it is
-// flipped, each absent where it is the object's own. About its middle as read it is sized and flipped along the page's
-// axes, then turned, then moved. And the gestures that change a place: a drag, a handle, the rotate handle, a flip, a
-// quarter turn. Pure geometry in page space; plain values, checked as they arrive from other people's browsers.
+// flipped, and the share of its bounds as read cut from each side by a crop, each absent where it is the object's own.
+// Its bounds are what a crop leaves; about their middle it is sized and flipped along the page's axes, then turned,
+// then moved. And the gestures that change a place: a drag, a handle, the rotate handle, a flip, a quarter turn, a
+// crop. Pure geometry in page space; plain values, checked as they arrive from other people's browsers.
 import type { PageMatrix, PagePoint } from './engine-contract';
 import { PDF_OBJECT_MIN_SIZE_PT, PDF_OBJECT_MOVE_MAX_PT, PDF_OBJECT_SCALE_MAX } from './limits';
 import { PageView } from './page-view';
@@ -17,6 +18,10 @@ export type ObjectPlace = {
   readonly turn?: number;
   readonly flipX?: true;
   readonly flipY?: true;
+  readonly cropLeft?: number;
+  readonly cropBottom?: number;
+  readonly cropRight?: number;
+  readonly cropTop?: number;
 };
 
 /** The properties of a place, in the order the layout names them. */
@@ -28,6 +33,10 @@ export const OBJECT_PLACE_KEYS = [
   'turn',
   'flipX',
   'flipY',
+  'cropLeft',
+  'cropBottom',
+  'cropRight',
+  'cropTop',
 ] as const satisfies readonly (keyof ObjectPlace)[];
 
 /** An object's bounds as read: `[left, bottom, right, top]` in page space. */
@@ -74,7 +83,14 @@ type Working = {
   turn?: number;
   flipX?: boolean;
   flipY?: boolean;
+  cropLeft?: number;
+  cropBottom?: number;
+  cropRight?: number;
+  cropTop?: number;
 };
+
+/** A crop's sides, in the order the layout names them. */
+const CROP_KEYS = ['cropLeft', 'cropBottom', 'cropRight', 'cropTop'] as const;
 
 /** The place with its own values left out: no move, scale 1, upright, unflipped. */
 function trimmed(place: Working): ObjectPlace {
@@ -86,6 +102,7 @@ function trimmed(place: Working): ObjectPlace {
   if (place.turn) out.turn = place.turn;
   if (place.flipX) out.flipX = true;
   if (place.flipY) out.flipY = true;
+  for (const key of CROP_KEYS) if (place[key]) out[key] = place[key];
   return out;
 }
 
@@ -113,7 +130,14 @@ export const ObjectPlace = {
         return null;
     if (turn !== undefined && (!finite(turn) || Math.abs(turn) >= 360)) return null;
     for (const flip of [flipX, flipY]) if (flip !== undefined && flip !== true) return null;
-    return trimmed({ moveX, moveY, scaleX, scaleY, turn, flipX, flipY } as Working);
+    const crop = CROP_KEYS.map((key) => value[key] ?? 0);
+    if (!crop.every((share) => finite(share) && share >= 0 && share < 1)) return null;
+    const [cropLeft, cropBottom, cropRight, cropTop] = crop as [number, number, number, number];
+    if (cropLeft + cropRight >= 1 || cropBottom + cropTop >= 1) return null;
+    return trimmed({
+      ...({ moveX, moveY, scaleX, scaleY, turn, flipX, flipY } as Working),
+      ...{ cropLeft, cropBottom, cropRight, cropTop },
+    });
   },
 
   /** Whether a place is the object's own: nothing moved, sized, turned or flipped. */
@@ -139,9 +163,22 @@ export const ObjectPlace = {
     return { set, unset };
   },
 
-  /** What carries the object as read to where its place puts it, about `bounds`' middle. */
+  /** The object's bounds as its crop leaves them: `bounds` as read, less the share cut from each side. */
+  box: (place: ObjectPlace | undefined, bounds: ObjectBounds): ObjectBounds => {
+    const [left, bottom, right, top] = bounds;
+    const width = right - left;
+    const height = top - bottom;
+    return [
+      left + width * (place?.cropLeft ?? 0),
+      bottom + height * (place?.cropBottom ?? 0),
+      right - width * (place?.cropRight ?? 0),
+      top - height * (place?.cropTop ?? 0),
+    ];
+  },
+
+  /** What carries the object as read to where its place puts it, about the middle of what its crop leaves. */
   matrix: (place: ObjectPlace | undefined, bounds: ObjectBounds): PageMatrix => {
-    const middle = middleOf(bounds);
+    const middle = middleOf(ObjectPlace.box(place, bounds));
     const [cos, sin] = cosSinOf(place?.turn ?? 0);
     const sx = (place?.scaleX ?? 1) * (place?.flipX ? -1 : 1);
     const sy = (place?.scaleY ?? 1) * (place?.flipY ? -1 : 1);
@@ -157,7 +194,7 @@ export const ObjectPlace = {
   /** The object's outline where its place puts it: its bounds' corners from the bottom left, anticlockwise. */
   corners: (place: ObjectPlace | undefined, bounds: ObjectBounds): readonly PagePoint[] => {
     const matrix = ObjectPlace.matrix(place, bounds);
-    const [left, bottom, right, top] = bounds;
+    const [left, bottom, right, top] = ObjectPlace.box(place, bounds);
     return [
       { x: left, y: bottom },
       { x: right, y: bottom },
@@ -166,9 +203,9 @@ export const ObjectPlace = {
     ].map((corner) => PageView.toView(matrix, corner));
   },
 
-  /** Where the object turns now: its middle as read, moved. */
+  /** Where the object turns now: the middle of what its crop leaves, moved. */
   pivot: (place: ObjectPlace | undefined, bounds: ObjectBounds): PagePoint => {
-    const middle = middleOf(bounds);
+    const middle = middleOf(ObjectPlace.box(place, bounds));
     return { x: middle.x + (place?.moveX ?? 0), y: middle.y + (place?.moveY ?? 0) };
   },
 
@@ -192,7 +229,7 @@ export const ObjectPlace = {
     by: PagePoint,
     free = false,
   ): ObjectPlace => {
-    const [left, bottom, right, top] = bounds;
+    const [left, bottom, right, top] = ObjectPlace.box(place, bounds);
     const own = { x: right - left, y: top - bottom };
     const scale = { x: place?.scaleX ?? 1, y: place?.scaleY ?? 1 };
     const flip = { x: place?.flipX ? -1 : 1, y: place?.flipY ? -1 : 1 };
@@ -240,5 +277,51 @@ export const ObjectPlace = {
   flipped: (place: ObjectPlace | undefined, axis: 'horizontal' | 'vertical'): ObjectPlace => {
     const key = axis === 'horizontal' ? 'flipX' : 'flipY';
     return trimmed({ ...place, [key]: !place?.[key] });
+  },
+
+  /**
+   * The place with `handle` dragged `by` points on the page in cropping (objects.md "Pictures": Crop): its side or
+   * corner cut in or given back, never past the bounds as read nor nearer the opposite side than
+   * PDF_OBJECT_MIN_SIZE_PT as it shows, and moved so that what is left stays where it stood. A side flat as read is
+   * never cut.
+   */
+  cropped: (
+    place: ObjectPlace | undefined,
+    bounds: ObjectBounds,
+    handle: ObjectHandle,
+    by: PagePoint,
+  ): ObjectPlace => {
+    const [left, bottom, right, top] = bounds;
+    const own = { x: right - left, y: top - bottom };
+    const scale = { x: place?.scaleX ?? 1, y: place?.scaleY ?? 1 };
+    const flip = { x: place?.flipX ? -1 : 1, y: place?.flipY ? -1 : 1 };
+    // The drag as the object stands unturned and unflipped, in its own points as read.
+    const along = turned(by, -(place?.turn ?? 0));
+    const pull = {
+      x: (along.x * flip.x) / scale.x,
+      y: (along.y * flip.y) / scale.y,
+    };
+    const next: Working = { ...place };
+    const cut = (axis: 'x' | 'y', way: number) => {
+      if (own[axis] < FLAT_PT || way === 0) return;
+      const [near, far] =
+        axis === 'x' ? (['cropLeft', 'cropRight'] as const) : (['cropBottom', 'cropTop'] as const);
+      const [side, opposite] = way > 0 ? [far, near] : [near, far];
+      const least = PDF_OBJECT_MIN_SIZE_PT / (own[axis] * scale[axis]);
+      const most = Math.max(0, 1 - (place?.[opposite] ?? 0) - least);
+      next[side] = clamp((place?.[side] ?? 0) - (way * pull[axis]) / own[axis], 0, most);
+    };
+    cut('x', handle.x);
+    cut('y', handle.y);
+    const cropped = trimmed(next);
+    // What is left stays: the middle's own shift, less where the place carries that shift.
+    const was = middleOf(ObjectPlace.box(place, bounds));
+    const now = middleOf(ObjectPlace.box(cropped, bounds));
+    const shift = { x: now.x - was.x, y: now.y - was.y };
+    const carried = turned(
+      { x: shift.x * scale.x * flip.x, y: shift.y * scale.y * flip.y },
+      place?.turn ?? 0,
+    );
+    return ObjectPlace.moved(cropped, { x: carried.x - shift.x, y: carried.y - shift.y });
   },
 } as const;

@@ -17,6 +17,7 @@ import type {
 import { ObjectName } from '../text-box-entry';
 import { applyTextEdits } from './drawn-text-edits';
 import { altOf, describe, newPicture, pictureBytesOf, putPicture } from './object-pictures';
+import { clipBoxOf, clipped } from './object-crop';
 import { readPageTags } from './read-tags';
 import type { ReaderFile } from './reader-file';
 import type { TagElement } from '../page-tags';
@@ -32,14 +33,25 @@ const OBJECT_PATH = 2;
 const OBJECT_IMAGE = 3;
 const FIGURE = 'Figure';
 
-/** The box around what an object draws, as the reader reckons it; null where it gives none. */
+/** The box around what an object draws, as the reader reckons it, cut by its clip; null where it gives none. */
 function boundsOf(file: ReaderFile, object: number, at: number): ObjectBounds | null {
   if (!file.p.FPDFPageObj_GetBounds(object, at, at + 4, at + 8, at + 12)) return null;
   const [left, bottom, right, top] = [0, 4, 8, 12].map((offset) =>
     file.held(file.runtime.getValue(at + offset, 'float')),
   ) as [number, number, number, number];
-  return right >= left && top >= bottom ? [left, bottom, right, top] : null;
+  const clip = clipBoxOf(file, object) ?? [left, bottom, right, top];
+  const box = [
+    Math.max(left, clip[0]),
+    Math.max(bottom, clip[1]),
+    Math.min(right, clip[2]),
+    Math.min(top, clip[3]),
+  ] as const;
+  return box[2] >= box[0] && box[3] >= box[1] ? box : null;
 }
+
+/** Whether a place cuts its object: a crop of any side. */
+const cuts = (place: ObjectPlace): boolean =>
+  !!(place.cropLeft || place.cropBottom || place.cropRight || place.cropTop);
 
 /** Whether a path draws anything: one neither filled nor stroked only clips. */
 function draws(file: ReaderFile, object: number, at: number): boolean {
@@ -139,11 +151,13 @@ function addPictures(
   const guarded: GuardedBounds[] = [];
   for (const { box, place, picture, alt } of added) {
     const bytes = pictureBytesOf(file, picture);
-    const object = bytes ? newPicture(file, page, box, picture, bytes) : 0;
-    if (!object) {
+    const drawn = bytes ? newPicture(file, page, box, picture, bytes) : 0;
+    if (!drawn) {
       file.picturesMissing += 1;
       continue;
     }
+    const object = cuts(place) ? clipped(file, drawn, ObjectPlace.box(place, box)) : drawn;
+    if (!object) continue;
     placed(file, object, place, box);
     if (alt) describe(file, object, alt);
     file.p.FPDFPage_InsertObject(page, object);
@@ -154,7 +168,8 @@ function addPictures(
 
 /**
  * The page loaded as `page` changed for drawing by the edits held for it: its pictures and shapes found, the text
- * edits applied, then each given its picture and description, placed or taken out, and the pictures added drawn.
+ * edits applied, then each given its picture and description, placed or taken out, and the pictures added drawn; an
+ * object cropped is cut where it stands first.
  * Answers where each object changed now stands, for the guards; an edit whose object is not there, or is text, is
  * not applied, and a picture whose bytes are not handed in is left as it was (counted in `picturesMissing`).
  */
@@ -171,7 +186,17 @@ export function applyPageEdits(file: ReaderFile, index: number, page: number): G
         const object = p.FPDFPage_GetObject(page, edit.object);
         if (!object || !KINDS[p.FPDFPageObj_GetType(object)]) continue;
         const bounds = boundsOf(file, object, at);
-        if (bounds) found.push({ object, bounds, edit });
+        if (!bounds) continue;
+        if (!edit.place || !cuts(edit.place)) {
+          found.push({ object, bounds, edit });
+          continue;
+        }
+        // Cut where it stands, before the text edits put objects in and take them out around it.
+        if (!p.FPDFPage_RemoveObject(page, object)) continue;
+        const cut = clipped(file, object, ObjectPlace.box(edit.place, bounds));
+        if (cut && p.FPDFPage_InsertObjectAtIndex(page, cut, edit.object))
+          found.push({ object: cut, bounds, edit });
+        else if (cut) p.FPDFPageObj_Destroy(cut);
       }
     } finally {
       file.free(at);

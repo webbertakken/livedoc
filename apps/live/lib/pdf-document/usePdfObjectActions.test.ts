@@ -2,14 +2,15 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ObjectPlace, PageObject } from '@livedoc/pdf-documents';
-import { EDIT_OBJECTS } from './pdf-menus';
+import { CROP_PICTURE, EDIT_OBJECTS } from './pdf-menus';
 import { PdfObjectSelection } from './pdf-object-selection';
 import { PdfTextBoxTool } from './pdf-text-box-tool';
 import { usePdfObjectActions } from './usePdfObjectActions';
 import { objectKey } from './usePdfObjectEdits';
 
 // objects.md "Selecting", "Placing": the Object tool taken in hand and put down, the Text box tool put down as it is
-// taken; with an object selected, Format > Flip and Rotate change it; outside Editing nothing is offered.
+// taken; with an object selected, Format > Flip and Rotate change it, and Format > Crop puts a picture into cropping;
+// outside Editing nothing is offered.
 
 const PICTURE: PageObject = { name: 'o:4', kind: 'picture', bounds: [0, 0, 100, 50] };
 
@@ -17,6 +18,7 @@ function setUp(places: ReadonlyMap<string, ObjectPlace> = new Map()) {
   const edits = {
     tool: PdfTextBoxTool.create(),
     selection: PdfObjectSelection.create(),
+    cropping: PdfTextBoxTool.create(),
     places,
     place: vi.fn(() => true),
   };
@@ -66,5 +68,31 @@ describe('the Object tool’s actions', () => {
     expect(edits.place).toHaveBeenLastCalledWith(2, PICTURE, {}, 'rotated');
     act(() => view.result.current['rotate-counterclockwise']!.run());
     expect(edits.place).toHaveBeenLastCalledWith(2, PICTURE, { turn: 180 }, 'rotated');
+  });
+
+  it('puts a picture into cropping and out, ended by Escape and by another selection', () => {
+    const { edits, view } = setUp();
+    act(() => edits.tool.set(true));
+    act(() => edits.selection.set({ page: 0, object: { ...PICTURE, kind: 'shape' } }));
+    expect(view.result.current[CROP_PICTURE]).toBeUndefined();
+    act(() => edits.selection.set({ page: 1, object: PICTURE }));
+    act(() => view.result.current[CROP_PICTURE]!.run());
+    expect(edits.cropping.inHand()).toBe(true);
+    expect(view.result.current[CROP_PICTURE]?.checked).toBe(true);
+    act(() => view.result.current[CROP_PICTURE]!.run());
+    expect(edits.cropping.inHand()).toBe(false);
+    act(() => view.result.current[CROP_PICTURE]!.run());
+    expect(edits.cropping.inHand()).toBe(true);
+    act(() => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+    });
+    // Escape ends cropping; the tool stays in hand.
+    expect(edits.cropping.inHand()).toBe(false);
+    expect(edits.tool.inHand()).toBe(true);
+    act(() => view.result.current[CROP_PICTURE]!.run());
+    act(() => edits.selection.set({ page: 2, object: PICTURE }));
+    expect(edits.cropping.inHand()).toBe(false);
   });
 });

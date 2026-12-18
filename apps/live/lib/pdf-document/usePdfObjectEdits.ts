@@ -4,8 +4,8 @@
 // (docs/specs/035-pdf-documents/objects.md "Placing", "Pictures", "Together"): every object's edit the live changes
 // hold, whoever made it, told to the engine with the bytes of each picture it names, read once a key; the engine draws
 // each, and each page whose edits changed has its drawing count moved on, so it, its tiles and its thumbnail are drawn
-// again. Each change is one live change and one step of this person's undo, counted and logged. The Object tool and
-// the object selected live here too, so the toolbar, Format and the pages agree. What was changed belongs to its
+// again. Each change is one live change and one step of this person's undo, counted and logged. The Object tool, the
+// object selected and whether it is in cropping live here too, so the toolbar, Format and the pages agree. What was changed belongs to its
 // engine: another file, another engine, nothing placed.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
@@ -60,6 +60,7 @@ const COUNT: Readonly<Record<ObjectPlaceChange, () => void>> = {
   resized: () => track('Pdf', 'Changed', 'Object.Resized'),
   rotated: () => track('Pdf', 'Changed', 'Object.Rotated'),
   flipped: () => track('Pdf', 'Changed', 'Object.Flipped'),
+  cropped: () => track('Pdf', 'Changed', 'Object.Cropped'),
 };
 const DELETED: Readonly<Record<PageObject['kind'], () => void>> = {
   picture: () => track('Pdf', 'Deleted', 'Picture'),
@@ -88,6 +89,8 @@ export type PdfObjectEdits = {
   readonly tool: PdfTextBoxTool;
   /** The object selected with it. */
   readonly selection: PdfObjectSelection;
+  /** Whether the picture selected is in cropping: its handles cut its sides (objects.md "Pictures": Crop). */
+  readonly cropping: PdfTextBoxTool;
   /** An object given `place`: whether anything changed. */
   readonly place: (
     page: number,
@@ -157,6 +160,7 @@ export function usePdfObjectEdits(
   const [shown, setShown] = useState<Shown>(() => shownFor(engine));
   const [tool] = useState(PdfTextBoxTool.create);
   const [selection] = useState(PdfObjectSelection.create);
+  const [cropping] = useState(PdfTextBoxTool.create);
   // What each page's edits were when the engine was last told, to draw again only the pages that changed.
   const toldPages = useRef(new Map<number, string>());
   const told = useRef(0);
@@ -387,9 +391,9 @@ export function usePdfObjectEdits(
       alts: current.alts,
       added: current.added,
       pictures: current.pictures,
-      ...{ tool, selection, place, remove, add, describe, replace },
+      ...{ tool, selection, cropping, place, remove, add, describe, replace },
     }),
-    [current, tool, selection, place, remove, add, describe, replace],
+    [current, tool, selection, cropping, place, remove, add, describe, replace],
   );
 }
 

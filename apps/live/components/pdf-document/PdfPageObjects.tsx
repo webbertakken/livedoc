@@ -3,7 +3,8 @@
 // A page's pictures and shapes with the Object tool in hand (docs/specs/035-pdf-documents/objects.md "Selecting",
 // "Placing", "Keyboard and accessibility"): the page takes every press, so text is not selected under the tool. The
 // object under the pointer is outlined in the focus colour; the selected one shows its outline, four corner and four
-// side handles and a rotate handle above its top, each a 24 px target, 44 on touch. Each object is a button to
+// side handles and a rotate handle above its top, each a 24 px target, 44 on touch. A picture in cropping shows its
+// outline as uncut dashed and hollow handles that cut its sides, and no rotate handle. Each object is a button to
 // assistive technology, named by what it is and its page, reached by ⇥ in the order the page draws them; focused, it
 // is selected and takes the keys that move, resize and delete it. Nothing of the file is drawn as markup.
 import { useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -15,7 +16,7 @@ import {
   type PagePoint,
   type PdfEngine,
 } from '@livedoc/pdf-documents';
-import { objectHandlePlaces } from '@/lib/pdf-document/pdf-object-gesture';
+import { objectHandlePlaces, uncutCorners } from '@/lib/pdf-document/pdf-object-gesture';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
 import { usePdfPageObjects } from '@/lib/pdf-document/usePdfPageObjects';
@@ -74,12 +75,14 @@ export function PdfPageObjects({
     ...{ engine, edits, index, matrix, drawnBy, reach, viewOf },
     active: true,
   });
-  const { objects, selected, hovered } = page;
-  const outline = (object: PageObject) =>
-    ObjectPlace.corners(page.placeOf(object), object.bounds)
+  const { objects, selected, hovered, cropping } = page;
+  const pointsOf = (corners: readonly PagePoint[]) =>
+    corners
       .map((corner) => PageView.toView(matrix, corner))
       .map(({ x, y }) => `${x},${y}`)
       .join(' ');
+  const outline = (object: PageObject) =>
+    pointsOf(ObjectPlace.corners(page.placeOf(object), object.bounds));
   const at = ({ x, y }: PagePoint) => ({
     left: `${(x / width) * 100}%`,
     top: `${(y / height) * 100}%`,
@@ -136,7 +139,18 @@ export function PdfPageObjects({
             />
           );
         })}
-        {handles ? (
+        {selected && cropping ? (
+          <polygon
+            aria-hidden="true"
+            data-pdf-object-uncut=""
+            points={pointsOf(uncutCorners(page.placeOf(selected), selected.bounds))}
+            vectorEffect="non-scaling-stroke"
+            strokeWidth={1}
+            strokeDasharray="4 3"
+            className="pointer-events-none fill-transparent stroke-(--office-focus)"
+          />
+        ) : null}
+        {handles && !cropping ? (
           <line
             aria-hidden="true"
             data-pdf-object-rotate-line=""
@@ -157,23 +171,34 @@ export function PdfPageObjects({
                 key={`${handle.x},${handle.y}`}
                 aria-hidden="true"
                 data-pdf-object-handle={`${handle.x},${handle.y}`}
+                data-pdf-object-cropping={cropping ? '' : undefined}
                 className="absolute flex size-chip -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center pointer-coarse:size-11"
                 style={{ ...at(place), cursor }}
-                onPointerDown={(event) => page.startDrag(selected, { kind: 'size', handle }, event)}
+                onPointerDown={(event) =>
+                  page.startDrag(selected, { kind: cropping ? 'crop' : 'size', handle }, event)
+                }
               >
-                <span className="size-2 rounded-control bg-(--office-focus) outline outline-1 outline-(--office-ground)" />
+                <span
+                  className={
+                    cropping
+                      ? 'size-2.5 border-2 border-(--office-focus) bg-(--office-ground)'
+                      : 'size-2 rounded-control bg-(--office-focus) outline outline-1 outline-(--office-ground)'
+                  }
+                />
               </span>
             )),
-            <span
-              key="rotate"
-              aria-hidden="true"
-              data-pdf-object-handle="rotate"
-              className="absolute flex size-chip -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center pointer-coarse:size-11"
-              style={at(handles.knob)}
-              onPointerDown={(event) => page.startDrag(selected, { kind: 'rotate' }, event)}
-            >
-              <span className="size-icon-chevron rounded-full bg-(--office-focus) outline outline-1 outline-(--office-ground)" />
-            </span>,
+            cropping ? null : (
+              <span
+                key="rotate"
+                aria-hidden="true"
+                data-pdf-object-handle="rotate"
+                className="absolute flex size-chip -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center pointer-coarse:size-11"
+                style={at(handles.knob)}
+                onPointerDown={(event) => page.startDrag(selected, { kind: 'rotate' }, event)}
+              >
+                <span className="size-icon-chevron rounded-full bg-(--office-focus) outline outline-1 outline-(--office-ground)" />
+              </span>
+            ),
           ]
         : null}
     </div>

@@ -130,4 +130,87 @@ describe('a picture’s or a shape’s edit in the live changes', () => {
     expect(PdfChange.placeObject(page!, name, { turn: 90 }, { turn: 90 })).toBeNull();
     expect(PdfChange.placeObject(page!, name, null, {})).toBeNull();
   });
+
+  it('holds a crop with the place, each side set alone', async () => {
+    const doc = new Y.Doc();
+    const [page] = await pageNamesOf(objectsPdf());
+    const name = ObjectName.of(BLUE);
+    PdfChange.apply(doc, PdfChange.placeObject(page!, name, null, { cropLeft: 0.5 })!);
+    const change = PdfChange.placeObject(page!, name, { cropLeft: 0.5 }, { cropTop: 0.25 })!;
+    expect(change).toMatchObject({ set: { cropTop: 0.25 }, unset: ['cropLeft'] });
+    PdfChange.apply(doc, change);
+    expect(PdfLiveChanges.objectEdits(doc)).toEqual([
+      { page, object: 'o:1', place: { cropTop: 0.25 } },
+    ]);
+  });
+});
+
+// objects.md "Pictures": Crop, In the file: a clip around what the crop leaves, carried with the picture by its
+// place; read back, an object's bounds are cut by its clip.
+describe('a cropped picture', () => {
+  // The blue picture's left half and its bottom quarter cut: what is left stands at 360, 620 to 420, 680.
+  const CROP = { cropLeft: 0.5, cropBottom: 0.25 };
+
+  it('reads an object’s bounds cut by the clip the file draws it in', () => {
+    reader.open(objectsPdf([300, 600, 60, 80]));
+    expect(reader.pageObjects(0)!.objects[1]).toEqual({
+      name: 'o:1',
+      kind: 'picture',
+      bounds: [300, 600, 360, 680],
+    });
+    reader.close();
+  });
+
+  it('draws only what the crop leaves, where it stood, the file untouched', () => {
+    reader.open(objectsPdf());
+    reader.showObjectEdits([{ page: 0, object: BLUE, place: CROP }]);
+    expect(pixelAt({ x: 390, y: 650 })).toEqual([0, 0, 255]);
+    expect(pixelAt({ x: 330, y: 650 })).toEqual([255, 255, 255]);
+    expect(pixelAt({ x: 390, y: 605 })).toEqual([255, 255, 255]);
+    // The rectangle and the line of text are drawn as they were.
+    expect(pixelAt({ x: 120, y: 625 })).toEqual([255, 0, 0]);
+    expect(reader.pageObjects(0)!.objects[1]!.bounds).toEqual([300, 600, 420, 680]);
+    reader.close();
+  });
+
+  it('keeps the file’s own clip under the crop', () => {
+    reader.open(objectsPdf([300, 600, 80, 80]));
+    reader.showObjectEdits([{ page: 0, object: BLUE, place: { cropLeft: 0.25 } }]);
+    // The file's clip ends at 380 as read: the crop, from 330, gives none of it back.
+    expect(pixelAt({ x: 350, y: 650 })).toEqual([0, 0, 255]);
+    expect(pixelAt({ x: 390, y: 650 })).toEqual([255, 255, 255]);
+    reader.close();
+  });
+
+  it('carries the crop with the picture where its place puts it', () => {
+    reader.open(objectsPdf());
+    reader.showObjectEdits([{ page: 0, object: BLUE, place: { ...CROP, moveX: -200 } }]);
+    expect(pixelAt({ x: 190, y: 665 })).toEqual([0, 0, 255]);
+    expect(pixelAt({ x: 130, y: 665 })).toEqual([255, 255, 255]);
+    expect(pixelAt({ x: 390, y: 650 })).toEqual([255, 255, 255]);
+    reader.close();
+  });
+
+  it('writes the crop as a clip, read back as the picture’s bounds, its text kept', async () => {
+    const written = await rewritten([await placed(BLUE, CROP)]);
+    expect(written.objects).toEqual({ count: 1, lost: 0 });
+    reader.open(written.bytes);
+    expect(reader.pageObjects(0)!.objects).toEqual([
+      { name: 'o:0', kind: 'shape', bounds: [72, 600, 172, 650] },
+      { name: 'o:1', kind: 'picture', bounds: [360, 620, 420, 680] },
+    ]);
+    expect(pixelAt({ x: 390, y: 650 })).toEqual([0, 0, 255]);
+    expect(pixelAt({ x: 330, y: 650 })).toEqual([255, 255, 255]);
+    expect(reader.pageText(0)!.text).toContain(OBJECTS_LINE);
+    reader.close();
+  });
+
+  it('writes a cropped picture turned about the middle of what is left', async () => {
+    const written = await rewritten([await placed(BLUE, { ...CROP, turn: 90 })]);
+    reader.open(written.bytes);
+    const [, picture] = reader.pageObjects(0)!.objects;
+    reader.close();
+    // 60 by 60 about (390, 650), turned a quarter: the same square.
+    expect(picture!.bounds.map((side) => Math.round(side))).toEqual([360, 620, 420, 680]);
+  });
 });

@@ -168,6 +168,7 @@ export const EDIT_OBJECTS = 'edit-objects';
 export const REPLACE_PICTURE = 'replace-picture';
 export const PICTURE_ALT_TEXT = 'picture-alt-text';
 export const SAVE_PICTURE = 'save-picture';
+export const CROP_PICTURE = 'crop-picture';
 export const ORGANISE_PAGES = 'organise-pages';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
@@ -661,7 +662,11 @@ export const PDF_MENUS: OfficeCatalogue = [
     choices('match-size', 'Match size', 'edit', ['Width', 'Height', 'Both']),
     choices('flip', 'Flip', 'edit', ['Horizontally', 'Vertically'], BUILT),
     choices('rotate', 'Rotate', 'participate', ['Clockwise', 'Counterclockwise'], BUILT),
-    item('crop-picture', 'Crop', 'edit'),
+    item(CROP_PICTURE, 'Crop', 'edit', {
+      ...BUILT,
+      ...CHECK,
+      keywords: ['picture', 'cut', 'trim'],
+    }),
     item(REPLACE_PICTURE, 'Replace picture', 'edit', { ...BUILT, keywords: ['image', 'swap'] }),
     item(PICTURE_ALT_TEXT, 'Alt text', 'edit', {
       ...BUILT,

@@ -1,5 +1,6 @@
-// A picture's or a shape's gestures (docs/specs/035-pdf-documents/objects.md "Placing"): what a drag of the object,
-// of one of its handles or of its rotate handle asks of its place, and where its handles stand on screen. Pure: page
+// A picture's or a shape's gestures (docs/specs/035-pdf-documents/objects.md "Placing", "Pictures": Crop): what a drag
+// of the object, of one of its handles, of its rotate handle or of a handle in cropping asks of its place, and where
+// its handles and its outline as uncut stand on screen. Pure: page
 // space in, page space out; view space only for where the handles are drawn.
 import {
   BoxPlace,
@@ -16,16 +17,18 @@ import {
 export type ObjectGesture =
   | { readonly kind: 'move' }
   | { readonly kind: 'size'; readonly handle: ObjectHandle }
-  | { readonly kind: 'rotate' };
+  | { readonly kind: 'rotate' }
+  | { readonly kind: 'crop'; readonly handle: ObjectHandle };
 
 /** How a place changed, as it is counted and logged. */
-export type ObjectPlaceChange = 'moved' | 'resized' | 'rotated' | 'flipped';
+export type ObjectPlaceChange = 'moved' | 'resized' | 'rotated' | 'flipped' | 'cropped';
 
 /** What each gesture changes. */
 export const GESTURE_CHANGES: Readonly<Record<ObjectGesture['kind'], ObjectPlaceChange>> = {
   move: 'moved',
   size: 'resized',
   rotate: 'rotated',
+  crop: 'cropped',
 };
 
 /** The place a drag from `from` to `to` on the page asks; `free` (⇧) frees a corner's proportions. */
@@ -40,6 +43,7 @@ export function placeOfDrag(
   const by = { x: to.x - from.x, y: to.y - from.y };
   if (gesture.kind === 'move') return ObjectPlace.moved(place, by);
   if (gesture.kind === 'size') return ObjectPlace.sized(place, bounds, gesture.handle, by, free);
+  if (gesture.kind === 'crop') return ObjectPlace.cropped(place, bounds, gesture.handle, by);
   return ObjectPlace.turnedTo(place, BoxPlace.handleAngle(ObjectPlace.pivot(place, bounds), to));
 }
 
@@ -71,7 +75,7 @@ export function objectHandlePlaces(
   matrix: PageMatrix,
   gap: number,
 ): { handles: ObjectHandleShown[]; foot: PagePoint; knob: PagePoint } {
-  const [left, bottom, right, top] = bounds;
+  const [left, bottom, right, top] = ObjectPlace.box(place, bounds);
   const placed = ObjectPlace.matrix(place, bounds);
   const middle = { x: (left + right) / 2, y: (bottom + top) / 2 };
   const view = (handle: { x: number; y: number }) =>
@@ -101,6 +105,37 @@ export function objectHandlePlaces(
     foot,
     knob: { x: foot.x + (away.x / length) * gap, y: foot.y + (away.y / length) * gap },
   };
+}
+
+/** The object's outline as uncut where its place puts it, in page space: its bounds as read, from the bottom left. */
+export function uncutCorners(place: ObjectPlace | undefined, bounds: ObjectBounds): PagePoint[] {
+  const placed = ObjectPlace.matrix(place, bounds);
+  const [left, bottom, right, top] = bounds;
+  return [
+    { x: left, y: bottom },
+    { x: right, y: bottom },
+    { x: right, y: top },
+    { x: left, y: top },
+  ].map((corner) => PageView.toView(placed, corner));
+}
+
+/**
+ * The side handle an arrow key cuts in cropping (objects.md "Pictures": Crop): of `handles` in view space, the side
+ * one furthest the way `arrow` points on screen from the object's middle.
+ */
+export function sideToward(
+  handles: readonly ObjectHandleShown[],
+  arrow: PagePoint,
+): ObjectHandleShown | null {
+  const sides = handles.filter(({ handle }) => handle.x === 0 || handle.y === 0);
+  if (sides.length === 0) return null;
+  const middle = {
+    x: sides.reduce((sum, { at }) => sum + at.x, 0) / sides.length,
+    y: sides.reduce((sum, { at }) => sum + at.y, 0) / sides.length,
+  };
+  const reach = ({ at }: ObjectHandleShown) =>
+    (at.x - middle.x) * arrow.x + (at.y - middle.y) * arrow.y;
+  return sides.reduce((best, each) => (reach(each) > reach(best) ? each : best));
 }
 
 /** How far `point` is from the segment `a` to `b`. */
