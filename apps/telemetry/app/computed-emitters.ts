@@ -658,7 +658,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: PDF_LINK_TYPES.map((name) => `Link.${name}`),
   },
   'apps/live/lib/pdf-document/usePdfLinkTool.tsx Pdf·Changed': {
-    values: PDF_LINK_TYPES.map((name) => `Link.${name}`),
+    values: [...PDF_LINK_TYPES, 'Moved', 'Resized'].map((name) => `Link.${name}`),
   },
   'apps/live/lib/pdf-document/usePdfShapes.ts Pdf·Added': {
     values: PDF_SHAPE_NAMES.map((name) => `Mark.${name}`),

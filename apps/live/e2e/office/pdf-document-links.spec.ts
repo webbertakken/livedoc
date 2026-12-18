@@ -66,6 +66,29 @@ test('a link is drawn to a page, followed, sent to an address in the file, and r
   await expect(edit).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('pdf-link-added.png') });
 
+  // A drag moves it 100 points up the page, opening no editor; its corner handle then widens it.
+  const placed = (await edit.boundingBox())!;
+  await page.mouse.move(placed.x + 20, placed.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(placed.x + 20, placed.y + 10 - 100 * perPoint, { steps: 6 });
+  await page.mouse.up();
+  await expect(editor).toHaveCount(0);
+  await expect
+    .poll(async () => (await edit.boundingBox())!.y)
+    .toBeCloseTo(placed.y - 100 * perPoint, 0);
+  const corner = first.locator('[data-pdf-link-handle="se"]');
+  const grip = (await corner.boundingBox())!;
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2 + 60 * perPoint, grip.y + grip.height / 2, {
+    steps: 6,
+  });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await edit.boundingBox())!.width)
+    .toBeCloseTo(placed.width + 60 * perPoint, 0);
+  await page.screenshot({ path: test.info().outputPath('pdf-link-resized.png') });
+
   // Put down, in Viewing, the link is followed as the file's own: page two comes into view.
   await page.keyboard.press('Escape');
   await expect(tool).toHaveAttribute('aria-pressed', 'false');

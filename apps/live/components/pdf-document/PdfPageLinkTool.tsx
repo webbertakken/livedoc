@@ -4,8 +4,9 @@
 // shows its rectangle, dashed; a drag from where no link is draws a new one, shown as it goes, and a press alone draws
 // one of PDF_LINK_NEW_WIDTH_PT by PDF_LINK_NEW_HEIGHT_PT from the press, as the page shows; let go, it is handed on
 // with its place on screen, for the link editor to open beside. A press on a link, LiveDoc's or the file's, opens its
-// editor; a link of the file the reader names no annotation for is shown, never changed.
-import { useState, type PointerEvent } from 'react';
+// editor, a drag on one moves it, and the selected one's handles resize it (PdfLinkControl.tsx); a link of the file
+// the reader names no annotation for is shown, never changed.
+import { useRef, useState, type PointerEvent } from 'react';
 import {
   AddedLink,
   PageView,
@@ -20,9 +21,10 @@ import {
 } from '@livedoc/pdf-documents';
 import type { Box } from '@/lib/office/popup-place';
 import type { PdfAddedLink } from '@/lib/pdf-document/usePdfLinkEdits';
-import type { PdfLinkPressed } from '@/lib/pdf-document/usePdfLinkTool';
+import { keyOf, type PdfLinkPlaced, type PdfLinkPressed } from '@/lib/pdf-document/usePdfLinkTool';
+import { pageRectOf, viewBoxOf, type ViewBox } from '@/lib/pdf-document/pdf-link-place';
 import { pageBoxOf } from '@/lib/pdf-document/pdf-typed';
-import { Tooltip } from '@livedoc/ui';
+import { PdfLinkControl } from './PdfLinkControl';
 import { linkBox, percentStyle } from './PdfPageLinks';
 
 /** The drag so far: where it started on screen, and its corners in view space. */
@@ -35,44 +37,6 @@ type Drawing = {
 
 const OUTLINE = 'absolute rounded-control border border-dashed border-(--office-focus)';
 
-/** A place on the page, as a box of the window: where the link editor opens beside. */
-const anchorOf = (element: Element): Box => {
-  const { left, top, bottom } = element.getBoundingClientRect();
-  return { left, top, bottom };
-};
-
-/** A link as the Link tool shows it: a control over its rectangle, named for editing where it goes. */
-function EditLink({
-  box,
-  name,
-  data,
-  onEdit,
-}: {
-  box: ReturnType<typeof linkBox>;
-  // What the link is called as a reader meets it: "Link to page 2".
-  name: string;
-  data: Record<string, string>;
-  onEdit: (anchor: Box) => void;
-}) {
-  const label = `Edit ${name.replace(/^Link/, 'link')}`;
-  return (
-    <Tooltip label={label}>
-      <button
-        type="button"
-        aria-label={label}
-        {...data}
-        className={`${OUTLINE} cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)`}
-        style={percentStyle(box)}
-        onPointerDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          onEdit(anchorOf(event.currentTarget));
-        }}
-      />
-    </Tooltip>
-  );
-}
-
 export function PdfPageLinkTool({
   matrix,
   width,
@@ -82,6 +46,9 @@ export function PdfPageLinkTool({
   nameOf,
   onDraw,
   onEdit,
+  selected = null,
+  onPlace,
+  onRemove,
 }: {
   // Page space to view space, as the picture under it was drawn.
   matrix: PageMatrix;
@@ -95,16 +62,50 @@ export function PdfPageLinkTool({
   onDraw: (rect: ObjectBounds, anchor: Box) => void;
   // A press on a link, and where it shows.
   onEdit: (pressed: PdfLinkPressed, anchor: Box) => void;
+  // The selected link's key on this page, which shows its handles; null for none.
+  selected?: string | null;
+  // A link moved or resized, its rectangle in page space.
+  onPlace: (pressed: PdfLinkPressed, rect: ObjectBounds, change: PdfLinkPlaced) => void;
+  onRemove: (pressed: PdfLinkPressed) => void;
 }) {
   const [drawing, setDrawing] = useState<Drawing | null>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  const shownSize = { width, height };
+  // A point of the window as the page shows it, and points a pixel, read from the layer as it lies now.
+  const pointAt = (client: { clientX: number; clientY: number }): PagePoint =>
+    layer.current ? viewOf(layer.current, client) : { x: 0, y: 0 };
+  const pointsPerPixel = () => width / (layer.current?.getBoundingClientRect().width || width);
 
-  const viewOf = (layer: Element, client: { clientX: number; clientY: number }): PagePoint => {
-    const rect = layer.getBoundingClientRect();
+  const control = (pressed: PdfLinkPressed, data: Record<string, string>) => {
+    const key = keyOf(pressed);
+    return (
+      <PdfLinkControl
+        key={key}
+        box={viewBoxOf(matrix, pressed.link.rect)}
+        shown={shownSize}
+        name={nameOf(pressed.link.target)}
+        data={data}
+        selected={selected === key}
+        movable={pressed.kind === 'added' || AddedLink.toOfTarget(pressed.link.target) !== null}
+        pointAt={pointAt}
+        pointsPerPixel={pointsPerPixel}
+        onEdit={(anchor) => onEdit(pressed, anchor)}
+        onPlace={(box: ViewBox, change) => {
+          const rect = pageRectOf(matrix, box);
+          if (rect) onPlace(pressed, rect, change);
+        }}
+        onRemove={() => onRemove(pressed)}
+      />
+    );
+  };
+
+  function viewOf(element: Element, client: { clientX: number; clientY: number }): PagePoint {
+    const rect = element.getBoundingClientRect();
     return {
       x: ((client.clientX - rect.left) / rect.width) * width,
       y: ((client.clientY - rect.top) / rect.height) * height,
     };
-  };
+  }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -144,6 +145,7 @@ export function PdfPageLinkTool({
   const shown = drawing?.dragged ? drawing : null;
   return (
     <div
+      ref={layer}
       data-pdf-link-tool=""
       className="pointer-events-auto absolute inset-0 cursor-crosshair touch-none"
       onPointerDown={onPointerDown}
@@ -165,25 +167,9 @@ export function PdfPageLinkTool({
               onPointerDown={(event) => event.stopPropagation()}
             />
           );
-        return (
-          <EditLink
-            key={`f${id}`}
-            box={linkBox(matrix, link.rect, width, height)}
-            name={nameOf(link.target)}
-            data={{ 'data-pdf-file-link': id }}
-            onEdit={(anchor) => onEdit({ kind: 'file', link: { ...link, id } }, anchor)}
-          />
-        );
+        return control({ kind: 'file', link: { ...link, id } }, { 'data-pdf-file-link': id });
       })}
-      {added.map((link) => (
-        <EditLink
-          key={link.name}
-          box={linkBox(matrix, link.rect, width, height)}
-          name={nameOf(link.target)}
-          data={{ 'data-pdf-added-link': link.name }}
-          onEdit={(anchor) => onEdit({ kind: 'added', link }, anchor)}
-        />
-      ))}
+      {added.map((link) => control({ kind: 'added', link }, { 'data-pdf-added-link': link.name }))}
       {shown ? (
         <svg
           viewBox={`0 0 ${width} ${height}`}

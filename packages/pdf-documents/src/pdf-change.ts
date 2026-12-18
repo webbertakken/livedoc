@@ -18,7 +18,7 @@ import type {
 } from './mark';
 import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
-import { ObjectPlace } from './object-place';
+import { ObjectPlace, type ObjectBounds } from './object-place';
 import { SHAPE_RESTYLE_KEYS, ShapeLook, type ShapeRestyle } from './shape-look';
 import type { AddedName, AddedTextBoxEntry } from './added-text-box';
 import type { AddedPictureEntry } from './added-picture';
@@ -299,6 +299,13 @@ export const PdfChange = {
     root: 'objects',
     id: ObjectKey.of(page, name),
     set: { to },
+    unset: [],
+  }),
+  /** An added link moved or resized: only `rect` set, so another person's retarget of it stands. */
+  placeLink: (page: PageName, name: AddedName, rect: ObjectBounds): PdfChange => ({
+    root: 'objects',
+    id: ObjectKey.of(page, name),
+    set: { rect },
     unset: [],
   }),
   /** An added picture, shape or link deleted: its entry gone. */

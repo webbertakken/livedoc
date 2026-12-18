@@ -722,6 +722,9 @@ export const PdfPage = memo(function PdfPage({
           nameOf={linkName}
           onDraw={(rect, anchor) => linking.onDraw(index, rect, anchor)}
           onEdit={(pressed, anchor) => linking.onEdit(index, pressed, anchor)}
+          selected={linking.selected?.index === index ? linking.selected.key : null}
+          onPlace={(pressed, rect, change) => linking.onPlace(index, pressed, rect, change)}
+          onRemove={(pressed) => linking.onRemove(index, pressed)}
         />
       ) : matrix && tool === 'select' && links ? (
         <PdfPageLinks

@@ -210,4 +210,60 @@ describe('the Link tool', () => {
     expect(onProblem).toHaveBeenCalledWith(NO_LINKS);
     expect(dialogOf(view.result.current.tool.editor).open).toBe(false);
   });
+
+  // objects.md "Links": Moving and resizing.
+  it('moves an added link, selecting it, its target kept, one step of undo', () => {
+    const { view, steps } = setUp();
+    act(() => view.result.current.tool.actions[INSERT_LINK]!.run());
+    act(() => view.result.current.tool.linking!.onDraw(0, [...RECT], ANCHOR));
+    act(() => void editorOf(view.result.current.tool.editor).onApply(null, '#page=2'));
+    const link = view.result.current.links.added.get(0)![0]!;
+    steps.length = 0;
+    act(() =>
+      view.result.current.tool.linking!.onPlace(
+        0,
+        { kind: 'added', link },
+        [80, 690, 224, 708],
+        'moved',
+      ),
+    );
+    expect(view.result.current.links.added.get(0)![0]).toMatchObject({
+      name: link.name,
+      rect: [80, 690, 224, 708],
+      to: { page: PAGES[1]!.name },
+    });
+    expect(view.result.current.tool.linking!.selected).toEqual({ index: 0, key: link.name });
+    expect(steps).toEqual([PAGES[0]!.name]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Link.Moved');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] link-placed page=1 change=moved');
+  });
+
+  it('resizes a link of the file by putting one added in its place, selected by its new name', () => {
+    const { view } = setUp();
+    act(() => view.result.current.tool.actions[INSERT_LINK]!.run());
+    act(() =>
+      view.result.current.tool.linking!.onPlace(
+        0,
+        { kind: 'file', link: FILE_LINK },
+        [72, 600, 300, 618],
+        'resized',
+      ),
+    );
+    expect(view.result.current.links.removed).toEqual(new Set(['o:7']));
+    const [added] = view.result.current.links.added.get(0)!;
+    expect(added).toMatchObject({
+      rect: [72, 600, 300, 618],
+      to: { address: 'https://example.com/old' },
+    });
+    expect(view.result.current.tool.linking!.selected).toEqual({ index: 0, key: added!.name });
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Link.Resized');
+  });
+
+  it('deletes a link with its key, the file’s or one added', () => {
+    const { view } = setUp();
+    act(() => view.result.current.tool.linking!.onRemove(0, { kind: 'file', link: FILE_LINK }));
+    expect(view.result.current.links.removed).toEqual(new Set(['o:7']));
+    expect(track).toHaveBeenCalledWith('Pdf', 'Deleted', 'Link');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] link-removed page=1');
+  });
 });
