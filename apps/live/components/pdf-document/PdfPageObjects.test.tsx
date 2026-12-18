@@ -38,6 +38,7 @@ function setUp(
     place: vi.fn(() => true),
     remove: vi.fn(),
     add: vi.fn(() => null),
+    addShape: vi.fn(() => null),
     describe: vi.fn(() => true),
     replace: vi.fn(() => true),
     restyle: vi.fn(() => true),

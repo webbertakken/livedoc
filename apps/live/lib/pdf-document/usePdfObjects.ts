@@ -3,8 +3,16 @@
 // A PDF document's pictures and shapes as the surface holds them (docs/specs/035-pdf-documents/objects.md): their
 // edits, drawn in every mode; the Object tool and Format's actions on the object it selects, in Editing; the pictures
 // added and changed; the shape selected restyled; and each page's drawing count, its text's and its objects' together, for its thumbnail.
-import { useMemo } from 'react';
-import type { PageInfo, PdfEngine } from '@livedoc/pdf-documents';
+import { useCallback, useMemo } from 'react';
+import {
+  ADDED_SHAPE_KINDS,
+  AddedShape,
+  type AddedShapeKind,
+  type PageInfo,
+  type PdfEngine,
+} from '@livedoc/pdf-documents';
+import type { ToolShape } from './pdf-shape';
+import type { ToolLook } from './pdf-tool-look';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { usePdfObjectActions } from './usePdfObjectActions';
 import { usePdfObjectEdits, type PdfObjectEdits, type PdfObjectLive } from './usePdfObjectEdits';
@@ -37,6 +45,8 @@ export function usePdfObjects(
   drawings: ReadonlyMap<number, number>;
   /** The shape selected's colours, over every other's; null while no path is selected. */
   colours: OfficeColours | null;
+  /** A line or shape a Shape tool drew made page content in Editing: whether it was taken (objects.md "Shapes"). */
+  toContent: (index: number, shape: ToolShape, look: ToolLook) => boolean;
 } {
   const edits = usePdfObjectEdits(live, writable, pictures.readPicture);
   const objectActions = usePdfObjectActions(edits, text, editing);
@@ -57,5 +67,28 @@ export function usePdfObjects(
     for (const [page, count] of edits.drawings) sum.set(page, (sum.get(page) ?? 0) + count);
     return sum;
   }, [text.drawings, edits.drawings]);
-  return { edits, actions, pictures: adding, drawings, colours: restyle?.colours ?? null };
+  const { addShape } = edits;
+  const toContent = useCallback(
+    (index: number, shape: ToolShape, look: ToolLook) => {
+      if (!writable || !editing || !isContentKind(shape.kind)) return false;
+      const entry = AddedShape.of(shape.kind, shape, {
+        stroke: look.colour,
+        opacity: look.opacity,
+        lineWidth: shape.width,
+        ...(look.lineStyle ? { lineStyle: look.lineStyle } : {}),
+        ...(look.fill ? { fill: look.fill } : {}),
+      });
+      // Taken, though not written, so a refused shape never falls through to a mark.
+      if (entry) addShape(index, entry);
+      return true;
+    },
+    [writable, editing, addShape],
+  );
+  return {
+    ...{ edits, actions, pictures: adding, drawings, toContent },
+    colours: restyle?.colours ?? null,
+  };
 }
+
+const isContentKind = (kind: string): kind is AddedShapeKind =>
+  ADDED_SHAPE_KINDS.includes(kind as AddedShapeKind);

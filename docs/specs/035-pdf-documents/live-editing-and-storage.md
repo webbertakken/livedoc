@@ -76,6 +76,9 @@ writes one shape `(default)`:
   `picture`, the picture it was replaced by: `{ key, type, width, height }`, its blob, `png` or `jpeg`, and its size
   in pixels ([Objects](objects.md#pictures)) `(default)`. A path's entry may hold its restyle: `stroke`, `fill`,
   `lineWidth`, `lineStyle` and `opacity` ([Objects](objects.md#shapes)) `(default)`.
+- **An added shape** is put under a fresh object name (`n:<id>`): `kind` `shape`, its corners, its look and its
+  place ([Objects](objects.md#shapes)) `(default)`. An entry with a property outside its limits or malformed is read as
+  no edit.
 - **An added picture** is put under a fresh object name (`n:<id>`): `kind` `picture`; `picture`, as a replacement's;
   `box`, its bounds as added, `[left, bottom, right, top]` in page space; `alt?`; and its place's properties, placed
   about `box` as a picture of the file is about its bounds `(default)`. Deleting it removes its entry. An entry with a

@@ -484,6 +484,7 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
     onStroke: sendStroke,
     engine: ready?.engine ?? null,
+    toContent: objects.toContent,
   });
   const noFields = usePdfNoFieldsNotice({
     documentId,

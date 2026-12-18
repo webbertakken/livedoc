@@ -20,7 +20,7 @@ import { BoxFaceRack } from './box-face-rack';
 import { ReaderFile, type Pdfium } from './reader-file';
 import type { HeldTextEdit } from './drawn-text-edits';
 import { applyPageEdits, heldObjectEdits } from './drawn-object-edits';
-import type { AddedPictureEdited, ObjectEdited } from '../live-changes';
+import type { AddedPictureEdited, AddedShapeEdited, ObjectEdited } from '../live-changes';
 import { ObjectName } from '../text-box-entry';
 import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
@@ -56,7 +56,7 @@ export type TextRewriteOptions = {
   /** The pictures and shapes placed or deleted (objects.md "In the file"), written with the boxes. */
   readonly objects?: readonly ObjectEdited[];
   /** The pictures added (objects.md "Pictures"), drawn above each page's own content. */
-  readonly added?: readonly AddedPictureEdited[];
+  readonly added?: readonly (AddedPictureEdited | AddedShapeEdited)[];
   /** The bytes of the pictures the objects and the pictures added name, by key. */
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
 };
@@ -195,9 +195,9 @@ export async function rewriteTextBoxes(
         ? []
         : [{ ...edit, page: index, object: ObjectName.index(object) }];
     });
-    const addedPlaced = added.flatMap(({ page, ...picture }): AddedObjectEdit[] => {
-      const index = indexOf.get(page);
-      return index === undefined ? [] : [{ ...picture, page: index }];
+    const addedPlaced = added.flatMap((each): AddedObjectEdit[] => {
+      const index = indexOf.get(each.page);
+      return index === undefined ? [] : [{ ...each, page: index }];
     });
     const objectsLost = objects.length + added.length - objectsPlaced.length - addedPlaced.length;
     const objectCount = objectsPlaced.length + addedPlaced.length;

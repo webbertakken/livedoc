@@ -327,3 +327,53 @@ test('a shape is restyled from the Shape group, written and undone', async ({
   await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
   expectNoPageErrors(pageErrors);
 });
+
+// objects.md "Shapes": Add, How it is drawn. In Editing, Insert > Shape > Rectangle draws page content, selected with
+// the Object tool, written into the file as a path; Undo takes it away.
+test('a rectangle drawn in Editing is page content, written and undone', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const bytes = objectsPdf();
+  await dropPdf(page, 'Objects.pdf', bytes);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Insert', 'Shape', 'Rectangle'])).click();
+
+  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
+  const perPoint = sheet.width / 612;
+  const at = (x: number, y: number) => ({
+    x: sheet.x + x * perPoint,
+    y: sheet.y + (792 - y) * perPoint,
+  });
+  const from = at(400, 520);
+  const to = at(500, 450);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+
+  // Selected with the Object tool; no mark was made.
+  const shapes = page.getByRole('button', { name: 'Shape, page 1' });
+  await expect(shapes).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Object tool' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 400, 485)).not.toEqual(WHITE);
+  const drawn = await downloadedPdf(page);
+  expect(colourAt(drawn, 450, 485)).toEqual(WHITE);
+  await page.screenshot({ path: test.info().outputPath('pdf-shape-added.png') });
+
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Reviewing');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});

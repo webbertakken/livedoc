@@ -104,7 +104,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   const edits = PdfLiveChanges.textBoxEdits(changes);
   // objects.md "In the file": pictures and shapes placed or deleted are a rewrite too, written with the boxes.
   const objects = PdfLiveChanges.objectEdits(changes);
-  const added = PdfLiveChanges.addedPictures(changes);
+  const added = [...PdfLiveChanges.addedPictures(changes), ...PdfLiveChanges.addedShapes(changes)];
   let base = stored;
   let boxFaces: readonly string[] = [];
   if (edits.length > 0 || objects.length > 0 || added.length > 0) {

@@ -13,6 +13,7 @@ import type { BlobKey } from '@livedoc/document';
 import {
   AddedName,
   AddedPicture,
+  AddedShape,
   ObjectEntry,
   ObjectKey,
   ObjectName,
@@ -20,12 +21,15 @@ import {
   PdfChange,
   PdfLiveChanges,
   type AddedObjectEdit,
+  type AddedShapeEntry,
   type ObjectBounds,
   type ObjectEdit,
   type PageInfo,
   type PageObject,
   type PdfEngine,
   type ShapeRestyle,
+  ShapeLook,
+  type ShapeLook as ShapeLookRead,
   type StampPicture,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -110,6 +114,8 @@ export type PdfObjectEdits = {
     box: ObjectBounds,
     how: PictureAdding,
   ) => PageObject | null;
+  /** A shape added as `entry` says, selected with the tool in hand; the object, or null where not written. */
+  readonly addShape: (page: number, entry: AddedShapeEntry) => PageObject | null;
   /** A picture's description set, or taken away where empty: whether anything changed. */
   readonly describe: (page: number, object: PageObject, alt: string) => boolean;
   /** Another picture drawn in a picture's place: whether anything changed. */
@@ -136,6 +142,9 @@ const shownFor = (engine: Engine | null): Shown => ({
   restyles: new Map(),
 });
 
+/** What an added shape's look is where its entry holds none of a property. */
+const ADDED_LOOK: ShapeLookRead = { lineWidth: 1, lineStyle: 'solid', opacity: 1 };
+
 /** An entry's properties as the live changes hold it now; null where there is none. */
 function entryOf(doc: Y.Doc, page: PageInfo['name'], name: PdfObjectName): unknown {
   const held = doc.getMap<Y.Map<unknown>>('objects').get(ObjectKey.of(page, name));
@@ -149,7 +158,9 @@ function heldOf(
   name: PdfObjectName,
 ): { place: ObjectPlace; alt?: string; picture?: StampPicture; restyle?: ShapeRestyle } | null {
   const entry = entryOf(doc, page, name);
-  return AddedName.parse(name) ? AddedPicture.parse(entry) : ObjectEntry.parse(entry);
+  if (!AddedName.parse(name)) return ObjectEntry.parse(entry);
+  const shape = AddedShape.parse(entry);
+  return shape ? { place: shape.place, restyle: shape.look } : AddedPicture.parse(entry);
 }
 
 /**
@@ -192,12 +203,14 @@ export function usePdfObjectEdits(
           : [{ ...edit, page: index, object: ObjectName.index(object) }];
       },
     );
-    const added: AddedObjectEdit[] = PdfLiveChanges.addedPictures(doc).flatMap(
-      ({ page, ...picture }) => {
-        const index = indexOf.get(page);
-        return index === undefined ? [] : [{ ...picture, page: index }];
-      },
-    );
+    // The pictures added draw first, then the shapes added (objects.md "Shapes": In the file).
+    const added: AddedObjectEdit[] = [
+      ...PdfLiveChanges.addedPictures(doc),
+      ...PdfLiveChanges.addedShapes(doc),
+    ].flatMap((each) => {
+      const index = indexOf.get(each.page);
+      return index === undefined ? [] : [{ ...each, page: index }];
+    });
     const byPage = new Map<number, unknown[]>();
     for (const edit of [...edits, ...added]) {
       const list = byPage.get(edit.page);
@@ -224,12 +237,25 @@ export function usePdfObjectEdits(
       if (restyle) restyles.set(key, restyle);
     }
     const addedObjects = new Map<number, PageObject[]>();
-    for (const { page, name, box, place, alt, picture } of added) {
+    for (const each of added) {
+      const { page, name, box, place } = each;
       const key = objectKey(page, name);
       if (!ObjectPlace.isOwn(place)) places.set(key, place);
-      if (alt) alts.set(key, alt);
-      pictures.set(key, picture);
-      const object: PageObject = { name, kind: 'picture', bounds: box };
+      let object: PageObject;
+      if ('picture' in each) {
+        if (each.alt) alts.set(key, each.alt);
+        pictures.set(key, each.picture);
+        object = { name, kind: 'picture', bounds: box };
+      } else {
+        // Its look is all its own: held as a restyle, so a restyle sets over it.
+        restyles.set(key, each.look);
+        object = {
+          name,
+          kind: 'shape',
+          bounds: box,
+          look: ShapeLook.restyled(ADDED_LOOK, each.look),
+        };
+      }
       const list = addedObjects.get(page);
       if (list) list.push(object);
       else addedObjects.set(page, [object]);
@@ -327,7 +353,7 @@ export function usePdfObjectEdits(
       const added = AddedName.parse(object.name);
       const removed = write(page, (name) =>
         added
-          ? PdfChange.removeAddedPicture(name, added)
+          ? PdfChange.removeAddedObject(name, added)
           : PdfChange.removeObject(name, ObjectName.parse(object.name)!),
       );
       if (!removed) return;
@@ -349,6 +375,27 @@ export function usePdfObjectEdits(
         return null;
       ADDED[how]();
       const object: PageObject = { name, kind: 'picture', bounds: box };
+      tool.set(true);
+      selection.set({ page, object });
+      return object;
+    },
+    [write, tool, selection],
+  );
+
+  const addShape = useCallback(
+    (page: number, entry: AddedShapeEntry) => {
+      const name = AddedName.fresh();
+      const read = AddedShape.parse(entry);
+      if (!read || !write(page, (pageName) => PdfChange.addShape(pageName, name, entry)))
+        return null;
+      track('Pdf', 'Added', 'Shape');
+      debugLog(`[pdf] shape-added kind=${entry.shape}`);
+      const object: PageObject = {
+        name,
+        kind: 'shape',
+        bounds: read.box,
+        look: ShapeLook.restyled(ADDED_LOOK, read.look),
+      };
       tool.set(true);
       selection.set({ page, object });
       return object;
@@ -393,8 +440,7 @@ export function usePdfObjectEdits(
   const restyle = useCallback(
     (page: number, object: PageObject, next: ShapeRestyle) => {
       const doc = live?.binding.doc;
-      const name = ObjectName.parse(object.name);
-      if (!name) return false;
+      const { name } = object;
       const written = write(page, (pageName) =>
         PdfChange.restyleObject(pageName, name, doc ? heldOf(doc, pageName, name) : null, next),
       );
@@ -417,9 +463,9 @@ export function usePdfObjectEdits(
       added: current.added,
       pictures: current.pictures,
       restyles: current.restyles,
-      ...{ tool, selection, cropping, place, remove, add, describe, replace, restyle },
+      ...{ tool, selection, cropping, place, remove, add, addShape, describe, replace, restyle },
     }),
-    [current, tool, selection, cropping, place, remove, add, describe, replace, restyle],
+    [current, tool, selection, cropping, place, remove, add, addShape, describe, replace, restyle],
   );
 }
 

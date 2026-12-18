@@ -3,6 +3,7 @@
 // around what it draws and a picture's description; and each picture added, by its own name. And a picture's or a
 // shape's edit as the engine draws and writes it: placed, described, put in another picture's place, or deleted.
 import type { AddedName } from './added-text-box';
+import type { PagePoint } from './engine-contract';
 import type { StampPicture } from './custom-stamp';
 import type { ObjectBounds, ObjectPlace } from './object-place';
 import type { ShapeLook, ShapeRestyle } from './shape-look';
@@ -42,7 +43,7 @@ export type ObjectEdit = {
 };
 
 /** A picture added to a page: drawn in `box`, placed about it as `place` says, above the page's own content. */
-export type AddedObjectEdit = {
+export type AddedPictureEdit = {
   readonly page: number;
   readonly name: AddedName;
   readonly box: ObjectBounds;
@@ -50,3 +51,17 @@ export type AddedObjectEdit = {
   readonly picture: StampPicture;
   readonly alt?: string;
 };
+
+/** A shape added to a page: its outline through `points`, in `look`, placed about `box` as `place` says. */
+export type AddedShapeEdit = {
+  readonly page: number;
+  readonly name: AddedName;
+  readonly box: ObjectBounds;
+  readonly place: ObjectPlace;
+  readonly points: readonly PagePoint[];
+  readonly closed: boolean;
+  readonly look: ShapeRestyle;
+};
+
+/** A picture or a shape added to a page, drawn above the page's own content. */
+export type AddedObjectEdit = AddedPictureEdit | AddedShapeEdit;

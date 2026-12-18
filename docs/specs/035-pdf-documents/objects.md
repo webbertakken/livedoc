@@ -1,7 +1,7 @@
 # Objects
 
 **Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
-replacing, describing, cropping and saving a picture; restyling a shape.**
+replacing, describing, cropping and saving a picture; restyling and adding a shape.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -135,6 +135,16 @@ The pieces of a PDF page's content other than its text: **pictures**, **shapes**
   its bounds by half its new width, so a wider outline is not taken for a change elsewhere.
 - **Add**: Insert > Shape in Editing draws a line, rectangle, ellipse or polygon into the page content (not a mark):
   it is the page's from then on.
+- **How it is drawn** `(default)`: in Editing, the Shape tools Line, Rectangle, Ellipse and Polygon draw as they do
+  in Reviewing, in their kind's look, and what is drawn is page content; Arrow, Cloud and Connected lines still make
+  marks. The shape added is selected, the Object tool in hand, and is one step of undo.
+- **An added shape** is put under a fresh object name (`n:<id>`): `kind` `shape`; `shape`, which tool drew it;
+  `points`, its outline's corners in page space as `[x, y, …]`, a rectangle's four, an ellipse's as the marks draw
+  it, at most `PDF_SHAPE_MAX_POINTS`; `closed`, whether its outline returns to its first corner; its look as a
+  restyle's keys, `stroke`, `fill`, `lineWidth`, `lineStyle` and `opacity`; and its place's properties, about the box
+  around its corners. Restyling it sets its look's keys; deleting it removes its entry.
+- **In the file**, an added shape is a path above the page's own content, drawn after the pictures added, in the
+  order of their names.
 - Editing a path's own points is not offered `(default)`: a shape is changed as a whole.
 
 ## Arranging
@@ -204,16 +214,17 @@ page furniture: followed in every mode, changed in Editing.
 
 ## Limits
 
-| Constant                     | Value      | Why                                                                            |
-| ---------------------------- | ---------- | ------------------------------------------------------------------------------ |
-| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                           |
-| `PDF_PICTURE_MAX_SIDE_PX`    | 4,096      | `(default)` An added picture's longer side, in pixels: 64 MB of pixels decoded |
-| `PDF_PICTURE_PAGE_MARGIN_PT` | 36         | `(default)` Half an inch: the margin an added picture is held within           |
-| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered  |
-| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                    |
-| `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                          |
-| `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                           |
-| `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side        |
+| Constant                     | Value      | Why                                                                              |
+| ---------------------------- | ---------- | -------------------------------------------------------------------------------- |
+| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                             |
+| `PDF_PICTURE_MAX_SIDE_PX`    | 4,096      | `(default)` An added picture's longer side, in pixels: 64 MB of pixels decoded   |
+| `PDF_PICTURE_PAGE_MARGIN_PT` | 36         | `(default)` Half an inch: the margin an added picture is held within             |
+| `PDF_SHAPE_MAX_POINTS`       | 1,000      | `(default)` An added shape's corners: an ellipse drawn as the marks draw it fits |
+| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered    |
+| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                      |
+| `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                            |
+| `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                             |
+| `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side          |
 
 ## Share roles
 
@@ -243,7 +254,8 @@ Replaced|Arranged|Aligned>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · C
   `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
   `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|readback>`, `[pdf] picture-added bytes=<n>
 type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|failed>`,
-  `[pdf] picture-saved type=<jpeg|png>`, `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,
+  `[pdf] picture-saved type=<jpeg|png>`, `[pdf] shape-added kind=<line|rectangle|ellipse|polygon>`,
+  `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,
   `[pdf] link-refused reason=<scheme|length>`.
 
 ## Errors
