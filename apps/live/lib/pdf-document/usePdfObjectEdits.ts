@@ -4,41 +4,33 @@
 // (docs/specs/035-pdf-documents/objects.md "Placing", "Pictures", "Together"): every object's edit the live changes
 // hold, whoever made it, told to the engine with the bytes of each picture it names, read once a key; the engine draws
 // each, and each page whose edits changed has its drawing count moved on, so it, its tiles and its thumbnail are drawn
-// again. Each change is one live change and one step of this person's undo, counted and logged. The Object tool, the
-// object selected and whether it is in cropping live here too, so the toolbar, Format and the pages agree. What was changed belongs to its
-// engine: another file, another engine, nothing placed.
+// again. What changes them is usePdfObjectWrites.ts. The Object tool, what it selects and whether a picture is in
+// cropping live here too, so the toolbar, Format and the pages agree. What was changed belongs to its engine: another
+// file, another engine, nothing placed.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
 import {
-  AddedName,
-  AddedPicture,
-  AddedShape,
-  ObjectEntry,
-  ObjectKey,
   ObjectName,
   ObjectPlace,
-  PdfChange,
   PdfLiveChanges,
+  ShapeLook,
   type AddedObjectEdit,
-  type AddedShapeEntry,
-  type ObjectBounds,
   type ObjectEdit,
   type PageInfo,
   type PageObject,
   type PdfEngine,
   type ShapeRestyle,
-  ShapeLook,
-  type ShapeLook as ShapeLookRead,
   type StampPicture,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
-import { track } from '@/lib/telemetry';
 import type { ReadPicture } from './download-pdf';
-import type { ObjectPlaceChange } from './pdf-object-gesture';
 import { PdfObjectSelection } from './pdf-object-selection';
 import { PdfTextBoxTool } from './pdf-text-box-tool';
-import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
+import type { PdfUndo } from './pdf-undo';
+import { ADDED_SHAPE_LOOK, usePdfObjectWrites, type PdfObjectWrites } from './usePdfObjectWrites';
+
+export type { PictureAdding } from './usePdfObjectWrites';
 
 type Engine = Pick<PdfEngine, 'showObjectEdits'>;
 
@@ -56,28 +48,7 @@ export type PdfObjectName = PageObject['name'];
 /** An object's key among the edits: its page's index and its name. */
 export const objectKey = (page: number, name: PdfObjectName): string => `${page}:${name}`;
 
-/** How a picture was added (objects.md "Telemetry and observability"). */
-export type PictureAdding = 'Insert' | 'Drop' | 'Paste';
-
-// Each written out, so the telemetry dashboard's scan reads every event this can send.
-const COUNT: Readonly<Record<ObjectPlaceChange, () => void>> = {
-  moved: () => track('Pdf', 'Changed', 'Object.Moved'),
-  resized: () => track('Pdf', 'Changed', 'Object.Resized'),
-  rotated: () => track('Pdf', 'Changed', 'Object.Rotated'),
-  flipped: () => track('Pdf', 'Changed', 'Object.Flipped'),
-  cropped: () => track('Pdf', 'Changed', 'Object.Cropped'),
-};
-const DELETED: Readonly<Record<PageObject['kind'], () => void>> = {
-  picture: () => track('Pdf', 'Deleted', 'Picture'),
-  shape: () => track('Pdf', 'Deleted', 'Shape'),
-};
-const ADDED: Readonly<Record<PictureAdding, () => void>> = {
-  Insert: () => track('Pdf', 'Added', 'Picture'),
-  Drop: () => track('Pdf', 'Added', 'PictureDropped'),
-  Paste: () => track('Pdf', 'Added', 'PicturePasted'),
-};
-
-export type PdfObjectEdits = {
+export type PdfObjectEdits = PdfObjectWrites & {
   /** How many times each page, by index, was drawn again for its objects' edits. */
   readonly drawings: ReadonlyMap<number, number>;
   /** Each object's place, by `objectKey`: none for one as the file has it. */
@@ -96,36 +67,10 @@ export type PdfObjectEdits = {
   readonly orders: ReadonlyMap<string, number>;
   /** Whether the Object tool is in hand. */
   readonly tool: PdfTextBoxTool;
-  /** The object selected with it. */
+  /** What is selected with it. */
   readonly selection: PdfObjectSelection;
   /** Whether the picture selected is in cropping: its handles cut its sides (objects.md "Pictures": Crop). */
   readonly cropping: PdfTextBoxTool;
-  /** An object given `place`: whether anything changed. */
-  readonly place: (
-    page: number,
-    object: PageObject,
-    place: ObjectPlace,
-    change: ObjectPlaceChange,
-  ) => boolean;
-  /** An object deleted. */
-  readonly remove: (page: number, object: PageObject) => void;
-  /** A picture added in `box` of the page, selected with the tool in hand; the object, or null where not written. */
-  readonly add: (
-    page: number,
-    picture: StampPicture,
-    box: ObjectBounds,
-    how: PictureAdding,
-  ) => PageObject | null;
-  /** A shape added as `entry` says, selected with the tool in hand; the object, or null where not written. */
-  readonly addShape: (page: number, entry: AddedShapeEntry) => PageObject | null;
-  /** A picture's description set, or taken away where empty: whether anything changed. */
-  readonly describe: (page: number, object: PageObject, alt: string) => boolean;
-  /** Another picture drawn in a picture's place: whether anything changed. */
-  readonly replace: (page: number, object: PageObject, picture: StampPicture) => boolean;
-  /** A path given `restyle` whole, what it lacks the file's own: whether anything changed. */
-  readonly restyle: (page: number, object: PageObject, restyle: ShapeRestyle) => boolean;
-  /** An object given `order`, its rank in its page's draw order (objects.md "Arranging"): whether anything changed. */
-  readonly order: (page: number, object: PageObject, order: number) => boolean;
 };
 
 type Shown = Pick<
@@ -146,39 +91,6 @@ const shownFor = (engine: Engine | null): Shown => ({
   restyles: new Map(),
   orders: new Map(),
 });
-
-/** What an added shape's look is where its entry holds none of a property. */
-const ADDED_LOOK: ShapeLookRead = { lineWidth: 1, lineStyle: 'solid', opacity: 1 };
-
-/** An entry's properties as the live changes hold it now; null where there is none. */
-function entryOf(doc: Y.Doc, page: PageInfo['name'], name: PdfObjectName): unknown {
-  const held = doc.getMap<Y.Map<unknown>>('objects').get(ObjectKey.of(page, name));
-  return held ? held.toJSON() : null;
-}
-
-/** What an object's entry holds now: its place, its description and its picture; null where it has none. */
-function heldOf(
-  doc: Y.Doc,
-  page: PageInfo['name'],
-  name: PdfObjectName,
-): {
-  place: ObjectPlace;
-  alt?: string;
-  picture?: StampPicture;
-  restyle?: ShapeRestyle;
-  order?: number;
-} | null {
-  const entry = entryOf(doc, page, name);
-  if (!AddedName.parse(name)) return ObjectEntry.parse(entry);
-  const shape = AddedShape.parse(entry);
-  return shape
-    ? {
-        place: shape.place,
-        restyle: shape.look,
-        ...(shape.order === undefined ? {} : { order: shape.order }),
-      }
-    : AddedPicture.parse(entry);
-}
 
 /**
  * The edits of the file `live` holds open. `writable`: whether this session may change page content (`pdfEdits`, as
@@ -273,7 +185,7 @@ export function usePdfObjectEdits(
           name,
           kind: 'shape',
           bounds: box,
-          look: ShapeLook.restyled(ADDED_LOOK, each.look),
+          look: ShapeLook.restyled(ADDED_SHAPE_LOOK, each.look),
         };
       }
       const list = addedObjects.get(page);
@@ -338,155 +250,7 @@ export function usePdfObjectEdits(
     };
   }, [live, tell, selection]);
 
-  const write = useCallback(
-    (page: number, change: (name: PageInfo['name']) => PdfChange | null): boolean => {
-      const name = live?.pages[page]?.name;
-      if (!live || !writable || !name) return false;
-      const made = change(name);
-      if (!made) return false;
-      const { doc } = live.binding;
-      const apply = () => PdfChange.apply(doc, made, PDF_LOCAL_ORIGIN);
-      const refusal = live.undo ? live.undo.step({ page: name }, apply) : apply();
-      if (refusal) debugLog(`[pdf] object-edit-failed page=${page + 1} reason=${refusal}`);
-      return refusal === null;
-    },
-    [live, writable],
-  );
-
-  const place = useCallback(
-    (page: number, object: PageObject, next: ObjectPlace, change: ObjectPlaceChange) => {
-      const doc = live?.binding.doc;
-      const written = write(page, (pageName) => {
-        // The place the live changes hold now; an entry that is no place is put over whole.
-        const before = doc ? (heldOf(doc, pageName, object.name)?.place ?? null) : null;
-        return PdfChange.placeObject(pageName, object.name, before, next);
-      });
-      if (!written) return false;
-      COUNT[change]();
-      debugLog(`[pdf] object-place page=${page + 1} kind=${object.kind} change=${change}`);
-      return true;
-    },
-    [live, write],
-  );
-
-  const remove = useCallback(
-    (page: number, object: PageObject) => {
-      const added = AddedName.parse(object.name);
-      const removed = write(page, (name) =>
-        added
-          ? PdfChange.removeAddedObject(name, added)
-          : PdfChange.removeObject(name, ObjectName.parse(object.name)!),
-      );
-      if (!removed) return;
-      DELETED[object.kind]();
-      debugLog(`[pdf] object-place page=${page + 1} kind=${object.kind} change=deleted`);
-      if (selection.get()?.object.name === object.name) selection.set(null);
-    },
-    [write, selection],
-  );
-
-  const add = useCallback(
-    (page: number, picture: StampPicture, box: ObjectBounds, how: PictureAdding) => {
-      const name = AddedName.fresh();
-      if (
-        !write(page, (pageName) =>
-          PdfChange.addPicture(pageName, name, AddedPicture.of(picture, box)),
-        )
-      )
-        return null;
-      ADDED[how]();
-      const object: PageObject = { name, kind: 'picture', bounds: box };
-      tool.set(true);
-      selection.set({ page, object });
-      return object;
-    },
-    [write, tool, selection],
-  );
-
-  const addShape = useCallback(
-    (page: number, entry: AddedShapeEntry) => {
-      const name = AddedName.fresh();
-      const read = AddedShape.parse(entry);
-      if (!read || !write(page, (pageName) => PdfChange.addShape(pageName, name, entry)))
-        return null;
-      track('Pdf', 'Added', 'Shape');
-      debugLog(`[pdf] shape-added kind=${entry.shape}`);
-      const object: PageObject = {
-        name,
-        kind: 'shape',
-        bounds: read.box,
-        look: ShapeLook.restyled(ADDED_LOOK, read.look),
-      };
-      tool.set(true);
-      selection.set({ page, object });
-      return object;
-    },
-    [write, tool, selection],
-  );
-
-  const describe = useCallback(
-    (page: number, object: PageObject, alt: string) => {
-      const doc = live?.binding.doc;
-      const written = write(page, (pageName) =>
-        PdfChange.describeObject(
-          pageName,
-          object.name,
-          doc ? heldOf(doc, pageName, object.name) : null,
-          alt,
-        ),
-      );
-      if (written) track('Pdf', 'Changed', 'AltText');
-      return written;
-    },
-    [live, write],
-  );
-
-  const replace = useCallback(
-    (page: number, object: PageObject, picture: StampPicture) => {
-      const doc = live?.binding.doc;
-      const written = write(page, (pageName) =>
-        PdfChange.replacePicture(
-          pageName,
-          object.name,
-          doc ? heldOf(doc, pageName, object.name) : null,
-          picture,
-        ),
-      );
-      if (written) track('Pdf', 'Changed', 'Object.Replaced');
-      return written;
-    },
-    [live, write],
-  );
-
-  const restyle = useCallback(
-    (page: number, object: PageObject, next: ShapeRestyle) => {
-      const doc = live?.binding.doc;
-      const { name } = object;
-      const written = write(page, (pageName) =>
-        PdfChange.restyleObject(pageName, name, doc ? heldOf(doc, pageName, name) : null, next),
-      );
-      if (!written) return false;
-      track('Pdf', 'Changed', 'Object.Restyled');
-      debugLog(`[pdf] object-place page=${page + 1} kind=${object.kind} change=restyled`);
-      return true;
-    },
-    [live, write],
-  );
-
-  const order = useCallback(
-    (page: number, object: PageObject, next: number) => {
-      const doc = live?.binding.doc;
-      const { name } = object;
-      const written = write(page, (pageName) =>
-        PdfChange.orderObject(pageName, name, doc ? heldOf(doc, pageName, name) : null, next),
-      );
-      if (!written) return false;
-      track('Pdf', 'Changed', 'Object.Arranged');
-      debugLog(`[pdf] object-place page=${page + 1} kind=${object.kind} change=arranged`);
-      return true;
-    },
-    [live, write],
-  );
+  const writes = usePdfObjectWrites(live, writable, { tool, selection });
 
   const nothing = useMemo(() => shownFor(engine), [engine]);
   const current = shown.engine === engine ? shown : nothing;
@@ -500,34 +264,10 @@ export function usePdfObjectEdits(
       pictures: current.pictures,
       restyles: current.restyles,
       orders: current.orders,
-      ...{
-        tool,
-        selection,
-        cropping,
-        place,
-        remove,
-        add,
-        addShape,
-        describe,
-        replace,
-        restyle,
-        order,
-      },
+      ...{ tool, selection, cropping },
+      ...writes,
     }),
-    [
-      current,
-      tool,
-      selection,
-      cropping,
-      place,
-      remove,
-      add,
-      addShape,
-      describe,
-      replace,
-      restyle,
-      order,
-    ],
+    [current, tool, selection, cropping, writes],
   );
 }
 

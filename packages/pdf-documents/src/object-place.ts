@@ -265,6 +265,22 @@ export const ObjectPlace = {
     return trimmed({ ...sized, scaleX: next.x, scaleY: next.y });
   },
 
+  /** The place sized about its middle to the shares of its own given, each held within PDF_OBJECT_SCALE_MAX. */
+  scaledTo: (
+    place: ObjectPlace | undefined,
+    scale: { readonly scaleX?: number; readonly scaleY?: number },
+  ): ObjectPlace => {
+    const held = (share: number | undefined, own: number | undefined) =>
+      share === undefined || !finite(share) || share <= 0
+        ? own
+        : Math.min(share, PDF_OBJECT_SCALE_MAX);
+    return trimmed({
+      ...place,
+      scaleX: held(scale.scaleX, place?.scaleX),
+      scaleY: held(scale.scaleY, place?.scaleY),
+    });
+  },
+
   /** The place turned to stand at `degrees` anticlockwise of its own. */
   turnedTo: (place: ObjectPlace | undefined, degrees: number): ObjectPlace =>
     trimmed({ ...place, turn: wrapped(degrees) }),

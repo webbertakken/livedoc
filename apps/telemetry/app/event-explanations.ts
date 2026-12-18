@@ -1142,6 +1142,12 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone changed the colours, line or opacity of a shape of a PDF page, in Editing.',
   'Pdf|Changed|Object.Arranged':
     'Someone brought a picture or a shape of a PDF page forward or sent it back, in Editing.',
+  'Pdf|Changed|Object.Aligned':
+    'Someone aligned pictures or shapes of a PDF page with Format > Align objects, in Editing.',
+  'Pdf|Changed|Object.Distributed':
+    'Someone spaced three or more pictures or shapes of a PDF page evenly with Format > Distribute, in Editing.',
+  'Pdf|Changed|Object.Matched':
+    'Someone sized pictures or shapes of a PDF page alike with Format > Match size, in Editing.',
   'Pdf|Changed|Object.Cropped': 'Someone cropped a picture of a PDF page, in Editing.',
   'Pdf|Deleted|Picture': 'Someone deleted a picture from a PDF page, in Editing.',
   'Pdf|Deleted|Shape': 'Someone deleted a shape from a PDF page, in Editing.',

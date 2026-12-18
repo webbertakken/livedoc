@@ -2,10 +2,11 @@
 
 // A page's pictures and shapes with the Object tool in hand (docs/specs/035-pdf-documents/objects.md "Selecting",
 // "Placing"): read once the page is drawn, again for another drawer; a press selects the topmost under the pointer, ⌥
-// with a press the next one beneath; a drag of an object, of a handle or of the rotate handle shows its outline as it
-// goes and is written once let go; Escape puts it back. A press that never moves past PDF_DRAG_SLOP_PX only selects.
-// Keys on the selected object move, resize and delete it; in cropping, an arrow cuts the side it points to, ⌥ gives it
-// back (objects.md "Pictures": Crop). Each change is one step of undo.
+// with a press the next one beneath, ⇧ adds it or takes it out; a drag from where no object is draws a rectangle that
+// selects every object it touches. A drag of an object, of a handle or of the rotate handle shows its outline as it
+// goes and is written once let go, a drag of one of several moving them all; Escape puts it back. A press that never
+// moves past PDF_DRAG_SLOP_PX only selects. Keys on the selected are pdf-object-keys.ts's. Each change is one step of
+// undo.
 import {
   useCallback,
   useEffect,
@@ -20,8 +21,6 @@ import {
   ObjectPlace,
   PageView,
   PDF_DRAG_SLOP_PX,
-  PDF_MARK_NUDGE_FAR_PT,
-  PDF_MARK_NUDGE_PT,
   type PageMatrix,
   type PageObject,
   type PagePoint,
@@ -31,39 +30,36 @@ import { debugLog } from '@/lib/debug-log';
 import { followPointer } from './pdf-follow-pointer';
 import {
   GESTURE_CHANGES,
-  objectHandlePlaces,
   placeOfDrag,
   reachesOutline,
-  sideToward,
+  touchesRectangle,
+  type DragRectangle,
   type ObjectGesture,
 } from './pdf-object-gesture';
+import { objectKeyAct } from './pdf-object-keys';
+import { PdfObjectSelection } from './pdf-object-selection';
 import type { PdfPageDrawer } from './pdf-page-drawer';
 import { objectKey, type PdfObjectEdits, type PdfObjectName } from './usePdfObjectEdits';
 import { orderedObjects } from './usePdfObjectOrder';
 
-/** Each arrow's way on screen, in view units. */
-const ARROWS: Readonly<Record<string, PagePoint>> = {
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-};
-
-/** An object's place while a drag lasts. */
-export type ObjectDraft = { readonly name: PdfObjectName; readonly place: ObjectPlace };
+/** Each object's place while a drag lasts, by its name. */
+export type ObjectDrafts = ReadonlyMap<PdfObjectName, ObjectPlace>;
 
 export type PdfPageObjects = {
   /** The page's objects still drawn, in the order its content draws them; none before they are read. */
   readonly objects: readonly PageObject[];
-  /** The object selected on this page, as read. */
+  /** The objects selected on this page, as read, the key one first. */
+  readonly picked: readonly PageObject[];
+  /** The object selected on this page where it is the only one, as read. */
   readonly selected: PageObject | null;
   /** Whether the object selected on this page is in cropping. */
   readonly cropping: boolean;
   readonly hovered: PdfObjectName | null;
-  readonly draft: ObjectDraft | null;
+  /** The rectangle a drag from where no object is draws, in view space, while it lasts. */
+  readonly rectangle: DragRectangle | null;
   /** An object's place now: as a drag has it, or as the edits hold it. */
   readonly placeOf: (object: PageObject) => ObjectPlace | undefined;
-  /** A press on the page: the object under it selected and dragged; answers the object, or none. */
+  /** A press on the page: the object under it selected and dragged; answers the object to focus, or none. */
   readonly onPress: (event: ReactPointerEvent<HTMLElement>) => PageObject | null;
   readonly onHover: (event: ReactPointerEvent<HTMLElement>) => void;
   /** The pointer left the page: nothing is under it. */
@@ -73,12 +69,13 @@ export type PdfPageObjects = {
     gesture: ObjectGesture,
     event: ReactPointerEvent<HTMLElement | SVGElement>,
   ) => void;
-  /** A key on an object: whether it was one of the object's. */
+  /** A key on an object: whether it was one of the selected's. */
   readonly onKey: (
     object: PageObject,
     event: { key: string; shiftKey: boolean; altKey: boolean },
   ) => boolean;
-  readonly select: (object: PageObject | null) => void;
+  /** An object focused: selected alone, unless it is selected already. */
+  readonly focus: (object: PageObject) => void;
 };
 
 export function usePdfPageObjects({
@@ -111,7 +108,8 @@ export function usePdfPageObjects({
     count: number;
   } | null>(null);
   const [hovered, setHovered] = useState<PdfObjectName | null>(null);
-  const [draft, setDraft] = useState<ObjectDraft | null>(null);
+  const [drafts, setDrafts] = useState<ObjectDrafts | null>(null);
+  const [rectangle, setRectangle] = useState<DragRectangle | null>(null);
   const cancel = useRef<(() => void) | null>(null);
   const { selection } = edits;
   const chosen = useSyncExternalStore(selection.subscribe, selection.get, () => null);
@@ -158,50 +156,67 @@ export function usePdfPageObjects({
     const at = new Map(ObjectOrder.sorted(ranked).map(({ name }, rank) => [name, rank]));
     return listed.sort((a, b) => (at.get(a.name) ?? 0) - (at.get(b.name) ?? 0));
   }, [read, drawnBy, removed, added, orders, alts, index]);
-  const selected =
-    chosen?.page === index
-      ? (objects.find((each) => each.name === chosen.object.name) ?? null)
-      : null;
+  const picked = useMemo(() => {
+    if (chosen?.page !== index) return [];
+    const byName = new Map(objects.map((object) => [object.name, object]));
+    return PdfObjectSelection.all(chosen).flatMap((each) => byName.get(each.name) ?? []);
+  }, [chosen, objects, index]);
+  const selected = picked.length === 1 ? picked[0]! : null;
   const cropping = isCropping && selected?.kind === 'picture';
 
   const placeOf = useCallback(
     (object: PageObject): ObjectPlace | undefined =>
-      draft?.name === object.name ? draft.place : edits.places.get(objectKey(index, object.name)),
-    [draft, edits.places, index],
+      drafts?.get(object.name) ?? edits.places.get(objectKey(index, object.name)),
+    [drafts, edits.places, index],
   );
+
+  /** Each object's outline in view space. */
+  const outlineOf = (object: PageObject) =>
+    ObjectPlace.corners(placeOf(object), object.bounds).map((corner) =>
+      PageView.toView(matrix, corner),
+    );
 
   /** The objects under a point of the view, topmost first. */
   const under = (view: PagePoint): PageObject[] =>
-    objects
-      .filter((object) =>
-        reachesOutline(
-          ObjectPlace.corners(placeOf(object), object.bounds).map((corner) =>
-            PageView.toView(matrix, corner),
-          ),
-          view,
-          reach,
-        ),
-      )
-      .reverse();
+    objects.filter((object) => reachesOutline(outlineOf(object), view, reach)).reverse();
 
   const select = useCallback(
     (object: PageObject | null) => selection.set(object ? { page: index, object } : null),
     [selection, index],
   );
 
+  const focus = useCallback(
+    (object: PageObject) => {
+      const now = selection.get();
+      const among =
+        now?.page === index &&
+        PdfObjectSelection.all(now).some((each) => each.name === object.name);
+      if (!among) select(object);
+    },
+    [selection, index, select],
+  );
+
+  /**
+   * A drag of `object`: of it, or of a handle, followed until let go and written then; `together`, the others moved
+   * with it, a move's alone. Escape puts them back.
+   */
   const startDrag = (
     object: PageObject,
     gesture: ObjectGesture,
     event: ReactPointerEvent<HTMLElement | SVGElement>,
+    together: readonly PageObject[] = [object],
   ) => {
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
     const start = PageView.toPage(matrix, viewOf(event));
-    const before = edits.places.get(objectKey(index, object.name));
+    const moving = gesture.kind === 'move' ? together : [object];
+    const before = new Map(
+      moving.map((each) => [each, edits.places.get(objectKey(index, each.name))]),
+    );
     // A handle drags at once; the object itself only once it moves past the slop.
     let dragging = gesture.kind !== 'move';
-    let last: ObjectPlace | null = null;
+    let last: ObjectDrafts | null = null;
     const stopFollowing = followPointer(event.currentTarget, event.pointerId, {
       move: (moved) => {
         if (
@@ -213,22 +228,75 @@ export function usePdfPageObjects({
         dragging = true;
         const to = PageView.toPage(matrix, viewOf(moved));
         if (!start || !to) return;
-        last = placeOfDrag(gesture, before, object.bounds, start, to, moved.shiftKey);
-        setDraft({ name: object.name, place: last });
+        last = new Map(
+          moving.map((each) => [
+            each.name,
+            placeOfDrag(gesture, before.get(each), each.bounds, start, to, moved.shiftKey),
+          ]),
+        );
+        setDrafts(last);
       },
       end: (_, cancelled) => {
         const done = last;
         cancel.current = null;
-        setDraft(null);
-        if (!cancelled && dragging && done)
-          edits.place(index, object, done, GESTURE_CHANGES[gesture.kind]);
+        setDrafts(null);
+        // A press on one of several that never became a drag selects it alone.
+        if (!cancelled && !dragging && moving.length > 1) select(object);
+        if (cancelled || !dragging || !done) return;
+        const placed = moving.flatMap((each) => {
+          const place = done.get(each.name);
+          return place ? [{ object: each, place }] : [];
+        });
+        edits.placeEach(index, placed, GESTURE_CHANGES[gesture.kind]);
       },
     });
-    // Escape puts the object back: the drag is no longer followed.
     cancel.current = () => {
       stopFollowing();
       cancel.current = null;
-      setDraft(null);
+      setDrafts(null);
+    };
+  };
+
+  /** A drag from where no object is: the rectangle it draws selects every object it touches, added to with ⇧. */
+  const startRectangle = (event: ReactPointerEvent<HTMLElement>, adding: boolean) => {
+    // The press is the layer's alone: the page under it would take the pointer for text.
+    event.preventDefault();
+    event.stopPropagation();
+    const from = viewOf(event);
+    const kept = adding ? picked : [];
+    let dragging = false;
+    let last: DragRectangle | null = null;
+    const stopFollowing = followPointer(event.currentTarget, event.pointerId, {
+      move: (moved) => {
+        if (
+          !dragging &&
+          Math.hypot(moved.clientX - event.clientX, moved.clientY - event.clientY) <
+            PDF_DRAG_SLOP_PX
+        )
+          return;
+        dragging = true;
+        last = { from, to: viewOf(moved) };
+        setRectangle(last);
+      },
+      end: (_, cancelled) => {
+        const done = last;
+        cancel.current = null;
+        setRectangle(null);
+        if (cancelled || !done) return;
+        const touched = objects.filter((object) => touchesRectangle(outlineOf(object), done));
+        const names = new Set(kept.map(({ name }) => name));
+        selection.set(
+          PdfObjectSelection.of(index, [
+            ...kept,
+            ...touched.filter(({ name }) => !names.has(name)),
+          ]),
+        );
+      },
+    });
+    cancel.current = () => {
+      stopFollowing();
+      cancel.current = null;
+      setRectangle(null);
     };
   };
 
@@ -239,8 +307,22 @@ export function usePdfPageObjects({
     const at =
       event.altKey && selected ? found.findIndex((each) => each.name === selected.name) : -1;
     const object = found[(at + 1) % Math.max(found.length, 1)] ?? null;
-    select(object);
-    if (object) startDrag(object, { kind: 'move' }, event);
+    if (!object) {
+      if (!event.shiftKey) select(null);
+      startRectangle(event, event.shiftKey);
+      return null;
+    }
+    if (event.shiftKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      const next = PdfObjectSelection.toggled(selection.get(), index, object);
+      selection.set(next);
+      return next && PdfObjectSelection.all(next).includes(object) ? object : null;
+    }
+    // A press on one of several moves them all; on any other, it alone.
+    const several = picked.length > 1 && picked.some((each) => each.name === object.name);
+    if (!several) select(object);
+    startDrag(object, { kind: 'move' }, event, several ? picked : [object]);
     return object;
   };
 
@@ -249,9 +331,9 @@ export function usePdfPageObjects({
     setHovered(under(viewOf(event))[0]?.name ?? null);
   };
 
-  // Escape puts the object back while a drag lasts.
+  // Escape puts what is dragged back, and ends a rectangle, while a drag lasts.
   useEffect(() => {
-    if (!draft) return undefined;
+    if (!drafts && !rectangle) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -260,79 +342,25 @@ export function usePdfPageObjects({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [draft]);
+  }, [drafts, rectangle]);
 
   const onKey = (
     object: PageObject,
     event: { key: string; shiftKey: boolean; altKey: boolean },
   ): boolean => {
-    if (event.key === 'Delete' || event.key === 'Backspace') {
-      edits.remove(index, object);
-      return true;
-    }
-    const arrow = ARROWS[event.key];
-    if (!arrow) return false;
-    const step = event.shiftKey ? PDF_MARK_NUDGE_FAR_PT : PDF_MARK_NUDGE_PT;
-    const place = edits.places.get(objectKey(index, object.name));
-    if (cropping && object.name === selected?.name) {
-      // The side the arrow points to on screen moves toward the middle, or away with ⌥.
-      const side = sideToward(objectHandlePlaces(place, object.bounds, matrix, 0).handles, arrow);
-      const from = side && PageView.toPage(matrix, side.at);
-      const middle = ObjectPlace.pivot(place, object.bounds);
-      const length = from ? Math.hypot(middle.x - from.x, middle.y - from.y) : 0;
-      if (!side || !from || length === 0) return true;
-      const way = (event.altKey ? -step : step) / length;
-      const by = { x: (middle.x - from.x) * way, y: (middle.y - from.y) * way };
-      edits.place(
-        index,
-        object,
-        ObjectPlace.cropped(place, object.bounds, side.handle, by),
-        'cropped',
-      );
-      return true;
-    }
-    if (event.altKey) {
-      // The right side and the top move: → and ↑ grow it, ← and ↓ shrink it.
-      const handle = arrow.x === 0 ? ({ x: 0, y: 1 } as const) : ({ x: 1, y: 0 } as const);
-      const grow = arrow.x === 0 ? -arrow.y : arrow.x;
-      const by = turnedBy(
-        handle.x === 0 ? { x: 0, y: grow * step } : { x: grow * step, y: 0 },
-        place?.turn ?? 0,
-      );
-      edits.place(
-        index,
-        object,
-        ObjectPlace.sized(place, object.bounds, handle, by, true),
-        'resized',
-      );
-      return true;
-    }
-    // The way the arrow points on screen, carried onto the page.
-    const origin = PageView.toPage(matrix, { x: 0, y: 0 });
-    const to = PageView.toPage(matrix, { x: arrow.x * step, y: arrow.y * step });
-    if (!origin || !to) return false;
-    edits.place(
-      index,
-      object,
-      ObjectPlace.moved(place, { x: to.x - origin.x, y: to.y - origin.y }),
-      'moved',
-    );
+    // The key acts on every object selected where the one focused is among them.
+    const acting = picked.some((each) => each.name === object.name) ? picked : [object];
+    const act = objectKeyAct(acting, event, { placeOf, matrix, cropping });
+    if (!act) return false;
+    if (act.kind === 'remove') edits.removeEach(index, acting);
+    if (act.kind === 'place') edits.placeEach(index, act.placed, act.change);
     return true;
   };
 
   const leave = () => setHovered(null);
 
   return {
-    ...{ objects, selected, cropping, hovered, draft, placeOf },
-    ...{ onPress, onHover, leave, startDrag, onKey, select },
-  };
-}
-
-/** A drag along the object's own sides, turned onto the page as the object stands. */
-function turnedBy(by: PagePoint, degrees: number): PagePoint {
-  const angle = (degrees * Math.PI) / 180;
-  return {
-    x: Math.cos(angle) * by.x - Math.sin(angle) * by.y,
-    y: Math.sin(angle) * by.x + Math.cos(angle) * by.y,
+    ...{ objects, picked, selected, cropping, hovered, rectangle, placeOf },
+    ...{ onPress, onHover, leave, startDrag, onKey, focus },
   };
 }

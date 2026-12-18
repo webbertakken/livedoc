@@ -4,6 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { TURN_ITEMS } from './pdf-mark-turns';
 import { FLIP_ITEMS } from './usePdfObjectActions';
 import { ARRANGE_ITEMS } from './usePdfObjectOrder';
+import {
+  ALIGN_ITEMS as ALIGN_OBJECT_ITEMS,
+  DISTRIBUTE_ITEMS,
+  MATCH_ITEMS,
+} from './usePdfObjectAlign';
 import { catalogueFaults, catalogueItems, visibleMenus } from '@/lib/office/office-catalogue';
 import { levelInMode, modesFor, startingMode } from '@/lib/office/office-mode';
 import { visibleToolbar } from '@/lib/office/office-toolbar';
@@ -331,6 +336,10 @@ describe("a PDF document's menus and toolbar", () => {
     ...Object.keys(FLIP_ITEMS),
     // usePdfObjectOrder.ts: Format > Arrange on the object selected (objects.md "Arranging").
     ...Object.keys(ARRANGE_ITEMS),
+    // usePdfObjectAlign.ts: Format > Align objects, Distribute and Match size.
+    ...Object.keys(ALIGN_OBJECT_ITEMS),
+    ...Object.keys(DISTRIBUTE_ITEMS),
+    ...Object.keys(MATCH_ITEMS),
     // Format > Crop puts the picture selected into cropping (objects.md "Pictures": Crop).
     CROP_PICTURE,
     // usePdfPictures.ts: Insert > Picture and Format's Replace picture, Alt text and Save picture (objects.md

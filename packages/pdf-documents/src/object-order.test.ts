@@ -15,8 +15,8 @@ const PAGE: OrderedObject<string>[] = [
 const step = (
   objects: OrderedObject<string>[],
   name: string,
-  way: Parameters<typeof ObjectOrder.step>[2],
-) => ObjectOrder.step(objects, name, way, COUNT);
+  way: Parameters<typeof ObjectOrder.steps>[2],
+) => ObjectOrder.steps(objects, [name], way, COUNT)?.get(name) ?? null;
 
 describe('ObjectOrder', () => {
   it('reads an order as any finite number, and none as its own rank', () => {
@@ -78,6 +78,41 @@ describe('ObjectOrder', () => {
   it('steps past an equal rank to the next whole one', () => {
     const tied = PAGE.map((object) => (object.name === 'n:a' ? { ...object, order: 8 } : object));
     expect(step(tied, 'o:5', 'forward')).toBe(8.5);
+  });
+
+  it('moves several as one, their own order kept', () => {
+    const steps = (names: string[], way: Parameters<typeof ObjectOrder.steps>[2]) =>
+      ObjectOrder.steps(PAGE, names, way, COUNT);
+    expect(steps(['n:a', 'o:2'], 'front')).toEqual(
+      new Map([
+        ['o:2', 11],
+        ['n:a', 12],
+      ]),
+    );
+    const onTop = PAGE.map((object) =>
+      object.name === 'o:8' ? { ...object, order: 10.5 } : object,
+    );
+    expect(ObjectOrder.steps(onTop, ['o:8', 'n:a'], 'front', COUNT)).toBeNull();
+    expect(steps(['o:5', 'n:a'], 'back')).toEqual(
+      new Map([
+        ['o:5', -2],
+        ['n:a', -1],
+      ]),
+    );
+    // Above the shape at 8, evenly below 9.
+    expect(steps(['o:2', 'o:5'], 'forward')).toEqual(
+      new Map([
+        ['o:2', 8 + 1 / 3],
+        ['o:5', 8 + 2 / 3],
+      ]),
+    );
+    expect(steps(['o:8', 'n:a'], 'backward')).toEqual(
+      new Map([
+        ['o:8', 4 + 1 / 3],
+        ['n:a', 4 + 2 / 3],
+      ]),
+    );
+    expect(steps(['o:2', 'o:5'], 'backward')).toBeNull();
   });
 
   it('gives nothing for an object not among them', () => {

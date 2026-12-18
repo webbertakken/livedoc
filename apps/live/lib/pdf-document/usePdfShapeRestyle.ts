@@ -11,6 +11,7 @@ import type { OfficeColours } from '@/components/office/OfficeColourControl';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { OPACITY_ITEMS, STYLE_ITEMS, WIDTH_ITEMS } from './pdf-mark-restyle';
 import { FILL_COLOUR, TOOL_COLOUR } from './pdf-toolbar';
+import { PdfObjectSelection } from './pdf-object-selection';
 import { objectKey, type PdfObjectEdits } from './usePdfObjectEdits';
 
 /** What restyles the shape selected: the toolbar's colours and Format's steps; null while no path is selected. */
@@ -34,8 +35,10 @@ export function usePdfShapeRestyle(
 ): PdfShapeRestyle | null {
   const { tool, selection, restyles, restyle } = edits;
   const inHand = useSyncExternalStore(tool.subscribe, tool.inHand, () => false);
-  const chosen = useSyncExternalStore(selection.subscribe, selection.get, () => null);
+  const selected = useSyncExternalStore(selection.subscribe, selection.get, () => null);
   return useMemo(() => {
+    // One shape alone (objects.md "Several selected").
+    const chosen = PdfObjectSelection.one(selected);
     const read = chosen?.object.look;
     if (!editing || !inHand || !chosen || !read) return null;
     const { page, object } = chosen;
@@ -64,5 +67,5 @@ export function usePdfShapeRestyle(
       ),
     };
     return { colours, actions };
-  }, [editing, inHand, chosen, restyles, restyle]);
+  }, [editing, inHand, selected, restyles, restyle]);
 }

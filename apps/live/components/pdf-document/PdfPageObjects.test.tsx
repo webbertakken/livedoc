@@ -28,6 +28,10 @@ function setUp(
     orders = new Map(),
   }: Pick<Partial<PdfObjectEdits>, 'alts' | 'added' | 'orders'> = {},
 ) {
+  const place = vi.fn<
+    (page: number, object: PageObject, place: ObjectPlace, change: string) => boolean
+  >(() => true);
+  const remove = vi.fn<PdfObjectEdits['remove']>();
   const edits: PdfObjectEdits = {
     drawings: new Map(),
     places,
@@ -40,14 +44,22 @@ function setUp(
     tool: PdfTextBoxTool.create(),
     selection: PdfObjectSelection.create(),
     cropping: PdfTextBoxTool.create(),
-    place: vi.fn(() => true),
-    remove: vi.fn(),
+    place,
+    remove,
+    // Each object written as one, so a test reads several as it reads one.
+    placeEach: vi.fn<PdfObjectEdits['placeEach']>((page, placed, change) => {
+      for (const each of placed) place(page, each.object, each.place, change);
+      return true;
+    }),
+    removeEach: vi.fn<PdfObjectEdits['removeEach']>((page, objects) => {
+      for (const object of objects) remove(page, object);
+    }),
     add: vi.fn(() => null),
     addShape: vi.fn(() => null),
     describe: vi.fn(() => true),
     replace: vi.fn(() => true),
     restyle: vi.fn(() => true),
-    order: vi.fn(() => true),
+    orderEach: vi.fn(() => true),
   };
   const engine = {
     pageObjects: vi.fn(async () => ({ objects: [SHAPE, PICTURE], cut: false, count: 3 })),
@@ -71,9 +83,27 @@ function setUp(
 
 /** A press at a place of the page, dragged to another and let go; y up the page. */
 function drag(target: Element, [x0, y0]: number[], [x1, y1]: number[], shiftKey = false) {
-  fireEvent.pointerDown(target, { button: 0, clientX: x0, clientY: 792 - y0!, pointerId: 1 });
+  fireEvent.pointerDown(target, {
+    button: 0,
+    clientX: x0,
+    clientY: 792 - y0!,
+    pointerId: 1,
+    shiftKey,
+  });
   fireEvent.pointerMove(target, { clientX: x1, clientY: 792 - y1!, pointerId: 1, shiftKey });
   fireEvent.pointerUp(target, { clientX: x1, clientY: 792 - y1!, pointerId: 1 });
+}
+
+/** A press at a place of the page let go where it was; ⇧ held or not. */
+function press(target: Element, [x, y]: number[], shiftKey = false) {
+  fireEvent.pointerDown(target, {
+    button: 0,
+    clientX: x,
+    clientY: 792 - y!,
+    pointerId: 1,
+    shiftKey,
+  });
+  fireEvent.pointerUp(target, { clientX: x, clientY: 792 - y!, pointerId: 1 });
 }
 
 beforeEach(() => {
@@ -146,6 +176,70 @@ describe('a page’s pictures and shapes with the Object tool', () => {
     fireEvent.pointerDown(layer, { button: 0, clientX: 150, clientY: 792 - 620, pointerId: 1 });
     fireEvent.pointerUp(layer, { clientX: 150, clientY: 792 - 620, pointerId: 1 });
     expect(edits.selection.get()?.object).toEqual(SHAPE);
+  });
+
+  // objects.md "Selecting": Several selected, With several selected.
+  it('adds with ⇧ and takes out again; several show no handles and move as one step', async () => {
+    const { edits, layer } = setUp();
+    await screen.findAllByRole('button');
+    press(layer, [90, 610]);
+    press(layer, [200, 670], true);
+    expect(edits.selection.get()).toEqual({ page: 0, object: SHAPE, objects: [SHAPE, PICTURE] });
+    expect(layer.querySelectorAll('[data-pdf-object-handle]')).toHaveLength(0);
+    expect(layer.querySelectorAll('[aria-pressed="true"]')).toHaveLength(2);
+    drag(layer, [90, 610], [100, 600]);
+    expect(edits.placeEach).toHaveBeenCalledTimes(1);
+    expect(edits.placeEach).toHaveBeenCalledWith(
+      0,
+      [
+        { object: SHAPE, place: { moveX: 10, moveY: -10 } },
+        { object: PICTURE, place: { moveX: 10, moveY: -10 } },
+      ],
+      'moved',
+    );
+    press(layer, [200, 670], true);
+    expect(edits.selection.get()).toEqual({ page: 0, object: SHAPE });
+  });
+
+  it('selects one of several alone by a press that never becomes a drag', async () => {
+    const { edits, layer } = setUp();
+    await screen.findAllByRole('button');
+    act(() => edits.selection.set({ page: 0, object: SHAPE, objects: [SHAPE, PICTURE] }));
+    press(layer, [200, 670]);
+    expect(edits.selection.get()).toEqual({ page: 0, object: PICTURE });
+  });
+
+  it('selects every object a rectangle from where none is touches, ⇧ adding', async () => {
+    const { edits, layer } = setUp();
+    await screen.findAllByRole('button');
+    fireEvent.pointerDown(layer, { button: 0, clientX: 300, clientY: 792 - 700, pointerId: 1 });
+    fireEvent.pointerMove(layer, { clientX: 200, clientY: 792 - 660, pointerId: 1 });
+    expect(layer.querySelector('[data-pdf-objects-rectangle]')).not.toBeNull();
+    fireEvent.pointerUp(layer, { clientX: 200, clientY: 792 - 660, pointerId: 1 });
+    expect(layer.querySelector('[data-pdf-objects-rectangle]')).toBeNull();
+    expect(edits.selection.get()).toEqual({ page: 0, object: PICTURE });
+    drag(layer, [50, 560], [80, 605], true);
+    expect(edits.selection.get()).toEqual({ page: 0, object: PICTURE, objects: [PICTURE, SHAPE] });
+    // Without ⇧, a rectangle that touches nothing lets everything go.
+    drag(layer, [400, 100], [450, 150]);
+    expect(edits.selection.get()).toBeNull();
+  });
+
+  it('moves and deletes every object selected by the keys, as one step', async () => {
+    const { edits } = setUp();
+    const [shape] = await screen.findAllByRole('button');
+    act(() => edits.selection.set({ page: 0, object: SHAPE, objects: [SHAPE, PICTURE] }));
+    fireEvent.keyDown(shape!, { key: 'ArrowDown' });
+    expect(edits.placeEach).toHaveBeenLastCalledWith(
+      0,
+      [
+        { object: SHAPE, place: { moveY: -1 } },
+        { object: PICTURE, place: { moveY: -1 } },
+      ],
+      'moved',
+    );
+    fireEvent.keyDown(shape!, { key: 'Delete' });
+    expect(edits.removeEach).toHaveBeenCalledWith(0, [SHAPE, PICTURE]);
   });
 
   it('moves the object dragged, written once let go', async () => {

@@ -428,3 +428,54 @@ test('a shape is brought to front and sent back with Format > Arrange, written a
   await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
   expectNoPageErrors(pageErrors);
 });
+
+// objects.md "Selecting": Several selected; "Arranging": Align. A rectangle drawn from where no object is selects both
+// rectangles; Format > Align objects > Left lines the blue one up with the red one's left side, written and undone.
+test('two shapes selected by a rectangle are aligned left, written and undone', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const bytes = overlappingObjectsPdf();
+  await dropPdf(page, 'Overlapping.pdf', bytes);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await page.getByRole('button', { name: 'Object tool' }).click();
+  await expect(page.getByRole('button', { name: 'Shape, page 1' })).toHaveCount(2);
+
+  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
+  const perPoint = sheet.width / 612;
+  const at = (x: number, y: number) => ({
+    x: sheet.x + x * perPoint,
+    y: sheet.y + (792 - y) * perPoint,
+  });
+  // From below the blue one's right, up across both.
+  const from = at(250, 590);
+  const to = at(100, 640);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator(`${OBJECTS} [aria-pressed="true"]`)).toHaveCount(2);
+  await page.screenshot({ path: test.info().outputPath('pdf-shapes-selected.png') });
+
+  // The blue rectangle, 122 to 222 across, moves to start at 72 with the red one.
+  expect(colourAt(bytes, 210, 665)).toEqual(BLUE);
+  await (await officeMenuItem(page, ['Format', 'Align objects', 'Left'])).click();
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 210, 665)).toEqual(WHITE);
+  const aligned = await downloadedPdf(page);
+  expect(colourAt(aligned, 80, 665)).toEqual(BLUE);
+  expect(colourAt(aligned, 80, 610)).toEqual(RED);
+  await page.screenshot({ path: test.info().outputPath('pdf-shapes-aligned.png') });
+
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Reviewing');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});

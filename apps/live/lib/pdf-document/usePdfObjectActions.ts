@@ -13,6 +13,7 @@ import { CROP_PICTURE, EDIT_OBJECTS } from './pdf-menus';
 import { TURN_ITEMS } from './pdf-mark-turns';
 import type { PdfObjectEdits } from './usePdfObjectEdits';
 import { objectKey } from './usePdfObjectEdits';
+import { PdfObjectSelection } from './pdf-object-selection';
 import type { PdfTextEdits } from './usePdfTextEdits';
 
 /** Format > Flip's items, by the way each flips. */
@@ -28,10 +29,12 @@ export function usePdfObjectActions(
 ): OfficeActions {
   const { tool, selection, cropping, places, place } = edits;
   const inHand = useSyncExternalStore(tool.subscribe, tool.inHand, () => false);
-  const chosen = useSyncExternalStore(selection.subscribe, selection.get, () => null);
+  const selected = useSyncExternalStore(selection.subscribe, selection.get, () => null);
+  // Flip, Rotate and Crop act on one object alone (objects.md "Several selected").
+  const chosen = PdfObjectSelection.one(selected);
   const isCropping = useSyncExternalStore(cropping.subscribe, cropping.inHand, () => false);
   // Another object selected, or none, ends cropping.
-  useEffect(() => cropping.set(false), [chosen, cropping]);
+  useEffect(() => cropping.set(false), [selected, cropping]);
   // Escape ends cropping before it puts the tool down.
   useEffect(() => {
     if (!isCropping) return undefined;

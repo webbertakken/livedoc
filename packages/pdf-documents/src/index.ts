@@ -276,6 +276,16 @@ export {
 } from './added-shape';
 export { ObjectEntry, type ObjectEntryRead } from './object-entry';
 export {
+  ObjectAlign,
+  ALIGN_WAYS,
+  DISTRIBUTE_WAYS,
+  MATCH_WAYS,
+  type AlignWay,
+  type DistributeWay,
+  type MatchWay,
+  type PlacedObject,
+} from './object-align';
+export {
   ObjectOrder,
   OBJECT_ORDER_STEPS,
   type ObjectOrderStep,

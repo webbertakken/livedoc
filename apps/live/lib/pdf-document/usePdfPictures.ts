@@ -34,7 +34,7 @@ import {
   PAGE_PICTURE_COPY,
   type PagePictureKept,
 } from './pdf-page-picture';
-import type { PdfObjectChosen } from './pdf-object-selection';
+import { PdfObjectSelection, type PdfObjectChosen } from './pdf-object-selection';
 import { PdfView } from './pdf-view';
 import { startPdfEngineWorker } from './pdf-engine-client';
 import { objectKey, type PdfObjectEdits, type PictureAdding } from './usePdfObjectEdits';
@@ -295,7 +295,9 @@ export function usePdfPictures({
           void choose().then((bytes) => (bytes ? add(bytes, 'Insert', { page }) : undefined)),
       },
     };
-    const picture = chosen && chosen.object.kind === 'picture' ? chosen : null;
+    // One picture alone (objects.md "Several selected").
+    const one = PdfObjectSelection.one(chosen);
+    const picture = one && one.object.kind === 'picture' ? one : null;
     if (!picture) return inserting;
     return {
       ...inserting,
