@@ -79,8 +79,7 @@ function setUp(texts: readonly (PageText | null)[], offered = true) {
 }
 
 const settle = () => act(async () => {});
-const disabled = (name: string) =>
-  screen.getByRole<HTMLButtonElement>('button', { name }).disabled;
+const disabled = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name }).disabled;
 
 describe('Create links from addresses', () => {
   it('is offered in Editing to an Editor alone', () => {
