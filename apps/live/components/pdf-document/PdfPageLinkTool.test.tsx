@@ -8,9 +8,11 @@ import {
   PageName,
   PDF_LINK_NEW_HEIGHT_PT,
   PDF_LINK_NEW_WIDTH_PT,
+  type ObjectBounds,
   type PageLink,
   type PageMatrix,
 } from '@livedoc/pdf-documents';
+import type { Box } from '@/lib/office/popup-place';
 import type { PdfAddedLink } from '@/lib/pdf-document/usePdfAddedLinks';
 import { PdfPageLinkTool } from './PdfPageLinkTool';
 
@@ -45,8 +47,8 @@ beforeEach(() => {
 afterEach(() => restore());
 
 function draw() {
-  const onDraw = vi.fn();
-  const onEdit = vi.fn();
+  const onDraw = vi.fn<(rect: ObjectBounds, anchor: Box) => void>();
+  const onEdit = vi.fn<(link: PdfAddedLink, anchor: Box) => void>();
   render(
     <PdfPageLinkTool
       matrix={UPRIGHT}
