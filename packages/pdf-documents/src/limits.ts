@@ -90,6 +90,9 @@ export const PDF_MARK_TOUCH_REACH_PX = 22;
 export const PDF_MARK_OUTLINE_PX = 3;
 /** (default) Screen pixels a pointer moves before a press is a drag (marks.md "Limits"). Safe range: 2 to 6. */
 export const PDF_DRAG_SLOP_PX = 3;
+/** (default) How near a moved box snaps to a smart guide, in CSS pixels (objects.md "Arranging": Smart guides; "Limits"):
+ *  the canvas's own. Safe range: 3 to 12. */
+export const PDF_GUIDE_SNAP_PX = 6;
 /** (default) Points an arrow key moves a selected mark, and with ⇧ (marks.md "Limits"). */
 export const PDF_MARK_NUDGE_PT = 1;
 export const PDF_MARK_NUDGE_FAR_PT = 10;

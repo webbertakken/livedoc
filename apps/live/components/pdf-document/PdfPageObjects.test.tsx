@@ -26,7 +26,8 @@ function setUp(
     alts = new Map(),
     added = new Map(),
     orders = new Map(),
-  }: Pick<Partial<PdfObjectEdits>, 'alts' | 'added' | 'orders'> = {},
+    snap = 0,
+  }: Pick<Partial<PdfObjectEdits>, 'alts' | 'added' | 'orders'> & { snap?: number } = {},
 ) {
   const place = vi.fn<
     (page: number, object: PageObject, place: ObjectPlace, change: string) => boolean
@@ -74,6 +75,7 @@ function setUp(
       height={792}
       gap={24}
       reach={6}
+      snap={snap}
       drawnBy={DRAWER}
     />,
   );
@@ -247,6 +249,28 @@ describe('a page’s pictures and shapes with the Object tool', () => {
     await screen.findAllByRole('button');
     drag(layer, [100, 610], [120, 600]);
     expect(edits.place).toHaveBeenCalledWith(0, SHAPE, { moveX: 20, moveY: -10 }, 'moved');
+  });
+
+  // objects.md "Arranging": Smart guides.
+  it('snaps a move to the guides it nears, showing them while it lasts; ⌘ or Ctrl held, it never snaps', async () => {
+    const { edits, layer } = setUp(undefined, { snap: 6 });
+    await screen.findAllByRole('button');
+    // The shape's left side, moved 46 across, stands at 118, 2 short of the picture's at 120: it snaps 2 further.
+    fireEvent.pointerDown(layer, { button: 0, clientX: 100, clientY: 792 - 610, pointerId: 1 });
+    fireEvent.pointerMove(layer, { clientX: 146, clientY: 792 - 700, pointerId: 1 });
+    expect(layer.querySelector('[data-pdf-object-guide="x"]')).not.toBeNull();
+    fireEvent.pointerUp(layer, { clientX: 146, clientY: 792 - 700, pointerId: 1 });
+    expect(edits.place).toHaveBeenLastCalledWith(0, SHAPE, { moveX: 48, moveY: 90 }, 'moved');
+    expect(layer.querySelector('[data-pdf-object-guide]')).toBeNull();
+
+    fireEvent.pointerDown(layer, { button: 0, clientX: 100, clientY: 792 - 610, pointerId: 1 });
+    fireEvent.pointerMove(layer, {
+      ...{ clientX: 146, clientY: 792 - 700, pointerId: 1 },
+      ctrlKey: true,
+    });
+    expect(layer.querySelector('[data-pdf-object-guide]')).toBeNull();
+    fireEvent.pointerUp(layer, { clientX: 146, clientY: 792 - 700, pointerId: 1, ctrlKey: true });
+    expect(edits.place).toHaveBeenLastCalledWith(0, SHAPE, { moveX: 46, moveY: 90 }, 'moved');
   });
 
   it('sizes by a handle and turns by the rotate handle', async () => {
