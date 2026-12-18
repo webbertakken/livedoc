@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileLinksOf, linksPdf, textPdf } from '@livedoc/pdf-documents/testing';
+import { addressesPdf, fileLinksOf, linksPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import {
   chooseEditing,
@@ -302,5 +302,55 @@ test('words selected in a text box are linked to a page by taking the Link tool 
   await expect(
     page.getByRole('group', { name: 'Page and zoom' }).getByRole('textbox', { name: 'Page' }),
   ).toHaveValue('2');
+  expectNoPageErrors(pageErrors);
+});
+
+// Create links from addresses (objects.md "Links": Create links from addresses): Edit's item reads the pages, lists
+// every address written on them, each checked; Create links links each, written into the file; asked again, it finds
+// none that isn't linked already.
+test('the addresses written on the pages are listed, linked, and then found linked', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Addresses.pdf', await addressesPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Edit', 'Create links from addresses…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Create links from addresses' });
+  const found = dialog.getByRole('list', { name: 'Addresses found' });
+  await expect(found.getByRole('checkbox')).toHaveCount(3);
+  await expect(found).toContainText('www.livedoc.example');
+  await expect(found).toContainText('ada@example.com');
+  await expect(found).toContainText('https://example.org/guide');
+  await dialog.evaluate((element) =>
+    Promise.all(element.ownerDocument.getAnimations().map((animation) => animation.finished)),
+  );
+  await page.screenshot({ path: test.info().outputPath('pdf-address-links.png') });
+  await dialog.getByRole('button', { name: 'Create 3 links' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // The file holds each, as a reader opens it; asked again, nothing is left to link.
+  const urls = urlsOf(await downloadedPdf(page));
+  expect(urls).toContain('https://www.livedoc.example/');
+  expect(urls).toContain('mailto:ada@example.com');
+  expect(urls).toContain('https://example.org/guide');
+  await (await officeMenuItem(page, ['Edit', 'Create links from addresses…'])).click();
+  await expect(dialog).toContainText("No addresses were found that aren't linked already.");
+  await dialog.getByRole('button', { name: 'OK' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // In Viewing, the words are followed as the file's own links are.
+  await chooseMode(page, 'Viewing');
+  await expect(first.getByRole('button', { name: /^Link to / })).toHaveCount(3);
+  await expect(
+    first.getByRole('button', { name: 'Link to https://www.livedoc.example/' }),
+  ).toHaveCount(1);
   expectNoPageErrors(pageErrors);
 });

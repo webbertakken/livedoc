@@ -53,6 +53,7 @@ export function setUp(
       links: vi.fn(async (index: number) => (index === 0 ? [FILE_LINK] : [])),
       // Upright pages, a US Letter's.
       pageMatrix: vi.fn(async () => [1, 0, 0, -1, 0, 792] as const),
+      pageText: vi.fn(async () => null),
     },
     binding: { doc },
     pages: PAGES,

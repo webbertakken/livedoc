@@ -1991,8 +1991,11 @@ export const PDF_LINKS_ADDED = chart(
   'Pdf',
   'Added',
   'PDF Links Added',
-  'A link added to a PDF page in Editing, by where it goes: another page, a named place, an address or a LiveDoc document.',
-  { types: ['Link.Page', 'Link.Place', 'Link.Address', 'Link.Document'], rising: 'good' },
+  'A link added to a PDF page in Editing, by where it goes: another page, a named place, an address or a LiveDoc document; or the addresses written on its pages linked at once.',
+  {
+    types: ['Link.Page', 'Link.Place', 'Link.Address', 'Link.Document', 'AddressLinks'],
+    rising: 'good',
+  },
 );
 
 // objects.md "Links": where a link added to a PDF page goes, changed in Editing.

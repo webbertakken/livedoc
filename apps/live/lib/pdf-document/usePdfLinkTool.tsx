@@ -48,6 +48,7 @@ import {
 } from './pdf-link-editing';
 import { PdfTextBoxTool } from './pdf-text-box-tool';
 import { usePdfRemoveAllLinks } from './usePdfRemoveAllLinks';
+import { usePdfAddressLinks } from './usePdfAddressLinks';
 import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
 import type { PdfLinkEdits } from './usePdfLinkEdits';
 import {
@@ -103,7 +104,7 @@ type Held = PdfLinkSelected & { readonly file: (PageLink & { readonly id: string
 
 /** What the links are read from and written to: the open file's engine, live changes, pages and undo. */
 export type PdfLinkLive = {
-  readonly engine: Pick<PdfEngine, 'links' | 'pageMatrix'>;
+  readonly engine: Pick<PdfEngine, 'links' | 'pageMatrix' | 'pageText'>;
   readonly binding: { readonly doc: Y.Doc };
   readonly pages: readonly Pick<PageInfo, 'name' | 'label' | 'width' | 'height'>[];
   readonly undo: Pick<PdfUndo, 'step'> | null;
@@ -371,6 +372,7 @@ export function usePdfLinkTool(
   }, [tool, live, textSelected, textAnchor]);
 
   const removeAll = usePdfRemoveAllLinks(live, offered, onProblem);
+  const addressLinks = usePdfAddressLinks(live, offered, edits, onProblem);
   const chosen = useMemo(
     () => (offered && inHand ? chosenOf(selected, edits) : null),
     [offered, inHand, selected, edits],
@@ -388,10 +390,11 @@ export function usePdfLinkTool(
         ? {
             [INSERT_LINK]: { run: () => (inHand ? tool.set(false) : takeUp()), checked: inHand },
             ...removeAll.actions,
+            ...addressLinks.actions,
             ...properties.actions,
           }
         : {},
-    [offered, inHand, tool, takeUp, removeAll.actions, properties.actions],
+    [offered, inHand, tool, takeUp, removeAll.actions, addressLinks.actions, properties.actions],
   );
 
   const pages = live?.pages ?? null;
@@ -413,6 +416,7 @@ export function usePdfLinkTool(
     <>
       {linkEditor}
       {removeAll.dialog}
+      {addressLinks.dialog}
     </>
   );
   return { linking, actions, editor, properties };

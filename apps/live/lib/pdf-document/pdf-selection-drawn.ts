@@ -8,9 +8,7 @@ const SELECTION_DRAWN = '[data-pdf-text-selection] polygon, polygon[data-pdf-tex
 
 /** The boxes of the selection's lines in the window; none where nothing selected is drawn. */
 export const pdfSelectionRects = (pages: ParentNode): DOMRect[] =>
-  [...pages.querySelectorAll(SELECTION_DRAWN)].map((polygon) =>
-    polygon.getBoundingClientRect(),
-  );
+  [...pages.querySelectorAll(SELECTION_DRAWN)].map((polygon) => polygon.getBoundingClientRect());
 
 /** The box around the selection drawn, where a popup opens beside it; null where nothing selected is drawn. */
 export function pdfSelectionBox(pages: ParentNode): Box | null {

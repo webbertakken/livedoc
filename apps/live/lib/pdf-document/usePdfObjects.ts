@@ -37,7 +37,7 @@ import type { PdfLinkProperties } from './usePdfLinkProperties';
 /** The open file's objects, with what its pictures are drawn and kept from. */
 export type PdfObjectsLive = PdfObjectLive & {
   readonly engine: PdfObjectLive['engine'] &
-    Pick<PdfEngine, 'pageMatrix' | 'objectPicture' | 'pageObjects' | 'links'>;
+    Pick<PdfEngine, 'pageMatrix' | 'objectPicture' | 'pageObjects' | 'links' | 'pageText'>;
   readonly pages: readonly PageInfo[];
 };
 

@@ -466,3 +466,6 @@ export const PDF_PLACE_NAME_MAX = 127;
 /** (default) The named places read and listed (objects.md "Limits"); past it the first that many, and the Places tab
  *  says so. Safe range: 1,000 to 20,000. */
 export const PDF_PLACES_MAX = 10_000;
+/** (default) The addresses Create links from addresses lists (objects.md "Limits"); past it the first that many, and
+ *  the dialog says so. Safe range: 100 to 5,000. */
+export const PDF_ADDRESS_LINKS_MAX = 1_000;

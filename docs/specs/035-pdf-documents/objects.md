@@ -4,7 +4,8 @@
 replacing, describing, cropping and saving a picture; restyling and adding a shape; selecting several, ordering,
 aligning, distributing and matching their sizes; adding a link to a page, a web address or a LiveDoc document with
 the Link tool; changing where a link goes, the file's own or one added, moving, resizing or removing it, Remove
-all links, and a link's look and lock.**
+all links, a link's look and lock, named places, linking the text selected, and creating links from
+addresses.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -315,7 +316,7 @@ page furniture: followed in every mode, changed in Editing.
   - **The list** `(default)`: each address as written over "Page <label>", in reading order, each with a checkbox,
     checked; **Select all** and **Select none** above it. Past `PDF_ADDRESS_LINKS_MAX` it lists that many and says
     "This PDF has more addresses than LiveDoc lists (1,000)." With none: "No addresses were found that aren't
-    linked already." and **Close**.
+    linked already." and **OK**.
   - **Create links** (its label "Create <n> links", "Create 1 link" for one, dimmed with none checked) links each
     address checked as Linking text does: one link a line, around its characters; all one step of undo. A page whose
     text cannot be read is passed over, with the notice "Page <label> couldn't be read." under the list.
@@ -459,6 +460,7 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
   `[pdf] link-address-refused reason=<scheme|length|place>`, `[pdf] link-added page=<n> to=<page|place|address|document>`,
   `[pdf] text-linked page=<n> lines=<n> to=<page|place|address|document>`,
   `[pdf] addresses-found count=<n> pages=<n> unread=<n> cut=<bool>`, `[pdf] address-links-added count=<n> links=<n>`,
+  `[pdf] addresses-failed`, `[pdf] address-links-failed`,
   `[pdf] link-changed page=<n> to=<page|place|address|document>`, `[pdf] link-removed page=<n>`,
   `[pdf] links-written count=<n> lost=<n>`, `[pdf] links-removed count=<n>`, `[pdf] links-removed-failed`,
   `[pdf] link-placed page=<n> change=<moved|resized>`,
@@ -488,4 +490,7 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
 | A place's name is taken    | "Another place has this name." `(default)`                                               |
 | A link's place is deleted  | "This place is no longer in this PDF." `(default)`                                       |
 | A link names no place      | "No place in this PDF has this name." `(default)`                                        |
+| A page's text is not read  | "Page <label> couldn't be read.", under the addresses found `(default)`                  |
+| The addresses are not read | "The addresses couldn't be read. Try again." `(default)`                                 |
+| The links are not made     | "The links couldn't be made. Try again." `(default)`                                     |
 | The guard fails            | "This page couldn't be changed without changing other parts of it." The change is undone |

@@ -166,6 +166,8 @@ export const INSERT_PICTURE = 'insert-picture';
 export const INSERT_LINK = 'insert-link';
 /** Edit > Remove all links (objects.md "Links"). */
 export const REMOVE_ALL_LINKS = 'remove-all-links';
+/** Edit > Create links from addresses (objects.md "Links"). */
+export const CREATE_ADDRESS_LINKS = 'create-address-links';
 export const EDIT_TEXT = 'edit-text';
 export const EDIT_OBJECTS = 'edit-objects';
 /** Format > Replace picture, Alt text and Save picture: the selected picture's (objects.md "Pictures"). */
@@ -322,6 +324,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     SEPARATOR,
     item(EDIT_TEXT, 'Edit text', 'edit'),
     item(EDIT_OBJECTS, 'Edit objects', 'edit', { ...BUILT, ...CHECK, keywords: ['object tool'] }),
+    item(CREATE_ADDRESS_LINKS, 'Create links from addresses…', 'edit', {
+      ...BUILT,
+      keywords: ['links', 'urls', 'web addresses', 'email'],
+    }),
     item(REMOVE_ALL_LINKS, 'Remove all links', 'edit', { ...BUILT, keywords: ['links'] }),
     SEPARATOR,
     item('take-a-snapshot', 'Take a snapshot', 'view', { keywords: ['screenshot', 'picture'] }),

@@ -47,6 +47,21 @@ export async function textPdf(pages = 2): Promise<Uint8Array<ArrayBuffer>> {
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }
 
+/** The lines `addressesPdf` writes on its first page (objects.md "Links": Create links from addresses). */
+export const ADDRESS_LINES = [
+  'Visit www.livedoc.example or write to ada@example.com.',
+  'The guide (https://example.org/guide) has more.',
+] as const;
+
+/** A PDF of two US Letter pages: `ADDRESS_LINES` on the first, 72 points in from 720 down, and `Page 2` on the second. */
+export async function addressesPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  const first = pdf.addPage({ width: 612, height: 792 });
+  ADDRESS_LINES.forEach((line, at) => first.drawText(line, { x: 72, y: 720 - 30 * at, size: 12 }));
+  pdf.addPage({ width: 612, height: 792 }).drawText('Page 2', { x: 72, y: 720, size: 12 });
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
 /** A face of the Fontsource packages cut to the characters of `text`, glyph ids kept, with a character map of them. */
 /** A face's subset holding `text`'s glyphs; its OS/2 licence flags set to `fsType` where given. */
 async function subsetOf(file: string, text: string, fsType?: number): Promise<Uint8Array> {

@@ -57,7 +57,8 @@ function placeNameOf(written: string): string {
 export const pageHref = (number: number): string => `#page=${number}`;
 
 /** What a page is called in Link's offers: its label where the file gives one, else its number. */
-const pageLabel = (page: Page, at: number): string => `Page ${page.label ?? String(at + 1)}`;
+export const pageLabel = (page: Pick<Page, 'label'>, at: number): string =>
+  `Page ${page.label ?? String(at + 1)}`;
 
 /**
  * What Link offers for what is typed: once a word is typed, the pages it starts, the places whose name it starts,
