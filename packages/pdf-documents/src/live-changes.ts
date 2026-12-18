@@ -14,6 +14,7 @@ import { ObjectEntry } from './object-entry';
 import type { ShapeRestyle } from './shape-look';
 import { AddedPicture, type AddedPictureRead } from './added-picture';
 import { AddedShape, type AddedShapeRead } from './added-shape';
+import { AddedLink, type AddedLinkRead } from './added-link';
 import type { StampPicture } from './custom-stamp';
 import { PdfChange, type RemovedKind } from './pdf-change';
 import { AddedName } from './added-text-box';
@@ -65,6 +66,12 @@ export type AddedShapeEdited = AddedShapeRead & {
 
 /** A picture added to a page (objects.md "Pictures"), by its own name. */
 export type AddedPictureEdited = AddedPictureRead & {
+  readonly page: PageName;
+  readonly name: AddedName;
+};
+
+/** A link added to a page (objects.md "Links"), by its own name. */
+export type AddedLinkEdited = AddedLinkRead & {
   readonly page: PageName;
   readonly name: AddedName;
 };
@@ -277,6 +284,22 @@ export const PdfLiveChanges = {
     return added
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
       .map(({ picture }) => picture);
+  },
+  /**
+   * The links added to pages (objects.md "Links"), each with its page and its name, in the order of their keys: the
+   * order they are written in. An entry that is no added link is left out.
+   */
+  addedLinks: (doc: Y.Doc): AddedLinkEdited[] => {
+    const added: { key: string; link: AddedLinkEdited }[] = [];
+    for (const [key, entry] of doc.getMap<unknown>('objects').entries()) {
+      const named = ObjectKey.parse(key);
+      const name = named && AddedName.parse(named.object);
+      const read = name && entry instanceof Y.Map ? AddedLink.parse(entry.toJSON()) : null;
+      if (named && name && read) added.push({ key, link: { page: named.page, name, ...read } });
+    }
+    return added
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+      .map(({ link }) => link);
   },
   /**
    * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, a text

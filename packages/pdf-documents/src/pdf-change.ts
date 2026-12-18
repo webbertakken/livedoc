@@ -23,6 +23,7 @@ import { SHAPE_RESTYLE_KEYS, ShapeLook, type ShapeRestyle } from './shape-look';
 import type { AddedName, AddedTextBoxEntry } from './added-text-box';
 import type { AddedPictureEntry } from './added-picture';
 import type { AddedShapeEntry } from './added-shape';
+import type { AddedLinkEntry, AddedLinkTo } from './added-link';
 import type { StampPicture } from './custom-stamp';
 import { ObjectKey, ObjectName, TextBoxEntry, TextBoxGroupEntry } from './text-box-entry';
 import { wordsDiff } from './words-diff';
@@ -287,7 +288,20 @@ export const PdfChange = {
     id: ObjectKey.of(page, name),
     put: { ...entry },
   }),
-  /** An added picture or shape deleted: its entry gone. */
+  /** A link added to a page (objects.md "Links"), put whole under its own fresh name. */
+  addLink: (page: PageName, name: AddedName, entry: AddedLinkEntry): PdfChange => ({
+    root: 'objects',
+    id: ObjectKey.of(page, name),
+    put: { ...entry },
+  }),
+  /** Where an added link goes, changed: only `to` set, so another person's change to its rectangle stands. */
+  retargetLink: (page: PageName, name: AddedName, to: AddedLinkTo): PdfChange => ({
+    root: 'objects',
+    id: ObjectKey.of(page, name),
+    set: { to },
+    unset: [],
+  }),
+  /** An added picture, shape or link deleted: its entry gone. */
   removeAddedObject: (page: PageName, name: AddedName): PdfChange => ({
     root: 'objects',
     id: ObjectKey.of(page, name),

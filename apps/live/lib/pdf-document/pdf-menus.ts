@@ -523,7 +523,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     SEPARATOR,
     item(INSERT_TEXT_BOX, 'Text box', 'edit', { ...BUILT, ...CHECK }),
     item(INSERT_PICTURE, 'Picture', 'edit', { ...BUILT, keywords: ['image'] }),
-    item(INSERT_LINK, 'Link', 'edit'),
+    item(INSERT_LINK, 'Link', 'edit', { ...BUILT, ...CHECK }),
     choices('field', 'Field', 'edit', [
       'Text field',
       'Date field',

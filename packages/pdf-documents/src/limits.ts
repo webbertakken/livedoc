@@ -449,3 +449,9 @@ export const PDF_PICTURE_PAGE_MARGIN_PT = 36;
 
 /** (default) An added shape's corners (objects.md "Limits"): an ellipse drawn as the marks draw it fits. */
 export const PDF_SHAPE_MAX_POINTS = 1_000;
+/** (default) A link drawn with a press alone, across, in points: two inches (objects.md "Limits"). Safe range: 36 to
+ *  288. */
+export const PDF_LINK_NEW_WIDTH_PT = 144;
+/** (default) A link drawn with a press alone, up, in points: a line of 12-point text and its leading (objects.md
+ *  "Limits"). Safe range: 12 to 72. */
+export const PDF_LINK_NEW_HEIGHT_PT = 18;

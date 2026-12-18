@@ -84,6 +84,12 @@ writes one shape `(default)`:
   `box`, its bounds as added, `[left, bottom, right, top]` in page space; `alt?`; and its place's properties, placed
   about `box` as a picture of the file is about its bounds `(default)`. Deleting it removes its entry. An entry with a
   property outside its limits, a box of no area or past `PDF_MAX_COORDINATE`, or malformed is read as no edit.
+- **An added link** is put under a fresh object name (`n:<id>`): `kind` `link`; `rect`, its rectangle,
+  `[left, bottom, right, top]` in page space; and `to`, where it goes: `{ page }`, a page by its page name, or
+  `{ address }`, a web, email or LiveDoc document address ([Objects](objects.md#links)) `(default)`. Changing where it
+  goes sets `to`; removing it removes its entry. It changes no page content: a bake holding only added links is an
+  addition. An entry with a rectangle of no area or past `PDF_MAX_COORDINATE`, a page name malformed, an address
+  [Security](security.md#links-and-actions) does not open, or malformed is read as no edit.
 - **A text box grouped by hand** is put under its first fragment's name: `lines`, each line's fragments by object
   name. A split puts both boxes, a join puts the one box and removes the others' entries, as one changeset. A
   grouping changes no file: a state holding only groupings is unchanged ([Saving](saving.md#an-unchanged-file)), and

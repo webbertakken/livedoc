@@ -24,6 +24,7 @@ import {
   PDF_MARK_REACH_PX,
   PDF_ROTATE_HANDLE_GAP_PX,
   type LinkTarget,
+  type PageLink,
   type Mark,
   type PageInfo,
   type PageName,
@@ -89,12 +90,17 @@ import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
 import { PdfPageTextEditing } from './PdfPageTextEditing';
 import { PdfPageObjects } from './PdfPageObjects';
+import { PdfPageLinkTool } from './PdfPageLinkTool';
+import type { PdfAddedLink } from '@/lib/pdf-document/usePdfAddedLinks';
+import type { PdfPageLinking } from '@/lib/pdf-document/usePdfLinkTool';
 
 // `by`: the drawer that drew it. A replaced stored file comes with another, and the page is then drawn again,
 // its picture staying until the new one arrives (live-editing-and-storage.md "Replacing the stored file").
 
 /** No collaborator in a field of the page. */
 const NO_PEER_FIELDS: readonly PdfPeerField[] = [];
+/** No link added to the page. */
+const NO_ADDED_LINKS: readonly PdfAddedLink[] = [];
 /** Nobody typing in a text box of the page. */
 const NO_PEER_TYPING: readonly PdfPeerTyping[] = [];
 
@@ -142,6 +148,8 @@ export const PdfPage = memo(function PdfPage({
   editing = false,
   textEdits = null,
   objectEdits = null,
+  addedLinks = NO_ADDED_LINKS,
+  linking = null,
 }: {
   index: number;
   count: number;
@@ -224,6 +232,10 @@ export const PdfPage = memo(function PdfPage({
   // The pictures and shapes placed and deleted, drawn in every mode; reached with the Object tool in Editing
   // (objects.md "Selecting").
   objectEdits?: PdfObjectEdits | null;
+  // The links added in Editing, shown and followed as the file's own in every mode (objects.md "Links").
+  addedLinks?: readonly PdfAddedLink[];
+  // The Link tool, and where its rectangles and presses go; null where it is not offered.
+  linking?: PdfPageLinking | null;
 }) {
   // The mark being typed is its box's while it is typed (live-editing-and-storage.md "A mark as it is made").
   const typingId = typing?.id ?? null;
@@ -257,7 +269,20 @@ export const PdfPage = memo(function PdfPage({
   useEffect(() => {
     if (drawnBy) noteOpenedContentDrawn('pdf');
   }, [drawnBy]);
-  const links = usePdfPageLinks(engine, index, drawnBy);
+  const fileLinks = usePdfPageLinks(engine, index, drawnBy);
+  const links = useMemo(
+    () =>
+      fileLinks && addedLinks.length > 0
+        ? [...fileLinks, ...addedLinks.map(({ rect, target }) => ({ rect, target }))]
+        : fileLinks,
+    [fileLinks, addedLinks],
+  );
+  const linkTool = linking?.tool ?? null;
+  const linkToolInHand = useSyncExternalStore(
+    linkTool?.subscribe ?? NO_SUBSCRIBE,
+    linkTool?.inHand ?? NOT_IN_HAND,
+    NOT_IN_HAND,
+  );
   // The page's fields, for filling and for the visible signatures' buttons (signing.md "The page button").
   const pageFields = usePdfPageFields(engine, index, drawnBy, filling !== null);
   // A text selection being dragged with Select in hand.
@@ -672,7 +697,18 @@ export const PdfPage = memo(function PdfPage({
           }}
         />
       ) : null}
-      {matrix && tool === 'select' && links ? (
+      {matrix && linking && editing && linkToolInHand ? (
+        <PdfPageLinkTool
+          matrix={matrix}
+          width={shown.width}
+          height={shown.height}
+          fileLinks={fileLinks ?? NO_FILE_LINKS}
+          added={addedLinks}
+          nameOf={linkName}
+          onDraw={(rect, anchor) => linking.onDraw(index, rect, anchor)}
+          onEdit={(link, anchor) => linking.onEdit(index, link, anchor)}
+        />
+      ) : matrix && tool === 'select' && links ? (
         <PdfPageLinks
           matrix={matrix}
           width={shown.width}
@@ -701,6 +737,9 @@ export const PdfPage = memo(function PdfPage({
     </div>
   );
 });
+
+/** A page whose links are not read yet. */
+const NO_FILE_LINKS: readonly PageLink[] = [];
 
 // No Object tool to watch: never in hand.
 const NO_SUBSCRIBE = () => () => {};
