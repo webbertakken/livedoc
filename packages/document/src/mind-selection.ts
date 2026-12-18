@@ -1,7 +1,8 @@
-// A selection of several mind nodes (docs/specs/009-elements/mind-node.md "Several nodes selected"): whether it is one,
-// and what its Mind Map menu offers and ticks. Pure; the editor's menu reads it.
+// A selection holding mind nodes (docs/specs/009-elements/mind-node.md "Several nodes selected"): the nodes its Mind
+// Map menu acts on, and what that menu offers and ticks. Pure; the editor's menu and the mind map setters read it.
 import { mindDirectionChoices, type MindDirectionChoice } from './mind-direction-choice';
 import type { MindSpacing } from './mind-flow';
+import { isMindGroupFrame } from './mind-group';
 import { isMindNode, mindRootOf, mindSpacingOf } from './mind-map';
 import type { Element, ShapeElement } from './index';
 
@@ -16,27 +17,22 @@ export type MindSelectionChoices = {
   mapRoot: ShapeElement | null;
 };
 
-// A line pinned at both ends to mind nodes: a branch's connector, or a link drawn between two nodes.
-function isMindLine(byId: ReadonlyMap<string, Element>, el: Element): boolean {
-  if (el.type !== 'arrow' || el.from.kind !== 'pinned' || el.to.kind !== 'pinned') return false;
-  const from = byId.get(el.from.elementId);
-  const to = byId.get(el.to.elementId);
-  return !!from && !!to && isMindNode(from) && isMindNode(to);
-}
-
 /**
- * The mind nodes of `selection` when it is a mind selection: at least one mind node, every other member a line
- * between mind nodes, carried along rather than counted as another kind. Null for any other selection.
+ * The mind nodes `selection` acts on through the Mind Map menu, in document order: every selected mind node and every
+ * member of a selected group's frame. Everything else in it (lines, strokes, boxes, other frames) is passed over.
+ * Null when there are none, so the menu offers no Mind Map row.
  */
 export function mindSelectionNodes(
   elements: readonly Element[],
   selection: readonly Element[],
 ): ShapeElement[] | null {
-  const nodes = selection.filter(isMindNode);
-  if (nodes.length === 0) return null;
-  const byId = new Map(elements.map((el) => [el.id, el]));
-  const carried = selection.every((el) => isMindNode(el) || isMindLine(byId, el));
-  return carried ? nodes : null;
+  const picked = new Set(selection.map((el) => el.id));
+  const groups = new Set(selection.filter(isMindGroupFrame).map((el) => el.id));
+  const nodes = elements.filter(
+    (el): el is ShapeElement =>
+      isMindNode(el) && (picked.has(el.id) || (!!el.mindGroup && groups.has(el.mindGroup))),
+  );
+  return nodes.length > 0 ? nodes : null;
 }
 
 // The one value every item shares, or null when they differ.

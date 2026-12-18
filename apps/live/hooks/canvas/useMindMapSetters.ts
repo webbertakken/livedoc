@@ -1,6 +1,7 @@
 import {
   isMindNode,
   mindRootOf,
+  mindSelectionNodes,
   treeIds,
   type Element,
   type MindDirectionChoice,
@@ -31,6 +32,19 @@ export function useMindMapSetters({
   elements,
   notify,
 }: MindMapSetterDeps) {
+  // The mind nodes the selection acts on (docs/specs/009-elements/mind-node.md "Several nodes selected"): its mind nodes
+  // and its groups' members, everything else passed over.
+  const selectedMindIds = (): Set<string> => {
+    const picked = currentSelectionIds();
+    const all = elements();
+    const nodes =
+      mindSelectionNodes(
+        all,
+        all.filter((el) => picked.has(el.id)),
+      ) ?? [];
+    return new Set(nodes.map((n) => n.id));
+  };
+
   // The roots of every map with a selected node. Resolved inside the updater,
   // against the elements as they stand: the walk up to a root has to read the
   // same array it writes back.
@@ -80,7 +94,7 @@ export function useMindMapSetters({
   // Each selected node takes the direction picked (docs/specs/009-elements/mind-node.md "A direction per node"),
   // its map laid out again, all as one commit, so the change and its re-layout are one undo step.
   const setMindFlowSelected = (flow: MindDirectionChoice) => {
-    const ids = currentSelectionIds();
+    const ids = selectedMindIds();
     if (ids.size === 0) return;
     const { setMindDirection } = mindModel();
     commit((all) => {
@@ -97,7 +111,7 @@ export function useMindMapSetters({
   // Spacing (docs/specs/009-elements/mind-node.md "Spacing"): stored on each selected map's root, then the map
   // re-laid out at it, as one commit, the same way a flow pick re-lays it out.
   const setMindSpacingSelected = (spacing: MindSpacing) => {
-    const ids = currentSelectionIds();
+    const ids = selectedMindIds();
     if (ids.size === 0) return;
     const { applyMindMoves, relayoutMindMap } = mindModel();
     commit((all) => {
@@ -130,12 +144,12 @@ export function useMindMapSetters({
     track('Element', 'Changed', 'MindTidy');
   };
 
-  const tidyMindMapSelected = () => tidy(currentSelectionIds());
+  const tidyMindMapSelected = () => tidy(selectedMindIds());
 
   // Tidy Branches (docs/specs/009-elements/mind-node.md "Tidy Branches"): each selected node's branch laid out from
   // the node, one commit, saying what it did; nothing outside the branches moves.
   const tidyMindBranchesSelected = () => {
-    const ids = currentSelectionIds();
+    const ids = selectedMindIds();
     if (ids.size === 0) return;
     const { tidyMindBranches } = mindModel();
     const changes = tidyMindBranches(elements(), ids) !== elements();

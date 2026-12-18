@@ -498,6 +498,9 @@ mind map, not mind-node-shaped boxes (`joinConvertedMindNodes`, `packages/docume
 
 - **The arrows become the tree.** An arrow pinned at both ends between two mind nodes, one of them just converted,
   joins them as parent and child: the node it points **from** is the parent, the node it points **to** the child.
+- **A lone mind node is converted again.** Picking Mind Node on a mind node with no parent and no children joins it
+  as if it had just been converted, so mind-node-shaped boxes that never became a map become one (default D851).
+  A node already in a map is left as it is.
 - **Converting one node at a time builds the map too.** Its arrows to mind nodes join it into their map; its arrows
   to boxes stay ordinary arrows until those boxes are converted in turn.
   Only what is converted changes kind: converting one node never converts its neighbours.
@@ -506,8 +509,10 @@ mind map, not mind-node-shaped boxes (`joinConvertedMindNodes`, `packages/docume
 - **Nothing is lost.** An arrow the tree cannot use stays on the canvas as an ordinary arrow, exactly as drawn:
   a second arrow into a node that already has a parent, an arrow that would close a loop, an arrow back to a box.
   A loop with no way in is entered at its first node in document order, which becomes the root (default).
-- **The arrows keep their look and labels.** A converted arrow is the map's connector from then on, re-faced by the
-  flow like any other; its colour, dashes, arrowheads and label stay, and a node grown from it copies that look.
+- **The arrows take the map's look.** A converted arrow is the map's connector from then on, re-faced by the flow
+  like any other: it is drawn as every mind connector is, curved and without arrowheads (`MIND_CONNECTOR_LOOK`),
+  any bend made by hand dropped, so each finish draws it as its own. Its colour, dashes, width and label stay, and a
+  node grown from it copies that look.
 - **Directions come from where the nodes are drawn.** Each child sits on the side of its parent it is drawn on;
   a parent whose children all sit on one side grows that way, one whose children sit on several grows in
   **Any direction**. A top-down flow becomes a Downward map, a left-to-right flow a Tree. Directions are kept
@@ -740,13 +745,15 @@ with the lines that join it.
 
 ### Several nodes selected
 
-A selection of mind nodes is a mind selection, so its menu carries the same **Mind Map** row, whatever the editor
-mode or finish.
+A selection holding mind nodes carries the same **Mind Map** row in its menu, whatever the editor mode or finish.
 
-- **Which selections.** Every member is a mind node, or a line pinned at both ends to mind nodes (a branch's
-  connector, a link between two nodes). The lines are carried along, never counted as another kind
-  (`mindSelectionNodes`). A selection with any other element keeps the multi-selection menu without it.
-- **What each row does.** Every row acts on the selected nodes, never on the lines:
+- **Which selections.** Any selection with at least one mind node in it, or one group's frame (see "Groups"): its
+  **mind nodes** are the selected mind nodes and the members of every selected group (`mindSelectionNodes`).
+- **Everything else is passed over.** Lines, freehand strokes, boxes and other frames in the selection stay in it
+  and keep the rest of its menu; the Mind Map row never acts on them. Selecting a whole board with maps on it offers
+  the row.
+- **A group's frame alone** is a selection too: its menu carries the Mind Map row, acting on the group's members.
+- **What each row does.** Every row acts on the selection's mind nodes, never on anything else:
   - **Edit Outline**: offered only when every selected node belongs to one map.
   - **Tidy Map**: every map with a selected node, each laid out once.
   - **Tidy Branches**: the selected nodes' branches (below); offered only for several nodes.
@@ -1083,3 +1090,5 @@ The code cites each by its id.
   the direction it stands in or one step of 10° either side, that puts each of its children within 1 px of where it is
   drawn; a flower that matches none (it grew) is planned whole, for the direction it stands in. Branches placed afresh
   are checked where they are drawn, on whole pixels, so they are kept exactly (default).
+- **D851** Which mind nodes Mind Node converts again: only a lone one, with no parent and no children; a node in a map
+  keeps its place, so re-picking Mind Node never rejoins a map along its other arrows (default).
