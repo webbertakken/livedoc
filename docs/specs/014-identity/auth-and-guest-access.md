@@ -1,9 +1,8 @@
 # Auth + guest access
 
-**Status: built; docs.nu runs guest-only until its sign-in secret is set.** Sign-in is **better-auth**, run inside
+**Status: built; sign-in is on at docs.nu (Google and email codes).** Sign-in is **better-auth**, run inside
 LiveDoc's own api worker with its identity data in LiveDoc's own D1. It replaced Clerk, which no account moves from:
-docs.nu never had Clerk accounts. Not built yet: Settings > Account's editable name, sign-in
-methods and sessions lists.
+docs.nu never had Clerk accounts.
 
 ## Principle
 
@@ -29,10 +28,10 @@ across devices, teams, tokens, collaborating under one name).
 
 ## Deployment modes
 
-| Mode       | Configuration                                                                | Frontend                                                                                                 | API worker                                                                        |
-| ---------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Sign-in on | `BETTER_AUTH_SECRET` set, and at least one sign-in method configured         | Sign-in pages, account menu, settings. Guests and accounts coexist.                                      | Serves `/api/auth/*`; verifies session tokens, falls through to the guest header. |
-| Guest-only | No `BETTER_AUTH_SECRET` (a self-host with no keys at all, and docs.nu today) | No sign-in anywhere; the auth pages say sign-in is off here, with "Continue as guest". Editor unchanged. | `/api/auth/*` answers `404`; every request is a guest.                            |
+| Mode       | Configuration                                                        | Frontend                                                                                                 | API worker                                                                        |
+| ---------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Sign-in on | `BETTER_AUTH_SECRET` set, and at least one sign-in method configured | Sign-in pages, account menu, settings. Guests and accounts coexist.                                      | Serves `/api/auth/*`; verifies session tokens, falls through to the guest header. |
+| Guest-only | No `BETTER_AUTH_SECRET` (a self-host with no keys at all)            | No sign-in anywhere; the auth pages say sign-in is off here, with "Continue as guest". Editor unchanged. | `/api/auth/*` answers `404`; every request is a guest.                            |
 
 - **No keys at all is a supported host.** A self-host that sets nothing runs guest-only, exactly as it does today
   ([Open source + distribution](../002-project-scope/open-source-and-business-model.md)).
