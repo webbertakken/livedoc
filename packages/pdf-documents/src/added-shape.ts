@@ -6,6 +6,7 @@ import type { PagePoint } from './engine-contract';
 import { PDF_MAX_COORDINATE, PDF_SHAPE_MAX_POINTS } from './limits';
 import { MarkDrawing, type MarkShape } from './mark-drawing';
 import { ObjectPlace, type ObjectBounds } from './object-place';
+import { ObjectOrder } from './object-order';
 import { ShapeLook, type ShapeRestyle } from './shape-look';
 
 /** The Shape tools whose drawing is page content in Editing. */
@@ -29,6 +30,8 @@ export type AddedShapeRead = {
   readonly box: ObjectBounds;
   readonly place: ObjectPlace;
   readonly look: ShapeRestyle;
+  /** Its rank in the page's draw order (objects.md "Arranging"). */
+  readonly order?: number;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -82,7 +85,8 @@ export const AddedShape = {
     }));
     const place = ObjectPlace.parse({ ...value, kind: 'object' });
     const look = ShapeLook.parse(value);
-    if (!place || !look) return null;
+    const order = ObjectOrder.parse(value.order);
+    if (!place || !look || order === null) return null;
     return {
       shape: shape as AddedShapeKind,
       points: corners,
@@ -90,6 +94,7 @@ export const AddedShape = {
       box: boxOf(corners),
       place,
       look,
+      ...(order === undefined ? {} : { order }),
     };
   },
 } as const;

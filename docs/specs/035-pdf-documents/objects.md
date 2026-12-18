@@ -1,7 +1,7 @@
 # Objects
 
 **Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
-replacing, describing, cropping and saving a picture; restyling and adding a shape.**
+replacing, describing, cropping and saving a picture; restyling and adding a shape; ordering them.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -153,6 +153,23 @@ For any selection of text boxes, pictures and shapes on one page:
 
 - **Order**: bring to front, bring forward, send backward, send to back, within the page's content. Marks always
   draw above page content, as the format has it.
+- **What is ordered** `(default)`: what the Object tool selects, pictures and shapes. The page's text and its text
+  boxes keep their places in the order; an edited text box draws just above the page's own content, as it does.
+- **A rank** `(default)`: every object of the page stands at a number. The file's own stand at their index in the
+  page's content; an edited text box's lines stand at half a step below the page's object count; the pictures added
+  stand from the page's object count on, in the order they draw, then the shapes added. An object given an order is
+  held at it in its entry as `order`, any finite number; one with none stands at its own rank. The page draws its
+  objects from the lowest rank up; at equal ranks, as they stand without orders.
+- **The steps** `(default)`: with the Object tool and an object selected, **Format > Arrange**: **Bring to front**
+  ranks it one above every object of the page, **Send to back** one below every one. **Bring forward** ranks it just
+  above the next picture or shape above it, halfway to the next whole rank or the next one above that, whichever is
+  lower; **Send backward** just below the next beneath it, likewise. Bring to front and Bring forward are dimmed for
+  the topmost picture or shape, Bring to front only once it ranks above the page's own content too; Send to back and
+  Send backward for the lowest, Send to back only once it ranks below the page's own content too. Each is one step of
+  undo. Order counts only the pictures and shapes the page lists (`PDF_PAGE_MAX_OBJECTS_SHOWN`).
+- **In the file**, an order is the object's place in the page's content: it is written where its rank puts it.
+- In Reviewing, Arrange orders the selected marks among the page's marks ([Marks](marks.md#changing-a-mark)).
+  In Editing, with the Object tool in hand, it orders the selected object.
 - **Align**: left, centre, right, top, middle, bottom, to the selection or to the page.
 - **Distribute**: horizontally, vertically, when three or more are selected.
 - **Match size**: width, height, both.
@@ -249,7 +266,7 @@ Replaced|Arranged|Aligned>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · C
   `Pdf · Exported · Picture`. Never an address or a description.
 - A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
   `Pdf · Added · PictureDropped`, `Pdf · Added · PicturePasted`.
-- Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|restyled|deleted>`,
+- Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|restyled|arranged|deleted>`,
   `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] objects-failed page=<n>`,
   `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
   `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|readback>`, `[pdf] picture-added bytes=<n>

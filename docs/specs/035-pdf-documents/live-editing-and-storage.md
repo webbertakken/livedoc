@@ -75,7 +75,8 @@ writes one shape `(default)`:
   what it changes ([Objects](objects.md#placing)) `(default)`. A picture's entry may hold `alt`, its description, and
   `picture`, the picture it was replaced by: `{ key, type, width, height }`, its blob, `png` or `jpeg`, and its size
   in pixels ([Objects](objects.md#pictures)) `(default)`. A path's entry may hold its restyle: `stroke`, `fill`,
-  `lineWidth`, `lineStyle` and `opacity` ([Objects](objects.md#shapes)) `(default)`.
+  `lineWidth`, `lineStyle` and `opacity` ([Objects](objects.md#shapes)) `(default)`. Any object's entry, a file's or
+  one added, may hold `order`, its rank in the page's draw order ([Objects](objects.md#arranging)) `(default)`.
 - **An added shape** is put under a fresh object name (`n:<id>`): `kind` `shape`, its corners, its look and its
   place ([Objects](objects.md#shapes)) `(default)`. An entry with a property outside its limits or malformed is read as
   no edit.

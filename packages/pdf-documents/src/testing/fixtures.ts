@@ -1396,3 +1396,21 @@ export function taggedPicturePdf(): Uint8Array<ArrayBuffer> {
     '<< /Type /StructElem /S /Figure /P 7 0 R /Pg 3 0 R /K 0 /Alt (A blue square) >>',
   ]);
 }
+
+/**
+ * One US Letter page of two overlapping rectangles (objects.md "Arranging"): a red one (object 0) at 72, 600, 100 by
+ * 50, and a blue one (object 1) above it at 122, 625, 100 by 50; in one content stream, or each in its own (`apart`).
+ */
+export function overlappingObjectsPdf(apart = false): Uint8Array<ArrayBuffer> {
+  const red = '1 0 0 rg 72 600 100 50 re f';
+  const blue = '0 0 1 rg 122 625 100 50 re f';
+  const page = (contents: string) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contents} /Resources << >> >>`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    ...(apart
+      ? [page('[4 0 R 5 0 R]'), stream('', red), stream('', blue)]
+      : [page('4 0 R'), stream('', `${red}\n${blue}`)]),
+  ]);
+}

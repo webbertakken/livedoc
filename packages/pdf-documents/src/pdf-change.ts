@@ -187,7 +187,7 @@ function objectProperty(
   page: PageName,
   object: ObjectName | AddedName,
   held: object | null,
-  key: 'alt' | 'picture',
+  key: 'alt' | 'picture' | 'order',
   value: unknown,
 ): PdfChange | null {
   const id = ObjectKey.of(page, object);
@@ -342,6 +342,16 @@ export const PdfChange = {
       ? null
       : { root: 'objects', id, set, unset };
   },
+  /**
+   * A picture or a shape given its rank in the page's draw order (objects.md "Arranging"); `held` its entry's now,
+   * null where it has none. Null where nothing changes.
+   */
+  orderObject: (
+    page: PageName,
+    object: ObjectName | AddedName,
+    held: { readonly order?: number } | null,
+    order: number,
+  ): PdfChange | null => objectProperty(page, object, held, 'order', order),
   /** A picture or a shape of the stored file deleted (objects.md "Placing"): named gone under its key. */
   removeObject: (page: PageName, object: ObjectName): PdfChange => ({
     root: 'removed',

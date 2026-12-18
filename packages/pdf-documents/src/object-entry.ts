@@ -3,6 +3,7 @@
 // by, and for a path its restyle. Pure; plain values, checked as they arrive from other people's browsers.
 import { ObjectAlt } from './added-picture';
 import { CustomStamp, type StampPicture } from './custom-stamp';
+import { ObjectOrder } from './object-order';
 import { ObjectPlace } from './object-place';
 import { PDF_PICTURE_MAX_SIDE_PX } from './limits';
 import { ShapeLook, type ShapeRestyle } from './shape-look';
@@ -13,6 +14,8 @@ export type ObjectEntryRead = {
   readonly alt?: string;
   readonly picture?: StampPicture;
   readonly restyle?: ShapeRestyle;
+  /** Its rank in the page's draw order (objects.md "Arranging"). */
+  readonly order?: number;
 };
 
 export const ObjectEntry = {
@@ -25,12 +28,14 @@ export const ObjectEntry = {
     const picture =
       replaced === undefined ? undefined : CustomStamp.picture(replaced, PDF_PICTURE_MAX_SIDE_PX);
     const restyle = ShapeLook.parse(value as Record<string, unknown>);
-    if (alt === null || picture === null || restyle === null) return null;
+    const order = ObjectOrder.parse((value as { order?: unknown }).order);
+    if (alt === null || picture === null || restyle === null || order === null) return null;
     return {
       place,
       ...(alt ? { alt } : {}),
       ...(picture ? { picture } : {}),
       ...(ShapeLook.isNone(restyle) ? {} : { restyle }),
+      ...(order === undefined ? {} : { order }),
     };
   },
 } as const;

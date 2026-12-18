@@ -11,6 +11,7 @@ import {
   PDF_PROPERTY_MAX_CHARS,
 } from './limits';
 import { ObjectPlace, type ObjectBounds } from './object-place';
+import { ObjectOrder } from './object-order';
 
 /** (default) A picture's pixel at 96 to the inch: three quarters of a point (objects.md "Where it lands"). */
 export const PDF_PICTURE_POINTS_PER_PIXEL = 0.75;
@@ -29,6 +30,8 @@ export type AddedPictureRead = {
   readonly box: ObjectBounds;
   readonly place: ObjectPlace;
   readonly alt?: string;
+  /** Its rank in the page's draw order (objects.md "Arranging"). */
+  readonly order?: number;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -71,8 +74,15 @@ export const AddedPicture = {
     const box = boxOf(value.box);
     const place = ObjectPlace.parse({ ...value, kind: 'object' });
     const alt = ObjectAlt.parse(value.alt);
-    if (!picture || !box || !place || alt === null) return null;
-    return { picture, box, place, ...(alt ? { alt } : {}) };
+    const order = ObjectOrder.parse(value.order);
+    if (!picture || !box || !place || alt === null || order === null) return null;
+    return {
+      picture,
+      box,
+      place,
+      ...(alt ? { alt } : {}),
+      ...(order === undefined ? {} : { order }),
+    };
   },
 
   /**
