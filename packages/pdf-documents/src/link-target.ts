@@ -2,6 +2,7 @@
 // in the document, an address, or something LiveDoc never follows. A PDF is untrusted input: only `http`, `https`
 // and `mailto` are ever opened, the address shown is the address opened, and every other action is listed, never run.
 import { PDF_LINK_MAX_CHARS } from './limits';
+import type { PlaceId } from './named-place';
 import type { PageName } from './page-name';
 
 /** What a file asks a reader to do that LiveDoc never does, as far as the engine names it. */
@@ -14,7 +15,11 @@ export type LinkTarget =
       readonly page: PageName;
       readonly x: number | null;
       readonly y: number | null;
+      /** The named place it goes to, where it names one (objects.md "Named places"). */
+      readonly place?: PlaceId;
     }
+  /** A named place no longer in the document: never followed, said so (objects.md "Named places"). */
+  | { readonly kind: 'place-deleted' }
   /** An address shown first, then opened in a new tab. */
   | { readonly kind: 'address'; readonly address: string }
   /** An address never opened, shown as text to copy. */

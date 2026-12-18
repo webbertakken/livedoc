@@ -6,7 +6,7 @@
 // no referrer; an address not opened, a path to another file and an action are said, never followed.
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { debugLog } from '@/lib/debug-log';
-import { schemeOf, type PdfLinkOutcome } from '@/lib/pdf-document/pdf-link';
+import { PDF_PLACE_DELETED, schemeOf, type PdfLinkOutcome } from '@/lib/pdf-document/pdf-link';
 
 /** The outcomes a dialog says something of: every one but going and going nowhere. */
 export type PdfLinkAsked = Exclude<PdfLinkOutcome, { kind: 'go' } | { kind: 'nowhere' }>;
@@ -16,6 +16,7 @@ const SAID: Record<PdfLinkAsked['kind'], string> = {
   refused: 'This link can’t be opened here.',
   file: 'This link leads to another file, which LiveDoc can’t open.',
   action: 'This link asks for something LiveDoc never does.',
+  'place-deleted': PDF_PLACE_DELETED,
 };
 
 const copy = (text: string) => {

@@ -325,14 +325,14 @@ or from its View item; the shell's left panel ([Side panels](../004-interface-de
   `(default)`, so a person who keeps the thumbnails open finds them open in the next PDF.
 - ⌘⌥⇧T puts focus in the left panel open, or opens Thumbnails and puts focus there `(default)`.
 
-| Panel              | Shows                                                                                                  | Editing adds                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| **Thumbnails**     | Every page, small, with its label; the page in view outlined; people's colours on the page they are on | Drag to reorder, select many, the page menu ([Organising pages](organising-pages.md)) |
-| **Outline**        | The file's bookmarks, nested; a press goes to its place; the one for the place in view is marked       | Add, rename, nest, reorder, delete                                                    |
-| **Embedded files** | Name, size, type; **Save**; **Open** for an embedded PDF ([Security](security.md#embedded-files))      | Add, rename, delete                                                                   |
-| **Layers**         | The file's PDF layers, each with an eye: shown or hidden for this person only                          | Nothing: authoring PDF layers is left out                                             |
-| **Signatures**     | [The signatures panel](signing.md#the-signatures-panel)                                                | Nothing                                                                               |
-| **Fields**         | Every field in tab order, with its type and whether it is filled; a press goes to it                   | The field list of [Building fields](building-fields.md)                               |
+| Panel              | Shows                                                                                                   | Editing adds                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Thumbnails**     | Every page, small, with its label; the page in view outlined; people's colours on the page they are on  | Drag to reorder, select many, the page menu ([Organising pages](organising-pages.md)) |
+| **Outline**        | Two tabs: Bookmarks, the file's, nested, the one for the place in view marked; Places, its named places | Bookmarks: add, rename, nest, reorder, delete; Places: add, rename, delete            |
+| **Embedded files** | Name, size, type; **Save**; **Open** for an embedded PDF ([Security](security.md#embedded-files))       | Add, rename, delete                                                                   |
+| **Layers**         | The file's PDF layers, each with an eye: shown or hidden for this person only                           | Nothing: authoring PDF layers is left out                                             |
+| **Signatures**     | [The signatures panel](signing.md#the-signatures-panel)                                                 | Nothing                                                                               |
+| **Fields**         | Every field in tab order, with its type and whether it is filled; a press goes to it                    | The field list of [Building fields](building-fields.md)                               |
 
 - **Layers** lists the file's PDF layers by name in the file's order, each shown or hidden as the file sets it; a
   layer the file locks shows its state and takes no change.
@@ -360,6 +360,8 @@ or from its View item; the shell's left panel ([Side panels](../004-interface-de
 
 ### Outline
 
+- Two tabs `(default)`: **Bookmarks**, chosen first, and **Places**, the document's named places
+  ([Objects](objects.md#named-places)).
 - The file's bookmarks as a tree, in the file's order, each with its title; the top level shows and every nested
   level starts folded `(default)`.
 - **A press goes** where the bookmark leads, as a link of the file does ([Following a link](#following-a-link)).

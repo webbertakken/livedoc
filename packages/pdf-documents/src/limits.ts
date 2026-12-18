@@ -460,3 +460,9 @@ export const PDF_LINK_NEW_HEIGHT_PT = 18;
 export const PDF_LINK_LINE_WIDTHS_PT = { thin: 1, medium: 2, thick: 3 } as const;
 /** (default) A dashed link's dash and gap, in points (objects.md "Limits"): Acrobat's own. Safe range: 1 to 6. */
 export const PDF_LINK_DASH_PT = 3;
+/** (default) A named place's name, in characters (objects.md "Limits"): a PDF name's implementation limit (ISO 32000,
+ *  Annex C). Safe range: 32 to 127. */
+export const PDF_PLACE_NAME_MAX = 127;
+/** (default) The named places read and listed (objects.md "Limits"); past it the first that many, and the Places tab
+ *  says so. Safe range: 1,000 to 20,000. */
+export const PDF_PLACES_MAX = 10_000;

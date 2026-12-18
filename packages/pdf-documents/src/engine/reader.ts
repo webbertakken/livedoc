@@ -50,6 +50,8 @@ import { readTextBoxes } from './read-text-boxes';
 import type { PageTextBoxes } from '../text-boxes';
 import type { PageClaims } from '../text-box-grouping';
 import { ReaderFile, type Clamped, type DarkStep, type Pdfium } from './reader-file';
+import { readPlaces } from './read-places';
+import type { PlacesRead } from '../named-place';
 
 export type { Pdfium } from './reader-file';
 
@@ -214,6 +216,12 @@ export class PdfReader {
 
   outline(most?: number): Outline {
     return readOutline(this.file, most);
+  }
+
+  /** The file's named places (objects.md "Named places"), at most `most`. */
+  places(most?: number): PlacesRead {
+    const { places, cut, skipped } = readPlaces(this.file, most);
+    return { places, cut, skipped };
   }
 
   links(index: number, most?: number): readonly PageLink[] {

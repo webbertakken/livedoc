@@ -96,6 +96,7 @@ import { usePdfPagesInput } from '@/lib/pdf-document/usePdfPagesInput';
 import { usePdfColumnZoom } from '@/lib/pdf-document/usePdfColumnZoom';
 import { usePdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
 import { usePdfLinks } from '@/lib/pdf-document/usePdfLinks';
+import { usePdfNamedPlaces } from '@/lib/pdf-document/usePdfNamedPlaces';
 import { usePdfView } from '@/lib/pdf-document/usePdfView';
 import { usePdfViewHistory } from '@/lib/pdf-document/usePdfViewHistory';
 import { usePdfReadingText } from '@/lib/pdf-document/usePdfReadingText';
@@ -339,10 +340,17 @@ export function PdfDocumentSurface({
     panels: PDF_PANELS,
     onFocusDocument: () => pagesElement?.focus(),
   });
+  // objects.md "Named places": listed for the Places tab, the link editor and following; changed in Editing.
+  const namedPlaces = usePdfNamedPlaces(
+    ready,
+    { placeInView: viewer.placeInView, turns: viewer.view.turns },
+    mode === 'editing' && drawnLevel === 'edit',
+  );
   const links = usePdfLinks({
     pages: pages ?? NO_PAGES,
     turns: viewer.view.turns,
     engine: ready?.engine ?? null,
+    places: namedPlaces.places.listed,
     goTo: jump,
   });
   const { reveal } = panels;
@@ -435,7 +443,12 @@ export function PdfDocumentSurface({
   const objects = usePdfObjects(
     ready,
     textEdits,
-    { writable: drawnLevel === 'edit', editing: mode === 'editing', documents },
+    {
+      writable: drawnLevel === 'edit',
+      editing: mode === 'editing',
+      documents,
+      places: namedPlaces.places.listed,
+    },
     {
       ...{
         page: viewer.page,
@@ -827,6 +840,8 @@ export function PdfDocumentSurface({
                       signatures={signatures}
                       verificationAdding={verificationAdding}
                       onViewVersion={version ? null : viewVersion}
+                      places={namedPlaces.places}
+                      placeEditing={namedPlaces.editing}
                     />
                   )
                 }

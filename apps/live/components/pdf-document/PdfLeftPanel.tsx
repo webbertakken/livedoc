@@ -30,6 +30,8 @@ import { PdfLayersPanel } from './PdfLayersPanel';
 import { PdfPinnedFilesList } from './PdfPinnedFilesList';
 import type { PdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
 import { PdfOutlinePanel } from './PdfOutlinePanel';
+import type { PdfPlaceEditing } from '@/lib/pdf-document/usePdfPlaceEditing';
+import type { PdfPlaces } from '@/lib/pdf-document/usePdfPlaces';
 import { PdfDrawnSignaturesList } from './PdfDrawnSignaturesList';
 import { PdfSignaturesPanel } from './PdfSignaturesPanel';
 import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
@@ -53,6 +55,8 @@ export function PdfLeftPanel({
   signatures,
   verificationAdding,
   onViewVersion,
+  places,
+  placeEditing,
 }: {
   panels: OfficePanelsState;
   tabId: string;
@@ -82,6 +86,10 @@ export function PdfLeftPanel({
   verificationAdding: PdfVerificationAdding;
   /** A signature row's View signed version; null where it is not offered. */
   onViewVersion: ((signature: FileSignature) => void) | null;
+  /** The named places, for the Outline's Places tab (objects.md "Named places"). */
+  places: PdfPlaces;
+  /** Adding, renaming and deleting places, in Editing; null elsewhere. */
+  placeEditing: PdfPlaceEditing | null;
 }) {
   const open = PDF_RAIL.find(({ spec }) => spec.id === panels.open.left)?.spec ?? null;
   return (
@@ -105,7 +113,14 @@ export function PdfLeftPanel({
             />
           ) : null}
           {open.id === OUTLINE_PANEL.id ? (
-            <PdfOutlinePanel engine={engine} pages={pages} page={page} onFollow={onFollow} />
+            <PdfOutlinePanel
+              engine={engine}
+              pages={pages}
+              page={page}
+              places={places}
+              placeEditing={placeEditing}
+              onFollow={onFollow}
+            />
           ) : null}
           {open.id === EMBEDDED_FILES_PANEL.id ? (
             <>

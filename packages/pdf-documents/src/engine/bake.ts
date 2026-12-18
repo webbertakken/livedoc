@@ -25,6 +25,8 @@ import { annotate, type MarkFaceWriting, type MarkWriting } from './annotate';
 import { holdList, listApart, nameOf } from './page-annotations';
 import { writeThreads, type ThreadsWritten } from './write-threads';
 import { writeLinks, type LinksWritten } from './write-links';
+import { writePlaces, type PlacesWritten } from './write-places';
+import type { PlaceEntry, PlaceId } from '../named-place';
 import type { AddedLinkEdited } from '../live-changes';
 import { embeddedFaces } from './embedded-faces';
 import type { Typesetter } from './typesetter';
@@ -41,6 +43,8 @@ export type BakeChanges = {
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
   /** The links added in Editing (objects.md "In the file"); none where there are none. */
   readonly links?: readonly AddedLinkEdited[];
+  /** The named places added and the file's renamed (objects.md "Named places"); none where there are none. */
+  readonly places?: ReadonlyMap<PlaceId, PlaceEntry>;
   /** The comment threads, each on its mark (comments.md "In the file"); none where there are none. */
   readonly threads?: readonly PdfThread[];
   /** What the form's calculations came to over the values, by field (fields.md "Formats and calculations"). */
@@ -64,6 +68,8 @@ export type Written =
       readonly threadsWritten: ThreadsWritten;
       /** The links added in Editing written into the file, and those whose page it lacks. */
       readonly linksWritten: LinksWritten;
+      /** The named places written into the file, where they changed, and those left out. */
+      readonly placesWritten: PlacesWritten;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -322,7 +328,13 @@ export async function bakeChanges(
   });
   groupMarks(pdf, pages, changes.marks);
   const threadsWritten = writeThreads(pdf, pages, changes.threads ?? [], changes.marks);
-  const linksWritten = writeLinks(pdf, pages, changes.links ?? []);
+  const { nameOf, ...placesWritten } = writePlaces(
+    pdf,
+    pages,
+    changes.places ?? new Map(),
+    changes.removed,
+  );
+  const linksWritten = writeLinks(pdf, pages, changes.links ?? [], nameOf);
   const glyphsMissing = faces?.finish().missing ?? 0;
   const behaviourOf = (name: string) => changes.behaviours?.get(name);
   // fields.md "In the file": a picture field's value is written as its face; a picture given any other field is not.
@@ -367,5 +379,6 @@ export async function bakeChanges(
     glyphsMissing,
     threadsWritten,
     linksWritten,
+    placesWritten,
   };
 }

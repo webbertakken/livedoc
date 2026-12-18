@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act } from '@testing-library/react';
+import { PDF_PLACE_DELETED } from './pdf-link';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
@@ -129,9 +130,9 @@ describe('Link properties', () => {
   });
 
   it('names where a link goes: a page by its number, an address as written', () => {
-    expect(goesToOf({ kind: 'file', link: FILE_LINK }, PAGES)).toBe('https://example.com/old');
+    expect(goesToOf({ kind: 'file', link: FILE_LINK }, PAGES, [])).toBe('https://example.com/old');
     const toPage = { kind: 'place' as const, page: PAGES[1]!.name, x: null, y: null };
-    expect(goesToOf({ kind: 'file', link: { ...FILE_LINK, target: toPage } }, PAGES)).toBe(
+    expect(goesToOf({ kind: 'file', link: { ...FILE_LINK, target: toPage } }, PAGES, [])).toBe(
       'Page 2',
     );
     expect(
@@ -141,7 +142,23 @@ describe('Link properties', () => {
           link: { ...FILE_LINK, target: { kind: 'address', address: 'mailto:a@b.c' } },
         },
         PAGES,
+        [],
       ),
     ).toBe('mailto:a@b.c');
+  });
+
+  // objects.md "Named places": Goes to names a place; a link whose place was deleted says so.
+  it('names a link to a place by the place’s name, and says where its place was deleted', () => {
+    const toPlace = {
+      kind: 'place' as const,
+      page: PAGES[1]!.name,
+      x: null,
+      y: null,
+      place: 'f:intro' as const,
+    };
+    const listed = [{ id: 'f:intro' as const, name: 'Intro', page: PAGES[1]!.name, at: null }];
+    const pressed = { kind: 'file' as const, link: { ...FILE_LINK, target: toPlace } };
+    expect(goesToOf(pressed, PAGES, listed)).toBe('Intro');
+    expect(goesToOf(pressed, PAGES, [])).toBe(PDF_PLACE_DELETED);
   });
 });

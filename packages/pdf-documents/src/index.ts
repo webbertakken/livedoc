@@ -223,6 +223,7 @@ export * from './field-scripts';
 export {
   PdfChange,
   PdfChangeset,
+  type AddedPlaceEntry,
   type MarkChange,
   type MarkLook,
   type PdfChangeRefusal,
@@ -231,6 +232,14 @@ export {
   type PdfEntry,
   type RemovedKind,
 } from './pdf-change';
+export {
+  NamedPlace,
+  PlaceId,
+  type FilePlace,
+  type PlaceEntry,
+  type PlaceNameRefusal,
+  type PlacesRead,
+} from './named-place';
 export {
   PdfUnconfirmed,
   type PdfAnchors,

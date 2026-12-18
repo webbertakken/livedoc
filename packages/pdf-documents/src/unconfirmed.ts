@@ -16,6 +16,7 @@ const ROOTS: readonly PdfChangeRoot[] = [
   'pages',
   'objects',
   'boxes',
+  'places',
   'removed',
 ];
 
@@ -93,6 +94,9 @@ function carriedAs(
       return anchors.pages.has(String(made['page'])) ? { root, id, put: made } : 'lost';
     }
     if (root === 'pages' && !anchors.pages.has(id)) return 'lost';
+    // An added place stands on its page; a rename of the file's place names no page.
+    if (root === 'places' && 'page' in made && !anchors.pages.has(String(made['page'])))
+      return 'lost';
     return { root, id, put: made };
   }
   if (now) return { root, id, remove: true };

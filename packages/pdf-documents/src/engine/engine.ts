@@ -297,6 +297,11 @@ export function pdfEngineOver(
     },
     pageMatrix: async (index, turns) => said(reader.pageMatrix(index, turns)),
     outline: async () => said(reader.outline()),
+    places: async () => {
+      const read = said(reader.places());
+      log(`[pdf] places-read count=${read.places.length} skipped=${read.skipped} cut=${read.cut}`);
+      return read;
+    },
     links: async (index) => said(reader.links(index)),
     pageText: async (index) => said(reader.pageText(index)),
     pageTags: async (index) => said(reader.pageTags(index)),

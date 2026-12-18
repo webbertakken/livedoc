@@ -287,6 +287,29 @@ describe('carrying the unconfirmed changes onto a new stored file', () => {
     ).toEqual(changes);
   });
 
+  // objects.md "Named places": a place added stands on its page; a rename stands on the file's name.
+  it('adds a place added here on its page, loses it without the page, and renames a place of the file', () => {
+    const id = 'n:carried-place' as const;
+    const changes = unconfirmed(
+      [],
+      [
+        PdfChange.addPlace(id, { name: 'Start', page, at: [1, 2] }),
+        PdfChange.renamePlace('f:intro', 'Introduction'),
+      ],
+    );
+    expect(changes.map((change) => [change.root, change.id])).toEqual([
+      ['places', 'f:intro'],
+      ['places', id],
+    ]);
+    const doc = replaced();
+    expect(PdfUnconfirmed.carry(doc, changes, anchors()).carried).toBe(2);
+    expect([...PdfLiveChanges.placeEntries(doc).keys()]).toEqual(['f:intro', id]);
+    const other = replaced();
+    expect(
+      PdfUnconfirmed.carry(other, changes, anchors({ pages: [PageName.ofObject(9)] })).lost,
+    ).toEqual([changes[1]]);
+  });
+
   it('loses a turn taken back here once the turn is in the file', () => {
     const changes = unconfirmed(
       [PdfChange.turnPage(page, 90)],

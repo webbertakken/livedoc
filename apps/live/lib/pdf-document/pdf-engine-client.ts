@@ -22,6 +22,7 @@ import type {
   LaterChanges,
   SignatureCheck,
   Outline,
+  PlacesRead,
   PageBitmap,
   PageField,
   PageLink,
@@ -86,6 +87,7 @@ const STOPPED = {
   drawTile: null,
   pageMatrix: null,
   outline: { items: [], cut: false } satisfies Outline,
+  places: { places: [], cut: false, skipped: 0 } satisfies PlacesRead,
   links: [] as readonly PageLink[],
   pageText: null,
   pageTags: null,
@@ -204,6 +206,7 @@ export function pdfEngineClient(
         args: [index, scale, turns, rect, hidden, look],
       }),
     outline: () => ask<Outline>({ method: 'outline', args: [] }),
+    places: () => ask<PlacesRead>({ method: 'places', args: [] }),
     pageMatrix: (index, turns) =>
       ask<PageMatrix | null>({ method: 'pageMatrix', args: [index, turns] }),
     links: (index) => ask<readonly PageLink[]>({ method: 'links', args: [index] }),

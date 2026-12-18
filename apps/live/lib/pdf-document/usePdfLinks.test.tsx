@@ -3,7 +3,7 @@
 // the rest said and logged, a page no longer in the file going nowhere.
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { PageName, type PageInfo, type PageMatrix } from '@livedoc/pdf-documents';
+import { PageName, type NamedPlace, type PageInfo, type PageMatrix } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { usePdfLinks } from './usePdfLinks';
 
@@ -23,10 +23,11 @@ const UPRIGHT: PageMatrix = [1, 0, 0, -1, 0, 792];
 function links(
   pageMatrix = vi.fn(async (): Promise<PageMatrix | null> => UPRIGHT),
   turns: 0 | 1 = 0,
+  places: readonly NamedPlace[] = [],
 ) {
   const goToPage = vi.fn();
   const hook = renderHook(() =>
-    usePdfLinks({ pages: PAGES, turns, engine: { pageMatrix }, goTo: goToPage }),
+    usePdfLinks({ pages: PAGES, turns, engine: { pageMatrix }, places, goTo: goToPage }),
   );
   return { hook, goToPage, pageMatrix };
 }
@@ -63,7 +64,7 @@ describe('following a link', () => {
   it('goes to the page’s top before the engine is there', () => {
     const goToPage = vi.fn();
     const hook = renderHook(() =>
-      usePdfLinks({ pages: PAGES, turns: 0, engine: null, goTo: goToPage }),
+      usePdfLinks({ pages: PAGES, turns: 0, engine: null, places: [], goTo: goToPage }),
     );
     act(() =>
       hook.result.current.follow({ kind: 'place', page: PageName.ofObject(3), x: 10, y: 20 }),
@@ -92,5 +93,17 @@ describe('following a link', () => {
     expect(goToPage).not.toHaveBeenCalled();
     expect(hook.result.current.asked).toBeNull();
     expect(debugLog).toHaveBeenCalledWith('[pdf] link-refused kind=nowhere');
+  });
+
+  // objects.md "Named places": a link naming a place goes where it is, and says so once it is deleted.
+  it('goes to a named place where it is now, and says a deleted place is no longer there', () => {
+    const listed: NamedPlace[] = [{ id: 'f:intro', name: 'Intro', page: PAGES[1]!.name, at: null }];
+    const { hook, goToPage } = links(undefined, 0, listed);
+    const named = { kind: 'place', page: PAGES[0]!.name, x: null, y: null } as const;
+    act(() => hook.result.current.follow({ ...named, place: 'f:intro' }));
+    expect(goToPage).toHaveBeenCalledWith(1);
+    act(() => hook.result.current.follow({ ...named, place: 'f:gone' }));
+    expect(hook.result.current.asked).toEqual({ kind: 'place-deleted' });
+    expect(debugLog).toHaveBeenCalledWith('[pdf] link-refused kind=place-deleted');
   });
 });

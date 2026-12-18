@@ -63,6 +63,23 @@ describe('the Link tool', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] link-added page=1 to=page');
   });
 
+  // objects.md "Named places": a link to a named place holds the place, counted as one.
+  it('adds a link to a named place, holding its id, counted as a place', () => {
+    const intro = { id: 'f:intro' as const, name: 'Intro', page: PAGES[1]!.name, at: null };
+    const { view } = setUp(undefined, [intro]);
+    act(() => view.result.current.tool.linking!.onDraw(0, [...RECT], ANCHOR));
+    act(() => {
+      expect(
+        editorOf(view.result.current.tool.editor).onApply(null, '#nameddest=Intro'),
+      ).toBeNull();
+    });
+    const [link] = view.result.current.links.added.get(0)!;
+    expect(link).toMatchObject({ to: { place: 'f:intro' } });
+    expect(link!.target).toMatchObject({ kind: 'place', page: PAGES[1]!.name, place: 'f:intro' });
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Link.Place');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] link-added page=1 to=place');
+  });
+
   it('refuses an address a reader never opens, saying why and making nothing', () => {
     const { view } = setUp();
     act(() => view.result.current.tool.linking!.onDraw(0, [...RECT], ANCHOR));

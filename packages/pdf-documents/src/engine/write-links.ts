@@ -1,7 +1,7 @@
 // The links added in Editing, written into the file (docs/specs/035-pdf-documents/objects.md "In the file"): each on
 // its page as a `Link` annotation named by its own name; invisible, with no border; visible, its border and colour as
 // Acrobat writes a link's, and no appearance; locked, its Locked flag; a page as a destination at its crop box's
-// top left corner, the reader's zoom kept; an address as a `URI` action. An addition: no page content changes.
+// top left corner, the reader's zoom kept; a named place by its name; an address as a `URI` action. An addition: no page content changes.
 import {
   PdfArray,
   PdfDict,
@@ -18,8 +18,9 @@ import { channelOf } from './appearance';
 import type { AddedLinkEdited } from '../live-changes';
 import type { PageName } from '../page-name';
 import { holdList } from './page-annotations';
+import type { PlaceNameOf } from './write-places';
 
-/** The links written into the file, and those whose page, or whose page to go to, the file does not hold. */
+/** The links written into the file, and those whose page, page to go to or place to go to the file does not hold. */
 export type LinksWritten = { readonly count: number; readonly lost: number };
 
 const STYLE_NAMES = { solid: 'S', dashed: 'D', underline: 'U' } as const;
@@ -51,13 +52,15 @@ export function writeLinks(
   pdf: PDF,
   pages: ReadonlyMap<PageName, PDFPage>,
   links: readonly AddedLinkEdited[],
+  nameOf: PlaceNameOf,
 ): LinksWritten {
   let count = 0;
   let lost = 0;
   for (const link of links) {
     const page = pages.get(link.page);
     const goesTo = 'page' in link.to ? pages.get(link.to.page) : null;
-    if (!page || goesTo === undefined) {
+    const place = 'place' in link.to ? nameOf(link.to.place) : undefined;
+    if (!page || goesTo === undefined || place === null) {
       lost += 1;
       continue;
     }
@@ -74,6 +77,10 @@ export function writeLinks(
           }
         : { rect, borderWidth: 0, uri: 'address' in link.to ? link.to.address : '' },
     ).dict;
+    if (place !== undefined) {
+      annotation.delete('A');
+      annotation.set('Dest', PdfString.fromString(place));
+    }
     annotation.set('NM', PdfString.fromString(link.name));
     writeLook(annotation, link.look ?? null);
     if (link.locked)

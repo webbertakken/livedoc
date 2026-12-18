@@ -17,6 +17,7 @@ import type { PageField } from './file-field';
 import type { FileSignature, SignatureCheck } from './file-signature';
 import type { LaterChanges } from './later-changes';
 import type { LinkTarget } from './link-target';
+import type { PlacesRead } from './named-place';
 import type { Mark, Quad } from './mark';
 import type { PageName } from './page-name';
 import type { PageText } from './page-text';
@@ -372,6 +373,8 @@ export type PdfEngine = {
   pageMatrix(index: number, turns?: PageTurns): Promise<PageMatrix | null>;
   /** The file's bookmarks, in reading order; none where it has no outline. */
   outline(): Promise<Outline>;
+  /** The file's named places, each name once (objects.md "Named places"); none where it has none. */
+  places(): Promise<PlacesRead>;
   /** The links on a page, none of them followed. */
   links(index: number): Promise<readonly PageLink[]>;
   /** A page's text with each character's box, or null where there is no such page. */

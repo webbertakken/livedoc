@@ -20,12 +20,13 @@ import {
   AddedName,
   PdfChange,
   PdfChangeset,
+  type NamedPlace,
   type ObjectBounds,
   type PageInfo,
   type PageLink,
   type PdfEngine,
 } from '@livedoc/pdf-documents';
-import { lucideFileText, lucideFile } from '@livedoc/icons/lucide';
+import { lucideFileText, lucideFile, lucideFlag } from '@livedoc/icons/lucide';
 import { lucideGlyph } from '@livedoc/ui';
 import { OfficeLinkEditor, type OfficeLinkGroup } from '@/components/office/OfficeLinkEditor';
 import { debugLog } from '@/lib/debug-log';
@@ -56,7 +57,11 @@ import {
 } from './pdf-link-changes';
 import { usePdfLinkProperties, type PdfLinkProperties } from './usePdfLinkProperties';
 
-const GLYPHS = { pages: lucideGlyph(lucideFile, 16), documents: lucideGlyph(lucideFileText, 16) };
+const GLYPHS = {
+  pages: lucideGlyph(lucideFile, 16),
+  places: lucideGlyph(lucideFlag, 16),
+  documents: lucideGlyph(lucideFileText, 16),
+};
 const GROUPS: readonly OfficeLinkGroup[] = PDF_LINK_GROUPS.map(([id, heading]) => ({
   id,
   heading,
@@ -131,12 +136,15 @@ export function usePdfLinkTool(
     writable,
     editing: inEditing,
     documents,
+    places,
     edits,
     onProblem,
   }: {
     writable: boolean;
     editing: boolean;
     documents: readonly LinkDocument[];
+    // The named places as listed: Link offers them, and a link to one names it.
+    places: readonly NamedPlace[];
     // The links as Editing changed them, which the selected link is read from.
     edits: PdfLinkEdits;
     // Says what went wrong, or that nothing did.
@@ -260,14 +268,14 @@ export function usePdfLinkTool(
                 pressed,
                 rect: pressed.link.rect,
                 anchor,
-                href: pdfTargetHref(pressed.link.target, live.pages),
+                href: pdfTargetHref(pressed.link.target, live.pages, places),
               });
             },
             onPlace: place,
             onRemove: remove,
           }
         : null,
-    [offered, tool, live, inHand, selected, select, place, remove],
+    [offered, tool, live, places, inHand, selected, select, place, remove],
   );
 
   const apply = useCallback(
@@ -275,7 +283,7 @@ export function usePdfLinkTool(
       if (!open || !live) return null;
       const page = live.pages[open.index]?.name;
       if (!page) return null;
-      const applied = pdfLinkApplied(typed, live.pages);
+      const applied = pdfLinkApplied(typed, live.pages, places);
       const at = open.index + 1;
       if (applied.kind === 'refused') {
         debugLog(`[pdf] link-address-refused reason=${applied.reason}`);
@@ -292,7 +300,7 @@ export function usePdfLinkTool(
         const kind = pdfLinkKind(applied.to, origin);
         if (pressed) {
           if (
-            pdfLinkHref(applied.to, live.pages) !== open.href &&
+            pdfLinkHref(applied.to, live.pages, places) !== open.href &&
             change(open.index, PdfLinkChanges.retarget(page, pressed, applied.to))
           ) {
             track('Pdf', 'Changed', `Link.${PDF_LINK_TYPES[kind]}`);
@@ -310,7 +318,7 @@ export function usePdfLinkTool(
       setEditing(null);
       return null;
     },
-    [open, live, write, change],
+    [open, live, places, write, change],
   );
 
   const removeAll = usePdfRemoveAllLinks(live, offered, onProblem);
@@ -322,6 +330,7 @@ export function usePdfLinkTool(
     offered: offered && inHand,
     chosen,
     pages: live?.pages ?? null,
+    places,
     change,
   });
   const actions = useMemo(
@@ -345,7 +354,7 @@ export function usePdfLinkTool(
         text={null}
         href={open.href}
         groups={GROUPS}
-        offers={(typed) => pdfLinkOffers(typed, pages, documents, window.location.origin)}
+        offers={(typed) => pdfLinkOffers(typed, pages, documents, window.location.origin, places)}
         onApply={apply}
         onClose={close}
       />

@@ -10,6 +10,7 @@ import {
   ADDED_SHAPE_KINDS,
   AddedShape,
   type AddedShapeKind,
+  type NamedPlace,
   type PageInfo,
   type PdfEngine,
 } from '@livedoc/pdf-documents';
@@ -55,7 +56,14 @@ export function usePdfObjects(
     writable,
     editing,
     documents,
-  }: { writable: boolean; editing: boolean; documents: readonly LinkDocument[] },
+    places,
+  }: {
+    writable: boolean;
+    editing: boolean;
+    documents: readonly LinkDocument[];
+    // The named places as listed (objects.md "Named places"): a link to one goes where it is.
+    places: readonly NamedPlace[];
+  },
   pictures: PdfObjectsPictures,
 ): {
   edits: PdfObjectEdits;
@@ -94,9 +102,9 @@ export function usePdfObjects(
   );
   const arrange = usePdfObjectOrder(edits, selectedPage);
   const align = usePdfObjectAlign(edits, selectedPage);
-  const linkEdits = usePdfLinkEdits(live?.binding.doc ?? null, live?.pages ?? null);
+  const linkEdits = usePdfLinkEdits(live?.binding.doc ?? null, live?.pages ?? null, places);
   const links = usePdfLinkTool(live, {
-    ...{ writable, editing, documents },
+    ...{ writable, editing, documents, places },
     edits: linkEdits,
     onProblem: pictures.onProblem,
   });

@@ -505,6 +505,32 @@ export const linksPdf = (): Uint8Array<ArrayBuffer> =>
   ]);
 
 /**
+ * Two pages and named places (objects.md "Named places"): in a tree of two leaves "appendix" (page two, its top),
+ * "bad" (no destination), "intro" (a point on page one, an object of its own), "gone" (a page not in the file) and
+ * "shared" (page one, a dictionary's `D`); in the older `Dests` "old" (a point on page two) and "shared" again (page
+ * two, which the tree's wins over). On page one four links: by `Dest` to "intro", by a name to "old", by a go-to
+ * action to "appendix", and to "missing", which no place is; a bookmark to "intro".
+ */
+export const placesPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /Names << /Dests 5 0 R >> /Dests 8 0 R /Outlines 9 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [11 0 R 12 0 R 13 0 R 14 0 R] >>',
+    PAGE,
+    '<< /Kids [6 0 R 7 0 R] >>',
+    '<< /Limits [(appendix) (intro)] /Names [(appendix) [4 0 R /Fit] (bad) 42 (intro) 10 0 R] >>',
+    '<< /Limits [(gone) (shared)] /Names [(gone) [99 0 R /Fit] (shared) << /D [3 0 R /XYZ 0 500 0] >>] >>',
+    '<< /old [4 0 R /XYZ 10 300 0] /shared [4 0 R /Fit] >>',
+    '<< /Type /Outlines /First 15 0 R /Last 15 0 R /Count 1 >>',
+    '[3 0 R /XYZ 72 720 0]',
+    link(700, '/Dest (intro)'),
+    link(660, '/Dest /old'),
+    link(620, '/A << /S /GoTo /D (appendix) >>'),
+    link(580, '/Dest (missing)'),
+    '<< /Title (Intro) /Parent 9 0 R /Dest (intro) >>',
+  ]);
+
+/**
  * An outline of every other way a bookmark leads: a go-to action with a place, one with none, a script, a go-to into
  * an embedded file, nothing at all, a page that is not in the file, and an address that is empty. And one page with
  * a link that leads nowhere, and a highlight the file gives no name.
