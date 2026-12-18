@@ -85,7 +85,7 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
     );
   if (!(await saved())) return refused('failed', 'unsaved');
   const update = PdfLiveChanges.encode(doc);
-  const baked = await deps.engine.bake(update, await bakePictures(doc, deps.readPicture));
+  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
   if (!baked.ok)
     return refused(baked.refusal === 'cannot-append' ? 'damaged' : 'failed', baked.refusal);
   // A rewrite the live changes ask for (a page turned, a text box edited) the room bakes too, and compares; any other

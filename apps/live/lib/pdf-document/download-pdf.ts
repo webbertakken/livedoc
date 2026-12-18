@@ -64,16 +64,18 @@ export const bakeProblemOf = ({
 export type ReadPicture = (key: BlobKey) => Promise<Uint8Array<ArrayBuffer>>;
 
 /**
- * The pictures the live changes' marks name (a custom stamp's), each read by its key (custom-stamps.md "Placing one":
- * a bake is handed each). One that cannot be read is left out, so the bake refuses by name rather than write a stamp
- * without it.
+ * The pictures the live changes `update` names (a custom stamp's, a placed picture's), each read by its key
+ * (custom-stamps.md "Placing one": a bake is handed each). They are read for the very changes the bake is handed, so a
+ * picture added while they are read is in neither. One that cannot be read is left out, so the bake refuses by name
+ * rather than write a stamp without it.
  */
 export async function bakePictures(
-  doc: Y.Doc,
+  update: Uint8Array,
   read: ReadPicture | undefined,
 ): Promise<ReadonlyMap<string, Uint8Array>> {
-  const keys = pdfDigest(doc).blobKeys;
-  if (keys.length === 0 || !read) return new Map();
+  if (!read) return new Map();
+  const keys = pdfDigest(PdfLiveChanges.load([update])).blobKeys;
+  if (keys.length === 0) return new Map();
   const pairs = await Promise.all(
     keys.map(async (key) => {
       try {
@@ -104,8 +106,8 @@ export async function bakeForDownload(deps: {
     debugLog(`[pdf] baked kind=unchanged bytes=${bytes.byteLength} ms=${Date.now() - started}`);
     return { ok: true, kind: 'unchanged', bytes, fileName };
   }
-  const pictures = await bakePictures(deps.doc, deps.readPicture);
-  const baked = await deps.engine.bake(PdfLiveChanges.encode(deps.doc), pictures);
+  const update = PdfLiveChanges.encode(deps.doc);
+  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
   if (!baked.ok) {
     debugLog(`[pdf] bake-refused reason=${baked.refusal}`);
     return baked;

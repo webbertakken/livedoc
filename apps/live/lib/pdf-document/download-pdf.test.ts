@@ -2,7 +2,14 @@
 // "Downloading".
 import { describe, expect, it, vi } from 'vitest';
 import type { BlobKey } from '@livedoc/document';
-import { PageName, PdfLiveChanges, type Quad, PageReading } from '@livedoc/pdf-documents';
+import {
+  PageName,
+  PdfLiveChanges,
+  pdfDigest,
+  type BakeResult,
+  type Quad,
+  PageReading,
+} from '@livedoc/pdf-documents';
 import { createPdfEngine } from '@livedoc/pdf-documents/engine';
 import { readerWasm, textPdf } from '@livedoc/pdf-documents/testing';
 import { bakeForDownload, bakePictures, bakeProblemOf, PICTURES_FAILED_COPY } from './download-pdf';
@@ -135,9 +142,13 @@ describe('a custom stamp’s picture in a bake', () => {
   it('hands the bake each picture its marks name, read by its key', async () => {
     const bytes = new Uint8Array([0x89, 0x50]);
     const read = vi.fn(async () => bytes);
-    expect(await bakePictures(withStamp(), read)).toEqual(new Map([[picture.key, bytes]]));
+    expect(await bakePictures(PdfLiveChanges.encode(withStamp()), read)).toEqual(
+      new Map([[picture.key, bytes]]),
+    );
     expect(read).toHaveBeenCalledWith(picture.key);
-    expect(await bakePictures(PdfLiveChanges.load(), read)).toEqual(new Map());
+    expect(await bakePictures(PdfLiveChanges.encode(PdfLiveChanges.load()), read)).toEqual(
+      new Map(),
+    );
     expect(read).toHaveBeenCalledOnce();
   });
 
@@ -158,6 +169,61 @@ describe('a custom stamp’s picture in a bake', () => {
     expect(engine.bake).toHaveBeenCalledWith(expect.any(Uint8Array), new Map());
     expect(download).toEqual({ ok: false, refusal: 'pictures-unavailable' });
     expect(bakeProblemOf({ refusal: 'pictures-unavailable' })).toBe(PICTURES_FAILED_COPY);
+  });
+
+  // A picture added while the pictures are read is in neither: the bake is handed the changes the pictures were read for.
+  it('bakes the changes its pictures were read for, though a picture is added meanwhile', async () => {
+    const doc = withStamp();
+    const bytes = new Uint8Array([0x89, 0x50]);
+    const later = { ...picture, key: 'ef'.repeat(32) as BlobKey };
+    const read = vi.fn(async () => {
+      if (read.mock.calls.length === 1)
+        addCustomStamp(
+          doc,
+          { page: PageName.ofObject(1), stored, reading: PageReading.of([0, 0, 612, 792], 0) },
+          {
+            id: 'custom-1b7c3c2e-5a8f-4f21-9a43-1f2d3e4c5b6a',
+            name: 'Later',
+            category: 'C',
+            picture: later,
+            natural: { width: 6, height: 3 },
+            createdAt: 2,
+            updatedAt: 2,
+          },
+          { x: 200, y: 200 },
+          { author: 'Ada', now: 2, id: 'c2' },
+        );
+      return bytes;
+    });
+    const engine = {
+      bake: vi.fn(
+        async (
+          update: Uint8Array,
+          pictures: ReadonlyMap<string, Uint8Array>,
+        ): Promise<BakeResult> => {
+          const keys = pdfDigest(PdfLiveChanges.load([update])).blobKeys;
+          return keys.every((key) => pictures.has(key))
+            ? {
+                ok: true,
+                kind: 'addition',
+                bytes: new Uint8Array([1]),
+                anchorsLost: 0,
+                fieldsLost: 0,
+                boxFaces: [],
+              }
+            : { ok: false, refusal: 'pictures-unavailable' };
+        },
+      ),
+    };
+    const download = await bakeForDownload({
+      engine,
+      doc,
+      documentName: 'Lease',
+      readStored: async () => new Uint8Array(),
+      readPicture: read,
+    });
+    expect(download.ok).toBe(true);
+    expect(read).toHaveBeenCalledOnce();
   });
 
   // editing-text.md "Guards": the page named, which guard failed as its Details, the edit kept.
