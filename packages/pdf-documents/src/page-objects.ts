@@ -5,6 +5,7 @@
 import type { AddedName } from './added-text-box';
 import type { StampPicture } from './custom-stamp';
 import type { ObjectBounds, ObjectPlace } from './object-place';
+import type { ShapeLook, ShapeRestyle } from './shape-look';
 import type { ObjectName } from './text-box-entry';
 
 /** What an object is: an image is a picture; a path, a form object or a shading is a shape. */
@@ -18,6 +19,8 @@ export type PageObject = {
   readonly bounds: ObjectBounds;
   /** A picture's description as the file holds it (objects.md "Pictures": Read back); absent where it has none. */
   readonly alt?: string;
+  /** A path's look as the file draws it (objects.md "Shapes": Read); absent for any other object. */
+  readonly look?: ShapeLook;
 };
 
 /** A page's pictures and shapes in the order its content draws them; `cut` past PDF_PAGE_MAX_OBJECTS_SHOWN. */
@@ -25,7 +28,8 @@ export type PageObjects = { readonly objects: readonly PageObject[]; readonly cu
 
 /**
  * A picture or a shape of the file placed as `place` says about its bounds as read, or deleted (`place` null); a
- * picture's description (`alt`), and the picture drawn in its place (`picture`, its bytes handed in by its key).
+ * picture's description (`alt`), the picture drawn in its place (`picture`, its bytes handed in by its key), and a
+ * path's restyle (`restyle`).
  */
 export type ObjectEdit = {
   readonly page: number;
@@ -33,6 +37,8 @@ export type ObjectEdit = {
   readonly place: ObjectPlace | null;
   readonly alt?: string;
   readonly picture?: StampPicture;
+  /** A path's restyle (objects.md "Shapes": Restyle). */
+  readonly restyle?: ShapeRestyle;
 };
 
 /** A picture added to a page: drawn in `box`, placed about it as `place` says, above the page's own content. */

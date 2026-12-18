@@ -1,7 +1,7 @@
 # Objects
 
 **Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
-replacing, describing, cropping and saving a picture.**
+replacing, describing, cropping and saving a picture; restyling a shape.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -114,8 +114,25 @@ The pieces of a PDF page's content other than its text: **pictures**, **shapes**
 
 - **Move, resize, rotate, flip, delete**, as pictures.
 - **Restyle**: stroke colour and fill colour from the one
-  [colour picker](../004-interface-design/colour-picker.md), stroke width, dash, opacity. A fill that is a shading or
-  a pattern is shown as "Gradient" or "Pattern" and replaced only by a plain colour, asked first.
+  [colour picker](../004-interface-design/colour-picker.md), stroke width, dash, opacity.
+- **What restyles it** `(default)`: with the Object tool and a path selected, the Editing toolbar's Shape group:
+  **Colour** sets its outline's colour, led by None, which takes the outline away; **Fill** its inside's colour, led
+  by None; **Line width** Format > Line width's steps. Format > Opacity and Line style set their steps, and Format >
+  Colour and Fill colour open the toolbar's, as for a mark ([Marks](marks.md#changing-a-mark)). Each is checked where
+  the shape holds it, and each set is one step of undo.
+- An outline given a colour, a width or a style is drawn where the path had none, 1 pt wide unless a width is given;
+  an inside given a colour is filled where it was not, by the nonzero rule `(default)`.
+- **Read** `(default)`: a path's outline colour and inside colour as `#rrggbb` (a colour of another space as the
+  engine reads it in RGB), none where it is not drawn; its width; its line style where its dashes are one of the
+  marks' patterns at its width, solid where it has none; its opacity, its inside's where filled, else its outline's.
+- A path filled with a pattern or a shading reads its Fill blank, as several differing do; a colour picked replaces
+  the pattern with that plain colour, which Undo takes back `(default)`. A form object or a shading is not restyled:
+  the Shape group and Format's look items are dimmed for it.
+- **A restyle** is held in the object's entry beside its place: `stroke` and `fill`, each `#rrggbb` or `none`;
+  `lineWidth`, `PDF_MARK_WIDTH_MIN_PT` to `PDF_MARK_WIDTH_MAX_PT`; `lineStyle`, one of the marks' styles; `opacity`,
+  0.1 to 1; each absent where the file's own stands. A later change sets only what it changes.
+- **In the file**, a restyle is written as the path's own colours, width, dashes and opacity; its guard reaches past
+  its bounds by half its new width, so a wider outline is not taken for a change elsewhere.
 - **Add**: Insert > Shape in Editing draws a line, rectangle, ellipse or polygon into the page content (not a mark):
   it is the page's from then on.
 - Editing a path's own points is not offered `(default)`: a shape is changed as a whole.
@@ -221,7 +238,7 @@ Replaced|Arranged|Aligned>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · C
   `Pdf · Exported · Picture`. Never an address or a description.
 - A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
   `Pdf · Added · PictureDropped`, `Pdf · Added · PicturePasted`.
-- Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|deleted>`,
+- Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|restyled|deleted>`,
   `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] objects-failed page=<n>`,
   `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
   `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|readback>`, `[pdf] picture-added bytes=<n>

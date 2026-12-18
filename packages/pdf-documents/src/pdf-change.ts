@@ -19,6 +19,7 @@ import type {
 import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
 import { ObjectPlace } from './object-place';
+import { SHAPE_RESTYLE_KEYS, ShapeLook, type ShapeRestyle } from './shape-look';
 import type { AddedName, AddedTextBoxEntry } from './added-text-box';
 import type { AddedPictureEntry } from './added-picture';
 import type { StampPicture } from './custom-stamp';
@@ -308,6 +309,32 @@ export const PdfChange = {
     held?.picture?.key === picture.key
       ? null
       : objectProperty(page, object, held, 'picture', { ...picture }),
+  /**
+   * A path restyled (objects.md "Shapes": Restyle): only the properties that differ from `held`, its entry's restyle
+   * now, set or taken away; put whole where it has no entry (`held` null). Null where nothing changes.
+   */
+  restyleObject: (
+    page: PageName,
+    object: ObjectName,
+    held: { readonly restyle?: ShapeRestyle } | null,
+    restyle: ShapeRestyle,
+  ): PdfChange | null => {
+    const id = ObjectKey.of(page, object);
+    if (!held)
+      return ShapeLook.isNone(restyle)
+        ? null
+        : { root: 'objects', id, put: { kind: 'object', ...restyle } };
+    const set: Partial<Record<keyof ShapeRestyle, unknown>> = {};
+    const unset: (keyof ShapeRestyle)[] = [];
+    for (const key of SHAPE_RESTYLE_KEYS) {
+      if (restyle[key] === held.restyle?.[key]) continue;
+      if (restyle[key] === undefined) unset.push(key);
+      else set[key] = restyle[key];
+    }
+    return Object.keys(set).length + unset.length === 0
+      ? null
+      : { root: 'objects', id, set, unset };
+  },
   /** A picture or a shape of the stored file deleted (objects.md "Placing"): named gone under its key. */
   removeObject: (page: PageName, object: ObjectName): PdfChange => ({
     root: 'removed',

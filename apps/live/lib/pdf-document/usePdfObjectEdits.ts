@@ -1,6 +1,6 @@
 'use client';
 
-// The pictures and shapes placed, described, replaced and deleted, and the pictures added
+// The pictures and shapes placed, described, replaced, restyled and deleted, and the pictures added
 // (docs/specs/035-pdf-documents/objects.md "Placing", "Pictures", "Together"): every object's edit the live changes
 // hold, whoever made it, told to the engine with the bytes of each picture it names, read once a key; the engine draws
 // each, and each page whose edits changed has its drawing count moved on, so it, its tiles and its thumbnail are drawn
@@ -25,6 +25,7 @@ import {
   type PageInfo,
   type PageObject,
   type PdfEngine,
+  type ShapeRestyle,
   type StampPicture,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -85,6 +86,8 @@ export type PdfObjectEdits = {
   readonly added: ReadonlyMap<number, readonly PageObject[]>;
   /** Each picture drawn in another's place, or added, by `objectKey`: its blob. */
   readonly pictures: ReadonlyMap<string, StampPicture>;
+  /** Each path's restyle, by `objectKey`: none where the file's own look stands. */
+  readonly restyles: ReadonlyMap<string, ShapeRestyle>;
   /** Whether the Object tool is in hand. */
   readonly tool: PdfTextBoxTool;
   /** The object selected with it. */
@@ -111,11 +114,13 @@ export type PdfObjectEdits = {
   readonly describe: (page: number, object: PageObject, alt: string) => boolean;
   /** Another picture drawn in a picture's place: whether anything changed. */
   readonly replace: (page: number, object: PageObject, picture: StampPicture) => boolean;
+  /** A path given `restyle` whole, what it lacks the file's own: whether anything changed. */
+  readonly restyle: (page: number, object: PageObject, restyle: ShapeRestyle) => boolean;
 };
 
 type Shown = Pick<
   PdfObjectEdits,
-  'drawings' | 'places' | 'removed' | 'alts' | 'added' | 'pictures'
+  'drawings' | 'places' | 'removed' | 'alts' | 'added' | 'pictures' | 'restyles'
 > & {
   readonly engine: Engine | null;
 };
@@ -128,6 +133,7 @@ const shownFor = (engine: Engine | null): Shown => ({
   alts: new Map(),
   added: new Map(),
   pictures: new Map(),
+  restyles: new Map(),
 });
 
 /** An entry's properties as the live changes hold it now; null where there is none. */
@@ -141,7 +147,7 @@ function heldOf(
   doc: Y.Doc,
   page: PageInfo['name'],
   name: PdfObjectName,
-): { place: ObjectPlace; alt?: string; picture?: StampPicture } | null {
+): { place: ObjectPlace; alt?: string; picture?: StampPicture; restyle?: ShapeRestyle } | null {
   const entry = entryOf(doc, page, name);
   return AddedName.parse(name) ? AddedPicture.parse(entry) : ObjectEntry.parse(entry);
 }
@@ -208,12 +214,14 @@ export function usePdfObjectEdits(
     const removed = new Set<string>();
     const alts = new Map<string, string>();
     const pictures = new Map<string, StampPicture>();
-    for (const { page, object, place, alt, picture } of edits) {
+    const restyles = new Map<string, ShapeRestyle>();
+    for (const { page, object, place, alt, picture, restyle } of edits) {
       const key = objectKey(page, ObjectName.of(object));
       if (!place) removed.add(key);
       else if (!ObjectPlace.isOwn(place)) places.set(key, place);
       if (alt) alts.set(key, alt);
       if (picture) pictures.set(key, picture);
+      if (restyle) restyles.set(key, restyle);
     }
     const addedObjects = new Map<number, PageObject[]>();
     for (const { page, name, box, place, alt, picture } of added) {
@@ -234,6 +242,7 @@ export function usePdfObjectEdits(
       alts,
       added: addedObjects,
       pictures,
+      restyles,
     }));
     const now = (told.current += 1);
     let gone = false;
@@ -381,6 +390,22 @@ export function usePdfObjectEdits(
     [live, write],
   );
 
+  const restyle = useCallback(
+    (page: number, object: PageObject, next: ShapeRestyle) => {
+      const doc = live?.binding.doc;
+      const name = ObjectName.parse(object.name);
+      if (!name) return false;
+      const written = write(page, (pageName) =>
+        PdfChange.restyleObject(pageName, name, doc ? heldOf(doc, pageName, name) : null, next),
+      );
+      if (!written) return false;
+      track('Pdf', 'Changed', 'Object.Restyled');
+      debugLog(`[pdf] object-place page=${page + 1} kind=${object.kind} change=restyled`);
+      return true;
+    },
+    [live, write],
+  );
+
   const nothing = useMemo(() => shownFor(engine), [engine]);
   const current = shown.engine === engine ? shown : nothing;
   return useMemo(
@@ -391,9 +416,10 @@ export function usePdfObjectEdits(
       alts: current.alts,
       added: current.added,
       pictures: current.pictures,
-      ...{ tool, selection, cropping, place, remove, add, describe, replace },
+      restyles: current.restyles,
+      ...{ tool, selection, cropping, place, remove, add, describe, replace, restyle },
     }),
-    [current, tool, selection, cropping, place, remove, add, describe, replace],
+    [current, tool, selection, cropping, place, remove, add, describe, replace, restyle],
   );
 }
 

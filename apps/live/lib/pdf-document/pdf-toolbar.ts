@@ -281,6 +281,24 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
       },
       { ...list(TEXT_ALIGN_CONTROL, 'Alignment', 'edit', lucideTextAlignStart), status: 'built' },
     ]),
+    // The selected shape's (objects.md "Shapes": What restyles it): usePdfShapeRestyle.ts.
+    group('shape', 'Shape', [
+      {
+        id: TOOL_COLOUR,
+        label: 'Colour',
+        level: 'edit',
+        status: 'built',
+        look: { kind: 'colour', icon: lucidePalette },
+      },
+      {
+        id: FILL_COLOUR,
+        label: 'Fill',
+        level: 'edit',
+        status: 'built',
+        look: { kind: 'colour', icon: lucidePaintBucket },
+      },
+      { ...list(LINE_WIDTH, 'Line width', 'edit', lucideMinus), status: 'built' },
+    ]),
   ],
 };
 

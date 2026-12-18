@@ -278,3 +278,52 @@ test('a picture is cropped by its handle and by an arrow, written and undone', a
   await expect.poll(async () => colourAt(await downloadedPdf(page), 330, 605)).toEqual(BLUE);
   expectNoPageErrors(pageErrors);
 });
+
+// objects.md "Shapes": What restyles it. With the shape selected, the Shape group's Fill None empties it, its Colour
+// outlines it and Line width widens the outline; each written into the file, and Undo takes it back.
+test('a shape is restyled from the Shape group, written and undone', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const bytes = objectsPdf();
+  await dropPdf(page, 'Objects.pdf', bytes);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await page.getByRole('button', { name: 'Object tool' }).click();
+  await page.getByRole('button', { name: 'Shape, page 1' }).focus();
+  const toolbar = page.getByRole('toolbar', { name: 'Toolbar' });
+
+  // Fill None takes the red inside away.
+  await toolbar.getByRole('button', { name: 'Fill', exact: true }).click();
+  await page.getByRole('group', { name: 'Fill' }).getByRole('button', { name: 'None' }).click();
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 120, 625)).toEqual(WHITE);
+
+  // Colour outlines it in blue; Line width 8 pt widens the outline past its old edge.
+  await toolbar.getByRole('button', { name: 'Colour', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Colour' })
+    .getByRole('group', { name: 'Dark' })
+    .getByRole('button', { name: 'Blue' })
+    .click();
+  await toolbar.getByRole('button', { name: /^Line width/ }).click();
+  await page.getByRole('menuitemradio', { name: '8 pt' }).click();
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 70, 625)).not.toEqual(WHITE);
+  const outlined = await downloadedPdf(page);
+  expect(colourAt(outlined, 120, 625)).toEqual(WHITE);
+  await page.screenshot({ path: test.info().outputPath('pdf-shape-restyled.png') });
+
+  // Three steps of Undo give the file back as it was dropped.
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Reviewing');
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});

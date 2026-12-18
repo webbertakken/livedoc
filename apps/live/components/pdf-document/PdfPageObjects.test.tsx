@@ -31,6 +31,7 @@ function setUp(
     alts,
     added,
     pictures: new Map(),
+    restyles: new Map(),
     tool: PdfTextBoxTool.create(),
     selection: PdfObjectSelection.create(),
     cropping: PdfTextBoxTool.create(),
@@ -39,6 +40,7 @@ function setUp(
     add: vi.fn(() => null),
     describe: vi.fn(() => true),
     replace: vi.fn(() => true),
+    restyle: vi.fn(() => true),
   };
   const engine = { pageObjects: vi.fn(async () => ({ objects: [SHAPE, PICTURE], cut: false })) };
   const view = render(
