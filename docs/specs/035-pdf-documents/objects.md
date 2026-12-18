@@ -529,6 +529,7 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
 | A picture is not saved     | "That picture couldn't be saved. Try again."                                             |
 | A copy stays in its window | "That copy was too big to leave its window. Paste it there, or copy less." `(default)`   |
 | A copy is not made         | "That couldn't be copied. Try again." `(default)`                                        |
+| Objects pasted elsewhere   | "Switch to Editing to paste pictures and shapes." `(default)`                            |
 | An address is not accepted | "Links can go to web addresses (http, https) and email addresses."                       |
 | An address is too long     | "Use a shorter address" `(default)`, as the text document's link editor says             |
 | A place's name is empty    | "Give the place a name." `(default)`                                                     |

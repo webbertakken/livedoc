@@ -24,7 +24,7 @@ import { usePdfObjectAlign } from './usePdfObjectAlign';
 import { usePdfPictureUnder } from './usePdfPictureUnder';
 import { usePdfObjectOrder } from './usePdfObjectOrder';
 import { usePdfObjectPage } from './usePdfObjectPage';
-import { usePdfObjectClipboard } from './usePdfObjectClipboard';
+import { usePdfObjectClipboard, type PdfObjectClipboard } from './usePdfObjectClipboard';
 import { usePdfObjectEdits, type PdfObjectEdits, type PdfObjectLive } from './usePdfObjectEdits';
 import { usePdfPictures, type PdfPictures } from './usePdfPictures';
 import { usePdfShapeRestyle } from './usePdfShapeRestyle';
@@ -86,6 +86,8 @@ export function usePdfObjects(
   colours: OfficeColours | null;
   /** A line or shape a Shape tool drew made page content in Editing: whether it was taken (objects.md "Shapes"). */
   toContent: (index: number, shape: ToolShape, look: ToolLook) => boolean;
+  /** A copy's pictures and shapes put on the page in view; null outside Editing (usePdfPaste.ts). */
+  land: PdfObjectClipboard['land'];
   /** ⌘C and ⌘X on the surface with objects selected: whether the key was theirs. */
   onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
   /** The links added, by page index, and the file's deleted, shown and followed so in every mode (objects.md "Links"). */
@@ -123,7 +125,6 @@ export function usePdfObjects(
     ...{ tab, page: pictures.page, editing: writable && editing, mayCopy },
     send: pictures.send,
     readPicture: pictures.readPicture,
-    pagesElement: pictures.pagesElement,
     onProblem: pictures.onProblem,
   });
   const linkText = usePdfLinkText(text, selection, pictures.pagesElement);
@@ -191,7 +192,15 @@ export function usePdfObjects(
     [writable, editing, addShape],
   );
   return {
-    ...{ edits, actions, pictures: adding, drawings, toContent, onKey: clipboard.onKey },
+    ...{
+      edits,
+      actions,
+      pictures: adding,
+      drawings,
+      toContent,
+      onKey: clipboard.onKey,
+      land: clipboard.land,
+    },
     colours: restyle?.colours ?? null,
     linkEdits,
     linking: links.linking,

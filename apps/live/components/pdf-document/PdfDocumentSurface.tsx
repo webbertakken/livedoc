@@ -52,7 +52,9 @@ import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
 import { usePdfMarkRestyle } from '@/lib/pdf-document/usePdfMarkRestyle';
 import { usePdfKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
+import { usePdfMarkClipboard } from '@/lib/pdf-document/usePdfMarkClipboard';
 import { usePdfMarkOrder } from '@/lib/pdf-document/usePdfMarkOrder';
+import { usePdfPaste } from '@/lib/pdf-document/usePdfPaste';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfMarkTools } from '@/lib/pdf-document/usePdfMarkTools';
 import { isFillTool } from '@/lib/pdf-document/pdf-fill-pick';
@@ -510,9 +512,28 @@ export function PdfDocumentSurface({
     takesFileMarks: level === 'edit',
     focusPages: focusPagesElement,
   });
+  const { pickTool: pickMarkTool } = tools;
+  const selectTool = useCallback(() => pickMarkTool('select'), [pickMarkTool]);
+  // "Changing a mark": Copy, cut, paste, duplicate; objects.md "Arranging": Paste, for marks and objects alike.
+  const markClipboard = usePdfMarkClipboard({
+    ready,
+    marks: changeable,
+    chosen: markSelection.chosen,
+    marking,
+    ...{ tab: tabId, page: viewer.page, turns: viewer.view.turns, pagesElement },
+    ...{ author, authorKey, readPicture: readStampPicture, send: customStamps?.send ?? null },
+    select: markSelection.select,
+    takeSelect: selectTool,
+    onProblem: setProblem,
+  });
+  const paste = usePdfPaste({
+    landing: { objects: objects.land, marks: markClipboard.land },
+    pagesElement,
+    onProblem: setProblem,
+  });
   const markSelectionActions = useMemo(
-    () => ({ ...markSelection.actions, ...markOrder }),
-    [markSelection.actions, markOrder],
+    () => ({ ...markSelection.actions, ...markOrder, ...markClipboard.actions, ...paste }),
+    [markSelection.actions, markOrder, markClipboard.actions, paste],
   );
   // signing.md "Certificate signatures", "A time stamp alone": signing with a certificate, a time stamp alone, and a
   // visible signature's place.
@@ -753,6 +774,7 @@ export function PdfDocumentSurface({
     if (typesText(event.target)) return;
     if (readMode.onKey(event)) return;
     if (objects.onKey(event)) return;
+    if (markClipboard.onKey(event)) return;
     if (reading.onKey(event)) return;
     if (fields.onKey(event)) return;
     if (keyPlacing.onKey(event)) return;
