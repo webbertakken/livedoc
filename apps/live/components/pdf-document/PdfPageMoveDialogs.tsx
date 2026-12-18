@@ -5,21 +5,18 @@
 // question first (signing.md "Changes after a signature"); and a polite status saying where the pages went.
 import { useId, useState } from 'react';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
-import { EDIT_ANYWAY_COPY } from '@/lib/pdf-document/pdf-edit-anyway';
+import { PdfEditAnywayDialog } from './PdfEditAnywayDialog';
 import { PdfPageMovesCopy, type PdfPageMoves } from '@/lib/pdf-document/usePdfPageMoves';
 
 export function PdfPageMoveDialogs({ moves }: { moves: PdfPageMoves }) {
   return (
     <>
       {moves.asking ? <MoveToDialog moves={moves} asking={moves.asking} /> : null}
-      <OfficeDialog
-        open={moves.invalidating !== null}
-        onClose={moves.cancel}
-        title={EDIT_ANYWAY_COPY.title}
-        primary={{ label: EDIT_ANYWAY_COPY.action, onPress: moves.editAnyway }}
-      >
-        <p className="text-body">{moves.invalidating}</p>
-      </OfficeDialog>
+      <PdfEditAnywayDialog
+        sentence={moves.invalidating}
+        onEditAnyway={moves.editAnyway}
+        onCancel={moves.cancel}
+      />
       <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-pages-said="">
         {moves.said}
       </p>

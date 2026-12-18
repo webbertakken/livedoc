@@ -1128,6 +1128,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Text.Rotated': 'Someone turned a text box of a PDF page’s own text, in Editing.',
   'Pdf|Changed|Pages.Moved':
     'Someone moved pages of a PDF document to another place in it, in Editing.',
+  'Pdf|Changed|Pages.Rotated':
+    'Someone turned pages of a PDF document in the file, for everyone, in Editing.',
   'Pdf|Changed|Text.Split':
     'Someone split a text box of a PDF page’s own text in two at the caret, in Editing.',
   'Pdf|Changed|Text.Joined':

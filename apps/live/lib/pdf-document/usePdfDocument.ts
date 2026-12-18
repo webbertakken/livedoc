@@ -46,6 +46,8 @@ export type PdfDocumentOpen =
       pages: readonly PageInfo[];
       /** The stored file's pages by name, in its own order: where each page stands until it is moved. */
       storedPages: readonly PageName[];
+      /** Each stored page's own turn, as the file holds it (organising-pages.md "Rotating, cropping and resizing"). */
+      storedTurns: ReadonlyMap<PageName, PageInfo['rotation']>;
       storedFile: BlobKey;
       bytes: number;
       /** The PDF version the file names, as "1.7"; null where it names none. */
@@ -250,18 +252,25 @@ export function usePdfDocument(
       );
       let drawer = pdfPageDrawer(client);
       // organising-pages.md "Together": the pages as the engine holds them, in the live order. The stored file's own
-      // order names them; each change to where a page stands, or whether it is deleted, puts them in order again,
-      // whoever made it, one at a time.
+      // order names them; each change to where a page stands, whether it is deleted or how it is turned, puts them in
+      // order again, whoever made it, one at a time.
       const storedNames: readonly PageName[] = opened.pages.map(({ name }) => name);
+      const storedTurns = new Map(opened.pages.map(({ name, rotation }) => [name, rotation]));
       let pages: readonly PageInfo[] = opened.pages;
       let arranging: Promise<void> = Promise.resolve();
       const arrangeFor = (doc: PdfLiveBinding['doc']): Promise<void> =>
         (arranging = arranging.then(async () => {
           const wanted = PdfLiveChanges.pageOrder(doc, storedNames);
+          const turns = PdfLiveChanges.pageTurns(doc);
           const same =
-            wanted.length === pages.length && wanted.every((name, at) => pages[at]?.name === name);
+            wanted.length === pages.length &&
+            wanted.every(
+              (name, at) =>
+                pages[at]?.name === name &&
+                pages[at].rotation === (turns.get(name) ?? storedTurns.get(name) ?? 0),
+            );
           if (cancelled || same) return;
-          const now = await client.arrangePages(wanted);
+          const now = await client.arrangePages(wanted, turns);
           if (cancelled) return;
           if (!now) {
             debugLog(`[pdf] pages-refused reason=arrange count=${wanted.length}`);
@@ -314,6 +323,7 @@ export function usePdfDocument(
           phase: 'ready',
           pages,
           storedPages: storedNames,
+          storedTurns,
           storedFile,
           bytes: size,
           version: opened.document.version,

@@ -57,6 +57,9 @@ import type { PlacesRead } from '../named-place';
 
 export type { Pdfium } from './reader-file';
 
+/** The turns pages are shown at, by name, each in degrees. */
+export type PageTurnsByName = ReadonlyMap<PageName, PageInfo['rotation']>;
+
 // FPDF_GetLastError's answers.
 const ERROR_PASSWORD = 4;
 const ERROR_SECURITY = 5;
@@ -90,6 +93,8 @@ export class PdfReader {
   private readonly file: ReaderFile;
   /** The faces a text box's characters its file's fonts lack are set in (editing-text.md "Missing glyphs"). */
   private faces: BoxFaceRack | null = null;
+  /** Each page's own turn, as the file opened with it, by name: a page no turn names stands at it. */
+  private ownTurns = new Map<PageName, PageInfo['rotation']>();
 
   constructor(pdfium: Pdfium) {
     this.file = new ReaderFile(pdfium);
@@ -110,7 +115,9 @@ export class PdfReader {
         file.close();
         return { ok: false, refusal: 'pdf_newer' };
       }
-      return { ok: true, pages: readPages(file), document: readDocument(file) };
+      const pages = readPages(file);
+      this.ownTurns = new Map(pages.map(({ name, rotation }) => [name, rotation]));
+      return { ok: true, pages, document: readDocument(file) };
     } catch {
       // A trap inside the reader: it is ended here, and a fresh one serves the next file.
       file.forget();
@@ -122,10 +129,11 @@ export class PdfReader {
    * The pages put in `order`, by name (organising-pages.md "Moving and duplicating"): each moved within the open file,
    * so every page is read and drawn by its place in the order from now on. A page the order leaves out is deleted
    * ("Deleting, extracting and replacing"): it stands hidden after the pages shown, never read or drawn, until an order
-   * names it again. The pages as they now stand; null where `order` is empty, names a page twice or a page the file
-   * does not have, or the reader fails.
+   * names it again. Each page shown stands at its turn in `turns`, or its own where none is given ("Rotating,
+   * cropping and resizing"). The pages as they now stand; null where `order` is empty, names a page twice or a page
+   * the file does not have, or the reader fails.
    */
-  arrange(order: readonly PageName[]): PageInfo[] | null {
+  arrange(order: readonly PageName[], turns: PageTurnsByName = new Map()): PageInfo[] | null {
     const { file } = this;
     if (!file.doc) return null;
     const { p } = file;
@@ -148,7 +156,17 @@ export class PdfReader {
         now.splice(to, 0, ...now.splice(from, 1));
         moved += 1;
       }
-      if (moved > 0 || file.count !== order.length) file.forgetPlaces();
+      let turned = 0;
+      order.forEach((name, index) => {
+        const wanted = turns.get(name) ?? this.ownTurns.get(name) ?? 0;
+        if (p.EPDF_GetPageRotationByIndex(file.doc, index) * 90 === wanted) return;
+        const page = p.FPDF_LoadPage(file.doc, index);
+        if (!page) return;
+        p.FPDFPage_SetRotation(page, wanted / 90);
+        p.FPDF_ClosePage(page);
+        turned += 1;
+      });
+      if (moved > 0 || turned > 0 || file.count !== order.length) file.forgetPlaces();
       file.count = order.length;
       return readPages(file);
     } catch {

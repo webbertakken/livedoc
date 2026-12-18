@@ -1051,6 +1051,12 @@ export type FileAnnotation = {
 
 /** Every annotation of the file's pages, page by page: what a test checks a baked file holds (comments.md "In the
  *  file"). */
+/** Each page's turn as a file says it, in its order: what a reader turns it by. */
+export async function pageTurnsOf(bytes: Uint8Array): Promise<number[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getPages().map((page) => page.rotation);
+}
+
 export async function fileAnnotationsOf(bytes: Uint8Array): Promise<FileAnnotation[]> {
   const pdf = await PDF.load(bytes.slice());
   return pdf.getPages().flatMap((page) => {

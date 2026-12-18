@@ -345,9 +345,13 @@ export type PdfEngine = {
    * The open file's pages put in `order`, by name (organising-pages.md "Together"): every page is read and drawn by
    * its place in the order from then on, by every reader of the file; a page `order` leaves out is deleted, never read
    * or drawn until an order names it again. The pages as they now stand; null where `order` is empty, names a page
-   * twice or a page the file does not have.
+   * twice or a page the file does not have. Each page shown stands at its turn in `turns` (organising-pages.md
+   * "Rotating, cropping and resizing"), the file's own where none is given.
    */
-  arrangePages(order: readonly PageName[]): Promise<readonly PageInfo[] | null>;
+  arrangePages(
+    order: readonly PageName[],
+    turns?: ReadonlyMap<PageName, PageInfo['rotation']>,
+  ): Promise<readonly PageInfo[] | null>;
   /**
    * What of the file leads to the pages named (organising-pages.md "Deleting, extracting and replacing"): how many of
    * its bookmarks, and each link on a page shown that is none of them, by its page and its id.

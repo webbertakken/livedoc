@@ -127,6 +127,7 @@ import {
   zoomPercentId,
 } from './pdf-menus';
 import { PDF_MODES, type PdfMode } from './pdf-modes';
+import { PDF_PAGE_TURN_ITEMS } from './pdf-page-turn';
 import { PDF_SHORTCUTS, PDF_TOOL_KEYS } from './pdf-shortcuts';
 import {
   TEXT_BOLD,
@@ -284,6 +285,8 @@ describe("a PDF document's menus and toolbar", () => {
     PAGES_MOVE,
     // usePdfPageDeletes.ts: Pages > Delete and ⌘⇧D (organising-pages.md "Deleting, extracting and replacing").
     PAGES_DELETE,
+    // usePdfPageTurns.ts: Pages > Rotate (organising-pages.md "Rotating, cropping and resizing").
+    ...Object.keys(PDF_PAGE_TURN_ITEMS),
     COPY,
     SELECT_ALL,
     FIND,
