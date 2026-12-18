@@ -12,6 +12,7 @@ import {
 import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
 import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
 import { PdfTextJoinChoice } from '@/lib/pdf-document/pdf-text-join-choice';
+import { PdfTextBoxSelection } from '@/lib/pdf-document/pdf-text-box-selection';
 import type { PdfPeerTyping } from '@/lib/pdf-document/pdf-presence-held';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { PdfPageTextEditing } from './PdfPageTextEditing';
@@ -65,12 +66,14 @@ export function editsOf(over: Partial<PdfTextEdits> = {}): PdfTextEdits {
     caret: PdfTextCaretStore.create(),
     tool: PdfTextBoxTool.create(),
     join: PdfTextJoinChoice.create(),
+    selection: PdfTextBoxSelection.create(),
     claims: new Map(),
     added: new Map(),
     edit: vi.fn(),
     restyle: vi.fn(),
     settle: vi.fn(),
     rewrite: vi.fn(() => null),
+    addBoxes: vi.fn(() => null),
     ...over,
   };
 }

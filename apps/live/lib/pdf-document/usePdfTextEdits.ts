@@ -12,6 +12,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
 import {
+  AddedName,
+  type AddedTextBoxEntry,
   type BoxFormat,
   type BoxText,
   PDF_UNDO_GROUP_MS,
@@ -39,6 +41,7 @@ import { PdfTextBoxTool } from './pdf-text-box-tool';
 import { PdfTextCaretStore } from './pdf-text-caret-store';
 import { pageClaimsOf } from './pdf-text-claims';
 import { PdfTextJoinChoice } from './pdf-text-join-choice';
+import { PdfTextBoxSelection } from './pdf-text-box-selection';
 
 type Engine = Pick<PdfEngine, 'showTextEdits'>;
 
@@ -67,6 +70,8 @@ export type PdfTextEdits = {
   readonly tool: PdfTextBoxTool;
   /** The boxes chosen to join (editing-text.md "Split and Join"). */
   readonly join: PdfTextJoinChoice;
+  /** The box selected, its outline focused with no caret (editing-text.md "Boxes as objects": Selected). */
+  readonly selection: PdfTextBoxSelection;
   /** Each page's claims, by page index: its edits' boxes and those grouped by hand, as its boxes are read. */
   readonly claims: ReadonlyMap<number, PageClaims>;
   /** A box's words changed, its format kept. */
@@ -80,6 +85,11 @@ export type PdfTextEdits = {
    * undo (editing-text.md "Find and replace"); the refusal where none of them is written.
    */
   rewrite: (words: readonly BoxWords[]) => PdfChangeRefusal | 'pdf_unwritable' | null;
+  /**
+   * Boxes added to a page whole, each under a fresh name, after what was typed is written: one live change and one
+   * step of undo (editing-text.md "Boxes as objects": Paste); their names, or null where none is written.
+   */
+  addBoxes: (page: number, entries: readonly AddedTextBoxEntry[]) => readonly AddedName[] | null;
 };
 
 /** A box's words as they are to stand. */
@@ -87,7 +97,7 @@ export type BoxWords = { readonly page: number; readonly box: TextBox; readonly 
 
 type Shown = Omit<
   PdfTextEdits,
-  'caret' | 'tool' | 'join' | 'edit' | 'restyle' | 'settle' | 'rewrite'
+  'caret' | 'tool' | 'join' | 'selection' | 'edit' | 'restyle' | 'settle' | 'rewrite' | 'addBoxes'
 > & {
   readonly engine: Engine | null;
 };
@@ -121,6 +131,7 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
   const [caret] = useState(PdfTextCaretStore.create);
   const [tool] = useState(PdfTextBoxTool.create);
   const [join] = useState(PdfTextJoinChoice.create);
+  const [selection] = useState(PdfTextBoxSelection.create);
   // The claims as last told, to tell the pages only when they change.
   const toldClaims = useRef('');
 
@@ -238,6 +249,22 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
     [live, writable, settle],
   );
 
+  const addBoxes = useCallback(
+    (page: number, entries: readonly AddedTextBoxEntry[]) => {
+      const place = live?.pages[page]?.name;
+      if (!live || !writable || !place || entries.length === 0) return null;
+      settle();
+      const named = entries.map((entry) => ({ name: AddedName.fresh(), entry }));
+      const changes = named.map(({ name, entry }) => PdfChange.addTextBox(place, name, entry));
+      const apply = () => PdfChangeset.apply(live.binding.doc, changes, PDF_LOCAL_ORIGIN);
+      const written = live.undo ? live.undo.step({ page: place }, apply) : apply();
+      if (written.ok) return named.map(({ name }) => name);
+      debugLog(`[pdf] text-edit-failed page=${page + 1} reason=${written.refusal}`);
+      return null;
+    },
+    [live, writable, settle],
+  );
+
   const restyle = useCallback(
     (page: number, box: TextBox, text: BoxText, format: BoxFormat | undefined) => {
       if (!live) return;
@@ -300,10 +327,12 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
       caret,
       tool,
       join,
+      selection,
       edit,
       restyle,
       settle,
       rewrite,
+      addBoxes,
     }),
     [
       current.drawings,
@@ -315,10 +344,12 @@ export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): Pd
       caret,
       tool,
       join,
+      selection,
       edit,
       restyle,
       settle,
       rewrite,
+      addBoxes,
     ],
   );
 }

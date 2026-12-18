@@ -161,7 +161,15 @@ export function usePdfObjectClipboard({
       const source = { tab, page: chosen.page };
       const made = copySelected().then((copied): ObjectClip | null =>
         copied
-          ? { id, source, cut, objects: copied.objects, marks: [], pictures: copied.pictures }
+          ? {
+              id,
+              source,
+              cut,
+              objects: copied.objects,
+              marks: [],
+              boxes: [],
+              pictures: copied.pictures,
+            }
           : null,
       );
       PdfClipboard.hold(id, made);

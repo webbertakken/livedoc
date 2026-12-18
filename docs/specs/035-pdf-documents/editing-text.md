@@ -340,9 +340,9 @@ replace it silently.
   lines re-broken at the new width, never under `PDF_TEXT_BOX_MIN_WIDTH_PT`; the rotate handle turns the box about its
   middle as read, its angle snapped to `PDF_ROTATE_SNAP_DEGREES`. Each is written once let go, one step of undo; the
   caret stays in the box.
-- **Selected** `(default)`: a box with the keyboard's focus and no caret is selected. Arrow keys move it
-  `PDF_MARK_NUDGE_PT` the way they point on screen, ⇧ `PDF_MARK_NUDGE_FAR_PT`; ⌥← and ⌥→ narrow and widen it by as
-  much; **Delete** or **Backspace** deletes it. Each press is one step of undo.
+- **Selected** `(default)`: a box with the keyboard's focus and no caret is selected, outlined as the box holding the
+  caret is. Arrow keys move it `PDF_MARK_NUDGE_PT` the way they point on screen, ⇧ `PDF_MARK_NUDGE_FAR_PT`; ⌥← and
+  ⌥→ narrow and widen it by as much; **Delete** or **Backspace** deletes it. Each press is one step of undo.
 - **Format > Rotate** turns the box holding the caret a quarter, clockwise or counterclockwise, as it turns a mark
   `(default)`: the rotate handle's keyboard and single-pointer equal.
 - **Deleting** a box takes all of its words away: it draws nothing, is no longer outlined, and Undo brings it back. A
@@ -352,6 +352,27 @@ replace it silently.
 - Each is logged `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` `(default)`.
 - **Copy, cut, paste, duplicate** within and across pages and PDF documents, keeping fonts where the target holds or
   can embed them.
+- **Copy** `(default)`: with a box selected, Edit > Copy and ⌘C put it on the clipboard as it stands: its words, their
+  format, its look, its format and its place. With the caret in a box, ⌘C copies the words selected, as the field does.
+  A box stays selected while focus moves into the menus.
+- **Cut** `(default)`: Edit > Cut and ⌘X copy it, then delete it as above, one step of undo.
+- **Paste** `(default)`: in Editing, Edit > Paste and ⌘V put the copy's boxes on the page in view, each a new box
+  under a fresh name, last in the page's reading order, the first selected, one step of undo. They land as a paste of
+  objects lands ([Where a paste lands](objects.md#arranging)), held on the page by the box around each outline as it
+  stood when copied, never sized. Pasted outside Editing, it says "Switch to Editing to paste text boxes." and
+  writes nothing.
+- **Duplicate** `(default)`: Edit > Duplicate copies the selected box onto its own page, a step on, selected, one step
+  of undo; the clipboard keeps what it held.
+- **What travels** `(default)`: the clipboard's `livedoc.pdf-content` text ([Objects](objects.md#arranging)) holds each
+  box under `boxes`, as an added box holds it, with the box around its outline as it stood. Its family is Arimo or a
+  served family, which every PDF document draws and embeds, so its font travels with it. A box past an added box's
+  limits is left out.
+- **A box of the file's own** is not copied `(default)`, asked of Webber: its font is the file's embedded subset,
+  which cannot travel. Copy, Cut and Duplicate are dimmed with one selected.
+- Copies are counted `Pdf · Copied · TextBoxes`, `Pdf · Added · TextBoxesPasted` and `Pdf · Duplicated · TextBoxes`,
+  and logged `[pdf] text-boxes-copied count=<n>`, `[pdf] text-boxes-pasted page=<n> count=<n>`,
+  `[pdf] text-boxes-duplicated page=<n>`, `[pdf] text-boxes-copy-failed` (the clipboard refused the write) and
+  `[pdf] text-boxes-paste-refused reason=<mode|failed>` `(default)`.
 - **Arrange, align, distribute** with other objects ([Objects](objects.md#arranging)).
 - A box's text is selectable and found by Find as before; its place in the page's reading order is where the box it
   came from was, or last for a new one.
@@ -520,7 +541,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 ## Telemetry and observability
 
 - `Pdf · Changed · Text.<Typed|Formatted|Replaced|ReplacedOne|Moved|Resized|Rotated|Split|Joined|Listed>` (Replaced: a box of Type 3 text; ReplacedOne: Find and replace's Replace), `Pdf · Added · TextBox`,
-  `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`, and the shell's
+  `Pdf · Deleted · TextBox`, `Pdf · Copied · TextBoxes`, `Pdf · Added · TextBoxesPasted`,
+  `Pdf · Duplicated · TextBoxes`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`, and the shell's
   `UI · Opened · PdfDocumentPanelSpacing` (the Spacing panel opened), and the setting's `Pdf · Changed · DefaultFont`. Never text or a font's name.
 - Fingerprints: `[pdf] text-rewrite count=<n> lost=<n> ms=<n>` (the boxes a bake wrote, those it could not place),
   `[pdf] text-rewrite unavailable` (a bake holding an edited box where no reader runs),
@@ -537,15 +559,19 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   `[pdf] text-added page=<n>` (a new box's first words written), `[pdf] text-box-held page=<n>` (a press in a box
   another person holds), `[pdf] text-group page=<n> change=<split|joined> boxes=<n>` (a box split or boxes joined),
   `[pdf] text-list page=<n> change=<...>` (a list continued, ended, indented, outdented or set: [Lists](#lists)),
+  `[pdf] text-boxes-copied count=<n>`, `[pdf] text-boxes-pasted page=<n> count=<n>`,
+  `[pdf] text-boxes-duplicated page=<n>`, `[pdf] text-boxes-copy-failed`,
+  `[pdf] text-boxes-paste-refused reason=<mode|failed>` ([Boxes as objects](#boxes-as-objects): Copy, Paste),
   `[pdf] replace-all ...` and `[pdf] replace-failed ...`
   ([Find and replace](#find-and-replace)).
 
 ## Errors
 
-| When                          | A person sees                                                                                         |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
-| The guard fails               | "Page <n> couldn't be written without changing other parts of it." with its Details. The edit is kept |
-| A font may not be embedded    | "This file's font can't be used for new text. LiveDoc used Arimo instead."                            |
-| A box is held by someone else | "Ada is editing this text."                                                                           |
-| Text cannot be edited as text | "This text can't be edited as text. You can move it, delete it or replace it."                        |
-| The box would pass its limit  | "This text box is full. Start another."                                                               |
+| When                            | A person sees                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| The guard fails                 | "Page <n> couldn't be written without changing other parts of it." with its Details. The edit is kept |
+| A font may not be embedded      | "This file's font can't be used for new text. LiveDoc used Arimo instead."                            |
+| A box is held by someone else   | "Ada is editing this text."                                                                           |
+| Text cannot be edited as text   | "This text can't be edited as text. You can move it, delete it or replace it."                        |
+| The box would pass its limit    | "This text box is full. Start another."                                                               |
+| A paste of boxes is not written | "Those text boxes couldn't be pasted. Try again." `(default)`                                         |

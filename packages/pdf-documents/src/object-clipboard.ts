@@ -1,8 +1,10 @@
-// Pictures, shapes and marks on the clipboard (docs/specs/035-pdf-documents/objects.md "Arranging": Copy, Cut,
-// Paste, Duplicate, Where a paste lands, What travels, A copy too large to leave its window, What a paste refuses;
-// marks.md "Changing a mark": Copy, cut, paste, duplicate): the LiveDoc text a copy writes, `livedoc.pdf-content`
-// version 1, each object as an added picture or shape holds it, each mark as it travels, and each picture's bytes; the marker written in its place past PDF_CLIPBOARD_MAX_CHARS; reading either back, checked as
-// a string this never wrote; and where a paste lands on its page. Pure; plain values.
+// Pictures, shapes, marks and text boxes on the clipboard (docs/specs/035-pdf-documents/objects.md "Arranging": Copy,
+// Cut, Paste, Duplicate, Where a paste lands, What travels, A copy too large to leave its window, What a paste
+// refuses; marks.md "Changing a mark": Copy, cut, paste, duplicate; editing-text.md "Boxes as objects": Copy, Paste):
+// the LiveDoc text a copy writes, `livedoc.pdf-content` version 1, each object as an added picture or shape holds it,
+// each mark and text box as it travels, and each picture's bytes; the marker written in its place past
+// PDF_CLIPBOARD_MAX_CHARS; reading either back, checked as a string this never wrote; and where a paste lands on its
+// page. Pure; plain values.
 import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { AddedPicture, type AddedPictureEntry } from './added-picture';
 import { AddedShape, type AddedShapeEntry } from './added-shape';
@@ -17,6 +19,7 @@ import {
   PDF_PICTURE_MAX_BYTES,
 } from './limits';
 import { OBJECT_PLACE_KEYS, ObjectPlace, type ObjectBounds } from './object-place';
+import { TextBoxClipboard, type ClipboardTextBox } from './text-box-clipboard';
 
 /** The clipboard text's kind: no other app's JSON is read as one. */
 export const PDF_CLIPBOARD_KIND = 'livedoc.pdf-content';
@@ -37,6 +40,8 @@ export type ObjectClip = {
   readonly objects: readonly ClipboardObject[];
   /** Lowest first, as they drew; each as it travels (mark-clipboard.ts). */
   readonly marks: readonly Mark[];
+  /** Each as it travels (text-box-clipboard.ts). */
+  readonly boxes: readonly ClipboardTextBox[];
   readonly pictures: ReadonlyMap<BlobKey, Uint8Array>;
 };
 
@@ -136,6 +141,24 @@ const heldBy = (box: ObjectBounds, page: ObjectBounds): PagePoint => {
   };
 };
 
+/** How far boxes go: `steps` of PDF_PASTE_OFFSET_PT along `down`, then only as far as keeps them all on `page`. */
+function moveOf(
+  boxes: readonly ObjectBounds[],
+  steps: number,
+  down: PagePoint,
+  page: ObjectBounds,
+): PagePoint {
+  const by = ObjectClipboard.offset(steps, down);
+  const around: ObjectBounds = [
+    Math.min(...boxes.map(([left]) => left)) + by.x,
+    Math.min(...boxes.map(([, bottom]) => bottom)) + by.y,
+    Math.max(...boxes.map(([, , right]) => right)) + by.x,
+    Math.max(...boxes.map(([, , , top]) => top)) + by.y,
+  ];
+  const held = heldBy(around, page);
+  return { x: by.x + held.x, y: by.y + held.y };
+}
+
 export const ObjectClipboard = {
   /** An added picture's or shape's entry as the clipboard holds it, its order left behind; null where it is none. */
   object: objectOf,
@@ -149,6 +172,7 @@ export const ObjectClipboard = {
       cut: clip.cut,
       objects: clip.objects,
       marks: clip.marks,
+      boxes: clip.boxes,
       pictures: Object.fromEntries(
         [...clip.pictures].map(([key, bytes]) => [key, base64Of(bytes)]),
       ),
@@ -174,12 +198,13 @@ export const ObjectClipboard = {
     if (!isRecord(parsed) || parsed.kind !== PDF_CLIPBOARD_KIND) return null;
     if (parsed.version !== PDF_CLIPBOARD_VERSION || typeof parsed.id !== 'string') return null;
     if (parsed.inWindow === true) return { kind: 'marker', id: parsed.id };
-    const { source, objects, pictures, marks } = parsed;
+    const { source, objects, pictures, marks, boxes } = parsed;
     if (!isRecord(source) || typeof source.tab !== 'string') return null;
     if (typeof source.page !== 'number' || !Number.isInteger(source.page) || source.page < 0)
       return null;
     if (!Array.isArray(objects) || !isRecord(pictures)) return null;
     if (marks !== undefined && !Array.isArray(marks)) return null;
+    if (boxes !== undefined && !Array.isArray(boxes)) return null;
     const bytes = new Map<BlobKey, Uint8Array>();
     for (const [key, held] of Object.entries(pictures)) {
       if (!isBlobKey(key) || typeof held !== 'string') continue;
@@ -204,7 +229,11 @@ export const ObjectClipboard = {
         const held = bytes.get(mark.picture.key);
         return held !== undefined && StampPictureBytes.fit(mark.picture.type, held);
       });
-    if (kept.length === 0 && keptMarks.length === 0) return null;
+    const keptBoxes = (boxes ?? [])
+      .slice(0, PDF_PAGE_MAX_OBJECTS_SHOWN)
+      .map(TextBoxClipboard.read)
+      .filter((box): box is ClipboardTextBox => box !== null);
+    if (kept.length === 0 && keptMarks.length === 0 && keptBoxes.length === 0) return null;
     const used = new Set([
       ...kept.flatMap((object) => (object.kind === 'picture' ? [object.picture.key] : [])),
       ...keptMarks.flatMap((mark) =>
@@ -219,6 +248,7 @@ export const ObjectClipboard = {
         cut: parsed.cut === true,
         objects: kept,
         marks: keptMarks,
+        boxes: keptBoxes,
         pictures: new Map([...bytes].filter(([key]) => used.has(key))),
       },
     };
@@ -250,19 +280,30 @@ export const ObjectClipboard = {
     down: PagePoint,
     page: ObjectBounds,
   ): ClipboardObject[] => {
-    const by = ObjectClipboard.offset(steps, down);
-    const boxes = objects.map(standingBox);
-    if (boxes.length === 0) return [];
-    const around: ObjectBounds = [
-      Math.min(...boxes.map(([left]) => left)) + by.x,
-      Math.min(...boxes.map(([, bottom]) => bottom)) + by.y,
-      Math.max(...boxes.map(([, , right]) => right)) + by.x,
-      Math.max(...boxes.map(([, , , top]) => top)) + by.y,
-    ];
-    const held = heldBy(around, page);
-    const move = { x: by.x + held.x, y: by.y + held.y };
+    if (objects.length === 0) return [];
+    const move = moveOf(objects.map(standingBox), steps, down, page);
     return objects.map((object) =>
       withPlace(object, ObjectPlace.moved(placedOf(object).place, move)),
     );
+  },
+
+  /**
+   * Text boxes moved as `landed` moves objects (editing-text.md "Boxes as objects": Paste), held on `page` by the box
+   * around each outline as it stood when copied; never sized.
+   */
+  landedBoxes: (
+    boxes: readonly ClipboardTextBox[],
+    steps: number,
+    down: PagePoint,
+    page: ObjectBounds,
+  ): ClipboardTextBox[] => {
+    if (boxes.length === 0) return [];
+    const move = moveOf(
+      boxes.map(({ bounds }) => bounds),
+      steps,
+      down,
+      page,
+    );
+    return boxes.map((box) => TextBoxClipboard.moved(box, move));
   },
 } as const;

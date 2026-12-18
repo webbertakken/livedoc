@@ -6,6 +6,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
 import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
 import { PdfTextJoinChoice } from '@/lib/pdf-document/pdf-text-join-choice';
+import { PdfTextBoxSelection } from '@/lib/pdf-document/pdf-text-box-selection';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FieldBehaviour,
@@ -46,12 +47,14 @@ const NO_TEXT_EDITS: PdfTextEdits = {
   caret: PdfTextCaretStore.create(),
   tool: PdfTextBoxTool.create(),
   join: PdfTextJoinChoice.create(),
+  selection: PdfTextBoxSelection.create(),
   claims: new Map(),
   added: new Map(),
   edit: () => {},
   restyle: () => {},
   settle: () => {},
   rewrite: () => null,
+  addBoxes: () => null,
 };
 
 vi.mock('@/lib/pdf-document/pdf-paint', () => ({ paintPicture: vi.fn(), REDRAW_SETTLE_MS: 0 }));

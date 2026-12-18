@@ -329,6 +329,7 @@ export {
 } from './object-clipboard';
 export { MarkOrder, type MarkArranged } from './mark-order';
 export { MarkClipboard, type MarkPaster } from './mark-clipboard';
+export { TextBoxClipboard, type ClipboardTextBox } from './text-box-clipboard';
 export { ShapeLook, SHAPE_RESTYLE_KEYS, type ShapeColour, type ShapeRestyle } from './shape-look';
 export { PageRules } from './page-rules';
 export { TextLook, type TextFace } from './text-look';

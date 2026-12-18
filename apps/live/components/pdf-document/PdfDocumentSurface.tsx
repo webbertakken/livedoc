@@ -55,6 +55,7 @@ import { usePdfKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
 import { usePdfMarkClipboard } from '@/lib/pdf-document/usePdfMarkClipboard';
 import { usePdfMarkOrder } from '@/lib/pdf-document/usePdfMarkOrder';
 import { usePdfPaste } from '@/lib/pdf-document/usePdfPaste';
+import { usePdfTextBoxClipboard } from '@/lib/pdf-document/usePdfTextBoxClipboard';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfMarkTools } from '@/lib/pdf-document/usePdfMarkTools';
 import { isFillTool } from '@/lib/pdf-document/pdf-fill-pick';
@@ -526,8 +527,16 @@ export function PdfDocumentSurface({
     takeSelect: selectTool,
     onProblem: setProblem,
   });
+  // editing-text.md "Boxes as objects": Copy, cut, paste, duplicate of the box selected, in Editing.
+  const textBoxClipboard = usePdfTextBoxClipboard({
+    live: ready,
+    edits: textEdits,
+    ...{ tab: tabId, page: viewer.page },
+    editing: mode === 'editing' && drawnLevel === 'edit',
+    onProblem: setProblem,
+  });
   const paste = usePdfPaste({
-    landing: { objects: objects.land, marks: markClipboard.land },
+    landing: { objects: objects.land, marks: markClipboard.land, boxes: textBoxClipboard.land },
     pagesElement,
     onProblem: setProblem,
   });
@@ -611,8 +620,16 @@ export function PdfDocumentSurface({
       ...textBoxTool,
       ...textGrouping,
       ...objects.actions,
+      ...textBoxClipboard.actions,
     }),
-    [textFormat.actions, textSpacing.actions, textBoxTool, textGrouping, objects.actions],
+    [
+      textFormat.actions,
+      textSpacing.actions,
+      textBoxTool,
+      textGrouping,
+      objects.actions,
+      textBoxClipboard.actions,
+    ],
   );
   const markTurns = usePdfMarkTurns({
     ready,
@@ -773,6 +790,7 @@ export function PdfDocumentSurface({
     if (printing.onKey(event)) return;
     if (typesText(event.target)) return;
     if (readMode.onKey(event)) return;
+    if (textBoxClipboard.onKey(event)) return;
     if (objects.onKey(event)) return;
     if (markClipboard.onKey(event)) return;
     if (reading.onKey(event)) return;

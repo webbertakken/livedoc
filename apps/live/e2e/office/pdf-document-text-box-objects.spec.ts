@@ -16,6 +16,7 @@ import {
   expectPageShot,
   pageShot,
 } from './pdf-document-pages';
+import { officeMenuItem } from './office-menus';
 
 // Boxes as objects (docs/specs/035-pdf-documents/editing-text.md "Boxes as objects"): a drag of a box's edge moves it,
 // its rotate handle turns it, snapped, and Delete on the selected box deletes it; each is drawn into the page, written
@@ -167,5 +168,64 @@ test('the Text box tool adds a box where it is dragged, typed in and written int
   // One step of Undo takes the box away: the file is the one dropped.
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});
+
+// "Boxes as objects": Copy, Paste, Duplicate. A box added and left is selected; ⌘C copies it, Edit > Paste puts it a
+// step right and down, Edit > Duplicate a step further, each a new box written into the file and one step of undo.
+test('a text box is copied, pasted and duplicated a step on, written and undone', async ({
+  page,
+  context,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Two columns.pdf', await columnsPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await expect(page.locator(BOXES)).toHaveCount(3);
+
+  await page.getByRole('button', { name: 'Text box' }).click();
+  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
+  const columns = (await page.locator(BOXES).nth(1).boundingBox())!;
+  const from = { x: sheet.x + sheet.width * 0.2, y: columns.y + columns.height + 60 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + sheet.width * 0.4, from.y, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.type('Copied note');
+  await page.keyboard.press('Escape');
+  const source = page.locator(BOXES).last();
+  await expect(source).toBeFocused();
+  const at = (await source.boundingBox())!;
+
+  await page.keyboard.press('ControlOrMeta+c');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('livedoc.pdf-content');
+  await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
+  await expect(page.locator(BOXES)).toHaveCount(5);
+  const pasted = page.locator(BOXES).last();
+  await expect(pasted).toBeFocused();
+  const landed = (await pasted.boundingBox())!;
+  expect(landed.x).toBeGreaterThan(at.x + 5);
+  expect(landed.y).toBeGreaterThan(at.y + 5);
+  await page.screenshot({ path: test.info().outputPath('pdf-text-box-pasted.png') });
+
+  await (await officeMenuItem(page, ['Edit', 'Duplicate'])).click();
+  await expect(page.locator(BOXES)).toHaveCount(6);
+
+  await chooseMode(page, 'Reviewing');
+  const words = wordsOf(await downloadedPdf(page)).filter(({ word }) => word === 'Copied');
+  expect(words).toHaveLength(3);
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await chooseEditing(page);
+  await expect(page.locator(BOXES)).toHaveCount(5);
   expectNoPageErrors(pageErrors);
 });

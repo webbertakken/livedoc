@@ -38,6 +38,7 @@ const clip: ObjectClip = {
   cut: false,
   objects: [picture, shape],
   marks: [],
+  boxes: [],
   pictures: new Map([[KEY, PNG]]),
 };
 
