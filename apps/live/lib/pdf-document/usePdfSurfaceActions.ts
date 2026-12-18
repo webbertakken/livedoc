@@ -168,6 +168,7 @@ export function usePdfSurfaceActions({
       threads,
       filters,
       fields,
+      pages,
       focusPageField,
       undo,
       steps,
