@@ -134,6 +134,10 @@ test('a link of the file is sent to a page, and Remove all links takes every lin
   await (await officeMenuItem(page, ['Edit', 'Remove all links'])).click();
   const asked = page.getByRole('dialog', { name: 'Remove all links' });
   await expect(asked).toContainText('Remove all 5 links from this PDF?');
+  // Its fade-in finished, so the picture shows the dialog as a person reads it.
+  await asked.evaluate((element) =>
+    Promise.all(element.ownerDocument.getAnimations().map((animation) => animation.finished)),
+  );
   await page.screenshot({ path: test.info().outputPath('pdf-remove-all-links.png') });
   await asked.getByRole('button', { name: 'Remove all' }).click();
   await expect(first.getByRole('button', { name: /^Edit link/ })).toHaveCount(0);
