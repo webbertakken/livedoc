@@ -91,6 +91,7 @@ import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
 import { PdfPageTextEditing } from './PdfPageTextEditing';
 import { PdfPageObjects } from './PdfPageObjects';
 import { PdfPageLinkTool } from './PdfPageLinkTool';
+import { PdfPageLinkLooks } from './PdfPageLinkLooks';
 import type { PdfAddedLink } from '@/lib/pdf-document/usePdfLinkEdits';
 import type { PdfPageLinking } from '@/lib/pdf-document/usePdfLinkTool';
 
@@ -287,7 +288,10 @@ export const PdfPage = memo(function PdfPage({
       fileLinks && addedLinks.length > 0
         ? [
             ...fileLinks,
-            ...addedLinks.map(({ name, rect, target }) => ({ id: name, rect, target })),
+            ...addedLinks.map(({ name, rect, target, look, locked }) => ({
+              ...{ id: name, rect, target },
+              ...{ look: look ?? null, locked: locked === true, drawn: false },
+            })),
           ]
         : fileLinks,
     [fileLinks, addedLinks],
@@ -711,6 +715,10 @@ export const PdfPage = memo(function PdfPage({
             if (at) onText(index, { kind: 'handle', end, at });
           }}
         />
+      ) : null}
+      {matrix && links ? (
+        // The visible links, in every mode (objects.md "Links": Drawn).
+        <PdfPageLinkLooks matrix={matrix} width={shown.width} height={shown.height} links={links} />
       ) : null}
       {matrix && linking && editing && linkToolInHand ? (
         <PdfPageLinkTool

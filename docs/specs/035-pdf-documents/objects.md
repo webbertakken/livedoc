@@ -3,8 +3,8 @@
 **Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
 replacing, describing, cropping and saving a picture; restyling and adding a shape; selecting several, ordering,
 aligning, distributing and matching their sizes; adding a link to a page, a web address or a LiveDoc document with
-the Link tool; changing where a link goes, the file's own or one added, moving, resizing or removing it, and Remove
-all links.**
+the Link tool; changing where a link goes, the file's own or one added, moving, resizing or removing it, Remove
+all links, and a link's look and lock.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -269,14 +269,15 @@ page furniture: followed in every mode, changed in Editing.
   it.
   - **Link properties** `(default)`: in Editing, with the Link tool in hand, **Format > Link properties** opens the
     side panel **Link** on the right, as Properties does for a mark. It follows the selected link; with none it reads
-    "Select a link to see its properties." It reads **Goes to**, where the link goes as Link names it ("Page 3", the
-    address, the document's name, or "This link can't be followed here."), then its look and Locked.
+    "Select a link to see its properties." It reads **Goes to**, where the link goes ("Page 3", the address, a
+    LiveDoc document's among them, or "This link can't be followed here."), then its look and Locked.
   - **Rectangle**: **Invisible** or **Visible**, a choice of two. Visible shows **Colour**, from the one
     [colour picker](../004-interface-design/colour-picker.md) as a field, its standard colours, black until chosen;
     **Line width**, **Thin**, **Medium** or **Thick** (`PDF_LINK_LINE_WIDTHS_PT`, 1, 2 and 3 points, Acrobat's),
     thin until chosen; and **Line style**, **Solid**, **Dashed** or **Underline**, solid until chosen `(default)`.
   - Each choice is one step of undo, and a link of the file restyled becomes one LiveDoc added, as when changed. A
-    locked link's look rows are dimmed.
+    locked link's look rows are dimmed. A link of the file to a file, an action or an address never opened is
+    neither restyled nor locked: its look rows and Locked are dimmed, and Format > Lock stays the marks' `(default)`.
   - **Its look as read** `(default)`: a link of the file is visible where its border's width is more than 0; one
     naming no border reads invisible, as web readers show it; its width the nearest of thin, medium and thick;
     its style dashed where its border is dashed, underline where it is underlined, else solid; its colour its `C`

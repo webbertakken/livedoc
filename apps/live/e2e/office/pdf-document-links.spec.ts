@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { linksPdf, textPdf } from '@livedoc/pdf-documents/testing';
+import { fileLinksOf, linksPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import {
   chooseEditing,
@@ -168,5 +168,76 @@ test('a link of the file is sent to a page, and Remove all links takes every lin
   await chooseMode(page, 'Viewing');
   await expect(first.getByRole('button', { name: /^Link to/ })).toHaveCount(0);
   expect(urlsOf(await downloadedPdf(page))).not.toContain('example.com');
+  expectNoPageErrors(pageErrors);
+});
+
+// A link's look and lock (objects.md "Links": Look, Link properties, Locked, Drawn): Format > Link properties makes it
+// visible, thick and dashed, drawn over the page in every mode; Format > Lock locks it, so it is no longer moved or
+// opened; the downloaded file holds its border, colour and Locked flag.
+test('a link is made visible and locked, drawn in every mode and written so', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Link look.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+
+  // A press of the Link tool draws a link, sent to an address.
+  await chooseEditing(page);
+  await page.getByRole('button', { name: 'Link', exact: true }).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  const editor = page.getByRole('form', { name: 'Link' });
+  const field = editor.getByRole('combobox', { name: 'Link' });
+  await field.fill('example.com/look');
+  await field.press('Enter');
+  await expect(editor).toHaveCount(0);
+  const edit = first.getByRole('button', { name: 'Edit link to https://example.com/look' });
+
+  // Pressed, it is selected; Format > Link properties reads it, invisible until made visible, thick and dashed.
+  await edit.click();
+  await page.keyboard.press('Escape');
+  await expect(editor).toHaveCount(0);
+  await (await officeMenuItem(page, ['Format', 'Link properties'])).click();
+  const panel = page.locator('[data-pdf-link-properties]');
+  await expect(panel).toContainText('https://example.com/look');
+  await expect(first.locator('[data-pdf-link-look]')).toHaveCount(0);
+  await panel.getByRole('combobox', { name: 'Rectangle' }).selectOption('visible');
+  await panel.getByRole('combobox', { name: 'Line width' }).selectOption('thick');
+  await panel.getByRole('combobox', { name: 'Line style' }).selectOption('dashed');
+  const look = first.locator('[data-pdf-link-look="rectangle"]');
+  await expect(look).toHaveAttribute('stroke-dasharray', '3 3');
+  await expect(look).toHaveAttribute('stroke-width', '3');
+  await page.screenshot({ path: test.info().outputPath('pdf-link-look.png') });
+
+  // Format > Lock locks it: named so, a drag moves nothing and a press opens no editor.
+  await (await officeMenuItem(page, ['Format', 'Lock'])).click();
+  const locked = first.getByRole('button', { name: 'Link to https://example.com/look, locked' });
+  await expect(locked).toBeVisible();
+  await expect(panel.getByRole('checkbox', { name: 'Locked' })).toBeChecked();
+  await expect(panel.getByRole('combobox', { name: 'Line width' })).toBeDisabled();
+  const before = (await locked.boundingBox())!;
+  await page.mouse.move(before.x + 20, before.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 20, before.y + 8 - 80 * perPoint, { steps: 6 });
+  await page.mouse.up();
+  await locked.click();
+  await expect(editor).toHaveCount(0);
+  expect((await locked.boundingBox())!.y).toBeCloseTo(before.y, 0);
+  await page.screenshot({ path: test.info().outputPath('pdf-link-locked.png') });
+
+  // The download holds its dashed 3-point black border and its lock; in Viewing it is still drawn.
+  expect(await fileLinksOf(await downloadedPdf(page))).toEqual([
+    { width: 3, style: 'D', colour: [0, 0, 0], locked: true },
+  ]);
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Viewing');
+  await expect(first.locator('[data-pdf-link-look="rectangle"]')).toBeVisible();
   expectNoPageErrors(pageErrors);
 });

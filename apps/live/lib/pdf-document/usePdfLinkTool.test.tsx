@@ -1,68 +1,26 @@
 // @vitest-environment jsdom
-import { act, renderHook } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { act } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PageName, PdfLiveChanges } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { INSERT_LINK, REMOVE_ALL_LINKS } from './pdf-menus';
 import { NO_LINKS } from './usePdfRemoveAllLinks';
 import { PDF_LINK_REFUSED } from './pdf-link-editing';
-import { usePdfLinkEdits } from './usePdfLinkEdits';
-import { usePdfLinkTool, type PdfLinkLive } from './usePdfLinkTool';
+import {
+  ANCHOR,
+  dialogOf,
+  editorOf,
+  FILE_LINK,
+  PAGES,
+  RECT,
+  setUp,
+  shownOf,
+} from './usePdfLinkTool.testing';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
 // objects.md "Links": The Link tool, A link LiveDoc added; "Telemetry and observability".
-const PAGES = [
-  { name: PageName.ofObject(4), label: null },
-  { name: PageName.ofObject(9), label: null },
-];
-const ANCHOR = { left: 10, top: 20, bottom: 40 };
-const RECT = [72, 700, 216, 718] as const;
-const FILE_LINK = {
-  id: 'o:7',
-  rect: [72, 600, 216, 618] as [number, number, number, number],
-  target: { kind: 'address' as const, address: 'https://example.com/old' },
-};
-
-type EditorProps = { onApply: (text: string | null, link: string) => string | null; href: string };
-type DialogProps = { open: boolean; message: string; onConfirm: () => void };
-type Shown = ReactElement<{
-  children: [ReactElement<EditorProps> | null, ReactElement<DialogProps>];
-}>;
-/** The link editor while it is open, and Remove all links' question, as the hook hands them on together. */
-const shownOf = (editor: unknown) => (editor as Shown).props.children;
-const editorOf = (editor: unknown): EditorProps => shownOf(editor)[0]!.props;
-const dialogOf = (editor: unknown): DialogProps => shownOf(editor)[1].props;
-
-function setUp(flags = { writable: true, editing: true }) {
-  const doc = PdfLiveChanges.load();
-  const onProblem = vi.fn();
-  const steps: string[] = [];
-  const live: PdfLinkLive = {
-    // Page one holds one link of its own, by its name.
-    engine: { links: vi.fn(async (index: number) => (index === 0 ? [FILE_LINK] : [])) },
-    binding: { doc },
-    pages: PAGES,
-    undo: {
-      step: (place, act) => {
-        steps.push(place.page);
-        return act();
-      },
-    },
-  };
-  const view = renderHook(
-    (props: { writable: boolean; editing: boolean }) => ({
-      tool: usePdfLinkTool(live, { ...props, documents: [], onProblem }),
-      links: usePdfLinkEdits(doc, PAGES),
-    }),
-    { initialProps: flags },
-  );
-  return { doc, steps, view, onProblem };
-}
-
 afterEach(() => vi.clearAllMocks());
 
 describe('the Link tool', () => {
@@ -173,6 +131,7 @@ describe('the Link tool', () => {
       id: 'o:8',
       rect: [72, 600, 216, 618] as [number, number, number, number],
       target: { kind: 'action' as const, action: 'launch' as const },
+      ...{ look: null, locked: false, drawn: false },
     };
     act(() => view.result.current.tool.linking!.onEdit(0, { kind: 'file', link }, ANCHOR));
     expect(editorOf(view.result.current.tool.editor).href).toBe('');

@@ -15,6 +15,7 @@ export function ColourSwatchButton({
   children,
   className = '',
   preserveFocus = false,
+  disabled = false,
   onPick,
   onOpenChange,
   triggerProps,
@@ -30,6 +31,8 @@ export function ColourSwatchButton({
   className?: string;
   // Keep focus where it is on press (a rich-text toolbar must not lose the text selection).
   preserveFocus?: boolean;
+  // Dimmed, opening nothing: what it colours may not change now.
+  disabled?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpenState] = useState(false);
@@ -48,15 +51,16 @@ export function ColourSwatchButton({
           aria-label={picker.label}
           aria-haspopup="dialog"
           aria-expanded={open}
+          disabled={disabled}
           {...triggerProps}
           onMouseDown={preserveFocus ? (e) => e.preventDefault() : undefined}
           onClick={() => setOpen(!open)}
-          className={`group flex shrink-0 cursor-pointer items-center justify-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${className || 'size-chip'}`}
+          className={`group flex shrink-0 cursor-pointer items-center disabled:cursor-default disabled:opacity-50 justify-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${className || 'size-chip'}`}
         >
           {children ?? <SwatchChip colour={swatch} none={none} />}
         </button>
       </Tooltip>
-      {open && trigger ? (
+      {open && trigger && !disabled ? (
         <ColourPopover
           {...picker}
           anchor={trigger}

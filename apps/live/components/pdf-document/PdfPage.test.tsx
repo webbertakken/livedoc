@@ -238,6 +238,7 @@ describe('selecting text on a page', () => {
       id: 'o:9',
       rect: [72, 692, 272, 712],
       target: { kind: 'file', path: 'a.pdf' },
+      ...{ look: null, locked: false, drawn: false },
     };
     const { view, onFollow, onText } = await page('select', [], [link]);
     const button = await view.findByRole('button', { name: 'Link to file' });

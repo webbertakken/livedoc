@@ -30,6 +30,7 @@ import type { PdfTextEdits } from './usePdfTextEdits';
 import type { LinkDocument } from '@/lib/text-document/text-document-links';
 import { usePdfLinkEdits, type PdfLinkEdits } from './usePdfLinkEdits';
 import { usePdfLinkTool, type PdfPageLinking } from './usePdfLinkTool';
+import type { PdfLinkProperties } from './usePdfLinkProperties';
 
 /** The open file's objects, with what its pictures are drawn and kept from. */
 export type PdfObjectsLive = PdfObjectLive & {
@@ -69,6 +70,8 @@ export function usePdfObjects(
   linkEdits: PdfLinkEdits;
   /** The Link tool's layer over the pages; null where it is not offered. */
   linking: PdfPageLinking | null;
+  /** The selected link's look and lock, for the side panel Link (objects.md "Links": Link properties). */
+  linkProperties: PdfLinkProperties;
   /** The link editor while it is open. */
   linkEditor: ReactNode;
 } {
@@ -94,6 +97,7 @@ export function usePdfObjects(
   const linkEdits = usePdfLinkEdits(live?.binding.doc ?? null, live?.pages ?? null);
   const links = usePdfLinkTool(live, {
     ...{ writable, editing, documents },
+    edits: linkEdits,
     onProblem: pictures.onProblem,
   });
   const under = usePdfPictureUnder({
@@ -148,6 +152,7 @@ export function usePdfObjects(
     linkEdits,
     linking: links.linking,
     linkEditor: links.editor,
+    linkProperties: links.properties,
   };
 }
 

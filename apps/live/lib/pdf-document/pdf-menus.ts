@@ -103,6 +103,8 @@ export const TEXT_LIST_ITEMS = {
 
 /** Format > Properties: the selected mark's, in the side panel (marks.md "Changing a mark"). */
 export const MARK_PROPERTIES = 'mark-properties';
+/** Format > Link properties: the selected link's look and lock, in the side panel (objects.md "Links"). */
+export const LINK_PROPERTIES = 'link-properties';
 export const PRINT = 'print';
 /** Edit > Copy and Select all: the text selected on the pages (reading-surface.md "The pages"). */
 export const COPY = 'copy';
@@ -607,6 +609,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(MARK_PROPERTIES, 'Properties', 'participate', {
       ...BUILT,
       keywords: ['subject', 'author'],
+    }),
+    item(LINK_PROPERTIES, 'Link properties', 'edit', {
+      ...BUILT,
+      keywords: ['link look', 'link border', 'visible rectangle'],
     }),
     SEPARATOR,
     // The selection's or the caret's box's (editing-text.md "Formatting"); the keys a text document's.

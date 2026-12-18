@@ -14,7 +14,7 @@ import {
 } from '@livedoc/pdf-documents';
 import type { Box } from '@/lib/office/popup-place';
 import type { PdfAddedLink } from '@/lib/pdf-document/usePdfLinkEdits';
-import type { PdfLinkPressed } from '@/lib/pdf-document/usePdfLinkTool';
+import type { PdfLinkPressed } from '@/lib/pdf-document/pdf-link-changes';
 import { PdfPageLinkTool } from './PdfPageLinkTool';
 
 // The page shows at one CSS pixel a point, upright: page space's (x, y) shows at (x, 792 - y).
@@ -23,6 +23,7 @@ const FILE_LINK: PageLink = {
   id: 'o:5',
   rect: [72, 600, 216, 618],
   target: { kind: 'address', address: 'https://example.com/' },
+  ...{ look: null, locked: false, drawn: false },
 };
 const ADDED: PdfAddedLink = {
   name: 'n:one',
@@ -194,6 +195,37 @@ describe('the Link tool over a page', () => {
     expect(onRemove).toHaveBeenCalledWith({ kind: 'added', link: ADDED });
   });
 
+  // objects.md "Links": Locked.
+  it('names a locked link so, shows it no handles, never moves it, and opens it on a press', () => {
+    const locked = { ...FILE_LINK, locked: true };
+    const onPlace = vi.fn();
+    const onEdit = vi.fn();
+    render(
+      <PdfPageLinkTool
+        matrix={UPRIGHT}
+        width={612}
+        height={792}
+        fileLinks={[locked]}
+        added={[]}
+        nameOf={() => 'Link to an address'}
+        onDraw={vi.fn()}
+        onEdit={onEdit}
+        selected={FILE_LINK.id}
+        onPlace={onPlace}
+        onRemove={vi.fn()}
+      />,
+    );
+    const link = screen.getByRole('button', { name: 'Link to an address, locked' });
+    expect(document.querySelector('[data-pdf-link-handle]')).toBeNull();
+    fireEvent.pointerDown(link, { button: 0, clientX: 100, clientY: 180, pointerId: 1 });
+    fireEvent.pointerMove(link, { clientX: 140, clientY: 200, pointerId: 1 });
+    fireEvent.pointerUp(link, { clientX: 140, clientY: 200, pointerId: 1 });
+    fireEvent.keyDown(link, { key: 'ArrowRight' });
+    expect(onPlace).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    expect(onEdit).toHaveBeenCalledWith({ kind: 'file', link: locked }, expect.anything());
+  });
+
   it('never moves a link of the file to an action, only opens it', () => {
     const onPlace = vi.fn();
     const onEdit = vi.fn();
@@ -201,6 +233,7 @@ describe('the Link tool over a page', () => {
       id: 'o:9',
       rect: [72, 600, 216, 618],
       target: { kind: 'action', action: 'launch' },
+      ...{ look: null, locked: false, drawn: false },
     };
     render(
       <PdfPageLinkTool
