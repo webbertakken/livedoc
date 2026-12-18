@@ -7,7 +7,7 @@
 // opens from its ⋮ button, a right-click, or Shift+F10 and the context menu key on the place focused.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { lucideEllipsisVertical, lucidePlus } from '@livedoc/icons/lucide';
-import { Glyph, Prims } from '@livedoc/ui';
+import { Glyph, Prims, Tooltip } from '@livedoc/ui';
 import type { NamedPlace, PageInfo, PlaceId } from '@livedoc/pdf-documents';
 import { OfficeContextMenu } from '@/components/office/OfficeContextMenu';
 import { OFFICE_PANEL_START } from '@/components/office/OfficePanel';
@@ -239,24 +239,25 @@ function PlaceRow({
         <span className="block text-supporting text-(--office-muted)">{page}</span>
       </div>
       {editing && !renaming ? (
-        <button
-          type="button"
-          tabIndex={-1}
-          // The keys reach the menu from the place itself (Shift+F10); the button is the pointer's.
-          aria-hidden="true"
-          title={`${PLACES_COPY.more} ${place.name}`}
-          data-pdf-place-more
-          onClick={(event) => {
-            event.stopPropagation();
-            const box = event.currentTarget.getBoundingClientRect();
-            onMenu({ x: box.left, y: box.bottom });
-          }}
-          className="touch-target relative flex size-chip shrink-0 items-center justify-center rounded-control text-(--office-icon) opacity-0 outline-none group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-(--office-hover) pointer-coarse:opacity-100"
-        >
-          <Glyph size={16} units={24}>
-            <Prims prims={lucideEllipsisVertical} />
-          </Glyph>
-        </button>
+        <Tooltip label={`${PLACES_COPY.more} ${place.name}`}>
+          <button
+            type="button"
+            tabIndex={-1}
+            // The keys reach the menu from the place itself (Shift+F10); the button is the pointer's.
+            aria-hidden="true"
+            data-pdf-place-more
+            onClick={(event) => {
+              event.stopPropagation();
+              const box = event.currentTarget.getBoundingClientRect();
+              onMenu({ x: box.left, y: box.bottom });
+            }}
+            className="touch-target relative flex size-chip shrink-0 items-center justify-center rounded-control text-(--office-icon) opacity-0 outline-none group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-(--office-hover) pointer-coarse:opacity-100"
+          >
+            <Glyph size={16} units={24}>
+              <Prims prims={lucideEllipsisVertical} />
+            </Glyph>
+          </button>
+        </Tooltip>
       ) : null}
     </div>
   );
