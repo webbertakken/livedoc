@@ -373,7 +373,7 @@ export function PdfDocumentSurface({
     () => reveal(PDF_PANELS.find((panel) => panel.id === leftOpen) ?? THUMBNAILS_PANEL),
     [reveal, leftOpen],
   );
-  const followPage = usePdfPageFollow({ undo, pages, page: viewer.page, showPage });
+  const followPage = usePdfPageFollow({ undo, pages, view: viewer });
 
   const pageMoves = usePdfPageMoves({
     ready,

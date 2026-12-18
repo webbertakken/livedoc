@@ -13,6 +13,9 @@ const named = (...names: PageName[]) => names.map((name) => ({ name }));
 
 function follow(pages: { name: PageName }[], page: number) {
   const showPage = vi.fn();
+  const goToPage = vi.fn();
+  // Reading a third of the way down a page, a tenth across.
+  const placeInView = () => ({ index: 0, across: 0.1, down: 0.3 });
   let returned: ((place: PdfUndoPlace) => void) | null = null;
   const undo = {
     onReturn: (listener: (place: PdfUndoPlace) => void) => {
@@ -20,34 +23,37 @@ function follow(pages: { name: PageName }[], page: number) {
       return () => {};
     },
   };
-  const hook = renderHook((props) => usePdfPageFollow({ undo, showPage, ...props }), {
-    initialProps: { pages, page },
-  });
-  return { hook, showPage, returnTo: (place: PdfUndoPlace) => returned?.(place) };
+  const hook = renderHook(
+    ({ pages, page }) =>
+      usePdfPageFollow({ undo, pages, view: { page, showPage, goToPage, placeInView } }),
+    { initialProps: { pages, page } },
+  );
+  return { hook, showPage, goToPage, returnTo: (place: PdfUndoPlace) => returned?.(place) };
 }
 
 describe('usePdfPageFollow', () => {
-  it('keeps the view on the page it showed as the pages are put in another order', () => {
-    const { hook, showPage } = follow(named(a, b, c), 1);
+  it('keeps the view where it was reading, on its page, as the pages are put in another order', () => {
+    const { hook, goToPage } = follow(named(a, b, c), 1);
     hook.rerender({ pages: named(b, c, a), page: 1 });
-    expect(showPage).toHaveBeenLastCalledWith(0);
+    expect(goToPage).toHaveBeenLastCalledWith(0, { across: 0.1, down: 0.3 });
   });
 
-  it('moves nothing while the pages stay as they are', () => {
-    const { hook, showPage } = follow(named(a, b, c), 1);
+  it('moves nothing while the pages stay as they are, or the page stays where it was', () => {
+    const { hook, goToPage } = follow(named(a, b, c), 1);
     hook.rerender({ pages: named(a, b, c), page: 2 });
-    expect(showPage).not.toHaveBeenCalled();
+    hook.rerender({ pages: named(b, a, c), page: 2 });
+    expect(goToPage).not.toHaveBeenCalled();
   });
 
-  it('follows a page asked for to where it lands, and where a step returns', () => {
-    const { hook, showPage, returnTo } = follow(named(a, b, c), 0);
+  it('brings a page followed into view, keeps its top as it lands, and follows a step returned', () => {
+    const { hook, showPage, goToPage, returnTo } = follow(named(a, b, c), 0);
     hook.result.current(c);
     expect(showPage).toHaveBeenLastCalledWith(2);
-    hook.rerender({ pages: named(c, a, b), page: 2 });
-    expect(showPage).toHaveBeenLastCalledWith(0);
+    hook.rerender({ pages: named(c, a, b), page: 0 });
+    expect(goToPage).toHaveBeenLastCalledWith(0, { across: 0, down: 0 });
     returnTo({ page: b });
     expect(showPage).toHaveBeenLastCalledWith(2);
     hook.result.current(PageName.ofObject(99));
-    expect(showPage).toHaveBeenCalledTimes(3);
+    expect(showPage).toHaveBeenCalledTimes(2);
   });
 });
