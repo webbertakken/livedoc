@@ -6,9 +6,10 @@ the engine names the libraries beneath it; and what the engine answers of links,
 the document, an address of an opened scheme, or a named refusal, with circular and over-deep outlines stopped; and
 embedded files listed by a cleaned name, never opened, with the ones that run on a computer told apart; the engine's
 time limit and memory ceiling, held by the page that started it; values clamped on the way out and logged; and every
-abuse case the engine and its worker meet, each a test. The surface's handling of links and embedded files, what
-File > Properties > Security lists, and the abuse cases of signing, redaction, comments and the servers are not
-built: each is a test of the phase that builds it.
+abuse case the engine and its worker meet, each a test; and the surface's handling of links (an address asked
+before it opens, every other action said and never performed) and of embedded files (listed, saved, an embedded PDF
+opened as a new PDF document). What File > Properties > Security lists, and the abuse cases of signing, redaction,
+comments and the servers are not built: each is a test of the phase that builds it.
 
 A PDF is untrusted input: it can carry code, ask for the network, hide content, lie about its authors and exhaust a
 parser. This spec is the trust boundary of a [PDF document](pdf-document.md) and the rule for every abuse case; each
