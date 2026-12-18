@@ -92,6 +92,8 @@ export type PdfObjectEdits = {
   readonly pictures: ReadonlyMap<string, StampPicture>;
   /** Each path's restyle, by `objectKey`: none where the file's own look stands. */
   readonly restyles: ReadonlyMap<string, ShapeRestyle>;
+  /** Each object's rank in its page's draw order, by `objectKey`: none where it stands at its own. */
+  readonly orders: ReadonlyMap<string, number>;
   /** Whether the Object tool is in hand. */
   readonly tool: PdfTextBoxTool;
   /** The object selected with it. */
@@ -122,11 +124,13 @@ export type PdfObjectEdits = {
   readonly replace: (page: number, object: PageObject, picture: StampPicture) => boolean;
   /** A path given `restyle` whole, what it lacks the file's own: whether anything changed. */
   readonly restyle: (page: number, object: PageObject, restyle: ShapeRestyle) => boolean;
+  /** An object given `order`, its rank in its page's draw order (objects.md "Arranging"): whether anything changed. */
+  readonly order: (page: number, object: PageObject, order: number) => boolean;
 };
 
 type Shown = Pick<
   PdfObjectEdits,
-  'drawings' | 'places' | 'removed' | 'alts' | 'added' | 'pictures' | 'restyles'
+  'drawings' | 'places' | 'removed' | 'alts' | 'added' | 'pictures' | 'restyles' | 'orders'
 > & {
   readonly engine: Engine | null;
 };
@@ -140,6 +144,7 @@ const shownFor = (engine: Engine | null): Shown => ({
   added: new Map(),
   pictures: new Map(),
   restyles: new Map(),
+  orders: new Map(),
 });
 
 /** What an added shape's look is where its entry holds none of a property. */
@@ -156,11 +161,23 @@ function heldOf(
   doc: Y.Doc,
   page: PageInfo['name'],
   name: PdfObjectName,
-): { place: ObjectPlace; alt?: string; picture?: StampPicture; restyle?: ShapeRestyle } | null {
+): {
+  place: ObjectPlace;
+  alt?: string;
+  picture?: StampPicture;
+  restyle?: ShapeRestyle;
+  order?: number;
+} | null {
   const entry = entryOf(doc, page, name);
   if (!AddedName.parse(name)) return ObjectEntry.parse(entry);
   const shape = AddedShape.parse(entry);
-  return shape ? { place: shape.place, restyle: shape.look } : AddedPicture.parse(entry);
+  return shape
+    ? {
+        place: shape.place,
+        restyle: shape.look,
+        ...(shape.order === undefined ? {} : { order: shape.order }),
+      }
+    : AddedPicture.parse(entry);
 }
 
 /**
@@ -228,19 +245,22 @@ export function usePdfObjectEdits(
     const alts = new Map<string, string>();
     const pictures = new Map<string, StampPicture>();
     const restyles = new Map<string, ShapeRestyle>();
-    for (const { page, object, place, alt, picture, restyle } of edits) {
+    const orders = new Map<string, number>();
+    for (const { page, object, place, alt, picture, restyle, order } of edits) {
       const key = objectKey(page, ObjectName.of(object));
       if (!place) removed.add(key);
       else if (!ObjectPlace.isOwn(place)) places.set(key, place);
       if (alt) alts.set(key, alt);
       if (picture) pictures.set(key, picture);
       if (restyle) restyles.set(key, restyle);
+      if (order !== undefined) orders.set(key, order);
     }
     const addedObjects = new Map<number, PageObject[]>();
     for (const each of added) {
       const { page, name, box, place } = each;
       const key = objectKey(page, name);
       if (!ObjectPlace.isOwn(place)) places.set(key, place);
+      if (each.order !== undefined) orders.set(key, each.order);
       let object: PageObject;
       if ('picture' in each) {
         if (each.alt) alts.set(key, each.alt);
@@ -269,6 +289,7 @@ export function usePdfObjectEdits(
       added: addedObjects,
       pictures,
       restyles,
+      orders,
     }));
     const now = (told.current += 1);
     let gone = false;
@@ -452,6 +473,21 @@ export function usePdfObjectEdits(
     [live, write],
   );
 
+  const order = useCallback(
+    (page: number, object: PageObject, next: number) => {
+      const doc = live?.binding.doc;
+      const { name } = object;
+      const written = write(page, (pageName) =>
+        PdfChange.orderObject(pageName, name, doc ? heldOf(doc, pageName, name) : null, next),
+      );
+      if (!written) return false;
+      track('Pdf', 'Changed', 'Object.Arranged');
+      debugLog(`[pdf] object-place page=${page + 1} kind=${object.kind} change=arranged`);
+      return true;
+    },
+    [live, write],
+  );
+
   const nothing = useMemo(() => shownFor(engine), [engine]);
   const current = shown.engine === engine ? shown : nothing;
   return useMemo(
@@ -463,9 +499,35 @@ export function usePdfObjectEdits(
       added: current.added,
       pictures: current.pictures,
       restyles: current.restyles,
-      ...{ tool, selection, cropping, place, remove, add, addShape, describe, replace, restyle },
+      orders: current.orders,
+      ...{
+        tool,
+        selection,
+        cropping,
+        place,
+        remove,
+        add,
+        addShape,
+        describe,
+        replace,
+        restyle,
+        order,
+      },
     }),
-    [current, tool, selection, cropping, place, remove, add, addShape, describe, replace, restyle],
+    [
+      current,
+      tool,
+      selection,
+      cropping,
+      place,
+      remove,
+      add,
+      addShape,
+      describe,
+      replace,
+      restyle,
+      order,
+    ],
   );
 }
 

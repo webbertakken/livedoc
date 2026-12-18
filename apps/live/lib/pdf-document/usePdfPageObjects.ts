@@ -16,6 +16,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
+  ObjectOrder,
   ObjectPlace,
   PageView,
   PDF_DRAG_SLOP_PX,
@@ -38,6 +39,7 @@ import {
 } from './pdf-object-gesture';
 import type { PdfPageDrawer } from './pdf-page-drawer';
 import { objectKey, type PdfObjectEdits, type PdfObjectName } from './usePdfObjectEdits';
+import { orderedObjects } from './usePdfObjectOrder';
 
 /** Each arrow's way on screen, in view units. */
 const ARROWS: Readonly<Record<string, PagePoint>> = {
@@ -103,9 +105,11 @@ export function usePdfPageObjects({
   // A point of the window in view space.
   viewOf: (event: { clientX: number; clientY: number }) => PagePoint;
 }): PdfPageObjects {
-  const [read, setRead] = useState<{ by: PdfPageDrawer; objects: readonly PageObject[] } | null>(
-    null,
-  );
+  const [read, setRead] = useState<{
+    by: PdfPageDrawer;
+    objects: readonly PageObject[];
+    count: number;
+  } | null>(null);
   const [hovered, setHovered] = useState<PdfObjectName | null>(null);
   const [draft, setDraft] = useState<ObjectDraft | null>(null);
   const cancel = useRef<(() => void) | null>(null);
@@ -124,7 +128,7 @@ export function usePdfPageObjects({
       .pageObjects(index)
       .then((answer) => {
         if (gone) return;
-        setRead({ by: drawnBy, objects: answer?.objects ?? [] });
+        setRead({ by: drawnBy, objects: answer?.objects ?? [], count: answer?.count ?? 0 });
         debugLog(
           `[pdf] objects page=${index + 1} count=${answer?.objects.length ?? 0} cut=${answer?.cut ?? false}`,
         );
@@ -135,20 +139,25 @@ export function usePdfPageObjects({
     };
   }, [active, drawnBy, read, engine, index]);
 
-  // The file's own still drawn, then the pictures added, each with its description as edited.
-  const objects = useMemo(
-    () =>
-      [
-        ...(read && read.by === drawnBy ? read.objects : []).filter(
-          (object) => !edits.removed.has(objectKey(index, object.name)),
-        ),
-        ...(edits.added.get(index) ?? []),
-      ].map((object) => {
-        const alt = edits.alts.get(objectKey(index, object.name));
-        return alt ? { ...object, alt } : object;
-      }),
-    [read, drawnBy, edits.removed, edits.added, edits.alts, index],
-  );
+  // The file's own still drawn and the pictures and shapes added, each with its description as edited, in the order
+  // their ranks draw them (objects.md "Arranging": A rank).
+  const { removed, added, orders, alts } = edits;
+  const objects = useMemo(() => {
+    const own = read && read.by === drawnBy ? read : { objects: [], count: 0 };
+    const listed = [
+      ...own.objects.filter((object) => !removed.has(objectKey(index, object.name))),
+      ...(added.get(index) ?? []),
+    ].map((object) => {
+      const alt = alts.get(objectKey(index, object.name));
+      return alt ? { ...object, alt } : object;
+    });
+    const ranked = orderedObjects(
+      { removed, added, orders },
+      { page: index, names: own.objects.map(({ name }) => name), count: own.count },
+    );
+    const at = new Map(ObjectOrder.sorted(ranked).map(({ name }, rank) => [name, rank]));
+    return listed.sort((a, b) => (at.get(a.name) ?? 0) - (at.get(b.name) ?? 0));
+  }, [read, drawnBy, removed, added, orders, alts, index]);
   const selected =
     chosen?.page === index
       ? (objects.find((each) => each.name === chosen.object.name) ?? null)

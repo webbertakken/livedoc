@@ -2,7 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { objectsPdf, pngOf, TINY_JPEG } from '@livedoc/pdf-documents/testing';
+import {
+  objectsPdf,
+  overlappingObjectsPdf,
+  pngOf,
+  TINY_JPEG,
+} from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import {
   chooseEditing,
@@ -373,6 +378,52 @@ test('a rectangle drawn in Editing is page content, written and undone', async (
 
   await page.keyboard.press('Escape');
   await chooseMode(page, 'Reviewing');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});
+
+// objects.md "Arranging": The steps, In the file. Format > Arrange brings the shape beneath to the front and sends it
+// back again, each drawn, written into the file in that order, and one step of Undo.
+test('a shape is brought to front and sent back with Format > Arrange, written and undone', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const bytes = overlappingObjectsPdf();
+  await dropPdf(page, 'Overlapping.pdf', bytes);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await page.getByRole('button', { name: 'Object tool' }).click();
+  const shapes = page.getByRole('button', { name: 'Shape, page 1' });
+  await expect(shapes).toHaveCount(2);
+  // The red rectangle, beneath the blue one where they overlap.
+  await page.locator(`${OBJECTS} [data-pdf-object="o:0"]`).focus();
+  expect(colourAt(bytes, 150, 640)).toEqual(BLUE);
+
+  await (await officeMenuItem(page, ['Format', 'Arrange', 'Bring to front'])).click();
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 150, 640)).toEqual(RED);
+  // Now on top, it is listed last; Bring forward is dimmed for it.
+  await expect(page.locator(`${OBJECTS} [data-pdf-object]`).last()).toHaveAttribute(
+    'data-pdf-object',
+    'o:0',
+  );
+  await expect(await officeMenuItem(page, ['Format', 'Arrange', 'Bring forward'])).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: test.info().outputPath('pdf-shape-brought-to-front.png') });
+
+  await page.locator(`${OBJECTS} [data-pdf-object="o:0"]`).focus();
+  await (await officeMenuItem(page, ['Format', 'Arrange', 'Send to back'])).click();
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 150, 640)).toEqual(BLUE);
+
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Reviewing');
+  await page.keyboard.press('ControlOrMeta+z');
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
   expectNoPageErrors(pageErrors);

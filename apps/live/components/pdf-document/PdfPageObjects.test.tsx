@@ -22,7 +22,11 @@ const DRAWER = {} as PdfPageDrawer;
 
 function setUp(
   places: ReadonlyMap<string, ObjectPlace> = new Map(),
-  { alts = new Map(), added = new Map() }: Pick<Partial<PdfObjectEdits>, 'alts' | 'added'> = {},
+  {
+    alts = new Map(),
+    added = new Map(),
+    orders = new Map(),
+  }: Pick<Partial<PdfObjectEdits>, 'alts' | 'added' | 'orders'> = {},
 ) {
   const edits: PdfObjectEdits = {
     drawings: new Map(),
@@ -32,6 +36,7 @@ function setUp(
     added,
     pictures: new Map(),
     restyles: new Map(),
+    orders,
     tool: PdfTextBoxTool.create(),
     selection: PdfObjectSelection.create(),
     cropping: PdfTextBoxTool.create(),
@@ -42,8 +47,11 @@ function setUp(
     describe: vi.fn(() => true),
     replace: vi.fn(() => true),
     restyle: vi.fn(() => true),
+    order: vi.fn(() => true),
   };
-  const engine = { pageObjects: vi.fn(async () => ({ objects: [SHAPE, PICTURE], cut: false })) };
+  const engine = {
+    pageObjects: vi.fn(async () => ({ objects: [SHAPE, PICTURE], cut: false, count: 3 })),
+  };
   const view = render(
     <PdfPageObjects
       engine={engine}
@@ -128,6 +136,16 @@ describe('a page’s pictures and shapes with the Object tool', () => {
     // A press on nothing lets it go.
     fireEvent.pointerDown(layer, { button: 0, clientX: 500, clientY: 100, pointerId: 1 });
     expect(edits.selection.get()).toBeNull();
+  });
+
+  // objects.md "Arranging": A rank. The page draws its objects from the lowest rank up; a press takes the topmost.
+  it('lists and selects the objects in the order their ranks draw them', async () => {
+    const { edits, layer } = setUp(new Map(), { orders: new Map([[objectKey(0, 'o:0'), 1.5]]) });
+    const buttons = await screen.findAllByRole('button');
+    expect(buttons.map((button) => button.getAttribute('data-pdf-object'))).toEqual(['o:1', 'o:0']);
+    fireEvent.pointerDown(layer, { button: 0, clientX: 150, clientY: 792 - 620, pointerId: 1 });
+    fireEvent.pointerUp(layer, { clientX: 150, clientY: 792 - 620, pointerId: 1 });
+    expect(edits.selection.get()?.object).toEqual(SHAPE);
   });
 
   it('moves the object dragged, written once let go', async () => {
