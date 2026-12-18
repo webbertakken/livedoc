@@ -539,25 +539,33 @@ describe('the outline', () => {
 describe("a page's links", () => {
   it('reads each link with its name, its box and where it leads, following none', async () => {
     const pages = opened(await engine.open(linksPdf()));
-    expect(await engine.links(0)).toEqual([
-      {
-        id: 'o:5',
-        rect: [72, 700, 172, 720],
-        target: { kind: 'place', page: pages[1]!.name, x: 10, y: 20 },
-      },
-      {
-        id: 'o:6',
-        rect: [72, 660, 172, 680],
-        target: { kind: 'address', address: 'https://example.com/a' },
-      },
-      {
-        id: 'o:7',
-        rect: [72, 620, 172, 640],
-        target: { kind: 'refused', reason: 'link_scheme_refused', address: 'javascript:alert(1)' },
-      },
-      { id: 'o:8', rect: [72, 580, 172, 600], target: { kind: 'file', path: 'other.pdf' } },
-      { id: 'o:9', rect: [72, 540, 172, 560], target: { kind: 'action', action: 'launch' } },
-    ]);
+    // None names a border: each is read invisible, unlocked, with no appearance (objects.md "Links": Its look as read).
+    const plain = { look: null, locked: false, drawn: false };
+    expect(await engine.links(0)).toEqual(
+      [
+        {
+          id: 'o:5',
+          rect: [72, 700, 172, 720],
+          target: { kind: 'place', page: pages[1]!.name, x: 10, y: 20 },
+        },
+        {
+          id: 'o:6',
+          rect: [72, 660, 172, 680],
+          target: { kind: 'address', address: 'https://example.com/a' },
+        },
+        {
+          id: 'o:7',
+          rect: [72, 620, 172, 640],
+          target: {
+            kind: 'refused',
+            reason: 'link_scheme_refused',
+            address: 'javascript:alert(1)',
+          },
+        },
+        { id: 'o:8', rect: [72, 580, 172, 600], target: { kind: 'file', path: 'other.pdf' } },
+        { id: 'o:9', rect: [72, 540, 172, 560], target: { kind: 'action', action: 'launch' } },
+      ].map((link) => ({ ...link, ...plain })),
+    );
   });
 
   it('answers no links for a page with none, or a page that is not there', async () => {

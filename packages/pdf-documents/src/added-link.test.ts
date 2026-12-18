@@ -114,3 +114,69 @@ describe('an added link in the live changes', () => {
     expect(PdfLiveChanges.addedLinks(doc)).toEqual([]);
   });
 });
+
+describe('an added link’s look and lock', () => {
+  const look = { line: '#336699', lineWidth: 'medium', lineStyle: 'underline' } as const;
+
+  it('reads its look and its lock, and none where its look is malformed', () => {
+    const entry = AddedLink.of([10, 20, 110, 40], { page: PAGE }, { look, locked: true });
+    expect(entry).toMatchObject({ ...look, locked: true });
+    expect(AddedLink.parse(entry)).toEqual({
+      rect: [10, 20, 110, 40],
+      to: { page: PAGE },
+      look,
+      locked: true,
+    });
+    // A look malformed is read as invisible; a lock other than true as unlocked; the link still stands.
+    expect(AddedLink.parse({ ...entry, lineStyle: 'dotted', locked: 'yes' })).toEqual({
+      rect: [10, 20, 110, 40],
+      to: { page: PAGE },
+    });
+    expect(AddedLink.of([10, 20, 110, 40], { page: PAGE }, { look: null, locked: false })).toEqual({
+      kind: 'link',
+      rect: [10, 20, 110, 40],
+      to: { page: PAGE },
+    });
+  });
+
+  it('is restyled, made invisible and locked, each taken back; locked, it is not moved, retargeted or restyled', () => {
+    const doc = PdfLiveChanges.load();
+    const name = AddedName.fresh();
+    PdfChangeset.apply(doc, [
+      PdfChange.addLink(PAGE, name, AddedLink.of([10, 20, 110, 40], { page: PAGE })),
+    ]);
+    const restyled = PdfChangeset.apply(doc, [PdfChange.restyleLink(PAGE, name, look)]);
+    expect(PdfLiveChanges.addedLinks(doc)[0]!.look).toEqual(look);
+    if (!restyled.ok) throw new Error('refused');
+    PdfChangeset.apply(doc, restyled.back);
+    expect(PdfLiveChanges.addedLinks(doc)[0]!.look).toBeUndefined();
+
+    PdfChangeset.apply(doc, [PdfChange.restyleLink(PAGE, name, look)]);
+    PdfChangeset.apply(doc, [PdfChange.restyleLink(PAGE, name, null)]);
+    expect(PdfLiveChanges.addedLinks(doc)[0]!.look).toBeUndefined();
+
+    const locked = PdfChangeset.apply(doc, [PdfChange.lockLink(PAGE, name, true)]);
+    expect(PdfLiveChanges.addedLinks(doc)[0]!.locked).toBe(true);
+    for (const change of [
+      PdfChange.placeLink(PAGE, name, [20, 30, 120, 50]),
+      PdfChange.retargetLink(PAGE, name, { address: 'https://example.com/' }),
+      PdfChange.restyleLink(PAGE, name, look),
+    ]) {
+      const made = PdfChangeset.apply(doc, [change]);
+      expect(made.ok ? null : made.refusal).toBe('pdf_link_locked');
+    }
+    expect(PdfLiveChanges.addedLinks(doc)[0]).toMatchObject({ rect: [10, 20, 110, 40] });
+
+    // Unlocked, by the lock alone, or by taking the lock back.
+    if (!locked.ok) throw new Error('refused');
+    PdfChangeset.apply(doc, locked.back);
+    expect(PdfLiveChanges.addedLinks(doc)[0]!.locked).toBeUndefined();
+    PdfChangeset.apply(doc, [PdfChange.lockLink(PAGE, name, true)]);
+    PdfChangeset.apply(doc, [PdfChange.lockLink(PAGE, name, false)]);
+    expect(PdfChangeset.apply(doc, [PdfChange.restyleLink(PAGE, name, look)]).ok).toBe(true);
+
+    // Remove all links deletes a locked link too (objects.md "Links": Locked).
+    PdfChangeset.apply(doc, [PdfChange.lockLink(PAGE, name, true)]);
+    expect(PdfChangeset.apply(doc, [PdfChange.removeAddedObject(PAGE, name)]).ok).toBe(true);
+  });
+});

@@ -5,21 +5,34 @@
 import type { PagePoint } from './engine-contract';
 import { PDF_MAX_COORDINATE, PDF_OBJECT_MIN_SIZE_PT } from './limits';
 import { LinkTarget } from './link-target';
+import { LinkLook } from './link-look';
 import type { ObjectBounds } from './object-place';
 import { PageName } from './page-name';
 
 /** Where an added link goes: a page of the document, or an address a reader may open. */
 export type AddedLinkTo = { readonly page: PageName } | { readonly address: string };
 
-/** An added link as the live changes hold it. */
+/** An added link as the live changes hold it: its look's keys where visible, `locked` where locked. */
 export type AddedLinkEntry = {
   readonly kind: 'link';
   readonly rect: ObjectBounds;
   readonly to: AddedLinkTo;
+  readonly line?: string;
+  readonly lineWidth?: LinkLook['lineWidth'];
+  readonly lineStyle?: LinkLook['lineStyle'];
+  readonly locked?: true;
 };
 
-/** An added link as read: its rectangle and where it goes. */
-export type AddedLinkRead = { readonly rect: ObjectBounds; readonly to: AddedLinkTo };
+/** An added link as read: its rectangle, where it goes, its look where visible and `locked` where locked. */
+export type AddedLinkRead = {
+  readonly rect: ObjectBounds;
+  readonly to: AddedLinkTo;
+  readonly look?: LinkLook;
+  readonly locked?: true;
+};
+
+/** What an added link carries besides its rectangle and where it goes. */
+export type AddedLinkExtras = { readonly look: LinkLook | null; readonly locked: boolean };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -45,7 +58,13 @@ function toOf(value: unknown): AddedLinkTo | null {
 }
 
 export const AddedLink = {
-  of: (rect: ObjectBounds, to: AddedLinkTo): AddedLinkEntry => ({ kind: 'link', rect, to }),
+  of: (rect: ObjectBounds, to: AddedLinkTo, extras?: AddedLinkExtras): AddedLinkEntry => ({
+    kind: 'link',
+    rect,
+    to,
+    ...extras?.look,
+    ...(extras?.locked ? { locked: true } : {}),
+  }),
 
   /** An added link as the live changes hold it; null where its rectangle or where it goes is not one, or malformed. */
   parse: (value: unknown): AddedLinkRead | null => {
@@ -55,7 +74,14 @@ export const AddedLink = {
     const [left, bottom, right, top] = rect as [number, number, number, number];
     if (right <= left || top <= bottom) return null;
     const to = toOf(value.to);
-    return to ? { rect: [left, bottom, right, top], to } : null;
+    if (!to) return null;
+    const look = LinkLook.parse(value);
+    return {
+      rect: [left, bottom, right, top],
+      to,
+      ...(look ? { look } : {}),
+      ...(value.locked === true ? { locked: true } : {}),
+    };
   },
 
   /** Where it goes, as one of the checked shapes; null where the value is none. */

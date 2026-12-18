@@ -2,6 +2,7 @@
 // boundary", opening.md "What is read", saving.md): the surface, the api and the CLI speak only this, never the
 // library beneath it. Every value that crosses it is typed and bounded; nothing of a file crosses as markup.
 import type { FaceStyle, GlyphAnswer } from './box-faces';
+import type { LinkLook } from './link-look';
 import type { AddedTextBoxLook } from './added-text-box';
 import type { BoxLayout } from './box-layout';
 import type { TextBoxShape } from './text-box-shape';
@@ -138,6 +139,12 @@ export type PageLink = {
   readonly id: string | null;
   readonly rect: readonly [number, number, number, number];
   readonly target: LinkTarget;
+  /** Its look as read (objects.md "Links": Its look as read); null where invisible. */
+  readonly look: LinkLook | null;
+  /** Whether the file sets its Locked flag. */
+  readonly locked: boolean;
+  /** Whether the file holds an appearance for it, which the page draws itself. */
+  readonly drawn: boolean;
 };
 
 /** A point in page space. */

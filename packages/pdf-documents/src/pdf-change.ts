@@ -24,6 +24,7 @@ import type { AddedName, AddedTextBoxEntry } from './added-text-box';
 import type { AddedPictureEntry } from './added-picture';
 import type { AddedShapeEntry } from './added-shape';
 import type { AddedLinkEntry, AddedLinkTo } from './added-link';
+import type { LinkLook } from './link-look';
 import type { StampPicture } from './custom-stamp';
 import { ObjectKey, ObjectName, TextBoxEntry, TextBoxGroupEntry } from './text-box-entry';
 import { wordsDiff } from './words-diff';
@@ -52,6 +53,7 @@ export type PdfChangeRefusal =
   | 'pdf_too_many_marks'
   /** A change to a locked mark other than its lock (marks.md "Changing a mark": Lock). */
   | 'pdf_mark_locked'
+  | 'pdf_link_locked'
   /** A change the file's certification forbids (signing.md "Certified files"). */
   | 'pdf_certified';
 
@@ -134,6 +136,13 @@ function setProperty(
   else entry.set(key, value);
 }
 
+/** An added link's look, as its entry holds it. */
+const LINK_LOOK_KEYS = [
+  'line',
+  'lineWidth',
+  'lineStyle',
+] as const satisfies readonly (keyof LinkLook)[];
+
 /** What of a locked mark may still change: its lock, and its time of change with it. */
 const WHILE_LOCKED: ReadonlySet<string> = new Set(['locked', 'modifiedAt']);
 
@@ -147,6 +156,16 @@ function touchesLocked(entry: Y.Map<unknown> | undefined, change: PdfChange): bo
   );
 }
 
+/**
+ * Whether a change touches a locked added link past its lock (objects.md "Links": Locked): a property other than the
+ * lock. Its deletion is not refused: Remove all links deletes every link.
+ */
+function touchesLockedLink(entry: Y.Map<unknown> | undefined, change: PdfChange): boolean {
+  if (entry?.get('kind') !== 'link' || entry.get('locked') !== true || !('set' in change))
+    return false;
+  return [...Object.keys(change.set), ...change.unset].some((key) => key !== 'locked');
+}
+
 function refusalOf(doc: Y.Doc, change: PdfChange): PdfChangeRefusal | null {
   const entries = entriesOf(doc, change.root);
   const there = entries.has(change.id);
@@ -154,6 +173,8 @@ function refusalOf(doc: Y.Doc, change: PdfChange): PdfChangeRefusal | null {
     return 'pdf_certified';
   if (change.root === 'marks' && touchesLocked(entries.get(change.id), change))
     return 'pdf_mark_locked';
+  if (change.root === 'objects' && touchesLockedLink(entries.get(change.id), change))
+    return 'pdf_link_locked';
   if ('set' in change && !there) return 'pdf_change_target_missing';
   if ('put' in change && change.root === 'marks' && !there && entries.size >= PDF_MAX_MARKS)
     return 'pdf_too_many_marks';
@@ -307,6 +328,23 @@ export const PdfChange = {
     id: ObjectKey.of(page, name),
     set: { rect },
     unset: [],
+  }),
+  /**
+   * An added link's look (objects.md "Links": Look): visible, its look's keys set; invisible, null, each unset. Only
+   * its look, so another person's change to where it goes or its rectangle stands.
+   */
+  restyleLink: (page: PageName, name: AddedName, look: LinkLook | null): PdfChange => ({
+    root: 'objects',
+    id: ObjectKey.of(page, name),
+    set: look ? { ...look } : {},
+    unset: look ? [] : [...LINK_LOOK_KEYS],
+  }),
+  /** An added link locked, `locked` set, or unlocked, unset (objects.md "Links": Locked). */
+  lockLink: (page: PageName, name: AddedName, locked: boolean): PdfChange => ({
+    root: 'objects',
+    id: ObjectKey.of(page, name),
+    set: locked ? { locked: true } : {},
+    unset: locked ? [] : ['locked'],
   }),
   /** An added picture, shape or link deleted: its entry gone. */
   removeAddedObject: (page: PageName, name: AddedName): PdfChange => ({

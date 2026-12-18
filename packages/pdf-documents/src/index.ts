@@ -275,7 +275,21 @@ export {
   type AddedShapeKind,
   type AddedShapeRead,
 } from './added-shape';
-export { AddedLink, type AddedLinkEntry, type AddedLinkRead, type AddedLinkTo } from './added-link';
+export {
+  AddedLink,
+  type AddedLinkEntry,
+  type AddedLinkExtras,
+  type AddedLinkRead,
+  type AddedLinkTo,
+} from './added-link';
+export {
+  LINK_LINE_STYLES,
+  LINK_LINE_WIDTHS,
+  LinkLook,
+  type LinkBorderRead,
+  type LinkLineStyle,
+  type LinkLineWidth,
+} from './link-look';
 export { ObjectEntry, type ObjectEntryRead } from './object-entry';
 export {
   ObjectAlign,

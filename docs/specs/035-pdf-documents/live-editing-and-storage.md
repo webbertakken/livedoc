@@ -86,8 +86,11 @@ writes one shape `(default)`:
   property outside its limits, a box of no area or past `PDF_MAX_COORDINATE`, or malformed is read as no edit.
 - **An added link** is put under a fresh object name (`n:<id>`): `kind` `link`; `rect`, its rectangle,
   `[left, bottom, right, top]` in page space; and `to`, where it goes: `{ page }`, a page by its page name, or
-  `{ address }`, a web, email or LiveDoc document address ([Objects](objects.md#links)) `(default)`. Changing where it
-  goes sets `to`; removing it removes its entry. It changes no page content: a bake holding only added links is an
+  `{ address }`, a web, email or LiveDoc document address ([Objects](objects.md#links)) `(default)`; its look, where
+  visible: `line`, its colour as `#rrggbb`, `lineWidth`, `thin`, `medium` or `thick`, and `lineStyle`, `solid`,
+  `dashed` or `underline`, each absent where invisible; and `locked`, `true` where locked, else absent. Changing where
+  it goes sets `to`; a restyle sets or unsets only the look's keys; locking sets `locked`, unlocking unsets it;
+  removing it removes its entry. It changes no page content: a bake holding only added links is an
   addition. An entry with a rectangle of no area or past `PDF_MAX_COORDINATE`, a page name malformed, an address
   [Security](security.md#links-and-actions) does not open, or malformed is read as no edit.
 - **A text box grouped by hand** is put under its first fragment's name: `lines`, each line's fragments by object

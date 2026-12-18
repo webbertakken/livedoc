@@ -108,4 +108,44 @@ describe('the links added in Editing, baked', () => {
     pagesOf(await engine.open(baked.bytes));
     expect(await engine.links(0)).toHaveLength(5);
   });
+
+  // objects.md "Links": Look, Locked; "In the file": a visible link's border and colour, a locked link's flag.
+  it('writes each look and the lock, read back as written; an invisible link reads none', async () => {
+    const pages = pagesOf(await engine.open(stored));
+    const doc = PdfLiveChanges.load();
+    const looks = [
+      { line: '#ff0000', lineWidth: 'thin', lineStyle: 'solid' },
+      { line: '#0000ff', lineWidth: 'medium', lineStyle: 'dashed' },
+      { line: '#008000', lineWidth: 'thick', lineStyle: 'underline' },
+    ] as const;
+    PdfChangeset.apply(doc, [
+      ...looks.map((look, at) =>
+        PdfChange.addLink(
+          pages[0]!.name,
+          AddedName.fresh(),
+          AddedLink.of(
+            [72, 700 - at * 50, 216, 718 - at * 50],
+            { address: 'https://example.com/' },
+            {
+              look,
+              locked: at === 0,
+            },
+          ),
+        ),
+      ),
+      PdfChange.addLink(
+        pages[0]!.name,
+        AddedName.fresh(),
+        AddedLink.of([72, 500, 216, 518], { page: pages[1]!.name }),
+      ),
+    ]);
+    const baked = await engine.bake(PdfLiveChanges.encode(doc));
+    if (!baked.ok) throw new Error(`not baked: ${baked.refusal}`);
+    pagesOf(await engine.open(baked.bytes));
+    const byTop = [...(await engine.links(0))].sort((a, b) => b.rect[3] - a.rect[3]);
+    expect(byTop.map((link) => link.look)).toEqual([...looks, null]);
+    expect(byTop.map((link) => link.locked)).toEqual([true, false, false, false]);
+    // Written as Acrobat writes a link: no appearance, so LiveDoc draws its line.
+    expect(byTop.map((link) => link.drawn)).toEqual([false, false, false, false]);
+  });
 });
