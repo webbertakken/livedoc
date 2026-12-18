@@ -16,6 +16,7 @@ type Runtime = {
   readonly HEAPU8: Uint8Array;
   readonly wasmExports: { malloc(size: number): number; free(pointer: number): void };
   getValue(pointer: number, type: 'float' | 'double' | 'i32'): number;
+  setValue(pointer: number, value: number, type: 'i32'): void;
   UTF16ToString(pointer: number): string;
 };
 
@@ -225,6 +226,20 @@ export class ReaderFile {
       this.form = p.PDFiumExt_InitFormFillEnvironment(this.doc, this.formInfo);
     }
     return this.form;
+  }
+
+  /**
+   * Forgets what was read of the pages by their places in the file (organising-pages.md "Together"): the pages were
+   * moved, so a place names another page now. What is drawn into them is handed in again by the engine.
+   */
+  forgetPlaces(): void {
+    this.photographs.clear();
+    this.pageFonts.clear();
+    this.shownFields = null;
+    this.places = null;
+    this.textEdits = new Map();
+    this.objectEdits = new Map();
+    this.addedObjects = new Map();
   }
 
   close(): void {

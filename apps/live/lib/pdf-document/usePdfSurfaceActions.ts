@@ -44,6 +44,8 @@ export type PdfSurfaceActionSlices = {
   threads: OfficeActions;
   filters: OfficeActions;
   fields: OfficeActions;
+  /** The pages' own operations, an Editor's in Editing (organising-pages.md). */
+  pages: OfficeActions;
   focusPageField: () => void;
   /** This person's undo; null while marks may not change. */
   undo: PdfUndo | null;
@@ -77,6 +79,7 @@ export function usePdfSurfaceActions({
   threads,
   filters,
   fields,
+  pages,
   focusPageField,
   undo,
   steps,
@@ -115,6 +118,7 @@ export function usePdfSurfaceActions({
             ...threads,
             ...filters,
             ...fields,
+            ...pages,
             [GO_TO_PAGE]: { run: focusPageField },
           }
         : {}),

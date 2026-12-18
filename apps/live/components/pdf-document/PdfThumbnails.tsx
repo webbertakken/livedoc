@@ -4,7 +4,8 @@
 // fitted into its box upright as the file has it, captioned by its label or number; the page in view outlined, its
 // thumbnail the list's one tab stop and kept in the panel's view; a press goes to the page. Each is drawn near the
 // panel's view on the engine's one line, behind every page and tile, light paper always, the file's own marks in the
-// picture and LiveDoc's over it; who is on a page shows as a dot in their colour.
+// picture and LiveDoc's over it; who is on a page shows as a dot in their colour. In Editing an Editor drags a
+// thumbnail to a gap, shown by a line, to move its page there (organising-pages.md "Moving and duplicating").
 import {
   memo,
   useCallback,
@@ -14,9 +15,10 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type DragEvent,
   type KeyboardEvent,
 } from 'react';
-import type { Mark, PageInfo, PageMatrix } from '@livedoc/pdf-documents';
+import type { Mark, PageInfo, PageMatrix, PageName } from '@livedoc/pdf-documents';
 import { OFFICE_PANEL_START } from '@/components/office/OfficePanel';
 import { debugLog } from '@/lib/debug-log';
 import { marksOnPage, type PdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
@@ -30,6 +32,8 @@ import { PdfMarksOverlay } from './PdfMarksOverlay';
 /** The most people's dots on one thumbnail; the rest are counted ("+2"). */
 const MOST_DOTS = 3;
 const NOBODY: readonly PdfPresencePeer[] = [];
+/** What a dragged thumbnail carries: its page's name, never its content. */
+const PAGE_DRAG = 'application/x-livedoc-pdf-page';
 
 export function PdfThumbnails({
   tabId,
@@ -39,6 +43,7 @@ export function PdfThumbnails({
   drawer,
   drawings,
   marks,
+  onMove,
 }: {
   tabId: string;
   pages: readonly PageInfo[];
@@ -49,7 +54,34 @@ export function PdfThumbnails({
   /** How many times each page was drawn again for its text edits: a thumbnail follows its page. */
   drawings?: ReadonlyMap<number, number>;
   marks: PdfMarksStore;
+  /** Moves the pages named to the gap `to` (0 before the first); none where pages may not be moved here. */
+  onMove?: (pages: readonly PageName[], to: number) => void;
 }) {
+  // The page being dragged, and the gap it would land in, shown by a line.
+  const [dragging, setDragging] = useState<PageName | null>(null);
+  const [gap, setGap] = useState<number | null>(null);
+  const endDrag = useCallback(() => {
+    setDragging(null);
+    setGap(null);
+  }, []);
+  const startDrag = useCallback((name: PageName, event: DragEvent<HTMLButtonElement>) => {
+    event.dataTransfer.setData(PAGE_DRAG, name);
+    event.dataTransfer.effectAllowed = 'move';
+    setDragging(name);
+  }, []);
+  const dragOver = (event: DragEvent<HTMLLIElement>, index: number) => {
+    if (!onMove || !dragging) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    const box = event.currentTarget.getBoundingClientRect();
+    setGap(event.clientY < box.top + box.height / 2 ? index : index + 1);
+  };
+  const drop = (event: DragEvent<HTMLElement>) => {
+    if (!onMove || !dragging || gap === null) return;
+    event.preventDefault();
+    onMove([dragging], gap);
+    endDrag();
+  };
   // The panel's body scrolls the list: it is the view the thumbnails are drawn near.
   const scroller = useRef<HTMLElement | null>(null);
   const list = useRef<HTMLOListElement | null>(null);
@@ -111,7 +143,21 @@ export function PdfThumbnails({
       className="flex flex-col items-center gap-3 py-2"
     >
       {pages.map((info, index) => (
-        <li key={info.name}>
+        <li
+          key={info.name}
+          className="relative"
+          onDragOver={(event) => dragOver(event, index)}
+          onDrop={drop}
+        >
+          {gap === index || (gap === pages.length && index === pages.length - 1) ? (
+            <span
+              aria-hidden="true"
+              data-pdf-thumbnail-gap={gap}
+              className={`absolute inset-x-2 h-0.5 rounded-full bg-(--office-focus) ${
+                gap === index ? '-top-2' : '-bottom-2'
+              }`}
+            />
+          ) : null}
           <PdfThumbnail
             index={index}
             page={info}
@@ -124,6 +170,8 @@ export function PdfThumbnails({
             people={here.get(info.name) ?? NOBODY}
             onGoTo={onGoTo}
             register={register}
+            onDragStart={onMove ? startDrag : undefined}
+            onDragEnd={endDrag}
           />
         </li>
       ))}
@@ -147,6 +195,8 @@ const PdfThumbnail = memo(function PdfThumbnail({
   people,
   onGoTo,
   register,
+  onDragStart,
+  onDragEnd,
 }: {
   index: number;
   page: PageInfo;
@@ -160,6 +210,9 @@ const PdfThumbnail = memo(function PdfThumbnail({
   people: readonly PdfPresencePeer[];
   onGoTo: (index: number) => void;
   register: (index: number, element: HTMLElement | null) => void;
+  /** Starts a drag of its page; none where it is not dragged. */
+  onDragStart?: (name: PageName, event: DragEvent<HTMLButtonElement>) => void;
+  onDragEnd: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [drawn, setDrawn] = useState<Drawn | null>(null);
@@ -208,8 +261,12 @@ const PdfThumbnail = memo(function PdfThumbnail({
       tabIndex={current ? 0 : -1}
       {...(current ? { [OFFICE_PANEL_START]: '' } : {})}
       data-pdf-thumbnail={index + 1}
+      data-pdf-thumbnail-page={page.name}
       data-pdf-thumbnail-drawn={shown ? 'true' : 'false'}
       onClick={() => onGoTo(index)}
+      draggable={onDragStart ? true : undefined}
+      onDragStart={onDragStart ? (event) => onDragStart(page.name, event) : undefined}
+      onDragEnd={onDragEnd}
       className="group flex flex-col items-center gap-1 rounded-control p-2 outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
     >
       <span

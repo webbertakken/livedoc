@@ -19,6 +19,7 @@ import type { FieldValue } from '../field-value';
 import type { Mark } from '../mark';
 import { MarkOrder } from '../mark-order';
 import { PageName } from '../page-name';
+import { PageOrder, type PagePlace } from '../page-order';
 import { PdfDate } from '../pdf-date';
 import type { RemovedKind } from '../pdf-change';
 import type { PdfThread } from '../threads';
@@ -40,12 +41,14 @@ export type BakeChanges = {
   readonly fieldValues: readonly FieldValue[];
   readonly removed: ReadonlyMap<string, RemovedKind>;
   readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
+  /** Where each page stands (organising-pages.md "Together"); none where no page was moved. */
+  readonly places?: ReadonlyMap<PageName, PagePlace>;
   /** Each picture the marks and field values name, by key: a custom stamp's, a picture field's. */
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
   /** The links added in Editing (objects.md "In the file"); none where there are none. */
   readonly links?: readonly AddedLinkEdited[];
   /** The named places added and the file's renamed (objects.md "Named places"); none where there are none. */
-  readonly places?: ReadonlyMap<PlaceId, PlaceEntry>;
+  readonly namedPlaces?: ReadonlyMap<PlaceId, PlaceEntry>;
   /** The comment threads, each on its mark (comments.md "In the file"); none where there are none. */
   readonly threads?: readonly PdfThread[];
   /** What the form's calculations came to over the values, by field (fields.md "Formats and calculations"). */
@@ -59,6 +62,8 @@ export type Written =
       readonly ok: true;
       readonly bytes: Uint8Array<ArrayBuffer>;
       readonly kind: 'addition' | 'rewrite';
+      /** The stored file's pages in the order written, by name. */
+      readonly order: readonly PageName[];
       readonly anchorsLost: number;
       readonly fieldsLost: number;
       /** Whether a value written would contradict the file's XFA data, which was removed (fields.md "XFA"). */
@@ -98,6 +103,17 @@ async function identify(pdf: PDF, stored: Uint8Array<ArrayBuffer>): Promise<void
 /** The writer's pages under the names the live changes use: the stored file's own, in the stored file's order. */
 const pagesOf = (pdf: PDF, order: readonly PageName[]): Pages =>
   new Map(pdf.getPages().map((page, at) => [order[at]!, page]));
+
+/** Puts the writer's pages, named `names` in their order now, in `order` (organising-pages.md "In the file"). */
+function arrange(pdf: PDF, names: readonly PageName[], order: readonly PageName[]): void {
+  const now = [...names];
+  for (let to = 0; to < order.length; to += 1) {
+    const from = now.indexOf(order[to]!, to);
+    if (from === to) continue;
+    pdf.movePage(from, to);
+    now.splice(to, 0, ...now.splice(from, 1));
+  }
+}
 
 /** Turns each page named; answers how many the file does not hold. */
 function turn(pages: Pages, turns: BakeChanges['turns']): number {
@@ -293,14 +309,17 @@ export async function bakeChanges(
   const first = await openWriter(stored, password);
   if (!first) return { ok: false, refusal: 'unreadable' };
   await identify(first, stored);
-  const order = first.getPages().map((page) => PageName.ofObject(page.ref.objectNumber));
+  const own = first.getPages().map((page) => PageName.ofObject(page.ref.objectNumber));
+  const order = changes.places ? PageOrder.names(own, changes.places) : own;
+  const moved = order.some((name, at) => name !== own[at]);
   // A silent fall back to a rewrite is a defect: the writer says whether it can append before anything is written.
-  const rewrites = changes.turns.size > 0 || first.canSaveIncrementally() !== null;
+  const rewrites = changes.turns.size > 0 || moved || first.canSaveIncrementally() !== null;
   let base = stored;
   let pdf = first;
   let anchorsLost = 0;
   if (rewrites) {
-    anchorsLost += turn(pagesOf(first, order), changes.turns);
+    anchorsLost += turn(pagesOf(first, own), changes.turns);
+    if (moved) arrange(first, own, order);
     // The writer hands back the bytes it read where it sees nothing changed: the catalogue is marked changed, its
     // content as it was, so a file that cannot take an addition is written anew whatever the changes are.
     first.getCatalog().dirty = true;
@@ -335,7 +354,7 @@ export async function bakeChanges(
   const { nameOf, ...placesWritten } = writePlaces(
     pdf,
     pages,
-    changes.places ?? new Map(),
+    changes.namedPlaces ?? new Map(),
     changes.removed,
   );
   const linksWritten = writeLinks(pdf, pages, changes.links ?? [], nameOf);
@@ -377,6 +396,7 @@ export async function bakeChanges(
     ok: true,
     bytes,
     kind: rewrites ? 'rewrite' : 'addition',
+    order,
     anchorsLost,
     fieldsLost,
     xfaRemoved,

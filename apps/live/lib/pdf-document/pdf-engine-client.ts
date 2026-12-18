@@ -24,6 +24,7 @@ import type {
   Outline,
   PlacesRead,
   PageBitmap,
+  PageInfo,
   PageField,
   PageLink,
   PageMatrix,
@@ -83,6 +84,7 @@ export function pdfWorkerCeiling(device: PdfDevice): number {
 const STOPPED = {
   open: { ok: false, refusal: 'pdf_stopped' } satisfies PdfOpened,
   unlock: { ok: false, refusal: 'pdf_stopped' } satisfies PdfOpened,
+  arrangePages: null,
   drawPage: null,
   drawTile: null,
   pageMatrix: null,
@@ -198,6 +200,8 @@ export function pdfEngineClient(
     open: (bytes) => ask<PdfOpened>({ method: 'open', args: [bytes] }, [bytes.buffer]),
     // The password crosses once, to the worker that holds the file, and is kept nowhere on this side.
     unlock: (password) => ask<PdfOpened>({ method: 'unlock', args: [password] }),
+    arrangePages: (order) =>
+      ask<readonly PageInfo[] | null>({ method: 'arrangePages', args: [order] }),
     drawPage: (index, scale, turns, hidden, look) =>
       ask<PageBitmap | null>({ method: 'drawPage', args: [index, scale, turns, hidden, look] }),
     drawTile: (index, scale, turns, rect, hidden, look) =>

@@ -1,20 +1,20 @@
 # Live editing and storage
 
 **Status: specified; a first slice is built.** Built: the layout's `stored` and `marks` roots, a change and what takes
-it back for marks, field values, a page's turn and what was deleted of the stored file, the room storing a PDF's
-live changes as a live tab kind (`pdf`, `pdf-refused`), its two doors, the digest's pages and marks, the stored
-file in the blob store, and the surface bound to the room: sending, reconnecting, the local copy of unconfirmed
-changes, the save status, a refused change dropped, a Participant's changes judged by what they touch, the stored file
-replaced in the room for the budget, with its previous versions held, the rows of "Concurrent changes" whose roots
-are built (marks, field values, a page's turn, a replacement), a change carried across a replacement, one undo
-timeline a person, and of presence the page a person is on: sent, said again to whoever joins, and reached by a press
-on their avatar in the title row, a copy with its live changes (one's own and someone else's), a document passing to
-another owner, a PDF tab never shared between documents, the Trash, and This Browser: a PDF kept and changed there,
+it back for marks, field values, a page's turn, a page's rank in the page order and what was deleted of the stored file,
+the room storing a PDF's live changes as a live tab kind (`pdf`, `pdf-refused`), its two doors, the digest's pages and
+marks, the stored file in the blob store, and the surface bound to the room: sending, reconnecting, the local copy of
+unconfirmed changes, the save status, a refused change dropped, a Participant's changes judged by what they touch, the
+stored file replaced in the room for the budget, with its previous versions held, the rows of "Concurrent changes" whose
+roots are built (marks, field values, a page's turn and rank, a replacement), a change carried across a replacement, one
+undo timeline a person, and of presence the page a person is on: sent, said again to whoever joins, and reached by a
+press on their avatar in the title row, a copy with its live changes (one's own and someone else's), a document passing
+to another owner, a PDF tab never shared between documents, the Trash, and This Browser: a PDF kept and changed there,
 arriving there, synced, taken offline, copied and purged, and a cloud PDF's file kept once read. Opening a cloud PDF
-without a connection, the stored file replaced for the budget in This Browser, branches, the copy dialog, versions,
-what the servers make (but a browser's thumbnail, which is built), the selection an undo puts back and the line a
-dimmed Undo says are not built; nor, of presence, an object held and the mode in an avatar's tooltip, each drawn with
-the area that shows it.
+without a connection, the stored file replaced for the budget in This Browser, branches, the copy dialog, versions, what
+the servers make (but a browser's thumbnail, which is built), the selection an undo puts back and the line a dimmed Undo
+says are not built; nor, of presence, an object held and the mode in an avatar's tooltip, each drawn with the area that
+shows it.
 
 How a [PDF document](pdf-document.md) is changed by people and agents at once, stored, kept offline, branched,
 copied, versioned, searched and listed, when the thing they share is a file of bytes only an engine reads. The
@@ -28,7 +28,7 @@ research is [The live model](../../research/pdf-documents/live-model.md),
 - **Each person's engine holds the stored file and applies the live changes** to show the pages; a bake applies them
   to write a file.
 - **The live changes are a sequence CRDT**, Yjs, as a [text document](../034-text-documents/live-editing-and-storage.md)
-  is: maps by id, an array for the page order, text types for words people type. The room stores, chunks, compacts
+  is: maps by id, a rank a page for the page order, text types for words people type. The room stores, chunks, compacts
   and catches up such a state for every **live tab kind**
   ([Live state](../006-document/kinds-outside-the-canvas.md#live-state)); a PDF document is one, declaring only what
   is its own.
@@ -38,24 +38,31 @@ research is [The live model](../../research/pdf-documents/live-model.md),
 How the live changes lie in the state, so every reader (the surface, the room, the api, agents, the CLI) reads and
 writes one shape `(default)`:
 
-| Root          | Type  | Holds                                                                                                              |
-| ------------- | ----- | ------------------------------------------------------------------------------------------------------------------ |
-| `stored`      | Map   | `blob`: the stored file these changes are on; `pages`: how many pages it has. Written once per stored file         |
-| `pageOrder`   | Array | The pages in order, each a **page name**; absent until a page operation is made                                    |
-| `pages`       | Map   | By page name: a page's own changes (rotation, crop, size, label) and, for an inserted page, where it came from     |
-| `marks`       | Map   | By mark id: the mark, each property a whole value; a Text's and a Callout's words a text type ([Marks](marks.md))  |
-| `threads`     | Map   | By mark id: the comment thread on that mark, as LiveDoc's comments are ([Comments](comments.md))                   |
-| `fieldValues` | Map   | By the field's full name: its value and who set it ([Fields](fields.md))                                           |
-| `objects`     | Map   | By `<page name>/<object name>`: an edit to page content ([Editing text](editing-text.md), [Objects](objects.md))   |
-| `boxes`       | Map   | By `<page name>/<object name>`: a text box grouped by hand ([Split and Join](editing-text.md#split-and-join))      |
-| `fields`      | Map   | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                           |
-| `document`    | Map   | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed |
-| `places`      | Map   | By place id: a named place added, or a place of the stored file renamed ([Objects](objects.md#named-places))       |
-| `recognised`  | Map   | By page name: a scanned page's recognised words with their places ([Scans](scans.md))                              |
-| `removed`     | Map   | By id: a mark, field, object or link of the stored file that was deleted                                           |
+| Root          | Type | Holds                                                                                                              |
+| ------------- | ---- | ------------------------------------------------------------------------------------------------------------------ |
+| `stored`      | Map  | `blob`: the stored file these changes are on; `pages`: how many pages it has. Written once per stored file         |
+| `pages`       | Map  | By page name: a page's own changes (rotation, crop, size, label, rank, deleted) and an inserted page's source      |
+| `marks`       | Map  | By mark id: the mark, each property a whole value; a Text's and a Callout's words a text type ([Marks](marks.md))  |
+| `threads`     | Map  | By mark id: the comment thread on that mark, as LiveDoc's comments are ([Comments](comments.md))                   |
+| `fieldValues` | Map  | By the field's full name: its value and who set it ([Fields](fields.md))                                           |
+| `objects`     | Map  | By `<page name>/<object name>`: an edit to page content ([Editing text](editing-text.md), [Objects](objects.md))   |
+| `boxes`       | Map  | By `<page name>/<object name>`: a text box grouped by hand ([Split and Join](editing-text.md#split-and-join))      |
+| `fields`      | Map  | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                           |
+| `document`    | Map  | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed |
+| `places`      | Map  | By place id: a named place added, or a place of the stored file renamed ([Objects](objects.md#named-places))       |
+| `recognised`  | Map  | By page name: a scanned page's recognised words with their places ([Scans](scans.md))                              |
+| `removed`     | Map  | By id: a mark, field, object or link of the stored file that was deleted                                           |
 
 - **A page name** is the page's object number in the stored file (`p:<n>`), which page operations never change, or a
   fresh id for an inserted page (`n:<id>`). A page number is where a name sits in the order, never an identity.
+- **The page order** is a **rank a page** `(default)`: a page of the stored file stands at its own rank, the rank of
+  its place in the stored file, until its `pages` entry holds a `rank`; an inserted page stands at its entry's `rank`.
+  Pages show lowest rank first, at equal ranks by page name. A rank is a plan item's: a base-36 key compared as text,
+  with a key between any two ([Items](../026-plan/items.md)). Moving a page sets its `rank`, one property of one
+  entry, so two people moving one page land it once, the later wins, and nothing else renumbers.
+- **A deleted page** holds `deleted` `true` in its `pages` entry and stands nowhere `(default)`; what is on it stays
+  keyed by its page name and returns as the delete is undone. An entry with a `rank` that is no rank is read as
+  standing at its own rank.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or
   field the file came with is named by its object number; a new one by a fresh id.
 - **An object's edit is keyed by its page name and its object name together** (`p:4/o:0`), one entry each, so two
@@ -148,7 +155,7 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
 | Both fill one field                           | The later write wins, as a spreadsheet's cell; the other person's Undo never puts theirs back over it `(default)` |
 | One marks a page, another moves or rotates it | The mark stays on its page, wherever the page now is                                                              |
 | One marks a page, another deletes it          | The page is deleted; the mark and its thread are kept with it and return if the delete is undone                  |
-| Both move pages                               | Each move lands; two moves of one page, the later wins                                                            |
+| Both move pages                               | Each move lands; two moves of one page, the later wins, the page shown once                                       |
 | Both edit different objects of one page       | Both edits                                                                                                        |
 | Both edit one picture or shape                | Per property, the later write wins                                                                                |
 | One types in a text box, another wants to     | The box is the first person's while they type ([Editing text](editing-text.md#together))                          |
@@ -321,7 +328,7 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
 | `pdf-draft`    | A Drawing's stroke as it is drawn, never stored        | `PRESENCE_OP_KINDS` | Editor; Participant                                  |
 
 - **The room checks what an update touches**, not only who sent it: a Participant's update may change `marks`,
-  `threads`, `fieldValues`, `recognised` and `removed` entries for marks; one touching `pageOrder`,
+  `threads`, `fieldValues`, `recognised` and `removed` entries for marks; one touching
   `pages`, `objects`, `boxes`, `fields` or `document` is refused whole with `level_too_low`. The check reads the
   update's changed roots, never trusting a client's claim ([Editing modes](editing-modes.md#share-roles)).
 - **What an update touches** `(default)`: every root in which it adds, sets or removes anything, however deep. A

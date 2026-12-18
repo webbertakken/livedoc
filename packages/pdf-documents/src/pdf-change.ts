@@ -232,6 +232,22 @@ function objectProperty(
   return was === value ? null : { root: 'objects', id, set: { [key]: value }, unset: [] };
 }
 
+/**
+ * One property of a page's entry set: put as the entry where it has none (`held` null), else only it set, so the
+ * page's other properties stand. Null where nothing changes.
+ */
+function pageProperty(
+  page: PageName,
+  held: object | null,
+  key: 'rotation' | 'rank',
+  value: unknown,
+): PdfChange | null {
+  if (!held) return { root: 'pages', id: page, put: { [key]: value } };
+  return (held as Record<string, unknown>)[key] === value
+    ? null
+    : { root: 'pages', id: page, set: { [key]: value }, unset: [] };
+}
+
 export const PdfChange = {
   /** A mark made. */
   addMark: (mark: Mark): PdfChange => ({ root: 'marks', id: mark.id, put: { ...mark } }),
@@ -260,12 +276,18 @@ export const PdfChange = {
   }),
   /** A deletion of something of the stored file taken back: the file's own shows again. */
   restoreFromFile: (id: string): PdfChange => ({ root: 'removed', id, remove: true }),
-  /** A page turned to stand as given, in place of the file's own turn. */
-  turnPage: (page: PageName, rotation: 0 | 90 | 180 | 270): PdfChange => ({
-    root: 'pages',
-    id: page,
-    put: { rotation },
-  }),
+  /**
+   * A page turned to stand as given, in place of the file's own turn; `held` its entry now, null where it has none, so
+   * another person's change to the page's other properties stands. Null where nothing changes.
+   */
+  turnPage: (page: PageName, held: object | null, rotation: 0 | 90 | 180 | 270): PdfChange | null =>
+    pageProperty(page, held, 'rotation', rotation),
+  /**
+   * A page moved: its rank in the page order set (live-editing-and-storage.md "The layout": The page order); `held`
+   * its entry now, null where it has none. Null where nothing changes.
+   */
+  movePage: (page: PageName, held: object | null, rank: string): PdfChange | null =>
+    pageProperty(page, held, 'rank', rank),
 
   /** A text box's edit, put whole under its page and first fragment (editing-text.md "Together"). */
   editTextBox: (page: PageName, entry: TextBoxEntry): PdfChange => ({

@@ -9,6 +9,7 @@ import { PDF_MAX_TREE_DEPTH, PDF_PROPERTY_MAX_CHARS } from '../limits';
 import { PdfLiveChanges } from '../live-changes';
 import { Mark } from '../mark';
 import { PageView } from '../page-view';
+import type { PageName } from '../page-name';
 import { PdfPermissions } from '../permissions';
 import {
   FIXTURE_LINE,
@@ -823,10 +824,13 @@ describe('baking', () => {
     const pdfium = await startReader(readerWasm());
     const changes = await changesWithHighlight(0);
     const onePage = await textPdf(1);
+    // The order the bake says it wrote: the stored file's, read as it opens.
+    let order: readonly PageName[] = [];
     const wrongPages = pdfEngineOver(pdfium, async () => ({
       ok: true,
       bytes: onePage,
       kind: 'addition',
+      order,
       anchorsLost: 0,
       fieldsLost: 0,
       xfaRemoved: false,
@@ -835,12 +839,15 @@ describe('baking', () => {
       linksWritten: { count: 0, lost: 0 },
       placesWritten: { written: false, count: 0, lost: 0 },
     }));
-    await wrongPages.open(stored);
+    const opened = await wrongPages.open(stored);
+    order = opened.ok ? opened.pages.map(({ name }) => name) : [];
+    expect(order.length).toBeGreaterThan(1);
     expect(await wrongPages.bake(changes)).toEqual({ ok: false, refusal: 'reopen' });
     const garbage = pdfEngineOver(pdfium, async () => ({
       ok: true,
       bytes: new Uint8Array([1, 2, 3]),
       kind: 'addition',
+      order,
       anchorsLost: 0,
       fieldsLost: 0,
       xfaRemoved: false,

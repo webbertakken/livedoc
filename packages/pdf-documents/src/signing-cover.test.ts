@@ -48,7 +48,7 @@ describe('SigningCover.read', () => {
     PdfChange.apply(doc, fill('applicant.name', 'Ada Lovelace'));
     PdfChange.apply(doc, PdfChange.removeFromFile('o:12', 'mark'));
     PdfChange.apply(doc, PdfChange.removeFromFile('o:14', 'field'));
-    PdfChange.apply(doc, PdfChange.turnPage('p:1', 90));
+    PdfChange.apply(doc, PdfChange.turnPage('p:1', null, 90)!);
     PdfThreads.begin(doc, 'm1', comment('c1', 'Katherine Johnson'), null);
     PdfThreads.reply(doc, 'm1', comment('c2', 'Ada Lovelace'), null);
 
@@ -77,7 +77,7 @@ describe('SigningCover.read', () => {
   it('says whether anything waits to be written in', () => {
     const doc = PdfLiveChanges.load();
     expect(SigningCover.waiting(SigningCover.read(doc, 1))).toBe(false);
-    PdfChange.apply(doc, PdfChange.turnPage('p:1', 180));
+    PdfChange.apply(doc, PdfChange.turnPage('p:1', null, 180)!);
     expect(SigningCover.waiting(SigningCover.read(doc, 1))).toBe(true);
   });
 });

@@ -205,7 +205,7 @@ describe('every written PDF passes the validators', () => {
       const turn = pages[0]!.rotation === 90 ? 180 : 90;
       const last = pages.length - 1;
       const untouched = (await engine.drawPage(last, COMPARE_SCALE))!;
-      const result = await baked([PdfChange.turnPage(pages[0]!.name, turn)]);
+      const result = await baked([PdfChange.turnPage(pages[0]!.name, null, turn)!]);
       const path = onDisk(`rewrite-${file.file}`, result.bytes);
       expect(result.kind).toBe('rewrite');
       expectNoWorse(path, file);

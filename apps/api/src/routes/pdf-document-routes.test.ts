@@ -90,7 +90,7 @@ function highlightUpdate(
 /** A page turned: a change only Editing makes. */
 function turnUpdate(): Uint8Array {
   const doc = PdfLiveChanges.load();
-  PdfChange.apply(doc, PdfChange.turnPage(PageName.ofObject(4), 90));
+  PdfChange.apply(doc, PdfChange.turnPage(PageName.ofObject(4), null, 90)!);
   return PdfLiveChanges.encode(doc);
 }
 

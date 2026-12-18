@@ -36,6 +36,7 @@ import {
   FILL_IN_HIGHLIGHT_FIELDS,
   FILL_IN_NEXT_FIELD,
   FILL_IN_CLEAR_ALL_FIELDS,
+  PAGES_MOVE,
   FILL_IN_IMPORT_FIELD_DATA,
   FILL_IN_EXPORT_FIELD_DATA,
   DOWNLOAD_FIELD_DATA,
@@ -278,6 +279,8 @@ describe("a PDF document's menus and toolbar", () => {
     FILL_IN_IMPORT_FIELD_DATA,
     FILL_IN_EXPORT_FIELD_DATA,
     DOWNLOAD_FIELD_DATA,
+    // usePdfPageMoves.ts: Pages > Move to… (organising-pages.md "Keyboard and accessibility").
+    PAGES_MOVE,
     COPY,
     SELECT_ALL,
     FIND,

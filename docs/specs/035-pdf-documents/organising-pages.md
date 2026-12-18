@@ -1,6 +1,8 @@
 # Organising pages
 
-**Status: specified.** Nothing is built.
+**Status: specified; a first slice is built.** Built: the page order as a rank a page, shown and baked in it, and moving
+pages by a thumbnail's drag and by Pages > Move to…, each one undo step, live for everyone, the view kept on its page.
+The organise view, the rest of moving and duplicating, and everything below it are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -95,11 +97,13 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
 
 ## Together
 
-- A page operation is one live change: the page order is a shared array of **page names**, which never change when
-  a page moves ([Live editing and storage](live-editing-and-storage.md#the-layout)). So a highlight being drawn on
-  page 7 stays on its page when someone moves that page to the front.
-- Two people moving different pages both land; two moving one page, the later wins; a page deleted while someone is
-  on it shows them "Ada deleted this page." and moves their view to the next.
+- A page operation is one live change: each page stands at a **rank** in its own entry, keyed by its **page name**,
+  which never changes when a page moves ([Live editing and storage](live-editing-and-storage.md#the-layout)). So a
+  highlight being drawn on page 7 stays on its page when someone moves that page to the front.
+- Moving pages sets each moved page's rank, between the ranks of the pages either side of where it lands, several in
+  their own order `(default)`.
+- Two people moving different pages both land; two moving one page, the later wins and the page is shown once; a page
+  deleted while someone is on it shows them "Ada deleted this page." and moves their view to the next.
 - Everyone's page field and thumbnails follow at once; each person's reading position stays on the page they were
   reading, wherever it went.
 - Each operation is attributed in version history ("Ada moved 3 pages").
@@ -150,7 +154,7 @@ any byte is written, with the size it would have.
   `Pdf · Added · Pages.<Blank|Pdf|LiveDoc|Clipboard>`, `Pdf · Deleted · Pages`,
   `Pdf · Created · <Extract|Split|Combine>`. Never a page's content or a file's name.
 - Fingerprints: `[pdf] pages op=<op> count=<n>`, `[pdf] pages-refused reason=<reason>`, `[pdf] combine files=<n>
-pages=<n> bytes=<n>`.
+pages=<n> bytes=<n>`; the engine, as it puts its pages in the live order, `[pdf] pages-arranged count=<n> moved=<n>`.
 
 ## Errors
 
@@ -161,3 +165,4 @@ pages=<n> bytes=<n>`.
 | The inserted file is protected | Its password is asked, as on opening                                             |
 | The inserted file is not a PDF | "Choose a PDF file, or a LiveDoc document."                                      |
 | The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file." |
+| Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                        |

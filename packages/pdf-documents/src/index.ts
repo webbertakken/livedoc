@@ -13,6 +13,7 @@ export {
 } from './comments-file';
 export { ImportedComments, type ImportedCommentsApplied } from './imported-comments';
 export { PageName } from './page-name';
+export { PageOrder, type PagePlace, type RankedPage } from './page-order';
 export { PdfDate } from './pdf-date';
 export {
   LINE_ENDS,

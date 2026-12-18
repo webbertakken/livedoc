@@ -9,8 +9,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BlobKey } from '@livedoc/document';
 import {
+  PdfLiveChanges,
   PdfPermissions,
   type PageInfo,
+  type PageName,
   type PdfOpened,
   type UnconfirmedChange,
 } from '@livedoc/pdf-documents';
@@ -40,7 +42,10 @@ export type PdfDocumentOpen =
   | { phase: 'opening' }
   | {
       phase: 'ready';
+      /** The pages in the live order (organising-pages.md "Together"). */
       pages: readonly PageInfo[];
+      /** The stored file's pages by name, in its own order: where each page stands until it is moved. */
+      storedPages: readonly PageName[];
       storedFile: BlobKey;
       bytes: number;
       /** The PDF version the file names, as "1.7"; null where it names none. */
@@ -243,7 +248,27 @@ export function usePdfDocument(
       debugLog(
         `[pdf] opened pages=${opened.pages.length} bytes=${size} ranged=false ms=${Date.now() - started} read=${fetched - started} engine=${Date.now() - fetched}`,
       );
-      const drawer = pdfPageDrawer(client);
+      let drawer = pdfPageDrawer(client);
+      // organising-pages.md "Together": the pages as the engine holds them, in the live order. The stored file's own
+      // order names them; each change to where a page stands puts them in order again, whoever made it, one at a time.
+      const storedNames: readonly PageName[] = opened.pages.map(({ name }) => name);
+      let pages: readonly PageInfo[] = opened.pages;
+      let arranging: Promise<void> = Promise.resolve();
+      const arrangeFor = (doc: PdfLiveBinding['doc']): Promise<void> =>
+        (arranging = arranging.then(async () => {
+          const wanted = PdfLiveChanges.pageOrder(doc, storedNames);
+          if (cancelled || wanted.every((name, at) => pages[at]?.name === name)) return;
+          const now = await client.arrangePages(wanted);
+          if (cancelled) return;
+          if (!now) {
+            debugLog(`[pdf] pages-refused reason=arrange count=${wanted.length}`);
+            return;
+          }
+          pages = now;
+          // Each page is drawn again where it now stands: a draw asked before the move would show another page.
+          drawer = pdfPageDrawer(client);
+          if (current?.binding.doc === doc) show((current = { ...current, pages, drawer }));
+        }));
       // What the file asks, lifted by its permissions password; and the pages as last shown, to show again lifted.
       let permissions = opened.document.permissions;
       let current: Extract<PdfDocumentOpen, { phase: 'ready' }> | null = null;
@@ -264,6 +289,9 @@ export function usePdfDocument(
       // the stored file replaced opens the new one in place.
       const showBound = (bound: PdfLiveBinding) => {
         binding = bound;
+        const pagesRoot = bound.doc.getMap('pages');
+        const rearrange = () => void arrangeFor(bound.doc);
+        pagesRoot.observeDeep(rearrange);
         const steps = pdfUndo(bound.doc);
         undo = steps;
         const offRefused = bound.onRefused((refusal) => {
@@ -277,10 +305,12 @@ export function usePdfDocument(
         const stopHearing = () => {
           offRefused();
           offMoved();
+          pagesRoot.unobserveDeep(rearrange);
         };
         current = {
           phase: 'ready',
-          pages: opened.pages,
+          pages,
+          storedPages: storedNames,
           storedFile,
           bytes: size,
           version: opened.document.version,
@@ -301,7 +331,7 @@ export function usePdfDocument(
       // What was not confirmed, here or in a local copy left behind on another stored file, made again on these.
       const carry = (bound: PdfLiveBinding, unconfirmed: readonly UnconfirmedChange[]) =>
         carryPdfChanges(bound.doc, [...unconfirmed, ...bound.left], {
-          pages: opened.pages,
+          pages,
           fileMarks: (index) => client.fileMarks(index),
         });
       // The binding's changes no longer stand: one was refused (`refusal`), or the stored file was replaced. The
@@ -331,6 +361,7 @@ export function usePdfDocument(
           return show({ phase: 'failed' });
         }
         const lost = await carry(next, unconfirmed);
+        await arrangeFor(next.doc);
         if (cancelled) return next.close();
         showBound(next);
         told();
@@ -344,6 +375,7 @@ export function usePdfDocument(
         return ending(show({ phase: 'failed' }));
       }
       const lost = await carry(bound, carrying);
+      await arrangeFor(bound.doc);
       if (cancelled) return ending(bound.close());
       shown?.terminate();
       showBound(bound);

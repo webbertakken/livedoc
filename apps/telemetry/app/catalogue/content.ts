@@ -1925,6 +1925,16 @@ export const PDF_TEXT_CHANGED = chart(
   },
 );
 
+// organising-pages.md "Telemetry and observability": a PDF document's pages changed in Editing, by how; never a page's
+// content.
+export const PDF_PAGES_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Pages Organised',
+  'A PDF document’s pages changed in Editing, by how they changed.',
+  { types: ['Pages.Moved'], rising: 'good' },
+);
+
 // editing-text.md "Boxes as objects": a text box added to a PDF page with the Text box tool, once typed in.
 export const PDF_TEXT_BOXES_ADDED = chart(
   'Pdf',
@@ -2423,6 +2433,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_TEXT_CHANGED,
     PDF_TEXT_BOXES_ADDED,
     PDF_TEXT_BOXES_DELETED,
+    PDF_PAGES_CHANGED,
     PDF_OBJECTS_CHANGED,
     PDF_OBJECTS_DELETED,
     PDF_PICTURES_ADDED,
