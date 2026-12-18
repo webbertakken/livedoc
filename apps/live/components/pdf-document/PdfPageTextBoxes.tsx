@@ -10,7 +10,11 @@
 // the keys that move and delete it. The edge lies under the boxes, so only its rim outside the outline is reached.
 // A box another person types in ("Together") is outlined in their colour and is theirs: no caret, no Enter, no edge
 // and no keys; assistive technology hears it unavailable, and who is typing.
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type {
+  FocusEvent as ReactFocusEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+} from 'react';
 import {
   PageView,
   PDF_TEXT_BOX_EDGE_PX,
@@ -61,6 +65,8 @@ export function PdfPageTextBoxes({
   onChoose,
   onEdge,
   onKey,
+  onFocusBox,
+  onBlurBox,
 }: {
   // Page space to view space, as the picture under it was drawn.
   matrix: PageMatrix;
@@ -86,6 +92,9 @@ export function PdfPageTextBoxes({
   // A press on a box's edge; a key on a focused box, which says whether it took it.
   onEdge?: (box: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => void;
   onKey?: (box: TextBox, event: ReactKeyboardEvent<SVGPolygonElement>) => boolean;
+  // A box's outline focused, and left (editing-text.md "Boxes as objects": Selected).
+  onFocusBox?: (box: TextBox) => void;
+  onBlurBox?: (box: TextBox, event: ReactFocusEvent<SVGPolygonElement>) => void;
 }) {
   const pointsOf = (box: TextBox) =>
     TextBoxes.outline(box, PDF_TEXT_BOX_GAP_PT)
@@ -155,6 +164,8 @@ export function PdfPageTextBoxes({
             }
             onPointerEnter={taker ? () => onHover?.(first) : undefined}
             onPointerLeave={taker ? () => onHover?.(null) : undefined}
+            onFocus={editable && !taker ? () => onFocusBox?.(box) : undefined}
+            onBlur={editable && !taker ? (event) => onBlurBox?.(box, event) : undefined}
             onKeyDown={(event) => {
               if (taker) return;
               if (editable && event.key === 'Enter') {
@@ -167,7 +178,7 @@ export function PdfPageTextBoxes({
               event.preventDefault();
               event.stopPropagation();
             }}
-            className={`pointer-events-auto fill-transparent outline-none hover:stroke-(--pdf-text-box-hover) focus-visible:stroke-(--pdf-text-box-hover) ${
+            className={`pointer-events-auto fill-transparent outline-none hover:stroke-(--pdf-text-box-hover) focus:stroke-(--pdf-text-box-hover) ${
               strong ? 'stroke-(--pdf-text-box-hover)' : 'stroke-(--pdf-text-box)'
             } ${editable && !taker ? 'cursor-text' : ''}`}
           >

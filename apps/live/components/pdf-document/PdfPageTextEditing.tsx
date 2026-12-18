@@ -8,13 +8,17 @@
 // the box; focus moving into the shell's chrome keeps it, so a format reaches it ("Formatting"). Its field is checked
 // in the language the file gives its words ("Typing": Spelling).
 // A box is moved, resized, turned and deleted as an object ("Boxes as objects": usePdfTextBoxObjects.ts), the one
-// holding the caret with its handles. Every gesture here is an Editor's: the person reaches Editing only as one. A
+// holding the caret with its handles; the box focused with no caret is selected, for Copy, Cut and Duplicate, and a box
+// pasted is selected once it shows ("Boxes as objects": usePdfTextBoxClipboard.ts). Every gesture here is an Editor's: the person reaches Editing only as one. A
 // box another person types in is theirs ("Together"): outlined in their colour, named, and taking no gesture here;
 // each key in the caret's box holds it again for this person.
 import {
+  useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ChangeEvent,
+  type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -40,6 +44,7 @@ import { wordsToChange } from '@/lib/pdf-document/pdf-text-box-ready';
 import { usePdfTextBoxObjects } from '@/lib/pdf-document/usePdfTextBoxObjects';
 import type { PdfPeerTyping } from '@/lib/pdf-document/pdf-presence-held';
 import { takenBoxesOf } from '@/lib/pdf-document/pdf-text-box-taken';
+import { PdfTextBoxSelection } from '@/lib/pdf-document/pdf-text-box-selection';
 import { inOfficeChrome } from '@/lib/office/office-chrome';
 import {
   caretKeyTo,
@@ -287,6 +292,29 @@ export function PdfPageTextEditing({
   const onBoxKey = (box: TextBox, event: ReactKeyboardEvent<SVGPolygonElement>): boolean =>
     join.onKey(event) || objects.onBoxKey(box, event);
 
+  // "Boxes as objects": Selected. A focused box is the one Edit > Copy, Cut and Duplicate reach, kept while focus is
+  // in the menus.
+  const onFocusBox = (box: TextBox) => edits.selection.set({ page: index, box });
+  const onBlurBox = (box: TextBox, event: ReactFocusEvent<SVGPolygonElement>) => {
+    if (inOfficeChrome(event.relatedTarget)) return;
+    if (PdfTextBoxSelection.is(edits.selection.get(), index, box)) edits.selection.set(null);
+  };
+  // "Boxes as objects": Paste. A box pasted on this page is selected once it shows.
+  const toSelect = useSyncExternalStore(
+    edits.selection.subscribe,
+    edits.selection.waiting,
+    () => null,
+  );
+  useEffect(() => {
+    if (!editing || toSelect?.page !== index) return;
+    const outline = svg.current?.querySelector<SVGElement>(
+      `[data-pdf-text-box="${CSS.escape(toSelect.name)}"]`,
+    );
+    if (!outline) return;
+    edits.selection.selected();
+    outline.focus();
+  }, [editing, toSelect, index, edits.selection, edits.added, boxes]);
+
   const onOpen = (box: TextBox) =>
     openBox(box, (_, plain) => ({ start: plain.length, end: plain.length, backward: false }));
 
@@ -394,6 +422,8 @@ export function PdfPageTextEditing({
         onChoose={join.choose}
         onEdge={(box, event) => objects.startDrag(box, 'move', event)}
         onKey={onBoxKey}
+        onFocusBox={onFocusBox}
+        onBlurBox={onBlurBox}
       />
       <PdfTextBoxTakers
         boxes={shown}

@@ -6,6 +6,7 @@ import { TEXT_SPACING } from './pdf-menus';
 import { PdfTextCaretStore } from './pdf-text-caret-store';
 import { PdfTextBoxTool } from './pdf-text-box-tool';
 import { PdfTextJoinChoice } from './pdf-text-join-choice';
+import { PdfTextBoxSelection } from './pdf-text-box-selection';
 import { type PdfTextEdits } from './usePdfTextEdits';
 import { textEditKey } from './pdf-text-edit-changes';
 import { usePdfTextSpacing } from './usePdfTextSpacing';
@@ -40,12 +41,14 @@ function setUp(format?: BoxFormat) {
     caret,
     tool: PdfTextBoxTool.create(),
     join: PdfTextJoinChoice.create(),
+    selection: PdfTextBoxSelection.create(),
     claims: new Map(),
     added: new Map(),
     edit: vi.fn(),
     restyle: vi.fn(),
     settle: vi.fn(),
     rewrite: vi.fn(() => null),
+    addBoxes: vi.fn(() => null),
   } satisfies PdfTextEdits;
   const onOpen = vi.fn();
   const view = renderHook(

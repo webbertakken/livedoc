@@ -16,11 +16,13 @@ import { PASTE } from './pdf-menus';
 export const COPY_IN_ITS_WINDOW =
   'That copy was too big to leave its window. Paste it there, or copy less.';
 export const PASTE_OBJECTS_IN_EDITING = 'Switch to Editing to paste pictures and shapes.';
+export const PASTE_BOXES_IN_EDITING = 'Switch to Editing to paste text boxes.';
 
-/** Who lands a copy: its pictures and shapes, and its marks; null where they may not be pasted now. */
+/** Who lands a copy: its pictures and shapes, its marks, and its text boxes; null where they may not be pasted now. */
 export type PdfPasteLanding = {
   readonly objects: ((clip: ObjectClip) => Promise<void>) | null;
   readonly marks: ((clip: ObjectClip) => Promise<void>) | null;
+  readonly boxes: ((clip: ObjectClip) => Promise<void>) | null;
 };
 
 export function usePdfPaste({
@@ -39,7 +41,7 @@ export function usePdfPaste({
   useEffect(() => {
     latest.current = { landing, onProblem };
   });
-  const pastes = landing.objects !== null || landing.marks !== null;
+  const pastes = landing.objects !== null || landing.marks !== null || landing.boxes !== null;
 
   /** A copy landed by who may land it; what may not be pasted now said. */
   const land = useCallback((clip: ObjectClip) => {
@@ -49,6 +51,11 @@ export function usePdfPaste({
     else if (clip.objects.length > 0 && clip.marks.length === 0) {
       debugLog('[pdf] objects-paste-refused reason=mode');
       say(PASTE_OBJECTS_IN_EDITING);
+    }
+    if (clip.boxes.length > 0 && now.boxes) void now.boxes(clip);
+    else if (clip.boxes.length > 0 && clip.objects.length + clip.marks.length === 0) {
+      debugLog('[pdf] text-boxes-paste-refused reason=mode');
+      say(PASTE_BOXES_IN_EDITING);
     }
   }, []);
 

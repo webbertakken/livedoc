@@ -98,7 +98,7 @@ function setUp({ tab = 'tab-1', mayCopy = true, send = vi.fn(async () => {}) } =
         clipboard,
       });
       const paste = usePdfPaste({
-        landing: { objects: objects.land, marks: null },
+        landing: { objects: objects.land, marks: null, boxes: null },
         pagesElement: document.body,
         onProblem,
         clipboard,

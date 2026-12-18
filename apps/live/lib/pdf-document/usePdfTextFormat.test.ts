@@ -5,6 +5,7 @@ import type { BoxFormat, BoxText, TextBox, TextBoxLaidOut } from '@livedoc/pdf-d
 import { PdfTextCaretStore } from './pdf-text-caret-store';
 import { PdfTextBoxTool } from './pdf-text-box-tool';
 import { PdfTextJoinChoice } from './pdf-text-join-choice';
+import { PdfTextBoxSelection } from './pdf-text-box-selection';
 import {
   TEXT_BOLD,
   TEXT_ITALIC,
@@ -58,12 +59,14 @@ function setUp(format?: BoxFormat, laid: TextBoxLaidOut = LAID) {
     caret,
     tool: PdfTextBoxTool.create(),
     join: PdfTextJoinChoice.create(),
+    selection: PdfTextBoxSelection.create(),
     claims: new Map(),
     added: new Map(),
     edit: vi.fn(),
     restyle: vi.fn(),
     settle: vi.fn(),
     rewrite: vi.fn(() => null),
+    addBoxes: vi.fn(() => null),
   } satisfies PdfTextEdits;
   const view = renderHook(({ editing }) => usePdfTextFormat(edits, editing), {
     initialProps: { editing: true },
