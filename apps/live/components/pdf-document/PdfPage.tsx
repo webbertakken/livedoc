@@ -91,7 +91,7 @@ import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
 import { PdfPageTextEditing } from './PdfPageTextEditing';
 import { PdfPageObjects } from './PdfPageObjects';
 import { PdfPageLinkTool } from './PdfPageLinkTool';
-import type { PdfAddedLink } from '@/lib/pdf-document/usePdfAddedLinks';
+import type { PdfAddedLink } from '@/lib/pdf-document/usePdfLinkEdits';
 import type { PdfPageLinking } from '@/lib/pdf-document/usePdfLinkTool';
 
 // `by`: the drawer that drew it. A replaced stored file comes with another, and the page is then drawn again,
@@ -101,6 +101,8 @@ import type { PdfPageLinking } from '@/lib/pdf-document/usePdfLinkTool';
 const NO_PEER_FIELDS: readonly PdfPeerField[] = [];
 /** No link added to the page. */
 const NO_ADDED_LINKS: readonly PdfAddedLink[] = [];
+/** None of the file's links deleted. */
+const NO_REMOVED_LINKS: ReadonlySet<string> = new Set();
 /** Nobody typing in a text box of the page. */
 const NO_PEER_TYPING: readonly PdfPeerTyping[] = [];
 
@@ -149,6 +151,7 @@ export const PdfPage = memo(function PdfPage({
   textEdits = null,
   objectEdits = null,
   addedLinks = NO_ADDED_LINKS,
+  removedLinks = NO_REMOVED_LINKS,
   linking = null,
 }: {
   index: number;
@@ -234,6 +237,8 @@ export const PdfPage = memo(function PdfPage({
   objectEdits?: PdfObjectEdits | null;
   // The links added in Editing, shown and followed as the file's own in every mode (objects.md "Links").
   addedLinks?: readonly PdfAddedLink[];
+  // The file's own links deleted in Editing, by name: neither shown nor followed.
+  removedLinks?: ReadonlySet<string>;
   // The Link tool, and where its rectangles and presses go; null where it is not offered.
   linking?: PdfPageLinking | null;
 }) {
@@ -269,11 +274,21 @@ export const PdfPage = memo(function PdfPage({
   useEffect(() => {
     if (drawnBy) noteOpenedContentDrawn('pdf');
   }, [drawnBy]);
-  const fileLinks = usePdfPageLinks(engine, index, drawnBy);
+  const readLinks = usePdfPageLinks(engine, index, drawnBy);
+  const fileLinks = useMemo(
+    () =>
+      readLinks && removedLinks.size > 0
+        ? readLinks.filter((link) => link.id === null || !removedLinks.has(link.id))
+        : readLinks,
+    [readLinks, removedLinks],
+  );
   const links = useMemo(
     () =>
       fileLinks && addedLinks.length > 0
-        ? [...fileLinks, ...addedLinks.map(({ rect, target }) => ({ rect, target }))]
+        ? [
+            ...fileLinks,
+            ...addedLinks.map(({ name, rect, target }) => ({ id: name, rect, target })),
+          ]
         : fileLinks,
     [fileLinks, addedLinks],
   );
@@ -706,7 +721,7 @@ export const PdfPage = memo(function PdfPage({
           added={addedLinks}
           nameOf={linkName}
           onDraw={(rect, anchor) => linking.onDraw(index, rect, anchor)}
-          onEdit={(link, anchor) => linking.onEdit(index, link, anchor)}
+          onEdit={(pressed, anchor) => linking.onEdit(index, pressed, anchor)}
         />
       ) : matrix && tool === 'select' && links ? (
         <PdfPageLinks

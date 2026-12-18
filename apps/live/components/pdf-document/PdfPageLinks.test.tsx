@@ -11,6 +11,7 @@ const UPRIGHT: PageMatrix = [1, 0, 0, -1, 0, 792];
 // A quarter turn clockwise: page space's (x, y) shows at (792 - y, x).
 const TURNED: PageMatrix = [0, 1, -1, 0, 792, 0];
 const ADDRESS: PageLink = {
+  id: 'o:5',
   rect: [72, 692, 272, 712],
   target: { kind: 'address', address: 'https://example.com/a' },
 };

@@ -1,7 +1,7 @@
 'use client';
 
 // The links added in Editing (docs/specs/035-pdf-documents/objects.md "Links"), whoever added them, by the index of
-// their page: read from the live changes as they land, each with where a press on it leads, so a page shows and
+// their page, and the file's own links deleted, by name: read from the live changes as they land, each with where a press on it leads, so a page shows and
 // follows them as its file's own in every mode. A page's list is the same value while its links stay as they were, so
 // a page drawn again for another's change keeps its own.
 import { useEffect, useState } from 'react';
@@ -26,7 +26,19 @@ export type PdfAddedLink = {
 
 export type PdfAddedLinks = ReadonlyMap<number, readonly PdfAddedLink[]>;
 
+/** The links as Editing changed them: those added, by page index, and the file's own deleted, by name. */
+export type PdfLinkEdits = { readonly added: PdfAddedLinks; readonly removed: ReadonlySet<string> };
+
 const NONE: PdfAddedLinks = new Map();
+const NO_EDITS: PdfLinkEdits = { added: NONE, removed: new Set() };
+
+/** The file's own links deleted, by name; `before` kept where they are the same. */
+function removedLinks(doc: Y.Doc, before: ReadonlySet<string>): ReadonlySet<string> {
+  const now = new Set(
+    [...PdfLiveChanges.removed(doc)].flatMap(([id, kind]) => (kind === 'link' ? [id] : [])),
+  );
+  return now.size === before.size && [...now].every((id) => before.has(id)) ? before : now;
+}
 
 /** The added links by page index, the lists of `before` kept where a page's links are as they were. */
 function read(
@@ -55,26 +67,31 @@ function read(
   return same ? before : kept;
 }
 
-export function usePdfAddedLinks(
+export function usePdfLinkEdits(
   doc: Y.Doc | null,
   pages: readonly Pick<PageInfo, 'name'>[] | null,
-): PdfAddedLinks {
-  const [links, setLinks] = useState<{ doc: Y.Doc | null; links: PdfAddedLinks }>({
+): PdfLinkEdits {
+  const [links, setLinks] = useState<{ doc: Y.Doc | null; edits: PdfLinkEdits }>({
     doc: null,
-    links: NONE,
+    edits: NO_EDITS,
   });
   useEffect(() => {
     if (!doc || !pages) return undefined;
-    const root = doc.getMap('objects');
+    const roots = [doc.getMap('objects'), doc.getMap('removed')];
     const update = () =>
       setLinks((before) => {
-        const was = before.doc === doc ? before.links : NONE;
-        const now = read(doc, pages, was);
-        return now === was && before.doc === doc ? before : { doc, links: now };
+        const was = before.doc === doc ? before.edits : NO_EDITS;
+        const added = read(doc, pages, was.added);
+        const removed = removedLinks(doc, was.removed);
+        return added === was.added && removed === was.removed && before.doc === doc
+          ? before
+          : { doc, edits: { added, removed } };
       });
     update();
-    root.observeDeep(update);
-    return () => root.unobserveDeep(update);
+    for (const root of roots) root.observeDeep(update);
+    return () => {
+      for (const root of roots) root.unobserveDeep(update);
+    };
   }, [doc, pages]);
-  return links.doc === doc ? links.links : NONE;
+  return links.doc === doc ? links.edits : NO_EDITS;
 }

@@ -114,6 +114,7 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 | Find and replace | [Editing text](editing-text.md#find-and-replace)                                   | edit        |
 | Edit text        | The text tool ([Editing text](editing-text.md))                                    | edit        |
 | Edit objects     | The object tool ([Objects](objects.md))                                            | edit        |
+| Remove all links | Every link of the pages, asked first ([Objects](objects.md#links))                 | edit        |
 | Take a snapshot  | Copies a dragged area of the page as a picture                                     | view        |
 
 ### View

@@ -3,8 +3,8 @@
 // The Link tool over a page (docs/specs/035-pdf-documents/objects.md "Links": The Link tool): every link of the page
 // shows its rectangle, dashed; a drag from where no link is draws a new one, shown as it goes, and a press alone draws
 // one of PDF_LINK_NEW_WIDTH_PT by PDF_LINK_NEW_HEIGHT_PT from the press, as the page shows; let go, it is handed on
-// with its place on screen, for the link editor to open beside. A press on a link LiveDoc added opens its editor; a
-// link of the file is shown, not changed.
+// with its place on screen, for the link editor to open beside. A press on a link, LiveDoc's or the file's, opens its
+// editor; a link of the file the reader names no annotation for is shown, never changed.
 import { useState, type PointerEvent } from 'react';
 import {
   AddedLink,
@@ -19,7 +19,8 @@ import {
   type PagePoint,
 } from '@livedoc/pdf-documents';
 import type { Box } from '@/lib/office/popup-place';
-import type { PdfAddedLink } from '@/lib/pdf-document/usePdfAddedLinks';
+import type { PdfAddedLink } from '@/lib/pdf-document/usePdfLinkEdits';
+import type { PdfLinkPressed } from '@/lib/pdf-document/usePdfLinkTool';
 import { pageBoxOf } from '@/lib/pdf-document/pdf-typed';
 import { Tooltip } from '@livedoc/ui';
 import { linkBox, percentStyle } from './PdfPageLinks';
@@ -39,6 +40,38 @@ const anchorOf = (element: Element): Box => {
   const { left, top, bottom } = element.getBoundingClientRect();
   return { left, top, bottom };
 };
+
+/** A link as the Link tool shows it: a control over its rectangle, named for editing where it goes. */
+function EditLink({
+  box,
+  name,
+  data,
+  onEdit,
+}: {
+  box: ReturnType<typeof linkBox>;
+  // What the link is called as a reader meets it: "Link to page 2".
+  name: string;
+  data: Record<string, string>;
+  onEdit: (anchor: Box) => void;
+}) {
+  const label = `Edit ${name.replace(/^Link/, 'link')}`;
+  return (
+    <Tooltip label={label}>
+      <button
+        type="button"
+        aria-label={label}
+        {...data}
+        className={`${OUTLINE} cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)`}
+        style={percentStyle(box)}
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onEdit(anchorOf(event.currentTarget));
+        }}
+      />
+    </Tooltip>
+  );
+}
 
 export function PdfPageLinkTool({
   matrix,
@@ -60,8 +93,8 @@ export function PdfPageLinkTool({
   nameOf: (target: LinkTarget) => string;
   // A rectangle drawn, in page space, and where it shows.
   onDraw: (rect: ObjectBounds, anchor: Box) => void;
-  // A press on a link LiveDoc added, and where it shows.
-  onEdit: (link: PdfAddedLink, anchor: Box) => void;
+  // A press on a link, and where it shows.
+  onEdit: (pressed: PdfLinkPressed, anchor: Box) => void;
 }) {
   const [drawing, setDrawing] = useState<Drawing | null>(null);
 
@@ -118,36 +151,39 @@ export function PdfPageLinkTool({
       onPointerUp={onPointerUp}
       onPointerCancel={() => setDrawing(null)}
     >
-      {fileLinks.map((link, at) => (
-        <div
-          key={`f${at}`}
-          aria-hidden="true"
-          data-pdf-file-link-outline=""
-          className={`${OUTLINE} cursor-default opacity-60`}
-          style={percentStyle(linkBox(matrix, link.rect, width, height))}
-          // A link of the file is shown, not changed: a press on it draws nothing.
-          onPointerDown={(event) => event.stopPropagation()}
-        />
-      ))}
-      {added.map((link) => {
-        const name = `Edit ${nameOf(link.target).replace(/^Link/, 'link')}`;
-        return (
-          <Tooltip key={link.name} label={name}>
-            <button
-              type="button"
-              aria-label={name}
-              data-pdf-added-link={link.name}
-              className={`${OUTLINE} cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)`}
+      {fileLinks.map((link, at) => {
+        const { id } = link;
+        // A link the reader names no annotation for is shown, and a press on it draws nothing.
+        if (id === null)
+          return (
+            <div
+              key={`f${at}`}
+              aria-hidden="true"
+              data-pdf-file-link-outline=""
+              className={`${OUTLINE} cursor-default opacity-60`}
               style={percentStyle(linkBox(matrix, link.rect, width, height))}
               onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation();
-                onEdit(link, anchorOf(event.currentTarget));
-              }}
             />
-          </Tooltip>
+          );
+        return (
+          <EditLink
+            key={`f${id}`}
+            box={linkBox(matrix, link.rect, width, height)}
+            name={nameOf(link.target)}
+            data={{ 'data-pdf-file-link': id }}
+            onEdit={(anchor) => onEdit({ kind: 'file', link: { ...link, id } }, anchor)}
+          />
         );
       })}
+      {added.map((link) => (
+        <EditLink
+          key={link.name}
+          box={linkBox(matrix, link.rect, width, height)}
+          name={nameOf(link.target)}
+          data={{ 'data-pdf-added-link': link.name }}
+          onEdit={(anchor) => onEdit({ kind: 'added', link }, anchor)}
+        />
+      ))}
       {shown ? (
         <svg
           viewBox={`0 0 ${width} ${height}`}

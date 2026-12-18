@@ -5,8 +5,10 @@
 // never the clock.
 import {
   PdfArray,
+  PdfDict,
   PdfName,
   PdfNumber,
+  PdfRef,
   PdfString,
   type PDF,
   type PdfObject,
@@ -157,16 +159,29 @@ function groupMarks(pdf: PDF, pages: Pages, marks: readonly Mark[]): void {
   }
 }
 
-/** Removes the stored file's own marks that were deleted, each named as the reader names it. */
+/**
+ * Removes the stored file's own marks and links that were deleted (objects.md "Links"), each named as the reader names
+ * it; a link's removal takes nothing but a link.
+ */
 function removeMarks(pdf: PDF, pages: Pages, removed: BakeChanges['removed']): void {
-  if (![...removed.values()].includes('mark')) return;
+  const kinds = [...removed.values()];
+  if (!kinds.includes('mark') && !kinds.includes('link')) return;
   for (const page of pages.values()) {
-    const deleted = (entry: PdfObject): boolean => removed.get(nameOf(pdf, entry) ?? '') === 'mark';
+    const deleted = (entry: PdfObject): boolean => {
+      const kind = removed.get(nameOf(pdf, entry) ?? '');
+      return kind === 'mark' || (kind === 'link' && isLink(pdf, entry));
+    };
     // A page none of whose marks was deleted is left as it is, its list where the file wrote it.
     if ([...(listApart(pdf, page) ?? [])].some(deleted)) holdList(pdf, page);
     for (const annotation of page.getAnnotations())
       if (deleted(annotation.ref ?? annotation.dict)) page.removeAnnotation(annotation);
   }
+}
+
+/** Whether an entry of a page's list is a link. */
+function isLink(pdf: PDF, entry: PdfObject): boolean {
+  const annotation = entry instanceof PdfRef ? pdf.getObject(entry) : entry;
+  return annotation instanceof PdfDict && annotation.getName('Subtype')?.value === 'Link';
 }
 
 /** A text field's value set with `act` while it takes one: a calculated field the file made read-only takes its result. */

@@ -13,12 +13,14 @@ import {
   type PageMatrix,
 } from '@livedoc/pdf-documents';
 import type { Box } from '@/lib/office/popup-place';
-import type { PdfAddedLink } from '@/lib/pdf-document/usePdfAddedLinks';
+import type { PdfAddedLink } from '@/lib/pdf-document/usePdfLinkEdits';
+import type { PdfLinkPressed } from '@/lib/pdf-document/usePdfLinkTool';
 import { PdfPageLinkTool } from './PdfPageLinkTool';
 
 // The page shows at one CSS pixel a point, upright: page space's (x, y) shows at (x, 792 - y).
 const UPRIGHT: PageMatrix = [1, 0, 0, -1, 0, 792];
 const FILE_LINK: PageLink = {
+  id: 'o:5',
   rect: [72, 600, 216, 618],
   target: { kind: 'address', address: 'https://example.com/' },
 };
@@ -48,7 +50,7 @@ afterEach(() => restore());
 
 function draw() {
   const onDraw = vi.fn<(rect: ObjectBounds, anchor: Box) => void>();
-  const onEdit = vi.fn<(link: PdfAddedLink, anchor: Box) => void>();
+  const onEdit = vi.fn<(pressed: PdfLinkPressed, anchor: Box) => void>();
   render(
     <PdfPageLinkTool
       matrix={UPRIGHT}
@@ -56,7 +58,7 @@ function draw() {
       height={792}
       fileLinks={[FILE_LINK]}
       added={[ADDED]}
-      nameOf={() => 'Link to page 2'}
+      nameOf={(target) => (target.kind === 'place' ? 'Link to page 2' : 'Link to an address')}
       onDraw={onDraw}
       onEdit={onEdit}
     />,
@@ -102,15 +104,41 @@ describe('the Link tool over a page', () => {
     const link = screen.getByRole('button', { name: 'Edit link to page 2' });
     fireEvent.pointerDown(link, { button: 0 });
     fireEvent.click(link);
-    expect(onEdit).toHaveBeenCalledWith(ADDED, { left: 0, top: 0, bottom: 792 });
+    expect(onEdit).toHaveBeenCalledWith(
+      { kind: 'added', link: ADDED },
+      { left: 0, top: 0, bottom: 792 },
+    );
     expect(onDraw).not.toHaveBeenCalled();
   });
 
-  it('shows a link of the file and changes nothing on a press on it', () => {
+  it('opens a link of the file on a press, by its name', () => {
     const { onDraw, onEdit } = draw();
+    const link = screen.getByRole('button', { name: 'Edit link to an address' });
+    fireEvent.pointerDown(link, { button: 0 });
+    fireEvent.click(link);
+    expect(onEdit).toHaveBeenCalledWith({ kind: 'file', link: FILE_LINK }, expect.anything());
+    expect(onDraw).not.toHaveBeenCalled();
+  });
+
+  it('shows a link of the file it cannot name, and changes nothing on a press on it', () => {
+    const onDraw = vi.fn();
+    const onEdit = vi.fn();
+    render(
+      <PdfPageLinkTool
+        matrix={UPRIGHT}
+        width={612}
+        height={792}
+        fileLinks={[{ ...FILE_LINK, id: null }]}
+        added={[]}
+        nameOf={() => 'Link to an address'}
+        onDraw={onDraw}
+        onEdit={onEdit}
+      />,
+    );
     const outline = document.querySelector<HTMLElement>('[data-pdf-file-link-outline]')!;
     fireEvent.pointerDown(outline, { button: 0, clientX: 80, clientY: 180 });
     fireEvent.pointerUp(outline, { clientX: 80, clientY: 180 });
+    expect(screen.queryByRole('button')).toBeNull();
     expect(onDraw).not.toHaveBeenCalled();
     expect(onEdit).not.toHaveBeenCalled();
   });

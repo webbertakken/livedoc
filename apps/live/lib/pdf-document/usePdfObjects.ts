@@ -26,13 +26,13 @@ import { usePdfShapeRestyle } from './usePdfShapeRestyle';
 import type { OfficeColours } from '@/components/office/OfficeColourControl';
 import type { PdfTextEdits } from './usePdfTextEdits';
 import type { LinkDocument } from '@/lib/text-document/text-document-links';
-import { usePdfAddedLinks, type PdfAddedLinks } from './usePdfAddedLinks';
+import { usePdfLinkEdits, type PdfLinkEdits } from './usePdfLinkEdits';
 import { usePdfLinkTool, type PdfPageLinking } from './usePdfLinkTool';
 
 /** The open file's objects, with what its pictures are drawn and kept from. */
 export type PdfObjectsLive = PdfObjectLive & {
   readonly engine: PdfObjectLive['engine'] &
-    Pick<PdfEngine, 'pageMatrix' | 'objectPicture' | 'pageObjects'>;
+    Pick<PdfEngine, 'pageMatrix' | 'objectPicture' | 'pageObjects' | 'links'>;
   readonly pages: readonly PageInfo[];
 };
 
@@ -60,8 +60,8 @@ export function usePdfObjects(
   colours: OfficeColours | null;
   /** A line or shape a Shape tool drew made page content in Editing: whether it was taken (objects.md "Shapes"). */
   toContent: (index: number, shape: ToolShape, look: ToolLook) => boolean;
-  /** The links added, by page index, shown and followed in every mode (objects.md "Links"). */
-  addedLinks: PdfAddedLinks;
+  /** The links added, by page index, and the file's deleted, shown and followed so in every mode (objects.md "Links"). */
+  linkEdits: PdfLinkEdits;
   /** The Link tool's layer over the pages; null where it is not offered. */
   linking: PdfPageLinking | null;
   /** The link editor while it is open. */
@@ -85,8 +85,11 @@ export function usePdfObjects(
   );
   const arrange = usePdfObjectOrder(edits, selectedPage);
   const align = usePdfObjectAlign(edits, selectedPage);
-  const addedLinks = usePdfAddedLinks(live?.binding.doc ?? null, live?.pages ?? null);
-  const links = usePdfLinkTool(live, { writable, editing, documents });
+  const linkEdits = usePdfLinkEdits(live?.binding.doc ?? null, live?.pages ?? null);
+  const links = usePdfLinkTool(live, {
+    ...{ writable, editing, documents },
+    onProblem: pictures.onProblem,
+  });
   const actions = useMemo(
     () => ({
       ...objectActions,
@@ -123,7 +126,7 @@ export function usePdfObjects(
   return {
     ...{ edits, actions, pictures: adding, drawings, toContent },
     colours: restyle?.colours ?? null,
-    addedLinks,
+    linkEdits,
     linking: links.linking,
     linkEditor: links.editor,
   };

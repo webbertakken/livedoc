@@ -90,7 +90,7 @@ export type MarkLook = Partial<
 export type MarkChange = MarkLook & Partial<MarkPlace>;
 
 /** What of the stored file a deletion names (the layout's `removed`). */
-export type RemovedKind = 'mark' | 'field' | 'object';
+export type RemovedKind = 'mark' | 'field' | 'object' | 'link';
 
 export type PdfChangesetResult =
   /** `back`: the changes that take the changeset back, to be made in the order given. */
