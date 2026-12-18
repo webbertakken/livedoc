@@ -45,7 +45,6 @@ import { orderedObjects } from './usePdfObjectOrder';
 /** What a person sees when a copy is not made (objects.md "Errors"). */
 export const COPY_NOT_MADE = 'That couldn’t be copied. Try again.';
 
-
 // The browser's drawing, made once a picture of the file's own is first copied.
 let browserDrawing: PictureDrawing<unknown> | null = null;
 const browserKeep = pageCopyKeep(

@@ -192,7 +192,15 @@ export function usePdfObjects(
     [writable, editing, addShape],
   );
   return {
-    ...{ edits, actions, pictures: adding, drawings, toContent, onKey: clipboard.onKey, land: clipboard.land },
+    ...{
+      edits,
+      actions,
+      pictures: adding,
+      drawings,
+      toContent,
+      onKey: clipboard.onKey,
+      land: clipboard.land,
+    },
     colours: restyle?.colours ?? null,
     linkEdits,
     linking: links.linking,
