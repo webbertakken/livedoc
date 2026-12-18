@@ -1,5 +1,5 @@
-// The multi-selection menu's Mind Map row (docs/specs/009-elements/mind-node.md "Several nodes selected"): offered to an
-// Editor when the selection is mind nodes, with or without the lines between them; it acts on the nodes.
+// The selection menu's Mind Map row (docs/specs/009-elements/mind-node.md "Several nodes selected"): offered to an
+// Editor when the selection holds mind nodes or a group's frame; it acts on those nodes, passing everything else over.
 import {
   mindRootOf,
   mindSelectionChoices,

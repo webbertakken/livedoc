@@ -15,6 +15,7 @@ export {
   insertMindParent,
   isMindTreeTidy,
   joinConvertedMindNodes,
+  mindNodesToConvert,
   mindHaloRoots,
   mindOutlineText,
   parseMindOutline,

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createPinnedArrow, createShape, type Element, type ShapeElement } from '@livedoc/document';
 import { mindSelectionMenu } from './mind-selection-menu';
 
-// docs/specs/009-elements/mind-node.md "Several nodes selected": the multi-selection menu's Mind Map row, for an
-// Editor on a selection of mind nodes with or without the lines between them.
+// docs/specs/009-elements/mind-node.md "Several nodes selected": the Mind Map row, for an Editor on a selection holding
+// mind nodes or a group's frame, acting on those nodes only.
 
 const node = (id: string, parent?: string): ShapeElement => ({
   ...createShape('mind-node', 0, 0),
@@ -48,8 +48,15 @@ describe('mindSelectionMenu', () => {
     expect(mindSelectionMenu({ ...deps(), selection: pick('a', 'b') })).toBeDefined();
   });
 
-  it('keeps the plain multi-selection menu with another element in it', () => {
-    expect(mindSelectionMenu({ ...deps(), selection: pick('a', 'b', 'sq') })).toBeUndefined();
+  it('offers it with other elements in the selection, acting on the mind nodes', () => {
+    const d = deps();
+    const menu = mindSelectionMenu({ ...d, selection: pick('a', 'b', 'sq') })!;
+    menu.onSelectBranch();
+    expect([...d.selectMarquee.mock.calls[0]![0]].sort()).toEqual(['a', 'a-a1', 'a1', 'b']);
+  });
+
+  it('keeps the plain multi-selection menu with no mind node in it', () => {
+    expect(mindSelectionMenu({ ...deps(), selection: pick('sq', 'r-a') })).toBeUndefined();
   });
 
   it('is an Editor\u2019s only', () => {

@@ -1,6 +1,6 @@
 // Morphing shapes into another kind (docs/specs/008-canvas/canvas-and-palette.md "Shape"): each element in place.
-// Boxes that become mind nodes also join the map their arrows draw (docs/specs/009-elements/mind-node.md "Converting
-// a flow"), in the same change, so the conversion is one undo step. Joining is the mind maps family's code, so a
+// Boxes that become mind nodes, and lone mind nodes picked again, join the map their arrows draw
+// (docs/specs/009-elements/mind-node.md "Converting a flow"), in the same change, so the conversion is one undo step. Joining is the mind maps family's code, so a
 // morph into a mind node runs once the family is in (morphWhenReady), as a palette press places once its family is.
 import type { Element, ShapeKind } from '@livedoc/document';
 import { isKindFamilyLoaded, loadKindFamily, requireKindFamily } from '@/lib/element-kinds/store';
@@ -21,15 +21,13 @@ export function morphShapes(
   ids: ReadonlySet<string>,
   kind: ShapeKind,
 ): Element[] {
-  const converted = new Set<string>();
-  const morphed = elements.map((el) => {
-    if (!ids.has(el.id)) return el;
-    if (kind === 'mind-node' && el.type === 'shape' && el.shape !== 'mind-node')
-      converted.add(el.id);
-    return applyShapeKindToEl(el, kind);
-  });
+  const morphed = elements.map((el) => (ids.has(el.id) ? applyShapeKindToEl(el, kind) : el));
+  if (kind !== 'mind-node') return morphed;
+  // Boxes, and lone mind nodes that never became a map, read as freshly converted (D851).
+  const family = requireKindFamily('mind-maps');
+  const converted = family.mindNodesToConvert(elements, ids);
   if (converted.size === 0) return morphed;
-  const joined = requireKindFamily('mind-maps').joinConvertedMindNodes(morphed, converted);
+  const joined = family.joinConvertedMindNodes(morphed, converted);
   debugLog(
     `[mind-convert] converted=${converted.size} joined=${joined === morphed ? 'none' : 'map'}`,
   );

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPinnedArrow, createShape } from './factories';
-import { joinConvertedMindNodes } from './mind-convert';
+import { joinConvertedMindNodes, mindNodesToConvert } from './mind-convert';
+import { MIND_CONNECTOR_LOOK } from './mind-flow';
 import { mindBranchFlowOf, mindSideOf } from './mind-direction';
 import { isMindTreeTidy } from './mind-layout';
 import { mindRootOf } from './mind-map';
@@ -149,7 +150,7 @@ describe('joinConvertedMindNodes', () => {
     expect(isMindTreeTidy(out, 'r', 'downward')).toBe(true);
   });
 
-  it('keeps every arrow, its look and its label, whether the tree uses it or not', () => {
+  it('keeps every arrow, its colour, dashes and label, whether the tree uses it or not', () => {
     const els = topDown();
     els[4] = arrow('r', 'a', { label: 'yes', strokeColor: '#ff0000', strokeStyle: 'dashed' });
     els.push(arrow('c', 'r'), arrow('b', 'c'));
@@ -163,6 +164,27 @@ describe('joinConvertedMindNodes', () => {
       strokeColor: '#ff0000',
       strokeStyle: 'dashed',
     });
+  });
+
+  it('draws an arrow that joins the tree as a mind connector: curved, no arrowheads, no bend by hand', () => {
+    const els = topDown();
+    els[4] = arrow('r', 'a', {
+      arrowStyle: 'angled',
+      arrowEnds: 'to',
+      curveOffset: { dx: 12, dy: 0 },
+      curvePoints: [{ dx: 5, dy: 5 }],
+      strokeWidth: 4,
+    });
+    els.push(arrow('b', 'c', { arrowStyle: 'angled' }), arrow('c', 'r', { arrowStyle: 'angled' }));
+
+    const out = joinConvertedMindNodes(els, ids('r', 'a', 'b', 'c'));
+    const joined = out.find((e) => e.id === 'r>a') as ArrowElement;
+    const ordinary = out.find((e) => e.id === 'c>r') as ArrowElement;
+
+    expect(joined).toMatchObject({ ...MIND_CONNECTOR_LOOK, strokeWidth: 4 });
+    expect(joined.curveOffset).toBeUndefined();
+    expect(joined.curvePoints).toBeUndefined();
+    expect(ordinary.arrowStyle).toBe('angled');
   });
 
   it('gives a node with two parents the first that reaches it, the other arrow staying ordinary', () => {
@@ -419,5 +441,36 @@ describe('joinConvertedMindNodes', () => {
 
     expect(get(out, 'r').mindFlow).toBe('tree');
     expect(get(out, 'x').mindFlow).toBeUndefined();
+  });
+});
+
+describe('mindNodesToConvert', () => {
+  // docs/specs/009-elements/mind-node.md "Converting a flow": Mind Node converts boxes, and lone mind nodes again (D851).
+  const els: Element[] = [
+    box('sq', 0, 0),
+    mind('lone', 200, 0),
+    mind('root', 400, 0),
+    mind('kid', 600, 0, { mindParentId: 'root' }),
+    { ...createShape('frame', 0, 300), id: 'fr' },
+  ];
+
+  it('takes boxes and lone mind nodes, never a node in a map', () => {
+    expect([...mindNodesToConvert(els, ids('sq', 'lone', 'root', 'kid'))].sort()).toEqual([
+      'lone',
+      'sq',
+    ]);
+  });
+
+  it('takes only what is picked', () => {
+    expect([...mindNodesToConvert(els, ids('lone'))]).toEqual(['lone']);
+    expect(mindNodesToConvert(els, ids()).size).toBe(0);
+  });
+
+  it('joins mind-node-shaped boxes that never became a map', () => {
+    const flat: Element[] = [mind('r', 200, 0), mind('a', 200, 200), arrow('r', 'a')];
+
+    const out = joinConvertedMindNodes(flat, mindNodesToConvert(flat, ids('r', 'a')));
+
+    expect(parentOf(out, 'a')).toBe('r');
   });
 });

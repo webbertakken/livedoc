@@ -67,4 +67,21 @@ describe('morphShapes', () => {
 
     expect(morphShapes(els, new Set(['a']), 'mind-node')).toEqual(els);
   });
+
+  it('joins mind nodes that never became a map, drawing their arrows as mind connectors (D851)', () => {
+    const flat = flow().map((el) =>
+      el.type === 'shape'
+        ? { ...el, shape: 'mind-node' as const }
+        : { ...el, arrowStyle: 'angled' as const },
+    );
+
+    const out = morphShapes(flat, new Set(['r', 'a', 'b']), 'mind-node');
+
+    expect(get(out, 'a').mindParentId).toBe('r');
+    expect(get(out, 'b').mindParentId).toBe('r');
+    expect(out.find((e) => e.id === 'r>a')).toMatchObject({
+      arrowStyle: 'curved',
+      arrowEnds: 'none',
+    });
+  });
 });

@@ -7,6 +7,7 @@ import dynamic from 'next/dynamic';
 import {
   DEFAULT_MIND_FLOW,
   DEFAULT_MIND_SPACING,
+  isMindGroupFrame,
   isMindNode,
   mindDirectionChoices,
   MIND_FLOWS,
@@ -313,10 +314,11 @@ export function EditorContextMenuHost() {
     track('Element', 'Selected', 'MindBranch');
   };
   const menuMindRoot = menuMindNode ? mindRootOf(activeTab.elements, menuMindNode) : null;
-  // Several mind nodes, lines carried along: the multi-selection menu's Mind Map row (mind-selection-menu.ts).
+  // A selection holding mind nodes, or a group's frame alone: the Mind Map row acting on its mind nodes
+  // (mind-selection-menu.ts). A single mind node has its own row above.
   const ctxSelection = activeTab.elements.filter((e) => ctxMemberSet.has(e.id));
   const mindSelection =
-    contextMenu.mode === 'multi'
+    contextMenu.mode === 'multi' || (ctxSelectedEl && isMindGroupFrame(ctxSelectedEl))
       ? mindSelectionMenu({
           elements: activeTab.elements,
           selection: ctxSelection,
