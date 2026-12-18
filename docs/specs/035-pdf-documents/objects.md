@@ -208,6 +208,12 @@ For any selection of text boxes, pictures and shapes on one page:
 - **Group** is not offered for page content `(default)`: a form object the file made is the only group.
 - Smart guides show alignment with other objects and the page's centre and margins while dragging; ⌘ held turns them
   off.
+- **Smart guides** `(default)`: while pictures and shapes are moved by a drag, the box around those moved snaps its
+  left side, middle and right side, and its bottom, middle and top, to the same lines of the page's other pictures
+  and shapes, of the page's box and of its margins (`PDF_PICTURE_PAGE_MARGIN_PT` in from each side), when within
+  `PDF_GUIDE_SNAP_PX` on screen; across and up are snapped apart, each to its nearest line. Every line the box then
+  meets is drawn across the page as a thin line in the focus colour, gone once let go. ⌘, or Ctrl, held turns
+  snapping and the guides off for as long as it is held. A handle's drag, and the arrow keys, never snap.
 - **Copy, cut, paste, duplicate** within and across pages and PDF documents.
 
 ## Links
@@ -415,6 +421,7 @@ its catalogue's `Dests`; LiveDoc reads both, the tree winning where a name is in
 | `PDF_ADDRESS_LINKS_MAX`      | 1,000      | `(default)` Addresses Create links from addresses lists: past it, the first that many |
 | `PDF_PLACE_NAME_MAX`         | 127        | `(default)` A place's name: a PDF name's implementation limit (ISO 32000, Annex C)    |
 | `PDF_PLACES_MAX`             | 10,000     | `(default)` Places listed; past it the first that many, and the tab says so           |
+| `PDF_GUIDE_SNAP_PX`          | 6          | `(default)` How near a moved box snaps to a guide, on screen: the canvas's own        |
 | `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                                 |
 | `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                                  |
 | `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side               |

@@ -4,7 +4,7 @@
 // package barrel (index.ts) alongside geometry.
 import { isChipShape } from './chip';
 import { anchorPosition, type Point } from './geometry';
-import type { AlignmentGuide } from './geometry-guides';
+import { guideBoxesOf, type AlignmentGuide, type GuideBox } from './geometry-guides';
 import { isBoxed, type Anchor, type Element, type ElementId } from './index';
 import { offeredAnchors } from './anchors';
 
@@ -16,9 +16,18 @@ import { offeredAnchors } from './anchors';
 // top / centre-y / bottom (Y axis). For each axis, picks the nearest
 // candidate-target pair within `threshold` pixels.
 export function snapToAlignment(
-  candidate: { x: number; y: number; width: number; height: number },
+  candidate: GuideBox,
   elements: Element[],
   excludeIds: Set<ElementId>,
+  threshold: number,
+): { dx: number; dy: number; snappedX: boolean; snappedY: boolean } {
+  return snapBoxToBoxes(candidate, guideBoxesOf(elements, excludeIds), threshold);
+}
+
+// The same snap against plain boxes, whatever drew them (a PDF page's pictures and shapes, its box and margins).
+export function snapBoxToBoxes(
+  candidate: GuideBox,
+  boxes: readonly GuideBox[],
   threshold: number,
 ): { dx: number; dy: number; snappedX: boolean; snappedY: boolean } {
   const xs = [candidate.x, candidate.x + candidate.width / 2, candidate.x + candidate.width];
@@ -27,8 +36,7 @@ export function snapToAlignment(
   let bestX: number | null = null;
   let bestY: number | null = null;
 
-  for (const el of elements) {
-    if (!isBoxed(el) || excludeIds.has(el.id)) continue;
+  for (const el of boxes) {
     const targetXs = [el.x, el.x + el.width / 2, el.x + el.width];
     const targetYs = [el.y, el.y + el.height / 2, el.y + el.height];
     for (const cx of xs) {

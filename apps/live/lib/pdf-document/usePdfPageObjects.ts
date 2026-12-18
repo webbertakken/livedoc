@@ -5,8 +5,8 @@
 // with a press the next one beneath, ⇧ adds it or takes it out; a drag from where no object is draws a rectangle that
 // selects every object it touches. A drag of an object, of a handle or of the rotate handle shows its outline as it
 // goes and is written once let go, a drag of one of several moving them all; Escape puts it back. A press that never
-// moves past PDF_DRAG_SLOP_PX only selects. Keys on the selected are pdf-object-keys.ts's. Each change is one step of
-// undo.
+// moves past PDF_DRAG_SLOP_PX only selects. A move snaps to the smart guides unless ⌘ or Ctrl is held
+// (pdf-object-guides.ts). Keys on the selected are pdf-object-keys.ts's. Each change is one step of undo.
 import {
   useCallback,
   useEffect,
@@ -22,10 +22,12 @@ import {
   PageView,
   PDF_DRAG_SLOP_PX,
   type PageMatrix,
+  type ObjectBounds,
   type PageObject,
   type PagePoint,
   type PdfEngine,
 } from '@livedoc/pdf-documents';
+import type { AlignmentGuide } from '@livedoc/document';
 import { debugLog } from '@/lib/debug-log';
 import { followPointer } from './pdf-follow-pointer';
 import {
@@ -36,6 +38,7 @@ import {
   type DragRectangle,
   type ObjectGesture,
 } from './pdf-object-gesture';
+import { guidedMove } from './pdf-object-guides';
 import { objectKeyAct } from './pdf-object-keys';
 import { PdfObjectSelection } from './pdf-object-selection';
 import type { PdfPageDrawer } from './pdf-page-drawer';
@@ -57,6 +60,8 @@ export type PdfPageObjects = {
   readonly hovered: PdfObjectName | null;
   /** The rectangle a drag from where no object is draws, in view space, while it lasts. */
   readonly rectangle: DragRectangle | null;
+  /** The smart guides a move meets, in page space, while it lasts (objects.md "Arranging": Smart guides). */
+  readonly guides: readonly AlignmentGuide[];
   /** An object's place now: as a drag has it, or as the edits hold it. */
   readonly placeOf: (object: PageObject) => ObjectPlace | undefined;
   /** A press on the page: the object under it selected and dragged; answers the object to focus, or none. */
@@ -78,6 +83,8 @@ export type PdfPageObjects = {
   readonly focus: (object: PageObject) => void;
 };
 
+const NO_GUIDES: readonly AlignmentGuide[] = [];
+
 export function usePdfPageObjects({
   engine,
   edits,
@@ -86,6 +93,8 @@ export function usePdfPageObjects({
   drawnBy,
   active,
   reach,
+  snap,
+  pageBox,
   viewOf,
 }: {
   engine: Pick<PdfEngine, 'pageObjects'>;
@@ -99,6 +108,10 @@ export function usePdfPageObjects({
   active: boolean;
   // How far from an object's outline a press still reaches it, in view units.
   reach: number;
+  // How near a moved box snaps to a smart guide, in points.
+  snap: number;
+  // The page's box in page space, as it is drawn.
+  pageBox: ObjectBounds;
   // A point of the window in view space.
   viewOf: (event: { clientX: number; clientY: number }) => PagePoint;
 }): PdfPageObjects {
@@ -110,6 +123,7 @@ export function usePdfPageObjects({
   const [hovered, setHovered] = useState<PdfObjectName | null>(null);
   const [drafts, setDrafts] = useState<ObjectDrafts | null>(null);
   const [rectangle, setRectangle] = useState<DragRectangle | null>(null);
+  const [guides, setGuides] = useState<readonly AlignmentGuide[]>(NO_GUIDES);
   const cancel = useRef<(() => void) | null>(null);
   const { selection } = edits;
   const chosen = useSyncExternalStore(selection.subscribe, selection.get, () => null);
@@ -228,18 +242,41 @@ export function usePdfPageObjects({
         dragging = true;
         const to = PageView.toPage(matrix, viewOf(moved));
         if (!start || !to) return;
-        last = new Map(
+        const placed = new Map(
           moving.map((each) => [
             each.name,
             placeOfDrag(gesture, before.get(each), each.bounds, start, to, moved.shiftKey),
           ]),
         );
+        const guided = gesture.kind === 'move' && !(moved.metaKey || moved.ctrlKey);
+        const snapped = guided
+          ? guidedMove(
+              moving.map((each) => ({ bounds: each.bounds, place: placed.get(each.name) })),
+              objects
+                .filter((each) => !moving.includes(each))
+                .map((each) => ({
+                  bounds: each.bounds,
+                  place: edits.places.get(objectKey(index, each.name)),
+                })),
+              pageBox,
+              snap,
+            )
+          : null;
+        const { x, y } = snapped?.by ?? { x: 0, y: 0 };
+        last =
+          x === 0 && y === 0
+            ? placed
+            : new Map(
+                [...placed].map(([name, place]) => [name, ObjectPlace.moved(place, { x, y })]),
+              );
+        setGuides(snapped?.guides ?? NO_GUIDES);
         setDrafts(last);
       },
       end: (_, cancelled) => {
         const done = last;
         cancel.current = null;
         setDrafts(null);
+        setGuides(NO_GUIDES);
         // A press on one of several that never became a drag selects it alone.
         if (!cancelled && !dragging && moving.length > 1) select(object);
         if (cancelled || !dragging || !done) return;
@@ -254,6 +291,7 @@ export function usePdfPageObjects({
       stopFollowing();
       cancel.current = null;
       setDrafts(null);
+      setGuides(NO_GUIDES);
     };
   };
 
@@ -360,7 +398,7 @@ export function usePdfPageObjects({
   const leave = () => setHovered(null);
 
   return {
-    ...{ objects, picked, selected, cropping, hovered, rectangle, placeOf },
+    ...{ objects, picked, selected, cropping, hovered, rectangle, guides, placeOf },
     ...{ onPress, onHover, leave, startDrag, onKey, focus },
   };
 }

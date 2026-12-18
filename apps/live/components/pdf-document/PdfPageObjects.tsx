@@ -5,10 +5,11 @@
 // object under the pointer is outlined in the focus colour; the selected one shows its outline, four corner and four
 // side handles and a rotate handle above its top, each a 24 px target, 44 on touch. A picture in cropping shows its
 // outline as uncut dashed and hollow handles that cut its sides, and no rotate handle. Several selected each show their
-// outline and no handles; a drag from where no object is shows its rectangle dashed. Each object is a button to
+// outline and no handles; a drag from where no object is shows its rectangle dashed; a move shows the smart guides it
+// meets as thin lines across the page. Each object is a button to
 // assistive technology, named by what it is and its page, reached by ⇥ in the order the page draws them; focused, it
 // is selected and takes the keys that move, resize and delete it. Nothing of the file is drawn as markup.
-import { useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   ObjectPlace,
   PageView,
@@ -18,6 +19,7 @@ import {
   type PdfEngine,
 } from '@livedoc/pdf-documents';
 import { objectHandlePlaces, uncutCorners } from '@/lib/pdf-document/pdf-object-gesture';
+import { pageBoxOf } from '@/lib/pdf-document/pdf-typed';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
 import { usePdfPageObjects } from '@/lib/pdf-document/usePdfPageObjects';
@@ -48,6 +50,7 @@ export function PdfPageObjects({
   height,
   gap,
   reach,
+  snap,
   drawnBy,
 }: {
   engine: Pick<PdfEngine, 'pageObjects'>;
@@ -62,6 +65,8 @@ export function PdfPageObjects({
   gap: number;
   // How far from an outline a press still reaches its object, in view units.
   reach: number;
+  // PDF_GUIDE_SNAP_PX in view units at the page's scale.
+  snap: number;
   drawnBy: PdfPageDrawer | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -72,11 +77,12 @@ export function PdfPageObjects({
       y: ((event.clientY - rect.top) / (rect.height || 1)) * height,
     };
   };
+  const pageBox = useMemo(() => pageBoxOf(matrix, { width, height }), [matrix, width, height]);
   const page = usePdfPageObjects({
-    ...{ engine, edits, index, matrix, drawnBy, reach, viewOf },
+    ...{ engine, edits, index, matrix, drawnBy, reach, snap, pageBox, viewOf },
     active: true,
   });
-  const { objects, picked, selected, hovered, cropping, rectangle } = page;
+  const { objects, picked, selected, hovered, cropping, rectangle, guides } = page;
   const isPicked = (object: PageObject) => picked.some(({ name }) => name === object.name);
   const pointsOf = (corners: readonly PagePoint[]) =>
     corners
@@ -155,6 +161,33 @@ export function PdfPageObjects({
             className="pointer-events-none fill-transparent stroke-(--office-focus)"
           />
         ) : null}
+        {guides.map(({ axis, position, start, end }) => {
+          const [from, to] = (
+            axis === 'x'
+              ? [
+                  { x: position, y: start },
+                  { x: position, y: end },
+                ]
+              : [
+                  { x: start, y: position },
+                  { x: end, y: position },
+                ]
+          ).map((point) => PageView.toView(matrix, point));
+          return (
+            <line
+              key={`${axis}:${position}`}
+              aria-hidden="true"
+              data-pdf-object-guide={axis}
+              x1={from!.x}
+              y1={from!.y}
+              x2={to!.x}
+              y2={to!.y}
+              vectorEffect="non-scaling-stroke"
+              strokeWidth={1}
+              className="pointer-events-none stroke-(--office-focus)"
+            />
+          );
+        })}
         {selected && cropping ? (
           <polygon
             aria-hidden="true"

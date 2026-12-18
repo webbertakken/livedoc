@@ -21,9 +21,25 @@ export type AlignmentGuide = {
 // candidate plus every matched neighbour on the perpendicular axis.
 // Lines at the same axis + position are merged into one.
 export function alignmentGuides(
-  candidate: { x: number; y: number; width: number; height: number },
+  candidate: GuideBox,
   elements: Element[],
   excludeIds: Set<ElementId>,
+  epsilon = 0.5,
+): AlignmentGuide[] {
+  return boxAlignmentGuides(candidate, guideBoxesOf(elements, excludeIds), epsilon);
+}
+
+// A box a guide is measured against: its left (x), its top or bottom (y), its width and height.
+export type GuideBox = { x: number; y: number; width: number; height: number };
+
+// The boxed elements a guide is measured against, less those excluded.
+export const guideBoxesOf = (elements: Element[], excludeIds: Set<ElementId>): GuideBox[] =>
+  elements.filter((el): el is BoxedElement => isBoxed(el) && !excludeIds.has(el.id));
+
+// The same guides against plain boxes, whatever drew them (a PDF page's pictures and shapes, its box and margins).
+export function boxAlignmentGuides(
+  candidate: GuideBox,
+  boxes: readonly GuideBox[],
   epsilon = 0.5,
 ): AlignmentGuide[] {
   const candidateXs = [
@@ -65,8 +81,7 @@ export function alignmentGuides(
   const xStart = [candidateTop, candidateTop, candidateTop];
   const xEnd = [candidateBottom, candidateBottom, candidateBottom];
   const xMatched = [false, false, false];
-  for (const el of elements) {
-    if (!isBoxed(el) || excludeIds.has(el.id)) continue;
+  for (const el of boxes) {
     const e0 = el.x;
     const e1 = el.x + el.width / 2;
     const e2 = el.x + el.width;
@@ -92,8 +107,7 @@ export function alignmentGuides(
   const yStart = [candidateLeft, candidateLeft, candidateLeft];
   const yEnd = [candidateRight, candidateRight, candidateRight];
   const yMatched = [false, false, false];
-  for (const el of elements) {
-    if (!isBoxed(el) || excludeIds.has(el.id)) continue;
+  for (const el of boxes) {
     const e0 = el.y;
     const e1 = el.y + el.height / 2;
     const e2 = el.y + el.height;

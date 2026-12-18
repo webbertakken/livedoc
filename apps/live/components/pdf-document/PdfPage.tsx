@@ -21,6 +21,7 @@ import {
   PageReading,
   PageView,
   PDF_MARK_OUTLINE_PX,
+  PDF_GUIDE_SNAP_PX,
   PDF_MARK_REACH_PX,
   PDF_ROTATE_HANDLE_GAP_PX,
   type LinkTarget,
@@ -576,6 +577,7 @@ export const PdfPage = memo(function PdfPage({
           height={shown.height}
           gap={PDF_ROTATE_HANDLE_GAP_PX / cssPerPoint}
           reach={PDF_MARK_REACH_PX / cssPerPoint}
+          snap={PDF_GUIDE_SNAP_PX / cssPerPoint}
           drawnBy={drawnBy}
         />
       ) : null}
