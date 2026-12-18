@@ -48,9 +48,12 @@ beforeEach(() => {
 });
 afterEach(() => restore());
 
-function draw() {
+function draw(selected: string | null = null) {
   const onDraw = vi.fn<(rect: ObjectBounds, anchor: Box) => void>();
   const onEdit = vi.fn<(pressed: PdfLinkPressed, anchor: Box) => void>();
+  const onPlace =
+    vi.fn<(pressed: PdfLinkPressed, rect: ObjectBounds, change: 'moved' | 'resized') => void>();
+  const onRemove = vi.fn<(pressed: PdfLinkPressed) => void>();
   render(
     <PdfPageLinkTool
       matrix={UPRIGHT}
@@ -61,10 +64,13 @@ function draw() {
       nameOf={(target) => (target.kind === 'place' ? 'Link to page 2' : 'Link to an address')}
       onDraw={onDraw}
       onEdit={onEdit}
+      selected={selected}
+      onPlace={onPlace}
+      onRemove={onRemove}
     />,
   );
   const layer = document.querySelector<HTMLElement>('[data-pdf-link-tool]')!;
-  return { onDraw, onEdit, layer };
+  return { onDraw, onEdit, onPlace, onRemove, layer };
 }
 
 describe('the Link tool over a page', () => {
@@ -133,6 +139,8 @@ describe('the Link tool over a page', () => {
         nameOf={() => 'Link to an address'}
         onDraw={onDraw}
         onEdit={onEdit}
+        onPlace={vi.fn()}
+        onRemove={vi.fn()}
       />,
     );
     const outline = document.querySelector<HTMLElement>('[data-pdf-file-link-outline]')!;
@@ -141,5 +149,82 @@ describe('the Link tool over a page', () => {
     expect(screen.queryByRole('button')).toBeNull();
     expect(onDraw).not.toHaveBeenCalled();
     expect(onEdit).not.toHaveBeenCalled();
+  });
+
+  // objects.md "Links": Moving and resizing.
+  it('moves a link with a drag, opening no editor, and hands on its rectangle in page space', () => {
+    const { onEdit, onPlace } = draw();
+    const link = screen.getByRole('button', { name: 'Edit link to page 2' });
+    fireEvent.pointerDown(link, { button: 0, clientX: 350, clientY: 682, pointerId: 1 });
+    fireEvent.pointerMove(link, { clientX: 360, clientY: 662, pointerId: 1 });
+    fireEvent.pointerUp(link, { clientX: 360, clientY: 662, pointerId: 1 });
+    fireEvent.click(link);
+    expect(onPlace).toHaveBeenCalledWith(
+      { kind: 'added', link: ADDED },
+      [310, 120, 410, 140],
+      'moved',
+    );
+    expect(onEdit).not.toHaveBeenCalled();
+  });
+
+  it('resizes the selected link by a handle, and shows no handles on another', () => {
+    const { onPlace } = draw(ADDED.name);
+    const handles = document.querySelectorAll<HTMLElement>('[data-pdf-link-handle]');
+    expect(handles).toHaveLength(8);
+    const corner = document.querySelector<HTMLElement>('[data-pdf-link-handle="se"]')!;
+    fireEvent.pointerDown(corner, { button: 0, clientX: 400, clientY: 692, pointerId: 1 });
+    fireEvent.pointerMove(corner, { clientX: 450, clientY: 712, pointerId: 1 });
+    fireEvent.pointerUp(corner, { clientX: 450, clientY: 712, pointerId: 1 });
+    const [pressed, rect, change] = onPlace.mock.calls[0]!;
+    expect(pressed).toEqual({ kind: 'added', link: ADDED });
+    expect(rect.map((side) => Math.round(side * 1e6) / 1e6)).toEqual([300, 80, 450, 120]);
+    expect(change).toBe('resized');
+  });
+
+  it('moves a focused link with the arrow keys, further with shift, and deletes it with Delete', () => {
+    const { onPlace, onRemove } = draw();
+    const link = screen.getByRole('button', { name: 'Edit link to page 2' });
+    fireEvent.keyDown(link, { key: 'ArrowRight' });
+    fireEvent.keyDown(link, { key: 'ArrowUp', shiftKey: true });
+    expect(onPlace.mock.calls.map(([, rect]) => rect)).toEqual([
+      [301, 100, 401, 120],
+      [300, 110, 400, 130],
+    ]);
+    fireEvent.keyDown(link, { key: 'Delete' });
+    expect(onRemove).toHaveBeenCalledWith({ kind: 'added', link: ADDED });
+  });
+
+  it('never moves a link of the file to an action, only opens it', () => {
+    const onPlace = vi.fn();
+    const onEdit = vi.fn();
+    const action: PageLink = {
+      id: 'o:9',
+      rect: [72, 600, 216, 618],
+      target: { kind: 'action', action: 'launch' },
+    };
+    render(
+      <PdfPageLinkTool
+        matrix={UPRIGHT}
+        width={612}
+        height={792}
+        fileLinks={[action]}
+        added={[]}
+        nameOf={() => 'Link to an action'}
+        onDraw={vi.fn()}
+        onEdit={onEdit}
+        selected="o:9"
+        onPlace={onPlace}
+        onRemove={vi.fn()}
+      />,
+    );
+    const link = screen.getByRole('button', { name: 'Edit link to an action' });
+    expect(document.querySelectorAll('[data-pdf-link-handle]')).toHaveLength(0);
+    fireEvent.pointerDown(link, { button: 0, clientX: 100, clientY: 180, pointerId: 1 });
+    fireEvent.pointerMove(link, { clientX: 160, clientY: 180, pointerId: 1 });
+    fireEvent.pointerUp(link, { clientX: 160, clientY: 180, pointerId: 1 });
+    fireEvent.keyDown(link, { key: 'ArrowRight' });
+    fireEvent.click(link);
+    expect(onPlace).not.toHaveBeenCalled();
+    expect(onEdit).toHaveBeenCalledTimes(1);
   });
 });

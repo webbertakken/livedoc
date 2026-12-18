@@ -3,7 +3,8 @@
 **Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
 replacing, describing, cropping and saving a picture; restyling and adding a shape; selecting several, ordering,
 aligning, distributing and matching their sizes; adding a link to a page, a web address or a LiveDoc document with
-the Link tool; changing where a link goes, the file's own or one added, removing it, and Remove all links.**
+the Link tool; changing where a link goes, the file's own or one added, moving, resizing or removing it, and Remove
+all links.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -244,6 +245,15 @@ page furniture: followed in every mode, changed in Editing.
     link is deleted (`removed`, kind `link`) and a link with its rectangle and the new target is added in its place,
     as one step of undo; applying an empty Link deletes it. Its border and pressed look are not carried over
     `(default)`.
+  - **Moving and resizing** `(default)`: the link last pressed is the **selected link**, showing four corner and four
+    side handles, as an object's ([Placing](#placing)). A drag of any link past `PDF_DRAG_SLOP_PX` moves it and
+    selects it, opening no editor; a handle's drag moves its side or corner, the opposite one staying. Each is shown as
+    an outline as it goes and written once let go, one step of undo, the rectangle held on its page and never narrower
+    than `PDF_OBJECT_MIN_SIZE_PT`. Escape during a drag puts it back. A link of the file moved or resized becomes
+    one LiveDoc added, as when changed; one to a file, an action or an address never opened is not moved or resized,
+    only retargeted or deleted `(default)`; one to a point on a page, moved, goes to the page's top as every link LiveDoc
+    adds does `(default)`. Arrow keys on a focused link move it `PDF_MARK_NUDGE_PT`, ⇧
+    `PDF_MARK_NUDGE_FAR_PT`; Delete or Backspace deletes it.
 - **A link LiveDoc added** is followed as one of the file's, in every mode, and named for where it goes
   ([Reading surface](reading-surface.md#following-a-link)).
 - **Locked**: a locked link is not moved, resized or retargeted until unlocked.
@@ -326,7 +336,8 @@ page furniture: followed in every mode, changed in Editing.
 Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`,
   `Pdf · Exported · Picture`. Never an address or a description.
 - A link is counted by where it goes `(default)`: `Pdf · Added · Link.<Page|Address|Document>`, and
-  `Pdf · Changed · Link.<Page|Address|Document>` when where it goes is changed; `Pdf · Deleted · Link`;
+  `Pdf · Changed · Link.<Page|Address|Document>` when where it goes is changed, `Pdf · Changed · Link.<Moved|Resized>`;
+  `Pdf · Deleted · Link`;
   `Pdf · Deleted · AllLinks` for Remove all links.
 - A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
   `Pdf · Added · PictureDropped`, `Pdf · Added · PicturePasted`.
@@ -339,7 +350,8 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
   `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,
   `[pdf] link-address-refused reason=<scheme|length>`, `[pdf] link-added page=<n> to=<page|address|document>`,
   `[pdf] link-changed page=<n> to=<page|address|document>`, `[pdf] link-removed page=<n>`,
-  `[pdf] links-written count=<n> lost=<n>`, `[pdf] links-removed count=<n>`, `[pdf] links-removed-failed`.
+  `[pdf] links-written count=<n> lost=<n>`, `[pdf] links-removed count=<n>`, `[pdf] links-removed-failed`,
+  `[pdf] link-placed page=<n> change=<moved|resized>`.
 
 ## Errors
 

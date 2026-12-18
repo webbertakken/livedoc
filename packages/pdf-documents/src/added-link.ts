@@ -61,6 +61,17 @@ export const AddedLink = {
   /** Where it goes, as one of the checked shapes; null where the value is none. */
   toOf,
 
+  /**
+   * Where a link of the file goes, as an added link holds it: a page, or an address a reader opens; null for a file, an
+   * action or an address never opened, which no added link holds (objects.md "Links": Moving and resizing).
+   */
+  toOfTarget: (target: LinkTarget): AddedLinkTo | null =>
+    target.kind === 'place'
+      ? { page: target.page }
+      : target.kind === 'address'
+        ? { address: target.address }
+        : null,
+
   /** Where a press on it leads, as a link of the file does: a page at its top, or the address. */
   target: (to: AddedLinkTo): LinkTarget =>
     'page' in to

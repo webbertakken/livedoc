@@ -1999,9 +1999,12 @@ export const PDF_LINKS_ADDED = chart(
 export const PDF_LINKS_CHANGED = chart(
   'Pdf',
   'Changed',
-  'PDF Links Retargeted',
-  'Where a link added to a PDF page goes, changed in Editing, by where it goes now.',
-  { types: ['Link.Page', 'Link.Address', 'Link.Document'], rising: 'neutral' },
+  'PDF Links Changed',
+  'A link of a PDF page changed in Editing: where it goes now, or moved or resized.',
+  {
+    types: ['Link.Page', 'Link.Address', 'Link.Document', 'Link.Moved', 'Link.Resized'],
+    rising: 'neutral',
+  },
 );
 
 // objects.md "Telemetry and observability": a picture of a PDF page saved as the file holds it.

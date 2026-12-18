@@ -51,6 +51,20 @@ describe('AddedLink', () => {
     });
   });
 
+  it('carries a file link’s page or address, and nothing else', () => {
+    expect(AddedLink.toOfTarget({ kind: 'place', page: PAGE, x: 10, y: 20 })).toEqual({
+      page: PAGE,
+    });
+    expect(AddedLink.toOfTarget({ kind: 'address', address: 'https://a.b/' })).toEqual({
+      address: 'https://a.b/',
+    });
+    expect(AddedLink.toOfTarget({ kind: 'file', path: 'a.pdf' })).toBeNull();
+    expect(AddedLink.toOfTarget({ kind: 'action', action: 'launch' })).toBeNull();
+    expect(
+      AddedLink.toOfTarget({ kind: 'refused', reason: 'link_scheme_refused', address: 'x:y' }),
+    ).toBeNull();
+  });
+
   it('draws a rectangle between two corners, held within the page, none under the narrowest side', () => {
     const page = [0, 0, 612, 792] as const;
     expect(AddedLink.drawn({ x: 200, y: 100 }, { x: 50, y: 300 }, page)).toEqual([
@@ -88,6 +102,13 @@ describe('an added link in the live changes', () => {
     if (!retargeted.ok) throw new Error('refused');
     PdfChangeset.apply(doc, retargeted.back);
     expect(PdfLiveChanges.addedLinks(doc)[0]!.to).toEqual({ page: PAGE });
+
+    // Moved: only its rectangle set, where it goes kept.
+    PdfChangeset.apply(doc, [PdfChange.placeLink(PAGE, name, [20, 30, 120, 50])]);
+    expect(PdfLiveChanges.addedLinks(doc)[0]).toMatchObject({
+      rect: [20, 30, 120, 50],
+      to: { page: PAGE },
+    });
 
     PdfChangeset.apply(doc, [PdfChange.removeAddedObject(PAGE, name)]);
     expect(PdfLiveChanges.addedLinks(doc)).toEqual([]);

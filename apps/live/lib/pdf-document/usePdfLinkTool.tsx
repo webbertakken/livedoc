@@ -61,7 +61,28 @@ export type PdfPageLinking = {
   readonly tool: PdfTextBoxTool;
   readonly onDraw: (index: number, rect: ObjectBounds, anchor: Box) => void;
   readonly onEdit: (index: number, pressed: PdfLinkPressed, anchor: Box) => void;
+  /** The selected link, which shows its handles; null for none. */
+  readonly selected: PdfLinkSelected | null;
+  /** A link moved or resized to `rect`, in page space. */
+  readonly onPlace: (
+    index: number,
+    pressed: PdfLinkPressed,
+    rect: ObjectBounds,
+    change: PdfLinkPlaced,
+  ) => void;
+  /** A link deleted with Delete or Backspace. */
+  readonly onRemove: (index: number, pressed: PdfLinkPressed) => void;
 };
+
+/** The selected link: its page's index, and its key (an added link's name, a file link's id). */
+export type PdfLinkSelected = { readonly index: number; readonly key: string };
+
+/** How a link was placed. */
+export type PdfLinkPlaced = 'moved' | 'resized';
+
+/** A pressed link's key: an added link's name, a file link's id. */
+export const keyOf = (pressed: PdfLinkPressed): string =>
+  pressed.kind === 'added' ? pressed.link.name : pressed.link.id;
 
 /** A link pressed with the Link tool: one LiveDoc added, by its name, or one of the file's own, by its id. */
 export type PdfLinkPressed =
@@ -122,6 +143,8 @@ export function usePdfLinkTool(
   const [tool] = useState(PdfTextBoxTool.create);
   const inHand = useSyncExternalStore(tool.subscribe, tool.inHand, () => false);
   const [editing, setEditing] = useState<Editing | null>(null);
+  // The link last pressed or placed: it shows its handles while the tool is in hand.
+  const [selected, setSelected] = useState<PdfLinkSelected | null>(null);
   const offered = writable && inEditing && live !== null;
 
   // Leaving Editing, or losing the right to change the page, puts the tool down; the editor shows only while offered.
@@ -143,27 +166,6 @@ export function usePdfLinkTool(
     return () => window.removeEventListener('keydown', onKey);
   }, [inHand, tool]);
 
-  const linking = useMemo(
-    (): PdfPageLinking | null =>
-      offered
-        ? {
-            tool,
-            onDraw: (index, rect, anchor) =>
-              setEditing({ nonce: Date.now(), index, pressed: null, rect, anchor, href: '' }),
-            onEdit: (index, pressed, anchor) =>
-              setEditing({
-                nonce: Date.now(),
-                index,
-                pressed,
-                rect: pressed.link.rect,
-                anchor,
-                href: pdfTargetHref(pressed.link.target, live.pages),
-              }),
-          }
-        : null,
-    [offered, tool, live],
-  );
-
   const write = useCallback(
     (index: number, changes: readonly PdfChange[]): boolean => {
       const page = live?.pages[index]?.name;
@@ -180,6 +182,71 @@ export function usePdfLinkTool(
   );
 
   const close = useCallback(() => setEditing(null), []);
+
+  // objects.md "Links": Moving and resizing. A link of the file placed becomes one LiveDoc added, selected by its name.
+  const place = useCallback(
+    (index: number, pressed: PdfLinkPressed, rect: ObjectBounds, change: PdfLinkPlaced) => {
+      const page = live?.pages[index]?.name;
+      if (!page) return;
+      let changes: PdfChange[];
+      let key: string;
+      if (pressed.kind === 'added') {
+        changes = [PdfChange.placeLink(page, pressed.link.name, rect)];
+        key = pressed.link.name;
+      } else {
+        const to = AddedLink.toOfTarget(pressed.link.target);
+        if (!to) return;
+        const name = AddedName.fresh();
+        changes = [
+          PdfChange.removeFromFile(pressed.link.id, 'link'),
+          PdfChange.addLink(page, name, AddedLink.of(rect, to)),
+        ];
+        key = name;
+      }
+      if (!write(index, changes)) return;
+      setSelected({ index, key });
+      track('Pdf', 'Changed', `Link.${change === 'moved' ? 'Moved' : 'Resized'}`);
+      debugLog(`[pdf] link-placed page=${index + 1} change=${change}`);
+    },
+    [live, write],
+  );
+
+  const remove = useCallback(
+    (index: number, pressed: PdfLinkPressed) => {
+      const page = live?.pages[index]?.name;
+      if (!page || !write(index, [removalOf(page, pressed)])) return;
+      setSelected(null);
+      track('Pdf', 'Deleted', 'Link');
+      debugLog(`[pdf] link-removed page=${index + 1}`);
+    },
+    [live, write],
+  );
+
+  const linking = useMemo(
+    (): PdfPageLinking | null =>
+      offered
+        ? {
+            tool,
+            selected: inHand ? selected : null,
+            onDraw: (index, rect, anchor) =>
+              setEditing({ nonce: Date.now(), index, pressed: null, rect, anchor, href: '' }),
+            onEdit: (index, pressed, anchor) => {
+              setSelected({ index, key: keyOf(pressed) });
+              setEditing({
+                nonce: Date.now(),
+                index,
+                pressed,
+                rect: pressed.link.rect,
+                anchor,
+                href: pdfTargetHref(pressed.link.target, live.pages),
+              });
+            },
+            onPlace: place,
+            onRemove: remove,
+          }
+        : null,
+    [offered, tool, live, inHand, selected, place, remove],
+  );
 
   const apply = useCallback(
     (_text: string | null, typed: string): string | null => {
