@@ -198,16 +198,22 @@ export function PdfPageTextEditing({
           })
     )
       .then(async (answer) => {
-        if (opening.current === pending) opening.current = null;
+        // Still opening until the keys typed meanwhile are in the box: until then keys and Escape reach `pending`.
+        const opened = () => {
+          if (opening.current === pending) opening.current = null;
+        };
         if (!answer) {
+          opened();
           debugLog(`[pdf] text-edit-failed page=${index + 1} reason=gone`);
           return;
         }
         const words = await wordsToChange(confirm, edits, index, box, answer, current);
         if (!words) {
+          opened();
           field.current?.blur();
           return;
         }
+        opened();
         typed.current = false;
         setOpen({ box, laid: answer });
         const plain = BoxText.plain(words);
