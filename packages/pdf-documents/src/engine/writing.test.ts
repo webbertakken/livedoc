@@ -831,6 +831,20 @@ describe('a page that names its list of marks as an object of its own', () => {
   });
 });
 
+// marks.md "Changing a mark": Arrange, In the file. A page's marks are written in their rank order.
+describe('writing marks arranged', () => {
+  it('lists a page’s marks in the order they are drawn, an order given standing at it', async () => {
+    const pages = opened(await engine.open(stored));
+    const result = await bakeWith([
+      await highlightOn(0, pages, 'mark-a'),
+      await highlightOn(0, pages, 'mark-b'),
+      { root: 'marks', id: 'mark-a', set: { order: 2_000_000 }, unset: [] },
+    ]);
+    opened(await engine.open(result.bytes));
+    expect((await engine.fileMarks(0)).map((mark) => mark.id)).toEqual(['mark-b', 'mark-a']);
+  });
+});
+
 // saving.md "Addition or rewrite": pages turned are a rewrite; what Reviewing added is appended to it.
 describe('a rewrite', () => {
   it('turns the page in the file, then appends the mark to the page it was made on', async ({

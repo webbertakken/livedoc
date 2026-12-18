@@ -359,6 +359,22 @@ written into the file as a standard annotation, so any reader shows it. The rese
     but reads `Rotate` only as a multiple of 90; MuPDF writes `Rotate` at any angle. How Acrobat writes a stamp turned
     30° is unverified: no Acrobat-made file of one has been read.
 - **Arrange**: bring forward, send backward, to front, to back, among the marks of its page.
+  - **A mark's rank** `(default)`: one the file draws as it arrived stands at its place among the page's marks
+    LiveDoc reads, in the order the file lists them; one LiveDoc draws, made here or taken as LiveDoc's, at
+    `PDF_MARK_MADE_RANK` and on, in the order they were made (then by id). A mark given an order holds it as `order`,
+    any finite number, kept in the live changes alone. LiveDoc draws its marks from the lowest rank up, above the
+    marks the file draws.
+  - **The steps** `(default)`: with Select in hand and marks selected, **Format > Arrange**'s Bring to front, Bring
+    forward, Send backward and Send to back order them among the page's marks as the same steps order objects
+    ([Arranging](objects.md#arranging)), several moving as one, their own order kept, each dimmed where they stand
+    there already; each is one step of undo, and the pages have the keys.
+  - **Past a mark the file draws** `(default)`: a step that moves a mark past one of the file's own marks the file
+    still draws takes that mark as LiveDoc's in the same step, as changing it does, so LiveDoc draws both in order.
+  - **Share roles** `(default)`: an Editor arranges any marks; a Participant only their own, among the marks LiveDoc
+    draws, the file's own staying beneath, as a Participant changes no other mark. A locked mark selected refuses the
+    step whole, as any change.
+  - **In the file** `(default)`: the marks LiveDoc writes are written into the page's `Annots` in rank order, after
+    the file's own it leaves as they are.
 - **Group**: several selected marks become one that moves and is answered as one; **Ungroup** undoes it.
   - Format > Group, with two or more marks selected, gives each the same new **group** (a fresh id), one step of
     undo; a mark already in a group leaves it for the new one. Format > Ungroup, with a selected mark in a group,
@@ -679,6 +695,7 @@ question mark. The research is [Every script in a mark's words](../../research/p
 | ------------------------------------ | ------------------- | -------------------------------------------------------------------------------------------------- |
 | `PDF_MAX_MARKS`                      | 20,000              | `(default)` Marks in one PDF document ([PDF document](pdf-document.md#limits))                     |
 | `PDF_PAGE_MAX_MARKS`                 | 5,000               | `(default)` Marks read on one page; a page past it reads its first, and the rest still draw        |
+| `PDF_MARK_MADE_RANK`                 | 1,000,000           | `(default)` The rank the marks LiveDoc draws stand from: above every mark a page can list          |
 | `PDF_MARK_TEXT_MAX_CHARS`            | 10,000              | `(default)` A Text mark's or a note's words; longer belongs in a document                          |
 | `PDF_MARK_SUBJECT_MAX_CHARS`         | 64                  | `(default)` A mark's subject                                                                       |
 | `PDF_DRAWING_MAX_POINTS`             | 20,000              | `(default)` One Drawing; more strokes start a new mark                                             |
@@ -759,12 +776,12 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   Strikethrough and Insert text; the tool taken in hand is `Tool.Stamp`. Never a mark's
   words, a stamp's name or a file's name.
 - A move is counted once a drag or a key press, `Mark.Moved`; a resize the same, `Mark.Resized`; a restyle once a
-  pick or a choice, `Mark.Restyled`; a deletion once a mark, `Mark.<Kind>` of its kind; an erase once a drag that rubs out any stroke, `Mark.Erased`, and
+  pick or a choice, `Mark.Restyled`; an Arrange step once, `Mark.Arranged` `(default)`; a deletion once a mark, `Mark.<Kind>` of its kind; an erase once a drag that rubs out any stroke, `Mark.Erased`, and
   the tool `Tool.Erase`.
 - Fingerprints: `[pdf] mark-added kind=<kind>`, `[pdf] mark-refused name=<name>`,
   `[pdf] marks-moved count=<n>` (a drag or a key press), `[pdf] marks-boxed count=<n>` (a box drawn from empty space), `[pdf] mark-resized kind=<kind>`,
   `[pdf] marks-restyled count=<n> look=<colour|opacity|width|style|fill|end|size|align|comb|font|glyph>` (a pick or a choice),
-  `[pdf] marks-deleted count=<n>`, `[pdf] marks-grouped count=<n>`, `[pdf] marks-ungrouped count=<n>`, `[pdf] tool-look kind=<kind> look=<width|style|fill>` (a tool's line chosen),
+  `[pdf] marks-deleted count=<n>`, `[pdf] marks-grouped count=<n>`, `[pdf] marks-ungrouped count=<n>`, `[pdf] marks-arranged count=<n> step=<front|forward|backward|back> taken=<n>`, `[pdf] tool-look kind=<kind> look=<width|style|fill>` (a tool's line chosen),
   `[pdf] marks-read count=<n> unknown=<n>` (per open), `[pdf] drawing-joined strokes=<n>` (a stroke joined to a
   Drawing), `[pdf] typing-dropped kind=<kind>` (a Note, an Insert text, a Replace text, a Text or a Callout ended with nothing typed),
   `[pdf] insert-refused reason=no_text page=<n>` (an Insert text pressed where the page has no text),

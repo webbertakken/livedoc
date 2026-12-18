@@ -564,3 +564,43 @@ test('a locked mark is not moved or deleted until unlocked', async ({ page, page
 
   expectNoPageErrors(pageErrors);
 });
+
+// marks.md "Changing a mark": Arrange. The rectangle drawn first is brought to the front, drawn after the arrow, with
+// Bring to front then dimmed; one step of Undo puts it back beneath.
+test('a mark is brought to the front with Format > Arrange, and undone', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Arrange.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const kind = (name: string) => page.locator(`${PAGE_ONE} [data-pdf-mark-kind="${name}"]`);
+  const drawn = () =>
+    page
+      .locator(`${PAGE_ONE} [data-pdf-mark-kind]`)
+      .evaluateAll((marks) => marks.map((mark) => mark.getAttribute('data-pdf-mark-kind')));
+  await (await officeMenuItem(page, ['Insert', 'Shape', 'Rectangle'])).click();
+  await drag(page, first, [0.5, 0.15], [0.75, 0.25]);
+  await (await officeMenuItem(page, ['Insert', 'Shape', 'Arrow'])).click();
+  await drag(page, first, [0.15, 0.32], [0.4, 0.32]);
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('v');
+  await expect.poll(drawn).toEqual(['rectangle', 'arrow']);
+
+  await page.mouse.click(...(await leftEdge(kind('rectangle'))));
+  await expect(await officeMenuItem(page, ['Format', 'Arrange', 'Send to back'])).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await (await officeMenuItem(page, ['Format', 'Arrange', 'Bring to front'])).click();
+  await expect.poll(drawn).toEqual(['arrow', 'rectangle']);
+  await expect(await officeMenuItem(page, ['Format', 'Arrange', 'Bring to front'])).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: test.info().outputPath('pdf-mark-arranged.png') });
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(drawn).toEqual(['rectangle', 'arrow']);
+  expectNoPageErrors(pageErrors);
+});

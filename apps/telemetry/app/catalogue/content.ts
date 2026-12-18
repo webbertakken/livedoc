@@ -2245,6 +2245,7 @@ export const PDF_MARKS_CHANGED = chart(
       'Mark.Resized',
       'Mark.Restyled',
       'Mark.Grouped',
+      'Mark.Arranged',
       'Mark.Ungrouped',
       'Mark.Locked',
       'Mark.Unlocked',

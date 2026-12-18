@@ -52,6 +52,7 @@ import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
 import { usePdfMarkRestyle } from '@/lib/pdf-document/usePdfMarkRestyle';
 import { usePdfKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
+import { usePdfMarkOrder } from '@/lib/pdf-document/usePdfMarkOrder';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfMarkTools } from '@/lib/pdf-document/usePdfMarkTools';
 import { isFillTool } from '@/lib/pdf-document/pdf-fill-pick';
@@ -500,6 +501,19 @@ export function PdfDocumentSurface({
     clearText: textSelection.clear,
     focusPages: focusPagesElement,
   });
+  // "Changing a mark": Arrange, the selected marks among their page's.
+  const markOrder = usePdfMarkOrder({
+    ready,
+    marks: changeable,
+    chosen: markSelection.chosen,
+    marking,
+    takesFileMarks: level === 'edit',
+    focusPages: focusPagesElement,
+  });
+  const markSelectionActions = useMemo(
+    () => ({ ...markSelection.actions, ...markOrder }),
+    [markSelection.actions, markOrder],
+  );
   // signing.md "Certificate signatures", "A time stamp alone": signing with a certificate, a time stamp alone, and a
   // visible signature's place.
   const { certificateSigning, timeStamping, certificatePlace, verificationAdding } =
@@ -696,7 +710,7 @@ export function PdfDocumentSurface({
     darkPages: darkPages.actions,
     fullScreen: fullScreen.actions,
     tools: tools.actions,
-    selection: markSelection.actions,
+    selection: markSelectionActions,
     restyle: markRestyle.actions,
     text: textActions,
     lines: tools.lineActions,

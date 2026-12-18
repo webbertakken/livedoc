@@ -2,7 +2,7 @@
 // renewed whenever the live changes' marks change, whoever changed them. A snapshot is the same object until then, so
 // a page redraws only when a mark on the document changed.
 import type * as Y from 'yjs';
-import { PdfLiveChanges, type Mark, type PageName } from '@livedoc/pdf-documents';
+import { MarkOrder, PdfLiveChanges, type Mark, type PageName } from '@livedoc/pdf-documents';
 
 export type PdfMarksByPage = ReadonlyMap<PageName, readonly Mark[]>;
 
@@ -19,7 +19,8 @@ export const marksOnPage = (marks: PdfMarksByPage, page: PageName): readonly Mar
 
 function byPage(doc: Y.Doc): PdfMarksByPage {
   const pages = new Map<PageName, Mark[]>();
-  for (const mark of PdfLiveChanges.marks(doc)) {
+  // Each page's in the order LiveDoc draws them (marks.md "Changing a mark": Arrange).
+  for (const mark of MarkOrder.drawn(PdfLiveChanges.marks(doc))) {
     const held = pages.get(mark.page);
     if (held) held.push(mark);
     else pages.set(mark.page, [mark]);
