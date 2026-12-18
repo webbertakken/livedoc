@@ -2,13 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileLinksOf, linksPdf, textPdf } from '@livedoc/pdf-documents/testing';
+import { addressesPdf, fileLinksOf, linksPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import {
   chooseEditing,
   chooseMode,
   downloadedPdf,
   dropPdf,
+  PAGE_ONE,
   pageOneDrawn,
   withEditing,
 } from './pdf-document-pages';
@@ -239,5 +240,117 @@ test('a link is made visible and locked, drawn in every mode and written so', as
   await page.keyboard.press('Escape');
   await chooseMode(page, 'Viewing');
   await expect(first.locator('[data-pdf-link-look="rectangle"]')).toBeVisible();
+  expectNoPageErrors(pageErrors);
+});
+
+// Linking text (objects.md "Links": Linking text): words selected in a text box, the toolbar's Link opens the link
+// editor on them at once; applied, the line is a link of its own, around the words, followed in Viewing.
+test('words selected in a text box are linked to a page by taking the Link tool up', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Text links.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  // "The quick" selected in the first line's box.
+  const line = page.locator(`${PAGE_ONE} [data-pdf-text-box]`).first();
+  const lineBox = (await line.boundingBox())!;
+  await line.click({ position: { x: 4, y: lineBox.height / 2 } });
+  const field = page.locator(`${PAGE_ONE} [data-pdf-text-field]`);
+  await expect(field).toBeFocused();
+  await field.press('Home');
+  for (let step = 0; step < 'The quick'.length; step += 1) await field.press('Shift+ArrowRight');
+  const selection = page.locator(`${PAGE_ONE} polygon[data-pdf-text-selection]`);
+  await expect(selection).toHaveCount(1);
+  const words = (await selection.boundingBox())!;
+
+  // The toolbar's Link opens the editor on the words; Page 2 applied makes the link around them.
+  const tool = page.getByRole('button', { name: 'Link', exact: true });
+  await tool.click();
+  await expect(tool).toHaveAttribute('aria-pressed', 'true');
+  const editor = page.getByRole('form', { name: 'Link' });
+  await expect(editor).toBeVisible();
+  const link = editor.getByRole('combobox', { name: 'Link' });
+  await expect(link).toHaveValue('');
+  await link.fill('2');
+  await expect(editor.getByRole('option', { name: 'Page 2' })).toBeVisible();
+  await link.press('Enter');
+  await expect(link).toHaveValue('#page=2');
+  await link.press('Enter');
+  await expect(editor).toHaveCount(0);
+  const edit = first.getByRole('button', { name: 'Edit link to page 2' });
+  await expect(edit).toHaveCount(1);
+  const made = (await edit.boundingBox())!;
+  expect(made.x).toBeCloseTo(words.x, -1);
+  expect(made.width).toBeCloseTo(words.width, -1);
+  expect(made.y).toBeLessThanOrEqual(words.y + 2);
+  expect(made.y + made.height).toBeGreaterThanOrEqual(words.y + words.height - 2);
+  await page.screenshot({ path: test.info().outputPath('pdf-text-linked.png') });
+
+  // Put down, in Viewing, the words go to page two.
+  await page.keyboard.press('Escape');
+  await expect(tool).toHaveAttribute('aria-pressed', 'false');
+  await chooseMode(page, 'Viewing');
+  await first.getByRole('button', { name: 'Link to page 2' }).click();
+  await expect(
+    page.getByRole('group', { name: 'Page and zoom' }).getByRole('textbox', { name: 'Page' }),
+  ).toHaveValue('2');
+  expectNoPageErrors(pageErrors);
+});
+
+// Create links from addresses (objects.md "Links": Create links from addresses): Edit's item reads the pages, lists
+// every address written on them, each checked; Create links links each, written into the file; asked again, it finds
+// none that isn't linked already.
+test('the addresses written on the pages are listed, linked, and then found linked', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Addresses.pdf', await addressesPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Edit', 'Create links from addresses…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Create links from addresses' });
+  const found = dialog.getByRole('list', { name: 'Addresses found' });
+  await expect(found.getByRole('checkbox')).toHaveCount(3);
+  await expect(found).toContainText('www.livedoc.example');
+  await expect(found).toContainText('ada@example.com');
+  await expect(found).toContainText('https://example.org/guide');
+  await dialog.evaluate((element) =>
+    Promise.all(element.ownerDocument.getAnimations().map((animation) => animation.finished)),
+  );
+  await page.screenshot({ path: test.info().outputPath('pdf-address-links.png') });
+  await dialog.getByRole('button', { name: 'Create 3 links' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // The file holds each, as a reader opens it; asked again, nothing is left to link.
+  const urls = urlsOf(await downloadedPdf(page));
+  expect(urls).toContain('https://www.livedoc.example/');
+  expect(urls).toContain('mailto:ada@example.com');
+  expect(urls).toContain('https://example.org/guide');
+  await (await officeMenuItem(page, ['Edit', 'Create links from addresses…'])).click();
+  await expect(dialog).toContainText("No addresses were found that aren't linked already.");
+  await dialog.getByRole('button', { name: 'OK' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // In Viewing, the words are followed as the file's own links are.
+  await chooseMode(page, 'Viewing');
+  await expect(first.getByRole('button', { name: /^Link to / })).toHaveCount(3);
+  await expect(
+    first.getByRole('button', { name: 'Link to https://www.livedoc.example/' }),
+  ).toHaveCount(1);
   expectNoPageErrors(pageErrors);
 });

@@ -103,19 +103,20 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 
 ### Edit
 
-| Item             | Does                                                                               | Level       |
-| ---------------- | ---------------------------------------------------------------------------------- | ----------- |
-| Undo, Redo       | The person's own changes ([Undo](live-editing-and-storage.md#undo))                | participate |
-| Cut              | The selected marks, objects, or pages in the thumbnails, onto the clipboard        | participate |
-| Copy             | The selection: text, marks, objects, pages in the thumbnails                       | view        |
-| Paste, Delete    | What Cut takes: marks, objects, pages in the thumbnails; never the file's own text | participate |
-| Select all       | The page's text, or every mark or object of the tool in hand                       | view        |
-| Find             | [Find](#find)                                                                      | view        |
-| Find and replace | [Editing text](editing-text.md#find-and-replace)                                   | edit        |
-| Edit text        | The text tool ([Editing text](editing-text.md))                                    | edit        |
-| Edit objects     | The object tool ([Objects](objects.md))                                            | edit        |
-| Remove all links | Every link of the pages, asked first ([Objects](objects.md#links))                 | edit        |
-| Take a snapshot  | Copies a dragged area of the page as a picture                                     | view        |
+| Item                         | Does                                                                                  | Level       |
+| ---------------------------- | ------------------------------------------------------------------------------------- | ----------- |
+| Undo, Redo                   | The person's own changes ([Undo](live-editing-and-storage.md#undo))                   | participate |
+| Cut                          | The selected marks, objects, or pages in the thumbnails, onto the clipboard           | participate |
+| Copy                         | The selection: text, marks, objects, pages in the thumbnails                          | view        |
+| Paste, Delete                | What Cut takes: marks, objects, pages in the thumbnails; never the file's own text    | participate |
+| Select all                   | The page's text, or every mark or object of the tool in hand                          | view        |
+| Find                         | [Find](#find)                                                                         | view        |
+| Find and replace             | [Editing text](editing-text.md#find-and-replace)                                      | edit        |
+| Edit text                    | The text tool ([Editing text](editing-text.md))                                       | edit        |
+| Edit objects                 | The object tool ([Objects](objects.md))                                               | edit        |
+| Create links from addresses… | The addresses written on the pages, listed, then linked ([Objects](objects.md#links)) | edit        |
+| Remove all links             | Every link of the pages, asked first ([Objects](objects.md#links))                    | edit        |
+| Take a snapshot              | Copies a dragged area of the page as a picture                                        | view        |
 
 ### View
 

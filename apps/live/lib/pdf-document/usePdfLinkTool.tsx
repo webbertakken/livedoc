@@ -6,6 +6,8 @@
 // where it goes or, with Link empty, removes it, each one step of undo. A locked link is selected alone: never moved,
 // retargeted, restyled or deleted until unlocked (Locked). Only an Editor reaches Editing, and only a session that may
 // change page content (`writable`) is offered it. Edit > Remove all links and Link properties are offered with it.
+// Taken up with text selected, it opens the editor on the selection at once, and applying links each line (Linking
+// text).
 import {
   useCallback,
   useEffect,
@@ -46,6 +48,7 @@ import {
 } from './pdf-link-editing';
 import { PdfTextBoxTool } from './pdf-text-box-tool';
 import { usePdfRemoveAllLinks } from './usePdfRemoveAllLinks';
+import { usePdfAddressLinks } from './usePdfAddressLinks';
 import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
 import type { PdfLinkEdits } from './usePdfLinkEdits';
 import {
@@ -56,6 +59,7 @@ import {
   type PdfLinkPressed,
 } from './pdf-link-changes';
 import { usePdfLinkProperties, type PdfLinkProperties } from './usePdfLinkProperties';
+import { pdfTextLinkLines, type PdfTextToLink } from './pdf-text-link';
 
 const GLYPHS = {
   pages: lucideGlyph(lucideFile, 16),
@@ -100,13 +104,23 @@ type Held = PdfLinkSelected & { readonly file: (PageLink & { readonly id: string
 
 /** What the links are read from and written to: the open file's engine, live changes, pages and undo. */
 export type PdfLinkLive = {
-  readonly engine: Pick<PdfEngine, 'links'>;
+  readonly engine: Pick<PdfEngine, 'links' | 'pageMatrix' | 'pageText'>;
   readonly binding: { readonly doc: Y.Doc };
-  readonly pages: readonly Pick<PageInfo, 'name' | 'label'>[];
+  readonly pages: readonly Pick<PageInfo, 'name' | 'label' | 'width' | 'height'>[];
   readonly undo: Pick<PdfUndo, 'step'> | null;
 };
 
-/** The link editor open: on a rectangle drawn (`pressed` null) or on a link pressed, beside where it shows. */
+/** The text selected to link, letting it go, and where it is drawn in the window (null where it is not). */
+export type PdfLinkText = {
+  readonly selected: PdfTextToLink | null;
+  readonly clear: () => void;
+  readonly anchor: () => Box | null;
+};
+
+/**
+ * The link editor open: on a rectangle drawn (`pressed` null), on a selection's lines (`lines`, `rect` the first's)
+ * or on a link pressed, beside where it shows.
+ */
 type Editing = {
   readonly nonce: number;
   readonly index: number;
@@ -114,6 +128,7 @@ type Editing = {
   readonly rect: ObjectBounds;
   readonly anchor: Box;
   readonly href: string;
+  readonly lines?: readonly ObjectBounds[];
 };
 
 /** A change refused for a locked link (objects.md "Links": Locked). */
@@ -138,6 +153,7 @@ export function usePdfLinkTool(
     documents,
     places,
     edits,
+    text,
     onProblem,
   }: {
     writable: boolean;
@@ -147,6 +163,8 @@ export function usePdfLinkTool(
     places: readonly NamedPlace[];
     // The links as Editing changed them, which the selected link is read from.
     edits: PdfLinkEdits;
+    // The text selected, which taking the tool up links (objects.md "Links": Linking text).
+    text: PdfLinkText;
     // Says what went wrong, or that nothing did.
     onProblem: (problem: string) => void;
   },
@@ -306,22 +324,55 @@ export function usePdfLinkTool(
             track('Pdf', 'Changed', `Link.${PDF_LINK_TYPES[kind]}`);
             debugLog(`[pdf] link-changed page=${at} to=${kind}`);
           }
-        } else if (
-          write(open.index, [
-            PdfChange.addLink(page, AddedName.fresh(), AddedLink.of(open.rect, applied.to)),
-          ])
-        ) {
-          track('Pdf', 'Added', `Link.${PDF_LINK_TYPES[kind]}`);
-          debugLog(`[pdf] link-added page=${at} to=${kind}`);
+        } else {
+          // A rectangle drawn makes one link; a selection's lines one a line (objects.md "Links": Linking text).
+          const made = (open.lines ?? [open.rect]).map((rect) => ({
+            name: AddedName.fresh(),
+            rect,
+          }));
+          const adds = made.map(({ name, rect }) =>
+            PdfChange.addLink(page, name, AddedLink.of(rect, applied.to)),
+          );
+          if (write(open.index, adds)) {
+            track('Pdf', 'Added', `Link.${PDF_LINK_TYPES[kind]}`);
+            if (open.lines) {
+              debugLog(`[pdf] text-linked page=${at} lines=${made.length} to=${kind}`);
+              text.clear();
+              setSelected({ index: open.index, key: made[0]!.name, file: null });
+            } else debugLog(`[pdf] link-added page=${at} to=${kind}`);
+          }
         }
       }
       setEditing(null);
       return null;
     },
-    [open, live, places, write, change],
+    [open, live, places, write, change, text],
   );
 
+  // Taken up with text selected, the tool opens the editor on the selection's lines once they are read.
+  const { selected: textSelected, anchor: textAnchor } = text;
+  const takeUp = useCallback(() => {
+    tool.set(true);
+    const anchor = textSelected && live ? textAnchor() : null;
+    if (!anchor || !textSelected || !live) return;
+    const { page: index, quads } = textSelected;
+    void pdfTextLinkLines(live.engine, live.pages[index], index, quads).then((lines) => {
+      // The tool put down meanwhile, or no line on the page: the tool alone.
+      if (lines.length === 0 || !tool.inHand()) return;
+      setEditing({
+        nonce: Date.now(),
+        index,
+        pressed: null,
+        rect: lines[0]!,
+        anchor,
+        href: '',
+        lines,
+      });
+    });
+  }, [tool, live, textSelected, textAnchor]);
+
   const removeAll = usePdfRemoveAllLinks(live, offered, onProblem);
+  const addressLinks = usePdfAddressLinks(live, offered, edits, onProblem);
   const chosen = useMemo(
     () => (offered && inHand ? chosenOf(selected, edits) : null),
     [offered, inHand, selected, edits],
@@ -337,12 +388,13 @@ export function usePdfLinkTool(
     (): OfficeActions =>
       offered
         ? {
-            [INSERT_LINK]: { run: () => tool.set(!inHand), checked: inHand },
+            [INSERT_LINK]: { run: () => (inHand ? tool.set(false) : takeUp()), checked: inHand },
             ...removeAll.actions,
+            ...addressLinks.actions,
             ...properties.actions,
           }
         : {},
-    [offered, inHand, tool, removeAll.actions, properties.actions],
+    [offered, inHand, tool, takeUp, removeAll.actions, addressLinks.actions, properties.actions],
   );
 
   const pages = live?.pages ?? null;
@@ -364,6 +416,7 @@ export function usePdfLinkTool(
     <>
       {linkEditor}
       {removeAll.dialog}
+      {addressLinks.dialog}
     </>
   );
   return { linking, actions, editor, properties };

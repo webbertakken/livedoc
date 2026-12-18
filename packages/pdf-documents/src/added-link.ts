@@ -3,6 +3,7 @@
 // of the document by its name or an address a reader may open; the rectangle the Link tool draws; and where a press on
 // it leads, a named place found by its id. Pure; plain values, checked as they arrive from other people's browsers.
 import type { PagePoint } from './engine-contract';
+import type { Quad } from './mark';
 import { PDF_MAX_COORDINATE, PDF_OBJECT_MIN_SIZE_PT } from './limits';
 import { LinkTarget } from './link-target';
 import { LinkLook } from './link-look';
@@ -62,6 +63,16 @@ function toOf(value: unknown): AddedLinkTo | null {
   return target.kind === 'address' && target.address === value.address
     ? { address: target.address }
     : null;
+}
+
+/** One side of a line's rectangle held within `[low, high]`, grown to the narrowest side; null where it is outside. */
+function sideOf(from: number, to: number, low: number, high: number): [number, number] | null {
+  if (to <= low || from >= high) return null;
+  const [start, end] = [Math.max(from, low), Math.min(to, high)];
+  if (end - start >= PDF_OBJECT_MIN_SIZE_PT) return [start, end];
+  const size = Math.min(PDF_OBJECT_MIN_SIZE_PT, high - low);
+  const grown = Math.min(Math.max((start + end) / 2 - size / 2, low), high - size);
+  return [grown, grown + size];
 }
 
 export const AddedLink = {
@@ -131,5 +142,23 @@ export const AddedLink = {
     return rect[2] - rect[0] < PDF_OBJECT_MIN_SIZE_PT || rect[3] - rect[1] < PDF_OBJECT_MIN_SIZE_PT
       ? null
       : rect;
+  },
+
+  /**
+   * The rectangles of the lines of a text selection, one a line, on a page whose box is `page` (objects.md "Links":
+   * Linking text): held on the page, a side narrower than PDF_OBJECT_MIN_SIZE_PT grown about its middle and kept on
+   * the page. A line wholly off the page is left out.
+   */
+  lines: (quads: readonly Quad[], page: ObjectBounds): ObjectBounds[] => {
+    const [pageLeft, pageBottom, pageRight, pageTop] = page;
+    const rects: ObjectBounds[] = [];
+    for (const quad of quads) {
+      const xs = [quad[0], quad[2], quad[4], quad[6]];
+      const ys = [quad[1], quad[3], quad[5], quad[7]];
+      const across = sideOf(Math.min(...xs), Math.max(...xs), pageLeft, pageRight);
+      const up = sideOf(Math.min(...ys), Math.max(...ys), pageBottom, pageTop);
+      if (across && up) rects.push([across[0], up[0], across[1], up[1]]);
+    }
+    return rects;
   },
 } as const;

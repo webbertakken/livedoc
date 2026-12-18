@@ -1160,6 +1160,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Added|Link.Place': 'Someone added a link to a named place of a PDF, in Editing.',
   'Pdf|Changed|Link.Place':
     'Someone changed a link of a PDF page to go to a named place, in Editing.',
+  'Pdf|Added|AddressLinks':
+    'Someone linked the addresses written on a PDF’s pages with Create links from addresses, in Editing.',
   'Pdf|Added|Place': 'Someone added a named place to a PDF with Add place, in Editing.',
   'Pdf|Changed|Place.Renamed': 'Someone renamed a named place of a PDF, in Editing.',
   'Pdf|Deleted|Place': 'Someone deleted a named place of a PDF, in Editing.',

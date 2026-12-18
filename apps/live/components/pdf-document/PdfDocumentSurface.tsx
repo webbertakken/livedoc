@@ -448,6 +448,7 @@ export function PdfDocumentSurface({
       editing: mode === 'editing',
       documents,
       places: namedPlaces.places.listed,
+      selection: textSelection,
     },
     {
       ...{
