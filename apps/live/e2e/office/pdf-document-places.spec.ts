@@ -95,11 +95,13 @@ test('named places are listed, gone to, added, renamed, deleted and written into
   await page.keyboard.press('Delete');
   await expect(places.getByRole('option', { name: /^old/ })).toHaveCount(0);
 
-  // The link editor offers the places after the pages; the link holds the place.
+  // Back on page one, the link editor offers the places after the pages; the link holds the place.
+  await places.getByRole('option', { name: 'intro, Page 1' }).click();
+  await expect(pageField(page)).toHaveValue('1');
   await page.getByRole('button', { name: 'Link', exact: true }).click();
   const sheet = (await first.boundingBox())!;
   const perPoint = sheet.width / 612;
-  const from = { x: sheet.x + 300 * perPoint, y: sheet.y + 400 * perPoint };
+  const from = { x: sheet.x + 300 * perPoint, y: sheet.y + 300 * perPoint };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(from.x + 150 * perPoint, from.y + 30 * perPoint, { steps: 6 });
