@@ -75,7 +75,7 @@ export const MarkClipboard = {
     const groups = new Map(
       [...sizes].filter(([, size]) => size > 1).map(([group]) => [group, paster.fresh()]),
     );
-    return marks.map((mark) => {
+    return marks.map((mark): Mark => {
       const { group, authorKey: _key, locked: _locked, order: _order, ...rest } = mark;
       const regrouped = group ? groups.get(group) : undefined;
       return {
@@ -88,7 +88,7 @@ export const MarkClipboard = {
         ...(regrouped ? { group: regrouped } : {}),
         createdAt: paster.now,
         modifiedAt: paster.now,
-      } as Mark;
+      };
     });
   },
 } as const;
