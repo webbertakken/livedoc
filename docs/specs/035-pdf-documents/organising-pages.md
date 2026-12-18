@@ -1,8 +1,10 @@
 # Organising pages
 
 **Status: specified; a first slice is built.** Built: the page order as a rank a page, shown and baked in it, and moving
-pages by a thumbnail's drag and by Pages > Move to…, each one undo step, live for everyone, the view kept on its page.
-The organise view, the rest of moving and duplicating, and everything below it are not built.
+pages by a thumbnail's drag and by Pages > Move to…, each one undo step, live for everyone, the view kept on its page;
+deleting the page in view by Pages > Delete, ⌘⇧D or Delete on its thumbnail, asked first where bookmarks or links point
+to it, its marks and threads kept for an undo, and its content gone from the baked file. The organise view and its
+selection, the rest of moving and duplicating, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -52,11 +54,21 @@ Pages > Organise pages (or the Thumbnails panel widened) fills the pages' place 
 
 ## Deleting, extracting and replacing
 
-- **Delete** removes the selected pages, asked first when more than `PDF_DELETE_CONFIRM_PAGES`; a PDF keeps at least
-  one page, so deleting all is refused: "A PDF needs at least one page."
+- **Delete** removes the selected pages, or the page in view where none is selected `(default)`: Pages > Delete,
+  ⌘⇧D, or Delete or Backspace on a page's thumbnail in Editing, which deletes that page.
+- A delete is asked first when it takes more than `PDF_DELETE_CONFIRM_PAGES` pages, or when bookmarks or links point
+  to the pages: "Delete page 3?" or "Delete 12 pages?", with "3 bookmarks and 2 links point to these pages. They
+  will go nowhere." where any do, else "Undo brings them back.", and **Delete** and **Cancel** `(default)`. Any other
+  delete is made at once.
+- The bookmarks counted are the file's; the links are those on the pages that stay, the file's not deleted here and
+  those added here, that lead to a deleted page or to a named place on one.
+- A PDF keeps at least one page, so deleting all is refused: "A PDF needs at least one page."
+- A delete is one undo step, said politely ("Page 3 deleted.", "12 pages deleted."); the view goes to the page that
+  followed the first page deleted, or the last page where none did `(default)`.
 - A deleted page's marks and threads are kept with it and return if the delete is undone; their threads read "On a
-  deleted page" meanwhile ([Comments](comments.md#when-the-mark-goes)). Bookmarks and links that pointed at it are
-  listed before the delete ("3 bookmarks and 2 links point to these pages") and afterwards go nowhere, marked so.
+  deleted page" meanwhile ([Comments](comments.md#when-the-mark-goes)). Bookmarks and links that pointed at it go
+  nowhere afterwards, marked so: a bookmark says "Goes nowhere" after its title, and a link is named "Link that goes
+  nowhere" ([Reading surface](reading-surface.md#following-a-link)).
 - **Extract** makes a new PDF document from the selected pages, as one file or one a page; **Delete pages after
   extracting** removes them here.
 - **Replace** swaps the selected pages for pages of another PDF, one for one from a page chosen, or for a picture
@@ -104,6 +116,10 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
   their own order `(default)`.
 - Two people moving different pages both land; two moving one page, the later wins and the page is shown once; a page
   deleted while someone is on it shows them "Ada deleted this page." and moves their view to the next.
+- A deleted page's entry holds who deleted it, so "Ada" is the name they had then; where it names nobody, "This page
+  was deleted." `(default)`.
+- Where deletes made at once by several people leave no page, the first of the deleted pages in the order stands, as
+  if its delete had not been made `(default)`: every reader of the changes reads the same one page.
 - Everyone's page field and thumbnails follow at once; each person's reading position stays on the page they were
   reading, wherever it went.
 - Each operation is attributed in version history ("Ada moved 3 pages").
@@ -114,6 +130,11 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
   Pages untouched keep their content streams byte for byte within the rewritten file.
 - A deleted page's content leaves the baked file; it stays in the stored file and previous versions until those go
   ([Saving](saving.md#previous-versions-and-version-history)).
+- With the page go what only it reaches: its fields' widgets leave the form, a field left without one with them; its
+  structure elements, and its entries in the structure's parent tree; the named places on it; the links on other
+  pages to it or to those places; and an open action to it. A bookmark to it keeps its title and goes nowhere.
+- Anything else in the file that still names a deleted page is left naming nothing, so no byte of the page is
+  written; each is counted in the bake's fingerprint.
 - Pages copied in from another file bring their fonts and pictures, shared where two pages use the same ones.
 - A tagged file keeps each page's structure with the page; a deleted page takes its own with it
   ([Accessibility](accessibility.md#what-a-written-file-keeps)).
@@ -153,14 +174,18 @@ any byte is written, with the size it would have.
 - `Pdf · Changed · Pages.<Moved|Duplicated|Rotated|Cropped|Resized|Replaced|Labelled|Reversed>`,
   `Pdf · Added · Pages.<Blank|Pdf|LiveDoc|Clipboard>`, `Pdf · Deleted · Pages`,
   `Pdf · Created · <Extract|Split|Combine>`. Never a page's content or a file's name.
-- Fingerprints: `[pdf] pages op=<op> count=<n>`, `[pdf] pages-refused reason=<reason>`, `[pdf] combine files=<n>
-pages=<n> bytes=<n>`; the engine, as it puts its pages in the live order, `[pdf] pages-arranged count=<n> moved=<n>`.
+- Fingerprints: `[pdf] pages op=<op> count=<n>`, `[pdf] pages-refused reason=<reason>` (`last-page` for deleting every
+  page), `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask, `[pdf] combine
+files=<n> pages=<n> bytes=<n>`; the engine, as it puts its pages in the live order, `[pdf] pages-arranged count=<n>
+moved=<n> deleted=<n>`; a bake that removes pages, `[pdf] pages-removed count=<n> fields=<n> links=<n> bookmarks=<n>
+places=<n> other=<n>`; another person's delete of the page in view, `[pdf] page-deleted-here`.
 
 ## Errors
 
 | When                           | A person sees                                                                    |
 | ------------------------------ | -------------------------------------------------------------------------------- |
 | Deleting every page            | "A PDF needs at least one page."                                                 |
+| Someone deletes the page shown | "Ada deleted this page.", the view on the next                                   |
 | A range that names no page     | "There are no pages 40-50. This PDF has 14 pages."                               |
 | The inserted file is protected | Its password is asked, as on opening                                             |
 | The inserted file is not a PDF | "Choose a PDF file, or a LiveDoc document."                                      |
