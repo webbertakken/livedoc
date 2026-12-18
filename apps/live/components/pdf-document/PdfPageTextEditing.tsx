@@ -236,9 +236,7 @@ export function PdfPageTextEditing({
           edits.settle();
           setOpen(null);
           target.blur();
-          svg.current
-            ?.querySelector<SVGElement>(`[data-pdf-text-box="${CSS.escape(textBoxId(box))}"]`)
-            ?.focus();
+          focusBox(textBoxId(box));
           return;
         }
         target.focus();
@@ -361,6 +359,15 @@ export function PdfPageTextEditing({
     });
   };
 
+  // The box left keeps focus: its outline, or, for a box just written, its outline once the page shows it.
+  const focusBox = (id: string) => {
+    const outline = svg.current?.querySelector<SVGElement>(
+      `[data-pdf-text-box="${CSS.escape(id)}"]`,
+    );
+    if (outline) outline.focus();
+    else edits.selection.select(index, id);
+  };
+
   // editing-text.md "Together": the words typed are written as the caret leaves the box.
   const leave = () => {
     // A box still opening is left once it is laid out, with what was typed in it.
@@ -369,7 +376,7 @@ export function PdfPageTextEditing({
     edits.settle();
     setOpen(null);
     field.current?.blur();
-    svg.current?.querySelector<SVGElement>(`[data-pdf-text-box="${first}"]`)?.focus();
+    if (first) focusBox(first);
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
