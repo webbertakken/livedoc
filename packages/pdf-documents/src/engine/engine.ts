@@ -280,9 +280,11 @@ export function pdfEngineOver(
     check.close();
     const stands =
       reopened.ok &&
-      reopened.pages.length === order.length &&
+      // As many pages as the reader read in the stored file; the turns by the order the writer wrote, its pages by place
+      // (a damaged file may hold pages one reads and the other does not).
+      reopened.pages.length === pages.length &&
       order.every(
-        (name, at) => !turns.has(name) || reopened.pages[at]!.rotation === turns.get(name),
+        (name, at) => !turns.has(name) || reopened.pages[at]?.rotation === turns.get(name),
       );
     const { bytes, kind, anchorsLost, fieldsLost, boxFaces: faced } = baked;
     return stands
