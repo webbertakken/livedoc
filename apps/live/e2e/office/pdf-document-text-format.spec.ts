@@ -12,6 +12,8 @@ import {
   PAGE_ONE,
   pageOneDrawn,
   withEditing,
+  expectPageShot,
+  pageShot,
 } from './pdf-document-pages';
 import { officeMenuItem } from './office-menus';
 
@@ -80,12 +82,10 @@ test('formatting a text box from the toolbar, the menu and the keys, written int
   );
 
   // Format > Text > Strikethrough reaches the box the caret was in: the menu's focus keeps it open.
-  const underlined = await page.locator(PAGE_ONE).screenshot();
+  const underlined = await pageShot(page);
   await (await officeMenuItem(page, ['Format', 'Text', 'Strikethrough'])).click();
   await expect(field).toBeFocused();
-  await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(underlined))
-    .toBe(false);
+  await expectPageShot(page, underlined, false);
   await expect(await officeMenuItem(page, ['Format', 'Text', 'Strikethrough'])).toHaveAttribute(
     'aria-checked',
     'true',

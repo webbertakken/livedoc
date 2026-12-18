@@ -13,6 +13,8 @@ import {
   pageOneDrawn,
   sha256,
   withEditing,
+  expectPageShot,
+  pageShot,
 } from './pdf-document-pages';
 
 // Boxes as objects (docs/specs/035-pdf-documents/editing-text.md "Boxes as objects"): a drag of a box's edge moves it,
@@ -53,7 +55,7 @@ test('a text box is moved by its edge, turned by its handle and deleted, each wr
   await dropPdf(page, 'Two columns.pdf', bytes);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
-  const reviewingBefore = await page.locator(PAGE_ONE).screenshot();
+  const reviewingBefore = await pageShot(page);
   const [own] = wordsOf(bytes).filter(({ word }) => word === 'Two');
 
   await chooseEditing(page);
@@ -110,9 +112,7 @@ test('a text box is moved by its edge, turned by its handle and deleted, each wr
   await page.keyboard.press('ControlOrMeta+z');
   await page.keyboard.press('ControlOrMeta+z');
   await page.keyboard.press('ControlOrMeta+z');
-  await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(reviewingBefore))
-    .toBe(true);
+  await expectPageShot(page, reviewingBefore, true);
   expect(sha256(await downloadedPdf(page))).toBe(sha256(bytes));
   expectNoPageErrors(pageErrors);
 });
@@ -146,12 +146,10 @@ test('the Text box tool adds a box where it is dragged, typed in and written int
   await page.mouse.up();
   await expect(page.locator(`${PAGE_ONE} [data-pdf-text-field]`)).toBeFocused();
   await expect(tool).toHaveAttribute('aria-pressed', 'false');
-  const drawnBefore = await page.locator(PAGE_ONE).screenshot();
+  const drawnBefore = await pageShot(page);
   await page.keyboard.type('A note added on the page');
   // The engine draws the words into the page, in the Default font.
-  await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(drawnBefore))
-    .toBe(false);
+  await expectPageShot(page, drawnBefore, false);
   await expect(page.locator(BOXES)).toHaveCount(4);
   await page.screenshot({ path: test.info().outputPath('pdf-text-box-added.png') });
   await page.keyboard.press('Escape');

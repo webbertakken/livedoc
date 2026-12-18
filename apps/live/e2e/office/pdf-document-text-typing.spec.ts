@@ -14,6 +14,8 @@ import {
   peerOn,
   sha256,
   withEditing,
+  expectPageShot,
+  pageShot,
 } from './pdf-document-pages';
 
 // Typing (docs/specs/035-pdf-documents/editing-text.md "Typing", "Together", "In the file"): a press in a box places a
@@ -58,14 +60,14 @@ test('typing in a text box reflows it, draws it for everyone and writes it into 
   const code = ((await share.json()) as { link: { code: string } }).link.code;
   const peer = await peerOn(browser, baseURL!, code);
   await pageOneDrawn(peer);
-  const peerBefore = await peer.locator(PAGE_ONE).screenshot();
+  const peerBefore = await pageShot(peer);
   // The page as Reviewing shows it, before anything is typed.
-  const reviewingBefore = await page.locator(PAGE_ONE).screenshot();
+  const reviewingBefore = await pageShot(page);
   await chooseEditing(page);
   const heading = page.locator(BOXES).first();
   await expect(heading).toHaveAttribute('role', 'textbox');
   const before = (await heading.boundingBox())!;
-  const drawnBefore = await page.locator(PAGE_ONE).screenshot();
+  const drawnBefore = await pageShot(page);
 
   // A press near the heading's end places the caret there.
   await heading.click({ position: { x: before.width - 2, y: before.height / 2 } });
@@ -80,9 +82,7 @@ test('typing in a text box reflows it, draws it for everyone and writes it into 
   await expect
     .poll(async () => (await heading.boundingBox())!.height)
     .toBeGreaterThan(before.height * 1.6);
-  await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(drawnBefore))
-    .toBe(false);
+  await expectPageShot(page, drawnBefore, false);
   await page.screenshot({ path: test.info().outputPath('pdf-text-typing.png') });
 
   // Home goes to the start of the caret's line as drawn; Escape leaves the box.
@@ -93,31 +93,21 @@ test('typing in a text box reflows it, draws it for everyone and writes it into 
   await expect(heading).toBeFocused();
 
   // The other person's page is drawn as typed.
-  await expect
-    .poll(async () => (await peer.locator(PAGE_ONE).screenshot()).equals(peerBefore), {
-      timeout: 30_000,
-    })
-    .toBe(false);
+  await expectPageShot(peer, peerBefore, false, 30_000);
   await peer.screenshot({ path: test.info().outputPath('pdf-text-typing-peer.png') });
 
   // Leaving Editing shows the page as typed; the downloaded file holds the words, rewritten.
   await chooseMode(page, 'Reviewing');
   await expect(page.locator('[data-pdf-text-boxes]')).toHaveCount(0);
-  expect((await page.locator(PAGE_ONE).screenshot()).equals(reviewingBefore)).toBe(false);
+  await expectPageShot(page, reviewingBefore, false);
   const typed = await downloadedPdf(page);
   expect(sha256(typed)).not.toBe(sha256(bytes));
   expect(textOf(typed).replace(/\s+/g, ' ')).toContain('and a third one that runs on');
 
   // One step of Undo takes the edit back, for both: the file is the stored file again.
   await page.keyboard.press('ControlOrMeta+z');
-  await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(reviewingBefore))
-    .toBe(true);
-  await expect
-    .poll(async () => (await peer.locator(PAGE_ONE).screenshot()).equals(peerBefore), {
-      timeout: 30_000,
-    })
-    .toBe(true);
+  await expectPageShot(page, reviewingBefore, true);
+  await expectPageShot(peer, peerBefore, true, 30_000);
   expect(sha256(await downloadedPdf(page))).toBe(sha256(bytes));
   expectNoPageErrors(pageErrors);
 });

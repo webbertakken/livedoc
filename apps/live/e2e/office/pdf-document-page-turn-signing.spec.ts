@@ -2,7 +2,13 @@ import { rotatedPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import { certificate, PASSWORD } from './pdf-document-certificates';
-import { downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
+import {
+  downloadedPdf,
+  dropPdf,
+  expectPageShot,
+  pageOneDrawn,
+  pageShot,
+} from './pdf-document-pages';
 
 // A visible certificate signature on a page the file turns (docs/specs/035-pdf-documents/signing.md "The visible
 // appearance": On a page the file turns): the fixture's first page says `/Rotate 90`; a press places the box as the page
@@ -19,7 +25,7 @@ test('a visible signature on a page the file turns reads upright', async ({ page
   await dropPdf(page, 'Turned lease.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);
-  const blank = await first.screenshot();
+  const blank = await pageShot(page);
 
   await (await officeMenuItem(page, ['Insert', 'Signature', 'Certificate signature'])).click();
   const dialog = page.getByRole('dialog', { name: 'Sign with a certificate' });
@@ -37,9 +43,7 @@ test('a visible signature on a page the file turns reads upright', async ({ page
     timeout: 30_000,
   });
   // Drawn again from the signed file: the page shows the signature.
-  await expect
-    .poll(async () => (await first.screenshot()).equals(blank), { timeout: 30_000 })
-    .toBe(false);
+  await expectPageShot(page, blank, false, 30_000);
   await first.screenshot({ path: test.info().outputPath('pdf-page-turn-signature.png') });
 
   // The signed file: its widget turned with the page, its appearance upright by its Matrix.

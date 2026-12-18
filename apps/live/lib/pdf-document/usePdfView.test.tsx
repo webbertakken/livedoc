@@ -210,6 +210,91 @@ describe("a person's view of the pages", () => {
   });
 });
 
+// "A change that lays the pages out again keeps a place where it was", through a layout too short to scroll to it.
+describe('a place kept through a passing layout', () => {
+  /**
+   * A scroller whose width a test sets and tells, and which scrolls no further than `room` allows: as a browser's,
+   * whose pages may for a moment reach less far than the layout last told says.
+   */
+  function resizable() {
+    const size = { ...VIEW };
+    let room = Infinity;
+    const told: (() => void)[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(report: () => void) {
+          told.push(report);
+        }
+        observe() {
+          told.at(-1)!();
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const scroller = document.createElement('div');
+    let top = 0;
+    Object.defineProperties(scroller, {
+      clientWidth: { get: () => size.width },
+      clientHeight: { get: () => size.height },
+      scrollLeft: { get: () => 0, set: () => {} },
+      scrollTop: {
+        get: () => top,
+        set: (value: number) => (top = Math.max(0, Math.min(value, room))),
+      },
+    });
+    const hook = renderHook(() => usePdfView(PAGES));
+    act(() => hook.result.current.attach(scroller));
+    const at = { hook, scroller, scrollTo: () => {}, now: () => hook.result.current };
+    const scrolled = () =>
+      act(() => {
+        scroller.dispatchEvent(new Event('scroll'));
+      });
+    /** The scroller laid out at another width; `reach`: how far it can then scroll, told by a scroll as a browser does. */
+    const resize = (width: number, reach = Infinity) => {
+      size.width = width;
+      room = reach;
+      act(() => told.forEach((report) => report()));
+      top = Math.min(top, room);
+      scrolled();
+    };
+    /** The pages scrolled as a person scrolls them. */
+    const scrollTo = (to: number) => {
+      scroller.scrollTop = to;
+      scrolled();
+    };
+    return { at, resize, scrollTo };
+  }
+
+  it('keeps the middle of the view where it was once the pages are wide again', () => {
+    const { at, resize, scrollTo } = resizable();
+    scrollTo(300);
+    const middle = { x: 500, y: 400 };
+    const before = under(at, middle)!;
+    expect(before.index).toBe(0);
+    // So narrow for a moment that the pages reach no further than the view: nothing scrolls, and the browser says so.
+    resize(40, 0);
+    expect(at.scroller.scrollTop).toBe(0);
+    resize(VIEW.width);
+    const after = under(at, middle)!;
+    expect(after.index).toBe(0);
+    expect(after.down).toBeCloseTo(before.down, 3);
+    expect(at.now().page).toBe(0);
+  });
+
+  it('lets a person’s own scroll in the short layout take the place', () => {
+    const { at, resize, scrollTo } = resizable();
+    scrollTo(300);
+    resize(300, 1300);
+    const short = at.now().layout;
+    scrollTo(short.boxes[4]!.top);
+    expect(at.now().page).toBe(4);
+    resize(VIEW.width);
+    expect(at.now().page).toBe(4);
+  });
+});
+
 // "Rotate view": every page a quarter, drawn turned; a turn keeps the page in view, its top at the view's top.
 describe('Rotate view', () => {
   it('lays every page on its side for a quarter turn, and keeps the page in view', () => {

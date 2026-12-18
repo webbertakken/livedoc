@@ -18,6 +18,8 @@ import {
   pageOneDrawn,
   sha256,
   withEditing,
+  expectPageShot,
+  pageShot,
 } from './pdf-document-pages';
 import { officeMenuItem } from './office-menus';
 
@@ -69,7 +71,7 @@ test('a picture is moved and flipped and a shape deleted with the Object tool, e
   await dropPdf(page, 'Objects.pdf', bytes);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
-  const reviewingBefore = await page.locator(PAGE_ONE).screenshot();
+  const reviewingBefore = await pageShot(page);
 
   // The toolbar's Object tool outlines the page's picture and shape as buttons.
   await chooseEditing(page);
@@ -113,9 +115,7 @@ test('a picture is moved and flipped and a shape deleted with the Object tool, e
   await page.keyboard.press('ControlOrMeta+z');
   await page.keyboard.press('ControlOrMeta+z');
   await page.keyboard.press('ControlOrMeta+z');
-  await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(reviewingBefore))
-    .toBe(true);
+  await expectPageShot(page, reviewingBefore, true);
   const back = await downloadedPdf(page);
   expect(sha256(back)).toBe(sha256(bytes));
   expect(colourAt(back, 120, 625)).toEqual(RED);

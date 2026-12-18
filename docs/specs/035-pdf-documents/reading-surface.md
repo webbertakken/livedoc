@@ -476,6 +476,9 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
     that was.
   - A zoom from the menus, the keys or the page bar keeps the middle of the view where it is; the wheel and a pinch
     keep what is under the pointer.
+  - A change of the view's size keeps the middle of the view where it is too. Where a size cannot hold that place
+    (the pages for a moment no taller than the view, as a panel or a mode's toolbar comes in), the place is kept for
+    the next size until the person scrolls, so a passing size never moves the view to whatever lay in its middle.
 - **The view is the person's** `(default)`: page display, zoom and the turn of Rotate view are kept while the surface
   is open, per tab, never stored and never another person's. A PDF opens in Continuous at Fit width.
   - A tab shown again in the same page (another tab of its document shown in between) opens on the view it was left

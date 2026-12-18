@@ -11,6 +11,8 @@ import {
   PAGE_ONE,
   pageOneDrawn,
   withEditing,
+  expectPageShot,
+  pageShot,
 } from './pdf-document-pages';
 import { officeMenuItem } from './office-menus';
 
@@ -49,7 +51,7 @@ test('a text box set in a document font from the toolbar, drawn and written into
   await heading.click({ position: { x: 4, y: box.height / 2 } });
   const field = page.locator(`${PAGE_ONE} [data-pdf-text-field]`);
   await expect(field).toBeFocused();
-  const drawn = await page.locator(PAGE_ONE).screenshot();
+  const drawn = await pageShot(page);
 
   // The Font is the file's Helvetica; its menu holds it first, then the document fonts, with no More fonts.
   const font = toolbar.getByRole('button', { name: 'Font: Helvetica' });
@@ -61,9 +63,7 @@ test('a text box set in a document font from the toolbar, drawn and written into
   // With nothing selected the whole box is set in Lora, drawn again, and the caret's field is focused again.
   await expect(toolbar.getByRole('button', { name: 'Font: Lora' })).toBeVisible();
   await expect(field).toBeFocused();
-  await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(drawn))
-    .toBe(false);
+  await expectPageShot(page, drawn, false);
   await page.screenshot({ path: test.info().outputPath('pdf-text-font.png') });
 
   await page.keyboard.press('Escape');
@@ -95,7 +95,7 @@ test('a text box set in another of its page’s fonts, listed with its glyphs an
   await heading.click({ position: { x: 4, y: box.height / 2 } });
   const field = page.locator(`${PAGE_ONE} [data-pdf-text-field]`);
   await expect(field).toBeFocused();
-  const drawn = await page.locator(PAGE_ONE).screenshot();
+  const drawn = await pageShot(page);
 
   // Helvetica, which the file does not embed, then the page's Lora with its fullest face's glyphs.
   await toolbar.getByRole('button', { name: 'Font: Helvetica' }).click();
@@ -107,9 +107,7 @@ test('a text box set in another of its page’s fonts, listed with its glyphs an
   await items.nth(1).click();
 
   await expect(toolbar.getByRole('button', { name: 'Font: Lora' })).toBeVisible();
-  await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(drawn))
-    .toBe(false);
+  await expectPageShot(page, drawn, false);
 
   // Written with the page's own Lora: no font is embedded anew.
   await page.keyboard.press('Escape');
@@ -148,14 +146,12 @@ test('a text box set bold in its page’s own bold face, and italic in the docum
   await expect(toolbar.getByRole('button', { name: 'Font: Lora' })).toBeVisible();
   await expect(bold).toHaveAttribute('aria-pressed', 'false');
   await expect(bold).toBeEnabled();
-  const drawn = await page.locator(PAGE_ONE).screenshot();
+  const drawn = await pageShot(page);
 
   await page.keyboard.press('ControlOrMeta+b');
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
   await expect(field).toBeFocused();
-  await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(drawn))
-    .toBe(false);
+  await expectPageShot(page, drawn, false);
   await page.screenshot({ path: test.info().outputPath('pdf-text-bold.png') });
 
   // Written with the page's own Lora Bold: no font is embedded anew.
