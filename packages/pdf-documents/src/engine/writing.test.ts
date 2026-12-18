@@ -852,7 +852,7 @@ describe('a rewrite', () => {
   }) => {
     const pages = opened(await engine.open(stored));
     const result = await bakeWith([
-      PdfChange.turnPage(pages[1]!.name, 90),
+      PdfChange.turnPage(pages[1]!.name, null, 90)!,
       await highlightOn(0, pages),
       await highlightOn(1, pages, 'mark-2'),
     ]);
@@ -871,7 +871,7 @@ describe('a rewrite', () => {
 
   it('writes the same stored file and changes to the same bytes', async () => {
     const pages = opened(await engine.open(stored));
-    const changes = [PdfChange.turnPage(pages[0]!.name, 180), await highlightOn(1, pages)];
+    const changes = [PdfChange.turnPage(pages[0]!.name, null, 180)!, await highlightOn(1, pages)];
     const first = await bakeWith(changes);
     opened(await engine.open(stored));
     expect((await bakeWith(changes)).bytes).toEqual(first.bytes);
@@ -879,7 +879,7 @@ describe('a rewrite', () => {
 
   it('counts a turn of a page the stored file does not hold', async () => {
     opened(await engine.open(stored));
-    const result = await bakeWith([PdfChange.turnPage('p:99999', 90)]);
+    const result = await bakeWith([PdfChange.turnPage('p:99999', null, 90)!]);
     expect(result).toMatchObject({ kind: 'rewrite', anchorsLost: 1 });
   });
 
@@ -904,7 +904,7 @@ describe('a rewrite', () => {
   it('keeps the outline, page labels, embedded files, PDF layers, fields and marks it did not touch', async () => {
     const turned = async (file: Uint8Array<ArrayBuffer>) => {
       const pages = opened(await engine.open(file));
-      const result = await bakeWith([PdfChange.turnPage(pages[0]!.name, 90)]);
+      const result = await bakeWith([PdfChange.turnPage(pages[0]!.name, null, 90)!]);
       expect(result.kind).toBe('rewrite');
       return result.bytes;
     };
@@ -935,7 +935,7 @@ describe('a rewrite', () => {
   // saving.md "What is kept untouched": what LiveDoc does not understand is kept and written back.
   it('keeps other software’s private data it does not understand', async ({ skip }) => {
     const pages = opened(await engine.open(privateDataPdf()));
-    const result = await bakeWith([PdfChange.turnPage(pages[0]!.name, 90)]);
+    const result = await bakeWith([PdfChange.turnPage(pages[0]!.name, null, 90)!]);
     expect(result.kind).toBe('rewrite');
     const file = join(mkdtempSync(join(tmpdir(), 'pdf-writing-')), 'private.pdf');
     writeFileSync(file, result.bytes);
@@ -960,7 +960,7 @@ describe('a rewrite', () => {
     const locked = await protectedPdf({ userPassword: 'open sesame' });
     await engine.open(locked);
     const pages = opened(await engine.unlock('open sesame'));
-    const result = await bakeWith([PdfChange.turnPage(pages[0]!.name, 270)]);
+    const result = await bakeWith([PdfChange.turnPage(pages[0]!.name, null, 270)!]);
     expect(result.kind).toBe('rewrite');
     expect(await engine.open(result.bytes)).toEqual({ ok: false, needsPassword: true });
     expect(opened(await engine.unlock('open sesame'))[0]!.rotation).toBe(270);
@@ -998,7 +998,7 @@ describe('a protected file the writer cannot open', () => {
     await engine.open(corpusBytes(file));
     const pages = opened(await engine.unlock(file.password!));
     const doc = PdfLiveChanges.load();
-    PdfChangeset.apply(doc, [PdfChange.turnPage(pages[0]!.name, 90)]);
+    PdfChangeset.apply(doc, [PdfChange.turnPage(pages[0]!.name, null, 90)!]);
     expect(await engine.bake(PdfLiveChanges.encode(doc))).toEqual({
       ok: false,
       refusal: 'unreadable',

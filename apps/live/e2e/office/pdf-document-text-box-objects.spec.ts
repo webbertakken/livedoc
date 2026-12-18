@@ -203,6 +203,7 @@ test('a text box is copied, pasted and duplicated a step on, written and undone'
   const source = page.locator(BOXES).last();
   await expect(source).toBeFocused();
   const at = (await source.boundingBox())!;
+  const sourceName = await source.getAttribute('data-pdf-text-box');
 
   await page.keyboard.press('ControlOrMeta+c');
   await expect
@@ -210,7 +211,10 @@ test('a text box is copied, pasted and duplicated a step on, written and undone'
     .toContain('livedoc.pdf-content');
   await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
   await expect(page.locator(BOXES)).toHaveCount(5);
-  const pasted = page.locator(BOXES).last();
+  // Added boxes stand in the order of their fresh names, not the order they were added: the pasted one is the other.
+  const pasted = page.locator(
+    `${PAGE_ONE} [data-pdf-text-box^="n:"]:not([data-pdf-text-box="${sourceName}"])`,
+  );
   await expect(pasted).toBeFocused();
   const landed = (await pasted.boundingBox())!;
   expect(landed.x).toBeGreaterThan(at.x + 5);

@@ -210,13 +210,14 @@ to act on is dimmed. Colours come from the one colour picker
 
 Each is Editing's ([Organising pages](organising-pages.md)).
 
-| Item                                     | Does                                                                   | Level | Mode    |
-| ---------------------------------------- | ---------------------------------------------------------------------- | ----- | ------- |
-| Organise pages                           | [The organise view](organising-pages.md#the-organise-view)             | edit  | Editing |
-| Insert ▸                                 | Blank page; From a PDF; From a LiveDoc document                        | edit  | Editing |
-| Delete, Extract, Split, Replace          | The selected pages                                                     | edit  | Editing |
-| Rotate ▸                                 | Clockwise; Counterclockwise; Half turn. In the file, for everyone      | edit  | Editing |
-| Crop, Resize, Page labels, Combine files | [Organising pages](organising-pages.md#rotating-cropping-and-resizing) | edit  | Editing |
+| Item                                     | Does                                                                                      | Level | Mode    |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------- | ----- | ------- |
+| Organise pages                           | [The organise view](organising-pages.md#the-organise-view)                                | edit  | Editing |
+| Insert ▸                                 | Blank page; From a PDF; From a LiveDoc document                                           | edit  | Editing |
+| Move to…                                 | [The page in view moved to a page number](organising-pages.md#keyboard-and-accessibility) | edit  | Editing |
+| Delete, Extract, Split, Replace          | The selected pages                                                                        | edit  | Editing |
+| Rotate ▸                                 | Clockwise; Counterclockwise; Half turn. In the file, for everyone                         | edit  | Editing |
+| Crop, Resize, Page labels, Combine files | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)                    | edit  | Editing |
 
 ### Tools
 

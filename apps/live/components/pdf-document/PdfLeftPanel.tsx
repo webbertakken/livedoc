@@ -7,6 +7,7 @@ import {
   type FileSignature,
   type LinkTarget,
   type PageInfo,
+  type PageName,
   type PdfEngine,
 } from '@livedoc/pdf-documents';
 import { OfficePanel } from '@/components/office/OfficePanel';
@@ -57,6 +58,7 @@ export function PdfLeftPanel({
   onViewVersion,
   places,
   placeEditing,
+  onMovePages,
 }: {
   panels: OfficePanelsState;
   tabId: string;
@@ -90,6 +92,8 @@ export function PdfLeftPanel({
   places: PdfPlaces;
   /** Adding, renaming and deleting places, in Editing; null elsewhere. */
   placeEditing: PdfPlaceEditing | null;
+  /** Moves pages by a thumbnail's drag (organising-pages.md "The organise view"); null where pages may not move. */
+  onMovePages: ((pages: readonly PageName[], to: number) => void) | null;
 }) {
   const open = PDF_RAIL.find(({ spec }) => spec.id === panels.open.left)?.spec ?? null;
   return (
@@ -110,6 +114,7 @@ export function PdfLeftPanel({
               drawer={drawer}
               drawings={drawings}
               marks={marks}
+              {...(onMovePages ? { onMove: onMovePages } : {})}
             />
           ) : null}
           {open.id === OUTLINE_PANEL.id ? (

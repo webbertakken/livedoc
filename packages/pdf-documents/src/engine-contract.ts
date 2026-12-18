@@ -336,6 +336,12 @@ export type PdfEngine = {
    */
   unlock(password: string): Promise<PdfOpened>;
   /**
+   * The open file's pages put in `order`, by name (organising-pages.md "Together"): every page is read and drawn by
+   * its place in the order from then on, by every reader of the file. The pages as they now stand; null where `order`
+   * names other pages than the file has.
+   */
+  arrangePages(order: readonly PageName[]): Promise<readonly PageInfo[] | null>;
+  /**
    * The page at that place in the order, drawn at `scale` (1 is 72 dpi), the file's own marks included, turned
    * `turns` quarters clockwise (none unless asked). `hidden`: the PDF layers one person hides, by id, every other
    * layer shown; none given draws the layers as the file sets them (reading-surface.md "Layers"). `look`: 'dark' shows

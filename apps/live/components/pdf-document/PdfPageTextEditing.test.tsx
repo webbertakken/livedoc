@@ -109,6 +109,29 @@ describe('a text box in Editing', () => {
     expect(track).toHaveBeenCalledExactlyOnceWith('Pdf', 'Changed', 'Text.Typed');
   });
 
+  // editing-text.md "Together": Escape while the box still opens leaves it once laid out, the keys typed written.
+  it('leaves a box at Escape pressed while it opens, writing the keys typed, the box focused', async () => {
+    const store = editsOf();
+    const { view, field, outline, engine } = await shown([box(3)], store);
+    let answer: (laid: TextBoxLaidOut) => void = () => undefined;
+    vi.mocked(engine.layTextBox).mockReturnValueOnce(
+      new Promise<TextBoxLaidOut>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await press(outline(3), 121, 702);
+    fireEvent.change(field, { target: { value: 'X' } });
+    fireEvent.keyDown(field, { key: 'Escape' });
+    await act(async () => answer(laidOf(WORDS)));
+    expect(store.edit).toHaveBeenCalledExactlyOnceWith(2, box(3), [{ text: 'aaX bb cc', look: 3 }]);
+    // Written after the keys reach the box.
+    expect(vi.mocked(store.settle).mock.invocationCallOrder.at(-1)).toBeGreaterThan(
+      vi.mocked(store.edit).mock.invocationCallOrder[0]!,
+    );
+    expect(view.container.querySelector('[data-pdf-text-caret]')).toBeNull();
+    expect(document.activeElement).toBe(outline(3));
+  });
+
   it('moves along the box’s own lines with ↑ ↓ Home End', async () => {
     const { field, outline } = await shown([box(3)]);
     await press(outline(3), 111, 702);

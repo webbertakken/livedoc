@@ -67,7 +67,7 @@ describe('an XFA form’s data at the bake', () => {
   it('is kept where nothing is written into a field, a page turned and the file rewritten', async () => {
     const pages = opened(await engine.open(xfaFieldsPdf())).pages;
     const { result, form, log } = await bakeOf(xfaFieldsPdf(), [
-      PdfChange.turnPage(pages[0]!.name, 90),
+      PdfChange.turnPage(pages[0]!.name, null, 90)!,
       fill('no.such.field', 'x'),
     ]);
     expect(result).toMatchObject({ kind: 'rewrite', fieldsLost: 1 });

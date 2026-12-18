@@ -180,6 +180,8 @@ export const PICTURE_ALT_TEXT = 'picture-alt-text';
 export const SAVE_PICTURE = 'save-picture';
 export const CROP_PICTURE = 'crop-picture';
 export const ORGANISE_PAGES = 'organise-pages';
+/** Pages > Move to…: the page in view moved to a page number (organising-pages.md "Keyboard and accessibility"). */
+export const PAGES_MOVE = 'pages-move';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
 export const DARK_PAGES = 'dark-pages';
@@ -702,6 +704,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       'From a PDF',
       'From a LiveDoc document',
     ]),
+    item(PAGES_MOVE, 'Move to…', 'edit', { ...BUILT, keywords: ['reorder', 'page order'] }),
     item('pages-delete', 'Delete', 'edit'),
     item('pages-extract', 'Extract', 'edit'),
     item('pages-split', 'Split', 'edit'),

@@ -9,6 +9,7 @@ import { FieldValue } from './field-value';
 import { PDF_MAX_PAGES } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
+import { PageOrder, type PagePlace } from './page-order';
 import type { ObjectPlace } from './object-place';
 import { ObjectEntry } from './object-entry';
 import type { ShapeRestyle } from './shape-look';
@@ -30,7 +31,6 @@ import {
 /** Every root of the layout, in the spec's order. */
 export const PDF_ROOTS = [
   'stored',
-  'pageOrder',
   'pages',
   'marks',
   'threads',
@@ -97,8 +97,7 @@ const EMPTY = Uint8Array.of(0, 0);
 
 const marksOf = (doc: Y.Doc): Y.Map<Y.Map<unknown>> => doc.getMap<Y.Map<unknown>>('marks');
 
-const holdsNothing = (doc: Y.Doc, root: PdfRoot): boolean =>
-  root === 'pageOrder' ? doc.getArray(root).length === 0 : doc.getMap(root).size === 0;
+const holdsNothing = (doc: Y.Doc, root: PdfRoot): boolean => doc.getMap(root).size === 0;
 
 export const PdfLiveChanges = {
   /**
@@ -317,12 +316,13 @@ export const PdfLiveChanges = {
     return entries;
   },
   /**
-   * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, a text
+   * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned or moved, a text
    * box edited, a picture or shape placed or deleted, or a picture added. Such a bake does not begin with the stored
    * file.
    */
   rewrites: (doc: Y.Doc): boolean =>
     PdfLiveChanges.pageTurns(doc).size > 0 ||
+    PdfLiveChanges.pagesMoved(doc) ||
     PdfLiveChanges.textBoxEdits(doc).length > 0 ||
     PdfLiveChanges.objectEdits(doc).length > 0 ||
     PdfLiveChanges.addedPictures(doc).length > 0 ||
@@ -355,14 +355,41 @@ export const PdfLiveChanges = {
     return turns;
   },
 
+  /**
+   * Where each page stands, by page name (live-editing-and-storage.md "The layout": The page order): its rank where
+   * it was moved, and whether it was deleted; a page whose entry says neither is not named.
+   */
+  pagePlaces: (doc: Y.Doc): ReadonlyMap<PageName, PagePlace> => {
+    const places = new Map<PageName, PagePlace>();
+    for (const [name, entry] of doc.getMap<unknown>('pages').entries()) {
+      const page = PageName.parse(name);
+      if (!page || !(entry instanceof Y.Map)) continue;
+      const rank = PageOrder.parseRank(entry.get('rank'));
+      const deleted = entry.get('deleted') === true;
+      if (rank || deleted)
+        places.set(page, { ...(rank ? { rank } : {}), ...(deleted ? { deleted } : {}) });
+    }
+    return places;
+  },
+  /** A page's entry as it holds it now, each property a whole value; null where it has none. */
+  pageEntry: (doc: Y.Doc, page: PageName): Readonly<Record<string, unknown>> | null => {
+    const entry = doc.getMap<unknown>('pages').get(page);
+    return entry instanceof Y.Map ? entry.toJSON() : null;
+  },
+  /** Whether any page stands at a rank of its own: the page order may differ from the stored file's. */
+  pagesMoved: (doc: Y.Doc): boolean =>
+    [...PdfLiveChanges.pagePlaces(doc).values()].some((place) => place.rank !== undefined),
+  /** The pages' names in order, from the stored file's in its own order. */
+  pageOrder: (doc: Y.Doc, stored: readonly PageName[]): PageName[] =>
+    PageOrder.names(stored, PdfLiveChanges.pagePlaces(doc)),
+
   /** Every root's shared type, in the layout's order. */
-  roots: (doc: Y.Doc): readonly (Y.Array<unknown> | Y.Map<unknown>)[] =>
-    PDF_ROOTS.map((root) => (root === 'pageOrder' ? doc.getArray(root) : doc.getMap(root))),
+  roots: (doc: Y.Doc): readonly Y.Map<unknown>[] => PDF_ROOTS.map((root) => doc.getMap(root)),
   /**
    * What one person's undo watches (live-editing-and-storage.md "Undo"): every root but `stored`. Naming the stored
    * file is nobody's act, so taking a first change back leaves it named.
    */
-  undoScope: (doc: Y.Doc): (Y.Array<unknown> | Y.Map<unknown>)[] =>
+  undoScope: (doc: Y.Doc): Y.Map<unknown>[] =>
     PdfLiveChanges.roots(doc).filter((_root, at) => PDF_ROOTS[at] !== 'stored'),
 
   /**

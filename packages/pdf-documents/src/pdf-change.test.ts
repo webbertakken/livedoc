@@ -107,10 +107,28 @@ describe('a change', () => {
     expect(PdfLiveChanges.removed(doc).size).toBe(0);
   });
 
+  // live-editing-and-storage.md "The layout": The page order.
+  it('moves a page by its rank alone, keeping its turn, and is taken back to where it stood', () => {
+    const doc = PdfLiveChanges.load();
+    made(doc, PdfChange.turnPage(page, null, 90)!);
+    const moved = made(
+      doc,
+      PdfChange.movePage(page, PdfLiveChanges.pageEntry(doc, page), '0001r')!,
+    );
+    expect(PdfLiveChanges.pageEntry(doc, page)).toEqual({ rotation: 90, rank: '0001r' });
+    expect(PdfLiveChanges.pagesMoved(doc)).toBe(true);
+    expect(PdfLiveChanges.rewrites(doc)).toBe(true);
+    expect(PdfChange.movePage(page, PdfLiveChanges.pageEntry(doc, page), '0001r')).toBeNull();
+    made(doc, moved!);
+    expect(PdfLiveChanges.pageEntry(doc, page)).toEqual({ rotation: 90 });
+    expect(PdfLiveChanges.pagesMoved(doc)).toBe(false);
+    expect(PdfChange.turnPage(page, PdfLiveChanges.pageEntry(doc, page), 90)).toBeNull();
+  });
+
   it('turns a page, and is taken back to the turn it had', () => {
     const doc = PdfLiveChanges.load();
-    const first = made(doc, PdfChange.turnPage(page, 90));
-    const second = made(doc, PdfChange.turnPage(page, 180));
+    const first = made(doc, PdfChange.turnPage(page, null, 90)!);
+    const second = made(doc, PdfChange.turnPage(page, PdfLiveChanges.pageEntry(doc, page), 180)!);
     expect([...PdfLiveChanges.pageTurns(doc)]).toEqual([[page, 180]]);
     made(doc, second!);
     expect([...PdfLiveChanges.pageTurns(doc)]).toEqual([[page, 90]]);
@@ -169,7 +187,7 @@ describe('a change', () => {
     const doc = PdfLiveChanges.load();
     made(doc, PdfChange.addMark(highlight('m')));
     expect(PdfLiveChanges.rewrites(doc)).toBe(false);
-    const turned = made(doc, PdfChange.turnPage(page, 90));
+    const turned = made(doc, PdfChange.turnPage(page, null, 90)!);
     expect(PdfLiveChanges.rewrites(doc)).toBe(true);
     made(doc, turned!);
     made(doc, PdfChange.editTextBox(page, TextBoxEntry.of([[2]], [{ text: 'Hi', look: 2 }])));
@@ -214,7 +232,7 @@ describe('a change', () => {
 
   it('takes a set back by unsetting what the entry did not hold', () => {
     const doc = PdfLiveChanges.load();
-    made(doc, PdfChange.turnPage(page, 90));
+    made(doc, PdfChange.turnPage(page, null, 90)!);
     const change: PdfChange = {
       root: 'pages',
       id: page,

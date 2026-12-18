@@ -7,6 +7,7 @@ import type {
   FileMark,
   Outline,
   PageBitmap,
+  PageInfo,
   PageLook,
   PageMatrix,
   PageTurns,
@@ -19,6 +20,7 @@ import type {
   TextBoxLaidOut,
   TextSelection,
 } from '../engine-contract';
+import { PageName } from '../page-name';
 import type { HeldTextEdit } from './drawn-text-edits';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
 import type { BoxFaceRack } from './box-face-rack';
@@ -113,6 +115,43 @@ export class PdfReader {
       // A trap inside the reader: it is ended here, and a fresh one serves the next file.
       file.forget();
       return { ok: false, refusal: 'pdf_stopped' };
+    }
+  }
+
+  /**
+   * The pages put in `order`, by name (organising-pages.md "Moving and duplicating"): each moved within the open file,
+   * so every page is read and drawn by its place in the order from now on. The pages as they now stand; null where
+   * `order` names other pages than the file has, or the reader fails.
+   */
+  arrange(order: readonly PageName[]): PageInfo[] | null {
+    const { file } = this;
+    if (!file.doc) return null;
+    const { p } = file;
+    const now = Array.from({ length: file.count }, (_, index) =>
+      PageName.ofObject(p.EPDFDoc_GetPageObjectNumberByIndex(file.doc, index)),
+    );
+    const held = new Set(now);
+    if (order.length !== now.length || new Set(order).size !== order.length) return null;
+    if (order.some((name) => !held.has(name))) return null;
+    const one = file.alloc(4);
+    try {
+      let moved = 0;
+      for (let to = 0; to < order.length; to += 1) {
+        if (now[to] === order[to]) continue;
+        const from = now.indexOf(order[to]!, to);
+        file.runtime.setValue(one, from, 'i32');
+        // Taken out, then put in at `to`: every page before `to` already stands in its place.
+        if (!p.FPDF_MovePages(file.doc, one, 1, to)) return null;
+        now.splice(to, 0, ...now.splice(from, 1));
+        moved += 1;
+      }
+      if (moved > 0) file.forgetPlaces();
+      return readPages(file);
+    } catch {
+      file.forget();
+      return null;
+    } finally {
+      if (file.doc) file.free(one);
     }
   }
 

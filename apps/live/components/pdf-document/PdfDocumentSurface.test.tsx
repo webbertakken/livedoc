@@ -87,6 +87,7 @@ async function ready(): Promise<PdfDocumentOpen & { phase: 'ready' }> {
       { name: PageName.ofObject(3), width: 612, height: 792, rotation: 0, label: null },
       { name: PageName.ofObject(5), width: 612, height: 792, rotation: 0, label: null },
     ],
+    storedPages: [PageName.ofObject(3), PageName.ofObject(5)],
     storedFile: KEY,
     bytes: 1_250_000,
     version: '1.7',
@@ -414,7 +415,7 @@ describe('a PDF document’s surface', () => {
       now.undo.step({ page: now.pages[0]!.name }, () =>
         PdfChange.apply(
           now.binding.doc,
-          PdfChange.turnPage(now.pages[0]!.name, 90),
+          PdfChange.turnPage(now.pages[0]!.name, null, 90)!,
           PDF_LOCAL_ORIGIN,
         ),
       );

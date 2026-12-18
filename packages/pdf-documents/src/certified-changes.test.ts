@@ -106,7 +106,7 @@ describe('the live changes on a certified file', () => {
 
   it('refuse a page’s turn under every certification', () => {
     const { doc } = certified('fields-and-marks');
-    expect(PdfChange.apply(doc, PdfChange.turnPage(page, 90))).toBe('pdf_certified');
+    expect(PdfChange.apply(doc, PdfChange.turnPage(page, null, 90)!)).toBe('pdf_certified');
     expect(PdfChange.apply(doc, PdfChange.addMark(highlight('m1')))).toBeNull();
   });
 

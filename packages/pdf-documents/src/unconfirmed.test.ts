@@ -84,7 +84,7 @@ describe('reading the unconfirmed changes', () => {
       [],
       [
         PdfChange.removeFromFile('o:41', 'mark'),
-        PdfChange.turnPage(page, 90),
+        PdfChange.turnPage(page, null, 90)!,
         PdfChange.fill(filled('Arlington')),
         PdfChange.addMark(highlight('m')),
       ],
@@ -277,7 +277,7 @@ describe('carrying the unconfirmed changes onto a new stored file', () => {
   });
 
   it('turns a page turned here, and loses the turn of a page the new file does not have', () => {
-    const changes = unconfirmed([], [PdfChange.turnPage(page, 90)]);
+    const changes = unconfirmed([], [PdfChange.turnPage(page, null, 90)!]);
     const doc = replaced();
     expect(PdfUnconfirmed.carry(doc, changes, anchors()).carried).toBe(1);
     expect([...PdfLiveChanges.pageTurns(doc)]).toEqual([[page, 90]]);
@@ -312,11 +312,11 @@ describe('carrying the unconfirmed changes onto a new stored file', () => {
 
   it('loses a turn taken back here once the turn is in the file', () => {
     const changes = unconfirmed(
-      [PdfChange.turnPage(page, 90)],
+      [PdfChange.turnPage(page, null, 90)!],
       [{ root: 'pages', id: page, remove: true }],
     );
     const live = replaced();
-    made(live, PdfChange.turnPage(page, 90));
+    made(live, PdfChange.turnPage(page, null, 90)!);
     expect(PdfUnconfirmed.carry(live, changes, anchors()).carried).toBe(1);
     expect(shown(live)).toEqual(NOTHING);
     expect(PdfUnconfirmed.carry(replaced(), changes, anchors()).lost).toEqual(changes);

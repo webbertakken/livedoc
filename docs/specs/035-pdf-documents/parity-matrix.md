@@ -14,13 +14,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 58   |
+| `specified`                                        | In, by the spec named                                                            | 57   |
 | `specified, in part`                               | In, but for the part its rule names as left out                                  | 30   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
 | `built (<test>)`                                   | Built, with the test that proves it                                              | 71   |
 | `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 19   |
-| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 11   |
+| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 12   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
 - **C4, F5 and F14 are ruled** (Webber, 2026-11-21): the reference is this inventory, and Acrobat's far tools are left
@@ -233,17 +233,17 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Organise pages
 
-| Topic                               | Rule                                                                   | Mode    | Status    | Spec                                                                      |
-| ----------------------------------- | ---------------------------------------------------------------------- | ------- | --------- | ------------------------------------------------------------------------- |
-| Delete pages in PDFs                | Delete pages; their marks return on undo                               | Editing | specified | [Organising pages](organising-pages.md#deleting-extracting-and-replacing) |
-| Move or copy pages within PDFs      | Drag, cut and paste, duplicate, reverse                                | Editing | specified | [Organising pages](organising-pages.md#moving-and-duplicating)            |
-| Move or copy pages between two PDFs | Copy and move pages between two PDF documents                          | Editing | specified | [Organising pages](organising-pages.md#moving-and-duplicating)            |
-| Rotate pages in PDFs                | Rotate pages in the file; View rotates one person's view               | Editing | specified | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)    |
-| Replace pages in PDFs               | Replace page content from a PDF or a picture, keeping what sits on top | Editing | specified | [Organising pages](organising-pages.md#deleting-extracting-and-replacing) |
-| Renumber pages in PDFs              | Page labels by range, style, prefix and start                          | Editing | specified | [Organising pages](organising-pages.md#page-labels)                       |
-| Split PDFs                          | Split by pages, bookmarks, size or chosen places                       | Editing | specified | [Organising pages](organising-pages.md#splitting)                         |
-| Extract pages from PDFs             | Extract pages as a new PDF document                                    | Editing | specified | [Organising pages](organising-pages.md#deleting-extracting-and-replacing) |
-| Crop pages in PDFs                  | Crop by box or margins; what is cropped is hidden, not removed         | Editing | specified | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)    |
+| Topic                               | Rule                                                                   | Mode    | Status                                                                                                                                               | Spec                                                                      |
+| ----------------------------------- | ---------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Delete pages in PDFs                | Delete pages; their marks return on undo                               | Editing | specified                                                                                                                                            | [Organising pages](organising-pages.md#deleting-extracting-and-replacing) |
+| Move or copy pages within PDFs      | Drag, cut and paste, duplicate, reverse                                | Editing | built so far: a thumbnail's drag and Move to… (`page-order.test.ts`, `pdf-page-move.test.ts`, `pdf-document-page-order.spec.ts`); the rest: Phase 14 | [Organising pages](organising-pages.md#moving-and-duplicating)            |
+| Move or copy pages between two PDFs | Copy and move pages between two PDF documents                          | Editing | specified                                                                                                                                            | [Organising pages](organising-pages.md#moving-and-duplicating)            |
+| Rotate pages in PDFs                | Rotate pages in the file; View rotates one person's view               | Editing | specified                                                                                                                                            | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)    |
+| Replace pages in PDFs               | Replace page content from a PDF or a picture, keeping what sits on top | Editing | specified                                                                                                                                            | [Organising pages](organising-pages.md#deleting-extracting-and-replacing) |
+| Renumber pages in PDFs              | Page labels by range, style, prefix and start                          | Editing | specified                                                                                                                                            | [Organising pages](organising-pages.md#page-labels)                       |
+| Split PDFs                          | Split by pages, bookmarks, size or chosen places                       | Editing | specified                                                                                                                                            | [Organising pages](organising-pages.md#splitting)                         |
+| Extract pages from PDFs             | Extract pages as a new PDF document                                    | Editing | specified                                                                                                                                            | [Organising pages](organising-pages.md#deleting-extracting-and-replacing) |
+| Crop pages in PDFs                  | Crop by box or margins; what is cropped is hidden, not removed         | Editing | specified                                                                                                                                            | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)    |
 
 ## Backgrounds and watermarks
 

@@ -40,8 +40,9 @@ import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
 import { pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
 import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden';
 import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
-import { usePdfUndoReturn } from '@/lib/pdf-document/usePdfUndoReturn';
+import { usePdfPageFollow } from '@/lib/pdf-document/usePdfPageFollow';
 import { usePdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import { usePdfPageMoves } from '@/lib/pdf-document/usePdfPageMoves';
 import { usePdfTextFormat } from '@/lib/pdf-document/usePdfTextFormat';
 import { usePdfTextGrouping } from '@/lib/pdf-document/usePdfTextGrouping';
 import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
@@ -124,6 +125,7 @@ import { SignatureDialog } from './SignatureDialog';
 import { ManageStampsDialog } from './ManageStampsDialog';
 import { usePdfStampIdentity } from '@/lib/pdf-document/usePdfStampIdentity';
 import { PdfClearFieldsDialog } from './PdfClearFieldsDialog';
+import { PdfPageMoveDialogs } from './PdfPageMoveDialogs';
 import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
@@ -371,7 +373,14 @@ export function PdfDocumentSurface({
     () => reveal(PDF_PANELS.find((panel) => panel.id === leftOpen) ?? THUMBNAILS_PANEL),
     [reveal, leftOpen],
   );
-  usePdfUndoReturn(undo, pages, showPage);
+  const followPage = usePdfPageFollow({ undo, pages, view: viewer });
+
+  const pageMoves = usePdfPageMoves({
+    ready,
+    editing: mode === 'editing' && drawnLevel === 'edit',
+    page: viewer.page,
+    onLanded: followPage,
+  });
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.
   const goToPerson = useCallback(
@@ -757,6 +766,7 @@ export function PdfDocumentSurface({
     threads: threads.actions,
     filters: commentFilters.actions,
     fields: fields.actions,
+    pages: pageMoves.actions,
     focusPageField,
     undo: marking ? undo : null,
     steps,
@@ -900,6 +910,7 @@ export function PdfDocumentSurface({
                       onViewVersion={version ? null : viewVersion}
                       places={namedPlaces.places}
                       placeEditing={namedPlaces.editing}
+                      onMovePages={pageMoves.canMove ? pageMoves.move : null}
                     />
                   )
                 }
@@ -1015,6 +1026,7 @@ export function PdfDocumentSurface({
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
       {objects.linkEditor}
       <PdfClearFieldsDialog clearing={fields.clearing} />
+      <PdfPageMoveDialogs moves={pageMoves} />
       <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />
       <CustomStampDialog {...tools.customStampDialog} />

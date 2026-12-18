@@ -150,7 +150,7 @@ describe('two people changing one PDF at once', () => {
     const page = PageName.ofObject(3);
     const { ada, grace } = together();
     PdfChange.apply(ada, PdfChange.addMark(highlight('m', page)));
-    PdfChange.apply(grace, PdfChange.turnPage(page, 90));
+    PdfChange.apply(grace, PdfChange.turnPage(page, null, 90)!);
     heard(ada, grace);
     expect(PdfLiveChanges.marks(ada)).toEqual([highlight('m', page)]);
     expect([...PdfLiveChanges.pageTurns(ada)]).toEqual([[page, 90]]);
@@ -176,7 +176,7 @@ describe('two people changing one PDF at once', () => {
     PdfChange.apply(ada, PdfChange.changeMark('m', { colour: '#bfe3ff' }));
     PdfChange.apply(grace, PdfChange.fill(filled('applicant.city', 'Arlington', 'Grace')));
     PdfChange.apply(ada, PdfChange.addMark(highlight('n')));
-    PdfChange.apply(grace, PdfChange.turnPage(PageName.ofObject(3), 180));
+    PdfChange.apply(grace, PdfChange.turnPage(PageName.ofObject(3), null, 180)!);
     const inOrder = PdfLiveChanges.load([start, ...updates]);
     const reversed = PdfLiveChanges.load([start, ...[...updates].reverse()]);
     expect(shown(reversed)).toEqual(shown(inOrder));
