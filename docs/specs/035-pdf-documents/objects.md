@@ -293,8 +293,42 @@ page furniture: followed in every mode, changed in Editing.
   listed before any is made.
 - A link to a file on a disk, or one that runs an action, is kept untouched and never followed; in Editing it reads
   "This link can't be followed here." and can be removed or retargeted.
-- **Named destinations** are listed, added (from the view in front), renamed and deleted in the Outline panel's
-  second tab, **Places** `(default)`.
+- **Named places** (the file's named destinations) are listed, added, renamed and deleted in the Outline panel's
+  **Places** tab; see [Named places](#named-places).
+
+### Named places
+
+A named place is a spot in the document under a name, which a link, a bookmark or another reader's address
+(`#nameddest=<name>`) goes to. The file holds them in its catalogue's `Names` `Dests` tree, or in an older file
+its catalogue's `Dests`; LiveDoc reads both, the tree winning where a name is in both.
+
+- **The Places tab** `(default)`: the Outline panel has two tabs, **Bookmarks** (the outline as it is) and
+  **Places**, a tab list as the shell's panels have; Bookmarks is chosen first. Places lists every named place, its
+  name over "Page <label>", sorted by page, then by name, as the reader compares text; a place on a page the PDF no
+  longer holds is not listed. Past `PDF_PLACES_MAX` it lists that many and says "This PDF has more places than
+  LiveDoc lists (10,000)." under them. With none it reads "This PDF has no named places.", while they are read "Reading
+  places…", and where they cannot be read "The places couldn't be read." with `[pdf] places-failed`.
+- **A press on a place goes to it**, in every mode: its page, its point at the view's top left where it names one,
+  else the page's top, as a link to it is followed ([Reading surface](reading-surface.md#following-a-link)).
+- **Keys**: the list takes one Tab stop; ↓ and ↑ move, Home and End go to the first and the last, Enter goes; in
+  Editing F2 renames and Delete deletes the place focused.
+- **Add place** `(default)`, in Editing, a button above the list: adds a place at the view in front, the place at the
+  view's top left ([Reading surface](reading-surface.md#the-pages)), named "Place <n>", the lowest `n` no place has,
+  and puts its name in a field to rename at once, selected. One step of undo.
+- **Rename** (F2, or the row's menu): the name becomes a field; Enter or leaving it applies, Escape puts it back. A name
+  is trimmed; one that is empty, longer than `PDF_PLACE_NAME_MAX`, or another place's already is refused under the
+  field, the field kept open. One step of undo.
+- **Delete** (Delete, or the row's menu) deletes it at once, one step of undo, asking nothing `(default)`.
+- **A place of the file renamed** keeps its old name in the file beside its new one, so the file's own links and
+  bookmarks naming it still reach it; only the new name is listed `(default)`. **A place of the file deleted** leaves
+  the file's links and bookmarks naming it going nowhere, as Acrobat does.
+- **A link to a named place**: the link editor's Link offers **Places** after Pages, the places whose name starts with
+  what is typed, at most 8, each "<name>", Link `#nameddest=<name>`; typing `#nameddest=<name>` names one too. An added
+  link holds the place, never its name, so renaming a place keeps every link to it. A link whose place was deleted
+  reads "This place is no longer in this PDF." under Goes to, and a press on it says so and goes nowhere `(default)`.
+  A link of the file naming a place is read as going to that place: Link holds `#nameddest=<name>`.
+- **Together**: a place added, renamed or deleted shows for everyone at once; two people renaming one place, the later
+  write wins; a name another person took meanwhile is still refused when applied.
 
 ## Together
 
@@ -320,36 +354,42 @@ page furniture: followed in every mode, changed in Editing.
   rectangle; invisible, no border (`Border [0 0 0]`); visible, `Border [0 0 <width>]` (with `[3 3]` where dashed),
   `BS << /W <width> /S /S|/D|/U >>` (with `/D [3 3]` where dashed) and `C` its colour as RGB, and no appearance, as
   Acrobat writes a link; locked, `F` with bit 8 set; a page as `Dest [<page> /XYZ <left> <top> null]`, the page's
-  top left corner of its crop box; an address as a `URI` action. One whose page the file does not hold is not
-  written, and counted as lost.
+  top left corner of its crop box; a named place as `Dest (<name>)`, its name as written; an address as a `URI`
+  action. One whose page the file does not hold, or whose place was deleted, is not written, and counted as lost.
+- **Named places** are written as an addition: the catalogue's `Names` `Dests` tree written anew, one leaf of
+  every place sorted by name, each `[<page> /XYZ <left> <top> null]` (its point, else the page's top left corner of
+  its crop box), with the old names of renamed places of the file; the catalogue's older `Dests` left out, its
+  places carried into the tree `(default)`. A place whose page the file does not hold is not written, and counted.
 - A file with certificate signatures is changed only after the warning of
   [Signing](signing.md#changes-after-a-signature).
 
 ## Limits
 
-| Constant                     | Value      | Why                                                                              |
-| ---------------------------- | ---------- | -------------------------------------------------------------------------------- |
-| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                             |
-| `PDF_PICTURE_MAX_SIDE_PX`    | 4,096      | `(default)` An added picture's longer side, in pixels: 64 MB of pixels decoded   |
-| `PDF_PICTURE_PAGE_MARGIN_PT` | 36         | `(default)` Half an inch: the margin an added picture is held within             |
-| `PDF_SHAPE_MAX_POINTS`       | 1,000      | `(default)` An added shape's corners: an ellipse drawn as the marks draw it fits |
-| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered    |
-| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                      |
-| `PDF_LINK_NEW_WIDTH_PT`      | 144        | `(default)` Two inches: a link drawn with a press alone, across                  |
-| `PDF_LINK_NEW_HEIGHT_PT`     | 18         | `(default)` A line of 12-point text and its leading: a press's link, up          |
-| `PDF_LINK_LINE_WIDTHS_PT`    | 1, 2, 3    | `(default)` A visible link's Thin, Medium and Thick: Acrobat's own               |
-| `PDF_LINK_DASH_PT`           | 3          | `(default)` A dashed link's dash and gap, Acrobat's own                          |
-| `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                            |
-| `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                             |
-| `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side          |
+| Constant                     | Value      | Why                                                                                |
+| ---------------------------- | ---------- | ---------------------------------------------------------------------------------- |
+| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                               |
+| `PDF_PICTURE_MAX_SIDE_PX`    | 4,096      | `(default)` An added picture's longer side, in pixels: 64 MB of pixels decoded     |
+| `PDF_PICTURE_PAGE_MARGIN_PT` | 36         | `(default)` Half an inch: the margin an added picture is held within               |
+| `PDF_SHAPE_MAX_POINTS`       | 1,000      | `(default)` An added shape's corners: an ellipse drawn as the marks draw it fits   |
+| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered      |
+| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                        |
+| `PDF_LINK_NEW_WIDTH_PT`      | 144        | `(default)` Two inches: a link drawn with a press alone, across                    |
+| `PDF_LINK_NEW_HEIGHT_PT`     | 18         | `(default)` A line of 12-point text and its leading: a press's link, up            |
+| `PDF_LINK_LINE_WIDTHS_PT`    | 1, 2, 3    | `(default)` A visible link's Thin, Medium and Thick: Acrobat's own                 |
+| `PDF_LINK_DASH_PT`           | 3          | `(default)` A dashed link's dash and gap, Acrobat's own                            |
+| `PDF_PLACE_NAME_MAX`         | 127        | `(default)` A place's name: a PDF name's implementation limit (ISO 32000, Annex C) |
+| `PDF_PLACES_MAX`             | 10,000     | `(default)` Places listed; past it the first that many, and the tab says so        |
+| `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                              |
+| `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                               |
+| `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side            |
 
 ## Share roles
 
-| Role            | Objects and links                                        |
-| --------------- | -------------------------------------------------------- |
-| **Editor**      | Everything here                                          |
-| **Participant** | Follows links; saves a picture; changes nothing          |
-| **Viewer**      | Follows links; saves a picture unless downloading is off |
+| Role            | Objects and links                                                        |
+| --------------- | ------------------------------------------------------------------------ |
+| **Editor**      | Everything here                                                          |
+| **Participant** | Follows links; goes to places; saves a picture; changes nothing          |
+| **Viewer**      | Follows links; goes to places; saves a picture unless downloading is off |
 
 ## Keyboard and accessibility
 
@@ -369,6 +409,8 @@ Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Sha
   `Pdf · Changed · Link.<Moved|Resized|Restyled|Locked|Unlocked>`;
   `Pdf · Deleted · Link`;
   `Pdf · Deleted · AllLinks` for Remove all links.
+- A named place `(default)`: `Pdf · Added · Place`, `Pdf · Changed · Place.Renamed`, `Pdf · Deleted · Place`, and
+  `Pdf · Added · Link.Place`, `Pdf · Changed · Link.Place` for a link to one. Never a place's name.
 - A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
   `Pdf · Added · PictureDropped`, `Pdf · Added · PicturePasted`.
 - Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|restyled|arranged|aligned|distributed|matched|deleted>`,
@@ -384,7 +426,10 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
   `[pdf] link-placed page=<n> change=<moved|resized>`,
   `[pdf] link-restyled page=<n> look=<visible|invisible|colour|width|style>`,
   `[pdf] link-locked page=<n> locked=<bool>`,
-  `[pdf] link-locked-refused page=<n> change=<moved|resized|retargeted|restyled|deleted>`.
+  `[pdf] link-locked-refused page=<n> change=<moved|resized|retargeted|restyled|deleted>`,
+  `[pdf] places-read count=<n> tree=<n> old=<n> cut=<bool>`, `[pdf] places-failed`,
+  `[pdf] place-changed change=<added|renamed|deleted>`, `[pdf] place-refused reason=<empty|long|taken>`,
+  `[pdf] places-written count=<n> lost=<n>`.
 
 ## Errors
 
@@ -398,4 +443,8 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
 | A picture is not saved     | "That picture couldn't be saved. Try again."                                             |
 | An address is not accepted | "Links can go to web addresses (http, https) and email addresses."                       |
 | An address is too long     | "Use a shorter address" `(default)`, as the text document's link editor says             |
+| A place's name is empty    | "Give the place a name." `(default)`                                                     |
+| A place's name is too long | "Use a shorter name (127 characters at most)." `(default)`                               |
+| A place's name is taken    | "Another place has this name." `(default)`                                               |
+| A link's place is deleted  | "This place is no longer in this PDF." `(default)`                                       |
 | The guard fails            | "This page couldn't be changed without changing other parts of it." The change is undone |

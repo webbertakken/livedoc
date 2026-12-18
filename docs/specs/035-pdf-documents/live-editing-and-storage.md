@@ -50,6 +50,7 @@ writes one shape `(default)`:
 | `boxes`       | Map   | By `<page name>/<object name>`: a text box grouped by hand ([Split and Join](editing-text.md#split-and-join))      |
 | `fields`      | Map   | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                           |
 | `document`    | Map   | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed |
+| `places`      | Map   | By place id: a named place added, or a place of the stored file renamed ([Objects](objects.md#named-places))       |
 | `recognised`  | Map   | By page name: a scanned page's recognised words with their places ([Scans](scans.md))                              |
 | `removed`     | Map   | By id: a mark, field, object or link of the stored file that was deleted                                           |
 
@@ -124,9 +125,15 @@ writes one shape `(default)`:
 - **A field value** is held by the field's full name: its value (text, or the options chosen of a list that takes
   several), the display name of who set it and when. It is checked and bounded as a mark is, since it arrives from
   other people's browsers.
-- **A mark, field, object or link of the stored file that was deleted** is held in `removed` by its id, with what it
-  was (`mark`, `field`, `object`, `link`); taking the deletion back removes that entry, and the stored file's own shows
-  again. A link is named as a mark is: its `NM`, else `o:<object number>` ([Objects](objects.md#links)).
+- **A named place** is put under its id: an added one under a fresh id (`n:<id>`), `{ name, page, at }`, `page` its
+  page name and `at` its point `[x, y]` in page space or null; a place of the stored file renamed under `f:<its name in
+the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(default)`. A name empty, past
+  `PDF_PLACE_NAME_MAX`, a page not named, a point out of range, or malformed is read as no edit; two entries giving
+  one name are both listed, the one whose id sorts first keeping it in the file `(default)`.
+- **A mark, field, object, link or place of the stored file that was deleted** is held in `removed` by its id, with
+  what it was (`mark`, `field`, `object`, `link`, `place`); taking the deletion back removes that entry, and the stored
+  file's own shows again. A link is named as a mark is: its `NM`, else `o:<object number>`
+  ([Objects](objects.md#links)); a place by `f:<its name in the file>`.
 - **A page's own changes** are held by its page name; a turn is `rotation`: how far the page is turned, in degrees
   (0, 90, 180 or 270), in place of the file's own.
 
