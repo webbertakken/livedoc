@@ -4,8 +4,9 @@
 // edits, drawn in every mode; the Object tool and Format's actions on what it selects, in Editing; the pictures added
 // and changed, and the picture under the pointer saved from the context menu; the shape selected restyled; what is
 // selected ordered, aligned, distributed and matched in size; each page's drawing count, its text's and its objects'
-// together, for its thumbnail; and the links added, with the Link tool that adds and changes them.
-import { useCallback, useMemo, type ReactNode } from 'react';
+// together, for its thumbnail; the selected copied, cut, pasted and duplicated; and the links added, with the Link
+// tool that adds and changes them.
+import { useCallback, useMemo, type KeyboardEvent, type ReactNode } from 'react';
 import {
   ADDED_SHAPE_KINDS,
   AddedShape,
@@ -23,6 +24,7 @@ import { usePdfObjectAlign } from './usePdfObjectAlign';
 import { usePdfPictureUnder } from './usePdfPictureUnder';
 import { usePdfObjectOrder } from './usePdfObjectOrder';
 import { usePdfObjectPage } from './usePdfObjectPage';
+import { usePdfObjectClipboard } from './usePdfObjectClipboard';
 import { usePdfObjectEdits, type PdfObjectEdits, type PdfObjectLive } from './usePdfObjectEdits';
 import { usePdfPictures, type PdfPictures } from './usePdfPictures';
 import { usePdfShapeRestyle } from './usePdfShapeRestyle';
@@ -59,9 +61,15 @@ export function usePdfObjects(
     documents,
     places,
     selection,
+    tab,
+    mayCopy,
   }: {
     writable: boolean;
     editing: boolean;
+    // The PDF tab open: where a copy comes from and goes (objects.md "Arranging": Copy, Paste).
+    tab: string;
+    // Whether the file allows its content to be copied.
+    mayCopy: boolean;
     documents: readonly LinkDocument[];
     // The named places as listed (objects.md "Named places"): a link to one goes where it is.
     places: readonly NamedPlace[];
@@ -78,6 +86,8 @@ export function usePdfObjects(
   colours: OfficeColours | null;
   /** A line or shape a Shape tool drew made page content in Editing: whether it was taken (objects.md "Shapes"). */
   toContent: (index: number, shape: ToolShape, look: ToolLook) => boolean;
+  /** ⌘C and ⌘X on the surface with objects selected: whether the key was theirs. */
+  onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
   /** The links added, by page index, and the file's deleted, shown and followed so in every mode (objects.md "Links"). */
   linkEdits: PdfLinkEdits;
   /** The Link tool's layer over the pages; null where it is not offered. */
@@ -106,6 +116,16 @@ export function usePdfObjects(
   );
   const arrange = usePdfObjectOrder(edits, selectedPage);
   const align = usePdfObjectAlign(edits, selectedPage);
+  const clipboard = usePdfObjectClipboard({
+    live: live ?? null,
+    edits,
+    read: selectedPage,
+    ...{ tab, page: pictures.page, editing: writable && editing, mayCopy },
+    send: pictures.send,
+    readPicture: pictures.readPicture,
+    pagesElement: pictures.pagesElement,
+    onProblem: pictures.onProblem,
+  });
   const linkText = usePdfLinkText(text, selection, pictures.pagesElement);
   const linkEdits = usePdfLinkEdits(live?.binding.doc ?? null, live?.pages ?? null, places);
   const links = usePdfLinkTool(live, {
@@ -135,8 +155,18 @@ export function usePdfObjects(
       ...arrange,
       ...align,
       ...links.actions,
+      ...clipboard.actions,
     }),
-    [saveUnder, objectActions, adding.actions, restyle, arrange, align, links.actions],
+    [
+      saveUnder,
+      objectActions,
+      adding.actions,
+      restyle,
+      arrange,
+      align,
+      links.actions,
+      clipboard.actions,
+    ],
   );
   const drawings = useMemo(() => {
     const sum = new Map(text.drawings);
@@ -161,7 +191,7 @@ export function usePdfObjects(
     [writable, editing, addShape],
   );
   return {
-    ...{ edits, actions, pictures: adding, drawings, toContent },
+    ...{ edits, actions, pictures: adding, drawings, toContent, onKey: clipboard.onKey },
     colours: restyle?.colours ?? null,
     linkEdits,
     linking: links.linking,

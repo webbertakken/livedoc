@@ -17,6 +17,7 @@ import {
   PdfChangeset,
   ShapeLook,
   type AddedShapeEntry,
+  type ClipboardObject,
   type ObjectBounds,
   type ObjectPlace,
   type PageInfo,
@@ -34,6 +35,9 @@ import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
 
 /** How a picture was added (objects.md "Telemetry and observability"). */
 export type PictureAdding = 'Insert' | 'Drop' | 'Paste';
+
+/** How objects came from a copy (objects.md "Arranging": Paste, Duplicate). */
+export type ObjectCopying = 'pasted' | 'duplicated';
 
 /** How several objects were placed at once by Format (objects.md "Arranging"). */
 export type ObjectArrangeChange = 'aligned' | 'distributed' | 'matched';
@@ -102,6 +106,15 @@ export type PdfObjectWrites = {
   ) => PageObject | null;
   /** A shape added as `entry` says, selected with the tool in hand; the object, or null where not written. */
   readonly addShape: (page: number, entry: AddedShapeEntry) => PageObject | null;
+  /**
+   * Copies of objects added to a page as one step, each at its order, selected with the tool in hand; the objects, or
+   * null where not written (objects.md "Arranging": Paste, Duplicate).
+   */
+  readonly addCopies: (
+    page: number,
+    copies: readonly (ClipboardObject & { readonly order?: number })[],
+    how: ObjectCopying,
+  ) => readonly PageObject[] | null;
   /** A picture's description set, or taken away where empty: whether anything changed. */
   readonly describe: (page: number, object: PageObject, alt: string) => boolean;
   /** Another picture drawn in a picture's place: whether anything changed. */
@@ -263,6 +276,41 @@ export function usePdfObjectWrites(
     [write, tool, selection],
   );
 
+  const addCopies = useCallback(
+    (
+      page: number,
+      copies: readonly (ClipboardObject & { readonly order?: number })[],
+      how: ObjectCopying,
+    ) => {
+      const named = copies.map((entry) => ({ name: AddedName.fresh(), entry }));
+      const written = write(page, (pageName) =>
+        named.map(({ name, entry }) =>
+          entry.kind === 'picture'
+            ? PdfChange.addPicture(pageName, name, entry)
+            : PdfChange.addShape(pageName, name, entry),
+        ),
+      );
+      if (!written) return null;
+      const objects = named.map(({ name, entry }): PageObject => {
+        if (entry.kind === 'picture') return { name, kind: 'picture', bounds: entry.box };
+        const read = AddedShape.parse(entry);
+        return {
+          name,
+          kind: 'shape',
+          bounds: read?.box ?? [0, 0, 0, 0],
+          look: ShapeLook.restyled(ADDED_SHAPE_LOOK, read?.look ?? {}),
+        };
+      });
+      if (how === 'pasted') track('Pdf', 'Added', 'ObjectsPasted');
+      else track('Pdf', 'Duplicated', 'Objects');
+      debugLog(`[pdf] objects-${how} page=${page + 1} count=${objects.length}`);
+      tool.set(true);
+      selection.set(PdfObjectSelection.of(page, objects));
+      return objects;
+    },
+    [write, tool, selection],
+  );
+
   const describe = useCallback(
     (page: number, object: PageObject, alt: string) => {
       const written = write(page, (pageName, doc) => [
@@ -323,8 +371,20 @@ export function usePdfObjectWrites(
   return useMemo(
     () => ({
       ...{ place, placeEach, remove, removeEach, add, addShape, describe, replace, restyle },
-      orderEach,
+      ...{ orderEach, addCopies },
     }),
-    [place, placeEach, remove, removeEach, add, addShape, describe, replace, restyle, orderEach],
+    [
+      place,
+      placeEach,
+      remove,
+      removeEach,
+      add,
+      addShape,
+      describe,
+      replace,
+      restyle,
+      orderEach,
+      addCopies,
+    ],
   );
 }

@@ -440,6 +440,12 @@ export const PDF_OBJECT_MOVE_MAX_PT = 14_400;
 /** (default) A page's pictures and shapes offered to Editing: past it, only the first that many (objects.md
  *  "Limits"). Safe range: 1,000 to 20,000. */
 export const PDF_PAGE_MAX_OBJECTS_SHOWN = 5_000;
+/** (default) How far a paste on the page it was copied from lands from its source, right and down, in points
+ *  (objects.md "Arranging": Where a paste lands). Safe range: 4 to 36. */
+export const PDF_PASTE_OFFSET_PT = 10;
+/** (default) A copy's text on the clipboard, in characters (objects.md "Limits"): a picture at PDF_PICTURE_MAX_BYTES
+ *  as base64 with room to spare; past it the copy stays in its window. Safe range: 4 MiB to 64 MiB. */
+export const PDF_CLIPBOARD_MAX_CHARS = 16_777_216;
 /** (default) One picture added to a page, as kept (objects.md "Limits"): the gallery's own cap. Safe range: 2 MiB to
  *  25 MiB. */
 export const PDF_PICTURE_MAX_BYTES = 10_485_760;

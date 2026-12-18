@@ -108,6 +108,10 @@ export const LINK_PROPERTIES = 'link-properties';
 export const PRINT = 'print';
 /** Edit > Copy and Select all: the text selected on the pages (reading-surface.md "The pages"). */
 export const COPY = 'copy';
+/** Edit > Cut, Paste and Duplicate: the selected objects (objects.md "Arranging"). */
+export const CUT = 'cut';
+export const PASTE = 'paste';
+export const DUPLICATE = 'duplicate';
 export const SELECT_ALL = 'select-all';
 export const FIND = 'find';
 export const FIND_AND_REPLACE = 'find-and-replace';
@@ -309,10 +313,11 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(UNDO, 'Undo', 'participate', { shortcut: 'undo', status: 'built' }),
     item(REDO, 'Redo', 'participate', { shortcut: 'redo', status: 'built' }),
     SEPARATOR,
-    item('cut', 'Cut', 'participate'),
+    item(CUT, 'Cut', 'participate', { status: 'built' }),
     copiesOut(item(COPY, 'Copy', 'view', { shortcut: COPY, status: 'built' })),
-    item('paste', 'Paste', 'participate'),
+    item(PASTE, 'Paste', 'participate', { status: 'built' }),
     item(DELETE_MARKS, 'Delete', 'participate', { status: 'built' }),
+    item(DUPLICATE, 'Duplicate', 'edit', { status: 'built' }),
     SEPARATOR,
     item(SELECT_ALL, 'Select all', 'view', { shortcut: SELECT_ALL, status: 'built' }),
     SEPARATOR,

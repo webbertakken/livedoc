@@ -215,6 +215,35 @@ For any selection of text boxes, pictures and shapes on one page:
   meets is drawn across the page as a thin line in the focus colour, gone once let go. ⌘, or Ctrl, held turns
   snapping and the guides off for as long as it is held. A handle's drag, and the arrow keys, never snap.
 - **Copy, cut, paste, duplicate** within and across pages and PDF documents.
+- **Copy** `(default)`: with the Object tool in hand and pictures or shapes selected, Edit > Copy and ⌘C put them on
+  the clipboard as they stand: their place, crop, turn and flip, a shape's look, a picture's description, and their
+  order among themselves. Text selected on the pages is copied only while no object is selected.
+- **Cut** `(default)`: Edit > Cut and ⌘X copy them, then delete them, one step of undo.
+- **Paste** `(default)`: in Editing, Edit > Paste and ⌘V put what the clipboard holds on the page in view, selected,
+  with the Object tool in hand, one step of undo. What is pasted stands above every object of the page, in its own
+  order, one rank apart, as Bring to front puts it.
+- **Duplicate** `(default)`: Edit > Duplicate makes a copy of what is selected on its own page, offset, selected in
+  its place, one step of undo; the clipboard keeps what it held. It has no key: ⌘D is Properties.
+- **Where a paste lands** `(default)`: on the page it was copied from, in the same document, a copy lands
+  `PDF_PASTE_OFFSET_PT` right of its source and as far down, as the page reads upright; anywhere else, and after a
+  Cut, at the same place on the page. Each further paste of the same copy on that page lands a step further. What is
+  pasted moves only as far as keeps the box around it on the page, and is never sized.
+- **What travels** `(default)`: the clipboard holds a LiveDoc text, `livedoc.pdf-content`, version 1: each object
+  as an added picture or shape holds it, and each picture's bytes. A picture of the file's own travels as an added
+  picture: its pixels as the file holds them, a JPEG as a JPEG and any other as a PNG, held within
+  `PDF_PICTURE_MAX_BYTES` and `PDF_PICTURE_MAX_SIDE_PX` as Scale down holds it, in the box around it as read, with
+  its place and description; one the file draws turned or slanted travels upright in that box.
+- **A copy too large to leave its window** `(default)`: past `PDF_CLIPBOARD_MAX_CHARS`, the clipboard holds a
+  marker naming the copy, and only the window that made it pastes it, as the canvas does
+  ([Clipboard](../008-canvas/canvas-and-palette.md#clipboard)).
+- **A shape of the file's own** is not copied `(default)`, asked of Webber: Copy, Cut and Duplicate leave it out of
+  what they take, and are dimmed where only such shapes are selected.
+- **What a paste refuses** `(default)`: a text that is no `livedoc.pdf-content` of a version this reads, or holds
+  no object, is no object paste: a picture on the clipboard is pasted as one, and anything else does nothing. A
+  picture whose bytes are not its key's, or that is no PNG or JPEG within the limits, is left out. A paste whose
+  pictures cannot be kept for the document is refused whole, nothing written, in the words of a picture added.
+- **Copying out of a file that asks not**: a picture of the file's own is copied only where the file allows copying,
+  as its text is ([Security](security.md)); where it asks not, Copy, Cut and Duplicate leave it out.
 
 ## Links
 
@@ -425,6 +454,8 @@ its catalogue's `Dests`; LiveDoc reads both, the tree winning where a name is in
 | `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                                 |
 | `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                                  |
 | `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side               |
+| `PDF_PASTE_OFFSET_PT`        | 10         | `(default)` How far a paste on its source page lands from it, each way                |
+| `PDF_CLIPBOARD_MAX_CHARS`    | 16,777,216 | `(default)` A copy's text on the clipboard: past it, the copy stays in its window     |
 
 ## Share roles
 
@@ -457,6 +488,8 @@ Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Sha
   `Pdf · Added · Link.Place`, `Pdf · Changed · Link.Place` for a link to one. Never a place's name.
 - A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
   `Pdf · Added · PictureDropped`, `Pdf · Added · PicturePasted`.
+- Copying objects `(default)`: `Pdf · Copied · Objects`, `Pdf · Added · ObjectsPasted`, `Pdf · Duplicated · Objects`;
+  a Cut is counted as a copy and as each object deleted.
 - Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|restyled|arranged|aligned|distributed|matched|deleted>`,
   `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] objects-failed page=<n>`,
   `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
@@ -478,7 +511,11 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
   naming no destination on a page of the file), `[pdf] places-failed`,
   `[pdf] place-changed change=<added|renamed|deleted>`, `[pdf] place-refused reason=<empty|long|taken>`,
   `[pdf] place-change-failed reason=<refusal>`,
-  `[pdf] places-written count=<n> lost=<n>`.
+  `[pdf] places-written count=<n> lost=<n>`,
+  `[pdf] objects-copied count=<n> pictures=<n> left=<n> window=<bool>`, `[pdf] objects-copy-failed`,
+  `[pdf] objects-pasted page=<n> count=<n> from=<same|other>`,
+  `[pdf] objects-paste-refused reason=<elsewhere|pictures|files_full|too_large|failed>`,
+  `[pdf] objects-duplicated page=<n> count=<n>`.
 
 ## Errors
 
@@ -490,6 +527,8 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
 | The files are full         | "Your files are full. Free some space, then try again."                                  |
 | A picture is not sent      | "That picture couldn't be added. Try again."                                             |
 | A picture is not saved     | "That picture couldn't be saved. Try again."                                             |
+| A copy stays in its window | "That copy was too big to leave its window. Paste it there, or copy less." `(default)`   |
+| A copy is not made         | "That couldn't be copied. Try again." `(default)`                                        |
 | An address is not accepted | "Links can go to web addresses (http, https) and email addresses."                       |
 | An address is too long     | "Use a shorter address" `(default)`, as the text document's link editor says             |
 | A place's name is empty    | "Give the place a name." `(default)`                                                     |
