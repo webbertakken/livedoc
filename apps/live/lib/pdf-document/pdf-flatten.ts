@@ -77,10 +77,8 @@ export async function flattenStoredFile(
     return 'failed';
   };
   if (!(await untilSaved(deps.isSaved, waitMs, stepMs))) return failed('unsaved');
-  const baked = await deps.engine.bake(
-    PdfLiveChanges.encode(doc),
-    await bakePictures(doc, deps.readPicture),
-  );
+  const update = PdfLiveChanges.encode(doc);
+  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
   if (!baked.ok) return failed(`bake ${baked.refusal}`);
   const flattened = await deps.engine.flatten(baked.bytes, target, options);
   if (!flattened) return failed('engine');

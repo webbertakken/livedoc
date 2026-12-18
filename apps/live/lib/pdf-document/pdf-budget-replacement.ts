@@ -72,7 +72,7 @@ export function watchPdfBudget(deps: PdfBudgetDeps): PdfBudgetWatch {
     const update = PdfLiveChanges.encode(doc);
     if (update.byteLength < atBytes) return skipped('small');
     const started = Date.now();
-    const baked = await deps.engine.bake(update, await bakePictures(doc, deps.readPicture));
+    const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
     if (!baked.ok) return skipped('bake');
     // A rewrite renumbers the file's objects, so page names would not carry: left to an Editor's own act.
     if (baked.kind !== 'addition') return skipped('rewrite');

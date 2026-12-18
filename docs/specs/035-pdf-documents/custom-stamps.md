@@ -102,8 +102,11 @@ are the matrix's "Stamps" ([Parity matrix](parity-matrix.md#stamps)).
   and its see-through as a soft mask).
 - **A custom stamp that shows who and when, in the file**, is the same `Stamp`, its appearance its picture in the
   picture's place and its lines as text under it, set as a stamp's words are ([Marks](marks.md#in-the-file));
-  `Contents` its name and its lines, a line each.- **A bake is handed each picture its marks name**, by key; one missing, or whose bytes are not the type it says,
+  `Contents` its name and its lines, a line each.
+- **A bake is handed each picture its marks name**, by key; one missing, or whose bytes are not the type it says,
   refuses the bake by name (`pictures-unavailable`), never a stamp written without its picture `(default)`.
+  The pictures are read for the very live changes the bake is handed, so a picture added while they are read (a
+  stamp placed, a picture replaced) is in neither, and waits for the next bake.
 - **Read back**: LiveDoc's own custom stamp, while the live changes hold it, is read by its id as every mark is. A
   file's `Stamp` whose `Name` begins with `#` is a stamp LiveDoc does not draw: drawn as the file says, never selected
   ([Marks](marks.md#changing-a-mark)).
