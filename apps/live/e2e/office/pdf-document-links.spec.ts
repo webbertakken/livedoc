@@ -9,7 +9,6 @@ import {
   chooseMode,
   downloadedPdf,
   dropPdf,
-  PAGE_ONE,
   pageOneDrawn,
   withEditing,
 } from './pdf-document-pages';
