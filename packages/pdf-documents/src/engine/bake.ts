@@ -17,6 +17,7 @@ import {
 import { FieldBehaviour } from '../field-scripts';
 import type { FieldValue } from '../field-value';
 import type { Mark } from '../mark';
+import { MarkOrder } from '../mark-order';
 import { PageName } from '../page-name';
 import { PdfDate } from '../pdf-date';
 import type { RemovedKind } from '../pdf-change';
@@ -109,10 +110,13 @@ function turn(pages: Pages, turns: BakeChanges['turns']): number {
   return lost;
 }
 
-/** Appends each mark to its page as one annotation (marks.md "In the file"); answers how many have no page. */
+/**
+ * Appends each mark to its page as one annotation (marks.md "In the file"), each page's in their rank order ("Changing
+ * a mark": Arrange); answers how many have no page.
+ */
 function addMarks(pdf: PDF, pages: Pages, marks: readonly Mark[], written: MarkWriting): number {
   let lost = 0;
-  for (const mark of marks) {
+  for (const mark of MarkOrder.drawn(marks)) {
     const page = pages.get(mark.page);
     if (!page) {
       lost += 1;

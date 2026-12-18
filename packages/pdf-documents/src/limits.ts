@@ -440,6 +440,9 @@ export const PDF_OBJECT_MOVE_MAX_PT = 14_400;
 /** (default) A page's pictures and shapes offered to Editing: past it, only the first that many (objects.md
  *  "Limits"). Safe range: 1,000 to 20,000. */
 export const PDF_PAGE_MAX_OBJECTS_SHOWN = 5_000;
+/** (default) The rank the marks LiveDoc draws stand from (marks.md "Changing a mark": Arrange): above every mark a
+ *  page can list, so the file's own stand beneath them as the file draws them. Safe range: PDF_PAGE_MAX_MARKS up. */
+export const PDF_MARK_MADE_RANK = 1_000_000;
 /** (default) One picture added to a page, as kept (objects.md "Limits"): the gallery's own cap. Safe range: 2 MiB to
  *  25 MiB. */
 export const PDF_PICTURE_MAX_BYTES = 10_485_760;

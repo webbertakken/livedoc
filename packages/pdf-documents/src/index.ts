@@ -316,6 +316,7 @@ export {
   type ObjectOrderStep,
   type OrderedObject,
 } from './object-order';
+export { MarkOrder, type MarkArranged } from './mark-order';
 export { ShapeLook, SHAPE_RESTYLE_KEYS, type ShapeColour, type ShapeRestyle } from './shape-look';
 export { PageRules } from './page-rules';
 export { TextLook, type TextFace } from './text-look';
