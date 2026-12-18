@@ -4,6 +4,7 @@ import type { PDF } from '@libpdf/core';
 import type { BakeResult, PageInfo, PdfEngine, PdfEngineLog, PdfOpened } from '../engine-contract';
 import type { LinkTarget } from '../link-target';
 import type { PageName } from '../page-name';
+import type { InsertedPage } from '../page-order';
 import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder } from '../field-tab-order';
 import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
@@ -32,6 +33,7 @@ import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
+import { withInsertedPages } from './insert-pages';
 import { namedByDss } from './dss-names';
 import { fileReading } from './later-changes-read';
 import { signatureLocks, withLocks, type SignatureLock } from './signature-locks';
@@ -73,6 +75,13 @@ export function pdfEngineOver(
   let pages: readonly PageInfo[] = [];
   // The stored file's pages by name, in its own order: what the writer reads by place (organising-pages.md "Together").
   let storedNames: readonly PageName[] = [];
+  // The file the reader shows (organising-pages.md "In the file"): the stored file, or it with the inserted pages
+  // written in at its end, their names by object number, and those pages as written.
+  let shown: {
+    readonly bytes: Uint8Array<ArrayBuffer>;
+    readonly names: ReadonlyMap<number, PageName>;
+    readonly inserted: readonly InsertedPage[];
+  } | null = null;
   // The order the pages were put in, where they were moved; the readers made later are put in it too.
   let arranged: { order: readonly PageName[]; turns: PageTurnsByName } | null = null;
   /** The place in the stored file of the page at `index` in the order. */
@@ -184,7 +193,7 @@ export function pdfEngineOver(
     const key = `${layers?.join(' ') ?? '-'}|${asked.join(' ')}`;
     if (view?.key !== key) {
       dropView();
-      const copy = await drawingCopy(await openWriter(stored, password), {
+      const copy = await drawingCopy(await openWriter(shown?.bytes ?? stored, password), {
         hidden: layers ? new Set(layers) : null,
         pictures: pictureValues,
         bytes: pictureBytes,
@@ -196,7 +205,7 @@ export function pdfEngineOver(
             : '[pdf] field-pictures-failed',
         );
       const drawer = copy?.bytes ? new PdfReader(pdfium) : null;
-      const read = drawer?.open(copy!.bytes!, password ?? '');
+      const read = drawer?.open(copy!.bytes!, password ?? '', shown?.names);
       if (drawer && read?.ok && (!arranged || drawer.arrange(arranged.order, arranged.turns))) {
         drawer.hideMarks(marksHidden);
         textEdits.drawnBy(drawer);
@@ -240,11 +249,43 @@ export function pdfEngineOver(
     pages = opened.ok ? opened.pages : [];
     storedNames = pages.map(({ name }) => name);
     arranged = null;
+    shown = null;
     // security.md "Scripts": counted and never run.
     if (opened.ok && opened.document.scripts > 0)
       log(`[pdf] script-ignored count=${opened.document.scripts}`);
     return said(opened);
   };
+
+  /**
+   * Shows the file with every inserted page asked written in (organising-pages.md "In the file"): where one is not in
+   * the file shown, the file is written anew with those it holds and the new ones, and the reader opens it, with what
+   * it drew handed in again. A page once written stays in the file shown, hidden where no order names it. False where
+   * the file could not be written or read so.
+   */
+  async function showInserted(inserted: readonly InsertedPage[]): Promise<boolean> {
+    if (!stored) return false;
+    const held = new Set(shown?.inserted.map(({ name }) => name));
+    const fresh = inserted.filter(({ name }) => !held.has(name));
+    if (fresh.length === 0) return true;
+    const all = [...(shown?.inserted ?? []), ...fresh];
+    const written = await withInsertedPages(stored, password, () => all, log);
+    const opened = written && reader.open(written.bytes, password ?? '', written.inserted.names);
+    if (written && opened?.ok) {
+      shown = { bytes: written.bytes, names: written.inserted.names, inserted: all };
+      pages = opened.pages;
+      arranged = null;
+    } else {
+      // The reader holds the file it had again, in the order it was shown.
+      reader.open(shown?.bytes ?? stored, password ?? '', shown?.names);
+      if (arranged) reader.arrange(arranged.order, arranged.turns);
+    }
+    dropView();
+    reader.hideMarks(marksHidden);
+    textEdits.drawnBy(reader);
+    reader.showObjectEdits(objectEdits, addedObjects, objectPictures);
+    if (fieldValues.length > 0) reader.showFieldValues(drawnByReaders(), await orderOf());
+    return opened?.ok === true;
+  }
 
   async function bake(
     liveChanges: Uint8Array,
@@ -269,7 +310,7 @@ export function pdfEngineOver(
     if (!baked.ok) return baked;
     if (baked.kind === 'unchanged')
       return { ...baked, anchorsLost: 0, fieldsLost: 0, boxFaces: [] };
-    const { turns, order, pagesRemoved } = baked;
+    const { turns, order, pagesRemoved, pagesInserted } = baked;
     // Handed out only once the reader has opened it again with the pages it had, each turned page standing as it
     // was turned (saving.md "The validators' claim").
     const check = new PdfReader(pdfium);
@@ -277,9 +318,9 @@ export function pdfEngineOver(
     check.close();
     const stands =
       reopened.ok &&
-      // As many pages as the reader read in the stored file, less those deleted; the turns by the order the writer
-      // wrote, its pages by place (a damaged file may hold pages one reads and the other does not).
-      reopened.pages.length === storedNames.length - (pagesRemoved?.count ?? 0) &&
+      // As many pages as the reader read in the stored file, with those inserted, less those deleted; the turns by
+      // the order the writer wrote, its pages by place (a damaged file may hold pages one reads and the other does not).
+      reopened.pages.length === storedNames.length + pagesInserted - (pagesRemoved?.count ?? 0) &&
       order.every(
         (name, at) => !turns.has(name) || reopened.pages[at]?.rotation === turns.get(name),
       );
@@ -309,7 +350,11 @@ export function pdfEngineOver(
       const drawer = await drawerFor(hidden);
       return stepped(drawer, drawer.drawTile(index, scale, turns, rect, look));
     },
-    arrangePages: async (order, turns = new Map()) => {
+    arrangePages: async (order, turns = new Map(), inserted = []) => {
+      if (!(await showInserted(inserted))) {
+        log(`[pdf] pages-refused reason=insert count=${inserted.length}`);
+        return null;
+      }
       const now = reader.arrange(order, turns);
       if (!now) {
         log(`[pdf] pages-refused reason=arrange count=${order.length}`);
@@ -329,10 +374,12 @@ export function pdfEngineOver(
         reader.showFieldValues(drawnByReaders(), calculation);
         view?.reader?.showFieldValues(drawnByReaders(), calculation);
       }
-      const shown = new Set(order);
-      const deleted = storedNames.filter((name) => !shown.has(name)).length;
+      const standing = new Set(order);
+      const deleted = storedNames.filter((name) => !standing.has(name)).length;
+      const own = new Set(storedNames);
+      const added = order.filter((name) => !own.has(name)).length;
       log(
-        `[pdf] pages-arranged count=${now.length} moved=${moved} deleted=${deleted} turned=${turned}`,
+        `[pdf] pages-arranged count=${now.length} moved=${moved} deleted=${deleted} turned=${turned} inserted=${added}`,
       );
       return now;
     },

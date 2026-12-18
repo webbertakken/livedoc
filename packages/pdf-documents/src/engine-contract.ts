@@ -20,6 +20,7 @@ import type { LinkTarget } from './link-target';
 import type { PlacesRead } from './named-place';
 import type { Mark, Quad } from './mark';
 import type { PageName } from './page-name';
+import type { InsertedPage } from './page-order';
 import type { PageText } from './page-text';
 import type { PageTags } from './page-tags';
 import type { PagePictureBytes, PagePictures } from './page-pictures';
@@ -346,11 +347,14 @@ export type PdfEngine = {
    * its place in the order from then on, by every reader of the file; a page `order` leaves out is deleted, never read
    * or drawn until an order names it again. The pages as they now stand; null where `order` is empty, names a page
    * twice or a page the file does not have. Each page shown stands at its turn in `turns` (organising-pages.md
-   * "Rotating, cropping and resizing"), the file's own where none is given.
+   * "Rotating, cropping and resizing"), the file's own where none is given. `inserted`: every inserted page, each after
+   * the page it copies (live-editing-and-storage.md "The layout": An inserted page); the file is shown with each written
+   * in at its end, so `order` may name them.
    */
   arrangePages(
     order: readonly PageName[],
     turns?: ReadonlyMap<PageName, PageInfo['rotation']>,
+    inserted?: readonly InsertedPage[],
   ): Promise<readonly PageInfo[] | null>;
   /**
    * What of the file leads to the pages named (organising-pages.md "Deleting, extracting and replacing"): how many of

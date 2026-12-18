@@ -16,8 +16,9 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 - A key of a tool the person's level does not allow does nothing and is not listed for them.
 - A tool key works in the editing mode that lists its tool; in another mode it does nothing
   ([Editing modes](editing-modes.md#switching)).
-- **Left out, because the browser owns them**: ⌘W, ⌘T, ⌘N, ⌘⇧N, ⌘Tab, ⌘Page Up, ⌘Page Down and F5 keep the
-  browser's meaning, so Go to page has a key of LiveDoc's and a page is turned by ← and → alone. Acrobat's
+- **Left out, because the browser owns them**: ⌘W, ⌘T, ⌘⇧T, ⌘⇧I, ⌘N, ⌘⇧N, ⌘Tab, ⌘Page Up, ⌘Page Down and F5 keep
+  the browser's meaning, so Go to page and inserting pages have keys of LiveDoc's and a page is turned by ← and →
+  alone. Acrobat's
   window, portfolio, Help window and tools pane keys have nothing to act on here.
 - The shell's own keys (menus by access key, the tool finder, the shortcuts dialog, F6 between regions) are the
   shell's ([Office shell](../004-interface-design/office-shell.md)).
@@ -83,8 +84,8 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Crop                                                 | C                | The same                 | Editing   | specified |
 | Text field; cycle the field types                    | F; ⇧F            | The same                 | Editing   | specified |
 | Mark for redaction                                   | ⇧Y               | The same                 | Editing   | specified |
-| Insert blank page                                    | ⌘⇧T              | The same                 | Editing   | specified |
-| Insert pages from a file                             | ⌘⇧I              | The same                 | Editing   | specified |
+| Insert blank page                                    | ⌘⌥B `(default)`  | ⌘⇧T                      | Editing   | built     |
+| Insert pages from a file                             | ⌘⌥I `(default)`  | ⌘⇧I                      | Editing   | specified |
 | Delete pages                                         | ⌘⇧D              | The same                 | Editing   | built     |
 | Editing mode: Viewing, Reviewing, Editing            | ⌘⌥⇧C, ⌘⌥⇧X, ⌘⌥⇧Z | None (a text document's) | Every     | specified |
 
@@ -154,6 +155,7 @@ horizontally ⇧H, vertically ⇧V; show tab order ⇧N; preview P. They apply o
 | Expand, collapse a bookmark             | →, ←              | The same  | built     |
 | Expand every bookmark                   | ⇧\*               | The same  | built     |
 | Select a range of thumbnails            | ⇧ with arrow keys | The same  | specified |
+| Cut, copy, paste a thumbnail's page     | ⌘X, ⌘C, ⌘V        | The same  | built     |
 
 ## Left out
 

@@ -210,15 +210,17 @@ to act on is dimmed. Colours come from the one colour picker
 
 Each is Editing's ([Organising pages](organising-pages.md)).
 
-| Item                                     | Does                                                                                                       | Level | Mode    |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ----- | ------- |
-| Organise pages                           | [The organise view](organising-pages.md#the-organise-view)                                                 | edit  | Editing |
-| Insert ▸                                 | Blank page; From a PDF; From a LiveDoc document                                                            | edit  | Editing |
-| Move to…                                 | [The page in view moved to a page number](organising-pages.md#keyboard-and-accessibility)                  | edit  | Editing |
-| Delete                                   | [The selected pages, or the page in view](organising-pages.md#deleting-extracting-and-replacing)           | edit  | Editing |
-| Extract, Split, Replace                  | The selected pages                                                                                         | edit  | Editing |
-| Rotate ▸                                 | Clockwise; Counterclockwise; Half turn. The selected pages, or the page in view, in the file, for everyone | edit  | Editing |
-| Crop, Resize, Page labels, Combine files | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)                                     | edit  | Editing |
+| Item                                     | Does                                                                                                                | Level | Mode    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----- | ------- |
+| Organise pages                           | [The organise view](organising-pages.md#the-organise-view)                                                          | edit  | Editing |
+| Insert ▸                                 | Blank page; From a PDF; From a LiveDoc document. Blank page asks where ([Inserting](organising-pages.md#inserting)) | edit  | Editing |
+| Duplicate                                | [The selected pages, or the page in view, copied after them](organising-pages.md#moving-and-duplicating)            | edit  | Editing |
+| Move to…                                 | [The page in view moved to a page number](organising-pages.md#keyboard-and-accessibility)                           | edit  | Editing |
+| Reverse order                            | [The selected pages, or every page, in reverse order](organising-pages.md#moving-and-duplicating)                   | edit  | Editing |
+| Delete                                   | [The selected pages, or the page in view](organising-pages.md#deleting-extracting-and-replacing)                    | edit  | Editing |
+| Extract, Split, Replace                  | The selected pages                                                                                                  | edit  | Editing |
+| Rotate ▸                                 | Clockwise; Counterclockwise; Half turn. The selected pages, or the page in view, in the file, for everyone          | edit  | Editing |
+| Crop, Resize, Page labels, Combine files | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)                                              | edit  | Editing |
 
 ### Tools
 
@@ -353,7 +355,9 @@ or from its View item; the shell's left panel ([Side panels](../004-interface-de
   the page, as the page bar's field does. The thumbnail of the page in view is outlined in the shell's focus colour,
   marked as the current page, and scrolled into the panel's view whenever the page in view changes.
 - **Keys**: the list takes one Tab stop, on the thumbnail of the page in view; ↓ and ↑ move to the next and the one
-  before, Home and End to the first and the last, and Enter or Space goes to the page.
+  before, Home and End to the first and the last, and Enter or Space goes to the page. In Editing, an Editor's Delete
+  deletes the page, ⌘X and ⌘C hold it, and ⌘V puts what is held after it
+  ([Organising pages](organising-pages.md#moving-and-duplicating)).
 - **Drawn on the engine's one line**, behind every page and tile: a thumbnail waits while a page or a tile is asked
   for `(default)`. Only thumbnails within one panel height of view are drawn; a picture three panel heights away is
   let go, as a page's is `(default)`.

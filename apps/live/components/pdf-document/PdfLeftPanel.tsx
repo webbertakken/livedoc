@@ -7,7 +7,6 @@ import {
   type FileSignature,
   type LinkTarget,
   type PageInfo,
-  type PageName,
   type PdfEngine,
 } from '@livedoc/pdf-documents';
 import { OfficePanel } from '@/components/office/OfficePanel';
@@ -37,7 +36,7 @@ import { PdfDrawnSignaturesList } from './PdfDrawnSignaturesList';
 import { PdfSignaturesPanel } from './PdfSignaturesPanel';
 import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
 import type { PdfVerificationAdding } from '@/lib/pdf-document/usePdfVerificationAdding';
-import { PdfThumbnails } from './PdfThumbnails';
+import { PdfThumbnails, type PdfThumbnailActions } from './PdfThumbnails';
 
 export function PdfLeftPanel({
   panels,
@@ -58,8 +57,7 @@ export function PdfLeftPanel({
   onViewVersion,
   places,
   placeEditing,
-  onMovePages,
-  onDeletePages,
+  pageActions,
 }: {
   panels: OfficePanelsState;
   tabId: string;
@@ -93,10 +91,8 @@ export function PdfLeftPanel({
   places: PdfPlaces;
   /** Adding, renaming and deleting places, in Editing; null elsewhere. */
   placeEditing: PdfPlaceEditing | null;
-  /** Moves pages by a thumbnail's drag (organising-pages.md "The organise view"); null where pages may not move. */
-  onMovePages: ((pages: readonly PageName[], to: number) => void) | null;
-  /** Deletes the pages named (organising-pages.md "Deleting, extracting and replacing"); null where not here. */
-  onDeletePages: ((pages: readonly PageName[]) => void) | null;
+  /** What the thumbnails do to pages (organising-pages.md); none where pages may not be organised here. */
+  pageActions: PdfThumbnailActions;
 }) {
   const open = PDF_RAIL.find(({ spec }) => spec.id === panels.open.left)?.spec ?? null;
   return (
@@ -117,8 +113,7 @@ export function PdfLeftPanel({
               drawer={drawer}
               drawings={drawings}
               marks={marks}
-              {...(onMovePages ? { onMove: onMovePages } : {})}
-              {...(onDeletePages ? { onDelete: onDeletePages } : {})}
+              {...pageActions}
             />
           ) : null}
           {open.id === OUTLINE_PANEL.id ? (

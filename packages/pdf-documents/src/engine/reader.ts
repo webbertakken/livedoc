@@ -100,8 +100,15 @@ export class PdfReader {
     this.file = new ReaderFile(pdfium);
   }
 
-  /** Opens the bytes, with the password given; none is the empty one, which opens a file that asks for none. */
-  open(bytes: Uint8Array, password = ''): PdfOpened {
+  /**
+   * Opens the bytes, with the password given; none is the empty one, which opens a file that asks for none. `names`:
+   * the inserted pages' names by their object numbers, where the bytes hold any (organising-pages.md "In the file").
+   */
+  open(
+    bytes: Uint8Array,
+    password = '',
+    names: ReadonlyMap<number, PageName> = new Map(),
+  ): PdfOpened {
     const { file } = this;
     try {
       if (!file.load(bytes, password)) {
@@ -111,6 +118,7 @@ export class PdfReader {
         return { ok: false, refusal: refusalOf(error, bytes) };
       }
       file.count = file.p.FPDF_GetPageCount(file.doc);
+      file.names = names;
       if (file.count <= 0) {
         file.close();
         return { ok: false, refusal: 'pdf_newer' };
@@ -139,7 +147,7 @@ export class PdfReader {
     const { p } = file;
     // Every page of the open file, the hidden ones after those shown.
     const now = Array.from({ length: p.FPDF_GetPageCount(file.doc) }, (_, index) =>
-      PageName.ofObject(p.EPDFDoc_GetPageObjectNumberByIndex(file.doc, index)),
+      file.pageName(index),
     );
     const held = new Set(now);
     if (order.length === 0 || new Set(order).size !== order.length) return null;

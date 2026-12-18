@@ -202,8 +202,8 @@ export function pdfEngineClient(
     open: (bytes) => ask<PdfOpened>({ method: 'open', args: [bytes] }, [bytes.buffer]),
     // The password crosses once, to the worker that holds the file, and is kept nowhere on this side.
     unlock: (password) => ask<PdfOpened>({ method: 'unlock', args: [password] }),
-    arrangePages: (order, turns) =>
-      ask<readonly PageInfo[] | null>({ method: 'arrangePages', args: [order, turns] }),
+    arrangePages: (order, turns, inserted) =>
+      ask<readonly PageInfo[] | null>({ method: 'arrangePages', args: [order, turns, inserted] }),
     pointingAt: (pages) => ask<PagesPointedAt>({ method: 'pointingAt', args: [pages] }),
     drawPage: (index, scale, turns, hidden, look) =>
       ask<PageBitmap | null>({ method: 'drawPage', args: [index, scale, turns, hidden, look] }),

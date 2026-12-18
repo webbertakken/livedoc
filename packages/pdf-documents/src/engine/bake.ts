@@ -29,6 +29,7 @@ import { writeThreads, type ThreadsWritten } from './write-threads';
 import { writeLinks, type LinksWritten } from './write-links';
 import { writePlaces, type PlacesWritten } from './write-places';
 import { removePages, type PagesRemoved } from './remove-pages';
+import { pageNamesOf } from './insert-pages';
 import type { PlaceEntry, PlaceId } from '../named-place';
 import type { AddedLinkEdited } from '../live-changes';
 import { embeddedFaces } from './embedded-faces';
@@ -44,6 +45,8 @@ export type BakeChanges = {
   readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
   /** Where each page stands (organising-pages.md "Together"); none where no page was moved. */
   readonly places?: ReadonlyMap<PageName, PagePlace>;
+  /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
+  readonly names?: ReadonlyMap<number, PageName>;
   /** Each picture the marks and field values name, by key: a custom stamp's, a picture field's. */
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
   /** The links added in Editing (objects.md "In the file"); none where there are none. */
@@ -360,10 +363,12 @@ export async function bakeChanges(
   const first = await openWriter(stored, password);
   if (!first) return { ok: false, refusal: 'unreadable' };
   await identify(first, stored);
-  const own = first.getPages().map((page) => PageName.ofObject(page.ref.objectNumber));
+  const own = pageNamesOf(first, changes.names ?? new Map());
   const held = new Set(own);
+  // The stored file's own pages stand at their own ranks; an inserted page, written at the end, at its entry's.
+  const storedOwn = own.filter((name) => PageName.objectNumber(name) !== null);
   const order = changes.places
-    ? PageOrder.names(own, changes.places).filter((name) => held.has(name))
+    ? PageOrder.names(storedOwn, changes.places).filter((name) => held.has(name))
     : own;
   const moved = order.some((name, at) => name !== own[at]);
   const deleting = order.length < own.length;

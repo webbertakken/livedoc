@@ -1932,7 +1932,19 @@ export const PDF_PAGES_CHANGED = chart(
   'Changed',
   'PDF Pages Organised',
   'A PDF document’s pages changed in Editing, by how they changed.',
-  { types: ['Pages.Moved', 'Pages.Rotated'], rising: 'good' },
+  {
+    types: ['Pages.Moved', 'Pages.Rotated', 'Pages.Duplicated', 'Pages.Reversed'],
+    rising: 'good',
+  },
+);
+
+// organising-pages.md "Inserting": pages inserted into a PDF in Editing, by where they came from.
+export const PDF_PAGES_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Pages Inserted',
+  'Pages inserted into a PDF document in Editing, by where they came from.',
+  { types: ['Pages.Blank'], rising: 'good' },
 );
 
 // organising-pages.md "Deleting, extracting and replacing": pages of a PDF deleted in Editing.
@@ -2443,6 +2455,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_TEXT_BOXES_ADDED,
     PDF_TEXT_BOXES_DELETED,
     PDF_PAGES_CHANGED,
+    PDF_PAGES_ADDED,
     PDF_PAGES_DELETED,
     PDF_OBJECTS_CHANGED,
     PDF_OBJECTS_DELETED,

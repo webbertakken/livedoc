@@ -39,7 +39,7 @@ export function locationOf(
       : null;
   };
   const location = {
-    page: PageName.ofObject(p.EPDFDoc_GetPageObjectNumberByIndex(file.doc, index)),
+    page: file.pageName(index),
     x: named(out, out + 12),
     y: named(out + 4, out + 16),
   };

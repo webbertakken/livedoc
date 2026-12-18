@@ -9,7 +9,9 @@ import { FieldValue } from './field-value';
 import { PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
-import { PageOrder, type PagePlace } from './page-order';
+import { PageOrder, type InsertedPage, type PagePlace } from './page-order';
+import { PageCopy } from './page-copy';
+import { PageSource } from './page-source';
 import type { ObjectPlace } from './object-place';
 import { ObjectEntry } from './object-entry';
 import type { ShapeRestyle } from './shape-look';
@@ -358,7 +360,8 @@ export const PdfLiveChanges = {
 
   /**
    * Where each page stands, by page name (live-editing-and-storage.md "The layout": The page order): its rank where
-   * it was moved, and whether it was deleted and by whom; a page whose entry says neither is not named.
+   * it was moved, whether it was deleted and by whom, and where an inserted page came from; a page whose entry says
+   * none of these is not named.
    */
   pagePlaces: (doc: Y.Doc): ReadonlyMap<PageName, PagePlace> => {
     const places = new Map<PageName, PagePlace>();
@@ -370,11 +373,17 @@ export const PdfLiveChanges = {
       const by: unknown = entry.get('deletedBy');
       const deletedBy =
         deleted && typeof by === 'string' && by.length <= PDF_NAME_MAX_CHARS ? by : undefined;
-      if (rank || deleted)
+      // Only an inserted page comes from somewhere: a stored page's entry naming a source is read as naming none.
+      const from =
+        PageName.objectNumber(page) === null ? PageSource.parse(entry.get('from')) : null;
+      const copy: unknown = entry.get('copy');
+      if (rank || deleted || from)
         places.set(page, {
           ...(rank ? { rank } : {}),
           ...(deleted ? { deleted } : {}),
           ...(deletedBy !== undefined ? { deletedBy } : {}),
+          ...(from ? { from } : {}),
+          ...(from && PageCopy.isCopy(copy) ? { copy } : {}),
         });
     }
     return places;
@@ -390,6 +399,9 @@ export const PdfLiveChanges = {
   /** Whether any page stands deleted (organising-pages.md "Deleting, extracting and replacing"). */
   pagesDeleted: (doc: Y.Doc): boolean =>
     [...PdfLiveChanges.pagePlaces(doc).values()].some((place) => place.deleted === true),
+  /** Every inserted page the file is shown and written with, each after the page it copies (organising-pages.md). */
+  insertedPages: (doc: Y.Doc, stored: readonly PageName[]): InsertedPage[] =>
+    PageOrder.inserted(stored, PdfLiveChanges.pagePlaces(doc)),
   /** The pages' names in order, from the stored file's in its own order. */
   pageOrder: (doc: Y.Doc, stored: readonly PageName[]): PageName[] =>
     PageOrder.names(stored, PdfLiveChanges.pagePlaces(doc)),

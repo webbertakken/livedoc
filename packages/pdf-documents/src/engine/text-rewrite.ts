@@ -13,7 +13,6 @@ import {
   type GuardFailure,
 } from '../edit-guard';
 import type { PageName } from '../page-name';
-import { PageName as PageNames } from '../page-name';
 import { PageTextEntry } from '../text-box-entry';
 import type { PageBitmap, PdfEngineLog, TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
 import { BoxFaceRack } from './box-face-rack';
@@ -59,6 +58,8 @@ export type TextRewriteOptions = {
   readonly added?: readonly (AddedPictureEdited | AddedShapeEdited)[];
   /** The bytes of the pictures the objects and the pictures added name, by key. */
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
+  /** The inserted pages' names by their object numbers (organising-pages.md "In the file"); none where none is. */
+  readonly names?: ReadonlyMap<number, PageName>;
 };
 
 /** How a runtime writes edited boxes into a file: null where the reader does not open the file. */
@@ -143,18 +144,23 @@ export async function rewriteTextBoxes(
   pdfium: Pdfium,
   stored: Uint8Array<ArrayBuffer>,
   edits: readonly TextBoxEdited[],
-  { password, faces, log, objects = [], added = [], pictures = new Map() }: TextRewriteOptions,
+  {
+    password,
+    faces,
+    log,
+    objects = [],
+    added = [],
+    pictures = new Map(),
+    names = new Map(),
+  }: TextRewriteOptions,
 ): Promise<TextRewritten | null> {
   const file = new ReaderFile(pdfium);
   try {
     if (!file.load(stored, password ?? '')) return null;
     file.count = pdfium.FPDF_GetPageCount(file.doc);
+    file.names = names;
     const indexOf = new Map<PageName, number>();
-    for (let index = 0; index < file.count; index += 1)
-      indexOf.set(
-        PageNames.ofObject(pdfium.EPDFDoc_GetPageObjectNumberByIndex(file.doc, index)),
-        index,
-      );
+    for (let index = 0; index < file.count; index += 1) indexOf.set(file.pageName(index), index);
     const placed = edits.map(({ page, edit }) => {
       const index = indexOf.get(page);
       return index === undefined ? null : PageTextEntry.edit(index, edit);

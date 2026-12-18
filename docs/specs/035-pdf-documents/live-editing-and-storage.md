@@ -65,6 +65,13 @@ writes one shape `(default)`:
   Where every page stands deleted, the first of them in the order stands as if not deleted
   ([Organising pages](organising-pages.md#together)). An entry with a `rank` that is no rank is read as standing at
   its own rank; a `deletedBy` that is no name, longer than a mark's author, is read as none.
+- **An inserted page** is put under a fresh page name (`n:<id>`): `rank`; `from`, where it came from: `{ page }`, a
+  copy of that page of this document by its page name, as that page's entry and the stored file have it, or
+  `{ size: [width, height] }`, a blank page of that size in points; and, for a copy, `copy`, the number its field
+  copies take ([Organising pages](organising-pages.md#moving-and-duplicating)) `(default)`. It stands where its `from`
+  leads, through copies of copies, to a stored page or a size; an entry without a rank, a `from` that leads nowhere or
+  round to itself, a size outside `PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS`, or a `copy` that is no whole number
+  from 2 is read as no page. Deleting it sets `deleted` as for any page; it stays a source for its copies.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or
   field the file came with is named by its object number; a new one by a fresh id.
 - **An object's edit is keyed by its page name and its object name together** (`p:4/o:0`), one entry each, so two

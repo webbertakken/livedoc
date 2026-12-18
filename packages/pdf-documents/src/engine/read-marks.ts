@@ -9,7 +9,6 @@ import {
   PDF_NAME_MAX_CHARS,
   PDF_PAGE_MAX_MARKS,
 } from '../limits';
-import { PageName } from '../page-name';
 import { withFileGroups } from '../mark-groups';
 import { readAsMark } from './read-as-mark';
 import type { ReaderFile } from './reader-file';
@@ -52,7 +51,7 @@ export function readMarks(
   return (
     file.withPage(index, (page) => {
       const marks: FileMark[] = [];
-      const name = PageName.ofObject(p.EPDFDoc_GetPageObjectNumberByIndex(file.doc, index));
+      const name = file.pageName(index);
       const count = p.FPDFPage_GetAnnotCount(page);
       let n = 0;
       for (; n < count && marks.length < most; n += 1) {

@@ -184,6 +184,13 @@ export const ORGANISE_PAGES = 'organise-pages';
 export const PAGES_MOVE = 'pages-move';
 /** Pages > Delete: the selected pages, or the page in view (organising-pages.md "Deleting, extracting and replacing"). */
 export const PAGES_DELETE = 'pages-delete';
+/** Pages > Duplicate: the selected pages, or the page in view, copied after them (organising-pages.md "Moving and
+ *  duplicating"). */
+export const PAGES_DUPLICATE = 'pages-duplicate';
+/** Pages > Reverse order: the selected pages, or every page, in reverse order. */
+export const PAGES_REVERSE = 'pages-reverse-order';
+/** Pages > Insert > Blank page: a blank page where asked (organising-pages.md "Inserting"). */
+export const PAGES_INSERT_BLANK = 'pages-insert-blank-page';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
 export const DARK_PAGES = 'dark-pages';
@@ -701,12 +708,18 @@ export const PDF_MENUS: OfficeCatalogue = [
   menu('pages', 'Pages', [
     item(ORGANISE_PAGES, 'Organise pages', 'edit', { keywords: ['reorder', 'organize'] }),
     SEPARATOR,
-    choices('pages-insert', 'Insert', 'edit', [
-      'Blank page',
-      'From a PDF',
-      'From a LiveDoc document',
+    submenu('pages-insert', 'Insert', [
+      item(PAGES_INSERT_BLANK, 'Blank page', 'edit', {
+        ...BUILT,
+        shortcut: PAGES_INSERT_BLANK,
+        keywords: ['add page', 'empty page'],
+      }),
+      item('pages-insert-from-a-pdf', 'From a PDF', 'edit'),
+      item('pages-insert-from-a-livedoc-document', 'From a LiveDoc document', 'edit'),
     ]),
+    item(PAGES_DUPLICATE, 'Duplicate', 'edit', { ...BUILT, keywords: ['copy page'] }),
     item(PAGES_MOVE, 'Move to…', 'edit', { ...BUILT, keywords: ['reorder', 'page order'] }),
+    item(PAGES_REVERSE, 'Reverse order', 'edit', { ...BUILT, keywords: ['reverse', 'backwards'] }),
     item(PAGES_DELETE, 'Delete', 'edit', {
       ...BUILT,
       shortcut: PAGES_DELETE,

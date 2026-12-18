@@ -10,6 +10,8 @@ import type { FieldBehaviour } from '../field-scripts';
 import type { FieldValue } from '../field-value';
 import { PdfLiveChanges } from '../live-changes';
 import type { PageName } from '../page-name';
+import { PageOrder } from '../page-order';
+import { withInsertedPages } from './insert-pages';
 import { PdfThreads } from '../threads';
 import { bakeChanges, type Written } from './bake';
 import type { TextRewrite } from './text-rewrite';
@@ -52,6 +54,8 @@ export type LiveBake =
       readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
       /** The face files text boxes were set in (editing-text.md "Missing glyphs"): the room needs them too. */
       readonly boxFaces: readonly string[];
+      /** The inserted pages written in before any other change, those deleted since included (organising-pages.md). */
+      readonly pagesInserted: number;
     })
   | { readonly ok: true; readonly kind: 'unchanged'; readonly bytes: Uint8Array<ArrayBuffer> }
   | { readonly ok: false; readonly refusal: BakeRefusal; readonly guard?: BakeGuard };
@@ -112,7 +116,23 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     ...PdfLiveChanges.addedPictures(changes),
     ...PdfLiveChanges.addedShapes(changes),
   ]);
+  // organising-pages.md "In the file": the inserted pages are written first, at the end of the file, every edit and
+  // mark on them then written as on any page.
   let base = stored;
+  let names: ReadonlyMap<number, PageName> = new Map();
+  let pagesInserted = 0;
+  if ([...places.values()].some(({ from }) => from)) {
+    const written = await withInsertedPages(
+      stored,
+      inputs.password ?? null,
+      (own) => PageOrder.inserted(own, places),
+      log,
+    );
+    if (!written) return { ok: false, refusal: 'unreadable' };
+    base = written.bytes;
+    names = written.inserted.names;
+    pagesInserted = written.inserted.count;
+  }
   let boxFaces: readonly string[] = [];
   if (edits.length > 0 || objects.length > 0 || added.length > 0) {
     if (!inputs.rewrite) {
@@ -122,13 +142,14 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     const started = Date.now();
     let rewritten: Awaited<ReturnType<TextRewrite>>;
     try {
-      rewritten = await inputs.rewrite(stored, edits, {
+      rewritten = await inputs.rewrite(base, edits, {
         password: inputs.password ?? null,
         faces,
         log,
         objects,
         added,
         pictures,
+        names,
       });
     } catch {
       // The reader did not start, or did not write the file: the edits are kept, the bake refused by name.
@@ -165,6 +186,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       links: PdfLiveChanges.addedLinks(changes),
       namedPlaces: PdfLiveChanges.placeEntries(changes),
       places,
+      names,
     },
     inputs.password ?? null,
     typesetter,
@@ -190,5 +212,6 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     ...(base === stored ? {} : { kind: 'rewrite' as const }),
     turns,
     boxFaces,
+    pagesInserted,
   };
 }

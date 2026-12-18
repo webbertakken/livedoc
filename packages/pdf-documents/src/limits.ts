@@ -7,6 +7,9 @@ export const PDF_SNIFF_BYTES = 1_024;
 export const PDF_MAX_MARKS = 20_000;
 /** (default) A ceiling on a PDF document's pages; a file arriving with more opens and takes no insert. */
 export const PDF_MAX_PAGES = 100_000;
+/** (default) The smallest side a blank page or a resize sets, in points (organising-pages.md "Limits"). Safe range: 1
+ *  to 72. */
+export const PDF_MIN_PAGE_POINTS = 3;
 /** (default) How long the engine may answer nothing while a call waits (an open, a draw, a bake) before whoever
  *  started it ends it (opening.md "Limits"). Measured on a 93 MB file: 0.03 s, 0.7 s, 0.5 s. Safe range: 10,000 to
  *  120,000. */

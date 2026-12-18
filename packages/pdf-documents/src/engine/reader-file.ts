@@ -8,6 +8,7 @@ import type { PageFont } from './page-fonts';
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS } from '../limits';
 import type { ShownFields } from './show-fields';
 import type { PlacesWalked } from './read-places';
+import { PageName } from '../page-name';
 
 export type Pdfium = WrappedPdfiumModule;
 
@@ -84,6 +85,11 @@ export class ReaderFile {
   shownFields: ShownFields | null = null;
   /** The named places, walked once for the open file (read-places.ts). */
   places: PlacesWalked | null = null;
+  /**
+   * The inserted pages' names, by their object numbers in the open file (organising-pages.md "In the file"): every
+   * other page is named by its object number.
+   */
+  names: ReadonlyMap<number, PageName> = new Map();
 
   constructor(pdfium: Pdfium) {
     this.p = pdfium;
@@ -103,6 +109,12 @@ export class ReaderFile {
 
   free(pointer: number): void {
     this.runtime.wasmExports.free(pointer);
+  }
+
+  /** The name of the open file's page at `index`. */
+  pageName(index: number): PageName {
+    const object = this.p.EPDFDoc_GetPageObjectNumberByIndex(this.doc, index);
+    return this.names.get(object) ?? PageName.ofObject(object);
   }
 
   /** Copies the bytes in and opens them with the password; false where the reader does not open them. */
@@ -263,6 +275,7 @@ export class ReaderFile {
     this.pageFonts.clear();
     this.shownFields = null;
     this.places = null;
+    this.names = new Map();
     this.doc = 0;
     this.memory = 0;
     this.count = 0;

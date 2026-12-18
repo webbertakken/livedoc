@@ -9,8 +9,12 @@ export async function officeMenuItem(page: Page, path: readonly string[]): Promi
     .getByRole('menuitem', { name: menu })
     .click();
   const last = rest.pop()!;
-  for (const submenu of rest)
-    await page.getByRole('menuitem', { name: submenu, exact: true }).click();
+  // A submenu row is looked for in the menu just opened: a row may share a name with a menu of the bar (Pages > Insert).
+  let opened: Page | Locator = page.getByRole('menu', { name: menu, exact: true });
+  for (const submenu of rest) {
+    await opened.getByRole('menuitem', { name: submenu, exact: true }).click();
+    opened = page;
+  }
   // A checkable item (an alignment, Keep with next) is a radio or a checkbox item.
   return page
     .getByRole('menuitem', { name: last, exact: true })
