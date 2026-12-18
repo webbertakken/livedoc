@@ -11,10 +11,10 @@ import {
   ObjectAlt,
   ObjectName,
   PageView,
+  PDF_CLIPBOARD_KIND,
   type ObjectBounds,
   type PageInfo,
   type PageObject,
-  type PagePictureBytes,
   type PagePoint,
   type PageTurns,
   type PdfEngine,
@@ -36,6 +36,7 @@ import {
 } from './pdf-page-picture';
 import { PdfObjectSelection, type PdfObjectChosen } from './pdf-object-selection';
 import { PdfView } from './pdf-view';
+import { pngOf } from './pdf-picture-png';
 import { startPdfEngineWorker } from './pdf-engine-client';
 import { objectKey, type PdfObjectEdits, type PictureAdding } from './usePdfObjectEdits';
 
@@ -107,23 +108,6 @@ export function pageBoxOf(
     Math.max(one.x, two.x) + 0,
     Math.max(one.y, two.y) + 0,
   ];
-}
-
-/** A PNG of a picture's pixels, drawn by the browser. */
-async function pngOf(picture: Extract<PagePictureBytes, { type: 'rgba' }>): Promise<Blob> {
-  const canvas = document.createElement('canvas');
-  canvas.width = picture.width;
-  canvas.height = picture.height;
-  canvas
-    .getContext('2d')
-    ?.putImageData(
-      new ImageData(new Uint8ClampedArray(picture.pixels), picture.width, picture.height),
-      0,
-      0,
-    );
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('the picture could not be encoded');
-  return blob;
 }
 
 export function usePdfPictures({
@@ -242,6 +226,8 @@ export function usePdfPictures({
       const target = event.target as HTMLElement | null;
       if (target?.closest('input, textarea, [contenteditable="true"]')) return;
       if (!pagesElement.contains(target) && target !== document.body) return;
+      // A copy of objects is theirs to paste (usePdfObjectClipboard.ts).
+      if (event.clipboardData?.getData('text/plain').includes(PDF_CLIPBOARD_KIND)) return;
       const file = pictureFileOf(event.clipboardData?.files);
       if (!file) return;
       event.preventDefault();
@@ -277,7 +263,7 @@ export function usePdfPictures({
           if (!held) throw new Error('the picture was not read');
           if (held.type === 'image/jpeg')
             downloadBlob(new Blob([held.bytes], { type: held.type }), `${name}.jpg`);
-          else downloadBlob(await pngOf(held), `${name}.png`);
+          else downloadBlob(new Blob([await pngOf(held)], { type: 'image/png' }), `${name}.png`);
           debugLog(`[pdf] picture-saved type=${held.type === 'image/jpeg' ? 'jpeg' : 'png'}`);
         }
         track('Pdf', 'Exported', 'Picture');

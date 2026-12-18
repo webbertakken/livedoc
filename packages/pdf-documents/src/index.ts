@@ -316,6 +316,17 @@ export {
   type ObjectOrderStep,
   type OrderedObject,
 } from './object-order';
+export {
+  base64Of,
+  bytesOfBase64,
+  ObjectClipboard,
+  PDF_CLIPBOARD_KIND,
+  PDF_CLIPBOARD_VERSION,
+  type ClipboardObject,
+  type ClipboardRead,
+  type ClipboardText,
+  type ObjectClip,
+} from './object-clipboard';
 export { MarkOrder, type MarkArranged } from './mark-order';
 export { ShapeLook, SHAPE_RESTYLE_KEYS, type ShapeColour, type ShapeRestyle } from './shape-look';
 export { PageRules } from './page-rules';

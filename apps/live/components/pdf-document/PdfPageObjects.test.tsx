@@ -61,6 +61,7 @@ function setUp(
     replace: vi.fn(() => true),
     restyle: vi.fn(() => true),
     orderEach: vi.fn(() => true),
+    addCopies: vi.fn(() => null),
   };
   const engine = {
     pageObjects: vi.fn(async () => ({ objects: [SHAPE, PICTURE], cut: false, count: 3 })),

@@ -1977,6 +1977,29 @@ export const PDF_PICTURES_ADDED = chart(
   { types: ['Picture', 'PictureDropped', 'PicturePasted'], rising: 'good' },
 );
 
+// objects.md "Arranging": Copy, Paste, Duplicate. Pictures and shapes copied, pasted and duplicated in Editing.
+export const PDF_OBJECTS_COPIED = chart(
+  'Pdf',
+  'Copied',
+  'PDF Objects Copied',
+  'Pictures and shapes of a PDF page copied, or cut, with the Object tool in Editing.',
+  { types: ['Objects'], rising: 'good' },
+);
+export const PDF_OBJECTS_PASTED = chart(
+  'Pdf',
+  'Added',
+  'PDF Objects Pasted',
+  'Copied pictures and shapes pasted onto a PDF page in Editing.',
+  { types: ['ObjectsPasted'], rising: 'good' },
+);
+export const PDF_OBJECTS_DUPLICATED = chart(
+  'Pdf',
+  'Duplicated',
+  'PDF Objects Duplicated',
+  'Pictures and shapes of a PDF page duplicated with Edit > Duplicate in Editing.',
+  { types: ['Objects'], rising: 'good' },
+);
+
 // objects.md "Shapes": Add. A line, rectangle, ellipse or polygon drawn into a PDF page in Editing.
 export const PDF_SHAPES_ADDED = chart(
   'Pdf',
@@ -2404,6 +2427,9 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_OBJECTS_DELETED,
     PDF_PICTURES_ADDED,
     PDF_SHAPES_ADDED,
+    PDF_OBJECTS_COPIED,
+    PDF_OBJECTS_PASTED,
+    PDF_OBJECTS_DUPLICATED,
     PDF_LINKS_ADDED,
     PDF_LINKS_CHANGED,
     PDF_PLACES_ADDED,

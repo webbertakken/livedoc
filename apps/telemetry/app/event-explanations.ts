@@ -1156,6 +1156,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone drew a line, rectangle, ellipse or polygon into a PDF page, in Editing.',
   'Pdf|Added|PictureDropped': 'Someone dropped a picture file on a PDF page, in Editing.',
   'Pdf|Added|PicturePasted': 'Someone pasted a picture onto a PDF page, in Editing.',
+  'Pdf|Added|ObjectsPasted':
+    'Someone pasted copied pictures and shapes onto a PDF page, in Editing.',
+  'Pdf|Copied|Objects': 'Someone copied, or cut, pictures and shapes of a PDF page, in Editing.',
+  'Pdf|Duplicated|Objects': 'Someone duplicated pictures and shapes of a PDF page, in Editing.',
   'Pdf|Added|Link.Page': 'Someone added a link to another page of a PDF, in Editing.',
   'Pdf|Added|Link.Place': 'Someone added a link to a named place of a PDF, in Editing.',
   'Pdf|Changed|Link.Place':
@@ -3452,6 +3456,7 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Pdf|Zoomed': 'Someone zoomed a PDF document (the value says how).',
   'Pdf|Opened': 'A PDF document was opened or refused (the value says how it came out).',
   'Pdf|Copied': 'Someone copied something from a PDF document (the value says what).',
+  'Pdf|Duplicated': 'Someone duplicated something on a PDF page (the value says what).',
   'Pdf|Searched': 'Someone searched a PDF document (the value says how).',
   'Pdf|Toggled':
     'Someone turned something of their own view of a PDF document on or off (the value says what).',

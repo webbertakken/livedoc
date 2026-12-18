@@ -526,3 +526,61 @@ test('a picture is saved from the context menu outside Editing', async ({ page, 
   expect(saved.suggestedFilename()).toBe('Objects picture.png');
   expectNoPageErrors(pageErrors);
 });
+
+// objects.md "Arranging": Copy, Paste, Duplicate, Where a paste lands. A rectangle drawn in Editing is copied by its
+// key, pasted from Edit a step right and down, duplicated a step further, each written into the file and undone.
+test('a shape is copied, pasted and duplicated a step on, written and undone', async ({
+  page,
+  context,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const bytes = objectsPdf();
+  await dropPdf(page, 'Objects.pdf', bytes);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Insert', 'Shape', 'Rectangle'])).click();
+  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
+  const perPoint = sheet.width / 612;
+  const at = (x: number, y: number) => ({
+    x: sheet.x + x * perPoint,
+    y: sheet.y + (792 - y) * perPoint,
+  });
+  const from = at(400, 520);
+  const to = at(500, 450);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  const shapes = page.getByRole('button', { name: 'Shape, page 1' });
+  await expect(shapes).toHaveCount(2);
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 400, 485)).not.toEqual(WHITE);
+
+  await page.keyboard.press('ControlOrMeta+c');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('livedoc.pdf-content');
+  await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
+  await expect(shapes).toHaveCount(3);
+  // The copy's left side, 10 points right of the source's, and 10 down.
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 410, 480)).not.toEqual(WHITE);
+  expect(colourAt(await downloadedPdf(page), 410, 515)).toEqual(WHITE);
+  await page.screenshot({ path: test.info().outputPath('pdf-shape-pasted.png') });
+
+  await (await officeMenuItem(page, ['Edit', 'Duplicate'])).click();
+  await expect(shapes).toHaveCount(4);
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 420, 470)).not.toEqual(WHITE);
+  await page.screenshot({ path: test.info().outputPath('pdf-shape-duplicated.png') });
+
+  await page.keyboard.press('Escape');
+  await chooseMode(page, 'Reviewing');
+  for (const _ of [1, 2, 3]) await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});

@@ -450,6 +450,8 @@ export function PdfDocumentSurface({
       documents,
       places: namedPlaces.places.listed,
       selection: textSelection,
+      tab: tabId,
+      mayCopy: ready?.permissions.copy ?? false,
     },
     {
       ...{
@@ -750,6 +752,7 @@ export function PdfDocumentSurface({
     if (printing.onKey(event)) return;
     if (typesText(event.target)) return;
     if (readMode.onKey(event)) return;
+    if (objects.onKey(event)) return;
     if (reading.onKey(event)) return;
     if (fields.onKey(event)) return;
     if (keyPlacing.onKey(event)) return;

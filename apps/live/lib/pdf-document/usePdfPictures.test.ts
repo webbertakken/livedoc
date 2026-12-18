@@ -170,11 +170,11 @@ describe('the pictures added', () => {
     const input = document.createElement('input');
     document.body.append(input);
     const intoField = new Event('paste', { bubbles: true, cancelable: true });
-    Object.assign(intoField, { clipboardData: { files: [file] } });
+    Object.assign(intoField, { clipboardData: { files: [file], getData: () => '' } });
     input.dispatchEvent(intoField);
     expect(intoField.defaultPrevented).toBe(false);
     const paste = new Event('paste', { bubbles: true, cancelable: true });
-    Object.assign(paste, { clipboardData: { files: [file] } });
+    Object.assign(paste, { clipboardData: { files: [file], getData: () => '' } });
     act(() => {
       document.body.dispatchEvent(paste);
     });
