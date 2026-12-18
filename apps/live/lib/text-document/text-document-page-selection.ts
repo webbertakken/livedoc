@@ -3,7 +3,9 @@
 // selection of its own (a collaborator's edit, a field brought up to date) would, in that moment, write the editor's
 // older selection back over the page's. After each of its updates the editor's selection is on the page, so the page's
 // selection is recorded then; a page selection that differs from that record is the person's newer move, kept through
-// the change. Versions are compared, never times.
+// the change. Only an update made while the editor holds the focus leaves its selection on the page: one made with the
+// focus elsewhere (a press selects before the browser hands the editor the focus) records nothing, so the caret the
+// browser places as the editor takes the focus is never read as a move. Versions are compared, never times.
 import { Plugin, TextSelection, type Transaction } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { debugLog } from '@/lib/debug-log';
@@ -31,11 +33,12 @@ const same = (a: PageRange, b: PageRange) =>
   a.focusNode === b.focusNode &&
   a.focusOffset === b.focusOffset;
 
-/** Records the page's selection after each of the editor's updates, as the editor left it. */
+/** Records the page's selection after each of the editor's updates made while it holds the focus, as it left it. */
 export function pageSelectionPlugin(): Plugin {
   const record = (view: EditorView) => {
-    const range = pageRange(view);
+    const range = view.hasFocus() ? pageRange(view) : null;
     if (range) left.set(view, range);
+    else left.delete(view);
   };
   return new Plugin({
     view: (view) => {
