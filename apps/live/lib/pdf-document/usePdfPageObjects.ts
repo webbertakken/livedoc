@@ -4,7 +4,8 @@
 // "Placing"): read once the page is drawn, again for another drawer; a press selects the topmost under the pointer, ⌥
 // with a press the next one beneath; a drag of an object, of a handle or of the rotate handle shows its outline as it
 // goes and is written once let go; Escape puts it back. A press that never moves past PDF_DRAG_SLOP_PX only selects.
-// Keys on the selected object move, resize and delete it. Each change is one step of undo.
+// Keys on the selected object move, resize and delete it; in cropping, an arrow cuts the side it points to, ⌥ gives it
+// back (objects.md "Pictures": Crop). Each change is one step of undo.
 import {
   useCallback,
   useEffect,
@@ -29,8 +30,10 @@ import { debugLog } from '@/lib/debug-log';
 import { followPointer } from './pdf-follow-pointer';
 import {
   GESTURE_CHANGES,
+  objectHandlePlaces,
   placeOfDrag,
   reachesOutline,
+  sideToward,
   type ObjectGesture,
 } from './pdf-object-gesture';
 import type { PdfPageDrawer } from './pdf-page-drawer';
@@ -52,6 +55,8 @@ export type PdfPageObjects = {
   readonly objects: readonly PageObject[];
   /** The object selected on this page, as read. */
   readonly selected: PageObject | null;
+  /** Whether the object selected on this page is in cropping. */
+  readonly cropping: boolean;
   readonly hovered: PdfObjectName | null;
   readonly draft: ObjectDraft | null;
   /** An object's place now: as a drag has it, or as the edits hold it. */
@@ -106,6 +111,11 @@ export function usePdfPageObjects({
   const cancel = useRef<(() => void) | null>(null);
   const { selection } = edits;
   const chosen = useSyncExternalStore(selection.subscribe, selection.get, () => null);
+  const isCropping = useSyncExternalStore(
+    edits.cropping.subscribe,
+    edits.cropping.inHand,
+    () => false,
+  );
 
   useEffect(() => {
     if (!active || !drawnBy || read?.by === drawnBy) return undefined;
@@ -143,6 +153,7 @@ export function usePdfPageObjects({
     chosen?.page === index
       ? (objects.find((each) => each.name === chosen.object.name) ?? null)
       : null;
+  const cropping = isCropping && selected?.kind === 'picture';
 
   const placeOf = useCallback(
     (object: PageObject): ObjectPlace | undefined =>
@@ -254,6 +265,23 @@ export function usePdfPageObjects({
     if (!arrow) return false;
     const step = event.shiftKey ? PDF_MARK_NUDGE_FAR_PT : PDF_MARK_NUDGE_PT;
     const place = edits.places.get(objectKey(index, object.name));
+    if (cropping && object.name === selected?.name) {
+      // The side the arrow points to on screen moves toward the middle, or away with ⌥.
+      const side = sideToward(objectHandlePlaces(place, object.bounds, matrix, 0).handles, arrow);
+      const from = side && PageView.toPage(matrix, side.at);
+      const middle = ObjectPlace.pivot(place, object.bounds);
+      const length = from ? Math.hypot(middle.x - from.x, middle.y - from.y) : 0;
+      if (!side || !from || length === 0) return true;
+      const way = (event.altKey ? -step : step) / length;
+      const by = { x: (middle.x - from.x) * way, y: (middle.y - from.y) * way };
+      edits.place(
+        index,
+        object,
+        ObjectPlace.cropped(place, object.bounds, side.handle, by),
+        'cropped',
+      );
+      return true;
+    }
     if (event.altKey) {
       // The right side and the top move: → and ↑ grow it, ← and ↓ shrink it.
       const handle = arrow.x === 0 ? ({ x: 0, y: 1 } as const) : ({ x: 1, y: 0 } as const);
@@ -286,7 +314,7 @@ export function usePdfPageObjects({
   const leave = () => setHovered(null);
 
   return {
-    ...{ objects, selected, hovered, draft, placeOf },
+    ...{ objects, selected, cropping, hovered, draft, placeOf },
     ...{ onPress, onHover, leave, startDrag, onKey, select },
   };
 }

@@ -147,6 +147,56 @@ describe('a picture added', () => {
   });
 });
 
+describe('a picture cropped', () => {
+  // objects.md "Pictures": Crop. A picture added is cut as one of the file is; its bytes and description are kept.
+  it('writes an added JPEG cut, its own bytes kept, described', async () => {
+    const [page] = await pageNamesOf(objectsPdf());
+    const { picture, pictures } = await pictureOf(TINY_JPEG, 'jpeg');
+    const written = await rewritten(
+      objectsPdf(),
+      [],
+      [
+        {
+          page: page!,
+          name: NAME,
+          box: [400, 100, 480, 140],
+          place: { cropRight: 0.5 },
+          picture,
+          alt: 'Half a picture',
+        },
+      ],
+      pictures,
+    );
+    reader.open(written.bytes);
+    expect(reader.pageObjects(0)!.objects[2]).toEqual({
+      name: 'o:3',
+      kind: 'picture',
+      bounds: [400, 100, 440, 140],
+      alt: 'Half a picture',
+    });
+    expect(reader.objectPicture(0, 3)).toEqual({ type: 'image/jpeg', bytes: TINY_JPEG });
+    reader.close();
+  });
+
+  it('keeps a tagged Figure’s description and the picture put in its place', async () => {
+    const [page] = await pageNamesOf(taggedPicturePdf());
+    const { picture, pictures } = await pictureOf(GREEN, 'png');
+    const written = await rewritten(
+      taggedPicturePdf(),
+      [{ page: page!, object: ObjectName.of(0), place: { cropTop: 0.5 }, picture }],
+      [],
+      pictures,
+    );
+    reader.open(written.bytes);
+    expect(reader.pageObjects(0)!.objects).toEqual([
+      { name: 'o:0', kind: 'picture', bounds: [300, 600, 420, 640], alt: 'A blue square' },
+    ]);
+    expect(pixelAt({ x: 360, y: 620 })).toEqual([0, 200, 0]);
+    expect(pixelAt({ x: 360, y: 660 })).toEqual([255, 255, 255]);
+    reader.close();
+  });
+});
+
 describe('a picture of the file', () => {
   it('draws another picture in its place and bounds, and writes it so', async () => {
     const [page] = await pageNamesOf(objectsPdf());

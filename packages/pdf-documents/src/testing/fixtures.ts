@@ -1359,13 +1359,13 @@ export const OBJECTS_LINE = 'Fixed words';
 
 /**
  * One US Letter page of pictures and shapes (objects.md "Selecting"): a red rectangle (object 0) at 72, 600, 100 by
- * 50; a blue picture (object 1), 2 by 2 pixels drawn 120 by 80 at 300, 600 inside a clip of its own size; then a line
- * of text (object 2). A clip with nothing painted draws no object.
+ * 50; a blue picture (object 1), 2 by 2 pixels drawn 120 by 80 at 300, 600 inside a clip of its own size, or of
+ * `clip`'s (`[x, y, width, height]`); then a line of text (object 2). A clip with nothing painted draws no object.
  */
-export function objectsPdf(): Uint8Array<ArrayBuffer> {
+export function objectsPdf(clip: readonly number[] = [300, 600, 120, 80]): Uint8Array<ArrayBuffer> {
   const content = [
     '1 0 0 rg 72 600 100 50 re f',
-    'q 300 600 120 80 re W n 120 0 0 80 300 600 cm /Im1 Do Q',
+    `q ${clip.join(' ')} re W n 120 0 0 80 300 600 cm /Im1 Do Q`,
     `BT /F1 12 Tf 72 720 Td (${OBJECTS_LINE}) Tj ET`,
   ].join('\n');
   const pixels = '0000FF'.repeat(4);

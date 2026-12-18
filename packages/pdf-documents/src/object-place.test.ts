@@ -101,3 +101,81 @@ describe('ObjectPlace', () => {
     expect(ObjectPlace.pivot({ moveX: 5 }, BOUNDS)).toEqual({ x: 155, y: 225 });
   });
 });
+
+// objects.md "Pictures": Crop, and "A crop": shares of the bounds as read cut from each side, the place about what is
+// left.
+describe('ObjectPlace crop', () => {
+  it('reads a crop with the place, leaving out the sides not cut', () => {
+    expect(
+      ObjectPlace.parse({ kind: 'object', cropLeft: 0.25, cropTop: 0, cropRight: 0.5 }),
+    ).toEqual({ cropLeft: 0.25, cropRight: 0.5 });
+  });
+
+  it('refuses a crop outside its limits, or one leaving nothing of a side', () => {
+    expect(ObjectPlace.parse({ kind: 'object', cropLeft: -0.1 })).toBeNull();
+    expect(ObjectPlace.parse({ kind: 'object', cropTop: 1 })).toBeNull();
+    expect(ObjectPlace.parse({ kind: 'object', cropLeft: 0.5, cropRight: 0.5 })).toBeNull();
+    expect(ObjectPlace.parse({ kind: 'object', cropBottom: Number.NaN })).toBeNull();
+  });
+
+  it('takes the bounds as what is left, and places about them', () => {
+    const place = { cropLeft: 0.5, cropTop: 0.2 };
+    expect(ObjectPlace.box(place, BOUNDS)).toEqual([150, 200, 200, 240]);
+    expect(ObjectPlace.box(undefined, BOUNDS)).toEqual(BOUNDS);
+    expect(near(ObjectPlace.corners(place, BOUNDS))).toEqual([
+      { x: 150, y: 200 },
+      { x: 200, y: 200 },
+      { x: 200, y: 240 },
+      { x: 150, y: 240 },
+    ]);
+    expect(ObjectPlace.pivot(place, BOUNDS)).toEqual({ x: 175, y: 220 });
+    expect(ObjectPlace.isOwn(place)).toBe(false);
+  });
+
+  it('cuts a side by its handle, what is left staying where it stood', () => {
+    const place = ObjectPlace.cropped(undefined, BOUNDS, { x: -1, y: 0 }, { x: 25, y: 40 });
+    expect(place).toEqual({ cropLeft: 0.25 });
+    expect(near(ObjectPlace.corners(place, BOUNDS))[1]).toEqual({ x: 200, y: 200 });
+  });
+
+  it('keeps what is left still on the page when the object is turned, sized and flipped', () => {
+    const before = { turn: 90, scaleX: 2, flipX: true as const, moveX: 7 };
+    const right = near(ObjectPlace.corners(before, BOUNDS));
+    // The right side as read, the left on the page once flipped, cut by a quarter of its width.
+    const place = ObjectPlace.cropped(before, BOUNDS, { x: 1, y: 0 }, { x: 0, y: 50 });
+    expect(place.cropRight).toBeCloseTo(0.25);
+    const after = near(ObjectPlace.corners(place, BOUNDS));
+    // The left side as read stays: its corners are the first and the last.
+    expect(after[0]).toEqual(right[0]);
+    expect(after[3]).toEqual(right[3]);
+  });
+
+  it('gives a side back, never past the picture as read', () => {
+    const place = ObjectPlace.cropped({ cropTop: 0.4 }, BOUNDS, { x: 0, y: 1 }, { x: 0, y: 99 });
+    expect(place).toEqual({});
+  });
+
+  it('never cuts nearer the opposite side than the least size', () => {
+    const place = ObjectPlace.cropped(
+      { cropRight: 0.5, scaleX: 2 },
+      BOUNDS,
+      { x: -1, y: 0 },
+      { x: 500, y: 0 },
+    );
+    const [left, , right] = ObjectPlace.box(place, BOUNDS);
+    expect((right - left) * 2).toBeCloseTo(PDF_OBJECT_MIN_SIZE_PT);
+  });
+
+  it('cuts both sides of a corner at once', () => {
+    const place = ObjectPlace.cropped(undefined, BOUNDS, { x: 1, y: 1 }, { x: -10, y: -5 });
+    expect(place.cropRight).toBeCloseTo(0.1);
+    expect(place.cropTop).toBeCloseTo(0.1);
+  });
+
+  it('sizes what is left, its opposite side staying', () => {
+    const cut = { cropLeft: 0.5 };
+    const place = ObjectPlace.sized(cut, BOUNDS, { x: 1, y: 0 }, { x: 50, y: 0 });
+    expect(place.scaleX).toBeCloseTo(2);
+    expect(near(ObjectPlace.corners(place, BOUNDS))[0]).toEqual({ x: 150, y: 200 });
+  });
+});

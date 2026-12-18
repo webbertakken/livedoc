@@ -70,8 +70,9 @@ writes one shape `(default)`:
   `PDF_TEXT_BOX_MAX_CHARS` or `PDF_PAGE_FRAGMENTS_MAX`, holding a format outside its limits, or malformed is read as no
   edit `(default)`.
 - **A placed picture or shape** is put under its object name: `kind` `object`; `moveX`, `moveY`, `scaleX`,
-  `scaleY`, `turn`, `flipX` and `flipY`, each absent where it is the object's own; a later change sets only what it
-  changes ([Objects](objects.md#placing)) `(default)`. A picture's entry may hold `alt`, its description, and
+  `scaleY`, `turn`, `flipX`, `flipY` and its crop, `cropLeft`, `cropBottom`, `cropRight` and `cropTop`, each absent
+  where it is the object's own, a crop's each a share below 1 leaving some of each side; a later change sets only
+  what it changes ([Objects](objects.md#placing)) `(default)`. A picture's entry may hold `alt`, its description, and
   `picture`, the picture it was replaced by: `{ key, type, width, height }`, its blob, `png` or `jpeg`, and its size
   in pixels ([Objects](objects.md#pictures)) `(default)`.
 - **An added picture** is put under a fresh object name (`n:<id>`): `kind` `picture`; `picture`, as a replacement's;

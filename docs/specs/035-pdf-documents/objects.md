@@ -1,7 +1,7 @@
 # Objects
 
 **Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
-replacing, describing and saving a picture.**
+replacing, describing, cropping and saving a picture.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -23,7 +23,7 @@ The pieces of a PDF page's content other than its text: **pictures**, **shapes**
   lists it: an image is a **picture**; a path, a form object or a shading is a **shape**. A form object, a group of
   paths the file drew together, is one shape, never entered. An object is named by its index in the stored file's
   page (`o:<n>`), as a text fragment is ([Live editing and storage](live-editing-and-storage.md#the-layout)).
-- **Its bounds** are the box around what it draws, as the engine reads it.
+- **Its bounds** are the box around what it draws, as the engine reads it, cut by its clip.
 - Objects the engine reads and LiveDoc does not change (shadings, patterns as fills, clipping paths, inline
   pictures) are selected and moved as wholes, never taken apart.
 
@@ -89,11 +89,23 @@ The pieces of a PDF page's content other than its text: **pictures**, **shapes**
 - **Read back**, a picture's description is its marked content's `Alt`, else its tagged `Figure`'s; an edit's
   description stands over both.
 - **Format > Replace picture** asks for one picture file, kept as an added one is, and draws it in the selected
-  picture's place and bounds, stretched to them: its place, its description and its order stay. One step of undo.
+  picture's place and bounds, stretched to them: its place, its crop, its description and its order stay. One step of undo.
 - **Format > Save picture** saves the selected picture: one the file holds as a JPEG as its own bytes
   (`<document name> picture.jpg`), any other as a PNG of its pixels (`<document name> picture.png`) `(default)`. It
   is an Editor's, with the Object tool; saving one in Viewing and Reviewing is not built yet.
-- **Crop** is not built yet.
+- **Crop** `(default)`: **Format > Crop** puts the selected picture into cropping, checked while it is: its eight
+  handles cut its sides, its rotate handle hides and its outline as uncut shows dashed. A handle moves its side or
+  corner in or back out, never past the picture as read nor nearer the opposite side than `PDF_OBJECT_MIN_SIZE_PT`;
+  what is left stays where it stood on the page. An arrow key cuts the side it points to by `PDF_MARK_NUDGE_PT`, ⇧
+  `PDF_MARK_NUDGE_FAR_PT`, and ⌥ with it gives that side back. Each drag or key is one step of undo. Format > Crop
+  again, Escape, or selecting another object ends cropping.
+- **A crop** is held with the place, as the share of the bounds as read cut from each side (`cropLeft`,
+  `cropBottom`, `cropRight`, `cropTop`), each absent where nothing is cut. An object's bounds are then what is left,
+  and its place is about them: a crop changed moves the place so nothing left moves. Crop is offered for pictures; an
+  entry holding a crop cuts whatever it names `(default)`.
+- **In the file**, a crop is a clip around the picture, its rectangle where what is left stood as read, carried with
+  the picture by its place; the picture's bytes are untouched and its own clip stays. Read back, an object's bounds
+  are cut by its clip, so a crop written is the picture's own from then on: cut further, never given back `(default)`.
 - Editing a picture in another program is left out; **Replace** takes the result.
 - A scanned page's one picture is the page: it is not offered as an object while [Scans](scans.md) names the page a
   scanned page, so it is not dragged away by mistake; **Edit as a picture** on the page's menu offers it.
@@ -209,7 +221,7 @@ Replaced|Arranged|Aligned>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · C
   `Pdf · Exported · Picture`. Never an address or a description.
 - A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
   `Pdf · Added · PictureDropped`, `Pdf · Added · PicturePasted`.
-- Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|deleted>`,
+- Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|deleted>`,
   `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] objects-failed page=<n>`,
   `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
   `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|readback>`, `[pdf] picture-added bytes=<n>

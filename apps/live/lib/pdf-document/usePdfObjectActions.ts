@@ -3,12 +3,13 @@
 // The Object tool and what Format does to the object it selects (docs/specs/035-pdf-documents/objects.md "Selecting",
 // "Placing"): the toolbar's Object tool and View > Edit objects take it in hand, checked while it is; taking it again
 // or Escape puts it down, and leaving Editing does too. Taking it puts the Text box tool down and writes what was
-// typed. With an object selected, Format > Flip flips it and Format > Rotate turns it a quarter. Only in Editing,
-// which only an Editor reaches.
+// typed. With an object selected, Format > Flip flips it and Format > Rotate turns it a quarter; with a picture
+// selected, Format > Crop puts it into cropping and takes it out, checked while it is, as do Escape and selecting
+// another object. Only in Editing, which only an Editor reaches.
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { ObjectPlace } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
-import { EDIT_OBJECTS } from './pdf-menus';
+import { CROP_PICTURE, EDIT_OBJECTS } from './pdf-menus';
 import { TURN_ITEMS } from './pdf-mark-turns';
 import type { PdfObjectEdits } from './usePdfObjectEdits';
 import { objectKey } from './usePdfObjectEdits';
@@ -21,13 +22,27 @@ export const FLIP_ITEMS = {
 } as const;
 
 export function usePdfObjectActions(
-  edits: Pick<PdfObjectEdits, 'tool' | 'selection' | 'places' | 'place'>,
+  edits: Pick<PdfObjectEdits, 'tool' | 'selection' | 'cropping' | 'places' | 'place'>,
   text: Pick<PdfTextEdits, 'tool' | 'settle'>,
   editing: boolean,
 ): OfficeActions {
-  const { tool, selection, places, place } = edits;
+  const { tool, selection, cropping, places, place } = edits;
   const inHand = useSyncExternalStore(tool.subscribe, tool.inHand, () => false);
   const chosen = useSyncExternalStore(selection.subscribe, selection.get, () => null);
+  const isCropping = useSyncExternalStore(cropping.subscribe, cropping.inHand, () => false);
+  // Another object selected, or none, ends cropping.
+  useEffect(() => cropping.set(false), [chosen, cropping]);
+  // Escape ends cropping before it puts the tool down.
+  useEffect(() => {
+    if (!isCropping) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      cropping.set(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [isCropping, cropping]);
   // Leaving Editing puts the tool down; putting it down lets the object go.
   useEffect(() => {
     if (!editing) tool.set(false);
@@ -84,6 +99,10 @@ export function usePdfObjectActions(
         },
       ]),
     );
-    return { ...toggle, ...flips, ...turns };
-  }, [editing, inHand, chosen, places, place, tool, text]);
+    const crop: OfficeActions =
+      chosen.object.kind === 'picture'
+        ? { [CROP_PICTURE]: { run: () => cropping.set(!isCropping), checked: isCropping } }
+        : {};
+    return { ...toggle, ...flips, ...turns, ...crop };
+  }, [editing, inHand, chosen, places, place, tool, text, cropping, isCropping]);
 }

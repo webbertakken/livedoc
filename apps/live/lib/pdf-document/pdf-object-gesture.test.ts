@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ObjectBounds, PageMatrix } from '@livedoc/pdf-documents';
-import { objectHandlePlaces, placeOfDrag, reachesOutline } from './pdf-object-gesture';
+import {
+  objectHandlePlaces,
+  placeOfDrag,
+  reachesOutline,
+  sideToward,
+  uncutCorners,
+} from './pdf-object-gesture';
 
 // objects.md "Placing": what a drag asks of an object's place, and where its handles stand.
 const BOUNDS: ObjectBounds = [100, 200, 200, 250];
@@ -67,5 +73,32 @@ describe('an object’s gestures', () => {
     ];
     expect(reachesOutline(line, { x: 5, y: 2 }, 3)).toBe(true);
     expect(reachesOutline(line, { x: 5, y: 5 }, 3)).toBe(false);
+  });
+
+  // objects.md "Pictures": Crop.
+  it('cuts a side in cropping, its handles on what is left, its outline as uncut its bounds', () => {
+    const from = { x: 100, y: 225 };
+    const place = placeOfDrag(
+      { kind: 'crop', handle: { x: -1, y: 0 } },
+      undefined,
+      BOUNDS,
+      from,
+      { x: 125, y: 225 },
+      false,
+    );
+    expect(place).toEqual({ cropLeft: 0.25 });
+    const { handles } = objectHandlePlaces(place, BOUNDS, MATRIX, 24);
+    expect(handles.find(({ handle }) => handle.x === -1 && handle.y === 0)!.at).toEqual({
+      x: 125,
+      y: 567,
+    });
+    expect(uncutCorners(place, BOUNDS)[0]).toEqual({ x: 100, y: 200 });
+  });
+
+  it('finds the side an arrow points to on screen', () => {
+    const { handles } = objectHandlePlaces({ turn: 90 }, BOUNDS, MATRIX, 24);
+    // Turned a quarter anticlockwise, the object's top faces left on screen.
+    expect(sideToward(handles, { x: -1, y: 0 })!.handle).toEqual({ x: 0, y: 1 });
+    expect(sideToward([], { x: 1, y: 0 })).toBeNull();
   });
 });
