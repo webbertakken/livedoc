@@ -1,7 +1,8 @@
 // A PDF's threads as the comments panel lists them (docs/specs/035-pdf-documents/comments.md "Anchors", "The comments
 // panel", "In the file"): by page and place, each labelled by its anchor's shape and page; a file's thread whose page is
 // not read yet by its page alone; a thread whose mark is gone reads "On deleted content", or "On flattened content"
-// where its mark was flattened (document-tools.md "Flattening"), and comes last. Pure.
+// where its mark was flattened (document-tools.md "Flattening"), or "On a deleted page" where its page was deleted
+// (organising-pages.md "Deleting, extracting and replacing"), and comes last. Pure.
 import {
   Mark,
   MarkGroups,
@@ -16,6 +17,9 @@ import { sharedComment, threadAssignee } from '@/lib/office/review/office-commen
 
 /** What a row whose mark is gone says (comments.md "When the mark goes"). */
 export const ON_DELETED_CONTENT = 'On deleted content';
+
+/** What a row whose page was deleted says (comments.md "When the mark goes"). */
+export const ON_DELETED_PAGE = 'On a deleted page';
 
 /** What a row whose mark was flattened says (document-tools.md "Flattening"). */
 export const ON_FLATTENED_CONTENT = 'On flattened content';
@@ -101,7 +105,12 @@ export function pdfCommentRows(
         ...base,
         label: '',
         deleted: true,
-        ...(thread.flattened ? { goneLine: ON_FLATTENED_CONTENT } : {}),
+        // A mark, or a file's thread's page, still known whose page is not shown: the page was deleted.
+        ...(thread.flattened
+          ? { goneLine: ON_FLATTENED_CONTENT }
+          : mark || filePage
+            ? { goneLine: ON_DELETED_PAGE }
+            : {}),
       });
   }
   // Every mark with no thread, as a row of its own for Marks without comments ("The comments panel"); a group once,

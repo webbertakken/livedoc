@@ -60,9 +60,11 @@ writes one shape `(default)`:
   Pages show lowest rank first, at equal ranks by page name. A rank is a plan item's: a base-36 key compared as text,
   with a key between any two ([Items](../026-plan/items.md)). Moving a page sets its `rank`, one property of one
   entry, so two people moving one page land it once, the later wins, and nothing else renumbers.
-- **A deleted page** holds `deleted` `true` in its `pages` entry and stands nowhere `(default)`; what is on it stays
-  keyed by its page name and returns as the delete is undone. An entry with a `rank` that is no rank is read as
-  standing at its own rank.
+- **A deleted page** holds `deleted` `true` in its `pages` entry, and `deletedBy`, the display name of who deleted
+  it, and stands nowhere `(default)`; what is on it stays keyed by its page name and returns as the delete is undone.
+  Where every page stands deleted, the first of them in the order stands as if not deleted
+  ([Organising pages](organising-pages.md#together)). An entry with a `rank` that is no rank is read as standing at
+  its own rank; a `deletedBy` that is no name, longer than a mark's author, is read as none.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or
   field the file came with is named by its object number; a new one by a fresh id.
 - **An object's edit is keyed by its page name and its object name together** (`p:4/o:0`), one entry each, so two

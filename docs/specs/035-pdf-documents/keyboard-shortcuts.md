@@ -85,7 +85,7 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Mark for redaction                                   | ⇧Y               | The same                 | Editing   | specified |
 | Insert blank page                                    | ⌘⇧T              | The same                 | Editing   | specified |
 | Insert pages from a file                             | ⌘⇧I              | The same                 | Editing   | specified |
-| Delete pages                                         | ⌘⇧D              | The same                 | Editing   | specified |
+| Delete pages                                         | ⌘⇧D              | The same                 | Editing   | built     |
 | Editing mode: Viewing, Reviewing, Editing            | ⌘⌥⇧C, ⌘⌥⇧X, ⌘⌥⇧Z | None (a text document's) | Every     | specified |
 
 ## Selections, marks and comments

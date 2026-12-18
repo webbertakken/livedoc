@@ -78,6 +78,16 @@ describe('PageOrder', () => {
     expect(PageOrder.names(STORED, places)).toEqual(['p:4', 'n:abc', 'p:12', 'p:20']);
   });
 
+  // organising-pages.md "Together": deletes made at once that leave no page leave the first of them standing.
+  it('keeps the first deleted page standing where every page is deleted', () => {
+    const all = new Map<PageName, PagePlace>(STORED.map((name) => [name, { deleted: true }]));
+    all.set('p:12', { deleted: true, rank: PageOrder.ownRank(0) });
+    expect(PageOrder.names(STORED, all)).toEqual(['p:12']);
+    const added = new Map<PageName, PagePlace>([['n:a', { rank: '00001', deleted: true }]]);
+    expect(PageOrder.names([], added)).toEqual(['n:a']);
+    expect(PageOrder.names([], new Map())).toEqual([]);
+  });
+
   it('reads a rank that is no rank as none', () => {
     expect(PageOrder.parseRank('0000i')).toBe('0000i');
     expect(PageOrder.parseRank('00')).toBeUndefined();

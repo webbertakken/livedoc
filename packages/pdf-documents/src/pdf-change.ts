@@ -5,7 +5,7 @@
 import * as Y from 'yjs';
 import { PdfCertifiedChanges } from './certified-changes';
 import type { FieldValue } from './field-value';
-import { PDF_MAX_MARKS } from './limits';
+import { PDF_MAX_MARKS, PDF_NAME_MAX_CHARS } from './limits';
 import type {
   DrawingMark,
   LineEnd,
@@ -288,6 +288,18 @@ export const PdfChange = {
    */
   movePage: (page: PageName, held: object | null, rank: string): PdfChange | null =>
     pageProperty(page, held, 'rank', rank),
+  /**
+   * A page deleted (live-editing-and-storage.md "The layout": A deleted page): its entry says so, and who, by their
+   * display name; the page's other properties stand. `held` its entry now, null where it has none. Null where it is
+   * deleted already.
+   */
+  deletePage: (page: PageName, held: object | null, by: string): PdfChange | null => {
+    const deleted = { deleted: true, deletedBy: by.slice(0, PDF_NAME_MAX_CHARS) };
+    if (!held) return { root: 'pages', id: page, put: deleted };
+    return (held as Record<string, unknown>)['deleted'] === true
+      ? null
+      : { root: 'pages', id: page, set: deleted, unset: [] };
+  },
 
   /** A text box's edit, put whole under its page and first fragment (editing-text.md "Together"). */
   editTextBox: (page: PageName, entry: TextBoxEntry): PdfChange => ({

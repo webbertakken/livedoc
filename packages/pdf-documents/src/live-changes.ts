@@ -6,7 +6,7 @@ import * as Y from 'yjs';
 import { blobKeyOf, isBlobKey, type BlobKey } from '@livedoc/document';
 import { canonical } from './canonical';
 import { FieldValue } from './field-value';
-import { PDF_MAX_PAGES } from './limits';
+import { PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
 import { PageOrder, type PagePlace } from './page-order';
@@ -316,13 +316,14 @@ export const PdfLiveChanges = {
     return entries;
   },
   /**
-   * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned or moved, a text
-   * box edited, a picture or shape placed or deleted, or a picture added. Such a bake does not begin with the stored
-   * file.
+   * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, moved or
+   * deleted, a text box edited, a picture or shape placed or deleted, or a picture added. Such a bake does not begin
+   * with the stored file.
    */
   rewrites: (doc: Y.Doc): boolean =>
     PdfLiveChanges.pageTurns(doc).size > 0 ||
     PdfLiveChanges.pagesMoved(doc) ||
+    PdfLiveChanges.pagesDeleted(doc) ||
     PdfLiveChanges.textBoxEdits(doc).length > 0 ||
     PdfLiveChanges.objectEdits(doc).length > 0 ||
     PdfLiveChanges.addedPictures(doc).length > 0 ||
@@ -357,7 +358,7 @@ export const PdfLiveChanges = {
 
   /**
    * Where each page stands, by page name (live-editing-and-storage.md "The layout": The page order): its rank where
-   * it was moved, and whether it was deleted; a page whose entry says neither is not named.
+   * it was moved, and whether it was deleted and by whom; a page whose entry says neither is not named.
    */
   pagePlaces: (doc: Y.Doc): ReadonlyMap<PageName, PagePlace> => {
     const places = new Map<PageName, PagePlace>();
@@ -366,8 +367,15 @@ export const PdfLiveChanges = {
       if (!page || !(entry instanceof Y.Map)) continue;
       const rank = PageOrder.parseRank(entry.get('rank'));
       const deleted = entry.get('deleted') === true;
+      const by: unknown = entry.get('deletedBy');
+      const deletedBy =
+        deleted && typeof by === 'string' && by.length <= PDF_NAME_MAX_CHARS ? by : undefined;
       if (rank || deleted)
-        places.set(page, { ...(rank ? { rank } : {}), ...(deleted ? { deleted } : {}) });
+        places.set(page, {
+          ...(rank ? { rank } : {}),
+          ...(deleted ? { deleted } : {}),
+          ...(deletedBy !== undefined ? { deletedBy } : {}),
+        });
     }
     return places;
   },
@@ -379,6 +387,9 @@ export const PdfLiveChanges = {
   /** Whether any page stands at a rank of its own: the page order may differ from the stored file's. */
   pagesMoved: (doc: Y.Doc): boolean =>
     [...PdfLiveChanges.pagePlaces(doc).values()].some((place) => place.rank !== undefined),
+  /** Whether any page stands deleted (organising-pages.md "Deleting, extracting and replacing"). */
+  pagesDeleted: (doc: Y.Doc): boolean =>
+    [...PdfLiveChanges.pagePlaces(doc).values()].some((place) => place.deleted === true),
   /** The pages' names in order, from the stored file's in its own order. */
   pageOrder: (doc: Y.Doc, stored: readonly PageName[]): PageName[] =>
     PageOrder.names(stored, PdfLiveChanges.pagePlaces(doc)),

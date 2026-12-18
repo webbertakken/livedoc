@@ -32,7 +32,7 @@ import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'pages' | 'storedFile' | 'binding' | 'undo'
+  'pages' | 'storedFile' | 'binding' | 'undo' | 'storedPages'
 >;
 
 /** What a page types with while the Text or the Callout tool is in hand. */
@@ -128,7 +128,7 @@ export function usePdfTyping({
       now.step ??= ready.undo.open({ page: page.name });
       const made = addTyped(
         doc,
-        { page: page.name, stored: { blob: ready.storedFile, pages: ready.pages.length } },
+        { page: page.name, stored: { blob: ready.storedFile, pages: ready.storedPages.length } },
         typed,
         { author, authorKey, now: Date.now(), id: now.id, look: lookOf(kind) },
       );

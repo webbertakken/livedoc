@@ -10,6 +10,8 @@ import type { PageName } from './page-name';
 export type PagePlace = {
   readonly rank?: string;
   readonly deleted?: true;
+  /** The display name of who deleted it, where the entry says (organising-pages.md "Together"). */
+  readonly deletedBy?: string;
 };
 
 /** A page as the order reckons it: its name and the rank it stands at. */
@@ -32,17 +34,24 @@ export const PageOrder = {
 
   /**
    * The pages in order, each at its rank: the stored file's, by name in their order there, then those inserted, each
-   * placed by its entry; a deleted page left out, and an inserted page without a rank too.
+   * placed by its entry; a deleted page left out, and an inserted page without a rank too. Where every page is
+   * deleted, the first of them stands (organising-pages.md "Together"): a PDF keeps at least one page.
    */
   ranked: (stored: readonly PageName[], places: ReadonlyMap<PageName, PagePlace>): RankedPage[] => {
     const ranked: RankedPage[] = [];
+    const deleted: RankedPage[] = [];
     const named = new Set(stored);
     stored.forEach((name, index) => {
       const place = places.get(name);
-      if (!place?.deleted) ranked.push({ name, rank: place?.rank ?? PageOrder.ownRank(index) });
+      (place?.deleted ? deleted : ranked).push({
+        name,
+        rank: place?.rank ?? PageOrder.ownRank(index),
+      });
     });
     for (const [name, place] of places)
-      if (!named.has(name) && place.rank && !place.deleted) ranked.push({ name, rank: place.rank });
+      if (!named.has(name) && place.rank)
+        (place.deleted ? deleted : ranked).push({ name, rank: place.rank });
+    if (ranked.length === 0 && deleted.length > 0) return [deleted.sort(byRank)[0]!];
     return ranked.sort(byRank);
   },
 

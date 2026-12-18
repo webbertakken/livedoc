@@ -131,6 +131,12 @@ export type Outline = {
   readonly cut: boolean;
 };
 
+/** What leads to some pages: the file's bookmarks counted, and its links on the other pages by their page and id. */
+export type PagesPointedAt = {
+  readonly bookmarks: number;
+  readonly links: readonly { readonly page: PageName; readonly id: string | null }[];
+};
+
 /** A link on a page: its box in page space as left, bottom, right, top, and where it leads. */
 export type PageLink = {
   /**
@@ -337,10 +343,16 @@ export type PdfEngine = {
   unlock(password: string): Promise<PdfOpened>;
   /**
    * The open file's pages put in `order`, by name (organising-pages.md "Together"): every page is read and drawn by
-   * its place in the order from then on, by every reader of the file. The pages as they now stand; null where `order`
-   * names other pages than the file has.
+   * its place in the order from then on, by every reader of the file; a page `order` leaves out is deleted, never read
+   * or drawn until an order names it again. The pages as they now stand; null where `order` is empty, names a page
+   * twice or a page the file does not have.
    */
   arrangePages(order: readonly PageName[]): Promise<readonly PageInfo[] | null>;
+  /**
+   * What of the file leads to the pages named (organising-pages.md "Deleting, extracting and replacing"): how many of
+   * its bookmarks, and each link on a page shown that is none of them, by its page and its id.
+   */
+  pointingAt(pages: readonly PageName[]): Promise<PagesPointedAt>;
   /**
    * The page at that place in the order, drawn at `scale` (1 is 72 dpi), the file's own marks included, turned
    * `turns` quarters clockwise (none unless asked). `hidden`: the PDF layers one person hides, by id, every other

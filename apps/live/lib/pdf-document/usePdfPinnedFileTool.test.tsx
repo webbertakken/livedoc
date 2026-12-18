@@ -44,6 +44,7 @@ function toolHook({
   const undo = pdfUndo(doc);
   const ready = {
     pages: PAGES,
+    storedPages: PAGES.map(({ name }) => name),
     storedFile: 'a'.repeat(64) as BlobKey,
     binding: { doc } as never,
     undo,

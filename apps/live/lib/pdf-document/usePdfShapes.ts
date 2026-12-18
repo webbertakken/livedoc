@@ -15,7 +15,7 @@ import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'pages' | 'storedFile' | 'binding' | 'undo'
+  'pages' | 'storedFile' | 'binding' | 'undo' | 'storedPages'
 >;
 
 export function usePdfShapes({
@@ -46,7 +46,7 @@ export function usePdfShapes({
           ready.binding.doc,
           {
             page: page.name,
-            stored: { blob: ready.storedFile, pages: ready.pages.length },
+            stored: { blob: ready.storedFile, pages: ready.storedPages.length },
             turn: page.rotation,
           },
           shape,

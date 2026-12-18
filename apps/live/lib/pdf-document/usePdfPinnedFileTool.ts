@@ -23,7 +23,7 @@ import type { PdfPageStamping } from './usePdfStampTool';
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'binding' | 'pages' | 'storedFile' | 'undo'
+  'binding' | 'pages' | 'storedFile' | 'undo' | 'storedPages'
 >;
 
 /** Asks the person for one file of any type; null where they chose none. */
@@ -104,7 +104,7 @@ export function usePdfPinnedFileTool({
           ready.binding.doc,
           {
             page: page.name,
-            stored: { blob: ready.storedFile, pages: ready.pages.length },
+            stored: { blob: ready.storedFile, pages: ready.storedPages.length },
             reading,
           },
           at,

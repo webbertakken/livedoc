@@ -36,6 +36,7 @@ import {
   FILL_IN_HIGHLIGHT_FIELDS,
   FILL_IN_NEXT_FIELD,
   FILL_IN_CLEAR_ALL_FIELDS,
+  PAGES_DELETE,
   PAGES_MOVE,
   FILL_IN_IMPORT_FIELD_DATA,
   FILL_IN_EXPORT_FIELD_DATA,
@@ -281,6 +282,8 @@ describe("a PDF document's menus and toolbar", () => {
     DOWNLOAD_FIELD_DATA,
     // usePdfPageMoves.ts: Pages > Move to… (organising-pages.md "Keyboard and accessibility").
     PAGES_MOVE,
+    // usePdfPageDeletes.ts: Pages > Delete and ⌘⇧D (organising-pages.md "Deleting, extracting and replacing").
+    PAGES_DELETE,
     COPY,
     SELECT_ALL,
     FIND,
@@ -511,6 +514,8 @@ describe("a PDF document's menus and toolbar", () => {
     expect(keys['switch-to-viewing']).toBe('Ctrl+Alt+Shift+C');
     // keyboard-shortcuts.md "Marks and comments": Undo and redo, a text document's keys.
     expect([keys['undo'], keys['redo']]).toEqual(['Ctrl+Z', 'Ctrl+Shift+Z']);
+    // keyboard-shortcuts.md "Tools": Delete pages ⌘⇧D.
+    expect(keys[PAGES_DELETE]).toBe('Ctrl+Shift+D');
     expect(new Set(PDF_SHORTCUTS.map((row) => row.id)).size).toBe(PDF_SHORTCUTS.length);
   });
 });

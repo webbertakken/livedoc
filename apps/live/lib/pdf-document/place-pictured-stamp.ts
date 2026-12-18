@@ -16,7 +16,7 @@ import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'pages' | 'storedFile' | 'binding' | 'undo'
+  'pages' | 'storedFile' | 'binding' | 'undo' | 'storedPages'
 >;
 
 export type PicturedStampPlacing = {
@@ -63,7 +63,7 @@ export async function placePicturedStamp({
         ready.binding.doc,
         {
           page: page.name,
-          stored: { blob: ready.storedFile, pages: ready.pages.length },
+          stored: { blob: ready.storedFile, pages: ready.storedPages.length },
           reading: where.reading,
           ...(where.fit ? { fit: where.fit } : {}),
         },

@@ -125,6 +125,38 @@ describe('a change', () => {
     expect(PdfChange.turnPage(page, PdfLiveChanges.pageEntry(doc, page), 90)).toBeNull();
   });
 
+  // live-editing-and-storage.md "The layout": A deleted page.
+  it('deletes a page by its entry, saying who, keeping its turn, and is taken back', () => {
+    const doc = PdfLiveChanges.load();
+    made(doc, PdfChange.turnPage(page, null, 90)!);
+    const deleted = made(
+      doc,
+      PdfChange.deletePage(page, PdfLiveChanges.pageEntry(doc, page), 'Ada')!,
+    );
+    expect(PdfLiveChanges.pageEntry(doc, page)).toEqual({
+      rotation: 90,
+      deleted: true,
+      deletedBy: 'Ada',
+    });
+    expect(PdfLiveChanges.pagePlaces(doc).get(page)).toEqual({ deleted: true, deletedBy: 'Ada' });
+    expect(PdfLiveChanges.pagesDeleted(doc)).toBe(true);
+    expect(PdfLiveChanges.rewrites(doc)).toBe(true);
+    expect(PdfChange.deletePage(page, PdfLiveChanges.pageEntry(doc, page), 'Bo')).toBeNull();
+    made(doc, deleted!);
+    expect(PdfLiveChanges.pageEntry(doc, page)).toEqual({ rotation: 90 });
+    expect(PdfLiveChanges.pagesDeleted(doc)).toBe(false);
+    // A page with no entry yet is put whole; a name past a mark's author's length is cut.
+    const fresh = PdfLiveChanges.load();
+    made(fresh, PdfChange.deletePage(page, null, 'x'.repeat(300))!);
+    expect(PdfLiveChanges.pagePlaces(fresh).get(page)?.deletedBy).toHaveLength(255);
+  });
+
+  it('reads a deletedBy that is no name as none', () => {
+    const doc = PdfLiveChanges.load();
+    made(doc, { root: 'pages', id: page, put: { deleted: true, deletedBy: 7 } });
+    expect(PdfLiveChanges.pagePlaces(doc).get(page)).toEqual({ deleted: true });
+  });
+
   it('turns a page, and is taken back to the turn it had', () => {
     const doc = PdfLiveChanges.load();
     const first = made(doc, PdfChange.turnPage(page, null, 90)!);

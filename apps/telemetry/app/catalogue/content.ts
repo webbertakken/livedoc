@@ -1935,6 +1935,15 @@ export const PDF_PAGES_CHANGED = chart(
   { types: ['Pages.Moved'], rising: 'good' },
 );
 
+// organising-pages.md "Deleting, extracting and replacing": pages of a PDF deleted in Editing.
+export const PDF_PAGES_DELETED = chart(
+  'Pdf',
+  'Deleted',
+  'PDF Pages Deleted',
+  'Pages of a PDF document deleted in Editing, one delete at a time.',
+  { types: ['Pages'], rising: 'neutral' },
+);
+
 // editing-text.md "Boxes as objects": a text box added to a PDF page with the Text box tool, once typed in.
 export const PDF_TEXT_BOXES_ADDED = chart(
   'Pdf',
@@ -2434,6 +2443,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_TEXT_BOXES_ADDED,
     PDF_TEXT_BOXES_DELETED,
     PDF_PAGES_CHANGED,
+    PDF_PAGES_DELETED,
     PDF_OBJECTS_CHANGED,
     PDF_OBJECTS_DELETED,
     PDF_PICTURES_ADDED,

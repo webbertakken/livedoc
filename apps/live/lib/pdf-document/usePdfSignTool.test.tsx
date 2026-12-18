@@ -85,6 +85,7 @@ function signTool({
   const doc = PdfLiveChanges.load();
   const ready = {
     pages: PAGES,
+    storedPages: PAGES.map(({ name }) => name),
     storedFile: 'ab'.repeat(32) as BlobKey,
     binding: { doc } as never,
     undo: { step: <Made,>(_: unknown, made: () => Made) => made() } as never,

@@ -120,18 +120,21 @@ export class PdfReader {
 
   /**
    * The pages put in `order`, by name (organising-pages.md "Moving and duplicating"): each moved within the open file,
-   * so every page is read and drawn by its place in the order from now on. The pages as they now stand; null where
-   * `order` names other pages than the file has, or the reader fails.
+   * so every page is read and drawn by its place in the order from now on. A page the order leaves out is deleted
+   * ("Deleting, extracting and replacing"): it stands hidden after the pages shown, never read or drawn, until an order
+   * names it again. The pages as they now stand; null where `order` is empty, names a page twice or a page the file
+   * does not have, or the reader fails.
    */
   arrange(order: readonly PageName[]): PageInfo[] | null {
     const { file } = this;
     if (!file.doc) return null;
     const { p } = file;
-    const now = Array.from({ length: file.count }, (_, index) =>
+    // Every page of the open file, the hidden ones after those shown.
+    const now = Array.from({ length: p.FPDF_GetPageCount(file.doc) }, (_, index) =>
       PageName.ofObject(p.EPDFDoc_GetPageObjectNumberByIndex(file.doc, index)),
     );
     const held = new Set(now);
-    if (order.length !== now.length || new Set(order).size !== order.length) return null;
+    if (order.length === 0 || new Set(order).size !== order.length) return null;
     if (order.some((name) => !held.has(name))) return null;
     const one = file.alloc(4);
     try {
@@ -145,7 +148,8 @@ export class PdfReader {
         now.splice(to, 0, ...now.splice(from, 1));
         moved += 1;
       }
-      if (moved > 0) file.forgetPlaces();
+      if (moved > 0 || file.count !== order.length) file.forgetPlaces();
+      file.count = order.length;
       return readPages(file);
     } catch {
       file.forget();

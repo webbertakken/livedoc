@@ -100,11 +100,18 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       `[pdf] faces-loaded count=${typesetter.count} bytes=${typesetter.bytes} ms=${Date.now() - started}`,
     );
   }
+  // organising-pages.md "Deleting, extracting and replacing": what was changed on a deleted page leaves with it.
+  const places = PdfLiveChanges.pagePlaces(changes);
+  const standing = <T extends { readonly page: PageName }>(list: readonly T[]): T[] =>
+    list.filter(({ page }) => !places.get(page)?.deleted);
   // editing-text.md "In the file": edited boxes are a rewrite, made first; what Reviewing added is appended to it.
-  const edits = PdfLiveChanges.textBoxEdits(changes);
+  const edits = standing(PdfLiveChanges.textBoxEdits(changes));
   // objects.md "In the file": pictures and shapes placed or deleted are a rewrite too, written with the boxes.
-  const objects = PdfLiveChanges.objectEdits(changes);
-  const added = [...PdfLiveChanges.addedPictures(changes), ...PdfLiveChanges.addedShapes(changes)];
+  const objects = standing(PdfLiveChanges.objectEdits(changes));
+  const added = standing([
+    ...PdfLiveChanges.addedPictures(changes),
+    ...PdfLiveChanges.addedShapes(changes),
+  ]);
   let base = stored;
   let boxFaces: readonly string[] = [];
   if (edits.length > 0 || objects.length > 0 || added.length > 0) {
@@ -157,7 +164,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       threads: PdfThreads.read(changes),
       links: PdfLiveChanges.addedLinks(changes),
       namedPlaces: PdfLiveChanges.placeEntries(changes),
-      places: PdfLiveChanges.pagePlaces(changes),
+      places,
     },
     inputs.password ?? null,
     typesetter,
@@ -169,6 +176,12 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     log(`[pdf] links-written count=${baked.linksWritten.count} lost=${baked.linksWritten.lost}`);
   if (baked.placesWritten.written)
     log(`[pdf] places-written count=${baked.placesWritten.count} lost=${baked.placesWritten.lost}`);
+  if (baked.pagesRemoved) {
+    const { count, fields, links, bookmarks, places: named, other } = baked.pagesRemoved;
+    log(
+      `[pdf] pages-removed count=${count} fields=${fields.length} links=${links} bookmarks=${bookmarks} places=${named} other=${other}`,
+    );
+  }
   if (baked.glyphsMissing > 0) log(`[pdf] glyphs-missing count=${baked.glyphsMissing}`);
   if (baked.xfaRemoved) log('[pdf] xfa-removed');
   // Written on a rewrite of the stored file, the bake is one whatever the writer appended to it.

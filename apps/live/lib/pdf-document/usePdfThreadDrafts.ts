@@ -61,7 +61,7 @@ export function usePdfThreadDrafts({
   onProblem,
   onMade,
 }: {
-  ready: Pick<PdfReady, 'binding' | 'pages' | 'storedFile' | 'undo'> | null;
+  ready: Pick<PdfReady, 'binding' | 'pages' | 'storedPages' | 'storedFile' | 'undo'> | null;
   commenter: OfficeCommenter | null;
   /** Every mark a draft may be on, by id: a draft on a mark gone is hidden. */
   marks: ReadonlyMap<string, Mark>;
@@ -146,7 +146,7 @@ export function usePdfThreadDrafts({
       if (!ready || !page || !commenter) return;
       const where = {
         page: page.name,
-        stored: { blob: ready.storedFile, pages: ready.pages.length },
+        stored: { blob: ready.storedFile, pages: ready.storedPages.length },
         turn: page.rotation,
       };
       const by = {
