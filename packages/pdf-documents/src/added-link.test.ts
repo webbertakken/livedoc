@@ -99,6 +99,33 @@ describe('AddedLink', () => {
     ]);
     expect(AddedLink.drawn({ x: 10, y: 10 }, { x: 12, y: 300 }, page)).toBeNull();
   });
+
+  // objects.md "Links": Linking text.
+  it('makes a rectangle of each line selected, held on the page and grown to the narrowest side', () => {
+    const page = [0, 0, 612, 792] as const;
+    const quad = (left: number, bottom: number, right: number, top: number) =>
+      [left, top, right, top, left, bottom, right, bottom] as const;
+    expect(
+      AddedLink.lines(
+        [quad(72, 700, 216, 712), quad(72, 686, 100, 698), quad(300, 650, 302, 660)],
+        page,
+      ),
+    ).toEqual([
+      [72, 700, 216, 712],
+      [72, 686, 100, 698],
+      [299, 650, 303, 660],
+    ]);
+    // A line running past the page is held on it, grown inwards at its edge; one wholly off it is left out.
+    expect(
+      AddedLink.lines(
+        [quad(600, 100, 640, 112), quad(700, 100, 760, 112), quad(10, 790, 50, 800)],
+        page,
+      ),
+    ).toEqual([
+      [600, 100, 612, 112],
+      [10, 788, 50, 792],
+    ]);
+  });
 });
 
 describe('an added link in the live changes', () => {

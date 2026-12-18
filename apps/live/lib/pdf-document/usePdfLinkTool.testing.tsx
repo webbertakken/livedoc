@@ -4,11 +4,11 @@ import type { ReactElement } from 'react';
 import { vi } from 'vitest';
 import { PageName, PdfLiveChanges, type NamedPlace } from '@livedoc/pdf-documents';
 import { usePdfLinkEdits } from './usePdfLinkEdits';
-import { usePdfLinkTool, type PdfLinkLive } from './usePdfLinkTool';
+import { usePdfLinkTool, type PdfLinkLive, type PdfLinkText } from './usePdfLinkTool';
 
 export const PAGES = [
-  { name: PageName.ofObject(4), label: null },
-  { name: PageName.ofObject(9), label: null },
+  { name: PageName.ofObject(4), label: null, width: 612, height: 792 },
+  { name: PageName.ofObject(9), label: null, width: 612, height: 792 },
 ];
 /** No named places: a stable list, as the surface hands one. */
 export const NO_PLACES: readonly NamedPlace[] = [];
@@ -34,8 +34,14 @@ export const shownOf = (editor: unknown) => (editor as Shown).props.children;
 export const editorOf = (editor: unknown): EditorProps => shownOf(editor)[0]!.props;
 export const dialogOf = (editor: unknown): DialogProps => shownOf(editor)[1].props;
 
+/** No text selected. */
+export const NO_TEXT: PdfLinkText = { selected: null, clear: () => {}, anchor: () => null };
+
 export function setUp(
-  flags = { writable: true, editing: true },
+  flags: { writable: boolean; editing: boolean; text?: PdfLinkText } = {
+    writable: true,
+    editing: true,
+  },
   places: readonly NamedPlace[] = NO_PLACES,
 ) {
   const doc = PdfLiveChanges.load();
@@ -43,7 +49,11 @@ export function setUp(
   const steps: string[] = [];
   const live: PdfLinkLive = {
     // Page one holds one link of its own, by its name.
-    engine: { links: vi.fn(async (index: number) => (index === 0 ? [FILE_LINK] : [])) },
+    engine: {
+      links: vi.fn(async (index: number) => (index === 0 ? [FILE_LINK] : [])),
+      // Upright pages, a US Letter's.
+      pageMatrix: vi.fn(async () => [1, 0, 0, -1, 0, 792] as const),
+    },
     binding: { doc },
     pages: PAGES,
     undo: {
@@ -54,11 +64,13 @@ export function setUp(
     },
   };
   const view = renderHook(
-    (props: { writable: boolean; editing: boolean }) => {
+    (props: { writable: boolean; editing: boolean; text?: PdfLinkText }) => {
       const links = usePdfLinkEdits(doc, PAGES, places);
       return {
         tool: usePdfLinkTool(live, {
-          ...props,
+          writable: props.writable,
+          editing: props.editing,
+          text: props.text ?? NO_TEXT,
           documents: [],
           places,
           edits: links,

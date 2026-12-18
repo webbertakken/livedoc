@@ -30,7 +30,8 @@ import type { OfficeColours } from '@/components/office/OfficeColourControl';
 import type { PdfTextEdits } from './usePdfTextEdits';
 import type { LinkDocument } from '@/lib/text-document/text-document-links';
 import { usePdfLinkEdits, type PdfLinkEdits } from './usePdfLinkEdits';
-import { usePdfLinkTool, type PdfPageLinking } from './usePdfLinkTool';
+import { usePdfLinkText } from './usePdfLinkText';
+import { usePdfLinkTool, type PdfLinkText, type PdfPageLinking } from './usePdfLinkTool';
 import type { PdfLinkProperties } from './usePdfLinkProperties';
 
 /** The open file's objects, with what its pictures are drawn and kept from. */
@@ -57,12 +58,15 @@ export function usePdfObjects(
     editing,
     documents,
     places,
+    selection,
   }: {
     writable: boolean;
     editing: boolean;
     documents: readonly LinkDocument[];
     // The named places as listed (objects.md "Named places"): a link to one goes where it is.
     places: readonly NamedPlace[];
+    // The text selected, which taking the Link tool up links (objects.md "Links": Linking text).
+    selection: Omit<PdfLinkText, 'anchor'>;
   },
   pictures: PdfObjectsPictures,
 ): {
@@ -102,10 +106,12 @@ export function usePdfObjects(
   );
   const arrange = usePdfObjectOrder(edits, selectedPage);
   const align = usePdfObjectAlign(edits, selectedPage);
+  const linkText = usePdfLinkText(text, selection, pictures.pagesElement);
   const linkEdits = usePdfLinkEdits(live?.binding.doc ?? null, live?.pages ?? null, places);
   const links = usePdfLinkTool(live, {
     ...{ writable, editing, documents, places },
     edits: linkEdits,
+    text: linkText,
     onProblem: pictures.onProblem,
   });
   const under = usePdfPictureUnder({

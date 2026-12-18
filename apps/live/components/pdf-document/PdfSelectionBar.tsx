@@ -1,7 +1,7 @@
 'use client';
 
 // The small bar over a selection a finger made (docs/specs/035-pdf-documents/reading-surface.md "Phone and tablet"):
-// Copy, Highlight, Underline, Strikethrough and Comment, each only where it can act now; above the selection, below it
+// Copy, Highlight, Underline, Strikethrough, Comment and Link, each only where it can act now; above the selection, below it
 // where the pages' top would cut it, following it as the pages scroll or zoom. Its buttons run the menus' bindings.
 import { useEffect, useRef, useState } from 'react';
 import { Tooltip } from '@livedoc/ui';
@@ -11,7 +11,8 @@ import {
   STRIKETHROUGH_SELECTION,
   UNDERLINE_SELECTION,
 } from '@/lib/pdf-document/pdf-context-menu';
-import { COPY, INSERT_COMMENT } from '@/lib/pdf-document/pdf-menus';
+import { COPY, INSERT_COMMENT, INSERT_LINK } from '@/lib/pdf-document/pdf-menus';
+import { pdfSelectionRects } from '@/lib/pdf-document/pdf-selection-drawn';
 import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
 import type { PdfTextSelected } from '@/lib/pdf-document/usePdfTextSelection';
 
@@ -22,6 +23,8 @@ const BUTTONS: readonly (readonly [id: string, label: string])[] = [
   [UNDERLINE_SELECTION, 'Underline'],
   [STRIKETHROUGH_SELECTION, 'Strikethrough'],
   [INSERT_COMMENT, 'Comment'],
+  // objects.md "Links": Linking text, in Editing.
+  [INSERT_LINK, 'Link'],
 ];
 
 // How far the bar keeps from the selection, in CSS pixels; below it, past the handles' 44 px too.
@@ -33,9 +36,7 @@ type Place = { left: number; top: number };
 // Where the bar goes in the pages' box: centred over the selection drawn, below it where the top would cut it.
 function placeOf(pages: HTMLElement, bar: HTMLElement): Place | null {
   const host = pages.parentElement!.getBoundingClientRect();
-  const drawn = [...pages.querySelectorAll('[data-pdf-text-selection] polygon')].map((polygon) =>
-    polygon.getBoundingClientRect(),
-  );
+  const drawn = pdfSelectionRects(pages);
   if (drawn.length === 0) return null;
   const top = Math.min(...drawn.map((rect) => rect.top)) - host.top;
   const bottom = Math.max(...drawn.map((rect) => rect.bottom)) - host.top;
