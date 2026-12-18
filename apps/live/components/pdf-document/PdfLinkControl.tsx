@@ -202,7 +202,7 @@ export function PdfLinkControl({
               key={handle}
               aria-hidden="true"
               data-pdf-link-handle={handle}
-              className={`absolute flex size-6 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center pointer-coarse:size-11 ${CURSORS[handle]}`}
+              className={`absolute flex size-chip -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center pointer-coarse:size-11 ${CURSORS[handle]}`}
               style={{
                 left: `${HANDLE_AT[handle].x * 100}%`,
                 top: `${HANDLE_AT[handle].y * 100}%`,
