@@ -19,6 +19,8 @@ import { changeableOnPage, type PdfChangeableStore } from '@/lib/pdf-document/pd
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
+import type { PdfAddedLinks } from '@/lib/pdf-document/usePdfAddedLinks';
+import type { PdfPageLinking } from '@/lib/pdf-document/usePdfLinkTool';
 import { PdfDevice } from '@/lib/pdf-document/pdf-device';
 import { pdfTileCache } from '@/lib/pdf-document/pdf-tile-cache';
 import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
@@ -58,6 +60,7 @@ const NO_TEXTS: readonly PdfPeerText[] = [];
 const NO_PEER_FIELDS: readonly PdfPeerField[] = [];
 const NO_PEER_TYPING: readonly PdfPeerTyping[] = [];
 const NO_DRAFTS: readonly PdfPeerDraft[] = [];
+const NO_ADDED_LINKS: PdfAddedLinks = new Map();
 
 export function PdfPages({
   attach,
@@ -94,6 +97,8 @@ export function PdfPages({
   editing = false,
   textEdits = null,
   objectEdits = null,
+  addedLinks = NO_ADDED_LINKS,
+  linking = null,
 }: {
   // Hands the scroller to the view that lays the pages out and scrolls them.
   attach: (element: HTMLDivElement | null) => void;
@@ -157,6 +162,10 @@ export function PdfPages({
   // The pictures and shapes placed and deleted, drawn in every mode; reached with the Object tool in Editing
   // (objects.md "Selecting").
   objectEdits?: PdfObjectEdits | null;
+  // The links added in Editing, by page index (objects.md "Links").
+  addedLinks?: PdfAddedLinks;
+  // The Link tool, and where its rectangles and presses go; null where it is not offered.
+  linking?: PdfPageLinking | null;
 }) {
   const scroller = useRef<HTMLDivElement | null>(null);
   const ref = useCallback(
@@ -296,6 +305,8 @@ export function PdfPages({
                   editing={editing}
                   textEdits={textEdits}
                   objectEdits={objectEdits}
+                  addedLinks={addedLinks.get(box.index)}
+                  linking={linking}
                 />
               );
             })

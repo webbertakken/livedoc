@@ -82,6 +82,7 @@ export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?
       // A person is on one tab: the other pane of a split says nothing of where they are ("Presence").
       present={!readOnly}
       sequence={(op) => roomRef.current?.sequence(op) ?? Promise.resolve(false)}
+      documents={ctx.documentList}
     />
   );
 }

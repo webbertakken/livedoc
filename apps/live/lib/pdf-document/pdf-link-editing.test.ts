@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { PageName, PDF_LINK_MAX_CHARS } from '@livedoc/pdf-documents';
+import {
+  PDF_LINK_REFUSED,
+  PDF_LINK_TOO_LONG,
+  pdfLinkApplied,
+  pdfLinkHref,
+  pdfLinkKind,
+  pdfLinkOffers,
+} from './pdf-link-editing';
+
+// objects.md "Links": The Link tool.
+const ORIGIN = 'https://docs.nu';
+const PAGES = Array.from({ length: 12 }, (_, at) => ({
+  name: PageName.ofObject(10 + at),
+  label: at === 0 ? 'i' : null,
+}));
+const DOCUMENTS = [
+  { id: 'a1', name: 'Quarterly plan', savedAt: 2 },
+  { id: 'b2', name: 'Plan of the garden', savedAt: 5 },
+];
+
+describe('pdfLinkOffers', () => {
+  it('offers nothing before a word is typed', () => {
+    expect(pdfLinkOffers('', PAGES, DOCUMENTS, ORIGIN)).toEqual([]);
+  });
+
+  it('offers the pages whose number or label the word starts, with or without “page”', () => {
+    expect(pdfLinkOffers('1', PAGES, [], ORIGIN).map((offer) => offer.label)).toEqual([
+      'Page i',
+      'Page 10',
+      'Page 11',
+      'Page 12',
+    ]);
+    expect(pdfLinkOffers('page 3', PAGES, [], ORIGIN)).toEqual([
+      { group: 'pages', key: `p:${PAGES[2]!.name}`, label: 'Page 3', value: '#page=3' },
+    ]);
+    expect(pdfLinkOffers('I', PAGES, [], ORIGIN).map((offer) => offer.value)).toEqual(['#page=1']);
+  });
+
+  it('offers the person’s documents by name, newest first, as their addresses', () => {
+    expect(pdfLinkOffers('plan', PAGES, DOCUMENTS, ORIGIN)).toEqual([
+      {
+        group: 'documents',
+        key: 'd:b2',
+        label: 'Plan of the garden',
+        value: 'https://docs.nu/document/b2',
+      },
+      {
+        group: 'documents',
+        key: 'd:a1',
+        label: 'Quarterly plan',
+        value: 'https://docs.nu/document/a1',
+      },
+    ]);
+  });
+});
+
+describe('pdfLinkHref', () => {
+  it('holds a page as its number, an address as it is, and a page gone as nothing', () => {
+    expect(pdfLinkHref({ page: PAGES[4]!.name }, PAGES)).toBe('#page=5');
+    expect(pdfLinkHref({ address: 'https://example.com/' }, PAGES)).toBe('https://example.com/');
+    expect(pdfLinkHref({ page: PageName.ofObject(999) }, PAGES)).toBe('');
+  });
+});
+
+describe('pdfLinkApplied', () => {
+  it('makes a page of a page’s text, and refuses a page the document lacks', () => {
+    expect(pdfLinkApplied('#page=2', PAGES)).toEqual({
+      kind: 'to',
+      to: { page: PAGES[1]!.name },
+    });
+    expect(pdfLinkApplied('#page=40', PAGES)).toMatchObject({ kind: 'refused' });
+  });
+
+  it('makes an address as a reader opens it, a bare domain https and a bare email mailto', () => {
+    expect(pdfLinkApplied('example.com/a b', PAGES)).toMatchObject({ kind: 'refused' });
+    expect(pdfLinkApplied('example.com', PAGES)).toEqual({
+      kind: 'to',
+      to: { address: 'https://example.com/' },
+    });
+    expect(pdfLinkApplied('ada@example.com', PAGES)).toEqual({
+      kind: 'to',
+      to: { address: 'mailto:ada@example.com' },
+    });
+    expect(pdfLinkApplied('https://docs.nu/document/a1', PAGES)).toEqual({
+      kind: 'to',
+      to: { address: 'https://docs.nu/document/a1' },
+    });
+  });
+
+  it('removes the link where Link is empty', () => {
+    expect(pdfLinkApplied('  ', PAGES)).toEqual({ kind: 'none' });
+  });
+
+  it('refuses an address a reader never opens, or one too long, saying why', () => {
+    expect(pdfLinkApplied('javascript:alert(1)', PAGES)).toEqual({
+      kind: 'refused',
+      reason: 'scheme',
+      problem: PDF_LINK_REFUSED,
+    });
+    expect(pdfLinkApplied('ftp://example.com/', PAGES)).toMatchObject({ reason: 'scheme' });
+    expect(pdfLinkApplied(`https://example.com/${'a'.repeat(PDF_LINK_MAX_CHARS)}`, PAGES)).toEqual({
+      kind: 'refused',
+      reason: 'length',
+      problem: PDF_LINK_TOO_LONG,
+    });
+  });
+});
+
+describe('pdfLinkKind', () => {
+  it('names a page, a LiveDoc document of this origin, and any other address', () => {
+    expect(pdfLinkKind({ page: PAGES[0]!.name }, ORIGIN)).toBe('page');
+    expect(pdfLinkKind({ address: 'https://docs.nu/document/a1' }, ORIGIN)).toBe('document');
+    expect(pdfLinkKind({ address: 'https://example.com/' }, ORIGIN)).toBe('address');
+  });
+});

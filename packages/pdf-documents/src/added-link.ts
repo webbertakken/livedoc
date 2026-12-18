@@ -1,0 +1,83 @@
+// A link added to a page in Editing (docs/specs/035-pdf-documents/objects.md "Links"; live-editing-and-storage.md "The
+// layout": An added link): its entry under a fresh object name, its rectangle in page space and where it goes, a page
+// of the document by its name or an address a reader may open; the rectangle the Link tool draws; and where a press on
+// it leads. Pure; plain values, checked as they arrive from other people's browsers.
+import type { PagePoint } from './engine-contract';
+import { PDF_MAX_COORDINATE, PDF_OBJECT_MIN_SIZE_PT } from './limits';
+import { LinkTarget } from './link-target';
+import type { ObjectBounds } from './object-place';
+import { PageName } from './page-name';
+
+/** Where an added link goes: a page of the document, or an address a reader may open. */
+export type AddedLinkTo = { readonly page: PageName } | { readonly address: string };
+
+/** An added link as the live changes hold it. */
+export type AddedLinkEntry = {
+  readonly kind: 'link';
+  readonly rect: ObjectBounds;
+  readonly to: AddedLinkTo;
+};
+
+/** An added link as read: its rectangle and where it goes. */
+export type AddedLinkRead = { readonly rect: ObjectBounds; readonly to: AddedLinkTo };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const coordinate = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= PDF_MAX_COORDINATE;
+
+/** Where it goes, when the value is a page by its name or an address a reader opens as written; else null. */
+function toOf(value: unknown): AddedLinkTo | null {
+  if (!isRecord(value)) return null;
+  const keys = Object.keys(value);
+  if (keys.length !== 1) return null;
+  if ('page' in value) {
+    const page = PageName.parse(value.page);
+    return page ? { page } : null;
+  }
+  if (typeof value.address !== 'string') return null;
+  const target = LinkTarget.ofAddress(value.address);
+  // An address is held as a reader opens it: one written otherwise was never this app's.
+  return target.kind === 'address' && target.address === value.address
+    ? { address: target.address }
+    : null;
+}
+
+export const AddedLink = {
+  of: (rect: ObjectBounds, to: AddedLinkTo): AddedLinkEntry => ({ kind: 'link', rect, to }),
+
+  /** An added link as the live changes hold it; null where its rectangle or where it goes is not one, or malformed. */
+  parse: (value: unknown): AddedLinkRead | null => {
+    if (!isRecord(value) || value.kind !== 'link') return null;
+    const { rect } = value;
+    if (!Array.isArray(rect) || rect.length !== 4 || !rect.every(coordinate)) return null;
+    const [left, bottom, right, top] = rect as [number, number, number, number];
+    if (right <= left || top <= bottom) return null;
+    const to = toOf(value.to);
+    return to ? { rect: [left, bottom, right, top], to } : null;
+  },
+
+  /** Where it goes, as one of the checked shapes; null where the value is none. */
+  toOf,
+
+  /** Where a press on it leads, as a link of the file does: a page at its top, or the address. */
+  target: (to: AddedLinkTo): LinkTarget =>
+    'page' in to
+      ? { kind: 'place', page: to.page, x: null, y: null }
+      : { kind: 'address', address: to.address },
+
+  /**
+   * The rectangle the Link tool draws between two corners on a page whose box is `page` (objects.md "Links": The Link
+   * tool), held within the page. Null where a side comes under PDF_OBJECT_MIN_SIZE_PT.
+   */
+  drawn: (from: PagePoint, to: PagePoint, page: ObjectBounds): ObjectBounds | null => {
+    const [pageLeft, pageBottom, pageRight, pageTop] = page;
+    const xs = [from.x, to.x].map((x) => Math.min(Math.max(x, pageLeft), pageRight));
+    const ys = [from.y, to.y].map((y) => Math.min(Math.max(y, pageBottom), pageTop));
+    const rect: ObjectBounds = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    return rect[2] - rect[0] < PDF_OBJECT_MIN_SIZE_PT || rect[3] - rect[1] < PDF_OBJECT_MIN_SIZE_PT
+      ? null
+      : rect;
+  },
+} as const;

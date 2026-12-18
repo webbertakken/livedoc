@@ -52,6 +52,7 @@ import {
   PAGE_DISPLAY_TWO_CONTINUOUS,
   INSERT_COMMENT,
   INSERT_TEXT_BOX,
+  INSERT_LINK,
   EDIT_OBJECTS,
   INSERT_PICTURE,
   REPLACE_PICTURE,
@@ -331,6 +332,8 @@ describe("a PDF document's menus and toolbar", () => {
     ...Object.values(TEXT_LIST_ITEMS),
     // usePdfTextBoxToolAction.ts: the Text box tool (editing-text.md "Boxes as objects").
     INSERT_TEXT_BOX,
+    // usePdfLinkTool.tsx: the Link tool (objects.md "Links").
+    INSERT_LINK,
     // usePdfObjectActions.ts: the Object tool and Format > Flip (objects.md "Selecting", "Placing").
     EDIT_OBJECTS,
     ...Object.keys(FLIP_ITEMS),

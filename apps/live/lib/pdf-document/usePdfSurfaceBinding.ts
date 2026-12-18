@@ -1,0 +1,70 @@
+'use client';
+
+// Where a PDF surface's live changes and stored file come from (docs/specs/035-pdf-documents/
+// live-editing-and-storage.md "Storage", "Offline and This Browser"): a version read in place of the tab's, This
+// Browser's own store, or the document's room; and what the file is read and drawn with. The room is reached through
+// the latest `canReview` and `sequence`, read as the binding sends: a level that changes, or a room that reconnects,
+// never binds again. `live` holds them and the level as they are now, for whoever reads them later.
+import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import type { AccessLevel } from '@livedoc/api-schema';
+import type { PdfDocumentScope } from '@/lib/api/pdf-documents';
+import { startPdfEngineWorker } from './pdf-engine-client';
+import { pdfReadsOf, type PdfHome } from './pdf-home';
+import type { BindPdfLiveChanges } from './pdf-live-binding';
+import { pdfLocalBinding } from './pdf-local-binding';
+import { pdfRoomBinding, type PdfFrame } from './pdf-room-binding';
+import type { PdfStoredAsking } from './pdf-budget-replacement';
+import type { PdfVersion } from './pdf-version';
+import type { PdfDocumentDeps } from './usePdfDocument';
+
+/** One frame, or one replacement of the stored file, to the document's room; true once the room has stored it. */
+export type PdfSequence = (op: PdfFrame | PdfStoredAsking) => Promise<boolean>;
+
+/** What the surface was last given: read when the binding sends, never bound again. */
+export type PdfSurfaceLive = {
+  readonly canReview: boolean;
+  readonly sequence: PdfSequence;
+  readonly level: AccessLevel;
+};
+
+export function usePdfSurfaceBinding({
+  scope,
+  home,
+  version,
+  canReview,
+  sequence,
+  level,
+}: {
+  scope: PdfDocumentScope;
+  home: PdfHome;
+  version: PdfVersion | null;
+  canReview: boolean;
+  sequence: PdfSequence;
+  level: AccessLevel;
+}): { bind: BindPdfLiveChanges; deps: PdfDocumentDeps; live: RefObject<PdfSurfaceLive> } {
+  const { ownerId, documentId, tabId, shareCode } = scope;
+  const live = useRef<PdfSurfaceLive>({ canReview, sequence, level });
+  useLayoutEffect(() => {
+    live.current = { canReview, sequence, level };
+  });
+  const bind = useCallback<BindPdfLiveChanges>(
+    (read) =>
+      version
+        ? version.bind(read)
+        : home === 'this-browser'
+          ? pdfLocalBinding({ documentId, tabId })(read)
+          : pdfRoomBinding({
+              scope: { ownerId, documentId, tabId, shareCode },
+              get canChange() {
+                return live.current.canReview;
+              },
+              sequence: (op) => live.current.sequence(op),
+            })(read),
+    [version, home, ownerId, documentId, tabId, shareCode],
+  );
+  const deps = useMemo<PdfDocumentDeps>(
+    () => version?.deps ?? { ...pdfReadsOf(home), startEngine: startPdfEngineWorker },
+    [version, home],
+  );
+  return { bind, deps, live };
+}

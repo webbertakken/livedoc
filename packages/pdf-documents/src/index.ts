@@ -126,6 +126,7 @@ export {
   type ObjectEdited,
   type AddedPictureEdited,
   type AddedShapeEdited,
+  type AddedLinkEdited,
   type PdfStored,
 } from './live-changes';
 export { PdfStoredReplacement } from './stored-replacement';
@@ -274,6 +275,7 @@ export {
   type AddedShapeKind,
   type AddedShapeRead,
 } from './added-shape';
+export { AddedLink, type AddedLinkEntry, type AddedLinkRead, type AddedLinkTo } from './added-link';
 export { ObjectEntry, type ObjectEntryRead } from './object-entry';
 export {
   ObjectAlign,
