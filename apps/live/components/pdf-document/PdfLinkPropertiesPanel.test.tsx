@@ -53,16 +53,16 @@ describe('PdfLinkPropertiesPanel', () => {
   it('locks and unlocks; a locked link’s look is dimmed', () => {
     const props = panel({ ...unlocked, look: LOOK, locked: true, restylable: false });
     for (const label of ['Rectangle', 'Line width', 'Line style'])
-      expect((screen.getByLabelText(label) as HTMLSelectElement).disabled).toBe(true);
-    expect(
-      (screen.getByRole('button', { name: 'Link colour' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      expect(screen.getByLabelText<HTMLSelectElement>(label).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Link colour' }).disabled).toBe(
+      true,
+    );
     fireEvent.click(screen.getByLabelText('Locked'));
     expect(props.setLocked).toHaveBeenCalledWith(false);
   });
 
   it('offers no lock for a link that cannot be carried', () => {
     panel({ ...unlocked, restylable: false, lockable: false });
-    expect((screen.getByLabelText('Locked') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>('Locked').disabled).toBe(true);
   });
 });
