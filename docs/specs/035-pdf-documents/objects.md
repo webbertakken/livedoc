@@ -3,8 +3,8 @@
 **Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
 replacing, describing, cropping and saving a picture; restyling and adding a shape; selecting several, ordering,
 aligning, distributing and matching their sizes; adding a link to a page, a web address or a LiveDoc document with
-the Link tool; changing where a link goes, the file's own or one added, moving, resizing or removing it, and Remove
-all links.**
+the Link tool; changing where a link goes, the file's own or one added, moving, resizing or removing it, Remove
+all links, and a link's look and lock.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -243,8 +243,8 @@ page furniture: followed in every mode, changed in Editing.
   - A press on a link of the file opens the link editor on it as on one LiveDoc added, Link holding its page or
     address (empty for a link to a file or an action). Changing it makes it one LiveDoc added `(default)`: the file's
     link is deleted (`removed`, kind `link`) and a link with its rectangle and the new target is added in its place,
-    as one step of undo; applying an empty Link deletes it. Its border and pressed look are not carried over
-    `(default)`.
+    as one step of undo; applying an empty Link deletes it. Its look and its lock are carried over, its pressed look
+    is not `(default)`.
   - **Moving and resizing** `(default)`: the link last pressed is the **selected link**, showing four corner and four
     side handles, as an object's ([Placing](#placing)). A drag of any link past `PDF_DRAG_SLOP_PX` moves it and
     selects it, opening no editor; a handle's drag moves its side or corner, the opposite one staying. Each is shown as
@@ -256,10 +256,35 @@ page furniture: followed in every mode, changed in Editing.
     `PDF_MARK_NUDGE_FAR_PT`; Delete or Backspace deletes it.
 - **A link LiveDoc added** is followed as one of the file's, in every mode, and named for where it goes
   ([Reading surface](reading-surface.md#following-a-link)).
-- **Locked**: a locked link is not moved, resized or retargeted until unlocked.
+- **Locked**: a locked link is not moved, resized, retargeted or restyled until unlocked.
+  - **Format > Lock**, the marks' check, locks the selected link, or unlocks it where it is locked; one step of undo,
+    checked where it is locked `(default)`. Link properties' **Locked** does the same.
+  - A locked link is still selected and followed, and its properties read; it shows its outline, no handles
+    `(default)`. A press opens no link editor, a drag moves nothing, the arrow keys and Delete do nothing
+    `(default)`; Remove all links still deletes it, as it deletes every link `(default)`.
+  - A link of the file is locked where the file sets its Locked flag (`F` bit 8). Locking or unlocking it makes it
+    one LiveDoc added, as changing where it goes does.
 - **Look**: invisible (default) or a visible rectangle, with line colour, width (thin, medium, thick) and style
   (solid, dashed, underline); the highlight shown when pressed (none, invert, outline, inset) is kept as the file has
   it.
+  - **Link properties** `(default)`: in Editing, with the Link tool in hand, **Format > Link properties** opens the
+    side panel **Link** on the right, as Properties does for a mark. It follows the selected link; with none it reads
+    "Select a link to see its properties." It reads **Goes to**, where the link goes ("Page 3", the address, a
+    LiveDoc document's among them, or "This link can't be followed here."), then its look and Locked.
+  - **Rectangle**: **Invisible** or **Visible**, a choice of two. Visible shows **Colour**, from the one
+    [colour picker](../004-interface-design/colour-picker.md) as a field, its standard colours, black until chosen;
+    **Line width**, **Thin**, **Medium** or **Thick** (`PDF_LINK_LINE_WIDTHS_PT`, 1, 2 and 3 points, Acrobat's),
+    thin until chosen; and **Line style**, **Solid**, **Dashed** or **Underline**, solid until chosen `(default)`.
+  - Each choice is one step of undo, and a link of the file restyled becomes one LiveDoc added, as when changed. A
+    locked link's look rows are dimmed. A link of the file to a file, an action or an address never opened is
+    neither restyled nor locked: its look rows and Locked are dimmed, and Format > Lock stays the marks' `(default)`.
+  - **Its look as read** `(default)`: a link of the file is visible where its border's width is more than 0; one
+    naming no border reads invisible, as web readers show it; its width the nearest of thin, medium and thick;
+    its style dashed where its border is dashed, underline where it is underlined, else solid; its colour its `C`
+    as `#rrggbb`, black where it has none.
+  - **Drawn** `(default)`: a visible link is drawn over its page, its rectangle's line inside its rectangle, an
+    underline along its bottom, dashes of `PDF_LINK_DASH_PT` on and off, in every mode; a link of the file whose
+    appearance the file holds is drawn by the page as the file has it, never twice.
 - **Edit**: in Editing a link shows its rectangle; it is moved and resized by its handles, and its target changed
   from its menu. **Remove link** deletes it. **Remove all links** is in the Edit menu, asked first: "Remove all <n>
   links from this PDF?" with **Remove all** and **Cancel** `(default)`; it deletes the file's links and those added,
@@ -292,9 +317,11 @@ page furniture: followed in every mode, changed in Editing.
   ([Saving](saving.md#addition-or-rewrite)); it is still an Editor's change, since it alters where the author's page
   leads.
 - **A link LiveDoc added** is written on its page as a `Link` annotation `(default)`: `NM` its name, `Rect` its
-  rectangle, no border (`Border [0 0 0]`); a page as `Dest [<page> /XYZ <left> <top> null]`, the page's top left
-  corner of its crop box; an address as a `URI` action. One whose page the file does not hold is not written, and
-  counted as lost.
+  rectangle; invisible, no border (`Border [0 0 0]`); visible, `Border [0 0 <width>]` (with `[3 3]` where dashed),
+  `BS << /W <width> /S /S|/D|/U >>` (with `/D [3 3]` where dashed) and `C` its colour as RGB, and no appearance, as
+  Acrobat writes a link; locked, `F` with bit 8 set; a page as `Dest [<page> /XYZ <left> <top> null]`, the page's
+  top left corner of its crop box; an address as a `URI` action. One whose page the file does not hold is not
+  written, and counted as lost.
 - A file with certificate signatures is changed only after the warning of
   [Signing](signing.md#changes-after-a-signature).
 
@@ -310,6 +337,8 @@ page furniture: followed in every mode, changed in Editing.
 | `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                      |
 | `PDF_LINK_NEW_WIDTH_PT`      | 144        | `(default)` Two inches: a link drawn with a press alone, across                  |
 | `PDF_LINK_NEW_HEIGHT_PT`     | 18         | `(default)` A line of 12-point text and its leading: a press's link, up          |
+| `PDF_LINK_LINE_WIDTHS_PT`    | 1, 2, 3    | `(default)` A visible link's Thin, Medium and Thick: Acrobat's own               |
+| `PDF_LINK_DASH_PT`           | 3          | `(default)` A dashed link's dash and gap, Acrobat's own                          |
 | `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                            |
 | `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                             |
 | `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side          |
@@ -336,7 +365,8 @@ page furniture: followed in every mode, changed in Editing.
 Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`,
   `Pdf · Exported · Picture`. Never an address or a description.
 - A link is counted by where it goes `(default)`: `Pdf · Added · Link.<Page|Address|Document>`, and
-  `Pdf · Changed · Link.<Page|Address|Document>` when where it goes is changed, `Pdf · Changed · Link.<Moved|Resized>`;
+  `Pdf · Changed · Link.<Page|Address|Document>` when where it goes is changed,
+  `Pdf · Changed · Link.<Moved|Resized|Restyled|Locked|Unlocked>`;
   `Pdf · Deleted · Link`;
   `Pdf · Deleted · AllLinks` for Remove all links.
 - A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
@@ -351,7 +381,10 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
   `[pdf] link-address-refused reason=<scheme|length>`, `[pdf] link-added page=<n> to=<page|address|document>`,
   `[pdf] link-changed page=<n> to=<page|address|document>`, `[pdf] link-removed page=<n>`,
   `[pdf] links-written count=<n> lost=<n>`, `[pdf] links-removed count=<n>`, `[pdf] links-removed-failed`,
-  `[pdf] link-placed page=<n> change=<moved|resized>`.
+  `[pdf] link-placed page=<n> change=<moved|resized>`,
+  `[pdf] link-restyled page=<n> look=<visible|invisible|colour|width|style>`,
+  `[pdf] link-locked page=<n> locked=<bool>`,
+  `[pdf] link-locked-refused page=<n> change=<moved|resized|retargeted|restyled|deleted>`.
 
 ## Errors
 

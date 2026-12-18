@@ -2000,9 +2000,18 @@ export const PDF_LINKS_CHANGED = chart(
   'Pdf',
   'Changed',
   'PDF Links Changed',
-  'A link of a PDF page changed in Editing: where it goes now, or moved or resized.',
+  'A link of a PDF page changed in Editing: where it goes now, moved, resized, restyled, locked or unlocked.',
   {
-    types: ['Link.Page', 'Link.Address', 'Link.Document', 'Link.Moved', 'Link.Resized'],
+    types: [
+      'Link.Page',
+      'Link.Address',
+      'Link.Document',
+      'Link.Moved',
+      'Link.Resized',
+      'Link.Restyled',
+      'Link.Locked',
+      'Link.Unlocked',
+    ],
     rising: 'neutral',
   },
 );

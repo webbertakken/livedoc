@@ -46,6 +46,8 @@ function uiLabels(): Map<string, Set<string>> {
         // and taking the latter as truth flags a correct article.
         for (const m of src.matchAll(/(?<![\w-])label="([^"]{3,30})"/g)) add(m[1]!);
         for (const m of src.matchAll(/menuLabel: '([^']{3,30})'/g)) add(m[1]!);
+        // A control group's printed heading (the canvas arrow controls' `subLabel` paragraphs): text on screen.
+        for (const m of src.matchAll(/className=\{subLabel\}>([^<{]{3,30})</g)) add(m[1]!);
         // A label table (`export const SIDEBAR_LABELS = { home: 'Home', ... }`): rows that
         // print a shared constant rather than a literal `label="..."`.
         for (const table of src.matchAll(/export const \w+_LABELS = \{([\s\S]*?)\n\}/g))

@@ -5,7 +5,7 @@
 // one of PDF_LINK_NEW_WIDTH_PT by PDF_LINK_NEW_HEIGHT_PT from the press, as the page shows; let go, it is handed on
 // with its place on screen, for the link editor to open beside. A press on a link, LiveDoc's or the file's, opens its
 // editor, a drag on one moves it, and the selected one's handles resize it (PdfLinkControl.tsx); a link of the file
-// the reader names no annotation for is shown, never changed.
+// the reader names no annotation for is shown, never changed; a locked one is selected, never moved.
 import { useRef, useState, type PointerEvent } from 'react';
 import {
   AddedLink,
@@ -21,7 +21,8 @@ import {
 } from '@livedoc/pdf-documents';
 import type { Box } from '@/lib/office/popup-place';
 import type { PdfAddedLink } from '@/lib/pdf-document/usePdfLinkEdits';
-import { keyOf, type PdfLinkPlaced, type PdfLinkPressed } from '@/lib/pdf-document/usePdfLinkTool';
+import type { PdfLinkPlaced } from '@/lib/pdf-document/usePdfLinkTool';
+import { carried, keyOf, lockedOf, type PdfLinkPressed } from '@/lib/pdf-document/pdf-link-changes';
 import { pageRectOf, viewBoxOf, type ViewBox } from '@/lib/pdf-document/pdf-link-place';
 import { pageBoxOf } from '@/lib/pdf-document/pdf-typed';
 import { PdfLinkControl } from './PdfLinkControl';
@@ -86,7 +87,8 @@ export function PdfPageLinkTool({
         name={nameOf(pressed.link.target)}
         data={data}
         selected={selected === key}
-        movable={pressed.kind === 'added' || AddedLink.toOfTarget(pressed.link.target) !== null}
+        movable={carried(pressed) && !lockedOf(pressed)}
+        locked={lockedOf(pressed)}
         pointAt={pointAt}
         pointsPerPixel={pointsPerPixel}
         onEdit={(anchor) => onEdit(pressed, anchor)}

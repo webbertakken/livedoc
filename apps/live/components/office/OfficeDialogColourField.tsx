@@ -17,6 +17,7 @@ export function OfficeDialogColourField({
   value,
   leading,
   className,
+  disabled = false,
   onPick,
 }: {
   label: string;
@@ -26,6 +27,8 @@ export function OfficeDialogColourField({
   leading?: string;
   // The dialog's control look.
   className: string;
+  // Dimmed, opening nothing.
+  disabled?: boolean;
   onPick: (value: string) => void;
 }) {
   const yours = useDocumentColours();
@@ -41,6 +44,7 @@ export function OfficeDialogColourField({
       standard={OFFICE_COLOUR_ROWS}
       yours={yours}
       className={`${className} flex w-28 items-center gap-2`}
+      disabled={disabled}
       onPick={onPick}
     >
       <span

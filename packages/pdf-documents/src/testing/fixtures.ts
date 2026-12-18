@@ -1029,6 +1029,36 @@ export async function fileAnnotationsOf(bytes: Uint8Array): Promise<FileAnnotati
   });
 }
 
+/** A link of a file as a test reads it: its border's width and style, its colour and whether it is locked. */
+export type FileLinkLook = {
+  readonly width: number | undefined;
+  readonly style: string | undefined;
+  readonly colour: readonly number[] | undefined;
+  readonly locked: boolean;
+};
+
+/** Every link of the file's pages, page by page: what a test checks a baked file holds (objects.md "In the file"). */
+export async function fileLinksOf(bytes: Uint8Array): Promise<FileLinkLook[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getPages().flatMap((page) =>
+    page
+      .getAnnotations()
+      .filter((annotation) => annotation.dict.getName('Subtype')?.value === 'Link')
+      .map(({ dict }) => {
+        const border = dict.getDict('BS');
+        const colour = dict.getArray('C');
+        return {
+          width: border?.getNumber('W')?.value,
+          style: border?.getName('S')?.value,
+          colour: colour
+            ?.toArray()
+            .flatMap((n) => (n instanceof PdfNumber ? [Math.floor(n.value * 255)] : [])),
+          locked: ((dict.getNumber('F')?.value ?? 0) & 128) !== 0,
+        };
+      }),
+  );
+}
+
 /**
  * Two pages of fields and marks to flatten (document-tools.md "Flattening"), each drawn by the file: on page one a
  * text field "one" reading "Field one", a field "quiet" reading "Field quiet" that does not print, a printing

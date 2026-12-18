@@ -128,6 +128,7 @@ import { TimeStampDialog } from './TimeStampDialog';
 import { PdfFindBar } from './PdfFindBar';
 import { PdfFindResults } from './PdfFindResults';
 import { PdfMarkPropertiesPanel } from './PdfMarkPropertiesPanel';
+import { PdfLinkPropertiesPanel } from './PdfLinkPropertiesPanel';
 import { PdfTextSpacingPanel } from './PdfTextSpacingPanel';
 import { PdfCommentsPanel } from './PdfCommentsPanel';
 import { PdfThreadMargin } from './PdfThreadMargin';
@@ -850,6 +851,8 @@ export function PdfDocumentSurface({
                     <PdfFindResults find={find} pages={ready.pages} focusNonce={0} />
                   ) : markProperties.open ? (
                     <PdfMarkPropertiesPanel properties={markProperties} threads={threads.threads} />
+                  ) : objects.linkProperties.open ? (
+                    <PdfLinkPropertiesPanel properties={objects.linkProperties} />
                   ) : null
                 }
               >

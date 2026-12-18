@@ -455,3 +455,8 @@ export const PDF_LINK_NEW_WIDTH_PT = 144;
 /** (default) A link drawn with a press alone, up, in points: a line of 12-point text and its leading (objects.md
  *  "Limits"). Safe range: 12 to 72. */
 export const PDF_LINK_NEW_HEIGHT_PT = 18;
+/** (default) A visible link's Thin, Medium and Thick, in points (objects.md "Limits"): Acrobat's own. Fixed: the file
+ *  names the width and other readers draw it. */
+export const PDF_LINK_LINE_WIDTHS_PT = { thin: 1, medium: 2, thick: 3 } as const;
+/** (default) A dashed link's dash and gap, in points (objects.md "Limits"): Acrobat's own. Safe range: 1 to 6. */
+export const PDF_LINK_DASH_PT = 3;

@@ -3,8 +3,9 @@
 // The Link tool (docs/specs/035-pdf-documents/objects.md "Links": The Link tool): the toolbar's Link and Insert > Link
 // take it in hand in Editing, checked while it is; Escape, taking it again or leaving Editing puts it down. A rectangle
 // drawn with it, or a press on a link LiveDoc added, opens the link editor beside it: applying adds the link, changes
-// where it goes or, with Link empty, removes it, each one step of undo. Only an Editor reaches Editing, and only a
-// session that may change page content (`writable`) is offered it. Edit > Remove all links is offered with it.
+// where it goes or, with Link empty, removes it, each one step of undo. A locked link is selected alone: never moved,
+// retargeted, restyled or deleted until unlocked (Locked). Only an Editor reaches Editing, and only a session that may
+// change page content (`writable`) is offered it. Edit > Remove all links and Link properties are offered with it.
 import {
   useCallback,
   useEffect,
@@ -19,11 +20,9 @@ import {
   AddedName,
   PdfChange,
   PdfChangeset,
-  type AddedLinkTo,
   type ObjectBounds,
   type PageInfo,
   type PageLink,
-  type PageName,
   type PdfEngine,
 } from '@livedoc/pdf-documents';
 import { lucideFileText, lucideFile } from '@livedoc/icons/lucide';
@@ -47,7 +46,15 @@ import {
 import { PdfTextBoxTool } from './pdf-text-box-tool';
 import { usePdfRemoveAllLinks } from './usePdfRemoveAllLinks';
 import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
-import type { PdfAddedLink } from './usePdfLinkEdits';
+import type { PdfLinkEdits } from './usePdfLinkEdits';
+import {
+  keyOf,
+  lockedOf,
+  PdfLinkChanges,
+  type PdfLinkChanged,
+  type PdfLinkPressed,
+} from './pdf-link-changes';
+import { usePdfLinkProperties, type PdfLinkProperties } from './usePdfLinkProperties';
 
 const GLYPHS = { pages: lucideGlyph(lucideFile, 16), documents: lucideGlyph(lucideFileText, 16) };
 const GROUPS: readonly OfficeLinkGroup[] = PDF_LINK_GROUPS.map(([id, heading]) => ({
@@ -80,14 +87,11 @@ export type PdfLinkSelected = { readonly index: number; readonly key: string };
 /** How a link was placed. */
 export type PdfLinkPlaced = 'moved' | 'resized';
 
-/** A pressed link's key: an added link's name, a file link's id. */
-export const keyOf = (pressed: PdfLinkPressed): string =>
-  pressed.kind === 'added' ? pressed.link.name : pressed.link.id;
+/** The selected link as it stands now: its page's index, and the link. */
+export type PdfLinkChosen = { readonly index: number; readonly pressed: PdfLinkPressed };
 
-/** A link pressed with the Link tool: one LiveDoc added, by its name, or one of the file's own, by its id. */
-export type PdfLinkPressed =
-  | { readonly kind: 'added'; readonly link: PdfAddedLink }
-  | { readonly kind: 'file'; readonly link: PageLink & { readonly id: string } };
+/** The selected link as held: a file link's as it was read, for it changes only by becoming one added. */
+type Held = PdfLinkSelected & { readonly file: (PageLink & { readonly id: string }) | null };
 
 /** What the links are read from and written to: the open file's engine, live changes, pages and undo. */
 export type PdfLinkLive = {
@@ -107,23 +111,19 @@ type Editing = {
   readonly href: string;
 };
 
-/** A pressed link removed: one added, its entry gone; one of the file's, deleted from the file. */
-const removalOf = (page: PageName, pressed: PdfLinkPressed): PdfChange =>
-  pressed.kind === 'added'
-    ? PdfChange.removeAddedObject(page, pressed.link.name)
-    : PdfChange.removeFromFile(pressed.link.id, 'link');
+/** A change refused for a locked link (objects.md "Links": Locked). */
+const refusedLocked = (index: number, change: string) =>
+  debugLog(`[pdf] link-locked-refused page=${index + 1} change=${change}`);
 
-/**
- * A pressed link sent elsewhere: one added, its `to` set; one of the file's made one added in its place, its rectangle
- * kept (objects.md "Links": a link of the file).
- */
-const retargetOf = (page: PageName, pressed: PdfLinkPressed, to: AddedLinkTo): PdfChange[] =>
-  pressed.kind === 'added'
-    ? [PdfChange.retargetLink(page, pressed.link.name, to)]
-    : [
-        PdfChange.removeFromFile(pressed.link.id, 'link'),
-        PdfChange.addLink(page, AddedName.fresh(), AddedLink.of(pressed.link.rect, to)),
-      ];
+/** The selected link as it stands now: an added one read afresh, a file's while it is not deleted; else none. */
+function chosenOf(held: Held | null, edits: PdfLinkEdits): PdfLinkChosen | null {
+  if (!held) return null;
+  const own = edits.added.get(held.index)?.find((link) => link.name === held.key);
+  if (own) return { index: held.index, pressed: { kind: 'added', link: own } };
+  return held.file && !edits.removed.has(held.file.id)
+    ? { index: held.index, pressed: { kind: 'file', link: held.file } }
+    : null;
+}
 
 export function usePdfLinkTool(
   live: PdfLinkLive | null,
@@ -131,20 +131,28 @@ export function usePdfLinkTool(
     writable,
     editing: inEditing,
     documents,
+    edits,
     onProblem,
   }: {
     writable: boolean;
     editing: boolean;
     documents: readonly LinkDocument[];
+    // The links as Editing changed them, which the selected link is read from.
+    edits: PdfLinkEdits;
     // Says what went wrong, or that nothing did.
     onProblem: (problem: string) => void;
   },
-): { linking: PdfPageLinking | null; actions: OfficeActions; editor: ReactNode } {
+): {
+  linking: PdfPageLinking | null;
+  actions: OfficeActions;
+  editor: ReactNode;
+  properties: PdfLinkProperties;
+} {
   const [tool] = useState(PdfTextBoxTool.create);
   const inHand = useSyncExternalStore(tool.subscribe, tool.inHand, () => false);
   const [editing, setEditing] = useState<Editing | null>(null);
   // The link last pressed or placed: it shows its handles while the tool is in hand.
-  const [selected, setSelected] = useState<PdfLinkSelected | null>(null);
+  const [selected, setSelected] = useState<Held | null>(null);
   const offered = writable && inEditing && live !== null;
 
   // Leaving Editing, or losing the right to change the page, puts the tool down; the editor shows only while offered.
@@ -183,38 +191,47 @@ export function usePdfLinkTool(
 
   const close = useCallback(() => setEditing(null), []);
 
+  /** A link changed, one step of undo; selected after under the key it is known by now. */
+  const change = useCallback(
+    (index: number, changed: PdfLinkChanged | null): boolean => {
+      if (!changed || !write(index, changed.changes)) return false;
+      setSelected((was) =>
+        was && was.index === index && was.key !== changed.key
+          ? { index, key: changed.key, file: null }
+          : was,
+      );
+      return true;
+    },
+    [write],
+  );
+  const select = useCallback((index: number, pressed: PdfLinkPressed) => {
+    setSelected({
+      index,
+      key: keyOf(pressed),
+      file: pressed.kind === 'file' ? pressed.link : null,
+    });
+  }, []);
+
   // objects.md "Links": Moving and resizing. A link of the file placed becomes one LiveDoc added, selected by its name.
   const place = useCallback(
-    (index: number, pressed: PdfLinkPressed, rect: ObjectBounds, change: PdfLinkPlaced) => {
+    (index: number, pressed: PdfLinkPressed, rect: ObjectBounds, placed: PdfLinkPlaced) => {
       const page = live?.pages[index]?.name;
       if (!page) return;
-      let changes: PdfChange[];
-      let key: string;
-      if (pressed.kind === 'added') {
-        changes = [PdfChange.placeLink(page, pressed.link.name, rect)];
-        key = pressed.link.name;
-      } else {
-        const to = AddedLink.toOfTarget(pressed.link.target);
-        if (!to) return;
-        const name = AddedName.fresh();
-        changes = [
-          PdfChange.removeFromFile(pressed.link.id, 'link'),
-          PdfChange.addLink(page, name, AddedLink.of(rect, to)),
-        ];
-        key = name;
-      }
-      if (!write(index, changes)) return;
-      setSelected({ index, key });
-      track('Pdf', 'Changed', `Link.${change === 'moved' ? 'Moved' : 'Resized'}`);
-      debugLog(`[pdf] link-placed page=${index + 1} change=${change}`);
+      if (lockedOf(pressed)) return refusedLocked(index, placed);
+      select(index, pressed);
+      if (!change(index, PdfLinkChanges.place(page, pressed, rect))) return;
+      track('Pdf', 'Changed', `Link.${placed === 'moved' ? 'Moved' : 'Resized'}`);
+      debugLog(`[pdf] link-placed page=${index + 1} change=${placed}`);
     },
-    [live, write],
+    [live, select, change],
   );
 
   const remove = useCallback(
     (index: number, pressed: PdfLinkPressed) => {
       const page = live?.pages[index]?.name;
-      if (!page || !write(index, [removalOf(page, pressed)])) return;
+      if (!page) return;
+      if (lockedOf(pressed)) return refusedLocked(index, 'deleted');
+      if (!write(index, [PdfLinkChanges.removal(page, pressed)])) return;
       setSelected(null);
       track('Pdf', 'Deleted', 'Link');
       debugLog(`[pdf] link-removed page=${index + 1}`);
@@ -227,11 +244,16 @@ export function usePdfLinkTool(
       offered
         ? {
             tool,
-            selected: inHand ? selected : null,
+            selected: inHand && selected ? { index: selected.index, key: selected.key } : null,
             onDraw: (index, rect, anchor) =>
               setEditing({ nonce: Date.now(), index, pressed: null, rect, anchor, href: '' }),
             onEdit: (index, pressed, anchor) => {
-              setSelected({ index, key: keyOf(pressed) });
+              select(index, pressed);
+              // A locked link is selected alone (objects.md "Links": Locked).
+              if (lockedOf(pressed)) {
+                setEditing(null);
+                return refusedLocked(index, 'retargeted');
+              }
               setEditing({
                 nonce: Date.now(),
                 index,
@@ -245,7 +267,7 @@ export function usePdfLinkTool(
             onRemove: remove,
           }
         : null,
-    [offered, tool, live, inHand, selected, place, remove],
+    [offered, tool, live, inHand, selected, select, place, remove],
   );
 
   const apply = useCallback(
@@ -262,7 +284,7 @@ export function usePdfLinkTool(
       const origin = window.location.origin;
       const { pressed } = open;
       if (applied.kind === 'none') {
-        if (pressed && write(open.index, [removalOf(page, pressed)])) {
+        if (pressed && write(open.index, [PdfLinkChanges.removal(page, pressed)])) {
           track('Pdf', 'Deleted', 'Link');
           debugLog(`[pdf] link-removed page=${at}`);
         }
@@ -271,7 +293,7 @@ export function usePdfLinkTool(
         if (pressed) {
           if (
             pdfLinkHref(applied.to, live.pages) !== open.href &&
-            write(open.index, retargetOf(page, pressed, applied.to))
+            change(open.index, PdfLinkChanges.retarget(page, pressed, applied.to))
           ) {
             track('Pdf', 'Changed', `Link.${PDF_LINK_TYPES[kind]}`);
             debugLog(`[pdf] link-changed page=${at} to=${kind}`);
@@ -288,19 +310,30 @@ export function usePdfLinkTool(
       setEditing(null);
       return null;
     },
-    [open, live, write],
+    [open, live, write, change],
   );
 
   const removeAll = usePdfRemoveAllLinks(live, offered, onProblem);
+  const chosen = useMemo(
+    () => (offered && inHand ? chosenOf(selected, edits) : null),
+    [offered, inHand, selected, edits],
+  );
+  const properties = usePdfLinkProperties({
+    offered: offered && inHand,
+    chosen,
+    pages: live?.pages ?? null,
+    change,
+  });
   const actions = useMemo(
     (): OfficeActions =>
       offered
         ? {
             [INSERT_LINK]: { run: () => tool.set(!inHand), checked: inHand },
             ...removeAll.actions,
+            ...properties.actions,
           }
         : {},
-    [offered, inHand, tool, removeAll.actions],
+    [offered, inHand, tool, removeAll.actions, properties.actions],
   );
 
   const pages = live?.pages ?? null;
@@ -324,5 +357,5 @@ export function usePdfLinkTool(
       {removeAll.dialog}
     </>
   );
-  return { linking, actions, editor };
+  return { linking, actions, editor, properties };
 }

@@ -4,7 +4,7 @@
 // resizing): a control over its rectangle, named for editing where it goes. A press opens its editor; a drag past
 // PDF_DRAG_SLOP_PX moves it, shown as it goes and handed on once let go; while selected, its eight handles move a
 // side or a corner. Arrow keys move it, ⇧ further; Delete or Backspace deletes it; Escape during a drag puts it back.
-// A link that cannot be carried into one LiveDoc added is never moved.
+// A link that cannot be carried into one LiveDoc added, or a locked one, is never moved; a locked one is named so.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import {
   PDF_DRAG_SLOP_PX,
@@ -85,6 +85,7 @@ export function PdfLinkControl({
   data,
   selected,
   movable,
+  locked = false,
   pointAt,
   pointsPerPixel,
   onEdit,
@@ -102,6 +103,8 @@ export function PdfLinkControl({
   selected: boolean;
   // Whether it may be moved and resized.
   movable: boolean;
+  // Whether it is locked (objects.md "Links": Locked): a press selects it alone.
+  locked?: boolean;
   // A point of the window as the page shows it, in points.
   pointAt: (client: { clientX: number; clientY: number }) => PagePoint;
   // Points a CSS pixel of the window, as the page shows now.
@@ -113,7 +116,7 @@ export function PdfLinkControl({
   const [moving, setMoving] = useState<Moving | null>(null);
   // A drag just let go: the click the browser sends after it opens no editor.
   const dragged = useRef(false);
-  const label = `Edit ${name.replace(/^Link/, 'link')}`;
+  const label = locked ? `${name}, locked` : `Edit ${name.replace(/^Link/, 'link')}`;
 
   // Escape during a drag puts the link back, before the tool hears it and is put down.
   const held = moving !== null;

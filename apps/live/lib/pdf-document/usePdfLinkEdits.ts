@@ -1,9 +1,10 @@
 'use client';
 
 // The links added in Editing (docs/specs/035-pdf-documents/objects.md "Links"), whoever added them, by the index of
-// their page, and the file's own links deleted, by name: read from the live changes as they land, each with where a press on it leads, so a page shows and
-// follows them as its file's own in every mode. A page's list is the same value while its links stay as they were, so
-// a page drawn again for another's change keeps its own.
+// their page, and the file's own links deleted, by name: read from the live changes as they land, each with where a
+// press on it leads, its look and its lock, so a page shows and follows them as its file's own in every mode.
+// A page's list is the same value while its links stay as they were, so a page drawn again for another's change
+// keeps its own.
 import { useEffect, useState } from 'react';
 import type * as Y from 'yjs';
 import {
@@ -11,6 +12,7 @@ import {
   PdfLiveChanges,
   type AddedLinkTo,
   type AddedName,
+  type LinkLook,
   type LinkTarget,
   type ObjectBounds,
   type PageInfo,
@@ -22,6 +24,10 @@ export type PdfAddedLink = {
   readonly rect: ObjectBounds;
   readonly to: AddedLinkTo;
   readonly target: LinkTarget;
+  /** Its look where visible (objects.md "Links": Look). */
+  readonly look?: LinkLook;
+  /** Set where locked (objects.md "Links": Locked). */
+  readonly locked?: true;
 };
 
 export type PdfAddedLinks = ReadonlyMap<number, readonly PdfAddedLink[]>;
@@ -48,10 +54,10 @@ function read(
 ): PdfAddedLinks {
   const indexOf = new Map(pages.map(({ name }, index) => [name, index]));
   const byPage = new Map<number, PdfAddedLink[]>();
-  for (const { page, name, rect, to } of PdfLiveChanges.addedLinks(doc)) {
+  for (const { page, name, ...read } of PdfLiveChanges.addedLinks(doc)) {
     const index = indexOf.get(page);
     if (index === undefined) continue;
-    const link = { name, rect, to, target: AddedLink.target(to) };
+    const link: PdfAddedLink = { name, ...read, target: AddedLink.target(read.to) };
     const list = byPage.get(index);
     if (list) list.push(link);
     else byPage.set(index, [link]);

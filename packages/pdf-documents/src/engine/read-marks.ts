@@ -125,7 +125,8 @@ export function rectOf(
   return rect;
 }
 
-function colourOf(file: ReaderFile, annotation: number): string | null {
+/** An annotation's `C` as `#rrggbb`; null where it names none. */
+export function colourOf(file: ReaderFile, annotation: number): string | null {
   const { p } = file;
   if (!p.FPDFAnnot_HasKey(annotation, 'C')) return null;
   const out = file.alloc(12);

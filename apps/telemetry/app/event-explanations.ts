@@ -1170,6 +1170,10 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Link.Moved': 'Someone moved a link of a PDF page with the Link tool, in Editing.',
   'Pdf|Changed|Link.Resized':
     'Someone resized a link of a PDF page with the Link tool, in Editing.',
+  'Pdf|Changed|Link.Restyled':
+    'Someone made a link of a PDF page visible or invisible, or changed its line, in Link properties.',
+  'Pdf|Changed|Link.Locked': 'Someone locked a link of a PDF page, in Editing.',
+  'Pdf|Changed|Link.Unlocked': 'Someone unlocked a link of a PDF page, in Editing.',
   'Pdf|Deleted|Link': 'Someone removed a link from a PDF page, in Editing.',
   'Pdf|Deleted|AllLinks':
     'Someone removed every link of a PDF with Edit > Remove all links, in Editing.',

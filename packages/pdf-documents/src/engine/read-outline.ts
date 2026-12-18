@@ -12,6 +12,10 @@ import {
 } from '../limits';
 import type { ReaderFile } from './reader-file';
 import { idOf } from './read-marks';
+import { readLinkLook, type LinkLookRead } from './read-link-look';
+
+/** A link the reader reaches no annotation for: followed, never changed or drawn. */
+const UNREACHED: LinkLookRead = { look: null, locked: false, drawn: false };
 
 // FPDFAction_GetType's answers: a place here, another file, an address; the rest are named and never performed.
 const ACTION_GO_TO = 1;
@@ -143,8 +147,9 @@ export function readLinks(
       // Named as a mark is, so a change to it names the annotation the bake takes out.
       const annotation = p.FPDFLink_GetAnnot(page, link);
       const id = annotation ? idOf(file, annotation) : null;
+      const read = annotation ? readLinkLook(file, annotation) : UNREACHED;
       if (annotation) p.FPDFPage_CloseAnnot(annotation);
-      links.push({ id, rect: [side(0), side(3), side(2), side(1)], target });
+      links.push({ id, rect: [side(0), side(3), side(2), side(1)], target, ...read });
     }
     if (links.length >= most && p.FPDFLink_Enumerate(page, out, out + 4)) file.clamped('list');
     file.free(out);

@@ -14,6 +14,7 @@ const ADDRESS: PageLink = {
   id: 'o:5',
   rect: [72, 692, 272, 712],
   target: { kind: 'address', address: 'https://example.com/a' },
+  ...{ look: null, locked: false, drawn: false },
 };
 
 describe('a link’s place on its page', () => {
