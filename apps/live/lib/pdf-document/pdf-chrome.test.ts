@@ -16,6 +16,9 @@ import { SHELL_BOUND_ITEMS } from '@/lib/office/office-catalogue';
 import { OFFICE_HELP_ITEMS, OFFICE_REPORT_ABUSE_ITEM } from '@/lib/office/office-help-pages';
 import {
   COPY,
+  CUT,
+  PASTE,
+  DUPLICATE,
   DARK_PAGES,
   DELETE_MARKS,
   DOWNLOAD_PDF,
@@ -346,6 +349,10 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfObjectActions.ts: the Object tool and Format > Flip (objects.md "Selecting", "Placing").
     EDIT_OBJECTS,
     ...Object.keys(FLIP_ITEMS),
+    // usePdfObjectClipboard.ts: Edit > Cut, Paste and Duplicate of the objects selected (objects.md "Arranging").
+    CUT,
+    PASTE,
+    DUPLICATE,
     // usePdfObjectOrder.ts: Format > Arrange on the object selected (objects.md "Arranging").
     ...Object.keys(ARRANGE_ITEMS),
     // usePdfObjectAlign.ts: Format > Align objects, Distribute and Match size.

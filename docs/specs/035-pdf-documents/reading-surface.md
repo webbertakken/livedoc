@@ -109,6 +109,7 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 | Cut                          | The selected marks, objects, or pages in the thumbnails, onto the clipboard           | participate |
 | Copy                         | The selection: text, marks, objects, pages in the thumbnails                          | view        |
 | Paste, Delete                | What Cut takes: marks, objects, pages in the thumbnails; never the file's own text    | participate |
+| Duplicate                    | The selected objects, a copy beside them ([Objects](objects.md#arranging))            | edit        |
 | Select all                   | The page's text, or every mark or object of the tool in hand                          | view        |
 | Find                         | [Find](#find)                                                                         | view        |
 | Find and replace             | [Editing text](editing-text.md#find-and-replace)                                      | edit        |
