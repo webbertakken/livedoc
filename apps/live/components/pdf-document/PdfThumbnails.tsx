@@ -5,8 +5,9 @@
 // thumbnail the list's one tab stop and kept in the panel's view; a press goes to the page. Each is drawn near the
 // panel's view on the engine's one line, behind every page and tile, light paper always, the file's own marks in the
 // picture and LiveDoc's over it; who is on a page shows as a dot in their colour. In Editing an Editor drags a
-// thumbnail to a gap, shown by a line, to move its page there (organising-pages.md "Moving and duplicating"), and
-// Delete or Backspace on a thumbnail deletes its page ("Deleting, extracting and replacing").
+// thumbnail to a gap, shown by a line, to move its page there, or with ⌥ held as it drops to copy it there
+// (organising-pages.md "Moving and duplicating"); ⌘X and ⌘C on a thumbnail hold its page and ⌘V puts what is held
+// after it; and Delete or Backspace on a thumbnail deletes its page ("Deleting, extracting and replacing").
 import {
   memo,
   useCallback,
@@ -36,6 +37,20 @@ const NOBODY: readonly PdfPresencePeer[] = [];
 /** What a dragged thumbnail carries: its page's name, never its content. */
 const PAGE_DRAG = 'application/x-livedoc-pdf-page';
 
+/** What an Editor in Editing does to pages from their thumbnails; each absent where it may not be done here. */
+export type PdfThumbnailActions = {
+  /** Moves the pages named to the gap `to` (0 before the first). */
+  readonly onMove?: (pages: readonly PageName[], to: number) => void;
+  /** Copies the pages named to the gap `to`. */
+  readonly onDuplicate?: (pages: readonly PageName[], to: number) => void;
+  /** Deletes the pages named. */
+  readonly onDelete?: (pages: readonly PageName[]) => void;
+  /** Holds the pages named for a paste, cut or copied. */
+  readonly onHold?: (op: 'cut' | 'copy', pages: readonly PageName[]) => void;
+  /** Puts what is held after the page named. */
+  readonly onPaste?: (after: PageName) => void;
+};
+
 export function PdfThumbnails({
   tabId,
   pages,
@@ -45,7 +60,10 @@ export function PdfThumbnails({
   drawings,
   marks,
   onMove,
+  onDuplicate,
   onDelete,
+  onHold,
+  onPaste,
 }: {
   tabId: string;
   pages: readonly PageInfo[];
@@ -56,11 +74,7 @@ export function PdfThumbnails({
   /** How many times each page was drawn again for its text edits: a thumbnail follows its page. */
   drawings?: ReadonlyMap<number, number>;
   marks: PdfMarksStore;
-  /** Moves the pages named to the gap `to` (0 before the first); none where pages may not be moved here. */
-  onMove?: (pages: readonly PageName[], to: number) => void;
-  /** Deletes the pages named; none where pages may not be deleted here. */
-  onDelete?: (pages: readonly PageName[]) => void;
-}) {
+} & PdfThumbnailActions) {
   // The page being dragged, and the gap it would land in, shown by a line.
   const [dragging, setDragging] = useState<PageName | null>(null);
   const [gap, setGap] = useState<number | null>(null);
@@ -70,20 +84,21 @@ export function PdfThumbnails({
   }, []);
   const startDrag = useCallback((name: PageName, event: DragEvent<HTMLButtonElement>) => {
     event.dataTransfer.setData(PAGE_DRAG, name);
-    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.effectAllowed = 'copyMove';
     setDragging(name);
   }, []);
   const dragOver = (event: DragEvent<HTMLLIElement>, index: number) => {
     if (!onMove || !dragging) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
+    event.dataTransfer.dropEffect = event.altKey && onDuplicate ? 'copy' : 'move';
     const box = event.currentTarget.getBoundingClientRect();
     setGap(event.clientY < box.top + box.height / 2 ? index : index + 1);
   };
   const drop = (event: DragEvent<HTMLElement>) => {
     if (!onMove || !dragging || gap === null) return;
     event.preventDefault();
-    onMove([dragging], gap);
+    if (event.altKey && onDuplicate) onDuplicate([dragging], gap);
+    else onMove([dragging], gap);
     endDrag();
   };
   // The panel's body scrolls the list: it is the view the thumbnails are drawn near.
@@ -131,6 +146,16 @@ export function PdfThumbnails({
     if (onDelete && name && (event.key === 'Delete' || event.key === 'Backspace')) {
       event.preventDefault();
       onDelete([name as PageName]);
+      return;
+    }
+    // ⌘X, ⌘C and ⌘V: the page held and put, the system clipboard untouched.
+    const command = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey;
+    const key = event.key.toLowerCase();
+    if (onHold && onPaste && name && command && (key === 'x' || key === 'c' || key === 'v')) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (key === 'v') onPaste(name as PageName);
+      else onHold(key === 'x' ? 'cut' : 'copy', [name as PageName]);
       return;
     }
     const moves: Record<string, number> = {

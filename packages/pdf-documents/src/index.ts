@@ -13,7 +13,10 @@ export {
 } from './comments-file';
 export { ImportedComments, type ImportedCommentsApplied } from './imported-comments';
 export { PageName } from './page-name';
-export { PageOrder, type PagePlace, type RankedPage } from './page-order';
+export { PageOrder, type InsertedPage, type PagePlace, type RankedPage } from './page-order';
+export { PageSource } from './page-source';
+export { PageCopy } from './page-copy';
+export { pageCopyChanges, type PageCopyInputs } from './page-copy-changes';
 export { PdfDate } from './pdf-date';
 export {
   LINE_ENDS,

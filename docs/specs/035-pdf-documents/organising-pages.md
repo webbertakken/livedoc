@@ -4,8 +4,10 @@
 pages by a thumbnail's drag and by Pages > Move to…, each one undo step, live for everyone, the view kept on its page;
 deleting the page in view by Pages > Delete, ⌘⇧D or Delete on its thumbnail, asked first where bookmarks or links point
 to it, its marks and threads kept for an undo, and its content gone from the baked file; rotating the page in view in
-the file by Pages > Rotate, shown and baked turned. The organise view and its selection, the rest of moving and
-duplicating, and everything else below are not built.
+the file by Pages > Rotate, shown and baked turned; duplicating the page in view by Pages > Duplicate or a thumbnail's
+⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; cutting, copying and pasting pages on the
+thumbnails; reversing every page's order by Pages > Reverse order. The organise view and its selection, moving and
+copying between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -30,20 +32,40 @@ Pages > Organise pages (or the Thumbnails panel widened) fills the pages' place 
 
 - **Drag** selected pages to a gap, shown by a line; ⌥ while dropping duplicates instead; ⌘X and ⌘V move, ⌘C and ⌘V
   copy, within a PDF document and between two open in LiveDoc.
-- **Reverse order** reverses the selection, or all pages.
+- **Duplicate** (Pages > Duplicate) copies the selected pages, or the page in view where none is selected `(default)`,
+  and puts the copies straight after the last of them; the view goes to the first copy `(default)`.
+- **Cut, copy and paste** on the thumbnails `(default)`: ⌘X or ⌘C on a page's thumbnail holds that page, said
+  politely ("Page 3 cut. ⌘V on a page puts it after that page."); ⌘V on a page's thumbnail puts what is held after
+  that page: a cut moves it, a copy duplicates it there. What is held stays until the next cut or copy, in this tab
+  only; a cut is held once, so a second ⌘V says "Cut a page or copy one first." A page held that has since been
+  deleted is left out of the paste; where none is left, the paste says so too.
+- **Reverse order** reverses the selection, or all pages where none is selected `(default)`: Pages > Reverse order.
 - A page moved keeps everything on it: its marks, threads, fields, links and the bookmarks that point at it.
 - A page duplicated copies its content and marks; its field copies take new names ("name#2"), since two fields of one
   name would be one field; its threads are not copied.
+- What a copy holds `(default)`: the page's content, its turn, and its marks and links, the file's and those made
+  here, each a mark of its own; the edits to its text boxes, pictures and shapes, and the boxes grouped by hand; the
+  words recognised on it. It holds none of the comments on its marks and no replies; no field values filled here,
+  the field copies holding the file's own; no named place; no signature field, signed or not; and no place in the
+  file's structure, so a copy in a tagged file is untagged
+  ([Accessibility](accessibility.md#what-a-written-file-keeps)).
+- The field copies of one duplicate all take one number, the next not yet taken by a copy in the document: the first
+  duplicate's fields read "name#2", the next "name#3" `(default)`. Where a name so made is already a field's, the copy
+  reads "name#2-2", and so on.
+- Duplicates and pastes that would pass `PDF_MAX_PAGES` are refused whole: "A PDF holds at most 100,000 pages."
 
 ## Inserting
 
-| Insert                      | Does                                                                                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Blank page**              | A page of the size of the one before it (or A4 or Letter by the person's locale in an empty selection), where chosen: before, after, at the start, at the end |
-| **From a PDF**              | A file chosen or dropped: all its pages or a range, where chosen                                                                                              |
-| **From a LiveDoc document** | Another PDF document's pages; or a text document, a spreadsheet or a canvas tab, written as PDF first                                                         |
-| **From the clipboard**      | A copied picture becomes a page fitted to it; copied text becomes pages of that text in the default font                                                      |
+| Insert                      | Does                                                                                                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Blank page**              | A page of the size of the one before it, as shown, where chosen: before or after the page in view, at the start, at the end; at the start, the first page's size |
+| **From a PDF**              | A file chosen or dropped: all its pages or a range, where chosen                                                                                                 |
+| **From a LiveDoc document** | Another PDF document's pages; or a text document, a spreadsheet or a canvas tab, written as PDF first                                                            |
+| **From the clipboard**      | A copied picture becomes a page fitted to it; copied text becomes pages of that text in the default font                                                         |
 
+- Pages > Insert ▸ Blank page, or ⌘⌥B, asks where `(default)`: "Insert a blank page", with **After page 3**
+  (chosen first), **Before page 3**, **At the start** and **At the end**, and **Insert** and **Cancel**. The insert
+  is one undo step, said politely ("Blank page inserted after page 3."), and the view goes to the new page.
 - Inserted pages bring their own marks, fields (renamed where a name clashes), links, and their bookmarks as a branch
   under a bookmark named for the file, where **Include bookmarks** is ticked.
 - The pages inserted from another file are a blob named in the change: the other file's bytes are held, and the
@@ -90,7 +112,7 @@ Pages > Organise pages (or the Thumbnails panel widened) fills the pages' place 
   with **Remove hidden information** for removing it
   ([Redaction and protection](redaction-and-protection.md#removing-hidden-information)). **Remove white margins**
   finds each page's content bounds. **Reset** restores the page's own boxes.
-- **Resize** sets the page size (a standard size or a custom one, 3 to `PDF_PAGE_MAX_POINTS` points a side): the
+- **Resize** sets the page size (a standard size or a custom one, 3 to `PDF_MAX_PAGE_POINTS` points a side): the
   content is scaled to fit or kept at its size and centred, as chosen.
 - The trim, bleed and art boxes are kept as the file has them and set only under **Advanced** in the Crop dialog.
 
@@ -128,6 +150,11 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
   if its delete had not been made `(default)`: every reader of the changes reads the same one page.
 - Everyone's page field and thumbnails follow at once; each person's reading position stays on the page they were
   reading, wherever it went.
+- **An inserted page** has its own entry, keyed by a fresh page name, holding its rank and `from`, where it came from
+  ([Live editing and storage](live-editing-and-storage.md#the-layout)). A duplicate's own changes are copied to its
+  name in the same change, so two people's later changes to the page and its copy are apart.
+- Undoing an insert or a duplicate takes its entry away, and the page with it; a page copied from it stays only while
+  its entry stands `(default)`.
 - Each operation is attributed in version history ("Ada moved 3 pages").
 
 ## In the file
@@ -142,6 +169,12 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
 - Anything else in the file that still names a deleted page is left naming nothing, so no byte of the page is
   written; each is counted in the bake's fingerprint.
 - Pages copied in from another file bring their fonts and pictures, shared where two pages use the same ones.
+- **Inserted pages are written first**, at the end of the stored file and then put in the order as any other page:
+  a blank page is an empty page of its size; a copy is the page as the file has it, its content streams copied byte
+  for byte and its fonts and pictures shared with the page it copies `(default)`. A copy's marks and links are the
+  page's, each renamed: `<page name>-<a hash of the mark's own name>`, so the live changes name them alike in every
+  reader `(default)`. Its fields are copies of the page's fields, each a field of its own under the same parent,
+  renamed as "Moving and duplicating" says, their widgets' appearances copied with them.
 - A tagged file keeps each page's structure with the page; a deleted page takes its own with it
   ([Accessibility](accessibility.md#what-a-written-file-keeps)).
 - A file with certificate signatures is changed only after the warning of
@@ -152,7 +185,8 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
 | Constant                   | Value   | Why                                                                        |
 | -------------------------- | ------- | -------------------------------------------------------------------------- |
 | `PDF_MAX_PAGES`            | 100,000 | `(default)` Pages after an insert ([PDF document](pdf-document.md#limits)) |
-| `PDF_PAGE_MAX_POINTS`      | 14,400  | The format's own largest page side without a unit scale: 200 inches        |
+| `PDF_MIN_PAGE_POINTS`      | 3       | `(default)` The smallest side a blank page or a resize sets                |
+| `PDF_MAX_PAGE_POINTS`      | 14,400  | The format's own largest page side without a unit scale: 200 inches        |
 | `PDF_DELETE_CONFIRM_PAGES` | 10      | `(default)` Deleting more asks first                                       |
 | `PDF_COMBINE_MAX_FILES`    | 100     | `(default)` Files in one Combine                                           |
 | `PDF_SPLIT_MAX_PARTS`      | 500     | `(default)` Documents one Split makes; more asks to split coarser          |
@@ -178,13 +212,25 @@ any byte is written, with the size it would have.
 ## Telemetry and observability
 
 - `Pdf · Changed · Pages.<Moved|Duplicated|Rotated|Cropped|Resized|Replaced|Labelled|Reversed>`,
-  `Pdf · Added · Pages.<Blank|Pdf|LiveDoc|Clipboard>`, `Pdf · Deleted · Pages`,
+  `Pdf · Added · Pages.<Blank|Pdf|LiveDoc|Clipboard>`, `Pdf · Deleted · Pages`, a cut and paste is `Pages.Moved` and a
+  copy and paste `Pages.Duplicated`,
   `Pdf · Created · <Extract|Split|Combine>`. Never a page's content or a file's name.
-- Fingerprints: `[pdf] pages op=<op> count=<n>`, `[pdf] pages-refused reason=<reason>` (`last-page` for deleting every
-  page), `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask, `[pdf] combine
-files=<n> pages=<n> bytes=<n>`; the engine, as it puts its pages in the live order and turns, `[pdf] pages-arranged count=<n>
-moved=<n> deleted=<n> turned=<n>`; a bake that removes pages, `[pdf] pages-removed count=<n> fields=<n> links=<n> bookmarks=<n>
-places=<n> other=<n>`; another person's delete of the page in view, `[pdf] page-deleted-here`.
+- Fingerprints:
+  - `[pdf] pages op=<op> count=<n>`, `op` one of `move`, `delete`, `rotate`, `duplicate`, `insert`, `reverse`; a
+    paste is the move or the duplicate it makes;
+  - `[pdf] pages-refused reason=<reason>`: `last-page` for deleting every page, `too-many` past `PDF_MAX_PAGES`,
+    `nothing-held` for a paste with nothing to put;
+  - `[pdf] pages-held op=<cut|copy> count=<n>` as a cut or a copy holds pages;
+  - `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask;
+  - `[pdf] combine files=<n> pages=<n> bytes=<n>`;
+  - the engine, as it puts its pages in the live order and turns,
+    `[pdf] pages-arranged count=<n> moved=<n> deleted=<n> turned=<n> inserted=<n>`;
+  - as the inserted pages are written into the file the engine shows or a bake writes,
+    `[pdf] pages-inserted count=<n> copies=<n> blank=<n> fields=<n> marks=<n> lost=<n>`, `lost` those whose source the
+    file lacks;
+  - a bake that removes pages,
+    `[pdf] pages-removed count=<n> fields=<n> links=<n> bookmarks=<n> places=<n> other=<n>`;
+  - another person's delete of the page in view, `[pdf] page-deleted-here`.
 
 ## Errors
 
@@ -197,3 +243,5 @@ places=<n> other=<n>`; another person's delete of the page in view, `[pdf] page-
 | The inserted file is not a PDF | "Choose a PDF file, or a LiveDoc document."                                      |
 | The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file." |
 | Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                        |
+| Past the most pages a PDF has  | "A PDF holds at most 100,000 pages." `(default)`                                 |
+| A paste with nothing held      | "Cut a page or copy one first." `(default)`                                      |

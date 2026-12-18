@@ -37,6 +37,9 @@ import {
   FILL_IN_NEXT_FIELD,
   FILL_IN_CLEAR_ALL_FIELDS,
   PAGES_DELETE,
+  PAGES_DUPLICATE,
+  PAGES_INSERT_BLANK,
+  PAGES_REVERSE,
   PAGES_MOVE,
   FILL_IN_IMPORT_FIELD_DATA,
   FILL_IN_EXPORT_FIELD_DATA,
@@ -287,6 +290,11 @@ describe("a PDF document's menus and toolbar", () => {
     PAGES_DELETE,
     // usePdfPageTurns.ts: Pages > Rotate (organising-pages.md "Rotating, cropping and resizing").
     ...Object.keys(PDF_PAGE_TURN_ITEMS),
+    // usePdfPageInserts.ts: Pages > Duplicate, Insert > Blank page and Reverse order (organising-pages.md "Moving and
+    // duplicating", "Inserting").
+    PAGES_DUPLICATE,
+    PAGES_INSERT_BLANK,
+    PAGES_REVERSE,
     COPY,
     SELECT_ALL,
     FIND,
@@ -519,6 +527,8 @@ describe("a PDF document's menus and toolbar", () => {
     expect([keys['undo'], keys['redo']]).toEqual(['Ctrl+Z', 'Ctrl+Shift+Z']);
     // keyboard-shortcuts.md "Tools": Delete pages ⌘⇧D.
     expect(keys[PAGES_DELETE]).toBe('Ctrl+Shift+D');
+    // keyboard-shortcuts.md "Tools": Insert blank page ⌘⌥B, the browser keeping ⌘⇧T.
+    expect(keys[PAGES_INSERT_BLANK]).toBe('Ctrl+Alt+B');
     expect(new Set(PDF_SHORTCUTS.map((row) => row.id)).size).toBe(PDF_SHORTCUTS.length);
   });
 });

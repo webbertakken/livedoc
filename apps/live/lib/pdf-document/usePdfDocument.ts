@@ -252,8 +252,8 @@ export function usePdfDocument(
       );
       let drawer = pdfPageDrawer(client);
       // organising-pages.md "Together": the pages as the engine holds them, in the live order. The stored file's own
-      // order names them; each change to where a page stands, whether it is deleted or how it is turned, puts them in
-      // order again, whoever made it, one at a time.
+      // order names them; each change to where a page stands, whether it is deleted, how it is turned or which pages
+      // are inserted, puts them in order again, whoever made it, one at a time.
       const storedNames: readonly PageName[] = opened.pages.map(({ name }) => name);
       const storedTurns = new Map(opened.pages.map(({ name, rotation }) => [name, rotation]));
       let pages: readonly PageInfo[] = opened.pages;
@@ -262,6 +262,8 @@ export function usePdfDocument(
         (arranging = arranging.then(async () => {
           const wanted = PdfLiveChanges.pageOrder(doc, storedNames);
           const turns = PdfLiveChanges.pageTurns(doc);
+          // organising-pages.md "In the file": the inserted pages the engine writes into the file it shows.
+          const inserted = PdfLiveChanges.insertedPages(doc, storedNames);
           const same =
             wanted.length === pages.length &&
             wanted.every(
@@ -270,7 +272,7 @@ export function usePdfDocument(
                 pages[at].rotation === (turns.get(name) ?? storedTurns.get(name) ?? 0),
             );
           if (cancelled || same) return;
-          const now = await client.arrangePages(wanted, turns);
+          const now = await client.arrangePages(wanted, turns, inserted);
           if (cancelled) return;
           if (!now) {
             debugLog(`[pdf] pages-refused reason=arrange count=${wanted.length}`);

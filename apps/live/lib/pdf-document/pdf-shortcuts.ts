@@ -9,6 +9,7 @@ import {
   DARK_PAGES,
   INSERT_COMMENT,
   PAGES_DELETE,
+  PAGES_INSERT_BLANK,
   PANEL_COMMENTS,
   FIND,
   FULL_SCREEN,
@@ -169,6 +170,13 @@ const PAGES: readonly ShortcutRow[] = [
     group: 'Pages',
     action: 'Delete pages',
     keys: { pc: 'Ctrl+Shift+D', mac: '⌘+Shift+D', chromeos: 'Ctrl+Shift+D' },
+    status: 'built',
+  },
+  {
+    id: PAGES_INSERT_BLANK,
+    group: 'Pages',
+    action: 'Insert blank page',
+    keys: { pc: 'Ctrl+Alt+B', mac: '⌘+Option+B', chromeos: 'Ctrl+Alt+B' },
     status: 'built',
   },
 ];

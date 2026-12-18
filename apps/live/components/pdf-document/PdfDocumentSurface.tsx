@@ -42,9 +42,7 @@ import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden'
 import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
 import { usePdfPageFollow } from '@/lib/pdf-document/usePdfPageFollow';
 import { usePdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
-import { usePdfPageMoves } from '@/lib/pdf-document/usePdfPageMoves';
-import { usePdfPageDeletes } from '@/lib/pdf-document/usePdfPageDeletes';
-import { usePdfPageTurns } from '@/lib/pdf-document/usePdfPageTurns';
+import { usePdfPageOrganising } from '@/lib/pdf-document/usePdfPageOrganising';
 import { usePdfDeletedHere } from '@/lib/pdf-document/usePdfDeletedHere';
 import { usePdfTextFormat } from '@/lib/pdf-document/usePdfTextFormat';
 import { usePdfTextGrouping } from '@/lib/pdf-document/usePdfTextGrouping';
@@ -131,6 +129,7 @@ import { PdfClearFieldsDialog } from './PdfClearFieldsDialog';
 import { PdfPageMoveDialogs } from './PdfPageMoveDialogs';
 import { PdfPageDeleteDialogs } from './PdfPageDeleteDialogs';
 import { PdfPageTurnDialogs } from './PdfPageTurnDialogs';
+import { PdfPageInsertDialogs } from './PdfPageInsertDialogs';
 import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
@@ -383,13 +382,7 @@ export function PdfDocumentSurface({
   const followPage = usePdfPageFollow({ undo, pages, view: viewer, ...deletedHere });
 
   const organising = mode === 'editing' && drawnLevel === 'edit';
-  const pageMoves = usePdfPageMoves({
-    ready,
-    editing: organising,
-    page: viewer.page,
-    onLanded: followPage,
-  });
-  const pageDeletes = usePdfPageDeletes({
+  const pageOrganising = usePdfPageOrganising({
     ready,
     editing: organising,
     page: viewer.page,
@@ -397,11 +390,6 @@ export function PdfDocumentSurface({
     places: namedPlaces.places.listed,
     onLanded: followPage,
   });
-  const pageTurns = usePdfPageTurns({ ready, editing: organising, page: viewer.page });
-  const pageActions = useMemo(
-    () => ({ ...pageMoves.actions, ...pageDeletes.actions, ...pageTurns.actions }),
-    [pageMoves.actions, pageDeletes.actions, pageTurns.actions],
-  );
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.
   const goToPerson = useCallback(
@@ -787,7 +775,7 @@ export function PdfDocumentSurface({
     threads: threads.actions,
     filters: commentFilters.actions,
     fields: fields.actions,
-    pages: pageActions,
+    pages: pageOrganising.actions,
     focusPageField,
     undo: marking ? undo : null,
     steps,
@@ -931,8 +919,7 @@ export function PdfDocumentSurface({
                       onViewVersion={version ? null : viewVersion}
                       places={namedPlaces.places}
                       placeEditing={namedPlaces.editing}
-                      onMovePages={pageMoves.canMove ? pageMoves.move : null}
-                      onDeletePages={pageDeletes.canDelete ? pageDeletes.remove : null}
+                      pageActions={pageOrganising.thumbnails}
                     />
                   )
                 }
@@ -1048,9 +1035,10 @@ export function PdfDocumentSurface({
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
       {objects.linkEditor}
       <PdfClearFieldsDialog clearing={fields.clearing} />
-      <PdfPageMoveDialogs moves={pageMoves} />
-      <PdfPageDeleteDialogs deletes={pageDeletes} />
-      <PdfPageTurnDialogs turns={pageTurns} />
+      <PdfPageMoveDialogs moves={pageOrganising.moves} />
+      <PdfPageDeleteDialogs deletes={pageOrganising.deletes} />
+      <PdfPageTurnDialogs turns={pageOrganising.turns} />
+      <PdfPageInsertDialogs inserts={pageOrganising.inserts} />
       <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />
       <CustomStampDialog {...tools.customStampDialog} />

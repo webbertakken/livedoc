@@ -18,6 +18,7 @@ import type {
 } from './mark';
 import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
+import type { PageSource } from './page-source';
 import { ObjectPlace, type ObjectBounds } from './object-place';
 import { SHAPE_RESTYLE_KEYS, ShapeLook, type ShapeRestyle } from './shape-look';
 import type { AddedName, AddedTextBoxEntry } from './added-text-box';
@@ -300,6 +301,29 @@ export const PdfChange = {
       ? null
       : { root: 'pages', id: page, set: deleted, unset: [] };
   },
+
+  /**
+   * A page inserted (live-editing-and-storage.md "The layout": An inserted page): its entry put under its fresh name,
+   * at its rank, from where it came, and a copy's number for its field copies and its turn where it has one.
+   */
+  insertPage: (
+    page: PageName,
+    entry: {
+      readonly rank: string;
+      readonly from: PageSource;
+      readonly copy?: number;
+      readonly rotation?: 0 | 90 | 180 | 270;
+    },
+  ): PdfChange => ({
+    root: 'pages',
+    id: page,
+    put: {
+      rank: entry.rank,
+      from: 'page' in entry.from ? { page: entry.from.page } : { size: [...entry.from.size] },
+      ...(entry.copy !== undefined ? { copy: entry.copy } : {}),
+      ...(entry.rotation !== undefined ? { rotation: entry.rotation } : {}),
+    },
+  }),
 
   /** A text box's edit, put whole under its page and first fragment (editing-text.md "Together"). */
   editTextBox: (page: PageName, entry: TextBoxEntry): PdfChange => ({
