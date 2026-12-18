@@ -70,7 +70,7 @@ export type EditorContextMenuState =
       canvasPoint?: { x: number; y: number } | null;
     };
 
-// What the multi-selection menu's Mind Map row offers for several selected mind nodes
+// What the Mind Map row offers for a selection holding mind nodes or a group's frame
 // (docs/specs/009-elements/mind-node.md "Several nodes selected").
 export type MindSelectionMenu = {
   flowRows: readonly MindDirectionChoice[];
@@ -252,9 +252,9 @@ export type EditorContextMenuProps = {
   // Select the node's branch, or its whole map (docs/specs/009-elements/mind-node.md "The Mind Map menu").
   onSelectMindBranch: () => void;
   onSelectMindMap: () => void;
-  // A selection of several mind nodes, lines carried along (docs/specs/009-elements/mind-node.md "Several nodes
-  // selected"): present only for an Editor, so the multi-selection menu shows its Mind Map row. Flow, spacing and
-  // Tidy Map go through the selection-wide setters above.
+  // A selection holding mind nodes, or a group's frame alone (docs/specs/009-elements/mind-node.md "Several nodes
+  // selected"): present only for an Editor, so the menu shows its Mind Map row. Flow, spacing and Tidy Map go through
+  // the selection-wide setters above, which act on the selection's mind nodes only.
   mindSelection?: MindSelectionMenu;
   // Checklist (docs/specs/009-elements/checklist.md): replace the selected checklist's rows.
   onSetChecklistItems: (items: ChecklistItem[]) => void;

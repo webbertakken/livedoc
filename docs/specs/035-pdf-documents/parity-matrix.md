@@ -15,12 +15,12 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
 | `specified`                                        | In, by the spec named                                                            | 62   |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 34   |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 33   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
 | `built (<test>)`                                   | Built, with the test that proves it                                              | 66   |
 | `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 17   |
-| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 10   |
+| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 11   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
 - **C4, F5 and F14 are ruled** (Webber, 2026-11-21): the reference is this inventory, and Acrobat's far tools are left
@@ -212,15 +212,15 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Links and attachments
 
-| Topic                           | Rule                                                                                                                      | Mode    | Status             | Spec                                               |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------ | -------------------------------------------------- |
-| Add links to PDFs               | A link to a page view, a named place, a web address or a LiveDoc document; a link that opens a file on a disk is left out | Editing | specified, in part | [Objects](objects.md#links)                        |
-| Add attachments to PDFs         | Embed a file in the PDF                                                                                                   | Editing | specified          | [Document tools](document-tools.md#embedded-files) |
-| Change link formatting in PDFs  | Invisible or a visible rectangle, with its line; locked or not                                                            | Editing | specified          | [Objects](objects.md#links)                        |
-| Move or resize a link rectangle | Move and resize a link's rectangle                                                                                        | Editing | specified          | [Objects](objects.md#links)                        |
-| Open attachments in PDFs        | Listed and saved by a person; an embedded PDF opens as a new PDF document; searching inside embedded files is left out    | Viewing | specified, in part | [Security](security.md#embedded-files)             |
-| Link to destinations            | A link to a named place                                                                                                   | Editing | specified          | [Objects](objects.md#links)                        |
-| Manage link destinations        | Named places listed, added, renamed, deleted                                                                              | Editing | specified          | [Objects](objects.md#links)                        |
+| Topic                           | Rule                                                                                                                      | Mode    | Status                                                                                                                                                                  | Spec                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Add links to PDFs               | A link to a page view, a named place, a web address or a LiveDoc document; a link that opens a file on a disk is left out | Editing | built so far: a link to a page, a web address or a LiveDoc document (`added-link.test.ts`, `usePdfLinkTool.test.tsx`, `pdf-document-links.spec.ts`); the rest: Phase 13 | [Objects](objects.md#links)                        |
+| Add attachments to PDFs         | Embed a file in the PDF                                                                                                   | Editing | specified                                                                                                                                                               | [Document tools](document-tools.md#embedded-files) |
+| Change link formatting in PDFs  | Invisible or a visible rectangle, with its line; locked or not                                                            | Editing | specified                                                                                                                                                               | [Objects](objects.md#links)                        |
+| Move or resize a link rectangle | Move and resize a link's rectangle                                                                                        | Editing | specified                                                                                                                                                               | [Objects](objects.md#links)                        |
+| Open attachments in PDFs        | Listed and saved by a person; an embedded PDF opens as a new PDF document; searching inside embedded files is left out    | Viewing | specified, in part                                                                                                                                                      | [Security](security.md#embedded-files)             |
+| Link to destinations            | A link to a named place                                                                                                   | Editing | specified                                                                                                                                                               | [Objects](objects.md#links)                        |
+| Manage link destinations        | Named places listed, added, renamed, deleted                                                                              | Editing | specified                                                                                                                                                               | [Objects](objects.md#links)                        |
 
 ## PDF properties
 

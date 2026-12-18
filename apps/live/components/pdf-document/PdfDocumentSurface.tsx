@@ -5,15 +5,7 @@
 // none to show. The pages are the engine's pictures, drawn in a worker; the chrome is the shell's tokens in both
 // schemes, and a page is as its file says.
 import type { BlobKey } from '@livedoc/document';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
 import {
   Mark,
@@ -41,11 +33,8 @@ import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
 import { pdfLocalStoredRoom } from '@/lib/pdf-document/pdf-local-stored-room';
 import { PdfStoredFiles } from '@/lib/pdf-document/pdf-document-bus';
-import { startPdfEngineWorker } from '@/lib/pdf-document/pdf-engine-client';
-import { pdfBlobSendOf, pdfReadsOf, type PdfHome } from '@/lib/pdf-document/pdf-home';
+import { pdfBlobSendOf, type PdfHome } from '@/lib/pdf-document/pdf-home';
 import { useCapabilities } from '@/hooks/persistence/useCapabilities';
-import type { BindPdfLiveChanges } from '@/lib/pdf-document/pdf-live-binding';
-import { pdfLocalBinding } from '@/lib/pdf-document/pdf-local-binding';
 import { lookControls } from '@/lib/pdf-document/pdf-look-controls';
 import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
 import { pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
@@ -98,7 +87,7 @@ import { PdfSignedFieldsContext, usePdfSignedFields } from '@/lib/pdf-document/p
 import type { PdfVersion } from '@/lib/pdf-document/pdf-version';
 import { PdfSignedVersionView } from './PdfSignedVersionView';
 import { PdfSignatureChip } from './PdfSignatureChip';
-import { pdfRoomBinding, type PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
+import type { PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
 import { PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
 import { pdfPillTitle } from '@/lib/pdf-document/pdf-pill';
 import { pdfToolbar } from '@/lib/pdf-document/pdf-toolbar';
@@ -111,7 +100,8 @@ import { usePdfView } from '@/lib/pdf-document/usePdfView';
 import { usePdfViewHistory } from '@/lib/pdf-document/usePdfViewHistory';
 import { usePdfReadingText } from '@/lib/pdf-document/usePdfReadingText';
 import { usePdfThumbnail } from '@/lib/pdf-document/usePdfThumbnail';
-import { usePdfDocument, type PdfDocumentDeps } from '@/lib/pdf-document/usePdfDocument';
+import { usePdfDocument } from '@/lib/pdf-document/usePdfDocument';
+import { usePdfSurfaceBinding } from '@/lib/pdf-document/usePdfSurfaceBinding';
 import { useZoomablePage } from '@/lib/zoomable-page';
 import { track } from '@/lib/telemetry';
 import { PdfFileNotices } from './PdfFileNotices';
@@ -144,6 +134,7 @@ import { PdfThreadMargin } from './PdfThreadMargin';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { ArrivingThread } from '@/lib/office/review/useArrivingThread';
 import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
+import type { LinkDocument } from '@/lib/text-document/text-document-links';
 import { usePdfCommentFilters } from '@/lib/pdf-document/usePdfCommentFilters';
 import { usePdfReading } from '@/lib/pdf-document/usePdfReading';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
@@ -158,6 +149,7 @@ const NO_PAGES: readonly PageInfo[] = [];
 const NO_IDS: readonly string[] = [];
 // A version shown read-only sends nothing to a room.
 const NO_ROOM = () => Promise.resolve(false);
+const NO_DOCUMENTS: readonly LinkDocument[] = [];
 
 const typesText = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
@@ -180,6 +172,7 @@ export function PdfDocumentSurface({
   sequence,
   home = 'room',
   version = null,
+  documents = NO_DOCUMENTS,
 }: {
   scope: PdfDocumentScope;
   documentName: string;
@@ -211,36 +204,19 @@ export function PdfDocumentSurface({
   home?: PdfHome;
   // A version read in place of the tab's state and stored file, shown read-only (signing.md "View signed version").
   version?: PdfVersion | null;
+  // The person's LiveDoc documents, which the Link tool offers to link to (objects.md "Links").
+  documents?: readonly LinkDocument[];
 }) {
   const root = useRef<HTMLDivElement | null>(null);
   const [attempt, setAttempt] = useState(0);
   const { ownerId, documentId, tabId, shareCode } = scope;
   // Help > Report abuse: a hosted PDF's tab; none in This Browser.
   const abusePlace = useOfficeAbusePlace(home === 'this-browser' ? null : scope, () => tabName);
-  // Read as the binding sends: a level that changes, or a room that reconnects, never binds again.
-  const live = useRef({ canReview, sequence, level });
-  useLayoutEffect(() => {
-    live.current = { canReview, sequence, level };
+  // Where its live changes and stored file come from, and what reads them.
+  const { bind, deps, live } = usePdfSurfaceBinding({
+    ...{ scope, home, version },
+    ...{ canReview, sequence, level },
   });
-  const bind = useCallback<BindPdfLiveChanges>(
-    (read) =>
-      version
-        ? version.bind(read)
-        : home === 'this-browser'
-          ? pdfLocalBinding({ documentId, tabId })(read)
-          : pdfRoomBinding({
-              scope: { ownerId, documentId, tabId, shareCode },
-              get canChange() {
-                return live.current.canReview;
-              },
-              sequence: (op) => live.current.sequence(op),
-            })(read),
-    [version, home, ownerId, documentId, tabId, shareCode],
-  );
-  const deps = useMemo<PdfDocumentDeps>(
-    () => version?.deps ?? { ...pdfReadsOf(home), startEngine: startPdfEngineWorker },
-    [version, home],
-  );
   useZoomablePage('pdf');
   const open = usePdfDocument(scope, bind, attempt, deps);
   // A file that forbids changes is drawn for Viewing until its permissions password is given (opening.md).
@@ -307,7 +283,7 @@ export function PdfDocumentSurface({
       onRefused: (listener) => PdfStoredFiles.onRefused(tabId, listener),
       log: debugLog,
     }),
-    [ownerId, documentId, shareCode, tabId],
+    [ownerId, documentId, shareCode, tabId, live],
   );
   usePdfBudgetWatch(ready, home === 'room' ? storedRoom : null, {
     ...{ tabId, readPicture: readStampPicture, live },
@@ -458,7 +434,7 @@ export function PdfDocumentSurface({
   const objects = usePdfObjects(
     ready,
     textEdits,
-    { writable: drawnLevel === 'edit', editing: mode === 'editing' },
+    { writable: drawnLevel === 'edit', editing: mode === 'editing', documents },
     {
       ...{
         page: viewer.page,
@@ -916,6 +892,8 @@ export function PdfDocumentSurface({
                     editing={mode === 'editing'}
                     textEdits={textEdits}
                     objectEdits={objects.edits}
+                    addedLinks={objects.addedLinks}
+                    linking={objects.linking}
                   />
                   <PdfThreadMargin
                     threads={threads}
@@ -959,6 +937,7 @@ export function PdfDocumentSurface({
         onDownload={() => void download()}
       />
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
+      {objects.linkEditor}
       <PdfClearFieldsDialog clearing={fields.clearing} />
       <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />

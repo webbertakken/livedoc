@@ -1986,6 +1986,24 @@ export const PDF_SHAPES_ADDED = chart(
   { types: ['Shape'], rising: 'good' },
 );
 
+// objects.md "Links": a link added to a PDF page in Editing, by where it goes.
+export const PDF_LINKS_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Links Added',
+  'A link added to a PDF page in Editing, by where it goes: another page, an address or a LiveDoc document.',
+  { types: ['Link.Page', 'Link.Address', 'Link.Document'], rising: 'good' },
+);
+
+// objects.md "Links": where a link added to a PDF page goes, changed in Editing.
+export const PDF_LINKS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Links Retargeted',
+  'Where a link added to a PDF page goes, changed in Editing, by where it goes now.',
+  { types: ['Link.Page', 'Link.Address', 'Link.Document'], rising: 'neutral' },
+);
+
 // objects.md "Telemetry and observability": a picture of a PDF page saved as the file holds it.
 export const PDF_PICTURES_SAVED = chart(
   'Pdf',
@@ -2000,8 +2018,8 @@ export const PDF_OBJECTS_DELETED = chart(
   'Pdf',
   'Deleted',
   'PDF Objects Deleted',
-  'A picture or a shape of a PDF page deleted in Editing.',
-  { types: ['Picture', 'Shape'], rising: 'neutral' },
+  'A picture, a shape or a link of a PDF page deleted in Editing.',
+  { types: ['Picture', 'Shape', 'Link'], rising: 'neutral' },
 );
 
 // editing-text.md "Missing glyphs": a PDF text box set partly in a face of LiveDoc's, its file's font lacking a glyph.
@@ -2352,6 +2370,8 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_OBJECTS_DELETED,
     PDF_PICTURES_ADDED,
     PDF_SHAPES_ADDED,
+    PDF_LINKS_ADDED,
+    PDF_LINKS_CHANGED,
     PDF_PICTURES_SAVED,
     PDF_FONTS_SUBSTITUTED,
     PDF_FIELDS_CLEARED,

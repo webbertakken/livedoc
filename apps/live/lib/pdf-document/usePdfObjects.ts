@@ -3,9 +3,9 @@
 // A PDF document's pictures and shapes as the surface holds them (docs/specs/035-pdf-documents/objects.md): their
 // edits, drawn in every mode; the Object tool and Format's actions on what it selects, in Editing; the pictures added
 // and changed, and the picture under the pointer saved from the context menu; the shape selected restyled; what is
-// selected ordered, aligned, distributed and matched in size; and each page's drawing count, its text's and its
-// objects' together, for its thumbnail.
-import { useCallback, useMemo } from 'react';
+// selected ordered, aligned, distributed and matched in size; each page's drawing count, its text's and its objects'
+// together, for its thumbnail; and the links added, with the Link tool that adds and changes them.
+import { useCallback, useMemo, type ReactNode } from 'react';
 import {
   ADDED_SHAPE_KINDS,
   AddedShape,
@@ -27,6 +27,9 @@ import { usePdfPictures, type PdfPictures } from './usePdfPictures';
 import { usePdfShapeRestyle } from './usePdfShapeRestyle';
 import type { OfficeColours } from '@/components/office/OfficeColourControl';
 import type { PdfTextEdits } from './usePdfTextEdits';
+import type { LinkDocument } from '@/lib/text-document/text-document-links';
+import { usePdfAddedLinks, type PdfAddedLinks } from './usePdfAddedLinks';
+import { usePdfLinkTool, type PdfPageLinking } from './usePdfLinkTool';
 
 /** The open file's objects, with what its pictures are drawn and kept from. */
 export type PdfObjectsLive = PdfObjectLive & {
@@ -47,7 +50,11 @@ export type PdfObjectsPictures = Omit<
 export function usePdfObjects(
   live: PdfObjectsLive | null,
   text: PdfTextEdits,
-  { writable, editing }: { writable: boolean; editing: boolean },
+  {
+    writable,
+    editing,
+    documents,
+  }: { writable: boolean; editing: boolean; documents: readonly LinkDocument[] },
   pictures: PdfObjectsPictures,
 ): {
   edits: PdfObjectEdits;
@@ -58,6 +65,12 @@ export function usePdfObjects(
   colours: OfficeColours | null;
   /** A line or shape a Shape tool drew made page content in Editing: whether it was taken (objects.md "Shapes"). */
   toContent: (index: number, shape: ToolShape, look: ToolLook) => boolean;
+  /** The links added, by page index, shown and followed in every mode (objects.md "Links"). */
+  addedLinks: PdfAddedLinks;
+  /** The Link tool's layer over the pages; null where it is not offered. */
+  linking: PdfPageLinking | null;
+  /** The link editor while it is open. */
+  linkEditor: ReactNode;
 } {
   const edits = usePdfObjectEdits(live, writable, pictures.readPicture);
   const objectActions = usePdfObjectActions(edits, text, editing);
@@ -78,6 +91,8 @@ export function usePdfObjects(
   );
   const arrange = usePdfObjectOrder(edits, selectedPage);
   const align = usePdfObjectAlign(edits, selectedPage);
+  const addedLinks = usePdfAddedLinks(live?.binding.doc ?? null, live?.pages ?? null);
+  const links = usePdfLinkTool(live, { writable, editing, documents });
   const under = usePdfPictureUnder({
     pagesElement: pictures.pagesElement,
     engine: live?.engine ?? null,
@@ -98,8 +113,9 @@ export function usePdfObjects(
       ...restyle?.actions,
       ...arrange,
       ...align,
+      ...links.actions,
     }),
-    [saveUnder, objectActions, adding.actions, restyle, arrange, align],
+    [saveUnder, objectActions, adding.actions, restyle, arrange, align, links.actions],
   );
   const drawings = useMemo(() => {
     const sum = new Map(text.drawings);
@@ -126,6 +142,9 @@ export function usePdfObjects(
   return {
     ...{ edits, actions, pictures: adding, drawings, toContent },
     colours: restyle?.colours ?? null,
+    addedLinks,
+    linking: links.linking,
+    linkEditor: links.editor,
   };
 }
 

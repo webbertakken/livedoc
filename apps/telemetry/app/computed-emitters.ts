@@ -100,6 +100,13 @@ const PDF_STAMP_KINDS = tokensAfter(
   '=>',
 );
 
+// Where a PDF's link added in Editing goes, each as telemetry names it (objects.md "Telemetry and observability").
+const PDF_LINK_TYPES = tokensAfter(
+  read('live/lib/pdf-document/pdf-link-editing.ts'),
+  'export const PDF_LINK_TYPES',
+  '}',
+).filter((token) => /^[A-Z]/.test(token));
+
 // A PDF's fill marks and their tools, each one's name in telemetry (fields.md "Telemetry and observability").
 const PDF_FILL_MARK_NAMES = tokensAfter(
   read('../packages/pdf-documents/src/fill-mark.ts'),
@@ -646,6 +653,12 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   },
   'apps/live/lib/pdf-document/usePdfFillTool.ts Pdf·Added': {
     values: PDF_FILL_MARK_NAMES.map((name) => `FillMark.${name}`),
+  },
+  'apps/live/lib/pdf-document/usePdfLinkTool.tsx Pdf·Added': {
+    values: PDF_LINK_TYPES.map((name) => `Link.${name}`),
+  },
+  'apps/live/lib/pdf-document/usePdfLinkTool.tsx Pdf·Changed': {
+    values: PDF_LINK_TYPES.map((name) => `Link.${name}`),
   },
   'apps/live/lib/pdf-document/usePdfShapes.ts Pdf·Added': {
     values: PDF_SHAPE_NAMES.map((name) => `Mark.${name}`),

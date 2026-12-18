@@ -22,6 +22,8 @@ import type { PdfThread } from '../threads';
 import { annotate, type MarkFaceWriting, type MarkWriting } from './annotate';
 import { holdList, listApart, nameOf } from './page-annotations';
 import { writeThreads, type ThreadsWritten } from './write-threads';
+import { writeLinks, type LinksWritten } from './write-links';
+import type { AddedLinkEdited } from '../live-changes';
 import { embeddedFaces } from './embedded-faces';
 import type { Typesetter } from './typesetter';
 import { pictureFieldsOf, placePicture } from './picture-fields';
@@ -35,6 +37,8 @@ export type BakeChanges = {
   readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
   /** Each picture the marks and field values name, by key: a custom stamp's, a picture field's. */
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
+  /** The links added in Editing (objects.md "In the file"); none where there are none. */
+  readonly links?: readonly AddedLinkEdited[];
   /** The comment threads, each on its mark (comments.md "In the file"); none where there are none. */
   readonly threads?: readonly PdfThread[];
   /** What the form's calculations came to over the values, by field (fields.md "Formats and calculations"). */
@@ -56,6 +60,8 @@ export type Written =
       readonly glyphsMissing: number;
       /** The threads written into the file, their replies, and those whose mark it lacks. */
       readonly threadsWritten: ThreadsWritten;
+      /** The links added in Editing written into the file, and those whose page it lacks. */
+      readonly linksWritten: LinksWritten;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -301,6 +307,7 @@ export async function bakeChanges(
   });
   groupMarks(pdf, pages, changes.marks);
   const threadsWritten = writeThreads(pdf, pages, changes.threads ?? [], changes.marks);
+  const linksWritten = writeLinks(pdf, pages, changes.links ?? []);
   const glyphsMissing = faces?.finish().missing ?? 0;
   const behaviourOf = (name: string) => changes.behaviours?.get(name);
   // fields.md "In the file": a picture field's value is written as its face; a picture given any other field is not.
@@ -344,5 +351,6 @@ export async function bakeChanges(
     xfaRemoved,
     glyphsMissing,
     threadsWritten,
+    linksWritten,
   };
 }

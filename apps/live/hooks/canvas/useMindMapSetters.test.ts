@@ -35,12 +35,12 @@ function map(): Element[] {
   ];
 }
 
-function setters(elements: Element[]) {
+function setters(elements: Element[], selected: string[] = ['a']) {
   const notify = vi.fn();
   let committed: Element[] | null = null;
   const { result } = renderHook(() =>
     useMindMapSetters({
-      currentSelectionIds: () => new Set(['a']),
+      currentSelectionIds: () => new Set(selected),
       commit: (fn) => {
         committed = fn(elements);
       },
@@ -183,5 +183,30 @@ describe('Tidy Branches', () => {
     api.tidyMindBranchesSelected();
     expect(notify).toHaveBeenCalledWith('info', 'Branches already tidy');
     expect(committed()).toBeNull();
+  });
+});
+
+// docs/specs/009-elements/mind-node.md "Several nodes selected": the row acts on the selection's mind nodes and its
+// groups' members, passing everything else over.
+describe('a mixed selection', () => {
+  const square = { ...createShape('square', 400, 400), id: 'sq' } as Element;
+  const frame = { ...createShape('frame', 0, 0), id: 'grp', mindGroup: 'grp' } as Element;
+  const flowOf = (els: Element[] | null, id: string) =>
+    (els?.find((e) => e.id === id) as ShapeElement | undefined)?.mindFlow;
+
+  it('sets the direction of its mind nodes, leaving the rest alone', () => {
+    const els = [...map(), square];
+    const { api, committed } = setters(els, ['a', 'sq']);
+    api.setMindFlowSelected('downward');
+    expect(flowOf(committed(), 'a')).toBe('downward');
+    expect(committed()?.find((e) => e.id === 'sq')).toEqual(square);
+  });
+
+  it("reads a group's frame as its members", () => {
+    const els = [...map().map((e) => (e.id === 'b' ? { ...e, mindGroup: 'grp' } : e)), frame];
+    const { api, committed } = setters(els, ['grp']);
+    api.setMindFlowSelected('upward');
+    expect(flowOf(committed(), 'b')).toBe('upward');
+    expect(flowOf(committed(), 'a')).toBeUndefined();
   });
 });

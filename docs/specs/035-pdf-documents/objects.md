@@ -2,7 +2,8 @@
 
 **Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
 replacing, describing, cropping and saving a picture; restyling and adding a shape; selecting several, ordering,
-aligning, distributing and matching their sizes.**
+aligning, distributing and matching their sizes; adding a link to a page, a web address or a LiveDoc document with
+the Link tool, and changing where it goes or removing it.**
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
@@ -217,11 +218,30 @@ page furniture: followed in every mode, changed in Editing.
 
 | Goes to                      | Set by                                                                                                |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **A page view**              | Going to the page and zoom wanted, then **Set link**; stored as a destination                         |
+| **A page**                   | Choosing it under **Pages**: its top, at the reader's zoom `(default)`                                |
 | **A named place**            | Choosing one of the file's named destinations                                                         |
 | **A web address**            | Typing it; only `http`, `https` and `mailto` are accepted ([Security](security.md#links-and-actions)) |
-| **Another LiveDoc document** | Choosing it; written as its document address                                                          |
+| **Another LiveDoc document** | Choosing it under **LiveDoc documents**; written as its document address                              |
 
+- **The Link tool** `(default)`: the toolbar's Link and Insert > Link take it in hand, checked while it is; Escape,
+  taking it again or leaving Editing puts it down. While it is in hand, every link of the pages shows its rectangle,
+  dashed, and a press on a link is no longer a follow.
+  - A drag from where no link is draws a rectangle; let go, the **link editor** opens beside it. A press that never
+    moves past `PDF_DRAG_SLOP_PX` draws one `PDF_LINK_NEW_WIDTH_PT` by `PDF_LINK_NEW_HEIGHT_PT` from the press. A
+    rectangle is held on its page, and one with a side under `PDF_OBJECT_MIN_SIZE_PT` makes nothing.
+  - The link editor is the shell's, as a text document's
+    ([Links and navigation](../034-text-documents/links-and-navigation.md#links)): **Link** alone, its placeholder
+    "Search or paste a link", and **Apply**. As Link is typed in it offers **Pages**, each "Page <label>", those whose
+    number or label starts with what is typed, at most 8, each Link `#page=<n>`; and **LiveDoc documents**, the person's
+    documents as the text document offers them.
+  - Applying makes the link, one step of undo. A bare domain becomes `https://`, a bare email address `mailto:`, as
+    the text document's editor does; any other address is refused under Link with the error below. Escape, or a
+    press outside, closes it and makes nothing.
+  - A press on a link LiveDoc added opens the link editor on it, Link holding where it goes; applying changes where
+    it goes, and applying an empty Link removes it, each one step of undo.
+  - A link of the file shows its rectangle, and is changed as **Edit** below says.
+- **A link LiveDoc added** is followed as one of the file's, in every mode, and named for where it goes
+  ([Reading surface](reading-surface.md#following-a-link)).
 - **Locked**: a locked link is not moved, resized or retargeted until unlocked.
 - **Look**: invisible (default) or a visible rectangle, with line colour, width (thin, medium, thick) and style
   (solid, dashed, underline); the highlight shown when pressed (none, invert, outline, inset) is kept as the file has
@@ -255,6 +275,10 @@ page furniture: followed in every mode, changed in Editing.
 - A link is an annotation, and adding or changing one is written as an **addition**
   ([Saving](saving.md#addition-or-rewrite)); it is still an Editor's change, since it alters where the author's page
   leads.
+- **A link LiveDoc added** is written on its page as a `Link` annotation `(default)`: `NM` its name, `Rect` its
+  rectangle, no border (`Border [0 0 0]`); a page as `Dest [<page> /XYZ <left> <top> null]`, the page's top left
+  corner of its crop box; an address as a `URI` action. One whose page the file does not hold is not written, and
+  counted as lost.
 - A file with certificate signatures is changed only after the warning of
   [Signing](signing.md#changes-after-a-signature).
 
@@ -268,6 +292,8 @@ page furniture: followed in every mode, changed in Editing.
 | `PDF_SHAPE_MAX_POINTS`       | 1,000      | `(default)` An added shape's corners: an ellipse drawn as the marks draw it fits |
 | `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered    |
 | `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                      |
+| `PDF_LINK_NEW_WIDTH_PT`      | 144        | `(default)` Two inches: a link drawn with a press alone, across                  |
+| `PDF_LINK_NEW_HEIGHT_PT`     | 18         | `(default)` A line of 12-point text and its leading: a press's link, up          |
 | `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                            |
 | `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                             |
 | `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side          |
@@ -293,6 +319,8 @@ page furniture: followed in every mode, changed in Editing.
 - `Pdf · Added · <Picture|Shape|Link>`, `Pdf · Changed · Object.<Moved|Resized|Rotated|Flipped|Cropped|Restyled|
 Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`,
   `Pdf · Exported · Picture`. Never an address or a description.
+- A link is counted by where it goes `(default)`: `Pdf · Added · Link.<Page|Address|Document>`, and
+  `Pdf · Changed · Link.<Page|Address|Document>` when where it goes is changed; `Pdf · Deleted · Link`.
 - A picture added is counted by how it came `(default)`: `Pdf · Added · Picture` from Insert > Picture,
   `Pdf · Added · PictureDropped`, `Pdf · Added · PicturePasted`.
 - Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|restyled|arranged|aligned|distributed|matched|deleted>`,
@@ -302,7 +330,9 @@ Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Sha
 type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|failed>`,
   `[pdf] picture-saved type=<jpeg|png>`, `[pdf] shape-added kind=<line|rectangle|ellipse|polygon>`,
   `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,
-  `[pdf] link-refused reason=<scheme|length>`.
+  `[pdf] link-address-refused reason=<scheme|length>`, `[pdf] link-added page=<n> to=<page|address|document>`,
+  `[pdf] link-changed page=<n> to=<page|address|document>`, `[pdf] link-removed page=<n>`,
+  `[pdf] links-written count=<n> lost=<n>`.
 
 ## Errors
 
@@ -315,4 +345,5 @@ type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|fai
 | A picture is not sent      | "That picture couldn't be added. Try again."                                             |
 | A picture is not saved     | "That picture couldn't be saved. Try again."                                             |
 | An address is not accepted | "Links can go to web addresses (http, https) and email addresses."                       |
+| An address is too long     | "Use a shorter address" `(default)`, as the text document's link editor says             |
 | The guard fails            | "This page couldn't be changed without changing other parts of it." The change is undone |
