@@ -1973,6 +1973,15 @@ export const PDF_PICTURES_ADDED = chart(
   { types: ['Picture', 'PictureDropped', 'PicturePasted'], rising: 'good' },
 );
 
+// objects.md "Shapes": Add. A line, rectangle, ellipse or polygon drawn into a PDF page in Editing.
+export const PDF_SHAPES_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Shapes Added',
+  'A line, rectangle, ellipse or polygon drawn into a PDF page as its content, in Editing.',
+  { types: ['Shape'], rising: 'good' },
+);
+
 // objects.md "Telemetry and observability": a picture of a PDF page saved as the file holds it.
 export const PDF_PICTURES_SAVED = chart(
   'Pdf',
@@ -2338,6 +2347,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_OBJECTS_CHANGED,
     PDF_OBJECTS_DELETED,
     PDF_PICTURES_ADDED,
+    PDF_SHAPES_ADDED,
     PDF_PICTURES_SAVED,
     PDF_FONTS_SUBSTITUTED,
     PDF_FIELDS_CLEARED,

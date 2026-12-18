@@ -1144,6 +1144,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Deleted|Picture': 'Someone deleted a picture from a PDF page, in Editing.',
   'Pdf|Deleted|Shape': 'Someone deleted a shape from a PDF page, in Editing.',
   'Pdf|Added|Picture': 'Someone added a picture to a PDF page with Insert > Picture, in Editing.',
+  'Pdf|Added|Shape':
+    'Someone drew a line, rectangle, ellipse or polygon into a PDF page, in Editing.',
   'Pdf|Added|PictureDropped': 'Someone dropped a picture file on a PDF page, in Editing.',
   'Pdf|Added|PicturePasted': 'Someone pasted a picture onto a PDF page, in Editing.',
   'Pdf|Changed|Object.Replaced':
