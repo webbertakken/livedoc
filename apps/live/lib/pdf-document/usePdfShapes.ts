@@ -2,11 +2,14 @@
 
 // The lines and shapes of the shape tools made into marks (docs/specs/035-pdf-documents/marks.md "Making a mark"): each
 // drag let go, and each corner tool's shape ended, is one step of the person's undo, in its kind's look; a press alone makes nothing.
+// In Editing, a Line, a Rectangle, an Ellipse or a Polygon is page content instead (objects.md "Shapes": How it is
+// drawn), handed to `toContent`.
 import { useCallback } from 'react';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import type { MarkLooks } from './pdf-mark-looks';
 import { addShape, SHAPE_NAMES, type ToolShape } from './pdf-shape';
+import type { ToolLook } from './pdf-tool-look';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
@@ -21,6 +24,7 @@ export function usePdfShapes({
   authorKey,
   looks,
   onProblem,
+  toContent,
 }: {
   ready: Ready | null;
   author: string;
@@ -29,11 +33,14 @@ export function usePdfShapes({
   // Each kind's look now.
   looks: MarkLooks;
   onProblem: (problem: string | null) => void;
+  // Makes a line or shape page content in its kind's look: whether it took it; none while marks are made.
+  toContent?: ((index: number, shape: ToolShape, look: ToolLook) => boolean) | null;
 }) {
   return useCallback(
     (index: number, shape: ToolShape | null) => {
       const page = ready?.pages[index];
       if (!ready || !page) return;
+      if (shape && toContent?.(index, shape, looks[shape.kind])) return;
       const made = ready.undo.step({ page: page.name }, () =>
         addShape(
           ready.binding.doc,
@@ -61,6 +68,6 @@ export function usePdfShapes({
         onProblem(TOO_MANY_MARKS_COPY);
       } else debugLog(`[pdf] mark-refused name=${made.reason}`);
     },
-    [ready, author, authorKey, looks, onProblem],
+    [ready, author, authorKey, looks, onProblem, toContent],
   );
 }

@@ -9,6 +9,8 @@ import { ObjectPlace, type ObjectBounds } from '../object-place';
 import { PDF_PAGE_MAX_OBJECTS_SHOWN, PDF_PROPERTY_MAX_CHARS } from '../limits';
 import type {
   AddedObjectEdit,
+  AddedPictureEdit,
+  AddedShapeEdit,
   ObjectEdit,
   PageObject,
   PageObjectKind,
@@ -49,6 +51,10 @@ function boundsOf(file: ReaderFile, object: number, at: number): ObjectBounds | 
   ] as const;
   return box[2] >= box[0] && box[3] >= box[1] ? box : null;
 }
+
+/** The most a place sizes its object either way: how far an outline's reach grows with it. */
+const scaleOf = (place: ObjectPlace): number =>
+  Math.max(Math.abs(place.scaleX ?? 1), Math.abs(place.scaleY ?? 1));
 
 /** Whether a place cuts its object: a crop of any side. */
 const cuts = (place: ObjectPlace): boolean =>
@@ -151,14 +157,32 @@ function placed(file: ReaderFile, object: number, place: ObjectPlace, bounds: Ob
   file.p.FPDFPageObj_TransformClipPath(object, a, b, c, d, e, f);
 }
 
-/** Each picture added to the page drawn above the rest; answers where each stands, for the guards. */
-function addPictures(
+/** A new path through `points`, closed or not, drawing nothing until it is given a look; 0 where it is refused. */
+function newPath(file: ReaderFile, points: AddedShapeEdit['points'], closed: boolean): number {
+  const { p } = file;
+  const [first, ...rest] = points;
+  if (!first) return 0;
+  const path = p.FPDFPageObj_CreateNewPath(first.x, first.y);
+  if (!path) return 0;
+  for (const { x, y } of rest) p.FPDFPath_LineTo(path, x, y);
+  if (closed) p.FPDFPath_Close(path);
+  p.FPDFPath_SetDrawMode(path, 0, false);
+  return path;
+}
+
+/**
+ * Each picture added to the page drawn above the rest, then each shape added above them (objects.md "Shapes": In the
+ * file); answers where each stands, for the guards.
+ */
+function addObjects(
   file: ReaderFile,
   page: number,
   added: readonly AddedObjectEdit[],
 ): GuardedBounds[] {
   const guarded: GuardedBounds[] = [];
-  for (const { box, place, picture, alt } of added) {
+  const pictures = added.filter((each): each is AddedPictureEdit => 'picture' in each);
+  const shapes = added.filter((each): each is AddedShapeEdit => 'points' in each);
+  for (const { box, place, picture, alt } of pictures) {
     const bytes = pictureBytesOf(file, picture);
     const drawn = bytes ? newPicture(file, page, box, picture, bytes) : 0;
     if (!drawn) {
@@ -171,6 +195,16 @@ function addPictures(
     if (alt) describe(file, object, alt);
     file.p.FPDFPage_InsertObject(page, object);
     guarded.push(guardedOf(place, box));
+  }
+  for (const { box, place, points, closed, look } of shapes) {
+    const drawn = newPath(file, points, closed);
+    if (!drawn) continue;
+    const reach = restyleShape(file, drawn, look) * scaleOf(place);
+    const object = cuts(place) ? clipped(file, drawn, ObjectPlace.box(place, box)) : drawn;
+    if (!object) continue;
+    placed(file, object, place, box);
+    file.p.FPDFPage_InsertObject(page, object);
+    guarded.push(guardedOf(place, box, reach));
   }
   return guarded;
 }
@@ -225,15 +259,14 @@ export function applyPageEdits(file: ReaderFile, index: number, page: number): G
     }
     if (picture && edit.alt) describe(file, object, edit.alt);
     // A restyled outline may reach past the bounds as read, scaled with the object as it is placed.
-    const scale = Math.max(Math.abs(edit.place.scaleX ?? 1), Math.abs(edit.place.scaleY ?? 1));
     const reach =
       edit.restyle && p.FPDFPageObj_GetType(object) === OBJECT_PATH
-        ? restyleShape(file, object, edit.restyle) * scale
+        ? restyleShape(file, object, edit.restyle) * scaleOf(edit.place)
         : 0;
     placed(file, object, edit.place, bounds);
     guarded.push(guardedOf(edit.place, bounds, reach));
   }
-  guarded.push(...addPictures(file, page, file.addedObjects.get(index) ?? []));
+  guarded.push(...addObjects(file, page, file.addedObjects.get(index) ?? []));
   return guarded;
 }
 

@@ -3,6 +3,7 @@ import * as Y from 'yjs';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfChange } from '../pdf-change';
 import { ObjectName } from '../text-box-entry';
+import type { AddedName } from '../added-text-box';
 import { OBJECTS_LINE, objectsPdf, pageNamesOf, readerWasm } from '../testing/fixtures';
 import { PdfReader, startReader } from './reader';
 import type { Pdfium } from './reader-file';
@@ -283,5 +284,54 @@ describe('a restyled shape', () => {
     expect(
       PdfChange.restyleObject(page!, name, { restyle: { fill: 'none' } }, { fill: 'none' }),
     ).toBeNull();
+  });
+});
+
+// objects.md "Shapes": Add, In the file: a shape added is a path above the page's own content, in its look.
+describe('a shape added', () => {
+  const NAME = 'n:00000000-0000-4000-8000-000000000002' as AddedName;
+  const SQUARE = [
+    { x: 400, y: 100 },
+    { x: 480, y: 100 },
+    { x: 480, y: 180 },
+    { x: 400, y: 180 },
+  ];
+  const shape = (page: number) => ({
+    page,
+    name: NAME,
+    box: [400, 100, 480, 180] as const,
+    place: {},
+    points: SQUARE,
+    closed: true,
+    look: { stroke: '#0000ff', fill: '#00ff00', lineWidth: 4, opacity: 1 },
+  });
+
+  it('draws above the page in its look, the file untouched', () => {
+    reader.open(objectsPdf());
+    reader.showObjectEdits([], [shape(0)]);
+    expect(pixelAt({ x: 440, y: 140 })).toEqual([0, 255, 0]);
+    expect(pixelAt({ x: 400, y: 140 })).toEqual([0, 0, 255]);
+    expect(pixelAt({ x: 390, y: 140 })).toEqual([255, 255, 255]);
+    reader.close();
+  });
+
+  it('is written into the page as a path, read back with its look', async () => {
+    const [page] = await pageNamesOf(objectsPdf());
+    const written = await rewriteTextBoxes(pdfium, objectsPdf(), [], {
+      password: null,
+      faces: null,
+      added: [{ ...shape(0), page: page!, shape: 'rectangle' }],
+    });
+    if (!written || 'faceFailed' in written || 'guardFailed' in written)
+      throw new Error(`not rewritten: ${JSON.stringify(written)}`);
+    reader.open(written.bytes);
+    const objects = reader.pageObjects(0)!.objects;
+    expect(objects.at(-1)).toMatchObject({
+      kind: 'shape',
+      look: { stroke: '#0000ff', fill: '#00ff00', lineWidth: 4, opacity: 1 },
+    });
+    expect(objects.at(-1)!.bounds.map(Math.round)).toEqual([396, 96, 484, 184]);
+    expect(reader.pageText(0)!.text).toContain(OBJECTS_LINE);
+    reader.close();
   });
 });

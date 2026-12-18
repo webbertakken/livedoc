@@ -13,6 +13,7 @@ import type { ObjectPlace } from './object-place';
 import { ObjectEntry } from './object-entry';
 import type { ShapeRestyle } from './shape-look';
 import { AddedPicture, type AddedPictureRead } from './added-picture';
+import { AddedShape, type AddedShapeRead } from './added-shape';
 import type { StampPicture } from './custom-stamp';
 import { PdfChange, type RemovedKind } from './pdf-change';
 import { AddedName } from './added-text-box';
@@ -52,6 +53,12 @@ export type ObjectEdited = {
   readonly alt?: string;
   readonly picture?: StampPicture;
   readonly restyle?: ShapeRestyle;
+};
+
+/** A shape added to a page (objects.md "Shapes": Add), by its own name. */
+export type AddedShapeEdited = AddedShapeRead & {
+  readonly page: PageName;
+  readonly name: AddedName;
 };
 
 /** A picture added to a page (objects.md "Pictures"), by its own name. */
@@ -238,6 +245,22 @@ export const PdfLiveChanges = {
     return [...edits].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, edit]) => edit);
   },
   /**
+   * The shapes added to pages (objects.md "Shapes": Add), each with its page and its name, in the order of their keys:
+   * the order they draw in. An entry that is no added shape is left out.
+   */
+  addedShapes: (doc: Y.Doc): AddedShapeEdited[] => {
+    const added: { key: string; shape: AddedShapeEdited }[] = [];
+    for (const [key, entry] of doc.getMap<unknown>('objects').entries()) {
+      const named = ObjectKey.parse(key);
+      const name = named && AddedName.parse(named.object);
+      const read = name && entry instanceof Y.Map ? AddedShape.parse(entry.toJSON()) : null;
+      if (named && name && read) added.push({ key, shape: { page: named.page, name, ...read } });
+    }
+    return added
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+      .map(({ shape }) => shape);
+  },
+  /**
    * The pictures added to pages (objects.md "Pictures"), each with its page and its name, in the order of their keys:
    * the order they draw in. An entry that is no added picture is left out.
    */
@@ -262,7 +285,8 @@ export const PdfLiveChanges = {
     PdfLiveChanges.pageTurns(doc).size > 0 ||
     PdfLiveChanges.textBoxEdits(doc).length > 0 ||
     PdfLiveChanges.objectEdits(doc).length > 0 ||
-    PdfLiveChanges.addedPictures(doc).length > 0,
+    PdfLiveChanges.addedPictures(doc).length > 0 ||
+    PdfLiveChanges.addedShapes(doc).length > 0,
   /** What of the stored file was deleted, by id. */
   removed: (doc: Y.Doc): ReadonlyMap<string, RemovedKind> => {
     const removed = new Map<string, RemovedKind>();

@@ -125,6 +125,7 @@ export {
   type PdfRoot,
   type ObjectEdited,
   type AddedPictureEdited,
+  type AddedShapeEdited,
   type PdfStored,
 } from './live-changes';
 export { PdfStoredReplacement } from './stored-replacement';
@@ -252,6 +253,8 @@ export { PageText, type CharacterBox } from './page-text';
 export type { PagePicture, PagePictureBytes, PagePictures } from './page-pictures';
 export type {
   AddedObjectEdit,
+  AddedPictureEdit,
+  AddedShapeEdit,
   ObjectEdit,
   PageObject,
   PageObjectKind,
@@ -264,6 +267,13 @@ export {
   type AddedPictureEntry,
   type AddedPictureRead,
 } from './added-picture';
+export {
+  AddedShape,
+  ADDED_SHAPE_KINDS,
+  type AddedShapeEntry,
+  type AddedShapeKind,
+  type AddedShapeRead,
+} from './added-shape';
 export { ObjectEntry, type ObjectEntryRead } from './object-entry';
 export { ShapeLook, SHAPE_RESTYLE_KEYS, type ShapeColour, type ShapeRestyle } from './shape-look';
 export { PageRules } from './page-rules';

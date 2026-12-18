@@ -284,7 +284,7 @@ describe('a picture’s edits in the live changes', () => {
     expect(pdfDigest(doc).blobKeys).toEqual([other.key]);
     PdfChange.apply(doc, undescribe);
     expect(PdfLiveChanges.addedPictures(doc)[0]).not.toHaveProperty('alt');
-    PdfChange.apply(doc, PdfChange.removeAddedPicture(page!, name));
+    PdfChange.apply(doc, PdfChange.removeAddedObject(page!, name));
     expect(PdfLiveChanges.addedPictures(doc)).toEqual([]);
     expect(PdfLiveChanges.isEmpty(doc)).toBe(true);
   });

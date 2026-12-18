@@ -328,11 +328,12 @@ export function pdfEngineOver(
       view?.reader?.showObjectEdits(objectEdits, addedObjects, objectPictures);
       // A picture whose bytes were not handed in, or are not its form's, is not drawn: said by count.
       const missing = [...objectEdits, ...addedObjects].filter(
-        ({ picture }) =>
-          picture &&
+        (edit) =>
+          'picture' in edit &&
+          edit.picture &&
           !(
-            pictures.has(picture.key) &&
-            StampPictureBytes.fit(picture.type, pictures.get(picture.key)!)
+            pictures.has(edit.picture.key) &&
+            StampPictureBytes.fit(edit.picture.type, pictures.get(edit.picture.key)!)
           ),
       ).length;
       if (missing > 0) log(`[pdf] object-pictures-missing count=${missing}`);

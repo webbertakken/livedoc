@@ -446,3 +446,6 @@ export const PDF_PICTURE_MAX_SIDE_PX = 4_096;
 /** (default) The margin an added picture is held within, each side of its page, in points (objects.md "Limits"):
  *  half an inch. Safe range: 0 to 72. */
 export const PDF_PICTURE_PAGE_MARGIN_PT = 36;
+
+/** (default) An added shape's corners (objects.md "Limits"): an ellipse drawn as the marks draw it fits. */
+export const PDF_SHAPE_MAX_POINTS = 1_000;

@@ -22,6 +22,7 @@ import { ObjectPlace } from './object-place';
 import { SHAPE_RESTYLE_KEYS, ShapeLook, type ShapeRestyle } from './shape-look';
 import type { AddedName, AddedTextBoxEntry } from './added-text-box';
 import type { AddedPictureEntry } from './added-picture';
+import type { AddedShapeEntry } from './added-shape';
 import type { StampPicture } from './custom-stamp';
 import { ObjectKey, ObjectName, TextBoxEntry, TextBoxGroupEntry } from './text-box-entry';
 import { wordsDiff } from './words-diff';
@@ -280,8 +281,14 @@ export const PdfChange = {
     id: ObjectKey.of(page, name),
     put: { ...entry },
   }),
-  /** An added picture deleted: its entry gone. */
-  removeAddedPicture: (page: PageName, name: AddedName): PdfChange => ({
+  /** A shape added to a page (objects.md "Shapes": Add), put whole under its own fresh name. */
+  addShape: (page: PageName, name: AddedName, entry: AddedShapeEntry): PdfChange => ({
+    root: 'objects',
+    id: ObjectKey.of(page, name),
+    put: { ...entry },
+  }),
+  /** An added picture or shape deleted: its entry gone. */
+  removeAddedObject: (page: PageName, name: AddedName): PdfChange => ({
     root: 'objects',
     id: ObjectKey.of(page, name),
     remove: true,
@@ -315,7 +322,7 @@ export const PdfChange = {
    */
   restyleObject: (
     page: PageName,
-    object: ObjectName,
+    object: ObjectName | AddedName,
     held: { readonly restyle?: ShapeRestyle } | null,
     restyle: ShapeRestyle,
   ): PdfChange | null => {

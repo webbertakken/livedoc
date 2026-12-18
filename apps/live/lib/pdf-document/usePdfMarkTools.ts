@@ -58,7 +58,8 @@ import {
 } from './pdf-fill-pick';
 import { DRAWING_CONTROL, isDrawingTool, setDrawingPick } from './pdf-drawing-pick';
 import { setMarkColour, useMarkLooks } from './pdf-mark-looks';
-import { SHAPE_NAMES, SHAPE_WIDTH_PT } from './pdf-shape';
+import { SHAPE_NAMES, SHAPE_WIDTH_PT, type ToolShape } from './pdf-shape';
+import type { ToolLook } from './pdf-tool-look';
 import { isPolyTool, isShapeTool, setShapePick, SHAPE_CONTROL } from './pdf-shape-pick';
 import { TYPED_NAMES } from './pdf-typed';
 import { isTypedTool, setTypedPick, TYPED_CONTROL } from './pdf-typed-pick';
@@ -169,6 +170,7 @@ export function usePdfMarkTools({
   custom = null,
   identity,
   engine = null,
+  toContent = null,
 }: {
   // The open PDF; null before it is.
   ready: Ready | null;
@@ -193,6 +195,8 @@ export function usePdfMarkTools({
   identity: PdfStampIdentity;
   // What reads a page's lines and boxes for the fill marks; null before the PDF is open.
   engine?: (PdfRulesReader & Pick<PdfEngine, 'fields'>) | null;
+  // In Editing, what makes a line or shape page content instead of a mark (objects.md "Shapes": How it is drawn).
+  toContent?: ((index: number, shape: ToolShape, look: ToolLook) => boolean) | null;
 }) {
   const [tool, setTool] = useState<PdfPageTool>('select');
   const inHand: PdfPageTool = marking ? tool : 'select';
@@ -209,7 +213,7 @@ export function usePdfMarkTools({
     fill: inHand === 'fill-text' ? fillTool.openText : null,
   });
   const { letGo } = typed;
-  const onShape = usePdfShapes({ ready, author, authorKey, looks, onProblem });
+  const onShape = usePdfShapes({ ready, author, authorKey, looks, onProblem, toContent });
   const polyKind = isPolyTool(inHand) ? inHand : null;
   const polyLine = useMemo(() => {
     const look = looks[polyKind ?? 'polygon'];

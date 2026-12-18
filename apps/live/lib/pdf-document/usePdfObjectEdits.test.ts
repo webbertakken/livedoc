@@ -2,6 +2,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  AddedShape,
   PdfChange,
   PdfLiveChanges,
   type AddedObjectEdit,
@@ -200,6 +201,47 @@ describe('the pictures’ edits', () => {
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Object.Restyled');
     act(() => undo.undo());
     expect(PdfLiveChanges.objectEdits(doc)).toEqual([]);
+  });
+
+  // objects.md "Shapes": Add, An added shape.
+  it('adds a shape selected with the tool in hand, restyles it over its own look, and takes it back', async () => {
+    const { doc, live, undo } = liveOf();
+    const view = renderHook(() => usePdfObjectEdits(live, true));
+    const entry = AddedShape.of(
+      'rectangle',
+      { kind: 'rectangle', rect: [100, 200, 200, 250], width: 2 },
+      { stroke: '#ff0000', lineWidth: 2, opacity: 1 },
+    )!;
+    let shape: PageObject | null = null;
+    act(() => {
+      shape = view.result.current.addShape(1, entry);
+    });
+    expect(shape).toMatchObject({ kind: 'shape', bounds: [100, 200, 200, 250] });
+    expect(view.result.current.selection.get()?.object).toEqual(shape);
+    expect(view.result.current.tool.inHand()).toBe(true);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Shape');
+    await waitFor(() => expect(view.result.current.added.get(1)).toHaveLength(1));
+    const key = objectKey(1, shape!.name);
+    expect(view.result.current.restyles.get(key)).toEqual({
+      stroke: '#ff0000',
+      lineWidth: 2,
+      opacity: 1,
+    });
+    act(() => {
+      view.result.current.restyle(1, shape!, {
+        ...view.result.current.restyles.get(key),
+        fill: '#00ff00',
+      });
+    });
+    expect(PdfLiveChanges.addedShapes(doc)[0]!.look).toEqual({
+      stroke: '#ff0000',
+      fill: '#00ff00',
+      lineWidth: 2,
+      opacity: 1,
+    });
+    act(() => undo.undo());
+    act(() => undo.undo());
+    expect(PdfLiveChanges.addedShapes(doc)).toEqual([]);
   });
 
   it('reads a picture again that failed to be read, the next time it is named', async () => {
