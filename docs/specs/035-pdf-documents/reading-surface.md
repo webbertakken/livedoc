@@ -258,6 +258,7 @@ rest are the mode's own. A control past the width goes into the shell's overflow
 | **Reviewing** | Tool in hand | Colour; Fill; Line width; Font; Font size                        |
 | **Editing**   | Content      | Edit text; Text box; Picture; Link; Object tool; Organise pages  |
 | **Editing**   | Text         | Font; Font size; Bold; Italic; Underline; Text colour; Alignment |
+| **Editing**   | Shape        | Colour; Fill; Line width                                         |
 
 - **The table is the toolbar's source**: a row is one group, its controls separated by semicolons, and the toolbar's
   test reads it. A mode's own controls are at the level the mode is drawn for.

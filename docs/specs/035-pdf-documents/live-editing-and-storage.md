@@ -74,7 +74,8 @@ writes one shape `(default)`:
   where it is the object's own, a crop's each a share below 1 leaving some of each side; a later change sets only
   what it changes ([Objects](objects.md#placing)) `(default)`. A picture's entry may hold `alt`, its description, and
   `picture`, the picture it was replaced by: `{ key, type, width, height }`, its blob, `png` or `jpeg`, and its size
-  in pixels ([Objects](objects.md#pictures)) `(default)`.
+  in pixels ([Objects](objects.md#pictures)) `(default)`. A path's entry may hold its restyle: `stroke`, `fill`,
+  `lineWidth`, `lineStyle` and `opacity` ([Objects](objects.md#shapes)) `(default)`.
 - **An added picture** is put under a fresh object name (`n:<id>`): `kind` `picture`; `picture`, as a replacement's;
   `box`, its bounds as added, `[left, bottom, right, top]` in page space; `alt?`; and its place's properties, placed
   about `box` as a picture of the file is about its bounds `(default)`. Deleting it removes its entry. An entry with a

@@ -715,11 +715,14 @@ export function PdfDocumentSurface({
     steps,
   });
 
-  // The colours the toolbar offers now: the tool in hand's, or the selected marks' with Select in hand; and the look
-  // controls Format opens or repeats (marks.md "Changing a mark").
+  // The colours the toolbar offers now: the selected shape's, the tool in hand's, or the selected marks' with Select in
+  // hand; and the look controls Format opens or repeats (marks.md "Changing a mark").
   const lookColours = useMemo(
-    () => (ready ? (tools.inHand === 'select' ? markRestyle.colours : tools.colours) : null),
-    [ready, tools.inHand, markRestyle.colours, tools.colours],
+    () =>
+      ready
+        ? (objects.colours ?? (tools.inHand === 'select' ? markRestyle.colours : tools.colours))
+        : null,
+    [ready, objects.colours, tools.inHand, markRestyle.colours, tools.colours],
   );
   const looked = useMemo(
     () => (ready && marking ? lookControls(actions, lookColours ?? {}) : null),

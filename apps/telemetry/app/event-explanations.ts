@@ -1138,6 +1138,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Object.Resized': 'Someone resized a picture or a shape of a PDF page, in Editing.',
   'Pdf|Changed|Object.Rotated': 'Someone turned a picture or a shape of a PDF page, in Editing.',
   'Pdf|Changed|Object.Flipped': 'Someone flipped a picture or a shape of a PDF page, in Editing.',
+  'Pdf|Changed|Object.Restyled':
+    'Someone changed the colours, line or opacity of a shape of a PDF page, in Editing.',
   'Pdf|Changed|Object.Cropped': 'Someone cropped a picture of a PDF page, in Editing.',
   'Pdf|Deleted|Picture': 'Someone deleted a picture from a PDF page, in Editing.',
   'Pdf|Deleted|Shape': 'Someone deleted a shape from a PDF page, in Editing.',

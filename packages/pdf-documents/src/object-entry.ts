@@ -1,16 +1,18 @@
 // A picture's or a shape's entry of the file's own (docs/specs/035-pdf-documents/live-editing-and-storage.md "The
 // layout": A placed picture or shape): its place, and for a picture its description and the picture it was replaced
-// by. Pure; plain values, checked as they arrive from other people's browsers.
+// by, and for a path its restyle. Pure; plain values, checked as they arrive from other people's browsers.
 import { ObjectAlt } from './added-picture';
 import { CustomStamp, type StampPicture } from './custom-stamp';
 import { ObjectPlace } from './object-place';
 import { PDF_PICTURE_MAX_SIDE_PX } from './limits';
+import { ShapeLook, type ShapeRestyle } from './shape-look';
 
 /** An object's entry as read: its place, its description, and the picture drawn in its place. */
 export type ObjectEntryRead = {
   readonly place: ObjectPlace;
   readonly alt?: string;
   readonly picture?: StampPicture;
+  readonly restyle?: ShapeRestyle;
 };
 
 export const ObjectEntry = {
@@ -22,7 +24,13 @@ export const ObjectEntry = {
     const alt = ObjectAlt.parse(held);
     const picture =
       replaced === undefined ? undefined : CustomStamp.picture(replaced, PDF_PICTURE_MAX_SIDE_PX);
-    if (alt === null || picture === null) return null;
-    return { place, ...(alt ? { alt } : {}), ...(picture ? { picture } : {}) };
+    const restyle = ShapeLook.parse(value as Record<string, unknown>);
+    if (alt === null || picture === null || restyle === null) return null;
+    return {
+      place,
+      ...(alt ? { alt } : {}),
+      ...(picture ? { picture } : {}),
+      ...(ShapeLook.isNone(restyle) ? {} : { restyle }),
+    };
   },
 } as const;

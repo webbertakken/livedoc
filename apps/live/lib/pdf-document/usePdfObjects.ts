@@ -2,13 +2,15 @@
 
 // A PDF document's pictures and shapes as the surface holds them (docs/specs/035-pdf-documents/objects.md): their
 // edits, drawn in every mode; the Object tool and Format's actions on the object it selects, in Editing; the pictures
-// added and changed; and each page's drawing count, its text's and its objects' together, for its thumbnail.
+// added and changed; the shape selected restyled; and each page's drawing count, its text's and its objects' together, for its thumbnail.
 import { useMemo } from 'react';
 import type { PageInfo, PdfEngine } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { usePdfObjectActions } from './usePdfObjectActions';
 import { usePdfObjectEdits, type PdfObjectEdits, type PdfObjectLive } from './usePdfObjectEdits';
 import { usePdfPictures, type PdfPictures } from './usePdfPictures';
+import { usePdfShapeRestyle } from './usePdfShapeRestyle';
+import type { OfficeColours } from '@/components/office/OfficeColourControl';
 import type { PdfTextEdits } from './usePdfTextEdits';
 
 /** The open file's objects, with what its pictures are drawn and kept from. */
@@ -33,6 +35,8 @@ export function usePdfObjects(
   actions: OfficeActions;
   pictures: PdfPictures;
   drawings: ReadonlyMap<number, number>;
+  /** The shape selected's colours, over every other's; null while no path is selected. */
+  colours: OfficeColours | null;
 } {
   const edits = usePdfObjectEdits(live, writable, pictures.readPicture);
   const objectActions = usePdfObjectActions(edits, text, editing);
@@ -43,14 +47,15 @@ export function usePdfObjects(
     pages: live?.pages ?? null,
     editing: writable && editing,
   });
+  const restyle = usePdfShapeRestyle(edits, writable && editing);
   const actions = useMemo(
-    () => ({ ...objectActions, ...adding.actions }),
-    [objectActions, adding.actions],
+    () => ({ ...objectActions, ...adding.actions, ...restyle?.actions }),
+    [objectActions, adding.actions, restyle],
   );
   const drawings = useMemo(() => {
     const sum = new Map(text.drawings);
     for (const [page, count] of edits.drawings) sum.set(page, (sum.get(page) ?? 0) + count);
     return sum;
   }, [text.drawings, edits.drawings]);
-  return { edits, actions, pictures: adding, drawings };
+  return { edits, actions, pictures: adding, drawings, colours: restyle?.colours ?? null };
 }

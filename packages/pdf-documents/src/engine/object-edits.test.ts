@@ -22,6 +22,8 @@ beforeAll(async () => {
 });
 
 const RED = 0;
+/** The red rectangle's look: filled, not outlined. */
+const RED_LOOK = { fill: '#ff0000', lineWidth: 1, lineStyle: 'solid', opacity: 1 } as const;
 const BLUE = 1;
 
 /** The pixel at a place of the page, drawn at one pixel a point. */
@@ -57,7 +59,7 @@ describe('a page’s pictures and shapes', () => {
     reader.close();
     expect(read.cut).toBe(false);
     expect(read.objects).toEqual([
-      { name: 'o:0', kind: 'shape', bounds: [72, 600, 172, 650] },
+      { name: 'o:0', kind: 'shape', bounds: [72, 600, 172, 650], look: RED_LOOK },
       { name: 'o:1', kind: 'picture', bounds: [300, 600, 420, 680] },
     ]);
   });
@@ -196,7 +198,7 @@ describe('a cropped picture', () => {
     expect(written.objects).toEqual({ count: 1, lost: 0 });
     reader.open(written.bytes);
     expect(reader.pageObjects(0)!.objects).toEqual([
-      { name: 'o:0', kind: 'shape', bounds: [72, 600, 172, 650] },
+      { name: 'o:0', kind: 'shape', bounds: [72, 600, 172, 650], look: RED_LOOK },
       { name: 'o:1', kind: 'picture', bounds: [360, 620, 420, 680] },
     ]);
     expect(pixelAt({ x: 390, y: 650 })).toEqual([0, 0, 255]);
@@ -212,5 +214,74 @@ describe('a cropped picture', () => {
     reader.close();
     // 60 by 60 about (390, 650), turned a quarter: the same square.
     expect(picture!.bounds.map((side) => Math.round(side))).toEqual([360, 620, 420, 680]);
+  });
+});
+
+// objects.md "Shapes": Restyle, Read, In the file: a path's look read, a restyle drawn over it and written as the
+// path's own colours, width, dashes and opacity, its wider outline within its guard.
+describe('a restyled shape', () => {
+  it('reads a path’s look: its inside’s colour, its width, its style and its opacity', () => {
+    reader.open(objectsPdf());
+    const [shape, picture] = reader.pageObjects(0)!.objects;
+    reader.close();
+    expect(shape!.look).toEqual({ fill: '#ff0000', lineWidth: 1, lineStyle: 'solid', opacity: 1 });
+    expect(picture!.look).toBeUndefined();
+  });
+
+  it('draws an outline given and an inside taken away, the file untouched', () => {
+    reader.open(objectsPdf());
+    reader.showObjectEdits([
+      {
+        page: 0,
+        object: RED,
+        place: {},
+        restyle: { stroke: '#0000ff', lineWidth: 8, fill: 'none' },
+      },
+    ]);
+    expect(pixelAt({ x: 120, y: 625 })).toEqual([255, 255, 255]);
+    // The outline straddles the left side, 4 points each way.
+    expect(pixelAt({ x: 70, y: 625 })).toEqual([0, 0, 255]);
+    expect(pixelAt({ x: 75, y: 625 })).toEqual([0, 0, 255]);
+    reader.close();
+  });
+
+  it('writes a restyle as the path’s own look, read back, the text kept', async () => {
+    const restyle = {
+      stroke: '#00ff00',
+      fill: '#0000ff',
+      lineWidth: 4,
+      lineStyle: 'dashed' as const,
+      opacity: 0.5,
+    };
+    const written = await rewritten([{ ...(await placed(RED, {})), restyle }]);
+    reader.open(written.bytes);
+    const [shape] = reader.pageObjects(0)!.objects;
+    expect(shape!.look).toEqual(restyle);
+    expect(reader.pageText(0)!.text).toContain(OBJECTS_LINE);
+    reader.close();
+  });
+
+  it('holds a restyle in the live changes, each property set alone', async () => {
+    const doc = new Y.Doc();
+    const [page] = await pageNamesOf(objectsPdf());
+    const name = ObjectName.of(RED);
+    PdfChange.apply(doc, PdfChange.restyleObject(page!, name, null, { fill: 'none' })!);
+    const change = PdfChange.restyleObject(
+      page!,
+      name,
+      { restyle: { fill: 'none' } },
+      {
+        fill: 'none',
+        opacity: 0.5,
+      },
+    )!;
+    expect(change).toMatchObject({ set: { opacity: 0.5 }, unset: [] });
+    PdfChange.apply(doc, change);
+    expect(PdfLiveChanges.objectEdits(doc)).toEqual([
+      { page, object: 'o:0', place: {}, restyle: { fill: 'none', opacity: 0.5 } },
+    ]);
+    expect(
+      PdfChange.restyleObject(page!, name, { restyle: { fill: 'none' } }, { fill: 'none' }),
+    ).toBeNull();
   });
 });

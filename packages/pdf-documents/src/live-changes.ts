@@ -11,6 +11,7 @@ import { Mark } from './mark';
 import { PageName } from './page-name';
 import type { ObjectPlace } from './object-place';
 import { ObjectEntry } from './object-entry';
+import type { ShapeRestyle } from './shape-look';
 import { AddedPicture, type AddedPictureRead } from './added-picture';
 import type { StampPicture } from './custom-stamp';
 import { PdfChange, type RemovedKind } from './pdf-change';
@@ -50,6 +51,7 @@ export type ObjectEdited = {
   readonly place: ObjectPlace | null;
   readonly alt?: string;
   readonly picture?: StampPicture;
+  readonly restyle?: ShapeRestyle;
 };
 
 /** A picture added to a page (objects.md "Pictures"), by its own name. */

@@ -19,6 +19,7 @@ import { applyTextEdits } from './drawn-text-edits';
 import { altOf, describe, newPicture, pictureBytesOf, putPicture } from './object-pictures';
 import { clipBoxOf, clipped } from './object-crop';
 import { readPageTags } from './read-tags';
+import { readShapeLook, restyleShape } from './shape-looks';
 import type { ReaderFile } from './reader-file';
 import type { TagElement } from '../page-tags';
 
@@ -98,9 +99,17 @@ export function readPageObjects(
           return { objects, cut: true };
         }
         const alt = kind === 'picture' ? altOf(file, handle, PDF_PROPERTY_MAX_CHARS) : '';
+        const look =
+          p.FPDFPageObj_GetType(handle) === OBJECT_PATH ? readShapeLook(file, handle, at) : null;
         const content = kind === 'picture' && !alt ? p.FPDFPageObj_GetMarkedContentID(handle) : -1;
         if (content >= 0) tagged.set(objects.length, content);
-        objects.push({ name: ObjectName.of(object), kind, bounds, ...(alt ? { alt } : {}) });
+        objects.push({
+          name: ObjectName.of(object),
+          kind,
+          bounds,
+          ...(alt ? { alt } : {}),
+          ...(look ? { look } : {}),
+        });
       }
       return { objects, cut: false };
     } finally {
@@ -119,16 +128,16 @@ export function readPageObjects(
 /** An object found for its edit before the page changes, with its bounds as read. */
 type Found = { object: number; bounds: ObjectBounds; edit: ObjectEdit };
 
-/** Where a placed object stands now, as a guard judges it: the box around its corners. */
-function guardedOf(place: ObjectPlace | undefined, bounds: ObjectBounds): GuardedBounds {
+/** Where a placed object stands now, as a guard judges it: the box around its corners, `reach` wider each way. */
+function guardedOf(place: ObjectPlace | undefined, bounds: ObjectBounds, reach = 0): GuardedBounds {
   const corners = ObjectPlace.corners(place, bounds);
   const xs = corners.map(({ x }) => x);
   const ys = corners.map(({ y }) => y);
   return {
-    left: Math.min(...xs),
-    bottom: Math.min(...ys),
-    right: Math.max(...xs),
-    top: Math.max(...ys),
+    left: Math.min(...xs) - reach,
+    bottom: Math.min(...ys) - reach,
+    right: Math.max(...xs) + reach,
+    top: Math.max(...ys) + reach,
     angle: 0,
   };
 }
@@ -215,8 +224,14 @@ export function applyPageEdits(file: ReaderFile, index: number, page: number): G
       if (!bytes || !putPicture(file, page, object, edit.picture, bytes)) file.picturesMissing += 1;
     }
     if (picture && edit.alt) describe(file, object, edit.alt);
+    // A restyled outline may reach past the bounds as read, scaled with the object as it is placed.
+    const scale = Math.max(Math.abs(edit.place.scaleX ?? 1), Math.abs(edit.place.scaleY ?? 1));
+    const reach =
+      edit.restyle && p.FPDFPageObj_GetType(object) === OBJECT_PATH
+        ? restyleShape(file, object, edit.restyle) * scale
+        : 0;
     placed(file, object, edit.place, bounds);
-    guarded.push(guardedOf(edit.place, bounds));
+    guarded.push(guardedOf(edit.place, bounds, reach));
   }
   guarded.push(...addPictures(file, page, file.addedObjects.get(index) ?? []));
   return guarded;

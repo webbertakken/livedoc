@@ -182,6 +182,26 @@ describe('the pictures’ edits', () => {
     expect(PdfLiveChanges.objectEdits(doc)[0]).not.toHaveProperty('alt');
   });
 
+  // objects.md "Shapes": Restyle, A restyle.
+  it('restyles a shape as one step of undo, held for the page', async () => {
+    const { doc, live, undo } = liveOf();
+    const view = renderHook(() => usePdfObjectEdits(live, true));
+    const shape = { ...PICTURE, kind: 'shape' as const };
+    act(() => {
+      expect(view.result.current.restyle(1, shape, { fill: 'none' })).toBe(true);
+      expect(view.result.current.restyle(1, shape, { fill: 'none' })).toBe(false);
+    });
+    expect(PdfLiveChanges.objectEdits(doc)).toEqual([
+      { page: 'p:9', object: 'o:4', place: {}, restyle: { fill: 'none' } },
+    ]);
+    await waitFor(() =>
+      expect(view.result.current.restyles.get(objectKey(1, 'o:4'))).toEqual({ fill: 'none' }),
+    );
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Object.Restyled');
+    act(() => undo.undo());
+    expect(PdfLiveChanges.objectEdits(doc)).toEqual([]);
+  });
+
   it('reads a picture again that failed to be read, the next time it is named', async () => {
     const { live, handed } = liveOf();
     const read = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(BYTES);

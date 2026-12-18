@@ -1948,7 +1948,7 @@ export const PDF_OBJECTS_CHANGED = chart(
   'Pdf',
   'Changed',
   'PDF Objects Placed',
-  'A picture or a shape of a PDF page moved, resized, turned or flipped, or a picture cropped, replaced or described, in Editing.',
+  'A picture or a shape of a PDF page moved, resized, turned or flipped, a picture cropped, replaced or described, or a shape restyled, in Editing.',
   {
     types: [
       'Object.Moved',
@@ -1957,6 +1957,7 @@ export const PDF_OBJECTS_CHANGED = chart(
       'Object.Flipped',
       'Object.Cropped',
       'Object.Replaced',
+      'Object.Restyled',
       'AltText',
     ],
     rising: 'good',
