@@ -4,10 +4,11 @@ import {
   chooseEditing,
   downloadedPdf,
   dropPdf,
-  PAGE_ONE,
   pageOneDrawn,
   sha256,
   withEditing,
+  expectPageShot,
+  pageShot,
 } from './pdf-document-pages';
 
 // Find and replace (docs/specs/035-pdf-documents/editing-text.md "Find and replace"): Edit > Find and replace opens
@@ -28,7 +29,7 @@ test('find and replace changes one match, then every page at once, as one step o
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
   await chooseEditing(page);
-  const drawnBefore = await page.locator(PAGE_ONE).screenshot();
+  const drawnBefore = await pageShot(page);
 
   await page
     .getByRole('menubar', { name: 'Menu bar' })
@@ -64,9 +65,7 @@ test('find and replace changes one match, then every page at once, as one step o
   await expect(bar.getByRole('status')).toHaveText(/ of 3$/, { timeout: 15_000 });
   // Find closed, its tints gone: page one as it was drawn.
   await bar.getByRole('button', { name: 'Close find' }).click();
-  await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(drawnBefore))
-    .toBe(true);
+  await expectPageShot(page, drawnBefore, true);
   expect(sha256(await downloadedPdf(page))).toBe(sha256(bytes));
   expectNoPageErrors(pageErrors);
 });

@@ -5,12 +5,20 @@
 // view, and the moves between pages. The view is the person's own, never stored: kept while the surface is open, and
 // for the page's life once it closes, so the tab shown again opens on it (kept-pdf-views.ts).
 // A change that lays the pages out again keeps a place where it was: the page in view for a change of display, the
-// point under the pointer for a wheel's zoom, the middle of the view for any other.
+// point under the pointer for a wheel's zoom, the middle of the view for any other. A layout the place cannot be
+// scrolled to (the pages for a moment shorter than the view, as a panel opens) keeps it for the next layout, until the
+// person scrolls: a passing layout never moves the view to whatever lay in its middle.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PageInfo } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { PdfPageLayout, type PdfPoint, type PdfRow, type PdfViewport } from './pdf-page-layout';
+import {
+  PdfPageLayout,
+  type PdfPlace,
+  type PdfPoint,
+  type PdfRow,
+  type PdfViewport,
+} from './pdf-page-layout';
 import type { PdfLayoutRect } from './pdf-tiles';
 import { PdfView, type PdfPageDisplayName, type PdfZoom } from './pdf-view';
 import { KeptPdfViews } from './kept-pdf-views';
@@ -39,6 +47,13 @@ export type PdfSpot = { readonly across: number; readonly down: number };
 const TOP: PdfSpot = { across: 0, down: 0 };
 
 type Scroll = { left: number; top: number };
+
+// A place a layout kept but could not scroll to, the point of the view it belongs under, and where the scroller then
+// stood: a scroll that leaves it there is the browser's own, never the person's.
+type Unreached = { place: PdfPlace; focus: PdfPoint; stood: Scroll };
+
+const sameScroll = (a: Scroll, b: Scroll) =>
+  Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1;
 
 export type PdfViewer = ReturnType<typeof usePdfView>;
 
@@ -96,6 +111,7 @@ export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
   // The scroller's offsets as last set or scrolled to: read before a layout changes, with no read of the page's layout.
   const scroll = useRef<Scroll>({ left: 0, top: 0 });
   const anchor = useRef<Anchor | null>(null);
+  const unreached = useRef<Unreached | null>(null);
   // The place the view was left on, put back at the view's top left once the pages are first laid out at a size.
   const restore = useRef(left?.place ?? null);
   // The layout last laid out at a size, and the latest of what the handlers read.
@@ -163,6 +179,11 @@ export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
     let frame = 0;
     const onScroll = () => {
       scroll.current = { left: element.scrollLeft, top: element.scrollTop };
+      // The person scrolled: what lies in view now is the place.
+      if (unreached.current && !sameScroll(unreached.current.stood, scroll.current)) {
+        debugLog('[pdf] view-place-dropped by=scroll');
+        unreached.current = null;
+      }
       tellView();
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(readPage);
@@ -192,6 +213,10 @@ export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
     if (before === layout || viewport.width === 0) return;
     laid.current = layout;
     let to: Scroll | null = null;
+    // What the view keeps where it was, through this layout, when it is the middle of the view.
+    let kept: { place: PdfPlace; focus: PdfPoint } | null = null;
+    const held = next ? null : unreached.current;
+    unreached.current = null;
     if (next?.kind === 'page')
       to = PdfPageLayout.scrollToPlace(
         layout,
@@ -200,15 +225,35 @@ export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
       );
     else if (next?.kind === 'row-end')
       to = { left: 0, top: Math.max(0, layout.height - viewport.height) };
-    else if (before) {
+    else if (held) {
+      kept = held;
+      to = PdfPageLayout.scrollTo(layout, held.place, held.focus, viewport);
+    } else if (before) {
       const focus = next?.focus ?? { x: viewport.width / 2, y: viewport.height / 2 };
       const place = PdfPageLayout.placeAt(before, {
         x: scroll.current.left + focus.x,
         y: scroll.current.top + focus.y,
       });
-      if (place) to = PdfPageLayout.scrollTo(layout, place, next?.to ?? focus, viewport);
+      if (place) {
+        to = PdfPageLayout.scrollTo(layout, place, next?.to ?? focus, viewport);
+        if (!next) kept = { place, focus };
+      }
     }
     if (to) scrollTo(to);
+    const node = scroller.current;
+    if (kept && node) {
+      // Where the place lies under its point, and where the scroller stands: the layout or the browser stopped short.
+      const point = PdfPageLayout.pointOf(layout, kept.place);
+      const stood = { left: node.scrollLeft, top: node.scrollTop };
+      scroll.current = stood;
+      if (
+        point &&
+        !sameScroll(stood, { left: point.x - kept.focus.x, top: point.y - kept.focus.y })
+      ) {
+        unreached.current = { ...kept, stood };
+        debugLog(`[pdf] view-place-kept page=${kept.place.index + 1} top=${Math.round(stood.top)}`);
+      }
+    }
     readPage();
     tellView();
   });

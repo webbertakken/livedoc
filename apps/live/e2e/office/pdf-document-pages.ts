@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
 import { PdfLiveChanges } from '@livedoc/pdf-documents';
-import { expect } from '../fixtures';
+import { expect, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 
 // What the PDF document's end-to-end specs share: getting a PDF onto its surface, a second browser on it, and a
@@ -12,6 +12,8 @@ import { officeMenuItem } from './office-menus';
 
 export const READY = '[data-pdf-surface="ready"]';
 export const PAGE_ONE = '[data-pdf-page="1"]';
+// The page bar floats over the pages; it is not part of a page's screenshot.
+const PAGE_BAR_HIDDEN = '[role="group"][aria-label="Page and zoom"] { visibility: hidden; }';
 // The fixture's line of text sits 72 points in and 720 up a US Letter page, 12 points tall.
 const LETTER = { width: 612, height: 792 };
 const LINE = { left: 72, middle: LETTER.height - 720 - 4 };
@@ -104,6 +106,51 @@ export async function pageOneDrawn(page: Page): Promise<Locator> {
   await expect(page.locator(READY)).toBeVisible({ timeout: 30_000 });
   await expect(first).toHaveAttribute('data-pdf-page-drawn', 'true', { timeout: 30_000 });
   return first;
+}
+
+/**
+ * Page one's screenshot: the part of it its scroller shows, scrolled to its top, the page bar hidden. A page is taller
+ * than the window; a screenshot of the whole element has Chromium lay the window out wider and taller for a moment,
+ * which the surface takes for a resize, so only what is in view is clipped from the window.
+ */
+export async function pageShot(page: Page): Promise<Buffer> {
+  const sheet = page.locator(PAGE_ONE);
+  const clip = await sheet.evaluate((element) => {
+    element.scrollIntoView({ block: 'start', inline: 'start', behavior: 'instant' });
+    const shown = element.getBoundingClientRect();
+    const room = element.closest('[data-pdf-pages]')!.getBoundingClientRect();
+    const left = Math.max(shown.left, room.left);
+    const top = Math.max(shown.top, room.top);
+    return {
+      x: left,
+      y: top,
+      width: Math.min(shown.right, room.right) - left,
+      height: Math.min(shown.bottom, room.bottom) - top,
+    };
+  });
+  return page.screenshot({ clip, style: PAGE_BAR_HIDDEN });
+}
+
+/**
+ * Waits until page one's screenshot is `before` again (`same`), or is no longer it. On a timeout both screenshots
+ * are attached to the report, so a failure shows what the page looked like.
+ */
+export async function expectPageShot(
+  page: Page,
+  before: Buffer,
+  same: boolean,
+  timeout = 10_000,
+): Promise<void> {
+  let last = before;
+  try {
+    await expect
+      .poll(async () => (last = await pageShot(page)).equals(before), { timeout })
+      .toBe(same);
+  } catch (error) {
+    await test.info().attach('page-before', { body: before, contentType: 'image/png' });
+    await test.info().attach('page-after', { body: last, contentType: 'image/png' });
+    throw error;
+  }
 }
 
 /** A second browser on the document, through a share link. */

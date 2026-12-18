@@ -13,6 +13,7 @@ import type {
   PageTurns,
   PdfEngine,
 } from '@livedoc/pdf-documents';
+import { debugLog } from '@/lib/debug-log';
 import { paintPicture, REDRAW_SETTLE_MS } from './pdf-paint';
 import { pictureScale, type PdfPageDrawer } from './pdf-page-drawer';
 
@@ -54,6 +55,7 @@ export function usePdfPagePicture({
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!held) {
+      if (drawn) debugLog(`[pdf] page-let-go page=${index + 1}`);
       drawer.forget(index);
       if (canvas.current) canvas.current.width = canvas.current.height = 0;
       return;
@@ -79,6 +81,7 @@ export function usePdfPagePicture({
           const fileMarks = await engine.fileMarks(index);
           if (cancelled || !canvas.current) return;
           paintPicture(canvas.current, bitmap);
+          debugLog(`[pdf] page-painted page=${index + 1} drawing=${drawing}`);
           setFailed(false);
           const marks = fileMarks.map((mark) => mark.id);
           onFileMarks(
