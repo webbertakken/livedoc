@@ -100,7 +100,14 @@ The pieces of a PDF page's content other than its text: **pictures**, **shapes**
   picture's place and bounds, stretched to them: its place, its crop, its description and its order stay. One step of undo.
 - **Format > Save picture** saves the selected picture: one the file holds as a JPEG as its own bytes
   (`<document name> picture.jpg`), any other as a PNG of its pixels (`<document name> picture.png`) `(default)`. It
-  is an Editor's, with the Object tool; saving one in Viewing and Reviewing is not built yet.
+  is an Editor's, with the Object tool.
+- **Save picture in the context menu** `(default)`: a right-click or a long press on a picture, in any mode, offers
+  **Save picture** in the pages' context menu, saving the topmost picture under the pointer as Format > Save picture
+  does: as it stands now, with the edits drawn into the page. Everyone who may download the document has it; a Viewer
+  with downloading off has not. The picture is the one under the pointer as it last moved or pressed on the pages, so
+  the menu opened from the keyboard offers it too while the pointer rests on a picture; the pointer leaving the pages
+  forgets it. A page's pictures are read once the pointer first passes over it, so the item is known as the menu
+  opens.
 - **Crop** `(default)`: **Format > Crop** puts the selected picture into cropping, checked while it is: its eight
   handles cut its sides, its rotate handle hides and its outline as uncut shows dashed. A handle moves its side or
   corner in or back out, never past the picture as read nor nearer the opposite side than `PDF_OBJECT_MIN_SIZE_PT`;

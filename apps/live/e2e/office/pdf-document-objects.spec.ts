@@ -479,3 +479,50 @@ test('two shapes selected by a rectangle are aligned left, written and undone', 
   await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
   expectNoPageErrors(pageErrors);
 });
+
+// objects.md "Save picture in the context menu": in Reviewing, a right-click on the picture offers Save picture,
+// which saves it as the file holds it; on the shape beside it, the menu offers none.
+test('a picture is saved from the context menu outside Editing', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Objects.pdf', objectsPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
+  const perPoint = sheet.width / 612;
+  const at = (x: number, y: number) => ({
+    x: sheet.x + x * perPoint,
+    y: sheet.y + (792 - y) * perPoint,
+  });
+  const menu = page.getByRole('menu', { name: 'Context menu' });
+  const save = menu.getByRole('menuitem', { name: 'Save picture', exact: true });
+
+  // The red rectangle is no picture.
+  const shape = at(120, 625);
+  await page.mouse.move(shape.x - 5, shape.y);
+  await page.mouse.move(shape.x, shape.y);
+  await page.mouse.click(shape.x, shape.y, { button: 'right' });
+  await expect(menu).toBeVisible();
+  await expect(save).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // The blue picture, 300 to 420 across and 600 to 680 up.
+  const picture = at(360, 640);
+  await page.mouse.move(picture.x - 5, picture.y);
+  await expect
+    .poll(async () => {
+      await page.mouse.move(picture.x, picture.y);
+      await page.mouse.click(picture.x, picture.y, { button: 'right' });
+      const offered = await save.count();
+      if (!offered) await page.keyboard.press('Escape');
+      return offered;
+    })
+    .toBe(1);
+  await page.screenshot({ path: test.info().outputPath('pdf-picture-context-menu.png') });
+  const [saved] = await Promise.all([page.waitForEvent('download'), save.click()]);
+  expect(saved.suggestedFilename()).toBe('Objects picture.png');
+  expectNoPageErrors(pageErrors);
+});

@@ -465,6 +465,7 @@ export function PdfDocumentSurface({
         turns: viewer.view.turns,
         pagesElement,
         send: customStamps?.send ?? null,
+        copyOut: chrome?.copyOut ?? true,
       },
       ...{ readPicture: readStampPicture, documentName, onProblem: setProblem },
     },
