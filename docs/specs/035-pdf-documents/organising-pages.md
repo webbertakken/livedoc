@@ -10,8 +10,9 @@ thumbnails; reversing every page's order by Pages > Reverse order; the organise 
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
 margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and
 centred; Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and
-after pages. The Thumbnails panel widened into the grid, moving
-and copying between two PDF documents, and everything else below are not built.
+after pages; Combine files, of this PDF and PDF files from the computer. Add a LiveDoc document in Combine files, the
+Thumbnails panel widened into the grid, moving and copying between two PDF documents, and everything else below are
+not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -97,9 +98,9 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   under a bookmark named for the file, where **Include bookmarks** is ticked.
 - The pages inserted from another file are a blob named in the change: the other file's bytes are held, and the
   bake copies its pages across ([Live editing and storage](live-editing-and-storage.md#storage)).
-- **Combine files** (Pages > Combine files) takes several PDFs and LiveDoc documents (an office file joins once it is open in LiveDoc), lets their order and page
+- **Combine files** (Pages > Combine files…) takes several PDFs and LiveDoc documents, lets their order and page
   ranges be set in a list, and makes **a new PDF document** of them all, bookmarked by file; the sources are
-  unchanged.
+  unchanged ([Combining files](#combining-files)).
 - Inserting a web page by its address is left out ([Parity matrix](parity-matrix.md#left-out)).
 
 ## Deleting, extracting and replacing
@@ -252,6 +253,56 @@ after each of them.
   "Most MB a document is a number from 0.1 to 100." under its field. By file size, one document is refused once
   weighed. A bake refused, and a document refused part way, as Extract says them.
 
+## Combining files
+
+Pages > Combine files… makes a new PDF document of several files, this PDF first; every file stays as it is.
+An office file joins once it is open in LiveDoc.
+
+- Pages > Combine files… opens **Combine files** `(default)`: the list of files, this PDF first with every page;
+  **Add PDF files…**, the computer's file chooser for PDFs, several at once; **Add a LiveDoc document…**, another PDF
+  document, or a text document, a spreadsheet or a canvas tab written as PDF first, as Insert takes them; under the
+  list, what it makes, "Makes a PDF document of 23 pages."; the words "These files stay as they are."; and **Combine**
+  and **Cancel**. PDF files dropped on the dialog join as Add PDF files… adds them.
+- Each file is a row `(default)`: its name, and its pages, "14 pages"; **Pages**, a range as Print takes ("1-3, 8"),
+  empty for every page and showing "All"; and **Move up**, **Move down** and **Remove**, each named for its file
+  ("Move Scan up"). The first row's Move up and the last row's Move down are dimmed. A file added joins at the end.
+- A range's pages come in their own order, each once `(default)`. A range that is none is said under its field, as
+  Print says it, and Combine refuses until it is put right.
+- Combine is dimmed while the list holds fewer than two files, described "Add another file to combine.", and while a
+  file waits for its password `(default)`.
+- A file is read as it joins. One refused does not join, and an alert under the list says why, by its name
+  `(default)`: "notes.txt is not a PDF.", "scan.pdf is larger than 100 MB, the most LiveDoc holds for one file.",
+  "scan.pdf couldn't be read.". Past `PDF_COMBINE_MAX_FILES` files, or `PDF_COMBINE_MAX_BYTES` of files together,
+  the files past it do not join: "Combine takes at most 100 files.", "Combine takes at most 500 MB of files at once."
+- A protected file asks in its row `(default)`: "Protected. Enter its password to combine it.", a password field and
+  **Unlock**; a wrong one reads "That password didn't open Scan.". A file that asks not to have its pages organised
+  asks the same way for its permissions password: "This PDF asks not to have its pages organised. Enter its
+  permissions password to combine it.", a wrong one "That password didn't lift Scan's limits.". A password given is
+  used for this combine only, and kept nowhere.
+- **The new document** holds each file's pages chosen, in the list's order. This PDF's are the bake of it, every live
+  change in it, as an extracted document is; another file's are as the file has them.
+- What each file brings `(default)`: its pages, with their marks, links and fields, as an extracted document keeps
+  them. A field whose name a file before it took is renamed "name#2", then "name#3", the first name free. A signature
+  field comes empty, since a signature belongs to the file it signed. A link or bookmark to a named place leads to the
+  place's page and spot instead; the named places themselves stay behind. The files' PDF layers join. Their
+  structure, page labels, open actions, attachments, document scripts and properties stay behind, so the combined
+  document is untagged, and it is unprotected; its title is its name.
+- **Bookmarked by file** `(default)`: one top-level bookmark a file, titled with its name and leading to its first
+  page, open, holding the file's own bookmarks; those leading to pages not combined are left out as an extract leaves
+  them.
+- It is named for the first file, "Contract combined" `(default)`, filed beside this document and kept where it is,
+  as an extracted document is, and opened once made.
+- While it is made, Combine reads "Combining…" and the dialog waits `(default)`.
+- More than `PDF_MAX_PAGES` pages is refused before anything is made: "A PDF holds at most 100,000 pages.". A file
+  larger than `FILE_TAB_MAX_BYTES` is refused before it is stored, with the size it would have. A bake refused, and
+  the store's refusal, are said as Extract says them. A file the engine cannot combine is named: "Scan couldn't be
+  combined. Remove it, or try again." `(default)`.
+- Combine files is offered as Extract is: an Editor's or a Participant's where they may copy out and this file lets
+  its pages be organised.
+- The list is a list to assistive technology, each row named by its file. A move keeps focus on the button pressed
+  where it stays offered, else on the row's other move; a remove moves focus to the next row's Remove, or Add PDF
+  files… where none is. Each change is said politely: "2 files added.", "Scan moved up.", "Scan removed." `(default)`.
+
 ## Page labels
 
 - A page's **label** is what the file says the page is called ("iv", "12", "A-3"), apart from its place in the file.
@@ -320,6 +371,7 @@ after each of them.
 | `PDF_WHITE_MARGIN_MAX_PIXELS` | 4,000,000 | `(default)` The most pixels a page is drawn in to find its white margins       |
 | `PDF_DELETE_CONFIRM_PAGES`    | 10        | `(default)` Deleting more asks first                                           |
 | `PDF_COMBINE_MAX_FILES`       | 100       | `(default)` Files in one Combine                                               |
+| `PDF_COMBINE_MAX_BYTES`       | 500 MB    | `(default)` The files of one Combine together, before their pages are chosen   |
 | `PDF_SPLIT_MAX_PARTS`         | 500       | `(default)` Documents one Split or Extract makes; more asks for fewer          |
 | `PDF_ORGANISE_MIN_BOX_PX`     | 96        | `(default)` The organise view's smallest thumbnail box, CSS pixels             |
 | `PDF_ORGANISE_BOX_PX`         | 160       | `(default)` Its box as it first opens                                          |
@@ -330,11 +382,11 @@ any byte is written, with the size it would have.
 
 ## Share roles
 
-| Role            | Pages                                                                                                                   |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Editor**      | Everything here                                                                                                         |
-| **Participant** | Nothing; Extract and Split, which make new documents and change nothing here, where they may make documents `(default)` |
-| **Viewer**      | Nothing                                                                                                                 |
+| Role            | Pages                                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Editor**      | Everything here                                                                                                                        |
+| **Participant** | Nothing; Extract, Split and Combine files, which make new documents and change nothing here, where they may make documents `(default)` |
+| **Viewer**      | Nothing                                                                                                                                |
 
 ## Keyboard and accessibility
 
@@ -371,7 +423,12 @@ Labelled|Reversed>`,
     nothing drawn;
   - `[pdf] pages-held op=<cut|copy> count=<n>` as a cut or a copy holds pages;
   - `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask;
-  - `[pdf] combine files=<n> pages=<n> bytes=<n>`;
+  - `[pdf] combine files=<n> pages=<n> bytes=<n> ms=<n>` as a combine ends, and
+    `[pdf] combine-refused reason=<too-many-pages|too-large|file|bake|<refusal>>` where it stops;
+  - `[pdf] combine-file-refused reason=<not-a-pdf|file-too-large|unreadable|too-many|too-much|wrong-password>` as
+    Combine files leaves a file out, or keeps it waiting;
+  - the engine, as it combines files, `[pdf] pdfs-combined files=<n> pages=<n> renamed=<n> bookmarks=<n>`, and
+    `[pdf] pdfs-combine-refused file=<n>` naming the file it could not combine by its place in the list;
   - `[pdf] split by=<pages|bookmarks|after> parts=<n> made=<n> ms=<n>` as a split ends, and
     `[pdf] split-refused reason=<one|not-a-number|not-a-size|not-a-range|too-many|bake|cut|<refusal>> made=<n>` where it stops;
   - `[pdf] extract pages=<n> made=<n> deleted=<bool> ms=<n>` as an extract ends, and
@@ -410,3 +467,7 @@ Labelled|Reversed>`,
 | Pages a document not a number  | "Pages a document is a whole number, 1 or more." `(default)`                                       |
 | Extracting too many documents  | "Extract makes at most 500 PDF documents at once." `(default)`                                     |
 | An extract stopped part way    | "3 of 12 PDF documents were made." and what refused the next `(default)`                           |
+| Combining too many files       | "Combine takes at most 100 files." `(default)`                                                     |
+| Combining too many bytes       | "Combine takes at most 500 MB of files at once." `(default)`                                       |
+| A file to combine is no PDF    | "notes.txt is not a PDF." `(default)`                                                              |
+| A file that cannot be combined | "Scan couldn't be combined. Remove it, or try again." `(default)`                                  |

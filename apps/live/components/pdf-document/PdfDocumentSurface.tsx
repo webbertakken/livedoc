@@ -135,6 +135,7 @@ import { PdfPageCropDialogs } from './PdfPageCropDialogs';
 import { PdfPageResizeDialogs } from './PdfPageResizeDialogs';
 import { PdfPageExtractDialogs } from './PdfPageExtractDialogs';
 import { PdfPageSplitDialogs } from './PdfPageSplitDialogs';
+import { PdfCombineFilesDialogs } from './PdfCombineFilesDialogs';
 import { PdfPageInsertDialogs } from './PdfPageInsertDialogs';
 import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
@@ -436,10 +437,11 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
   });
 
-  // organising-pages.md "Deleting, extracting and replacing", "Splitting": Extract and Split, new PDF documents.
+  // organising-pages.md "Deleting, extracting and replacing", "Splitting", "Combining files": new PDF documents.
   const {
     extracts,
     splits,
+    combines,
     actions: pageActions,
   } = usePdfPagesOut({
     ready,
@@ -1078,6 +1080,7 @@ export function PdfDocumentSurface({
       <PdfPageResizeDialogs resizes={pageOrganising.resizes} />
       <PdfPageExtractDialogs extracts={extracts} />
       <PdfPageSplitDialogs splits={splits} />
+      <PdfCombineFilesDialogs combines={combines} />
       <PdfPageInsertDialogs inserts={pageOrganising.inserts} />
       <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />

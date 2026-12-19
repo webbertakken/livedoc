@@ -1957,13 +1957,14 @@ export const PDF_PAGES_ADDED = chart(
   { types: ['Pages.Blank'], rising: 'good' },
 );
 
-// organising-pages.md "Deleting, extracting and replacing": new PDF documents made of a PDF's pages, by how.
+// organising-pages.md "Deleting, extracting and replacing", "Splitting", "Combining files": new PDF documents made of a
+// PDF's pages, by how.
 export const PDF_DOCUMENTS_FROM_PAGES = chart(
   'Pdf',
   'Created',
   'PDF Documents Made From Pages',
   'New PDF documents made of a PDF document’s pages, by how they were made.',
-  { types: ['Extract', 'Split'], rising: 'good' },
+  { types: ['Extract', 'Split', 'Combine'], rising: 'good' },
 );
 
 // organising-pages.md "The organise view": the grid of thumbnails opened in Editing.

@@ -41,6 +41,7 @@ import {
   PAGES_RESIZE,
   PAGES_EXTRACT,
   PAGES_SPLIT,
+  COMBINE_FILES,
   PAGES_DUPLICATE,
   PAGES_INSERT_BLANK,
   PAGES_REVERSE,
@@ -308,6 +309,8 @@ describe("a PDF document's menus and toolbar", () => {
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").
     PAGES_SPLIT,
+    // usePdfCombineFiles.ts: Pages > Combine files… (organising-pages.md "Combining files").
+    COMBINE_FILES,
     // usePdfOrganiseView.ts: Pages > Organise pages and its toolbar button (organising-pages.md "The organise view").
     ORGANISE_PAGES,
     COPY,
