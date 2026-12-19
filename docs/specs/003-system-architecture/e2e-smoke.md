@@ -45,7 +45,7 @@ spread over parallel jobs so the wall time is the slowest job, not the sum:
 | **Sites audit**     | live, help, telemetry | `test:e2e:sites` but the marketing site: the `sites` project, `optical-audit-sites.spec.ts`; then the `armed` and `self-hosted` projects         |
 | **Marketing audit** | live, then marketing  | `test:e2e:sites` for the marketing site alone                                                                                                    |
 | **Signed-in specs** | live                  | the `account` project ([Signed-in specs](#signed-in-specs)), then the `workbench` project                                                        |
-| **Office files**    | live                  | `test:e2e:office`: the `office` project, the specs in `apps/live/e2e/office/` ([Office files](#office-files))                                    |
+| **Office files**    | live                  | `test:e2e:office`: the `office` project, the specs in `apps/live/e2e/office/`, in 3 shards ([Office files](#office-files))                       |
 
 Only the sites and marketing audits open help, telemetry and marketing, so only their jobs pay for those builds.
 Marketing has a job of its own: its licences page runs Next's analyzer in each other app, the longest build of all
@@ -297,12 +297,13 @@ saved again and opened back unchanged. LibreOffice's Writer and Calc are the one
 install needs; every other job keeps its no-install image. Each call to `soffice` has its own profile, so the specs
 run in parallel.
 
-- The job checks the written files first (about 3.5 minutes), then builds and runs the specs (318 specs, about 17 to
-  21 minutes).
-- It runs 20 to 25 minutes in all (main, 2026-11-28), so its job timeout is 40 minutes: a guard against a hung run,
-  not a budget.
+- The specs run in 3 shards (`Office files shard N/3`), each installing LibreOffice and building the app; the first
+  also checks the written files (about 9 minutes with its setup). One shard ran 529 specs in about 31 minutes
+  (2026-12-19), past its 40-minute guard once the setup was counted, which is why they are sharded.
+- Each shard's timeout is 30 minutes: a guard against a hung shard, not a budget.
+- The required check is **Office files**, a job of a few seconds that needs every shard and passes only where all
+  passed; a cancelled or skipped shard fails it. So adding a shard never renames the required check.
 - **Open:** the job misses the gate's 5-minute wall time ([When it runs](#when-it-runs)).
-- Sharding it, as the smoke shards are, renames its required check, so it waits on a change to the `main` ruleset.
 
 ## No uncaught errors
 
