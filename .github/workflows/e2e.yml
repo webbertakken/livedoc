@@ -218,16 +218,21 @@ jobs:
   # wrote to LibreOffice and open what LibreOffice saved. The same build as the shards; LibreOffice's Writer and Calc come
   # from apt, cached as .deb files, so this job runs the image as root, which installing needs. First, every file the text document
   # and the sheets packages write is checked against the ODF and OOXML schemas with Jing (Java from apt) and reopened by
-  # LibreOffice.
+  # LibreOffice. The specs run in shards, the files checked in the first; the Office files job below reports them as one.
   office:
-    name: Office files
+    name: Office files shard ${{ matrix.shard }}/${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    # A guard against a hung run, sized above the job's measured 20 to 25 minutes (docs/specs/003-system-architecture/
+    # A guard against a hung shard, sized above the first shard's measured minutes (docs/specs/003-system-architecture/
     # e2e-smoke.md "Office files"); the job's 5-minute gate gap is open there.
-    timeout-minutes: 40
+    timeout-minutes: 30
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
       options: --ipc=host
+    strategy:
+      # Every shard reports, so one failing shard never hides another's failures.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -259,6 +264,7 @@ jobs:
       # The schemas and Jing, pinned by their checksums in the script, kept between runs: a cached run reaches no
       # outside host (OASIS, ECMA, Maven), so a publisher's bad minute cannot fail the check.
       - name: Restore the office schemas
+        if: matrix.shard == 1
         id: office-schemas
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -266,16 +272,19 @@ jobs:
           key: office-schemas-${{ hashFiles('packages/office-packages/scripts/fetch-office-schemas.sh') }}
 
       - name: Validate written files against the ODF and OOXML schemas
+        if: matrix.shard == 1
         shell: bash
         run: OFFICE_SCHEMAS_DIR="$GITHUB_WORKSPACE/.office-schemas" pnpm --filter @livedoc/text-documents validate:files
 
       - name: Validate written spreadsheets against the ODF and OOXML schemas
+        if: matrix.shard == 1
         shell: bash
         run: OFFICE_SCHEMAS_DIR="$GITHUB_WORKSPACE/.office-schemas" pnpm --filter @livedoc/sheets validate:files
 
       # The wider PDF corpus and the second renderer, pinned by their checksums in the script, kept between runs: a
       # cached run reaches no outside host (GitHub's raw files, the npm registry).
       - name: Restore the PDF corpus
+        if: matrix.shard == 1
         id: pdf-corpus
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -286,12 +295,13 @@ jobs:
       # first page held against PDF.js's, and written as an addition and as a rewrite, through qpdf and poppler's
       # pdfsig; a missing tool fails the step.
       - name: Validate read and written PDFs with qpdf, pdfsig and a second renderer
+        if: matrix.shard == 1
         shell: bash
         run: PDF_CORPUS_DIR="$GITHUB_WORKSPACE/.pdf-corpus" pnpm --filter @livedoc/pdf-documents validate:files
 
       # Saved once fetched and unpacked, whatever the validation found.
       - name: Save the PDF corpus
-        if: always() && steps.pdf-corpus.outputs.cache-hit != 'true' && hashFiles('.pdf-corpus/oracle/node_modules/.unpacked') != ''
+        if: always() && matrix.shard == 1 && steps.pdf-corpus.outputs.cache-hit != 'true' && hashFiles('.pdf-corpus/oracle/node_modules/.unpacked') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .pdf-corpus
@@ -299,7 +309,7 @@ jobs:
 
       # Saved once fetched and checked, whatever the validation found, so no failing step costs the next run its cache.
       - name: Save the office schemas
-        if: always() && steps.office-schemas.outputs.cache-hit != 'true' && hashFiles('.office-schemas/ooxml/wml.rnc') != ''
+        if: always() && matrix.shard == 1 && steps.office-schemas.outputs.cache-hit != 'true' && hashFiles('.office-schemas/ooxml/wml.rnc') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .office-schemas
@@ -317,17 +327,32 @@ jobs:
         run: bash scripts/next-build-cold-retry.sh pnpm --filter @livedoc/live build
 
       - name: Run office specs
-        run: pnpm --filter @livedoc/live test:e2e:office
+        run: pnpm --filter @livedoc/live test:e2e:office --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Upload report with traces
         if: always() && hashFiles('apps/live/test-results/**/trace.zip', 'apps/live/playwright-report/data/*.zip') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-office
+          name: playwright-report-office-${{ matrix.shard }}
           path: |
             apps/live/playwright-report
             apps/live/test-results
           retention-days: 7
+
+  # The required check: green only where every Office files shard passed. A skipped or cancelled shard fails it.
+  office-files:
+    name: Office files
+    needs: office
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every shard passed
+        env:
+          RESULT: ${{ needs.office.result }}
+        run: |
+          echo "Office files shards: $RESULT"
+          test "$RESULT" = success
 
   # The signed-in specs (docs/specs/003-system-architecture/e2e-smoke.md "Signed-in specs"): the same build as
   # the shards, against a stack with sign-in on, where each spec signs in for real with an email code from the
