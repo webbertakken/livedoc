@@ -2,11 +2,10 @@
 
 // Pasting pages held in another PDF document (docs/specs/035-pdf-documents/organising-pages.md "Moving and
 // duplicating": Between two PDF documents): an Editor's, in Editing, where the deployment keeps files. The pages are
-// read from the document they came from, kept as a blob of this one and inserted after the page pasted on, as Insert
+// read from the document they came from, kept as a blob of this one and inserted at the gap pasted or dropped on, as Insert
 // from a LiveDoc document inserts them: one undo step, through Editing's question on a signed file, said as Insert
 // says it. A cut pasted so asks the document it came from to delete them; where it is not open, they stay there too.
 import { useCallback, useMemo, useRef } from 'react';
-import type { PageName } from '@livedoc/pdf-documents';
 import { useToast } from '@/hooks/ui/useToast';
 import { debugLog } from '@/lib/debug-log';
 import type { FieldPictureSend } from './pdf-field-picture';
@@ -25,8 +24,8 @@ import type { PdfPageInserts } from './usePdfPageInserts';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
 
-/** Pastes pages held in another PDF document after the page named; null where they may not be pasted here. */
-export type PdfPagesBetween = ((held: HeldPages, after: PageName) => Promise<void>) | null;
+/** Puts pages held in another PDF document at the gap `to` (0 before the first); null where they may not go here. */
+export type PdfPagesBetween = ((held: HeldPages, to: number) => Promise<void>) | null;
 
 export function usePdfPagesBetween({
   ready,
@@ -52,7 +51,7 @@ export function usePdfPagesBetween({
   const offered = inserts.canInsert && send !== null && ready !== null;
 
   const paste = useCallback(
-    async (held: HeldPages, after: PageName) => {
+    async (held: HeldPages, to: number) => {
       if (!ready || !send || pasting.current) return;
       const { name } = held.from;
       if (!held.copyOut) {
@@ -75,8 +74,10 @@ export function usePdfPagesBetween({
           toast.error(kept.said);
           return;
         }
-        const at = ready.pages.findIndex((page) => page.name === after);
-        if (at < 0) return;
+        // A gap past the pages shown since the paste began takes nothing.
+        if (to > ready.pages.length) return;
+        const where = to === 0 ? 'before' : 'after';
+        const at = to === 0 ? 0 : to - 1;
         // A cut is held once: the pages it moved are here now.
         if (held.op === 'cut') store.drop(held.id);
         inserts.guard(() => {
@@ -88,12 +89,12 @@ export function usePdfPagesBetween({
               pages: ready.pages,
             },
             at,
-            'after',
+            where,
             kept.key,
             Array.from({ length: read.count }, (_, index) => index),
             'LiveDoc',
           );
-          inserts.land(inserted, () => PdfInsertFromPdfCopy.inserted(read.count, 'after', at));
+          inserts.land(inserted, () => PdfInsertFromPdfCopy.inserted(read.count, where, at));
           if (!inserted?.ok) return;
           const moved = held.op === 'cut';
           debugLog(

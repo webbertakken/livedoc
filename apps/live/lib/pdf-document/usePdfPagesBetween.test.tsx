@@ -86,7 +86,7 @@ beforeEach(() => {
 describe('usePdfPagesBetween', () => {
   it('pastes copies of pages held in another PDF document after the page, kept as a blob here', async () => {
     const { doc, hook, send, store, order } = setUp();
-    await act(() => hook.result.current.paste!(heldOf('copy'), NAMES[0]!));
+    await act(() => hook.result.current.paste!(heldOf('copy'), 1));
     const key = await blobKeyOf(PLAIN.slice());
     expect(send).toHaveBeenCalledWith(key, PLAIN);
     const now = order();
@@ -105,30 +105,37 @@ describe('usePdfPagesBetween', () => {
 
   it('moves a cut: let go of here, taken from where it came', async () => {
     const { hook, store, order } = setUp();
-    await act(() => hook.result.current.paste!(heldOf('cut'), NAMES[2]!));
+    await act(() => hook.result.current.paste!(heldOf('cut'), 3));
     expect(order()).toHaveLength(5);
     expect(store.drop).toHaveBeenCalledWith('hold-cut');
     expect(store.take).toHaveBeenCalledWith(heldOf('cut'));
     expect(toast.info).not.toHaveBeenCalled();
   });
 
+  it('puts pages dropped before the first page at the start', async () => {
+    const { hook, order } = setUp();
+    await act(() => hook.result.current.paste!(heldOf('copy'), 0));
+    expect(order().slice(2)).toEqual(NAMES);
+    expect(hook.result.current.inserts.said).toBe('2 pages inserted before page 1.');
+  });
+
   it('says a cut whose document is not open stays there too', async () => {
     const { hook } = setUp({ taken: false });
-    await act(() => hook.result.current.paste!(heldOf('cut'), NAMES[0]!));
+    await act(() => hook.result.current.paste!(heldOf('cut'), 1));
     expect(toast.info).toHaveBeenCalledWith("Contract isn't open, so its pages stay there too.");
     expect(debugLog).toHaveBeenCalledWith('[pdf] pages-refused reason=source-closed');
   });
 
   it('refuses pages that may not be copied out, a protected document and pages since gone', async () => {
     const { hook, order, send } = setUp({ deps: depsOf({ ok: false, needsPassword: true }) });
-    await act(() => hook.result.current.paste!(heldOf('copy', false), NAMES[0]!));
+    await act(() => hook.result.current.paste!(heldOf('copy', false), 1));
     expect(toast.error).toHaveBeenLastCalledWith("Contract's pages can't be copied out of it.");
-    await act(() => hook.result.current.paste!(heldOf('copy'), NAMES[0]!));
+    await act(() => hook.result.current.paste!(heldOf('copy'), 1));
     expect(toast.error).toHaveBeenLastCalledWith(
       'Contract is protected. Insert its pages from Insert, which asks its password.',
     );
     const gone = setUp({ deps: depsOf({ ok: true, pages: [] } as never) });
-    await act(() => gone.hook.result.current.paste!(heldOf('copy'), NAMES[0]!));
+    await act(() => gone.hook.result.current.paste!(heldOf('copy'), 1));
     expect(toast.info).toHaveBeenCalledWith('Cut a page or copy one first.');
     expect(order()).toHaveLength(3);
     expect(send).not.toHaveBeenCalled();
@@ -137,20 +144,20 @@ describe('usePdfPagesBetween', () => {
   it('lets a second paste wait for the first, and pastes nothing after a page since gone', async () => {
     const { hook, order, send } = setUp();
     await act(async () => {
-      const first = hook.result.current.paste!(heldOf('copy'), NAMES[0]!);
-      await hook.result.current.paste!(heldOf('copy'), NAMES[1]!);
+      const first = hook.result.current.paste!(heldOf('copy'), 1);
+      await hook.result.current.paste!(heldOf('copy'), 2);
       await first;
     });
     expect(send).toHaveBeenCalledTimes(1);
     expect(order()).toHaveLength(5);
-    await act(() => hook.result.current.paste!(heldOf('copy'), PageName.ofObject(77)));
+    await act(() => hook.result.current.paste!(heldOf('copy'), 99));
     expect(order()).toHaveLength(5);
   });
 
   it('says pages that could not be kept here', async () => {
     const { hook, send, order } = setUp();
     send.mockRejectedValueOnce(new Error('offline'));
-    await act(() => hook.result.current.paste!(heldOf('copy'), NAMES[0]!));
+    await act(() => hook.result.current.paste!(heldOf('copy'), 1));
     expect(toast.error).toHaveBeenCalledWith("The PDF couldn't be kept. Try again.");
     expect(order()).toHaveLength(3);
   });

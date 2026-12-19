@@ -15,7 +15,6 @@ import {
   useId,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
   type DragEvent,
   type KeyboardEvent,
@@ -27,19 +26,14 @@ import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import { usePdfPresencePeers, type PdfPresencePeer } from '@/lib/pdf-document/pdf-presence-store';
 import { PdfThumbnailCopy, thumbnailSize } from '@/lib/pdf-document/pdf-thumbnails';
 import { usePdfThumbnailPicture } from '@/lib/pdf-document/usePdfThumbnailPicture';
+import { usePdfPageDrag, type PdfPageDragActions } from '@/lib/pdf-document/usePdfPageDrag';
 import { HELD_MARGIN, NEAR_MARGIN, useWithin } from '@/lib/pdf-document/useWithin';
 import { PdfThumbnailPicture } from './PdfThumbnailPicture';
 
 const NOBODY: readonly PdfPresencePeer[] = [];
-/** What a dragged thumbnail carries: its page's name, never its content. */
-const PAGE_DRAG = 'application/x-livedoc-pdf-page';
 
 /** What an Editor in Editing does to pages from their thumbnails; each absent where it may not be done here. */
-export type PdfThumbnailActions = {
-  /** Moves the pages named to the gap `to` (0 before the first). */
-  readonly onMove?: (pages: readonly PageName[], to: number) => void;
-  /** Copies the pages named to the gap `to`. */
-  readonly onDuplicate?: (pages: readonly PageName[], to: number) => void;
+export type PdfThumbnailActions = PdfPageDragActions & {
   /** Deletes the pages named. */
   readonly onDelete?: (pages: readonly PageName[]) => void;
   /** Holds the pages named for a paste, cut or copied. */
@@ -61,6 +55,8 @@ export function PdfThumbnails({
   onDelete,
   onHold,
   onPaste,
+  onCarry,
+  onDropPages,
 }: {
   tabId: string;
   pages: readonly PageInfo[];
@@ -73,31 +69,24 @@ export function PdfThumbnails({
   marks: PdfMarksStore;
 } & PdfThumbnailActions) {
   // The page being dragged, and the gap it would land in, shown by a line.
-  const [dragging, setDragging] = useState<PageName | null>(null);
-  const [gap, setGap] = useState<number | null>(null);
-  const endDrag = useCallback(() => {
-    setDragging(null);
-    setGap(null);
-  }, []);
-  const startDrag = useCallback((name: PageName, event: DragEvent<HTMLButtonElement>) => {
-    event.dataTransfer.setData(PAGE_DRAG, name);
-    event.dataTransfer.effectAllowed = 'copyMove';
-    setDragging(name);
-  }, []);
-  const dragOver = (event: DragEvent<HTMLLIElement>, index: number) => {
-    if (!onMove || !dragging) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = event.altKey && onDuplicate ? 'copy' : 'move';
-    const box = event.currentTarget.getBoundingClientRect();
-    setGap(event.clientY < box.top + box.height / 2 ? index : index + 1);
-  };
-  const drop = (event: DragEvent<HTMLElement>) => {
-    if (!onMove || !dragging || gap === null) return;
-    event.preventDefault();
-    if (event.altKey && onDuplicate) onDuplicate([dragging], gap);
-    else onMove([dragging], gap);
-    endDrag();
-  };
+  const {
+    gap,
+    startDrag: carry,
+    dragOver,
+    drop,
+    endDrag,
+    dragLeave,
+  } = usePdfPageDrag({
+    onMove,
+    onDuplicate,
+    onCarry,
+    onDropPages,
+    axis: 'y',
+  });
+  const startDrag = useCallback(
+    (name: PageName, event: DragEvent<HTMLButtonElement>) => carry([name], event),
+    [carry],
+  );
   // The panel's body scrolls the list: it is the view the thumbnails are drawn near.
   const scroller = useRef<HTMLElement | null>(null);
   const list = useRef<HTMLOListElement | null>(null);
@@ -172,6 +161,7 @@ export function PdfThumbnails({
       ref={attach}
       aria-label="Pages"
       onKeyDown={onKeyDown}
+      onDragLeave={dragLeave}
       className="flex flex-col items-center gap-3 py-2"
     >
       {pages.map((info, index) => (

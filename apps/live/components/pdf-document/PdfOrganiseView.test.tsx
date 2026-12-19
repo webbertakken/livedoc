@@ -12,6 +12,7 @@ import { ORGANISE_PAGES, PAGES_DELETE, PAGES_INSERT_BLANK } from '@/lib/pdf-docu
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import { resetPdfPresenceForTests } from '@/lib/pdf-document/pdf-presence-store';
 import { usePdfOrganiseView } from '@/lib/pdf-document/usePdfOrganiseView';
+import { PAGES_DRAG } from '@/lib/pdf-document/usePdfPageDrag';
 import { PdfOrganiseView } from './PdfOrganiseView';
 import type { PdfThumbnailActions } from './PdfThumbnails';
 
@@ -107,7 +108,7 @@ function Harness({
   );
 }
 
-function show() {
+function show(extra: Partial<PdfThumbnailActions> = {}) {
   const actions = {
     [PAGES_DELETE]: { run: vi.fn() },
     [PAGES_INSERT_BLANK]: { run: vi.fn() },
@@ -118,6 +119,7 @@ function show() {
     onDelete: vi.fn(),
     onHold: vi.fn(),
     onPaste: vi.fn(),
+    ...extra,
   };
   const onOpenPage = vi.fn();
   render(<Harness actions={actions} pageActions={pageActions} onOpenPage={onOpenPage} />);
@@ -244,6 +246,52 @@ describe('the organise view', () => {
     drag('dragOver', cells()[1]!, { clientX: -10 });
     drag('drop', cells()[1]!, { altKey: true });
     expect(pageActions.onDuplicate).toHaveBeenCalledWith([NAMES[0]], 1);
+  });
+
+  it('carries a drag to another PDF document, and takes one from another as a paste', () => {
+    const held = {
+      id: 'drag',
+      op: 'cut' as const,
+      from: {
+        ownerId: 'ada',
+        documentId: 'contract',
+        tabId: 'pdf',
+        shareCode: null,
+        name: 'Contract',
+      },
+      pages: [NAMES[0]!],
+      copyOut: true,
+    };
+    const onCarry = vi.fn(() => held);
+    const onDropPages = vi.fn();
+    show({ onCarry, onDropPages });
+    const out = { setData: vi.fn(), effectAllowed: '', dropEffect: '' };
+    fireEvent.dragStart(cells()[0]!, { dataTransfer: out });
+    expect(onCarry).toHaveBeenCalledWith([NAMES[0]]);
+    expect(out.setData).toHaveBeenCalledWith(PAGES_DRAG, JSON.stringify(held));
+    fireEvent.dragEnd(cells()[0]!, { dataTransfer: out });
+    // A drag from another document carries its pages; the line shows where they land.
+    const theirs = {
+      types: [PAGES_DRAG],
+      getData: (type: string) => (type === PAGES_DRAG ? JSON.stringify(held) : ''),
+      dropEffect: '',
+    };
+    const over = createEvent.dragOver(cells()[2]!, { dataTransfer: theirs });
+    Object.defineProperty(over, 'clientX', { value: 10 });
+    fireEvent(cells()[2]!, over);
+    expect(document.querySelector('[data-pdf-organise-gap]')).not.toBeNull();
+    const drop = createEvent.drop(cells()[2]!, { dataTransfer: theirs });
+    Object.defineProperty(drop, 'altKey', { value: true });
+    fireEvent(cells()[2]!, drop);
+    expect(onDropPages).toHaveBeenCalledWith(held, 3, true);
+    // One that leaves the grid takes its line with it.
+    fireEvent(cells()[0]!, over);
+    fireEvent.dragLeave(screen.getByRole('grid'), { relatedTarget: document.body });
+    expect(document.querySelector('[data-pdf-organise-gap]')).toBeNull();
+    // A drag that carries no pages is not taken.
+    const files = createEvent.dragOver(cells()[1]!, { dataTransfer: { types: ['Files'] } });
+    fireEvent(cells()[1]!, files);
+    expect(document.querySelector('[data-pdf-organise-gap]')).toBeNull();
   });
 
   it('selects the pages a box from empty space touches', () => {
