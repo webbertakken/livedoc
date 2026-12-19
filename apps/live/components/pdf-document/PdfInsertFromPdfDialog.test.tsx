@@ -26,6 +26,8 @@ function fromPdfOf(over: Partial<PdfInsertFromPdf> = {}): PdfInsertFromPdf {
     chooseDocument: vi.fn(),
     file: null,
     range: '',
+    includeBookmarks: true,
+    setIncludeBookmarks: vi.fn(),
     reading: false,
     busy: false,
     problem: null,
@@ -60,6 +62,16 @@ describe('PdfInsertFromPdfDialog', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'At the end' }));
     fireEvent.click(insertButton());
     expect(fromPdf.insert).toHaveBeenCalledWith('end');
+  });
+
+  // organising-pages.md "Inserting": Include bookmarks, ticked as the dialog opens.
+  it('offers Include bookmarks, ticked, and passes on a change to it', () => {
+    const fromPdf = fromPdfOf({ file: FILE });
+    render(<PdfInsertFromPdfDialog fromPdf={fromPdf} />);
+    const box = screen.getByRole('checkbox', { name: 'Include bookmarks' });
+    expect(box).toHaveProperty('checked', true);
+    fireEvent.click(box);
+    expect(fromPdf.setIncludeBookmarks).toHaveBeenCalledWith(false);
   });
 
   it('says a range that is none under its field, Insert dimmed', () => {

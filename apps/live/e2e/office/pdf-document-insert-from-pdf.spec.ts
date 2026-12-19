@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
+import { outlinePdf, pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, mintSignedGuest, test } from '../fixtures';
 import { asGuest } from '../home-seed';
 import { officeMenuItem } from './office-menus';
@@ -137,5 +137,62 @@ test('Insert from a LiveDoc document puts another PDF document’s pages chosen 
   await expect.poll(() => shownCount(page)).toBe(5);
   await expect(said(page)).toHaveText('2 pages inserted at the end.');
   expect(await downloadedPages(page)).toEqual(['1', '2', '3', '4', '5']);
+  expectNoPageErrors(pageErrors);
+});
+
+// organising-pages.md "Inserting": Include bookmarks puts the file's bookmarks under one named for it; undone, gone.
+test('Insert from a PDF brings the file’s bookmarks under one named for it', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Contract.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Pages', 'Insert', 'From a PDF…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Insert pages from a PDF' });
+  await dialog.getByLabel('Choose a PDF…').setInputFiles({
+    name: 'Book.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(outlinePdf()),
+  });
+  await expect(dialog.getByText('Book.pdf, 2 pages')).toBeVisible();
+  await expect(dialog.getByRole('checkbox', { name: 'Include bookmarks' })).toBeChecked();
+  await dialog.getByRole('radio', { name: 'At the end' }).check();
+  await page.screenshot({ path: test.info().outputPath('pdf-insert-bookmarks-dialog.png') });
+  await dialog.getByRole('button', { name: 'Insert' }).click();
+  await expect(said(page)).toHaveText('2 pages inserted at the end.');
+
+  const outlineButton = page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Outline' });
+  if ((await outlineButton.getAttribute('aria-pressed')) !== 'true') await outlineButton.click();
+  const tree = page.getByRole('tree', { name: 'Bookmarks' });
+  await expect(tree.getByRole('treeitem')).toHaveText(['Book']);
+  await tree.getByRole('treeitem', { name: 'Book', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tree.getByRole('treeitem')).toHaveText([
+    'Book',
+    'Chapter 1',
+    'Website',
+    'Run it',
+    'Elsewhere',
+  ]);
+  // The branch leads to the first page inserted: page 3 of 4.
+  await tree.getByRole('treeitem', { name: 'Book', exact: true }).click();
+  await expect(
+    page.getByRole('group', { name: 'Page and zoom' }).getByRole('textbox', { name: 'Page' }),
+  ).toHaveValue('3');
+  await page.screenshot({ path: test.info().outputPath('pdf-insert-bookmarks-outline.png') });
+
+  // One undo step takes the pages and their bookmarks away.
+  await (await officeMenuItem(page, ['Edit', 'Undo'])).click();
+  await expect(tree.getByRole('treeitem', { name: 'Book', exact: true })).toHaveCount(0);
   expectNoPageErrors(pageErrors);
 });

@@ -65,7 +65,7 @@ describe('writing pages of another file', () => {
       files(),
     );
     expect(written?.inserted).toMatchObject({ count: 2, lost: 0, files: { files: 1, pages: 2 } });
-    expect(logged).toContain('[pdf] pages-inserted-files files=1 pages=2 renamed=1');
+    expect(logged).toContain('[pdf] pages-inserted-files files=1 pages=2 renamed=1 bookmarks=0');
     const pdf = (await openWriter(written!.bytes, null))!;
     expect(pageNamesOf(pdf, written!.inserted.names)).toEqual(['p:3', 'n:a', 'n:b']);
     const fields = (pdf.getForm()?.getFields() ?? []).map(({ name }) => name).sort();
@@ -156,5 +156,143 @@ describe('pages of another file in the engine', () => {
     const again = await check.open(baked.bytes);
     expect(again.ok && again.pages).toHaveLength(3);
     expect((await check.pageText(2))?.text).toContain('Other page three');
+  });
+});
+
+// organising-pages.md "Inserting": Include bookmarks; "In the file": a branch after the outline's last bookmark.
+describe('the bookmarks of a file inserted', () => {
+  const MARKED = 'e'.repeat(64) as BlobKey;
+
+  /** Two pages; "Intro" leads to the first, "Detail" to the second, holding "Deep", which leads to it too. */
+  const marked = () =>
+    rawPdf([
+      '<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 300 300] >>',
+      '<< /Type /Page /Parent 2 0 R >>',
+      '<< /Type /Page /Parent 2 0 R >>',
+      '<< /Type /Outlines /First 6 0 R /Last 7 0 R /Count 3 >>',
+      '<< /Title (Intro) /Parent 5 0 R /Next 7 0 R /Dest [3 0 R /Fit] >>',
+      '<< /Title (Detail) /Parent 5 0 R /Prev 6 0 R /First 8 0 R /Last 8 0 R /Count 1 /Dest [4 0 R /Fit] >>',
+      '<< /Title (Deep) /Parent 7 0 R /Dest [4 0 R /XYZ 0 200 0] >>',
+    ]);
+
+  /** One page with one bookmark, "Mine", to it. */
+  const ownMarked = () =>
+    rawPdf([
+      '<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 400 500] >>',
+      '<< /Type /Page /Parent 2 0 R >>',
+      '<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count 1 >>',
+      '<< /Title (Mine) /Parent 4 0 R /Dest [3 0 R /Fit] >>',
+    ]);
+
+  async function outlineOf(
+    stored: Uint8Array<ArrayBuffer>,
+    inserted: readonly { name: `n:${string}`; index: number; bookmark?: string }[],
+  ) {
+    const logged: string[] = [];
+    const written = await withPagesWritten(
+      stored,
+      null,
+      () => ({
+        inserted: inserted.map(({ name, index, bookmark }) => ({
+          name,
+          from: { file: MARKED, index },
+          copy: 2,
+          ...(bookmark ? { bookmark } : {}),
+        })),
+      }),
+      (line) => logged.push(line),
+      new Map([[MARKED, marked()]]),
+    );
+    const engine = await createPdfEngine({ wasm: readerWasm() });
+    const read = await engine.open(written!.bytes);
+    if (!read.ok) throw new Error('the written file did not open');
+    const { items } = await engine.outline();
+    // Where each bookmark leads, by the page's place in the written file.
+    const at = (target: unknown) =>
+      read.pages.findIndex(({ name }) => name === (target as { page?: string } | null)?.page);
+    return {
+      logged,
+      items: items.map(({ title, depth, target }) => ({ title, depth, page: at(target) })),
+    };
+  }
+
+  it('puts them under a bookmark of its title to the first page, those to pages not inserted left out', async () => {
+    const { logged, items } = await outlineOf(target(), [
+      { name: 'n:a', index: 1, bookmark: 'Report' },
+    ]);
+    expect(items.map(({ title, depth }) => [title, depth])).toEqual([
+      ['Report', 0],
+      ['Detail', 1],
+      ['Deep', 2],
+    ]);
+    expect(items.map(({ page }) => page)).toEqual([1, 1, 1]);
+    expect(logged).toContain('[pdf] pages-inserted-files files=1 pages=1 renamed=0 bookmarks=3');
+  });
+
+  it('puts the branch after the file’s own last bookmark, leading to the page that asks', async () => {
+    const { items } = await outlineOf(ownMarked(), [
+      { name: 'n:b', index: 1 },
+      { name: 'n:a', index: 0, bookmark: 'Report' },
+    ]);
+    expect(items.map(({ title, depth }) => [title, depth])).toEqual([
+      ['Mine', 0],
+      ['Report', 0],
+      ['Intro', 1],
+      ['Detail', 1],
+      ['Deep', 2],
+    ]);
+    // n:a (the file's first page) is written first of the two: the second page of the file written.
+    expect(items.map(({ page }) => page)).toEqual([0, 1, 1, 2, 2]);
+  });
+
+  it('leaves the bookmarks behind where no page asks for them', async () => {
+    const { logged, items } = await outlineOf(ownMarked(), [{ name: 'n:a', index: 0 }]);
+    expect(items.map(({ title }) => title)).toEqual(['Mine']);
+    expect(logged).toContain('[pdf] pages-inserted-files files=1 pages=1 renamed=0 bookmarks=0');
+  });
+});
+
+describe('the bookmarks of a file inserted, in the engine', () => {
+  const MARKED = 'e'.repeat(64) as BlobKey;
+  const marked = () =>
+    rawPdf([
+      '<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 300 300] >>',
+      '<< /Type /Page /Parent 2 0 R >>',
+      '<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count 1 >>',
+      '<< /Title (Theirs) /Parent 4 0 R /Dest [3 0 R /Fit] >>',
+    ]);
+
+  it('shows the branch once the insert asks for it, leading to the inserted page, and drops it on undo', async () => {
+    const engine = await createPdfEngine({ wasm: readerWasm() });
+    const read = await engine.open(target());
+    if (!read.ok) throw new Error('the fixture did not open');
+    const names = read.pages.map(({ name }) => name);
+    const doc = PdfLiveChanges.load();
+    const rank = PageOrder.insertRanks(PageOrder.ranked(names, new Map()), 1, 1).ranks[0]!;
+    PdfChangeset.apply(doc, [
+      PdfChange.insertPage('n:a', {
+        rank,
+        from: { file: MARKED, index: 0 },
+        copy: 2,
+        bookmark: 'Scan',
+      }),
+    ]);
+    const given = new Map([[MARKED, marked()]]);
+    const inserted = PdfLiveChanges.insertedPages(doc, names);
+    expect(inserted).toEqual([
+      { name: 'n:a', from: { file: MARKED, index: 0 }, copy: 2, bookmark: 'Scan' },
+    ]);
+    await engine.arrangePages(PdfLiveChanges.pageOrder(doc, names), {}, { inserted }, given);
+    const { items } = await engine.outline();
+    expect(items.map(({ title, depth }) => [title, depth])).toEqual([
+      ['Scan', 0],
+      ['Theirs', 1],
+    ]);
+    expect(items[0]!.target).toMatchObject({ page: 'n:a' });
+    await engine.arrangePages(names, {}, { inserted: [] }, given);
+    expect((await engine.outline()).items).toEqual([]);
   });
 });

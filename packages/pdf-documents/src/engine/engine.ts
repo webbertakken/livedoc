@@ -96,6 +96,8 @@ export function pdfEngineOver(
     readonly names: ReadonlyMap<number, PageName>;
     readonly inserted: readonly InsertedPage[];
     readonly replaced: string;
+    /** The inserted pages that ask for their file's bookmarks, with their titles, as one text. */
+    readonly bookmarks: string;
   } | null = null;
   // The PDFs and pictures inserted and replaced pages take, by blob key, as handed in (organising-pages.md "Inserting").
   let insertFiles = new Map<string, Uint8Array>();
@@ -290,8 +292,26 @@ export function pdfEngineOver(
     const held = new Set(shown?.names.values());
     const fresh = inserted.filter(({ name }) => !held.has(name));
     const drawn = PageContent.keyOf(replaced, (key) => insertFiles.has(key));
-    if (fresh.length === 0 && drawn === (shown?.replaced ?? '')) return true;
-    const all = [...(shown?.inserted ?? []).filter(({ name }) => held.has(name)), ...fresh];
+    // organising-pages.md "Inserting": a page held but no longer asked for, as an insert undone, brings no bookmarks.
+    const asked = new Map(
+      inserted.flatMap(({ name, bookmark }) => (bookmark ? [[name, bookmark] as const] : [])),
+    );
+    const bookmarks = JSON.stringify([...asked].sort(([a], [b]) => (a < b ? -1 : 1)));
+    if (
+      fresh.length === 0 &&
+      drawn === (shown?.replaced ?? '') &&
+      bookmarks === (shown?.bookmarks ?? '[]')
+    )
+      return true;
+    const all = [
+      ...(shown?.inserted ?? [])
+        .filter(({ name }) => held.has(name))
+        .map(({ bookmark: _, ...page }) => {
+          const title = asked.get(page.name);
+          return title ? { ...page, bookmark: title } : page;
+        }),
+      ...fresh,
+    ];
     const written = await withPagesWritten(
       stored,
       password,
@@ -306,6 +326,7 @@ export function pdfEngineOver(
         names: written.inserted.names,
         inserted: all,
         replaced: drawn,
+        bookmarks,
       };
       pages = opened.pages;
       arranged = null;

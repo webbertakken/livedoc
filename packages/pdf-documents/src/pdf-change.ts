@@ -373,6 +373,8 @@ export const PdfChange = {
       readonly boxes?: PageBoxSet;
       /** A copy's content, where the page it copies is replaced (organising-pages.md "Deleting, extracting and replacing"). */
       readonly content?: PageContent;
+      /** The title its file's bookmarks are put under, on the first page of a file inserted (organising-pages.md "Inserting"). */
+      readonly bookmark?: string;
     },
   ): PdfChange => ({
     root: 'pages',
@@ -383,6 +385,7 @@ export const PdfChange = {
       ...(entry.copy !== undefined ? { copy: entry.copy } : {}),
       ...(entry.rotation !== undefined ? { rotation: entry.rotation } : {}),
       ...(entry.content ? { content: PageContent.entry(entry.content) } : {}),
+      ...(entry.bookmark !== undefined ? { bookmark: entry.bookmark } : {}),
       ...Object.fromEntries(
         Object.entries(entry.boxes ?? {}).map(([kind, box]) => [kind, [...box]]),
       ),

@@ -177,6 +177,17 @@ function InsertFromPdfDialog({ fromPdf, page }: { fromPdf: PdfInsertFromPdf; pag
           </label>
         ))}
       </fieldset>
+      <label className={`${PAGES_OPTION} mt-2`}>
+        <input
+          type="checkbox"
+          checked={fromPdf.includeBookmarks}
+          disabled={busy}
+          onChange={(event) => fromPdf.setIncludeBookmarks(event.target.checked)}
+          className={PAGES_RADIO}
+          data-pdf-insert-bookmarks=""
+        />
+        {PdfInsertFromPdfCopy.includeBookmarks}
+      </label>
       {fromPdf.problem ? (
         <p role="alert" className="mt-2 text-body text-(--office-error)">
           {fromPdf.problem}

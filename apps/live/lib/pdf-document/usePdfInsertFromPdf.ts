@@ -18,6 +18,7 @@ import {
   insertFilePages,
   insertFileTooLarge,
   insertFileUnread,
+  insertBookmarkTitle,
   insertFileUnlocked,
   keepInsertFile,
   type InsertFile,
@@ -52,6 +53,9 @@ export type PdfInsertFromPdf = Pick<
   /** The file chosen; null before one is read. */
   readonly file: InsertFile | null;
   readonly range: string;
+  /** Whether the file's bookmarks come in under a bookmark named for it; ticked as the dialog opens. */
+  readonly includeBookmarks: boolean;
+  readonly setIncludeBookmarks: (include: boolean) => void;
   /** Whether a file is being read. */
   readonly reading: boolean;
   /** Whether the file is being kept and its pages inserted. */
@@ -93,6 +97,7 @@ export function usePdfInsertFromPdf({
   const [asking, setAsking] = useState<PdfInsertFromPdf['asking']>(null);
   const [file, setFile] = useState<InsertFile | null>(null);
   const [range, setRange] = useState('');
+  const [includeBookmarks, setIncludeBookmarks] = useState(true);
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -166,6 +171,7 @@ export function usePdfInsertFromPdf({
     listDocuments(false);
     setFile(null);
     setRange('');
+    setIncludeBookmarks(true);
     setReading(false);
     setBusy(false);
     setProblem(null);
@@ -200,14 +206,17 @@ export function usePdfInsertFromPdf({
           where,
           kept.key,
           pages.pages,
-          source,
+          {
+            source,
+            ...(includeBookmarks ? { bookmark: insertBookmarkTitle(file.name, asking.from) } : {}),
+          },
         );
         inserts.land(inserted, () =>
           PdfInsertFromPdfCopy.inserted(inserted?.ok ? inserted.count : 0, where, at),
         );
       });
     },
-    [ready, asking, file, send, busy, range, close, inserts],
+    [ready, asking, file, send, busy, range, includeBookmarks, close, inserts],
   );
 
   const actions: OfficeActions = useMemo(() => {
@@ -241,6 +250,8 @@ export function usePdfInsertFromPdf({
     chooseDocument,
     file,
     range,
+    includeBookmarks,
+    setIncludeBookmarks,
     reading,
     busy,
     problem,

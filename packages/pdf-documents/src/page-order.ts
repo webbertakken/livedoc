@@ -4,6 +4,7 @@
 // name. A deleted page stands nowhere. And the ranks a move gives: between the pages either side of where the moved
 // pages land, several in their own order. Pure; ranks are a plan item's (`@livedoc/items`).
 import { compareRank, isValidRank, rankBetween } from '@livedoc/items';
+import { PDF_NAME_MAX_CHARS } from './limits';
 import type { PageName } from './page-name';
 import type { PageSource } from './page-source';
 
@@ -17,13 +18,23 @@ export type PagePlace = {
   readonly from?: PageSource;
   /** The number a copy's field copies take (organising-pages.md "Moving and duplicating"). */
   readonly copy?: number;
+  /** The title the bookmarks of the file a page comes from are put under (organising-pages.md "Inserting"). */
+  readonly bookmark?: string;
 };
 
-/** An inserted page as the file is written with it: its name, its source and its field copies' number. */
+/** A title an inserted file's bookmarks may be put under: 1 to PDF_NAME_MAX_CHARS characters, not all spaces. */
+export const isBookmarkTitle = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0 && value.length <= PDF_NAME_MAX_CHARS;
+
+/**
+ * An inserted page as the file is written with it: its name, its source, its field copies' number, and the title its
+ * file's bookmarks are put under where it asks for them.
+ */
 export type InsertedPage = {
   readonly name: PageName;
   readonly from: PageSource;
   readonly copy?: number;
+  readonly bookmark?: string;
 };
 
 /** A page as the order reckons it: its name and the rank it stands at. */
@@ -126,8 +137,13 @@ export const PageOrder = {
         at = from && 'page' in from ? from.page : null;
       }
       for (const each of chain.reverse()) {
-        const { from, copy } = places.get(each)!;
-        out.push({ name: each, from: from!, ...(copy !== undefined ? { copy } : {}) });
+        const { from, copy, bookmark } = places.get(each)!;
+        out.push({
+          name: each,
+          from: from!,
+          ...(copy !== undefined ? { copy } : {}),
+          ...(bookmark !== undefined ? { bookmark } : {}),
+        });
       }
     };
     for (const [name, entry] of [...places].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
