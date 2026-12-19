@@ -178,4 +178,43 @@ describe('the outline panel', () => {
     await act(async () => answer({ items: ITEMS, cut: false }));
     expect(screen.queryByRole('tree')).toBeNull();
   });
+
+  // reading-surface.md "Outline": read again as the pages shown change, the tree shown and unfolded kept meanwhile.
+  it('reads the outline again as the pages shown change, keeping the tree meanwhile', async () => {
+    let answer: (outline: Outline) => void = () => {};
+    const outline = vi
+      .fn<() => Promise<Outline>>()
+      .mockResolvedValueOnce({ items: ITEMS, cut: false })
+      .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const engine = { outline };
+    const shown = (pages: readonly PageInfo[]) => (
+      <PdfBookmarksList engine={engine} pages={pages} page={0} onFollow={vi.fn()} />
+    );
+    const { rerender, container } = render(shown(PAGES));
+    await act(async () => {});
+    fireEvent.click(container.querySelector('[data-pdf-bookmark-fold="1"]')!);
+    const unfolded = titles();
+    expect(unfolded).toContain('A.1');
+
+    rerender(shown([...PAGES, page(5)]));
+    expect(outline).toHaveBeenCalledTimes(2);
+    expect(titles()).toEqual(unfolded);
+
+    await act(async () =>
+      answer({ items: [...ITEMS, { title: 'Added', depth: 0, target: place(5) }], cut: false }),
+    );
+    expect(titles()).toEqual([...unfolded, 'Added']);
+  });
+
+  it('reads the outline once while the pages shown stay the same', async () => {
+    const outline = vi.fn(async (): Promise<Outline> => ({ items: ITEMS, cut: false }));
+    const engine = { outline };
+    const { rerender } = render(
+      <PdfBookmarksList engine={engine} pages={PAGES} page={0} onFollow={vi.fn()} />,
+    );
+    await act(async () => {});
+    rerender(<PdfBookmarksList engine={engine} pages={PAGES} page={2} onFollow={vi.fn()} />);
+    await act(async () => {});
+    expect(outline).toHaveBeenCalledTimes(1);
+  });
 });

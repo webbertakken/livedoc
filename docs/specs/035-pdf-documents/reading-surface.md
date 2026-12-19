@@ -389,6 +389,8 @@ or from its View item; the shell's left panel ([Side panels](../004-interface-de
   than LiveDoc lists (20,000)." under them.
 - While the outline is read the panel says "Reading bookmarks…"; one that cannot be read says "The bookmarks
   couldn't be read." and logs `[pdf] outline-failed`.
+- **Read again as the pages shown change** (pages inserted, deleted or arranged, by anyone, or undone): the tree
+  shown stays, what is unfolded with it, until the new outline arrives `(default)`.
 
 ### Embedded files
 
