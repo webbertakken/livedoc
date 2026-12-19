@@ -43,6 +43,7 @@ import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
+import { readPageLabels } from './page-labels-file';
 import { withInsertedPages } from './insert-pages';
 import { namedByDss } from './dss-names';
 import { fileReading } from './later-changes-read';
@@ -588,6 +589,17 @@ export function pdfEngineOver(
     },
     canAppend: async () => (await writer())?.canSaveIncrementally() === null,
     repaired: async () => (await writer())?.recoveredViaBruteForce ?? false,
+    pageLabels: async () => {
+      const started = Date.now();
+      const pdf = await writer();
+      if (!pdf) {
+        log('[pdf] page-labels-failed');
+        return null;
+      }
+      const places = readPageLabels(pdf, storedNames.length);
+      log(`[pdf] page-labels ranges=${places.length} ms=${Date.now() - started}`);
+      return places;
+    },
     bake,
     cutPages: async (bytes, indexes) => cutPages(bytes, indexes, password),
     keepPages: async (bytes, indexes) => {

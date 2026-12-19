@@ -507,3 +507,15 @@ export const PDF_COMBINE_MAX_FILES = 100;
 /** (default) The bytes of one Combine's files together, before their pages are chosen: each is held in memory while
  *  the list is open and read again as it is combined. Safe range: 100,000,000 to 1,000,000,000. */
 export const PDF_COMBINE_MAX_BYTES = 500_000_000;
+
+/**
+ * The most characters a page label range set here takes as its prefix (organising-pages.md "Page labels"); a file's
+ * own ranges are read to PDF_NAME_MAX_CHARS. `(default)`; safe range 16 to PDF_NAME_MAX_CHARS.
+ */
+export const PDF_PAGE_LABEL_MAX_PREFIX_CHARS = 64;
+
+/**
+ * The largest number a page label range set here starts from (organising-pages.md "Page labels"): five digits, well
+ * past any book's pages. `(default)`; safe range 9,999 to 999,999, below the reader's roman numerals' wrap of a million.
+ */
+export const PDF_PAGE_LABEL_MAX_START = 99_999;

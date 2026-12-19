@@ -8,6 +8,8 @@ import type { BlobKey } from '@livedoc/document';
 import {
   Mark,
   PageName,
+  PdfChange,
+  PdfChangeset,
   PdfLiveChanges,
   PdfPermissions,
   type FileMark,
@@ -54,6 +56,7 @@ function engineThat(opens: PdfOpened, unlocks: PdfOpened[] = []) {
     open: vi.fn(async () => opens),
     unlock: vi.fn(async () => unlocks.shift()!),
     repaired: vi.fn(async () => false),
+    pageLabels: vi.fn(async () => []),
     drawPage: vi.fn(async () => null),
     selectText: vi.fn(async () => null),
     fileMarks: vi.fn(async () => []),
@@ -776,5 +779,49 @@ describe('usePdfDocument', () => {
     arrive(new Uint8Array([37, 80, 68, 70]));
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(o.engine.open).toHaveBeenCalledTimes(1);
+  });
+
+  // organising-pages.md "Page labels": the file's own ranges, read once the first page shows; the labels follow them.
+  describe('a file that labels its pages', () => {
+    const drawn = {
+      width: 1,
+      height: 1,
+      rgba: new Uint8ClampedArray(4),
+      toView: [1, 0, 0, 1, 0, 0],
+    } as const;
+    const labelled: readonly PageInfo[] = [{ ...PAGES[0]!, label: 'i' }];
+
+    const drawFirst = async (o: ReturnType<typeof opening>) => {
+      vi.mocked(o.engine.drawPage).mockResolvedValue(drawn);
+      await act(async () => {
+        await readyOf(o).drawer.draw(0, 1);
+      });
+    };
+
+    it('reads its ranges once the first page shows, then shows the labels as they stand', async () => {
+      const o = opening({ opens: { ok: true, pages: labelled, document: plainDocument } });
+      vi.mocked(o.engine.pageLabels).mockResolvedValue([
+        { at: 0, range: { style: 'i', prefix: '', start: 1 } },
+      ]);
+      await waitFor(() => expect(phase(o)).toBe('ready'));
+      expect(readyOf(o).pages[0]!.label).toBe('i');
+      expect(o.engine.pageLabels).not.toHaveBeenCalled();
+      await drawFirst(o);
+      await waitFor(() => expect(o.engine.pageLabels).toHaveBeenCalledTimes(1));
+      const { doc } = readyOf(o).binding;
+      const range = { style: 'A', prefix: '', start: 3 } as const;
+      act(() => {
+        PdfChangeset.apply(doc, [PdfChange.labelPage(PAGES[0]!.name, null, range)!]);
+      });
+      await waitFor(() => expect(readyOf(o).pages[0]!.label).toBe('C'));
+    });
+
+    it('asks nothing of a file that labels no page', async () => {
+      const o = opening();
+      await waitFor(() => expect(phase(o)).toBe('ready'));
+      await drawFirst(o);
+      await waitFor(() => expect(o.engine.repaired).toHaveBeenCalled());
+      expect(o.engine.pageLabels).not.toHaveBeenCalled();
+    });
   });
 });

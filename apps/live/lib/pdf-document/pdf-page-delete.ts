@@ -1,7 +1,7 @@
 // Pages deleted (docs/specs/035-pdf-documents/organising-pages.md "Deleting, extracting and replacing", "Together"):
 // each page named marked deleted in its entry, with who deleted it, as one change and one undo step made at the first
 // page deleted. What is on a page stays keyed by its name, so an undo brings it back whole. A PDF keeps at least one
-// page: deleting every page shown is refused.
+// page: deleting every page shown is refused. A page label range whose first page goes passes to the page after it.
 import {
   PdfChange,
   PdfChangeset,
@@ -13,6 +13,7 @@ import {
 import type * as Y from 'yjs';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
+import { passPdfLabelsOn } from './pdf-page-labels';
 import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
 
 export type PdfPagesDeleting = {
@@ -54,7 +55,13 @@ export function deletePdfPages(
     const change = PdfChange.deletePage(name, PdfLiveChanges.pageEntry(doc, name), by);
     return change ? [change] : [];
   });
-  const apply = () => PdfChangeset.apply(doc, changes, PDF_LOCAL_ORIGIN);
+  const before = pages.map(({ name }) => name);
+  const apply = () => {
+    const made = PdfChangeset.apply(doc, changes, PDF_LOCAL_ORIGIN);
+    const after = before.filter((name) => !named.has(name));
+    if (made.ok) passPdfLabelsOn(doc, before, after, [...named], 'delete');
+    return made;
+  };
   const result = undo ? undo.step({ page: picked[0]!.name }, apply) : apply();
   if (!result.ok) {
     debugLog(`[pdf] pages-refused reason=${result.refusal}`);

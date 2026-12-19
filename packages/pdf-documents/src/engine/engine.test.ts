@@ -855,6 +855,7 @@ describe('baking', () => {
       linksWritten: { count: 0, lost: 0 },
       placesWritten: { written: false, count: 0, lost: 0 },
       pagesRemoved: null,
+      labelsWritten: null,
     }));
     const opened = await wrongPages.open(stored);
     order = opened.ok ? opened.pages.map(({ name }) => name) : [];
@@ -873,6 +874,7 @@ describe('baking', () => {
       linksWritten: { count: 0, lost: 0 },
       placesWritten: { written: false, count: 0, lost: 0 },
       pagesRemoved: null,
+      labelsWritten: null,
     }));
     await garbage.open(stored);
     expect(await garbage.bake(changes)).toEqual({ ok: false, refusal: 'reopen' });

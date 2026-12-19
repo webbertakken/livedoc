@@ -20,6 +20,7 @@ import type { Box, Mark } from '../mark';
 import type { PageBoxHeld, PageBoxSet } from '../page-boxes';
 import { MarkOrder } from '../mark-order';
 import { PageName } from '../page-name';
+import type { PageLabelEntry } from '../page-labels';
 import { PageOrder, type PagePlace } from '../page-order';
 import { PdfDate } from '../pdf-date';
 import type { RemovedKind } from '../pdf-change';
@@ -31,6 +32,7 @@ import { writeLinks, type LinksWritten } from './write-links';
 import { writePlaces, type PlacesWritten } from './write-places';
 import { removePages, type PagesRemoved } from './remove-pages';
 import { pageNamesOf } from './insert-pages';
+import { pageLabelsFor, writePageLabels } from './page-labels-file';
 import type { PlaceEntry, PlaceId } from '../named-place';
 import type { AddedLinkEdited } from '../live-changes';
 import { embeddedFaces } from './embedded-faces';
@@ -48,6 +50,8 @@ export type BakeChanges = {
   readonly boxes?: ReadonlyMap<PageName, PageBoxSet>;
   /** Where each page stands (organising-pages.md "Together"); none where no page was moved. */
   readonly places?: ReadonlyMap<PageName, PagePlace>;
+  /** The page label ranges set here, by page name (organising-pages.md "Page labels"); none where none is set. */
+  readonly labels?: ReadonlyMap<PageName, PageLabelEntry>;
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
   readonly names?: ReadonlyMap<number, PageName>;
   /** Each picture the marks and field values name, by key: a custom stamp's, a picture field's. */
@@ -85,6 +89,8 @@ export type Written =
       readonly placesWritten: PlacesWritten;
       /** What left the file with the pages deleted (organising-pages.md "In the file"); null where none was. */
       readonly pagesRemoved: PagesRemoved | null;
+      /** How many page label ranges were written anew; null where the file's own stand (organising-pages.md). */
+      readonly labelsWritten: number | null;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -399,6 +405,8 @@ export async function bakeChanges(
     : own;
   const moved = order.some((name, at) => name !== own[at]);
   const deleting = order.length < own.length;
+  // Read before any page moves: the file's ranges are by place.
+  const labelsWritten = pageLabelsFor(first, own, order, changes.labels ?? new Map());
   // A silent fall back to a rewrite is a defect: the writer says whether it can append before anything is written.
   const rewrites =
     changes.turns.size > 0 ||
@@ -486,6 +494,7 @@ export async function bakeChanges(
   for (const [field, value] of onPages.reckoned ?? [])
     written(field, () => fillField(pdf, { field, value }, behaviourOf(field), true));
   const xfaRemoved = contradicts && removeXfa(pdf);
+  if (labelsWritten) writePageLabels(pdf, labelsWritten);
   const bytes = (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
   if (!startsWith(bytes, base)) return { ok: false, refusal: 'cannot-append' };
   return {
@@ -501,5 +510,6 @@ export async function bakeChanges(
     linksWritten,
     placesWritten,
     pagesRemoved,
+    labelsWritten: labelsWritten?.length ?? null,
   };
 }

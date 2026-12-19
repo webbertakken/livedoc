@@ -20,6 +20,7 @@ import type { LinkTarget } from './link-target';
 import type { PlacesRead } from './named-place';
 import type { Box, Mark, Quad } from './mark';
 import type { PageName } from './page-name';
+import type { PageLabelPlace } from './page-labels';
 import type { InsertedPage } from './page-order';
 import type { PageText } from './page-text';
 import type { PageTags } from './page-tags';
@@ -590,6 +591,11 @@ export type PdfEngine = {
    * files"); false where it read it whole, or cannot read it at all. Asking reads the whole file a second time.
    */
   repaired(): Promise<boolean>;
+  /**
+   * The open stored file's own page label ranges, each at its first page's place there, from 0 (organising-pages.md
+   * "Page labels"); null where the writer cannot read the file. Asking reads the whole file a second time.
+   */
+  pageLabels(): Promise<readonly PageLabelPlace[] | null>;
   /**
    * The open stored file with the live changes (one Yjs update) written in; `pictures` the bytes of each picture its
    * marks name, by key (a custom stamp's, custom-stamps.md "Placing one"): one missing refuses the bake by name.

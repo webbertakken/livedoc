@@ -14,6 +14,7 @@ import {
   PdfPermissions,
   type Box,
   type PageInfo,
+  type PageLabelPlace,
   type PageName,
   type PdfOpened,
   type UnconfirmedChange,
@@ -32,6 +33,7 @@ import {
 import type { PdfDocumentRefusal } from './pdf-document-bus';
 import type { BindPdfLiveChanges, PdfLiveBinding } from './pdf-live-binding';
 import { pdfPageDrawer, type PdfPageDrawer } from './pdf-page-drawer';
+import { PdfFileLabels, pdfLabelsShown, relabelled } from './pdf-page-labels';
 import {
   pdfOpenedFormType,
   pdfOpenedType,
@@ -270,10 +272,17 @@ export function usePdfDocument(
             set[kind] ? [[name, set[kind]] as const] : [],
           ),
         );
+      // organising-pages.md "Page labels": the file's own ranges, known at once where it labels no page, else read
+      // once the first page shows; until then the labels shown are the file's by place.
+      let fileLabels: readonly PageLabelPlace[] | null = opened.pages.some(({ label }) => label)
+        ? null
+        : [];
       let arranging: Promise<void> = Promise.resolve();
       const arrangeFor = (doc: PdfLiveBinding['doc']): Promise<void> =>
         (arranging = arranging.then(async () => {
+          if (fileLabels && !PdfFileLabels.held(doc)) PdfFileLabels.hold(doc, storedNames, fileLabels);
           const wanted = PdfLiveChanges.pageOrder(doc, storedNames);
+          const labels = pdfLabelsShown(doc, wanted);
           const turns = PdfLiveChanges.pageTurns(doc);
           const sheets = boxesOf(doc, 'media');
           const crops = boxesOf(doc, 'crop');
@@ -288,14 +297,21 @@ export function usePdfDocument(
             ) &&
             sameBoxes(sheets, sheetsShown) &&
             sameBoxes(crops, cropsShown);
-          if (cancelled || same) return;
+          if (cancelled) return;
+          if (same) {
+            // The labels alone may have changed: nothing is drawn again.
+            const labelled = relabelled(pages, labels);
+            if (labelled !== pages && current?.binding.doc === doc)
+              show((current = { ...current, pages: (pages = labelled) }));
+            return;
+          }
           const now = await client.arrangePages(wanted, { turns, sheets, crops }, inserted);
           if (cancelled) return;
           if (!now) {
             debugLog(`[pdf] pages-refused reason=arrange count=${wanted.length}`);
             return;
           }
-          pages = now;
+          pages = relabelled(now, labels);
           sheetsShown = sheets;
           cropsShown = crops;
           // Each page is drawn again where it now stands: a draw asked before the move would show another page.
@@ -416,6 +432,11 @@ export function usePdfDocument(
       tellLost(lost);
       // Asked once the first page shows: asking reads the whole file a second time (opening.md "Damaged files").
       await drawer.firstDrawn();
+      if (!fileLabels) {
+        fileLabels = (await client.pageLabels()) ?? null;
+        if (cancelled || engine !== client) return;
+        if (binding) void arrangeFor(binding.doc);
+      }
       if (!(await client.repaired()) || cancelled || engine !== client) return;
       debugLog(`[pdf] repaired tab=${tabId}`);
       counted('repaired');

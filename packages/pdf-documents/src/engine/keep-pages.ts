@@ -1,7 +1,9 @@
 // Pages kept from a PDF as a new PDF of those pages alone (docs/specs/035-pdf-documents/organising-pages.md "Deleting,
 // extracting and replacing": an extracted document; "Splitting"): the other pages leave as a delete takes them, with
 // what only they reach, so the fields, marks, links and structure of the pages kept stay theirs; a bookmark to a page
-// gone is left out, unless one under it stays. The bytes handed in are never touched.
+// gone is left out, unless one under it stays; each page kept keeps its label. The bytes handed in are never touched.
+import { PageLabels } from '../page-labels';
+import { readPageLabels, writePageLabels } from './page-labels-file';
 import { removePages } from './remove-pages';
 import { openWriter } from './writer';
 
@@ -23,10 +25,13 @@ export async function keepPages(
   if (!pdf || indexes.some((index) => !Number.isInteger(index) || index < 0 || index >= of))
     return null;
   const kept = new Set(indexes);
+  // organising-pages.md "Page labels": the pages kept keep their labels.
+  const labels = readPageLabels(pdf, of);
   removePages(
     pdf,
     Array.from({ length: of }, (_, at) => at).filter((at) => !kept.has(at)),
     'left-out',
   );
+  if (labels.length > 0) writePageLabels(pdf, PageLabels.kept(labels, of, [...kept].sort((a, b) => a - b)));
   return { bytes: (await pdf.save()) as Uint8Array<ArrayBuffer>, of };
 }

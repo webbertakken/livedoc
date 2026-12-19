@@ -1138,6 +1138,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone turned pages of a PDF document in the file, for everyone, in Editing.',
   'Pdf|Changed|Pages.Duplicated':
     'Someone duplicated pages of a PDF document, by Pages > Duplicate, a drag with Option held, or copy and paste, in Editing.',
+  'Pdf|Changed|Pages.Labelled':
+    'Someone set the labels of a range of pages of a PDF document, by Pages > Page labels, in Editing.',
   'Pdf|Changed|Pages.Reversed':
     'Someone put the pages of a PDF document in reverse order, in Editing.',
   'Pdf|Changed|Pages.Cropped':
