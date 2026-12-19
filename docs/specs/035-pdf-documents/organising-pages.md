@@ -7,8 +7,9 @@ to it, its marks and threads kept for an undo, and its content gone from the bak
 the file by Pages > Rotate, shown and baked turned; duplicating the page in view by Pages > Duplicate or a thumbnail's
 ⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; inserting pages of a PDF file by Pages >
 Insert ▸ From a PDF…, and of a PDF document, a canvas tab or a spreadsheet by Insert ▸ From a LiveDoc document…, their
-bookmarks left behind; cutting, copying and pasting pages on the
-thumbnails; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
+bookmarks left behind; cutting, copying and pasting pages on the thumbnails, within a PDF document and between
+two in this browser; reversing every page's order by Pages > Reverse order; the organise view, its selection and its
+toolbar,
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
 margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and
 centred; Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and
@@ -16,7 +17,7 @@ after pages; Combine files, of this PDF, PDF files from the computer, and other 
 spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page
 field and Print's Pages, and written in the bake; Replace, by pages of a PDF file, of a LiveDoc document or a
 picture, shown and baked. Text documents in Combine files, the Thumbnails
-panel widened into the grid, moving and copying between two PDF documents, and everything else below are not built.
+panel widened into the grid, dragging pages between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -68,9 +69,23 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   and puts the copies straight after the last of them; the view goes to the first copy `(default)`.
 - **Cut, copy and paste** on the thumbnails `(default)`: ⌘X or ⌘C on a page's thumbnail holds that page, said
   politely ("Page 3 cut. ⌘V on a page puts it after that page."); ⌘V on a page's thumbnail puts what is held after
-  that page: a cut moves it, a copy duplicates it there. What is held stays until the next cut or copy, in this tab
-  only; a cut is held once, so a second ⌘V says "Cut a page or copy one first." A page held that has since been
-  deleted is left out of the paste; where none is left, the paste says so too.
+  that page: a cut moves it, a copy duplicates it there. What is held stays until the next cut or copy, in any tab of
+  this browser `(default)`; a cut is held once, so a second ⌘V says "Cut a page or copy one first." A page held that
+  has since been deleted is left out of the paste; where none is left, the paste says so too.
+- **Between two PDF documents** `(default)`: ⌘V on a page of another PDF document, in this browser, puts copies of
+  the pages held after it, as Insert ▸ From a LiveDoc document… puts a document's pages: read from the document they
+  came from as it is stored and changed now, in its order, each with its marks, fields and links. The pages are kept
+  as a blob of this document, as an inserted file is, and inserted as one undo step, said as Insert says it ("2 pages
+  inserted after page 3."). Another PDF tab of the same LiveDoc document counts as another PDF document.
+- **A cut pasted in another PDF document moves the pages** `(default)`: once they are inserted, the document they
+  came from deletes them, as Delete deletes them, asked first where Delete asks, one undo step there. It does so where
+  it is open in this browser; where it is not, the pages stay there too, and the paste says "Contract isn't open,
+  so its pages stay there too.".
+- A paste from another PDF document is refused, and says why `(default)`: where that document lets nobody copy out
+  ([Copy out](../013-workspace/copy-out.md)), "Contract's pages can't be copied out of it."; where its stored file asks
+  a password, "Contract is protected. Insert its pages from Insert, which asks its password." (Insert ▸ From a LiveDoc
+  document… asks it); where it cannot be read, "Contract couldn't be read.". While its pages are read, a second ⌘V
+  waits for the first.
 - **Reverse order** reverses the selection, or all pages where none is selected `(default)`: Pages > Reverse order.
 - A page moved keeps everything on it: its marks, threads, fields, links and the bookmarks that point at it.
 - A page duplicated copies its content and marks; its field copies take new names ("name#2"), since two fields of one
@@ -576,11 +591,15 @@ Labelled|Reversed>`,
   - `[pdf] page-labels-refused reason=<not-a-number|no-page|backwards>` for what Page labels cannot take;
   - the engine, as a bake writes them, `[pdf] page-labels-written ranges=<n>`;
   - `[pdf] pages-refused reason=<reason>`: `last-page` for deleting every page, `too-many` past `PDF_MAX_PAGES`,
-    `nothing-held` for a paste with nothing to put, `too-little` for margins that leave too little of a page;
+    `nothing-held` for a paste with nothing to put, `not-copied-out`, `protected` and `unread` for a paste from another
+    PDF document that may not or cannot be read, `source-closed` for a cut whose document did not answer,
+    `too-little` for margins that leave too little of a page;
   - `[pdf] crop-tool in-hand=<bool>` as the Crop tool is taken or put down;
   - `[pdf] white-margins count=<n> blank=<n>` as the engine finds the pages' content bounds, `blank` those with
     nothing drawn;
   - `[pdf] pages-held op=<cut|copy> count=<n>` as a cut or a copy holds pages;
+  - `[pdf] pages-pasted from=other count=<n> moved=<bool> ms=<n>` as pages of another PDF document are pasted, and,
+    in the document they came from, `[pdf] pages-taken count=<n>` as a cut pasted elsewhere deletes them there;
   - `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask;
   - `[pdf] combine files=<n> pages=<n> bytes=<n> ms=<n>` as a combine ends, and
     `[pdf] combine-refused reason=<too-many-pages|too-large|file|bake|<refusal>>` where it stops;
@@ -643,6 +662,10 @@ Labelled|Reversed>`,
 | A margin that is no number     | "Margins are numbers of millimetres, 0 or more." `(default)`                                                     |
 | Past the most pages a PDF has  | "A PDF holds at most 100,000 pages." `(default)`                                                                 |
 | A paste with nothing held      | "Cut a page or copy one first." `(default)`                                                                      |
+| Pasting what may not leave     | "Contract's pages can't be copied out of it." `(default)`                                                        |
+| Pasting from a protected one   | "Contract is protected. Insert its pages from Insert, which asks its password." `(default)`                      |
+| Pasting from one not read      | "Contract couldn't be read." `(default)`                                                                         |
+| A cut from one not open        | "Contract isn't open, so its pages stay there too." `(default)`                                                  |
 | Splitting too many documents   | "Split makes at most 500 PDF documents at once. Choose more pages a document." `(default)`                       |
 | A split that makes one         | "This makes one PDF document. Choose fewer pages a document, or more places to split." `(default)`               |
 | Most MB a document not a size  | "Most MB a document is a number from 0.1 to 100." `(default)`                                                    |

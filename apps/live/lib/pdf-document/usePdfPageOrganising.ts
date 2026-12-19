@@ -9,7 +9,9 @@ import type { NamedPlace, PageName } from '@livedoc/pdf-documents';
 import type { PdfThumbnailActions } from '@/components/pdf-document/PdfThumbnails';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { usePdfOrganiseView, type PdfOrganiseView } from './usePdfOrganiseView';
-import { usePdfPageClipboard } from './usePdfPageClipboard';
+import { usePdfPageClipboard, type PdfPagesHere } from './usePdfPageClipboard';
+import { browserPagesHeld } from './pdf-pages-held';
+import { usePdfPagesBetween } from './usePdfPagesBetween';
 import { usePdfPageCrops, type PdfPageCrops } from './usePdfPageCrops';
 import { usePdfPageResizes, type PdfPageResizes } from './usePdfPageResizes';
 import { usePdfPageReplace, type PdfPageReplace } from './usePdfPageReplace';
@@ -51,6 +53,7 @@ export function usePdfPageOrganising({
   onOpenPage,
   sendFile = null,
   place = null,
+  here,
 }: {
   ready: Ready | null;
   // An Editor in Editing.
@@ -69,6 +72,8 @@ export function usePdfPageOrganising({
   sendFile?: FieldPictureSend | null;
   // This document and its owner, for a LiveDoc document inserted or replacing pages; null where it is not offered.
   place?: { readonly ownerId: string; readonly documentId: string } | null;
+  // This PDF document, as pages cut or copied here name where they came from.
+  here?: PdfPagesHere;
 }): PdfPageOrganising {
   const organise = usePdfOrganiseView({ pages: ready?.pages ?? null, editing, page, onOpenPage });
   const { chosen } = organise;
@@ -90,7 +95,17 @@ export function usePdfPageOrganising({
   });
   const move = moves.canMove ? moves.move : null;
   const duplicate = inserts.canInsert ? inserts.duplicate : null;
-  const clipboard = usePdfPageClipboard({ pages: ready?.pages ?? null, move, duplicate });
+  const store = useMemo(() => browserPagesHeld(), []);
+  const between = usePdfPagesBetween({ ready, inserts, send: sendFile, store });
+  const clipboard = usePdfPageClipboard({
+    pages: ready?.pages ?? null,
+    move,
+    duplicate,
+    here,
+    between,
+    onTaken: deletes.canDelete ? deletes.remove : null,
+    store,
+  });
   const actions = useMemo(
     () => ({
       ...organise.actions,
