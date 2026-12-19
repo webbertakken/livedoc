@@ -61,10 +61,15 @@ export function PdfPlacesList({
   const stop = focused !== null && ids.includes(focused) ? focused : (ids[0] ?? null);
   const shown = editing && renaming !== null && ids.includes(renaming) ? renaming : null;
 
-  const focusRow = (id: PlaceId) =>
-    requestAnimationFrame(() =>
-      list.current?.querySelector<HTMLElement>(`[data-pdf-place="${CSS.escape(id)}"]`)?.focus(),
-    );
+  // Focuses a row once it is drawn; never where focus has gone to another row meanwhile, which the person chose.
+  const focusRow = (id: PlaceId) => {
+    const before = document.activeElement;
+    requestAnimationFrame(() => {
+      const now = document.activeElement;
+      if (now !== before && now?.closest('[data-pdf-place]')) return;
+      list.current?.querySelector<HTMLElement>(`[data-pdf-place="${CSS.escape(id)}"]`)?.focus();
+    });
+  };
 
   if (places.phase === 'reading')
     return (
