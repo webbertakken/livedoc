@@ -453,3 +453,12 @@ export {
   type PropertiesShown,
   type StandardValues,
 } from './document-properties';
+export {
+  Bookmarks,
+  PDF_BOOKMARK_ZOOM_RANGE,
+  type BookmarkEntry,
+  type BookmarkId,
+  type BookmarkTo,
+  type FileBookmark,
+  type ShownBookmark,
+} from './bookmarks';

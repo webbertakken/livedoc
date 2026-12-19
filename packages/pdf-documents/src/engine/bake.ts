@@ -35,6 +35,8 @@ import { pageNamesOf } from './insert-pages';
 import { pageLabelsFor, writePageLabels } from './page-labels-file';
 import { writeDocumentProperties, type PropertiesWritten } from './document-properties-file';
 import type { PropertiesSet } from '../document-properties';
+import { writeBookmarks, type BookmarksWritten } from './bookmarks-file';
+import type { BookmarkEntry, BookmarkId } from '../bookmarks';
 import type { PlaceEntry, PlaceId } from '../named-place';
 import type { AddedLinkEdited } from '../live-changes';
 import { embeddedFaces } from './embedded-faces';
@@ -54,6 +56,8 @@ export type BakeChanges = {
   readonly places?: ReadonlyMap<PageName, PagePlace>;
   /** The page label ranges set here, by page name (organising-pages.md "Page labels"); none where none is set. */
   readonly labels?: ReadonlyMap<PageName, PageLabelEntry>;
+  /** The bookmarks changed or added (document-tools.md "Changing bookmarks"); none where none is. */
+  readonly bookmarks?: ReadonlyMap<BookmarkId, BookmarkEntry>;
   /** The properties set (document-tools.md "Description"); none where none is set. */
   readonly properties?: PropertiesSet;
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
@@ -95,6 +99,8 @@ export type Written =
       readonly pagesRemoved: PagesRemoved | null;
       /** How many page label ranges were written anew; null where the file's own stand (organising-pages.md). */
       readonly labelsWritten: number | null;
+      /** What writing the outline did (document-tools.md "Changing bookmarks"); null where none was changed. */
+      readonly bookmarksWritten: BookmarksWritten | null;
       /** What writing the properties did (document-tools.md "Description"); null where none was set. */
       readonly propertiesWritten: PropertiesWritten | null;
     }
@@ -424,9 +430,14 @@ export async function bakeChanges(
   let pdf = first;
   let anchorsLost = 0;
   let pagesRemoved: PagesRemoved | null = null;
+  // document-tools.md "Changing bookmarks": written where the stored file's objects still bear their numbers, which a
+  // rewrite renumbers; before the pages go, so a bookmark to one removed goes nowhere as the file's own do.
+  let bookmarksWritten: BookmarksWritten | null = null;
   if (rewrites) {
     anchorsLost += turn(pagesOf(first, own), changes.turns);
     if (changes.boxes) anchorsLost += setBoxes(pagesOf(first, own), changes.boxes);
+    if (changes.bookmarks)
+      bookmarksWritten = writeBookmarks(first, changes.bookmarks, pagesOf(first, own));
     if (moved || deleting) arrange(first, own, order);
     if (deleting) pagesRemoved = removePages(first, own.map((_, at) => at).slice(order.length));
     // The writer hands back the bytes it read where it sees nothing changed: the catalogue is marked changed, its
@@ -501,6 +512,8 @@ export async function bakeChanges(
     written(field, () => fillField(pdf, { field, value }, behaviourOf(field), true));
   const xfaRemoved = contradicts && removeXfa(pdf);
   if (labelsWritten) writePageLabels(pdf, labelsWritten);
+  if (!rewrites && changes.bookmarks)
+    bookmarksWritten = writeBookmarks(pdf, changes.bookmarks, pages);
   const propertiesWritten = changes.properties
     ? writeDocumentProperties(pdf, changes.properties)
     : null;
@@ -520,6 +533,7 @@ export async function bakeChanges(
     placesWritten,
     pagesRemoved,
     labelsWritten: labelsWritten?.length ?? null,
+    bookmarksWritten,
     propertiesWritten,
   };
 }

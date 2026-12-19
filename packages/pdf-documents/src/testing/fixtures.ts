@@ -21,6 +21,7 @@ import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import type { PdfDocumentInfo, PdfPropertiesRead } from '../engine-contract';
 import { readDocumentProperties } from '../engine/document-properties-file';
+import { heldBookmarks } from '../engine/bookmarks-file';
 import { readPageLabels } from '../engine/page-labels-file';
 import { PageLabels } from '../page-labels';
 import { loadTypesetter } from '../engine/typesetter';
@@ -1192,6 +1193,12 @@ export async function pageLabelsOf(bytes: Uint8Array): Promise<(string | null)[]
 export async function propertiesOf(bytes: Uint8Array): Promise<PdfPropertiesRead> {
   const pdf = await PDF.load(bytes.slice());
   return readDocumentProperties(pdf, bytes);
+}
+
+/** The file's bookmarks as the writer walks them, each its title and depth (document-tools.md "Changing bookmarks"). */
+export async function bookmarksOf(bytes: Uint8Array): Promise<[string, number][]> {
+  const pdf = await PDF.load(bytes.slice());
+  return heldBookmarks(pdf).map(({ title, depth }) => [title, depth]);
 }
 
 /** Where `darkPagesPdf`'s first page draws its parts, in page points: left, bottom, width, height. */

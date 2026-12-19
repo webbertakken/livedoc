@@ -93,6 +93,8 @@ top]` in points in its own space, and `turn` its turn then, which the content is
   most `PDF_PROPERTY_MAX_CHARS`, or `null` where a custom property of the file is removed
   ([Document tools](document-tools.md#description)) `(default)`. A value that is neither, or a name that is no custom
   property's, is read as none.
+- **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object
+  number or one added by a fresh id ([Document tools](document-tools.md#changing-bookmarks)) `(default)`.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or
   field the file came with is named by its object number; a new one by a fresh id.
 - **An object's edit is keyed by its page name and its object name together** (`p:4/o:0`), one entry each, so two

@@ -7,7 +7,8 @@ import { NamedPlace, type LinkTarget, type PageInfo, type PdfEngine } from '@liv
 import { OfficeDialogTabs, officeTabPanel } from '@/components/office/OfficeDialogTabs';
 import type { PdfPlaceEditing } from '@/lib/pdf-document/usePdfPlaceEditing';
 import type { PdfPlaces } from '@/lib/pdf-document/usePdfPlaces';
-import { PdfBookmarksList } from './PdfBookmarksList';
+import { PdfBookmarksList, type PdfBookmarkChanging } from './PdfBookmarksList';
+import type * as Y from 'yjs';
 import { PdfPlacesList } from './PdfPlacesList';
 
 type OutlineTab = 'bookmarks' | 'places';
@@ -23,6 +24,8 @@ export function PdfOutlinePanel({
   page,
   places,
   placeEditing,
+  liveChanges = null,
+  bookmarkChanging = null,
   onFollow,
 }: {
   engine: Pick<PdfEngine, 'outline'>;
@@ -31,6 +34,10 @@ export function PdfOutlinePanel({
   page: number;
   places: PdfPlaces;
   placeEditing: PdfPlaceEditing | null;
+  /** The live changes: bookmarks changed here, shown over the file's. */
+  liveChanges?: Y.Doc | null;
+  /** Changing bookmarks, in Editing for a session that may; null elsewhere. */
+  bookmarkChanging?: PdfBookmarkChanging | null;
   /** A bookmark or a place pressed: where it leads. */
   onFollow: (target: LinkTarget | null) => void;
 }) {
@@ -46,6 +53,8 @@ export function PdfOutlinePanel({
             pages={pages}
             page={page}
             places={places.listed}
+            doc={liveChanges}
+            changing={bookmarkChanging}
             onFollow={onFollow}
           />
         ) : (

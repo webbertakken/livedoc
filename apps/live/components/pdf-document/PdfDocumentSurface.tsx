@@ -29,6 +29,7 @@ import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement'
 import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
+import { usePdfBookmarkChanging } from '@/lib/pdf-document/usePdfBookmarkChanging';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
@@ -84,6 +85,7 @@ import { pdfLimitedLevel } from '@/lib/pdf-document/pdf-limits';
 import { PDF_MODES } from '@/lib/pdf-document/pdf-modes';
 import {
   FIELDS_PANEL,
+  OUTLINE_PANEL,
   PDF_PANELS,
   SIGNATURES_PANEL,
   THUMBNAILS_PANEL,
@@ -502,6 +504,19 @@ export function PdfDocumentSurface({
     boxes: replaceSource,
   });
   const { selection: textSelection, find } = reading;
+  // document-tools.md "Changing bookmarks": the Bookmarks tab's changes in Editing, and Insert > Bookmark.
+  const selectedText = useCallback(
+    () => textSelection.selected?.text ?? '',
+    [textSelection.selected],
+  );
+  const revealOutline = useCallback(() => reveal(OUTLINE_PANEL), [reveal]);
+  const bookmarks = usePdfBookmarkChanging({
+    live: ready,
+    view: { placeInView: viewer.placeInView, turns: viewer.view.turns, zoom: viewer.view.zoom },
+    offered: organising,
+    selectedText,
+    revealOutline,
+  });
   const replace = usePdfReplace({ find, source: replaceSource, edits: textEdits });
   // "Making a mark": the tool in hand, and the text marks it makes.
   // "A mark as it is made": this person's Drawing stroke sent as it grows, and the others' drawn.
@@ -816,7 +831,7 @@ export function PdfDocumentSurface({
     text: textActions,
     lines: tools.lineActions,
     properties: markProperties.actions,
-    documentProperties: documentProperties.actions,
+    documentTools: { ...documentProperties.actions, ...bookmarks.actions },
     turns: markTurns,
     threads: threads.actions,
     filters: commentFilters.actions,
@@ -966,6 +981,8 @@ export function PdfDocumentSurface({
                       onViewVersion={version ? null : viewVersion}
                       places={namedPlaces.places}
                       placeEditing={namedPlaces.editing}
+                      liveChanges={ready.binding.doc}
+                      bookmarkChanging={bookmarks.changing}
                       pageActions={pageOrganising.thumbnails}
                       onWiden={
                         pageOrganising.organise.open
@@ -1130,6 +1147,9 @@ export function PdfDocumentSurface({
       <CertificateSignatureDialog signing={certificateSigning.signing} />
       <TimeStampDialog stamping={timeStamping.stamping} />
       <PdfPropertiesDialog properties={documentProperties} />
+      <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-bookmark-said="">
+        {bookmarks.said}
+      </p>
       <PdfFlattenDialog
         flattening={flatten.flattening}
         count={pages?.length ?? 0}

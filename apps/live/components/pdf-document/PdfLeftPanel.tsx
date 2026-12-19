@@ -30,6 +30,8 @@ import { PdfLayersPanel } from './PdfLayersPanel';
 import { PdfPinnedFilesList } from './PdfPinnedFilesList';
 import type { PdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
 import { PdfOutlinePanel } from './PdfOutlinePanel';
+import type { PdfBookmarkChanging } from './PdfBookmarksList';
+import type * as Y from 'yjs';
 import type { PdfPlaceEditing } from '@/lib/pdf-document/usePdfPlaceEditing';
 import type { PdfPlaces } from '@/lib/pdf-document/usePdfPlaces';
 import { PdfDrawnSignaturesList } from './PdfDrawnSignaturesList';
@@ -58,6 +60,8 @@ export function PdfLeftPanel({
   onViewVersion,
   places,
   placeEditing,
+  liveChanges,
+  bookmarkChanging,
   pageActions,
   onWiden = null,
 }: {
@@ -93,6 +97,10 @@ export function PdfLeftPanel({
   places: PdfPlaces;
   /** Adding, renaming and deleting places, in Editing; null elsewhere. */
   placeEditing: PdfPlaceEditing | null;
+  /** The live changes: bookmarks changed here, shown over the file's. */
+  liveChanges: Y.Doc | null;
+  /** Changing bookmarks, in Editing for a session that may; null elsewhere. */
+  bookmarkChanging: PdfBookmarkChanging | null;
   /** What the thumbnails do to pages (organising-pages.md); none where pages may not be organised here. */
   pageActions: PdfThumbnailActions;
   /** Opens the organise view from the Thumbnails panel's widening edge; null where it is not offered. */
@@ -132,6 +140,8 @@ export function PdfLeftPanel({
               page={page}
               places={places}
               placeEditing={placeEditing}
+              liveChanges={liveChanges}
+              bookmarkChanging={bookmarkChanging}
               onFollow={onFollow}
             />
           ) : null}

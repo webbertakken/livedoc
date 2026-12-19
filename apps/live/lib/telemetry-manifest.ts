@@ -180,6 +180,7 @@ export const EMITTED_EVENT_PAIRS: readonly string[] = [
   'Pdf·Imported',
   'Pdf·Opened',
   'Pdf·Redone',
+  'Pdf·Removed',
   'Pdf·Searched',
   'Pdf·Selected',
   'Pdf·Toggled',

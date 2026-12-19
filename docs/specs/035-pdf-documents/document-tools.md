@@ -1,6 +1,8 @@
 # Document tools
 
-**Status: specified, in part built.** Built: [Flattening](#flattening) and Properties' [Description](#description).
+**Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description), and
+[Changing bookmarks](#changing-bookmarks) but nesting and reordering, Expand and Collapse all, Look and Make bookmarks
+from headings.
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -50,8 +52,8 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 A **bookmark** is an entry of the PDF's outline: a title and the place it opens. The Outline panel shows them in
 every mode; Editing changes them.
 
-- **Add** (Insert > Bookmark, ⌘⇧B `(default)`; Acrobat's ⌘B is bold in a text box here): a bookmark to the page and zoom in view, titled by the
-  selected text or "Page 3", under the selected bookmark.
+- **Add** (Insert > Bookmark, ⌘⇧B `(default)`; Acrobat's ⌘B is bold in a text box here): a bookmark to the page
+  and zoom in view, titled by the selected text or "Page 3", under the selected bookmark.
 - **Rename** in place; **Set destination** to the view in front; **Delete**, with its children, asked first.
 - **Nest and reorder** by dragging, or by ⌥ with the arrow keys; **Expand all**, **Collapse all**.
 - **Look**: bold, italic and a colour, as the format allows.
@@ -60,7 +62,37 @@ every mode; Editing changes them.
 - A bookmark that runs an action other than going to a place is shown, kept untouched and never run
   ([Security](security.md#links-and-actions)).
 - A bookmark whose page was deleted reads "Goes nowhere" until retargeted or deleted.
-- Bookmarks are in the file's outline, written at a bake as a rewrite `(default)`.
+- Bookmarks are in the file's outline, written at a bake as an addition `(default)`.
+
+### Changing bookmarks
+
+- **Where** `(default)`: in Editing, the Bookmarks tab shows **Add bookmark** above the tree, and each bookmark a
+  **More** menu (⋯, and the context menu): Rename, Set destination and Delete. F2 renames the bookmark focused and
+  Delete deletes it; the empty tab's "Add a bookmark" adds the first.
+- **Add** puts the new bookmark last under the bookmark focused in the tree, or last at the top level where none is,
+  and opens it for renaming; its title is the text selected on the page, its first line cut to `PDF_NAME_MAX_CHARS`,
+  else "Page 3" by the page in view's label or number; it leads to the page in view at the view's top and zoom.
+- **Rename** turns the title into a field: Enter or leaving it keeps the words, Escape keeps the title as it was; an
+  empty title, or one of spaces, keeps it as it was. A title is at most `PDF_NAME_MAX_CHARS`.
+- **Set destination** leads the bookmark to the page in view at the view's top and zoom, said politely ("Bookmark
+  set to page 3."); a bookmark that runs another action is never offered it, and keeps its action.
+- **Delete** asks first where the bookmark has bookmarks under it ("Delete "Part A" and the 4 bookmarks under it?"),
+  and takes them with it; a bookmark with none under it goes at once. Undo brings either back.
+- Each is one undo step, live for everyone; a bookmark changed by two people takes each property's later value.
+- **Bookmarks under pages inserted** (Include bookmarks) are shown and followed, and are not changed here
+  `(default)`: they have no place in the stored file to be named by.
+- **The live change**: the `document` root's entry `bookmark:<id>`, `<id>` a bookmark of the stored file's object
+  number (`o:12`) or a fresh one (`n:<id>`) for one added: `title`, `parent` (a bookmark's id, or `null` for the top
+  level), `rank` (a rank among its parent's bookmarks, as a page's), `to` (`{ page, top, zoom }`, a page by its page
+  name, `top` the height in page points or `null`, `zoom` a share of the page's own size or `null`), and `deleted`
+  `true`. A bookmark of the stored file holds only what changed of it, and stands at its own place among its parent's
+  until its `rank` is set; one added holds all but `deleted` `(default)`. An entry naming no bookmark, a parent that
+  is none or is under it, or a property out of its limits is read as no change, the property as none.
+- **In the file**: bookmarks alone are written as an addition ([Saving](saving.md#addition-or-rewrite)): where any
+  is changed, the outline is written anew in the order shown; a bookmark of the file keeps its own object, its
+  action and every entry the outline does not order, with its title and destination as changed; one added is a new
+  object leading by an explicit destination (`/XYZ`); one deleted leaves the outline. A bookmark that leads to a page
+  no longer in the document is written with no destination.
 
 ## Embedded files
 
@@ -228,16 +260,18 @@ and three presets, each saying what it does and what it will cost before it runs
 
 ## Telemetry and observability
 
-- `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the
-same>`, `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings>`, `Pdf · Changed · Flattened.<Marks|
-Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`, `Pdf · Opened · Compare.<Version|
-Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
+- `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the same>`,
+  `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted>`,
+  `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
+  `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n>`,
   `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`,
   `[pdf] properties-set count=<n>`, `[pdf] properties-refused reason=<refusal>`,
-  `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`.
+  `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`,
+  `[pdf] bookmark-changed op=<added|renamed|retargeted|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,
+  `[pdf] bookmark-ids-unmatched count=<n>`, `[pdf] bookmarks-written count=<n> lost=<n>`.
 
 ## Errors
 

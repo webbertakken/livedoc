@@ -192,6 +192,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       places,
       labels: PdfLiveChanges.pageLabels(changes),
       properties: PdfLiveChanges.properties(changes),
+      bookmarks: PdfLiveChanges.bookmarks(changes),
       names,
     },
     inputs.password ?? null,
@@ -201,6 +202,10 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   const { count, replies, lost } = baked.threadsWritten;
   if (count + lost > 0) log(`[pdf] threads-written count=${count} replies=${replies} lost=${lost}`);
   if (baked.labelsWritten !== null) log(`[pdf] page-labels-written ranges=${baked.labelsWritten}`);
+  if (baked.bookmarksWritten)
+    log(
+      `[pdf] bookmarks-written count=${baked.bookmarksWritten.count} lost=${baked.bookmarksWritten.lost}`,
+    );
   if (baked.propertiesWritten) {
     const { info, xmp } = baked.propertiesWritten;
     if (xmp === 'unwritable') log('[pdf] xmp-unwritable');

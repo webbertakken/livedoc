@@ -47,6 +47,7 @@ import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
 import { readPageLabels } from './page-labels-file';
 import { readDocumentProperties } from './document-properties-file';
+import { heldBookmarks, withBookmarkIds } from './bookmarks-file';
 import { withPagesWritten } from './pages-written';
 import { namedByDss } from './dss-names';
 import { fileReading } from './later-changes-read';
@@ -464,7 +465,15 @@ export function pdfEngineOver(
       return said({ bookmarks, links });
     },
     pageMatrix: async (index, turns) => said(reader.pageMatrix(index, turns)),
-    outline: async () => said(reader.outline()),
+    outline: async () => {
+      const outline = said(reader.outline());
+      // document-tools.md "Changing bookmarks": the stored file's bookmarks named by their objects, by place.
+      const pdf = await writer();
+      if (!pdf) return outline;
+      const { items, unmatched } = withBookmarkIds(outline.items, heldBookmarks(pdf));
+      if (unmatched > 0) log(`[pdf] bookmark-ids-unmatched count=${unmatched}`);
+      return { ...outline, items };
+    },
     places: async () => {
       const read = said(reader.places());
       log(`[pdf] places-read count=${read.places.length} skipped=${read.skipped} cut=${read.cut}`);
