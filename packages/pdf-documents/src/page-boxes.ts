@@ -1,15 +1,20 @@
 // A page's boxes (docs/specs/035-pdf-documents/live-editing-and-storage.md "A page's own changes"; organising-pages.md
-// "Rotating, cropping and resizing"): its crop, trim, bleed and art boxes set here, each `[left, bottom, right, top]` in
+// "Rotating, cropping and resizing"): its sheet (media box), set by a resize, and its crop, trim, bleed and art boxes, each `[left, bottom, right, top]` in
 // points in the page's own space, checked as they arrive since they come from other people's browsers; and the margins
 // a box leaves of the page's sheet (its media box), as the page is shown, its turn applied. Pure.
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS, PDF_MIN_PAGE_POINTS } from './limits';
 import type { Box } from './mark';
 
+/** The boxes Crop pages sets (organising-pages.md "Rotating, cropping and resizing": Advanced). */
 export const PAGE_BOX_KINDS = ['crop', 'trim', 'bleed', 'art'] as const;
 export type PageBoxKind = (typeof PAGE_BOX_KINDS)[number];
 
+/** Every box a page's entry may hold: its sheet, set by a resize, and the boxes Crop pages sets. */
+export const PAGE_BOXES_HELD = ['media', ...PAGE_BOX_KINDS] as const;
+export type PageBoxHeld = (typeof PAGE_BOXES_HELD)[number];
+
 /** The boxes a page's entry sets, each in place of the file's own. */
-export type PageBoxSet = Partial<Record<PageBoxKind, Box>>;
+export type PageBoxSet = Partial<Record<PageBoxHeld, Box>>;
 
 /** How far a box stands in from each edge of the sheet as shown, in points. */
 export type PageMargins = {
@@ -54,8 +59,8 @@ export const PageBoxes = {
   },
   /** Every box a page's entry sets, those that are none left out. */
   parseSet: (entry: Readonly<Record<string, unknown>>): PageBoxSet => {
-    const set: Partial<Record<PageBoxKind, Box>> = {};
-    for (const kind of PAGE_BOX_KINDS) {
+    const set: Partial<Record<PageBoxHeld, Box>> = {};
+    for (const kind of PAGE_BOXES_HELD) {
       const box = PageBoxes.parse(entry[kind]);
       if (box) set[kind] = box;
     }
@@ -71,6 +76,17 @@ export const PageBoxes = {
     return box[2] - box[0] >= PDF_MIN_PAGE_POINTS && box[3] - box[1] >= PDF_MIN_PAGE_POINTS
       ? box
       : null;
+  },
+  /**
+   * The box of `size` (as shown at `turn`, in points) centred on `around` (organising-pages.md "Rotating, cropping and
+   * resizing": Resize); null where a side is out of a page's bounds, or the box out of reach.
+   */
+  resized: (around: Box, [width, height]: readonly [number, number], turn: Turn): Box | null => {
+    const sideways = turn === 90 || turn === 270;
+    const [across, down] = sideways ? [height, width] : [width, height];
+    const x = (around[0] + around[2]) / 2;
+    const y = (around[1] + around[3]) / 2;
+    return PageBoxes.parse([x - across / 2, y - down / 2, x + across / 2, y + down / 2]);
   },
   /** Whether two boxes, either absent, are the same. */
   same: (a: Box | undefined, b: Box | undefined): boolean =>

@@ -120,4 +120,32 @@ describe('a page’s boxes in the engine', () => {
       300, 700, 600,
     ]);
   });
+
+  // organising-pages.md "Rotating, cropping and resizing": Resize keeps the content at its size, centred.
+  it('shows a page on a sheet of another size, then on its own again, and writes the sheet', async () => {
+    const sheet = [-100, -100, 700, 900] as const;
+    const shown = await engine.arrangePages(names, {
+      sheets: new Map([[names[2]!, sheet]]),
+    });
+    expect(shown?.[2]).toMatchObject({ width: 800, height: 1000 });
+    expect((await engine.pageBoxes([2]))[0]).toMatchObject({ media: sheet, crop: sheet });
+    // A crop set too stands within the new sheet.
+    const both = await engine.arrangePages(names, {
+      sheets: new Map([[names[2]!, sheet]]),
+      crops: new Map([[names[2]!, [0, 0, 300, 300] as const]]),
+    });
+    expect(both?.[2]).toMatchObject({ width: 300, height: 300 });
+    const back = await engine.arrangePages(names, {});
+    expect(back?.[2]).toMatchObject({ width: 600, height: 800 });
+    expect((await engine.pageBoxes([2]))[0]?.media).toEqual([0, 0, 600, 800]);
+
+    const doc = PdfLiveChanges.load();
+    PdfChangeset.apply(doc, [
+      PdfChange.setPageBoxes(names[0]!, null, { media: sheet, crop: sheet })!,
+    ]);
+    const baked = await engine.bake(PdfLiveChanges.encode(doc));
+    if (!baked.ok) throw new Error(`the bake was refused: ${baked.refusal}`);
+    const check = await createPdfEngine({ wasm: readerWasm() });
+    expect(pagesOf(await check.open(baked.bytes))[0]).toMatchObject({ width: 800, height: 1000 });
+  });
 });

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { pageCropBoxesOf, textPdf } from '@livedoc/pdf-documents/testing';
+import { pageCropBoxesOf, pageMediaBoxesOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -139,5 +139,47 @@ test('the Crop tool: C, then a box dragged on a page opens Crop pages with its m
   const [cropped, kept] = await pageCropBoxesOf(new Uint8Array(await downloadedPdf(page)));
   expect(Math.abs(cropped![0]! - 153)).toBeLessThan(9);
   expect(kept).toBeNull();
+  expectNoPageErrors(pageErrors);
+});
+
+// organising-pages.md "Rotating, cropping and resizing": Resize keeps the content at its size, centred.
+test('Pages > Resize… gives the page in view another size, the content centred, one undo step', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Two pages.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Pages', 'Resize…'])).click();
+  const resizing = page.getByRole('dialog', { name: 'Resize pages' });
+  await expect(resizing.getByRole('combobox', { name: 'Size' })).toHaveValue('Letter');
+  await resizing.getByRole('combobox', { name: 'Size' }).selectOption('A3');
+  await resizing.getByRole('radio', { name: 'Landscape' }).check();
+  await page.screenshot({ path: test.info().outputPath('pdf-resize-pages.png') });
+  await resizing.getByRole('button', { name: 'Resize' }).click();
+  await expect(page.locator('[data-pdf-pages-resized-said]')).toHaveText('Page 1 resized.');
+  const box = async () => (await page.locator(PAGE_ONE).boundingBox())!;
+  await expect.poll(async () => (await box()).width / (await box()).height).toBeGreaterThan(1.3);
+  // The content keeps its size and place: its first line, 72 points in, now starts 289 + 72 of 1,190 points across.
+  const line = page.locator(`${PAGE_ONE} [data-pdf-text-box]`).first();
+  const across = async () => {
+    const [sheet, words] = [await box(), (await line.boundingBox())!];
+    return (words.x - sheet.x) / sheet.width;
+  };
+  await expect.poll(across, { timeout: 15_000 }).toBeCloseTo(361 / 1190, 1);
+  await expect(page.locator(PAGE_ONE)).toHaveAttribute('data-pdf-page-drawn', 'true');
+  await page.screenshot({ path: test.info().outputPath('pdf-pages-resized.png') });
+  const [sheet, kept] = await pageMediaBoxesOf(new Uint8Array(await downloadedPdf(page)));
+  // A3 across, 1190.55 by 841.89 points, centred on the Letter page.
+  expect(sheet!.map((n) => Math.round(n))).toEqual([-289, -25, 901, 817]);
+  expect(kept).toEqual([0, 0, 612, 792]);
+  await (await officeMenuItem(page, ['Edit', 'Undo'])).click();
+  await expect.poll(async () => (await box()).width / (await box()).height).toBeLessThan(1);
   expectNoPageErrors(pageErrors);
 });

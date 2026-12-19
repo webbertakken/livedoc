@@ -25,7 +25,7 @@ import type {
 import type { Box } from '../mark';
 import { PageBoxes } from '../page-boxes';
 import { PageName } from '../page-name';
-import { readPageBoxes, setCropBox, sheetOf, whiteMarginsOf } from './page-boxes-read';
+import { readPageBoxes, setCropBox, setMediaBox, sheetOf, whiteMarginsOf } from './page-boxes-read';
 import type { HeldTextEdit } from './drawn-text-edits';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
 import type { BoxFaceRack } from './box-face-rack';
@@ -100,10 +100,10 @@ export class PdfReader {
   private faces: BoxFaceRack | null = null;
   /** Each page's own turn, as the file opened with it, by name: a page no turn names stands at it. */
   private ownTurns = new Map<PageName, PageInfo['rotation']>();
-  /** The box each page cropped here was shown within as it was first cropped, by name: its own. */
-  private ownCrops = new Map<PageName, Box>();
-  /** The crop box each page cropped here is shown within now, by name. */
-  private cropsShown = new Map<PageName, Box>();
+  /** The sheet and the box each page cropped or resized here was shown with as it was first changed, by name: its own. */
+  private ownBoxes = new Map<PageName, { readonly sheet: Box; readonly crop: Box }>();
+  /** The sheet and crop box each page changed here is shown with now, by name. */
+  private boxesShown = new Map<PageName, { readonly sheet: Box; readonly crop: Box }>();
 
   constructor(pdfium: Pdfium) {
     this.file = new ReaderFile(pdfium);
@@ -134,8 +134,8 @@ export class PdfReader {
       }
       const pages = readPages(file);
       this.ownTurns = new Map(pages.map(({ name, rotation }) => [name, rotation]));
-      this.ownCrops = new Map();
-      this.cropsShown = new Map();
+      this.ownBoxes = new Map();
+      this.boxesShown = new Map();
       return { ok: true, pages, document: readDocument(file) };
     } catch {
       // A trap inside the reader: it is ended here, and a fresh one serves the next file.
@@ -188,7 +188,7 @@ export class PdfReader {
       });
       const counted = file.count;
       file.count = order.length;
-      const cropped = this.crop(order, standing.crops ?? new Map());
+      const cropped = this.crop(order, standing.sheets ?? new Map(), standing.crops ?? new Map());
       if (moved > 0 || turned > 0 || cropped > 0 || counted !== order.length) file.forgetPlaces();
       return { pages: readPages(file), cropped };
     } catch {
@@ -200,24 +200,33 @@ export class PdfReader {
   }
 
   /**
-   * Shows each page of `order` within its crop box in `crops`, or its own where it names none; answers how many
-   * changed. A page's own is the box it was shown within as it was first cropped here.
+   * Shows each page of `order` on its sheet in `sheets` and within its crop box in `crops`, or its own where they
+   * name none; answers how many changed. A page's own are those it was shown with as it was first changed here.
    */
-  private crop(order: readonly PageName[], crops: ReadonlyMap<PageName, Box>): number {
+  private crop(
+    order: readonly PageName[],
+    sheets: ReadonlyMap<PageName, Box>,
+    crops: ReadonlyMap<PageName, Box>,
+  ): number {
     const { file } = this;
     let cropped = 0;
     order.forEach((name, index) => {
-      const wanted = crops.get(name) ?? this.ownCrops.get(name);
-      if (!wanted || PageBoxes.same(this.cropsShown.get(name) ?? this.ownCrops.get(name), wanted))
-        return;
+      const own = this.ownBoxes.get(name);
+      if (!own && !sheets.has(name) && !crops.has(name)) return;
       file.withPage(index, (page) => {
-        if (!this.ownCrops.has(name)) {
-          const own = sheetOf(file, page)?.shown;
-          if (!own) return;
-          this.ownCrops.set(name, own);
-        }
-        setCropBox(file, page, wanted);
-        this.cropsShown.set(name, wanted);
+        const read = own ? null : sheetOf(file, page);
+        const mine = own ?? (read ? { sheet: read.sheet, crop: read.shown } : null);
+        if (!mine) return;
+        this.ownBoxes.set(name, mine);
+        // A crop box set here stands within the sheet set here; a page resized alone is shown whole on its new sheet.
+        const sheet = sheets.get(name) ?? mine.sheet;
+        const wanted = { sheet, crop: crops.get(name) ?? (sheets.has(name) ? sheet : mine.crop) };
+        const now = this.boxesShown.get(name) ?? mine;
+        if (PageBoxes.same(now.sheet, wanted.sheet) && PageBoxes.same(now.crop, wanted.crop))
+          return;
+        setMediaBox(file, page, wanted.sheet);
+        setCropBox(file, page, wanted.crop);
+        this.boxesShown.set(name, wanted);
         cropped += 1;
       });
     });

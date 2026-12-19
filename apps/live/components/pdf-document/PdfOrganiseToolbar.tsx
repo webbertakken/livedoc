@@ -14,6 +14,7 @@ import {
   PAGES_DUPLICATE,
   PAGES_INSERT_BLANK,
   PAGES_MOVE,
+  PAGES_RESIZE,
   PAGES_REVERSE,
 } from '@/lib/pdf-document/pdf-menus';
 import { PdfOrganiseViewCopy, type PdfOrganiseView } from '@/lib/pdf-document/usePdfOrganiseView';
@@ -28,6 +29,7 @@ const OPERATIONS = [
   { id: 'pages-rotate-counterclockwise', label: 'Rotate left' },
   { id: 'pages-rotate-clockwise', label: 'Rotate right' },
   { id: PAGES_CROP, label: 'Crop' },
+  { id: PAGES_RESIZE, label: 'Resize' },
 ] as const;
 
 /** More's items. */

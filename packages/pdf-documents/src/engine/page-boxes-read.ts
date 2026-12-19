@@ -44,6 +44,11 @@ export function setCropBox(file: ReaderFile, page: number, [l, b, r, t]: Box): v
   file.p.FPDFPage_SetCropBox(page, l, b, r, t);
 }
 
+/** Sets the page's sheet: its media box. */
+export function setMediaBox(file: ReaderFile, page: number, [l, b, r, t]: Box): void {
+  file.p.FPDFPage_SetMediaBox(page, l, b, r, t);
+}
+
 /** The page's sheet and the box it is shown within now, which it is shown within again after. */
 export function sheetOf(file: ReaderFile, page: number): { sheet: Box; shown: Box } | null {
   const shown = shownBox(file, page);

@@ -193,6 +193,8 @@ export const PAGES_REVERSE = 'pages-reverse-order';
 /** Pages > Crop…: Crop pages, for the selected pages or the page in view (organising-pages.md "Rotating, cropping and
  *  resizing"). */
 export const PAGES_CROP = 'pages-crop';
+/** Pages > Resize…: Resize pages, for the selected pages or the page in view, the content kept at its size. */
+export const PAGES_RESIZE = 'pages-resize';
 /** Pages > Insert > Blank page: a blank page where asked (organising-pages.md "Inserting"). */
 export const PAGES_INSERT_BLANK = 'pages-insert-blank-page';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
@@ -745,7 +747,10 @@ export const PDF_MENUS: OfficeCatalogue = [
       BUILT,
     ),
     item(PAGES_CROP, 'Crop…', 'edit', { ...BUILT, keywords: ['crop box', 'margins', 'trim'] }),
-    item('pages-resize', 'Resize', 'edit'),
+    item(PAGES_RESIZE, 'Resize…', 'edit', {
+      ...BUILT,
+      keywords: ['page size', 'paper size', 'A4'],
+    }),
     SEPARATOR,
     item('page-labels', 'Page labels', 'edit', { keywords: ['numbering'] }),
     item('combine-files', 'Combine files', 'edit', { keywords: ['merge'] }),

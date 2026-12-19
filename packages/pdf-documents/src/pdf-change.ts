@@ -19,7 +19,7 @@ import type {
 import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
 import type { PageSource } from './page-source';
-import { PAGE_BOX_KINDS, PageBoxes, type PageBoxKind, type PageBoxSet } from './page-boxes';
+import { PAGE_BOXES_HELD, PageBoxes, type PageBoxKind, type PageBoxSet } from './page-boxes';
 import type { Box } from './mark';
 import { ObjectPlace, type ObjectBounds } from './object-place';
 import { SHAPE_RESTYLE_KEYS, ShapeLook, type ShapeRestyle } from './shape-look';
@@ -294,19 +294,29 @@ export const PdfChange = {
     held: object | null,
     kind: PageBoxKind,
     box: Box,
-  ): PdfChange | null => {
-    if (!held) return { root: 'pages', id: page, put: { [kind]: [...box] } };
-    const was = PageBoxes.parse((held as Record<string, unknown>)[kind]) ?? undefined;
-    return PageBoxes.same(was, box)
-      ? null
-      : { root: 'pages', id: page, set: { [kind]: [...box] }, unset: [] };
+  ): PdfChange | null => PdfChange.setPageBoxes(page, held, { [kind]: box }),
+  /**
+   * Several of a page's boxes set at once, its sheet among them (organising-pages.md "Rotating, cropping and
+   * resizing": Resize); only those that change. Null where none does.
+   */
+  setPageBoxes: (page: PageName, held: object | null, boxes: PageBoxSet): PdfChange | null => {
+    const was = (held ?? {}) as Record<string, unknown>;
+    const changed = Object.fromEntries(
+      Object.entries(boxes)
+        .filter(([kind, box]) => !PageBoxes.same(PageBoxes.parse(was[kind]) ?? undefined, box))
+        .map(([kind, box]) => [kind, [...box]]),
+    );
+    if (Object.keys(changed).length === 0) return null;
+    return held
+      ? { root: 'pages', id: page, set: changed, unset: [] }
+      : { root: 'pages', id: page, put: changed };
   },
   /**
    * A page given its own boxes back (organising-pages.md "Rotating, cropping and resizing": Reset): every box its entry
    * sets taken away, its other properties standing. Null where it sets none.
    */
   resetPageBoxes: (page: PageName, held: object | null): PdfChange | null => {
-    const kinds = PAGE_BOX_KINDS.filter((kind) => held && kind in held);
+    const kinds = PAGE_BOXES_HELD.filter((kind) => held && kind in held);
     return kinds.length === 0 ? null : { root: 'pages', id: page, set: {}, unset: kinds };
   },
   /**

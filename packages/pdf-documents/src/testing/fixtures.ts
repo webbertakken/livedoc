@@ -1515,3 +1515,12 @@ export async function pageCropBoxesOf(bytes: Uint8Array): Promise<(number[] | nu
     return box ? box.map((n) => (n instanceof PdfNumber ? n.value : Number.NaN)) : null;
   });
 }
+
+/** Each page's sheet as a file writes it on the page, `[left, bottom, right, top]`; null where the page names none. */
+export async function pageMediaBoxesOf(bytes: Uint8Array): Promise<(number[] | null)[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getPages().map((page) => {
+    const box = page.dict.getArray('MediaBox')?.toArray();
+    return box ? box.map((n) => (n instanceof PdfNumber ? n.value : Number.NaN)) : null;
+  });
+}
