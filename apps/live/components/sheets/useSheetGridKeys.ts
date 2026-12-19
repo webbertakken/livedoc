@@ -17,7 +17,9 @@ import {
 import { restorePlanElement } from '@/hooks/plan/maximised-plan';
 import { useSheetsBridgeContext } from '@/hooks/sheets/useSheetsBridge';
 import { currentOfficePlatform } from '@/lib/office/office-platform';
+import { debugLog } from '@/lib/debug-log';
 import { focusOpenEdit } from './focus-open-edit';
+import { readWorkbook } from './read-workbook';
 import { readSheetLine } from './sheet-cell-speech';
 import { useSheetController } from './sheet-controller';
 import { cellBox, pageCols, pageRows } from './sheet-geometry';
@@ -163,6 +165,14 @@ export function useSheetGridKeys({
         return c.canEdit ? surface?.redo() : undefined;
       case 'selectAll':
         return c.setSelection(selectAll(sel, c.grid));
+      case 'selectSpill': {
+        const { r, c: col } = sel.active;
+        const spill = readWorkbook(c.version, () => c.workbook.spillRangeAt(c.sheet.id, r, col));
+        debugLog('[sheet] select spill', { at: { r, c: col }, spill });
+        if (!spill) return;
+        const owner = { r: spill.r1, c: spill.c1 };
+        return c.setSelection({ ranges: [spill], active: owner, anchor: owner });
+      }
       case 'selectRegion':
         return c.setSelection({ ...sel, ranges: [currentRegion(sel.active, c.grid)] });
       case 'goToRange':

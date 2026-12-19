@@ -312,6 +312,8 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   away or Escape (default; Google's chip not captured, capture pending).
 - **D156** One date dragged by the fill handle: Continues by the day, as Google's and Excel's do; Ctrl copies it
   (default).
+- **D820** Collapse an expanded array formula (Ctrl+E): Selects the whole spill, its formula's cell active; capture
+  pending (default).
 - **D819** Move focus to popup in a spreadsheet: The link card, the one popup of a link, bookmark or image a sheet
   draws today; Escape gives focus back to the grid, the card staying (default).
 - **D817** A shortcut row with no keys of its own: Built by its menu item, reached by the menu's Alt key and the
