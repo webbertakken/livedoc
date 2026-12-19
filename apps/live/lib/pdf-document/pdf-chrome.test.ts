@@ -41,6 +41,7 @@ import {
   PAGES_REPLACE,
   PAGES_RESIZE,
   PAGES_LABELS,
+  DOCUMENT_PROPERTIES,
   PAGES_EXTRACT,
   PAGES_SPLIT,
   COMBINE_FILES,
@@ -320,6 +321,8 @@ describe("a PDF document's menus and toolbar", () => {
     PAGES_REPLACE,
     // usePdfPageLabels.ts: Pages > Page labels… (organising-pages.md "Page labels").
     PAGES_LABELS,
+    // usePdfDocumentProperties.ts: File > Properties (document-tools.md "Properties").
+    DOCUMENT_PROPERTIES,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").

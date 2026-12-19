@@ -21,6 +21,7 @@ import type { PlacesRead } from './named-place';
 import type { Box, Mark, Quad } from './mark';
 import type { PageName } from './page-name';
 import type { PageLabelPlace } from './page-labels';
+import type { PropertiesRead } from './document-properties';
 import type { InsertedPage } from './page-order';
 import type { PageContent } from './page-content';
 import type { PageText } from './page-text';
@@ -68,6 +69,23 @@ export type PdfProperties = {
   /** The dates as the file writes them (`D:20261121140203Z`). */
   readonly created: string;
   readonly modified: string;
+};
+
+/** The file's properties as Properties shows them (document-tools.md "Description"), read with the writer. */
+export type PdfPropertiesRead = PropertiesRead & {
+  /** The program that made it, the producer, and the dates as written (a PDF date, or an XMP date); empty where none. */
+  readonly creator: string;
+  readonly producer: string;
+  readonly created: string;
+  readonly modified: string;
+  /** Whether it is tagged: marked, with a structure tree. */
+  readonly tagged: boolean;
+  /** The conformance claims its XMP metadata makes, as "PDF/A-2b". */
+  readonly conformance: readonly string[];
+  /** Whether it is linearised ("Fast web view"). */
+  readonly linearised: boolean;
+  /** Its XMP metadata: none, read, or there but not read (too large, not UTF-8, no XMP). */
+  readonly xmp: 'none' | 'read' | 'unreadable';
 };
 
 /** What a file says of itself, read before any page is drawn. */
@@ -609,6 +627,8 @@ export type PdfEngine = {
    * "Page labels"); null where the writer cannot read the file. Asking reads the whole file a second time.
    */
   pageLabels(): Promise<readonly PageLabelPlace[] | null>;
+  /** The stored file's properties as Properties shows them (document-tools.md "Description"); null where unread. */
+  documentProperties(): Promise<PdfPropertiesRead | null>;
   /**
    * The open stored file with the live changes (one Yjs update) written in; `pictures` the bytes of each picture its
    * marks name, by key (a custom stamp's, custom-stamps.md "Placing one"): one missing refuses the bake by name.

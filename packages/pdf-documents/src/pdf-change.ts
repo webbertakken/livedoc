@@ -34,10 +34,11 @@ import { PlaceId } from './named-place';
 import type { StampPicture } from './custom-stamp';
 import { ObjectKey, ObjectName, TextBoxEntry, TextBoxGroupEntry } from './text-box-entry';
 import { wordsDiff } from './words-diff';
+import { DocumentProperties, PROPERTIES_ENTRY } from './document-properties';
 
 /** The roots a change reaches; the others join as what they hold is built. */
 export type PdfChangeRoot =
-  'marks' | 'fieldValues' | 'pages' | 'objects' | 'boxes' | 'places' | 'removed';
+  'marks' | 'fieldValues' | 'pages' | 'objects' | 'boxes' | 'places' | 'document' | 'removed';
 
 /** An entry's properties, each a whole value. */
 export type PdfEntry = Readonly<Record<string, unknown>>;
@@ -580,6 +581,34 @@ export const PdfChange = {
     PlaceId.isFile(id)
       ? { root: 'removed', id, put: { kind: 'place' } }
       : { root: 'places', id, remove: true },
+
+  /**
+   * Properties set (document-tools.md "Description"): the standard ones changed in the `properties` entry, put
+   * whole where it has none, so another person's change to another property stands; each custom one changed put whole
+   * under its key, a file's own removed as null; one added here and removed again, its entry taken away.
+   */
+  setProperties: (
+    held: boolean,
+    { standard, custom, drop }: ReturnType<typeof DocumentProperties.delta>,
+  ): PdfChange[] => [
+    ...(Object.keys(standard).length === 0
+      ? []
+      : [
+          held
+            ? { root: 'document' as const, id: PROPERTIES_ENTRY, set: standard, unset: [] }
+            : { root: 'document' as const, id: PROPERTIES_ENTRY, put: standard },
+        ]),
+    ...[...custom].map(([name, value]) => ({
+      root: 'document' as const,
+      id: DocumentProperties.customKey(name),
+      put: { value },
+    })),
+    ...drop.map((name) => ({
+      root: 'document' as const,
+      id: DocumentProperties.customKey(name),
+      remove: true as const,
+    })),
+  ],
 
   /** A text box grouped by hand (editing-text.md "Split and Join"), put whole under its page and first fragment. */
   groupTextBox: (page: PageName, lines: readonly (readonly number[])[]): PdfChange => {

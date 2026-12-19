@@ -5,6 +5,13 @@
 import * as Y from 'yjs';
 import { blobKeyOf, isBlobKey, type BlobKey } from '@livedoc/document';
 import { canonical } from './canonical';
+import {
+  DocumentProperties,
+  PDF_STANDARD_PROPERTIES,
+  PROPERTIES_ENTRY,
+  type PdfStandardProperty,
+  type PropertiesSet,
+} from './document-properties';
 import { FieldValue } from './field-value';
 import { PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
@@ -319,6 +326,28 @@ export const PdfLiveChanges = {
       if (id && read) entries.set(id, read);
     }
     return entries;
+  },
+  /**
+   * The properties set (document-tools.md "Description"): each standard one whose value is text within its limit, and
+   * each custom one under a custom property's key whose value is that or null; anything else is read as none.
+   */
+  properties: (doc: Y.Doc): PropertiesSet => {
+    const standard: Partial<Record<PdfStandardProperty, string>> = {};
+    const custom = new Map<string, string | null>();
+    for (const [key, entry] of doc.getMap<unknown>('document').entries()) {
+      if (!(entry instanceof Y.Map)) continue;
+      if (key === PROPERTIES_ENTRY) {
+        for (const property of PDF_STANDARD_PROPERTIES) {
+          const value: unknown = entry.get(property);
+          if (DocumentProperties.isValue(value)) standard[property] = value;
+        }
+        continue;
+      }
+      const name = DocumentProperties.customName(key);
+      const value: unknown = entry.get('value');
+      if (name && (value === null || DocumentProperties.isValue(value))) custom.set(name, value);
+    }
+    return { standard, custom };
   },
   /**
    * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, moved or

@@ -33,6 +33,8 @@ import { writePlaces, type PlacesWritten } from './write-places';
 import { removePages, type PagesRemoved } from './remove-pages';
 import { pageNamesOf } from './insert-pages';
 import { pageLabelsFor, writePageLabels } from './page-labels-file';
+import { writeDocumentProperties, type PropertiesWritten } from './document-properties-file';
+import type { PropertiesSet } from '../document-properties';
 import type { PlaceEntry, PlaceId } from '../named-place';
 import type { AddedLinkEdited } from '../live-changes';
 import { embeddedFaces } from './embedded-faces';
@@ -52,6 +54,8 @@ export type BakeChanges = {
   readonly places?: ReadonlyMap<PageName, PagePlace>;
   /** The page label ranges set here, by page name (organising-pages.md "Page labels"); none where none is set. */
   readonly labels?: ReadonlyMap<PageName, PageLabelEntry>;
+  /** The properties set (document-tools.md "Description"); none where none is set. */
+  readonly properties?: PropertiesSet;
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
   readonly names?: ReadonlyMap<number, PageName>;
   /** Each picture the marks and field values name, by key: a custom stamp's, a picture field's. */
@@ -91,6 +95,8 @@ export type Written =
       readonly pagesRemoved: PagesRemoved | null;
       /** How many page label ranges were written anew; null where the file's own stand (organising-pages.md). */
       readonly labelsWritten: number | null;
+      /** What writing the properties did (document-tools.md "Description"); null where none was set. */
+      readonly propertiesWritten: PropertiesWritten | null;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -495,6 +501,9 @@ export async function bakeChanges(
     written(field, () => fillField(pdf, { field, value }, behaviourOf(field), true));
   const xfaRemoved = contradicts && removeXfa(pdf);
   if (labelsWritten) writePageLabels(pdf, labelsWritten);
+  const propertiesWritten = changes.properties
+    ? writeDocumentProperties(pdf, changes.properties)
+    : null;
   const bytes = (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
   if (!startsWith(bytes, base)) return { ok: false, refusal: 'cannot-append' };
   return {
@@ -511,5 +520,6 @@ export async function bakeChanges(
     placesWritten,
     pagesRemoved,
     labelsWritten: labelsWritten?.length ?? null,
+    propertiesWritten,
   };
 }

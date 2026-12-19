@@ -40,6 +40,8 @@ export type PdfSurfaceActionSlices = {
   text: OfficeActions;
   lines: OfficeActions;
   properties: OfficeActions;
+  /** File > Properties, the document's own (document-tools.md "Properties"). */
+  documentProperties: OfficeActions;
   turns: OfficeActions;
   threads: OfficeActions;
   filters: OfficeActions;
@@ -75,6 +77,7 @@ export function usePdfSurfaceActions({
   text,
   lines,
   properties,
+  documentProperties,
   turns,
   threads,
   filters,
@@ -112,6 +115,7 @@ export function usePdfSurfaceActions({
             ...restyle,
             ...lines,
             ...properties,
+            ...documentProperties,
             ...turns,
             // After the marks' own: Format > Rotate and Flip turn the caret's box or the selected object in Editing.
             ...text,
@@ -164,6 +168,7 @@ export function usePdfSurfaceActions({
       text,
       lines,
       properties,
+      documentProperties,
       turns,
       threads,
       filters,

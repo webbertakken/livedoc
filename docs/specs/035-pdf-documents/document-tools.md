@@ -1,6 +1,6 @@
 # Document tools
 
-**Status: specified.** Nothing is built.
+**Status: specified, in part built.** Built: [Flattening](#flattening) and Properties' [Description](#description).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -96,6 +96,37 @@ File > Properties, a dialog with four tabs, readable by everyone who reads the d
   is written to both.
 - The document's **name** in LiveDoc is the file's name, never its Title property; changing one does not change the
   other.
+
+### Description
+
+- **The fields** `(default)`: Title, Author, Subject and Keywords, each a text field, read only but for an Editor in
+  Editing; then, as text, File name (the document's name), Created, Modified, Application (the file's creator),
+  PDF producer, PDF version, Page size (the first page's, in millimetres as Resize pages gives them, as
+  "210 × 297 mm (A4)"), Pages, File size (the stored file's, as the title row's pill gives it), Tagged PDF (Yes or
+  No), Conformance (each claim the metadata makes, as "PDF/A-2b" or "PDF/UA-1", or None) and Fast web view (Yes where
+  the file is linearised, else No). A value the file does not give reads "None".
+- **While the properties are read** the dialog says "Reading properties…"; ones that cannot be read say "The
+  properties couldn't be read." and log `[pdf] properties-failed` `(default)`.
+- **A value shown** is the file's information dictionary's, else its XMP metadata's, else nothing, with the live
+  change over it where there is one; a date reads in the person's locale, and one that is no date reads as written.
+- **Custom properties** `(default)` list under the fields, each a name and its value, read only but for an Editor in
+  Editing, who adds one (**Add property**: a name of letters and digits starting with a letter, at most 64, not one
+  the standard names, nor one listed), changes a value, and removes one (its **Remove**). A file's own custom
+  properties are its information dictionary's entries the standard does not name whose values are text, at most
+  `PDF_CUSTOM_PROPERTIES_MAX` listed; others are kept untouched.
+- **Apply** makes what changed one undo step, live for everyone; **Cancel**, Escape or the close button changes
+  nothing `(default)`. A Participant and a Viewer see the same, every field read only, and no Apply; its × closes it.
+- **The live change**: the `document` root's entry `properties`, a key a standard property set (`title`, `author`,
+  `subject`, `keywords`, each text of at most `PDF_PROPERTY_MAX_CHARS`, an empty one taking the property away), and
+  the entry `custom:<name>` for a custom property, `{ value }`, `value` text of at most `PDF_PROPERTY_MAX_CHARS`, or
+  `null` where a file's own is removed; removing one added here removes its entry. Two people setting two properties
+  both stand; one property set twice, the later wins `(default)`.
+- **In the file**: properties alone are written as an addition ([Saving](saving.md#addition-or-rewrite)): the
+  information dictionary's entries set or taken away, and the XMP metadata's in step (`dc:title`, `dc:creator`,
+  `dc:description`, `pdf:Keywords` and `dc:subject`, a custom property as `pdfx:<name>`), every other part of either
+  kept as it was. A file with no XMP metadata is given one holding them; one whose XMP cannot be read keeps it as it
+  is, and logs `[pdf] xmp-unwritable` `(default)`. The dates and the producer are never changed by it.
+- On a certified file, Apply is refused as a change to its pages is ([Signing](signing.md#certified-files)).
 
 ## Flattening
 
@@ -203,7 +234,10 @@ Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`, `
 Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
-  `[pdf] artifacts-found headers=<n> watermarks=<n>`.
+  `[pdf] artifacts-found headers=<n> watermarks=<n>`,
+  `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`,
+  `[pdf] properties-set count=<n>`, `[pdf] properties-refused reason=<refusal>`,
+  `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`.
 
 ## Errors
 
