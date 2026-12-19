@@ -1403,6 +1403,13 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone downloaded the comments summary of a PDF document: its threads by page, as a PDF or as text.',
   'Pdf|Exported|Pdf':
     'Someone downloaded a PDF document as a PDF, with every change made in LiveDoc written into the file.',
+  'Pdf|Added|Bookmark':
+    'Someone added a bookmark to a PDF document with Add bookmark or Insert > Bookmark, in Editing.',
+  'Pdf|Changed|Bookmark.Renamed': 'Someone renamed a bookmark of a PDF document, in Editing.',
+  'Pdf|Changed|Bookmark.Retargeted':
+    'Someone led a bookmark of a PDF document to the view with Set destination, in Editing.',
+  'Pdf|Removed|Bookmark':
+    'Someone deleted a bookmark of a PDF document, with the bookmarks under it, in Editing.',
   'Pdf|Changed|Properties':
     'Someone changed the title, author, subject, keywords or custom properties of a PDF document with File > Properties.',
   'Pdf|Changed|Flattened.Marks':
@@ -3492,6 +3499,7 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Pdf|Created': 'Someone made something of their own for PDF documents (the value says what).',
   'Pdf|Added': 'Someone made a mark on a PDF page (the value says which kind).',
   'Pdf|Deleted': 'Someone deleted a mark from a PDF page (the value says which kind).',
+  'Pdf|Removed': 'Someone took something out of a PDF document in Editing (the value says what).',
   'Pdf|Selected': 'Someone took a tool in hand on a PDF document (the value says which).',
   'Pdf|Exported': 'Someone downloaded a PDF document (the value says as what).',
   'Pdf|Undone': 'Someone took back their last change to a PDF document.',

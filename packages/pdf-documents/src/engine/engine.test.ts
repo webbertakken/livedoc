@@ -473,23 +473,27 @@ describe('the outline', () => {
     expect(await engine.outline()).toEqual({
       cut: false,
       items: [
+        // Each with its id: the stored file's bookmark by its object (document-tools.md "Changing bookmarks").
         {
+          id: 'o:6',
           title: 'Chapter 1',
           depth: 0,
           target: { kind: 'place', page: pages[0]!.name, x: 72, y: 720 },
         },
         {
+          id: 'o:7',
           title: 'Section 1.1',
           depth: 1,
           target: { kind: 'place', page: pages[1]!.name, x: null, y: null },
         },
         {
+          id: 'o:8',
           title: 'Website',
           depth: 0,
           target: { kind: 'address', address: 'https://example.com/a' },
         },
-        { title: 'Run it', depth: 0, target: { kind: 'action', action: 'launch' } },
-        { title: 'Elsewhere', depth: 0, target: { kind: 'file', path: 'other.pdf' } },
+        { id: 'o:9', title: 'Run it', depth: 0, target: { kind: 'action', action: 'launch' } },
+        { id: 'o:10', title: 'Elsewhere', depth: 0, target: { kind: 'file', path: 'other.pdf' } },
       ],
     });
   });

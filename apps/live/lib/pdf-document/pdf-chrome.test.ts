@@ -42,6 +42,7 @@ import {
   PAGES_RESIZE,
   PAGES_LABELS,
   DOCUMENT_PROPERTIES,
+  INSERT_BOOKMARK,
   PAGES_EXTRACT,
   PAGES_SPLIT,
   COMBINE_FILES,
@@ -323,6 +324,8 @@ describe("a PDF document's menus and toolbar", () => {
     PAGES_LABELS,
     // usePdfDocumentProperties.ts: File > Properties (document-tools.md "Properties").
     DOCUMENT_PROPERTIES,
+    // usePdfBookmarkChanging.ts: Insert > Bookmark (document-tools.md "Changing bookmarks").
+    INSERT_BOOKMARK,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").

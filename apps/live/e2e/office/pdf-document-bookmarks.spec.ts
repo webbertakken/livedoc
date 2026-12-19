@@ -1,0 +1,90 @@
+import { bookmarksOf, outlinePdf } from '@livedoc/pdf-documents/testing';
+import { expect, expectNoPageErrors, test } from '../fixtures';
+import { officeMenuItem } from './office-menus';
+import {
+  chooseEditing,
+  downloadedPdf,
+  dropPdf,
+  pageOneDrawn,
+  withEditing,
+} from './pdf-document-pages';
+
+// Changing bookmarks (docs/specs/035-pdf-documents/document-tools.md "Changing bookmarks"): in Editing, Insert >
+// Bookmark adds one under the bookmark focused, renamed at once; F2 renames; Delete asks first where bookmarks are under
+// it; the downloaded file's outline is the one shown; one undo step takes the delete back.
+
+test('bookmarks are added, renamed and deleted in Editing, and leave in the file', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Book.pdf', outlinePdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const outlineButton = page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Outline' });
+  if ((await outlineButton.getAttribute('aria-pressed')) !== 'true') await outlineButton.click();
+  const tree = page.getByRole('tree', { name: 'Bookmarks' });
+  await expect(tree.getByRole('treeitem')).toHaveCount(4);
+
+  // Insert > Bookmark under Chapter 1, focused: titled by the page, then renamed as it opens.
+  await tree.getByRole('treeitem', { name: /Chapter 1/ }).focus();
+  await (await officeMenuItem(page, ['Insert', 'Bookmark'])).click();
+  const title = page.getByRole('textbox', { name: 'Bookmark title' });
+  await expect(title).toHaveValue('Page 1');
+  await title.fill('Terms');
+  await title.press('Enter');
+  await expect(tree.getByRole('treeitem')).toHaveText([
+    'Chapter 1',
+    'Section 1.1',
+    'Terms',
+    'Website',
+    'Run it',
+    'Elsewhere',
+  ]);
+
+  // F2 renames; Delete takes a leaf at once.
+  await tree.getByRole('treeitem', { name: /Website/ }).focus();
+  await page.keyboard.press('F2');
+  await page.getByRole('textbox', { name: 'Bookmark title' }).fill('Our site');
+  await page.keyboard.press('Enter');
+  await tree.getByRole('treeitem', { name: /Elsewhere/ }).focus();
+  await page.keyboard.press('Delete');
+  await expect(tree.getByRole('treeitem')).toHaveText([
+    'Chapter 1',
+    'Section 1.1',
+    'Terms',
+    'Our site',
+    'Run it',
+  ]);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-bookmarks-editing.png'),
+    animations: 'disabled',
+  });
+
+  expect(await bookmarksOf(new Uint8Array(await downloadedPdf(page)))).toEqual([
+    ['Chapter 1', 0],
+    ['Section 1.1', 1],
+    ['Terms', 1],
+    ['Our site', 0],
+    ['Run it', 0],
+  ]);
+
+  // Chapter 1 has bookmarks under it: asked first, then one undo step brings them all back.
+  await tree.getByRole('treeitem', { name: /Chapter 1/ }).focus();
+  await page.keyboard.press('Delete');
+  const asking = page.getByRole('dialog', { name: 'Delete bookmark' });
+  await expect(asking).toContainText('Delete “Chapter 1” and the 2 bookmarks under it?');
+  await asking.getByRole('button', { name: 'Delete' }).click();
+  await expect(tree.getByRole('treeitem')).toHaveText(['Our site', 'Run it']);
+  await (await officeMenuItem(page, ['Edit', 'Undo'])).click();
+  await expect(tree.getByRole('treeitem').first()).toHaveText('Chapter 1');
+  expectNoPageErrors(pageErrors);
+});

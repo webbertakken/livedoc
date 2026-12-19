@@ -1,6 +1,8 @@
 # Document tools
 
-**Status: specified, in part built.** Built: [Flattening](#flattening) and Properties' [Description](#description).
+**Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description), and
+[Changing bookmarks](#changing-bookmarks) but nesting and reordering, Expand and Collapse all, Look and Make bookmarks
+from headings.
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -258,16 +260,18 @@ and three presets, each saying what it does and what it will cost before it runs
 
 ## Telemetry and observability
 
-- `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the
-same>`, `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings>`, `Pdf · Changed · Flattened.<Marks|
-Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`, `Pdf · Opened · Compare.<Version|
-Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
+- `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the same>`,
+  `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted>`,
+  `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
+  `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n>`,
   `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`,
   `[pdf] properties-set count=<n>`, `[pdf] properties-refused reason=<refusal>`,
-  `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`.
+  `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`,
+  `[pdf] bookmark-changed op=<added|renamed|retargeted|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,
+  `[pdf] bookmark-ids-unmatched count=<n>`, `[pdf] bookmarks-written count=<n> lost=<n>`.
 
 ## Errors
 

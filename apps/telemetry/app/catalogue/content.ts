@@ -2158,6 +2158,31 @@ export const PDF_FLATTENED = chart(
   { types: ['Flattened.Marks', 'Flattened.Fields', 'Flattened.Both'], rising: 'neutral' },
 );
 
+// document-tools.md "Changing bookmarks": a PDF's bookmarks added, renamed, retargeted or deleted in Editing.
+export const PDF_BOOKMARKS_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Bookmarks Added',
+  'A bookmark added to a PDF with Add bookmark or Insert > Bookmark, in Editing.',
+  { types: ['Bookmark'], rising: 'good' },
+);
+
+export const PDF_BOOKMARKS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Bookmarks Changed',
+  'A bookmark of a PDF renamed or led to the view with Set destination, in Editing.',
+  { types: ['Bookmark.Renamed', 'Bookmark.Retargeted'], rising: 'neutral' },
+);
+
+export const PDF_BOOKMARKS_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Bookmarks Deleted',
+  'A bookmark of a PDF deleted, with those under it, in Editing.',
+  { types: ['Bookmark'], rising: 'neutral' },
+);
+
 // document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.
 export const PDF_PROPERTIES_CHANGED = chart(
   'Pdf',
@@ -2516,6 +2541,9 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
     PDF_PROPERTIES_CHANGED,
+    PDF_BOOKMARKS_ADDED,
+    PDF_BOOKMARKS_CHANGED,
+    PDF_BOOKMARKS_REMOVED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
     PDF_INVALIDATE_SIGNATURES_ANSWERED,

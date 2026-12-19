@@ -63,6 +63,7 @@ describe('the file’s named places', () => {
     const [one] = pagesOf(await engine.open(placesPdf()));
     expect((await engine.outline()).items).toEqual([
       {
+        id: 'o:15',
         title: 'Intro',
         depth: 0,
         target: { kind: 'place', page: one!.name, x: 72, y: 720, place: 'f:intro' },
