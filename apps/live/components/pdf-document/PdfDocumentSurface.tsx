@@ -50,6 +50,7 @@ import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
+import { usePdfPageExtracts } from '@/lib/pdf-document/usePdfPageExtracts';
 import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
 import { usePdfMarkRestyle } from '@/lib/pdf-document/usePdfMarkRestyle';
@@ -132,6 +133,7 @@ import { PdfPageDeleteDialogs } from './PdfPageDeleteDialogs';
 import { PdfPageTurnDialogs } from './PdfPageTurnDialogs';
 import { PdfPageCropDialogs } from './PdfPageCropDialogs';
 import { PdfPageResizeDialogs } from './PdfPageResizeDialogs';
+import { PdfPageExtractDialogs } from './PdfPageExtractDialogs';
 import { PdfPageInsertDialogs } from './PdfPageInsertDialogs';
 import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
@@ -432,6 +434,30 @@ export function PdfDocumentSurface({
     readPicture: readStampPicture,
     onProblem: setProblem,
   });
+
+  // organising-pages.md "Deleting, extracting and replacing": Extract, an Editor's or a Participant's where they may
+  // copy out, new PDF documents beside this one; Delete pages after extracting, Delete's own path, an Editor's.
+  const extracts = usePdfPageExtracts({
+    ready,
+    canExtract:
+      canReview &&
+      (chrome?.copyOut ?? true) &&
+      version === null &&
+      ready?.permissions.organise === true,
+    editing: pageOrganising.deletes.canDelete,
+    page: viewer.page,
+    chosen: pageOrganising.organise.chosen,
+    documentName,
+    readStored,
+    readPicture: readStampPicture,
+    place: { ownerId, home, documentId },
+    remove: pageOrganising.deletes.remove,
+    onProblem: setProblem,
+  });
+  const pageActions = useMemo(
+    () => ({ ...pageOrganising.actions, ...extracts.actions }),
+    [pageOrganising.actions, extracts.actions],
+  );
 
   // "Selecting text", "Copy", "Find", "The context menu": the person's own reading of the pages' text.
   const reading = usePdfReadingText({
@@ -779,7 +805,7 @@ export function PdfDocumentSurface({
     threads: threads.actions,
     filters: commentFilters.actions,
     fields: fields.actions,
-    pages: pageOrganising.actions,
+    pages: pageActions,
     focusPageField,
     undo: marking ? undo : null,
     steps,
@@ -1005,7 +1031,7 @@ export function PdfDocumentSurface({
                       drawings={objects.drawings}
                       marks={marks}
                       organise={pageOrganising.organise}
-                      actions={pageOrganising.actions}
+                      actions={pageActions}
                       pageActions={pageOrganising.thumbnails}
                     />
                   ) : null}
@@ -1058,6 +1084,7 @@ export function PdfDocumentSurface({
       <PdfPageTurnDialogs turns={pageOrganising.turns} />
       <PdfPageCropDialogs crops={pageOrganising.crops} />
       <PdfPageResizeDialogs resizes={pageOrganising.resizes} />
+      <PdfPageExtractDialogs extracts={extracts} />
       <PdfPageInsertDialogs inserts={pageOrganising.inserts} />
       <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />

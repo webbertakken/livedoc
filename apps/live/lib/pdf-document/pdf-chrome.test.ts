@@ -39,6 +39,7 @@ import {
   PAGES_CROP,
   PAGES_DELETE,
   PAGES_RESIZE,
+  PAGES_EXTRACT,
   PAGES_DUPLICATE,
   PAGES_INSERT_BLANK,
   PAGES_REVERSE,
@@ -302,6 +303,8 @@ describe("a PDF document's menus and toolbar", () => {
     PAGES_CROP,
     // usePdfPageResizes.ts: Pages > Resize… (organising-pages.md "Rotating, cropping and resizing").
     PAGES_RESIZE,
+    // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
+    PAGES_EXTRACT,
     // usePdfOrganiseView.ts: Pages > Organise pages and its toolbar button (organising-pages.md "The organise view").
     ORGANISE_PAGES,
     COPY,

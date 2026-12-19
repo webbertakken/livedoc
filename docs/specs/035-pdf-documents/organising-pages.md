@@ -8,7 +8,8 @@ the file by Pages > Rotate, shown and baked turned; duplicating the page in view
 ⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; cutting, copying and pasting pages on the
 thumbnails; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
-margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and centred. The Thumbnails panel widened into the grid, moving
+margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and centred; Extract, as one PDF document or one a page. The Thumbnails panel
+widened into the grid, moving
 and copying between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
@@ -119,6 +120,32 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   nowhere" ([Reading surface](reading-surface.md#following-a-link)).
 - **Extract** makes a new PDF document from the selected pages, as one file or one a page; **Delete pages after
   extracting** removes them here.
+- Pages > Extract…, and Extract in the organise view's toolbar, open **Extract pages** `(default)` for the selected
+  pages, or the page in view where none is selected: "Extract page 3" or "Extract 4 pages"; **Extract as**, a radio
+  group of **One PDF document** (chosen first) and **One PDF document a page**; **Delete pages after extracting**, a
+  tick, unticked; and **Extract** and **Cancel**.
+- Delete pages after extracting is offered to an Editor in Editing alone `(default)`. Where every page is extracted it
+  is dimmed, described "A PDF needs at least one page.".
+- An extracted document is **the bake of this one with only the pages extracted** `(default)`: every live change in
+  it, the pages in the live order, and the other pages gone as a delete takes them ("In the file"). So the marks,
+  fields, links, comments and structure of the pages extracted travel with them; a bookmark to another page keeps
+  its title and goes nowhere. A protected file's extracts keep its protection, its passwords too.
+- Each is named for this document and its pages, as they are numbered here `(default)`: "Contract, page 3",
+  "Contract, pages 2-4, 7". It is filed beside this document, as a duplicate is
+  ([Default folders](../013-workspace/default-folders.md#duplicate)), and kept where this document is kept: in This
+  Browser where this one is.
+- While the documents are made, Extract reads "Extracting…" and the dialog waits `(default)`. One document made opens
+  it; several are said politely, the view staying here: "4 PDF documents made, beside this one." `(default)`.
+- With Delete pages after extracting ticked, the pages are deleted here once every document is made, as Delete
+  deletes them: asked first where Delete asks, one undo step `(default)`.
+- A bake refused is said as Download says it, and nothing is made. A document refused stops the extract: those
+  already made stay, nothing is deleted here, and what refused it is said `(default)`.
+- Extracting one a page past `PDF_SPLIT_MAX_PARTS` pages is refused whole: "Extract makes at most 500 PDF documents
+  at once." `(default)`
+- Extract copies the document out ([Copy out](../013-workspace/copy-out.md)): where the sharing lets nobody copy out,
+  it is not offered `(default)`.
+- A file that asks not to have its pages organised offers no Extract until its permissions password is given
+  ([Opening](opening.md#passwords)) `(default)`.
 - **Replace** swaps the selected pages for pages of another PDF, one for one from a page chosen, or for a picture
   fitted to the page: the page content
   changes, and the marks, fields and links on top stay where they were.
@@ -260,7 +287,7 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
 | `PDF_WHITE_MARGIN_MAX_PIXELS` | 4,000,000 | `(default)` The most pixels a page is drawn in to find its white margins       |
 | `PDF_DELETE_CONFIRM_PAGES`    | 10        | `(default)` Deleting more asks first                                           |
 | `PDF_COMBINE_MAX_FILES`       | 100       | `(default)` Files in one Combine                                               |
-| `PDF_SPLIT_MAX_PARTS`         | 500       | `(default)` Documents one Split makes; more asks to split coarser              |
+| `PDF_SPLIT_MAX_PARTS`         | 500       | `(default)` Documents one Split or Extract makes; more asks for fewer          |
 | `PDF_ORGANISE_MIN_BOX_PX`     | 96        | `(default)` The organise view's smallest thumbnail box, CSS pixels             |
 | `PDF_ORGANISE_BOX_PX`         | 160       | `(default)` Its box as it first opens                                          |
 | `PDF_ORGANISE_MAX_BOX_PX`     | 320       | `(default)` Its largest box                                                    |
@@ -312,6 +339,9 @@ Labelled|Reversed>`,
   - `[pdf] pages-held op=<cut|copy> count=<n>` as a cut or a copy holds pages;
   - `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask;
   - `[pdf] combine files=<n> pages=<n> bytes=<n>`;
+  - `[pdf] extract pages=<n> made=<n> deleted=<bool> ms=<n>` as an extract ends, and
+    `[pdf] extract-refused reason=<bake|cut|too-many|<refusal>> made=<n>` where it stops, a store's refusal by name;
+  - the engine, as it keeps a file's pages for an extract, `[pdf] pages-kept count=<n> of=<n>`;
   - the engine, as it puts its pages in the live order, turns and crops them,
     `[pdf] pages-arranged count=<n> moved=<n> deleted=<n> turned=<n> cropped=<n> inserted=<n>`;
   - as the inserted pages are written into the file the engine shows or a bake writes,
@@ -339,3 +369,5 @@ Labelled|Reversed>`,
 | A margin that is no number     | "Margins are numbers of millimetres, 0 or more." `(default)`                     |
 | Past the most pages a PDF has  | "A PDF holds at most 100,000 pages." `(default)`                                 |
 | A paste with nothing held      | "Cut a page or copy one first." `(default)`                                      |
+| Extracting too many documents  | "Extract makes at most 500 PDF documents at once." `(default)`                   |
+| An extract stopped part way    | "3 of 12 PDF documents were made." and what refused the next `(default)`         |

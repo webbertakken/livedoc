@@ -12,7 +12,9 @@ import {
 } from '@/lib/office/office-catalogue';
 import { officeReportAbuseItem } from '@/lib/office/office-help-pages';
 
-type ItemOptions = Partial<Pick<OfficeItem, 'shortcut' | 'keywords' | 'checkable' | 'status'>>;
+type ItemOptions = Partial<
+  Pick<OfficeItem, 'shortcut' | 'keywords' | 'checkable' | 'status' | 'copyOut'>
+>;
 
 const item = (
   id: string,
@@ -195,6 +197,8 @@ export const PAGES_REVERSE = 'pages-reverse-order';
 export const PAGES_CROP = 'pages-crop';
 /** Pages > Resize…: Resize pages, for the selected pages or the page in view, the content kept at its size. */
 export const PAGES_RESIZE = 'pages-resize';
+/** Pages > Extract…: Extract pages, new PDF documents of the pages (organising-pages.md "Deleting, extracting and replacing"). */
+export const PAGES_EXTRACT = 'pages-extract';
 /** Pages > Insert > Blank page: a blank page where asked (organising-pages.md "Inserting"). */
 export const PAGES_INSERT_BLANK = 'pages-insert-blank-page';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
@@ -735,7 +739,11 @@ export const PDF_MENUS: OfficeCatalogue = [
       shortcut: PAGES_DELETE,
       keywords: ['remove'],
     }),
-    item('pages-extract', 'Extract', 'edit'),
+    item(PAGES_EXTRACT, 'Extract…', 'participate', {
+      ...BUILT,
+      copyOut: true,
+      keywords: ['new pdf from pages', 'save pages'],
+    }),
     item('pages-split', 'Split', 'edit'),
     item('pages-replace', 'Replace', 'edit'),
     SEPARATOR,

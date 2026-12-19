@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
   apiHoldsBlob: vi.fn(),
   apiStoreBlob: vi.fn(),
   apiCreateDocument: vi.fn(),
+  apiLoadDocument: vi.fn(),
 }));
 vi.mock('@/lib/api/files', () => ({
   apiHoldsBlob: api.apiHoldsBlob,
@@ -17,7 +18,11 @@ const caps = vi.hoisted(() => ({ fileStorageRefused: vi.fn(async () => false) })
 vi.mock('@/lib/api/capabilities', () => caps);
 vi.mock('@/lib/api-client', async () => {
   const { ApiError } = await import('@/lib/api/core');
-  return { ApiError, apiCreateDocument: api.apiCreateDocument };
+  return {
+    ApiError,
+    apiCreateDocument: api.apiCreateDocument,
+    apiLoadDocument: api.apiLoadDocument,
+  };
 });
 
 import { ApiError } from '@/lib/api/core';
@@ -83,6 +88,30 @@ describe('openPdfFile', () => {
     const digest = vi.spyOn(crypto.subtle, 'digest').mockRejectedValueOnce(new Error('no hash'));
     expect(await openPdfFile('ada', file(PDF))).toEqual({ ok: false, refusal: 'not_stored' });
     digest.mockRestore();
+  });
+
+  // organising-pages.md "Deleting, extracting and replacing": an extracted document is filed beside its source, as a
+  // duplicate is (default-folders.md "Duplicate"): in its team and folder, else at the root.
+  it('files the document beside another, in its team and folder', async () => {
+    api.apiLoadDocument.mockResolvedValue({ teamId: 'team-1', folderId: 'folder-2' });
+    expect((await openPdfFile('ada', file(PDF), { beside: 'doc-1' })).ok).toBe(true);
+    expect(api.apiLoadDocument).toHaveBeenCalledWith('ada', 'doc-1');
+    expect(api.apiCreateDocument.mock.calls[0]![1]).toMatchObject({
+      teamId: 'team-1',
+      folderId: 'folder-2',
+    });
+  });
+
+  it('files it at the root where the place beside is refused', async () => {
+    api.apiLoadDocument.mockResolvedValue({ teamId: 'team-1', folderId: null });
+    api.apiCreateDocument
+      .mockRejectedValueOnce(new ApiError('create', 403, 'team_forbidden'))
+      .mockResolvedValueOnce(undefined);
+    expect((await openPdfFile('ada', file(PDF), { beside: 'doc-1' })).ok).toBe(true);
+    expect(api.apiCreateDocument.mock.calls[1]![1]).toMatchObject({
+      teamId: null,
+      folderId: null,
+    });
   });
 
   it('tells the send done at once for bytes LiveDoc already holds', async () => {

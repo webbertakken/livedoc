@@ -322,6 +322,22 @@ describe("drawing with a person's layers", () => {
     await logged.close();
   });
 
+  // organising-pages.md "Deleting, extracting and replacing": an extracted document's pages, and its fingerprint.
+  it('keeps the pages asked for of a bake as a new PDF, and logs how many of how many', async () => {
+    const lines: string[] = [];
+    const logged = pdfEngineOver(await startReader(readerWasm()), undefined, (line) =>
+      lines.push(line),
+    );
+    await logged.open(stored);
+    const kept = await logged.keepPages(stored, [1]);
+    expect(new TextDecoder().decode(kept!.subarray(0, 5))).toBe('%PDF-');
+    expect(await logged.keepPages(stored, [2])).toBeNull();
+    expect(lines.filter((line) => line.startsWith('[pdf] pages-kept'))).toEqual([
+      '[pdf] pages-kept count=1 of=2',
+    ]);
+    await logged.close();
+  });
+
   it('draws a file with no layers as it is, whatever is asked', async () => {
     await engine.open(stored);
     expect((await engine.drawPage(0, 0.5, 0, ['o:4']))?.width).toBe(306);
