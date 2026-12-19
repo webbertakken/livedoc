@@ -498,3 +498,6 @@ export const PDF_ADDRESS_LINKS_MAX = 1_000;
 /** (default) Deleting more pages than this asks first (organising-pages.md "Limits"); a smaller delete is undone as
  *  easily. Safe range: 1 to 100. */
 export const PDF_DELETE_CONFIRM_PAGES = 10;
+/** (default) The PDF documents one Split or one Extract makes (organising-pages.md "Limits"); past it the extract is
+ *  refused whole, each document being a bake's worth of work. Safe range: 50 to 1,000. */
+export const PDF_SPLIT_MAX_PARTS = 500;

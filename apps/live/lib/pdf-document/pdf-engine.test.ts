@@ -137,6 +137,9 @@ describe('the engine over a worker thread', () => {
     // Printing: a page cut from the file, as a PDF of its own.
     const cut = await engine.cutPages(stored, [1]);
     expect(new TextDecoder().decode(cut!.subarray(0, 5))).toBe('%PDF-');
+    // Extracting: a bake's pages kept as a PDF of their own (organising-pages.md).
+    const kept = await engine.keepPages(stored, [1]);
+    expect(new TextDecoder().decode(kept!.subarray(0, 5))).toBe('%PDF-');
     // Printing with a comments summary: another file's pages after the cut's.
     const appended = await engine.appendPdf(cut!, stored);
     expect(new TextDecoder().decode(appended!.subarray(0, 5))).toBe('%PDF-');
@@ -222,6 +225,7 @@ describe('the engine over a worker thread', () => {
     expect(await engine.repaired()).toBe(false);
     expect(await engine.bake(Uint8Array.of(0, 0))).toEqual({ ok: false, refusal: 'unreadable' });
     expect(await engine.cutPages(Uint8Array.of(0), [0])).toBeNull();
+    expect(await engine.keepPages(Uint8Array.of(0), [0])).toBeNull();
     expect(await engine.flatten(Uint8Array.of(0), 'both')).toBeNull();
     expect(await engine.appendPdf(Uint8Array.of(0), Uint8Array.of(0))).toBeNull();
     expect(await engine.exportComments(Uint8Array.of(0), 'xfdf', null, 'a.pdf')).toBeNull();

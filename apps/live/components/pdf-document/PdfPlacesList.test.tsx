@@ -122,6 +122,21 @@ describe('the Places tab in Editing', () => {
     expect(rename).toHaveBeenCalledWith('f:intro', 'Intro');
   });
 
+  it('gives focus back to the renamed place, unless another place was focused meanwhile', async () => {
+    show(ready(), editing());
+    act(() => options()[1]!.focus());
+    fireEvent.keyDown(options()[1]!, { key: 'F2' });
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+    await act(() => new Promise((done) => requestAnimationFrame(() => done(null))));
+    expect(document.activeElement).toBe(options()[1]);
+
+    fireEvent.keyDown(options()[1]!, { key: 'F2' });
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+    act(() => options()[2]!.focus());
+    await act(() => new Promise((done) => requestAnimationFrame(() => done(null))));
+    expect(document.activeElement).toBe(options()[2]);
+  });
+
   it('deletes the place focused with Delete', () => {
     const remove = vi.fn();
     show(ready(), editing({ remove }));

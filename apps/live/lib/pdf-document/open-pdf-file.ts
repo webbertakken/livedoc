@@ -15,7 +15,8 @@ import { isPdfBytes } from '@livedoc/pdf-documents';
 import { LocalBlobRefused, type LocalBlobRefusal } from '@/lib/blob-store/local-blob-store';
 import { LOCAL_STORE_COPY } from './pdf-this-browser-copy';
 import { sendBlob } from '@/lib/blob-store/send-blob';
-import { ApiError, apiCreateDocument } from '@/lib/api-client';
+import { ApiError, apiCreateDocument, apiLoadDocument } from '@/lib/api-client';
+import { createBeside, placementOf } from '@/lib/create-beside';
 import { fileStorageRefused } from '@/lib/api/capabilities';
 import { debugLog } from '@/lib/debug-log';
 import { createIdsFor } from '@/lib/new-document/create-failure';
@@ -133,13 +134,18 @@ async function keepHere(
 }
 
 /**
- * Makes a PDF document of the file, in the folder given (null: the root; undefined: the person's default), kept
- * `where` a new document of theirs is.
+ * Where a new PDF document is filed: in the folder given (null: the root; undefined: the person's default), or beside
+ * another document, in its team and folder, as a duplicate is (default-folders.md "Duplicate").
+ */
+export type PdfFiling = string | null | undefined | { readonly beside: string };
+
+/**
+ * Makes a PDF document of the file, filed as `filing` says, kept `where` a new document of theirs is.
  */
 export async function openPdfFile(
   ownerId: string,
   file: Pick<File, 'name' | 'size' | 'arrayBuffer'>,
-  folderId?: string | null,
+  filing?: PdfFiling,
   where: SaveLocationId = 'livedoc',
   // How far it is, 0 to 1, in steps: read and hashed, sent, made (explorer-file-drop.md "The upload list").
   onProgress: (share: number) => void = () => {},
@@ -165,12 +171,16 @@ export async function openPdfFile(
     });
     // Bytes LiveDoc already holds are sent in no time.
     if (held) onProgress(SENT_SHARE);
-    await apiCreateDocument(ownerId, {
-      id: documentId,
-      name,
-      tabs: [newPdfTab(tabId, name, key, bytes.byteLength)],
-      ...(folderId === undefined ? {} : { folderId }),
-    });
+    const create = (placed: { teamId?: string | null; folderId?: string | null }) =>
+      apiCreateDocument(ownerId, {
+        id: documentId,
+        name,
+        tabs: [newPdfTab(tabId, name, key, bytes.byteLength)],
+        ...placed,
+      });
+    if (typeof filing === 'object' && filing !== null)
+      await createBeside(create, await placementOf(apiLoadDocument, ownerId, filing.beside));
+    else await create(filing === undefined ? {} : { folderId: filing });
     onProgress(MADE_SHARE);
     debugLog(`[pdf] arrived bytes=${bytes.byteLength} held=${held} ms=${Date.now() - started}`);
     return { ok: true, documentId, held, tabId, bytes };

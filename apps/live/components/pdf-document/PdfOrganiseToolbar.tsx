@@ -12,6 +12,7 @@ import {
   PAGES_CROP,
   PAGES_DELETE,
   PAGES_DUPLICATE,
+  PAGES_EXTRACT,
   PAGES_INSERT_BLANK,
   PAGES_MOVE,
   PAGES_RESIZE,
@@ -25,6 +26,7 @@ import { OfficePopup } from '@/components/office/OfficePopup';
 const OPERATIONS = [
   { id: PAGES_INSERT_BLANK, label: 'Insert blank page', always: true },
   { id: PAGES_DELETE, label: 'Delete' },
+  { id: PAGES_EXTRACT, label: 'Extract' },
   { id: PAGES_DUPLICATE, label: 'Duplicate' },
   { id: 'pages-rotate-counterclockwise', label: 'Rotate left' },
   { id: 'pages-rotate-clockwise', label: 'Rotate right' },

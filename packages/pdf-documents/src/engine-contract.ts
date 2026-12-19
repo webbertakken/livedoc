@@ -571,6 +571,12 @@ export type PdfEngine = {
    */
   cutPages(bytes: Uint8Array, indexes: readonly number[]): Promise<Uint8Array<ArrayBuffer> | null>;
   /**
+   * The pages at `indexes` of `bytes` (a bake of the open file) as a new PDF, in the file's order, the other pages
+   * gone as a delete takes them, with what only they reach; null where it cannot be read or a page is not there
+   * (organising-pages.md "Deleting, extracting and replacing": an extracted document).
+   */
+  keepPages(bytes: Uint8Array, indexes: readonly number[]): Promise<Uint8Array<ArrayBuffer> | null>;
+  /**
    * `bytes` (the open file, or a bake of it) with `target` written into the page content, as a new file; null where
    * it cannot be read or written, or a page asked for is not there (document-tools.md "Flattening").
    */

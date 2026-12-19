@@ -1957,6 +1957,15 @@ export const PDF_PAGES_ADDED = chart(
   { types: ['Pages.Blank'], rising: 'good' },
 );
 
+// organising-pages.md "Deleting, extracting and replacing": new PDF documents made of a PDF's pages, by how.
+export const PDF_DOCUMENTS_FROM_PAGES = chart(
+  'Pdf',
+  'Created',
+  'PDF Documents Made From Pages',
+  'New PDF documents made of a PDF document’s pages, by how they were made.',
+  { types: ['Extract'], rising: 'good' },
+);
+
 // organising-pages.md "The organise view": the grid of thumbnails opened in Editing.
 export const PDF_ORGANISE_VIEW_OPENED = chart(
   'Pdf',
@@ -2475,6 +2484,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_TEXT_BOXES_DELETED,
     PDF_PAGES_CHANGED,
     PDF_PAGES_ADDED,
+    PDF_DOCUMENTS_FROM_PAGES,
     PDF_PAGES_DELETED,
     PDF_ORGANISE_VIEW_OPENED,
     PDF_OBJECTS_CHANGED,
