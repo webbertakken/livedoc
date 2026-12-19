@@ -207,6 +207,8 @@ export const PAGES_SPLIT = 'pages-split';
 export const COMBINE_FILES = 'combine-files';
 /** Pages > Insert > Blank page: a blank page where asked (organising-pages.md "Inserting"). */
 export const PAGES_INSERT_BLANK = 'pages-insert-blank-page';
+/** Pages > Insert > From a PDF…: pages of a PDF file where asked (organising-pages.md "Inserting"). */
+export const PAGES_INSERT_PDF = 'pages-insert-from-a-pdf';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
 export const DARK_PAGES = 'dark-pages';
@@ -734,7 +736,10 @@ export const PDF_MENUS: OfficeCatalogue = [
         shortcut: PAGES_INSERT_BLANK,
         keywords: ['add page', 'empty page'],
       }),
-      item('pages-insert-from-a-pdf', 'From a PDF', 'edit'),
+      item(PAGES_INSERT_PDF, 'From a PDF…', 'edit', {
+        ...BUILT,
+        keywords: ['add pages', 'insert file', 'merge'],
+      }),
       item('pages-insert-from-a-livedoc-document', 'From a LiveDoc document', 'edit'),
     ]),
     item(PAGES_DUPLICATE, 'Duplicate', 'edit', { ...BUILT, keywords: ['copy page'] }),

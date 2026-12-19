@@ -1,0 +1,104 @@
+import type { Page } from '@playwright/test';
+import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
+import { expect, expectNoPageErrors, test } from '../fixtures';
+import { officeMenuItem } from './office-menus';
+import {
+  chooseEditing,
+  downloadedPdf,
+  dropPdf,
+  pageOneDrawn,
+  withEditing,
+} from './pdf-document-pages';
+
+// Insert from a PDF (docs/specs/035-pdf-documents/organising-pages.md "Inserting", "In the file"): in Editing, Pages >
+// Insert ▸ From a PDF… asks for a file; once read it shows the file's pages, takes a range and where they go; Insert
+// keeps the file with the document and inserts its pages as one undo step, said politely; the pages stand after a
+// reload, and the downloaded file holds them.
+
+const thumbnails = (page: Page) => page.getByRole('complementary', { name: 'Thumbnails' });
+const said = (page: Page) => page.locator('[data-pdf-pages-inserted-said]');
+const shownCount = (page: Page) => thumbnails(page).locator('[data-pdf-thumbnail-page]').count();
+
+/** Each page's number as its text says it ("Page 3"), in the downloaded file's order. */
+async function downloadedPages(page: Page): Promise<string[]> {
+  const texts = await pageTextsOf(new Uint8Array(await downloadedPdf(page)));
+  return texts.map((text) => /Page (\d)/.exec(text)?.[1] ?? '-');
+}
+
+const showThumbnails = (page: Page) =>
+  page.getByRole('toolbar', { name: 'Panels' }).getByRole('button', { name: 'Thumbnails' }).click();
+
+test('Insert from a PDF puts a file’s pages chosen after the page in view, kept with the document', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Contract.pdf', await textPdf(3));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await showThumbnails(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Pages', 'Insert', 'From a PDF…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Insert pages from a PDF' });
+  await expect(dialog.getByText('Or drop a PDF here.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Insert' })).toBeDisabled();
+
+  // A file that is no PDF is said; a PDF chosen shows its pages.
+  await dialog.getByLabel('Choose a PDF…').setInputFiles({
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Just words'),
+  });
+  await expect(dialog.getByRole('alert')).toHaveText('Choose a PDF file, or a LiveDoc document.');
+  await dialog.getByLabel('Choose a PDF…').setInputFiles({
+    name: 'Scan.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(await textPdf(5)),
+  });
+  await expect(dialog.getByText('Scan.pdf, 5 pages')).toBeVisible();
+  await dialog.getByRole('textbox', { name: 'Pages' }).fill('4-5');
+  await expect(dialog.getByRole('radio', { name: 'After page 1' })).toBeChecked();
+  await page.screenshot({ path: test.info().outputPath('pdf-insert-from-pdf-dialog.png') });
+  await dialog.getByRole('button', { name: 'Insert' }).click();
+
+  await expect.poll(() => shownCount(page)).toBe(5);
+  await expect(said(page)).toHaveText('2 pages inserted after page 1.');
+  await expect(thumbnails(page).locator('[data-pdf-thumbnail="2"]')).toHaveAttribute(
+    'data-pdf-thumbnail-drawn',
+    'true',
+    { timeout: 15_000 },
+  );
+  await page.screenshot({ path: test.info().outputPath('pdf-insert-from-pdf-inserted.png') });
+  expect(await downloadedPages(page)).toEqual(['1', '4', '5', '2', '3']);
+  await expect(page.locator('[data-save-status]').first()).toHaveAttribute(
+    'data-save-status',
+    'saved',
+  );
+
+  // The pages stand after a reload: the file is read from the document again.
+  await page.reload();
+  await pageOneDrawn(page);
+  await expect
+    .poll(() => downloadedPages(page), { timeout: 30_000 })
+    .toEqual(['1', '4', '5', '2', '3']);
+
+  // One undo step takes them away; the Thumbnails panel stays open across the reload.
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Pages', 'Insert', 'From a PDF…'])).click();
+  await dialog.getByLabel('Choose a PDF…').setInputFiles({
+    name: 'Scan.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(await textPdf(5)),
+  });
+  await dialog.getByRole('radio', { name: 'At the end' }).check();
+  await dialog.getByRole('button', { name: 'Insert' }).click();
+  await expect.poll(() => shownCount(page)).toBe(10);
+  await (await officeMenuItem(page, ['Edit', 'Undo'])).click();
+  await expect.poll(() => shownCount(page)).toBe(5);
+  expectNoPageErrors(pageErrors);
+});

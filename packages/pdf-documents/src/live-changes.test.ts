@@ -313,6 +313,18 @@ describe('pdfDigest', () => {
     photo('logo', 'e'.repeat(64));
     expect(pdfDigest(doc).blobKeys).toEqual(['d'.repeat(64), 'e'.repeat(64)]);
   });
+
+  // blob-store.md "Holds and retention": a tab holds the PDFs its inserted pages come from, a deleted page's too.
+  it('names each PDF an inserted page comes from, once', () => {
+    const doc = PdfLiveChanges.load();
+    const file = 'f'.repeat(64) as BlobKey;
+    PdfChange.apply(doc, PdfChange.insertPage('n:a', { rank: '0001i', from: { file, index: 0 } }));
+    PdfChange.apply(doc, PdfChange.insertPage('n:b', { rank: '0002i', from: { file, index: 3 } }));
+    PdfChange.apply(doc, PdfChange.insertPage('n:c', { rank: '0003i', from: { size: [9, 9] } }));
+    PdfChange.apply(doc, { root: 'pages', id: 'n:b', set: { deleted: true }, unset: [] });
+    expect(pdfDigest(doc).blobKeys).toEqual([file]);
+    expect(PdfLiveChanges.pagePlaces(doc).get('n:a')?.from).toEqual({ file, index: 0 });
+  });
 });
 
 // The api Worker loads this module: nothing may draw random numbers while it loads (a live document does).

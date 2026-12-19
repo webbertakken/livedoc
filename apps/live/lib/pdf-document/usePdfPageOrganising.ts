@@ -15,6 +15,8 @@ import { usePdfPageResizes, type PdfPageResizes } from './usePdfPageResizes';
 import { usePdfPageLabels, type PdfPageLabels } from './usePdfPageLabels';
 import { usePdfPageDeletes, type PdfPageDeletes } from './usePdfPageDeletes';
 import { usePdfPageInserts, type PdfPageInserts } from './usePdfPageInserts';
+import { usePdfInsertFromPdf, type PdfInsertFromPdf } from './usePdfInsertFromPdf';
+import type { FieldPictureSend } from './pdf-field-picture';
 import { usePdfPageMoves, type PdfPageMoves } from './usePdfPageMoves';
 import { usePdfPageTurns, type PdfPageTurns } from './usePdfPageTurns';
 import type { PdfDocumentOpen } from './usePdfDocument';
@@ -29,6 +31,7 @@ export type PdfPageOrganising = {
   readonly resizes: PdfPageResizes;
   readonly labels: PdfPageLabels;
   readonly inserts: PdfPageInserts;
+  readonly fromPdf: PdfInsertFromPdf;
   readonly organise: PdfOrganiseView;
   /** The Pages menu's actions. */
   readonly actions: OfficeActions;
@@ -44,6 +47,7 @@ export function usePdfPageOrganising({
   places,
   onLanded,
   onOpenPage,
+  sendFile = null,
 }: {
   ready: Ready | null;
   // An Editor in Editing.
@@ -58,6 +62,8 @@ export function usePdfPageOrganising({
   onLanded: (name: PageName) => void;
   // Takes the reading view to a page, by index: the page the organise view opens.
   onOpenPage: (index: number) => void;
+  // Keeps a file as a blob of the document, for Insert from a PDF; null where the deployment keeps no files.
+  sendFile?: FieldPictureSend | null;
 }): PdfPageOrganising {
   const organise = usePdfOrganiseView({ pages: ready?.pages ?? null, editing, page, onOpenPage });
   const { chosen } = organise;
@@ -68,6 +74,7 @@ export function usePdfPageOrganising({
   const resizes = usePdfPageResizes({ ready, editing, page, chosen });
   const labels = usePdfPageLabels({ ready, editing, page, chosen });
   const inserts = usePdfPageInserts({ ready, editing, page, onLanded, chosen });
+  const fromPdf = usePdfInsertFromPdf({ ready, inserts, send: sendFile, page, chosen });
   const move = moves.canMove ? moves.move : null;
   const duplicate = inserts.canInsert ? inserts.duplicate : null;
   const clipboard = usePdfPageClipboard({ pages: ready?.pages ?? null, move, duplicate });
@@ -81,6 +88,7 @@ export function usePdfPageOrganising({
       ...resizes.actions,
       ...labels.actions,
       ...inserts.actions,
+      ...fromPdf.actions,
     }),
     [
       organise.actions,
@@ -91,6 +99,7 @@ export function usePdfPageOrganising({
       resizes.actions,
       labels.actions,
       inserts.actions,
+      fromPdf.actions,
     ],
   );
   const thumbnails = useMemo(
@@ -102,5 +111,17 @@ export function usePdfPageOrganising({
     }),
     [move, duplicate, deletes.canDelete, deletes.remove, inserts.canInsert, clipboard],
   );
-  return { moves, deletes, turns, crops, resizes, labels, inserts, organise, actions, thumbnails };
+  return {
+    moves,
+    deletes,
+    turns,
+    crops,
+    resizes,
+    labels,
+    inserts,
+    fromPdf,
+    organise,
+    actions,
+    thumbnails,
+  };
 }

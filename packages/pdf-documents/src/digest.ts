@@ -19,9 +19,9 @@ export type PdfDigest = {
   readonly searchText: string;
   readonly marks: number;
   /**
-   * The blobs its marks, field values and objects name (a custom stamp's picture, a Pinned file's file, a picture
-   * field's picture, a picture added or drawn in another's place), each once, in order: what the tab holds of the blob store besides its stored file (blob-store.md "Holds
-   * and retention").
+   * The blobs its marks, field values, objects and pages name (a custom stamp's picture, a Pinned file's file, a
+   * picture field's picture, a picture added or drawn in another's place, the PDF an inserted page comes from), each
+   * once, in order: what the tab holds of the blob store besides its stored file (blob-store.md "Holds and retention").
    */
   readonly blobKeys: readonly BlobKey[];
   /** The threads' rows in the collaboration index, authors as adder keys, no team (inbox.md §2.7). */
@@ -56,6 +56,9 @@ export function pdfDigest(doc: Y.Doc): PdfDigest {
           edit.picture ? [edit.picture.key] : [],
         ),
         ...PdfLiveChanges.addedPictures(doc).map((added) => added.picture.key),
+        ...[...PdfLiveChanges.pagePlaces(doc).values()].flatMap(({ from }) =>
+          from && 'file' in from ? [from.file] : [],
+        ),
       ]),
     ].sort(),
     collab: pdfCollabRows(

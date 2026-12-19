@@ -21,7 +21,7 @@ import {
 import type { CombineSource, PdfsCombined } from '../engine-contract';
 import { PDF_MAX_TREE_DEPTH, PDF_OUTLINE_MAX_ITEMS } from '../limits';
 import { infoDictOf } from './info-entries';
-import { inherited } from './insert-pages';
+import { inherited } from './inherited';
 import { removePages } from './remove-pages';
 import { filePlaces } from './write-places';
 import { openWriter } from './writer';
@@ -57,7 +57,9 @@ const nameText = (value: PdfObject | undefined): string | null =>
   value instanceof PdfString ? value.asString() : value instanceof PdfName ? value.value : null;
 
 /** A source file made plain: its pages chosen kept, the rest gone, its protection lifted; null where it cannot be. */
-async function plainOf(source: CombineSource): Promise<PDF | null> {
+export async function plainOf(
+  source: Pick<CombineSource, 'bytes' | 'pages' | 'password' | 'own'>,
+): Promise<PDF | null> {
   const pdf = await openWriter(source.bytes, source.password);
   if (!pdf) return null;
   // A file's permissions are honoured here too: the list asks for its permissions password first.
@@ -77,7 +79,7 @@ async function plainOf(source: CombineSource): Promise<PDF | null> {
 }
 
 /** Copies one plain source's objects into `dest`, each once, its pages mapped to their copies before anything else. */
-function copierFor(source: PDF, dest: PDF) {
+export function copierFor(source: PDF, dest: PDF) {
   const copied = new Map<string, PdfRef>();
   const places = filePlaces(source);
   // A named place's destination as the file has it, an array or a dictionary's `D`; undefined where none is.
@@ -163,13 +165,22 @@ function copierFor(source: PDF, dest: PDF) {
   return { copyValue, copyRef, copyDestination, copied, copyPages };
 }
 
-type Copier = ReturnType<typeof copierFor>;
+export type Copier = ReturnType<typeof copierFor>;
 
-/** The combined form: its fields, by top-level partial name, and its own dictionary. */
-type Form = { readonly dict: PdfDict; readonly names: Set<string>; renamed: number };
+/**
+ * The form files join: its own dictionary, its list of fields, its fields by top-level partial name, and the name a
+ * field joining takes where its own is taken.
+ */
+export type Form = {
+  readonly dict: PdfDict;
+  readonly fields: PdfArray;
+  readonly names: Set<string>;
+  readonly rename: (name: string, taken: ReadonlySet<string>) => string;
+  renamed: number;
+};
 
 /** The first name free of "name#2", "name#3", … */
-function freeName(names: ReadonlySet<string>, name: string): string {
+export function freeName(name: string, names: ReadonlySet<string>): string {
   let n = 2;
   while (names.has(`${name}#${n}`)) n += 1;
   return `${name}#${n}`;
@@ -190,10 +201,10 @@ function emptySignatures(dest: PDF, field: PdfDict, signature: boolean, depth: n
 }
 
 /** A source's form joins the combined one: its top-level fields, renamed on a clash, and its resources by name. */
-function joinForm(source: PDF, dest: PDF, copier: Copier, form: Form): void {
+export function joinForm(source: PDF, dest: PDF, copier: Copier, form: Form): void {
   const acro = dictOf(source, source.getCatalog().get('AcroForm'));
   if (!acro) return;
-  const fields = form.dict.getArray('Fields')!;
+  const { fields } = form;
   for (const field of direct(source, acro.get('Fields')) instanceof PdfArray
     ? (direct(source, acro.get('Fields')) as PdfArray).toArray()
     : []) {
@@ -202,7 +213,7 @@ function joinForm(source: PDF, dest: PDF, copier: Copier, form: Form): void {
     if (!dict) continue;
     const name = nameText(dict.get('T'));
     if (name !== null) {
-      const free = form.names.has(name) ? freeName(form.names, name) : name;
+      const free = form.names.has(name) ? form.rename(name, form.names) : name;
       if (free !== name) {
         dict.set('T', PdfString.fromString(free));
         form.renamed += 1;
@@ -241,7 +252,7 @@ function joinForm(source: PDF, dest: PDF, copier: Copier, form: Form): void {
 }
 
 /** A source's PDF layers join the combined file's: those its pages reach, and which of them start hidden. */
-function joinLayers(source: PDF, dest: PDF, copier: Copier): void {
+export function joinLayers(source: PDF, dest: PDF, copier: Copier): void {
   const theirs = dictOf(source, source.getCatalog().get('OCProperties'));
   const groups = theirs ? direct(source, theirs.get('OCGs')) : undefined;
   if (!theirs || !(groups instanceof PdfArray)) return;
@@ -350,9 +361,12 @@ export async function combinePdfs(
   // The new document's properties are its own: its title is its name, and no author is made up.
   dest.setTitle(name);
   infoDictOf(dest)?.delete('Author');
+  const fields = new PdfArray([]);
   const form: Form = {
-    dict: PdfDict.of({ Fields: new PdfArray([]) }),
+    dict: PdfDict.of({ Fields: fields }),
+    fields,
     names: new Set(),
+    rename: freeName,
     renamed: 0,
   };
   const root = PdfDict.of({ Type: PdfName.of('Outlines') });
@@ -383,7 +397,7 @@ export async function combinePdfs(
   const catalog = dest.getCatalog();
   root.set('Count', PdfNumber.of(link(root, files)));
   catalog.set('Outlines', rootRef);
-  if (form.dict.getArray('Fields')!.length > 0) catalog.set('AcroForm', dest.register(form.dict));
+  if (fields.length > 0) catalog.set('AcroForm', dest.register(form.dict));
   return {
     ok: true,
     bytes: (await dest.save()) as Uint8Array<ArrayBuffer>,

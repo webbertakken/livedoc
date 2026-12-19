@@ -30,7 +30,7 @@ import { tabsOf } from './tab-orders';
 import { cutPages } from './cut-pages';
 import { keepPages } from './keep-pages';
 import { combinePdfs } from './combine-pdfs';
-import { pdfFileFacts } from './pdf-file-facts';
+import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
@@ -93,6 +93,8 @@ export function pdfEngineOver(
     readonly names: ReadonlyMap<number, PageName>;
     readonly inserted: readonly InsertedPage[];
   } | null = null;
+  // The PDFs pages were inserted from, by blob key, as handed in (organising-pages.md "Inserting").
+  let insertFiles = new Map<string, Uint8Array>();
   // The order the pages were put in, where they were moved; the readers made later are put in it too.
   let arranged: { order: readonly PageName[]; standing: PagesStanding } | null = null;
   /** The place in the stored file of the page at `index` in the order. */
@@ -261,6 +263,7 @@ export function pdfEngineOver(
     storedNames = pages.map(({ name }) => name);
     arranged = null;
     shown = null;
+    insertFiles = new Map();
     // security.md "Scripts": counted and never run.
     if (opened.ok && opened.document.scripts > 0)
       log(`[pdf] script-ignored count=${opened.document.scripts}`);
@@ -275,11 +278,12 @@ export function pdfEngineOver(
    */
   async function showInserted(inserted: readonly InsertedPage[]): Promise<boolean> {
     if (!stored) return false;
-    const held = new Set(shown?.inserted.map(({ name }) => name));
+    // A page held is one written into the file shown; one whose file was not to hand is asked again.
+    const held = new Set(shown?.names.values());
     const fresh = inserted.filter(({ name }) => !held.has(name));
     if (fresh.length === 0) return true;
-    const all = [...(shown?.inserted ?? []), ...fresh];
-    const written = await withInsertedPages(stored, password, () => all, log);
+    const all = [...(shown?.inserted ?? []).filter(({ name }) => held.has(name)), ...fresh];
+    const written = await withInsertedPages(stored, password, () => all, log, insertFiles);
     const opened = written && reader.open(written.bytes, password ?? '', written.inserted.names);
     if (written && opened?.ok) {
       shown = { bytes: written.bytes, names: written.inserted.names, inserted: all };
@@ -361,7 +365,8 @@ export function pdfEngineOver(
       const drawer = await drawerFor(hidden);
       return stepped(drawer, drawer.drawTile(index, scale, turns, rect, look));
     },
-    arrangePages: async (order, standing = {}, inserted = []) => {
+    arrangePages: async (order, standing = {}, inserted = [], files) => {
+      if (files) insertFiles = new Map([...insertFiles, ...files]);
       if (!(await showInserted(inserted))) {
         log(`[pdf] pages-refused reason=insert count=${inserted.length}`);
         return null;
@@ -608,6 +613,7 @@ export function pdfEngineOver(
       return kept?.bytes ?? null;
     },
     fileFacts: async (bytes, given) => pdfFileFacts(bytes, given),
+    plainFile: async (bytes, given) => pdfFilePlain(bytes, given),
     combinePdfs: async (sources, name) => {
       const combined = await combinePdfs(
         sources.map((source) => (source.own ? { ...source, password } : source)),

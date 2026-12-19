@@ -73,6 +73,10 @@ export type PdfPageInserts = {
   readonly insertBlank: (where: BlankPagePlace) => void;
   readonly editAnyway: () => void;
   readonly cancel: () => void;
+  /** Runs an insert made elsewhere at once, or after Editing's question on a signed file. */
+  readonly guard: (act: () => void) => void;
+  /** Says what an insert made elsewhere did and takes the view to its first page, or says why it was refused. */
+  readonly land: (inserted: PdfPagesInserted | null, words: () => string) => void;
 };
 
 export function usePdfPageInserts({
@@ -250,5 +254,7 @@ export function usePdfPageInserts({
     insertBlank,
     editAnyway,
     cancel,
+    guard: guarded,
+    land: landed,
   };
 }

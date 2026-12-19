@@ -8,7 +8,8 @@ import {
   PdfLiveChanges,
   type PageInfo,
 } from '@livedoc/pdf-documents';
-import { duplicatePdfPages, insertBlankPdfPage } from './pdf-page-insert';
+import type { BlobKey } from '@livedoc/document';
+import { duplicatePdfPages, insertBlankPdfPage, insertPdfFilePages } from './pdf-page-insert';
 import { pdfUndo } from './pdf-undo';
 
 // docs/specs/035-pdf-documents/organising-pages.md "Moving and duplicating", "Inserting", "Together", "Telemetry and
@@ -154,5 +155,33 @@ describe('insertBlankPdfPage', () => {
     expect(order().at(-1)).toBe('n:id4');
     expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Pages.Blank');
     expect(debugLog).toHaveBeenCalledWith('[pdf] pages op=insert count=1');
+  });
+});
+
+describe('insertPdfFilePages', () => {
+  const FILE = 'f'.repeat(64) as BlobKey;
+
+  it('inserts the pages chosen of a file where asked, one step, all of one copy number', () => {
+    const { doc, undo, inserting, order } = person();
+    duplicatePdfPages(inserting(), [STORED[0]!], 1, new Map());
+    const inserted = insertPdfFilePages(inserting(), 2, 'after', FILE, [2, 0]);
+    expect(inserted).toMatchObject({ ok: true, count: 2, name: 'n:id2', first: 3 });
+    const places = PdfLiveChanges.pagePlaces(doc);
+    expect(places.get('n:id2')).toMatchObject({ from: { file: FILE, index: 2 }, copy: 3 });
+    expect(places.get('n:id3')).toMatchObject({ from: { file: FILE, index: 0 }, copy: 3 });
+    expect(order()).toEqual([STORED[0], 'n:id1', STORED[1], 'n:id2', 'n:id3', STORED[2]]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Pages.Pdf');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] pages op=insert count=2');
+    undo.undo();
+    expect(order()).toEqual([STORED[0], 'n:id1', STORED[1], STORED[2]]);
+  });
+
+  it('inserts at the start and the end, and nothing where no page is chosen', () => {
+    const { inserting, order } = person();
+    insertPdfFilePages(inserting(), 1, 'start', FILE, [0]);
+    insertPdfFilePages(inserting(), 1, 'end', FILE, [1]);
+    expect(order()[0]).toBe('n:id1');
+    expect(order().at(-1)).toBe('n:id2');
+    expect(insertPdfFilePages(inserting(), 1, 'end', FILE, [])).toBeNull();
   });
 });
