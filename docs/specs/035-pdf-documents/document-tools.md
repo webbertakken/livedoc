@@ -1,8 +1,7 @@
 # Document tools
 
 **Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description), and
-[Changing bookmarks](#changing-bookmarks) but nesting and reordering, Expand and Collapse all, Look and Make bookmarks
-from headings.
+[Changing bookmarks](#changing-bookmarks) but Look and Make bookmarks from headings.
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -67,8 +66,8 @@ every mode; Editing changes them.
 ### Changing bookmarks
 
 - **Where** `(default)`: in Editing, the Bookmarks tab shows **Add bookmark** above the tree, and each bookmark a
-  **More** menu (⋯, and the context menu): Rename, Set destination and Delete. F2 renames the bookmark focused and
-  Delete deletes it; the empty tab's "Add a bookmark" adds the first.
+  **More** menu (⋯, and the context menu): Rename, Set destination, Move up, Move down, Indent, Outdent and Delete.
+  F2 renames the bookmark focused and Delete deletes it; the empty tab's "Add a bookmark" adds the first.
 - **Add** puts the new bookmark last under the bookmark focused in the tree, or last at the top level where none is,
   and opens it for renaming; its title is the text selected on the page, its first line cut to `PDF_NAME_MAX_CHARS`,
   else "Page 3" by the page in view's label or number; it leads to the page in view at the view's top and zoom.
@@ -78,6 +77,19 @@ every mode; Editing changes them.
   set to page 3."); a bookmark that runs another action is never offered it, and keeps its action.
 - **Delete** asks first where the bookmark has bookmarks under it ("Delete "Part A" and the 4 bookmarks under it?"),
   and takes them with it; a bookmark with none under it goes at once. Undo brings either back.
+- **Move** `(default)`: Move up (⌥↑) and Move down (⌥↓) swap a bookmark with the one before or after it under the
+  same parent; Indent (⌥→) puts it last under the bookmark before it, and unfolds that one; Outdent (⌥←) puts it
+  right after its parent, under its parent's parent. Those under a bookmark move with it. Where a move has nowhere to
+  go, its menu entry is dimmed and its keys do nothing.
+- **Drag** `(default)`: a bookmark dropped on the top quarter of another goes before it, on the bottom quarter after
+  it, and on the middle last under it, which unfolds; a line, or a ring round the bookmark, shows where while it is
+  dragged. A bookmark is never dropped on itself or on one under it. The menu's moves are the way without dragging.
+- **Moves not made** `(default)`: one that would put a bookmark, or the deepest under it, past
+  `PDF_BOOKMARK_MAX_DEPTH` levels; one under, before or after a bookmark with no place in the stored file to be named
+  by, but at the top level.
+- **After a move** focus stays on the bookmark moved, which the tree names with its new level and place.
+- **Expand all** and **Collapse all** `(default)`: one button above the tree, in every mode, shown where a bookmark
+  has bookmarks under it; it reads Expand all until every one is unfolded, then Collapse all. ⇧\* expands every one.
 - Each is one undo step, live for everyone; a bookmark changed by two people takes each property's later value.
 - **Bookmarks under pages inserted** (Include bookmarks) are shown and followed, and are not changed here
   `(default)`: they have no place in the stored file to be named by.
@@ -88,6 +100,8 @@ every mode; Editing changes them.
   `true`. A bookmark of the stored file holds only what changed of it, and stands at its own place among its parent's
   until its `rank` is set; one added holds all but `deleted` `(default)`. An entry naming no bookmark, a parent that
   is none or is under it, or a property out of its limits is read as no change, the property as none.
+- **A move** sets the bookmark's `parent` and a `rank` between its new neighbours'; where the two stand at one rank
+  (two added at once), every bookmark under that parent that may be named is given a rank anew, in the order shown.
 - **In the file**: bookmarks alone are written as an addition ([Saving](saving.md#addition-or-rewrite)): where any
   is changed, the outline is written anew in the order shown; a bookmark of the file keeps its own object, its
   action and every entry the outline does not order, with its title and destination as changed; one added is a new
@@ -261,7 +275,7 @@ and three presets, each saying what it does and what it will cost before it runs
 ## Telemetry and observability
 
 - `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the same>`,
-  `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted>`,
+  `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
@@ -270,7 +284,7 @@ and three presets, each saying what it does and what it will cost before it runs
   `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`,
   `[pdf] properties-set count=<n>`, `[pdf] properties-refused reason=<refusal>`,
   `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`,
-  `[pdf] bookmark-changed op=<added|renamed|retargeted|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,
+  `[pdf] bookmark-changed op=<added|renamed|retargeted|moved|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,
   `[pdf] bookmark-ids-unmatched count=<n>`, `[pdf] bookmarks-written count=<n> lost=<n>`.
 
 ## Errors

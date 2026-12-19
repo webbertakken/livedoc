@@ -88,3 +88,74 @@ test('bookmarks are added, renamed and deleted in Editing, and leave in the file
   await expect(tree.getByRole('treeitem').first()).toHaveText('Chapter 1');
   expectNoPageErrors(pageErrors);
 });
+
+// Moving bookmarks ("Changing bookmarks": Move, Drag, Expand all): ⌥→ indents the bookmark focused under the one
+// before, which unfolds; a drag onto the top quarter of another puts it before; Collapse all folds every one; the
+// downloaded file's outline is the one shown.
+test('bookmarks are nested and reordered in Editing, and leave in the file so', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Moves.pdf', outlinePdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const outlineButton = page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Outline' });
+  if ((await outlineButton.getAttribute('aria-pressed')) !== 'true') await outlineButton.click();
+  const tree = page.getByRole('tree', { name: 'Bookmarks' });
+  await expect(tree.getByRole('treeitem')).toHaveCount(4);
+
+  // ⌥→ nests Website under Chapter 1, which unfolds; focus stays on Website.
+  await tree.getByRole('treeitem', { name: /Website/ }).focus();
+  await page.keyboard.press('Alt+ArrowRight');
+  await expect(tree.getByRole('treeitem')).toHaveText([
+    'Chapter 1',
+    'Section 1.1',
+    'Website',
+    'Run it',
+    'Elsewhere',
+  ]);
+  await expect(tree.getByRole('treeitem', { name: /Website/ })).toBeFocused();
+  await expect(tree.getByRole('treeitem', { name: /Website/ })).toHaveAttribute('aria-level', '2');
+
+  // A drag of Elsewhere onto the top of Chapter 1 puts it first.
+  await tree
+    .getByRole('treeitem', { name: /Elsewhere/ })
+    .dragTo(tree.getByRole('treeitem', { name: /Chapter 1/ }), {
+      targetPosition: { x: 40, y: 2 },
+    });
+  await expect(tree.getByRole('treeitem')).toHaveText([
+    'Elsewhere',
+    'Chapter 1',
+    'Section 1.1',
+    'Website',
+    'Run it',
+  ]);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-bookmarks-moved.png'),
+    animations: 'disabled',
+  });
+
+  expect(await bookmarksOf(new Uint8Array(await downloadedPdf(page)))).toEqual([
+    ['Elsewhere', 0],
+    ['Chapter 1', 0],
+    ['Section 1.1', 1],
+    ['Website', 1],
+    ['Run it', 0],
+  ]);
+
+  // Collapse all folds Chapter 1; Expand all unfolds it again.
+  await page.getByRole('button', { name: 'Collapse all' }).click();
+  await expect(tree.getByRole('treeitem')).toHaveText(['Elsewhere', 'Chapter 1', 'Run it']);
+  await page.getByRole('button', { name: 'Expand all' }).click();
+  await expect(tree.getByRole('treeitem')).toHaveCount(5);
+  expectNoPageErrors(pageErrors);
+});

@@ -55,6 +55,8 @@ export const PDF_LINK_MAX_CHARS = 2_048;
 export const PDF_MAX_TREE_DEPTH = 256;
 /** (default) Bookmarks read from one file; past it the outline is cut and says so. Safe range: 1,000 to 100,000. */
 export const PDF_OUTLINE_MAX_ITEMS = 20_000;
+/** (default) Levels a move made here nests a bookmark to; deeper ones a file brings are shown. Safe range: 8 to 256. */
+export const PDF_BOOKMARK_MAX_DEPTH = 32;
 /** (default) Links read on one page. Safe range: 500 to 50,000. */
 export const PDF_PAGE_MAX_LINKS = 5_000;
 /** (default) A property of the file (title, author, subject, keywords, producer) is cut to it (security.md "Limits"). */
