@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/core';
 import {
+  insertDocumentOf,
   insertFileOf,
   insertFilePages,
+  insertFileUnlocked,
   insertFileUnread,
   keepInsertFile,
   type InsertFile,
@@ -82,5 +84,43 @@ describe('keepInsertFile', () => {
       '[pdf] insert-file-refused reason=failed',
       'Error: offline',
     );
+  });
+});
+
+describe('a LiveDoc document to insert', () => {
+  const read = { fileFacts: vi.fn(async () => ({ kind: 'read' as const, pages: 3 })) };
+
+  it('says a document not read, or not written, by its name', async () => {
+    expect(await insertDocumentOf('Roadmap', { ok: false, reason: 'unread' }, read)).toEqual({
+      refused: "Roadmap couldn't be read.",
+    });
+    expect(await insertDocumentOf('Roadmap', { ok: false, reason: 'unwritten' }, read)).toEqual({
+      refused: "Roadmap couldn't be written as a PDF.",
+    });
+    expect(debugLog).toHaveBeenCalledWith('[pdf] insert-file-refused reason=unwritten');
+  });
+
+  it('reads the PDF written, and bakes one waiting for its password once it is given', async () => {
+    const waiting = { stored: PDF, update: new Uint8Array(1), pictures: new Map() };
+    const locked = {
+      fileFacts: vi.fn(async (_bytes: Uint8Array, password: string | null) =>
+        password === null
+          ? ({ kind: 'locked', asks: 'open' } as const)
+          : ({ kind: 'read', pages: 3 } as const),
+      ),
+    };
+    const file = await insertDocumentOf('Roadmap', { ok: true, bytes: PDF, waiting }, locked);
+    if ('refused' in file) throw new Error('refused');
+    expect(file).toMatchObject({ name: 'Roadmap', pages: null, document: { waiting } });
+    const baked = new TextEncoder().encode('%PDF-1.7\n% baked\n');
+    const bake = vi.fn(async (_waiting: unknown, password: string | null) =>
+      password === 'open'
+        ? ({ ok: true, bytes: baked } as const)
+        : ({ ok: false, reason: 'password' } as const),
+    );
+    const wrong = await insertFileUnlocked(file, 'nope', read, bake);
+    expect(wrong.lock).toEqual({ asks: 'open', wrong: true });
+    const opened = await insertFileUnlocked(file, 'open', read, bake);
+    expect(opened).toMatchObject({ bytes: baked, pages: 3, password: null, lock: null });
   });
 });

@@ -6,7 +6,8 @@ deleting the page in view by Pages > Delete, ⌘⇧D or Delete on its thumbnail,
 to it, its marks and threads kept for an undo, and its content gone from the baked file; rotating the page in view in
 the file by Pages > Rotate, shown and baked turned; duplicating the page in view by Pages > Duplicate or a thumbnail's
 ⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; inserting pages of a PDF file by Pages >
-Insert ▸ From a PDF…, its bookmarks left behind; cutting, copying and pasting pages on the
+Insert ▸ From a PDF…, and of a PDF document, a canvas tab or a spreadsheet by Insert ▸ From a LiveDoc document…, their
+bookmarks left behind; cutting, copying and pasting pages on the
 thumbnails; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
 margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and
@@ -44,8 +45,8 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
 - **A toolbar for the selection**: Insert, Delete, Extract, Replace, Duplicate, Rotate left, Rotate right, Crop,
   Resize, More (Split, Page labels, Reverse order).
 - The toolbar opens with how many pages are selected ("3 of 14 pages selected", "No pages selected"); an operation
-  joins it once it is built, and More holds Move to… besides `(default)`. Every operation but Insert is dimmed while
-  no page is selected.
+  joins it once it is built, Insert is a menu of Blank page, From a PDF… and From a LiveDoc document…, and More
+  holds Move to… besides `(default)`. Every operation but Insert is dimmed while no page is selected.
 - **While the organise view is open, the Pages menu and its keys take the selection**: Delete, Duplicate, Move to…,
   Reverse order and Rotate act on the selected pages, in their order; Insert's Blank page asks beside the last page
   selected `(default)`. Outside it they take the page in view, as each section below says.
@@ -96,7 +97,7 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
 - Pages > Insert ▸ Blank page, or ⌘⌥B, asks where `(default)`: "Insert a blank page", with **After page 3**
   (chosen first), **Before page 3**, **At the start** and **At the end**, and **Insert** and **Cancel**. The insert
   is one undo step, said politely ("Blank page inserted after page 3."), and the view goes to the new page.
-- Pages > Insert ▸ From a PDF…, or Insert from a PDF in the organise view's toolbar, opens "Insert pages from a PDF"
+- Pages > Insert ▸ From a PDF…, or Insert ▸ From a PDF… in the organise view's toolbar, opens "Insert pages from a PDF"
   `(default)`: **Choose a PDF…**, the computer's file chooser for one PDF, and the words "Or drop a PDF here."; a PDF
   dropped on the dialog is taken as one chosen. Once read, the file's row shows its name and its pages ("Scan, 14
   pages"), and the button reads **Choose another PDF…**; **Pages**, a range as Print takes ("1-3, 8"), empty for every
@@ -117,6 +118,16 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   it and the page's place in it ([Live editing and storage](live-editing-and-storage.md#the-layout)). All the pages of
   one insert take one copy number, the next not yet taken, as a duplicate's do `(default)`.
 - From a PDF is offered where the deployment keeps files `(default)`: a document in This Browser keeps it there.
+- Pages > Insert ▸ From a LiveDoc document… opens "Insert pages from a LiveDoc document" on the person's own
+  documents, as Combine files' Add a LiveDoc document… lists them, this one left out, with **Back**, which closes the
+  dialog where no document was chosen yet `(default)`. A press on a document reads its tabs and writes the one chosen
+  as PDF, as Combine files does: another PDF document as its bake, a canvas tab as Download as PDF writes it, a
+  spreadsheet every sheet at once. Where none of its tabs may be inserted: "Nothing in this document can be inserted.". Once written, the dialog shows its row as From a PDF… does, named as Combine files
+  names it ("Roadmap, 3 pages"), with **Choose another document…**, Pages, Where, **Insert** and **Cancel**; Insert
+  keeps the PDF written as From a PDF… keeps a file, and inserts its pages so.
+- A PDF document whose stored file is protected asks its password in the row, and is baked once it is given; one
+  that cannot be read or written says so by its name, as Combine files says it `(default)`. While a document is read
+  and written, the dialog reads "Reading…" and waits. Text documents join once Combine files takes them.
 - Inserted pages bring their own marks, fields (renamed where a name clashes), links, and their bookmarks as a branch
   under a bookmark named for the file, where **Include bookmarks** is ticked. Include bookmarks is not built: an
   inserted file's bookmarks stay behind.
@@ -545,8 +556,10 @@ Labelled|Reversed>`,
   - a bake that removes pages,
     `[pdf] pages-removed count=<n> fields=<n> links=<n> bookmarks=<n> places=<n> other=<n>`;
   - another person's delete of the page in view, `[pdf] page-deleted-here`;
-  - `[pdf] insert-file-refused reason=<not-a-pdf|file-too-large|unreadable|wrong-password|files-full|failed>` as Insert
-    from a PDF leaves a file out or keeps it waiting, and `[pdf] insert-file pages=<n> bytes=<n> ms=<n>` as it is kept;
+  - `[pdf] insert-file-refused reason=<not-a-pdf|file-too-large|unreadable|unwritten|wrong-password|files-full|failed>`
+    as Insert from a PDF or from a LiveDoc document leaves a file out or keeps it waiting, and
+    `[pdf] insert-file pages=<n> bytes=<n> ms=<n>` as it is kept; a document written as PDF logs Combine files'
+    `combine-document`;
   - the engine, as pages of other files are written in, `[pdf] pages-inserted-files files=<n> pages=<n> renamed=<n>`,
     and the surface, for a file not read, `[pdf] pages-file-unread count=<n>`.
 
