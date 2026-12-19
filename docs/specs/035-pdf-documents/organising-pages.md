@@ -14,8 +14,8 @@ margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the
 centred; Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and
 after pages; Combine files, of this PDF, PDF files from the computer, and other PDF documents, canvas tabs and
 spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page
-field and Print's Pages, and written in the bake; Replace, by pages of a PDF file or a picture, shown and baked. Text
-documents in Combine files, a LiveDoc document in Replace, the Thumbnails
+field and Print's Pages, and written in the bake; Replace, by pages of a PDF file, of a LiveDoc document or a
+picture, shown and baked. Text documents in Combine files, the Thumbnails
 panel widened into the grid, moving and copying between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
@@ -199,7 +199,15 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   take Scan's pages 2 to 5.", "Page 3 takes Scan's page 2.".
 - From page that is no page of the file reads "From page is a page of Scan, 1 to 14." under its field; one that
   leaves too few pages reads "From page 12, Scan has 3 pages for 4 pages. Choose an earlier page." `(default)`.
-  Replace refuses until it is put right. A LiveDoc document is not offered yet.
+  Replace refuses until it is put right.
+- Beside Choose a PDF…, **Choose a LiveDoc document…** lists the person's own documents in the dialog, as Insert's
+  From a LiveDoc document… lists them, this one left out, with **Back** to Replace pages, nothing chosen `(default)`.
+  A press on a document reads its tabs and writes the one chosen as PDF as Insert does; where none may be used:
+  "Nothing in this document can be used.". Once written, its row shows as a file's, named as Combine files names it
+  ("Roadmap, 3 pages"), and From page asks a page of it; a PDF document whose stored file is protected asks its
+  password in the row, and is baked once it is given. The button reads **Choose another document…** while a document's
+  row shows, and Choose a PDF… reads Choose another PDF… only while a file's does. While a document is read and
+  written, both buttons read "Reading…" and wait. Text documents join once Combine files takes them.
 - **A picture** asks one as Add picture takes one ([Objects](objects.md#pictures)) `(default)`: **Choose a picture…**,
   a PNG, JPEG, GIF, WebP, AVIF or SVG, or one dropped on the dialog; its row once read, its name and size ("logo.png,
   1,200 × 800 pixels"), with **Choose another picture…**. Each page replaced takes that one picture. A picture too
@@ -646,5 +654,6 @@ Labelled|Reversed>`,
 | A file to combine is no PDF    | "notes.txt is not a PDF." `(default)`                                                                            |
 | A file that cannot be combined | "Scan couldn't be combined. Remove it, or try again." `(default)`                                                |
 | A document with nothing to add | "Nothing in this document can be combined." `(default)`                                                          |
+| Nothing to replace pages with  | "Nothing in this document can be used." `(default)`                                                              |
 | A document that is not written | "Roadmap couldn't be written as a PDF." `(default)`                                                              |
 | A document that cannot be read | "This document couldn't be read.", with Try again `(default)`                                                    |
