@@ -59,6 +59,10 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   the tab is open `(default)`. Leaving puts the reading view on the page it was on, or the page opened; leaving
   Editing leaves the organise view too `(default)`.
 - The Thumbnails panel does the same on a narrow column: drag to reorder, the page menu for the rest.
+- **The Thumbnails panel widened** `(default)`: in Editing, where the organise view is offered, the panel has a
+  widening edge ([Office shell](../004-interface-design/office-shell.md#side-panels)), "Widen Thumbnails into Organise
+  pages"; dragged right, it opens the organise view as Pages > Organise pages does. The panel stays open beside it, so
+  leaving the organise view shows it as it was.
 
 ## Moving and duplicating
 

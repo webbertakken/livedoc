@@ -25,6 +25,11 @@ export const OFFICE_PANELS_KEY = 'livedoc:v2:office-panels';
 
 export const OFFICE_PANEL_WIDTH = { initial: 360, min: 280, max: 560, step: 16 } as const;
 export const OFFICE_LEFT_PANEL_WIDTH = 260;
+/**
+ * How far a left panel's widening edge is dragged right before it opens what it names (office-shell.md "Side
+ * panels"): over a third of the panel, so a press that slips never opens it. Safe from 48 to 200 px.
+ */
+export const OFFICE_PANEL_WIDEN_PX = 96;
 
 export function clampPanelWidth(width: number): number {
   if (!Number.isFinite(width)) return OFFICE_PANEL_WIDTH.initial;

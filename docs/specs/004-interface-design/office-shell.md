@@ -234,6 +234,10 @@ panel's frame; the kind fills its body.
   its value; Left and Right move it 16 px, Home and End to the narrowest and widest. The width is per person, remembered
   in this browser (`livedoc:v2:office-panel-width`) `(default)`.
 - **The left panel** sits at the left of the pages, 260 px wide, not resizable.
+- A kind may give a left panel **a widening edge** `(default)`: its right edge, a button named for what it opens
+  ("Widen Thumbnails into Organise pages"), drawn as the right panel's edge is. Dragged right past
+  `OFFICE_PANEL_WIDEN_PX` it opens what it names; Enter or Space on it does the same. A press that drags less does
+  nothing, so a stray press on the panel's border changes nothing. It is not drawn on a phone.
 - A kind with several left panels may give them a **rail**: a vertical toolbar of glyph toggles at the far left, one a
   panel, each named and with its name as tooltip, pressed while its panel is open; the rail is a part of its own in
   the F6 cycle, before the left panel, and is not drawn on a phone

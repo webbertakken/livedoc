@@ -36,6 +36,7 @@ import { PdfDrawnSignaturesList } from './PdfDrawnSignaturesList';
 import { PdfSignaturesPanel } from './PdfSignaturesPanel';
 import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
 import type { PdfVerificationAdding } from '@/lib/pdf-document/usePdfVerificationAdding';
+import { PdfThumbnailCopy } from '@/lib/pdf-document/pdf-thumbnails';
 import { PdfThumbnails, type PdfThumbnailActions } from './PdfThumbnails';
 
 export function PdfLeftPanel({
@@ -58,6 +59,7 @@ export function PdfLeftPanel({
   places,
   placeEditing,
   pageActions,
+  onWiden = null,
 }: {
   panels: OfficePanelsState;
   tabId: string;
@@ -93,6 +95,8 @@ export function PdfLeftPanel({
   placeEditing: PdfPlaceEditing | null;
   /** What the thumbnails do to pages (organising-pages.md); none where pages may not be organised here. */
   pageActions: PdfThumbnailActions;
+  /** Opens the organise view from the Thumbnails panel's widening edge; null where it is not offered. */
+  onWiden?: (() => void) | null;
 }) {
   const open = PDF_RAIL.find(({ spec }) => spec.id === panels.open.left)?.spec ?? null;
   return (
@@ -103,6 +107,11 @@ export function PdfLeftPanel({
           spec={open}
           onClose={() => panels.close('left')}
           focusNonce={panels.focusNonce}
+          widen={
+            open.id === THUMBNAILS_PANEL.id && onWiden
+              ? { label: PdfThumbnailCopy.widen, onWiden }
+              : null
+          }
         >
           {open.id === THUMBNAILS_PANEL.id ? (
             <PdfThumbnails

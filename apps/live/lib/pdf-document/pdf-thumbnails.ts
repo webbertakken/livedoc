@@ -8,6 +8,8 @@ const MM_A_POINT = 25.4 / 72;
 const PEOPLE = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 export const PdfThumbnailCopy = {
+  /** The Thumbnails panel's widening edge (organising-pages.md "The organise view") `(default)`. */
+  widen: 'Widen Thumbnails into Organise pages',
   /** "Page 3", or "Page 4, iv" where the page's label is not its number. */
   name: (index: number, label: string | null): string => {
     const number = String(index + 1);
