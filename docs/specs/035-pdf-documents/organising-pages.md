@@ -10,9 +10,10 @@ thumbnails; reversing every page's order by Pages > Reverse order; the organise 
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
 margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and
 centred; Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and
-after pages; Combine files, of this PDF and PDF files from the computer. Add a LiveDoc document in Combine files, the
-Thumbnails panel widened into the grid, moving and copying between two PDF documents, and everything else below are
-not built.
+after pages; Combine files, of this PDF and PDF files from the computer; Page labels, their ranges kept to their
+places as pages move, shown in the thumbnails, the page field and Print's Pages, and written in the bake. Add a
+LiveDoc document in Combine files, the Thumbnails panel widened into the grid, moving and copying between two PDF
+documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -334,6 +335,7 @@ An office file joins once it is open in LiveDoc.
   its own that stays, or where no page stands there `(default)`. So the pages keep their numbering where they stand,
   as a book's do, and an undo takes the range back with the operation.
 - An inserted page or a duplicate starts no range: it takes the label of where it stands.
+- An extracted or split document's pages keep their labels; a combined document's are left behind `(default)`.
 - Until the file's own ranges are read, a page operation passes on only the ranges set here `(default)`.
 - Labels show in the thumbnails, the organise grid, the page field (Go to page takes a label too), Print's and
   Download's Pages and Link's offers ([Reading surface](reading-surface.md#thumbnails)).
