@@ -60,17 +60,19 @@ export function usePdfOutline(
     };
   }, [engine, pages]);
 
-  const [entries, setEntries] = useState(() => (doc ? PdfLiveChanges.bookmarks(doc) : NONE));
+  // The bookmarks changed here, by anyone, read again as the live changes change; held with the doc they came from.
+  const [live, setLive] = useState<{
+    doc: Y.Doc;
+    entries: ReadonlyMap<BookmarkId, BookmarkEntry>;
+  } | null>(null);
   useEffect(() => {
-    if (!doc) {
-      setEntries(NONE);
-      return;
-    }
-    const changed = () => setEntries(PdfLiveChanges.bookmarks(doc));
-    changed();
-    doc.on('update', changed);
-    return () => doc.off('update', changed);
+    if (!doc) return undefined;
+    const update = () => setLive({ doc, entries: PdfLiveChanges.bookmarks(doc) });
+    update();
+    doc.on('update', update);
+    return () => doc.off('update', update);
   }, [doc]);
+  const entries = live && live.doc === doc ? live.entries : NONE;
 
   return useMemo(
     () => (read.phase === 'ready' ? { ...read, shown: Bookmarks.shown(read.file, entries) } : read),

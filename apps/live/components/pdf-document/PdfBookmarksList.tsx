@@ -6,7 +6,7 @@
 // bookmark naming a place deleted goes nowhere (objects.md "Named places"). In Editing (document-tools.md "Changing
 // bookmarks"), Add bookmark, and each bookmark's menu (its ⋮, a right-click, Shift+F10): Rename (F2), Set destination
 // and Delete (Delete), asked first where bookmarks are under it.
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type * as Y from 'yjs';
 import { lucideChevronRight, lucidePlus } from '@livedoc/icons/lucide';
 import { Glyph, Prims } from '@livedoc/ui';
@@ -134,15 +134,18 @@ export function PdfBookmarksList({
 
   // Insert > Bookmark: each ask adds one under the bookmark focused, once the outline is read.
   const asked = useRef(changing?.addAsked ?? 0);
-  const add = async (parentAt: number | null) => {
-    if (!editing) return;
-    const parent = parentAt === null ? null : (items[parentAt]?.id ?? null);
-    const id = await editing.add(parent);
-    if (!id) return;
-    if (parent) setOpenKeys((before) => new Set([...before, parent]));
-    setFocusedKey(id);
-    setRenaming(id);
-  };
+  const add = useCallback(
+    async (parentAt: number | null) => {
+      if (!editing) return;
+      const parent = parentAt === null ? null : (items[parentAt]?.id ?? null);
+      const id = await editing.add(parent);
+      if (!id) return;
+      if (parent) setOpenKeys((before) => new Set([...before, parent]));
+      setFocusedKey(id);
+      setRenaming(id);
+    },
+    [editing, items],
+  );
   useEffect(() => {
     const now = changing?.addAsked ?? 0;
     if (now === asked.current || read.phase !== 'ready') return;

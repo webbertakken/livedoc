@@ -94,9 +94,7 @@ export const Bookmarks = {
     const zoomOk =
       zoom === null ||
       (isFinite(zoom) && zoom >= PDF_BOOKMARK_ZOOM_RANGE[0] && zoom <= PDF_BOOKMARK_ZOOM_RANGE[1]);
-    return page && topOk && zoomOk
-      ? { page, top: top as number | null, zoom: zoom as number | null }
-      : null;
+    return page && topOk && zoomOk ? { page, top, zoom } : null;
   },
   /** An entry as read: each property that is malformed read as none. */
   parseEntry: (value: unknown): BookmarkEntry | null => {
