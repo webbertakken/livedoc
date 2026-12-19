@@ -3,6 +3,7 @@ import { pageCropBoxesOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
+  PAGE_ONE,
   chooseEditing,
   downloadedPdf,
   dropPdf,
@@ -94,5 +95,49 @@ test('Pages > Crop… crops pages by margins and white margins, one undo step ea
   await dialog(page).getByRole('button', { name: 'Reset' }).click();
   await expect(page.locator('[data-pdf-pages-cropped-said]')).toHaveText('Crop reset on 3 pages.');
   await expect.poll(() => tallness(page, 1)).toBeCloseTo(upright, 2);
+  expectNoPageErrors(pageErrors);
+});
+
+test('the Crop tool: C, then a box dragged on a page opens Crop pages with its margins', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Two pages.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('c');
+  await expect(page.locator('[data-pdf-crop-tool-said]')).toHaveText(
+    'Drag a box on a page to crop it.',
+  );
+  const tool = page.locator(`${PAGE_ONE} [data-pdf-crop-tool]`);
+  await expect(tool).toBeVisible();
+  // From a quarter in on the left and a tenth down, to the middle.
+  const box = (await first.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.1);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.3, { steps: 4 });
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5, { steps: 4 });
+  await page.screenshot({ path: test.info().outputPath('pdf-crop-tool.png') });
+  await page.mouse.up();
+  await expect(dialog(page)).toBeVisible();
+  await expect(tool).toBeHidden();
+  await expect(dialog(page).getByRole('radio', { name: 'This page' })).toBeChecked();
+  // A US Letter page: 215.9 mm across, so a quarter in is near 54 mm, half is near 108 mm from the right.
+  const left = Number(await dialog(page).getByRole('textbox', { name: 'Left' }).inputValue());
+  const right = Number(await dialog(page).getByRole('textbox', { name: 'Right' }).inputValue());
+  expect(Math.abs(left - 54)).toBeLessThan(3);
+  expect(Math.abs(right - 108)).toBeLessThan(3);
+  await dialog(page).getByRole('button', { name: 'Crop', exact: true }).click();
+  await expect(page.locator('[data-pdf-pages-cropped-said]')).toHaveText('Page 1 cropped.');
+  const [cropped, kept] = await pageCropBoxesOf(new Uint8Array(await downloadedPdf(page)));
+  expect(Math.abs(cropped![0]! - 153)).toBeLessThan(9);
+  expect(kept).toBeNull();
   expectNoPageErrors(pageErrors);
 });

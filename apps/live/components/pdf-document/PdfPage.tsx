@@ -95,6 +95,8 @@ import { PdfPageLinkTool } from './PdfPageLinkTool';
 import { PdfPageLinkLooks } from './PdfPageLinkLooks';
 import type { PdfAddedLink } from '@/lib/pdf-document/usePdfLinkEdits';
 import type { PdfPageLinking } from '@/lib/pdf-document/usePdfLinkTool';
+import type { PdfPageCropping } from '@/lib/pdf-document/usePdfPageCrops';
+import { PdfPageCropTool } from './PdfPageCropTool';
 
 // `by`: the drawer that drew it. A replaced stored file comes with another, and the page is then drawn again,
 // its picture staying until the new one arrives (live-editing-and-storage.md "Replacing the stored file").
@@ -155,6 +157,7 @@ export const PdfPage = memo(function PdfPage({
   addedLinks = NO_ADDED_LINKS,
   removedLinks = NO_REMOVED_LINKS,
   linking = null,
+  cropping = null,
 }: {
   index: number;
   count: number;
@@ -243,6 +246,8 @@ export const PdfPage = memo(function PdfPage({
   removedLinks?: ReadonlySet<string>;
   // The Link tool, and where its rectangles and presses go; null where it is not offered.
   linking?: PdfPageLinking | null;
+  // The Crop tool, and where its boxes go; null where it is not offered.
+  cropping?: PdfPageCropping | null;
 }) {
   // The mark being typed is its box's while it is typed (live-editing-and-storage.md "A mark as it is made").
   const typingId = typing?.id ?? null;
@@ -301,6 +306,11 @@ export const PdfPage = memo(function PdfPage({
   const linkToolInHand = useSyncExternalStore(
     linkTool?.subscribe ?? NO_SUBSCRIBE,
     linkTool?.inHand ?? NOT_IN_HAND,
+    NOT_IN_HAND,
+  );
+  const cropToolInHand = useSyncExternalStore(
+    cropping?.tool.subscribe ?? NO_SUBSCRIBE,
+    cropping?.tool.inHand ?? NOT_IN_HAND,
     NOT_IN_HAND,
   );
   // The page's fields, for filling and for the visible signatures' buttons (signing.md "The page button").
@@ -744,6 +754,14 @@ export const PdfPage = memo(function PdfPage({
           links={links}
           nameOf={linkName}
           onFollow={onFollow}
+        />
+      ) : null}
+      {matrix && cropping && editing && cropToolInHand ? (
+        <PdfPageCropTool
+          matrix={matrix}
+          width={shown.width}
+          height={shown.height}
+          onDraw={(box) => cropping.onDraw(index, box)}
         />
       ) : null}
       {matrix && filling && pageFields && pageFields.length > 0 ? (

@@ -48,6 +48,9 @@ export function PdfPageCropDialogs({ crops }: { crops: PdfPageCrops }) {
       <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-pages-cropped-said="">
         {crops.said}
       </p>
+      <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-crop-tool-said="">
+        {crops.toolSaid}
+      </p>
     </>
   );
 }
