@@ -20,6 +20,8 @@ import { COMMENT_TEXT_MAX } from '@livedoc/live-updates';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import type { PdfDocumentInfo } from '../engine-contract';
+import { readPageLabels } from '../engine/page-labels-file';
+import { PageLabels } from '../page-labels';
 import { loadTypesetter } from '../engine/typesetter';
 import { readCertificateFile, signWithCertificate } from '../engine/certificate-signing';
 import { Sfnt } from '../engine/sfnt';
@@ -1170,6 +1172,16 @@ export async function fieldValueOf(bytes: Uint8Array, name: string): Promise<unk
 export async function pageTextsOf(bytes: Uint8Array): Promise<string[]> {
   const pdf = await PDF.load(bytes);
   return pdf.getPages().map((page) => page.extractText().text);
+}
+
+/**
+ * Each page's label as the file's page labels give it, null where they give none (organising-pages.md "Page labels"):
+ * what a test checks a written file labels.
+ */
+export async function pageLabelsOf(bytes: Uint8Array): Promise<(string | null)[]> {
+  const pdf = await PDF.load(bytes.slice());
+  const names = pdf.getPages().map((_, at): PageName => `p:${at + 1}`);
+  return PageLabels.labels(names, PageLabels.fileStarts(names, readPageLabels(pdf, names.length)));
 }
 
 /** Where `darkPagesPdf`'s first page draws its parts, in page points: left, bottom, width, height. */

@@ -16,6 +16,20 @@ describe('parsePageRange', () => {
       expect(parsePageRange(text, 10)).toBeNull();
   });
 
+  // A part that is no number is read as a page's label, or a run of two labels, as Go to page matches one.
+  it('reads labels and runs of labels where the pages have them', () => {
+    const labels = ['i', 'ii', 'iii', 'A-1', 'A-2', null];
+    expect(parsePageRange('ii', 6, labels)).toEqual([1]);
+    expect(parsePageRange('i-iii, A-2', 6, labels)).toEqual([0, 1, 2, 4]);
+    expect(parsePageRange('II - A-1', 6, labels)).toEqual([1, 2, 3]);
+    expect(parsePageRange('1-2, A-1', 6, labels)).toEqual([0, 1, 3]);
+  });
+
+  it('is none for a label no page has, or a run of labels backwards', () => {
+    const labels = ['i', 'ii', 'iii'];
+    for (const text of ['iv', 'iii-i', 'i-iv']) expect(parsePageRange(text, 3, labels)).toBeNull();
+  });
+
   it('says what a range looks like, up to the last page', () => {
     expect(pageRangeProblem(12)).toBe('Pages like 1-3, 8, from 1 to 12.');
   });

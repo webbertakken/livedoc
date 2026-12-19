@@ -110,7 +110,9 @@ function standings(order: readonly PageName[], starts: PageLabelStarts): Standin
 const labelled = (standing: Standing): standing is NonNullable<Standing> =>
   standing !== null && PageLabels.format(standing.range, standing.number) !== '';
 const asWritten = (at: number, standing: Standing): NonNullable<Standing> =>
-  labelled(standing) ? standing : { range: { style: '1', prefix: '', start: at + 1 }, number: at + 1 };
+  labelled(standing)
+    ? standing
+    : { range: { style: '1', prefix: '', start: at + 1 }, number: at + 1 };
 
 /** The ranges that write the pages' places in order: one where a page does not continue the page before it. */
 function placesOf(list: readonly Standing[]): PageLabelPlace[] {
@@ -160,7 +162,9 @@ export const PageLabels = {
     places: readonly PageLabelPlace[],
   ): Map<PageName, PageLabelRange> =>
     new Map(
-      places.flatMap(({ at, range }) => (at < stored.length ? [[stored[at]!, range] as const] : [])),
+      places.flatMap(({ at, range }) =>
+        at < stored.length ? [[stored[at]!, range] as const] : [],
+      ),
     ),
 
   /** The ranges as they stand: the file's, with the entries' laid over them. */
@@ -178,7 +182,9 @@ export const PageLabels = {
 
   /** Each page's label in `order`; null for a page before every range, or labelled nothing. */
   labels: (order: readonly PageName[], starts: PageLabelStarts): (string | null)[] =>
-    standings(order, starts).map((at) => (at ? PageLabels.format(at.range, at.number) || null : null)),
+    standings(order, starts).map((at) =>
+      at ? PageLabels.format(at.range, at.number) || null : null,
+    ),
 
   /** The range a page at `index` of `order` is in, and its number there; null where it is before every range. */
   at: (order: readonly PageName[], starts: PageLabelStarts, index: number): Standing =>

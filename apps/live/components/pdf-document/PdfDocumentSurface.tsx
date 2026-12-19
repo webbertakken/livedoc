@@ -1090,7 +1090,12 @@ export function PdfDocumentSurface({
       <ManageStampsDialog {...tools.manageStampsDialog} />
       <SignatureDialog {...tools.signatureDialog} />
       <ManageSignaturesDialog {...tools.manageSignaturesDialog} />
-      <PdfPrintDialog {...printing.dialog} count={pages?.length ?? 0} current={viewer.page} />
+      <PdfPrintDialog
+        {...printing.dialog}
+        count={pages?.length ?? 0}
+        current={viewer.page}
+        labels={pages?.map(({ label }) => label)}
+      />
       <CertificateSignatureDialog signing={certificateSigning.signing} />
       <TimeStampDialog stamping={timeStamping.stamping} />
       <PdfFlattenDialog

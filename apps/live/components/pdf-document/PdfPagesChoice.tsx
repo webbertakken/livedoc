@@ -14,15 +14,22 @@ export const PAGES_OPTION = 'flex min-h-row items-center gap-3 text-body pointer
 /** The pages chosen, by index: null for all; `undefined` where the range is none, said under its field. */
 export type PagesChosen = () => readonly number[] | null | undefined;
 
-/** The choice's state, and what it chose: kept by the dialog that asks, so it lasts while it is open. */
-export function usePagesChoice(count: number, current: number) {
+/**
+ * The choice's state, and what it chose: kept by the dialog that asks, so it lasts while it is open. `labels`: each
+ * page's label, which a range may name pages by (organising-pages.md "Page labels").
+ */
+export function usePagesChoice(
+  count: number,
+  current: number,
+  labels: readonly (string | null)[] = [],
+) {
   const [pages, setPages] = useState<Pages>('all');
   const [range, setRange] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const chosen: PagesChosen = () => {
     if (pages === 'all') return null;
     if (pages === 'current') return [current];
-    const parsed = parsePageRange(range, count);
+    const parsed = parsePageRange(range, count, labels);
     if (!parsed) setProblem(pageRangeProblem(count));
     return parsed ?? undefined;
   };

@@ -280,7 +280,8 @@ export function usePdfDocument(
       let arranging: Promise<void> = Promise.resolve();
       const arrangeFor = (doc: PdfLiveBinding['doc']): Promise<void> =>
         (arranging = arranging.then(async () => {
-          if (fileLabels && !PdfFileLabels.held(doc)) PdfFileLabels.hold(doc, storedNames, fileLabels);
+          if (fileLabels && !PdfFileLabels.held(doc))
+            PdfFileLabels.hold(doc, storedNames, fileLabels);
           const wanted = PdfLiveChanges.pageOrder(doc, storedNames);
           const labels = pdfLabelsShown(doc, wanted);
           const turns = PdfLiveChanges.pageTurns(doc);

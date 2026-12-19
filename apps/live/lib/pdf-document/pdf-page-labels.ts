@@ -33,7 +33,9 @@ export const PdfFileLabels = {
 /** The labels of the pages in `order` as the ranges stand; null until the file's own ranges are read. */
 export function pdfLabelsShown(doc: Y.Doc, order: readonly PageName[]): (string | null)[] | null {
   const file = PdfFileLabels.held(doc);
-  return file ? PageLabels.labels(order, PageLabels.starts(file, PdfLiveChanges.pageLabels(doc))) : null;
+  return file
+    ? PageLabels.labels(order, PageLabels.starts(file, PdfLiveChanges.pageLabels(doc)))
+    : null;
 }
 
 /** The changes that make the ranges `wanted`, over the file's ranges `file` and the entries `entries`. */

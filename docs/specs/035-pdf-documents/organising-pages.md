@@ -394,22 +394,22 @@ An office file joins once it is open in LiveDoc.
 
 ## Limits
 
-| Constant                      | Value     | Why                                                                            |
-| ----------------------------- | --------- | ------------------------------------------------------------------------------ |
-| `PDF_MAX_PAGES`               | 100,000   | `(default)` Pages after an insert ([PDF document](pdf-document.md#limits))     |
-| `PDF_MIN_PAGE_POINTS`         | 3         | `(default)` The smallest side a blank page or a resize sets                    |
-| `PDF_MAX_PAGE_POINTS`         | 14,400    | The format's own largest page side without a unit scale: 200 inches            |
-| `PDF_WHITE_LEVEL`             | 250       | `(default)` Remove white margins counts a pixel drawn where a channel is below |
-| `PDF_WHITE_MARGIN_MAX_PIXELS` | 4,000,000 | `(default)` The most pixels a page is drawn in to find its white margins       |
-| `PDF_DELETE_CONFIRM_PAGES`    | 10        | `(default)` Deleting more asks first                                           |
-| `PDF_COMBINE_MAX_FILES`       | 100       | `(default)` Files in one Combine                                               |
-| `PDF_PAGE_LABEL_MAX_PREFIX_CHARS` | 64    | `(default)` A label range's prefix set here                                    |
-| `PDF_PAGE_LABEL_MAX_START`    | 99,999    | `(default)` The largest number a range set here starts from                    |
-| `PDF_COMBINE_MAX_BYTES`       | 500 MB    | `(default)` The files of one Combine together, before their pages are chosen   |
-| `PDF_SPLIT_MAX_PARTS`         | 500       | `(default)` Documents one Split or Extract makes; more asks for fewer          |
-| `PDF_ORGANISE_MIN_BOX_PX`     | 96        | `(default)` The organise view's smallest thumbnail box, CSS pixels             |
-| `PDF_ORGANISE_BOX_PX`         | 160       | `(default)` Its box as it first opens                                          |
-| `PDF_ORGANISE_MAX_BOX_PX`     | 320       | `(default)` Its largest box                                                    |
+| Constant                          | Value     | Why                                                                            |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------ |
+| `PDF_MAX_PAGES`                   | 100,000   | `(default)` Pages after an insert ([PDF document](pdf-document.md#limits))     |
+| `PDF_MIN_PAGE_POINTS`             | 3         | `(default)` The smallest side a blank page or a resize sets                    |
+| `PDF_MAX_PAGE_POINTS`             | 14,400    | The format's own largest page side without a unit scale: 200 inches            |
+| `PDF_WHITE_LEVEL`                 | 250       | `(default)` Remove white margins counts a pixel drawn where a channel is below |
+| `PDF_WHITE_MARGIN_MAX_PIXELS`     | 4,000,000 | `(default)` The most pixels a page is drawn in to find its white margins       |
+| `PDF_DELETE_CONFIRM_PAGES`        | 10        | `(default)` Deleting more asks first                                           |
+| `PDF_COMBINE_MAX_FILES`           | 100       | `(default)` Files in one Combine                                               |
+| `PDF_PAGE_LABEL_MAX_PREFIX_CHARS` | 64        | `(default)` A label range's prefix set here                                    |
+| `PDF_PAGE_LABEL_MAX_START`        | 99,999    | `(default)` The largest number a range set here starts from                    |
+| `PDF_COMBINE_MAX_BYTES`           | 500 MB    | `(default)` The files of one Combine together, before their pages are chosen   |
+| `PDF_SPLIT_MAX_PARTS`             | 500       | `(default)` Documents one Split or Extract makes; more asks for fewer          |
+| `PDF_ORGANISE_MIN_BOX_PX`         | 96        | `(default)` The organise view's smallest thumbnail box, CSS pixels             |
+| `PDF_ORGANISE_BOX_PX`             | 160       | `(default)` Its box as it first opens                                          |
+| `PDF_ORGANISE_MAX_BOX_PX`         | 320       | `(default)` Its largest box                                                    |
 
 The stored file a combine or an insert would make must fit `FILE_TAB_MAX_BYTES`; one that would not is refused before
 any byte is written, with the size it would have.

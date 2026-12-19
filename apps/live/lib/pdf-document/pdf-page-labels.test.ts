@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageName, PdfLiveChanges, type PageLabelRange } from '@livedoc/pdf-documents';
-import {
-  applyPdfPageLabels,
-  PdfFileLabels,
-  pdfLabelsShown,
-  relabelled,
-} from './pdf-page-labels';
+import { applyPdfPageLabels, PdfFileLabels, pdfLabelsShown, relabelled } from './pdf-page-labels';
 import { deletePdfPages } from './pdf-page-delete';
 import { movePdfPages } from './pdf-page-move';
 import { reversePdfPages } from './pdf-page-reverse';
@@ -63,13 +58,17 @@ describe('applyPdfPageLabels', () => {
 
   it('changes nothing where the labels are already so', () => {
     const { doc, undo, order } = person();
-    expect(applyPdfPageLabels({ doc, undo, pages: order() }, { first: 0, last: 1, range: roman })).toBe(0);
+    expect(
+      applyPdfPageLabels({ doc, undo, pages: order() }, { first: 0, last: 1, range: roman }),
+    ).toBe(0);
     expect(PdfLiveChanges.isEmpty(doc)).toBe(true);
   });
 
   it('waits for the file’s own ranges', () => {
     const { doc, undo, order } = person(false);
-    expect(applyPdfPageLabels({ doc, undo, pages: order() }, { first: 0, last: 0, range: roman })).toBeNull();
+    expect(
+      applyPdfPageLabels({ doc, undo, pages: order() }, { first: 0, last: 0, range: roman }),
+    ).toBeNull();
     expect(debugLog).toHaveBeenCalledWith('[pdf] page-labels-unread op=label');
   });
 });

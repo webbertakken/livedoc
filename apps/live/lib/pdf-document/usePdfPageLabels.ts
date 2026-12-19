@@ -9,7 +9,11 @@ import { PageLabels, PdfLiveChanges, type PageName } from '@livedoc/pdf-document
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { PAGES_LABELS } from './pdf-menus';
-import { PdfPageLabelsCopy, readPdfLabelsFields, type PdfLabelsFields } from './pdf-page-labels-ask';
+import {
+  PdfPageLabelsCopy,
+  readPdfLabelsFields,
+  type PdfLabelsFields,
+} from './pdf-page-labels-ask';
 import { applyPdfPageLabels, PdfFileLabels } from './pdf-page-labels';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
@@ -89,7 +93,8 @@ export function usePdfPageLabels({
       );
       setAsking(null);
       if (count) {
-        const label = (at: number) => PageLabels.format(range, range.start + at - first) || String(at + 1);
+        const label = (at: number) =>
+          PageLabels.format(range, range.start + at - first) || String(at + 1);
         setSaid(PdfPageLabelsCopy.labelled(first + 1, last + 1, label(first), label(last)));
       }
       return null;

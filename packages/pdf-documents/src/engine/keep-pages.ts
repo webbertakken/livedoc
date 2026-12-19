@@ -32,6 +32,14 @@ export async function keepPages(
     Array.from({ length: of }, (_, at) => at).filter((at) => !kept.has(at)),
     'left-out',
   );
-  if (labels.length > 0) writePageLabels(pdf, PageLabels.kept(labels, of, [...kept].sort((a, b) => a - b)));
+  if (labels.length > 0)
+    writePageLabels(
+      pdf,
+      PageLabels.kept(
+        labels,
+        of,
+        [...kept].sort((a, b) => a - b),
+      ),
+    );
   return { bytes: (await pdf.save()) as Uint8Array<ArrayBuffer>, of };
 }

@@ -34,7 +34,9 @@ describe('PageLabels.format', () => {
 
 describe('PageLabels.parseEntry', () => {
   it('reads a range set here, or false for a file range taken away', () => {
-    expect(PageLabels.parseEntry({ style: 'i', prefix: 'x', start: 3 })).toEqual(range('i', 'x', 3));
+    expect(PageLabels.parseEntry({ style: 'i', prefix: 'x', start: 3 })).toEqual(
+      range('i', 'x', 3),
+    );
     expect(PageLabels.parseEntry(false)).toBe(false);
   });
 
@@ -73,9 +75,11 @@ describe('PageLabels.labels', () => {
 
   it('follows the live order, not the stored one', () => {
     // Page 3 stands first, its range up to page 1's.
-    expect(
-      PageLabels.labels(order(3, 1, 2), starts([1, range('i')], [3, range('1')])),
-    ).toEqual(['1', 'i', 'ii']);
+    expect(PageLabels.labels(order(3, 1, 2), starts([1, range('i')], [3, range('1')]))).toEqual([
+      '1',
+      'i',
+      'ii',
+    ]);
   });
 });
 
@@ -131,7 +135,7 @@ describe('PageLabels.applied', () => {
 });
 
 describe('PageLabels.passedOn', () => {
-  it('passes a moved first page\'s range to the page standing at its place', () => {
+  it("passes a moved first page's range to the page standing at its place", () => {
     const before = order(1, 2, 3, 4);
     const now = starts([1, range('i')], [3, range('1')]);
     // Page 3, the body's first, moved to the end.
@@ -141,7 +145,7 @@ describe('PageLabels.passedOn', () => {
     expect(next.has(p(3))).toBe(false);
   });
 
-  it('passes a deleted first page\'s range to the page that followed it', () => {
+  it("passes a deleted first page's range to the page that followed it", () => {
     const before = order(1, 2, 3, 4);
     const now = starts([1, range('i')], [3, range('1')]);
     const after = order(1, 2, 4);
@@ -200,13 +204,17 @@ describe('PageLabels.entryChanges', () => {
       [p(2), range('A')],
     ]);
     expect([
-      ...PageLabels.entryChanges(file, entries, starts([1, range('i')], [2, range('A')], [3, range('1')])),
+      ...PageLabels.entryChanges(
+        file,
+        entries,
+        starts([1, range('i')], [2, range('A')], [3, range('1')]),
+      ),
     ]).toEqual([[p(1), null]]);
   });
 });
 
 describe('PageLabels.written', () => {
-  it('writes each range at its first page\'s place, those that only continue left out', () => {
+  it("writes each range at its first page's place, those that only continue left out", () => {
     expect(
       PageLabels.written(
         order(1, 2, 3, 4),

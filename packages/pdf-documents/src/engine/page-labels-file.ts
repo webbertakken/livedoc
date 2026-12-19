@@ -3,7 +3,16 @@
 // the reader reads it: a range of a style the format does not name writes no number, a value that is no range calls
 // its pages by their numbers, and a start is read as the whole number it is. Written anew, flat, or taken away where
 // none is left.
-import { PdfArray, PdfDict, PdfName, PdfNumber, PdfRef, PdfString, type PDF, type PdfObject } from '@libpdf/core';
+import {
+  PdfArray,
+  PdfDict,
+  PdfName,
+  PdfNumber,
+  PdfRef,
+  PdfString,
+  type PDF,
+  type PdfObject,
+} from '@libpdf/core';
 import { PDF_MAX_TREE_DEPTH, PDF_NAME_MAX_CHARS } from '../limits';
 import {
   PageLabels,
@@ -15,7 +24,13 @@ import {
 import { PageName } from '../page-name';
 
 /** The format's style names (ISO 32000-2, 12.4.2), and LiveDoc's for each. */
-const STYLE_OF: Readonly<Record<string, PageLabelStyle>> = { D: '1', r: 'i', R: 'I', a: 'a', A: 'A' };
+const STYLE_OF: Readonly<Record<string, PageLabelStyle>> = {
+  D: '1',
+  r: 'i',
+  R: 'I',
+  a: 'a',
+  A: 'A',
+};
 const NAME_OF: Readonly<Record<PageLabelStyle, string | null>> = {
   '1': 'D',
   i: 'r',
