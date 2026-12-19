@@ -818,6 +818,7 @@ export function PdfDocumentSurface({
     if (reading.onKey(event)) return;
     if (fields.onKey(event)) return;
     if (keyPlacing.onKey(event)) return;
+    if (pageOrganising.crops.onKey(event)) return;
     tools.onKey(event);
   };
 
@@ -993,6 +994,7 @@ export function PdfDocumentSurface({
                     objectEdits={objects.edits}
                     linkEdits={objects.linkEdits}
                     linking={objects.linking}
+                    cropping={pageOrganising.crops.cropping}
                   />
                   {pageOrganising.organise.open ? (
                     <PdfOrganiseView

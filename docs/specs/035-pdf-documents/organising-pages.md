@@ -8,7 +8,7 @@ the file by Pages > Rotate, shown and baked turned; duplicating the page in view
 ⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; cutting, copying and pasting pages on the
 thumbnails; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
-margins, Reset and Advanced's boxes, shown and baked. The Crop tool, the Thumbnails panel widened into the grid, moving
+margins, Reset and Advanced's boxes, shown and baked; the Crop tool. The Thumbnails panel widened into the grid, moving
 and copying between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
@@ -155,8 +155,10 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   margins leave too little of page 3." `(default)`.
 - **Remove hidden information** joins the dialog once [Redaction and protection](redaction-and-protection.md) is
   built `(default)`.
-- **The Crop tool** `(default)`: C, in Editing, takes it in hand, checked while it is; a box dragged on a page with it
-  opens Crop pages for that page, its margins the box's; Escape, C again or leaving Editing puts it down.
+- **The Crop tool** `(default)`: C, in Editing, takes it in hand: the pages show a crosshair, and a polite status says
+  "Drag a box on a page to crop it." A box dragged on a page with it, past the drag slop, opens Crop pages for that
+  page, This page chosen, its margins the box's, and puts the tool down; a press alone draws nothing. Escape, C again
+  or leaving Editing puts it down. `[pdf] crop-tool in-hand=<bool>` as it is taken or put down.
 - A crop is held in the page's entry as its crop box ([Live editing and storage](live-editing-and-storage.md#the-layout)):
   two people cropping one page, the later crop stands `(default)`. Marks, text and objects stand where they were on
   the sheet; those cropped off are hidden with it.
@@ -291,6 +293,7 @@ Labelled|Reversed>`,
     paste is the move or the duplicate it makes;
   - `[pdf] pages-refused reason=<reason>`: `last-page` for deleting every page, `too-many` past `PDF_MAX_PAGES`,
     `nothing-held` for a paste with nothing to put, `too-little` for margins that leave too little of a page;
+  - `[pdf] crop-tool in-hand=<bool>` as the Crop tool is taken or put down;
   - `[pdf] white-margins count=<n> blank=<n>` as the engine finds the pages' content bounds, `blank` those with
     nothing drawn;
   - `[pdf] pages-held op=<cut|copy> count=<n>` as a cut or a copy holds pages;

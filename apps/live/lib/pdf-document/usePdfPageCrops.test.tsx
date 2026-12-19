@@ -209,3 +209,94 @@ describe('usePdfPageCrops', () => {
     expect(result.current.asking).toBeNull();
   });
 });
+
+/** A key pressed on the pages, as React hands it. */
+const key = (k: string, mods: Partial<Record<'shiftKey' | 'metaKey', boolean>> = {}) => {
+  const preventDefault = vi.fn();
+  return {
+    event: {
+      key: k,
+      ctrlKey: false,
+      altKey: false,
+      metaKey: false,
+      shiftKey: false,
+      ...mods,
+      preventDefault,
+    } as never,
+    preventDefault,
+  };
+};
+
+// organising-pages.md "Rotating, cropping and resizing": The Crop tool.
+describe('the Crop tool', () => {
+  it('is taken in hand by C and put down by C again or Escape, said politely and logged', () => {
+    const { ready } = readyOf();
+    const { result } = crops(ready);
+    const c = key('c');
+    act(() => {
+      expect(result.current.onKey(c.event)).toBe(true);
+    });
+    expect(c.preventDefault).toHaveBeenCalled();
+    expect(result.current.cropping?.tool.inHand()).toBe(true);
+    expect(result.current.toolSaid).toBe('Drag a box on a page to crop it.');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] crop-tool in-hand=true');
+    act(() => {
+      expect(result.current.onKey(key('C').event)).toBe(true);
+    });
+    expect(result.current.toolSaid).toBe('');
+    act(() => {
+      result.current.onKey(key('c').event);
+    });
+    act(() => {
+      expect(result.current.onKey(key('Escape').event)).toBe(true);
+    });
+    expect(result.current.cropping?.tool.inHand()).toBe(false);
+    // Escape with the tool down, another key, or C with a modifier, is left to others.
+    expect(result.current.onKey(key('Escape').event)).toBe(false);
+    expect(result.current.onKey(key('x').event)).toBe(false);
+    expect(result.current.onKey(key('c', { metaKey: true }).event)).toBe(false);
+  });
+
+  it('is offered only in Editing, and put down on leaving it', () => {
+    const { ready } = readyOf();
+    const { result, rerender } = renderHook(
+      ({ editing }) => usePdfPageCrops({ ready, editing, page: 0 }),
+      { initialProps: { editing: true } },
+    );
+    act(() => {
+      result.current.onKey(key('c').event);
+    });
+    const tool = result.current.cropping!.tool;
+    rerender({ editing: false });
+    expect(tool.inHand()).toBe(false);
+    expect(result.current.cropping).toBeNull();
+    expect(result.current.onKey(key('c').event)).toBe(false);
+  });
+
+  it('opens Crop pages on the page a box is drawn on, its margins the box’s, and puts the tool down', async () => {
+    const { ready } = readyOf();
+    const { result } = crops(ready, { chosen: [NAMES[2]!] });
+    act(() => {
+      result.current.onKey(key('c').event);
+    });
+    // Drawn from its top right to its bottom left: the box is the same.
+    act(() => result.current.cropping!.onDraw(1, [600 - 5 * MM, 800 - 30 * MM, 20 * MM, 10 * MM]));
+    expect(result.current.cropping?.tool.inHand()).toBe(false);
+    await waitFor(() => expect(result.current.asking).not.toBeNull());
+    expect(result.current.asking).toMatchObject({ page: 1, chosen: [] });
+    const fill = result.current.asking!.fills.crop;
+    expect([fill.top, fill.bottom, fill.left, fill.right]).toEqual([30, 10, 20, 5]);
+  });
+
+  it('opens nothing for a box too small, and asks Editing’s question first on a signed file', async () => {
+    const { doc, ready, pageBoxes } = readyOf();
+    const { result } = crops(ready);
+    act(() => result.current.cropping!.onDraw(0, [10, 10, 11, 200]));
+    expect(pageBoxes).not.toHaveBeenCalled();
+    PdfCertifiedChanges.hold(doc, null, 1);
+    act(() => result.current.cropping!.onDraw(0, [10, 10, 300, 200]));
+    expect(result.current.invalidating).not.toBeNull();
+    act(() => result.current.editAnyway());
+    await waitFor(() => expect(result.current.asking?.fills.crop.left).toBeCloseTo(3.5, 1));
+  });
+});

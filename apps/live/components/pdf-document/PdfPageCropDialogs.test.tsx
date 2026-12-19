@@ -11,6 +11,9 @@ const FILL = { top: 20, bottom: 0, left: 10.5, right: 0 };
 function cropsOf(chosen: readonly number[] = [], answer: string | null = null): PdfPageCrops {
   return {
     actions: {},
+    cropping: null,
+    toolSaid: 'Drag a box on a page to crop it.',
+    onKey: () => false,
     asking: {
       page: 0,
       chosen,
@@ -43,6 +46,7 @@ describe('Crop pages', () => {
     ]);
     expect(screen.getByText('What is cropped off is hidden, not removed.')).toBeTruthy();
     expect(screen.getByText('Page 1 cropped.')).toBeTruthy();
+    expect(screen.getByText('Drag a box on a page to crop it.')).toBeTruthy();
   });
 
   it('crops by the margins typed, a comma read as a point, for the pages chosen', async () => {
