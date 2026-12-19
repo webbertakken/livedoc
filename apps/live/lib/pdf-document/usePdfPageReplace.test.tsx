@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { blobKeyOf } from '@livedoc/document';
 import { PDF_PICTURE_MAX_BYTES, PageName, PdfLiveChanges } from '@livedoc/pdf-documents';
 import type { PictureDrawing } from './custom-stamp-picture';
@@ -58,7 +58,7 @@ function setUp({
   const hook = renderHook(() =>
     usePdfPageReplace({ ready, editing: true, page: 1, chosen, send, drawing }),
   );
-  return { doc, hook, send: send as Mock<FieldPictureSend> };
+  return { doc, hook, send };
 }
 
 beforeEach(() => {
