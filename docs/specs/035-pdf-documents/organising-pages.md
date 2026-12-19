@@ -9,14 +9,14 @@ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; insert
 From a PDF…, and of a PDF document, a canvas tab or a spreadsheet by Insert ▸ From a LiveDoc document…, their bookmarks
 left behind; cutting, copying, pasting and dragging pages on the thumbnails, within a PDF document and between two in
 this browser; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
-the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
-margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and centred;
-Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and after pages;
-Combine files, of this PDF, PDF files from the computer, and other PDF documents, canvas tabs and spreadsheets added as
-LiveDoc documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page field
-and Print's Pages, and written in the bake; Replace, by pages of a PDF file, of a LiveDoc document or a picture, shown
-and baked. Text documents in Combine files, the Thumbnails panel widened into the grid and everything else below are not
-built.
+the Pages menu taking the selection, and the Thumbnails panel widened into it; cropping by Pages > Crop… and the
+organise view's Crop: margins, Remove white margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize,
+the content kept at its size and centred; Extract, as one PDF document or one a page; Split by number of pages,
+top-level bookmarks, file size and after pages; Combine files, of this PDF, PDF files from the computer, and other PDF
+documents, canvas tabs and spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as
+pages move, shown in the thumbnails, the page field and Print's Pages, and written in the bake; Replace, by pages of a
+PDF file, of a LiveDoc document or a picture, shown and baked. Text documents in Combine files and everything else below
+are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -59,6 +59,10 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   the tab is open `(default)`. Leaving puts the reading view on the page it was on, or the page opened; leaving
   Editing leaves the organise view too `(default)`.
 - The Thumbnails panel does the same on a narrow column: drag to reorder, the page menu for the rest.
+- **The Thumbnails panel widened** `(default)`: in Editing, where the organise view is offered, the panel has a
+  widening edge ([Office shell](../004-interface-design/office-shell.md#side-panels)), "Widen Thumbnails into Organise
+  pages"; dragged right, it opens the organise view as Pages > Organise pages does. The panel stays open beside it, so
+  leaving the organise view shows it as it was.
 
 ## Moving and duplicating
 

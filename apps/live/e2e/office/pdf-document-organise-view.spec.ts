@@ -13,7 +13,8 @@ import {
 // The organise view (docs/specs/035-pdf-documents/organising-pages.md "The organise view", "Keyboard and
 // accessibility"): in Editing Pages > Organise pages fills the pages' place with a grid of thumbnails; pages are
 // selected by press, ⌘ and a typed range, and the toolbar's Rotate right, Delete and a drag of the selection act on
-// every page selected, each one undo step; Done leaves, the reading view where it was.
+// every page selected, each one undo step; Done leaves, the reading view where it was. The Thumbnails panel's edge
+// dragged right opens it too.
 
 const grid = (page: Page) => page.getByRole('grid', { name: 'Pages' });
 const cell = (page: Page, at: number) => grid(page).locator(`[data-pdf-organise-page="${at}"]`);
@@ -79,5 +80,24 @@ test('the organise view selects pages and turns, moves and deletes the selection
   await page.screenshot({ path: test.info().outputPath('pdf-organise-view-light.png') });
   await page.keyboard.press('Escape');
   await expect(grid(page)).toHaveCount(0);
+  await page.emulateMedia({ colorScheme: 'dark' });
+
+  // The Thumbnails panel widened: its right edge dragged right opens the organise view, the panel still open.
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Thumbnails' })
+    .click();
+  const edge = page.getByRole('button', { name: 'Widen Thumbnails into Organise pages' });
+  const box = (await edge.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 60, box.y + box.height / 2, { steps: 4 });
+  await expect(grid(page)).toHaveCount(0);
+  await page.mouse.move(box.x + 200, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(grid(page)).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pdf-thumbnails-widened.png') });
+  await toolbar(page).getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('complementary', { name: 'Thumbnails' })).toBeVisible();
   expectNoPageErrors(pageErrors);
 });

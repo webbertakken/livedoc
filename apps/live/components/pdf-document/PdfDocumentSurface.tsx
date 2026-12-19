@@ -77,7 +77,7 @@ import { usePdfPresencePlace } from '@/lib/pdf-document/usePdfPresencePlace';
 import { usePdfTextBoxHold } from '@/lib/pdf-document/usePdfTextBoxHold';
 import { settlePdfDrafts, usePdfDraftPeers } from '@/lib/pdf-document/pdf-draft-store';
 import { usePdfDraftSend } from '@/lib/pdf-document/usePdfDraftSend';
-import { PDF_MENUS } from '@/lib/pdf-document/pdf-menus';
+import { ORGANISE_PAGES, PDF_MENUS } from '@/lib/pdf-document/pdf-menus';
 import { usePdfSurfaceActions } from '@/lib/pdf-document/usePdfSurfaceActions';
 import { pdfLimitedLevel } from '@/lib/pdf-document/pdf-limits';
 import { PDF_MODES } from '@/lib/pdf-document/pdf-modes';
@@ -958,6 +958,11 @@ export function PdfDocumentSurface({
                       places={namedPlaces.places}
                       placeEditing={namedPlaces.editing}
                       pageActions={pageOrganising.thumbnails}
+                      onWiden={
+                        pageOrganising.organise.open
+                          ? null
+                          : (pageOrganising.organise.actions[ORGANISE_PAGES]?.run ?? null)
+                      }
                     />
                   )
                 }

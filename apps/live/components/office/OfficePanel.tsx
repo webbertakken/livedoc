@@ -1,13 +1,14 @@
 'use client';
 
 // The office shell's side panels (docs/specs/004-interface-design/office-shell.md "Side panels"): a frame with the
-// panel's title and its ×, the kind's body scrolling under it; the right one resizable from its left edge. Escape inside
-// closes it. Below 600 px a panel covers the pages.
+// panel's title and its ×, the kind's body scrolling under it; the right one resizable from its left edge, a left one
+// with a widening edge where its kind gives one. Escape inside closes it. Below 600 px a panel covers the pages.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { CloseIcon } from '@livedoc/ui';
+import { CloseIcon, Tooltip } from '@livedoc/ui';
 import {
   clampPanelWidth,
   OFFICE_LEFT_PANEL_WIDTH,
+  OFFICE_PANEL_WIDEN_PX,
   OFFICE_PANEL_WIDTH,
   type OfficePanelSpec,
 } from '@/lib/office/office-panels';
@@ -32,6 +33,7 @@ export function OfficePanel({
   onClose,
   focusNonce,
   holdsCaret = false,
+  widen,
   children,
 }: {
   spec: OfficePanelSpec;
@@ -45,6 +47,8 @@ export function OfficePanel({
   focusNonce: number;
   // Its fields format what the caret is in: focus in it keeps the caret's place, as the toolbar does.
   holdsCaret?: boolean;
+  // A left panel's widening edge: what it is named, and what it opens; none where the kind gives none.
+  widen?: { readonly label: string; readonly onWiden: () => void } | null;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -86,6 +90,9 @@ export function OfficePanel({
           onWidth={onWidth}
           onDone={onWidthDone ?? (() => {})}
         />
+      ) : null}
+      {spec.side === 'left' && widen ? (
+        <OfficePanelWiden label={widen.label} onWiden={widen.onWiden} />
       ) : null}
       <div className="flex h-14 shrink-0 items-center gap-2 pr-2 pl-4">
         <h2 id={titleId} className="min-w-0 flex-1 truncate text-panel-title">
@@ -162,6 +169,42 @@ function OfficePanelEdge({
       }}
       className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize outline-none hover:bg-(--office-focus)/30 focus-visible:bg-(--office-focus) phone:hidden"
     />
+  );
+}
+
+// A left panel's right edge that widens it into what it names: a drag right past OFFICE_PANEL_WIDEN_PX, or Enter or
+// Space; a press that drags less does nothing.
+function OfficePanelWiden({ label, onWiden }: { label: string; onWiden: () => void }) {
+  const from = useRef<number | null>(null);
+  return (
+    <Tooltip label={label}>
+      <button
+        type="button"
+        aria-label={label}
+        data-office-panel-widen=""
+        onClick={(e) => {
+          // A click from a key has no pointer behind it (detail 0); a pointer's press is a drag's, below.
+          if (e.detail === 0) onWiden();
+        }}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          from.current = e.clientX;
+        }}
+        onPointerMove={(e) => {
+          if (from.current === null || e.clientX - from.current < OFFICE_PANEL_WIDEN_PX) return;
+          from.current = null;
+          onWiden();
+        }}
+        onPointerUp={() => {
+          from.current = null;
+        }}
+        onPointerCancel={() => {
+          from.current = null;
+        }}
+        className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize outline-none hover:bg-(--office-focus)/30 focus-visible:bg-(--office-focus) phone:hidden"
+      />
+    </Tooltip>
   );
 }
 
