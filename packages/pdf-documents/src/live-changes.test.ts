@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
 import { pdfDigest } from './digest';
-import { PDF_MAX_MARKS } from './limits';
+import { PDF_MAX_MARKS, PDF_NAME_MAX_CHARS } from './limits';
+import type { PageSource } from './page-source';
 import { PDF_ROOTS, PdfLiveChanges } from './live-changes';
 import { PdfChange } from './pdf-change';
 import { Mark, type Quad } from './mark';
@@ -324,6 +325,25 @@ describe('pdfDigest', () => {
     PdfChange.apply(doc, { root: 'pages', id: 'n:b', set: { deleted: true }, unset: [] });
     expect(pdfDigest(doc).blobKeys).toEqual([file]);
     expect(PdfLiveChanges.pagePlaces(doc).get('n:a')?.from).toEqual({ file, index: 0 });
+  });
+
+  // live-editing-and-storage.md "The layout": An inserted page's `bookmark`, a page of another file's alone.
+  it('reads the bookmark title of a page of another file, and none that is out of bounds or elsewhere', () => {
+    const doc = PdfLiveChanges.load();
+    const file = 'f'.repeat(64) as BlobKey;
+    const put = (page: `n:${string}`, from: PageSource, bookmark: unknown) =>
+      PdfChange.apply(doc, { root: 'pages', id: page, put: { rank: '0001i', from, bookmark } });
+    put('n:a', { file, index: 0 }, 'Scan');
+    put('n:b', { file, index: 1 }, '   ');
+    put('n:c', { file, index: 2 }, 'x'.repeat(PDF_NAME_MAX_CHARS + 1));
+    put('n:d', { size: [9, 9] }, 'Blank');
+    const places = PdfLiveChanges.pagePlaces(doc);
+    expect(places.get('n:a')?.bookmark).toBe('Scan');
+    expect(['n:b', 'n:c', 'n:d'].map((name) => places.get(name as never)?.bookmark)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });
 

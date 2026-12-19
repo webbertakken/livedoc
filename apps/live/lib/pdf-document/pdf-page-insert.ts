@@ -53,6 +53,7 @@ function insert(
     readonly from: PageSource;
     readonly copy?: number;
     readonly content?: PageContent;
+    readonly bookmark?: string;
   }[],
   copied: (target: PageName, at: number) => readonly Change[] = () => [],
 ): PdfPagesInserted | null {
@@ -72,7 +73,7 @@ function insert(
     gap,
   );
   const names = entries.map((): PageName => `n:${freshId()}`);
-  const changes: Change[] = entries.flatMap(({ from, copy, content: own }, at) => {
+  const changes: Change[] = entries.flatMap(({ from, copy, content: own, bookmark }, at) => {
     const rotation = 'page' in from ? turns.get(from.page) : undefined;
     const boxed = 'page' in from ? boxes.get(from.page) : undefined;
     // organising-pages.md "Deleting, extracting and replacing": a duplicate of a replaced page takes its content.
@@ -85,6 +86,7 @@ function insert(
         ...(rotation !== undefined ? { rotation } : {}),
         ...(boxed ? { boxes: boxed } : {}),
         ...(content ? { content } : {}),
+        ...(bookmark !== undefined ? { bookmark } : {}),
       }),
       ...copied(names[at]!, at),
     ];
@@ -179,7 +181,8 @@ export function insertBlankPdfPage(
 
 /**
  * Inserts the pages at `indexes` of the PDF kept as `file`, in that order, at `where` beside the page at `index` in the
- * live order, as one step; all of them take the document's next copy number (organising-pages.md "Inserting").
+ * live order, as one step; all of them take the document's next copy number, and the first holds `bookmark`, the title
+ * the file's bookmarks are put under, where Include bookmarks asks for them (organising-pages.md "Inserting").
  */
 export function insertPdfFilePages(
   inserting: PdfPagesInserting,
@@ -187,8 +190,14 @@ export function insertPdfFilePages(
   where: BlankPagePlace,
   file: BlobKey,
   indexes: readonly number[],
-  // Where the PDF came from, for telemetry: a file of the computer, or a LiveDoc document written as PDF.
-  source: 'Pdf' | 'LiveDoc' = 'Pdf',
+  {
+    source = 'Pdf',
+    bookmark,
+  }: {
+    // Where the PDF came from, for telemetry: a file of the computer, or a LiveDoc document written as PDF.
+    readonly source?: 'Pdf' | 'LiveDoc';
+    readonly bookmark?: string;
+  } = {},
 ): PdfPagesInserted | null {
   const { pages } = inserting;
   const here = pages[index];
@@ -199,7 +208,11 @@ export function insertPdfFilePages(
     gapOf(pages, index, where),
     here.name,
     'insert',
-    indexes.map((at) => ({ from: { file, index: at }, copy })),
+    indexes.map((at, n) => ({
+      from: { file, index: at },
+      copy,
+      ...(n === 0 && bookmark !== undefined ? { bookmark } : {}),
+    })),
   );
   if (inserted?.ok && source === 'LiveDoc') track('Pdf', 'Added', 'Pages.LiveDoc');
   else if (inserted?.ok) track('Pdf', 'Added', 'Pages.Pdf');

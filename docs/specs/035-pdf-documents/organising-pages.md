@@ -7,16 +7,17 @@ to it, its marks and threads kept for an undo, and its content gone from the bak
 the file by Pages > Rotate, shown and baked turned; duplicating the page in view by Pages > Duplicate or a thumbnail's ⌥
 drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; inserting pages of a PDF file by Pages > Insert ▸
 From a PDF…, and of a PDF document, a canvas tab or a spreadsheet by Insert ▸ From a LiveDoc document…, their bookmarks
-left behind; inserting a copied picture or copied text by Insert ▸ From the clipboard; cutting, copying, pasting and
-dragging pages on the thumbnails, within a PDF document and between two in this browser; reversing every page's order by
-Pages > Reverse order; the organise view, its selection and its toolbar, the Pages menu taking the selection, and the
-Thumbnails panel widened into it; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white margins,
-Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and centred; Extract,
-as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and after pages; Combine
-files, of this PDF, PDF files from the computer, and other PDF documents, canvas tabs and spreadsheets added as LiveDoc
-documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page field and
-Print's Pages, and written in the bake; Replace, by pages of a PDF file, of a LiveDoc document or a picture, shown and
-baked. Text documents in Combine files and everything else below are not built.
+a branch under one named for the file where Include bookmarks is ticked; inserting a copied picture or copied text by
+Insert ▸ From the clipboard; cutting, copying, pasting and dragging pages on the thumbnails, within a PDF document and
+between two in this browser; reversing every page's order by Pages > Reverse order; the organise view, its selection and
+its toolbar, the Pages menu taking the selection, and the Thumbnails panel widened into it; cropping by Pages > Crop…
+and the organise view's Crop: margins, Remove white margins, Reset and Advanced's boxes, shown and baked; the Crop tool;
+Resize, the content kept at its size and centred; Extract, as one PDF document or one a page; Split by number of pages,
+top-level bookmarks, file size and after pages; Combine files, of this PDF, PDF files from the computer, and other PDF
+documents, canvas tabs and spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as
+pages move, shown in the thumbnails, the page field and Print's Pages, and written in the bake; Replace, by pages of a
+PDF file, of a LiveDoc document or a picture, shown and baked. Text documents in Combine files and everything else below
+are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -171,8 +172,15 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
 - The insert is one undo step, its picture or its boxes with its pages, said politely ("Picture inserted after page
   3.", "4 pages of text inserted at the end."), and the view goes to the first new page.
 - Inserted pages bring their own marks, fields (renamed where a name clashes), links, and their bookmarks as a branch
-  under a bookmark named for the file, where **Include bookmarks** is ticked. Include bookmarks is not built: an
-  inserted file's bookmarks stay behind.
+  under a bookmark named for the file, where **Include bookmarks** is ticked.
+- **Include bookmarks** `(default)`: a checkbox under Where in Insert pages from a PDF and from a LiveDoc document,
+  ticked as the dialog opens. Ticked, one new bookmark is put last among the top-level bookmarks, titled with the
+  file's name as its row names it ("Scan"), leading to the first page inserted, open, and holding the file's own
+  bookmarks as Combine files holds them: those leading to pages not inserted left out as an extract leaves them. A
+  file with no bookmarks brings none, and no bookmark is made for it. Unticked, its bookmarks stay behind.
+- The new bookmark is the first inserted page's: undoing the insert takes it away, and deleting that page leaves it
+  going nowhere, as any bookmark to a deleted page. Pages pasted or dragged in from another PDF document bring no
+  bookmarks `(default)`.
 - The pages inserted from another file are a blob named in the change: the other file's bytes are held, and the
   bake copies its pages across ([Live editing and storage](live-editing-and-storage.md#storage)).
 - **Combine files** (Pages > Combine files…) takes several PDFs and LiveDoc documents, lets their order and page
@@ -527,9 +535,11 @@ An office file joins once it is open in LiveDoc.
   content, fonts and pictures, shared with the other pages of the same file and copy number; its marks and links,
   each renamed as a copy's are, by its own name or its object number in the file; its fields, a field whose name the
   file it joins holds renamed "name#<copy>" ("name#<copy>-2" where that is taken too), a signature field emptied; a
-  link to a named place led to the place's page and spot; its PDF layers joined. Its structure, page labels,
-  bookmarks, open action and properties stay behind. The pages of other files are written before the other inserted
-  pages, by copy number and then page name, so every reader names their fields alike.
+  link to a named place led to the place's page and spot; its PDF layers joined. Its structure, page labels, open
+  action and properties stay behind, and its bookmarks unless the first page inserted asks for them: then they are
+  written as "Inserting" says, a branch after the outline's last top-level bookmark. The pages of other files are
+  written before the other inserted pages, by copy number and then page name, so every reader names their fields
+  alike.
 - A page of a file whose bytes are not to hand is counted `lost`: the bake is refused as for a picture missing, and
   the pages shown stay as they were until the file is read.
 - **A replaced page** is written after the inserted pages `(default)`: its content becomes one stream drawing the
@@ -659,8 +669,9 @@ Labelled|Reversed>`,
     as Insert from a PDF or from a LiveDoc document leaves a file out or keeps it waiting, and
     `[pdf] insert-file pages=<n> bytes=<n> ms=<n>` as it is kept; a document written as PDF logs Combine files'
     `combine-document`;
-  - the engine, as pages of other files are written in, `[pdf] pages-inserted-files files=<n> pages=<n> renamed=<n>`,
-    and the surface, for a file not read, `[pdf] pages-file-unread count=<n>`;
+  - the engine, as pages of other files are written in,
+    `[pdf] pages-inserted-files files=<n> pages=<n> renamed=<n> bookmarks=<n>`, `bookmarks` those the files' branches
+    hold, and the surface, for a file not read, `[pdf] pages-file-unread count=<n>`;
   - the engine, as replaced pages are written into the file shown or a bake,
     `[pdf] pages-replaced count=<n> files=<n> pictures=<n> lost=<n>`;
   - `[pdf] replace-refused reason=<not-a-page|too-few>` for a From page Replace cannot take; a file is read and kept

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/core';
 import {
+  insertBookmarkTitle,
   insertDocumentOf,
   insertFileOf,
   insertFilePages,
@@ -122,5 +123,14 @@ describe('a LiveDoc document to insert', () => {
     expect(wrong.lock).toEqual({ asks: 'open', wrong: true });
     const opened = await insertFileUnlocked(file, 'open', read, bake);
     expect(opened).toMatchObject({ bytes: baked, pages: 3, password: null, lock: null });
+  });
+});
+
+// organising-pages.md "Inserting": Include bookmarks' title is the file's name as its row names it.
+describe('insertBookmarkTitle', () => {
+  it('is a PDF file’s name without its extension, and a document’s name as it is', () => {
+    expect(insertBookmarkTitle('Scan.pdf', 'pdf')).toBe('Scan');
+    expect(insertBookmarkTitle('Plan v1.2', 'document')).toBe('Plan v1.2');
+    expect(insertBookmarkTitle('  ', 'document')).toBe('Untitled PDF');
   });
 });

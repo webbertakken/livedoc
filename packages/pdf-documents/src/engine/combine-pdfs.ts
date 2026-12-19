@@ -285,14 +285,14 @@ export function joinLayers(source: PDF, dest: PDF, copier: Copier): void {
 }
 
 /** The outline being written: how many bookmarks so far, within the outline's most. */
-type Outline = { count: number };
+export type Outline = { count: number };
 
 /**
  * The bookmarks under `from` in the source, written anew under `parent` in the combined file, each level linked and
  * counted, open or closed as it was; never deeper than the tree's depth or past the outline's most, never through a
  * bookmark twice. Answers how many are shown under `parent` while it is open.
  */
-function copyBookmarks(
+export function copyBookmarks(
   source: PDF,
   dest: PDF,
   copier: Copier,
@@ -333,7 +333,7 @@ function copyBookmarks(
 }
 
 /** Links the bookmarks under `parent` in order; answers how many are shown under it while it is open. */
-function link(
+export function link(
   parent: PdfDict,
   kids: readonly { ref: PdfRef; dict: PdfDict; shown: number }[],
 ): number {

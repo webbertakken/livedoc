@@ -23,7 +23,7 @@ const NONE_INSERTED: PagesInserted = {
   fields: 0,
   marks: 0,
   lost: 0,
-  files: { pages: 0, files: 0, renamed: 0, marks: 0, lost: 0 },
+  files: { pages: 0, files: 0, renamed: 0, marks: 0, lost: 0, bookmarks: 0 },
 };
 
 const NONE_REPLACED: PagesReplaced = { count: 0, files: 0, pictures: 0, lost: 0 };
@@ -52,7 +52,7 @@ export async function withPagesWritten(
     written = insertPages(pdf, own, inserted, groups);
     if (groups.length > 0)
       log(
-        `[pdf] pages-inserted-files files=${written.files.files} pages=${written.files.pages} renamed=${written.files.renamed}`,
+        `[pdf] pages-inserted-files files=${written.files.files} pages=${written.files.pages} renamed=${written.files.renamed} bookmarks=${written.files.bookmarks}`,
       );
     const { count, copies, blank, fields, marks, lost } = written;
     log(

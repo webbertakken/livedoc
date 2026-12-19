@@ -9,7 +9,7 @@ import { FieldValue } from './field-value';
 import { PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
-import { PageOrder, type InsertedPage, type PagePlace } from './page-order';
+import { PageOrder, isBookmarkTitle, type InsertedPage, type PagePlace } from './page-order';
 import { PageCopy } from './page-copy';
 import { PageSource } from './page-source';
 import { PageBoxes, type PageBoxSet } from './page-boxes';
@@ -410,6 +410,7 @@ export const PdfLiveChanges = {
       const from =
         PageName.objectNumber(page) === null ? PageSource.parse(entry.get('from')) : null;
       const copy: unknown = entry.get('copy');
+      const bookmark: unknown = entry.get('bookmark');
       if (rank || deleted || from)
         places.set(page, {
           ...(rank ? { rank } : {}),
@@ -417,6 +418,8 @@ export const PdfLiveChanges = {
           ...(deletedBy !== undefined ? { deletedBy } : {}),
           ...(from ? { from } : {}),
           ...(from && PageCopy.isCopy(copy) ? { copy } : {}),
+          // organising-pages.md "Inserting": only a page of another file brings its file's bookmarks.
+          ...(from && 'file' in from && isBookmarkTitle(bookmark) ? { bookmark } : {}),
         });
     }
     return places;

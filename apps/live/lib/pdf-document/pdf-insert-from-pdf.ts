@@ -2,7 +2,7 @@
 // the file chosen or dropped, read as Combine files reads a file, its password asked in its row; its pages chosen by a
 // range as Print takes; and the file kept as a blob of the document, its protection lifted, before its pages are
 // inserted, each an entry naming the blob and its place in it.
-import { FILE_TAB_MAX_BYTES, blobKeyOf, type BlobKey } from '@livedoc/document';
+import { FILE_TAB_MAX_BYTES, blobKeyOf, truncateName, type BlobKey } from '@livedoc/document';
 import { isPdfBytes, type PdfEngine, type PdfFileFacts } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type {
@@ -12,6 +12,7 @@ import type {
 } from './pdf-combine-documents';
 import { PdfCombineFilesCopy, type CombineLock } from './pdf-combine-files';
 import { pictureSendRefusal, type FieldPictureSend } from './pdf-field-picture';
+import { pdfNameFromFile, UNTITLED_PDF } from './open-pdf-file';
 import { pageRangeProblem, parsePageRange } from './pdf-page-range';
 import type { BlankPagePlace } from './pdf-page-insert';
 
@@ -30,6 +31,7 @@ export const PdfInsertFromPdfCopy = {
   rangeField: 'Pages',
   rangeAll: 'All',
   where: 'Where',
+  includeBookmarks: 'Include bookmarks',
   action: 'Insert',
   busy: 'Inserting…',
   locked: 'Protected. Enter its password to insert it.',
@@ -215,4 +217,12 @@ export async function keepInsertFile(
     debugLog('[pdf] insert-file-refused reason=failed', String(error));
     return { ok: false, said: PdfInsertFromPdfCopy.notKept };
   }
+}
+
+/**
+ * The title the bookmarks of a file inserted are put under (organising-pages.md "Inserting": Include bookmarks): a PDF
+ * file's name without its extension, as Combine files names its row, or a LiveDoc document's name, within a name's most.
+ */
+export function insertBookmarkTitle(name: string, from: 'pdf' | 'document'): string {
+  return from === 'pdf' ? pdfNameFromFile(name) : truncateName(name.trim()) || UNTITLED_PDF;
 }

@@ -92,7 +92,7 @@ export function usePdfPagesBetween({
             where,
             kept.key,
             Array.from({ length: read.count }, (_, index) => index),
-            'LiveDoc',
+            { source: 'LiveDoc' },
           );
           inserts.land(inserted, () => PdfInsertFromPdfCopy.inserted(read.count, where, at));
           if (!inserted?.ok) return;

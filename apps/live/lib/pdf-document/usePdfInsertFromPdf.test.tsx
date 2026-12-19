@@ -100,6 +100,28 @@ describe('usePdfInsertFromPdf', () => {
     expect(debugLog).toHaveBeenCalledWith(expect.stringMatching(/^\[pdf\] insert-file pages=3 /));
   });
 
+  // organising-pages.md "Inserting": Include bookmarks, the file's name its title; unticked, none asked.
+  it('asks for the file’s bookmarks under its name where Include bookmarks is ticked, and none where not', async () => {
+    const { doc, hook, order } = setUp();
+    act(() => hook.result.current.fromPdf.actions[PAGES_INSERT_PDF]!.run());
+    expect(hook.result.current.fromPdf.includeBookmarks).toBe(true);
+    await act(() => hook.result.current.fromPdf.choose([pdfFile('Scan.pdf')]));
+    await act(() => hook.result.current.fromPdf.insert('after'));
+    expect(PdfLiveChanges.pagePlaces(doc).get(order()[2]!)?.bookmark).toBe('Scan');
+    act(() => hook.result.current.fromPdf.actions[PAGES_INSERT_PDF]!.run());
+    act(() => hook.result.current.fromPdf.setIncludeBookmarks(false));
+    await act(() => hook.result.current.fromPdf.choose([pdfFile('Scan.pdf')]));
+    await act(() => hook.result.current.fromPdf.insert('end'));
+    const places = PdfLiveChanges.pagePlaces(doc);
+    expect(
+      order()
+        .slice(-3)
+        .map((name) => places.get(name)?.bookmark),
+    ).toEqual([undefined, undefined, undefined]);
+    act(() => hook.result.current.fromPdf.actions[PAGES_INSERT_PDF]!.run());
+    expect(hook.result.current.fromPdf.includeBookmarks).toBe(true);
+  });
+
   it('says a file that is no PDF, and one too large, and inserts nothing', async () => {
     const { hook, order } = setUp();
     act(() => hook.result.current.fromPdf.actions[PAGES_INSERT_PDF]!.run());
@@ -170,7 +192,14 @@ describe('usePdfInsertFromPdf', () => {
     expect(hook.result.current.fromPdf.file).toMatchObject({ name: 'Flows', pages: 3 });
     await act(() => hook.result.current.fromPdf.insert('end'));
     expect(order()).toHaveLength(6);
-    expect('file' in PdfLiveChanges.pagePlaces(doc).get(order()[5]!)!.from!).toBe(true);
+    const places = PdfLiveChanges.pagePlaces(doc);
+    expect('file' in places.get(order()[5]!)!.from!).toBe(true);
+    // organising-pages.md "Inserting": the document's bookmarks under one named for it, asked by the first page.
+    expect(
+      order()
+        .slice(3)
+        .map((name) => places.get(name)?.bookmark),
+    ).toEqual(['Flows', undefined, undefined]);
     expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Pages.LiveDoc');
     expect(hook.result.current.inserts.said).toBe('3 pages inserted at the end.');
   });

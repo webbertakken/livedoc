@@ -70,7 +70,10 @@ writes one shape `(default)`:
   `{ size: [width, height] }`, a blank page of that size in points; or `{ file, index }`, the page at `index` (from 0)
   of another PDF, `file` its blob's key ([Organising pages](organising-pages.md#inserting)); and, for a copy or a page
   of another file, `copy`, the number its field copies take
-  ([Organising pages](organising-pages.md#moving-and-duplicating)) `(default)`. It stands where its `from`
+  ([Organising pages](organising-pages.md#moving-and-duplicating)) `(default)`; and, for the first page of a file's
+  pages inserted with Include bookmarks ticked, `bookmark`, the title of the bookmark the file's bookmarks are put
+  under, 1 to `PDF_NAME_MAX_CHARS` characters, read as none otherwise ([Organising pages](organising-pages.md#inserting)).
+  It stands where its `from`
   leads, through copies of copies, to a stored page, a size or a file; an entry without a rank, a `from` that leads
   nowhere or round to itself, a size outside `PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS`, a `file` that is no
   blob key, an `index` that is no whole number below `PDF_MAX_PAGES`, or a `copy` that is no whole number from 2 is
