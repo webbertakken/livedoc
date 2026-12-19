@@ -152,6 +152,11 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
   ([Objects](objects.md#links)); a place by `f:<its name in the file>`.
 - **A page's own changes** are held by its page name; a turn is `rotation`: how far the page is turned, in degrees
   (0, 90, 180 or 270), in place of the file's own; the engine shows every page at its turn, as it shows the order.
+  A page's boxes are `crop`, `trim`, `bleed` and `art`, each `[left, bottom, right, top]` in points in the page's own
+  space, in place of the file's own; each absent where it is the file's, and read as absent where it is not four
+  numbers within `PDF_MAX_COORDINATE` of the origin spanning `PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS` each
+  way. The engine shows every page within its crop box, cut to its sheet; a copy takes its source's boxes with its
+  turn ([Organising pages](organising-pages.md#rotating-cropping-and-resizing)).
 
 ### Concurrent changes
 

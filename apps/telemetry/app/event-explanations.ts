@@ -1134,6 +1134,14 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone duplicated pages of a PDF document, by Pages > Duplicate, a drag with Option held, or copy and paste, in Editing.',
   'Pdf|Changed|Pages.Reversed':
     'Someone put the pages of a PDF document in reverse order, in Editing.',
+  'Pdf|Changed|Pages.Cropped':
+    'Someone cropped pages of a PDF document by margins, hiding what lies outside, in Editing.',
+  'Pdf|Changed|Pages.WhiteMarginsRemoved':
+    'Someone cropped pages of a PDF document to what is drawn on them, by Remove white margins, in Editing.',
+  'Pdf|Changed|Pages.CropReset':
+    'Someone gave pages of a PDF document their own crop box back, by Reset in Crop pages, in Editing.',
+  'Pdf|Changed|Pages.BoxSet':
+    'Someone set the trim, bleed or art box of pages of a PDF document, under Advanced in Crop pages, in Editing.',
   'Pdf|Added|Pages.Blank': 'Someone inserted a blank page into a PDF document, in Editing.',
   'Pdf|Changed|Text.Split':
     'Someone split a text box of a PDF page’s own text in two at the caret, in Editing.',

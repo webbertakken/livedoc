@@ -12,15 +12,20 @@ import type {
   PageMatrix,
   PageTurns,
   TileRect,
+  PageBoxesRead,
   PageLink,
   PagePoint,
+  PagesStanding,
   PdfOpened,
   PdfRefusal,
   TextBoxEdit,
   TextBoxLaidOut,
   TextSelection,
 } from '../engine-contract';
+import type { Box } from '../mark';
+import { PageBoxes } from '../page-boxes';
 import { PageName } from '../page-name';
+import { readPageBoxes, setCropBox, sheetOf, whiteMarginsOf } from './page-boxes-read';
 import type { HeldTextEdit } from './drawn-text-edits';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
 import type { BoxFaceRack } from './box-face-rack';
@@ -57,8 +62,8 @@ import type { PlacesRead } from '../named-place';
 
 export type { Pdfium } from './reader-file';
 
-/** The turns pages are shown at, by name, each in degrees. */
-export type PageTurnsByName = ReadonlyMap<PageName, PageInfo['rotation']>;
+/** The pages as they now stand, and how many of them were shown within another crop box than before. */
+export type PagesArranged = { readonly pages: PageInfo[]; readonly cropped: number };
 
 // FPDF_GetLastError's answers.
 const ERROR_PASSWORD = 4;
@@ -95,6 +100,10 @@ export class PdfReader {
   private faces: BoxFaceRack | null = null;
   /** Each page's own turn, as the file opened with it, by name: a page no turn names stands at it. */
   private ownTurns = new Map<PageName, PageInfo['rotation']>();
+  /** The box each page cropped here was shown within as it was first cropped, by name: its own. */
+  private ownCrops = new Map<PageName, Box>();
+  /** The crop box each page cropped here is shown within now, by name. */
+  private cropsShown = new Map<PageName, Box>();
 
   constructor(pdfium: Pdfium) {
     this.file = new ReaderFile(pdfium);
@@ -125,6 +134,8 @@ export class PdfReader {
       }
       const pages = readPages(file);
       this.ownTurns = new Map(pages.map(({ name, rotation }) => [name, rotation]));
+      this.ownCrops = new Map();
+      this.cropsShown = new Map();
       return { ok: true, pages, document: readDocument(file) };
     } catch {
       // A trap inside the reader: it is ended here, and a fresh one serves the next file.
@@ -137,11 +148,12 @@ export class PdfReader {
    * The pages put in `order`, by name (organising-pages.md "Moving and duplicating"): each moved within the open file,
    * so every page is read and drawn by its place in the order from now on. A page the order leaves out is deleted
    * ("Deleting, extracting and replacing"): it stands hidden after the pages shown, never read or drawn, until an order
-   * names it again. Each page shown stands at its turn in `turns`, or its own where none is given ("Rotating,
-   * cropping and resizing"). The pages as they now stand; null where `order` is empty, names a page twice or a page
-   * the file does not have, or the reader fails.
+   * names it again. Each page shown stands at its turn and within its crop box in `standing`, or its own where none
+   * is given ("Rotating, cropping and resizing"). The pages as they now stand; null where `order` is empty, names a
+   * page twice or a page the file does not have, or the reader fails.
    */
-  arrange(order: readonly PageName[], turns: PageTurnsByName = new Map()): PageInfo[] | null {
+  arrange(order: readonly PageName[], standing: PagesStanding = {}): PagesArranged | null {
+    const turns: ReadonlyMap<PageName, PageInfo['rotation']> = standing.turns ?? new Map();
     const { file } = this;
     if (!file.doc) return null;
     const { p } = file;
@@ -174,15 +186,60 @@ export class PdfReader {
         p.FPDF_ClosePage(page);
         turned += 1;
       });
-      if (moved > 0 || turned > 0 || file.count !== order.length) file.forgetPlaces();
+      const counted = file.count;
       file.count = order.length;
-      return readPages(file);
+      const cropped = this.crop(order, standing.crops ?? new Map());
+      if (moved > 0 || turned > 0 || cropped > 0 || counted !== order.length) file.forgetPlaces();
+      return { pages: readPages(file), cropped };
     } catch {
       file.forget();
       return null;
     } finally {
       if (file.doc) file.free(one);
     }
+  }
+
+  /**
+   * Shows each page of `order` within its crop box in `crops`, or its own where it names none; answers how many
+   * changed. A page's own is the box it was shown within as it was first cropped here.
+   */
+  private crop(order: readonly PageName[], crops: ReadonlyMap<PageName, Box>): number {
+    const { file } = this;
+    let cropped = 0;
+    order.forEach((name, index) => {
+      const wanted = crops.get(name) ?? this.ownCrops.get(name);
+      if (!wanted || PageBoxes.same(this.cropsShown.get(name) ?? this.ownCrops.get(name), wanted))
+        return;
+      file.withPage(index, (page) => {
+        if (!this.ownCrops.has(name)) {
+          const own = sheetOf(file, page)?.shown;
+          if (!own) return;
+          this.ownCrops.set(name, own);
+        }
+        setCropBox(file, page, wanted);
+        this.cropsShown.set(name, wanted);
+        cropped += 1;
+      });
+    });
+    return cropped;
+  }
+
+  /** Each page's boxes as shown, by its place; null for a place with no page. */
+  pageBoxes(indexes: readonly number[]): (PageBoxesRead | null)[] {
+    return indexes.map((index) =>
+      this.file.withPage(index, (page) => readPageBoxes(this.file, page)),
+    );
+  }
+
+  /** The bounds of what is drawn on each page's sheet, by its place; null for a page with nothing drawn, or none. */
+  whiteMargins(indexes: readonly number[]): { bounds: (Box | null)[]; blank: number } {
+    let blank = 0;
+    const bounds = indexes.map((index) => {
+      const found = whiteMarginsOf(this.file, index);
+      if (found === null) blank += 1;
+      return found ?? null;
+    });
+    return { bounds, blank };
   }
 
   /** The file's own marks its pages are drawn without from now on, by id; none again once another file opens. */

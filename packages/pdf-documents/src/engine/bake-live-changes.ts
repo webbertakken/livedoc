@@ -181,6 +181,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       ...(reckoning ? { reckoned: reckoning.reckoned, behaviours: reckoning.behaviours } : {}),
       removed: PdfLiveChanges.removed(changes),
       turns,
+      boxes: PdfLiveChanges.pageBoxes(changes),
       pictures,
       threads: PdfThreads.read(changes),
       links: PdfLiveChanges.addedLinks(changes),

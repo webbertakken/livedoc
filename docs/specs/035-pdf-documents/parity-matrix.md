@@ -14,13 +14,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 54   |
+| `specified`                                        | In, by the spec named                                                            | 53   |
 | `specified, in part`                               | In, but for the part its rule names as left out                                  | 30   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
 | `built (<test>)`                                   | Built, with the test that proves it                                              | 75   |
 | `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 19   |
-| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 11   |
+| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 12   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
 - **C4, F5 and F14 are ruled** (Webber, 2026-11-21): the reference is this inventory, and Acrobat's far tools are left
@@ -243,7 +243,7 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 | Renumber pages in PDFs              | Page labels by range, style, prefix and start                          | Editing | specified                                                                                                                                                                                                                                                                                                                                                               | [Organising pages](organising-pages.md#page-labels)                       |
 | Split PDFs                          | Split by pages, bookmarks, size or chosen places                       | Editing | specified                                                                                                                                                                                                                                                                                                                                                               | [Organising pages](organising-pages.md#splitting)                         |
 | Extract pages from PDFs             | Extract pages as a new PDF document                                    | Editing | specified                                                                                                                                                                                                                                                                                                                                                               | [Organising pages](organising-pages.md#deleting-extracting-and-replacing) |
-| Crop pages in PDFs                  | Crop by box or margins; what is cropped is hidden, not removed         | Editing | specified                                                                                                                                                                                                                                                                                                                                                               | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)    |
+| Crop pages in PDFs                  | Crop by box or margins; what is cropped is hidden, not removed         | Editing | built so far: margins, Remove white margins, Reset and the trim, bleed and art boxes (`page-boxes.test.ts`, `page-crop.test.ts`, `pdf-page-crop.test.ts`, `usePdfPageCrops.test.tsx`, `PdfPageCropDialogs.test.tsx`, `pdf-document-page-crop.spec.ts`); the rest: Phase 14                                                                                              | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)    |
 
 ## Backgrounds and watermarks
 

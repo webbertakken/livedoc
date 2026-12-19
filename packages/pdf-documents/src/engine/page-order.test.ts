@@ -142,7 +142,9 @@ describe('the page order in the engine', () => {
     if (!result.ok) throw new Error('the delete was refused');
     expect(PdfLiveChanges.pageOrder(doc, names)).toEqual([names[0], names[2], names[3]]);
     await logging.arrangePages(PdfLiveChanges.pageOrder(doc, names));
-    expect(logged).toContain('[pdf] pages-arranged count=3 moved=2 deleted=1 turned=0 inserted=0');
+    expect(logged).toContain(
+      '[pdf] pages-arranged count=3 moved=2 deleted=1 turned=0 cropped=0 inserted=0',
+    );
     const baked = await logging.bake(PdfLiveChanges.encode(doc));
     if (!baked.ok) throw new Error(`the bake was refused: ${baked.refusal}`);
     expect(baked).toMatchObject({ kind: 'rewrite', anchorsLost: 0, fieldsLost: 0 });
@@ -164,13 +166,15 @@ describe('the page order in the engine', () => {
       [names[1]!, 90 as const],
       [names[3]!, 180 as const],
     ]);
-    const now = await turning.arrangePages(names, turns);
+    const now = await turning.arrangePages(names, { turns });
     expect(now?.map(({ rotation }) => rotation)).toEqual([0, 90, 0, 180]);
-    expect(logged).toContain('[pdf] pages-arranged count=4 moved=0 deleted=0 turned=2 inserted=0');
+    expect(logged).toContain(
+      '[pdf] pages-arranged count=4 moved=0 deleted=0 turned=2 cropped=0 inserted=0',
+    );
     const matrix = await turning.pageMatrix(1);
     expect(matrix).not.toBeNull();
-    expect((await turning.arrangePages(names, new Map()))?.map(({ rotation }) => rotation)).toEqual(
-      [0, 0, 0, 0],
-    );
+    expect((await turning.arrangePages(names, {}))?.map(({ rotation }) => rotation)).toEqual([
+      0, 0, 0, 0,
+    ]);
   });
 });

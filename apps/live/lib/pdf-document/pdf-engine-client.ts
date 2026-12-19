@@ -26,6 +26,8 @@ import type {
   PageBitmap,
   PageInfo,
   PagesPointedAt,
+  PageBoxesRead,
+  Box,
   PageField,
   PageLink,
   PageMatrix,
@@ -86,6 +88,8 @@ const STOPPED = {
   open: { ok: false, refusal: 'pdf_stopped' } satisfies PdfOpened,
   unlock: { ok: false, refusal: 'pdf_stopped' } satisfies PdfOpened,
   arrangePages: null,
+  pageBoxes: [] as readonly (PageBoxesRead | null)[],
+  whiteMargins: [] as readonly (Box | null)[],
   pointingAt: { bookmarks: 0, links: [] } satisfies PagesPointedAt,
   drawPage: null,
   drawTile: null,
@@ -202,8 +206,15 @@ export function pdfEngineClient(
     open: (bytes) => ask<PdfOpened>({ method: 'open', args: [bytes] }, [bytes.buffer]),
     // The password crosses once, to the worker that holds the file, and is kept nowhere on this side.
     unlock: (password) => ask<PdfOpened>({ method: 'unlock', args: [password] }),
-    arrangePages: (order, turns, inserted) =>
-      ask<readonly PageInfo[] | null>({ method: 'arrangePages', args: [order, turns, inserted] }),
+    arrangePages: (order, standing, inserted) =>
+      ask<readonly PageInfo[] | null>({
+        method: 'arrangePages',
+        args: [order, standing, inserted],
+      }),
+    pageBoxes: (indexes) =>
+      ask<readonly (PageBoxesRead | null)[]>({ method: 'pageBoxes', args: [indexes] }),
+    whiteMargins: (indexes) =>
+      ask<readonly (Box | null)[]>({ method: 'whiteMargins', args: [indexes] }),
     pointingAt: (pages) => ask<PagesPointedAt>({ method: 'pointingAt', args: [pages] }),
     drawPage: (index, scale, turns, hidden, look) =>
       ask<PageBitmap | null>({ method: 'drawPage', args: [index, scale, turns, hidden, look] }),

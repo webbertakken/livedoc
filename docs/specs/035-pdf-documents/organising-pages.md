@@ -7,8 +7,9 @@ to it, its marks and threads kept for an undo, and its content gone from the bak
 the file by Pages > Rotate, shown and baked turned; duplicating the page in view by Pages > Duplicate or a thumbnail's
 ⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; cutting, copying and pasting pages on the
 thumbnails; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
-the Pages menu taking the selection. The Thumbnails panel widened into the grid, moving and copying between two PDF
-documents, and everything else below are not built.
+the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
+margins, Reset and Advanced's boxes, shown and baked. The Crop tool, the Thumbnails panel widened into the grid, moving
+and copying between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -67,7 +68,7 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
 - A page moved keeps everything on it: its marks, threads, fields, links and the bookmarks that point at it.
 - A page duplicated copies its content and marks; its field copies take new names ("name#2"), since two fields of one
   name would be one field; its threads are not copied.
-- What a copy holds `(default)`: the page's content, its turn, and its marks and links, the file's and those made
+- What a copy holds `(default)`: the page's content, its turn and its boxes, and its marks and links, the file's and those made
   here, each a mark of its own; the edits to its text boxes, pictures and shapes, and the boxes grouped by hand; the
   words recognised on it. It holds none of the comments on its marks and no replies; no field values filled here,
   the field copies holding the file's own; no named place; no signature field, signed or not; and no place in the
@@ -136,9 +137,36 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   with **Remove hidden information** for removing it
   ([Redaction and protection](redaction-and-protection.md#removing-hidden-information)). **Remove white margins**
   finds each page's content bounds. **Reset** restores the page's own boxes.
+- Pages > Crop…, and Crop in the organise view's toolbar, open **Crop pages** `(default)`: **Top**, **Bottom**,
+  **Left** and **Right**, each a margin in millimetres from that edge of the page's sheet (its media box) as shown,
+  its turn applied, filled with the margins of the first page it acts on as it stands; **Remove white margins**, a
+  tick that greys the margins while ticked; **Apply to**: **This page** (or **Selected pages** where the organise
+  view has a selection, chosen first), **All pages**, **Odd pages**, **Even pages**; the words "What is cropped off
+  is hidden, not removed."; and **Crop**, **Cancel** and, at the footer's start, **Reset**.
+- A margin is a number from 0, to a tenth of a millimetre; one that is no number reads "Margins are numbers of
+  millimetres, 0 or more." under its field `(default)`. The margins set each page's box from its own sheet, so pages
+  of other sizes keep the same margins, not the same box.
+- **Remove white margins** crops each page to the bounds of what is drawn on its sheet, the file's own marks
+  included: every pixel not white, drawn at one pixel a point `(default)`. A page with nothing drawn keeps its box.
+- Crop and Reset are each one undo step, said politely ("Page 3 cropped.", "12 pages cropped.", "Page 3's crop
+  reset.", "Crop reset on 12 pages.") `(default)`, and the view stays on its page. Reset gives each page its own
+  boxes back, the crop box and those Advanced sets.
+- Margins that leave less than `PDF_MIN_PAGE_POINTS` across or down of any page chosen are refused whole: "These
+  margins leave too little of page 3." `(default)`.
+- **Remove hidden information** joins the dialog once [Redaction and protection](redaction-and-protection.md) is
+  built `(default)`.
+- **The Crop tool** `(default)`: C, in Editing, takes it in hand, checked while it is; a box dragged on a page with it
+  opens Crop pages for that page, its margins the box's; Escape, C again or leaving Editing puts it down.
+- A crop is held in the page's entry as its crop box ([Live editing and storage](live-editing-and-storage.md#the-layout)):
+  two people cropping one page, the later crop stands `(default)`. Marks, text and objects stand where they were on
+  the sheet; those cropped off are hidden with it.
 - **Resize** sets the page size (a standard size or a custom one, 3 to `PDF_MAX_PAGE_POINTS` points a side): the
   content is scaled to fit or kept at its size and centred, as chosen.
 - The trim, bleed and art boxes are kept as the file has them and set only under **Advanced** in the Crop dialog.
+- **Advanced** `(default)`, a disclosure in Crop pages, holds **Box**: Crop (chosen first), Trim, Bleed or Art. The
+  margins then set the box chosen, filled with that box's as it stands, the crop box's where the file has none, and
+  Crop reads **Set box**; Remove white margins sets the crop box only. Said as "Trim box set on page 3.", "Trim box
+  set on 12 pages.". The trim, bleed and art boxes change nothing shown.
 
 ## Splitting
 
@@ -201,22 +229,26 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
   renamed as "Moving and duplicating" says, their widgets' appearances copied with them.
 - A tagged file keeps each page's structure with the page; a deleted page takes its own with it
   ([Accessibility](accessibility.md#what-a-written-file-keeps)).
+- A page's boxes set here are written as its `CropBox`, `TrimBox`, `BleedBox` and `ArtBox`, each in place of the
+  file's own, inherited or not; a box not set here is left as the file has it.
 - A file with certificate signatures is changed only after the warning of
   [Signing](signing.md#changes-after-a-signature).
 
 ## Limits
 
-| Constant                   | Value   | Why                                                                        |
-| -------------------------- | ------- | -------------------------------------------------------------------------- |
-| `PDF_MAX_PAGES`            | 100,000 | `(default)` Pages after an insert ([PDF document](pdf-document.md#limits)) |
-| `PDF_MIN_PAGE_POINTS`      | 3       | `(default)` The smallest side a blank page or a resize sets                |
-| `PDF_MAX_PAGE_POINTS`      | 14,400  | The format's own largest page side without a unit scale: 200 inches        |
-| `PDF_DELETE_CONFIRM_PAGES` | 10      | `(default)` Deleting more asks first                                       |
-| `PDF_COMBINE_MAX_FILES`    | 100     | `(default)` Files in one Combine                                           |
-| `PDF_SPLIT_MAX_PARTS`      | 500     | `(default)` Documents one Split makes; more asks to split coarser          |
-| `PDF_ORGANISE_MIN_BOX_PX`  | 96      | `(default)` The organise view's smallest thumbnail box, CSS pixels         |
-| `PDF_ORGANISE_BOX_PX`      | 160     | `(default)` Its box as it first opens                                      |
-| `PDF_ORGANISE_MAX_BOX_PX`  | 320     | `(default)` Its largest box                                                |
+| Constant                      | Value     | Why                                                                            |
+| ----------------------------- | --------- | ------------------------------------------------------------------------------ |
+| `PDF_MAX_PAGES`               | 100,000   | `(default)` Pages after an insert ([PDF document](pdf-document.md#limits))     |
+| `PDF_MIN_PAGE_POINTS`         | 3         | `(default)` The smallest side a blank page or a resize sets                    |
+| `PDF_MAX_PAGE_POINTS`         | 14,400    | The format's own largest page side without a unit scale: 200 inches            |
+| `PDF_WHITE_LEVEL`             | 250       | `(default)` Remove white margins counts a pixel drawn where a channel is below |
+| `PDF_WHITE_MARGIN_MAX_PIXELS` | 4,000,000 | `(default)` The most pixels a page is drawn in to find its white margins       |
+| `PDF_DELETE_CONFIRM_PAGES`    | 10        | `(default)` Deleting more asks first                                           |
+| `PDF_COMBINE_MAX_FILES`       | 100       | `(default)` Files in one Combine                                               |
+| `PDF_SPLIT_MAX_PARTS`         | 500       | `(default)` Documents one Split makes; more asks to split coarser              |
+| `PDF_ORGANISE_MIN_BOX_PX`     | 96        | `(default)` The organise view's smallest thumbnail box, CSS pixels             |
+| `PDF_ORGANISE_BOX_PX`         | 160       | `(default)` Its box as it first opens                                          |
+| `PDF_ORGANISE_MAX_BOX_PX`     | 320       | `(default)` Its largest box                                                    |
 
 The stored file a combine or an insert would make must fit `FILE_TAB_MAX_BYTES`; one that would not is refused before
 any byte is written, with the size it would have.
@@ -239,10 +271,13 @@ any byte is written, with the size it would have.
   Backspace deletes the selection, and ⌘X, ⌘C and ⌘V hold the selection and put what is held after the page focused.
 - A move has a keyboard equal: ⌘X and ⌘V, or **Move to…** with a page number; nothing is drag-only.
 - An operation's result is announced politely ("3 pages moved to the start").
+- Crop pages' margin fields are named by their side and described "In millimetres"; Apply to is a radio group with
+  its legend, and a refusal is an alert under the fields `(default)`.
 
 ## Telemetry and observability
 
-- `Pdf · Changed · Pages.<Moved|Duplicated|Rotated|Cropped|Resized|Replaced|Labelled|Reversed>`,
+- `Pdf · Changed · Pages.<Moved|Duplicated|Rotated|Cropped|WhiteMarginsRemoved|CropReset|BoxSet|Resized|Replaced|
+Labelled|Reversed>`,
   `Pdf · Added · Pages.<Blank|Pdf|LiveDoc|Clipboard>`, `Pdf · Deleted · Pages`, a cut and paste is `Pages.Moved` and a
   copy and paste `Pages.Duplicated`,
   `Pdf · Created · <Extract|Split|Combine>`. Never a page's content or a file's name.
@@ -251,15 +286,18 @@ any byte is written, with the size it would have.
   - `[pdf] organise-view shown=<bool> pages=<n>` as the organise view opens and leaves;
   - `[pdf] pages-chosen by=<range|box|all> count=<n>` as the field, a box or ⌘A selects pages;
   - `[pdf] pages-range-refused reason=<not-a-range|no-page>` for a range the field cannot take;
-  - `[pdf] pages op=<op> count=<n>`, `op` one of `move`, `delete`, `rotate`, `duplicate`, `insert`, `reverse`; a
+  - `[pdf] pages op=<op> count=<n>`, `op` one of `move`, `delete`, `rotate`, `duplicate`, `insert`, `reverse`, `crop`,
+    `crop-white`, `crop-reset`, `box`; a
     paste is the move or the duplicate it makes;
   - `[pdf] pages-refused reason=<reason>`: `last-page` for deleting every page, `too-many` past `PDF_MAX_PAGES`,
-    `nothing-held` for a paste with nothing to put;
+    `nothing-held` for a paste with nothing to put, `too-little` for margins that leave too little of a page;
+  - `[pdf] white-margins count=<n> blank=<n>` as the engine finds the pages' content bounds, `blank` those with
+    nothing drawn;
   - `[pdf] pages-held op=<cut|copy> count=<n>` as a cut or a copy holds pages;
   - `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask;
   - `[pdf] combine files=<n> pages=<n> bytes=<n>`;
-  - the engine, as it puts its pages in the live order and turns,
-    `[pdf] pages-arranged count=<n> moved=<n> deleted=<n> turned=<n> inserted=<n>`;
+  - the engine, as it puts its pages in the live order, turns and crops them,
+    `[pdf] pages-arranged count=<n> moved=<n> deleted=<n> turned=<n> cropped=<n> inserted=<n>`;
   - as the inserted pages are written into the file the engine shows or a bake writes,
     `[pdf] pages-inserted count=<n> copies=<n> blank=<n> fields=<n> marks=<n> lost=<n>`, `lost` those whose source the
     file lacks;
@@ -280,5 +318,7 @@ any byte is written, with the size it would have.
 | The inserted file is not a PDF | "Choose a PDF file, or a LiveDoc document."                                      |
 | The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file." |
 | Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                        |
+| Margins leave too little       | "These margins leave too little of page 3." `(default)`                          |
+| A margin that is no number     | "Margins are numbers of millimetres, 0 or more." `(default)`                     |
 | Past the most pages a PDF has  | "A PDF holds at most 100,000 pages." `(default)`                                 |
 | A paste with nothing held      | "Cut a page or copy one first." `(default)`                                      |

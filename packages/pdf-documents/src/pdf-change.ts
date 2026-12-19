@@ -19,6 +19,8 @@ import type {
 import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
 import type { PageSource } from './page-source';
+import { PAGE_BOX_KINDS, PageBoxes, type PageBoxKind, type PageBoxSet } from './page-boxes';
+import type { Box } from './mark';
 import { ObjectPlace, type ObjectBounds } from './object-place';
 import { SHAPE_RESTYLE_KEYS, ShapeLook, type ShapeRestyle } from './shape-look';
 import type { AddedName, AddedTextBoxEntry } from './added-text-box';
@@ -284,6 +286,30 @@ export const PdfChange = {
   turnPage: (page: PageName, held: object | null, rotation: 0 | 90 | 180 | 270): PdfChange | null =>
     pageProperty(page, held, 'rotation', rotation),
   /**
+   * One of a page's boxes set, in place of the file's own (live-editing-and-storage.md "A page's own changes"); `held`
+   * its entry now, null where it has none, so the page's other properties stand. Null where nothing changes.
+   */
+  setPageBox: (
+    page: PageName,
+    held: object | null,
+    kind: PageBoxKind,
+    box: Box,
+  ): PdfChange | null => {
+    if (!held) return { root: 'pages', id: page, put: { [kind]: [...box] } };
+    const was = PageBoxes.parse((held as Record<string, unknown>)[kind]) ?? undefined;
+    return PageBoxes.same(was, box)
+      ? null
+      : { root: 'pages', id: page, set: { [kind]: [...box] }, unset: [] };
+  },
+  /**
+   * A page given its own boxes back (organising-pages.md "Rotating, cropping and resizing": Reset): every box its entry
+   * sets taken away, its other properties standing. Null where it sets none.
+   */
+  resetPageBoxes: (page: PageName, held: object | null): PdfChange | null => {
+    const kinds = PAGE_BOX_KINDS.filter((kind) => held && kind in held);
+    return kinds.length === 0 ? null : { root: 'pages', id: page, set: {}, unset: kinds };
+  },
+  /**
    * A page moved: its rank in the page order set (live-editing-and-storage.md "The layout": The page order); `held`
    * its entry now, null where it has none. Null where nothing changes.
    */
@@ -313,6 +339,7 @@ export const PdfChange = {
       readonly from: PageSource;
       readonly copy?: number;
       readonly rotation?: 0 | 90 | 180 | 270;
+      readonly boxes?: PageBoxSet;
     },
   ): PdfChange => ({
     root: 'pages',
@@ -322,6 +349,9 @@ export const PdfChange = {
       from: 'page' in entry.from ? { page: entry.from.page } : { size: [...entry.from.size] },
       ...(entry.copy !== undefined ? { copy: entry.copy } : {}),
       ...(entry.rotation !== undefined ? { rotation: entry.rotation } : {}),
+      ...Object.fromEntries(
+        Object.entries(entry.boxes ?? {}).map(([kind, box]) => [kind, [...box]]),
+      ),
     },
   }),
 

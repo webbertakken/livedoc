@@ -12,6 +12,7 @@ import { PageName } from './page-name';
 import { PageOrder, type InsertedPage, type PagePlace } from './page-order';
 import { PageCopy } from './page-copy';
 import { PageSource } from './page-source';
+import { PageBoxes, type PageBoxSet } from './page-boxes';
 import type { ObjectPlace } from './object-place';
 import { ObjectEntry } from './object-entry';
 import type { ShapeRestyle } from './shape-look';
@@ -324,6 +325,7 @@ export const PdfLiveChanges = {
    */
   rewrites: (doc: Y.Doc): boolean =>
     PdfLiveChanges.pageTurns(doc).size > 0 ||
+    PdfLiveChanges.pageBoxes(doc).size > 0 ||
     PdfLiveChanges.pagesMoved(doc) ||
     PdfLiveChanges.pagesDeleted(doc) ||
     PdfLiveChanges.textBoxEdits(doc).length > 0 ||
@@ -356,6 +358,20 @@ export const PdfLiveChanges = {
         turns.set(page, rotation);
     }
     return turns;
+  },
+  /**
+   * The boxes each page's entry sets, by page name (live-editing-and-storage.md "A page's own changes"); a page whose
+   * entry sets none is not named.
+   */
+  pageBoxes: (doc: Y.Doc): ReadonlyMap<PageName, PageBoxSet> => {
+    const boxes = new Map<PageName, PageBoxSet>();
+    for (const [name, entry] of doc.getMap<unknown>('pages').entries()) {
+      const page = PageName.parse(name);
+      if (!page || !(entry instanceof Y.Map)) continue;
+      const set = PageBoxes.parseSet(entry.toJSON());
+      if (Object.keys(set).length > 0) boxes.set(page, set);
+    }
+    return boxes;
   },
 
   /**
