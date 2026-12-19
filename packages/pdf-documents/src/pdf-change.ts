@@ -19,7 +19,7 @@ import type {
 import type { MarkPlace } from './mark-place';
 import { PageLabels, type PageLabelEntry } from './page-labels';
 import type { PageName } from './page-name';
-import type { PageSource } from './page-source';
+import { PageSource } from './page-source';
 import { PAGE_BOXES_HELD, PageBoxes, type PageBoxKind, type PageBoxSet } from './page-boxes';
 import type { Box } from './mark';
 import { ObjectPlace, type ObjectBounds } from './object-place';
@@ -376,7 +376,7 @@ export const PdfChange = {
     id: page,
     put: {
       rank: entry.rank,
-      from: 'page' in entry.from ? { page: entry.from.page } : { size: [...entry.from.size] },
+      from: PageSource.entry(entry.from),
       ...(entry.copy !== undefined ? { copy: entry.copy } : {}),
       ...(entry.rotation !== undefined ? { rotation: entry.rotation } : {}),
       ...Object.fromEntries(

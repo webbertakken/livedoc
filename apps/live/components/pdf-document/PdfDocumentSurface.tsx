@@ -138,6 +138,7 @@ import { PdfPageExtractDialogs } from './PdfPageExtractDialogs';
 import { PdfPageSplitDialogs } from './PdfPageSplitDialogs';
 import { PdfCombineFilesDialogs } from './PdfCombineFilesDialogs';
 import { PdfPageInsertDialogs } from './PdfPageInsertDialogs';
+import { PdfInsertFromPdfDialog } from './PdfInsertFromPdfDialog';
 import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
@@ -389,6 +390,20 @@ export function PdfDocumentSurface({
   const deletedHere = usePdfDeletedHere(ready?.binding.doc ?? null);
   const followPage = usePdfPageFollow({ undo, pages, view: viewer, ...deletedHere });
 
+  // custom-stamps.md "Where they are kept": a person's own stamps, where the deployment stores
+  // files; and a PDF inserted (organising-pages.md "Inserting"), kept as the stamps' pictures are.
+  const { filesEnabled } = useCapabilities();
+  const customStamps = useMemo(
+    () =>
+      filesEnabled
+        ? {
+            ownerId,
+            send: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) =>
+              pdfBlobSendOf(home)({ ownerId, documentId, tabId, shareCode }, key, bytes),
+          }
+        : null,
+    [filesEnabled, home, ownerId, documentId, tabId, shareCode],
+  );
   const organising = mode === 'editing' && drawnLevel === 'edit';
   const pageOrganising = usePdfPageOrganising({
     ready,
@@ -398,6 +413,7 @@ export function PdfDocumentSurface({
     places: namedPlaces.places.listed,
     onLanded: followPage,
     onOpenPage: jump,
+    sendFile: customStamps?.send ?? null,
   });
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.
@@ -473,19 +489,6 @@ export function PdfDocumentSurface({
   // "Making a mark": the tool in hand, and the text marks it makes.
   // "A mark as it is made": this person's Drawing stroke sent as it grows, and the others' drawn.
   const sendStroke = usePdfDraftSend({ tabId, pages });
-  // custom-stamps.md "Where they are kept": a person's own stamps, where the deployment stores files.
-  const { filesEnabled } = useCapabilities();
-  const customStamps = useMemo(
-    () =>
-      filesEnabled
-        ? {
-            ownerId,
-            send: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) =>
-              pdfBlobSendOf(home)({ ownerId, documentId, tabId, shareCode }, key, bytes),
-          }
-        : null,
-    [filesEnabled, home, ownerId, documentId, tabId, shareCode],
-  );
   // objects.md: the pictures and shapes placed, deleted and added, drawn in every mode; changed with the Object tool.
   const objects = usePdfObjects(
     ready,
@@ -1084,6 +1087,7 @@ export function PdfDocumentSurface({
       <PdfPageSplitDialogs splits={splits} />
       <PdfCombineFilesDialogs combines={combines} />
       <PdfPageInsertDialogs inserts={pageOrganising.inserts} />
+      <PdfInsertFromPdfDialog fromPdf={pageOrganising.fromPdf} />
       <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />
       <CustomStampDialog {...tools.customStampDialog} />

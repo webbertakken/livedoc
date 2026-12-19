@@ -20,13 +20,13 @@ import { PdfCombineDocumentChooser } from './PdfCombineDocumentChooser';
 
 const ACCEPT = 'application/pdf,.pdf';
 
-const FIELD =
+export const COMBINE_FIELD =
   'block h-field w-28 rounded-control border border-(--office-line) bg-transparent px-2 text-body text-(--office-ink) tabular-nums outline-none placeholder:text-(--office-muted) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 aria-invalid:border-(--office-error) pointer-coarse:h-11 pointer-coarse:text-base';
 
 const ICON_BUTTON =
   'relative flex size-row touch-target-y shrink-0 items-center justify-center rounded-control text-(--office-icon) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 disabled:hover:bg-transparent';
 
-const WORD_BUTTON =
+export const COMBINE_WORD_BUTTON =
   'touch-target-y inline-flex h-field shrink-0 cursor-pointer items-center rounded-control border border-(--office-line) px-3 text-body text-(--office-ink) outline-none hover:bg-(--office-hover) has-focus-visible:ring-2 has-focus-visible:ring-(--office-focus) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 pointer-coarse:h-11';
 
 /** Where focus goes once the list changes: a row's control, Add PDF files…, or Add a LiveDoc document…. */
@@ -147,7 +147,7 @@ function CombineFilesDialog({
           ))}
         </ul>
         <div className="flex flex-wrap gap-2">
-          <label className={WORD_BUTTON}>
+          <label className={COMBINE_WORD_BUTTON}>
             {reading ? PdfCombineFilesCopy.reading : PdfCombineFilesCopy.addFiles}
             <input
               ref={addInput}
@@ -171,7 +171,7 @@ function CombineFilesDialog({
             onClick={() => {
               if (!busy && !reading) choose(true);
             }}
-            className={`${WORD_BUTTON} aria-disabled:opacity-40`}
+            className={`${COMBINE_WORD_BUTTON} aria-disabled:opacity-40`}
             data-pdf-combine-add-document=""
           >
             {reading ? PdfCombineFilesCopy.reading : PdfCombineFilesCopy.addDocument}
@@ -251,7 +251,7 @@ function CombineFileRow({
               aria-invalid={rangeProblem ? true : undefined}
               aria-describedby={rangeProblem ? problemId : undefined}
               onChange={(event) => combines.range(row.id, event.target.value)}
-              className={FIELD}
+              className={COMBINE_FIELD}
             />
           </span>
         ) : null}
@@ -301,13 +301,13 @@ function CombineFileRow({
               event.preventDefault();
               if (password) void combines.unlock(row.id, password);
             }}
-            className={`${FIELD} w-48`}
+            className={`${COMBINE_FIELD} w-48`}
           />
           <button
             type="button"
             disabled={busy || password === ''}
             onClick={() => void combines.unlock(row.id, password)}
-            className={WORD_BUTTON}
+            className={COMBINE_WORD_BUTTON}
           >
             {PdfCombineFilesCopy.unlock}
           </button>

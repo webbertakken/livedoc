@@ -132,6 +132,7 @@ const STOPPED = {
   cutPages: null,
   keepPages: null,
   fileFacts: { kind: 'unreadable' } satisfies PdfFileFacts,
+  plainFile: null,
   combinePdfs: { ok: false, file: null } satisfies PdfsCombined,
   flatten: null,
   appendPdf: null,
@@ -213,10 +214,11 @@ export function pdfEngineClient(
     open: (bytes) => ask<PdfOpened>({ method: 'open', args: [bytes] }, [bytes.buffer]),
     // The password crosses once, to the worker that holds the file, and is kept nowhere on this side.
     unlock: (password) => ask<PdfOpened>({ method: 'unlock', args: [password] }),
-    arrangePages: (order, standing, inserted) =>
+    // The inserted files' bytes are copied across: the surface keeps its own for the next file opened.
+    arrangePages: (order, standing, inserted, files) =>
       ask<readonly PageInfo[] | null>({
         method: 'arrangePages',
-        args: [order, standing, inserted],
+        args: [order, standing, inserted, files],
       }),
     pageBoxes: (indexes) =>
       ask<readonly (PageBoxesRead | null)[]>({ method: 'pageBoxes', args: [indexes] }),
@@ -281,6 +283,11 @@ export function pdfEngineClient(
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'keepPages', args: [bytes, indexes] }),
     fileFacts: (bytes, password) =>
       ask<PdfFileFacts>({ method: 'fileFacts', args: [bytes, password] }),
+    plainFile: (bytes, password) =>
+      ask<{ readonly bytes: Uint8Array<ArrayBuffer>; readonly pages: number } | null>({
+        method: 'plainFile',
+        args: [bytes, password],
+      }),
     combinePdfs: (sources, name) =>
       ask<PdfsCombined>({ method: 'combinePdfs', args: [sources, name] }),
     flatten: (bytes, target, options) =>

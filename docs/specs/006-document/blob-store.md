@@ -110,7 +110,8 @@ and belong to an owner's gallery, never held exactly.
   ([Custom stamps](../035-pdf-documents/custom-stamps.md#where-they-are-kept)); deleted, its picture is held by
   nothing of its own, and swept as any blob after the grace.
 - **A PDF tab holds the pictures its marks, field values and objects name** (a custom stamp's, a picture field's, a
-  picture added or put in another's place), read from its digest, for as long as a mark, a value or an object names them
+  picture added or put in another's place), and the PDFs its inserted pages come from, read from its digest, for as
+  long as a mark, a value, an object or a page entry names them
   ([Storage](../035-pdf-documents/live-editing-and-storage.md#storage)).
 - **Each document tells what it holds.** Its room pushes, with each changed tab, the keys that tab holds
   (`document_blobs` in D1, through the [outbox](document-storage.md#the-outbox)): the tab's own bytes for as long as

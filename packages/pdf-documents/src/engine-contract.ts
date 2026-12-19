@@ -404,12 +404,14 @@ export type PdfEngine = {
    * twice or a page the file does not have. Each page shown stands at its turn and within its crop box in `standing`
    * (organising-pages.md "Rotating, cropping and resizing"), the file's own where none is given. `inserted`: every inserted page, each after
    * the page it copies (live-editing-and-storage.md "The layout": An inserted page); the file is shown with each written
-   * in at its end, so `order` may name them.
+   * in at its end, so `order` may name them. `files`: the PDFs pages were inserted from, by blob key, kept with those
+   * handed before while the file is open (organising-pages.md "In the file": A page of another file).
    */
   arrangePages(
     order: readonly PageName[],
     standing?: PagesStanding,
     inserted?: readonly InsertedPage[],
+    files?: ReadonlyMap<string, Uint8Array>,
   ): Promise<readonly PageInfo[] | null>;
   /** The boxes of the pages at those places, as shown; null for a place with no page. */
   pageBoxes(indexes: readonly number[]): Promise<readonly (PageBoxesRead | null)[]>;
@@ -617,6 +619,14 @@ export type PdfEngine = {
    * files"). Any file, not the one open.
    */
   fileFacts(bytes: Uint8Array, password: string | null): Promise<PdfFileFacts>;
+  /**
+   * A file to insert as it is kept, its protection lifted by `password`, and its pages; null where it does not open
+   * with it or asks not to have its pages organised (organising-pages.md "Inserting"). Any file, not the one open.
+   */
+  plainFile(
+    bytes: Uint8Array,
+    password: string | null,
+  ): Promise<{ readonly bytes: Uint8Array<ArrayBuffer>; readonly pages: number } | null>;
   /** The files combined into one new PDF titled `name`, in order; or the first that could not be. */
   combinePdfs(sources: readonly CombineSource[], name: string): Promise<PdfsCombined>;
   /**

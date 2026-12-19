@@ -27,3 +27,27 @@ export async function pdfFileFacts(
   const pages = pdf.getPageCount();
   return pages > 0 ? { kind: 'read', pages } : { kind: 'unreadable' };
 }
+
+/**
+ * A file to insert as it is kept (organising-pages.md "Inserting"): the bytes as given where the file is not
+ * protected, else the file with its protection lifted by `password`; null where it does not open with it, or asks not
+ * to have its pages organised.
+ */
+export async function pdfFilePlain(
+  bytes: Uint8Array,
+  password: string | null,
+): Promise<{ readonly bytes: Uint8Array<ArrayBuffer>; readonly pages: number } | null> {
+  const facts = await pdfFileFacts(bytes, password);
+  if (facts.kind !== 'read') return null;
+  try {
+    const pdf = await PDF.load(
+      bytes.slice(),
+      password === null ? undefined : { credentials: password },
+    );
+    if (!pdf.isEncrypted) return { bytes: bytes.slice(), pages: facts.pages };
+    pdf.removeProtection({ ignorePermissions: true });
+    return { bytes: (await pdf.save()) as Uint8Array<ArrayBuffer>, pages: facts.pages };
+  } catch {
+    return null;
+  }
+}

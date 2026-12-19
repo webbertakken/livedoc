@@ -127,6 +127,8 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       inputs.password ?? null,
       (own) => PageOrder.inserted(own, places),
       log,
+      // The PDFs pages were inserted from are blobs handed in with the pictures (live-editing-and-storage.md).
+      pictures,
     );
     if (!written) return { ok: false, refusal: 'unreadable' };
     base = written.bytes;

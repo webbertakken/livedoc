@@ -13,6 +13,7 @@ import {
   PdfLiveChanges,
   PdfPermissions,
   type Box,
+  type InsertedPage,
   type PageInfo,
   type PageLabelPlace,
   type PageName,
@@ -278,6 +279,24 @@ export function usePdfDocument(
         ? null
         : [];
       let arranging: Promise<void> = Promise.resolve();
+      // organising-pages.md "In the file": the PDFs pages were inserted from, handed to the engine once each.
+      const filesHanded = new Set<string>();
+      const filesOf = async (inserted: readonly InsertedPage[]) => {
+        const files = new Map<string, Uint8Array>();
+        let unread = 0;
+        for (const { from: source } of inserted) {
+          if (!('file' in source) || filesHanded.has(source.file) || files.has(source.file))
+            continue;
+          try {
+            files.set(source.file, await from.readBlob(where, source.file));
+          } catch {
+            unread += 1;
+          }
+        }
+        // Asked again on the next arrangement: the pages stay as they were shown meanwhile.
+        if (unread > 0) debugLog(`[pdf] pages-file-unread count=${unread}`);
+        return files;
+      };
       const arrangeFor = (doc: PdfLiveBinding['doc']): Promise<void> =>
         (arranging = arranging.then(async () => {
           if (fileLabels && !PdfFileLabels.held(doc))
@@ -306,7 +325,15 @@ export function usePdfDocument(
               show((current = { ...current, pages: (pages = labelled) }));
             return;
           }
-          const now = await client.arrangePages(wanted, { turns, sheets, crops }, inserted);
+          const files = await filesOf(inserted);
+          if (cancelled) return;
+          const now = await client.arrangePages(
+            wanted,
+            { turns, sheets, crops },
+            inserted,
+            files.size > 0 ? files : undefined,
+          );
+          for (const key of files.keys()) filesHanded.add(key);
           if (cancelled) return;
           if (!now) {
             debugLog(`[pdf] pages-refused reason=arrange count=${wanted.length}`);
