@@ -1,7 +1,7 @@
 // Pages kept from a PDF as a new PDF of those pages alone (docs/specs/035-pdf-documents/organising-pages.md "Deleting,
-// extracting and replacing": an extracted document): the other pages leave as a delete takes them, with what only
-// they reach, so the fields, marks, links and structure of the pages kept stay theirs. The bytes handed in are never
-// touched.
+// extracting and replacing": an extracted document; "Splitting"): the other pages leave as a delete takes them, with
+// what only they reach, so the fields, marks, links and structure of the pages kept stay theirs; a bookmark to a page
+// gone is left out, unless one under it stays. The bytes handed in are never touched.
 import { removePages } from './remove-pages';
 import { openWriter } from './writer';
 
@@ -26,6 +26,7 @@ export async function keepPages(
   removePages(
     pdf,
     Array.from({ length: of }, (_, at) => at).filter((at) => !kept.has(at)),
+    'left-out',
   );
   return { bytes: (await pdf.save()) as Uint8Array<ArrayBuffer>, of };
 }

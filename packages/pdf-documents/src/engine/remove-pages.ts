@@ -190,6 +190,67 @@ function emptyBookmarks(gone: Gone): number {
 }
 
 /**
+ * The bookmarks that lead to a page removed are left out, each with the bookmarks under it, unless one under it stays:
+ * then it keeps its title and goes nowhere. Each level is linked again and its count made again, open or closed as it
+ * was. Answers how many were left out.
+ */
+function leaveOutBookmarks(gone: Gone): number {
+  const { pdf } = gone;
+  const seen = new Set<PdfDict>();
+  let left = 0;
+  // Prunes the bookmarks under `parent`; answers how many are shown under it while it is open.
+  const prune = (parent: PdfDict, depth: number): number => {
+    const kept: { ref: PdfObject; dict: PdfDict; shown: number }[] = [];
+    for (
+      let ref = parent.get('First'), at = dictOf(pdf, ref);
+      ref && at && !seen.has(at) && depth < PDF_MAX_TREE_DEPTH;
+      ref = at.get('Next'), at = dictOf(pdf, ref)
+    ) {
+      seen.add(at);
+      const shown = prune(at, depth + 1);
+      const away = leadsAway(gone, at.get('Dest')) || goesAway(gone, at.get('A'));
+      if (away && !at.has('First')) {
+        left += 1;
+        continue;
+      }
+      if (away) {
+        at.delete('Dest');
+        at.delete('A');
+      }
+      kept.push({ ref, dict: at, shown });
+    }
+    kept.forEach(({ dict }, at) => {
+      const before = kept[at - 1];
+      const after = kept[at + 1];
+      if (before) dict.set('Prev', before.ref);
+      else dict.delete('Prev');
+      if (after) dict.set('Next', after.ref);
+      else dict.delete('Next');
+    });
+    const shown = kept.reduce((sum, kid) => sum + 1 + kid.shown, 0);
+    if (kept.length === 0) {
+      parent.delete('First');
+      parent.delete('Last');
+      parent.delete('Count');
+      return 0;
+    }
+    parent.set('First', kept[0]!.ref);
+    parent.set('Last', kept.at(-1)!.ref);
+    const closed = (parent.getNumber('Count')?.value ?? 0) < 0;
+    parent.set('Count', PdfNumber.of(closed ? -shown : shown));
+    return closed ? 0 : shown;
+  };
+  const root = dictOf(pdf, pdf.getCatalog().get('Outlines'));
+  if (root) {
+    prune(root, 0);
+    // The outline's own count is never closed.
+    if (root.has('Count'))
+      root.set('Count', PdfNumber.of(Math.abs(root.getNumber('Count')!.value)));
+  }
+  return left;
+}
+
+/**
  * The structure on the pages removed leaves the tree: an element all of whose content lies on them, the marked
  * content and objects of theirs in an element that also lies elsewhere, and their entries in the parent tree.
  */
@@ -278,10 +339,20 @@ function forgetReferences(gone: Gone): number {
 }
 
 /**
+ * What becomes of a bookmark to a page removed: it goes nowhere (a delete), or is left out (an extract or a split,
+ * organising-pages.md "Deleting, extracting and replacing").
+ */
+export type RemovedBookmarks = 'nowhere' | 'left-out';
+
+/**
  * Removes the writer's pages at `indexes` from the file, and what only they reach. The pages that stay keep their
  * order. Nothing is removed where `indexes` names no page.
  */
-export function removePages(pdf: PDF, indexes: readonly number[]): PagesRemoved {
+export function removePages(
+  pdf: PDF,
+  indexes: readonly number[],
+  bookmarksTo: RemovedBookmarks = 'nowhere',
+): PagesRemoved {
   const all = pdf.getPages();
   const chosen = [...new Set(indexes)]
     .filter((at) => at >= 0 && at < all.length)
@@ -306,7 +377,7 @@ export function removePages(pdf: PDF, indexes: readonly number[]): PagesRemoved 
   const places = removePlaces(gone);
   const fields = removeFields(gone);
   const links = removeLinks(gone);
-  const bookmarks = emptyBookmarks(gone);
+  const bookmarks = bookmarksTo === 'nowhere' ? emptyBookmarks(gone) : leaveOutBookmarks(gone);
   removeStructure(gone, parents);
   const catalog = pdf.getCatalog();
   const opens = catalog.get('OpenAction');

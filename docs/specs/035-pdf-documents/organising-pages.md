@@ -8,7 +8,8 @@ the file by Pages > Rotate, shown and baked turned; duplicating the page in view
 ⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; cutting, copying and pasting pages on the
 thumbnails; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
-margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and centred; Extract, as one PDF document or one a page. The Thumbnails panel
+margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and centred; Extract, as one PDF document or one a page; Split by number of
+pages, top-level bookmarks and after pages typed. The Thumbnails panel
 widened into the grid, moving
 and copying between two PDF documents, and everything else below are not built.
 
@@ -128,8 +129,9 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   is dimmed, described "A PDF needs at least one page.".
 - An extracted document is **the bake of this one with only the pages extracted** `(default)`: every live change in
   it, the pages in the live order, and the other pages gone as a delete takes them ("In the file"). So the marks,
-  fields, links, comments and structure of the pages extracted travel with them; a bookmark to another page keeps
-  its title and goes nowhere. A protected file's extracts keep its protection, its passwords too.
+  fields, links, comments and structure of the pages extracted travel with them. A bookmark to another page is left
+  out, unless a bookmark under it is kept: then it keeps its title and goes nowhere. A protected file's extracts keep
+  its protection, its passwords too.
 - Each is named for this document and its pages, as they are numbered here `(default)`: "Contract, page 3",
   "Contract, pages 2-4, 7". It is filed beside this document, as a duplicate is
   ([Default folders](../013-workspace/default-folders.md#duplicate)), and kept where this document is kept: in This
@@ -218,6 +220,31 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
   **file size** (each under n MB), or at **pages chosen** in the grid by split lines;
 - each named "<name> part 1" (or its bookmark's title), in the folder of the source;
 - marks, fields and links travel with their pages.
+
+Built so far: by number of pages, by top-level bookmarks, and after pages typed; by file size and split lines in the
+grid are not built `(default)`.
+
+- Pages > Split…, and Split under More in the organise view's toolbar, open **Split pages** `(default)`: **Split
+  by**, a radio group of **Number of pages** (chosen first) with its field **Pages a document**, filled with 2;
+  **Top-level bookmarks**, dimmed where the file has none and described "This PDF has no bookmarks."; and **After
+  pages** with its field **Split after pages**, a range as Print takes ("3, 7"); then how many documents it makes,
+  "Makes 3 PDF documents.", or nothing while a field takes no value; the words "This PDF stays as it is."; and
+  **Split** and **Cancel**.
+- Split always takes every page, in the live order `(default)`. **Number of pages** makes a document of each n
+  pages, the last of what is left. **Top-level bookmarks** makes one of each top-level bookmark leading to a page
+  here, from its page to the page before the next one's, in page order; the pages before the first join the first,
+  and two leading to one page make one document, named for the first. **After pages** ends a document after each page
+  named; the last page ends one anyway.
+- Each is made as an extracted document is, filed and kept as one is, and named "Contract part 1", "Contract part 2",
+  or by bookmarks the bookmark's title, "Contract part 2" where it has none `(default)`.
+- Split is offered as Extract is: an Editor's or a Participant's where they may copy out and the file lets its pages
+  be organised. While the documents are made, Split reads "Splitting…" and the dialog waits; then what was made is
+  said politely, "3 PDF documents made, beside this one.", the view staying here `(default)`.
+- A choice that makes one document is refused: "This makes one PDF document. Choose fewer pages a document, or more
+  places to split." `(default)`. Pages a document that is no whole number from 1 reads "Pages a document is a whole
+  number, 1 or more." under its field; a range that is none, as Print says it.
+- A split past `PDF_SPLIT_MAX_PARTS` documents is refused whole: "Split makes at most 500 PDF documents at once.
+  Choose more pages a document." `(default)`. A bake refused, and a document refused part way, as Extract says them.
 
 ## Page labels
 
@@ -339,6 +366,8 @@ Labelled|Reversed>`,
   - `[pdf] pages-held op=<cut|copy> count=<n>` as a cut or a copy holds pages;
   - `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask;
   - `[pdf] combine files=<n> pages=<n> bytes=<n>`;
+  - `[pdf] split by=<pages|bookmarks|after> parts=<n> made=<n> ms=<n>` as a split ends, and
+    `[pdf] split-refused reason=<one|not-a-number|not-a-range|too-many|bake|cut|<refusal>> made=<n>` where it stops;
   - `[pdf] extract pages=<n> made=<n> deleted=<bool> ms=<n>` as an extract ends, and
     `[pdf] extract-refused reason=<bake|cut|too-many|<refusal>> made=<n>` where it stops, a store's refusal by name;
   - the engine, as it keeps a file's pages for an extract, `[pdf] pages-kept count=<n> of=<n>`;
@@ -353,21 +382,24 @@ Labelled|Reversed>`,
 
 ## Errors
 
-| When                           | A person sees                                                                    |
-| ------------------------------ | -------------------------------------------------------------------------------- |
-| Deleting every page            | "A PDF needs at least one page."                                                 |
-| Someone deletes the page shown | "Ada deleted this page.", the view on the next                                   |
-| A range that names no page     | "There are no pages 40-50. This PDF has 14 pages."                               |
-| A range of one page, not there | "There is no page 40. This PDF has 14 pages." `(default)`                        |
-| Select pages takes no range    | "Pages like 1-3, 8, odd, even or landscape." `(default)`                         |
-| The inserted file is protected | Its password is asked, as on opening                                             |
-| The inserted file is not a PDF | "Choose a PDF file, or a LiveDoc document."                                      |
-| The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file." |
-| Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                        |
-| Margins leave too little       | "These margins leave too little of page 3." `(default)`                          |
-| A page side out of bounds      | "A page's sides are 1.1 to 5,080 mm." `(default)`                                |
-| A margin that is no number     | "Margins are numbers of millimetres, 0 or more." `(default)`                     |
-| Past the most pages a PDF has  | "A PDF holds at most 100,000 pages." `(default)`                                 |
-| A paste with nothing held      | "Cut a page or copy one first." `(default)`                                      |
-| Extracting too many documents  | "Extract makes at most 500 PDF documents at once." `(default)`                   |
-| An extract stopped part way    | "3 of 12 PDF documents were made." and what refused the next `(default)`         |
+| When                           | A person sees                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Deleting every page            | "A PDF needs at least one page."                                                                   |
+| Someone deletes the page shown | "Ada deleted this page.", the view on the next                                                     |
+| A range that names no page     | "There are no pages 40-50. This PDF has 14 pages."                                                 |
+| A range of one page, not there | "There is no page 40. This PDF has 14 pages." `(default)`                                          |
+| Select pages takes no range    | "Pages like 1-3, 8, odd, even or landscape." `(default)`                                           |
+| The inserted file is protected | Its password is asked, as on opening                                                               |
+| The inserted file is not a PDF | "Choose a PDF file, or a LiveDoc document."                                                        |
+| The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file."                   |
+| Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                                          |
+| Margins leave too little       | "These margins leave too little of page 3." `(default)`                                            |
+| A page side out of bounds      | "A page's sides are 1.1 to 5,080 mm." `(default)`                                                  |
+| A margin that is no number     | "Margins are numbers of millimetres, 0 or more." `(default)`                                       |
+| Past the most pages a PDF has  | "A PDF holds at most 100,000 pages." `(default)`                                                   |
+| A paste with nothing held      | "Cut a page or copy one first." `(default)`                                                        |
+| Splitting too many documents   | "Split makes at most 500 PDF documents at once. Choose more pages a document." `(default)`         |
+| A split that makes one         | "This makes one PDF document. Choose fewer pages a document, or more places to split." `(default)` |
+| Pages a document not a number  | "Pages a document is a whole number, 1 or more." `(default)`                                       |
+| Extracting too many documents  | "Extract makes at most 500 PDF documents at once." `(default)`                                     |
+| An extract stopped part way    | "3 of 12 PDF documents were made." and what refused the next `(default)`                           |

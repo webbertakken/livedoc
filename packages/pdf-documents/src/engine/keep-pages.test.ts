@@ -1,7 +1,8 @@
 // organising-pages.md "Deleting, extracting and replacing": an extracted document is the bake with only the pages
 // extracted, the other pages gone as a delete takes them, so the fields of the pages kept travel with them.
+import { PdfDict, PdfRef } from '@libpdf/core';
 import { describe, expect, it } from 'vitest';
-import { protectedPdf, rawPdf, stream, textPdf } from '../testing/fixtures';
+import { outlinePdf, protectedPdf, rawPdf, stream, textPdf } from '../testing/fixtures';
 import { keepPages } from './keep-pages';
 import { openWriter } from './writer';
 
@@ -72,5 +73,45 @@ describe('keepPages', () => {
     expect(await keepPages(file, [-1], null)).toBeNull();
     expect(await keepPages(file, [0.5], null)).toBeNull();
     expect(await keepPages(new Uint8Array([1, 2, 3]), [0], null)).toBeNull();
+  });
+});
+
+// organising-pages.md "Deleting, extracting and replacing", "Splitting": a bookmark leading to a page not kept is left
+// out, unless one under it is kept, when it keeps its title and goes nowhere; the outline's counts follow.
+describe('keepPages, bookmarks', () => {
+  const outlineOf = async (bytes: Uint8Array) => {
+    const pdf = (await openWriter(bytes, null))!;
+    const read = (value: unknown) =>
+      value instanceof PdfRef ? (pdf.getObject(value) as PdfDict) : (value as PdfDict | undefined);
+    const walk = (first: unknown): string[] => {
+      const titles: string[] = [];
+      for (let at = read(first); at; at = read(at.get('Next'))) {
+        const title = at.getString('Title')!.asString();
+        const kids = walk(at.get('First'));
+        const goes = at.has('Dest') || at.has('A');
+        titles.push(
+          `${title}${goes ? '' : ' (nowhere)'}${kids.length ? ` [${kids.join(', ')}]` : ''}`,
+        );
+      }
+      return titles;
+    };
+    const root = read(pdf.getCatalog().get('Outlines'))!;
+    return { titles: walk(root.get('First')), count: root.getNumber('Count')?.value };
+  };
+
+  it('leaves out the bookmarks to pages gone, keeping a parent of one kept', async () => {
+    const kept = (await keepPages(outlinePdf(), [1], null))!;
+    expect(await outlineOf(kept.bytes)).toEqual({
+      titles: ['Chapter 1 (nowhere) [Section 1.1]', 'Website', 'Run it', 'Elsewhere'],
+      count: 5,
+    });
+  });
+
+  it('leaves a bookmark with none under it once those under it are gone', async () => {
+    const kept = (await keepPages(outlinePdf(), [0], null))!;
+    expect(await outlineOf(kept.bytes)).toEqual({
+      titles: ['Chapter 1', 'Website', 'Run it', 'Elsewhere'],
+      count: 4,
+    });
   });
 });

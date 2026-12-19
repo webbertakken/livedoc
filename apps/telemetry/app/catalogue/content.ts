@@ -1963,7 +1963,7 @@ export const PDF_DOCUMENTS_FROM_PAGES = chart(
   'Created',
   'PDF Documents Made From Pages',
   'New PDF documents made of a PDF document’s pages, by how they were made.',
-  { types: ['Extract'], rising: 'good' },
+  { types: ['Extract', 'Split'], rising: 'good' },
 );
 
 // organising-pages.md "The organise view": the grid of thumbnails opened in Editing.

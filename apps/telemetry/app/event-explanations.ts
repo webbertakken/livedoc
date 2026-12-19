@@ -1119,6 +1119,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Selected|Tool.Sign': 'Someone took the Sign tool in hand on a PDF document.',
   'Pdf|Created|CustomStamp':
     'Someone made a custom stamp of their own from a picture or a page of a PDF.',
+  'Pdf|Created|Split':
+    'Someone split a PDF document into several new PDF documents, by pages or by bookmarks.',
   'Pdf|Created|Extract':
     'Someone extracted pages of a PDF document as new PDF documents, as one or one a page.',
   'Pdf|Changed|Text.Typed': 'Someone typed in a text box of a PDF page’s own text, in Editing.',

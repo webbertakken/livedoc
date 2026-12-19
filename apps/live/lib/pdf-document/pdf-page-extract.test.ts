@@ -7,8 +7,8 @@ import {
   pdfExtractParts,
   pdfPageRuns,
   PdfPageExtractsCopy,
-  type PdfExtractDeps,
 } from './pdf-page-extract';
+import { PdfPagesDocumentsCopy, type PdfPagesDeps } from './pdf-pages-documents';
 
 // docs/specs/035-pdf-documents/organising-pages.md "Deleting, extracting and replacing": Extract.
 
@@ -18,7 +18,7 @@ vi.mock('@/lib/debug-log', () => ({ debugLog }));
 
 const BAKED = Uint8Array.of(1, 2, 3);
 
-const depsOf = (overrides: Partial<PdfExtractDeps> = {}) => {
+const depsOf = (overrides: Partial<PdfPagesDeps> = {}) => {
   let made = 0;
   const deps = {
     bake: vi.fn(async () => ({
@@ -132,7 +132,7 @@ describe('extractPdfPages', () => {
 
   it('stops at a document refused, keeping those made, and says how many', async () => {
     const store = vi
-      .fn<PdfExtractDeps['store']>()
+      .fn<PdfPagesDeps['store']>()
       .mockResolvedValueOnce({ ok: true, documentId: 'doc-1' })
       .mockResolvedValueOnce({ ok: false, refusal: 'usage_exceeded' });
     const extracted = await extractPdfPages({ ...request, as: 'each' }, depsOf({ store }));
@@ -152,7 +152,7 @@ describe('extractPdfPages', () => {
     expect(extracted).toEqual({
       ok: false,
       reason: 'cut',
-      problem: PdfPageExtractsCopy.failed,
+      problem: PdfPagesDocumentsCopy.failed,
       made: [],
     });
   });
@@ -171,10 +171,10 @@ describe('PdfPageExtractsCopy', () => {
   it('says what was made', () => {
     expect(PdfPageExtractsCopy.title(1, 2)).toBe('Extract page 3');
     expect(PdfPageExtractsCopy.title(4, 0)).toBe('Extract 4 pages');
-    expect(PdfPageExtractsCopy.made(['Contract, page 3'])).toBe(
+    expect(PdfPagesDocumentsCopy.made(['Contract, page 3'])).toBe(
       '“Contract, page 3” made, beside this one.',
     );
-    expect(PdfPageExtractsCopy.made(['a', 'b', 'c', 'd'])).toBe(
+    expect(PdfPagesDocumentsCopy.made(['a', 'b', 'c', 'd'])).toBe(
       '4 PDF documents made, beside this one.',
     );
   });

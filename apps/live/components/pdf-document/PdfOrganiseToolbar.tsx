@@ -17,6 +17,7 @@ import {
   PAGES_MOVE,
   PAGES_RESIZE,
   PAGES_REVERSE,
+  PAGES_SPLIT,
 } from '@/lib/pdf-document/pdf-menus';
 import { PdfOrganiseViewCopy, type PdfOrganiseView } from '@/lib/pdf-document/usePdfOrganiseView';
 import { OfficeMenuPanel } from '@/components/office/OfficeMenuPanel';
@@ -36,6 +37,7 @@ const OPERATIONS = [
 
 /** More's items. */
 const MORE: readonly OfficeEntry[] = [
+  { kind: 'item', id: PAGES_SPLIT, label: 'Split…', level: 'participate', status: 'built' },
   { kind: 'item', id: PAGES_MOVE, label: 'Move to…', level: 'edit', status: 'built' },
   { kind: 'item', id: PAGES_REVERSE, label: 'Reverse order', level: 'edit', status: 'built' },
 ];
