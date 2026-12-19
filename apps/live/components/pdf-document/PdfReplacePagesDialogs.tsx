@@ -2,16 +2,18 @@
 
 // Replacing pages' dialogs (docs/specs/035-pdf-documents/organising-pages.md "Deleting, extracting and replacing":
 // Replace, "Errors"): Replace pages, With Pages of a PDF or A picture; a PDF chosen or dropped, its row once read, a
-// protected one asking its password, and From page with what it does; or a picture chosen or dropped, its row once
+// protected one asking its password, and From page with what it does; or a LiveDoc document chosen from the person's
+// own, listed in the dialog with Back, and written as PDF; or a picture chosen or dropped, its row once
 // read, a large one with Scale down; Replace, dimmed until what it takes is ready, reading "Replacing…" while it is
 // kept. On a signed file Editing's question first; and a polite status saying what was replaced.
-import { useId, useState, type DragEvent } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { PdfInsertFromPdfCopy } from '@/lib/pdf-document/pdf-insert-from-pdf';
 import { PAGE_PICTURE_ACCEPT } from '@/lib/pdf-document/pdf-page-picture';
 import { PdfPageReplaceCopy, replaceFromPage } from '@/lib/pdf-document/pdf-page-replace';
 import type { PdfPageReplace, ReplaceWith } from '@/lib/pdf-document/usePdfPageReplace';
 import { COMBINE_FIELD, COMBINE_WORD_BUTTON } from './PdfCombineFilesDialogs';
+import { PdfCombineDocumentChooser } from './PdfCombineDocumentChooser';
 import { PdfEditAnywayDialog } from './PdfEditAnywayDialog';
 import { PdfFileLockRow } from './PdfFileLockRow';
 import { PAGES_OPTION, PAGES_RADIO } from './PdfPagesChoice';
@@ -48,8 +50,17 @@ function ReplacePagesDialog({
   const problemId = useId();
   const takesId = useId();
   const [over, setOver] = useState(false);
-  const { file, picture, reading, busy } = replace;
+  const { file, picture, reading, busy, documentSource } = replace;
   const fromPdf = replace.with === 'pdf';
+  const fromDocument = file?.document !== undefined;
+  const choosingDocument = documentSource?.choosingDocument ?? false;
+  // Back from the documents, or one chosen: focus comes back to Choose a LiveDoc document….
+  const documentButton = useRef<HTMLButtonElement>(null);
+  const wasChoosing = useRef(false);
+  useEffect(() => {
+    if (wasChoosing.current && !choosingDocument) documentButton.current?.focus();
+    wasChoosing.current = choosingDocument;
+  }, [choosingDocument]);
   const from =
     file && file.pages !== null
       ? replaceFromPage(replace.fromPage, { name: file.name, pages: file.pages }, pages.length)
@@ -62,11 +73,23 @@ function ReplacePagesDialog({
     const files = [...event.dataTransfer.files];
     void (fromPdf ? replace.choosePdf(files) : replace.choosePicture(files));
   };
+  const title = PdfPageReplaceCopy.title(pages.length, pages[0]!);
+  if (documentSource && choosingDocument)
+    return (
+      <OfficeDialog open wide onClose={replace.cancel} title={title}>
+        <PdfCombineDocumentChooser
+          combines={documentSource}
+          nothing={PdfPageReplaceCopy.nothingToUse}
+          onBack={() => documentSource.listDocuments(false)}
+          onJoined={() => {}}
+        />
+      </OfficeDialog>
+    );
   return (
     <OfficeDialog
       open
       onClose={replace.cancel}
-      title={PdfPageReplaceCopy.title(pages.length, pages[0]!)}
+      title={title}
       primary={{
         label: busy ? PdfPageReplaceCopy.busy : PdfPageReplaceCopy.action,
         onPress: () => void replace.replace(),
@@ -105,7 +128,7 @@ function ReplacePagesDialog({
             {reading
               ? PdfInsertFromPdfCopy.reading
               : fromPdf
-                ? file
+                ? file && !fromDocument
                   ? PdfInsertFromPdfCopy.chooseAnother
                   : PdfInsertFromPdfCopy.choose
                 : picture
@@ -124,6 +147,25 @@ function ReplacePagesDialog({
               }}
             />
           </label>
+          {fromPdf && documentSource ? (
+            <button
+              ref={documentButton}
+              type="button"
+              // Dimmed, never disabled, while a document is read: focus stays on it as it is written.
+              aria-disabled={busy || reading}
+              onClick={() => {
+                if (!busy && !reading) documentSource.listDocuments(true);
+              }}
+              className={`${COMBINE_WORD_BUTTON} aria-disabled:opacity-40`}
+              data-pdf-replace-document=""
+            >
+              {reading
+                ? PdfInsertFromPdfCopy.reading
+                : fromDocument
+                  ? PdfInsertFromPdfCopy.chooseDocument
+                  : PdfPageReplaceCopy.chooseDocument}
+            </button>
+          ) : null}
           {(fromPdf ? file : picture) ? null : (
             <span className="text-supporting text-(--office-muted)">
               {fromPdf ? PdfInsertFromPdfCopy.drop : PdfPageReplaceCopy.dropPicture}

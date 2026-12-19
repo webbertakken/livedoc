@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { pageTextsOf, pngOf, textPdf } from '@livedoc/pdf-documents/testing';
-import { expect, expectNoPageErrors, test } from '../fixtures';
+import { expect, expectNoPageErrors, mintSignedGuest, test } from '../fixtures';
+import { asGuest } from '../home-seed';
 import { officeMenuItem } from './office-menus';
 import {
   chooseEditing,
@@ -82,5 +83,41 @@ test('Replace gives the page in view another PDF’s page, or a picture, kept wi
   await page.screenshot({ path: test.info().outputPath('pdf-replace-pages-picture.png') });
   await (await officeMenuItem(page, ['Edit', 'Undo'])).click();
   await expect.poll(() => downloadedPages(page), { timeout: 30_000 }).toEqual(['4', '2', '3']);
+  expectNoPageErrors(pageErrors);
+});
+
+test('Replace takes pages of another PDF document, chosen as a LiveDoc document', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const owner = await mintSignedGuest(page.request);
+  await asGuest(page, owner);
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Roadmap.pdf', await textPdf(5), { byAddress: true });
+  await pageOneDrawn(page);
+  await page.goto('/explorer/all');
+  await dropPdf(page, 'Contract.pdf', await textPdf(3), { byAddress: true });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Pages', 'Replace…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Replace page 1' });
+  await dialog.getByRole('button', { name: 'Choose a LiveDoc document…' }).click();
+  await expect(dialog.getByRole('button', { name: /Roadmap/ })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /Contract/ })).toHaveCount(0);
+  await dialog.getByRole('button', { name: /Roadmap/ }).click();
+  await expect(dialog.getByText('Roadmap, 5 pages')).toBeVisible({ timeout: 30_000 });
+  await expect(dialog.getByRole('button', { name: 'Choose another document…' })).toBeFocused();
+  await dialog.getByRole('textbox', { name: 'From page' }).fill('5');
+  await expect(dialog.getByText("Page 1 takes Roadmap's page 5.")).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pdf-replace-from-document-dialog.png') });
+  await dialog.getByRole('button', { name: 'Replace' }).click();
+
+  await expect(said(page)).toHaveText('Page 1 replaced.');
+  await expect.poll(() => downloadedPages(page), { timeout: 30_000 }).toEqual(['5', '2', '3']);
   expectNoPageErrors(pageErrors);
 });

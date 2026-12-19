@@ -21,6 +21,8 @@ export const PdfPageReplaceCopy = {
   pdf: 'Pages of a PDF',
   picture: 'A picture',
   fromPage: 'From page',
+  chooseDocument: 'Choose a LiveDoc document…',
+  nothingToUse: 'Nothing in this document can be used.',
   locked: 'Protected. Enter its password to use it.',
   limited:
     'This PDF asks not to have its pages organised. Enter its permissions password to use it.',

@@ -67,7 +67,7 @@ export function usePdfPageOrganising({
   onOpenPage: (index: number) => void;
   // Keeps a file as a blob of the document, for Insert from a PDF and Replace; null where the deployment keeps no files.
   sendFile?: FieldPictureSend | null;
-  // This document and its owner, for Insert from a LiveDoc document; null where it is not offered.
+  // This document and its owner, for a LiveDoc document inserted or replacing pages; null where it is not offered.
   place?: { readonly ownerId: string; readonly documentId: string } | null;
 }): PdfPageOrganising {
   const organise = usePdfOrganiseView({ pages: ready?.pages ?? null, editing, page, onOpenPage });
@@ -77,7 +77,7 @@ export function usePdfPageOrganising({
   const turns = usePdfPageTurns({ ready, editing, page, chosen });
   const crops = usePdfPageCrops({ ready, editing, page, chosen });
   const resizes = usePdfPageResizes({ ready, editing, page, chosen });
-  const replace = usePdfPageReplace({ ready, editing, page, chosen, send: sendFile });
+  const replace = usePdfPageReplace({ ready, editing, page, chosen, send: sendFile, place });
   const labels = usePdfPageLabels({ ready, editing, page, chosen });
   const inserts = usePdfPageInserts({ ready, editing, page, onLanded, chosen });
   const fromPdf = usePdfInsertFromPdf({
