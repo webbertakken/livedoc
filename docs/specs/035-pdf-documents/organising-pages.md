@@ -10,10 +10,10 @@ thumbnails; reversing every page's order by Pages > Reverse order; the organise 
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
 margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and
 centred; Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and
-after pages; Combine files, of this PDF and PDF files from the computer; Page labels, their ranges kept to their
-places as pages move, shown in the thumbnails, the page field and Print's Pages, and written in the bake. Add a
-LiveDoc document in Combine files, the Thumbnails panel widened into the grid, moving and copying between two PDF
-documents, and everything else below are not built.
+after pages; Combine files, of this PDF, PDF files from the computer, and other PDF documents and canvas tabs added
+as LiveDoc documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page
+field and Print's Pages, and written in the bake. Text documents and spreadsheets in Combine files, the Thumbnails
+panel widened into the grid, moving and copying between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -267,6 +267,28 @@ An office file joins once it is open in LiveDoc.
 - Each file is a row `(default)`: its name, and its pages, "14 pages"; **Pages**, a range as Print takes ("1-3, 8"),
   empty for every page and showing "All"; and **Move up**, **Move down** and **Remove**, each named for its file
   ("Move Scan up"). The first row's Move up and the last row's Move down are dimmed. A file added joins at the end.
+- **Add a LiveDoc document…** fills the dialog with the person's own documents `(default)`, as Insert a drawing lists
+  them ([Text document objects](../034-text-documents/objects.md#inserting-and-editing)): newest first, searched by
+  name, this one left out, since this PDF heads the list already. The dialog reads "Add a LiveDoc document" meanwhile,
+  with **Back** to the files and no Combine.
+- A press on a document reads its tabs `(default)`. Where one of them may be combined, it joins at once; where
+  several may, they are listed in the tab list's order with Back to the documents, and a press on one joins it;
+  where none may, "Nothing in this document can be combined.". A list or a document that cannot be read says so,
+  with **Try again**. Once a tab joins, the files show again, focus on Add a LiveDoc document….
+- **What may be combined** `(default)`: a PDF document's tab; a canvas tab, a Diagram or Event Storming tab, never a
+  drawing tab; a text document's tab; and a spreadsheet, every sheet of it at once. Never a tab outside the person's
+  share, nor one of another kind. A spreadsheet's sheets are one row, and its other tabs none.
+- A row joined from a document is named for it, "Roadmap"; one of several tabs of it, for both, "Roadmap, Overview"
+  `(default)`.
+- **Each is written as PDF as it joins** `(default)`, and counts against `PDF_COMBINE_MAX_FILES` and
+  `PDF_COMBINE_MAX_BYTES` as a file does, its size the PDF written. A PDF document is its bake, every live change in
+  it, as Download writes it; one nobody changed is its stored file as it came. A canvas tab is as File > Download >
+  PDF writes it: one page, its pictures and its tab windows drawn. A text document is as its Download > PDF document
+  writes it, its pages as laid out; a spreadsheet as its Download > PDF writes it, with its own print settings.
+- A PDF document whose stored file is protected asks in its row as a file does, and is baked once its password is
+  given `(default)`; the password is used for this combine only, and kept nowhere. One that cannot be written says
+  so by its name, and does not join: "Roadmap couldn't be written as a PDF." `(default)`.
+- While a document is read and written, both Add buttons read "Reading…" and wait, as they do while files are read.
 - A range's pages come in their own order, each once `(default)`. A range that is none is said under its field, as
   Print says it, and Combine refuses until it is put right.
 - Combine is dimmed while the list holds fewer than two files, described "Add another file to combine.", and while a
@@ -469,8 +491,11 @@ Labelled|Reversed>`,
   - `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask;
   - `[pdf] combine files=<n> pages=<n> bytes=<n> ms=<n>` as a combine ends, and
     `[pdf] combine-refused reason=<too-many-pages|too-large|file|bake|<refusal>>` where it stops;
-  - `[pdf] combine-file-refused reason=<not-a-pdf|file-too-large|unreadable|too-many|too-much|wrong-password>` as
-    Combine files leaves a file out, or keeps it waiting;
+  - `[pdf] combine-file-refused reason=<not-a-pdf|file-too-large|unreadable|too-many|too-much|wrong-password|unwritten>`
+    as Combine files leaves a file out, or keeps it waiting;
+  - `[pdf] combine-document kind=<pdf|canvas|text-document|spreadsheet> baked=<bool> bytes=<n> ms=<n>` as a LiveDoc
+    document's tab is written as PDF to join, and `[pdf] combine-document-unread what=<list|document|tab>` for what
+    could not be read;
   - the engine, as it combines files, `[pdf] pdfs-combined files=<n> pages=<n> renamed=<n> bookmarks=<n>`, and
     `[pdf] pdfs-combine-refused file=<n>` naming the file it could not combine by its place in the list;
   - `[pdf] split by=<pages|bookmarks|after> parts=<n> made=<n> ms=<n>` as a split ends, and
@@ -518,3 +543,6 @@ Labelled|Reversed>`,
 | Combining too many bytes       | "Combine takes at most 500 MB of files at once." `(default)`                                       |
 | A file to combine is no PDF    | "notes.txt is not a PDF." `(default)`                                                              |
 | A file that cannot be combined | "Scan couldn't be combined. Remove it, or try again." `(default)`                                  |
+| A document with nothing to add | "Nothing in this document can be combined." `(default)`                                            |
+| A document that is not written | "Roadmap couldn't be written as a PDF." `(default)`                                                |
+| A document that cannot be read | "This document couldn't be read.", with Try again `(default)`                                      |
