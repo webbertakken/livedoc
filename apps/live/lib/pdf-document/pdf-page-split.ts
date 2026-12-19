@@ -2,7 +2,7 @@
 // the live order, by number of pages, by top-level bookmarks, or after pages typed; each part made as an extract is
 // (pdf-pages-documents.ts), named "<name> part n" or for its bookmark. This PDF stays as it is.
 import { PDF_SPLIT_MAX_PARTS, type OutlineItem, type PageName } from '@livedoc/pdf-documents';
-import { truncateName } from '@livedoc/document';
+import { FILE_TAB_MAX_BYTES, truncateName } from '@livedoc/document';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { UNTITLED_PDF } from './open-pdf-file';
@@ -15,7 +15,17 @@ import {
 } from './pdf-pages-documents';
 
 /** How a split parts the pages. */
-export type PdfSplitBy = 'pages' | 'bookmarks' | 'after';
+export type PdfSplitBy = 'pages' | 'bookmarks' | 'size' | 'after';
+
+/** A MB as LiveDoc counts a file's size ("larger than 100 MB"): a million bytes. */
+const BYTES_A_MB = 1_000_000;
+
+/** (default) Most MB a document, as Split pages opens. Safe range: `PDF_SPLIT_MIN_MB` to `PDF_SPLIT_MAX_MB`. */
+export const PDF_SPLIT_MB_FIRST = 10;
+/** (default) The least Most MB a document takes: a tenth of a MB, below which most pages stand alone. */
+export const PDF_SPLIT_MIN_MB = 0.1;
+/** The most it takes: what LiveDoc holds for one file, in MB (`FILE_TAB_MAX_BYTES`). */
+export const PDF_SPLIT_MAX_MB = FILE_TAB_MAX_BYTES / BYTES_A_MB;
 
 /** (default) Pages a document, as Split pages opens. Safe range: 1 to `PDF_SPLIT_MAX_PARTS`. */
 export const PDF_SPLIT_PAGES_FIRST = 2;
@@ -24,8 +34,16 @@ export const PDF_SPLIT_PAGES_FIRST = 2;
 export const PdfPageSplitsCopy = {
   title: 'Split pages',
   splitBy: 'Split by',
-  by: { pages: 'Number of pages', bookmarks: 'Top-level bookmarks', after: 'After pages' },
+  by: {
+    pages: 'Number of pages',
+    bookmarks: 'Top-level bookmarks',
+    size: 'File size',
+    after: 'After pages',
+  },
   pagesField: 'Pages a document',
+  sizeField: 'Most MB a document',
+  sizeMakes: 'How many it makes is known once they are made.',
+  notASize: `Most MB a document is a number from ${PDF_SPLIT_MIN_MB} to ${PDF_SPLIT_MAX_MB}.`,
   afterField: 'Split after pages',
   noBookmarks: 'This PDF has no bookmarks.',
   makes: (count: number) =>
@@ -62,12 +80,27 @@ export function pdfSplitBookmarks(
 /** What a split asks: how, and what its field holds. */
 export type PdfSplitAsk = { readonly by: PdfSplitBy; readonly typed: string };
 
-/** The parts a split makes, each its pages' indexes, or what refuses the field; for `count` pages. */
+/** Most MB a document as typed, in bytes; null where it is no number in bounds. */
+export function pdfSplitMostBytes(typed: string): number | null {
+  const mb = /^\s*\d+(?:[.,]\d)?\s*$/.test(typed)
+    ? Number(typed.trim().replace(',', '.'))
+    : Number.NaN;
+  return mb >= PDF_SPLIT_MIN_MB && mb <= PDF_SPLIT_MAX_MB ? Math.round(mb * BYTES_A_MB) : null;
+}
+
+/**
+ * The parts a split makes, each its pages' indexes, or what refuses the field; for `count` pages. By file size the
+ * parts are known only once the bake is weighed: null.
+ */
 export function pdfSplitParts(
   { by, typed }: PdfSplitAsk,
   count: number,
   bookmarks: readonly PdfSplitBookmark[],
-): { ok: true; parts: number[][] } | { ok: false; problem: string; reason: string } {
+): { ok: true; parts: number[][] | null } | { ok: false; problem: string; reason: string } {
+  if (by === 'size')
+    return pdfSplitMostBytes(typed) === null
+      ? { ok: false, problem: PdfPageSplitsCopy.notASize, reason: 'not-a-size' }
+      : { ok: true, parts: null };
   const ends = splitEnds({ by, typed }, count, bookmarks);
   if (!Array.isArray(ends)) return ends;
   const parts: number[][] = [];
@@ -97,6 +130,39 @@ function splitEnds(
   // Past the most parts, a few more than the most stand for "too many" without counting them all.
   const most = Math.min(Math.ceil(count / every), PDF_SPLIT_MAX_PARTS + 1);
   return Array.from({ length: most }, (_, at) => (at + 1) * every - 1);
+}
+
+/**
+ * The parts of `count` pages that keep each document within `most` bytes, in order, each the most pages from where
+ * the last ended whose kept file fits, found by halving; a page larger alone is a document alone. Each comes with its
+ * kept bytes. Stops past the most parts, which the maker refuses; null where pages could not be kept.
+ */
+export async function pdfSplitBySize(
+  count: number,
+  most: number,
+  keep: (indexes: readonly number[]) => Promise<Uint8Array<ArrayBuffer> | null>,
+): Promise<{ indexes: number[]; bytes: Uint8Array<ArrayBuffer> }[] | null> {
+  const run = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, at) => from + at);
+  const parts: { indexes: number[]; bytes: Uint8Array<ArrayBuffer> }[] = [];
+  for (let from = 0; from < count && parts.length <= PDF_SPLIT_MAX_PARTS;) {
+    let fits = await keep(run(from, from));
+    if (!fits) return null;
+    let low = from;
+    let high = count - 1;
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      const kept = await keep(run(from, mid));
+      if (!kept) return null;
+      if (kept.byteLength <= most) {
+        low = mid;
+        fits = kept;
+      } else high = mid - 1;
+    }
+    parts.push({ indexes: run(from, low), bytes: fits });
+    from = low + 1;
+  }
+  return parts;
 }
 
 /** Each part named: "<name> part n", or by bookmarks the title of the bookmark it starts at, where it has one. */
@@ -131,15 +197,32 @@ export async function splitPdfPages(
     return { ok: false as const, reason: 'field' as const, problem, made: [] as [] };
   };
   if (!parted.ok) return refused(parted.reason, parted.problem);
-  if (parted.parts.length < 2) return refused('one', PdfPageSplitsCopy.one);
-  const parts = pdfSplitNamed(parted.parts, request.documentName, ask.by, bookmarks);
+  if (parted.parts && parted.parts.length < 2) return refused('one', PdfPageSplitsCopy.one);
+  const named = (parts: readonly number[][]) =>
+    pdfSplitNamed(parts, request.documentName, ask.by, bookmarks);
+  const most = pdfSplitMostBytes(ask.typed)!;
+  const parts =
+    parted.parts !== null
+      ? named(parted.parts)
+      : async (baked: Uint8Array) => {
+          const weighed = await pdfSplitBySize(count, most, (indexes) =>
+            deps.keepPages(baked, indexes),
+          );
+          // One document is no split: none is made, and it is refused below.
+          if (!weighed || weighed.length < 2) return weighed && [];
+          return named(weighed.map(({ indexes }) => indexes)).map((part, at) => ({
+            ...part,
+            bytes: weighed[at]!.bytes,
+          }));
+        };
   const made = await makePdfDocuments(parts, deps, {
     what: 'split',
     tooMany: PdfPageSplitsCopy.tooMany,
   });
   if (!made.ok) return made;
+  if (made.made.length === 0) return refused('one', PdfPageSplitsCopy.one);
   debugLog(
-    `[pdf] split by=${ask.by} parts=${parts.length} made=${made.made.length} ms=${Date.now() - started}`,
+    `[pdf] split by=${ask.by} parts=${made.made.length} made=${made.made.length} ms=${Date.now() - started}`,
   );
   track('Pdf', 'Created', 'Split');
   return made;

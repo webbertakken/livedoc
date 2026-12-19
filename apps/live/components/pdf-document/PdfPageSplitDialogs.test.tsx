@@ -14,6 +14,7 @@ function splitsOf(
     actions: {},
     asking: {
       count: 5,
+      after: '',
       bookmarks: [
         { page: 0, title: 'One' },
         { page: 3, title: 'Two' },
@@ -55,6 +56,23 @@ describe('Split pages', () => {
     expect(screen.getByText('Makes 3 PDF documents.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Split' }));
     expect(splits.split).toHaveBeenCalledWith({ by: 'after', typed: '1, 2' });
+  });
+
+  it('splits by file size, its count known once made', () => {
+    const splits = splitsOf();
+    render(<PdfPageSplitDialogs splits={splits} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'File size' }));
+    expect(field('Most MB a document').value).toBe('10');
+    expect(screen.getByText('How many it makes is known once they are made.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Split' }));
+    expect(splits.split).toHaveBeenCalledWith({ by: 'size', typed: '10' });
+  });
+
+  it('opens on After pages, filled with the pages selected in the organise view', () => {
+    render(<PdfPageSplitDialogs splits={splitsOf({ after: '2-3' })} />);
+    expect(screen.getByRole('radio', { name: 'After pages' })).toHaveProperty('checked', true);
+    expect(field('Split after pages').value).toBe('2-3');
+    expect(screen.getByText('Makes 3 PDF documents.')).toBeTruthy();
   });
 
   it('dims Top-level bookmarks where there are none, saying why', () => {

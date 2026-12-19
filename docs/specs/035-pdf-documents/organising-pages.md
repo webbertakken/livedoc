@@ -8,9 +8,9 @@ the file by Pages > Rotate, shown and baked turned; duplicating the page in view
 ⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; cutting, copying and pasting pages on the
 thumbnails; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
-margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and centred; Extract, as one PDF document or one a page; Split by number of
-pages, top-level bookmarks and after pages typed. The Thumbnails panel
-widened into the grid, moving
+margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and
+centred; Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and
+after pages. The Thumbnails panel widened into the grid, moving
 and copying between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
@@ -221,20 +221,24 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
 - each named "<name> part 1" (or its bookmark's title), in the folder of the source;
 - marks, fields and links travel with their pages.
 
-Built so far: by number of pages, by top-level bookmarks, and after pages typed; by file size and split lines in the
-grid are not built `(default)`.
+Split lines in the grid are the pages selected there `(default)`: Split pages opened from the organise view splits
+after each of them.
 
 - Pages > Split…, and Split under More in the organise view's toolbar, open **Split pages** `(default)`: **Split
   by**, a radio group of **Number of pages** (chosen first) with its field **Pages a document**, filled with 2;
-  **Top-level bookmarks**, dimmed where the file has none and described "This PDF has no bookmarks."; and **After
-  pages** with its field **Split after pages**, a range as Print takes ("3, 7"); then how many documents it makes,
-  "Makes 3 PDF documents.", or nothing while a field takes no value; the words "This PDF stays as it is."; and
-  **Split** and **Cancel**.
+  **Top-level bookmarks**, dimmed where the file has none and described "This PDF has no bookmarks."; **File size**
+  with its field **Most MB a document**, filled with 10; and **After pages** with its field **Split after pages**, a
+  range as Print takes ("3, 7"); then how many documents it makes, "Makes 3 PDF documents.", "How many it makes is
+  known once they are made." by file size, or nothing while a field takes no value; the words "This PDF stays as it
+  is."; and **Split** and **Cancel**.
 - Split always takes every page, in the live order `(default)`. **Number of pages** makes a document of each n
   pages, the last of what is left. **Top-level bookmarks** makes one of each top-level bookmark leading to a page
   here, from its page to the page before the next one's, in page order; the pages before the first join the first,
   and two leading to one page make one document, named for the first. **After pages** ends a document after each page
-  named; the last page ends one anyway.
+  named; the last page ends one anyway. **File size** makes each document of the most pages, from where the last
+  ended, whose own file is within the size, found by halving; a page larger alone is a document alone.
+- Opened from the organise view with pages selected, Split pages opens on **After pages**, filled with them ("2-4, 7")
+  `(default)`.
 - Each is made as an extracted document is, filed and kept as one is, and named "Contract part 1", "Contract part 2",
   or by bookmarks the bookmark's title, "Contract part 2" where it has none `(default)`.
 - Split is offered as Extract is: an Editor's or a Participant's where they may copy out and the file lets its pages
@@ -244,7 +248,9 @@ grid are not built `(default)`.
   places to split." `(default)`. Pages a document that is no whole number from 1 reads "Pages a document is a whole
   number, 1 or more." under its field; a range that is none, as Print says it.
 - A split past `PDF_SPLIT_MAX_PARTS` documents is refused whole: "Split makes at most 500 PDF documents at once.
-  Choose more pages a document." `(default)`. A bake refused, and a document refused part way, as Extract says them.
+  Choose more pages a document." `(default)`. Most MB a document that is no number from 0.1 to 100, to a tenth, reads
+  "Most MB a document is a number from 0.1 to 100." under its field. By file size, one document is refused once
+  weighed. A bake refused, and a document refused part way, as Extract says them.
 
 ## Page labels
 
@@ -367,7 +373,7 @@ Labelled|Reversed>`,
   - `[pdf] pages-pointing count=<n> bookmarks=<n> links=<n>` as a delete weighs whether to ask;
   - `[pdf] combine files=<n> pages=<n> bytes=<n>`;
   - `[pdf] split by=<pages|bookmarks|after> parts=<n> made=<n> ms=<n>` as a split ends, and
-    `[pdf] split-refused reason=<one|not-a-number|not-a-range|too-many|bake|cut|<refusal>> made=<n>` where it stops;
+    `[pdf] split-refused reason=<one|not-a-number|not-a-size|not-a-range|too-many|bake|cut|<refusal>> made=<n>` where it stops;
   - `[pdf] extract pages=<n> made=<n> deleted=<bool> ms=<n>` as an extract ends, and
     `[pdf] extract-refused reason=<bake|cut|too-many|<refusal>> made=<n>` where it stops, a store's refusal by name;
   - the engine, as it keeps a file's pages for an extract, `[pdf] pages-kept count=<n> of=<n>`;
@@ -400,6 +406,7 @@ Labelled|Reversed>`,
 | A paste with nothing held      | "Cut a page or copy one first." `(default)`                                                        |
 | Splitting too many documents   | "Split makes at most 500 PDF documents at once. Choose more pages a document." `(default)`         |
 | A split that makes one         | "This makes one PDF document. Choose fewer pages a document, or more places to split." `(default)` |
+| Most MB a document not a size  | "Most MB a document is a number from 0.1 to 100." `(default)`                                      |
 | Pages a document not a number  | "Pages a document is a whole number, 1 or more." `(default)`                                       |
 | Extracting too many documents  | "Extract makes at most 500 PDF documents at once." `(default)`                                     |
 | An extract stopped part way    | "3 of 12 PDF documents were made." and what refused the next `(default)`                           |

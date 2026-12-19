@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageName, PDF_SPLIT_MAX_PARTS, type OutlineItem } from '@livedoc/pdf-documents';
 import {
   pdfSplitBookmarks,
+  pdfSplitBySize,
+  pdfSplitMostBytes,
   pdfSplitNamed,
   pdfSplitParts,
   PdfPageSplitsCopy,
@@ -103,6 +105,55 @@ describe('pdfSplitParts', () => {
   });
 });
 
+describe('pdfSplitMostBytes', () => {
+  it('reads Most MB a document, to a tenth, within what LiveDoc holds', () => {
+    expect(pdfSplitMostBytes('10')).toBe(10_000_000);
+    expect(pdfSplitMostBytes(' 0,5 ')).toBe(500_000);
+    expect(pdfSplitMostBytes('0.1')).toBe(100_000);
+    expect(pdfSplitMostBytes('100')).toBe(100_000_000);
+    for (const typed of ['0', '0.05', '100.1', '1.25', '', 'ten'])
+      expect(pdfSplitMostBytes(typed)).toBeNull();
+  });
+
+  it('refuses a size that is none, the parts known only once weighed', () => {
+    expect(pdfSplitParts({ by: 'size', typed: 'x' }, 5, [])).toEqual({
+      ok: false,
+      problem: 'Most MB a document is a number from 0.1 to 100.',
+      reason: 'not-a-size',
+    });
+    expect(pdfSplitParts({ by: 'size', typed: '2' }, 5, [])).toEqual({ ok: true, parts: null });
+  });
+});
+
+describe('pdfSplitBySize', () => {
+  // Each page weighs its index plus one, in bytes; a file is the sum of its pages.
+  const keep = async (indexes: readonly number[]) =>
+    new Uint8Array(indexes.reduce((sum, at) => sum + at + 1, 0));
+
+  it('keeps the most pages that fit from where the last ended, each with its bytes', async () => {
+    const parts = (await pdfSplitBySize(5, 6, keep))!;
+    // 1+2+3 = 6 fits; 4 alone; 5 alone.
+    expect(parts.map(({ indexes }) => indexes)).toEqual([[0, 1, 2], [3], [4]]);
+    expect(parts.map(({ bytes }) => bytes.byteLength)).toEqual([6, 4, 5]);
+  });
+
+  it('makes a page larger than the most a document alone', async () => {
+    expect((await pdfSplitBySize(3, 1, keep))!.map(({ indexes }) => indexes)).toEqual([
+      [0],
+      [1],
+      [2],
+    ]);
+  });
+
+  it('stops past the most parts, and is none where pages cannot be kept', async () => {
+    const tiny = async (indexes: readonly number[]) => new Uint8Array(indexes.length * 10);
+    expect(await pdfSplitBySize(PDF_SPLIT_MAX_PARTS + 50, 10, tiny)).toHaveLength(
+      PDF_SPLIT_MAX_PARTS + 1,
+    );
+    expect(await pdfSplitBySize(3, 10, async () => null)).toBeNull();
+  });
+});
+
 describe('pdfSplitNamed', () => {
   it('names each part, or by bookmarks for its bookmark where it has a title', () => {
     expect(pdfSplitNamed([[0], [1]], 'Contract', 'pages', []).map(({ name }) => name)).toEqual([
@@ -166,6 +217,30 @@ describe('splitPdfPages', () => {
       await splitPdfPages({ ...request, ask: { by: 'pages', typed: 'x' } }, given),
     ).toMatchObject({ ok: false, reason: 'field', problem: PdfPageSplitsCopy.notANumber });
     expect(given.bake).not.toHaveBeenCalled();
+  });
+
+  it('splits by file size, each document its weighed bytes', async () => {
+    const given = {
+      ...deps(),
+      keepPages: vi.fn(
+        async (_bytes: Uint8Array, indexes: readonly number[]) =>
+          new Uint8Array(indexes.length * 400_000),
+      ),
+    };
+    const split = await splitPdfPages({ ...request, ask: { by: 'size', typed: '1' } }, given);
+    expect(split.ok && split.made.map(({ name }) => name)).toEqual([
+      'Contract part 1',
+      'Contract part 2',
+      'Contract part 3',
+    ]);
+    expect(given.store.mock.calls.map(([, bytes]) => (bytes as Uint8Array).byteLength)).toEqual([
+      800_000, 800_000, 400_000,
+    ]);
+  });
+
+  it('refuses by file size where everything fits one document, after weighing', async () => {
+    const split = await splitPdfPages({ ...request, ask: { by: 'size', typed: '50' } }, deps());
+    expect(split).toMatchObject({ ok: false, reason: 'field', problem: PdfPageSplitsCopy.one });
   });
 
   it('refuses past the most documents, as a split', async () => {

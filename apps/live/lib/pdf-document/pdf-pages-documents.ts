@@ -52,33 +52,48 @@ export type PdfDocumentsMade =
       readonly made: readonly PdfPagesMade[];
     };
 
+/** A part with its pages already kept, as a plan that weighs them has them. */
+export type PdfPagesKept = PdfPagesPart & { readonly bytes?: Uint8Array<ArrayBuffer> };
+
+/**
+ * The parts known only once the bake is at hand (Split by file size): planned from the bake's bytes, each with its
+ * pages kept where the plan kept them; null where pages could not be kept.
+ */
+export type PdfPartsPlan = (baked: Uint8Array) => Promise<readonly PdfPagesKept[] | null>;
+
 /**
  * Makes a PDF document of each part, in order; `what` names the fingerprint of a refusal, `tooMany` what is said past
  * the most parts.
  */
 export async function makePdfDocuments(
-  parts: readonly PdfPagesPart[],
+  planned: readonly PdfPagesPart[] | PdfPartsPlan,
   deps: PdfPagesDeps,
   how: { readonly what: 'extract' | 'split'; readonly tooMany: string },
 ): Promise<PdfDocumentsMade> {
   const made: PdfPagesMade[] = [];
+  let of = typeof planned === 'function' ? 0 : planned.length;
   const stopped = (
     reason: Extract<PdfDocumentsMade, { ok: false }>['reason'],
     problem: string,
   ): PdfDocumentsMade => {
     debugLog(`[pdf] ${how.what}-refused reason=${reason} made=${made.length}`);
     const said =
-      made.length > 0
-        ? `${PdfPagesDocumentsCopy.stopped(made.length, parts.length)} ${problem}`
-        : problem;
+      made.length > 0 ? `${PdfPagesDocumentsCopy.stopped(made.length, of)} ${problem}` : problem;
     return { ok: false, reason, problem: said, made };
   };
-  if (parts.length === 0) return { ok: true, made };
-  if (parts.length > PDF_SPLIT_MAX_PARTS) return stopped('too-many', how.tooMany);
+  if (typeof planned !== 'function') {
+    if (planned.length === 0) return { ok: true, made };
+    if (planned.length > PDF_SPLIT_MAX_PARTS) return stopped('too-many', how.tooMany);
+  }
   const baked = await deps.bake();
   if (!baked.ok) return stopped('bake', bakeProblemOf(baked));
-  for (const { indexes, name } of parts) {
-    const bytes = await deps.keepPages(baked.bytes, indexes);
+  const parts: readonly PdfPagesKept[] | null =
+    typeof planned === 'function' ? await planned(baked.bytes) : planned;
+  if (!parts) return stopped('cut', PdfPagesDocumentsCopy.failed);
+  of = parts.length;
+  if (parts.length > PDF_SPLIT_MAX_PARTS) return stopped('too-many', how.tooMany);
+  for (const { indexes, name, bytes: kept } of parts) {
+    const bytes = kept ?? (await deps.keepPages(baked.bytes, indexes));
     if (!bytes) return stopped('cut', PdfPagesDocumentsCopy.failed);
     const stored = await deps.store(name, bytes);
     if (!stored.ok) return stopped(stored.refusal, PDF_ARRIVAL_COPY[stored.refusal]);

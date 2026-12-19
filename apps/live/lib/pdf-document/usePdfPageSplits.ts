@@ -5,11 +5,12 @@
 // Split read the top-level bookmarks, then open Split pages; Split makes the documents beside this one, which stays as
 // it is, and says what was made. A field that takes no value is answered under it; anything else stops it, said.
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { PdfEngine } from '@livedoc/pdf-documents';
+import type { PageName, PdfEngine } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { ReadPicture } from './download-pdf';
 import type { PdfHome } from './pdf-home';
+import { pdfPageRuns } from './pdf-page-extract';
 import { PAGES_SPLIT } from './pdf-menus';
 import {
   pdfSplitBookmarks,
@@ -25,15 +26,21 @@ import {
 } from './pdf-pages-documents';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
+const NONE: readonly PageName[] = [];
+
 type Ready = Pick<Extract<PdfDocumentOpen, { phase: 'ready' }>, 'pages'> & {
   readonly engine: Pick<PdfEngine, 'bake' | 'keepPages' | 'outline'>;
   readonly binding: Pick<Extract<PdfDocumentOpen, { phase: 'ready' }>['binding'], 'doc'>;
 };
 
-/** What Split pages is asked with: how many pages, and the top-level bookmarks it may split at. */
+/**
+ * What Split pages is asked with: how many pages, the top-level bookmarks it may split at, and the pages selected in
+ * the organise view as After pages takes them ("2-4, 7"), '' where none is.
+ */
 export type PdfSplitAsking = {
   readonly count: number;
   readonly bookmarks: readonly PdfSplitBookmark[];
+  readonly after: string;
 };
 
 export type PdfPageSplits = {
@@ -56,6 +63,7 @@ export function usePdfPageSplits({
   documentName,
   readStored,
   readPicture,
+  chosen = NONE,
   place,
   store: storeGiven,
   onProblem,
@@ -66,6 +74,8 @@ export function usePdfPageSplits({
   documentName: string;
   readStored: (() => Promise<Uint8Array<ArrayBuffer>>) | null;
   readPicture?: ReadPicture;
+  // The pages selected in the organise view: where After pages splits, as it opens.
+  chosen?: readonly PageName[];
   // This document: what a document made is filed beside, kept where it is.
   place: { readonly ownerId: string; readonly home: PdfHome; readonly documentId: string };
   // Stores a PDF document beside this one; by default as `place` says.
@@ -95,15 +105,21 @@ export function usePdfPageSplits({
       },
     );
     reading.current = false;
-    setAsking({ count: ready.pages.length, bookmarks: pdfSplitBookmarks(items, ready.pages) });
-  }, [offered, ready]);
+    const at = new Map(ready.pages.map(({ name }, index) => [name, index]));
+    const after = chosen.flatMap((name) => (at.has(name) ? [at.get(name)!] : []));
+    setAsking({
+      count: ready.pages.length,
+      bookmarks: pdfSplitBookmarks(items, ready.pages),
+      after: after.length > 0 ? pdfPageRuns(after) : '',
+    });
+  }, [offered, ready, chosen]);
 
   const split = useCallback(
     async (ask: PdfSplitAsk): Promise<string | null> => {
       if (!asking || !ready || !readStored || busy) return null;
       setBusy(true);
       const made = await splitPdfPages(
-        { ask, ...asking, documentName },
+        { ask, count: asking.count, bookmarks: asking.bookmarks, documentName },
         pdfPagesDeps({
           engine: ready.engine,
           doc: ready.binding.doc,

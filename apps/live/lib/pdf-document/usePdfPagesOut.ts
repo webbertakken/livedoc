@@ -46,7 +46,11 @@ export function usePdfPagesOut({
     chosen: organising.organise.chosen,
     remove: organising.deletes.remove,
   });
-  const splits = usePdfPageSplits({ ...shared, canSplit: offered });
+  const splits = usePdfPageSplits({
+    ...shared,
+    canSplit: offered,
+    chosen: organising.organise.chosen,
+  });
   const actions = useMemo(
     () => ({ ...organising.actions, ...extracts.actions, ...splits.actions }),
     [organising.actions, extracts.actions, splits.actions],
