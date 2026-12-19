@@ -48,6 +48,7 @@ import {
   PAGES_INSERT_BLANK,
   PAGES_INSERT_PDF,
   PAGES_INSERT_DOCUMENT,
+  PAGES_INSERT_CLIPBOARD,
   PAGES_REVERSE,
   ORGANISE_PAGES,
   PAGES_MOVE,
@@ -309,6 +310,8 @@ describe("a PDF document's menus and toolbar", () => {
     // "Inserting").
     PAGES_INSERT_PDF,
     PAGES_INSERT_DOCUMENT,
+    // usePdfInsertFromClipboard.ts: Pages > Insert > From the clipboard (organising-pages.md "Inserting").
+    PAGES_INSERT_CLIPBOARD,
     // usePdfPageCrops.ts: Pages > Crop… (organising-pages.md "Rotating, cropping and resizing").
     PAGES_CROP,
     // usePdfPageResizes.ts: Pages > Resize… (organising-pages.md "Rotating, cropping and resizing").

@@ -1956,7 +1956,7 @@ export const PDF_PAGES_ADDED = chart(
   'Added',
   'PDF Pages Inserted',
   'Pages inserted into a PDF document in Editing, by where they came from.',
-  { types: ['Pages.Blank', 'Pages.Pdf', 'Pages.LiveDoc'], rising: 'good' },
+  { types: ['Pages.Blank', 'Pages.Pdf', 'Pages.LiveDoc', 'Pages.Clipboard'], rising: 'good' },
 );
 
 // organising-pages.md "Deleting, extracting and replacing", "Splitting", "Combining files": new PDF documents made of a

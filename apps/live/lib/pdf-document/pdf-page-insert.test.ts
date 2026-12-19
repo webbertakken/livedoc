@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ADDED_LOOK,
+  AddedTextBox,
   Mark,
   PageCopy,
   PageName,
@@ -7,10 +9,16 @@ import {
   PdfChangeset,
   PdfLiveChanges,
   pageReplaceChanges,
+  type PageContent,
   type PageInfo,
 } from '@livedoc/pdf-documents';
 import type { BlobKey } from '@livedoc/document';
-import { duplicatePdfPages, insertBlankPdfPage, insertPdfFilePages } from './pdf-page-insert';
+import {
+  duplicatePdfPages,
+  insertBlankPdfPage,
+  insertClipboardPages,
+  insertPdfFilePages,
+} from './pdf-page-insert';
 import { pdfUndo } from './pdf-undo';
 
 // docs/specs/035-pdf-documents/organising-pages.md "Moving and duplicating", "Inserting", "Together", "Telemetry and
@@ -198,5 +206,47 @@ describe('insertPdfFilePages', () => {
     expect(order()[0]).toBe('n:id1');
     expect(order().at(-1)).toBe('n:id2');
     expect(insertPdfFilePages(inserting(), 1, 'end', FILE, [])).toBeNull();
+  });
+});
+
+describe('insertClipboardPages', () => {
+  const PICTURE = 'a'.repeat(64) as BlobKey;
+  const box = AddedTextBox.of({ at: { x: 72, y: 700 }, width: 400, size: 12, font: 'Arimo' }, [
+    { text: 'Copied words', look: ADDED_LOOK },
+  ]);
+
+  it('inserts a picture’s page of its size holding it, as one step, counted and logged', () => {
+    const { doc, undo, inserting, order } = person();
+    const content: PageContent = {
+      picture: { key: PICTURE, type: 'png', width: 800, height: 600 },
+      box: [0, 0, 600, 450],
+      turn: 0,
+    };
+    const inserted = insertClipboardPages(inserting(), 0, 'after', [{ size: [600, 450], content }]);
+    expect(inserted).toEqual({ ok: true, count: 1, name: 'n:id1', first: 1 });
+    expect(PdfLiveChanges.pagePlaces(doc).get('n:id1')?.from).toEqual({ size: [600, 450] });
+    expect(PdfLiveChanges.pageContents(doc).get('n:id1')).toEqual(content);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Pages.Clipboard');
+    undo.undo();
+    expect(order()).toEqual(STORED);
+    expect(PdfLiveChanges.pageContents(doc).size).toBe(0);
+  });
+
+  it('inserts pages of text, a box each, with their pages in one step', () => {
+    const { doc, undo, inserting, order } = person();
+    insertClipboardPages(inserting(), 2, 'end', [
+      { size: [400, 400], box },
+      { size: [400, 400], box },
+    ]);
+    expect(order().slice(-2)).toEqual(['n:id1', 'n:id2']);
+    const boxes = PdfLiveChanges.textBoxEdits(doc);
+    expect(boxes.map(({ page, object }) => [page, object])).toEqual([
+      ['n:id1', 'n:id3'],
+      ['n:id2', 'n:id4'],
+    ]);
+    expect(boxes[0]!.edit).toEqual(box);
+    undo.undo();
+    expect(order()).toEqual(STORED);
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
   });
 });

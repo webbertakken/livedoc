@@ -19,6 +19,10 @@ import { usePdfPageLabels, type PdfPageLabels } from './usePdfPageLabels';
 import { usePdfPageDeletes, type PdfPageDeletes } from './usePdfPageDeletes';
 import { usePdfPageInserts, type PdfPageInserts } from './usePdfPageInserts';
 import { usePdfInsertFromPdf, type PdfInsertFromPdf } from './usePdfInsertFromPdf';
+import {
+  usePdfInsertFromClipboard,
+  type PdfInsertFromClipboard,
+} from './usePdfInsertFromClipboard';
 import type { FieldPictureSend } from './pdf-field-picture';
 import { usePdfPageMoves, type PdfPageMoves } from './usePdfPageMoves';
 import { usePdfPageTurns, type PdfPageTurns } from './usePdfPageTurns';
@@ -36,6 +40,7 @@ export type PdfPageOrganising = {
   readonly labels: PdfPageLabels;
   readonly inserts: PdfPageInserts;
   readonly fromPdf: PdfInsertFromPdf;
+  readonly fromClipboard: PdfInsertFromClipboard;
   readonly organise: PdfOrganiseView;
   /** The Pages menu's actions. */
   readonly actions: OfficeActions;
@@ -93,6 +98,13 @@ export function usePdfPageOrganising({
     chosen,
     place,
   });
+  const fromClipboard = usePdfInsertFromClipboard({
+    ready,
+    inserts,
+    send: sendFile,
+    page,
+    chosen,
+  });
   const move = moves.canMove ? moves.move : null;
   const duplicate = inserts.canInsert ? inserts.duplicate : null;
   const store = useMemo(() => browserPagesHeld(), []);
@@ -118,6 +130,7 @@ export function usePdfPageOrganising({
       ...labels.actions,
       ...inserts.actions,
       ...fromPdf.actions,
+      ...fromClipboard.actions,
     }),
     [
       organise.actions,
@@ -130,6 +143,7 @@ export function usePdfPageOrganising({
       labels.actions,
       inserts.actions,
       fromPdf.actions,
+      fromClipboard.actions,
     ],
   );
   const thumbnails = useMemo(
@@ -153,6 +167,7 @@ export function usePdfPageOrganising({
     labels,
     inserts,
     fromPdf,
+    fromClipboard,
     organise,
     actions,
     thumbnails,
