@@ -38,7 +38,7 @@ const MORE: readonly OfficeEntry[] = [
 const BOX_STEP_PX = 16;
 
 const BUTTON =
-  'inline-flex h-row shrink-0 items-center gap-1 rounded-control px-2.5 text-body text-(--office-ink) outline-none touch-target-y hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 disabled:hover:bg-transparent';
+  'inline-flex h-row shrink-0 items-center gap-1 rounded-control px-3 text-body text-(--office-ink) outline-none touch-target-y hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 disabled:hover:bg-transparent';
 
 export function PdfOrganiseToolbar({
   organise,
@@ -101,7 +101,7 @@ export function PdfOrganiseToolbar({
           {problem}
         </p>
       ) : null}
-      <span aria-hidden="true" className="mx-1 h-5 w-px bg-(--office-line)" />
+      <span aria-hidden="true" className="mx-1 h-icon-title w-px bg-(--office-line)" />
       {OPERATIONS.map((operation) => (
         <button
           key={operation.id}
@@ -158,7 +158,7 @@ export function PdfOrganiseToolbar({
         <button
           type="button"
           onClick={() => organise.leave()}
-          className="inline-flex h-row items-center rounded-control bg-(--office-primary) px-3 text-body font-medium text-(--office-primary-ink) outline-none touch-target-y focus-visible:ring-2 focus-visible:ring-(--office-focus) focus-visible:ring-offset-2"
+          className="relative inline-flex h-row items-center rounded-control bg-(--office-primary) px-3 text-body font-medium text-(--office-primary-ink) outline-none touch-target-y focus-visible:ring-2 focus-visible:ring-(--office-focus) focus-visible:ring-offset-2"
         >
           {PdfOrganiseViewCopy.done}
         </button>
