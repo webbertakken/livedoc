@@ -5,7 +5,8 @@ pages by a thumbnail's drag and by Pages > Move to…, each one undo step, live 
 deleting the page in view by Pages > Delete, ⌘⇧D or Delete on its thumbnail, asked first where bookmarks or links point
 to it, its marks and threads kept for an undo, and its content gone from the baked file; rotating the page in view in
 the file by Pages > Rotate, shown and baked turned; duplicating the page in view by Pages > Duplicate or a thumbnail's
-⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; cutting, copying and pasting pages on the
+⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; inserting pages of a PDF file by Pages >
+Insert ▸ From a PDF…, its bookmarks left behind; cutting, copying and pasting pages on the
 thumbnails; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
 margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and
@@ -95,8 +96,30 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
 - Pages > Insert ▸ Blank page, or ⌘⌥B, asks where `(default)`: "Insert a blank page", with **After page 3**
   (chosen first), **Before page 3**, **At the start** and **At the end**, and **Insert** and **Cancel**. The insert
   is one undo step, said politely ("Blank page inserted after page 3."), and the view goes to the new page.
+- Pages > Insert ▸ From a PDF…, or Insert from a PDF in the organise view's toolbar, opens "Insert pages from a PDF"
+  `(default)`: **Choose a PDF…**, the computer's file chooser for one PDF, and the words "Or drop a PDF here."; a PDF
+  dropped on the dialog is taken as one chosen. Once read, the file's row shows its name and its pages ("Scan, 14
+  pages"), and the button reads **Choose another PDF…**; **Pages**, a range as Print takes ("1-3, 8"), empty for every
+  page and showing "All"; **Where**, as a blank page's, beside the page in view, or the last page selected in the
+  organise view; and **Insert** and **Cancel**.
+- Insert is dimmed until a file is read, and while it waits for its password `(default)`. A range's pages come in
+  their own order, each once; a range that is none is said under its field, as Print says it, and Insert refuses
+  until it is put right.
+- A protected file asks in its row as Combine files asks `(default)`: "Protected. Enter its password to insert it.",
+  a password field and **Unlock**, a wrong one "That password didn't open Scan."; a file that asks not to have its
+  pages organised asks its permissions password: "This PDF asks not to have its pages organised. Enter its permissions
+  password to insert it.", a wrong one "That password didn't lift Scan's limits.". The file is kept with its
+  protection lifted, so the password is used once and kept nowhere.
+- While the file is read, Choose a PDF… reads "Reading…"; while it is kept, Insert reads "Inserting…" and the dialog
+  waits `(default)`. The insert is one undo step, said politely ("3 pages inserted after page 3.", "14 pages inserted
+  at the end."), and the view goes to the first new page.
+- The file is a blob of the document, kept once however often it is inserted; each page inserted is an entry naming
+  it and the page's place in it ([Live editing and storage](live-editing-and-storage.md#the-layout)). All the pages of
+  one insert take one copy number, the next not yet taken, as a duplicate's do `(default)`.
+- From a PDF is offered where the deployment keeps files `(default)`: a document in This Browser keeps it there.
 - Inserted pages bring their own marks, fields (renamed where a name clashes), links, and their bookmarks as a branch
-  under a bookmark named for the file, where **Include bookmarks** is ticked.
+  under a bookmark named for the file, where **Include bookmarks** is ticked. Include bookmarks is not built: an
+  inserted file's bookmarks stay behind.
 - The pages inserted from another file are a blob named in the change: the other file's bytes are held, and the
   bake copies its pages across ([Live editing and storage](live-editing-and-storage.md#storage)).
 - **Combine files** (Pages > Combine files…) takes several PDFs and LiveDoc documents, lets their order and page
@@ -405,6 +428,15 @@ An office file joins once it is open in LiveDoc.
   page's, each renamed: `<page name>-<a hash of the mark's own name>`, so the live changes name them alike in every
   reader `(default)`. Its fields are copies of the page's fields, each a field of its own under the same parent,
   renamed as "Moving and duplicating" says, their widgets' appearances copied with them.
+- **A page of another file** is copied from the file's blob as Combine files copies a file's pages `(default)`: its
+  content, fonts and pictures, shared with the other pages of the same file and copy number; its marks and links,
+  each renamed as a copy's are, by its own name or its object number in the file; its fields, a field whose name the
+  file it joins holds renamed "name#<copy>" ("name#<copy>-2" where that is taken too), a signature field emptied; a
+  link to a named place led to the place's page and spot; its PDF layers joined. Its structure, page labels,
+  bookmarks, open action and properties stay behind. The pages of other files are written before the other inserted
+  pages, by copy number and then page name, so every reader names their fields alike.
+- A page of a file whose bytes are not to hand is counted `lost`: the bake is refused as for a picture missing, and
+  the pages shown stay as they were until the file is read.
 - A tagged file keeps each page's structure with the page; a deleted page takes its own with it
   ([Accessibility](accessibility.md#what-a-written-file-keeps)).
 - **Page labels are written anew** in the live order, each range at its first page's place, where a range was set
@@ -512,39 +544,46 @@ Labelled|Reversed>`,
     file lacks;
   - a bake that removes pages,
     `[pdf] pages-removed count=<n> fields=<n> links=<n> bookmarks=<n> places=<n> other=<n>`;
-  - another person's delete of the page in view, `[pdf] page-deleted-here`.
+  - another person's delete of the page in view, `[pdf] page-deleted-here`;
+  - `[pdf] insert-file-refused reason=<not-a-pdf|file-too-large|unreadable|wrong-password|files-full|failed>` as Insert
+    from a PDF leaves a file out or keeps it waiting, and `[pdf] insert-file pages=<n> bytes=<n> ms=<n>` as it is kept;
+  - the engine, as pages of other files are written in, `[pdf] pages-inserted-files files=<n> pages=<n> renamed=<n>`,
+    and the surface, for a file not read, `[pdf] pages-file-unread count=<n>`.
 
 ## Errors
 
-| When                           | A person sees                                                                                      |
-| ------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Deleting every page            | "A PDF needs at least one page."                                                                   |
-| Someone deletes the page shown | "Ada deleted this page.", the view on the next                                                     |
-| A range that names no page     | "There are no pages 40-50. This PDF has 14 pages."                                                 |
-| A range of one page, not there | "There is no page 40. This PDF has 14 pages." `(default)`                                          |
-| Select pages takes no range    | "Pages like 1-3, 8, odd, even or landscape." `(default)`                                           |
-| The inserted file is protected | Its password is asked, as on opening                                                               |
-| The inserted file is not a PDF | "Choose a PDF file, or a LiveDoc document."                                                        |
-| The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file."                   |
-| Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                                          |
-| Margins leave too little       | "These margins leave too little of page 3." `(default)`                                            |
-| A page side out of bounds      | "A page's sides are 1.1 to 5,080 mm." `(default)`                                                  |
-| Start at is no number in range | "Start at a whole number from 1 to 99,999." `(default)`                                            |
-| Page labels names no page      | "There is no page 40. This PDF has 14 pages." `(default)`                                          |
-| Page labels' From after to     | "The first page comes after the last." `(default)`                                                 |
-| A margin that is no number     | "Margins are numbers of millimetres, 0 or more." `(default)`                                       |
-| Past the most pages a PDF has  | "A PDF holds at most 100,000 pages." `(default)`                                                   |
-| A paste with nothing held      | "Cut a page or copy one first." `(default)`                                                        |
-| Splitting too many documents   | "Split makes at most 500 PDF documents at once. Choose more pages a document." `(default)`         |
-| A split that makes one         | "This makes one PDF document. Choose fewer pages a document, or more places to split." `(default)` |
-| Most MB a document not a size  | "Most MB a document is a number from 0.1 to 100." `(default)`                                      |
-| Pages a document not a number  | "Pages a document is a whole number, 1 or more." `(default)`                                       |
-| Extracting too many documents  | "Extract makes at most 500 PDF documents at once." `(default)`                                     |
-| An extract stopped part way    | "3 of 12 PDF documents were made." and what refused the next `(default)`                           |
-| Combining too many files       | "Combine takes at most 100 files." `(default)`                                                     |
-| Combining too many bytes       | "Combine takes at most 500 MB of files at once." `(default)`                                       |
-| A file to combine is no PDF    | "notes.txt is not a PDF." `(default)`                                                              |
-| A file that cannot be combined | "Scan couldn't be combined. Remove it, or try again." `(default)`                                  |
-| A document with nothing to add | "Nothing in this document can be combined." `(default)`                                            |
-| A document that is not written | "Roadmap couldn't be written as a PDF." `(default)`                                                |
-| A document that cannot be read | "This document couldn't be read.", with Try again `(default)`                                      |
+| When                           | A person sees                                                                                                    |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Deleting every page            | "A PDF needs at least one page."                                                                                 |
+| Someone deletes the page shown | "Ada deleted this page.", the view on the next                                                                   |
+| A range that names no page     | "There are no pages 40-50. This PDF has 14 pages."                                                               |
+| A range of one page, not there | "There is no page 40. This PDF has 14 pages." `(default)`                                                        |
+| Select pages takes no range    | "Pages like 1-3, 8, odd, even or landscape." `(default)`                                                         |
+| The inserted file is protected | Its password is asked in its row, as Combine files asks it                                                       |
+| The inserted file is too large | "scan.pdf is larger than 100 MB, the most LiveDoc holds for one file." `(default)`                               |
+| The inserted file is unread    | "scan.pdf couldn't be read." `(default)`                                                                         |
+| The inserted file is not kept  | "Your files are full. Free some space, then try again.", else "The PDF couldn't be kept. Try again." `(default)` |
+| The inserted file is not a PDF | "Choose a PDF file, or a LiveDoc document."                                                                      |
+| The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file."                                 |
+| Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                                                        |
+| Margins leave too little       | "These margins leave too little of page 3." `(default)`                                                          |
+| A page side out of bounds      | "A page's sides are 1.1 to 5,080 mm." `(default)`                                                                |
+| Start at is no number in range | "Start at a whole number from 1 to 99,999." `(default)`                                                          |
+| Page labels names no page      | "There is no page 40. This PDF has 14 pages." `(default)`                                                        |
+| Page labels' From after to     | "The first page comes after the last." `(default)`                                                               |
+| A margin that is no number     | "Margins are numbers of millimetres, 0 or more." `(default)`                                                     |
+| Past the most pages a PDF has  | "A PDF holds at most 100,000 pages." `(default)`                                                                 |
+| A paste with nothing held      | "Cut a page or copy one first." `(default)`                                                                      |
+| Splitting too many documents   | "Split makes at most 500 PDF documents at once. Choose more pages a document." `(default)`                       |
+| A split that makes one         | "This makes one PDF document. Choose fewer pages a document, or more places to split." `(default)`               |
+| Most MB a document not a size  | "Most MB a document is a number from 0.1 to 100." `(default)`                                                    |
+| Pages a document not a number  | "Pages a document is a whole number, 1 or more." `(default)`                                                     |
+| Extracting too many documents  | "Extract makes at most 500 PDF documents at once." `(default)`                                                   |
+| An extract stopped part way    | "3 of 12 PDF documents were made." and what refused the next `(default)`                                         |
+| Combining too many files       | "Combine takes at most 100 files." `(default)`                                                                   |
+| Combining too many bytes       | "Combine takes at most 500 MB of files at once." `(default)`                                                     |
+| A file to combine is no PDF    | "notes.txt is not a PDF." `(default)`                                                                            |
+| A file that cannot be combined | "Scan couldn't be combined. Remove it, or try again." `(default)`                                                |
+| A document with nothing to add | "Nothing in this document can be combined." `(default)`                                                          |
+| A document that is not written | "Roadmap couldn't be written as a PDF." `(default)`                                                              |
+| A document that cannot be read | "This document couldn't be read.", with Try again `(default)`                                                    |

@@ -14,6 +14,7 @@ import {
   PAGES_DUPLICATE,
   PAGES_EXTRACT,
   PAGES_INSERT_BLANK,
+  PAGES_INSERT_PDF,
   PAGES_LABELS,
   PAGES_MOVE,
   PAGES_RESIZE,
@@ -27,6 +28,7 @@ import { OfficePopup } from '@/components/office/OfficePopup';
 /** The toolbar's operations, built ones only, each the Pages menu's item it runs. */
 const OPERATIONS = [
   { id: PAGES_INSERT_BLANK, label: 'Insert blank page', always: true },
+  { id: PAGES_INSERT_PDF, label: 'Insert from a PDF', always: true },
   { id: PAGES_DELETE, label: 'Delete' },
   { id: PAGES_EXTRACT, label: 'Extract' },
   { id: PAGES_DUPLICATE, label: 'Duplicate' },

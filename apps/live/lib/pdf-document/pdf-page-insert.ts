@@ -1,6 +1,6 @@
 // Pages inserted (docs/specs/035-pdf-documents/organising-pages.md "Moving and duplicating", "Inserting", "Together"):
-// a duplicate of each page named, or a blank page, put at a gap of the live order, each under a fresh page name with
-// its rank and where it came from, as one change and one undo step. A duplicate's own changes are copied to its name in
+// a duplicate of each page named, a blank page, or pages of another PDF, put at a gap of the live order, each under a
+// fresh page name with its rank and where it came from, as one change and one undo step. A duplicate's own changes are copied to its name in
 // the same change: its marks, the deletions of the file's marks and links on it, its edits and its turn; its field
 // copies take the document's next copy number. A PDF holds at most `PDF_MAX_PAGES` pages.
 import {
@@ -16,6 +16,7 @@ import {
   type PageName,
   type PdfChange as Change,
 } from '@livedoc/pdf-documents';
+import type { BlobKey } from '@livedoc/document';
 import type * as Y from 'yjs';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
@@ -145,5 +146,32 @@ export function insertBlankPdfPage(
     { from: PageSource.blank(like.width, like.height) },
   ]);
   if (inserted?.ok) track('Pdf', 'Added', 'Pages.Blank');
+  return inserted;
+}
+
+/**
+ * Inserts the pages at `indexes` of the PDF kept as `file`, in that order, at `where` beside the page at `index` in the
+ * live order, as one step; all of them take the document's next copy number (organising-pages.md "Inserting").
+ */
+export function insertPdfFilePages(
+  inserting: PdfPagesInserting,
+  index: number,
+  where: BlankPagePlace,
+  file: BlobKey,
+  indexes: readonly number[],
+): PdfPagesInserted | null {
+  const { pages } = inserting;
+  const here = pages[index];
+  if (!here) return null;
+  const gap = { after: index + 1, before: index, start: 0, end: pages.length }[where];
+  const copy = PageCopy.nextCopy(PdfLiveChanges.pagePlaces(inserting.doc));
+  const inserted = insert(
+    inserting,
+    gap,
+    here.name,
+    'insert',
+    indexes.map((at) => ({ from: { file, index: at }, copy })),
+  );
+  if (inserted?.ok) track('Pdf', 'Added', 'Pages.Pdf');
   return inserted;
 }

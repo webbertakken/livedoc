@@ -16,10 +16,16 @@ import {
   type PdfObject,
 } from '@libpdf/core';
 import type { PdfEngineLog } from '../engine-contract';
-import { PDF_MAX_TREE_DEPTH } from '../limits';
 import { PageCopy } from '../page-copy';
 import { PageName } from '../page-name';
 import type { InsertedPage } from '../page-order';
+import { inherited } from './inherited';
+import {
+  filePageGroups,
+  writeFilePages,
+  type FilePageGroup,
+  type FilePagesWritten,
+} from './insert-file-pages';
 import { openWriter } from './writer';
 
 /** What an insert wrote: the inserted pages' names by their object numbers, and counts for its fingerprint. */
@@ -30,8 +36,10 @@ export type PagesInserted = {
   readonly blank: number;
   readonly fields: number;
   readonly marks: number;
-  /** Copies whose page the file does not hold. */
+  /** Copies whose page the file does not hold, and pages of files not to hand. */
   readonly lost: number;
+  /** The pages of other files written. */
+  readonly files: FilePagesWritten;
 };
 
 /** What a page takes from the pages above it where it does not say (ISO 32000-2, 7.7.3.4). */
@@ -76,17 +84,6 @@ const dictOf = (pdf: PDF, value: PdfObject | undefined): PdfDict | null => {
   const read = resolve(pdf, value);
   return read instanceof PdfDict ? read : null;
 };
-
-/** A property the dictionary or one above it in its tree holds, by `Parent`; undefined where none does. */
-export function inherited(pdf: PDF, dict: PdfDict, key: string): PdfObject | undefined {
-  let at: PdfDict | null = dict;
-  for (let depth = 0; at && depth < PDF_MAX_TREE_DEPTH; depth += 1) {
-    const value = at.get(key);
-    if (value !== undefined) return value;
-    at = dictOf(pdf, at.get('Parent'));
-  }
-  return undefined;
-}
 
 /** A stream copied whole, its dictionary and its bytes as they are, as a new object. */
 function copyStream(pdf: PDF, value: PdfObject | undefined): PdfObject | undefined {
@@ -280,6 +277,7 @@ export function insertPages(
   pdf: PDF,
   own: readonly PageName[],
   inserted: readonly InsertedPage[],
+  groups: readonly FilePageGroup[] = [],
 ): PagesInserted {
   const refs = new Map<PageName, PdfRef>(
     pdf.getPages().flatMap((page, at) => {
@@ -288,13 +286,16 @@ export function insertPages(
     }),
   );
   const names = new Map<number, PageName>();
+  // organising-pages.md "In the file": the pages of other files first, by copy number and page name.
+  const files = writeFilePages(pdf, groups, refs, names);
   let copies = 0;
   let blank = 0;
-  let lost = 0;
-  let fields = 0;
-  let marks = 0;
+  let lost = files.lost;
+  let fields = files.renamed;
+  let marks = files.marks;
   for (const { name, from, copy } of inserted) {
     let ref: PdfRef | null;
+    if ('file' in from) continue;
     if ('size' in from) {
       const page = pdf.addPage({ width: from.size[0], height: from.size[1] });
       // Upright whatever the tree above it says: a blank page is the size it was asked to be, as shown.
@@ -318,7 +319,16 @@ export function insertPages(
     refs.set(name, ref);
     names.set(ref.objectNumber, name);
   }
-  return { names, count: blank + copies, copies, blank, fields, marks, lost };
+  return {
+    names,
+    count: blank + copies + files.pages,
+    copies,
+    blank,
+    fields,
+    marks,
+    lost,
+    files,
+  };
 }
 
 /** The names of a file's pages in its order: each inserted page by `names`, every other by its object number. */
@@ -337,6 +347,7 @@ export async function withInsertedPages(
   password: string | null,
   pick: (own: readonly PageName[]) => readonly InsertedPage[],
   log: PdfEngineLog = () => {},
+  files: ReadonlyMap<string, Uint8Array> = new Map(),
 ): Promise<{ readonly bytes: Uint8Array<ArrayBuffer>; readonly inserted: PagesInserted } | null> {
   const none: PagesInserted = {
     names: new Map(),
@@ -346,13 +357,19 @@ export async function withInsertedPages(
     fields: 0,
     marks: 0,
     lost: 0,
+    files: { pages: 0, files: 0, renamed: 0, marks: 0, lost: 0 },
   };
   const pdf = await openWriter(stored, password);
   if (!pdf) return null;
   const own = pageNamesOf(pdf, new Map());
   const inserted = pick(own);
   if (inserted.length === 0) return { bytes: stored, inserted: none };
-  const written = insertPages(pdf, own, inserted);
+  const groups = await filePageGroups(inserted, files);
+  const written = insertPages(pdf, own, inserted, groups);
+  if (groups.length > 0)
+    log(
+      `[pdf] pages-inserted-files files=${written.files.files} pages=${written.files.pages} renamed=${written.files.renamed}`,
+    );
   const { count, copies, blank, fields, marks, lost } = written;
   log(
     `[pdf] pages-inserted count=${count} copies=${copies} blank=${blank} fields=${fields} marks=${marks} lost=${lost}`,

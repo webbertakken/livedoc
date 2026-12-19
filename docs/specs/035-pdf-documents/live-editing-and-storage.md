@@ -66,12 +66,15 @@ writes one shape `(default)`:
   ([Organising pages](organising-pages.md#together)). An entry with a `rank` that is no rank is read as standing at
   its own rank; a `deletedBy` that is no name, longer than a mark's author, is read as none.
 - **An inserted page** is put under a fresh page name (`n:<id>`): `rank`; `from`, where it came from: `{ page }`, a
-  copy of that page of this document by its page name, as that page's entry and the stored file have it, or
-  `{ size: [width, height] }`, a blank page of that size in points; and, for a copy, `copy`, the number its field
-  copies take ([Organising pages](organising-pages.md#moving-and-duplicating)) `(default)`. It stands where its `from`
-  leads, through copies of copies, to a stored page or a size; an entry without a rank, a `from` that leads nowhere or
-  round to itself, a size outside `PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS`, or a `copy` that is no whole number
-  from 2 is read as no page. Deleting it sets `deleted` as for any page; it stays a source for its copies.
+  copy of that page of this document by its page name, as that page's entry and the stored file have it;
+  `{ size: [width, height] }`, a blank page of that size in points; or `{ file, index }`, the page at `index` (from 0)
+  of another PDF, `file` its blob's key ([Organising pages](organising-pages.md#inserting)); and, for a copy or a page
+  of another file, `copy`, the number its field copies take
+  ([Organising pages](organising-pages.md#moving-and-duplicating)) `(default)`. It stands where its `from`
+  leads, through copies of copies, to a stored page, a size or a file; an entry without a rank, a `from` that leads
+  nowhere or round to itself, a size outside `PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS`, a `file` that is no
+  blob key, an `index` that is no whole number below `PDF_MAX_PAGES`, or a `copy` that is no whole number from 2 is
+  read as no page. Deleting it sets `deleted` as for any page; it stays a source for its copies.
 - **A page label range** set here is its first page's entry's `label`: `{ style, prefix, start }`, `style` one of
   `1`, `i`, `I`, `a`, `A` or `none`, `prefix` text of at most `PDF_PAGE_LABEL_MAX_PREFIX_CHARS`, `start` a whole number
   from 1 to `PDF_PAGE_LABEL_MAX_START`; or `false`, where a range of the stored file starting at that page is taken

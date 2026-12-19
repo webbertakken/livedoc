@@ -1153,6 +1153,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Pages.BoxSet':
     'Someone set the trim, bleed or art box of pages of a PDF document, under Advanced in Crop pages, in Editing.',
   'Pdf|Added|Pages.Blank': 'Someone inserted a blank page into a PDF document, in Editing.',
+  'Pdf|Added|Pages.Pdf':
+    'Someone inserted pages of a PDF file into a PDF document, by Insert from a PDF, in Editing.',
   'Pdf|Changed|Text.Split':
     'Someone split a text box of a PDF page’s own text in two at the caret, in Editing.',
   'Pdf|Changed|Text.Joined':
