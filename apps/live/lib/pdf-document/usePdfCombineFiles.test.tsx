@@ -46,6 +46,7 @@ function documentsOf(extra: Partial<CombineDocumentDeps> = {}) {
     bake: vi.fn(async () => ({ ok: true as const, bytes: Uint8Array.of(6, 6, 6) })),
     loadTab: vi.fn(async () => ({ id: 'flow', name: 'Flow', elements: [] }) as never),
     writeCanvas: vi.fn(async () => Uint8Array.of(7)),
+    writeSpreadsheet: vi.fn(async () => Uint8Array.of(9)),
     ...extra,
   } satisfies CombineDocumentDeps;
 }

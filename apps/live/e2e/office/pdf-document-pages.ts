@@ -53,6 +53,8 @@ export async function dropPdf(
   } = {},
 ): Promise<void> {
   if (asTheFileSays) await page.evaluate(keepPagesAsTheyAre);
+  // The Explorer takes a drop only once its pane has said where files land.
+  await expect(page.locator('html[data-explorer-takes-files]')).toBeAttached({ timeout: 30_000 });
   const transfer = await page.evaluateHandle(
     ({ fileName, base64 }) => {
       const binary = atob(base64);

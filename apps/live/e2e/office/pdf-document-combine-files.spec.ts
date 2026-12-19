@@ -136,3 +136,51 @@ test('Add a LiveDoc document joins another PDF document as its bake and a canvas
   ]);
   expectNoPageErrors(pageErrors);
 });
+
+test('Add a LiveDoc document joins a spreadsheet as one row, every sheet as its Download > PDF writes them', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/new?kind=spreadsheet');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator('[data-spreadsheet-surface="ready"]')).toBeVisible();
+  const name = (await page.getByRole('heading', { level: 1 }).textContent())!.trim();
+  const nameBox = page.getByRole('textbox', { name: 'Name box' });
+  await nameBox.fill('A1');
+  await nameBox.press('Enter');
+  await page.keyboard.type('Budget line');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('grid').locator('[data-sheet-cells]')).toContainText('Budget line');
+  await expect(page.locator('[data-save-status]').first()).toHaveAttribute(
+    'data-save-status',
+    'saved',
+  );
+
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Contract.pdf', await textPdf(2), { byAddress: true });
+  await pageOneDrawn(page);
+  const source = page.url();
+  await (await officeMenuItem(page, ['Pages', 'Combine files…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Combine files' });
+  await dialog.getByRole('button', { name: 'Add a LiveDoc document…' }).click();
+  const chooser = page.getByRole('dialog', { name: 'Add a LiveDoc document' });
+  await chooser.getByRole('button', { name: new RegExp(name) }).click();
+  await expect(dialog.getByRole('listitem', { name }).getByText('1 page')).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.screenshot({ path: test.info().outputPath('pdf-combine-spreadsheet.png') });
+  await dialog.getByRole('button', { name: 'Combine' }).click();
+
+  await page.waitForURL((url) => url.href !== source && /\/document\//.test(url.pathname), {
+    timeout: 30_000,
+  });
+  await pageOneDrawn(page);
+  const texts = await pageTextsOf(new Uint8Array(await downloadedPdf(page)));
+  expect(texts).toHaveLength(3);
+  expect(texts[2]).toContain('Budget line');
+  expectNoPageErrors(pageErrors);
+});

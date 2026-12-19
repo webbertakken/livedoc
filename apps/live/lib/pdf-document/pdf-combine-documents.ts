@@ -1,8 +1,9 @@
 // LiveDoc documents joining Combine files (docs/specs/035-pdf-documents/organising-pages.md "Combining files"): which
 // of a document's tabs may be combined, what its row is named, and each written as PDF as it joins. A PDF document
 // is its bake, every live change in it, made by an engine of its own, or its stored file where nobody changed it; a
-// protected one waits for its password before it is baked. A canvas tab is as Download as PDF writes it.
-import type { TabSummary } from '@livedoc/api-schema';
+// protected one waits for its password before it is baked. A canvas tab is as Download as PDF writes it; a
+// spreadsheet, every sheet of it as one row, as its Download > PDF writes them.
+import type { LiveDoc, TabSummary } from '@livedoc/api-schema';
 import { tabKindOf, type BlobKey, type Tab } from '@livedoc/document';
 import { PdfLiveChanges, type PdfEngine } from '@livedoc/pdf-documents';
 import { apiLoadDocument } from '@/lib/api/documents';
@@ -14,13 +15,14 @@ import { bakePictures } from './download-pdf';
 import { startPdfEngineWorker } from './pdf-engine-client';
 import { pdfReadsOf } from './pdf-home';
 
-/** How a tab is written as PDF to join (text documents and spreadsheets join in a later slice). */
-export type CombineDocumentKind = 'pdf' | 'canvas';
+/** How a tab is written as PDF to join (text documents join in a later slice). */
+export type CombineDocumentKind = 'pdf' | 'canvas' | 'spreadsheet';
 
 const KINDS: Readonly<Record<string, CombineDocumentKind>> = {
   pdf: 'pdf',
   diagram: 'canvas',
   'event-storming': 'canvas',
+  sheet: 'spreadsheet',
 };
 
 /** How `tab` is written as PDF to join, or null where it may not be combined. */
@@ -29,9 +31,14 @@ export function combineDocumentKind(tab: TabSummary): CombineDocumentKind | null
   return KINDS[tabKindOf(tab)] ?? null;
 }
 
-/** The tabs of a document that may be combined, in the tab list's order. */
-export function combineDocumentTabs(tabs: readonly TabSummary[]): TabSummary[] {
-  return tabs.filter((tab) => combineDocumentKind(tab) !== null);
+/**
+ * The tabs of a document that may be combined, in the tab list's order. A spreadsheet is one, its first sheet's tab
+ * standing for every sheet, and its other tabs none; a sheet tab of any other document is none.
+ */
+export function combineDocumentTabs(document: Pick<LiveDoc, 'tabs' | 'workbook'>): TabSummary[] {
+  const sheet = (tab: TabSummary) => combineDocumentKind(tab) === 'spreadsheet';
+  if (document.workbook) return document.tabs.filter(sheet).slice(0, 1);
+  return document.tabs.filter((tab) => combineDocumentKind(tab) !== null && !sheet(tab));
 }
 
 /** A row's name: the document's, "Roadmap"; one of several tabs of it, "Roadmap, Overview". */
@@ -79,6 +86,10 @@ export type CombineDocumentDeps = {
     tab: Tab,
     source: CombineDocumentSource,
   ) => Promise<Uint8Array<ArrayBuffer>>;
+  /** A spreadsheet, every sheet of it, as its Download > PDF writes them; null where it makes no PDF. */
+  readonly writeSpreadsheet: (
+    source: CombineDocumentSource,
+  ) => Promise<Uint8Array<ArrayBuffer> | null>;
 };
 
 /** Writes the chosen tab as PDF; each one written, and each that could not be read or written, is logged. */
@@ -103,6 +114,14 @@ export async function writeCombineDocument(
     debugLog('[pdf] combine-document-unread what=tab', String(error));
     return { ok: false, reason: 'unread' };
   };
+  if (kind === 'spreadsheet') {
+    // What cannot be read throws; what is read but makes no PDF is null.
+    const bytes = await deps.writeSpreadsheet(source).catch((error: unknown) => unread(error));
+    if (bytes instanceof Uint8Array) return written(bytes, false, null);
+    if (bytes !== null) return bytes;
+    debugLog('[pdf] combine-file-refused reason=unwritten');
+    return { ok: false, reason: 'unwritten' };
+  }
   if (kind === 'canvas') {
     const tab = await deps.loadTab(source).catch(() => null);
     if (!tab) return unread('no tab');
@@ -146,7 +165,7 @@ export async function readCombineDocumentTabs(
 ): Promise<TabSummary[] | null> {
   try {
     const loaded = await apiLoadDocument(ownerId, documentId);
-    if (loaded) return combineDocumentTabs(loaded.tabs);
+    if (loaded) return combineDocumentTabs(loaded);
     debugLog('[pdf] combine-document-unread what=document', 'gone');
   } catch (error) {
     debugLog('[pdf] combine-document-unread what=document', String(error));
@@ -171,6 +190,9 @@ export function browserCombineDocuments(): CombineDocumentDeps {
     // The canvas renderer loads only when a canvas joins: the PDF surface carries none of it.
     writeCanvas: async (tab, source) =>
       (await import('./pdf-combine-canvas')).combineCanvasPdf(tab, source),
+    // As the canvas renderer, the spreadsheet's print loads only when a spreadsheet joins.
+    writeSpreadsheet: async (source) =>
+      (await import('./pdf-combine-spreadsheet')).combineSpreadsheetPdf(source),
   };
 }
 
