@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { BackBar } from '@/components/primitives/BackBar';
 import { Button, trustedHtml, Switch } from '@livedoc/ui';
 import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
+import { IMAGE_EXPORT_FIRST } from '@/lib/export-tab';
 import { track } from '@/lib/telemetry';
 
 // The options-and-download second screen for an image export format
@@ -44,13 +45,13 @@ export function ImageExportPanel({
 }) {
   // Isometric export (docs/specs/008-canvas/isometric-view.md / 48): tilt the rendered image into the editor's
   // isometric projection. Off by default — the standard export is flat top-down.
-  const [isometric, setIsometric] = useState(false);
+  const [isometric, setIsometric] = useState<boolean>(IMAGE_EXPORT_FIRST.isometric);
   // Backdrop pattern (docs/specs/010-palette/style-presets.md): paint the tab's grid / dots / … pattern. On by
   // default so the export matches the canvas; switch off for a clean backdrop.
-  const [pattern, setPattern] = useState(true);
+  const [pattern, setPattern] = useState<boolean>(IMAGE_EXPORT_FIRST.pattern);
   // Hidden layers (docs/specs/006-document/layers.md): include layers the user has hidden. Off by
   // default — what you see is what you export.
-  const [hiddenLayers, setHiddenLayers] = useState(false);
+  const [hiddenLayers, setHiddenLayers] = useState<boolean>(IMAGE_EXPORT_FIRST.hiddenLayers);
 
   // Rebuild the preview only when an option or the loaded assets change.
   const previewSvg = useMemo(

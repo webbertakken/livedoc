@@ -3,14 +3,24 @@
 // Combining files on a PDF's surface (docs/specs/035-pdf-documents/organising-pages.md "Combining files"; "Share
 // roles"): an Editor's or a Participant's where they may copy out and the file lets its pages be organised, as Extract
 // is. Pages > Combine files… opens the list with this PDF first; files chosen or dropped are weighed, read and asked
-// for their passwords as they join; Combine makes the new document beside this one and opens it. What the list leaves
+// for their passwords as they join; a LiveDoc document's tab is written as PDF as it joins (a PDF document baked by an
+// engine of its own, after its password where it asks one); Combine makes the new document beside this one and opens it. What the list leaves
 // out, and what stops a combine, is said in the dialog, which stays open to put it right.
 import { useCallback, useMemo, useRef, useState } from 'react';
+import type { TabSummary } from '@livedoc/api-schema';
 import { isPdfBytes, type PdfEngine } from '@livedoc/pdf-documents';
 import { assignAppLocation } from '@/lib/app-location';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { ReadPicture } from './download-pdf';
+import {
+  browserCombineDocuments,
+  combineDocumentRowName,
+  readCombineDocumentTabs,
+  writeCombineDocument,
+  type CombineBakeWaiting,
+  type CombineDocumentDeps,
+} from './pdf-combine-documents';
 import { pdfNameFromFile, UNTITLED_PDF } from './open-pdf-file';
 import {
   combineFilesAdmitted,
@@ -52,6 +62,16 @@ export type PdfCombineFiles = {
   readonly said: string;
   readonly ask: () => void;
   readonly add: (files: readonly File[]) => Promise<void>;
+  /** The person, and this document, which Add a LiveDoc document… leaves out. */
+  readonly place: { readonly ownerId: string; readonly documentId: string };
+  /** A document's tabs that may be combined; null where it cannot be read. */
+  readonly documentTabs: (documentId: string) => Promise<readonly TabSummary[] | null>;
+  /** A LiveDoc document's tab joins, written as PDF; `several`: one of several tabs of it that may. */
+  readonly addDocument: (
+    document: { readonly id: string; readonly name: string },
+    tab: TabSummary,
+    several: boolean,
+  ) => Promise<void>;
   readonly unlock: (id: string, password: string) => Promise<void>;
   readonly range: (id: string, typed: string) => void;
   readonly move: (id: string, by: -1 | 1) => void;
@@ -69,6 +89,8 @@ export function usePdfCombineFiles({
   place,
   store: storeGiven,
   open = openDocument,
+  documents: documentsGiven,
+  documentTabs: documentTabsGiven,
 }: {
   ready: Ready | null;
   // An Editor or a Participant, where they may copy out and the file lets its pages be organised.
@@ -80,6 +102,8 @@ export function usePdfCombineFiles({
   place: { readonly ownerId: string; readonly home: PdfHome; readonly documentId: string };
   store?: PdfPagesDeps['store'];
   open?: (documentId: string) => void;
+  documents?: CombineDocumentDeps;
+  documentTabs?: PdfCombineFiles['documentTabs'];
 }): PdfCombineFiles {
   const { ownerId, home, documentId } = place;
   const store = useMemo(
@@ -93,6 +117,13 @@ export function usePdfCombineFiles({
   const [said, setSaid] = useState('');
   // The list as it stands, for the reads that finish after it changed.
   const latest = useRef<readonly CombineRow[]>([]);
+  // A PDF document's bake that waits for its password, by its row.
+  const waitingBakes = useRef(new Map<string, CombineBakeWaiting>());
+  const documents = useMemo(() => documentsGiven ?? browserCombineDocuments(), [documentsGiven]);
+  const documentTabs = useMemo(
+    () => documentTabsGiven ?? ((id: string) => readCombineDocumentTabs(ownerId, id)),
+    [documentTabsGiven, ownerId],
+  );
   const nextId = useRef(0);
   const offered = canCombine && readStored !== null && ready !== null;
 
@@ -149,18 +180,99 @@ export function usePdfCombineFiles({
     [ready, update],
   );
 
+  /** A waiting PDF document baked with its password: its row read again from the bake, or null where none is made. */
+  const bakeUnlocked = useCallback(
+    async (
+      row: CombineRow,
+      waiting: CombineBakeWaiting,
+      password: string,
+    ): Promise<CombineRow | null> => {
+      const baked = await documents.bake(waiting, password);
+      if (!baked.ok || !ready) {
+        if (!baked.ok)
+          debugLog(
+            `[pdf] combine-file-refused reason=${baked.reason === 'password' ? 'wrong-password' : 'unwritten'}`,
+          );
+        return null;
+      }
+      waitingBakes.current.delete(row.id);
+      const facts = await ready.engine.fileFacts(baked.bytes, password);
+      return {
+        ...combineRowUnlocked(row, password, facts),
+        bytes: baked.bytes,
+        size: baked.bytes.byteLength,
+      };
+    },
+    [documents, ready],
+  );
+
   const unlock = useCallback(
     async (id: string, password: string) => {
       const row = latest.current.find((each) => each.id === id);
       if (!ready || !row?.bytes || !row.lock) return;
       const facts = await ready.engine.fileFacts(row.bytes, password);
-      update(
-        latest.current.map((each) =>
-          each.id === id ? combineRowUnlocked(each, password, facts) : each,
-        ),
-      );
+      const waiting = waitingBakes.current.get(id);
+      const unlocked =
+        waiting && facts.kind === 'read'
+          ? await bakeUnlocked(row, waiting, password)
+          : combineRowUnlocked(row, password, facts);
+      if (unlocked === null) {
+        update(latest.current.filter((each) => each.id !== id));
+        setProblems([PdfCombineFilesCopy.unwritten(row.name)]);
+        return;
+      }
+      update(latest.current.map((each) => (each.id === id ? unlocked : each)));
     },
-    [ready, update],
+    [ready, update, bakeUnlocked],
+  );
+
+  const addDocument = useCallback(
+    async (
+      document: { readonly id: string; readonly name: string },
+      tab: TabSummary,
+      several: boolean,
+    ) => {
+      if (!ready) return;
+      const name = combineDocumentRowName(document.name, tab.name, several);
+      setReading(true);
+      const written = await writeCombineDocument(
+        { ownerId, documentId: document.id, tab },
+        documents,
+      ).catch((error: unknown) => {
+        debugLog('[pdf] combine-document-unread what=tab', String(error));
+        return { ok: false, reason: 'unread' } as const;
+      });
+      if (!written.ok) {
+        setReading(false);
+        setProblems([
+          written.reason === 'unwritten'
+            ? PdfCombineFilesCopy.unwritten(name)
+            : PdfCombineFilesCopy.unreadable(name),
+        ]);
+        return;
+      }
+      const { admitted, refusals } = combineFilesAdmitted(latest.current, [
+        { name, size: written.bytes.byteLength },
+      ]);
+      if (admitted.length === 0) {
+        setReading(false);
+        setProblems(refusals);
+        return;
+      }
+      const facts = await ready.engine.fileFacts(written.bytes, null);
+      setReading(false);
+      const id = `row-${(nextId.current += 1)}`;
+      const row = combineRowOf(id, { name, bytes: written.bytes }, facts, name);
+      if ('refused' in row) {
+        setProblems([row.refused]);
+        return;
+      }
+      if (written.waiting) waitingBakes.current.set(id, written.waiting);
+      setProblems([]);
+      update([...latest.current, row]);
+      setSaid(PdfCombineFilesCopy.added(1));
+    },
+    [ready, ownerId, documents, update],
   );
 
   const range = useCallback(
@@ -183,6 +295,7 @@ export function usePdfCombineFiles({
     (id: string) => {
       const row = latest.current.find((each) => each.id === id);
       if (!row) return;
+      waitingBakes.current.delete(id);
       update(latest.current.filter((each) => each.id !== id));
       setSaid(PdfCombineFilesCopy.removed(row.name));
     },
@@ -212,6 +325,7 @@ export function usePdfCombineFiles({
       return;
     }
     update([]);
+    waitingBakes.current.clear();
     setRows(null);
     open(made.documentId);
   }, [ready, readStored, busy, reading, documentName, readPicture, store, update, open]);
@@ -224,6 +338,7 @@ export function usePdfCombineFiles({
   const cancel = useCallback(() => {
     if (busy) return;
     latest.current = [];
+    waitingBakes.current.clear();
     setRows(null);
   }, [busy]);
 
@@ -236,6 +351,9 @@ export function usePdfCombineFiles({
     said,
     ask,
     add,
+    place: { ownerId, documentId },
+    documentTabs,
+    addDocument,
     unlock,
     range,
     move,

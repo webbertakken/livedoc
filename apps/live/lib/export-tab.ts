@@ -73,6 +73,9 @@ import { exportChartInk } from './export-chart-ink';
 // fall back to the placeholder. Build it with loadTabImages (export-tab-images).
 // `hiddenLayers` INCLUDES layers the user has hidden (docs/specs/006-document/layers.md); off by default
 // so the export matches what the canvas shows.
+/** The export panel's first choices: flat, with the backdrop pattern, without hidden layers. */
+export const IMAGE_EXPORT_FIRST = { isometric: false, pattern: true, hiddenLayers: false } as const;
+
 export type ImageExportOpts = {
   isometric?: boolean;
   pattern?: boolean;

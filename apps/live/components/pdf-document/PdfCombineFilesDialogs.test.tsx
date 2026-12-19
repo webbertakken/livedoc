@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type { DocumentSummary, TabSummary } from '@livedoc/api-schema';
 import { describe, expect, it, vi } from 'vitest';
 import type { CombineRow } from '@/lib/pdf-document/pdf-combine-files';
 import type { PdfCombineFiles } from '@/lib/pdf-document/usePdfCombineFiles';
 import { PdfCombineFilesDialogs } from './PdfCombineFilesDialogs';
 
 // docs/specs/035-pdf-documents/organising-pages.md "Combining files"; "Errors".
+
+const listDocuments = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/documents', () => ({ apiListDocuments: listDocuments }));
+vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
 const row = (id: string, extra: Partial<CombineRow> = {}): CombineRow => ({
   id,
@@ -33,6 +38,9 @@ function combinesOf(
     said: '',
     ask: vi.fn(),
     add: vi.fn(async () => {}),
+    place: { ownerId: 'ada', documentId: 'this' },
+    documentTabs: vi.fn(async () => []),
+    addDocument: vi.fn(async () => {}),
     unlock: vi.fn(async () => {}),
     range: vi.fn(),
     move: vi.fn(),
@@ -143,5 +151,91 @@ describe('Combine files', () => {
     );
     expect(screen.getByRole('alert').textContent).toBe('notes.txt is not a PDF.');
     expect(screen.getByRole('button', { name: 'Combining…' })).toHaveProperty('disabled', true);
+  });
+});
+
+const documentOf = (id: string, name: string, savedAt: number) =>
+  ({ id, name, savedAt, createdAt: 0, ownerId: 'ada' }) as DocumentSummary;
+const tabOf = (id: string, name: string) => ({ id, name }) as TabSummary;
+
+describe('Add a LiveDoc document…', () => {
+  const open = async (extra: Partial<PdfCombineFiles> = {}) => {
+    listDocuments.mockResolvedValue([
+      documentOf('this', 'Contract', 3),
+      documentOf('roadmap', 'Roadmap', 2),
+      documentOf('flows', 'Flows', 1),
+    ]);
+    const combines = combinesOf([row('Contract', { own: true })], extra);
+    render(<PdfCombineFilesDialogs combines={combines} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a LiveDoc document…' }));
+    await screen.findByRole('list', { name: 'Your documents' });
+    return combines;
+  };
+
+  it("lists the person's documents, this one left out, with Back and no Combine", async () => {
+    await open();
+    expect(screen.getByRole('dialog', { name: 'Add a LiveDoc document' })).toBeTruthy();
+    const list = screen.getByRole('list', { name: 'Your documents' });
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual([expect.stringContaining('Roadmap'), expect.stringContaining('Flows')]);
+    expect(screen.queryByRole('button', { name: 'Combine' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('dialog', { name: 'Combine files' })).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe('Add a LiveDoc document…');
+  });
+
+  it("joins a document's one tab at once, back on the files", async () => {
+    const tab = tabOf('pdf', 'Roadmap');
+    const combines = await open({ documentTabs: vi.fn(async () => [tab]) });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Roadmap/ }));
+    });
+    expect(combines.documentTabs).toHaveBeenCalledWith('roadmap');
+    expect(combines.addDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'roadmap' }),
+      tab,
+      false,
+    );
+    expect(screen.getByRole('dialog', { name: 'Combine files' })).toBeTruthy();
+  });
+
+  it('lists several tabs to choose one, with Back to the documents', async () => {
+    const tabs = [tabOf('a', 'Overview'), tabOf('b', 'Detail')];
+    const combines = await open({ documentTabs: vi.fn(async () => tabs) });
+    fireEvent.click(screen.getByRole('button', { name: /Flows/ }));
+    const list = await screen.findByRole('list', { name: 'Tabs in Flows' });
+    fireEvent.click(within(list).getByRole('button', { name: 'Detail' }));
+    expect(combines.addDocument).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'flows' }),
+      tabs[1],
+      true,
+    );
+  });
+
+  it('says a document with nothing to combine, and one that cannot be read, with Try again', async () => {
+    const documentTabs = vi.fn<PdfCombineFiles['documentTabs']>(async () => []);
+    await open({ documentTabs });
+    fireEvent.click(screen.getByRole('button', { name: /Roadmap/ }));
+    expect(await screen.findByText('Nothing in this document can be combined.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    documentTabs.mockResolvedValueOnce(null).mockResolvedValueOnce([]);
+    fireEvent.click(await screen.findByRole('button', { name: /Flows/ }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      "This document couldn't be read.",
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Nothing in this document can be combined.')).toBeTruthy();
+  });
+
+  it('reads Reading… and waits while a document is written', () => {
+    render(<PdfCombineFilesDialogs combines={combinesOf([row('A')], { reading: true })} />);
+    const button = document.querySelector('[data-pdf-combine-add-document]')!;
+    expect(button.textContent).toBe('Reading…');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(button);
+    expect(screen.queryByRole('dialog', { name: 'Add a LiveDoc document' })).toBeNull();
   });
 });
