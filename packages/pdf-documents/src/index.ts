@@ -15,6 +15,13 @@ export { ImportedComments, type ImportedCommentsApplied } from './imported-comme
 export { PageName } from './page-name';
 export { PageOrder, type InsertedPage, type PagePlace, type RankedPage } from './page-order';
 export { PageSource } from './page-source';
+export {
+  PAGE_BOX_KINDS,
+  PageBoxes,
+  type PageBoxKind,
+  type PageBoxSet,
+  type PageMargins,
+} from './page-boxes';
 export { PageCopy } from './page-copy';
 export { pageCopyChanges, type PageCopyInputs } from './page-copy-changes';
 export { PdfDate } from './pdf-date';
@@ -179,6 +186,8 @@ export type {
   PageInfo,
   PageLink,
   PagesPointedAt,
+  PagesStanding,
+  PageBoxesRead,
   PageMatrix,
   PagePoint,
   PageTurns,

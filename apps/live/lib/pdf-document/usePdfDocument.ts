@@ -9,8 +9,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BlobKey } from '@livedoc/document';
 import {
+  PageBoxes,
   PdfLiveChanges,
   PdfPermissions,
+  type Box,
   type PageInfo,
   type PageName,
   type PdfOpened,
@@ -252,16 +254,23 @@ export function usePdfDocument(
       );
       let drawer = pdfPageDrawer(client);
       // organising-pages.md "Together": the pages as the engine holds them, in the live order. The stored file's own
-      // order names them; each change to where a page stands, whether it is deleted, how it is turned or which pages
-      // are inserted, puts them in order again, whoever made it, one at a time.
+      // order names them; each change to where a page stands, whether it is deleted, how it is turned or cropped or
+      // which pages are inserted, puts them in order again, whoever made it, one at a time.
       const storedNames: readonly PageName[] = opened.pages.map(({ name }) => name);
       const storedTurns = new Map(opened.pages.map(({ name, rotation }) => [name, rotation]));
       let pages: readonly PageInfo[] = opened.pages;
+      // The crop boxes the engine was last handed, by page name.
+      let cropsShown: ReadonlyMap<PageName, Box> = new Map();
       let arranging: Promise<void> = Promise.resolve();
       const arrangeFor = (doc: PdfLiveBinding['doc']): Promise<void> =>
         (arranging = arranging.then(async () => {
           const wanted = PdfLiveChanges.pageOrder(doc, storedNames);
           const turns = PdfLiveChanges.pageTurns(doc);
+          const crops = new Map(
+            [...PdfLiveChanges.pageBoxes(doc)].flatMap(([name, { crop }]) =>
+              crop ? [[name, crop] as const] : [],
+            ),
+          );
           // organising-pages.md "In the file": the inserted pages the engine writes into the file it shows.
           const inserted = PdfLiveChanges.insertedPages(doc, storedNames);
           const same =
@@ -270,15 +279,18 @@ export function usePdfDocument(
               (name, at) =>
                 pages[at]?.name === name &&
                 pages[at].rotation === (turns.get(name) ?? storedTurns.get(name) ?? 0),
-            );
+            ) &&
+            crops.size === cropsShown.size &&
+            [...crops].every(([name, crop]) => PageBoxes.same(cropsShown.get(name), crop));
           if (cancelled || same) return;
-          const now = await client.arrangePages(wanted, turns, inserted);
+          const now = await client.arrangePages(wanted, { turns, crops }, inserted);
           if (cancelled) return;
           if (!now) {
             debugLog(`[pdf] pages-refused reason=arrange count=${wanted.length}`);
             return;
           }
           pages = now;
+          cropsShown = crops;
           // Each page is drawn again where it now stands: a draw asked before the move would show another page.
           drawer = pdfPageDrawer(client);
           if (current?.binding.doc === doc) show((current = { ...current, pages, drawer }));

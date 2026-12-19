@@ -210,17 +210,18 @@ to act on is dimmed. Colours come from the one colour picker
 
 Each is Editing's ([Organising pages](organising-pages.md)).
 
-| Item                                     | Does                                                                                                                | Level | Mode    |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----- | ------- |
-| Organise pages                           | [The organise view](organising-pages.md#the-organise-view)                                                          | edit  | Editing |
-| Insert ▸                                 | Blank page; From a PDF; From a LiveDoc document. Blank page asks where ([Inserting](organising-pages.md#inserting)) | edit  | Editing |
-| Duplicate                                | [The selected pages, or the page in view, copied after them](organising-pages.md#moving-and-duplicating)            | edit  | Editing |
-| Move to…                                 | [The page in view moved to a page number](organising-pages.md#keyboard-and-accessibility)                           | edit  | Editing |
-| Reverse order                            | [The selected pages, or every page, in reverse order](organising-pages.md#moving-and-duplicating)                   | edit  | Editing |
-| Delete                                   | [The selected pages, or the page in view](organising-pages.md#deleting-extracting-and-replacing)                    | edit  | Editing |
-| Extract, Split, Replace                  | The selected pages                                                                                                  | edit  | Editing |
-| Rotate ▸                                 | Clockwise; Counterclockwise; Half turn. The selected pages, or the page in view, in the file, for everyone          | edit  | Editing |
-| Crop, Resize, Page labels, Combine files | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)                                              | edit  | Editing |
+| Item                               | Does                                                                                                                | Level | Mode    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----- | ------- |
+| Organise pages                     | [The organise view](organising-pages.md#the-organise-view)                                                          | edit  | Editing |
+| Insert ▸                           | Blank page; From a PDF; From a LiveDoc document. Blank page asks where ([Inserting](organising-pages.md#inserting)) | edit  | Editing |
+| Duplicate                          | [The selected pages, or the page in view, copied after them](organising-pages.md#moving-and-duplicating)            | edit  | Editing |
+| Move to…                           | [The page in view moved to a page number](organising-pages.md#keyboard-and-accessibility)                           | edit  | Editing |
+| Reverse order                      | [The selected pages, or every page, in reverse order](organising-pages.md#moving-and-duplicating)                   | edit  | Editing |
+| Delete                             | [The selected pages, or the page in view](organising-pages.md#deleting-extracting-and-replacing)                    | edit  | Editing |
+| Extract, Split, Replace            | The selected pages                                                                                                  | edit  | Editing |
+| Rotate ▸                           | Clockwise; Counterclockwise; Half turn. The selected pages, or the page in view, in the file, for everyone          | edit  | Editing |
+| Crop…                              | [Crop pages](organising-pages.md#rotating-cropping-and-resizing): the selected pages, or the page in view           | edit  | Editing |
+| Resize, Page labels, Combine files | [Organising pages](organising-pages.md#rotating-cropping-and-resizing)                                              | edit  | Editing |
 
 ### Tools
 

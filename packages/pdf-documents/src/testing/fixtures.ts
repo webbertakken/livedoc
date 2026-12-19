@@ -1491,3 +1491,27 @@ export function overlappingObjectsPdf(apart = false): Uint8Array<ArrayBuffer> {
       : [page('4 0 R'), stream('', `${red}\n${blue}`)]),
   ]);
 }
+
+/**
+ * Three pages of a 600 by 800 point sheet each inherits from the page tree (organising-pages.md "Rotating, cropping
+ * and resizing"): the first with its own trim box; the second cropped by the file to 50 points in, a black square
+ * drawn from 100, 200 to 300, 400, and turned a quarter; the third blank.
+ */
+export const boxedPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 /MediaBox [0 0 600 800] >>',
+    '<< /Type /Page /Parent 2 0 R /TrimBox [10 10 590 790] /Resources << >> >>',
+    '<< /Type /Page /Parent 2 0 R /CropBox [50 50 550 750] /Rotate 90 /Resources << >> /Contents 6 0 R >>',
+    '<< /Type /Page /Parent 2 0 R /Resources << >> >>',
+    stream('', '0 0 0 rg 100 200 200 200 re f'),
+  ]);
+
+/** Each page's own crop box as a file writes it, `[left, bottom, right, top]`; null where the page names none. */
+export async function pageCropBoxesOf(bytes: Uint8Array): Promise<(number[] | null)[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getPages().map((page) => {
+    const box = page.dict.getArray('CropBox')?.toArray();
+    return box ? box.map((n) => (n instanceof PdfNumber ? n.value : Number.NaN)) : null;
+  });
+}

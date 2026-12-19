@@ -1933,7 +1933,16 @@ export const PDF_PAGES_CHANGED = chart(
   'PDF Pages Organised',
   'A PDF document’s pages changed in Editing, by how they changed.',
   {
-    types: ['Pages.Moved', 'Pages.Rotated', 'Pages.Duplicated', 'Pages.Reversed'],
+    types: [
+      'Pages.Moved',
+      'Pages.Rotated',
+      'Pages.Duplicated',
+      'Pages.Reversed',
+      'Pages.Cropped',
+      'Pages.WhiteMarginsRemoved',
+      'Pages.CropReset',
+      'Pages.BoxSet',
+    ],
     rising: 'good',
   },
 );

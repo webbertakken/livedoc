@@ -157,6 +157,48 @@ describe('a change', () => {
     expect(PdfLiveChanges.pagePlaces(doc).get(page)).toEqual({ deleted: true });
   });
 
+  // live-editing-and-storage.md "A page's own changes": a page's boxes; organising-pages.md "Rotating, cropping and
+  // resizing": Reset gives the page its own boxes back.
+  it('sets a page’s boxes one at a time, keeping its turn, resets them all, and is taken back', () => {
+    const doc = PdfLiveChanges.load();
+    made(doc, PdfChange.turnPage(page, null, 90)!);
+    const cropped = made(
+      doc,
+      PdfChange.setPageBox(page, PdfLiveChanges.pageEntry(doc, page), 'crop', [10, 20, 300, 400])!,
+    );
+    made(
+      doc,
+      PdfChange.setPageBox(page, PdfLiveChanges.pageEntry(doc, page), 'trim', [0, 0, 200, 200])!,
+    );
+    expect([...PdfLiveChanges.pageBoxes(doc)]).toEqual([
+      [page, { crop: [10, 20, 300, 400], trim: [0, 0, 200, 200] }],
+    ]);
+    expect(PdfLiveChanges.rewrites(doc)).toBe(true);
+    expect(
+      PdfChange.setPageBox(page, PdfLiveChanges.pageEntry(doc, page), 'crop', [10, 20, 300, 400]),
+    ).toBeNull();
+    const reset = made(doc, PdfChange.resetPageBoxes(page, PdfLiveChanges.pageEntry(doc, page))!);
+    expect(PdfLiveChanges.pageEntry(doc, page)).toEqual({ rotation: 90 });
+    expect(PdfLiveChanges.pageBoxes(doc).size).toBe(0);
+    expect(PdfChange.resetPageBoxes(page, PdfLiveChanges.pageEntry(doc, page))).toBeNull();
+    expect(PdfChange.resetPageBoxes(page, null)).toBeNull();
+    made(doc, reset!);
+    expect(PdfLiveChanges.pageBoxes(doc).get(page)?.trim).toEqual([0, 0, 200, 200]);
+    // A page with no entry yet is put whole; the crop taken back leaves the trim.
+    const fresh = PdfLiveChanges.load();
+    made(fresh, PdfChange.setPageBox(page, null, 'art', [0, 0, 50, 50])!);
+    expect(PdfLiveChanges.pageEntry(fresh, page)).toEqual({ art: [0, 0, 50, 50] });
+    made(doc, cropped!);
+    expect(PdfLiveChanges.pageBoxes(doc).get(page)).toEqual({ trim: [0, 0, 200, 200] });
+  });
+
+  it('reads a box that is none as the file’s own', () => {
+    const doc = PdfLiveChanges.load();
+    made(doc, { root: 'pages', id: page, put: { crop: [0, 0, 1, 1], bleed: 'wide' } });
+    expect(PdfLiveChanges.pageBoxes(doc).size).toBe(0);
+    expect(PdfLiveChanges.rewrites(doc)).toBe(false);
+  });
+
   it('turns a page, and is taken back to the turn it had', () => {
     const doc = PdfLiveChanges.load();
     const first = made(doc, PdfChange.turnPage(page, null, 90)!);

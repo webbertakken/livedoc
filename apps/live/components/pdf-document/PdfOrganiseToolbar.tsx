@@ -9,6 +9,7 @@ import { ChevronDownIcon } from '@livedoc/ui';
 import { PDF_ORGANISE_MAX_BOX_PX, PDF_ORGANISE_MIN_BOX_PX } from '@livedoc/pdf-documents';
 import { noShortcuts, type OfficeActions, type OfficeEntry } from '@/lib/office/office-catalogue';
 import {
+  PAGES_CROP,
   PAGES_DELETE,
   PAGES_DUPLICATE,
   PAGES_INSERT_BLANK,
@@ -26,6 +27,7 @@ const OPERATIONS = [
   { id: PAGES_DUPLICATE, label: 'Duplicate' },
   { id: 'pages-rotate-counterclockwise', label: 'Rotate left' },
   { id: 'pages-rotate-clockwise', label: 'Rotate right' },
+  { id: PAGES_CROP, label: 'Crop' },
 ] as const;
 
 /** More's items. */

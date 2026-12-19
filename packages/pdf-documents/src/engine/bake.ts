@@ -16,7 +16,8 @@ import {
 } from '@libpdf/core';
 import { FieldBehaviour } from '../field-scripts';
 import type { FieldValue } from '../field-value';
-import type { Mark } from '../mark';
+import type { Box, Mark } from '../mark';
+import type { PageBoxKind, PageBoxSet } from '../page-boxes';
 import { MarkOrder } from '../mark-order';
 import { PageName } from '../page-name';
 import { PageOrder, type PagePlace } from '../page-order';
@@ -43,6 +44,8 @@ export type BakeChanges = {
   readonly fieldValues: readonly FieldValue[];
   readonly removed: ReadonlyMap<string, RemovedKind>;
   readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
+  /** The boxes set on each page (organising-pages.md "Rotating, cropping and resizing"); none where none is set. */
+  readonly boxes?: ReadonlyMap<PageName, PageBoxSet>;
   /** Where each page stands (organising-pages.md "Together"); none where no page was moved. */
   readonly places?: ReadonlyMap<PageName, PagePlace>;
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
@@ -176,6 +179,29 @@ function turn(pages: Pages, turns: BakeChanges['turns']): number {
     const page = pages.get(name);
     if (page) page.setRotation(rotation);
     else lost += 1;
+  }
+  return lost;
+}
+
+// The key each box is written under (organising-pages.md "In the file").
+const BOX_KEYS: Readonly<Record<PageBoxKind, string>> = {
+  crop: 'CropBox',
+  trim: 'TrimBox',
+  bleed: 'BleedBox',
+  art: 'ArtBox',
+};
+
+/** Sets each page's boxes named, in place of the file's own, inherited or not; answers how many pages it lacks. */
+function setBoxes(pages: Pages, boxes: NonNullable<BakeChanges['boxes']>): number {
+  let lost = 0;
+  for (const [name, set] of boxes) {
+    const page = pages.get(name);
+    if (!page) {
+      lost += 1;
+      continue;
+    }
+    for (const [kind, box] of Object.entries(set) as [PageBoxKind, Box][])
+      page.dict.set(BOX_KEYS[kind], new PdfArray(box.map((n) => PdfNumber.of(n))));
   }
   return lost;
 }
@@ -374,13 +400,18 @@ export async function bakeChanges(
   const deleting = order.length < own.length;
   // A silent fall back to a rewrite is a defect: the writer says whether it can append before anything is written.
   const rewrites =
-    changes.turns.size > 0 || moved || deleting || first.canSaveIncrementally() !== null;
+    changes.turns.size > 0 ||
+    (changes.boxes?.size ?? 0) > 0 ||
+    moved ||
+    deleting ||
+    first.canSaveIncrementally() !== null;
   let base = stored;
   let pdf = first;
   let anchorsLost = 0;
   let pagesRemoved: PagesRemoved | null = null;
   if (rewrites) {
     anchorsLost += turn(pagesOf(first, own), changes.turns);
+    if (changes.boxes) anchorsLost += setBoxes(pagesOf(first, own), changes.boxes);
     if (moved || deleting) arrange(first, own, order);
     if (deleting) pagesRemoved = removePages(first, own.map((_, at) => at).slice(order.length));
     // The writer hands back the bytes it read where it sees nothing changed: the catalogue is marked changed, its

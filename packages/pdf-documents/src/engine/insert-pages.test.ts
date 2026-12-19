@@ -206,17 +206,15 @@ describe('inserted pages in the engine', () => {
     const doc = inserting(names, names[0]!);
     const order = PdfLiveChanges.pageOrder(doc, names);
     expect(order).toEqual([names[0], 'n:copy', names[1], 'n:blank']);
-    const now = await logging.arrangePages(
-      order,
-      new Map(),
-      PdfLiveChanges.insertedPages(doc, names),
-    );
+    const now = await logging.arrangePages(order, {}, PdfLiveChanges.insertedPages(doc, names));
     expect(now?.map(({ name }) => name)).toEqual(order);
     expect(now?.[3]).toMatchObject({ width: 300, height: 200, rotation: 0 });
     expect(logged).toContain(
       '[pdf] pages-inserted count=2 copies=1 blank=1 fields=2 marks=3 lost=0',
     );
-    expect(logged).toContain('[pdf] pages-arranged count=4 moved=3 deleted=0 turned=0 inserted=2');
+    expect(logged).toContain(
+      '[pdf] pages-arranged count=4 moved=3 deleted=0 turned=0 cropped=0 inserted=2',
+    );
     expect((await logging.pageText(1))?.text).toContain(WORDS);
     expect((await logging.fileMarks(1)).map(({ id }) => id)).toContain(
       PageCopy.markName('n:copy', 'note-1'),
@@ -247,7 +245,7 @@ describe('inserted pages in the engine', () => {
     const doc = inserting(names, names[0]!);
     await engine.arrangePages(
       PdfLiveChanges.pageOrder(doc, names),
-      new Map(),
+      {},
       PdfLiveChanges.insertedPages(doc, names),
     );
     const undone = PdfChangeset.apply(doc, [
@@ -257,11 +255,7 @@ describe('inserted pages in the engine', () => {
     if (!undone.ok) throw new Error('the change was refused');
     const order = PdfLiveChanges.pageOrder(doc, names);
     expect(order).toEqual(names);
-    const now = await engine.arrangePages(
-      order,
-      new Map(),
-      PdfLiveChanges.insertedPages(doc, names),
-    );
+    const now = await engine.arrangePages(order, {}, PdfLiveChanges.insertedPages(doc, names));
     expect(now?.map(({ name }) => name)).toEqual(names);
     const baked = await engine.bake(PdfLiveChanges.encode(doc));
     if (!baked.ok) throw new Error(`the bake was refused: ${baked.refusal}`);
@@ -276,7 +270,7 @@ describe('inserted pages in the engine', () => {
     const names = read.pages.map(({ name }) => name);
     const doc = inserting(names, names[0]!);
     const order = PdfLiveChanges.pageOrder(doc, names);
-    await engine.arrangePages(order, new Map(), PdfLiveChanges.insertedPages(doc, names));
+    await engine.arrangePages(order, {}, PdfLiveChanges.insertedPages(doc, names));
     const removed = PdfChangeset.apply(doc, [
       PdfChange.removeFromFile(PageCopy.markName('n:copy', 'o:15'), 'link'),
     ]);

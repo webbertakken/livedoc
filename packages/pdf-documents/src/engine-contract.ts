@@ -18,7 +18,7 @@ import type { FileSignature, SignatureCheck } from './file-signature';
 import type { LaterChanges } from './later-changes';
 import type { LinkTarget } from './link-target';
 import type { PlacesRead } from './named-place';
-import type { Mark, Quad } from './mark';
+import type { Box, Mark, Quad } from './mark';
 import type { PageName } from './page-name';
 import type { InsertedPage } from './page-order';
 import type { PageText } from './page-text';
@@ -130,6 +130,28 @@ export type Outline = {
   readonly items: readonly OutlineItem[];
   /** Whether the file holds more bookmarks than were read (`PDF_OUTLINE_MAX_ITEMS`). */
   readonly cut: boolean;
+};
+
+/**
+ * How the pages shown stand where the live changes say (organising-pages.md "Rotating, cropping and resizing"): each
+ * page's turn and its crop box, by name; a page neither names stands as the file has it.
+ */
+export type PagesStanding = {
+  readonly turns?: ReadonlyMap<PageName, PageInfo['rotation']>;
+  readonly crops?: ReadonlyMap<PageName, Box>;
+};
+
+/**
+ * A page's boxes as it is shown, in points in its own space (organising-pages.md "Rotating, cropping and resizing"):
+ * its sheet (the media box, inherited or not), the crop box it is shown within, cut to the sheet, and the file's own
+ * trim, bleed and art boxes, null where the page has none.
+ */
+export type PageBoxesRead = {
+  readonly media: Box;
+  readonly crop: Box;
+  readonly trim: Box | null;
+  readonly bleed: Box | null;
+  readonly art: Box | null;
 };
 
 /** What leads to some pages: the file's bookmarks counted, and its links on the other pages by their page and id. */
@@ -346,16 +368,24 @@ export type PdfEngine = {
    * The open file's pages put in `order`, by name (organising-pages.md "Together"): every page is read and drawn by
    * its place in the order from then on, by every reader of the file; a page `order` leaves out is deleted, never read
    * or drawn until an order names it again. The pages as they now stand; null where `order` is empty, names a page
-   * twice or a page the file does not have. Each page shown stands at its turn in `turns` (organising-pages.md
-   * "Rotating, cropping and resizing"), the file's own where none is given. `inserted`: every inserted page, each after
+   * twice or a page the file does not have. Each page shown stands at its turn and within its crop box in `standing`
+   * (organising-pages.md "Rotating, cropping and resizing"), the file's own where none is given. `inserted`: every inserted page, each after
    * the page it copies (live-editing-and-storage.md "The layout": An inserted page); the file is shown with each written
    * in at its end, so `order` may name them.
    */
   arrangePages(
     order: readonly PageName[],
-    turns?: ReadonlyMap<PageName, PageInfo['rotation']>,
+    standing?: PagesStanding,
     inserted?: readonly InsertedPage[],
   ): Promise<readonly PageInfo[] | null>;
+  /** The boxes of the pages at those places, as shown; null for a place with no page. */
+  pageBoxes(indexes: readonly number[]): Promise<readonly (PageBoxesRead | null)[]>;
+  /**
+   * The bounds of what is drawn on the sheet of each page at those places, the file's own marks included, in points in
+   * its own space (organising-pages.md "Rotating, cropping and resizing": Remove white margins); null for a page with
+   * nothing drawn, or a place with no page.
+   */
+  whiteMargins(indexes: readonly number[]): Promise<readonly (Box | null)[]>;
   /**
    * What of the file leads to the pages named (organising-pages.md "Deleting, extracting and replacing"): how many of
    * its bookmarks, and each link on a page shown that is none of them, by its page and its id.

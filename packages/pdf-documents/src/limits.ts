@@ -10,6 +10,12 @@ export const PDF_MAX_PAGES = 100_000;
 /** (default) The smallest side a blank page or a resize sets, in points (organising-pages.md "Limits"). Safe range: 1
  *  to 72. */
 export const PDF_MIN_PAGE_POINTS = 3;
+/** (default) Remove white margins counts a pixel as drawn where any of its channels is below this (organising-pages.md
+ *  "Limits"): paper's own near-white noise is left out. Safe range: 200 to 255. */
+export const PDF_WHITE_LEVEL = 250;
+/** (default) The most pixels a page is drawn in to find its white margins, a pixel a point below it (organising-pages.md
+ *  "Limits"): an A4 page is 0.5 million. Safe range: 1,000,000 to 16,000,000. */
+export const PDF_WHITE_MARGIN_MAX_PIXELS = 4_000_000;
 /** (default) How long the engine may answer nothing while a call waits (an open, a draw, a bake) before whoever
  *  started it ends it (opening.md "Limits"). Measured on a 93 MB file: 0.03 s, 0.7 s, 0.5 s. Safe range: 10,000 to
  *  120,000. */

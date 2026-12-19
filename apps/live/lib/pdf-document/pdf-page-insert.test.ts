@@ -75,14 +75,24 @@ describe('duplicatePdfPages', () => {
     expect(order()).toEqual(STORED);
   });
 
-  it('gives the next duplicate the next copy number, and copies the turn of the page', () => {
+  // organising-pages.md "Moving and duplicating": what a copy holds, its turn and its boxes among it.
+  it('gives the next duplicate the next copy number, and copies the turn and boxes of the page', () => {
     const { doc, inserting } = person();
     PdfChangeset.apply(doc, [PdfChange.turnPage(STORED[0]!, null, 90)!]);
+    PdfChangeset.apply(doc, [
+      PdfChange.setPageBox(
+        STORED[0]!,
+        PdfLiveChanges.pageEntry(doc, STORED[0]!),
+        'crop',
+        [10, 10, 200, 300],
+      )!,
+    ]);
     duplicatePdfPages(inserting(), [STORED[0]!], 1, new Map());
     duplicatePdfPages(inserting(), [STORED[0]!], 1, new Map());
     const places = PdfLiveChanges.pagePlaces(doc);
     expect([places.get('n:id1')?.copy, places.get('n:id2')?.copy]).toEqual([2, 3]);
     expect(PdfLiveChanges.pageTurns(doc).get('n:id1')).toBe(90);
+    expect(PdfLiveChanges.pageBoxes(doc).get('n:id2')).toEqual({ crop: [10, 10, 200, 300] });
   });
 
   it('copies the marks on the page, a mark of the file changed here under the name its copy has', () => {

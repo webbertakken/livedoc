@@ -1,0 +1,257 @@
+'use client';
+
+// Cropping pages on a PDF's surface (docs/specs/035-pdf-documents/organising-pages.md "Rotating, cropping and
+// resizing"): an Editor's, in Editing. Pages > Crop… and the organise view's Crop open Crop pages for the pages selected
+// there, or the page in view, its margins those of the first page as it stands; Crop sets the box the margins leave of
+// each page's sheet, or each page's white margins, and Reset gives the pages their own boxes back, each one undo step,
+// said politely. Margins that leave too little of a page are refused whole. On a signed file, Editing's question
+// comes first (signing.md "Changes after a signature").
+import { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  PAGE_BOX_KINDS,
+  PdfLiveChanges,
+  type PageBoxKind,
+  type PageMargins,
+  type PageName,
+} from '@livedoc/pdf-documents';
+import { debugLog } from '@/lib/debug-log';
+import type { OfficeActions } from '@/lib/office/office-catalogue';
+import { PdfEditAnyway } from './pdf-edit-anyway';
+import { PAGES_CROP } from './pdf-menus';
+import {
+  PDF_POINTS_PER_MM,
+  cropPdfPages,
+  pdfCropIndexes,
+  pdfMarginBoxes,
+  pdfMarginsShown,
+  pdfWhiteBoxes,
+  resetPdfPageBoxes,
+  type PdfCropScope,
+} from './pdf-page-crop';
+import type { PdfDocumentOpen } from './usePdfDocument';
+
+type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
+
+const NONE: readonly PageName[] = [];
+
+const KIND_NAMES: Record<PageBoxKind, string> = {
+  crop: 'Crop',
+  trim: 'Trim',
+  bleed: 'Bleed',
+  art: 'Art',
+};
+
+const pagesSaid = (count: number, first: number) =>
+  count === 1 ? `page ${first + 1}` : `${count} pages`;
+
+/** What Crop pages says `(default)` (organising-pages.md "Rotating, cropping and resizing", "Errors"). */
+export const PdfPageCropsCopy = {
+  title: 'Crop pages',
+  sides: { top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' },
+  unit: 'mm',
+  unitSaid: 'In millimetres',
+  white: 'Remove white margins',
+  applyTo: 'Apply to',
+  scopes: {
+    page: 'This page',
+    selected: 'Selected pages',
+    all: 'All pages',
+    odd: 'Odd pages',
+    even: 'Even pages',
+  } satisfies Record<PdfCropScope, string>,
+  hidden: 'What is cropped off is hidden, not removed.',
+  advanced: 'Advanced',
+  box: 'Box',
+  kinds: KIND_NAMES,
+  crop: 'Crop',
+  setBox: 'Set box',
+  reset: 'Reset',
+  notANumber: 'Margins are numbers of millimetres, 0 or more.',
+  tooLittle: (page: number) => `These margins leave too little of page ${page + 1}.`,
+  cropped: (count: number, first: number) =>
+    count === 1 ? `Page ${first + 1} cropped.` : `${count} pages cropped.`,
+  resetDone: (count: number, first: number) =>
+    count === 1 ? `Page ${first + 1}'s crop reset.` : `Crop reset on ${count} pages.`,
+  boxSet: (kind: PageBoxKind, count: number, first: number) =>
+    `${KIND_NAMES[kind]} box set on ${pagesSaid(count, first)}.`,
+} as const;
+
+/** What Crop pages is asked with: the page it was opened on, the selection, and each box's margins, in millimetres. */
+export type PdfCropAsking = {
+  readonly page: number;
+  readonly chosen: readonly number[];
+  readonly fills: Readonly<Record<PageBoxKind, PageMargins>>;
+};
+
+/** What Crop is pressed with: margins in millimetres, as shown. */
+export type PdfCropAsked = {
+  readonly margins: PageMargins;
+  readonly white: boolean;
+  readonly kind: PageBoxKind;
+  readonly scope: PdfCropScope;
+};
+
+export type PdfPageCrops = {
+  readonly actions: OfficeActions;
+  /** Crop pages, while it is open; null otherwise. */
+  readonly asking: PdfCropAsking | null;
+  /** Editing's question on a signed file, before Crop pages opens; null otherwise. */
+  readonly invalidating: string | null;
+  /** What the last crop said, for the polite announcement. */
+  readonly said: string;
+  /** Opens Crop pages on the page at `index`, or the selection, or the page in view. */
+  readonly ask: (index?: number) => void;
+  /** Crops as asked; answers what refused it, or null once it is made and Crop pages closed. */
+  readonly crop: (asked: PdfCropAsked) => Promise<string | null>;
+  /** Gives the pages `scope` reaches their own boxes back, and closes Crop pages. */
+  readonly reset: (scope: PdfCropScope) => void;
+  readonly editAnyway: () => void;
+  readonly cancel: () => void;
+};
+
+export function usePdfPageCrops({
+  ready,
+  editing,
+  page,
+  chosen = NONE,
+}: {
+  ready: Ready | null;
+  // An Editor in Editing.
+  editing: boolean;
+  // The page in view, by its index: what Crop pages acts on where no page is selected.
+  page: number;
+  // The pages selected in the organise view, in the live order: what Crop pages acts on where any are.
+  chosen?: readonly PageName[];
+}): PdfPageCrops {
+  const [asking, setAsking] = useState<PdfCropAsking | null>(null);
+  const [held, setHeld] = useState<{ readonly index: number; readonly sentence: string } | null>(
+    null,
+  );
+  const [said, setSaid] = useState('');
+  // The latest ask: an answer of the engine to an earlier one is let go.
+  const asked = useRef(0);
+
+  const chosenIndexes = useMemo(() => {
+    const at = new Map(ready?.pages.map(({ name }, index) => [name, index]));
+    return chosen.flatMap((name) => (at.has(name) ? [at.get(name)!] : []));
+  }, [ready, chosen]);
+
+  const open = useCallback(
+    async (index: number) => {
+      if (!ready) return;
+      const ask = ++asked.current;
+      const [read] = await ready.engine.pageBoxes([index]);
+      const shown = ready.pages[index];
+      if (ask !== asked.current || !read || !shown) return;
+      const set = PdfLiveChanges.pageBoxes(ready.binding.doc).get(shown.name);
+      const fills = Object.fromEntries(
+        PAGE_BOX_KINDS.map((kind) => [kind, pdfMarginsShown(read, set, kind, shown.rotation)]),
+      ) as Record<PageBoxKind, PageMargins>;
+      setAsking({ page: index, chosen: chosenIndexes, fills });
+    },
+    [ready, chosenIndexes],
+  );
+
+  const ask = useCallback(
+    (index?: number) => {
+      if (!editing || !ready) return;
+      const at = index ?? chosenIndexes[0] ?? page;
+      if (!ready.pages[at]) return;
+      const sentence = PdfEditAnyway.asks(ready.binding.doc, ready.storedFile);
+      if (sentence) setHeld({ index: at, sentence });
+      else void open(at);
+    },
+    [editing, ready, chosenIndexes, page, open],
+  );
+
+  const reached = useCallback(
+    (scope: PdfCropScope, from: PdfCropAsking) =>
+      pdfCropIndexes(scope, {
+        page: from.page,
+        chosen: from.chosen,
+        count: ready?.pages.length ?? 0,
+      }).flatMap((index) => (ready?.pages[index] ? [index] : [])),
+    [ready],
+  );
+
+  const crop = useCallback(
+    async ({ margins, white, kind, scope }: PdfCropAsked): Promise<string | null> => {
+      if (!ready || !asking) return null;
+      const indexes = reached(scope, asking);
+      const pages = indexes.map((index) => ready.pages[index]!);
+      const names = pages.map(({ name }) => name);
+      const cropping = { doc: ready.binding.doc, undo: ready.undo };
+      let count: number;
+      if (white) {
+        const bounds = await ready.engine.whiteMargins(indexes);
+        count = cropPdfPages(cropping, pdfWhiteBoxes(names, bounds), 'crop', 'white');
+      } else {
+        const points = {
+          top: margins.top * PDF_POINTS_PER_MM,
+          bottom: margins.bottom * PDF_POINTS_PER_MM,
+          left: margins.left * PDF_POINTS_PER_MM,
+          right: margins.right * PDF_POINTS_PER_MM,
+        };
+        const made = pdfMarginBoxes(pages, await ready.engine.pageBoxes(indexes), points);
+        if (!made.ok) {
+          debugLog('[pdf] pages-refused reason=too-little');
+          return PdfPageCropsCopy.tooLittle(indexes[made.at]!);
+        }
+        count = cropPdfPages(cropping, made.boxes, kind, 'margins');
+      }
+      setAsking(null);
+      if (count > 0)
+        setSaid(
+          kind === 'crop' || white
+            ? PdfPageCropsCopy.cropped(count, indexes[0]!)
+            : PdfPageCropsCopy.boxSet(kind, count, indexes[0]!),
+        );
+      return null;
+    },
+    [ready, asking, reached],
+  );
+
+  const reset = useCallback(
+    (scope: PdfCropScope) => {
+      if (!ready || !asking) return;
+      const indexes = reached(scope, asking);
+      const count = resetPdfPageBoxes(
+        { doc: ready.binding.doc, undo: ready.undo },
+        indexes.map((index) => ready.pages[index]!.name),
+      );
+      setAsking(null);
+      if (count > 0) setSaid(PdfPageCropsCopy.resetDone(count, indexes[0]!));
+    },
+    [ready, asking, reached],
+  );
+
+  const actions: OfficeActions = useMemo(
+    () => (editing && ready?.pages[page] ? { [PAGES_CROP]: { run: () => ask() } } : {}),
+    [editing, ready, page, ask],
+  );
+
+  const editAnyway = useCallback(() => {
+    if (!held || !ready) return;
+    PdfEditAnyway.keep(ready.storedFile);
+    setHeld(null);
+    void open(held.index);
+  }, [held, ready, open]);
+
+  const cancel = useCallback(() => {
+    asked.current += 1;
+    setHeld(null);
+    setAsking(null);
+  }, []);
+
+  return {
+    actions,
+    asking: editing ? asking : null,
+    invalidating: held?.sentence ?? null,
+    said,
+    ask,
+    crop,
+    reset,
+    editAnyway,
+    cancel,
+  };
+}

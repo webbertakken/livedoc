@@ -36,6 +36,7 @@ import {
   FILL_IN_HIGHLIGHT_FIELDS,
   FILL_IN_NEXT_FIELD,
   FILL_IN_CLEAR_ALL_FIELDS,
+  PAGES_CROP,
   PAGES_DELETE,
   PAGES_DUPLICATE,
   PAGES_INSERT_BLANK,
@@ -296,6 +297,8 @@ describe("a PDF document's menus and toolbar", () => {
     PAGES_DUPLICATE,
     PAGES_INSERT_BLANK,
     PAGES_REVERSE,
+    // usePdfPageCrops.ts: Pages > Crop… (organising-pages.md "Rotating, cropping and resizing").
+    PAGES_CROP,
     // usePdfOrganiseView.ts: Pages > Organise pages and its toolbar button (organising-pages.md "The organise view").
     ORGANISE_PAGES,
     COPY,
