@@ -39,6 +39,7 @@ import {
   PAGES_CROP,
   PAGES_DELETE,
   PAGES_RESIZE,
+  PAGES_LABELS,
   PAGES_EXTRACT,
   PAGES_SPLIT,
   COMBINE_FILES,
@@ -305,6 +306,8 @@ describe("a PDF document's menus and toolbar", () => {
     PAGES_CROP,
     // usePdfPageResizes.ts: Pages > Resize… (organising-pages.md "Rotating, cropping and resizing").
     PAGES_RESIZE,
+    // usePdfPageLabels.ts: Pages > Page labels… (organising-pages.md "Page labels").
+    PAGES_LABELS,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").

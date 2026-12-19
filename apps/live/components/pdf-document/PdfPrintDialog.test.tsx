@@ -6,7 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PdfPrintDialog } from './PdfPrintDialog';
 
-function dialog(blankOffered = false) {
+function dialog(blankOffered = false, labels: readonly (string | null)[] = []) {
   const onPrint = vi.fn();
   render(
     <PdfPrintDialog
@@ -16,6 +16,7 @@ function dialog(blankOffered = false) {
       onClose={vi.fn()}
       onPrint={onPrint}
       blankOffered={blankOffered}
+      labels={labels}
     />,
   );
   const print = () => fireEvent.click(screen.getByRole('button', { name: 'Print' }));
@@ -67,6 +68,18 @@ describe('PdfPrintDialog', () => {
     fireEvent.change(field, { target: { value: '8, 1-3' } });
     print();
     expect(onPrint).toHaveBeenCalledWith({ pages: [0, 1, 2, 7], marks: true });
+  });
+
+  // organising-pages.md "Page labels": Pages takes a page's label, or a run of two.
+  it('prints the pages a range of labels names', () => {
+    const labels = ['i', 'ii', 'iii', ...Array.from({ length: 7 }, (_, at) => String(at + 1))];
+    const { onPrint, print } = dialog(false, labels);
+    fireEvent.click(screen.getByRole('radio', { name: 'Pages' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Pages to print' }), {
+      target: { value: 'ii-iii, 10' },
+    });
+    print();
+    expect(onPrint).toHaveBeenCalledWith({ pages: [1, 2, 9], marks: true });
   });
 
   it('says what a range looks like for one that is none, and prints nothing until it is mended', () => {

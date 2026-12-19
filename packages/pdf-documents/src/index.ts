@@ -14,6 +14,15 @@ export {
 export { ImportedComments, type ImportedCommentsApplied } from './imported-comments';
 export { PageName } from './page-name';
 export { PageOrder, type InsertedPage, type PagePlace, type RankedPage } from './page-order';
+export {
+  PAGE_LABEL_STYLES,
+  PageLabels,
+  type PageLabelEntry,
+  type PageLabelPlace,
+  type PageLabelRange,
+  type PageLabelStarts,
+  type PageLabelStyle,
+} from './page-labels';
 export { PageSource } from './page-source';
 export {
   PAGE_BOX_KINDS,

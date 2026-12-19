@@ -553,3 +553,37 @@ describe('a text box grouped by hand', () => {
     expect(PdfChange.apply(doc, PdfChange.groupTextBox(page, [[1]]))).toBeNull();
   });
 });
+
+describe('a page label range', () => {
+  const roman = { style: 'i', prefix: '', start: 1 } as const;
+
+  it('is set on a page, beside its other properties, and read back', () => {
+    const doc = new Y.Doc();
+    made(doc, PdfChange.turnPage(page, null, 90)!);
+    made(doc, PdfChange.labelPage(page, PdfLiveChanges.pageEntry(doc, page), roman)!);
+    expect(PdfLiveChanges.pageLabels(doc)).toEqual(new Map([[page, roman]]));
+    expect(PdfLiveChanges.pageTurns(doc).get(page)).toBe(90);
+  });
+
+  it('takes the file range away, puts it back, and changes nothing where it says the same', () => {
+    const doc = new Y.Doc();
+    made(doc, PdfChange.labelPage(page, null, false)!);
+    expect(PdfLiveChanges.pageLabels(doc).get(page)).toBe(false);
+    expect(PdfChange.labelPage(page, PdfLiveChanges.pageEntry(doc, page), false)).toBeNull();
+    made(doc, PdfChange.labelPage(page, PdfLiveChanges.pageEntry(doc, page), null)!);
+    expect(PdfLiveChanges.pageLabels(doc).size).toBe(0);
+    expect(PdfChange.labelPage(page, PdfLiveChanges.pageEntry(doc, page), null)).toBeNull();
+  });
+
+  it('is read as none where the entry holds no range', () => {
+    const doc = new Y.Doc();
+    made(doc, { root: 'pages', id: page, put: { label: { style: 'v', prefix: '', start: 1 } } });
+    expect(PdfLiveChanges.pageLabels(doc).size).toBe(0);
+  });
+
+  it('is a page change a certification refuses', () => {
+    const doc = new Y.Doc();
+    PdfCertifiedChanges.hold(doc, 'fields');
+    expect(PdfChange.apply(doc, PdfChange.labelPage(page, null, roman)!)).toBe('pdf_certified');
+  });
+});

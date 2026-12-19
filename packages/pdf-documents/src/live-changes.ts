@@ -13,6 +13,7 @@ import { PageOrder, type InsertedPage, type PagePlace } from './page-order';
 import { PageCopy } from './page-copy';
 import { PageSource } from './page-source';
 import { PageBoxes, type PageBoxSet } from './page-boxes';
+import { PageLabels, type PageLabelEntry } from './page-labels';
 import type { ObjectPlace } from './object-place';
 import { ObjectEntry } from './object-entry';
 import type { ShapeRestyle } from './shape-look';
@@ -408,6 +409,20 @@ export const PdfLiveChanges = {
   pageEntry: (doc: Y.Doc, page: PageName): Readonly<Record<string, unknown>> | null => {
     const entry = doc.getMap<unknown>('pages').get(page);
     return entry instanceof Y.Map ? entry.toJSON() : null;
+  },
+  /**
+   * The page label ranges each entry sets, by page name (organising-pages.md "Page labels"): a range starting there,
+   * or `false` where the file's range starting there is taken away; a page whose entry says neither is not named.
+   */
+  pageLabels: (doc: Y.Doc): ReadonlyMap<PageName, PageLabelEntry> => {
+    const labels = new Map<PageName, PageLabelEntry>();
+    for (const [name, entry] of doc.getMap<unknown>('pages').entries()) {
+      const page = PageName.parse(name);
+      if (!page || !(entry instanceof Y.Map)) continue;
+      const label = PageLabels.parseEntry(entry.get('label'));
+      if (label !== undefined) labels.set(page, label);
+    }
+    return labels;
   },
   /** Whether any page stands at a rank of its own: the page order may differ from the stored file's. */
   pagesMoved: (doc: Y.Doc): boolean =>

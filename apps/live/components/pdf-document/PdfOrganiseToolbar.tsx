@@ -14,6 +14,7 @@ import {
   PAGES_DUPLICATE,
   PAGES_EXTRACT,
   PAGES_INSERT_BLANK,
+  PAGES_LABELS,
   PAGES_MOVE,
   PAGES_RESIZE,
   PAGES_REVERSE,
@@ -40,6 +41,7 @@ const MORE: readonly OfficeEntry[] = [
   { kind: 'item', id: PAGES_SPLIT, label: 'Split…', level: 'participate', status: 'built' },
   { kind: 'item', id: PAGES_MOVE, label: 'Move to…', level: 'edit', status: 'built' },
   { kind: 'item', id: PAGES_REVERSE, label: 'Reverse order', level: 'edit', status: 'built' },
+  { kind: 'item', id: PAGES_LABELS, label: 'Page labels…', level: 'edit', status: 'built' },
 ];
 
 /** The size slider's step, in CSS pixels. */

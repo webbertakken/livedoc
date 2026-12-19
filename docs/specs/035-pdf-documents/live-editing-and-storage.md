@@ -72,6 +72,10 @@ writes one shape `(default)`:
   leads, through copies of copies, to a stored page or a size; an entry without a rank, a `from` that leads nowhere or
   round to itself, a size outside `PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS`, or a `copy` that is no whole number
   from 2 is read as no page. Deleting it sets `deleted` as for any page; it stays a source for its copies.
+- **A page label range** set here is its first page's entry's `label`: `{ style, prefix, start }`, `style` one of
+  `1`, `i`, `I`, `a`, `A` or `none`, `prefix` text of at most `PDF_PAGE_LABEL_MAX_PREFIX_CHARS`, `start` a whole number
+  from 1 to `PDF_PAGE_LABEL_MAX_START`; or `false`, where a range of the stored file starting at that page is taken
+  away ([Organising pages](organising-pages.md#page-labels)) `(default)`. A `label` that is neither is read as none.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or
   field the file came with is named by its object number; a new one by a fresh id.
 - **An object's edit is keyed by its page name and its object name together** (`p:4/o:0`), one entry each, so two

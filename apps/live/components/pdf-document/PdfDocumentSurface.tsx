@@ -133,6 +133,7 @@ import { PdfPageDeleteDialogs } from './PdfPageDeleteDialogs';
 import { PdfPageTurnDialogs } from './PdfPageTurnDialogs';
 import { PdfPageCropDialogs } from './PdfPageCropDialogs';
 import { PdfPageResizeDialogs } from './PdfPageResizeDialogs';
+import { PdfPageLabelsDialogs } from './PdfPageLabelsDialogs';
 import { PdfPageExtractDialogs } from './PdfPageExtractDialogs';
 import { PdfPageSplitDialogs } from './PdfPageSplitDialogs';
 import { PdfCombineFilesDialogs } from './PdfCombineFilesDialogs';
@@ -1078,6 +1079,7 @@ export function PdfDocumentSurface({
       <PdfPageTurnDialogs turns={pageOrganising.turns} />
       <PdfPageCropDialogs crops={pageOrganising.crops} />
       <PdfPageResizeDialogs resizes={pageOrganising.resizes} />
+      <PdfPageLabelsDialogs labels={pageOrganising.labels} />
       <PdfPageExtractDialogs extracts={extracts} />
       <PdfPageSplitDialogs splits={splits} />
       <PdfCombineFilesDialogs combines={combines} />
@@ -1088,7 +1090,12 @@ export function PdfDocumentSurface({
       <ManageStampsDialog {...tools.manageStampsDialog} />
       <SignatureDialog {...tools.signatureDialog} />
       <ManageSignaturesDialog {...tools.manageSignaturesDialog} />
-      <PdfPrintDialog {...printing.dialog} count={pages?.length ?? 0} current={viewer.page} />
+      <PdfPrintDialog
+        {...printing.dialog}
+        count={pages?.length ?? 0}
+        current={viewer.page}
+        labels={pages?.map(({ label }) => label)}
+      />
       <CertificateSignatureDialog signing={certificateSigning.signing} />
       <TimeStampDialog stamping={timeStamping.stamping} />
       <PdfFlattenDialog

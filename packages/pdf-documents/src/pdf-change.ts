@@ -17,6 +17,7 @@ import type {
   NoteGlyph,
 } from './mark';
 import type { MarkPlace } from './mark-place';
+import { PageLabels, type PageLabelEntry } from './page-labels';
 import type { PageName } from './page-name';
 import type { PageSource } from './page-source';
 import { PAGE_BOXES_HELD, PageBoxes, type PageBoxKind, type PageBoxSet } from './page-boxes';
@@ -338,6 +339,25 @@ export const PdfChange = {
       : { root: 'pages', id: page, set: deleted, unset: [] };
   },
 
+  /**
+   * A page label range set to start at a page, `false` where the file's range starting there is taken away, or null
+   * where the page's entry says nothing of labels again (organising-pages.md "Page labels"); `held` its entry now,
+   * null where it has none, so the page's other properties stand. Null where nothing changes.
+   */
+  labelPage: (
+    page: PageName,
+    held: object | null,
+    label: PageLabelEntry | null,
+  ): PdfChange | null => {
+    const was: unknown = (held as Record<string, unknown> | null)?.['label'];
+    if (label === null)
+      return was === undefined ? null : { root: 'pages', id: page, set: {}, unset: ['label'] };
+    if (PageLabels.sameEntry(PageLabels.parseEntry(was) ?? null, label)) return null;
+    const value = label === false ? false : { ...label };
+    return held
+      ? { root: 'pages', id: page, set: { label: value }, unset: [] }
+      : { root: 'pages', id: page, put: { label: value } };
+  },
   /**
    * A page inserted (live-editing-and-storage.md "The layout": An inserted page): its entry put under its fresh name,
    * at its rank, from where it came, and a copy's number for its field copies and its turn where it has one.
