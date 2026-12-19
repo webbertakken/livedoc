@@ -31,8 +31,10 @@ describe('a bookmark’s look', () => {
   it('applies bold and italic as one change, writing only what changed', async () => {
     const { doc } = await shown();
     const dialog = openLook('Chapter 1');
-    const bold = within(dialog).getByRole('checkbox', { name: PDF_BOOKMARK_COPY.bold });
-    expect((bold as HTMLInputElement).checked).toBe(false);
+    const bold = within(dialog).getByRole<HTMLInputElement>('checkbox', {
+      name: PDF_BOOKMARK_COPY.bold,
+    });
+    expect(bold.checked).toBe(false);
     fireEvent.click(bold);
     fireEvent.click(within(dialog).getByRole('checkbox', { name: PDF_BOOKMARK_COPY.italic }));
     act(() => {
@@ -51,7 +53,7 @@ describe('a bookmark’s look', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     dialog = openLook('Website');
     expect(
-      (within(dialog).getByRole('checkbox', { name: PDF_BOOKMARK_COPY.bold }) as HTMLInputElement)
+      within(dialog).getByRole<HTMLInputElement>('checkbox', { name: PDF_BOOKMARK_COPY.bold })
         .checked,
     ).toBe(false);
     act(() => {
