@@ -46,6 +46,7 @@ import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
 import { readPageLabels } from './page-labels-file';
+import { readDocumentProperties } from './document-properties-file';
 import { withPagesWritten } from './pages-written';
 import { namedByDss } from './dss-names';
 import { fileReading } from './later-changes-read';
@@ -645,6 +646,19 @@ export function pdfEngineOver(
       const places = readPageLabels(pdf, storedNames.length);
       log(`[pdf] page-labels ranges=${places.length} ms=${Date.now() - started}`);
       return places;
+    },
+    documentProperties: async () => {
+      const started = Date.now();
+      const pdf = await writer();
+      if (!pdf || !stored) {
+        log('[pdf] properties-failed');
+        return null;
+      }
+      const read = readDocumentProperties(pdf, stored);
+      log(
+        `[pdf] properties custom=${read.custom.length} xmp=${read.xmp} ms=${Date.now() - started}`,
+      );
+      return read;
     },
     bake,
     cutPages: async (bytes, indexes) => cutPages(bytes, indexes, password),

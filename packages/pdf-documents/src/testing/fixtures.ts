@@ -19,7 +19,8 @@ import {
 import { COMMENT_TEXT_MAX } from '@livedoc/live-updates';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
-import type { PdfDocumentInfo } from '../engine-contract';
+import type { PdfDocumentInfo, PdfPropertiesRead } from '../engine-contract';
+import { readDocumentProperties } from '../engine/document-properties-file';
 import { readPageLabels } from '../engine/page-labels-file';
 import { PageLabels } from '../page-labels';
 import { loadTypesetter } from '../engine/typesetter';
@@ -1182,6 +1183,15 @@ export async function pageLabelsOf(bytes: Uint8Array): Promise<(string | null)[]
   const pdf = await PDF.load(bytes.slice());
   const names = pdf.getPages().map((_, at): PageName => `p:${at + 1}`);
   return PageLabels.labels(names, PageLabels.fileStarts(names, readPageLabels(pdf, names.length)));
+}
+
+/**
+ * The file's properties as Properties reads them (document-tools.md "Description"): what a test checks a written file
+ * says of itself, in its information dictionary and its XMP metadata alike.
+ */
+export async function propertiesOf(bytes: Uint8Array): Promise<PdfPropertiesRead> {
+  const pdf = await PDF.load(bytes.slice());
+  return readDocumentProperties(pdf, bytes);
 }
 
 /** Where `darkPagesPdf`'s first page draws its parts, in page points: left, bottom, width, height. */

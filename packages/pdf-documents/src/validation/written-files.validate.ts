@@ -274,6 +274,21 @@ describe('every written PDF passes the validators', () => {
     expect(verdicts).toHaveLength(1);
     expect(verdicts[0]).toContain('Signature is Valid');
   });
+
+  // document-tools.md "Description": properties alone are an addition, clean in qpdf, the signature still valid.
+  it('properties written to a signed file are an addition qpdf and pdfsig pass', async () => {
+    const signed = await signedPdf();
+    if (!(await engine.open(signed)).ok) throw new Error('the signed fixture did not open');
+    const result = await baked([
+      { root: 'document', id: 'properties', put: { title: 'Lease', keywords: 'rent' } },
+      { root: 'document', id: 'custom:Client', put: { value: 'Acme' } },
+    ]);
+    expect(result.kind).toBe('addition');
+    expect(startsWith(result.bytes, signed)).toBe(true);
+    const path = onDisk('properties-signed.pdf', result.bytes);
+    expect(qpdfCheck(path)).toBe(CLEAN);
+    expect(signatureVerdicts(path)[0]).toContain('Signature is Valid');
+  });
 });
 
 // marks.md "Changing a mark": Rotate, Evidence. PDF.js draws a turned mark's appearance by its `Matrix`: a Rectangle

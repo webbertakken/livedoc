@@ -14,13 +14,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 45   |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 29   |
+| `specified`                                        | In, by the spec named                                                            | 42   |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 28   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 84   |
-| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 19   |
-| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 12   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 85   |
+| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 20   |
+| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 14   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
 - **C4, F5 and F14 are ruled** (Webber, 2026-11-21): the reference is this inventory, and Acrobat's far tools are left
@@ -224,12 +224,12 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## PDF properties
 
-| Topic                                     | Rule                                                                                                            | Mode    | Status             | Spec                                           |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------- | ------------------ | ---------------------------------------------- |
-| Document properties and metadata overview | Description, Security, Fonts and Size                                                                           | Viewing | specified          | [Document tools](document-tools.md#properties) |
-| Create document properties                | Custom properties by name and value                                                                             | Editing | specified          | [Document tools](document-tools.md#properties) |
-| Edit document metadata                    | Title, author, subject, keywords, written to both metadata homes; importing and exporting XMP files is left out | Editing | specified, in part | [Document tools](document-tools.md#properties) |
-| View document metadata                    | Properties, and the file's XMP as a read-only tree, for everyone who reads the document                         | Viewing | specified          | [Document tools](document-tools.md#properties) |
+| Topic                                     | Rule                                                                                                            | Mode    | Status                                                                                                                                                                                                                                                        | Spec                                           |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Document properties and metadata overview | Description, Security, Fonts and Size                                                                           | Viewing | built so far: Description (`document-properties.test.ts`, `document-properties-file.test.ts`, `xmp-metadata.test.ts`, `usePdfDocumentProperties.test.tsx`, `PdfPropertiesDialog.test.tsx`, `pdf-document-properties.spec.ts`); the rest: Phase 15             | [Document tools](document-tools.md#properties) |
+| Create document properties                | Custom properties by name and value                                                                             | Editing | built (`document-properties.test.ts`, `document-properties-file.test.ts`, `xmp-metadata.test.ts`, `usePdfDocumentProperties.test.tsx`, `PdfPropertiesDialog.test.tsx`, `pdf-document-properties.spec.ts`)                                                     | [Document tools](document-tools.md#properties) |
+| Edit document metadata                    | Title, author, subject, keywords, written to both metadata homes; importing and exporting XMP files is left out | Editing | built, in part (`document-properties.test.ts`, `document-properties-file.test.ts`, `xmp-metadata.test.ts`, `usePdfDocumentProperties.test.tsx`, `PdfPropertiesDialog.test.tsx`, `pdf-document-properties.spec.ts`)                                            | [Document tools](document-tools.md#properties) |
+| View document metadata                    | Properties, and the file's XMP as a read-only tree, for everyone who reads the document                         | Viewing | built so far: Properties' Description (`document-properties.test.ts`, `document-properties-file.test.ts`, `xmp-metadata.test.ts`, `usePdfDocumentProperties.test.tsx`, `PdfPropertiesDialog.test.tsx`, `pdf-document-properties.spec.ts`); the rest: Phase 15 | [Document tools](document-tools.md#properties) |
 
 ## Organise pages
 

@@ -2158,6 +2158,15 @@ export const PDF_FLATTENED = chart(
   { types: ['Flattened.Marks', 'Flattened.Fields', 'Flattened.Both'], rising: 'neutral' },
 );
 
+// document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.
+export const PDF_PROPERTIES_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Properties Changed',
+  'A PDF document’s title, author, subject, keywords or custom properties changed with File > Properties.',
+  { types: ['Properties'], rising: 'neutral' },
+);
+
 // signing.md "Certificate signatures": a PDF signed with a person's certificate, by the level signed at.
 export const PDF_CERTIFICATE_SIGNATURES_ADDED = chart(
   'Pdf',
@@ -2506,6 +2515,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_FIELDS_CLEARED,
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
+    PDF_PROPERTIES_CHANGED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
     PDF_INVALIDATE_SIGNATURES_ANSWERED,

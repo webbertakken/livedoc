@@ -28,6 +28,7 @@ import { sendBlob } from '@/lib/blob-store/send-blob';
 import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
 import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
+import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
@@ -144,6 +145,7 @@ import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
+import { PdfPropertiesDialog } from './PdfPropertiesDialog';
 import { CertificateSignatureDialog } from './CertificateSignatureDialog';
 import { TimeStampDialog } from './TimeStampDialog';
 import { PdfFindBar } from './PdfFindBar';
@@ -406,6 +408,12 @@ export function PdfDocumentSurface({
     [filesEnabled, home, ownerId, documentId, tabId, shareCode],
   );
   const organising = mode === 'editing' && drawnLevel === 'edit';
+  // document-tools.md "Properties": everyone reads them; an Editor in Editing changes them.
+  const documentProperties = usePdfDocumentProperties({
+    ready,
+    editing: organising,
+    name: documentName,
+  });
   const insertPlace = useMemo(() => ({ ownerId, documentId }), [ownerId, documentId]);
   const copyOut = chrome?.copyOut ?? true;
   const pagesHere = useMemo(
@@ -808,6 +816,7 @@ export function PdfDocumentSurface({
     text: textActions,
     lines: tools.lineActions,
     properties: markProperties.actions,
+    documentProperties: documentProperties.actions,
     turns: markTurns,
     threads: threads.actions,
     filters: commentFilters.actions,
@@ -1120,6 +1129,7 @@ export function PdfDocumentSurface({
       />
       <CertificateSignatureDialog signing={certificateSigning.signing} />
       <TimeStampDialog stamping={timeStamping.stamping} />
+      <PdfPropertiesDialog properties={documentProperties} />
       <PdfFlattenDialog
         flattening={flatten.flattening}
         count={pages?.length ?? 0}

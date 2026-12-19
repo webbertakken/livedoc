@@ -103,6 +103,8 @@ export const TEXT_LIST_ITEMS = {
   none: 'list-none',
 } as const;
 
+/** File > Properties: the document's own (document-tools.md "Properties"). */
+export const DOCUMENT_PROPERTIES = 'properties';
 /** Format > Properties: the selected mark's, in the side panel (marks.md "Changing a mark"). */
 export const MARK_PROPERTIES = 'mark-properties';
 /** Format > Link properties: the selected link's look and lock, in the side panel (objects.md "Links"). */
@@ -340,7 +342,10 @@ export const PDF_MENUS: OfficeCatalogue = [
       keywords: ['this browser'],
     }),
     SEPARATOR,
-    item('properties', 'Properties', 'view', { keywords: ['fonts', 'security', 'size'] }),
+    item(DOCUMENT_PROPERTIES, 'Properties', 'view', {
+      keywords: ['fonts', 'security', 'size', 'title', 'author', 'metadata'],
+      status: 'built',
+    }),
     copiesOut(item(PRINT, 'Print', 'view', { shortcut: PRINT, status: 'built' })),
   ]),
   menu('edit', 'Edit', [

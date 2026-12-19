@@ -1403,6 +1403,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone downloaded the comments summary of a PDF document: its threads by page, as a PDF or as text.',
   'Pdf|Exported|Pdf':
     'Someone downloaded a PDF document as a PDF, with every change made in LiveDoc written into the file.',
+  'Pdf|Changed|Properties':
+    'Someone changed the title, author, subject, keywords or custom properties of a PDF document with File > Properties.',
   'Pdf|Changed|Flattened.Marks':
     'Someone flattened the marks of a PDF document into its pages with Tools > Flatten, replacing its stored file.',
   'Pdf|Changed|Flattened.Fields':

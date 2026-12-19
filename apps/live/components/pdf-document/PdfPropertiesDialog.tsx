@@ -1,0 +1,240 @@
+'use client';
+
+// File > Properties (docs/specs/035-pdf-documents/document-tools.md "Properties", "Description"): Title, Author,
+// Subject and Keywords as fields, what the file is as text, and its custom properties, each a name and a value. An
+// Editor in Editing changes the four and the custom ones and applies them; everyone else reads them, the × closing it.
+import { useId, useState, type KeyboardEvent } from 'react';
+import {
+  DocumentProperties,
+  PDF_CUSTOM_PROPERTY_NAME_MAX_CHARS,
+  PDF_PROPERTY_MAX_CHARS,
+  type CustomNameRefusal,
+  type PropertiesShown,
+} from '@livedoc/pdf-documents';
+import { OfficeDialog } from '@/components/office/OfficeDialog';
+import {
+  PDF_PROPERTIES_COPY as COPY,
+  PDF_STANDARD_FIELDS,
+} from '@/lib/pdf-document/pdf-document-properties';
+import type {
+  PdfDocumentProperties,
+  PdfPropertiesView,
+} from '@/lib/pdf-document/usePdfDocumentProperties';
+
+const FIELD =
+  'h-field min-w-0 flex-1 rounded-control border border-(--office-line) bg-transparent px-2 text-body text-(--office-ink) outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) read-only:border-transparent read-only:px-0 pointer-coarse:h-11 pointer-coarse:text-base';
+
+const BUTTON =
+  'h-field shrink-0 rounded-control px-2 text-body text-(--office-ink) outline-none hover:bg-(--office-menu-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) pointer-coarse:h-11';
+
+export function PdfPropertiesDialog({ properties }: { properties: PdfDocumentProperties }) {
+  const { view } = properties;
+  return (
+    <>
+      {view.phase === 'ready' ? (
+        <ReadyDialog properties={properties} view={view} />
+      ) : (
+        <OfficeDialog open={view.phase !== 'closed'} onClose={properties.close} title={COPY.title}>
+          {view.phase === 'failed' ? (
+            <p role="alert" className="text-body">
+              {COPY.failed}
+            </p>
+          ) : (
+            <p role="status" className="text-body text-(--office-muted)">
+              {COPY.reading}
+            </p>
+          )}
+        </OfficeDialog>
+      )}
+      <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-properties-said="">
+        {properties.said}
+      </p>
+    </>
+  );
+}
+
+function ReadyDialog({
+  properties,
+  view,
+}: {
+  properties: PdfDocumentProperties;
+  view: Extract<PdfPropertiesView, { phase: 'ready' }>;
+}) {
+  const id = useId();
+  const { editable } = properties;
+  const [shown, setShown] = useState<PropertiesShown>(view.shown);
+  const setValue = (at: number, value: string) =>
+    setShown((was) => ({
+      ...was,
+      custom: was.custom.map((property, i) => (i === at ? { ...property, value } : property)),
+    }));
+  const remove = (at: number) =>
+    setShown((was) => ({ ...was, custom: was.custom.filter((_, i) => i !== at) }));
+
+  return (
+    <OfficeDialog
+      open
+      wide
+      onClose={properties.close}
+      title={COPY.title}
+      {...(editable
+        ? { primary: { label: COPY.apply, onPress: () => properties.apply(shown) } }
+        : {})}
+    >
+      <div className="grid gap-2" data-pdf-properties-description="">
+        {PDF_STANDARD_FIELDS.map(([key, label]) => (
+          <div key={key} className="flex items-center gap-3">
+            <label
+              htmlFor={`${id}-${key}`}
+              className="w-28 shrink-0 text-body text-(--office-muted)"
+            >
+              {label}
+            </label>
+            <input
+              id={`${id}-${key}`}
+              type="text"
+              autoComplete="off"
+              readOnly={!editable}
+              maxLength={PDF_PROPERTY_MAX_CHARS}
+              value={shown.standard[key]}
+              onChange={(event) =>
+                setShown((was) => ({
+                  ...was,
+                  standard: { ...was.standard, [key]: event.target.value },
+                }))
+              }
+              className={FIELD}
+            />
+          </div>
+        ))}
+      </div>
+      <dl className="mt-4 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-body">
+        {view.facts.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-(--office-muted)">{label}</dt>
+            <dd className="min-w-0 break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <section aria-labelledby={`${id}-custom`} className="mt-4" data-pdf-properties-custom="">
+        <h3 id={`${id}-custom`} className="mb-1 text-body font-medium">
+          {COPY.custom}
+        </h3>
+        {shown.custom.length === 0 ? (
+          <p className="text-body text-(--office-muted)">{COPY.noCustom}</p>
+        ) : (
+          <ul className="grid gap-1">
+            {shown.custom.map(({ name, value }, at) => (
+              <li key={name} className="flex items-center gap-2">
+                <label
+                  htmlFor={`${id}-custom-${name}`}
+                  className="w-28 shrink-0 truncate text-body text-(--office-muted)"
+                >
+                  {name}
+                </label>
+                <input
+                  id={`${id}-custom-${name}`}
+                  type="text"
+                  autoComplete="off"
+                  readOnly={!editable}
+                  maxLength={PDF_PROPERTY_MAX_CHARS}
+                  value={value}
+                  onChange={(event) => setValue(at, event.target.value)}
+                  className={FIELD}
+                />
+                {editable ? (
+                  <button
+                    type="button"
+                    className={BUTTON}
+                    aria-label={COPY.removeOf(name)}
+                    onClick={() => remove(at)}
+                  >
+                    {COPY.remove}
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        {editable ? (
+          <AddProperty
+            listed={shown.custom.map(({ name }) => name)}
+            onAdd={(name, value) =>
+              setShown((was) => ({ ...was, custom: [...was.custom, { name, value }] }))
+            }
+          />
+        ) : null}
+      </section>
+    </OfficeDialog>
+  );
+}
+
+/** Add property: a name and a value, the name checked as it is added; what refuses it said under them. */
+function AddProperty({
+  listed,
+  onAdd,
+}: {
+  listed: readonly string[];
+  onAdd: (name: string, value: string) => void;
+}) {
+  const id = useId();
+  const [name, setName] = useState('');
+  const [value, setValue] = useState('');
+  const [refused, setRefused] = useState<CustomNameRefusal | null>(null);
+  const add = () => {
+    const typed = name.trim();
+    const refusal = DocumentProperties.customNameRefusal(typed, listed);
+    setRefused(refusal);
+    if (refusal) return;
+    onAdd(typed, value);
+    setName('');
+    setValue('');
+  };
+  const invalid = refused ? { 'aria-invalid': true, 'aria-describedby': `${id}-problem` } : {};
+  return (
+    <div className="mt-2 grid gap-1" role="group" aria-label={COPY.add}>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          autoComplete="off"
+          aria-label={COPY.name}
+          placeholder={COPY.name}
+          maxLength={PDF_CUSTOM_PROPERTY_NAME_MAX_CHARS}
+          value={name}
+          // Enter adds the property, never applies the dialog.
+          onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            add();
+          }}
+          onChange={(event) => {
+            setName(event.target.value);
+            setRefused(null);
+          }}
+          className={`${FIELD} max-w-40`}
+          {...invalid}
+        />
+        <input
+          type="text"
+          autoComplete="off"
+          aria-label={COPY.value}
+          placeholder={COPY.value}
+          maxLength={PDF_PROPERTY_MAX_CHARS}
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          className={FIELD}
+        />
+        <button type="button" className={BUTTON} onClick={() => add()}>
+          {COPY.add}
+        </button>
+      </div>
+      <p
+        id={`${id}-problem`}
+        role={refused ? 'alert' : undefined}
+        className="text-body text-(--office-error)"
+      >
+        {refused ? COPY.refusals[refused] : null}
+      </p>
+    </div>
+  );
+}

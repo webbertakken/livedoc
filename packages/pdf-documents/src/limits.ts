@@ -61,6 +61,10 @@ export const PDF_PAGE_MAX_LINKS = 5_000;
 export const PDF_PROPERTY_MAX_CHARS = 2_048;
 /** (default) A file's string shown as a name (a page label, a bookmark, an embedded file) is cut to it. */
 export const PDF_NAME_MAX_CHARS = 255;
+/** (default) Custom properties listed and set (document-tools.md "Limits"). Safe range: 10 to 1,000. */
+export const PDF_CUSTOM_PROPERTIES_MAX = 100;
+/** (default) A file's XMP metadata read or written; larger is kept as it is (document-tools.md "Limits"). */
+export const PDF_XMP_MAX_BYTES = 1_048_576;
 /** (default) A Text mark's or a note's words, and the text a text mark covered; longer belongs in a document. */
 export const PDF_MARK_TEXT_MAX_CHARS = 10_000;
 /** (default) The quadrilaterals of one text mark: a page of small type selected whole is a few hundred lines. */

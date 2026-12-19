@@ -213,6 +213,7 @@ export type {
   PdfEngine,
   PdfEngineLog,
   PdfDocumentInfo,
+  PdfPropertiesRead,
   PdfLayer,
   PdfOpened,
   PdfProperties,
@@ -439,3 +440,16 @@ export { PageAddresses, type FoundAddress } from './page-addresses';
 export { InsertPlace, type InsertPlacing } from './insert-place';
 export { TextFind, type TextFindOptions } from './text-find';
 export { DARK_INK, DARK_PAPER, DarkPages, type PixelBox } from './dark-pages';
+export {
+  DocumentProperties,
+  INFO_KEY_OF,
+  PDF_CUSTOM_PROPERTY_NAME_MAX_CHARS,
+  PDF_STANDARD_PROPERTIES,
+  type CustomNameRefusal,
+  type CustomProperty,
+  type PdfStandardProperty,
+  type PropertiesRead,
+  type PropertiesSet,
+  type PropertiesShown,
+  type StandardValues,
+} from './document-properties';

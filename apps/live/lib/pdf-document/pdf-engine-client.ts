@@ -28,6 +28,7 @@ import type {
   PageBitmap,
   PageInfo,
   PageLabelPlace,
+  PdfPropertiesRead,
   PagesPointedAt,
   PageBoxesRead,
   Box,
@@ -128,6 +129,7 @@ const STOPPED = {
   canAppend: false,
   repaired: false,
   pageLabels: null,
+  documentProperties: null,
   bake: { ok: false, refusal: 'unreadable' } satisfies BakeResult,
   cutPages: null,
   keepPages: null,
@@ -275,6 +277,8 @@ export function pdfEngineClient(
     canAppend: () => ask<boolean>({ method: 'canAppend', args: [] }),
     repaired: () => ask<boolean>({ method: 'repaired', args: [] }),
     pageLabels: () => ask<readonly PageLabelPlace[] | null>({ method: 'pageLabels', args: [] }),
+    documentProperties: () =>
+      ask<PdfPropertiesRead | null>({ method: 'documentProperties', args: [] }),
     bake: (liveChanges, pictures) =>
       ask<BakeResult>({ method: 'bake', args: pictures ? [liveChanges, pictures] : [liveChanges] }),
     cutPages: (bytes, indexes) =>
