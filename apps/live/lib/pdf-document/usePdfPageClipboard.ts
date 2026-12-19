@@ -11,7 +11,12 @@ import type { PageInfo, PageName } from '@livedoc/pdf-documents';
 import { useToast } from '@/hooks/ui/useToast';
 import { debugLog } from '@/lib/debug-log';
 import { keyLabel } from '@/lib/key-label';
-import { browserPagesHeld, type PdfPagesHeld, type PdfPagesSource } from './pdf-pages-held';
+import {
+  browserPagesHeld,
+  type HeldPages,
+  type PdfPagesHeld,
+  type PdfPagesSource,
+} from './pdf-pages-held';
 import type { PdfPagesBetween } from './usePdfPagesBetween';
 
 /** What holding and pasting say `(default)` (organising-pages.md "Moving and duplicating", "Errors"). */
@@ -37,6 +42,10 @@ export type PdfPageClipboard = {
   readonly hold: (op: 'cut' | 'copy', pages: readonly PageName[]) => void;
   /** Puts what is held after the page named. */
   readonly paste: (after: PageName) => void;
+  /** The pages named, held as a cut for another PDF document a drag reaches. */
+  readonly carry: (pages: readonly PageName[]) => HeldPages;
+  /** Puts pages dragged in at the gap `to`: moved, or copies where `copy`. */
+  readonly drop: (held: HeldPages, to: number, copy: boolean) => void;
 };
 
 /** This PDF document, as held pages name where they came from, and whether its pages may be copied out of it. */
@@ -112,7 +121,8 @@ export function usePdfPageClipboard({
       if (!pages) return;
       const now = store.read();
       if (now && !isHere(now.from)) {
-        if (between) return void between(now, after);
+        const to = pages.findIndex(({ name }) => name === after) + 1;
+        if (between && to > 0) return void between(now, to);
         debugLog('[pdf] pages-refused reason=nothing-held');
         return toast.info(PdfPageClipboardCopy.nothingHeld);
       }
@@ -132,5 +142,29 @@ export function usePdfPageClipboard({
     [pages, move, duplicate, toast, store, isHere, between],
   );
 
-  return { hold, paste };
+  const carry = useCallback(
+    (named: readonly PageName[]): HeldPages => {
+      const { copyOut, ...from } = here;
+      return { id: crypto.randomUUID(), op: 'cut', from, pages: named, copyOut };
+    },
+    [here],
+  );
+
+  // organising-pages.md "Moving and duplicating": a drag from another PDF document lands as a paste from it does.
+  const drop = useCallback(
+    (held: HeldPages, to: number, copy: boolean) => {
+      if (!isHere(held.from)) {
+        if (between) void between({ ...held, op: copy ? 'copy' : 'cut' }, to);
+        return;
+      }
+      // The same document dragged from another window: its pages that stand here move or are copied.
+      const shown = new Set(pages?.map(({ name }) => name));
+      const standing = held.pages.filter((name) => shown.has(name));
+      const act = copy ? duplicate : move;
+      if (standing.length > 0 && act) act(standing, to);
+    },
+    [isHere, between, pages, move, duplicate],
+  );
+
+  return { hold, paste, carry, drop };
 }

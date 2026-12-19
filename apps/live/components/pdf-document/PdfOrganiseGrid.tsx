@@ -30,13 +30,13 @@ import { usePdfPresencePeers, type PdfPresencePeer } from '@/lib/pdf-document/pd
 import { PdfThumbnailCopy, thumbnailSize } from '@/lib/pdf-document/pdf-thumbnails';
 import type { PdfOrganiseView } from '@/lib/pdf-document/usePdfOrganiseView';
 import { HELD_MARGIN, NEAR_MARGIN, useWithin } from '@/lib/pdf-document/useWithin';
+import { usePdfPageDrag } from '@/lib/pdf-document/usePdfPageDrag';
 import { usePdfThumbnailPicture } from '@/lib/pdf-document/usePdfThumbnailPicture';
 import type { PdfThumbnailActions } from './PdfThumbnails';
 import { PdfThumbnailPicture } from './PdfThumbnailPicture';
 
 const NOBODY: readonly PdfPresencePeer[] = [];
 /** What a dragged cell carries: its page's name, never its content. */
-const PAGE_DRAG = 'application/x-livedoc-pdf-page';
 /** A cell's room around its box, and the gap between cells, in CSS pixels. */
 const CELL_PAD_PX = 12;
 const GAP_PX = 16;
@@ -71,6 +71,8 @@ export function PdfOrganiseGrid({
   onDelete,
   onHold,
   onPaste,
+  onCarry,
+  onDropPages,
 }: {
   tabId: string;
   pages: readonly PageInfo[];
@@ -152,33 +154,25 @@ export function PdfOrganiseGrid({
   };
 
   // A drag of the selection, and the gap it would land in, shown by a line.
-  const [dragging, setDragging] = useState<readonly PageName[] | null>(null);
-  const [gap, setGap] = useState<number | null>(null);
-  const endDrag = () => {
-    setDragging(null);
-    setGap(null);
-  };
+  const {
+    gap,
+    startDrag: carry,
+    dragOver,
+    drop,
+    endDrag,
+    dragLeave,
+  } = usePdfPageDrag({
+    onMove,
+    onDuplicate,
+    onCarry,
+    onDropPages,
+    axis: 'x',
+  });
   const startDrag = (name: PageName, event: DragEvent<HTMLElement>) => {
     if (!onMove) return event.preventDefault();
     const moving = PageSelection.has(selection, name) ? chosen : [name];
     if (!PageSelection.has(selection, name)) press(name, {});
-    event.dataTransfer.setData(PAGE_DRAG, moving.join(' '));
-    event.dataTransfer.effectAllowed = 'copyMove';
-    setDragging(moving);
-  };
-  const dragOver = (event: DragEvent<HTMLElement>, index: number) => {
-    if (!onMove || !dragging) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = event.altKey && onDuplicate ? 'copy' : 'move';
-    const box = event.currentTarget.getBoundingClientRect();
-    setGap(event.clientX < box.left + box.width / 2 ? index : index + 1);
-  };
-  const drop = (event: DragEvent<HTMLElement>) => {
-    if (!onMove || !dragging || gap === null) return;
-    event.preventDefault();
-    if (event.altKey && onDuplicate) onDuplicate(dragging, gap);
-    else onMove(dragging, gap);
-    endDrag();
+    carry(moving, event);
   };
 
   // A box drawn from empty space selects the pages it touches.
@@ -298,6 +292,7 @@ export function PdfOrganiseGrid({
         onKeyDown={onKeyDown}
         onFocus={onFocus}
         onBlur={onBlur}
+        onDragLeave={dragLeave}
         className="grid justify-center"
         style={{ gridTemplateColumns: `repeat(${columns}, ${cell}px)`, gap: GAP_PX }}
       >

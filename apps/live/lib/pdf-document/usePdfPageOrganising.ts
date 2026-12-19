@@ -138,8 +138,10 @@ export function usePdfPageOrganising({
       ...(duplicate ? { onDuplicate: duplicate } : {}),
       ...(deletes.canDelete ? { onDelete: deletes.remove } : {}),
       ...(inserts.canInsert ? { onHold: clipboard.hold, onPaste: clipboard.paste } : {}),
+      ...(move ? { onCarry: clipboard.carry } : {}),
+      ...(between ? { onDropPages: clipboard.drop } : {}),
     }),
-    [move, duplicate, deletes.canDelete, deletes.remove, inserts.canInsert, clipboard],
+    [move, duplicate, deletes.canDelete, deletes.remove, inserts.canInsert, clipboard, between],
   );
   return {
     moves,

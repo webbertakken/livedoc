@@ -12,7 +12,8 @@ import {
 
 // Pages between two PDF documents (docs/specs/035-pdf-documents/organising-pages.md "Moving and duplicating"): ⌘C on
 // a thumbnail of one, open in a tab of this browser, and ⌘V on a thumbnail of another puts a copy there; a cut pasted
-// so moves the page, the document it came from deleting it; the downloaded file holds the pages so.
+// so, or a thumbnail dragged onto another's, moves the page, the document it came from deleting it; the downloaded
+// file holds the pages so.
 
 const thumbnails = (page: Page) => page.getByRole('complementary', { name: 'Thumbnails' });
 const thumbnail = (page: Page, at: number) =>
@@ -36,7 +37,7 @@ async function organising(page: Page): Promise<void> {
   await chooseEditing(page);
 }
 
-test('a page copied in one PDF document is pasted in another, and a cut moves one between them', async ({
+test('a page copied in one PDF document is pasted in another; a cut or a drag moves one between them', async ({
   page,
   pageErrors,
 }) => {
@@ -87,5 +88,36 @@ test('a page copied in one PDF document is pasted in another, and a cut moves on
   expect(await downloadedPages(page)).toEqual(['2', '3']);
   expect(await downloadedPages(roadmap)).toEqual(['1', '3', '2', '3', '4', '5', '1']);
   await page.screenshot({ path: test.info().outputPath('pdf-pages-between-cut.png') });
+
+  // Contract's page 1 (Page 2) dragged before Roadmap's page 1, in another window: it moves there. A drag between two
+  // windows is played as the browser plays it: what the drag start carries is what the drop is handed.
+  const carried = await thumbnail(page, 1).evaluate((thumb) => {
+    const data = new DataTransfer();
+    thumb.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: data }));
+    const pages = data.getData('application/x-livedoc-pdf-pages');
+    thumb.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: data }));
+    return pages;
+  });
+  expect(JSON.parse(carried)).toMatchObject({ op: 'cut', from: { name: 'Contract' } });
+  const dragOnto = (kind: 'dragover' | 'drop') =>
+    thumbnail(roadmap, 1).evaluate(
+      (thumb, [type, pages]) => {
+        const data = new DataTransfer();
+        data.setData('application/x-livedoc-pdf-pages', pages!);
+        const box = thumb.getBoundingClientRect();
+        const at = { bubbles: true, cancelable: true, dataTransfer: data };
+        thumb.dispatchEvent(
+          new DragEvent(type!, { ...at, clientX: box.x + 4, clientY: box.y + 4 }),
+        );
+      },
+      [kind, carried],
+    );
+  await dragOnto('dragover');
+  await expect(thumbnails(roadmap).locator('[data-pdf-thumbnail-gap="0"]')).toBeVisible();
+  await dragOnto('drop');
+  await expect.poll(() => shownCount(roadmap), { timeout: 30_000 }).toBe(8);
+  await expect.poll(() => shownCount(page), { timeout: 15_000 }).toBe(1);
+  expect(await downloadedPages(roadmap)).toEqual(['2', '1', '3', '2', '3', '4', '5', '1']);
+  await roadmap.screenshot({ path: test.info().outputPath('pdf-pages-between-dragged.png') });
   expectNoPageErrors(pageErrors);
 });

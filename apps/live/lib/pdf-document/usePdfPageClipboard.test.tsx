@@ -139,7 +139,7 @@ describe('usePdfPageClipboard', () => {
     const between = vi.fn(async () => {});
     const { result, duplicate } = clipboard(PAGES, { store, between });
     act(() => result.current.paste(NAMES[1]!));
-    expect(between).toHaveBeenCalledWith(held, NAMES[1]);
+    expect(between).toHaveBeenCalledWith(held, 2);
     expect(duplicate).not.toHaveBeenCalled();
     const without = clipboard(PAGES, { store, between: null });
     act(() => without.result.current.paste(NAMES[1]!));
@@ -167,5 +167,59 @@ describe('usePdfPageClipboard', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] pages-taken count=1');
     unmount();
     expect(stop).toHaveBeenCalled();
+  });
+
+  it('carries pages dragged out as a cut of this document', () => {
+    const { result } = clipboard();
+    expect(result.current.carry([NAMES[1]!])).toEqual({
+      id: expect.any(String),
+      op: 'cut',
+      from: {
+        ownerId: 'ada',
+        documentId: 'roadmap',
+        tabId: 'pdf',
+        shareCode: null,
+        name: 'Roadmap',
+      },
+      pages: [NAMES[1]],
+      copyOut: true,
+    });
+  });
+
+  it('puts pages dragged from another document as a paste does, moved or copied', () => {
+    const between = vi.fn(async () => {});
+    const { result, move, duplicate } = clipboard(PAGES, { between });
+    const theirs: HeldPages = {
+      id: 'drag',
+      op: 'cut',
+      from: {
+        ownerId: 'ada',
+        documentId: 'contract',
+        tabId: 'pdf',
+        shareCode: null,
+        name: 'Contract',
+      },
+      pages: [PageName.ofObject(40)],
+      copyOut: true,
+    };
+    act(() => result.current.drop(theirs, 0, false));
+    act(() => result.current.drop(theirs, 3, true));
+    expect(between.mock.calls).toEqual([
+      [theirs, 0],
+      [{ ...theirs, op: 'copy' }, 3],
+    ]);
+    // This document dragged from another window: its pages that stand here move, or are copied.
+    const ours = {
+      ...theirs,
+      from: { ...theirs.from, documentId: 'roadmap' },
+      pages: [NAMES[2]!, PageName.ofObject(99)],
+    };
+    act(() => result.current.drop(ours, 0, false));
+    act(() => result.current.drop(ours, 1, true));
+    expect(move).toHaveBeenCalledWith([NAMES[2]], 0);
+    expect(duplicate).toHaveBeenCalledWith([NAMES[2]], 1);
+    const nowhere = clipboard(PAGES, { between: null });
+    act(() => nowhere.result.current.drop(theirs, 0, false));
+    expect(between).toHaveBeenCalledTimes(2);
   });
 });

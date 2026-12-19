@@ -4,20 +4,19 @@
 pages by a thumbnail's drag and by Pages > Move to…, each one undo step, live for everyone, the view kept on its page;
 deleting the page in view by Pages > Delete, ⌘⇧D or Delete on its thumbnail, asked first where bookmarks or links point
 to it, its marks and threads kept for an undo, and its content gone from the baked file; rotating the page in view in
-the file by Pages > Rotate, shown and baked turned; duplicating the page in view by Pages > Duplicate or a thumbnail's
-⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; inserting pages of a PDF file by Pages >
-Insert ▸ From a PDF…, and of a PDF document, a canvas tab or a spreadsheet by Insert ▸ From a LiveDoc document…, their
-bookmarks left behind; cutting, copying and pasting pages on the thumbnails, within a PDF document and between
-two in this browser; reversing every page's order by Pages > Reverse order; the organise view, its selection and its
-toolbar,
+the file by Pages > Rotate, shown and baked turned; duplicating the page in view by Pages > Duplicate or a thumbnail's ⌥
+drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; inserting pages of a PDF file by Pages > Insert ▸
+From a PDF…, and of a PDF document, a canvas tab or a spreadsheet by Insert ▸ From a LiveDoc document…, their bookmarks
+left behind; cutting, copying, pasting and dragging pages on the thumbnails, within a PDF document and between two in
+this browser; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
-margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and
-centred; Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and
-after pages; Combine files, of this PDF, PDF files from the computer, and other PDF documents, canvas tabs and
-spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page
-field and Print's Pages, and written in the bake; Replace, by pages of a PDF file, of a LiveDoc document or a
-picture, shown and baked. Text documents in Combine files, the Thumbnails
-panel widened into the grid, dragging pages between two PDF documents, and everything else below are not built.
+margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and centred;
+Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and after pages;
+Combine files, of this PDF, PDF files from the computer, and other PDF documents, canvas tabs and spreadsheets added as
+LiveDoc documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page field
+and Print's Pages, and written in the bake; Replace, by pages of a PDF file, of a LiveDoc document or a picture, shown
+and baked. Text documents in Combine files, the Thumbnails panel widened into the grid and everything else below are not
+built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -81,6 +80,10 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   came from deletes them, as Delete deletes them, asked first where Delete asks, one undo step there. It does so where
   it is open in this browser; where it is not, the pages stay there too, and the paste says "Contract isn't open,
   so its pages stay there too.".
+- **Dragging between two PDF documents** `(default)`: a thumbnail, or the organise view's selection, dragged from one
+  PDF document onto the thumbnails or the grid of another, open in another window of this browser, shows its gap by a
+  line there; the drop moves the pages, as a cut pasted there moves them, and ⌥ held as it drops copies them, as
+  within a document. A drag from a document that lets nobody copy out is refused as its paste is.
 - A paste from another PDF document is refused, and says why `(default)`: where that document lets nobody copy out
   ([Copy out](../013-workspace/copy-out.md)), "Contract's pages can't be copied out of it."; where its stored file asks
   a password, "Contract is protected. Insert its pages from Insert, which asks its password." (Insert ▸ From a LiveDoc
