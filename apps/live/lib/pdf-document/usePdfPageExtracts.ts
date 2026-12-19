@@ -11,15 +11,15 @@ import type { PageName, PdfEngine } from '@livedoc/pdf-documents';
 import { assignAppLocation } from '@/lib/app-location';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
-import { bakeForDownload, type ReadPicture } from './download-pdf';
+import type { ReadPicture } from './download-pdf';
 import { PAGES_EXTRACT } from './pdf-menus';
+import { extractPdfPages, type PdfExtractAs } from './pdf-page-extract';
 import {
-  extractPdfPages,
-  pdfExtractStore,
-  PdfPageExtractsCopy,
-  type PdfExtractAs,
-  type PdfExtractDeps,
-} from './pdf-page-extract';
+  PdfPagesDocumentsCopy,
+  pdfPagesDeps,
+  pdfPagesStore,
+  type PdfPagesDeps,
+} from './pdf-pages-documents';
 import type { PdfHome } from './pdf-home';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
@@ -85,7 +85,7 @@ export function usePdfPageExtracts({
   // This document, by its owner, its place and its id: what a document made is filed beside, kept where it is.
   place: { readonly ownerId: string; readonly home: PdfHome; readonly documentId: string };
   // Stores a PDF document beside this one; by default as `place` says.
-  store?: PdfExtractDeps['store'];
+  store?: PdfPagesDeps['store'];
   // Delete's own path: asks first where it should.
   remove: (pages: readonly PageName[]) => void;
   // Opens the document made.
@@ -94,7 +94,7 @@ export function usePdfPageExtracts({
 }): PdfPageExtracts {
   const { ownerId, home, documentId } = place;
   const store = useMemo(
-    () => storeGiven ?? pdfExtractStore(ownerId, home, documentId),
+    () => storeGiven ?? pdfPagesStore(ownerId, home, documentId),
     [storeGiven, ownerId, home, documentId],
   );
   const [asking, setAsking] = useState<PdfExtractAsking | null>(null);
@@ -125,29 +125,22 @@ export function usePdfPageExtracts({
       setBusy(true);
       const extracted = await extractPdfPages(
         { indexes: asking.indexes, as, documentName, deleting },
-        {
-          bake: () =>
-            bakeForDownload({
-              engine: ready.engine,
-              doc: ready.binding.doc,
-              documentName,
-              readStored,
-              ...(readPicture ? { readPicture } : {}),
-            }),
-          keepPages: (bytes, indexes) => ready.engine.keepPages(bytes, indexes),
-          store,
-        },
+        pdfPagesDeps({
+          engine: ready.engine,
+          doc: ready.binding.doc,
+          ...{ documentName, readStored, readPicture, store },
+        }),
       ).catch((error: unknown) => {
         debugLog('[pdf] extract-refused reason=failed made=0', String(error));
         return null;
       });
       setBusy(false);
       setAsking(null);
-      if (!extracted?.ok) return onProblem(extracted?.problem ?? PdfPageExtractsCopy.failed);
+      if (!extracted?.ok) return onProblem(extracted?.problem ?? PdfPagesDocumentsCopy.failed);
       const names = extracted.made.map(({ name }) => name);
       if (deleting) remove(asking.names);
       if (names.length === 1 && !deleting) return open(extracted.made[0]!.documentId);
-      setSaid(PdfPageExtractsCopy.made(names));
+      setSaid(PdfPagesDocumentsCopy.made(names));
     },
     [asking, ready, readStored, readPicture, busy, documentName, store, remove, open, onProblem],
   );

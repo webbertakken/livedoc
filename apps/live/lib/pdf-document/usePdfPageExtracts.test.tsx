@@ -129,7 +129,9 @@ describe('usePdfPageExtracts', () => {
     engine.keepPages.mockResolvedValue(null as never);
     act(() => result.current.ask());
     await act(() => result.current.extract('one', true));
-    expect(onProblem).toHaveBeenCalledWith("These pages couldn't be extracted. Try again.");
+    expect(onProblem).toHaveBeenCalledWith(
+      "These pages couldn't be made into a PDF document. Try again.",
+    );
     expect(remove).not.toHaveBeenCalled();
   });
 

@@ -208,7 +208,7 @@ to act on is dimmed. Colours come from the one colour picker
 
 ### Pages
 
-Each is Editing's but Extract…, which a Participant has too ([Organising pages](organising-pages.md)).
+Each is Editing's but Extract… and Split…, which a Participant has too ([Organising pages](organising-pages.md)).
 
 | Item                       | Does                                                                                                                | Level       | Mode      |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------- | --------- |
@@ -219,7 +219,8 @@ Each is Editing's but Extract…, which a Participant has too ([Organising pages
 | Reverse order              | [The selected pages, or every page, in reverse order](organising-pages.md#moving-and-duplicating)                   | edit        | Editing   |
 | Delete                     | [The selected pages, or the page in view](organising-pages.md#deleting-extracting-and-replacing)                    | edit        | Editing   |
 | Extract…                   | [Extract pages](organising-pages.md#deleting-extracting-and-replacing): the selected pages, or the page in view     | participate | Reviewing |
-| Split, Replace             | The selected pages                                                                                                  | edit        | Editing   |
+| Split…                     | [Split pages](organising-pages.md#splitting): every page, as several PDF documents                                  | participate | Reviewing |
+| Replace                    | The selected pages                                                                                                  | edit        | Editing   |
 | Rotate ▸                   | Clockwise; Counterclockwise; Half turn. The selected pages, or the page in view, in the file, for everyone          | edit        | Editing   |
 | Crop…                      | [Crop pages](organising-pages.md#rotating-cropping-and-resizing): the selected pages, or the page in view           | edit        | Editing   |
 | Resize…                    | [Resize pages](organising-pages.md#rotating-cropping-and-resizing): the selected pages, or the page in view         | edit        | Editing   |
