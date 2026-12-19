@@ -58,4 +58,19 @@ describe('usePdfPageTurns', () => {
     expect(PdfLiveChanges.pageTurns(doc).get(NAMES[0]!)).toBe(90);
     expect(result.current.said).toBe('Page 1 turned clockwise.');
   });
+
+  it('turns the pages selected in the organise view, in place of the page in view', () => {
+    const { doc, ready } = readyOf();
+    const { result } = renderHook(() =>
+      usePdfPageTurns({ ready, editing: true, page: 0, chosen: [NAMES[0]!, NAMES[1]!] }),
+    );
+    act(() => result.current.actions['pages-rotate-clockwise']!.run());
+    expect([...PdfLiveChanges.pageTurns(doc)]).toEqual([
+      [NAMES[0]!, 90],
+      [NAMES[1]!, 90],
+    ]);
+    expect(result.current.said).toBe('2 pages turned clockwise.');
+    act(() => result.current.turn([NAMES[2]!], 270));
+    expect(PdfLiveChanges.pageTurns(doc).get(NAMES[2]!)).toBe(0);
+  });
 });

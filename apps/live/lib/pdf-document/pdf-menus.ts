@@ -179,6 +179,7 @@ export const REPLACE_PICTURE = 'replace-picture';
 export const PICTURE_ALT_TEXT = 'picture-alt-text';
 export const SAVE_PICTURE = 'save-picture';
 export const CROP_PICTURE = 'crop-picture';
+/** Pages > Organise pages: the organise view, pressed while open (organising-pages.md "The organise view"). */
 export const ORGANISE_PAGES = 'organise-pages';
 /** Pages > Move to…: the page in view moved to a page number (organising-pages.md "Keyboard and accessibility"). */
 export const PAGES_MOVE = 'pages-move';
@@ -706,7 +707,11 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(SAVE_PICTURE, 'Save picture', 'edit', { ...BUILT, keywords: ['image', 'export'] }),
   ]),
   menu('pages', 'Pages', [
-    item(ORGANISE_PAGES, 'Organise pages', 'edit', { keywords: ['reorder', 'organize'] }),
+    item(ORGANISE_PAGES, 'Organise pages', 'edit', {
+      ...BUILT,
+      ...CHECK,
+      keywords: ['reorder', 'organize', 'select pages'],
+    }),
     SEPARATOR,
     submenu('pages-insert', 'Insert', [
       item(PAGES_INSERT_BLANK, 'Blank page', 'edit', {

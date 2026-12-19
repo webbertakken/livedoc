@@ -251,7 +251,7 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
       button(INSERT_PICTURE, 'Picture', 'edit', lucideImage, BUILT),
       toggle(INSERT_LINK, 'Link', 'edit', lucideLink, BUILT),
       toggle(EDIT_OBJECTS, 'Object tool', 'edit', lucideSquareDashedMousePointer, BUILT),
-      button(ORGANISE_PAGES, 'Organise pages', 'edit', lucideLayoutGrid),
+      toggle(ORGANISE_PAGES, 'Organise pages', 'edit', lucideLayoutGrid, BUILT),
     ]),
     group('text', 'Text', [
       // The caret's box's (editing-text.md "Formatting"): usePdfTextFormat.ts.

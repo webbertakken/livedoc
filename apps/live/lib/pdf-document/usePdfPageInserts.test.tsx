@@ -89,4 +89,36 @@ describe('usePdfPageInserts', () => {
     act(() => result.current.editAnyway());
     expect(order()).toEqual([...NAMES].reverse());
   });
+
+  it('duplicates the pages selected after the last of them, and asks beside the last for a blank page', async () => {
+    const { ready, order } = readyOf();
+    const chosen = [NAMES[0]!, NAMES[1]!];
+    const { result } = renderHook(() =>
+      usePdfPageInserts({ ready, editing: true, page: 2, onLanded: vi.fn(), chosen }),
+    );
+    act(() => result.current.actions[PAGES_DUPLICATE]!.run());
+    await waitFor(() => expect(order()).toHaveLength(5));
+    expect(order().slice(0, 2)).toEqual(chosen);
+    expect(order()[2]).toMatch(/^n:/);
+    expect(order()[3]).toMatch(/^n:/);
+    expect(order()[4]).toBe(NAMES[2]);
+    expect(result.current.said).toBe('2 pages duplicated.');
+    act(() => result.current.actions[PAGES_INSERT_BLANK]!.run());
+    expect(result.current.askingBlank).toEqual({ page: 1 });
+  });
+
+  it('reverses only the pages selected where two or more are', () => {
+    const { ready, order } = readyOf();
+    const { result } = renderHook(() =>
+      usePdfPageInserts({
+        ready,
+        editing: true,
+        page: 0,
+        onLanded: vi.fn(),
+        chosen: [NAMES[1]!, NAMES[2]!],
+      }),
+    );
+    act(() => result.current.actions[PAGES_REVERSE]!.run());
+    expect(order()).toEqual([NAMES[0], NAMES[2], NAMES[1]]);
+  });
 });

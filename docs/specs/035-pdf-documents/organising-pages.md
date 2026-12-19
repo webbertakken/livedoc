@@ -6,8 +6,9 @@ deleting the page in view by Pages > Delete, ⌘⇧D or Delete on its thumbnail,
 to it, its marks and threads kept for an undo, and its content gone from the baked file; rotating the page in view in
 the file by Pages > Rotate, shown and baked turned; duplicating the page in view by Pages > Duplicate or a thumbnail's
 ⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; cutting, copying and pasting pages on the
-thumbnails; reversing every page's order by Pages > Reverse order. The organise view and its selection, moving and
-copying between two PDF documents, and everything else below are not built.
+thumbnails; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
+the Pages menu taking the selection. The Thumbnails panel widened into the grid, moving and copying between two PDF
+documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -17,15 +18,38 @@ beside someone marking a page that moves. The research is
 
 ## The organise view
 
-Pages > Organise pages (or the Thumbnails panel widened) fills the pages' place with a grid of thumbnails:
+Pages > Organise pages (or the Thumbnails panel widened) fills the pages' place with a grid of thumbnails; Organise
+pages in Editing's toolbar is pressed while it is open, and a second press of either leaves it `(default)`:
 
 - Each thumbnail shows its page number and label, its size where sizes differ, and the colours of people on it.
+- **The grid** holds every page in the live order, left to right and row by row, each fitted upright into a square
+  box of the grid's size and captioned as a thumbnail is ([Reading surface](reading-surface.md#thumbnails)). A page
+  of another size than the first page, either way up, adds its size as shown, in whole millimetres ("210 × 297 mm")
+  `(default)`.
 - **Select** by a press; ⇧ a range, ⌘ another; a drag from empty space a box; ⌘A all. A field takes a range typed
   ("1-3, 8, odd, even, landscape").
+- A press selects its page alone; ⇧ and a press selects the run from the page pressed last to it; ⌘ and a press adds
+  its page or takes it away. A box selects every page it touches, added to the selection where ⇧ or ⌘ is held.
+- **Select pages**, the field, takes numbers and runs ("1-3"), `odd`, `even`, `landscape` and `portrait` (a page
+  as shown, square counted portrait), joined by commas; Enter selects those pages and no others `(default)`.
+- **The selection** is one person's, held by page name: a selected page stays selected wherever it moves, and a
+  page deleted leaves it. Opening the organise view selects the page in view; leaving it lets the selection go
+  `(default)`.
 - **A toolbar for the selection**: Insert, Delete, Extract, Replace, Duplicate, Rotate left, Rotate right, Crop,
   Resize, More (Split, Page labels, Reverse order).
+- The toolbar opens with how many pages are selected ("3 of 14 pages selected", "No pages selected"); an operation
+  joins it once it is built, and More holds Move to… besides `(default)`. Every operation but Insert is dimmed while
+  no page is selected.
+- **While the organise view is open, the Pages menu and its keys take the selection**: Delete, Duplicate, Move to…,
+  Reverse order and Rotate act on the selected pages, in their order; Insert's Blank page asks beside the last page
+  selected `(default)`. Outside it they take the page in view, as each section below says.
+- **Drag** a selected page to a gap, shown by a line, to move every selected page there; a page not selected is
+  selected alone as its drag starts `(default)`; ⌥ held as it drops duplicates instead.
 - **Zoom** of the grid by its own slider; a double press opens the page in the reading view; Escape or **Done**
   leaves the organise view.
+- The slider, "Thumbnail size", runs from `PDF_ORGANISE_MIN_BOX_PX` to `PDF_ORGANISE_MAX_BOX_PX` and is kept while
+  the tab is open `(default)`. Leaving puts the reading view on the page it was on, or the page opened; leaving
+  Editing leaves the organise view too `(default)`.
 - The Thumbnails panel does the same on a narrow column: drag to reorder, the page menu for the rest.
 
 ## Moving and duplicating
@@ -190,6 +214,9 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
 | `PDF_DELETE_CONFIRM_PAGES` | 10      | `(default)` Deleting more asks first                                       |
 | `PDF_COMBINE_MAX_FILES`    | 100     | `(default)` Files in one Combine                                           |
 | `PDF_SPLIT_MAX_PARTS`      | 500     | `(default)` Documents one Split makes; more asks to split coarser          |
+| `PDF_ORGANISE_MIN_BOX_PX`  | 96      | `(default)` The organise view's smallest thumbnail box, CSS pixels         |
+| `PDF_ORGANISE_BOX_PX`      | 160     | `(default)` Its box as it first opens                                      |
+| `PDF_ORGANISE_MAX_BOX_PX`  | 320     | `(default)` Its largest box                                                |
 
 The stored file a combine or an insert would make must fit `FILE_TAB_MAX_BYTES`; one that would not is refused before
 any byte is written, with the size it would have.
@@ -205,7 +232,11 @@ any byte is written, with the size it would have.
 ## Keyboard and accessibility
 
 - The grid is a grid to assistive technology: arrow keys move, Space selects, ⇧ extends; each cell is named "Page 3,
-  label iv, selected".
+  iv" as its thumbnail is, and marked selected, which assistive technology reads out as "selected".
+- The grid's keys `(default)`: a grid of rows, many selectable, one Tab stop on the page focused last; ← and → move a
+  page, ↑ and ↓ a row, Home and End to the first and the last page; Space selects or unselects the page focused, and
+  ⇧ with an arrow selects the run from the page pressed last; ⌘A selects all, Enter opens the page, Delete or
+  Backspace deletes the selection, and ⌘X, ⌘C and ⌘V hold the selection and put what is held after the page focused.
 - A move has a keyboard equal: ⌘X and ⌘V, or **Move to…** with a page number; nothing is drag-only.
 - An operation's result is announced politely ("3 pages moved to the start").
 
@@ -215,7 +246,11 @@ any byte is written, with the size it would have.
   `Pdf · Added · Pages.<Blank|Pdf|LiveDoc|Clipboard>`, `Pdf · Deleted · Pages`, a cut and paste is `Pages.Moved` and a
   copy and paste `Pages.Duplicated`,
   `Pdf · Created · <Extract|Split|Combine>`. Never a page's content or a file's name.
+- `Pdf · Opened · OrganiseView` as the organise view opens.
 - Fingerprints:
+  - `[pdf] organise-view shown=<bool> pages=<n>` as the organise view opens and leaves;
+  - `[pdf] pages-chosen by=<range|box|all> count=<n>` as the field, a box or ⌘A selects pages;
+  - `[pdf] pages-range-refused reason=<not-a-range|no-page>` for a range the field cannot take;
   - `[pdf] pages op=<op> count=<n>`, `op` one of `move`, `delete`, `rotate`, `duplicate`, `insert`, `reverse`; a
     paste is the move or the duplicate it makes;
   - `[pdf] pages-refused reason=<reason>`: `last-page` for deleting every page, `too-many` past `PDF_MAX_PAGES`,
@@ -239,6 +274,8 @@ any byte is written, with the size it would have.
 | Deleting every page            | "A PDF needs at least one page."                                                 |
 | Someone deletes the page shown | "Ada deleted this page.", the view on the next                                   |
 | A range that names no page     | "There are no pages 40-50. This PDF has 14 pages."                               |
+| A range of one page, not there | "There is no page 40. This PDF has 14 pages." `(default)`                        |
+| Select pages takes no range    | "Pages like 1-3, 8, odd, even or landscape." `(default)`                         |
 | The inserted file is protected | Its password is asked, as on opening                                             |
 | The inserted file is not a PDF | "Choose a PDF file, or a LiveDoc document."                                      |
 | The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file." |

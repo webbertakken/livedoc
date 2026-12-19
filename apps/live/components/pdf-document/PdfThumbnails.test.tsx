@@ -213,7 +213,7 @@ describe('the thumbnails', () => {
       show({ drawer: lines });
     });
     expect(lines.asked).toEqual([]);
-    expect(lines.forgetThumbnail).toHaveBeenCalledWith(3);
+    expect(lines.forgetThumbnail).toHaveBeenCalledWith(3, 'panel');
 
     vi.stubGlobal('IntersectionObserver', AllInView);
     const waiting = {

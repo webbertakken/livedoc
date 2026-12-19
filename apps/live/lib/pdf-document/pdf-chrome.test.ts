@@ -40,6 +40,7 @@ import {
   PAGES_DUPLICATE,
   PAGES_INSERT_BLANK,
   PAGES_REVERSE,
+  ORGANISE_PAGES,
   PAGES_MOVE,
   FILL_IN_IMPORT_FIELD_DATA,
   FILL_IN_EXPORT_FIELD_DATA,
@@ -295,6 +296,8 @@ describe("a PDF document's menus and toolbar", () => {
     PAGES_DUPLICATE,
     PAGES_INSERT_BLANK,
     PAGES_REVERSE,
+    // usePdfOrganiseView.ts: Pages > Organise pages and its toolbar button (organising-pages.md "The organise view").
+    ORGANISE_PAGES,
     COPY,
     SELECT_ALL,
     FIND,

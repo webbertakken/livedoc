@@ -320,6 +320,11 @@ export const PDF_PHONE_PIXEL_RATIO = 2;
 /** (default) CSS pixels a side of the square a thumbnail of the left panel is fitted into (reading-surface.md
  *  "Thumbnails"). Safe range: 96 to 224. */
 export const PDF_THUMBNAIL_BOX_PX = 160;
+/** (default) CSS pixels a side of the organise view's thumbnail box at its smallest, as it opens, and at its largest
+ *  (organising-pages.md "The organise view", "Limits"). Safe ranges: 64 to 128, the two between, 240 to 480. */
+export const PDF_ORGANISE_MIN_BOX_PX = 96;
+export const PDF_ORGANISE_BOX_PX = 160;
+export const PDF_ORGANISE_MAX_BOX_PX = 320;
 /** (default) Pages whose text the surface keeps read for selecting, least lately used let go first (reading-surface.md
  *  "Limits"). Safe range: 8 to 256. */
 export const PDF_PAGE_TEXTS_KEPT = 32;

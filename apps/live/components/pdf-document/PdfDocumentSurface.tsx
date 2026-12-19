@@ -120,6 +120,7 @@ import { PdfViewerPageBar } from './PdfPageBar';
 import { PdfPages } from './PdfPages';
 import { PdfSelectionBar } from './PdfSelectionBar';
 import { PdfLeftPanel } from './PdfLeftPanel';
+import { PdfOrganiseView } from './PdfOrganiseView';
 import { CustomStampDialog } from './CustomStampDialog';
 import { ManageSignaturesDialog } from './ManageSignaturesDialog';
 import { SignatureDialog } from './SignatureDialog';
@@ -389,6 +390,7 @@ export function PdfDocumentSurface({
     author,
     places: namedPlaces.places.listed,
     onLanded: followPage,
+    onOpenPage: jump,
   });
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.
@@ -991,6 +993,18 @@ export function PdfDocumentSurface({
                     linkEdits={objects.linkEdits}
                     linking={objects.linking}
                   />
+                  {pageOrganising.organise.open ? (
+                    <PdfOrganiseView
+                      tabId={tabId}
+                      pages={ready.pages}
+                      drawer={layerView.drawer ?? ready.drawer}
+                      drawings={objects.drawings}
+                      marks={marks}
+                      organise={pageOrganising.organise}
+                      actions={pageOrganising.actions}
+                      pageActions={pageOrganising.thumbnails}
+                    />
+                  ) : null}
                   <PdfThreadMargin
                     threads={threads}
                     reading={threadReading}

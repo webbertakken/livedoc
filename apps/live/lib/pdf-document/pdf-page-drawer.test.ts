@@ -50,7 +50,7 @@ describe('the page drawer', () => {
     const drawer = pdfPageDrawer(pdf);
     let told = false;
     void drawer.firstDrawn().then(() => (told = true));
-    const thumbnail = drawer.drawThumbnail(4, 0.2);
+    const thumbnail = drawer.drawThumbnail(4, 0.2, 'panel');
     pdf.finish();
     await thumbnail;
     const tile = drawer.drawTile('t', 2, 1, 0, { x: 0, y: 0, width: 1, height: 1 });
@@ -75,7 +75,7 @@ describe('the page drawer', () => {
     const pdf = engine();
     const drawer = pdfPageDrawer(pdf);
     const page = drawer.draw(1, 1);
-    const thumbnails = [5, 6].map((index) => drawer.drawThumbnail(index, 0.2));
+    const thumbnails = [5, 6].map((index) => drawer.drawThumbnail(index, 0.2, 'panel'));
     const later = drawer.draw(2, 1);
     expect(pdf.asked).toEqual([1]);
     for (let step = 0; step < 4; step += 1) {
@@ -97,7 +97,7 @@ describe('the page drawer', () => {
       },
       drawTile: async () => null,
     });
-    await drawer.drawThumbnail(3, 0.25);
+    await drawer.drawThumbnail(3, 0.25, 'panel');
     expect(turns).toEqual([[3, 0.25, 0]]);
   });
 
@@ -105,12 +105,27 @@ describe('the page drawer', () => {
     const pdf = engine();
     const drawer = pdfPageDrawer(pdf);
     void drawer.draw(1, 1);
-    const gone = drawer.drawThumbnail(5, 0.2);
-    drawer.forgetThumbnail(5);
+    const gone = drawer.drawThumbnail(5, 0.2, 'panel');
+    drawer.forgetThumbnail(5, 'panel');
     expect(await gone).toBeNull();
     pdf.finish();
     await tick();
     expect(pdf.asked).toEqual([1]);
+  });
+
+  it('keeps the panel’s and the grid’s thumbnails of one page apart, neither giving up the other', async () => {
+    const pdf = engine();
+    const drawer = pdfPageDrawer(pdf);
+    void drawer.draw(1, 1);
+    const panel = drawer.drawThumbnail(5, 0.2, 'panel');
+    const grid = drawer.drawThumbnail(5, 0.4, 'grid');
+    drawer.forgetThumbnail(5, 'panel');
+    expect(await panel).toBeNull();
+    pdf.finish();
+    await tick();
+    pdf.finish();
+    expect(await grid).not.toBeNull();
+    expect(pdf.asked).toEqual([1, 5]);
   });
 
   it('draws one page at a time, the latest asked first', async () => {

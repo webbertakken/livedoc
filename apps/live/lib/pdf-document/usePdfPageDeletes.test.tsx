@@ -134,4 +134,22 @@ describe('usePdfPageDeletes', () => {
     act(() => result.current.editAnyway());
     await waitFor(() => expect(order()).toEqual(stored.slice(1)));
   });
+
+  it('deletes the pages selected in the organise view, in place of the page in view', async () => {
+    const { ready, order, stored } = readyOf();
+    const { result } = renderHook(() =>
+      usePdfPageDeletes({
+        ready,
+        editing: true,
+        page: 0,
+        author: 'Ada',
+        places: [],
+        onLanded: vi.fn(),
+        chosen: [stored[1]!, stored[3]!],
+      }),
+    );
+    act(() => result.current.actions[PAGES_DELETE]!.run());
+    await waitFor(() => expect(order()).toEqual([stored[0], stored[2]]));
+    expect(result.current.said).toBe('2 pages deleted.');
+  });
 });
