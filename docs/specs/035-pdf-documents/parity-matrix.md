@@ -18,9 +18,9 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 | `specified, in part`                               | In, but for the part its rule names as left out                                  | 29   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 80   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 81   |
 | `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 19   |
-| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 14   |
+| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 13   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
 - **C4, F5 and F14 are ruled** (Webber, 2026-11-21): the reference is this inventory, and Acrobat's far tools are left
