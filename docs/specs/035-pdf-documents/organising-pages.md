@@ -202,7 +202,7 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   Replace refuses until it is put right. A LiveDoc document is not offered yet.
 - **A picture** asks one as Add picture takes one ([Objects](objects.md#pictures)) `(default)`: **Choose a picture…**,
   a PNG, JPEG, GIF, WebP, AVIF or SVG, or one dropped on the dialog; its row once read, its name and size ("logo.png,
-  1200 × 800 pixels"), with **Choose another picture…**. Each page replaced takes that one picture. A picture too
+  1,200 × 800 pixels"), with **Choose another picture…**. Each page replaced takes that one picture. A picture too
   large to keep as it is says "This picture is too large to use as it is." in its row, with **Scale down**, which
   draws it smaller as Add picture does; one that cannot be read says Add picture's words.
 - Replace is dimmed until a file or a picture is read and From page fits, and while a file waits for its password.
@@ -218,8 +218,6 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   `(default)`. The file or the picture is a blob of the document, kept once however often it is used, as an inserted
   file is; Replace is offered where the deployment keeps files, an Editor's in Editing, through Editing's question on a
   signed file ([Signing](signing.md#changes-after-a-signature)).
-- A file that asks not to have its pages organised offers no Replace until its permissions password is given
-  ([Opening](opening.md#passwords)) `(default)`.
 - A duplicate of a replaced page takes its content with it.
 
 ## Rotating, cropping and resizing

@@ -19,7 +19,9 @@ import type { PageName } from '../page-name';
 import { PageView } from '../page-view';
 import { PdfChange, PdfChangeset } from '../pdf-change';
 import { corpusBytes, corpusFiles } from '../testing/corpus';
-import { readerWasm, signedPdf, textPdf } from '../testing/fixtures';
+import { pngOf, readerWasm, signedPdf, textPdf } from '../testing/fixtures';
+import { pageReplaceChanges } from '../page-replace-changes';
+import { blobKeyOf } from '@livedoc/document';
 import { fetchPdfCorpus, fetchedBytes, fetchedFiles } from './fetched-corpus';
 import { drawnByPdfjs } from './second-renderer';
 
@@ -227,6 +229,39 @@ describe('every written PDF passes the validators', () => {
     ]);
     if (!result.ok) throw new Error(result.refusal);
     expect(qpdfCheck(onDisk('pictures.pdf', result.bytes))).toBe(CLEAN);
+  });
+
+  // organising-pages.md "In the file": A replaced page, by a page of another file and by a picture.
+  it('a bake with pages replaced is clean in qpdf', async () => {
+    const engine = await createPdfEngine({ wasm: readerWasm() });
+    const stored = await textPdf();
+    const read = await engine.open(stored);
+    if (!read.ok) throw new Error('the text fixture did not open');
+    const [first, second] = read.pages.map(({ name }) => name);
+    const file = await blobKeyOf(stored);
+    const picture = new Uint8Array(pngOf(4, 2, [255, 0, 0, 255]));
+    const key = await blobKeyOf(picture);
+    const doc = PdfLiveChanges.load();
+    const box = [0, 0, 300, 300] as const;
+    PdfChangeset.apply(doc, [
+      ...pageReplaceChanges(doc, first!, { file, index: 0, box, turn: 0 }),
+      ...(second
+        ? pageReplaceChanges(doc, second, {
+            picture: { key, type: 'png', width: 4, height: 2 },
+            box,
+            turn: 90,
+          })
+        : []),
+    ]);
+    const baked = await engine.bake(
+      PdfLiveChanges.encode(doc),
+      new Map<string, Uint8Array>([
+        [file, stored],
+        [key, picture],
+      ]),
+    );
+    if (!baked.ok) throw new Error(baked.refusal);
+    expect(qpdfCheck(onDisk('replaced.pdf', baked.bytes))).toBe(CLEAN);
   });
 
   it('an addition to a file signed here leaves pdfsig reading its signature as valid', async () => {

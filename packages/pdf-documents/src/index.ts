@@ -24,6 +24,7 @@ export {
   type PageLabelStyle,
 } from './page-labels';
 export { PageSource } from './page-source';
+export { PageContent } from './page-content';
 export {
   PAGE_BOX_KINDS,
   PAGE_BOXES_HELD,
@@ -35,6 +36,7 @@ export {
 } from './page-boxes';
 export { PageCopy } from './page-copy';
 export { pageCopyChanges, type PageCopyInputs } from './page-copy-changes';
+export { pageReplaceChanges } from './page-replace-changes';
 export { PdfDate } from './pdf-date';
 export {
   LINE_ENDS,
@@ -201,6 +203,7 @@ export type {
   PageLink,
   PagesPointedAt,
   PagesStanding,
+  PagesToWrite,
   PageBoxesRead,
   PageMatrix,
   PagePoint,

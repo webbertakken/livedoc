@@ -6,6 +6,7 @@ import type { BlobKey, CollabIndexRows } from '@livedoc/document';
 import { pdfCollabRows } from './collab-rows';
 import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
+import { PageContent } from './page-content';
 import { PdfThreads } from './threads';
 
 export type PdfDigest = {
@@ -20,7 +21,7 @@ export type PdfDigest = {
   readonly marks: number;
   /**
    * The blobs its marks, field values, objects and pages name (a custom stamp's picture, a Pinned file's file, a
-   * picture field's picture, a picture added or drawn in another's place, the PDF an inserted page comes from), each
+   * picture field's picture, a picture added or drawn in another's place, the PDF an inserted page comes from, the PDF or picture a replaced page takes), each
    * once, in order: what the tab holds of the blob store besides its stored file (blob-store.md "Holds and retention").
    */
   readonly blobKeys: readonly BlobKey[];
@@ -59,6 +60,7 @@ export function pdfDigest(doc: Y.Doc): PdfDigest {
         ...[...PdfLiveChanges.pagePlaces(doc).values()].flatMap(({ from }) =>
           from && 'file' in from ? [from.file] : [],
         ),
+        ...[...PdfLiveChanges.pageContents(doc).values()].map(PageContent.key),
       ]),
     ].sort(),
     collab: pdfCollabRows(

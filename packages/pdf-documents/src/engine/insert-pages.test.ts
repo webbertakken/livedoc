@@ -11,7 +11,8 @@ import { PageOrder } from '../page-order';
 import { PdfChange, PdfChangeset } from '../pdf-change';
 import { protectedPdf, rawPdf, readerWasm, stream } from '../testing/fixtures';
 import { createPdfEngine } from './index';
-import { insertPages, pageNamesOf, withInsertedPages } from './insert-pages';
+import { insertPages, pageNamesOf } from './insert-pages';
+import { withPagesWritten } from './pages-written';
 import { openWriter } from './writer';
 
 const WORDS = 'Words of page one';
@@ -152,10 +153,10 @@ describe('writing inserted pages', () => {
   it('writes into a protected file with its password, the stored bytes untouched', async () => {
     const stored = await protectedPdf({ userPassword: 'open', ownerPassword: 'owner' });
     const before = stored.slice();
-    const written = await withInsertedPages(
+    const written = await withPagesWritten(
       stored,
       'open',
-      (own) => [{ name: 'n:copy', from: { page: own[1]! }, copy: 2 }],
+      (own) => ({ inserted: [{ name: 'n:copy', from: { page: own[1]! }, copy: 2 }] }),
       () => {},
     );
     expect(written?.inserted.count).toBe(1);
@@ -170,7 +171,7 @@ describe('writing inserted pages', () => {
 
   it('hands the stored file back untouched where no page is inserted', async () => {
     const stored = formPages();
-    const written = await withInsertedPages(stored, null, () => []);
+    const written = await withPagesWritten(stored, null, () => ({}));
     expect(written?.bytes).toBe(stored);
   });
 });
@@ -206,7 +207,11 @@ describe('inserted pages in the engine', () => {
     const doc = inserting(names, names[0]!);
     const order = PdfLiveChanges.pageOrder(doc, names);
     expect(order).toEqual([names[0], 'n:copy', names[1], 'n:blank']);
-    const now = await logging.arrangePages(order, {}, PdfLiveChanges.insertedPages(doc, names));
+    const now = await logging.arrangePages(
+      order,
+      {},
+      { inserted: PdfLiveChanges.insertedPages(doc, names) },
+    );
     expect(now?.map(({ name }) => name)).toEqual(order);
     expect(now?.[3]).toMatchObject({ width: 300, height: 200, rotation: 0 });
     expect(logged).toContain(
@@ -246,7 +251,7 @@ describe('inserted pages in the engine', () => {
     await engine.arrangePages(
       PdfLiveChanges.pageOrder(doc, names),
       {},
-      PdfLiveChanges.insertedPages(doc, names),
+      { inserted: PdfLiveChanges.insertedPages(doc, names) },
     );
     const undone = PdfChangeset.apply(doc, [
       { root: 'pages', id: 'n:blank', remove: true },
@@ -255,7 +260,11 @@ describe('inserted pages in the engine', () => {
     if (!undone.ok) throw new Error('the change was refused');
     const order = PdfLiveChanges.pageOrder(doc, names);
     expect(order).toEqual(names);
-    const now = await engine.arrangePages(order, {}, PdfLiveChanges.insertedPages(doc, names));
+    const now = await engine.arrangePages(
+      order,
+      {},
+      { inserted: PdfLiveChanges.insertedPages(doc, names) },
+    );
     expect(now?.map(({ name }) => name)).toEqual(names);
     const baked = await engine.bake(PdfLiveChanges.encode(doc));
     if (!baked.ok) throw new Error(`the bake was refused: ${baked.refusal}`);
@@ -270,7 +279,7 @@ describe('inserted pages in the engine', () => {
     const names = read.pages.map(({ name }) => name);
     const doc = inserting(names, names[0]!);
     const order = PdfLiveChanges.pageOrder(doc, names);
-    await engine.arrangePages(order, {}, PdfLiveChanges.insertedPages(doc, names));
+    await engine.arrangePages(order, {}, { inserted: PdfLiveChanges.insertedPages(doc, names) });
     const removed = PdfChangeset.apply(doc, [
       PdfChange.removeFromFile(PageCopy.markName('n:copy', 'o:15'), 'link'),
     ]);

@@ -18,6 +18,7 @@ import {
   PAGES_INSERT_PDF,
   PAGES_LABELS,
   PAGES_MOVE,
+  PAGES_REPLACE,
   PAGES_RESIZE,
   PAGES_REVERSE,
   PAGES_SPLIT,
@@ -30,6 +31,7 @@ import { OfficePopup } from '@/components/office/OfficePopup';
 const OPERATIONS = [
   { id: PAGES_DELETE, label: 'Delete' },
   { id: PAGES_EXTRACT, label: 'Extract' },
+  { id: PAGES_REPLACE, label: 'Replace' },
   { id: PAGES_DUPLICATE, label: 'Duplicate' },
   { id: 'pages-rotate-counterclockwise', label: 'Rotate left' },
   { id: 'pages-rotate-clockwise', label: 'Rotate right' },

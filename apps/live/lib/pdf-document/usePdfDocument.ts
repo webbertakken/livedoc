@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BlobKey } from '@livedoc/document';
 import {
   PageBoxes,
+  PageContent,
   PdfLiveChanges,
   PdfPermissions,
   type Box,
@@ -265,6 +266,8 @@ export function usePdfDocument(
       // The sheets and crop boxes the engine was last handed, by page name.
       let sheetsShown: ReadonlyMap<PageName, Box> = new Map();
       let cropsShown: ReadonlyMap<PageName, Box> = new Map();
+      // The replaced pages' content the engine was last handed, as one key.
+      let contentsShown = '';
       const sameBoxes = (a: ReadonlyMap<PageName, Box>, b: ReadonlyMap<PageName, Box>) =>
         a.size === b.size && [...a].every(([name, box]) => PageBoxes.same(b.get(name), box));
       const boxesOf = (doc: PdfLiveBinding['doc'], kind: 'media' | 'crop') =>
@@ -279,16 +282,23 @@ export function usePdfDocument(
         ? null
         : [];
       let arranging: Promise<void> = Promise.resolve();
-      // organising-pages.md "In the file": the PDFs pages were inserted from, handed to the engine once each.
+      // organising-pages.md "In the file": the PDFs pages were inserted from, and the PDFs and pictures replaced
+      // pages take, handed to the engine once each.
       const filesHanded = new Set<string>();
-      const filesOf = async (inserted: readonly InsertedPage[]) => {
+      const filesOf = async (
+        inserted: readonly InsertedPage[],
+        replaced: ReadonlyMap<PageName, PageContent>,
+      ) => {
         const files = new Map<string, Uint8Array>();
+        const keys = [
+          ...inserted.flatMap(({ from: source }) => ('file' in source ? [source.file] : [])),
+          ...[...replaced.values()].map(PageContent.key),
+        ];
         let unread = 0;
-        for (const { from: source } of inserted) {
-          if (!('file' in source) || filesHanded.has(source.file) || files.has(source.file))
-            continue;
+        for (const key of keys) {
+          if (filesHanded.has(key) || files.has(key)) continue;
           try {
-            files.set(source.file, await from.readBlob(where, source.file));
+            files.set(key, await from.readBlob(where, key));
           } catch {
             unread += 1;
           }
@@ -308,7 +318,11 @@ export function usePdfDocument(
           const crops = boxesOf(doc, 'crop');
           // organising-pages.md "In the file": the inserted pages the engine writes into the file it shows.
           const inserted = PdfLiveChanges.insertedPages(doc, storedNames);
+          // organising-pages.md "Deleting, extracting and replacing": the content each replaced page takes.
+          const replaced = PdfLiveChanges.pageContents(doc);
+          const contents = PageContent.keyOf(replaced);
           const same =
+            contents === contentsShown &&
             wanted.length === pages.length &&
             wanted.every(
               (name, at) =>
@@ -325,12 +339,12 @@ export function usePdfDocument(
               show((current = { ...current, pages: (pages = labelled) }));
             return;
           }
-          const files = await filesOf(inserted);
+          const files = await filesOf(inserted, replaced);
           if (cancelled) return;
           const now = await client.arrangePages(
             wanted,
             { turns, sheets, crops },
-            inserted,
+            { inserted, replaced },
             files.size > 0 ? files : undefined,
           );
           for (const key of files.keys()) filesHanded.add(key);
@@ -342,6 +356,7 @@ export function usePdfDocument(
           pages = relabelled(now, labels);
           sheetsShown = sheets;
           cropsShown = crops;
+          contentsShown = contents;
           // Each page is drawn again where it now stands: a draw asked before the move would show another page.
           drawer = pdfPageDrawer(client);
           if (current?.binding.doc === doc) show((current = { ...current, pages, drawer }));

@@ -11,7 +11,7 @@ import type { FieldValue } from '../field-value';
 import { PdfLiveChanges } from '../live-changes';
 import type { PageName } from '../page-name';
 import { PageOrder } from '../page-order';
-import { withInsertedPages } from './insert-pages';
+import { withPagesWritten } from './pages-written';
 import { PdfThreads } from '../threads';
 import { bakeChanges, type Written } from './bake';
 import type { TextRewrite } from './text-rewrite';
@@ -116,18 +116,19 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     ...PdfLiveChanges.addedPictures(changes),
     ...PdfLiveChanges.addedShapes(changes),
   ]);
-  // organising-pages.md "In the file": the inserted pages are written first, at the end of the file, every edit and
-  // mark on them then written as on any page.
+  // organising-pages.md "In the file": the inserted pages are written first, at the end of the file, then the
+  // replaced pages' content; every edit and mark on them then written as on any page.
   let base = stored;
   let names: ReadonlyMap<number, PageName> = new Map();
   let pagesInserted = 0;
-  if ([...places.values()].some(({ from }) => from)) {
-    const written = await withInsertedPages(
+  const replaced = PdfLiveChanges.pageContents(changes);
+  if ([...places.values()].some(({ from }) => from) || replaced.size > 0) {
+    const written = await withPagesWritten(
       stored,
       inputs.password ?? null,
-      (own) => PageOrder.inserted(own, places),
+      (own) => ({ inserted: PageOrder.inserted(own, places), replaced }),
       log,
-      // The PDFs pages were inserted from are blobs handed in with the pictures (live-editing-and-storage.md).
+      // The PDFs and pictures the pages take are blobs handed in with the pictures (live-editing-and-storage.md).
       pictures,
     );
     if (!written) return { ok: false, refusal: 'unreadable' };

@@ -12,6 +12,7 @@ import type { BlankPagePlace } from '@/lib/pdf-document/pdf-page-insert';
 import type { PdfInsertFromPdf } from '@/lib/pdf-document/usePdfInsertFromPdf';
 import { PdfPageInsertsCopy } from '@/lib/pdf-document/usePdfPageInserts';
 import { PdfCombineDocumentChooser } from './PdfCombineDocumentChooser';
+import { PdfFileLockRow } from './PdfFileLockRow';
 import { COMBINE_FIELD, COMBINE_WORD_BUTTON } from './PdfCombineFilesDialogs';
 import { PAGES_OPTION, PAGES_RADIO } from './PdfPagesChoice';
 
@@ -39,9 +40,7 @@ function InsertFromPdfDialog({ fromPdf, page }: { fromPdf: PdfInsertFromPdf; pag
   const whereName = useId();
   const rangeId = useId();
   const problemId = useId();
-  const lockId = useId();
   const [where, setWhere] = useState<BlankPagePlace>('after');
-  const [password, setPassword] = useState('');
   const [over, setOver] = useState(false);
   const { file, reading, busy } = fromPdf;
   const fromDocument = fromPdf.asking?.from === 'document';
@@ -101,7 +100,6 @@ function InsertFromPdfDialog({ fromPdf, page }: { fromPdf: PdfInsertFromPdf; pag
                 onChange={(event) => {
                   const files = [...(event.target.files ?? [])];
                   event.target.value = '';
-                  setPassword('');
                   void fromPdf.choose(files);
                 }}
               />
@@ -119,47 +117,17 @@ function InsertFromPdfDialog({ fromPdf, page }: { fromPdf: PdfInsertFromPdf; pag
               {file.pages === null ? file.name : PdfInsertFromPdfCopy.file(file.name, file.pages)}
             </p>
             {file.lock ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="w-full text-supporting text-(--office-muted)">
-                  {file.lock.asks === 'permissions'
-                    ? PdfInsertFromPdfCopy.limited
-                    : PdfInsertFromPdfCopy.locked}
-                </p>
-                <label htmlFor={lockId} className="text-supporting text-(--office-muted)">
-                  {PdfInsertFromPdfCopy.password}
-                </label>
-                <input
-                  id={lockId}
-                  type="password"
-                  autoComplete="off"
-                  value={password}
-                  disabled={busy}
-                  aria-invalid={file.lock.wrong ? true : undefined}
-                  onChange={(event) => setPassword(event.target.value)}
-                  onKeyDown={(event) => {
-                    // Enter unlocks the file, never inserts.
-                    if (event.key !== 'Enter') return;
-                    event.preventDefault();
-                    if (password) void fromPdf.unlock(password);
-                  }}
-                  className={`${COMBINE_FIELD} w-48`}
-                />
-                <button
-                  type="button"
-                  disabled={busy || password === ''}
-                  onClick={() => void fromPdf.unlock(password)}
-                  className={COMBINE_WORD_BUTTON}
-                >
-                  {PdfInsertFromPdfCopy.unlock}
-                </button>
-                {file.lock.wrong ? (
-                  <p role="alert" className="w-full text-supporting text-(--office-error)">
-                    {file.lock.asks === 'permissions'
-                      ? PdfInsertFromPdfCopy.wrongPermissions(file.name)
-                      : PdfInsertFromPdfCopy.wrongOpen(file.name)}
-                  </p>
-                ) : null}
-              </div>
+              <PdfFileLockRow
+                key={`${file.name}:${file.bytes.byteLength}`}
+                file={file}
+                lock={file.lock}
+                busy={busy}
+                asks={{
+                  open: PdfInsertFromPdfCopy.locked,
+                  permissions: PdfInsertFromPdfCopy.limited,
+                }}
+                onUnlock={(password) => void fromPdf.unlock(password)}
+              />
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <label htmlFor={rangeId} className="text-supporting text-(--office-muted)">

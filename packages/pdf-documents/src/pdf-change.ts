@@ -20,6 +20,7 @@ import type { MarkPlace } from './mark-place';
 import { PageLabels, type PageLabelEntry } from './page-labels';
 import type { PageName } from './page-name';
 import { PageSource } from './page-source';
+import { PageContent } from './page-content';
 import { PAGE_BOXES_HELD, PageBoxes, type PageBoxKind, type PageBoxSet } from './page-boxes';
 import type { Box } from './mark';
 import { ObjectPlace, type ObjectBounds } from './object-place';
@@ -370,6 +371,8 @@ export const PdfChange = {
       readonly copy?: number;
       readonly rotation?: 0 | 90 | 180 | 270;
       readonly boxes?: PageBoxSet;
+      /** A copy's content, where the page it copies is replaced (organising-pages.md "Deleting, extracting and replacing"). */
+      readonly content?: PageContent;
     },
   ): PdfChange => ({
     root: 'pages',
@@ -379,11 +382,21 @@ export const PdfChange = {
       from: PageSource.entry(entry.from),
       ...(entry.copy !== undefined ? { copy: entry.copy } : {}),
       ...(entry.rotation !== undefined ? { rotation: entry.rotation } : {}),
+      ...(entry.content ? { content: PageContent.entry(entry.content) } : {}),
       ...Object.fromEntries(
         Object.entries(entry.boxes ?? {}).map(([kind, box]) => [kind, [...box]]),
       ),
     },
   }),
+
+  /**
+   * A page's content replaced (live-editing-and-storage.md "The layout": A replaced page): only `content` set, so the
+   * page's other properties stand; `held` its entry now, null where it has none.
+   */
+  replacePage: (page: PageName, held: object | null, content: PageContent): PdfChange =>
+    held
+      ? { root: 'pages', id: page, set: { content: PageContent.entry(content) }, unset: [] }
+      : { root: 'pages', id: page, put: { content: PageContent.entry(content) } },
 
   /** A text box's edit, put whole under its page and first fragment (editing-text.md "Together"). */
   editTextBox: (page: PageName, entry: TextBoxEntry): PdfChange => ({
