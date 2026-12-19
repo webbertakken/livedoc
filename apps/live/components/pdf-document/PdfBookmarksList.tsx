@@ -54,6 +54,7 @@ export function PdfBookmarksList({
   const [focused, setFocused] = useState<number | null>(null);
   const tree = useRef<HTMLDivElement | null>(null);
 
+  // Read again as the pages shown change (an insert lands, by anyone, or is undone); the tree shown stays meanwhile.
   useEffect(() => {
     let gone = false;
     engine.outline().then(
@@ -69,7 +70,7 @@ export function PdfBookmarksList({
     return () => {
       gone = true;
     };
-  }, [engine]);
+  }, [engine, pages]);
 
   const names = useMemo(() => pages.map((info) => info.name), [pages]);
   const outline = read.phase === 'ready' ? read.outline : null;
