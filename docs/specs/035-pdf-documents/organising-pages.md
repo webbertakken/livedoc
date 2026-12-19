@@ -10,9 +10,9 @@ thumbnails; reversing every page's order by Pages > Reverse order; the organise 
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
 margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and
 centred; Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and
-after pages; Combine files, of this PDF, PDF files from the computer, and other PDF documents and canvas tabs added
-as LiveDoc documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page
-field and Print's Pages, and written in the bake. Text documents and spreadsheets in Combine files, the Thumbnails
+after pages; Combine files, of this PDF, PDF files from the computer, and other PDF documents, canvas tabs and
+spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page
+field and Print's Pages, and written in the bake. Text documents in Combine files, the Thumbnails
 panel widened into the grid, moving and copying between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
@@ -284,7 +284,8 @@ An office file joins once it is open in LiveDoc.
   `PDF_COMBINE_MAX_BYTES` as a file does, its size the PDF written. A PDF document is its bake, every live change in
   it, as Download writes it; one nobody changed is its stored file as it came. A canvas tab is as File > Download >
   PDF writes it: one page, its pictures and its tab windows drawn. A text document is as its Download > PDF document
-  writes it, its pages as laid out; a spreadsheet as its Download > PDF writes it, with its own print settings.
+  writes it, its pages as laid out; a spreadsheet as its Download > PDF writes Print's Workbook: every sheet not hidden, in the sheet bar's
+  order, in the first sheet's print settings `(default)`. One with no sheet to print does not join, as one not written.
 - A PDF document whose stored file is protected asks in its row as a file does, and is baked once its password is
   given `(default)`; the password is used for this combine only, and kept nowhere. One that cannot be written says
   so by its name, and does not join: "Roadmap couldn't be written as a PDF." `(default)`.
@@ -495,7 +496,8 @@ Labelled|Reversed>`,
     as Combine files leaves a file out, or keeps it waiting;
   - `[pdf] combine-document kind=<pdf|canvas|text-document|spreadsheet> baked=<bool> bytes=<n> ms=<n>` as a LiveDoc
     document's tab is written as PDF to join, and `[pdf] combine-document-unread what=<list|document|tab>` for what
-    could not be read;
+    could not be read, `[pdf] combine-spreadsheet-empty` and `[pdf] combine-spreadsheet-unprinted pages=<n>` for a
+    spreadsheet that prints nothing or too many pages;
   - the engine, as it combines files, `[pdf] pdfs-combined files=<n> pages=<n> renamed=<n> bookmarks=<n>`, and
     `[pdf] pdfs-combine-refused file=<n>` naming the file it could not combine by its place in the list;
   - `[pdf] split by=<pages|bookmarks|after> parts=<n> made=<n> ms=<n>` as a split ends, and

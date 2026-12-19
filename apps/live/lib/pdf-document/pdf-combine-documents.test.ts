@@ -42,6 +42,7 @@ function depsOf(extra: Partial<CombineDocumentDeps> = {}) {
     bake: vi.fn(async () => ({ ok: true as const, bytes: BAKED.slice() })),
     loadTab: vi.fn(async (): Promise<Tab | null> => ({ id: 'flow', name: 'Flow', elements: [] })),
     writeCanvas: vi.fn(async () => Uint8Array.of(7)),
+    writeSpreadsheet: vi.fn(async (): Promise<Uint8Array<ArrayBuffer> | null> => Uint8Array.of(9)),
     ...extra,
   } satisfies CombineDocumentDeps;
 }
@@ -59,9 +60,23 @@ describe('what may be combined', () => {
       summary('board', { kind: 'board' }),
       summary('form', { kind: 'form' }),
     ];
-    expect(combineDocumentTabs(tabs).map((tab) => tab.id)).toEqual(['pdf', 'flow', 'storm']);
+    expect(combineDocumentTabs({ tabs }).map((tab) => tab.id)).toEqual(['pdf', 'flow', 'storm']);
     expect(combineDocumentKind(tabs[0]!)).toBe('pdf');
     expect(combineDocumentKind(tabs[1]!)).toBe('canvas');
+  });
+
+  it('takes a spreadsheet as one, its first sheet standing for every sheet, and a sheet tab of no spreadsheet as none', () => {
+    const sheets = [
+      summary('s1', { kind: 'sheet' }),
+      summary('s2', { kind: 'sheet' }),
+      summary('drawing', { drawingOf: 's1' }),
+    ];
+    const workbook = {} as never;
+    expect(combineDocumentTabs({ tabs: sheets, workbook }).map((tab) => tab.id)).toEqual(['s1']);
+    expect(combineDocumentKind(sheets[0]!)).toBe('spreadsheet');
+    expect(combineDocumentTabs({ tabs: [summary('flow'), ...sheets] }).map((t) => t.id)).toEqual([
+      'flow',
+    ]);
   });
 
   it('names a row for its document, and one of several tabs for both', () => {
@@ -144,6 +159,21 @@ describe('writeCombineDocument', () => {
     });
     const broken = depsOf({ writeCanvas: vi.fn(async () => Promise.reject(new Error('2d'))) });
     expect(await writeCombineDocument(flow, broken)).toEqual({ ok: false, reason: 'unwritten' });
+  });
+
+  it('writes a spreadsheet as its Download > PDF does, unread where it cannot be read, unwritten where it makes none', async () => {
+    const sheet = source(summary('s1', { kind: 'sheet' }));
+    const deps = depsOf();
+    expect(await writeCombineDocument(sheet, deps)).toEqual({
+      ok: true,
+      bytes: Uint8Array.of(9),
+      waiting: null,
+    });
+    expect(deps.writeSpreadsheet).toHaveBeenCalledWith(sheet);
+    const none = depsOf({ writeSpreadsheet: vi.fn(async () => null) });
+    expect(await writeCombineDocument(sheet, none)).toEqual({ ok: false, reason: 'unwritten' });
+    const gone = depsOf({ writeSpreadsheet: vi.fn(async () => Promise.reject(new Error('404'))) });
+    expect(await writeCombineDocument(sheet, gone)).toEqual({ ok: false, reason: 'unread' });
   });
 
   it('reads nothing of a tab that may not be combined', async () => {

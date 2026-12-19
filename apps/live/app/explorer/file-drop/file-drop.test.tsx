@@ -120,6 +120,15 @@ describe('dragging files over the Explorer', () => {
     expect(screen.getByRole('status').textContent).toBe('Drop files to add them to Plans');
   });
 
+  it('marks the page as taking files once the pane says its place, and not where the view takes none', () => {
+    setUp([]);
+    expect(document.documentElement.hasAttribute('data-explorer-takes-files')).toBe(true);
+    cleanup();
+    expect(document.documentElement.hasAttribute('data-explorer-takes-files')).toBe(false);
+    setUp([], null);
+    expect(document.documentElement.hasAttribute('data-explorer-takes-files')).toBe(false);
+  });
+
   it('offers no team place a file drag', () => {
     setUp([]);
     fireEvent.dragOver(screen.getByTestId('folder-t1'), { dataTransfer: fileTransfer() });

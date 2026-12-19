@@ -105,6 +105,14 @@ export function FileDropProvider({ children, ...deps }: FileDropDeps & { childre
     };
   }, []);
 
+  // Whether a drop on the page lands now: the listeners above are attached and the pane has said its place. Read by
+  // the end-to-end tests that drop files, so a drop never comes before the Explorer can take it.
+  const takes = pane !== null;
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-explorer-takes-files', takes);
+    return () => document.documentElement.removeAttribute('data-explorer-takes-files');
+  }, [takes]);
+
   const value = useMemo<FileDropValue>(
     () => ({
       ...controller,
