@@ -57,10 +57,7 @@ describe('combineSpreadsheetPdf', () => {
       shareCode: null,
       tabId: null,
     });
-    const [printed, title] = write.mock.calls[0]! as [
-      Extract<PrintDocument, { ok: true }>,
-      string,
-    ];
+    const [printed, title] = write.mock.calls[0]! as [Extract<PrintDocument, { ok: true }>, string];
     expect(title).toBe('Budget');
     const sheetsPrinted = Array.from({ length: printed.count }, (_, at) =>
       JSON.stringify(printed.page(at)),
