@@ -306,10 +306,37 @@ An office file joins once it is open in LiveDoc.
 ## Page labels
 
 - A page's **label** is what the file says the page is called ("iv", "12", "A-3"), apart from its place in the file.
-- Pages > Page labels: for a range, a style (1, 2, 3; i, ii, iii; I, II, III; a, b, c; A, B, C; none), a prefix, and
-  the number to start from.
-- Labels show in the thumbnails, the page field and print ranges; where a file has none, the label is the page's
-  number.
+  A page with none, or with an empty one, is called by its number `(default)`.
+- **Labels come in ranges.** A range starts at a page and runs through the pages after it in the live order, up to
+  the next range's first page. It has a **style** (1, 2, 3; i, ii, iii; I, II, III; a, b, c; A, B, C; none), a
+  **prefix**, and a **start**, the number its first page takes; each page after takes the next number. A page's label
+  is the prefix, then its number in the style; with none, the prefix alone. A page before every range has no label.
+- Numbers are written as the PDF reader LiveDoc uses writes them `(default)`: roman numerals repeat M past 3,999, and
+  letters double past z ("aa", "bb", then "aaa").
+- **The file's own ranges** start at the pages its page labels name, by their places in the stored file, and are
+  read once the first page shows `(default)`. Until then the labels shown are the file's by place.
+- **Pages > Page labels…**, or the organise toolbar's More > Page labels…, asks "Page labels" `(default)`:
+  - **Pages**: **All pages**, or **From** and **to**, two page numbers, filled with the first and last page of the
+    organise selection, else the page in view, and chosen first.
+  - **Style**, a choice of "1, 2, 3", "i, ii, iii", "I, II, III", "a, b, c", "A, B, C" and "None"; **Prefix**, text of
+    at most `PDF_PAGE_LABEL_MAX_PREFIX_CHARS`; **Start at**, a whole number from 1 to `PDF_PAGE_LABEL_MAX_START`, 1
+    first. Style and prefix open as the first page's range has them, or 1, 2, 3 and empty where it is in none.
+  - A line under the fields shows the labels the pages will take, the first three then "…" ("Labels: A-1, A-2,
+    A-3, …"); **Apply** and **Cancel**.
+- **Apply** is one change and one undo step `(default)`: a range starts at the first page with the style, prefix and
+  start chosen; every range starting on a later page of those chosen goes; and the page after the last keeps its
+  label: a range starts there that continues the one it was in, at its number, unless a range starts there already.
+  Where that page had no label, the range started there has no style and no prefix, so it is still called by its
+  number. All pages takes every other range away. Said politely: "Pages 1 to 4 labelled i to iv."
+- **A range keeps to its first page**: a page that starts a range keeps it wherever pages are moved, inserted or
+  deleted around it. Where the first page itself is moved or deleted, its range stays at its place: it passes, in
+  the same change, to the page that stands there after the operation, and goes where that page starts a range of
+  its own that stays, or where no page stands there `(default)`. So the pages keep their numbering where they stand,
+  as a book's do, and an undo takes the range back with the operation.
+- An inserted page or a duplicate starts no range: it takes the label of where it stands.
+- Until the file's own ranges are read, a page operation passes on only the ranges set here `(default)`.
+- Labels show in the thumbnails, the organise grid, the page field (Go to page takes a label too), Print's and
+  Download's Pages and Link's offers ([Reading surface](reading-surface.md#thumbnails)).
 - Numbers printed on the pages themselves are [headers and footers](document-tools.md#headers-and-footers); Bates
   numbering is left out ([Parity matrix](parity-matrix.md#left-out)).
 
@@ -355,6 +382,11 @@ An office file joins once it is open in LiveDoc.
   renamed as "Moving and duplicating" says, their widgets' appearances copied with them.
 - A tagged file keeps each page's structure with the page; a deleted page takes its own with it
   ([Accessibility](accessibility.md#what-a-written-file-keeps)).
+- **Page labels are written anew** in the live order, each range at its first page's place, where a range was set
+  here, or where pages were moved, inserted or deleted in a file with page labels `(default)`; else the file's own stand
+  as they are. A range that only continues the one before it is not written; where no range starts at the first page,
+  one of style 1, 2, 3 is written there, which calls those pages by their numbers; where no range is left, the file's
+  page labels go. Labels alone make the bake an addition ([Saving](saving.md#addition-or-rewrite)).
 - A page's boxes set here are written as its `MediaBox`, `CropBox`, `TrimBox`, `BleedBox` and `ArtBox`, each in place of the
   file's own, inherited or not; a box not set here is left as the file has it.
 - A file with certificate signatures is changed only after the warning of
@@ -371,6 +403,8 @@ An office file joins once it is open in LiveDoc.
 | `PDF_WHITE_MARGIN_MAX_PIXELS` | 4,000,000 | `(default)` The most pixels a page is drawn in to find its white margins       |
 | `PDF_DELETE_CONFIRM_PAGES`    | 10        | `(default)` Deleting more asks first                                           |
 | `PDF_COMBINE_MAX_FILES`       | 100       | `(default)` Files in one Combine                                               |
+| `PDF_PAGE_LABEL_MAX_PREFIX_CHARS` | 64    | `(default)` A label range's prefix set here                                    |
+| `PDF_PAGE_LABEL_MAX_START`    | 99,999    | `(default)` The largest number a range set here starts from                    |
 | `PDF_COMBINE_MAX_BYTES`       | 500 MB    | `(default)` The files of one Combine together, before their pages are chosen   |
 | `PDF_SPLIT_MAX_PARTS`         | 500       | `(default)` Documents one Split or Extract makes; more asks for fewer          |
 | `PDF_ORGANISE_MIN_BOX_PX`     | 96        | `(default)` The organise view's smallest thumbnail box, CSS pixels             |
@@ -400,6 +434,8 @@ any byte is written, with the size it would have.
 - An operation's result is announced politely ("3 pages moved to the start").
 - Crop pages' margin fields are named by their side and described "In millimetres"; Apply to is a radio group with
   its legend, and a refusal is an alert under the fields `(default)`.
+- Page labels' Pages is a radio group with its legend; From and to are named "From page" and "To page"; the labels
+  line is read politely as it changes; a refusal is an alert under the fields `(default)`.
 
 ## Telemetry and observability
 
@@ -414,8 +450,14 @@ Labelled|Reversed>`,
   - `[pdf] pages-chosen by=<range|box|all> count=<n>` as the field, a box or ⌘A selects pages;
   - `[pdf] pages-range-refused reason=<not-a-range|no-page>` for a range the field cannot take;
   - `[pdf] pages op=<op> count=<n>`, `op` one of `move`, `delete`, `rotate`, `duplicate`, `insert`, `reverse`, `crop`,
-    `crop-white`, `crop-reset`, `box`, `resize`; a
+    `crop-white`, `crop-reset`, `box`, `resize`, `label`; a
     paste is the move or the duplicate it makes;
+  - `[pdf] page-labels ranges=<n> ms=<n>` as the file's own ranges are read, `[pdf] page-labels-failed` where they
+    cannot be;
+  - `[pdf] page-labels-passed count=<n>` as a page operation passes ranges on, and `[pdf] page-labels-unread op=<op>`
+    for one made before the file's own ranges are read;
+  - `[pdf] page-labels-refused reason=<not-a-number|no-page|backwards>` for what Page labels cannot take;
+  - the engine, as a bake writes them, `[pdf] page-labels-written ranges=<n>`;
   - `[pdf] pages-refused reason=<reason>`: `last-page` for deleting every page, `too-many` past `PDF_MAX_PAGES`,
     `nothing-held` for a paste with nothing to put, `too-little` for margins that leave too little of a page;
   - `[pdf] crop-tool in-hand=<bool>` as the Crop tool is taken or put down;
@@ -458,6 +500,9 @@ Labelled|Reversed>`,
 | Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                                          |
 | Margins leave too little       | "These margins leave too little of page 3." `(default)`                                            |
 | A page side out of bounds      | "A page's sides are 1.1 to 5,080 mm." `(default)`                                                  |
+| Start at is no number in range | "Start at a whole number from 1 to 99,999." `(default)`                                            |
+| Page labels names no page      | "There is no page 40. This PDF has 14 pages." `(default)`                                          |
+| Page labels' From after to     | "The first page comes after the last." `(default)`                                                 |
 | A margin that is no number     | "Margins are numbers of millimetres, 0 or more." `(default)`                                       |
 | Past the most pages a PDF has  | "A PDF holds at most 100,000 pages." `(default)`                                                   |
 | A paste with nothing held      | "Cut a page or copy one first." `(default)`                                                        |

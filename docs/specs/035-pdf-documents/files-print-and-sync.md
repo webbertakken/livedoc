@@ -104,6 +104,8 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
 - **Pages** takes a range as Download's does: numbers from 1 and runs "1-3", joined by commas, in any order, each
   page once, in the file's order; anything else, or a page past the last, says "Pages like 1-3, 8, from 1 to
   <n>." under the field and prints nothing `(default)`.
+- A part that is no number or run of numbers is read as a page's label ("iv"), or a run of two labels ("i-iv"),
+  matched as Go to page matches one ([Organising pages](organising-pages.md#page-labels)) `(default)`.
 - **Document and marks** prints the bake ([Saving](saving.md)); **Document only** prints the stored file as it
   arrived. Pages other than all are cut from it as a new PDF of those pages alone.
 - The browser is handed the file in a frame of its own, out of sight, and asked to print it; the frame goes once the
