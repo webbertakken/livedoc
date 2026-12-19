@@ -1,8 +1,8 @@
 'use client';
 
 // Deleting pages on a PDF's surface (docs/specs/035-pdf-documents/organising-pages.md "Deleting, extracting and
-// replacing", "Keyboard and accessibility"): an Editor's, in Editing. Pages > Delete and ⌘⇧D delete the page in view,
-// Delete on a thumbnail its page. A delete of more than `PDF_DELETE_CONFIRM_PAGES` pages, or of pages bookmarks or
+// replacing", "Keyboard and accessibility"): an Editor's, in Editing. Pages > Delete and ⌘⇧D delete the pages
+// selected in the organise view, or the page in view, Delete on a thumbnail its page. A delete of more than `PDF_DELETE_CONFIRM_PAGES` pages, or of pages bookmarks or
 // links lead to, is asked first; any other is made at once. Each is one undo step, said politely, and the view goes
 // to the page that followed. Deleting every page is refused. On a signed file, Editing's question comes first
 // (signing.md "Changes after a signature").
@@ -18,6 +18,8 @@ import { pdfPagesPointing, pdfPagesPointingSentence } from './pdf-pages-pointing
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
+
+const NONE: readonly PageName[] = [];
 
 /** What a delete says `(default)` (organising-pages.md "Deleting, extracting and replacing", "Errors"). */
 export const PdfPageDeletesCopy = {
@@ -55,12 +57,16 @@ export function usePdfPageDeletes({
   author,
   places,
   onLanded,
+  chosen = NONE,
 }: {
   ready: Ready | null;
   // An Editor in Editing.
   editing: boolean;
-  // The page in view, by its index: what Pages > Delete deletes.
+  // The page in view, by its index: what Pages > Delete deletes where no page is selected.
   page: number;
+  // The pages selected in the organise view, in the live order: what the menu acts on where any are.
+  chosen?: readonly PageName[];
+
   // The display name the delete is made by.
   author: string;
   // The named places, for a link to a place on a page deleted.
@@ -141,8 +147,9 @@ export function usePdfPageDeletes({
 
   const actions: OfficeActions = useMemo(() => {
     const here = ready?.pages[page];
-    return canDelete && here ? { [PAGES_DELETE]: { run: () => remove([here.name]) } } : {};
-  }, [canDelete, ready, page, remove]);
+    if (!canDelete || !here) return {};
+    return { [PAGES_DELETE]: { run: () => remove(chosen.length > 0 ? chosen : [here.name]) } };
+  }, [canDelete, ready, page, chosen, remove]);
 
   const confirm = useCallback(() => {
     if (!asking) return;

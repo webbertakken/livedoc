@@ -2,11 +2,12 @@
 
 // Organising pages on a PDF's surface (docs/specs/035-pdf-documents/organising-pages.md): moving, deleting, turning,
 // inserting and duplicating, cut, copy and paste, each an Editor's in Editing, composed into the Pages menu's actions
-// and what the thumbnails do.
+// and what the thumbnails do; and the organise view, whose selection the Pages menu takes while it is open.
 import { useMemo } from 'react';
 import type { NamedPlace, PageName } from '@livedoc/pdf-documents';
 import type { PdfThumbnailActions } from '@/components/pdf-document/PdfThumbnails';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
+import { usePdfOrganiseView, type PdfOrganiseView } from './usePdfOrganiseView';
 import { usePdfPageClipboard } from './usePdfPageClipboard';
 import { usePdfPageDeletes, type PdfPageDeletes } from './usePdfPageDeletes';
 import { usePdfPageInserts, type PdfPageInserts } from './usePdfPageInserts';
@@ -21,6 +22,7 @@ export type PdfPageOrganising = {
   readonly deletes: PdfPageDeletes;
   readonly turns: PdfPageTurns;
   readonly inserts: PdfPageInserts;
+  readonly organise: PdfOrganiseView;
   /** The Pages menu's actions. */
   readonly actions: OfficeActions;
   /** What the thumbnails do to pages. */
@@ -34,6 +36,7 @@ export function usePdfPageOrganising({
   author,
   places,
   onLanded,
+  onOpenPage,
 }: {
   ready: Ready | null;
   // An Editor in Editing.
@@ -46,17 +49,27 @@ export function usePdfPageOrganising({
   places: readonly Pick<NamedPlace, 'id' | 'page'>[];
   // Keeps the view on a page, by name, wherever it lands.
   onLanded: (name: PageName) => void;
+  // Takes the reading view to a page, by index: the page the organise view opens.
+  onOpenPage: (index: number) => void;
 }): PdfPageOrganising {
-  const moves = usePdfPageMoves({ ready, editing, page, onLanded });
-  const deletes = usePdfPageDeletes({ ready, editing, page, author, places, onLanded });
-  const turns = usePdfPageTurns({ ready, editing, page });
-  const inserts = usePdfPageInserts({ ready, editing, page, onLanded });
+  const organise = usePdfOrganiseView({ pages: ready?.pages ?? null, editing, page, onOpenPage });
+  const { chosen } = organise;
+  const moves = usePdfPageMoves({ ready, editing, page, onLanded, chosen });
+  const deletes = usePdfPageDeletes({ ready, editing, page, author, places, onLanded, chosen });
+  const turns = usePdfPageTurns({ ready, editing, page, chosen });
+  const inserts = usePdfPageInserts({ ready, editing, page, onLanded, chosen });
   const move = moves.canMove ? moves.move : null;
   const duplicate = inserts.canInsert ? inserts.duplicate : null;
   const clipboard = usePdfPageClipboard({ pages: ready?.pages ?? null, move, duplicate });
   const actions = useMemo(
-    () => ({ ...moves.actions, ...deletes.actions, ...turns.actions, ...inserts.actions }),
-    [moves.actions, deletes.actions, turns.actions, inserts.actions],
+    () => ({
+      ...organise.actions,
+      ...moves.actions,
+      ...deletes.actions,
+      ...turns.actions,
+      ...inserts.actions,
+    }),
+    [organise.actions, moves.actions, deletes.actions, turns.actions, inserts.actions],
   );
   const thumbnails = useMemo(
     (): PdfThumbnailActions => ({
@@ -67,5 +80,5 @@ export function usePdfPageOrganising({
     }),
     [move, duplicate, deletes.canDelete, deletes.remove, inserts.canInsert, clipboard],
   );
-  return { moves, deletes, turns, inserts, actions, thumbnails };
+  return { moves, deletes, turns, inserts, organise, actions, thumbnails };
 }

@@ -2,7 +2,7 @@
 
 // Moving pages on a PDF's surface (docs/specs/035-pdf-documents/organising-pages.md "Moving and duplicating",
 // "Keyboard and accessibility"): an Editor's, in Editing. A thumbnail dragged to a gap moves its page there; Pages >
-// Move to… asks for the page number the page in view goes to, so nothing is drag-only. Each move is one undo step, said
+// Move to… asks for the page number the pages selected in the organise view, or the page in view, go to, so nothing is drag-only. Each move is one undo step, said
 // politely, and the view follows the page. On a signed file, Editing's question comes first (signing.md "Changes after
 // a signature"): Edit anyway goes on with the move, kept for the stored file; Cancel stops.
 import { useCallback, useMemo, useState } from 'react';
@@ -14,6 +14,8 @@ import { movePdfPages } from './pdf-page-move';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
+
+const NONE: readonly PageName[] = [];
 
 /** What Move to… and a move say `(default)` (organising-pages.md "Keyboard and accessibility", "Errors"). */
 export const PdfPageMovesCopy = {
@@ -65,6 +67,8 @@ export type PdfPageMoves = {
   readonly said: string;
   /** Moves the pages named to the gap `to` (0 before the first page). */
   readonly move: (pages: readonly PageName[], to: number) => void;
+  /** Opens Move to… for the pages named. */
+  readonly ask: (pages: readonly PageName[]) => void;
   /** Move to…'s answer: the page number the first page goes to; the words to show where it names no page. */
   readonly moveTo: (pageNumber: number) => string | null;
   readonly editAnyway: () => void;
@@ -76,12 +80,16 @@ export function usePdfPageMoves({
   editing,
   page,
   onLanded,
+  chosen = NONE,
 }: {
   ready: Ready | null;
   // An Editor in Editing.
   editing: boolean;
-  // The page in view, by its index: what Move to… moves.
+  // The page in view, by its index: what Move to… moves where no page is selected.
   page: number;
+  // The pages selected in the organise view, in the live order: what the menu acts on where any are.
+  chosen?: readonly PageName[];
+
   // Keeps the view on the first page moved, wherever it lands.
   onLanded: (name: PageName) => void;
 }): PdfPageMoves {
@@ -138,12 +146,20 @@ export function usePdfPageMoves({
     [ready, asking, move],
   );
 
+  const ask = useCallback(
+    (pages: readonly PageName[]) => {
+      if (!canMove || !ready || pages.length === 0) return;
+      const from = ready.pages.findIndex(({ name }) => name === pages[0]);
+      if (from >= 0) setAsking({ pages, from });
+    },
+    [canMove, ready],
+  );
+
   const actions: OfficeActions = useMemo(() => {
     const here = ready?.pages[page];
-    return canMove && here
-      ? { [PAGES_MOVE]: { run: () => setAsking({ pages: [here.name], from: page }) } }
-      : {};
-  }, [canMove, ready, page]);
+    if (!canMove || !here) return {};
+    return { [PAGES_MOVE]: { run: () => ask(chosen.length > 0 ? chosen : [here.name]) } };
+  }, [canMove, ready, page, chosen, ask]);
 
   const editAnyway = useCallback(() => {
     if (!held || !ready) return;
@@ -164,6 +180,7 @@ export function usePdfPageMoves({
     invalidating: held?.sentence ?? null,
     said,
     move,
+    ask,
     moveTo,
     editAnyway,
     cancel,

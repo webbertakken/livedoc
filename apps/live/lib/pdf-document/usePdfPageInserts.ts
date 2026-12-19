@@ -1,9 +1,10 @@
 'use client';
 
 // Inserting, duplicating and reversing pages on a PDF's surface (docs/specs/035-pdf-documents/organising-pages.md
-// "Moving and duplicating", "Inserting"): an Editor's, in Editing. Pages > Duplicate copies the page in view after it,
+// "Moving and duplicating", "Inserting"): an Editor's, in Editing. Pages > Duplicate copies the pages selected in the
+// organise view after the last of them, or the page in view after it,
 // a thumbnail dropped with ⌥ copies its page to the gap, and a paste of a copy copies its pages after a page; Pages >
-// Insert ▸ Blank page and ⌘⇧T ask where a blank page goes; Pages > Reverse order reverses every page. Each is one undo
+// Insert ▸ Blank page and ⌘⇧T ask where a blank page goes; Pages > Reverse order reverses the pages selected, or every page. Each is one undo
 // step, said politely, and the view goes to the first new page. On a signed file, Editing's question comes first
 // (signing.md "Changes after a signature").
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -22,6 +23,8 @@ import { reversePdfPages } from './pdf-page-reverse';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
+
+const NONE: readonly PageName[] = [];
 
 /** What inserting says `(default)` (organising-pages.md "Moving and duplicating", "Inserting", "Errors"). */
 export const PdfPageInsertsCopy = {
@@ -62,6 +65,10 @@ export type PdfPageInserts = {
   readonly said: string;
   /** Duplicates the pages named to the gap `to` (0 before the first page). */
   readonly duplicate: (pages: readonly PageName[], to: number) => void;
+  /** Asks where a blank page goes, beside the page at `page` (by index). */
+  readonly askBlank: (page: number) => void;
+  /** Reverses the order of the pages named. */
+  readonly reverse: (pages: readonly PageName[]) => void;
   /** The blank page's answer. */
   readonly insertBlank: (where: BlankPagePlace) => void;
   readonly editAnyway: () => void;
@@ -73,12 +80,16 @@ export function usePdfPageInserts({
   editing,
   page,
   onLanded,
+  chosen = NONE,
 }: {
   ready: Ready | null;
   // An Editor in Editing.
   editing: boolean;
-  // The page in view, by its index: what Duplicate copies and a blank page goes beside.
+  // The page in view, by its index: what Duplicate copies and a blank page goes beside where no page is selected.
   page: number;
+  // The pages selected in the organise view, in the live order: what the menu acts on where any are.
+  chosen?: readonly PageName[];
+
   // Takes the view to a page, by name, once it is shown.
   onLanded: (name: PageName) => void;
 }): PdfPageInserts {
@@ -181,27 +192,39 @@ export function usePdfPageInserts({
   );
 
   const reverse = useCallback(
-    () =>
+    (pages: readonly PageName[]) =>
       guarded(() => {
         if (!ready) return;
         const count = reversePdfPages(
           { doc: ready.binding.doc, undo: ready.undo, storedPages: ready.storedPages },
-          ready.pages.map(({ name }) => name),
+          pages,
         );
         if (count > 0) setSaid(PdfPageInsertsCopy.reversed);
       }),
     [guarded, ready],
   );
 
+  const askBlank = useCallback(
+    (at: number) => {
+      if (canInsert) setAskingBlank({ page: at });
+    },
+    [canInsert],
+  );
+
   const actions: OfficeActions = useMemo(() => {
     const here = ready?.pages[page];
     if (!canInsert || !here || !ready) return {};
+    const names = ready.pages.map(({ name }) => name);
+    // The pages selected, or the page in view; the last of them is where copies and a blank page go after.
+    const pages = chosen.length > 0 ? chosen : [here.name];
+    const last = Math.max(...pages.map((name) => names.indexOf(name)));
+    const reversing = chosen.length > 1 ? chosen : names;
     return {
-      [PAGES_DUPLICATE]: { run: () => duplicate([here.name], page + 1) },
-      [PAGES_INSERT_BLANK]: { run: () => setAskingBlank({ page }) },
-      ...(ready.pages.length > 1 ? { [PAGES_REVERSE]: { run: reverse } } : {}),
+      [PAGES_DUPLICATE]: { run: () => duplicate(pages, last + 1) },
+      [PAGES_INSERT_BLANK]: { run: () => askBlank(last) },
+      ...(reversing.length > 1 ? { [PAGES_REVERSE]: { run: () => reverse(reversing) } } : {}),
     };
-  }, [canInsert, ready, page, duplicate, reverse]);
+  }, [canInsert, ready, page, chosen, duplicate, askBlank, reverse]);
 
   const editAnyway = useCallback(() => {
     if (!held || !ready) return;
@@ -222,6 +245,8 @@ export function usePdfPageInserts({
     invalidating: held?.sentence ?? null,
     said,
     duplicate,
+    askBlank,
+    reverse,
     insertBlank,
     editAnyway,
     cancel,

@@ -147,15 +147,15 @@ horizontally ⇧H, vertically ⇧V; show tab order ⇧N; preview P. They apply o
 
 ## Panels
 
-| Action                                  | Keys              | Acrobat's | Status    |
-| --------------------------------------- | ----------------- | --------- | --------- |
-| Move between the regions of the surface | F6, ⇧F6           | The same  | built     |
-| Open the left panel and focus it        | ⌘⌥⇧T `(default)`  | ⌘⇧F5      | built     |
-| Next, previous item of a panel          | ↓, ↑              | The same  | built     |
-| Expand, collapse a bookmark             | →, ←              | The same  | built     |
-| Expand every bookmark                   | ⇧\*               | The same  | built     |
-| Select a range of thumbnails            | ⇧ with arrow keys | The same  | specified |
-| Cut, copy, paste a thumbnail's page     | ⌘X, ⌘C, ⌘V        | The same  | built     |
+| Action                                  | Keys              | Acrobat's | Status |
+| --------------------------------------- | ----------------- | --------- | ------ |
+| Move between the regions of the surface | F6, ⇧F6           | The same  | built  |
+| Open the left panel and focus it        | ⌘⌥⇧T `(default)`  | ⌘⇧F5      | built  |
+| Next, previous item of a panel          | ↓, ↑              | The same  | built  |
+| Expand, collapse a bookmark             | →, ←              | The same  | built  |
+| Expand every bookmark                   | ⇧\*               | The same  | built  |
+| Select a range of thumbnails            | ⇧ with arrow keys | The same  | built  |
+| Cut, copy, paste a thumbnail's page     | ⌘X, ⌘C, ⌘V        | The same  | built  |
 
 ## Left out
 
