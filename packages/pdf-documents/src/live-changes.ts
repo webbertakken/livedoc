@@ -5,6 +5,7 @@
 import * as Y from 'yjs';
 import { blobKeyOf, isBlobKey, type BlobKey } from '@livedoc/document';
 import { canonical } from './canonical';
+import { Bookmarks, type BookmarkEntry, type BookmarkId } from './bookmarks';
 import {
   DocumentProperties,
   PDF_STANDARD_PROPERTIES,
@@ -323,6 +324,16 @@ export const PdfLiveChanges = {
     for (const [key, entry] of doc.getMap<unknown>('places').entries()) {
       const id = PlaceId.parse(key);
       const read = id && entry instanceof Y.Map ? NamedPlace.parse(id, entry.toJSON()) : null;
+      if (id && read) entries.set(id, read);
+    }
+    return entries;
+  },
+  /** The bookmarks changed or added (document-tools.md "Changing bookmarks"), by id; a malformed entry left out. */
+  bookmarks: (doc: Y.Doc): ReadonlyMap<BookmarkId, BookmarkEntry> => {
+    const entries = new Map<BookmarkId, BookmarkEntry>();
+    for (const [key, entry] of doc.getMap<unknown>('document').entries()) {
+      const id = Bookmarks.idOfKey(key);
+      const read = id && entry instanceof Y.Map ? Bookmarks.parseEntry(entry.toJSON()) : null;
       if (id && read) entries.set(id, read);
     }
     return entries;

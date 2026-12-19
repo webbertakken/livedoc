@@ -35,6 +35,7 @@ import type { StampPicture } from './custom-stamp';
 import { ObjectKey, ObjectName, TextBoxEntry, TextBoxGroupEntry } from './text-box-entry';
 import { wordsDiff } from './words-diff';
 import { DocumentProperties, PROPERTIES_ENTRY } from './document-properties';
+import { Bookmarks, type BookmarkEntry, type BookmarkId } from './bookmarks';
 
 /** The roots a change reaches; the others join as what they hold is built. */
 export type PdfChangeRoot =
@@ -609,6 +610,19 @@ export const PdfChange = {
       remove: true as const,
     })),
   ],
+
+  /**
+   * A bookmark changed (document-tools.md "Changing bookmarks"): `change` set on its entry where it has one
+   * (`held`), so another person's change to another property stands; else its entry put with it. A bookmark added is
+   * put whole; one deleted holds `deleted`.
+   */
+  bookmark: (id: BookmarkId, held: boolean, change: BookmarkEntry): PdfChange => {
+    const { to, ...rest } = change;
+    const values: PdfEntry = { ...rest, ...(to ? { to: { ...to } } : {}) };
+    return held
+      ? { root: 'document', id: Bookmarks.keyOf(id), set: values, unset: [] }
+      : { root: 'document', id: Bookmarks.keyOf(id), put: values };
+  },
 
   /** A text box grouped by hand (editing-text.md "Split and Join"), put whole under its page and first fragment. */
   groupTextBox: (page: PageName, lines: readonly (readonly number[])[]): PdfChange => {

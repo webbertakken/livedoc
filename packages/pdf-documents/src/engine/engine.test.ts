@@ -856,6 +856,7 @@ describe('baking', () => {
       placesWritten: { written: false, count: 0, lost: 0 },
       pagesRemoved: null,
       labelsWritten: null,
+      bookmarksWritten: null,
       propertiesWritten: null,
     }));
     const opened = await wrongPages.open(stored);
@@ -876,6 +877,7 @@ describe('baking', () => {
       placesWritten: { written: false, count: 0, lost: 0 },
       pagesRemoved: null,
       labelsWritten: null,
+      bookmarksWritten: null,
       propertiesWritten: null,
     }));
     await garbage.open(stored);

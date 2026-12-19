@@ -53,7 +53,8 @@ A change is written one of two ways, by its kind, never by the engine's convenie
 | Pages: order, rotation, deletion, insertion, crop                   | A rewrite                                                | The page tree changes                                                              |
 | Page labels alone                                                   | An addition                                              | Only the catalogue changes; the pages are as they were `(default)`                 |
 | Properties alone                                                    | An addition                                              | Only the metadata changes; the pages are as they were `(default)`                  |
-| Headers, footers, watermarks, backgrounds, bookmarks, built fields  | A rewrite                                                | They change the pages or the document's own structure                              |
+| Bookmarks alone                                                     | An addition                                              | Only the outline changes; the pages are as they were `(default)`                   |
+| Headers, footers, watermarks, backgrounds, built fields             | A rewrite                                                | They change the pages or the document's own structure                              |
 | Flattening, recognised text written into the file, reduce file size | A rewrite                                                | Their purpose                                                                      |
 | Redaction, removing hidden information, protection                  | A rewrite, and the stored file replaced with its history | What was removed must survive nowhere                                              |
 
