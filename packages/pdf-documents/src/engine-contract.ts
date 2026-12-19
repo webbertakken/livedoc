@@ -355,6 +355,36 @@ export type TextBoxLaidOut = {
  * Where the engine writes what it decided (security.md "Logging and telemetry"): a fingerprint made of the engine's
  * own words, counts and names, never of anything a file wrote.
  */
+/** A file to combine (organising-pages.md "Combining files"): its bytes, the pages chosen by index, its bookmark's title,
+ *  and its password; one `own` is the file this engine has open, or a bake of it, opened with its password. */
+export type CombineSource = {
+  readonly bytes: Uint8Array;
+  readonly pages: readonly number[];
+  readonly title: string;
+  readonly password: string | null;
+  readonly own: boolean;
+};
+
+/**
+ * What a combine made, counted for its fingerprint; or the file, by its place in the list, it could not combine, null
+ * where the engine stopped before it could say.
+ */
+export type PdfsCombined =
+  | {
+      readonly ok: true;
+      readonly bytes: Uint8Array<ArrayBuffer>;
+      readonly pages: number;
+      readonly renamed: number;
+      readonly bookmarks: number;
+    }
+  | { readonly ok: false; readonly file: number | null };
+
+/** What a file to combine is: read, with its pages; locked, asking a password; or no PDF the writer can read. */
+export type PdfFileFacts =
+  | { readonly kind: 'read'; readonly pages: number }
+  | { readonly kind: 'locked'; readonly asks: 'open' | 'permissions' }
+  | { readonly kind: 'unreadable' };
+
 export type PdfEngineLog = (fingerprint: string) => void;
 
 export type PdfEngine = {
@@ -576,6 +606,13 @@ export type PdfEngine = {
    * (organising-pages.md "Deleting, extracting and replacing": an extracted document).
    */
   keepPages(bytes: Uint8Array, indexes: readonly number[]): Promise<Uint8Array<ArrayBuffer> | null>;
+  /**
+   * A file to combine read with `password`: its pages, or the password it asks first (organising-pages.md "Combining
+   * files"). Any file, not the one open.
+   */
+  fileFacts(bytes: Uint8Array, password: string | null): Promise<PdfFileFacts>;
+  /** The files combined into one new PDF titled `name`, in order; or the first that could not be. */
+  combinePdfs(sources: readonly CombineSource[], name: string): Promise<PdfsCombined>;
   /**
    * `bytes` (the open file, or a bake of it) with `target` written into the page content, as a new file; null where
    * it cannot be read or written, or a page asked for is not there (document-tools.md "Flattening").

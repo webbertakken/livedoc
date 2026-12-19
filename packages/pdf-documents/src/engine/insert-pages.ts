@@ -78,7 +78,7 @@ const dictOf = (pdf: PDF, value: PdfObject | undefined): PdfDict | null => {
 };
 
 /** A property the dictionary or one above it in its tree holds, by `Parent`; undefined where none does. */
-function inherited(pdf: PDF, dict: PdfDict, key: string): PdfObject | undefined {
+export function inherited(pdf: PDF, dict: PdfDict, key: string): PdfObject | undefined {
   let at: PdfDict | null = dict;
   for (let depth = 0; at && depth < PDF_MAX_TREE_DEPTH; depth += 1) {
     const value = at.get(key);

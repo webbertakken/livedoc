@@ -201,6 +201,8 @@ export const PAGES_RESIZE = 'pages-resize';
 export const PAGES_EXTRACT = 'pages-extract';
 /** Pages > Split…: Split pages, every page as several PDF documents (organising-pages.md "Splitting"). */
 export const PAGES_SPLIT = 'pages-split';
+/** Pages > Combine files…: this PDF and other files as one new PDF document (organising-pages.md "Combining files"). */
+export const COMBINE_FILES = 'combine-files';
 /** Pages > Insert > Blank page: a blank page where asked (organising-pages.md "Inserting"). */
 export const PAGES_INSERT_BLANK = 'pages-insert-blank-page';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
@@ -767,7 +769,11 @@ export const PDF_MENUS: OfficeCatalogue = [
     }),
     SEPARATOR,
     item('page-labels', 'Page labels', 'edit', { keywords: ['numbering'] }),
-    item('combine-files', 'Combine files', 'edit', { keywords: ['merge'] }),
+    item(COMBINE_FILES, 'Combine files…', 'participate', {
+      ...BUILT,
+      copyOut: true,
+      keywords: ['merge', 'join pdfs', 'binder'],
+    }),
   ]),
   // The tools' keys are single letters the surface hears itself, never in a text field: they name no registry row.
   menu('tools', 'Tools', [

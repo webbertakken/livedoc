@@ -29,6 +29,8 @@ import { calculationOrder } from './calculation-order';
 import { tabsOf } from './tab-orders';
 import { cutPages } from './cut-pages';
 import { keepPages } from './keep-pages';
+import { combinePdfs } from './combine-pdfs';
+import { pdfFileFacts } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
@@ -592,6 +594,19 @@ export function pdfEngineOver(
       const kept = await keepPages(bytes, indexes, password);
       if (kept) log(`[pdf] pages-kept count=${new Set(indexes).size} of=${kept.of}`);
       return kept?.bytes ?? null;
+    },
+    fileFacts: async (bytes, given) => pdfFileFacts(bytes, given),
+    combinePdfs: async (sources, name) => {
+      const combined = await combinePdfs(
+        sources.map((source) => (source.own ? { ...source, password } : source)),
+        name,
+      );
+      if (combined.ok)
+        log(
+          `[pdf] pdfs-combined files=${sources.length} pages=${combined.pages} renamed=${combined.renamed} bookmarks=${combined.bookmarks}`,
+        );
+      else log(`[pdf] pdfs-combine-refused file=${combined.file}`);
+      return combined;
     },
     flatten: async (bytes, target, options) => {
       const flattened = await flatten(bytes, target, password, options);

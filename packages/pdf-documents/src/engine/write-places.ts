@@ -31,7 +31,7 @@ export type PlacesWritten = {
 export type PlaceNameOf = (id: PlaceId) => string | null;
 
 /** A place of the file as the writer reads it: its name as the file writes it, and its destination as it is. */
-type FileEntry = { readonly key: PdfString; readonly value: PdfObject };
+export type FileEntry = { readonly key: PdfString; readonly value: PdfObject };
 
 /** A name to write, under the id that gives it, and its destination; null where it has none in the file. */
 type Leaf = { readonly id: PlaceId; readonly key: PdfString; readonly value: PdfObject | null };
@@ -46,7 +46,7 @@ const direct = (pdf: PDF, value: PdfObject | undefined): PdfObject | undefined =
  * The file's named places by name: the tree's, walked no deeper than the depth limit and never through a node twice,
  * then those of the older `Dests` the tree does not name; at most twice PDF_PLACES_MAX, as the reader visits.
  */
-function filePlaces(pdf: PDF): Map<string, FileEntry> {
+export function filePlaces(pdf: PDF): Map<string, FileEntry> {
   const resolve = resolver(pdf);
   const catalog = pdf.getCatalog();
   const places = new Map<string, FileEntry>();

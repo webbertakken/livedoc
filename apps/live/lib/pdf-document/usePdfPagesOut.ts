@@ -1,9 +1,9 @@
 'use client';
 
 // Pages leaving a PDF as new PDF documents, on its surface (docs/specs/035-pdf-documents/organising-pages.md
-// "Deleting, extracting and replacing": Extract; "Splitting"): offered to an Editor or a Participant where they may
-// copy out and the file lets its pages be organised, never on a version shown; composed with the Pages menu's other
-// actions, which Extract and Split join.
+// "Deleting, extracting and replacing": Extract; "Splitting"; "Combining files"): offered to an Editor or a
+// Participant where they may copy out and the file lets its pages be organised, never on a version shown; composed
+// with the Pages menu's other actions, which Extract, Split and Combine files join.
 import { useMemo } from 'react';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { ReadPicture } from './download-pdf';
@@ -12,6 +12,7 @@ import type { PdfPageOrganising } from './usePdfPageOrganising';
 import type { PdfDocumentOpen } from './usePdfDocument';
 import { usePdfPageExtracts, type PdfPageExtracts } from './usePdfPageExtracts';
 import { usePdfPageSplits, type PdfPageSplits } from './usePdfPageSplits';
+import { usePdfCombineFiles, type PdfCombineFiles } from './usePdfCombineFiles';
 
 export function usePdfPagesOut({
   ready,
@@ -35,7 +36,12 @@ export function usePdfPagesOut({
   readPicture: ReadPicture;
   place: { readonly ownerId: string; readonly home: PdfHome; readonly documentId: string };
   onProblem: (problem: string) => void;
-}): { extracts: PdfPageExtracts; splits: PdfPageSplits; actions: OfficeActions } {
+}): {
+  extracts: PdfPageExtracts;
+  splits: PdfPageSplits;
+  combines: PdfCombineFiles;
+  actions: OfficeActions;
+} {
   const offered = mayCopyOut && ready?.permissions.organise === true;
   const shared = { ready, documentName, readStored, readPicture, place, onProblem };
   const extracts = usePdfPageExtracts({
@@ -51,9 +57,14 @@ export function usePdfPagesOut({
     canSplit: offered,
     chosen: organising.organise.chosen,
   });
+  const combines = usePdfCombineFiles({
+    ready,
+    canCombine: offered,
+    ...{ documentName, readStored, readPicture, place },
+  });
   const actions = useMemo(
-    () => ({ ...organising.actions, ...extracts.actions, ...splits.actions }),
-    [organising.actions, extracts.actions, splits.actions],
+    () => ({ ...organising.actions, ...extracts.actions, ...splits.actions, ...combines.actions }),
+    [organising.actions, extracts.actions, splits.actions, combines.actions],
   );
-  return { extracts, splits, actions };
+  return { extracts, splits, combines, actions };
 }

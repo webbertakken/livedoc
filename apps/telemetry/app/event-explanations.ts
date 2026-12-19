@@ -1123,6 +1123,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone split a PDF document into several new PDF documents, by pages or by bookmarks.',
   'Pdf|Created|Extract':
     'Someone extracted pages of a PDF document as new PDF documents, as one or one a page.',
+  'Pdf|Created|Combine':
+    'Someone combined a PDF document with other PDF files into one new PDF document, bookmarked by file.',
   'Pdf|Changed|Text.Typed': 'Someone typed in a text box of a PDF page’s own text, in Editing.',
   'Pdf|Changed|Text.Formatted':
     'Someone changed the format of a text box of a PDF page’s own text (size, colour, a line, a script or alignment), in Editing.',

@@ -501,3 +501,9 @@ export const PDF_DELETE_CONFIRM_PAGES = 10;
 /** (default) The PDF documents one Split or one Extract makes (organising-pages.md "Limits"); past it the extract is
  *  refused whole, each document being a bake's worth of work. Safe range: 50 to 1,000. */
 export const PDF_SPLIT_MAX_PARTS = 500;
+/** (default) The files one Combine files takes (organising-pages.md "Combining files", "Limits"); past it a file does
+ *  not join. Safe range: 20 to 500. */
+export const PDF_COMBINE_MAX_FILES = 100;
+/** (default) The bytes of one Combine's files together, before their pages are chosen: each is held in memory while
+ *  the list is open and read again as it is combined. Safe range: 100,000,000 to 1,000,000,000. */
+export const PDF_COMBINE_MAX_BYTES = 500_000_000;

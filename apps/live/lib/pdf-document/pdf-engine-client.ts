@@ -12,6 +12,8 @@ import {
 import type {
   CommentsExported,
   Flattened,
+  PdfFileFacts,
+  PdfsCombined,
   CommentsImported,
   BakeResult,
   EmbeddedFileRead,
@@ -127,6 +129,8 @@ const STOPPED = {
   bake: { ok: false, refusal: 'unreadable' } satisfies BakeResult,
   cutPages: null,
   keepPages: null,
+  fileFacts: { kind: 'unreadable' } satisfies PdfFileFacts,
+  combinePdfs: { ok: false, file: null } satisfies PdfsCombined,
   flatten: null,
   appendPdf: null,
   exportComments: null,
@@ -272,6 +276,10 @@ export function pdfEngineClient(
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'cutPages', args: [bytes, indexes] }),
     keepPages: (bytes, indexes) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'keepPages', args: [bytes, indexes] }),
+    fileFacts: (bytes, password) =>
+      ask<PdfFileFacts>({ method: 'fileFacts', args: [bytes, password] }),
+    combinePdfs: (sources, name) =>
+      ask<PdfsCombined>({ method: 'combinePdfs', args: [sources, name] }),
     flatten: (bytes, target, options) =>
       ask<Flattened | null>({
         method: 'flatten',
