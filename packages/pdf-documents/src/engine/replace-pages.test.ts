@@ -8,7 +8,9 @@ import type { PageBitmap } from '../engine-contract';
 import { PdfLiveChanges } from '../live-changes';
 import type { PageContent } from '../page-content';
 import { pageReplaceChanges } from '../page-replace-changes';
-import { PdfChangeset } from '../pdf-change';
+import { PdfChange, PdfChangeset } from '../pdf-change';
+import { PageOrder } from '../page-order';
+import { PageSource } from '../page-source';
 import { pngOf, rawPdf, readerWasm, stream } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 import { withPagesWritten } from './pages-written';
@@ -136,5 +138,35 @@ describe('replaced pages in the engine', () => {
     const check = await createPdfEngine({ wasm: readerWasm() });
     expect((await check.open(baked.bytes)).ok).toBe(true);
     expect((await check.pageText(0))?.text).toContain('Theirs');
+  });
+});
+
+// organising-pages.md "Inserting": Insert ▸ From the clipboard's picture is a blank page of its size holding it.
+describe('a blank page inserted holding a picture', () => {
+  it('is written at its size, the picture filling it', async () => {
+    const doc = PdfLiveChanges.load();
+    const content: PageContent = { ...fromPicture, box: [0, 0, 300, 150] };
+    PdfChangeset.apply(doc, [
+      PdfChange.insertPage('n:clip', { rank: 'z', from: PageSource.blank(300, 150), content }),
+    ]);
+    const places = PdfLiveChanges.pagePlaces(doc);
+    const logged: string[] = [];
+    const out = await withPagesWritten(
+      target(),
+      null,
+      (own) => ({
+        inserted: PageOrder.inserted(own, places),
+        replaced: PdfLiveChanges.pageContents(doc),
+      }),
+      (line) => logged.push(line),
+      files(),
+    );
+    expect(logged).toContain('[pdf] pages-replaced count=1 files=0 pictures=1 lost=0');
+    const engine = await createPdfEngine({ wasm: readerWasm() });
+    expect((await engine.open(out!.bytes)).ok).toBe(true);
+    const drawn = (await engine.drawPage(1, 1))!;
+    expect([drawn.width, drawn.height]).toEqual([300, 150]);
+    expect(pixelAt(drawn, 10, 10)).toEqual([255, 0, 0]);
+    expect(pixelAt(drawn, 290, 140)).toEqual([255, 0, 0]);
   });
 });

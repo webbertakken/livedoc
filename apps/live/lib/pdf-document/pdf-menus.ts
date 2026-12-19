@@ -212,6 +212,8 @@ export const PAGES_INSERT_BLANK = 'pages-insert-blank-page';
 export const PAGES_INSERT_PDF = 'pages-insert-from-a-pdf';
 /** Pages > Insert > From a LiveDoc document…: a document's tab written as PDF (organising-pages.md "Inserting"). */
 export const PAGES_INSERT_DOCUMENT = 'pages-insert-from-a-livedoc-document';
+/** Pages > Insert > From the clipboard: a copied picture or copied text as pages (organising-pages.md "Inserting"). */
+export const PAGES_INSERT_CLIPBOARD = 'pages-insert-from-the-clipboard';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
 export const DARK_PAGES = 'dark-pages';
@@ -746,6 +748,10 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(PAGES_INSERT_DOCUMENT, 'From a LiveDoc document…', 'edit', {
         ...BUILT,
         keywords: ['add pages', 'insert document', 'merge'],
+      }),
+      item(PAGES_INSERT_CLIPBOARD, 'From the clipboard', 'edit', {
+        ...BUILT,
+        keywords: ['paste', 'picture', 'image', 'text', 'screenshot'],
       }),
     ]),
     item(PAGES_DUPLICATE, 'Duplicate', 'edit', { ...BUILT, keywords: ['copy page'] }),

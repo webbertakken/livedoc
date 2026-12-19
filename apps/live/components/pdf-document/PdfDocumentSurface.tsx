@@ -1101,7 +1101,10 @@ export function PdfDocumentSurface({
       <PdfPageExtractDialogs extracts={extracts} />
       <PdfPageSplitDialogs splits={splits} />
       <PdfCombineFilesDialogs combines={combines} />
-      <PdfPageInsertDialogs inserts={pageOrganising.inserts} />
+      <PdfPageInsertDialogs
+        inserts={pageOrganising.inserts}
+        fromClipboard={pageOrganising.fromClipboard}
+      />
       <PdfInsertFromPdfDialog fromPdf={pageOrganising.fromPdf} />
       <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />

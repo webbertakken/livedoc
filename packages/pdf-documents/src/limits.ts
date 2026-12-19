@@ -507,6 +507,13 @@ export const PDF_COMBINE_MAX_FILES = 100;
 /** (default) The bytes of one Combine's files together, before their pages are chosen: each is held in memory while
  *  the list is open and read again as it is combined. Safe range: 100,000,000 to 1,000,000,000. */
 export const PDF_COMBINE_MAX_BYTES = 500_000_000;
+/** (default) Copied text one Insert ▸ From the clipboard takes (organising-pages.md "Inserting", "Limits"): about 50
+ *  pages of A4 at 12 points, laid out a box's PDF_TEXT_BOX_MAX_CHARS at a time; past it refused whole. Safe range:
+ *  PDF_TEXT_BOX_MAX_CHARS to 1,000,000, under PDF_LIVE_CHANGES_MAX_BYTES. */
+export const PDF_CLIPBOARD_TEXT_MAX_CHARS = 200_000;
+/** (default) A page of copied text's margin on every side, in points: an inch (organising-pages.md "Inserting"); an
+ *  eighth of the page's shorter side where that is less. Safe range: 18 to 108. */
+export const PDF_CLIPBOARD_TEXT_MARGIN_PT = 72;
 
 /**
  * The most characters a page label range set here takes as its prefix (organising-pages.md "Page labels"); a file's

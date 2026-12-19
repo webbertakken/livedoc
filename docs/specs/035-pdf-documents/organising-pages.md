@@ -7,16 +7,16 @@ to it, its marks and threads kept for an undo, and its content gone from the bak
 the file by Pages > Rotate, shown and baked turned; duplicating the page in view by Pages > Duplicate or a thumbnail's ⌥
 drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; inserting pages of a PDF file by Pages > Insert ▸
 From a PDF…, and of a PDF document, a canvas tab or a spreadsheet by Insert ▸ From a LiveDoc document…, their bookmarks
-left behind; cutting, copying, pasting and dragging pages on the thumbnails, within a PDF document and between two in
-this browser; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
-the Pages menu taking the selection, and the Thumbnails panel widened into it; cropping by Pages > Crop… and the
-organise view's Crop: margins, Remove white margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize,
-the content kept at its size and centred; Extract, as one PDF document or one a page; Split by number of pages,
-top-level bookmarks, file size and after pages; Combine files, of this PDF, PDF files from the computer, and other PDF
-documents, canvas tabs and spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as
-pages move, shown in the thumbnails, the page field and Print's Pages, and written in the bake; Replace, by pages of a
-PDF file, of a LiveDoc document or a picture, shown and baked. Text documents in Combine files and everything else below
-are not built.
+left behind; inserting a copied picture or copied text by Insert ▸ From the clipboard; cutting, copying, pasting and
+dragging pages on the thumbnails, within a PDF document and between two in this browser; reversing every page's order by
+Pages > Reverse order; the organise view, its selection and its toolbar, the Pages menu taking the selection, and the
+Thumbnails panel widened into it; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white margins,
+Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and centred; Extract,
+as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and after pages; Combine
+files, of this PDF, PDF files from the computer, and other PDF documents, canvas tabs and spreadsheets added as LiveDoc
+documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page field and
+Print's Pages, and written in the bake; Replace, by pages of a PDF file, of a LiveDoc document or a picture, shown and
+baked. Text documents in Combine files and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -46,8 +46,8 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
 - **A toolbar for the selection**: Insert, Delete, Extract, Replace, Duplicate, Rotate left, Rotate right, Crop,
   Resize, More (Split, Page labels, Reverse order).
 - The toolbar opens with how many pages are selected ("3 of 14 pages selected", "No pages selected"); an operation
-  joins it once it is built, Insert is a menu of Blank page, From a PDF… and From a LiveDoc document…, and More
-  holds Move to… besides `(default)`. Every operation but Insert is dimmed while no page is selected.
+  joins it once it is built, Insert is a menu of Blank page, From a PDF…, From a LiveDoc document… and From the
+  clipboard, and More holds Move to… besides `(default)`. Every operation but Insert is dimmed while no page is selected.
 - **While the organise view is open, the Pages menu and its keys take the selection**: Delete, Duplicate, Move to…,
   Reverse order and Rotate act on the selected pages, in their order; Insert's Blank page asks beside the last page
   selected `(default)`. Outside it they take the page in view, as each section below says.
@@ -151,6 +151,25 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
 - A PDF document whose stored file is protected asks its password in the row, and is baked once it is given; one
   that cannot be read or written says so by its name, as Combine files says it `(default)`. While a document is read
   and written, the dialog reads "Reading…" and waits. Text documents join once Combine files takes them.
+- Pages > Insert ▸ From the clipboard, or Insert ▸ From the clipboard in the organise view's toolbar, asks where as a
+  blank page does `(default)`: "Insert from the clipboard", with the same four places, and **Insert** and **Cancel**.
+  Insert reads the clipboard then, the browser asking leave where it asks for it.
+- **A picture is taken before text** `(default)`: where the clipboard holds both, the picture is inserted.
+- **A picture** becomes one page of its own size `(default)`: a pixel is three quarters of a point (96 pixels an inch),
+  each side kept within `PDF_MIN_PAGE_POINTS` and `PDF_MAX_PAGE_POINTS`, and the picture fills the page as a
+  replaced page's picture fills it. It is read as Add picture reads one ([Objects](objects.md#pictures)) and kept as
+  a blob of the document. One past `PDF_PICTURE_MAX_BYTES` is drawn smaller to fit without asking, and the insert
+  says so ("Picture inserted after page 3, drawn smaller to fit.") `(default)`.
+- **Text** becomes pages of the size a blank page takes there `(default)`, each holding one added text box
+  ([Editing text](editing-text.md#boxes-as-objects)) in the person's Default font at `PDF_TEXT_BOX_NEW_SIZE_PT`,
+  `PDF_CLIPBOARD_TEXT_MARGIN_PT` in from every side, or an eighth of the page's shorter side where that is less. The
+  text is broken into lines as a box lays it out, and into pages of as many lines as fit between the margins, at least
+  one a page; each page's box is edited as any added box is.
+- **What text keeps** `(default)`: its line endings read as line breaks; tabs stay; other control characters, and the
+  blank lines and spaces at its start and end, are left out. A LiveDoc copy of objects, marks or text boxes
+  (`livedoc.pdf-content`) is no text to insert. Text past `PDF_CLIPBOARD_TEXT_MAX_CHARS` is refused whole.
+- The insert is one undo step, its picture or its boxes with its pages, said politely ("Picture inserted after page
+  3.", "4 pages of text inserted at the end."), and the view goes to the first new page.
 - Inserted pages bring their own marks, fields (renamed where a name clashes), links, and their bookmarks as a branch
   under a bookmark named for the file, where **Include bookmarks** is ticked. Include bookmarks is not built: an
   inserted file's bookmarks stay behind.
@@ -546,6 +565,8 @@ An office file joins once it is open in LiveDoc.
 | `PDF_PAGE_LABEL_MAX_START`        | 99,999    | `(default)` The largest number a range set here starts from                    |
 | `PDF_COMBINE_MAX_BYTES`           | 500 MB    | `(default)` The files of one Combine together, before their pages are chosen   |
 | `PDF_SPLIT_MAX_PARTS`             | 500       | `(default)` Documents one Split or Extract makes; more asks for fewer          |
+| `PDF_CLIPBOARD_TEXT_MAX_CHARS`    | 200,000   | `(default)` Copied text one insert takes: about 50 pages of A4 at 12 points    |
+| `PDF_CLIPBOARD_TEXT_MARGIN_PT`    | 72        | `(default)` A page of copied text's margin, an inch; safe range 18 to 108      |
 | `PDF_ORGANISE_MIN_BOX_PX`         | 96        | `(default)` The organise view's smallest thumbnail box, CSS pixels             |
 | `PDF_ORGANISE_BOX_PX`             | 160       | `(default)` Its box as it first opens                                          |
 | `PDF_ORGANISE_MAX_BOX_PX`         | 320       | `(default)` Its largest box                                                    |
@@ -631,6 +652,9 @@ Labelled|Reversed>`,
   - a bake that removes pages,
     `[pdf] pages-removed count=<n> fields=<n> links=<n> bookmarks=<n> places=<n> other=<n>`;
   - another person's delete of the page in view, `[pdf] page-deleted-here`;
+  - `[pdf] clipboard-pages kind=<picture|text> pages=<n> chars=<n> smaller=<bool> ms=<n>` as Insert ▸ From the
+    clipboard has made its pages, and `[pdf] clipboard-pages-refused reason=<reason>` where it makes none, `reason`
+    one of `empty`, `denied`, `too-long`, `unlaid`, `unreadable`, `too_large`, `files_full`, `failed`;
   - `[pdf] insert-file-refused reason=<not-a-pdf|file-too-large|unreadable|unwritten|wrong-password|files-full|failed>`
     as Insert from a PDF or from a LiveDoc document leaves a file out or keeps it waiting, and
     `[pdf] insert-file pages=<n> bytes=<n> ms=<n>` as it is kept; a document written as PDF logs Combine files'
@@ -660,6 +684,10 @@ Labelled|Reversed>`,
 | The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file."                                 |
 | From page is no page of it     | "From page is a page of Scan, 1 to 14." `(default)`                                                              |
 | From page leaves too few pages | "From page 12, Scan has 3 pages for 4 pages. Choose an earlier page." `(default)`                                |
+| The clipboard holds neither    | "The clipboard holds no picture or text to insert." `(default)`                                                  |
+| The clipboard may not be read  | "LiveDoc couldn't read the clipboard. Allow it in your browser, then try again." `(default)`                     |
+| Copied text that is too long   | "That text is too long to insert. Copy at most 200,000 characters." `(default)`                                  |
+| A copied picture not kept      | As a picture added says it ([Objects](objects.md#pictures)) `(default)`                                          |
 | Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                                                        |
 | Margins leave too little       | "These margins leave too little of page 3." `(default)`                                                          |
 | A page side out of bounds      | "A page's sides are 1.1 to 5,080 mm." `(default)`                                                                |

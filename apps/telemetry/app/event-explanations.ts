@@ -1159,6 +1159,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone inserted pages of a PDF file into a PDF document, by Insert from a PDF, in Editing.',
   'Pdf|Added|Pages.LiveDoc':
     'Someone inserted pages of another LiveDoc document, written as PDF, into a PDF document, in Editing.',
+  'Pdf|Added|Pages.Clipboard':
+    'Someone inserted a copied picture or copied text as pages of a PDF document, by Insert from the clipboard, in Editing.',
   'Pdf|Changed|Text.Split':
     'Someone split a text box of a PDF page’s own text in two at the caret, in Editing.',
   'Pdf|Changed|Text.Joined':
