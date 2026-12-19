@@ -59,7 +59,7 @@ function xmpTextOf(pdf: PDF): string | null | undefined {
   try {
     const bytes = stream.getDecodedData();
     if (bytes.length > PDF_XMP_MAX_BYTES) return undefined;
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
   } catch {
     return undefined;
   }
