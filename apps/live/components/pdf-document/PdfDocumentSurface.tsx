@@ -133,6 +133,7 @@ import { PdfPageDeleteDialogs } from './PdfPageDeleteDialogs';
 import { PdfPageTurnDialogs } from './PdfPageTurnDialogs';
 import { PdfPageCropDialogs } from './PdfPageCropDialogs';
 import { PdfPageResizeDialogs } from './PdfPageResizeDialogs';
+import { PdfPageLabelsDialogs } from './PdfPageLabelsDialogs';
 import { PdfPageExtractDialogs } from './PdfPageExtractDialogs';
 import { PdfPageSplitDialogs } from './PdfPageSplitDialogs';
 import { PdfCombineFilesDialogs } from './PdfCombineFilesDialogs';
@@ -1078,6 +1079,7 @@ export function PdfDocumentSurface({
       <PdfPageTurnDialogs turns={pageOrganising.turns} />
       <PdfPageCropDialogs crops={pageOrganising.crops} />
       <PdfPageResizeDialogs resizes={pageOrganising.resizes} />
+      <PdfPageLabelsDialogs labels={pageOrganising.labels} />
       <PdfPageExtractDialogs extracts={extracts} />
       <PdfPageSplitDialogs splits={splits} />
       <PdfCombineFilesDialogs combines={combines} />

@@ -197,6 +197,8 @@ export const PAGES_REVERSE = 'pages-reverse-order';
 export const PAGES_CROP = 'pages-crop';
 /** Pages > Resize…: Resize pages, for the selected pages or the page in view, the content kept at its size. */
 export const PAGES_RESIZE = 'pages-resize';
+/** Pages > Page labels…: a range of pages labelled by a style, a prefix and a start (organising-pages.md "Page labels"). */
+export const PAGES_LABELS = 'page-labels';
 /** Pages > Extract…: Extract pages, new PDF documents of the pages (organising-pages.md "Deleting, extracting and replacing"). */
 export const PAGES_EXTRACT = 'pages-extract';
 /** Pages > Split…: Split pages, every page as several PDF documents (organising-pages.md "Splitting"). */
@@ -768,7 +770,10 @@ export const PDF_MENUS: OfficeCatalogue = [
       keywords: ['page size', 'paper size', 'A4'],
     }),
     SEPARATOR,
-    item('page-labels', 'Page labels', 'edit', { keywords: ['numbering'] }),
+    item(PAGES_LABELS, 'Page labels…', 'edit', {
+      ...BUILT,
+      keywords: ['numbering', 'renumber', 'roman numerals'],
+    }),
     item(COMBINE_FILES, 'Combine files…', 'participate', {
       ...BUILT,
       copyOut: true,

@@ -225,7 +225,7 @@ Each is Editing's but Extract…, Split… and Combine files…, which a Partici
 | Rotate ▸       | Clockwise; Counterclockwise; Half turn. The selected pages, or the page in view, in the file, for everyone          | edit        | Editing   |
 | Crop…          | [Crop pages](organising-pages.md#rotating-cropping-and-resizing): the selected pages, or the page in view           | edit        | Editing   |
 | Resize…        | [Resize pages](organising-pages.md#rotating-cropping-and-resizing): the selected pages, or the page in view         | edit        | Editing   |
-| Page labels    | [Page labels](organising-pages.md#page-labels)                                                                      | edit        | Editing   |
+| Page labels…   | [Page labels](organising-pages.md#page-labels): the selected pages, or the page in view, from a style and a start   | edit        | Editing   |
 | Combine files… | [Combine files](organising-pages.md#combining-files): this PDF and other files, as a new PDF document               | participate | Reviewing |
 
 ### Tools

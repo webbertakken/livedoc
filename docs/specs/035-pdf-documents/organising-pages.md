@@ -322,7 +322,7 @@ An office file joins once it is open in LiveDoc.
     at most `PDF_PAGE_LABEL_MAX_PREFIX_CHARS`; **Start at**, a whole number from 1 to `PDF_PAGE_LABEL_MAX_START`, 1
     first. Style and prefix open as the first page's range has them, or 1, 2, 3 and empty where it is in none.
   - A line under the fields shows the labels the pages will take, the first three then "…" ("Labels: A-1, A-2,
-    A-3, …"); **Apply** and **Cancel**.
+    A-3, …"), or "These pages are called by their numbers." where they take none; **Apply** and **Cancel**.
 - **Apply** is one change and one undo step `(default)`: a range starts at the first page with the style, prefix and
   start chosen; every range starting on a later page of those chosen goes; and the page after the last keeps its
   label: a range starts there that continues the one it was in, at its number, unless a range starts there already.
