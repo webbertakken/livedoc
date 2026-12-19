@@ -4,7 +4,7 @@
 // panel's title and its ×, the kind's body scrolling under it; the right one resizable from its left edge, a left one
 // with a widening edge where its kind gives one. Escape inside closes it. Below 600 px a panel covers the pages.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { CloseIcon } from '@livedoc/ui';
+import { CloseIcon, Tooltip } from '@livedoc/ui';
 import {
   clampPanelWidth,
   OFFICE_LEFT_PANEL_WIDTH,
@@ -177,33 +177,34 @@ function OfficePanelEdge({
 function OfficePanelWiden({ label, onWiden }: { label: string; onWiden: () => void }) {
   const from = useRef<number | null>(null);
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      data-office-panel-widen=""
-      onClick={(e) => {
-        // A click from a key has no pointer behind it (detail 0); a pointer's press is a drag's, below.
-        if (e.detail === 0) onWiden();
-      }}
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        from.current = e.clientX;
-      }}
-      onPointerMove={(e) => {
-        if (from.current === null || e.clientX - from.current < OFFICE_PANEL_WIDEN_PX) return;
-        from.current = null;
-        onWiden();
-      }}
-      onPointerUp={() => {
-        from.current = null;
-      }}
-      onPointerCancel={() => {
-        from.current = null;
-      }}
-      className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize outline-none hover:bg-(--office-focus)/30 focus-visible:bg-(--office-focus) phone:hidden"
-    />
+    <Tooltip label={label}>
+      <button
+        type="button"
+        aria-label={label}
+        data-office-panel-widen=""
+        onClick={(e) => {
+          // A click from a key has no pointer behind it (detail 0); a pointer's press is a drag's, below.
+          if (e.detail === 0) onWiden();
+        }}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          from.current = e.clientX;
+        }}
+        onPointerMove={(e) => {
+          if (from.current === null || e.clientX - from.current < OFFICE_PANEL_WIDEN_PX) return;
+          from.current = null;
+          onWiden();
+        }}
+        onPointerUp={() => {
+          from.current = null;
+        }}
+        onPointerCancel={() => {
+          from.current = null;
+        }}
+        className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize outline-none hover:bg-(--office-focus)/30 focus-visible:bg-(--office-focus) phone:hidden"
+      />
+    </Tooltip>
   );
 }
 
