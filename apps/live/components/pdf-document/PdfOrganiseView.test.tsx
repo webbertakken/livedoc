@@ -288,8 +288,9 @@ describe('the organise view', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Duplicate' }).disabled).toBe(
       true,
     );
-    const insert = screen.getByRole('button', { name: 'Insert blank page' });
-    fireEvent.click(insert);
+    // Insert stays offered with nothing selected: its menu holds Blank page.
+    fireEvent.click(screen.getByRole('button', { name: 'Insert' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Blank page' }));
     expect(actions[PAGES_INSERT_BLANK].run).toHaveBeenCalled();
   });
 

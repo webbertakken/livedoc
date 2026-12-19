@@ -18,7 +18,12 @@ const FILE: InsertFile = {
 function fromPdfOf(over: Partial<PdfInsertFromPdf> = {}): PdfInsertFromPdf {
   return {
     actions: {},
-    asking: { page: 2 },
+    asking: { page: 2, from: 'pdf' },
+    choosingDocument: false,
+    place: { ownerId: 'owner', documentId: 'this' },
+    documentTabs: vi.fn(async () => []),
+    addDocument: vi.fn(async () => {}),
+    chooseDocument: vi.fn(),
     file: null,
     range: '',
     reading: false,
