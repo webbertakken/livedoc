@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
-import { expect, expectNoPageErrors, test } from '../fixtures';
+import { expect, expectNoPageErrors, mintSignedGuest, test } from '../fixtures';
+import { asGuest } from '../home-seed';
 import { officeMenuItem } from './office-menus';
 import {
   chooseEditing,
@@ -100,5 +101,41 @@ test('Insert from a PDF puts a file’s pages chosen after the page in view, kep
   await expect.poll(() => shownCount(page)).toBe(10);
   await (await officeMenuItem(page, ['Edit', 'Undo'])).click();
   await expect.poll(() => shownCount(page)).toBe(5);
+  expectNoPageErrors(pageErrors);
+});
+
+test('Insert from a LiveDoc document puts another PDF document’s pages chosen where asked', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const owner = await mintSignedGuest(page.request);
+  await asGuest(page, owner);
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Roadmap.pdf', await textPdf(5), { byAddress: true });
+  await pageOneDrawn(page);
+  await page.goto('/explorer/all');
+  await dropPdf(page, 'Contract.pdf', await textPdf(3), { byAddress: true });
+  await pageOneDrawn(page);
+  await showThumbnails(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Pages', 'Insert', 'From a LiveDoc document…'])).click();
+  const chooser = page.getByRole('dialog', { name: 'Insert pages from a LiveDoc document' });
+  await expect(chooser.getByRole('button', { name: /Roadmap/ })).toBeVisible();
+  await expect(chooser.getByRole('button', { name: /Contract/ })).toHaveCount(0);
+  await chooser.getByRole('button', { name: /Roadmap/ }).click();
+  await expect(chooser.getByText('Roadmap, 5 pages')).toBeVisible({ timeout: 30_000 });
+  await chooser.getByRole('textbox', { name: 'Pages' }).fill('4-5');
+  await chooser.getByRole('radio', { name: 'At the end' }).check();
+  await page.screenshot({ path: test.info().outputPath('pdf-insert-from-document-dialog.png') });
+  await chooser.getByRole('button', { name: 'Insert' }).click();
+
+  await expect.poll(() => shownCount(page)).toBe(5);
+  await expect(said(page)).toHaveText('2 pages inserted at the end.');
+  expect(await downloadedPages(page)).toEqual(['1', '2', '3', '4', '5']);
   expectNoPageErrors(pageErrors);
 });

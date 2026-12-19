@@ -5,7 +5,8 @@ import { blobKeyOf } from '@livedoc/document';
 import { PageName, PdfLiveChanges, type PdfFileFacts } from '@livedoc/pdf-documents';
 import { ApiError } from '@/lib/api/core';
 import type { FieldPictureSend } from './pdf-field-picture';
-import { PAGES_INSERT_PDF } from './pdf-menus';
+import type { CombineDocumentDeps } from './pdf-combine-documents';
+import { PAGES_INSERT_DOCUMENT, PAGES_INSERT_PDF } from './pdf-menus';
 import { pdfUndo } from './pdf-undo';
 import { usePdfInsertFromPdf } from './usePdfInsertFromPdf';
 import { usePdfPageInserts } from './usePdfPageInserts';
@@ -24,12 +25,24 @@ const PLAIN = new TextEncoder().encode('%PDF-1.7\n% the same, unprotected\n');
 const pdfFile = (name = 'Scan.pdf', bytes: Uint8Array = PDF_BYTES) =>
   new File([bytes as BlobPart], name, { type: 'application/pdf' });
 
+/** Another document's reads: a canvas tab written as `PDF_BYTES`. */
+const documentsOf = (): CombineDocumentDeps => ({
+  loadState: vi.fn(),
+  readBlob: vi.fn(),
+  bake: vi.fn(),
+  loadTab: vi.fn(async () => ({ id: 'tab', name: 'Flows' }) as never),
+  writeCanvas: vi.fn(async () => PDF_BYTES.slice()),
+  writeSpreadsheet: vi.fn(),
+});
+
 function setUp({
   facts = async (): Promise<PdfFileFacts> => ({ kind: 'read', pages: 3 }),
   send = vi.fn<FieldPictureSend>(async () => {}),
+  documents = documentsOf(),
 }: {
   facts?: (bytes: Uint8Array, password: string | null) => Promise<PdfFileFacts>;
   send?: Mock<FieldPictureSend>;
+  documents?: CombineDocumentDeps;
 } = {}) {
   const doc = PdfLiveChanges.load();
   const plainFile = vi.fn(async (_bytes: Uint8Array, _password: string | null) => ({
@@ -47,7 +60,11 @@ function setUp({
   const onLanded = vi.fn();
   const hook = renderHook(() => {
     const inserts = usePdfPageInserts({ ready, editing: true, page: 1, onLanded });
-    return { inserts, fromPdf: usePdfInsertFromPdf({ ready, inserts, send, page: 1 }) };
+    const place = { ownerId: 'owner', documentId: 'this' };
+    return {
+      inserts,
+      fromPdf: usePdfInsertFromPdf({ ready, inserts, send, page: 1, place, documents }),
+    };
   });
   const order = () => PdfLiveChanges.pageOrder(doc, NAMES);
   return { doc, hook, order, send, onLanded, plainFile };
@@ -62,7 +79,7 @@ describe('usePdfInsertFromPdf', () => {
   it('inserts the pages chosen of a file after the page in view, the file kept unprotected', async () => {
     const { doc, hook, order, send, onLanded, plainFile } = setUp();
     act(() => hook.result.current.fromPdf.actions[PAGES_INSERT_PDF]!.run());
-    expect(hook.result.current.fromPdf.asking).toEqual({ page: 1 });
+    expect(hook.result.current.fromPdf.asking).toEqual({ page: 1, from: 'pdf' });
     await act(() => hook.result.current.fromPdf.choose([pdfFile()]));
     expect(hook.result.current.fromPdf.file).toMatchObject({ name: 'Scan.pdf', pages: 3 });
     act(() => hook.result.current.fromPdf.setRange('3, 1'));
@@ -136,8 +153,44 @@ describe('usePdfInsertFromPdf', () => {
         'Your files are full. Free some space, then try again.',
       ),
     );
-    expect(hook.result.current.fromPdf.asking).toEqual({ page: 1 });
+    expect(hook.result.current.fromPdf.asking).toEqual({ page: 1, from: 'pdf' });
     expect(order()).toHaveLength(3);
+  });
+
+  it('inserts the pages of a LiveDoc document’s tab, written as PDF', async () => {
+    const { doc, hook, order } = setUp();
+    act(() => hook.result.current.fromPdf.actions[PAGES_INSERT_DOCUMENT]!.run());
+    expect(hook.result.current.fromPdf.asking).toEqual({ page: 1, from: 'document' });
+    expect(hook.result.current.fromPdf.choosingDocument).toBe(true);
+    const canvas = { id: 'tab', name: 'Flows', kind: 'diagram' } as never;
+    await act(() =>
+      hook.result.current.fromPdf.addDocument({ id: 'd2', name: 'Flows' }, canvas, false),
+    );
+    expect(hook.result.current.fromPdf.choosingDocument).toBe(false);
+    expect(hook.result.current.fromPdf.file).toMatchObject({ name: 'Flows', pages: 3 });
+    await act(() => hook.result.current.fromPdf.insert('end'));
+    expect(order()).toHaveLength(6);
+    expect('file' in PdfLiveChanges.pagePlaces(doc).get(order()[5]!)!.from!).toBe(true);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Pages.LiveDoc');
+    expect(hook.result.current.inserts.said).toBe('3 pages inserted at the end.');
+  });
+
+  it('closes on Back from the documents with none chosen, and says a document not written', async () => {
+    const documents = {
+      ...documentsOf(),
+      writeCanvas: vi.fn(async () => Promise.reject(new Error('no'))),
+    };
+    const { hook } = setUp({ documents });
+    act(() => hook.result.current.fromPdf.actions[PAGES_INSERT_DOCUMENT]!.run());
+    act(() => hook.result.current.fromPdf.chooseDocument(false));
+    expect(hook.result.current.fromPdf.asking).toBeNull();
+    act(() => hook.result.current.fromPdf.actions[PAGES_INSERT_DOCUMENT]!.run());
+    const canvas = { id: 'tab', name: 'Flows', kind: 'diagram' } as never;
+    await act(() =>
+      hook.result.current.fromPdf.addDocument({ id: 'd2', name: 'Flows' }, canvas, false),
+    );
+    expect(hook.result.current.fromPdf.problem).toBe("Flows couldn't be written as a PDF.");
+    expect(hook.result.current.fromPdf.file).toBeNull();
   });
 
   it('is not offered where the deployment keeps no files', () => {

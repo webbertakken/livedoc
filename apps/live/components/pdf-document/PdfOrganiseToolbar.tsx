@@ -14,6 +14,7 @@ import {
   PAGES_DUPLICATE,
   PAGES_EXTRACT,
   PAGES_INSERT_BLANK,
+  PAGES_INSERT_DOCUMENT,
   PAGES_INSERT_PDF,
   PAGES_LABELS,
   PAGES_MOVE,
@@ -27,8 +28,6 @@ import { OfficePopup } from '@/components/office/OfficePopup';
 
 /** The toolbar's operations, built ones only, each the Pages menu's item it runs. */
 const OPERATIONS = [
-  { id: PAGES_INSERT_BLANK, label: 'Insert blank page', always: true },
-  { id: PAGES_INSERT_PDF, label: 'Insert from a PDF', always: true },
   { id: PAGES_DELETE, label: 'Delete' },
   { id: PAGES_EXTRACT, label: 'Extract' },
   { id: PAGES_DUPLICATE, label: 'Duplicate' },
@@ -37,6 +36,19 @@ const OPERATIONS = [
   { id: PAGES_CROP, label: 'Crop' },
   { id: PAGES_RESIZE, label: 'Resize' },
 ] as const;
+
+/** Insert's items (organising-pages.md "Inserting"): offered with nothing selected. */
+const INSERT: readonly OfficeEntry[] = [
+  { kind: 'item', id: PAGES_INSERT_BLANK, label: 'Blank page', level: 'edit', status: 'built' },
+  { kind: 'item', id: PAGES_INSERT_PDF, label: 'From a PDF…', level: 'edit', status: 'built' },
+  {
+    kind: 'item',
+    id: PAGES_INSERT_DOCUMENT,
+    label: 'From a LiveDoc document…',
+    level: 'edit',
+    status: 'built',
+  },
+];
 
 /** More's items. */
 const MORE: readonly OfficeEntry[] = [
@@ -68,6 +80,8 @@ export function PdfOrganiseToolbar({
   const [problem, setProblem] = useState<string | null>(null);
   const [moreAt, setMoreAt] = useState<HTMLButtonElement | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [insertAt, setInsertAt] = useState<HTMLButtonElement | null>(null);
+  const [insertOpen, setInsertOpen] = useState(false);
   const problemId = useId();
   const sizeId = useId();
 
@@ -114,12 +128,39 @@ export function PdfOrganiseToolbar({
         </p>
       ) : null}
       <span aria-hidden="true" className="mx-1 h-icon-title w-px bg-(--office-line)" />
+      <button
+        ref={setInsertAt}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={insertOpen}
+        disabled={!INSERT.some((entry) => entry.kind === 'item' && runs(entry.id))}
+        onClick={() => setInsertOpen((open) => !open)}
+        className={BUTTON}
+      >
+        Insert
+        <ChevronDownIcon size={12} />
+      </button>
+      {insertOpen ? (
+        <OfficePopup anchor={insertAt}>
+          <OfficeMenuPanel
+            entries={INSERT}
+            actions={actions}
+            shortcutOf={noShortcuts}
+            trigger={insertAt}
+            initialFocus="first"
+            placement="popup"
+            label="Insert"
+            onClose={() => setInsertOpen(false)}
+            onDone={() => setInsertOpen(false)}
+          />
+        </OfficePopup>
+      ) : null}
       {OPERATIONS.map((operation) => (
         <button
           key={operation.id}
           type="button"
           data-pdf-organise-op={operation.id}
-          disabled={!runs(operation.id) || (!('always' in operation) && none)}
+          disabled={!runs(operation.id) || none}
           onClick={() => actions[operation.id]?.run()}
           className={BUTTON}
         >

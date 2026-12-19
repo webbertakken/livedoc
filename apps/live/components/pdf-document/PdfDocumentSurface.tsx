@@ -405,6 +405,7 @@ export function PdfDocumentSurface({
     [filesEnabled, home, ownerId, documentId, tabId, shareCode],
   );
   const organising = mode === 'editing' && drawnLevel === 'edit';
+  const insertPlace = useMemo(() => ({ ownerId, documentId }), [ownerId, documentId]);
   const pageOrganising = usePdfPageOrganising({
     ready,
     editing: organising,
@@ -414,6 +415,7 @@ export function PdfDocumentSurface({
     onLanded: followPage,
     onOpenPage: jump,
     sendFile: customStamps?.send ?? null,
+    place: insertPlace,
   });
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.

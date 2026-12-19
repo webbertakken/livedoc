@@ -25,8 +25,11 @@ export function PdfCombineDocumentChooser({
   combines,
   onBack,
   onJoined,
+  nothing = PdfCombineFilesCopy.nothingToCombine,
 }: {
   combines: Pick<PdfCombineFiles, 'place' | 'documentTabs' | 'addDocument'>;
+  /** What a document with no tab to add says. */
+  nothing?: string;
   /** Back to the files, nothing added. */
   onBack: () => void;
   /** A tab was chosen: the files show again while it is written. */
@@ -47,6 +50,7 @@ export function PdfCombineDocumentChooser({
         <DocumentTabs
           document={chosen}
           read={combines.documentTabs}
+          nothing={nothing}
           onBack={() => setChosen(null)}
           onJoin={join}
         />
@@ -72,6 +76,7 @@ export function PdfCombineDocumentChooser({
 function DocumentTabs({
   document,
   read,
+  nothing,
   onBack,
   onJoin,
 }: {
@@ -79,6 +84,7 @@ function DocumentTabs({
   read: PdfCombineFiles['documentTabs'];
   onBack: () => void;
   onJoin: (document: DocumentSummary, tab: TabSummary, several: boolean) => void;
+  nothing: string;
 }) {
   const [tabs, setTabs] = useState<Tabs>({ state: 'reading' });
   const [attempt, setAttempt] = useState(0);
@@ -127,7 +133,7 @@ function DocumentTabs({
         </OfficeDialogMessage>
       ) : tabs.tabs.length === 0 ? (
         <OfficeDialogMessage>
-          <p role="status">{PdfCombineFilesCopy.nothingToCombine}</p>
+          <p role="status">{nothing}</p>
         </OfficeDialogMessage>
       ) : (
         <ul
