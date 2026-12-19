@@ -22,6 +22,7 @@ import type { Box, Mark, Quad } from './mark';
 import type { PageName } from './page-name';
 import type { PageLabelPlace } from './page-labels';
 import type { InsertedPage } from './page-order';
+import type { PageContent } from './page-content';
 import type { PageText } from './page-text';
 import type { PageTags } from './page-tags';
 import type { PagePictureBytes, PagePictures } from './page-pictures';
@@ -137,6 +138,15 @@ export type Outline = {
  * How the pages shown stand where the live changes say (organising-pages.md "Rotating, cropping and resizing"): each
  * page's turn, sheet and crop box, by name; a page neither names stands as the file has it.
  */
+/**
+ * What a file is shown and written with besides its own pages (organising-pages.md "In the file"): every inserted page,
+ * each after the page it copies, and the content each replaced page takes, by page name.
+ */
+export type PagesToWrite = {
+  readonly inserted?: readonly InsertedPage[];
+  readonly replaced?: ReadonlyMap<PageName, PageContent>;
+};
+
 export type PagesStanding = {
   readonly turns?: ReadonlyMap<PageName, PageInfo['rotation']>;
   /** Each page's sheet, its media box, set by a resize. */
@@ -402,15 +412,16 @@ export type PdfEngine = {
    * its place in the order from then on, by every reader of the file; a page `order` leaves out is deleted, never read
    * or drawn until an order names it again. The pages as they now stand; null where `order` is empty, names a page
    * twice or a page the file does not have. Each page shown stands at its turn and within its crop box in `standing`
-   * (organising-pages.md "Rotating, cropping and resizing"), the file's own where none is given. `inserted`: every inserted page, each after
-   * the page it copies (live-editing-and-storage.md "The layout": An inserted page); the file is shown with each written
-   * in at its end, so `order` may name them. `files`: the PDFs pages were inserted from, by blob key, kept with those
-   * handed before while the file is open (organising-pages.md "In the file": A page of another file).
+   * (organising-pages.md "Rotating, cropping and resizing"), the file's own where none is given. `written`: every inserted
+   * page, each after the page it copies (live-editing-and-storage.md "The layout": An inserted page), and each replaced
+   * page's content; the file is shown with each inserted page written in at its end, so `order` may name them, and
+   * each replaced page drawn anew. `files`: the PDFs and pictures those pages take, by blob key, kept with those
+   * handed before while the file is open (organising-pages.md "In the file").
    */
   arrangePages(
     order: readonly PageName[],
     standing?: PagesStanding,
-    inserted?: readonly InsertedPage[],
+    written?: PagesToWrite,
     files?: ReadonlyMap<string, Uint8Array>,
   ): Promise<readonly PageInfo[] | null>;
   /** The boxes of the pages at those places, as shown; null for a place with no page. */

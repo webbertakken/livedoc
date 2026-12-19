@@ -10,7 +10,8 @@ import { PdfChange, PdfChangeset } from '../pdf-change';
 import { protectedPdf, rawPdf, readerWasm, stream } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 import { pdfFilePlain } from './pdf-file-facts';
-import { pageNamesOf, withInsertedPages } from './insert-pages';
+import { pageNamesOf } from './insert-pages';
+import { withPagesWritten } from './pages-written';
 import { openWriter } from './writer';
 
 const FILE = 'f'.repeat(64) as BlobKey;
@@ -51,13 +52,15 @@ const files = () => new Map<string, Uint8Array>([[FILE, other()]]);
 describe('writing pages of another file', () => {
   it('writes the pages chosen, their marks renamed and their fields joined, the taken name renamed', async () => {
     const logged: string[] = [];
-    const written = await withInsertedPages(
+    const written = await withPagesWritten(
       target(),
       null,
-      () => [
-        { name: 'n:b', from: { file: FILE, index: 2 }, copy: 2 },
-        { name: 'n:a', from: { file: FILE, index: 1 }, copy: 2 },
-      ],
+      () => ({
+        inserted: [
+          { name: 'n:b', from: { file: FILE, index: 2 }, copy: 2 },
+          { name: 'n:a', from: { file: FILE, index: 1 }, copy: 2 },
+        ],
+      }),
       (line) => logged.push(line),
       files(),
     );
@@ -85,14 +88,16 @@ describe('writing pages of another file', () => {
   });
 
   it('writes a page asked twice in one copy number twice, and counts the pages of a file not to hand lost', async () => {
-    const written = await withInsertedPages(
+    const written = await withPagesWritten(
       target(),
       null,
-      () => [
-        { name: 'n:a', from: { file: FILE, index: 0 }, copy: 2 },
-        { name: 'n:b', from: { file: FILE, index: 0 }, copy: 2 },
-        { name: 'n:c', from: { file: 'e'.repeat(64) as BlobKey, index: 0 }, copy: 3 },
-      ],
+      () => ({
+        inserted: [
+          { name: 'n:a', from: { file: FILE, index: 0 }, copy: 2 },
+          { name: 'n:b', from: { file: FILE, index: 0 }, copy: 2 },
+          { name: 'n:c', from: { file: 'e'.repeat(64) as BlobKey, index: 0 }, copy: 3 },
+        ],
+      }),
       () => {},
       files(),
     );
@@ -138,8 +143,8 @@ describe('pages of another file in the engine', () => {
     const order = PdfLiveChanges.pageOrder(doc, names);
     const inserted = PdfLiveChanges.insertedPages(doc, names);
     // Not to hand, the pages are not shown, and the order that names them is refused.
-    expect(await engine.arrangePages(order, {}, inserted)).toBeNull();
-    const now = await engine.arrangePages(order, {}, inserted, files());
+    expect(await engine.arrangePages(order, {}, { inserted })).toBeNull();
+    const now = await engine.arrangePages(order, {}, { inserted }, files());
     expect(now?.map(({ name }) => name)).toEqual(['p:3', 'n:a', 'n:b']);
     expect((await engine.pageText(1))?.text).toContain('Other page two');
 

@@ -197,6 +197,7 @@ export const PAGES_REVERSE = 'pages-reverse-order';
 export const PAGES_CROP = 'pages-crop';
 /** Pages > Resize…: Resize pages, for the selected pages or the page in view, the content kept at its size. */
 export const PAGES_RESIZE = 'pages-resize';
+export const PAGES_REPLACE = 'pages-replace';
 /** Pages > Page labels…: a range of pages labelled by a style, a prefix and a start (organising-pages.md "Page labels"). */
 export const PAGES_LABELS = 'page-labels';
 /** Pages > Extract…: Extract pages, new PDF documents of the pages (organising-pages.md "Deleting, extracting and replacing"). */
@@ -765,7 +766,10 @@ export const PDF_MENUS: OfficeCatalogue = [
       copyOut: true,
       keywords: ['separate', 'divide', 'by bookmarks'],
     }),
-    item('pages-replace', 'Replace', 'edit'),
+    item(PAGES_REPLACE, 'Replace…', 'edit', {
+      ...BUILT,
+      keywords: ['swap pages', 'replace page content', 'picture as page'],
+    }),
     SEPARATOR,
     choices(
       'pages-rotate',

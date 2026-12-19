@@ -15,18 +15,11 @@ import {
   type PDF,
   type PdfObject,
 } from '@libpdf/core';
-import type { PdfEngineLog } from '../engine-contract';
 import { PageCopy } from '../page-copy';
 import { PageName } from '../page-name';
 import type { InsertedPage } from '../page-order';
 import { inherited } from './inherited';
-import {
-  filePageGroups,
-  writeFilePages,
-  type FilePageGroup,
-  type FilePagesWritten,
-} from './insert-file-pages';
-import { openWriter } from './writer';
+import { writeFilePages, type FilePageGroup, type FilePagesWritten } from './insert-file-pages';
 
 /** What an insert wrote: the inserted pages' names by their object numbers, and counts for its fingerprint. */
 export type PagesInserted = {
@@ -336,46 +329,3 @@ export const pageNamesOf = (pdf: PDF, names: ReadonlyMap<number, PageName>): Pag
   pdf
     .getPages()
     .map((page) => names.get(page.ref.objectNumber) ?? PageName.ofObject(page.ref.objectNumber));
-
-/**
- * The stored file with the inserted pages `pick` names from its own pages written in, and their names by object
- * number; the stored file itself where none is, null where the writer cannot read it. The stored bytes are never
- * touched.
- */
-export async function withInsertedPages(
-  stored: Uint8Array<ArrayBuffer>,
-  password: string | null,
-  pick: (own: readonly PageName[]) => readonly InsertedPage[],
-  log: PdfEngineLog = () => {},
-  files: ReadonlyMap<string, Uint8Array> = new Map(),
-): Promise<{ readonly bytes: Uint8Array<ArrayBuffer>; readonly inserted: PagesInserted } | null> {
-  const none: PagesInserted = {
-    names: new Map(),
-    count: 0,
-    copies: 0,
-    blank: 0,
-    fields: 0,
-    marks: 0,
-    lost: 0,
-    files: { pages: 0, files: 0, renamed: 0, marks: 0, lost: 0 },
-  };
-  const pdf = await openWriter(stored, password);
-  if (!pdf) return null;
-  const own = pageNamesOf(pdf, new Map());
-  const inserted = pick(own);
-  if (inserted.length === 0) return { bytes: stored, inserted: none };
-  const groups = await filePageGroups(inserted, files);
-  const written = insertPages(pdf, own, inserted, groups);
-  if (groups.length > 0)
-    log(
-      `[pdf] pages-inserted-files files=${written.files.files} pages=${written.files.pages} renamed=${written.files.renamed}`,
-    );
-  const { count, copies, blank, fields, marks, lost } = written;
-  log(
-    `[pdf] pages-inserted count=${count} copies=${copies} blank=${blank} fields=${fields} marks=${marks} lost=${lost}`,
-  );
-  // Appended where the file takes an addition: the stored file's bytes stand as they are, before the pages.
-  const incremental = pdf.canSaveIncrementally() === null;
-  const bytes = (await pdf.save({ incremental })) as Uint8Array<ArrayBuffer>;
-  return { bytes, inserted: written };
-}

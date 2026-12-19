@@ -38,20 +38,20 @@ research is [The live model](../../research/pdf-documents/live-model.md),
 How the live changes lie in the state, so every reader (the surface, the room, the api, agents, the CLI) reads and
 writes one shape `(default)`:
 
-| Root          | Type | Holds                                                                                                              |
-| ------------- | ---- | ------------------------------------------------------------------------------------------------------------------ |
-| `stored`      | Map  | `blob`: the stored file these changes are on; `pages`: how many pages it has. Written once per stored file         |
-| `pages`       | Map  | By page name: a page's own changes (rotation, crop, size, label, rank, deleted) and an inserted page's source      |
-| `marks`       | Map  | By mark id: the mark, each property a whole value; a Text's and a Callout's words a text type ([Marks](marks.md))  |
-| `threads`     | Map  | By mark id: the comment thread on that mark, as LiveDoc's comments are ([Comments](comments.md))                   |
-| `fieldValues` | Map  | By the field's full name: its value and who set it ([Fields](fields.md))                                           |
-| `objects`     | Map  | By `<page name>/<object name>`: an edit to page content ([Editing text](editing-text.md), [Objects](objects.md))   |
-| `boxes`       | Map  | By `<page name>/<object name>`: a text box grouped by hand ([Split and Join](editing-text.md#split-and-join))      |
-| `fields`      | Map  | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                           |
-| `document`    | Map  | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed |
-| `places`      | Map  | By place id: a named place added, or a place of the stored file renamed ([Objects](objects.md#named-places))       |
-| `recognised`  | Map  | By page name: a scanned page's recognised words with their places ([Scans](scans.md))                              |
-| `removed`     | Map  | By id: a mark, field, object or link of the stored file that was deleted                                           |
+| Root          | Type | Holds                                                                                                                  |
+| ------------- | ---- | ---------------------------------------------------------------------------------------------------------------------- |
+| `stored`      | Map  | `blob`: the stored file these changes are on; `pages`: how many pages it has. Written once per stored file             |
+| `pages`       | Map  | By page name: a page's own changes (rotation, crop, size, label, rank, deleted, content) and an inserted page's source |
+| `marks`       | Map  | By mark id: the mark, each property a whole value; a Text's and a Callout's words a text type ([Marks](marks.md))      |
+| `threads`     | Map  | By mark id: the comment thread on that mark, as LiveDoc's comments are ([Comments](comments.md))                       |
+| `fieldValues` | Map  | By the field's full name: its value and who set it ([Fields](fields.md))                                               |
+| `objects`     | Map  | By `<page name>/<object name>`: an edit to page content ([Editing text](editing-text.md), [Objects](objects.md))       |
+| `boxes`       | Map  | By `<page name>/<object name>`: a text box grouped by hand ([Split and Join](editing-text.md#split-and-join))          |
+| `fields`      | Map  | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                               |
+| `document`    | Map  | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed     |
+| `places`      | Map  | By place id: a named place added, or a place of the stored file renamed ([Objects](objects.md#named-places))           |
+| `recognised`  | Map  | By page name: a scanned page's recognised words with their places ([Scans](scans.md))                                  |
+| `removed`     | Map  | By id: a mark, field, object or link of the stored file that was deleted                                               |
 
 - **A page name** is the page's object number in the stored file (`p:<n>`), which page operations never change, or a
   fresh id for an inserted page (`n:<id>`). A page number is where a name sits in the order, never an identity.
@@ -75,6 +75,12 @@ writes one shape `(default)`:
   nowhere or round to itself, a size outside `PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS`, a `file` that is no
   blob key, an `index` that is no whole number below `PDF_MAX_PAGES`, or a `copy` that is no whole number from 2 is
   read as no page. Deleting it sets `deleted` as for any page; it stays a source for its copies.
+- **A replaced page** holds `content` in its entry, any page alike: `{ file, index, box, turn }`, the page at `index`
+  (from 0) of another PDF, `file` its blob's key, or `{ picture, box, turn }`, a picture as an added picture names one
+  ([Objects](objects.md#pictures)); `box` is the page's crop box as shown when it was replaced, `[left, bottom, right,
+top]` in points in its own space, and `turn` its turn then, which the content is fitted to
+  ([Organising pages](organising-pages.md#deleting-extracting-and-replacing)) `(default)`. A `content` that is none of
+  these, a box as a page's box is read, or a turn that is no quarter is read as none: the page keeps its own content.
 - **A page label range** set here is its first page's entry's `label`: `{ style, prefix, start }`, `style` one of
   `1`, `i`, `I`, `a`, `A` or `none`, `prefix` text of at most `PDF_PAGE_LABEL_MAX_PREFIX_CHARS`, `start` a whole number
   from 1 to `PDF_PAGE_LABEL_MAX_START`; or `false`, where a range of the stored file starting at that page is taken

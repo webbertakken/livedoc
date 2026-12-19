@@ -13,6 +13,7 @@ import { PageOrder, type InsertedPage, type PagePlace } from './page-order';
 import { PageCopy } from './page-copy';
 import { PageSource } from './page-source';
 import { PageBoxes, type PageBoxSet } from './page-boxes';
+import { PageContent } from './page-content';
 import { PageLabels, type PageLabelEntry } from './page-labels';
 import type { ObjectPlace } from './object-place';
 import { ObjectEntry } from './object-entry';
@@ -373,6 +374,21 @@ export const PdfLiveChanges = {
       if (Object.keys(set).length > 0) boxes.set(page, set);
     }
     return boxes;
+  },
+
+  /**
+   * The content each replaced page takes, by page name (live-editing-and-storage.md "The layout": A replaced page); a
+   * page whose entry holds none, or none that reads, is not named.
+   */
+  pageContents: (doc: Y.Doc): ReadonlyMap<PageName, PageContent> => {
+    const contents = new Map<PageName, PageContent>();
+    for (const [name, entry] of doc.getMap<unknown>('pages').entries()) {
+      const page = PageName.parse(name);
+      if (!page || !(entry instanceof Y.Map)) continue;
+      const content = PageContent.parse(entry.get('content'));
+      if (content) contents.set(page, content);
+    }
+    return contents;
   },
 
   /**

@@ -14,7 +14,8 @@ margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the
 centred; Extract, as one PDF document or one a page; Split by number of pages, top-level bookmarks, file size and
 after pages; Combine files, of this PDF, PDF files from the computer, and other PDF documents, canvas tabs and
 spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as pages move, shown in the thumbnails, the page
-field and Print's Pages, and written in the bake. Text documents in Combine files, the Thumbnails
+field and Print's Pages, and written in the bake; Replace, by pages of a PDF file or a picture, shown and baked. Text
+documents in Combine files, a LiveDoc document in Replace, the Thumbnails
 panel widened into the grid, moving and copying between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
@@ -187,6 +188,37 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
 - **Replace** swaps the selected pages for pages of another PDF, one for one from a page chosen, or for a picture
   fitted to the page: the page content
   changes, and the marks, fields and links on top stay where they were.
+- Pages > Replace…, and Replace in the organise view's toolbar, open **Replace pages** `(default)` for the selected
+  pages, or the page in view where none is selected: "Replace page 3" or "Replace 4 pages"; **With**, a radio group of
+  **Pages of a PDF** (chosen first) and **A picture**; under it what the choice asks; and **Replace** and **Cancel**.
+- **Pages of a PDF** asks a file as Insert's From a PDF… does `(default)`: **Choose a PDF…** or a PDF dropped on the
+  dialog, its row once read ("Scan, 14 pages"), **Choose another PDF…**, and a protected file's password in its row,
+  "Protected. Enter its password to use it.", or "This PDF asks not to have its pages organised. Enter its permissions
+  password to use it.", a wrong one said as Insert says it. Then **From page**, a page of that file, 1 first; the
+  pages replaced take its pages from there, one for one, in the live order. A line says what it does: "Pages 3 to 6
+  take Scan's pages 2 to 5.", "Page 3 takes Scan's page 2.".
+- From page that is no page of the file reads "From page is a page of Scan, 1 to 14." under its field; one that
+  leaves too few pages reads "From page 12, Scan has 3 pages for 4 pages. Choose an earlier page." `(default)`.
+  Replace refuses until it is put right. A LiveDoc document is not offered yet.
+- **A picture** asks one as Add picture takes one ([Objects](objects.md#pictures)) `(default)`: **Choose a picture…**,
+  a PNG, JPEG, GIF, WebP, AVIF or SVG, or one dropped on the dialog; its row once read, its name and size ("logo.png,
+  1,200 × 800 pixels"), with **Choose another picture…**. Each page replaced takes that one picture. A picture too
+  large to keep as it is says "This picture is too large to use as it is." in its row, with **Scale down**, which
+  draws it smaller as Add picture does; one that cannot be read says Add picture's words.
+- Replace is dimmed until a file or a picture is read and From page fits, and while a file waits for its password.
+  While it is kept, Replace reads "Replacing…" and the dialog waits `(default)`.
+- **The page keeps its place, its name, its size, its turn and its boxes**, its label, and every mark, thread, field
+  and link on it. Only its content changes: the other page as it is shown, within its crop box and at its turn, or the
+  picture, is **fitted to the page** as it is shown when replaced, as large as fits whole, centred and upright, its
+  shape kept `(default)`. Its words are read, found and copied as any page's are.
+- What was on the old content goes with it `(default)`: the edits to its text boxes, pictures and shapes, the text
+  boxes, pictures and shapes added to it, the boxes grouped by hand and the deletions of its own objects. All of it
+  returns as the replace is undone. Editing the new content is editing any page's.
+- A replace is one undo step, said politely ("Page 3 replaced.", "4 pages replaced."), and the view stays on its page
+  `(default)`. The file or the picture is a blob of the document, kept once however often it is used, as an inserted
+  file is; Replace is offered where the deployment keeps files, an Editor's in Editing, through Editing's question on a
+  signed file ([Signing](signing.md#changes-after-a-signature)).
+- A duplicate of a replaced page takes its content with it.
 
 ## Rotating, cropping and resizing
 
@@ -419,6 +451,9 @@ An office file joins once it is open in LiveDoc.
   name in the same change, so two people's later changes to the page and its copy are apart.
 - Undoing an insert or a duplicate takes its entry away, and the page with it; a page copied from it stays only while
   its entry stands `(default)`.
+- **A replaced page** holds its new content in its entry, `content`, beside its other changes
+  ([Live editing and storage](live-editing-and-storage.md#the-layout)). Two people replacing one page: the later
+  replace stands `(default)`. An edit to the old content made as it is replaced lands on nothing, and is counted lost.
 - Each operation is attributed in version history ("Ada moved 3 pages").
 
 ## In the file
@@ -448,6 +483,12 @@ An office file joins once it is open in LiveDoc.
   pages, by copy number and then page name, so every reader names their fields alike.
 - A page of a file whose bytes are not to hand is counted `lost`: the bake is refused as for a picture missing, and
   the pages shown stay as they were until the file is read.
+- **A replaced page** is written after the inserted pages `(default)`: its content becomes one stream drawing the
+  other page as a form of its own, that page's content and what it uses copied from the file's blob as a page of
+  another file is, shared with the other pages replaced from the same page; or the picture as an image, one a
+  picture however many pages take it. Its resources are those alone, its own annotations stay as they are, and its
+  place in the structure goes, so a tagged file's replaced page is untagged. The other page's marks, links and
+  fields stay behind. A replacement whose file or picture is not to hand is counted `lost`, as a page of a file is.
 - A tagged file keeps each page's structure with the page; a deleted page takes its own with it
   ([Accessibility](accessibility.md#what-a-written-file-keeps)).
 - **Page labels are written anew** in the live order, each range at its first page's place, where a range was set
@@ -518,7 +559,7 @@ Labelled|Reversed>`,
   - `[pdf] pages-chosen by=<range|box|all> count=<n>` as the field, a box or ⌘A selects pages;
   - `[pdf] pages-range-refused reason=<not-a-range|no-page>` for a range the field cannot take;
   - `[pdf] pages op=<op> count=<n>`, `op` one of `move`, `delete`, `rotate`, `duplicate`, `insert`, `reverse`, `crop`,
-    `crop-white`, `crop-reset`, `box`, `resize`, `label`; a
+    `crop-white`, `crop-reset`, `box`, `resize`, `label`, `replace`; a
     paste is the move or the duplicate it makes;
   - `[pdf] page-labels ranges=<n> ms=<n>` as the file's own ranges are read, `[pdf] page-labels-failed` where they
     cannot be;
@@ -561,7 +602,12 @@ Labelled|Reversed>`,
     `[pdf] insert-file pages=<n> bytes=<n> ms=<n>` as it is kept; a document written as PDF logs Combine files'
     `combine-document`;
   - the engine, as pages of other files are written in, `[pdf] pages-inserted-files files=<n> pages=<n> renamed=<n>`,
-    and the surface, for a file not read, `[pdf] pages-file-unread count=<n>`.
+    and the surface, for a file not read, `[pdf] pages-file-unread count=<n>`;
+  - the engine, as replaced pages are written into the file shown or a bake,
+    `[pdf] pages-replaced count=<n> files=<n> pictures=<n> lost=<n>`;
+  - `[pdf] replace-refused reason=<not-a-page|too-few>` for a From page Replace cannot take; a file is read and kept
+    as Insert's is, logged as `insert-file-refused` and `insert-file`, and a picture as Add picture's,
+    `picture-refused` and `picture-added`.
 
 ## Errors
 
@@ -578,6 +624,8 @@ Labelled|Reversed>`,
 | The inserted file is not kept  | "Your files are full. Free some space, then try again.", else "The PDF couldn't be kept. Try again." `(default)` |
 | The inserted file is not a PDF | "Choose a PDF file, or a LiveDoc document."                                                                      |
 | The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file."                                 |
+| From page is no page of it     | "From page is a page of Scan, 1 to 14." `(default)`                                                              |
+| From page leaves too few pages | "From page 12, Scan has 3 pages for 4 pages. Choose an earlier page." `(default)`                                |
 | Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                                                        |
 | Margins leave too little       | "These margins leave too little of page 3." `(default)`                                                          |
 | A page side out of bounds      | "A page's sides are 1.1 to 5,080 mm." `(default)`                                                                |

@@ -5,12 +5,14 @@ import type {
   BakeResult,
   PageInfo,
   PagesStanding,
+  PagesToWrite,
   PdfEngine,
   PdfEngineLog,
   PdfOpened,
 } from '../engine-contract';
 import type { LinkTarget } from '../link-target';
 import type { PageName } from '../page-name';
+import { PageContent } from '../page-content';
 import type { InsertedPage } from '../page-order';
 import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder } from '../field-tab-order';
@@ -44,7 +46,7 @@ import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
 import { readPageLabels } from './page-labels-file';
-import { withInsertedPages } from './insert-pages';
+import { withPagesWritten } from './pages-written';
 import { namedByDss } from './dss-names';
 import { fileReading } from './later-changes-read';
 import { signatureLocks, withLocks, type SignatureLock } from './signature-locks';
@@ -87,13 +89,15 @@ export function pdfEngineOver(
   // The stored file's pages by name, in its own order: what the writer reads by place (organising-pages.md "Together").
   let storedNames: readonly PageName[] = [];
   // The file the reader shows (organising-pages.md "In the file"): the stored file, or it with the inserted pages
-  // written in at its end, their names by object number, and those pages as written.
+  // written in at its end, their names by object number, and those pages as written; and the replaced pages drawn
+  // anew, `replaced` saying with what, of those whose file or picture was to hand.
   let shown: {
     readonly bytes: Uint8Array<ArrayBuffer>;
     readonly names: ReadonlyMap<number, PageName>;
     readonly inserted: readonly InsertedPage[];
+    readonly replaced: string;
   } | null = null;
-  // The PDFs pages were inserted from, by blob key, as handed in (organising-pages.md "Inserting").
+  // The PDFs and pictures inserted and replaced pages take, by blob key, as handed in (organising-pages.md "Inserting").
   let insertFiles = new Map<string, Uint8Array>();
   // The order the pages were put in, where they were moved; the readers made later are put in it too.
   let arranged: { order: readonly PageName[]; standing: PagesStanding } | null = null;
@@ -271,22 +275,38 @@ export function pdfEngineOver(
   };
 
   /**
-   * Shows the file with every inserted page asked written in (organising-pages.md "In the file"): where one is not in
-   * the file shown, the file is written anew with those it holds and the new ones, and the reader opens it, with what
-   * it drew handed in again. A page once written stays in the file shown, hidden where no order names it. False where
-   * the file could not be written or read so.
+   * Shows the file with every inserted page asked written in and every replaced page drawn anew (organising-pages.md
+   * "In the file"): where an inserted page is not in the file shown, or the pages replaced differ from those drawn,
+   * the file is written anew with the pages it holds, the new ones and the replacements, and the reader opens it,
+   * with what it drew handed in again. A page once written stays in the file shown, hidden where no order names it.
+   * False where the file could not be written or read so.
    */
-  async function showInserted(inserted: readonly InsertedPage[]): Promise<boolean> {
+  async function showWritten({
+    inserted = [],
+    replaced = new Map(),
+  }: PagesToWrite): Promise<boolean> {
     if (!stored) return false;
     // A page held is one written into the file shown; one whose file was not to hand is asked again.
     const held = new Set(shown?.names.values());
     const fresh = inserted.filter(({ name }) => !held.has(name));
-    if (fresh.length === 0) return true;
+    const drawn = PageContent.keyOf(replaced, (key) => insertFiles.has(key));
+    if (fresh.length === 0 && drawn === (shown?.replaced ?? '')) return true;
     const all = [...(shown?.inserted ?? []).filter(({ name }) => held.has(name)), ...fresh];
-    const written = await withInsertedPages(stored, password, () => all, log, insertFiles);
+    const written = await withPagesWritten(
+      stored,
+      password,
+      () => ({ inserted: all, replaced }),
+      log,
+      insertFiles,
+    );
     const opened = written && reader.open(written.bytes, password ?? '', written.inserted.names);
     if (written && opened?.ok) {
-      shown = { bytes: written.bytes, names: written.inserted.names, inserted: all };
+      shown = {
+        bytes: written.bytes,
+        names: written.inserted.names,
+        inserted: all,
+        replaced: drawn,
+      };
       pages = opened.pages;
       arranged = null;
     } else {
@@ -365,10 +385,10 @@ export function pdfEngineOver(
       const drawer = await drawerFor(hidden);
       return stepped(drawer, drawer.drawTile(index, scale, turns, rect, look));
     },
-    arrangePages: async (order, standing = {}, inserted = [], files) => {
+    arrangePages: async (order, standing = {}, written = {}, files) => {
       if (files) insertFiles = new Map([...insertFiles, ...files]);
-      if (!(await showInserted(inserted))) {
-        log(`[pdf] pages-refused reason=insert count=${inserted.length}`);
+      if (!(await showWritten(written))) {
+        log(`[pdf] pages-refused reason=insert count=${written.inserted?.length ?? 0}`);
         return null;
       }
       const arrangedNow = reader.arrange(order, standing);

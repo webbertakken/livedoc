@@ -1,7 +1,7 @@
 'use client';
 
 // Organising pages on a PDF's surface (docs/specs/035-pdf-documents/organising-pages.md): moving, deleting, turning,
-// cropping, resizing, labelling, inserting and duplicating, cut, copy and paste, each an Editor's in Editing, composed
+// cropping, resizing, replacing, labelling, inserting and duplicating, cut, copy and paste, each an Editor's in Editing, composed
 // into the Pages menu's actions and what the thumbnails do; and the organise view, whose selection the Pages menu
 // takes while it is open.
 import { useMemo } from 'react';
@@ -12,6 +12,7 @@ import { usePdfOrganiseView, type PdfOrganiseView } from './usePdfOrganiseView';
 import { usePdfPageClipboard } from './usePdfPageClipboard';
 import { usePdfPageCrops, type PdfPageCrops } from './usePdfPageCrops';
 import { usePdfPageResizes, type PdfPageResizes } from './usePdfPageResizes';
+import { usePdfPageReplace, type PdfPageReplace } from './usePdfPageReplace';
 import { usePdfPageLabels, type PdfPageLabels } from './usePdfPageLabels';
 import { usePdfPageDeletes, type PdfPageDeletes } from './usePdfPageDeletes';
 import { usePdfPageInserts, type PdfPageInserts } from './usePdfPageInserts';
@@ -29,6 +30,7 @@ export type PdfPageOrganising = {
   readonly turns: PdfPageTurns;
   readonly crops: PdfPageCrops;
   readonly resizes: PdfPageResizes;
+  readonly replace: PdfPageReplace;
   readonly labels: PdfPageLabels;
   readonly inserts: PdfPageInserts;
   readonly fromPdf: PdfInsertFromPdf;
@@ -63,7 +65,7 @@ export function usePdfPageOrganising({
   onLanded: (name: PageName) => void;
   // Takes the reading view to a page, by index: the page the organise view opens.
   onOpenPage: (index: number) => void;
-  // Keeps a file as a blob of the document, for Insert from a PDF; null where the deployment keeps no files.
+  // Keeps a file as a blob of the document, for Insert from a PDF and Replace; null where the deployment keeps no files.
   sendFile?: FieldPictureSend | null;
   // This document and its owner, for Insert from a LiveDoc document; null where it is not offered.
   place?: { readonly ownerId: string; readonly documentId: string } | null;
@@ -75,6 +77,7 @@ export function usePdfPageOrganising({
   const turns = usePdfPageTurns({ ready, editing, page, chosen });
   const crops = usePdfPageCrops({ ready, editing, page, chosen });
   const resizes = usePdfPageResizes({ ready, editing, page, chosen });
+  const replace = usePdfPageReplace({ ready, editing, page, chosen, send: sendFile });
   const labels = usePdfPageLabels({ ready, editing, page, chosen });
   const inserts = usePdfPageInserts({ ready, editing, page, onLanded, chosen });
   const fromPdf = usePdfInsertFromPdf({
@@ -96,6 +99,7 @@ export function usePdfPageOrganising({
       ...turns.actions,
       ...crops.actions,
       ...resizes.actions,
+      ...replace.actions,
       ...labels.actions,
       ...inserts.actions,
       ...fromPdf.actions,
@@ -107,6 +111,7 @@ export function usePdfPageOrganising({
       turns.actions,
       crops.actions,
       resizes.actions,
+      replace.actions,
       labels.actions,
       inserts.actions,
       fromPdf.actions,
@@ -127,6 +132,7 @@ export function usePdfPageOrganising({
     turns,
     crops,
     resizes,
+    replace,
     labels,
     inserts,
     fromPdf,

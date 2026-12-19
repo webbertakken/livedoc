@@ -57,6 +57,7 @@ function insert(
   const places = PdfLiveChanges.pagePlaces(doc);
   const turns = PdfLiveChanges.pageTurns(doc);
   const boxes = PdfLiveChanges.pageBoxes(doc);
+  const contents = PdfLiveChanges.pageContents(doc);
   const gap = Math.min(Math.max(Math.trunc(to), 0), pages.length);
   const { ranks, moved } = PageOrder.insertRanks(
     PageOrder.ranked(storedPages, places),
@@ -67,6 +68,8 @@ function insert(
   const changes: Change[] = entries.flatMap(({ from, copy }, at) => {
     const rotation = 'page' in from ? turns.get(from.page) : undefined;
     const boxed = 'page' in from ? boxes.get(from.page) : undefined;
+    // organising-pages.md "Deleting, extracting and replacing": a duplicate of a replaced page takes its content.
+    const content = 'page' in from ? contents.get(from.page) : undefined;
     return [
       PdfChange.insertPage(names[at]!, {
         rank: ranks[at]!,
@@ -74,6 +77,7 @@ function insert(
         ...(copy !== undefined ? { copy } : {}),
         ...(rotation !== undefined ? { rotation } : {}),
         ...(boxed ? { boxes: boxed } : {}),
+        ...(content ? { content } : {}),
       }),
       ...copied(names[at]!, at),
     ];

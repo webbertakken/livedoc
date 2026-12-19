@@ -6,6 +6,7 @@ import {
   PdfChange,
   PdfChangeset,
   PdfLiveChanges,
+  pageReplaceChanges,
   type PageInfo,
 } from '@livedoc/pdf-documents';
 import type { BlobKey } from '@livedoc/document';
@@ -94,6 +95,20 @@ describe('duplicatePdfPages', () => {
     expect([places.get('n:id1')?.copy, places.get('n:id2')?.copy]).toEqual([2, 3]);
     expect(PdfLiveChanges.pageTurns(doc).get('n:id1')).toBe(90);
     expect(PdfLiveChanges.pageBoxes(doc).get('n:id2')).toEqual({ crop: [10, 10, 200, 300] });
+  });
+
+  // organising-pages.md "Deleting, extracting and replacing": a duplicate of a replaced page takes its content.
+  it('copies the content of a replaced page', () => {
+    const { doc, inserting } = person();
+    const content = {
+      file: 'c'.repeat(64) as BlobKey,
+      index: 2,
+      box: [0, 0, 612, 792] as const,
+      turn: 0 as const,
+    };
+    PdfChangeset.apply(doc, pageReplaceChanges(doc, STORED[0]!, content));
+    duplicatePdfPages(inserting(), [STORED[0]!], 1, new Map());
+    expect(PdfLiveChanges.pageContents(doc).get('n:id1')).toEqual(content);
   });
 
   it('copies the marks on the page, a mark of the file changed here under the name its copy has', () => {

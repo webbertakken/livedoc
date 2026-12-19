@@ -111,6 +111,14 @@ export async function addPagePicture<Held>(
     if (kept.reason !== 'larger') debugLog(`[pdf] picture-refused reason=${kept.reason}`);
     return kept;
   }
+  return sendPagePicture(kept, send);
+}
+
+/** A picture kept as a page's sent by `send` for the open document, under its key; or why it was not, logged. */
+export async function sendPagePicture(
+  kept: { readonly bytes: Uint8Array<ArrayBuffer>; readonly picture: Kept },
+  send: FieldPictureSend,
+): Promise<PagePictureKept> {
   try {
     const key = await blobKeyOf(kept.bytes);
     await send(key, kept.bytes);

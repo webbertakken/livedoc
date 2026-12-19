@@ -214,11 +214,11 @@ export function pdfEngineClient(
     open: (bytes) => ask<PdfOpened>({ method: 'open', args: [bytes] }, [bytes.buffer]),
     // The password crosses once, to the worker that holds the file, and is kept nowhere on this side.
     unlock: (password) => ask<PdfOpened>({ method: 'unlock', args: [password] }),
-    // The inserted files' bytes are copied across: the surface keeps its own for the next file opened.
-    arrangePages: (order, standing, inserted, files) =>
+    // The inserted and replaced pages' files are copied across: the surface keeps its own for the next file opened.
+    arrangePages: (order, standing, written, files) =>
       ask<readonly PageInfo[] | null>({
         method: 'arrangePages',
-        args: [order, standing, inserted, files],
+        args: [order, standing, written, files],
       }),
     pageBoxes: (indexes) =>
       ask<readonly (PageBoxesRead | null)[]>({ method: 'pageBoxes', args: [indexes] }),
