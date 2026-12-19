@@ -42,6 +42,8 @@ export type ShownBookmark = {
   readonly parent: BookmarkId | null;
   /** How many bookmarks are under it, at any depth. */
   readonly under: number;
+  /** Its rank among its parent's bookmarks: its own place in the file's, or the one an entry set. */
+  readonly rank: string;
 };
 
 /** The `document` root's entries for bookmarks. */
@@ -207,6 +209,7 @@ export const Bookmarks = {
           target: child.target,
           parent,
           under: 0,
+          rank: child.rank,
         });
         const below = emit(child, depth + 1, child.id);
         shown[at] = { ...shown[at]!, under: below };

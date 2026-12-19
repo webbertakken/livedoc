@@ -5,39 +5,40 @@
 // view is marked, or its nearest shown parent while it is folded. One Tab stop; the tree's keys move and fold. A
 // bookmark naming a place deleted goes nowhere (objects.md "Named places"). In Editing (document-tools.md "Changing
 // bookmarks"), Add bookmark, and each bookmark's menu (its ⋮, a right-click, Shift+F10): Rename (F2), Set destination
-// and Delete (Delete), asked first where bookmarks are under it.
+// and Delete (Delete), asked first where bookmarks are under it; Move up, Move down, Indent and Outdent (⌥ with the
+// arrows), and a drag onto another. Expand all and Collapse all above the tree, in every mode.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type * as Y from 'yjs';
-import { lucideChevronRight, lucidePlus } from '@livedoc/icons/lucide';
-import { Glyph, Prims } from '@livedoc/ui';
 import {
-  Bookmarks,
+  BookmarkMoves,
   NamedPlace,
   type BookmarkId,
+  type BookmarkMove,
+  type BookmarkPlace,
   type LinkTarget,
   type PageInfo,
   type PdfEngine,
 } from '@livedoc/pdf-documents';
-import { OfficeContextMenu } from '@/components/office/OfficeContextMenu';
-import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { OFFICE_PANEL_START } from '@/components/office/OfficePanel';
 import type { Point } from '@/lib/office/context-menu-place';
-import {
-  BOOKMARK_DELETE,
-  BOOKMARK_RENAME,
-  BOOKMARK_SET_DESTINATION,
-  PDF_BOOKMARK_COPY,
-  pdfBookmarkMenu,
-} from '@/lib/pdf-document/pdf-bookmark-menu';
+import { BOOKMARK_MOVES, PDF_BOOKMARK_COPY } from '@/lib/pdf-document/pdf-bookmark-menu';
 import { pdfLinkOutcome } from '@/lib/pdf-document/pdf-link';
 import { PdfOutline } from '@/lib/pdf-document/pdf-outline';
 import {
   usePdfBookmarkEditing,
   type PdfBookmarkSpot,
 } from '@/lib/pdf-document/usePdfBookmarkEditing';
+import { usePdfBookmarkDrag } from '@/lib/pdf-document/usePdfBookmarkDrag';
 import { usePdfOutline } from '@/lib/pdf-document/usePdfOutline';
 import type { PdfUndo } from '@/lib/pdf-document/pdf-undo';
-import { BookmarkMoreButton, BookmarkRenameField } from './PdfBookmarkParts';
+import { BookmarkDeleteAsk, BookmarkRowMenu } from './PdfBookmarkMenus';
+import {
+  BookmarkDropLine,
+  BookmarkFold,
+  BookmarkMoreButton,
+  BookmarkRenameField,
+  BookmarkTreeBar,
+} from './PdfBookmarkParts';
 
 /** Said while the outline is read, of a file with none, of one cut short, and of one that cannot be read. */
 export const OUTLINE_COPY = {
@@ -58,9 +59,6 @@ export type PdfBookmarkChanging = {
   /** Said politely: a destination set. */
   readonly onSaid: (said: string) => void;
 };
-
-const ADD_BUTTON =
-  'touch-target relative flex h-row items-center gap-1 rounded-full border border-(--office-line) px-3 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
 export function PdfBookmarksList({
   engine,
@@ -153,6 +151,38 @@ export function PdfBookmarksList({
     void add(stop);
   }, [changing?.addAsked, read.phase, add, stop]);
 
+  // A move: the bookmark goes to its place, its new parent unfolds, and focus follows it there once it shows.
+  const movedTo = useRef<BookmarkId | null>(null);
+  const moveTo = useCallback(
+    (at: number, place: BookmarkPlace) => {
+      const id = items[at]?.id;
+      if (!editing || !id || !editing.move(id, place)) return;
+      const parent = place.parent;
+      if (parent) setOpenKeys((before) => new Set([...before, parent]));
+      setFocusedKey(id);
+      movedTo.current = id;
+    },
+    [editing, items],
+  );
+  useEffect(() => {
+    const id = movedTo.current;
+    if (!id) return;
+    const at = items.findIndex((item) => item.id === id);
+    const row = tree.current?.querySelector<HTMLElement>(`[data-pdf-bookmark="${at}"]`);
+    if (!row) return;
+    movedTo.current = null;
+    row.focus();
+  }, [items, openKeys]);
+  const drag = usePdfBookmarkDrag({
+    outline: items,
+    enabled: editing !== null && renaming === null,
+    onDrop: moveTo,
+  });
+  const moveBy = (at: number, move: BookmarkMove) => {
+    const place = BookmarkMoves.placeOf(items, at, move);
+    if (place) moveTo(at, place);
+  };
+
   if (read.phase === 'reading')
     return (
       <p role="status" className="px-2 py-2 text-body text-(--office-muted)">
@@ -166,29 +196,29 @@ export function PdfBookmarksList({
       </p>
     );
 
-  const addButton = editing ? (
-    <div className="px-2 py-2">
-      <button
-        type="button"
-        onClick={() => void add(stop)}
-        className={ADD_BUTTON}
-        data-pdf-bookmark-add=""
-      >
-        <Glyph size={16} units={24}>
-          <Prims prims={lucidePlus} />
-        </Glyph>
-        {outline.nodes.length === 0 ? PDF_BOOKMARK_COPY.addFirst : PDF_BOOKMARK_COPY.add}
-      </button>
-    </div>
-  ) : null;
+  const adding = editing
+    ? { first: outline.nodes.length === 0, onAdd: () => void add(stop) }
+    : null;
 
   if (outline.nodes.length === 0)
     return (
       <>
         <p className="px-2 py-2 text-body text-(--office-muted)">{OUTLINE_COPY.none}</p>
-        {addButton}
+        <BookmarkTreeBar add={adding} fold={null} />
       </>
     );
+
+  // Expand all until every bookmark with bookmarks under it is unfolded, then Collapse all.
+  const folding = PdfOutline.allOpen(outline);
+  const allOpen = [...folding].every((at) => open.has(at));
+  const fold =
+    folding.size > 0
+      ? {
+          allOpen,
+          onToggle: () =>
+            setOpenKeys(allOpen ? new Set() : new Set([...folding].map((at) => keyOf(at)))),
+        }
+      : null;
 
   const toggle = (at: number) =>
     setOpenKeys((before) => {
@@ -221,6 +251,14 @@ export function PdfBookmarksList({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (stop === null || renaming !== null) return;
     const id = items[stop]?.id ?? null;
+    const moved = BOOKMARK_MOVES.find(({ key }) => key === event.key);
+    if (moved && event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+      // ⌥ with an arrow moves the bookmark in Editing, and there never reaches the browser (⌥← is Back).
+      if (!editing || !id) return;
+      event.preventDefault();
+      moveBy(stop, moved.move);
+      return;
+    }
     if (event.key === 'Enter') {
       event.preventDefault();
       onFollow(outline.nodes[stop]!.item.target);
@@ -257,7 +295,7 @@ export function PdfBookmarksList({
 
   return (
     <>
-      {addButton}
+      <BookmarkTreeBar add={adding} fold={fold} />
       <div ref={tree} role="tree" aria-label="Bookmarks" onKeyDown={onKeyDown} className="py-1">
         {shown.map((at) => {
           const node = outline.nodes[at]!;
@@ -283,6 +321,7 @@ export function PdfBookmarksList({
               tabIndex={at === stop && !isRenaming ? 0 : -1}
               {...(at === stop ? { [OFFICE_PANEL_START]: '' } : {})}
               data-pdf-bookmark={at}
+              {...drag.rowProps(at)}
               onFocus={() => setFocusedKey(keyOf(at))}
               onClick={isRenaming ? undefined : () => onFollow(node.item.target)}
               onContextMenu={(event) => {
@@ -291,28 +330,12 @@ export function PdfBookmarksList({
                 setMenu({ at, point: { x: event.clientX, y: event.clientY } });
               }}
               style={{ paddingLeft: 4 + (level - 1) * 16 }}
-              className={`group flex min-h-row cursor-pointer items-center pointer-coarse:min-h-11 gap-1 rounded-control pr-2 text-body outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) ${
+              className={`group relative flex min-h-row cursor-pointer items-center pointer-coarse:min-h-11 gap-1 rounded-control pr-2 text-body outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) ${
                 at === marked ? 'bg-(--office-pressed) font-medium text-(--office-pressed-ink)' : ''
-              }`}
+              } ${drag.over?.at === at && drag.over.side === 'inside' ? 'ring-2 ring-(--office-focus)' : ''}`}
             >
-              <span
-                aria-hidden="true"
-                data-pdf-bookmark-fold={folds ? at : undefined}
-                onClick={(event) => {
-                  if (!folds) return;
-                  event.stopPropagation();
-                  toggle(at);
-                }}
-                className={`flex size-chip shrink-0 items-center justify-center rounded-control text-(--office-icon) ${
-                  folds ? 'hover:bg-(--office-hover)' : 'invisible'
-                }`}
-              >
-                <Glyph size={16} units={24}>
-                  <g transform={open.has(at) ? 'rotate(90 12 12)' : undefined}>
-                    <Prims prims={lucideChevronRight} />
-                  </g>
-                </Glyph>
-              </span>
+              {drag.over?.at === at ? <BookmarkDropLine side={drag.over.side} /> : null}
+              <BookmarkFold at={at} folds={folds} open={open.has(at)} onToggle={() => toggle(at)} />
               {isRenaming && editing && item.id ? (
                 <BookmarkRenameField
                   title={item.title}
@@ -344,34 +367,25 @@ export function PdfBookmarksList({
         <p className="px-2 py-2 text-supporting text-(--office-muted)">{OUTLINE_COPY.cut}</p>
       ) : null}
       {menu && menuItem?.id && editing ? (
-        <OfficeContextMenu
-          entries={pdfBookmarkMenu(Bookmarks.takesDestination(menuItem.target))}
-          at={menu.point}
-          actions={{
-            [BOOKMARK_RENAME]: { run: () => setRenaming(menuItem.id) },
-            [BOOKMARK_SET_DESTINATION]: { run: () => setDestination(menu.at) },
-            [BOOKMARK_DELETE]: { run: () => remove(menu.at) },
-          }}
-          shortcutOf={() => null}
+        <BookmarkRowMenu
+          outline={items}
+          at={menu.at}
+          point={menu.point}
+          onRename={() => setRenaming(menuItem.id)}
+          onSetDestination={() => setDestination(menu.at)}
+          onDelete={() => remove(menu.at)}
+          onMove={(move) => moveBy(menu.at, move)}
           onClose={() => setMenu(null)}
         />
       ) : null}
-      <OfficeDialog
-        open={deletingItem?.id !== undefined && deletingItem.id !== null}
+      <BookmarkDeleteAsk
+        bookmark={deletingItem?.id ? deletingItem : null}
         onClose={() => setDeleting(null)}
-        title={PDF_BOOKMARK_COPY.deleteTitle}
-        primary={{
-          label: PDF_BOOKMARK_COPY.delete,
-          onPress: () => {
-            if (editing && deletingItem?.id) editing.remove(deletingItem.id);
-            setDeleting(null);
-          },
+        onDelete={() => {
+          if (editing && deletingItem?.id) editing.remove(deletingItem.id);
+          setDeleting(null);
         }}
-      >
-        <p className="text-body">
-          {deletingItem ? PDF_BOOKMARK_COPY.deleteAsk(deletingItem.title, deletingItem.under) : ''}
-        </p>
-      </OfficeDialog>
+      />
     </>
   );
 }

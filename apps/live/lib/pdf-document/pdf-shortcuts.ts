@@ -4,6 +4,7 @@
 // (editing-modes.md "Switching"). The tools' single keys are the surface's own: they must not fire in a text field.
 import type { ShortcutRow } from '@/lib/office/shortcut-registry';
 import { TEXT_DOCUMENT_SHORTCUTS } from '@/lib/text-document/text-document-shortcuts';
+import { BOOKMARK_MOVES } from './pdf-bookmark-menu';
 import {
   COPY,
   DARK_PAGES,
@@ -129,6 +130,17 @@ const PANELS: readonly ShortcutRow[] = [
     keys: { pc: 'Ctrl+Alt+Shift+A', mac: '⌘+Option+Shift+A', chromeos: 'Ctrl+Alt+Shift+A' },
     status: 'built',
   },
+  // A bookmark's moves (document-tools.md "Changing bookmarks"): heard by the Bookmarks tree itself, in Editing.
+  ...BOOKMARK_MOVES.map(({ id, label, key }): ShortcutRow => {
+    const arrow = key.replace('Arrow', '');
+    return {
+      id,
+      group: 'Panels',
+      action: `${label} a bookmark`,
+      keys: { pc: `Alt+${arrow}`, mac: `Option+${arrow}`, chromeos: `Alt+${arrow}` },
+      status: 'surface',
+    };
+  }),
 ];
 
 /** Copy and Select all (keyboard-shortcuts.md "Selections, marks and comments"): the surface hears them itself, ⌘C

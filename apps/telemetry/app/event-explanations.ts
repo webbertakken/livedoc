@@ -1408,6 +1408,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Bookmark.Renamed': 'Someone renamed a bookmark of a PDF document, in Editing.',
   'Pdf|Changed|Bookmark.Retargeted':
     'Someone led a bookmark of a PDF document to the view with Set destination, in Editing.',
+  'Pdf|Changed|Bookmark.Moved':
+    'Someone moved a bookmark of a PDF document by dragging it, or with Move up, Move down, Indent or Outdent, in Editing.',
   'Pdf|Removed|Bookmark':
     'Someone deleted a bookmark of a PDF document, with the bookmarks under it, in Editing.',
   'Pdf|Changed|Properties':

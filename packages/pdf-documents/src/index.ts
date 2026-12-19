@@ -462,3 +462,10 @@ export {
   type FileBookmark,
   type ShownBookmark,
 } from './bookmarks';
+export {
+  BookmarkMoves,
+  type BookmarkDropSide,
+  type BookmarkMove,
+  type BookmarkMoved,
+  type BookmarkPlace,
+} from './bookmark-moves';

@@ -1,10 +1,17 @@
 'use client';
 
 // A bookmark's parts in Editing (docs/specs/035-pdf-documents/document-tools.md "Changing bookmarks"): its title as a
-// field while it is renamed, and the ⋮ that opens its menu for the pointer (the keys reach it by Shift+F10).
+// field while it is renamed, the ⋮ that opens its menu for the pointer (the keys reach it by Shift+F10), and the bar
+// above the tree.
 import { useEffect, useRef, useState } from 'react';
-import { lucideEllipsisVertical } from '@livedoc/icons/lucide';
-import { PDF_NAME_MAX_CHARS } from '@livedoc/pdf-documents';
+import {
+  lucideChevronRight,
+  lucideEllipsisVertical,
+  lucideFoldVertical,
+  lucidePlus,
+  lucideUnfoldVertical,
+} from '@livedoc/icons/lucide';
+import { PDF_NAME_MAX_CHARS, type BookmarkDropSide } from '@livedoc/pdf-documents';
 import { Glyph, Prims, Tooltip } from '@livedoc/ui';
 import type { Point } from '@/lib/office/context-menu-place';
 import { PDF_BOOKMARK_COPY } from '@/lib/pdf-document/pdf-bookmark-menu';
@@ -84,5 +91,99 @@ export function BookmarkMoreButton({
         </Glyph>
       </button>
     </Tooltip>
+  );
+}
+
+const BAR_BUTTON =
+  'touch-target relative flex h-row shrink-0 items-center gap-1 rounded-full whitespace-nowrap border border-(--office-line) px-3 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
+
+/**
+ * The bar above the tree: Add bookmark, in Editing; and Expand all, or Collapse all once every bookmark is unfolded,
+ * in every mode where a bookmark has bookmarks under it. Nothing where neither is offered.
+ */
+export function BookmarkTreeBar({
+  add,
+  fold,
+}: {
+  add: { readonly first: boolean; readonly onAdd: () => void } | null;
+  fold: { readonly allOpen: boolean; readonly onToggle: () => void } | null;
+}) {
+  if (!add && !fold) return null;
+  const foldLabel = fold?.allOpen ? PDF_BOOKMARK_COPY.collapseAll : PDF_BOOKMARK_COPY.expandAll;
+  return (
+    <div className="flex items-center gap-2 px-2 py-2">
+      {add ? (
+        <button type="button" onClick={add.onAdd} className={BAR_BUTTON} data-pdf-bookmark-add="">
+          <Glyph size={16} units={24}>
+            <Prims prims={lucidePlus} />
+          </Glyph>
+          {add.first ? PDF_BOOKMARK_COPY.addFirst : PDF_BOOKMARK_COPY.add}
+        </button>
+      ) : null}
+      <span className="flex-1" />
+      {fold ? (
+        <Tooltip label={foldLabel}>
+          <button
+            type="button"
+            aria-label={foldLabel}
+            onClick={fold.onToggle}
+            className="touch-target relative flex size-row shrink-0 items-center justify-center rounded-full text-(--office-icon) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+            data-pdf-bookmark-fold-all=""
+          >
+            <Glyph size={16} units={24}>
+              <Prims prims={fold.allOpen ? lucideFoldVertical : lucideUnfoldVertical} />
+            </Glyph>
+          </button>
+        </Tooltip>
+      ) : null}
+    </div>
+  );
+}
+
+/** The chevron that folds and unfolds a bookmark with bookmarks under it: the pointer's; the keys use → and ←. */
+export function BookmarkFold({
+  at,
+  folds,
+  open,
+  onToggle,
+}: {
+  at: number;
+  folds: boolean;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      data-pdf-bookmark-fold={folds ? at : undefined}
+      onClick={(event) => {
+        if (!folds) return;
+        event.stopPropagation();
+        onToggle();
+      }}
+      className={`flex size-chip shrink-0 items-center justify-center rounded-control text-(--office-icon) ${
+        folds ? 'hover:bg-(--office-hover)' : 'invisible'
+      }`}
+    >
+      <Glyph size={16} units={24}>
+        <g transform={open ? 'rotate(90 12 12)' : undefined}>
+          <Prims prims={lucideChevronRight} />
+        </g>
+      </Glyph>
+    </span>
+  );
+}
+
+/** The line a dragged bookmark would land on, before or after a row; a drop inside rings the row instead. */
+export function BookmarkDropLine({ side }: { side: BookmarkDropSide }) {
+  if (side === 'inside') return null;
+  return (
+    <span
+      aria-hidden="true"
+      data-pdf-bookmark-drop={side}
+      className={`pointer-events-none absolute right-0 left-0 h-0.5 bg-(--office-focus) ${
+        side === 'before' ? 'top-0' : 'bottom-0'
+      }`}
+    />
   );
 }

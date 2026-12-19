@@ -3,46 +3,16 @@
 // bookmark focused and opens it to rename; F2 renames, Escape keeps the title; Delete takes a bookmark at once, or asks
 // first where bookmarks are under it; the menu offers Set destination only to one going to a place; Insert > Bookmark
 // adds through the tab; another person's change shows at once; outside Editing nothing is offered.
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  PageName,
-  PdfChange,
-  PdfChangeset,
-  PdfLiveChanges,
-  type OutlineItem,
-  type PageInfo,
-} from '@livedoc/pdf-documents';
+import { PdfChange, PdfChangeset, PdfLiveChanges } from '@livedoc/pdf-documents';
 import { PDF_BOOKMARK_COPY } from '@/lib/pdf-document/pdf-bookmark-menu';
 import { pdfBookmarkTitle } from '@/lib/pdf-document/usePdfBookmarkEditing';
-import { PdfBookmarksList, type PdfBookmarkChanging } from './PdfBookmarksList';
+import { PdfBookmarksList } from './PdfBookmarksList';
+import { PAGES, shown, titles } from './PdfBookmarksList.testing';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
-
-const page = (object: number): PageInfo => ({
-  name: PageName.ofObject(object),
-  width: 612,
-  height: 792,
-  rotation: 0,
-  label: null,
-});
-const PAGES = [3, 4].map(page);
-const ITEMS: OutlineItem[] = [
-  {
-    id: 'o:6',
-    title: 'Chapter 1',
-    depth: 0,
-    target: { kind: 'place', page: PAGES[0]!.name, x: null, y: null },
-  },
-  {
-    id: 'o:7',
-    title: 'Section 1.1',
-    depth: 1,
-    target: { kind: 'place', page: PAGES[1]!.name, x: null, y: null },
-  },
-  { id: 'o:8', title: 'Website', depth: 0, target: { kind: 'address', address: 'https://a.b' } },
-];
 
 beforeEach(() => {
   vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
@@ -51,40 +21,6 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.unstubAllGlobals());
-
-async function shown(changing: Partial<PdfBookmarkChanging> | null = {}) {
-  const doc = PdfLiveChanges.load();
-  const engine = { outline: async () => ({ items: ITEMS, cut: false }) };
-  const full: PdfBookmarkChanging | null = changing
-    ? {
-        undo: null,
-        spotInView: async () => ({
-          page: PAGES[1]!.name,
-          pageTitle: 'Page 2',
-          top: 700,
-          zoom: 1.5,
-        }),
-        selectedText: () => '',
-        addAsked: 0,
-        onSaid: vi.fn(),
-        ...changing,
-      }
-    : null;
-  const view = render(
-    <PdfBookmarksList
-      engine={engine}
-      pages={PAGES}
-      page={0}
-      doc={doc}
-      changing={full}
-      onFollow={vi.fn()}
-    />,
-  );
-  await act(async () => {});
-  return { doc, engine, full, ...view };
-}
-
-const titles = () => screen.getAllByRole('treeitem').map((item) => item.textContent);
 
 describe('changing bookmarks', () => {
   it('titles a new bookmark by the selection’s first line, else the page', () => {
