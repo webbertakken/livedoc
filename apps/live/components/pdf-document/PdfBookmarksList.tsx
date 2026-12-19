@@ -37,9 +37,9 @@ import {
   BookmarkFold,
   BookmarkMoreButton,
   BookmarkRenameField,
-  BookmarkTitle,
   BookmarkTreeBar,
 } from './PdfBookmarkParts';
+import { BookmarkTitle } from './PdfBookmarkTitle';
 
 /** Said while the outline is read, of a file with none, of one cut short, and of one that cannot be read. */
 export const OUTLINE_COPY = {

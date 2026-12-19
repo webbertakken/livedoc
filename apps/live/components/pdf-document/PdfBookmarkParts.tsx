@@ -11,12 +11,7 @@ import {
   lucidePlus,
   lucideUnfoldVertical,
 } from '@livedoc/icons/lucide';
-import {
-  PDF_NAME_MAX_CHARS,
-  type BookmarkDropSide,
-  type BookmarkLook,
-} from '@livedoc/pdf-documents';
-import { colourName } from '@/components/colour/colour-options';
+import { PDF_NAME_MAX_CHARS, type BookmarkDropSide } from '@livedoc/pdf-documents';
 import { Glyph, Prims, Tooltip } from '@livedoc/ui';
 import type { Point } from '@/lib/office/context-menu-place';
 import { PDF_BOOKMARK_COPY } from '@/lib/pdf-document/pdf-bookmark-menu';
@@ -190,30 +185,5 @@ export function BookmarkDropLine({ side }: { side: BookmarkDropSide }) {
         side === 'before' ? 'top-0' : 'bottom-0'
       }`}
     />
-  );
-}
-
-/**
- * A bookmark's title in its look: bold and italic as the file or a change says; a colour of its own as a dot before
- * it, named to a screen reader, the title keeping the panel's ink so it reads in both schemes.
- */
-export function BookmarkTitle({ title, look }: { title: string; look: BookmarkLook }) {
-  return (
-    <>
-      {look.colour ? (
-        <span
-          role="img"
-          aria-label={PDF_BOOKMARK_COPY.colourOf(colourName(look.colour))}
-          data-pdf-bookmark-colour={look.colour}
-          className="size-2.5 shrink-0 rounded-full border border-(--office-line)"
-          style={{ background: look.colour }}
-        />
-      ) : null}
-      <span
-        className={`min-w-0 flex-1 truncate ${look.bold ? 'font-semibold' : ''} ${look.italic ? 'italic' : ''}`}
-      >
-        {title}
-      </span>
-    </>
   );
 }
