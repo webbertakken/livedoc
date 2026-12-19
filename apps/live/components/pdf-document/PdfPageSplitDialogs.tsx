@@ -7,6 +7,7 @@
 import { useId, useState } from 'react';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import {
+  PDF_SPLIT_MB_FIRST,
   PDF_SPLIT_PAGES_FIRST,
   pdfSplitParts,
   PdfPageSplitsCopy,
@@ -15,7 +16,14 @@ import {
 import type { PdfPageSplits, PdfSplitAsking } from '@/lib/pdf-document/usePdfPageSplits';
 import { PAGES_OPTION, PAGES_RADIO } from './PdfPagesChoice';
 
-const BY: readonly PdfSplitBy[] = ['pages', 'bookmarks', 'after'];
+const BY: readonly PdfSplitBy[] = ['pages', 'bookmarks', 'size', 'after'];
+
+/** Each field's name. */
+const LABELS = {
+  pages: PdfPageSplitsCopy.pagesField,
+  size: PdfPageSplitsCopy.sizeField,
+  after: PdfPageSplitsCopy.afterField,
+} as const;
 
 const FIELD =
   'block h-field w-28 rounded-control border border-(--office-line) bg-transparent px-2 text-body text-(--office-ink) tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 aria-invalid:border-(--office-error) pointer-coarse:h-11 pointer-coarse:text-base';
@@ -36,11 +44,13 @@ function SplitPagesDialog({ splits, asking }: { splits: PdfPageSplits; asking: P
   const fieldId = useId();
   const problemId = useId();
   const reasonId = useId();
-  const [by, setBy] = useState<PdfSplitBy>('pages');
+  // The organise view's selection: after those pages, chosen first.
+  const [by, setBy] = useState<PdfSplitBy>(asking.after ? 'after' : 'pages');
   const [typed, setTyped] = useState<Record<PdfSplitBy, string>>({
     pages: String(PDF_SPLIT_PAGES_FIRST),
     bookmarks: '',
-    after: '',
+    size: String(PDF_SPLIT_MB_FIRST),
+    after: asking.after,
   });
   const [refused, setRefused] = useState<string | null>(null);
   const { busy } = splits;
@@ -49,15 +59,15 @@ function SplitPagesDialog({ splits, asking }: { splits: PdfPageSplits; asking: P
 
   const submit = async () => setRefused(await splits.split({ by, typed: typed[by] }));
 
-  const field = (choice: 'pages' | 'after') => (
+  const field = (choice: 'pages' | 'size' | 'after') => (
     <span className="ml-8 flex items-center gap-2">
       <label htmlFor={`${fieldId}-${choice}`} className="text-supporting text-(--office-muted)">
-        {choice === 'pages' ? PdfPageSplitsCopy.pagesField : PdfPageSplitsCopy.afterField}
+        {LABELS[choice]}
       </label>
       <input
         id={`${fieldId}-${choice}`}
         type="text"
-        inputMode={choice === 'pages' ? 'numeric' : 'text'}
+        inputMode={choice === 'pages' ? 'numeric' : choice === 'size' ? 'decimal' : 'text'}
         autoComplete="off"
         value={typed[choice]}
         disabled={by !== choice || busy}
@@ -114,7 +124,11 @@ function SplitPagesDialog({ splits, asking }: { splits: PdfPageSplits; asking: P
         ))}
       </fieldset>
       <p className="mt-3 text-body" data-pdf-split-makes="">
-        {parted.ok ? PdfPageSplitsCopy.makes(parted.parts.length) : null}
+        {!parted.ok
+          ? null
+          : parted.parts
+            ? PdfPageSplitsCopy.makes(parted.parts.length)
+            : PdfPageSplitsCopy.sizeMakes}
       </p>
       <p className="text-supporting text-(--office-muted)">{PdfPageSplitsCopy.unchanged}</p>
       {refused ? (

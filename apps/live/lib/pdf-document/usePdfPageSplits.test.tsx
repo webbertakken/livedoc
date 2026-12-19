@@ -16,6 +16,7 @@ const STORED = Uint8Array.of(9);
 
 function setup({
   canSplit = true,
+  chosen = [] as PageName[],
   outline = Promise.resolve({ items: [] as OutlineItem[], cut: false }),
 } = {}) {
   const engine = {
@@ -39,6 +40,7 @@ function setup({
       canSplit,
       documentName: 'Contract',
       readStored: async () => STORED,
+      chosen,
       place: { ownerId: 'ada', home: 'room', documentId: 'source' },
       store,
       onProblem,
@@ -59,13 +61,17 @@ describe('usePdfPageSplits', () => {
     ];
     const { result } = setup({ outline: Promise.resolve({ items, cut: false }) });
     await act(() => result.current.ask());
-    expect(result.current.asking).toEqual({ count: 4, bookmarks: [{ page: 2, title: 'Start' }] });
+    expect(result.current.asking).toEqual({
+      count: 4,
+      bookmarks: [{ page: 2, title: 'Start' }],
+      after: '',
+    });
   });
 
   it('opens without bookmarks where the outline cannot be read', async () => {
     const { result } = setup({ outline: Promise.reject(new Error('no')) });
     await act(() => result.current.ask());
-    expect(result.current.asking).toEqual({ count: 4, bookmarks: [] });
+    expect(result.current.asking).toEqual({ count: 4, bookmarks: [], after: '' });
   });
 
   it('makes the documents, the bake every live change in it, and says so', async () => {
@@ -105,6 +111,12 @@ describe('usePdfPageSplits', () => {
       "These pages couldn't be made into a PDF document. Try again.",
     );
     expect(result.current.asking).toBeNull();
+  });
+
+  it('opens on the pages selected in the organise view, as After pages takes them', async () => {
+    const { result } = setup({ chosen: [NAMES[2]!, NAMES[0]!, NAMES[1]!] });
+    await act(() => result.current.ask());
+    expect(result.current.asking?.after).toBe('1-3');
   });
 
   it('cancels', async () => {
