@@ -456,7 +456,9 @@ export {
 export {
   Bookmarks,
   PDF_BOOKMARK_ZOOM_RANGE,
+  PLAIN_BOOKMARK,
   type BookmarkEntry,
+  type BookmarkLook,
   type BookmarkId,
   type BookmarkTo,
   type FileBookmark,

@@ -19,6 +19,13 @@ export type BookmarkTo = {
   readonly zoom: number | null;
 };
 
+/** A bookmark's look: bold, italic, and its own colour (`#rrggbb`), or none (Automatic). */
+export type BookmarkLook = {
+  readonly bold: boolean;
+  readonly italic: boolean;
+  readonly colour: string | null;
+};
+
 /** What a bookmark's entry holds: of one of the file, only what changed; of one added, all but `deleted`. */
 export type BookmarkEntry = {
   readonly title?: string;
@@ -26,6 +33,10 @@ export type BookmarkEntry = {
   readonly parent?: BookmarkId | null;
   readonly rank?: string;
   readonly to?: BookmarkTo;
+  readonly bold?: boolean;
+  readonly italic?: boolean;
+  /** Its colour, `#rrggbb`; null for Automatic. */
+  readonly colour?: string | null;
   readonly deleted?: true;
 };
 
@@ -42,6 +53,7 @@ export type ShownBookmark = {
   readonly parent: BookmarkId | null;
   /** How many bookmarks are under it, at any depth. */
   readonly under: number;
+  readonly look: BookmarkLook;
   /** Its rank among its parent's bookmarks: its own place in the file's, or the one an entry set. */
   readonly rank: string;
 };
@@ -50,6 +62,9 @@ export type ShownBookmark = {
 const PREFIX = 'bookmark:';
 const OWN = /^o:[1-9]\d{0,9}$/;
 const FRESH = /^n:[A-Za-z0-9_-]{1,64}$/;
+const COLOUR = /^#[0-9a-f]{6}$/;
+/** A bookmark with no look of its own: plain, in the reader's ink. */
+export const PLAIN_BOOKMARK: BookmarkLook = { bold: false, italic: false, colour: null };
 /** The least and most zoom a bookmark set here leads at: a tenth, and sixty-four times. */
 export const PDF_BOOKMARK_ZOOM_RANGE = [0.1, 64] as const;
 
@@ -65,6 +80,7 @@ type Node = {
   target: LinkTarget | null;
   parent: Node | null;
   rank: string;
+  look: BookmarkLook;
   deleted: boolean;
   children: Node[];
 };
@@ -109,9 +125,21 @@ export const Bookmarks = {
       ...(parent !== undefined ? { parent } : {}),
       ...(rank ? { rank } : {}),
       ...(to ? { to } : {}),
+      ...(typeof value.bold === 'boolean' ? { bold: value.bold } : {}),
+      ...(typeof value.italic === 'boolean' ? { italic: value.italic } : {}),
+      ...(value.colour === null || Bookmarks.isColour(value.colour)
+        ? { colour: value.colour }
+        : {}),
       ...(value.deleted === true ? { deleted: true as const } : {}),
     };
   },
+  isColour: (value: unknown): value is string => typeof value === 'string' && COLOUR.test(value),
+  /** A look with an entry's over it. */
+  lookOf: (look: BookmarkLook, entry: BookmarkEntry): BookmarkLook => ({
+    bold: entry.bold ?? look.bold,
+    italic: entry.italic ?? look.italic,
+    colour: entry.colour !== undefined ? entry.colour : look.colour,
+  }),
   /** Where a bookmark set here leads, as a link of the document would. */
   targetOf: ({ page, top }: BookmarkTo): LinkTarget => ({ kind: 'place', page, x: null, y: top }),
   /** Whether a bookmark leading to `target` may be given a destination: none that runs another action. */
@@ -133,6 +161,7 @@ export const Bookmarks = {
       target: null,
       parent: null,
       rank: '',
+      look: PLAIN_BOOKMARK,
       deleted: false,
       children: [],
     };
@@ -148,6 +177,7 @@ export const Bookmarks = {
         target: item.target,
         parent,
         rank: PageOrder.ownRank(parent.children.length),
+        look: item.look ?? PLAIN_BOOKMARK,
         deleted: false,
         children: [],
       };
@@ -165,6 +195,7 @@ export const Bookmarks = {
         target: entry.to ? Bookmarks.targetOf(entry.to) : null,
         parent: null,
         rank: entry.rank,
+        look: PLAIN_BOOKMARK,
         deleted: false,
         children: [],
       });
@@ -179,6 +210,7 @@ export const Bookmarks = {
       if (entry.title) node.title = entry.title;
       if (entry.to) node.target = Bookmarks.targetOf(entry.to);
       if (entry.rank) node.rank = entry.rank;
+      node.look = Bookmarks.lookOf(node.look, entry);
       if (entry.deleted) node.deleted = true;
     }
     // Parents last, so a parent added is placed before its children name it.
@@ -209,6 +241,7 @@ export const Bookmarks = {
           target: child.target,
           parent,
           under: 0,
+          look: child.look,
           rank: child.rank,
         });
         const below = emit(child, depth + 1, child.id);

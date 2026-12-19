@@ -6,7 +6,7 @@
 // bookmark naming a place deleted goes nowhere (objects.md "Named places"). In Editing (document-tools.md "Changing
 // bookmarks"), Add bookmark, and each bookmark's menu (its ⋮, a right-click, Shift+F10): Rename (F2), Set destination
 // and Delete (Delete), asked first where bookmarks are under it; Move up, Move down, Indent and Outdent (⌥ with the
-// arrows), and a drag onto another. Expand all and Collapse all above the tree, in every mode.
+// arrows), a drag onto another, and Look… (bold, italic, a colour, shown on the title and a dot). Expand all and Collapse all above the tree, in every mode.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type * as Y from 'yjs';
 import {
@@ -31,12 +31,13 @@ import {
 import { usePdfBookmarkDrag } from '@/lib/pdf-document/usePdfBookmarkDrag';
 import { usePdfOutline } from '@/lib/pdf-document/usePdfOutline';
 import type { PdfUndo } from '@/lib/pdf-document/pdf-undo';
-import { BookmarkDeleteAsk, BookmarkRowMenu } from './PdfBookmarkMenus';
+import { BookmarkDeleteAsk, BookmarkLookDialog, BookmarkRowMenu } from './PdfBookmarkMenus';
 import {
   BookmarkDropLine,
   BookmarkFold,
   BookmarkMoreButton,
   BookmarkRenameField,
+  BookmarkTitle,
   BookmarkTreeBar,
 } from './PdfBookmarkParts';
 
@@ -89,6 +90,7 @@ export function PdfBookmarksList({
   const [renaming, setRenaming] = useState<BookmarkId | null>(null);
   const [menu, setMenu] = useState<{ at: number; point: Point } | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [styling, setStyling] = useState<BookmarkId | null>(null);
   const tree = useRef<HTMLDivElement | null>(null);
 
   const file = read.phase === 'ready' ? read.file : NO_FILE;
@@ -292,6 +294,7 @@ export function PdfBookmarksList({
 
   const menuItem = menu ? items[menu.at] : undefined;
   const deletingItem = deleting === null ? undefined : items[deleting];
+  const stylingItem = styling === null ? null : (items.find((item) => item.id === styling) ?? null);
 
   return (
     <>
@@ -346,7 +349,7 @@ export function PdfBookmarksList({
                   }}
                 />
               ) : (
-                <span className="min-w-0 flex-1 truncate">{node.item.title}</span>
+                <BookmarkTitle title={item.title} look={item.look} />
               )}
               {nowhere && !isRenaming ? (
                 <span className="shrink-0 text-supporting text-(--office-muted)">
@@ -374,10 +377,19 @@ export function PdfBookmarksList({
           onRename={() => setRenaming(menuItem.id)}
           onSetDestination={() => setDestination(menu.at)}
           onDelete={() => remove(menu.at)}
+          onLook={() => setStyling(menuItem.id)}
           onMove={(move) => moveBy(menu.at, move)}
           onClose={() => setMenu(null)}
         />
       ) : null}
+      <BookmarkLookDialog
+        bookmark={stylingItem}
+        onClose={() => setStyling(null)}
+        onApply={(look) => {
+          if (editing && styling) editing.setLook(styling, look);
+          setStyling(null);
+        }}
+      />
       <BookmarkDeleteAsk
         bookmark={deletingItem?.id ? deletingItem : null}
         onClose={() => setDeleting(null)}

@@ -1,7 +1,7 @@
 # Document tools
 
 **Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description), and
-[Changing bookmarks](#changing-bookmarks) but Look and Make bookmarks from headings.
+[Changing bookmarks](#changing-bookmarks) but Make bookmarks from headings.
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -66,7 +66,8 @@ every mode; Editing changes them.
 ### Changing bookmarks
 
 - **Where** `(default)`: in Editing, the Bookmarks tab shows **Add bookmark** above the tree, and each bookmark a
-  **More** menu (⋯, and the context menu): Rename, Set destination, Move up, Move down, Indent, Outdent and Delete.
+  **More** menu (⋯, and the context menu): Rename, Set destination, Look…, Move up, Move down, Indent, Outdent
+  and Delete.
   F2 renames the bookmark focused and Delete deletes it; the empty tab's "Add a bookmark" adds the first.
 - **Add** puts the new bookmark last under the bookmark focused in the tree, or last at the top level where none is,
   and opens it for renaming; its title is the text selected on the page, its first line cut to `PDF_NAME_MAX_CHARS`,
@@ -90,21 +91,27 @@ every mode; Editing changes them.
 - **After a move** focus stays on the bookmark moved, which the tree names with its new level and place.
 - **Expand all** and **Collapse all** `(default)`: one button above the tree, in every mode, shown where a bookmark
   has bookmarks under it; it reads Expand all until every one is unfolded, then Collapse all. ⇧\* expands every one.
+- **Look** `(default)`: Look… opens a dialog titled "Bookmark look" with **Bold** and **Italic** ticks and a
+  **Colour** from the one colour picker, its leading option **Automatic** (no colour of its own); **Apply** makes what
+  changed one step. In the tree, in every mode, a bold bookmark's title is bold and an italic one's italic; one with a
+  colour shows it as a dot before its title, the title keeping the panel's ink so it reads in both schemes, and the
+  dot named by its colour word or hex ("Colour: red") to a screen reader.
 - Each is one undo step, live for everyone; a bookmark changed by two people takes each property's later value.
 - **Bookmarks under pages inserted** (Include bookmarks) are shown and followed, and are not changed here
   `(default)`: they have no place in the stored file to be named by.
 - **The live change**: the `document` root's entry `bookmark:<id>`, `<id>` a bookmark of the stored file's object
   number (`o:12`) or a fresh one (`n:<id>`) for one added: `title`, `parent` (a bookmark's id, or `null` for the top
   level), `rank` (a rank among its parent's bookmarks, as a page's), `to` (`{ page, top, zoom }`, a page by its page
-  name, `top` the height in page points or `null`, `zoom` a share of the page's own size or `null`), and `deleted`
-  `true`. A bookmark of the stored file holds only what changed of it, and stands at its own place among its parent's
+  name, `top` the height in page points or `null`, `zoom` a share of the page's own size or `null`), `bold` and
+  `italic` (`true` or `false`), `colour` (`#rrggbb`, or `null` for Automatic), and `deleted` `true`. A bookmark of the stored file holds only what changed of it, and stands at its own place among its parent's
   until its `rank` is set; one added holds all but `deleted` `(default)`. An entry naming no bookmark, a parent that
   is none or is under it, or a property out of its limits is read as no change, the property as none.
 - **A move** sets the bookmark's `parent` and a `rank` between its new neighbours'; where the two stand at one rank
   (two added at once), every bookmark under that parent that may be named is given a rank anew, in the order shown.
 - **In the file**: bookmarks alone are written as an addition ([Saving](saving.md#addition-or-rewrite)): where any
   is changed, the outline is written anew in the order shown; a bookmark of the file keeps its own object, its
-  action and every entry the outline does not order, with its title and destination as changed; one added is a new
+  action and every entry the outline does not order, with its title, destination and look as changed (its style
+  flags `/F`, bold 2 and italic 1, other bits kept; its colour `/C` as RGB, taken away for Automatic); one added is a new
   object leading by an explicit destination (`/XYZ`); one deleted leaves the outline. A bookmark that leads to a page
   no longer in the document is written with no destination.
 
@@ -275,7 +282,7 @@ and three presets, each saying what it does and what it will cost before it runs
 ## Telemetry and observability
 
 - `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the same>`,
-  `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved>`,
+  `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
@@ -284,7 +291,7 @@ and three presets, each saying what it does and what it will cost before it runs
   `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`,
   `[pdf] properties-set count=<n>`, `[pdf] properties-refused reason=<refusal>`,
   `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`,
-  `[pdf] bookmark-changed op=<added|renamed|retargeted|moved|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,
+  `[pdf] bookmark-changed op=<added|renamed|retargeted|moved|look|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,
   `[pdf] bookmark-ids-unmatched count=<n>`, `[pdf] bookmarks-written count=<n> lost=<n>`.
 
 ## Errors

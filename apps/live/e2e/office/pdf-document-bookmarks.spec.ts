@@ -1,4 +1,4 @@
-import { bookmarksOf, outlinePdf } from '@livedoc/pdf-documents/testing';
+import { bookmarkLooksOf, bookmarksOf, outlinePdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -157,5 +157,63 @@ test('bookmarks are nested and reordered in Editing, and leave in the file so', 
   await expect(tree.getByRole('treeitem')).toHaveText(['Elsewhere', 'Chapter 1', 'Run it']);
   await page.getByRole('button', { name: 'Expand all' }).click();
   await expect(tree.getByRole('treeitem')).toHaveCount(5);
+  expectNoPageErrors(pageErrors);
+});
+
+// A bookmark's look ("Changing bookmarks": Look): the file's own shows (Section 1.1 bold and red, Website italic);
+// Look… on Chapter 1 ticks Bold and picks a red; the tree and the downloaded file hold it.
+test('a bookmark’s look is shown, changed in Editing, and leaves in the file', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Looks.pdf', outlinePdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const outlineButton = page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Outline' });
+  if ((await outlineButton.getAttribute('aria-pressed')) !== 'true') await outlineButton.click();
+  const tree = page.getByRole('tree', { name: 'Bookmarks' });
+  await page.getByRole('button', { name: 'Expand all' }).click();
+  await expect(tree.getByRole('treeitem')).toHaveCount(5);
+  await expect(
+    tree.getByRole('treeitem', { name: /Section 1.1/ }).locator('[data-pdf-bookmark-colour]'),
+  ).toHaveAttribute('data-pdf-bookmark-colour', '#cc0000');
+
+  await tree.getByRole('treeitem', { name: /Chapter 1/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: /Look/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Bookmark look' });
+  await dialog.getByRole('checkbox', { name: 'Bold' }).check();
+  await dialog.getByRole('button', { name: 'Colour' }).click();
+  await page
+    .getByRole('group', { name: 'Colour' })
+    .getByRole('group', { name: 'Dark' })
+    .getByRole('button', { name: 'Red' })
+    .click();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-bookmark-look-dialog.png'),
+    animations: 'disabled',
+  });
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(dialog).toBeHidden();
+  const chapter = tree.getByRole('treeitem', { name: /Chapter 1/ });
+  await expect(chapter.locator('[data-pdf-bookmark-colour]')).toHaveCount(1);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-bookmark-look.png'),
+    animations: 'disabled',
+  });
+
+  const looks = await bookmarkLooksOf(new Uint8Array(await downloadedPdf(page)));
+  expect(looks[0]![1]).toMatchObject({ bold: true, italic: false });
+  expect(looks[0]![1].colour).toMatch(/^#[0-9a-f]{6}$/);
+  expect(looks[1]).toEqual(['Section 1.1', { bold: true, italic: false, colour: '#cc0000' }, 2]);
+  expect(looks[2]).toEqual(['Website', { bold: false, italic: true, colour: null }, 5]);
   expectNoPageErrors(pageErrors);
 });

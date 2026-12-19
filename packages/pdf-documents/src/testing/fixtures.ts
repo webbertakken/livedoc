@@ -22,6 +22,7 @@ import * as pkijs from 'pkijs';
 import type { PdfDocumentInfo, PdfPropertiesRead } from '../engine-contract';
 import { readDocumentProperties } from '../engine/document-properties-file';
 import { heldBookmarks } from '../engine/bookmarks-file';
+import type { BookmarkLook } from '../bookmarks';
 import { readPageLabels } from '../engine/page-labels-file';
 import { PageLabels } from '../page-labels';
 import { loadTypesetter } from '../engine/typesetter';
@@ -460,7 +461,8 @@ export async function protectedPdf(
 
 /**
  * Two pages and an outline: "Chapter 1" (to a point on page one) holding "Section 1.1" (to page two), then
- * "Website" (an address), "Run it" (a launch) and "Elsewhere" (another file).
+ * "Website" (an address), "Run it" (a launch) and "Elsewhere" (another file). Section 1.1 is bold and red; Website is
+ * italic, with a flag the standard does not name.
  */
 export const outlinePdf = (): Uint8Array<ArrayBuffer> =>
   rawPdf([
@@ -470,8 +472,8 @@ export const outlinePdf = (): Uint8Array<ArrayBuffer> =>
     PAGE,
     '<< /Type /Outlines /First 6 0 R /Last 10 0 R /Count 5 >>',
     '<< /Title (Chapter 1) /Parent 5 0 R /Next 8 0 R /First 7 0 R /Last 7 0 R /Count 1 /Dest [3 0 R /XYZ 72 720 0] >>',
-    '<< /Title (Section 1.1) /Parent 6 0 R /Dest [4 0 R /Fit] >>',
-    '<< /Title (Website) /Parent 5 0 R /Prev 6 0 R /Next 9 0 R /A << /S /URI /URI (https://example.com/a) >> >>',
+    '<< /Title (Section 1.1) /Parent 6 0 R /F 2 /C [0.8 0 0] /Dest [4 0 R /Fit] >>',
+    '<< /Title (Website) /Parent 5 0 R /Prev 6 0 R /Next 9 0 R /F 5 /A << /S /URI /URI (https://example.com/a) >> >>',
     '<< /Title (Run it) /Parent 5 0 R /Prev 8 0 R /Next 10 0 R /A << /S /Launch /F (calc.exe) >> >>',
     '<< /Title (Elsewhere) /Parent 5 0 R /Prev 9 0 R /A << /S /GoToR /F (other.pdf) /D [0 /Fit] >> >>',
   ]);
@@ -1199,6 +1201,18 @@ export async function propertiesOf(bytes: Uint8Array): Promise<PdfPropertiesRead
 export async function bookmarksOf(bytes: Uint8Array): Promise<[string, number][]> {
   const pdf = await PDF.load(bytes.slice());
   return heldBookmarks(pdf).map(({ title, depth }) => [title, depth]);
+}
+
+/** A written file's bookmarks, each its title and look: bold, italic, colour, and its style flags as written. */
+export async function bookmarkLooksOf(
+  bytes: Uint8Array,
+): Promise<[string, BookmarkLook, number][]> {
+  const pdf = await PDF.load(bytes.slice());
+  return heldBookmarks(pdf).map(({ title, look, ref }) => {
+    const dict = ref ? pdf.getObject(ref) : null;
+    const flags = dict instanceof PdfDict ? (dict.getNumber('F')?.value ?? 0) : 0;
+    return [title, look, flags];
+  });
 }
 
 /** Where `darkPagesPdf`'s first page draws its parts, in page points: left, bottom, width, height. */

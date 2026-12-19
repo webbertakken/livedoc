@@ -7,7 +7,7 @@ import type { PdfEngine } from '../engine-contract';
 import { Bookmarks } from '../bookmarks';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfChange, PdfChangeset } from '../pdf-change';
-import { circularOutlinePdf, outlinePdf, readerWasm } from '../testing/fixtures';
+import { bookmarkLooksOf, circularOutlinePdf, outlinePdf, readerWasm } from '../testing/fixtures';
 import { heldBookmarks } from './bookmarks-file';
 import { createPdfEngine } from './index';
 import { openWriter } from './writer';
@@ -30,6 +30,19 @@ describe('the stored file’s bookmarks', () => {
       ['o:8', 'Website', 0],
       ['o:9', 'Run it', 0],
       ['o:10', 'Elsewhere', 0],
+    ]);
+  });
+
+  it('carry their look: bold, italic and a colour, black or none read as Automatic', async () => {
+    const opened = await engine.open(outlinePdf());
+    if (!opened.ok) throw new Error('did not open');
+    const { items } = await engine.outline();
+    expect(items.map(({ look }) => look)).toEqual([
+      { bold: false, italic: false, colour: null },
+      { bold: true, italic: false, colour: '#cc0000' },
+      { bold: false, italic: true, colour: null },
+      { bold: false, italic: false, colour: null },
+      { bold: false, italic: false, colour: null },
     ]);
   });
 
@@ -87,6 +100,21 @@ describe('bookmarks in the bake', () => {
     expect(items[2]!.target).toEqual({ kind: 'address', address: 'https://example.com/a' });
     expect(items[3]!.target).toEqual({ kind: 'action', action: 'launch' });
     expect(items.map(({ id }) => id).slice(0, 1)).toEqual(['o:6']);
+  });
+
+  it('writes a look changed: its flags, other bits kept, and its colour, taken away for Automatic', async () => {
+    const { result } = await baked(() => [
+      PdfChange.bookmark('o:6', false, { bold: true, italic: true, colour: '#1e90ff' }),
+      PdfChange.bookmark('o:7', false, { bold: false, colour: null }),
+      PdfChange.bookmark('o:8', false, { italic: false }),
+    ]);
+    expect(result.kind).toBe('addition');
+    const looks = await bookmarkLooksOf(result.bytes);
+    expect(looks.slice(0, 3)).toEqual([
+      ['Chapter 1', { bold: true, italic: true, colour: '#1e90ff' }, 3],
+      ['Section 1.1', { bold: false, italic: false, colour: null }, 0],
+      ['Website', { bold: false, italic: false, colour: null }, 4],
+    ]);
   });
 
   it('writes a bookmark retargeted to a page no longer there with no destination', async () => {

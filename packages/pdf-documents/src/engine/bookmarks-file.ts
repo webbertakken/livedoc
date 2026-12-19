@@ -17,11 +17,13 @@ import {
   Bookmarks,
   type BookmarkEntry,
   type BookmarkId,
+  type BookmarkLook,
   type BookmarkTo,
   type FileBookmark,
 } from '../bookmarks';
 import { PDF_MAX_TREE_DEPTH, PDF_NAME_MAX_CHARS, PDF_OUTLINE_MAX_ITEMS } from '../limits';
 import type { PageName } from '../page-name';
+import { channelOf } from './appearance';
 
 /** A bookmark of the file as the writer walks it: its id, title, depth, and its object. */
 export type BookmarkHeld = {
@@ -29,6 +31,7 @@ export type BookmarkHeld = {
   readonly title: string;
   readonly depth: number;
   readonly ref: PdfRef | null;
+  readonly look: BookmarkLook;
 };
 
 /** What writing the outline did: how many bookmarks it holds, and how many it could not keep. */
@@ -38,6 +41,44 @@ const dictOf = (pdf: PDF, value: PdfObject | undefined): PdfDict | null => {
   const read = value instanceof PdfRef ? pdf.getObject(value) : value;
   return read instanceof PdfDict ? read : null;
 };
+
+/** The outline item's style flags (`/F`): italic and bold. */
+const ITALIC = 1;
+const BOLD = 2;
+
+/** A colour channel's byte, from a fraction the file holds: cut, as PDFium cuts it (`channelOf` writes mid-step). */
+const byteOf = (value: number): string =>
+  Math.min(255, Math.floor(Math.max(0, value) * 255))
+    .toString(16)
+    .padStart(2, '0');
+
+/** A bookmark's look as the file holds it: its `/F` flags and its `/C` colour, black or none read as Automatic. */
+function lookOf(pdf: PDF, item: PdfDict): BookmarkLook {
+  const flags = item.getNumber('F')?.value ?? 0;
+  const read = item.get('C');
+  const array = read instanceof PdfRef ? pdf.getObject(read) : read;
+  let colour: string | null = null;
+  if (array instanceof PdfArray && array.length === 3) {
+    const channels = [0, 1, 2].map((at) => {
+      const value = array.at(at);
+      return value instanceof PdfNumber ? value.value : Number.NaN;
+    });
+    if (channels.every(Number.isFinite)) colour = `#${channels.map(byteOf).join('')}`;
+  }
+  if (colour === '#000000') colour = null;
+  return { bold: (flags & BOLD) !== 0, italic: (flags & ITALIC) !== 0, colour };
+}
+
+/** Sets a bookmark's look: its flags, its other bits kept, and its colour, taken away for Automatic. */
+function setLook(dict: PdfDict, look: BookmarkLook): void {
+  const kept = (dict.getNumber('F')?.value ?? 0) & ~(BOLD | ITALIC);
+  const flags = kept | (look.bold ? BOLD : 0) | (look.italic ? ITALIC : 0);
+  if (flags === 0) dict.delete('F');
+  else dict.set('F', PdfNumber.of(flags));
+  const { colour } = look;
+  if (colour === null) dict.delete('C');
+  else dict.set('C', PdfArray.of(...[1, 3, 5].map((at) => PdfNumber.of(channelOf(colour, at)))));
+}
 
 /**
  * The file's bookmarks in reading order, as the reader walks them: each parent's first, then its own under it, then
@@ -58,6 +99,7 @@ export function heldBookmarks(pdf: PDF, most = PDF_OUTLINE_MAX_ITEMS): BookmarkH
         title: title instanceof PdfString ? title.asString().slice(0, PDF_NAME_MAX_CHARS) : '',
         depth,
         ref: value instanceof PdfRef ? value : null,
+        look: lookOf(pdf, item),
       });
       walk(item, depth + 1);
       value = item.get('Next');
@@ -84,7 +126,7 @@ export function withBookmarkIds(
       unmatched += 1;
       return { ...item, id: null };
     }
-    return { ...item, id: own.id };
+    return { ...item, id: own.id, look: own.look };
   });
   return { items: named, unmatched };
 }
@@ -115,7 +157,7 @@ export function writeBookmarks(
   const held = heldBookmarks(pdf);
   const refs = new Map(held.flatMap(({ id, ref }) => (id && ref ? [[id, ref] as const] : [])));
   const shown = Bookmarks.shown(
-    held.map(({ id, title, depth }) => ({ id, title, depth, target: null })),
+    held.map(({ id, title, depth, look }) => ({ id, title, depth, target: null, look })),
     entries,
   );
   const catalog = pdf.getCatalog();
@@ -142,6 +184,9 @@ export function writeBookmarks(
     }
     const entry = id ? entries.get(id) : undefined;
     dict.set('Title', PdfString.fromString(bookmark.title));
+    const changesLook =
+      entry?.bold !== undefined || entry?.italic !== undefined || entry?.colour !== undefined;
+    if (changesLook) setLook(dict, bookmark.look);
     if (entry?.to) {
       const page = pages.get(entry.to.page);
       dict.delete('A');
