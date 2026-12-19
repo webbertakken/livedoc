@@ -159,6 +159,8 @@ export function insertPdfFilePages(
   where: BlankPagePlace,
   file: BlobKey,
   indexes: readonly number[],
+  // Where the PDF came from, for telemetry: a file of the computer, or a LiveDoc document written as PDF.
+  source: 'Pdf' | 'LiveDoc' = 'Pdf',
 ): PdfPagesInserted | null {
   const { pages } = inserting;
   const here = pages[index];
@@ -172,6 +174,7 @@ export function insertPdfFilePages(
     'insert',
     indexes.map((at) => ({ from: { file, index: at }, copy })),
   );
-  if (inserted?.ok) track('Pdf', 'Added', 'Pages.Pdf');
+  if (inserted?.ok && source === 'LiveDoc') track('Pdf', 'Added', 'Pages.LiveDoc');
+  else if (inserted?.ok) track('Pdf', 'Added', 'Pages.Pdf');
   return inserted;
 }

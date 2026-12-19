@@ -46,6 +46,7 @@ import {
   PAGES_DUPLICATE,
   PAGES_INSERT_BLANK,
   PAGES_INSERT_PDF,
+  PAGES_INSERT_DOCUMENT,
   PAGES_REVERSE,
   ORGANISE_PAGES,
   PAGES_MOVE,
@@ -303,8 +304,10 @@ describe("a PDF document's menus and toolbar", () => {
     PAGES_DUPLICATE,
     PAGES_INSERT_BLANK,
     PAGES_REVERSE,
-    // usePdfInsertFromPdf.ts: Pages > Insert > From a PDF… (organising-pages.md "Inserting").
+    // usePdfInsertFromPdf.ts: Pages > Insert > From a PDF… and From a LiveDoc document… (organising-pages.md
+    // "Inserting").
     PAGES_INSERT_PDF,
+    PAGES_INSERT_DOCUMENT,
     // usePdfPageCrops.ts: Pages > Crop… (organising-pages.md "Rotating, cropping and resizing").
     PAGES_CROP,
     // usePdfPageResizes.ts: Pages > Resize… (organising-pages.md "Rotating, cropping and resizing").

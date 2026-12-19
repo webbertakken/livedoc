@@ -1,7 +1,8 @@
 'use client';
 
-// Insert pages from a PDF (docs/specs/035-pdf-documents/organising-pages.md "Inserting", "Errors"): Choose a PDF…, or
-// a PDF dropped on the dialog; once read, the file's row with its name and pages, a protected one asking its password;
+// Insert pages from a PDF or a LiveDoc document (docs/specs/035-pdf-documents/organising-pages.md "Inserting",
+// "Errors"): Choose a PDF…, or a PDF dropped on the dialog; or the person's documents, listed as Combine files lists
+// them, a tab chosen written as PDF; once read, the file's row with its name and pages, a protected one asking its password;
 // Pages, a range, empty for all; Where, as a blank page's; and Insert, dimmed until a file is read, reading
 // "Inserting…" while the file is kept. What stops a file or an insert is an alert under the fields.
 import { useId, useState, type DragEvent } from 'react';
@@ -10,6 +11,7 @@ import { insertFilePages, PdfInsertFromPdfCopy } from '@/lib/pdf-document/pdf-in
 import type { BlankPagePlace } from '@/lib/pdf-document/pdf-page-insert';
 import type { PdfInsertFromPdf } from '@/lib/pdf-document/usePdfInsertFromPdf';
 import { PdfPageInsertsCopy } from '@/lib/pdf-document/usePdfPageInserts';
+import { PdfCombineDocumentChooser } from './PdfCombineDocumentChooser';
 import { COMBINE_FIELD, COMBINE_WORD_BUTTON } from './PdfCombineFilesDialogs';
 import { PAGES_OPTION, PAGES_RADIO } from './PdfPagesChoice';
 
@@ -18,9 +20,19 @@ const ACCEPT = 'application/pdf,.pdf';
 const PLACES: readonly BlankPagePlace[] = ['after', 'before', 'start', 'end'];
 
 export function PdfInsertFromPdfDialog({ fromPdf }: { fromPdf: PdfInsertFromPdf }) {
-  return fromPdf.asking ? (
-    <InsertFromPdfDialog fromPdf={fromPdf} page={fromPdf.asking.page} />
-  ) : null;
+  if (!fromPdf.asking) return null;
+  if (fromPdf.asking.from === 'document' && fromPdf.choosingDocument)
+    return (
+      <OfficeDialog open wide onClose={fromPdf.cancel} title={PdfInsertFromPdfCopy.documentTitle}>
+        <PdfCombineDocumentChooser
+          combines={fromPdf}
+          nothing={PdfInsertFromPdfCopy.nothingToInsert}
+          onBack={() => fromPdf.chooseDocument(false)}
+          onJoined={() => {}}
+        />
+      </OfficeDialog>
+    );
+  return <InsertFromPdfDialog fromPdf={fromPdf} page={fromPdf.asking.page} />;
 }
 
 function InsertFromPdfDialog({ fromPdf, page }: { fromPdf: PdfInsertFromPdf; page: number }) {
@@ -32,20 +44,21 @@ function InsertFromPdfDialog({ fromPdf, page }: { fromPdf: PdfInsertFromPdf; pag
   const [password, setPassword] = useState('');
   const [over, setOver] = useState(false);
   const { file, reading, busy } = fromPdf;
+  const fromDocument = fromPdf.asking?.from === 'document';
   const chosen = file ? insertFilePages(file, fromPdf.range) : null;
   const rangeProblem = chosen && !chosen.ok ? chosen.problem : null;
   const labels = PdfPageInsertsCopy.places(page);
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setOver(false);
-    if (!busy && !reading) void fromPdf.choose([...event.dataTransfer.files]);
+    if (!busy && !reading && !fromDocument) void fromPdf.choose([...event.dataTransfer.files]);
   };
   const insert = () => void fromPdf.insert(where);
   return (
     <OfficeDialog
       open
       onClose={fromPdf.cancel}
-      title={PdfInsertFromPdfCopy.title}
+      title={fromDocument ? PdfInsertFromPdfCopy.documentTitle : PdfInsertFromPdfCopy.title}
       primary={{
         label: busy ? PdfInsertFromPdfCopy.busy : PdfInsertFromPdfCopy.action,
         onPress: insert,
@@ -63,27 +76,38 @@ function InsertFromPdfDialog({ fromPdf, page }: { fromPdf: PdfInsertFromPdf; pag
         className={`grid gap-3 rounded-control ${over ? 'bg-(--office-pressed)' : ''}`}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <label className={COMBINE_WORD_BUTTON}>
-            {reading
-              ? PdfInsertFromPdfCopy.reading
-              : file
-                ? PdfInsertFromPdfCopy.chooseAnother
-                : PdfInsertFromPdfCopy.choose}
-            <input
-              type="file"
-              accept={ACCEPT}
+          {fromDocument ? (
+            <button
+              type="button"
               disabled={busy || reading}
-              className="sr-only"
-              data-pdf-insert-pdf-file=""
-              onChange={(event) => {
-                const files = [...(event.target.files ?? [])];
-                event.target.value = '';
-                setPassword('');
-                void fromPdf.choose(files);
-              }}
-            />
-          </label>
-          {file ? null : (
+              onClick={() => fromPdf.chooseDocument(true)}
+              className={COMBINE_WORD_BUTTON}
+            >
+              {reading ? PdfInsertFromPdfCopy.reading : PdfInsertFromPdfCopy.chooseDocument}
+            </button>
+          ) : (
+            <label className={COMBINE_WORD_BUTTON}>
+              {reading
+                ? PdfInsertFromPdfCopy.reading
+                : file
+                  ? PdfInsertFromPdfCopy.chooseAnother
+                  : PdfInsertFromPdfCopy.choose}
+              <input
+                type="file"
+                accept={ACCEPT}
+                disabled={busy || reading}
+                className="sr-only"
+                data-pdf-insert-pdf-file=""
+                onChange={(event) => {
+                  const files = [...(event.target.files ?? [])];
+                  event.target.value = '';
+                  setPassword('');
+                  void fromPdf.choose(files);
+                }}
+              />
+            </label>
+          )}
+          {file || fromDocument ? null : (
             <span className="text-supporting text-(--office-muted)">
               {PdfInsertFromPdfCopy.drop}
             </span>

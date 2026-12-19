@@ -5,6 +5,11 @@
 import { FILE_TAB_MAX_BYTES, blobKeyOf, type BlobKey } from '@livedoc/document';
 import { isPdfBytes, type PdfEngine, type PdfFileFacts } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
+import type {
+  CombineBakeWaiting,
+  CombineDocumentDeps,
+  CombineDocumentWritten,
+} from './pdf-combine-documents';
 import { PdfCombineFilesCopy, type CombineLock } from './pdf-combine-files';
 import { pictureSendRefusal, type FieldPictureSend } from './pdf-field-picture';
 import { pageRangeProblem, parsePageRange } from './pdf-page-range';
@@ -13,6 +18,10 @@ import type { BlankPagePlace } from './pdf-page-insert';
 /** What Insert from a PDF says `(default)` (organising-pages.md "Inserting", "Errors"). */
 export const PdfInsertFromPdfCopy = {
   title: 'Insert pages from a PDF',
+  documentTitle: 'Insert pages from a LiveDoc document',
+  chooseDocument: 'Choose another document…',
+  nothingToInsert: 'Nothing in this document can be inserted.',
+  unwritten: PdfCombineFilesCopy.unwritten,
   choose: 'Choose a PDF…',
   chooseAnother: 'Choose another PDF…',
   drop: 'Or drop a PDF here.',
@@ -55,11 +64,19 @@ export type InsertFile = {
   readonly pages: number | null;
   readonly password: string | null;
   readonly lock: CombineLock | null;
+  /** A LiveDoc document's: where it came from, and its bake waiting for its stored file's password. */
+  readonly document?: { readonly waiting: CombineBakeWaiting | null };
 };
 
 /** Why a file chosen is not taken, logged as `insert-file-refused`. */
 export type InsertFileRefusal =
-  'not-a-pdf' | 'file-too-large' | 'unreadable' | 'wrong-password' | 'files-full' | 'failed';
+  | 'not-a-pdf'
+  | 'file-too-large'
+  | 'unreadable'
+  | 'unwritten'
+  | 'wrong-password'
+  | 'files-full'
+  | 'failed';
 
 const refused = (reason: InsertFileRefusal, said: string) => {
   debugLog(`[pdf] insert-file-refused reason=${reason}`);
@@ -73,6 +90,27 @@ export const insertFileTooLarge = (name: string, size: number): { refused: strin
 /** What is said of a file whose bytes could not be read from the computer. */
 export const insertFileUnread = (name: string): { readonly refused: string } =>
   refused('unreadable', PdfInsertFromPdfCopy.unreadable(name));
+
+/**
+ * A LiveDoc document's tab written as PDF, as the dialog holds it once read: its pages, or its stored file's password
+ * where its bake waits for it; or what is said where it could not be read or written.
+ */
+export async function insertDocumentOf(
+  name: string,
+  written: CombineDocumentWritten,
+  engine: Pick<PdfEngine, 'fileFacts'>,
+): Promise<InsertFile | { readonly refused: string }> {
+  if (!written.ok)
+    return written.reason === 'unwritten'
+      ? refused('unwritten', PdfInsertFromPdfCopy.unwritten(name))
+      : refused('unreadable', PdfInsertFromPdfCopy.unreadable(name));
+  const large = insertFileTooLarge(name, written.bytes.byteLength);
+  if (large) return large;
+  const read = await insertFileOf({ name, bytes: written.bytes }, engine);
+  if ('refused' in read) return read;
+  // A bake waiting for a password asks it of the stored file, which is what was read.
+  return { ...read, document: { waiting: written.waiting } };
+}
 
 /** The file chosen once its bytes are read: its pages, or what it asks; or what is said where it is no PDF. */
 export async function insertFileOf(
@@ -89,12 +127,36 @@ export async function insertFileOf(
     : { ...base, pages: null, lock: { asks: facts.asks, wrong: false } };
 }
 
-/** The file read again with `password`: its pages, or the same question marked wrong. */
+/**
+ * The file read again with `password`: its pages, or the same question marked wrong. A LiveDoc document's bake that
+ * waits for its stored file's password is baked with it, and the bake read in its place.
+ */
 export async function insertFileUnlocked(
   file: InsertFile,
   password: string,
   engine: Pick<PdfEngine, 'fileFacts'>,
+  bake: CombineDocumentDeps['bake'] | null = null,
 ): Promise<InsertFile> {
+  const waiting = file.document?.waiting;
+  if (waiting && bake) {
+    const baked = await bake(waiting, password);
+    if (baked.ok) {
+      const facts = await engine.fileFacts(baked.bytes, null);
+      if (facts.kind === 'read')
+        return {
+          ...file,
+          bytes: baked.bytes,
+          pages: facts.pages,
+          password: null,
+          lock: null,
+          document: { waiting: null },
+        };
+    }
+    debugLog(
+      `[pdf] insert-file-refused reason=${baked.ok || baked.reason === 'password' ? 'wrong-password' : 'unwritten'}`,
+    );
+    return { ...file, lock: { asks: 'open', wrong: true } };
+  }
   const facts = await engine.fileFacts(file.bytes, password);
   if (facts.kind === 'read') return { ...file, pages: facts.pages, password, lock: null };
   debugLog('[pdf] insert-file-refused reason=wrong-password');
