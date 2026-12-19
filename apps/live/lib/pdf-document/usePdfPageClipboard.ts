@@ -3,12 +3,16 @@
 // Cut, copy and paste of pages on the thumbnails (docs/specs/035-pdf-documents/organising-pages.md "Moving and
 // duplicating"): an Editor's, in Editing. ⌘X or ⌘C on a page's thumbnail holds that page, said politely; ⌘V on a page's
 // thumbnail puts what is held after that page: a cut moves it, a copy duplicates it there. What is held stays until
-// the next cut or copy, in this tab only; a cut is held once. A page held that has since been deleted is left out.
-import { useCallback, useRef } from 'react';
+// the next cut or copy, in any tab of this browser; a cut is held once. A page held that has since been deleted is
+// left out. Pages held in another PDF document are pasted as copies of them, and a cut pasted so is taken from there;
+// a cut of this one pasted elsewhere deletes its pages here, as Delete does.
+import { useCallback, useEffect, useMemo } from 'react';
 import type { PageInfo, PageName } from '@livedoc/pdf-documents';
 import { useToast } from '@/hooks/ui/useToast';
 import { debugLog } from '@/lib/debug-log';
 import { keyLabel } from '@/lib/key-label';
+import { browserPagesHeld, type PdfPagesHeld, type PdfPagesSource } from './pdf-pages-held';
+import type { PdfPagesBetween } from './usePdfPagesBetween';
 
 /** What holding and pasting say `(default)` (organising-pages.md "Moving and duplicating", "Errors"). */
 export const PdfPageClipboardCopy = {
@@ -35,10 +39,26 @@ export type PdfPageClipboard = {
   readonly paste: (after: PageName) => void;
 };
 
+/** This PDF document, as held pages name where they came from, and whether its pages may be copied out of it. */
+export type PdfPagesHere = PdfPagesSource & { readonly copyOut: boolean };
+
+const NOWHERE: PdfPagesHere = {
+  ownerId: '',
+  documentId: '',
+  tabId: '',
+  shareCode: null,
+  name: '',
+  copyOut: false,
+};
+
 export function usePdfPageClipboard({
   pages,
   move,
   duplicate,
+  here = NOWHERE,
+  between = null,
+  onTaken = null,
+  store: storeGiven,
 }: {
   /** The pages in the live order; null while none is shown. */
   pages: readonly Pick<PageInfo, 'name'>[] | null;
@@ -46,11 +66,31 @@ export function usePdfPageClipboard({
   move: ((pages: readonly PageName[], to: number) => void) | null;
   /** Duplicates the pages named to the gap `to`; null where pages may not be inserted here. */
   duplicate: ((pages: readonly PageName[], to: number) => void) | null;
+  /** This PDF document; held pages from another are pasted by `between`. */
+  here?: PdfPagesHere;
+  /** Pastes pages held in another PDF document; null where they may not be pasted here. */
+  between?: PdfPagesBetween;
+  /** Deletes this document's pages a cut pasted elsewhere took; null where they may not be deleted here. */
+  onTaken?: ((pages: readonly PageName[]) => void) | null;
+  /** Where held pages are kept; this browser's where none is given. */
+  store?: PdfPagesHeld;
 }): PdfPageClipboard {
   const toast = useToast();
-  const held = useRef<{ readonly op: 'cut' | 'copy'; readonly pages: readonly PageName[] } | null>(
-    null,
+  const store = useMemo(() => storeGiven ?? browserPagesHeld(), [storeGiven]);
+  const { documentId, tabId } = here;
+  const isHere = useCallback(
+    (from: PdfPagesSource) => from.documentId === documentId && from.tabId === tabId,
+    [documentId, tabId],
   );
+
+  // organising-pages.md "Moving and duplicating": a cut of this document pasted in another leaves here.
+  useEffect(() => {
+    if (!onTaken || !documentId) return;
+    return store.onTake({ documentId, tabId }, (taken) => {
+      debugLog(`[pdf] pages-taken count=${taken.pages.length}`);
+      onTaken(taken.pages);
+    });
+  }, [store, onTaken, documentId, tabId]);
 
   const hold = useCallback(
     (op: 'cut' | 'copy', named: readonly PageName[]) => {
@@ -58,20 +98,26 @@ export function usePdfPageClipboard({
       const chosen = new Set(named);
       const picked = pages.flatMap(({ name }) => (chosen.has(name) ? [name] : []));
       if (picked.length === 0) return;
-      held.current = { op, pages: picked };
+      const { copyOut, ...from } = here;
+      store.hold({ id: crypto.randomUUID(), op, from, pages: picked, copyOut });
       debugLog(`[pdf] pages-held op=${op} count=${picked.length}`);
       const first = pages.findIndex(({ name }) => name === picked[0]);
       toast.info(PdfPageClipboardCopy.held(op, picked.length, first));
     },
-    [pages, move, duplicate, toast],
+    [pages, move, duplicate, toast, store, here],
   );
 
   const paste = useCallback(
     (after: PageName) => {
       if (!pages) return;
+      const now = store.read();
+      if (now && !isHere(now.from)) {
+        if (between) return void between(now, after);
+        debugLog('[pdf] pages-refused reason=nothing-held');
+        return toast.info(PdfPageClipboardCopy.nothingHeld);
+      }
       const at = pages.findIndex(({ name }) => name === after);
       const shown = new Set(pages.map(({ name }) => name));
-      const now = held.current;
       const standing = now?.pages.filter((name) => shown.has(name)) ?? [];
       const act = now?.op === 'cut' ? move : duplicate;
       if (!now || standing.length === 0 || at < 0 || !act) {
@@ -80,10 +126,10 @@ export function usePdfPageClipboard({
         return;
       }
       // A cut is held once: the pages it moved are where they belong now.
-      if (now.op === 'cut') held.current = null;
+      if (now.op === 'cut') store.drop(now.id);
       act(standing, at + 1);
     },
-    [pages, move, duplicate, toast],
+    [pages, move, duplicate, toast, store, isHere, between],
   );
 
   return { hold, paste };

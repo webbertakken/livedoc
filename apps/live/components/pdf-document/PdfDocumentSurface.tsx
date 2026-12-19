@@ -407,6 +407,11 @@ export function PdfDocumentSurface({
   );
   const organising = mode === 'editing' && drawnLevel === 'edit';
   const insertPlace = useMemo(() => ({ ownerId, documentId }), [ownerId, documentId]);
+  const copyOut = chrome?.copyOut ?? true;
+  const pagesHere = useMemo(
+    () => ({ ownerId, documentId, tabId, shareCode, name: documentName, copyOut }),
+    [ownerId, documentId, tabId, shareCode, documentName, copyOut],
+  );
   const pageOrganising = usePdfPageOrganising({
     ready,
     editing: organising,
@@ -417,6 +422,7 @@ export function PdfDocumentSurface({
     onOpenPage: jump,
     sendFile: customStamps?.send ?? null,
     place: insertPlace,
+    here: pagesHere,
   });
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.

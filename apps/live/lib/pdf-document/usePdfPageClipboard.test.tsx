@@ -2,9 +2,15 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageName } from '@livedoc/pdf-documents';
-import { PdfPageClipboardCopy, usePdfPageClipboard } from './usePdfPageClipboard';
+import { pdfPagesHeld, type HeldPages, type PdfPagesHeld } from './pdf-pages-held';
+import {
+  PdfPageClipboardCopy,
+  usePdfPageClipboard,
+  type PdfPagesHere,
+} from './usePdfPageClipboard';
 
-// docs/specs/035-pdf-documents/organising-pages.md "Moving and duplicating": Cut, copy and paste; "Errors".
+// docs/specs/035-pdf-documents/organising-pages.md "Moving and duplicating": Cut, copy and paste; Between two PDF
+// documents; a cut pasted in another; "Errors".
 
 const { toast, debugLog } = vi.hoisted(() => ({
   toast: { error: vi.fn(), info: vi.fn() },
@@ -16,13 +22,44 @@ vi.mock('@/lib/debug-log', () => ({ debugLog }));
 const NAMES = [3, 5, 8].map(PageName.ofObject);
 const PAGES = NAMES.map((name) => ({ name }));
 
-function clipboard(pages = PAGES) {
+const HERE: PdfPagesHere = {
+  ownerId: 'ada',
+  documentId: 'roadmap',
+  tabId: 'pdf',
+  shareCode: null,
+  name: 'Roadmap',
+  copyOut: true,
+};
+
+/** A store kept in memory, as this browser's is kept in its storage; no other tab answers a take. */
+const memoryStore = (): PdfPagesHeld => {
+  const kept = new Map<string, string>();
+  return pdfPagesHeld({
+    storage: {
+      getItem: (key) => kept.get(key) ?? null,
+      setItem: (key, value) => void kept.set(key, value),
+      removeItem: (key) => void kept.delete(key),
+    },
+    channelOf: () => ({
+      postMessage: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      close: vi.fn(),
+    }),
+    wait: async () => {},
+  });
+};
+
+function clipboard(pages = PAGES, extra: Partial<Parameters<typeof usePdfPageClipboard>[0]> = {}) {
   const move = vi.fn();
   const duplicate = vi.fn();
-  const hook = renderHook(({ shown }) => usePdfPageClipboard({ pages: shown, move, duplicate }), {
-    initialProps: { shown: pages },
-  });
-  return { ...hook, move, duplicate };
+  const store = extra.store ?? memoryStore();
+  const hook = renderHook(
+    ({ shown }) =>
+      usePdfPageClipboard({ pages: shown, move, duplicate, here: HERE, store, ...extra }),
+    { initialProps: { shown: pages } },
+  );
+  return { ...hook, move, duplicate, store };
 }
 
 beforeEach(() => {
@@ -70,5 +107,65 @@ describe('usePdfPageClipboard', () => {
     const { result } = clipboard();
     act(() => result.current.paste(NAMES[0]!));
     expect(toast.info).toHaveBeenCalledWith(PdfPageClipboardCopy.nothingHeld);
+  });
+
+  it('holds for every tab of this browser, naming this document and whether its pages may leave', () => {
+    const { result, store } = clipboard();
+    act(() => result.current.hold('copy', [NAMES[2]!, NAMES[0]!]));
+    expect(store.read()).toMatchObject({
+      op: 'copy',
+      from: { documentId: 'roadmap', tabId: 'pdf', name: 'Roadmap' },
+      pages: [NAMES[0], NAMES[2]],
+      copyOut: true,
+    });
+  });
+
+  it('pastes pages held in another PDF document by pasting between them', () => {
+    const store = memoryStore();
+    const held: HeldPages = {
+      id: 'theirs',
+      op: 'copy',
+      from: {
+        ownerId: 'ada',
+        documentId: 'contract',
+        tabId: 'pdf',
+        shareCode: null,
+        name: 'Contract',
+      },
+      pages: [PageName.ofObject(40)],
+      copyOut: true,
+    };
+    store.hold(held);
+    const between = vi.fn(async () => {});
+    const { result, duplicate } = clipboard(PAGES, { store, between });
+    act(() => result.current.paste(NAMES[1]!));
+    expect(between).toHaveBeenCalledWith(held, NAMES[1]);
+    expect(duplicate).not.toHaveBeenCalled();
+    const without = clipboard(PAGES, { store, between: null });
+    act(() => without.result.current.paste(NAMES[1]!));
+    expect(toast.info).toHaveBeenLastCalledWith(PdfPageClipboardCopy.nothingHeld);
+  });
+
+  it('deletes its pages a cut pasted in another document takes', () => {
+    let hear: ((held: HeldPages) => void) | null = null;
+    const stop = vi.fn();
+    const store = {
+      ...memoryStore(),
+      onTake: vi.fn((_from: unknown, listener: (held: HeldPages) => void) => {
+        hear = listener;
+        return stop;
+      }),
+    };
+    const onTaken = vi.fn();
+    const { unmount } = clipboard(PAGES, { store, onTaken });
+    expect(store.onTake).toHaveBeenCalledWith(
+      { documentId: 'roadmap', tabId: 'pdf' },
+      expect.any(Function),
+    );
+    act(() => hear!({ id: 'cut', op: 'cut', from: HERE, pages: [NAMES[1]!], copyOut: true }));
+    expect(onTaken).toHaveBeenCalledWith([NAMES[1]]);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] pages-taken count=1');
+    unmount();
+    expect(stop).toHaveBeenCalled();
   });
 });
