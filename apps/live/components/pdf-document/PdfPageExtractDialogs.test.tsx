@@ -34,10 +34,7 @@ describe('Extract pages', () => {
     render(<PdfPageExtractDialogs extracts={extracts} />);
     expect(screen.getByRole('dialog', { name: 'Extract page 3' })).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Extract as' })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'One PDF document', exact: true })).toHaveProperty(
-      'checked',
-      true,
-    );
+    expect(screen.getByRole('radio', { name: 'One PDF document' })).toHaveProperty('checked', true);
     expect(tick().checked).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Extract' }));
     expect(extracts.extract).toHaveBeenCalledWith('one', false);
@@ -70,8 +67,6 @@ describe('Extract pages', () => {
     render(<PdfPageExtractDialogs extracts={extractsOf({}, true)} />);
     const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Extracting…' });
     expect(button.disabled).toBe(true);
-    expect(
-      screen.getByRole('radio', { name: 'One PDF document', exact: true }).matches(':disabled'),
-    ).toBe(true);
+    expect(screen.getByRole('radio', { name: 'One PDF document' }).matches(':disabled')).toBe(true);
   });
 });
