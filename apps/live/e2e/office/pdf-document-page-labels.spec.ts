@@ -58,11 +58,12 @@ test('Page labels labels a range, kept to its place as pages move, undone in one
   );
   await expect.poll(() => named(page)).toEqual(['Page 1, i', 'Page 2, ii', 'Page 3', 'Page 4']);
   await page.screenshot({ path: test.info().outputPath('pdf-page-labels-thumbnails.png') });
+  // The file calls the pages after the range by their numbers.
   expect(await pageLabelsOf(new Uint8Array(await downloadedPdf(page)))).toEqual([
     'i',
     'ii',
-    null,
-    null,
+    '3',
+    '4',
   ]);
 
   // Page 1, the range's first, moved to page 3: its range stays at its place, on the page now first; page 3 started a
