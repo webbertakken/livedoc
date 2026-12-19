@@ -192,6 +192,25 @@ describe('a change', () => {
     expect(PdfLiveChanges.pageBoxes(doc).get(page)).toEqual({ trim: [0, 0, 200, 200] });
   });
 
+  it('sets a page’s sheet and crop box at once, only what changes, and Reset takes the sheet back too', () => {
+    const doc = PdfLiveChanges.load();
+    const boxes = { media: [0, 0, 595, 842], crop: [0, 0, 595, 842] } as const;
+    const resized = made(doc, PdfChange.setPageBoxes(page, null, boxes)!);
+    expect(PdfLiveChanges.pageBoxes(doc).get(page)).toEqual(boxes);
+    expect(PdfChange.setPageBoxes(page, PdfLiveChanges.pageEntry(doc, page), boxes)).toBeNull();
+    expect(
+      PdfChange.setPageBoxes(page, PdfLiveChanges.pageEntry(doc, page), {
+        ...boxes,
+        crop: [10, 10, 500, 800],
+      }),
+    ).toEqual({ root: 'pages', id: page, set: { crop: [10, 10, 500, 800] }, unset: [] });
+    made(doc, PdfChange.resetPageBoxes(page, PdfLiveChanges.pageEntry(doc, page))!);
+    expect(PdfLiveChanges.pageBoxes(doc).size).toBe(0);
+    made(doc, PdfChange.setPageBoxes(page, PdfLiveChanges.pageEntry(doc, page), boxes)!);
+    made(doc, resized!);
+    expect(PdfLiveChanges.pageEntry(doc, page)).toBeNull();
+  });
+
   it('reads a box that is none as the file’s own', () => {
     const doc = PdfLiveChanges.load();
     made(doc, { root: 'pages', id: page, put: { crop: [0, 0, 1, 1], bleed: 'wide' } });

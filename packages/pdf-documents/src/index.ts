@@ -17,7 +17,9 @@ export { PageOrder, type InsertedPage, type PagePlace, type RankedPage } from '.
 export { PageSource } from './page-source';
 export {
   PAGE_BOX_KINDS,
+  PAGE_BOXES_HELD,
   PageBoxes,
+  type PageBoxHeld,
   type PageBoxKind,
   type PageBoxSet,
   type PageMargins,

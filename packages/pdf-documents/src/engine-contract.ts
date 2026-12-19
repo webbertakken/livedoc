@@ -134,10 +134,12 @@ export type Outline = {
 
 /**
  * How the pages shown stand where the live changes say (organising-pages.md "Rotating, cropping and resizing"): each
- * page's turn and its crop box, by name; a page neither names stands as the file has it.
+ * page's turn, sheet and crop box, by name; a page neither names stands as the file has it.
  */
 export type PagesStanding = {
   readonly turns?: ReadonlyMap<PageName, PageInfo['rotation']>;
+  /** Each page's sheet, its media box, set by a resize. */
+  readonly sheets?: ReadonlyMap<PageName, Box>;
   readonly crops?: ReadonlyMap<PageName, Box>;
 };
 

@@ -17,7 +17,7 @@ import {
 import { FieldBehaviour } from '../field-scripts';
 import type { FieldValue } from '../field-value';
 import type { Box, Mark } from '../mark';
-import type { PageBoxKind, PageBoxSet } from '../page-boxes';
+import type { PageBoxHeld, PageBoxSet } from '../page-boxes';
 import { MarkOrder } from '../mark-order';
 import { PageName } from '../page-name';
 import { PageOrder, type PagePlace } from '../page-order';
@@ -184,7 +184,8 @@ function turn(pages: Pages, turns: BakeChanges['turns']): number {
 }
 
 // The key each box is written under (organising-pages.md "In the file").
-const BOX_KEYS: Readonly<Record<PageBoxKind, string>> = {
+const BOX_KEYS: Readonly<Record<PageBoxHeld, string>> = {
+  media: 'MediaBox',
   crop: 'CropBox',
   trim: 'TrimBox',
   bleed: 'BleedBox',
@@ -200,7 +201,7 @@ function setBoxes(pages: Pages, boxes: NonNullable<BakeChanges['boxes']>): numbe
       lost += 1;
       continue;
     }
-    for (const [kind, box] of Object.entries(set) as [PageBoxKind, Box][])
+    for (const [kind, box] of Object.entries(set) as [PageBoxHeld, Box][])
       page.dict.set(BOX_KEYS[kind], new PdfArray(box.map((n) => PdfNumber.of(n))));
   }
   return lost;

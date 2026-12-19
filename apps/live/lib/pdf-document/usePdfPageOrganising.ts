@@ -1,7 +1,7 @@
 'use client';
 
 // Organising pages on a PDF's surface (docs/specs/035-pdf-documents/organising-pages.md): moving, deleting, turning,
-// cropping, inserting and duplicating, cut, copy and paste, each an Editor's in Editing, composed into the Pages menu's actions
+// cropping, resizing, inserting and duplicating, cut, copy and paste, each an Editor's in Editing, composed into the Pages menu's actions
 // and what the thumbnails do; and the organise view, whose selection the Pages menu takes while it is open.
 import { useMemo } from 'react';
 import type { NamedPlace, PageName } from '@livedoc/pdf-documents';
@@ -10,6 +10,7 @@ import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { usePdfOrganiseView, type PdfOrganiseView } from './usePdfOrganiseView';
 import { usePdfPageClipboard } from './usePdfPageClipboard';
 import { usePdfPageCrops, type PdfPageCrops } from './usePdfPageCrops';
+import { usePdfPageResizes, type PdfPageResizes } from './usePdfPageResizes';
 import { usePdfPageDeletes, type PdfPageDeletes } from './usePdfPageDeletes';
 import { usePdfPageInserts, type PdfPageInserts } from './usePdfPageInserts';
 import { usePdfPageMoves, type PdfPageMoves } from './usePdfPageMoves';
@@ -23,6 +24,7 @@ export type PdfPageOrganising = {
   readonly deletes: PdfPageDeletes;
   readonly turns: PdfPageTurns;
   readonly crops: PdfPageCrops;
+  readonly resizes: PdfPageResizes;
   readonly inserts: PdfPageInserts;
   readonly organise: PdfOrganiseView;
   /** The Pages menu's actions. */
@@ -60,6 +62,7 @@ export function usePdfPageOrganising({
   const deletes = usePdfPageDeletes({ ready, editing, page, author, places, onLanded, chosen });
   const turns = usePdfPageTurns({ ready, editing, page, chosen });
   const crops = usePdfPageCrops({ ready, editing, page, chosen });
+  const resizes = usePdfPageResizes({ ready, editing, page, chosen });
   const inserts = usePdfPageInserts({ ready, editing, page, onLanded, chosen });
   const move = moves.canMove ? moves.move : null;
   const duplicate = inserts.canInsert ? inserts.duplicate : null;
@@ -71,6 +74,7 @@ export function usePdfPageOrganising({
       ...deletes.actions,
       ...turns.actions,
       ...crops.actions,
+      ...resizes.actions,
       ...inserts.actions,
     }),
     [
@@ -79,6 +83,7 @@ export function usePdfPageOrganising({
       deletes.actions,
       turns.actions,
       crops.actions,
+      resizes.actions,
       inserts.actions,
     ],
   );
@@ -91,5 +96,5 @@ export function usePdfPageOrganising({
     }),
     [move, duplicate, deletes.canDelete, deletes.remove, inserts.canInsert, clipboard],
   );
-  return { moves, deletes, turns, crops, inserts, organise, actions, thumbnails };
+  return { moves, deletes, turns, crops, resizes, inserts, organise, actions, thumbnails };
 }

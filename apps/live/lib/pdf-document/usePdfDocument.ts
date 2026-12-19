@@ -259,18 +259,24 @@ export function usePdfDocument(
       const storedNames: readonly PageName[] = opened.pages.map(({ name }) => name);
       const storedTurns = new Map(opened.pages.map(({ name, rotation }) => [name, rotation]));
       let pages: readonly PageInfo[] = opened.pages;
-      // The crop boxes the engine was last handed, by page name.
+      // The sheets and crop boxes the engine was last handed, by page name.
+      let sheetsShown: ReadonlyMap<PageName, Box> = new Map();
       let cropsShown: ReadonlyMap<PageName, Box> = new Map();
+      const sameBoxes = (a: ReadonlyMap<PageName, Box>, b: ReadonlyMap<PageName, Box>) =>
+        a.size === b.size && [...a].every(([name, box]) => PageBoxes.same(b.get(name), box));
+      const boxesOf = (doc: PdfLiveBinding['doc'], kind: 'media' | 'crop') =>
+        new Map(
+          [...PdfLiveChanges.pageBoxes(doc)].flatMap(([name, set]) =>
+            set[kind] ? [[name, set[kind]] as const] : [],
+          ),
+        );
       let arranging: Promise<void> = Promise.resolve();
       const arrangeFor = (doc: PdfLiveBinding['doc']): Promise<void> =>
         (arranging = arranging.then(async () => {
           const wanted = PdfLiveChanges.pageOrder(doc, storedNames);
           const turns = PdfLiveChanges.pageTurns(doc);
-          const crops = new Map(
-            [...PdfLiveChanges.pageBoxes(doc)].flatMap(([name, { crop }]) =>
-              crop ? [[name, crop] as const] : [],
-            ),
-          );
+          const sheets = boxesOf(doc, 'media');
+          const crops = boxesOf(doc, 'crop');
           // organising-pages.md "In the file": the inserted pages the engine writes into the file it shows.
           const inserted = PdfLiveChanges.insertedPages(doc, storedNames);
           const same =
@@ -280,16 +286,17 @@ export function usePdfDocument(
                 pages[at]?.name === name &&
                 pages[at].rotation === (turns.get(name) ?? storedTurns.get(name) ?? 0),
             ) &&
-            crops.size === cropsShown.size &&
-            [...crops].every(([name, crop]) => PageBoxes.same(cropsShown.get(name), crop));
+            sameBoxes(sheets, sheetsShown) &&
+            sameBoxes(crops, cropsShown);
           if (cancelled || same) return;
-          const now = await client.arrangePages(wanted, { turns, crops }, inserted);
+          const now = await client.arrangePages(wanted, { turns, sheets, crops }, inserted);
           if (cancelled) return;
           if (!now) {
             debugLog(`[pdf] pages-refused reason=arrange count=${wanted.length}`);
             return;
           }
           pages = now;
+          sheetsShown = sheets;
           cropsShown = crops;
           // Each page is drawn again where it now stands: a draw asked before the move would show another page.
           drawer = pdfPageDrawer(client);

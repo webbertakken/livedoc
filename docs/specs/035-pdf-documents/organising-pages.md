@@ -8,7 +8,7 @@ the file by Pages > Rotate, shown and baked turned; duplicating the page in view
 ⌥ drop; inserting a blank page by Pages > Insert ▸ Blank page or ⌘⌥B; cutting, copying and pasting pages on the
 thumbnails; reversing every page's order by Pages > Reverse order; the organise view, its selection and its toolbar,
 the Pages menu taking the selection; cropping by Pages > Crop… and the organise view's Crop: margins, Remove white
-margins, Reset and Advanced's boxes, shown and baked; the Crop tool. The Thumbnails panel widened into the grid, moving
+margins, Reset and Advanced's boxes, shown and baked; the Crop tool; Resize, the content kept at its size and centred. The Thumbnails panel widened into the grid, moving
 and copying between two PDF documents, and everything else below are not built.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
@@ -164,6 +164,19 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   the sheet; those cropped off are hidden with it.
 - **Resize** sets the page size (a standard size or a custom one, 3 to `PDF_MAX_PAGE_POINTS` points a side): the
   content is scaled to fit or kept at its size and centred, as chosen.
+- Pages > Resize…, and Resize in the organise view's toolbar, open **Resize pages** `(default)`: **Size**, one of A3,
+  A4, A5, Letter, Legal, Tabloid and Custom, chosen first as the first page it acts on stands, Custom where it is
+  none of them; **Width** and **Height** in millimetres, to a tenth, typed under Custom and shown for the others;
+  **Portrait** or **Landscape**, swapping them; **Apply to**, as Crop pages has it; the words "The content keeps its
+  size, centred on the page."; and **Resize** and **Cancel**.
+- A size is as the page is shown, its turn applied. Resize gives each page a sheet and a crop box of that size,
+  centred on the box it was shown within: the content keeps its size and place on the page, cut where the page is
+  smaller and white around it where larger. Marks, text and objects stay where they were on the content. Reset in
+  Crop pages gives the page its own sheet back too.
+- **Scale to fit** is not built: it is asked of Webber `(default)`.
+- A resize is one undo step, said politely ("Page 3 resized.", "12 pages resized.") `(default)`, the view staying on
+  its page. A side outside 1.1 to 5,080 mm (`PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS`) reads "A page's sides
+  are 1.1 to 5,080 mm." under its field; nothing is resized.
 - The trim, bleed and art boxes are kept as the file has them and set only under **Advanced** in the Crop dialog.
 - **Advanced** `(default)`, a disclosure in Crop pages, holds **Box**: Crop (chosen first), Trim, Bleed or Art. The
   margins then set the box chosen, filled with that box's as it stands, the crop box's where the file has none, and
@@ -231,7 +244,7 @@ Pages > Split makes several new PDF documents from this one, which is unchanged:
   renamed as "Moving and duplicating" says, their widgets' appearances copied with them.
 - A tagged file keeps each page's structure with the page; a deleted page takes its own with it
   ([Accessibility](accessibility.md#what-a-written-file-keeps)).
-- A page's boxes set here are written as its `CropBox`, `TrimBox`, `BleedBox` and `ArtBox`, each in place of the
+- A page's boxes set here are written as its `MediaBox`, `CropBox`, `TrimBox`, `BleedBox` and `ArtBox`, each in place of the
   file's own, inherited or not; a box not set here is left as the file has it.
 - A file with certificate signatures is changed only after the warning of
   [Signing](signing.md#changes-after-a-signature).
@@ -289,7 +302,7 @@ Labelled|Reversed>`,
   - `[pdf] pages-chosen by=<range|box|all> count=<n>` as the field, a box or ⌘A selects pages;
   - `[pdf] pages-range-refused reason=<not-a-range|no-page>` for a range the field cannot take;
   - `[pdf] pages op=<op> count=<n>`, `op` one of `move`, `delete`, `rotate`, `duplicate`, `insert`, `reverse`, `crop`,
-    `crop-white`, `crop-reset`, `box`; a
+    `crop-white`, `crop-reset`, `box`, `resize`; a
     paste is the move or the duplicate it makes;
   - `[pdf] pages-refused reason=<reason>`: `last-page` for deleting every page, `too-many` past `PDF_MAX_PAGES`,
     `nothing-held` for a paste with nothing to put, `too-little` for margins that leave too little of a page;
@@ -322,6 +335,7 @@ Labelled|Reversed>`,
 | The result would be too large  | "These pages would make a file of 141 MB, more than LiveDoc holds for one file." |
 | Move to… names no page         | "There is no page 40. This PDF has 14 pages." `(default)`                        |
 | Margins leave too little       | "These margins leave too little of page 3." `(default)`                          |
+| A page side out of bounds      | "A page's sides are 1.1 to 5,080 mm." `(default)`                                |
 | A margin that is no number     | "Margins are numbers of millimetres, 0 or more." `(default)`                     |
 | Past the most pages a PDF has  | "A PDF holds at most 100,000 pages." `(default)`                                 |
 | A paste with nothing held      | "Cut a page or copy one first." `(default)`                                      |

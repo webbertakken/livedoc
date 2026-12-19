@@ -38,6 +38,7 @@ describe('PageBoxes.parse', () => {
       }),
     ).toEqual({ crop: [10, 10, 300, 400], art: [0, 0, 100, 100] });
     expect(PageBoxes.parseSet({ rank: 'x' })).toEqual({});
+    expect(PageBoxes.parseSet({ media: [0, 0, 595, 842] })).toEqual({ media: [0, 0, 595, 842] });
   });
 });
 
@@ -97,5 +98,22 @@ describe('PageBoxes margins', () => {
     expect(PageBoxes.same([0, 0, 1, 2], [0, 0, 1, 3])).toBe(false);
     expect(PageBoxes.same(undefined, [0, 0, 1, 2])).toBe(false);
     expect(PageBoxes.same(undefined, undefined)).toBe(true);
+  });
+});
+
+// organising-pages.md "Rotating, cropping and resizing": Resize keeps the content at its size, centred.
+describe('PageBoxes.resized', () => {
+  it('centres a box of the size as shown on the box the page was shown within', () => {
+    expect(PageBoxes.resized([0, 0, 600, 800], [400, 500], 0)).toEqual([100, 150, 500, 650]);
+    // Turned a quarter: the size shown is across the sheet's height.
+    expect(PageBoxes.resized([0, 0, 600, 800], [400, 500], 90)).toEqual([50, 200, 550, 600]);
+    expect(PageBoxes.resized([0, 0, 600, 800], [800, 1000], 270)).toEqual([-200, 0, 800, 800]);
+  });
+
+  it('makes no box of a side out of bounds, or out of reach', () => {
+    expect(PageBoxes.resized([0, 0, 600, 800], [PDF_MIN_PAGE_POINTS - 1, 500], 0)).toBeNull();
+    expect(PageBoxes.resized([0, 0, 600, 800], [500, PDF_MAX_PAGE_POINTS + 1], 0)).toBeNull();
+    const far = PDF_MAX_COORDINATE - 100;
+    expect(PageBoxes.resized([far, 0, far + 10, 10], [1000, 1000], 0)).toBeNull();
   });
 });

@@ -1942,6 +1942,7 @@ export const PDF_PAGES_CHANGED = chart(
       'Pages.WhiteMarginsRemoved',
       'Pages.CropReset',
       'Pages.BoxSet',
+      'Pages.Resized',
     ],
     rising: 'good',
   },
