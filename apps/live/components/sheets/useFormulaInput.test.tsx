@@ -9,6 +9,7 @@ import { track } from '@/lib/telemetry';
 import { makeSheet, renderSheet, type SheetHarness } from './sheet-ui-test-utils';
 import { SheetCellEditor } from './SheetCellEditor';
 import { functionHelpCompact, functionHelpHidden } from './function-help-pref';
+import { formulaPreviewHidden } from './formula-preview-pref';
 import type { SheetActions } from './useSheetActions';
 import type { FormulaInput } from './useFormulaInput';
 import { writeSheetSuggestionControl } from '@/lib/spreadsheet/sheet-suggestion-controls';
@@ -228,6 +229,26 @@ describe('the formula input', () => {
     key('ArrowRight');
     expect(h.ctl().editing).toBeNull();
     expect(h.value('B2')).toBe('x');
+  });
+
+  it('previews what a formula gives, hidden and shown again by F9 (D816)', () => {
+    show(h);
+    edit('type', '=');
+    const preview = () => screen.queryByLabelText('Result preview');
+    expect(preview()).toBeNull();
+    fireEvent.change(editor(), { target: { value: '=LEN(B2', selectionStart: 7 } });
+    expect(preview()?.textContent).toBe('3');
+    key('F9');
+    expect(preview()).toBeNull();
+    expect(formulaPreviewHidden()).toBe(true);
+    key('F9');
+    expect(preview()?.textContent).toBe('3');
+    fireEvent.change(editor(), { target: { value: '=1/0', selectionStart: 4 } });
+    expect(preview()?.textContent).toBe('#DIV/0!');
+    fireEvent.change(editor(), { target: { value: 'plain', selectionStart: 5 } });
+    key('F9');
+    expect(preview()).toBeNull();
+    expect(formulaPreviewHidden()).toBe(false);
   });
 
   it('does nothing with an arrow where a formula has no place for a reference', () => {

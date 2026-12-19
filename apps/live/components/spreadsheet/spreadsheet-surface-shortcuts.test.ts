@@ -88,6 +88,7 @@ const HEARD: Record<string, (press: Press, platform: OfficePlatform) => unknown>
   'full-or-compact-formula-help': formulaKey,
   'resize-formula-bar': formulaKey,
   'formula-range-selection': formulaKey,
+  'formula-result-previews': formulaKey,
   'cycle-focus': (press, platform) => regionStep(keyEvent(press), platform),
   // A selected comment's card hears its own keys (review.md "In the grid").
   'reply-to-current-comment': threadCardKey,
@@ -111,6 +112,8 @@ const EXPECTED: Record<string, unknown[]> = {
   // surface.md "Formula bar" (D815); grid-and-editing.md "Formulas" (D814).
   'resize-formula-bar': ['barTaller', 'barShorter'],
   'formula-range-selection': ['rangeSelection'],
+  // grid-and-editing.md "Formulas" (D816).
+  'formula-result-previews': ['previews'],
   find: [{ kind: 'find', replace: false }],
   'find-and-replace': [{ kind: 'find', replace: true }],
   'fill-range': [{ kind: 'fillRange' }],

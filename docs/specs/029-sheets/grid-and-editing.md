@@ -83,6 +83,11 @@ Ctrl+Alt+Shift+M moves focus out of the grid to the toolbar (default, D137).
   reference into a range; off, they move the caret through the text. It starts on in an edit begun by typing over a
   cell and off in one begun by Enter, F2, a double-click or the formula bar, and F2 or Ctrl+E in a formula switches
   it for the rest of the edit, as Google's does; in a draft that is no formula the keys do nothing (default, D814).
+- **Result preview**: while a formula is typed, a small box above the cell (in the formula bar, at its right end)
+  shows what the formula gives now, drawn in the cell's format: an array its top-left value, an error its code. A
+  draft that cannot be read yet is tried with its open quote and brackets closed, and shows nothing if it still
+  cannot. It is worked out as Custom Formula Is is, keeping no value and no dependency. F9 in a formula hides it and
+  shows it again; the choice is the person's, kept in their browser, shown at first (default, D816).
 - Ctrl+Shift+Enter wraps the formula in `ARRAYFORMULA`: `=A1:A3*2` becomes `=ARRAYFORMULA(A1:A3*2)`, the edit kept
   open with the caret at its end. A formula wrapped already, or a draft that is no formula, is saved as Ctrl+Enter
   saves it (default, D140).

@@ -274,6 +274,8 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   cells only, left-aligned (default).
 - **D814** Range selection in a formula's edit: On when begun by typing, off otherwise; F2 or Ctrl+E switches it for the
   edit, a formula's only; on in the formula bar too, pointing from the active cell (default).
+- **D816** The formula result preview: Shown at first, F9 hides it for the person in their browser; the cell's format;
+  an array's top-left value; a draft tried with its open quote and brackets closed (default).
 - **D142** Paste Special › Transposed: Once, never repeated over a larger selection; formulas shift by where each
   cell lands (default).
 - **D143** Pasting rules: Those over the copied cells, cut to them, as new rules; a custom formula shifts, a
