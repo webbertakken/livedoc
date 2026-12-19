@@ -95,7 +95,7 @@ export function BookmarkMoreButton({
 }
 
 const BAR_BUTTON =
-  'touch-target relative flex h-row items-center gap-1 rounded-full border border-(--office-line) px-3 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
+  'touch-target relative flex h-row shrink-0 items-center gap-1 rounded-full whitespace-nowrap border border-(--office-line) px-3 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
 /**
  * The bar above the tree: Add bookmark, in Editing; and Expand all, or Collapse all once every bookmark is unfolded,
@@ -109,6 +109,7 @@ export function BookmarkTreeBar({
   fold: { readonly allOpen: boolean; readonly onToggle: () => void } | null;
 }) {
   if (!add && !fold) return null;
+  const foldLabel = fold?.allOpen ? PDF_BOOKMARK_COPY.collapseAll : PDF_BOOKMARK_COPY.expandAll;
   return (
     <div className="flex items-center gap-2 px-2 py-2">
       {add ? (
@@ -121,17 +122,19 @@ export function BookmarkTreeBar({
       ) : null}
       <span className="flex-1" />
       {fold ? (
-        <button
-          type="button"
-          onClick={fold.onToggle}
-          className={BAR_BUTTON}
-          data-pdf-bookmark-fold-all=""
-        >
-          <Glyph size={16} units={24}>
-            <Prims prims={fold.allOpen ? lucideFoldVertical : lucideUnfoldVertical} />
-          </Glyph>
-          {fold.allOpen ? PDF_BOOKMARK_COPY.collapseAll : PDF_BOOKMARK_COPY.expandAll}
-        </button>
+        <Tooltip label={foldLabel}>
+          <button
+            type="button"
+            aria-label={foldLabel}
+            onClick={fold.onToggle}
+            className="touch-target relative flex size-row shrink-0 items-center justify-center rounded-full text-(--office-icon) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+            data-pdf-bookmark-fold-all=""
+          >
+            <Glyph size={16} units={24}>
+              <Prims prims={fold.allOpen ? lucideFoldVertical : lucideUnfoldVertical} />
+            </Glyph>
+          </button>
+        </Tooltip>
       ) : null}
     </div>
   );
