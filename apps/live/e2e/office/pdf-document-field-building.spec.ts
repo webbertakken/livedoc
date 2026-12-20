@@ -855,3 +855,44 @@ test('fields are detected on a flat form and added', async ({ page, pageErrors }
   expect(written).not.toContain('(Tick box 2)');
   expectNoPageErrors(pageErrors);
 });
+
+// Preview (building-fields.md "The field tools": Preview): P shows the page as it fills, no dashed box, the field built
+// filled by a press; Preview fields again shows building as it was, and the value is kept.
+test('fields are previewed while building', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Preview.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  const box = page.getByRole('button', { name: 'Text field: Text 1' });
+  await expect(box).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // The field just made holds the focus: P reaches the surface.
+  await page.keyboard.press('p');
+  await expect(box).toHaveCount(0);
+  const field = page.getByRole('textbox', { name: 'Text 1', exact: true });
+  await field.click();
+  await field.fill('Ada');
+  await field.press('Enter');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-preview.png'),
+    animations: 'disabled',
+  });
+  await (await officeMenuItem(page, ['Tools', 'Preview fields'])).click();
+  await expect(box).toBeVisible();
+  await expect(field).toHaveCount(0);
+  // Previewed again, the value filled is kept.
+  await (await officeMenuItem(page, ['Tools', 'Preview fields'])).click();
+  await expect(field).toHaveValue('Ada');
+  expectNoPageErrors(pageErrors);
+});

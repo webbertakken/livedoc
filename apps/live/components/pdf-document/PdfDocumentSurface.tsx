@@ -60,6 +60,7 @@ import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { usePdfFieldBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import { usePdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrder';
 import { usePdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
+import { usePdfFieldPreview } from '@/lib/pdf-document/usePdfFieldPreview';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
 import { usePdfPagesOut } from '@/lib/pdf-document/usePdfPagesOut';
@@ -876,12 +877,14 @@ export function PdfDocumentSurface({
     }),
     [fields.listing, fieldBuilding.reorder, calculation, detection, goToPage],
   );
+  // building-fields.md "The field tools": Preview shows the pages as they fill, building drawn over none of them.
+  const fieldPreview = usePdfFieldPreview(fieldBuilding.building !== null);
   const pageBuilding = useMemo(() => {
-    const building = fieldBuilding.building;
+    const building = fieldPreview.previewing ? null : fieldBuilding.building;
     if (!building || !detection?.open) return building;
     const at = new Map((ready?.pages ?? NO_PAGES).map(({ name }, index) => [name, index]));
     return { ...building, proposed: (page: PageName) => detection.onPage(at.get(page) ?? -1) };
-  }, [fieldBuilding.building, detection, ready?.pages]);
+  }, [fieldBuilding.building, fieldPreview.previewing, detection, ready?.pages]);
   // building-fields.md "Arranging fields": Copy and paste of the fields built selected, in Editing.
   const fieldClipboard = usePdfFieldClipboard({
     live: ready,
@@ -946,6 +949,7 @@ export function PdfDocumentSurface({
       ...backgrounds.actions,
       ...embeddedFiles.actions,
       ...fieldBuilding.actions,
+      ...fieldPreview.actions,
       ...fieldClipboard.actions,
     },
     turns: markTurns,
@@ -992,7 +996,8 @@ export function PdfDocumentSurface({
     if (reading.onKey(event)) return;
     if (fields.onKey(event)) return;
     if (fieldClipboard.onKey(event)) return;
-    if (fieldBuilding.onKey(event)) return;
+    if (fieldPreview.onKey(event)) return;
+    if (!fieldPreview.previewing && fieldBuilding.onKey(event)) return;
     if (keyPlacing.onKey(event)) return;
     if (pageOrganising.crops.onKey(event)) return;
     tools.onKey(event);

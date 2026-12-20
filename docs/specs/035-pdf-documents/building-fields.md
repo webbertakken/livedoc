@@ -69,6 +69,11 @@ the toolbar shows the field tools, and the Fields panel lists them in tab order.
   ([In the file](#in-the-file)), so each is drawn, listed in the Fields panel and filled in Reviewing as any field.
 - A field past `PDF_MAX_FIELDS` built here is refused: `[pdf] field-refused reason=limit`.
 - **Preview** (P) shows the fields as a person filling will meet them, without leaving Editing.
+- **Preview** `(default)`: while building, Tools > **Preview fields** and P show the pages as a person filling meets
+  them: no dashed box, name or number, every field filled by a press as Editing fills it, a value filled kept as any
+  value is. Preview fields again, P, Escape, or building turned off ends it; building stays on.
+- Preview fields is checked while previewing; the field tools and the arrange keys wait until it ends, and a press on
+  a field fills it. `[pdf] field-preview state=<on|off>`.
 - Barcode fields are left out ([Parity matrix](parity-matrix.md#left-out)).
 
 ## Detecting fields
