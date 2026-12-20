@@ -227,6 +227,26 @@ export class ReaderFile {
     return this.cut(read, most);
   }
 
+  /** The file as the reader holds it, written whole; throws where the reader does not write it. */
+  writtenWhole(): Uint8Array<ArrayBuffer> {
+    const { p } = this;
+    const writer = p.PDFiumExt_OpenFileWriter();
+    try {
+      if (!p.PDFiumExt_SaveAsCopy(this.doc, writer))
+        throw new Error('the reader did not write the file');
+      const size = p.PDFiumExt_GetFileWriterSize(writer);
+      const buffer = this.alloc(size);
+      try {
+        p.PDFiumExt_GetFileWriterData(writer, buffer, size);
+        return this.heap.slice(buffer, buffer + size);
+      } finally {
+        this.free(buffer);
+      }
+    } finally {
+      p.PDFiumExt_CloseFileWriter(writer);
+    }
+  }
+
   withPage<T>(index: number, read: (page: number) => T): T | null {
     if (!this.doc || !Number.isInteger(index) || index < 0 || index >= this.count) return null;
     const page = this.p.FPDF_LoadPage(this.doc, index);

@@ -1993,3 +1993,73 @@ export const hiddenInformationPdf = (): Uint8Array<ArrayBuffer> =>
     ],
     '/Info 15 0 R',
   );
+
+/** The words `hiddenPagesPdf` draws, by what each is. */
+export const HIDDEN_PAGE_WORDS = {
+  shown: 'Lease',
+  invisible: 'Ghost',
+  white: 'Snow',
+  offPage: 'Faraway',
+  covered: 'Covered',
+  overlapped: 'Partly',
+  recognised: 'Scanned',
+} as const;
+
+const HIDDEN_PICTURE = hiddenStream(
+  '/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8',
+  'x',
+);
+
+/**
+ * Two pages holding every row of Remove hidden information drawn on pages (redaction-and-protection.md "What each row
+ * reads and removes"). Page one, shown within 0 to 150 points across: a shown line; invisible, white, off-page and
+ * covered text; text a later square overlaps; three squares off the shown page, one wholly, one its clip leaves
+ * nothing of, one its clip leaves wholly off; a square in the shown layer "Plan" and one in "Notes", which is off, as
+ * are a picture and a mark naming "Notes" themselves, beside a mark in none; and a membership that is off, "not Plan",
+ * drawing a square. Page two is a scan: one picture, and its recognised text invisible.
+ */
+export function hiddenPagesPdf(): Uint8Array<ArrayBuffer> {
+  const w = HIDDEN_PAGE_WORDS;
+  const font = '/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>';
+  const one = [
+    `BT /F1 12 Tf 20 100 Td (${w.shown}) Tj ET`,
+    `BT /F1 12 Tf 3 Tr 20 150 Td (${w.invisible}) Tj ET`,
+    `BT /F1 12 Tf 1 1 1 rg 20 50 Td (${w.white}) Tj ET`,
+    `BT /F1 12 Tf 160 100 Td (${w.offPage}) Tj ET`,
+    `BT /F1 8 Tf 20 20 Td (${w.covered}) Tj ET`,
+    'q 100 0 0 30 10 10 cm /Im1 Do Q',
+    `BT /F1 12 Tf 80 60 Td (${w.overlapped}) Tj ET`,
+    '0 0 0 rg 100 55 70 20 re f',
+    '160 160 20 20 re f',
+    '0 0 10 10 re W n 50 120 20 20 re f',
+    '0 0 200 200 re W n 155 150 10 10 re f',
+    '/OC /Plan BDC 0 1 0 rg 20 180 10 10 re f EMC',
+    '/OC /Notes BDC 0 0 1 rg 40 180 10 10 re f EMC',
+    '/OC /NotPlan BDC 1 0 0 rg 60 180 10 10 re f EMC',
+    'q 10 0 0 10 80 180 cm /Im2 Do Q',
+  ]
+    .map((line) => `q ${line} Q`)
+    .join('\n');
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [5 0 R 6 0 R] /D << /Order [5 0 R 6 0 R] /OFF [6 0 R] >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R 9 0 R] /Count 2 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /CropBox [0 0 150 200] /Contents 4 0 R /Annots [11 0 R 12 0 R] ` +
+      `/Resources << ${font} /XObject << /Im1 7 0 R /Im2 8 0 R >> ` +
+      '/Properties << /Plan 5 0 R /Notes 6 0 R /NotPlan << /Type /OCMD /VE [/Not 5 0 R] >> >> >> >>',
+    hiddenStream('', one),
+    '<< /Type /OCG /Name (Plan) >>',
+    '<< /Type /OCG /Name (Notes) >>',
+    HIDDEN_PICTURE,
+    hiddenStream(
+      '/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /OC 6 0 R',
+      'y',
+    ),
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 10 0 R /Resources << ${font} /XObject << /Im1 7 0 R >> >> >>`,
+    hiddenStream(
+      '',
+      `q 200 0 0 200 0 0 cm /Im1 Do Q BT /F1 12 Tf 3 Tr 20 100 Td (${w.recognised}) Tj ET`,
+    ),
+    '<< /Type /Annot /Subtype /Square /Rect [20 20 40 40] /OC 6 0 R >>',
+    '<< /Type /Annot /Subtype /Circle /Rect [20 20 40 40] >>',
+  ]);
+}

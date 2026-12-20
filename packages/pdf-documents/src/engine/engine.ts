@@ -39,7 +39,7 @@ import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
 import { protectFile, readProtection } from './protect-file';
-import { findHidden, removeHidden } from './hidden-information-file';
+import { findHidden, removeHidden } from './remove-hidden';
 import { HiddenInformation } from '../hidden-information';
 import { compareTexts } from '../compare-texts';
 import { compareWholeTexts } from '../compare-whole';
@@ -1003,7 +1003,7 @@ export function pdfEngineOver(
       return written;
     },
     findHidden: async (bytes) => {
-      const found = await findHidden(bytes, password);
+      const found = await findHidden(pdfium, bytes, password);
       log(
         found
           ? `[pdf] hidden-found kinds=${HiddenInformation.kindsFound(found)}`
@@ -1012,7 +1012,7 @@ export function pdfEngineOver(
       return found;
     },
     removeHidden: async (bytes, removal) => {
-      const removed = await removeHidden(bytes, removal, password);
+      const removed = await removeHidden(pdfium, bytes, removal, password);
       log(
         removed
           ? `[pdf] hidden-removed kinds=${removed.kinds.length}`

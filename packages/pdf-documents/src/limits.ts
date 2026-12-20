@@ -669,3 +669,6 @@ export const PDF_COMPARE_REPORT_MAX_SHEETS = 200;
 export const PDF_PASSWORD_MAX_BYTES = 127;
 /** (default) Pages a row of Remove hidden information names, then "and n more" (redaction-and-protection.md). 1 to 50. */
 export const PDF_HIDDEN_PAGES_LISTED = 10;
+/** (default) Text is white where each channel of its colour is at least this: 0.98 of white (redaction-and-protection.md
+ *  "What each row reads and removes"). 240 to 255. */
+export const PDF_HIDDEN_WHITE_LEVEL = 250;

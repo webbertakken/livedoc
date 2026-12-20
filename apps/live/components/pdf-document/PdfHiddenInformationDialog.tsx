@@ -6,6 +6,7 @@
 // consequences before the buttons; Remove dimmed while nothing is ticked, focus on Cancel.
 import { useId, useState } from 'react';
 import {
+  HIDDEN_KINDS,
   HiddenInformation,
   type HiddenFound,
   type HiddenKind,
@@ -16,7 +17,6 @@ import {
   foundText,
   HIDDEN_COPY as COPY,
   HIDDEN_ROWS,
-  HIDDEN_ROWS_SHOWN,
   pagesText,
 } from '@/lib/pdf-document/pdf-hidden-information';
 import type { PdfHiddenRemoving } from '@/lib/pdf-document/usePdfHiddenInformation';
@@ -44,7 +44,7 @@ function HiddenRows({
   );
   const [marks, setMarks] = useState<HiddenMarksRemoval>('remove');
   const [keepTitle, setKeepTitle] = useState(true);
-  const chosen = HIDDEN_ROWS_SHOWN.filter((kind) => ticked.has(kind));
+  const chosen = HIDDEN_KINDS.filter((kind) => ticked.has(kind));
   const toggle = (kind: HiddenKind, on: boolean) => {
     const next = new Set(ticked);
     if (on) next.add(kind);
@@ -65,7 +65,7 @@ function HiddenRows({
       }}
     >
       <div className="grid max-h-[60vh] min-h-0 gap-3 overflow-y-auto pe-1" data-pdf-hidden="">
-        {HIDDEN_ROWS_SHOWN.map((kind) => {
+        {HIDDEN_KINDS.map((kind) => {
           const finding = found[kind];
           const named = HiddenInformation.pagesNamed(finding);
           const where = pagesText(named.pages, named.more);
@@ -73,7 +73,10 @@ function HiddenRows({
           return (
             <fieldset key={kind} className="grid gap-1" disabled={busy} data-pdf-hidden-row={kind}>
               <div className={`${PAGES_OPTION} items-start`}>
-                {listedOnly ? null : (
+                {listedOnly ? (
+                  // No tick: the room a tick takes keeps the name in line with the others.
+                  <span aria-hidden="true" className={PAGES_RADIO} />
+                ) : (
                   <input
                     id={`${rowId}-${kind}`}
                     type="checkbox"
@@ -85,7 +88,11 @@ function HiddenRows({
                   />
                 )}
                 <div className="grid">
-                  <label htmlFor={`${rowId}-${kind}`}>{HIDDEN_ROWS[kind].name}</label>
+                  {listedOnly ? (
+                    <span>{HIDDEN_ROWS[kind].name}</span>
+                  ) : (
+                    <label htmlFor={`${rowId}-${kind}`}>{HIDDEN_ROWS[kind].name}</label>
+                  )}
                   <span id={`${rowId}-${kind}-note`} className={NOTE}>
                     {foundText(finding.count)}
                     {where ? `. ${where}` : ''}. {HIDDEN_ROWS[kind].does}

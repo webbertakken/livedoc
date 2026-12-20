@@ -6,12 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { HiddenKind } from '../hidden-information';
 import { hiddenInformationPdf, textPdf } from '../testing/fixtures';
 import { readSecurity } from './properties-tabs-file';
-import {
-  findFileHidden,
-  findHidden,
-  removeFileHidden,
-  removeHidden,
-} from './hidden-information-file';
+import { findFileHidden, removeFileHidden } from './hidden-information-file';
 import { openWriter } from './writer';
 
 const busyPdf = hiddenInformationPdf;
@@ -137,34 +132,5 @@ describe('removeFileHidden', () => {
     expect(subtypesOf(pdf)).toHaveLength(6);
     expect(pdf.getTitle()).toBe('Lease');
     expect(pdf.getPages()[0]!.dict.get('Annots')).toBeInstanceOf(PdfArray);
-  });
-});
-
-describe('removeHidden', () => {
-  it('draws the marks into the pages where they are flattened, and writes the file whole', async () => {
-    const written = await removeHidden(
-      busyPdf(),
-      { kinds: new Set(['marks']), marks: 'flatten', keepTitle: true },
-      null,
-    );
-    if (!written) throw new Error('not written');
-    expect(written.kinds).toEqual(['marks', 'earlierSaves']);
-    expect(subtypesOf(await opened(written.bytes))).not.toContain('Highlight');
-  });
-
-  it('answers none for bytes it cannot read', async () => {
-    const removal = {
-      kinds: new Set<HiddenKind>(['metadata']),
-      marks: 'remove',
-      keepTitle: true,
-    } as const;
-    expect(await removeHidden(new Uint8Array([1, 2]), removal, null)).toBeNull();
-    expect(await findHidden(new Uint8Array([1, 2]), null)).toBeNull();
-  });
-
-  it('reads every row, those of the pages none until they are read', async () => {
-    const found = await findHidden(busyPdf(), null);
-    expect(found?.hiddenText).toEqual({ count: 0, pages: [] });
-    expect(found?.marks.count).toBe(2);
   });
 });

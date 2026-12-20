@@ -13,7 +13,7 @@ const PROBE = 1e7;
 const PROBE_BOX: Box = [-PROBE, -PROBE, PROBE, PROBE];
 
 /** The box the page is shown within now: its crop box cut to its sheet. */
-function shownBox(file: ReaderFile, page: number): Box | null {
+export function shownBox(file: ReaderFile, page: number): Box | null {
   const rect = file.alloc(16);
   try {
     // FS_RECTF: left, top, right, bottom.
