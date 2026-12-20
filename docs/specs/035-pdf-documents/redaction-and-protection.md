@@ -1,7 +1,9 @@
 # Redaction and protection
 
 **Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
-but encrypting embedded files only. Redaction and removing hidden information are not built.
+but encrypting embedded files only. Removing hidden information is built but for the rows drawn on pages (hidden
+layers, hidden text, recognised text, cropped-off content, overlapping objects), which its dialog does not list yet.
+Redaction is not built.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -66,7 +68,7 @@ starts clean instead: it never held the content):
 - **The live changes' history is cut**: version history starts again from the redacted file; undo before it is gone
   for everyone.
 - Branches of the document that hold the earlier file are listed in the dialog and are purged with it, or the
-  redaction is not applied `(default)`.
+  redaction is not applied `(default)`. Branches of a PDF document are not built yet.
 - Copies made earlier (Make a copy, a download, a repository's git history, a Drive revision) are **not** reached,
   and the dialog says so: "Copies made before now, and files already downloaded or synced, still hold the removed
   content."
@@ -92,10 +94,57 @@ counts, and removes what is ticked:
 | Unreferenced data, thumbnails, private data of other software, embedded search indexes | Removed                                                                  |
 | Links                                                                                  | Listed; removed where ticked                                             |
 
-- Each row says how many it found and shows them where they can be shown.
 - Removing follows the rules of [What applying removes](#what-applying-removes): a rewrite, the stored file
   replaced, earlier files purged, said first.
-- Accessibility content (the structure tree, alternative text) is never ticked by default.
+- Accessibility content (the structure tree, alternative text) is never a row, and never removed `(default)`.
+
+### Its dialog
+
+- The item bakes everything made here and the engine searches the bake; the dialog "Remove hidden information"
+  says "Looking for hidden information…" meanwhile `(default)`.
+- A row a kind of the table, in its order: a tick, the kind, how many were found ("3 found"), and what removing does
+  under it. A row that found nothing says "None found", its tick off and dimmed `(default)`.
+- Rows bound to pages say where, "On pages 1, 3 and 4", at most `PDF_HIDDEN_PAGES_LISTED` pages and then "and 6
+  more" `(default)`.
+- Every row that found something starts ticked, but Links, and recognised text, which start off; Overlapping objects
+  has no tick; Content of earlier saves is always removed, its tick on and dimmed `(default)`.
+- Marks and comments has a choice under it, **Remove** (the default) or **Flatten**; Metadata has **Keep the title**,
+  ticked `(default)`.
+- Before the buttons, the consequences: "What is ticked is removed from this PDF for good. The earlier file, its
+  versions and its history are deleted, for everyone. This can't be undone." and "Copies made before now, and files
+  already downloaded or synced, still hold the removed content." The primary is **Remove**, dimmed while nothing is
+  ticked; focus starts on **Cancel** `(default)`.
+- Done, the stored file is replaced, reason `hidden-removed`; Marks and comments removed takes this document's
+  comment threads with them, flattened keeps them, as Flattening does.
+
+### What each row reads and removes
+
+`(default)` as the engine counts and removes them:
+
+- **Metadata**: each entry of the information dictionary that holds something, and the XMP stream. Removed: the
+  information dictionary emptied but its title where kept, the XMP stream taken away.
+- **Marks and comments**: every annotation but fields, links and the pop-ups of the marks counted. Removed, or drawn
+  into the page as Flattening draws them.
+- **Field values**: each field holding a value, and the form's XFA data. Removed: every value emptied, its
+  appearance drawn again empty, and the XFA taken away.
+- **Embedded files**: each file of the embedded files' tree, and each pinned file. Removed, pinned files with their
+  marks.
+- **Scripts and actions**: every script (the document's, on opening, on a page, in a mark, a link or a field) and
+  every action LiveDoc never performs ([Security](security.md#links-and-actions)). Removed; a link or bookmark whose
+  only action goes is left with none.
+- **Hidden PDF layers**: each layer off in the file's default view. Removed: what each draws, then every layer's
+  marking, so the shown layers' content is the page's own.
+- **Hidden text**: text drawn invisible (render mode 3), white on white (filled at 0.98 or more of white, over
+  nothing drawn but the white page), wholly off the crop box, or wholly under a picture drawn after it. Invisible
+  text on a page that is one picture is recognised text, its own row. Removed: the text objects.
+- **Cropped-off content**: page objects wholly outside the crop box. Removed. A picture partly outside keeps its
+  hidden part: cutting a picture to what shows is not built.
+- **Content of earlier saves**: each incremental update after the first save. Always removed by the whole rewrite,
+  with every object nothing reaches.
+- **Overlapping objects**: text objects partly under a picture or shape drawn after them. Listed only.
+- **Unreferenced data and private data**: page thumbnails, and other programs' private entries (page-piece
+  dictionaries, the catalogue's). Removed.
+- **Links**: each link annotation. Removed where ticked.
 
 ## Protection
 
@@ -198,6 +247,7 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 | Constant                     | Value | Why                                                                    |
 | ---------------------------- | ----- | ---------------------------------------------------------------------- |
 | `PDF_PASSWORD_MAX_BYTES`     | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
+| `PDF_HIDDEN_PAGES_LISTED`    | 10    | `(default)` Pages a row of Remove hidden information names             |
 | `PDF_REDACTION_FIND_MAX`     | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
 | `PDF_REDACTION_CODES_MAX`    | 500   | `(default)` Codes in one set                                           |
 | `PDF_OVERLAY_TEXT_MAX_CHARS` | 200   | `(default)` A redaction's overlay text                                 |
@@ -224,6 +274,7 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
   pattern, a code or any removed text.
 - Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`, `[pdf] redaction-verified
 text-left=<0|n>` (a non-zero count fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`,
+  `[pdf] hidden-removed kinds=<n>`, `[pdf] hidden-failed why=<name>`, `[pdf] hidden-refused name=<name>`,
   `[pdf] purged files=<n> versions=<n>`, `[pdf] protection set open=<bool> permissions=<bool>`,
   `[pdf] protection removed`, `[pdf] protection-failed why=<name>`, `[pdf] protection-refused name=<name>`,
   `[pdf] password-handed` (the setter's engine opened the new file with the password handed), `[pdf] purge-failed`. No log carries what was removed, nor a password.

@@ -47,6 +47,7 @@ import type { PageClaims } from './text-box-grouping';
 import type { PdfPermissions } from './permissions';
 import type { ReduceSettings } from './reduce-settings';
 import type { PdfProtectionRead, ProtectionSettings, ProtectWritten } from './protection';
+import type { HiddenFound, HiddenRemoval, HiddenRemoved } from './hidden-information';
 import type { PdfComparison } from './compare-texts';
 import type { ComparedObjects } from './compare-objects';
 
@@ -799,6 +800,13 @@ export type PdfEngine = {
    * passwords are off (redaction-and-protection.md "Writing it"). The passwords stay in this worker.
    */
   protect(bytes: Uint8Array, settings: ProtectionSettings): Promise<ProtectWritten>;
+  /**
+   * What `bytes` (a bake of the open file) holds that a reader does not see, by row (redaction-and-protection.md
+   * "Removing hidden information"); null where it cannot be read.
+   */
+  findHidden(bytes: Uint8Array): Promise<HiddenFound | null>;
+  /** `bytes` (a bake of the open file) with the rows ticked taken away, written whole; null where it cannot be. */
+  removeHidden(bytes: Uint8Array, removal: HiddenRemoval): Promise<HiddenRemoved | null>;
   /**
    * What differs between two PDFs' pages' texts, the older on the left (document-tools.md "Comparing"): pure, run
    * here so the page's thread stays answerable; null where the worker has stopped.

@@ -31,6 +31,7 @@ import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { usePdfReduce } from '@/lib/pdf-document/usePdfReduce';
 import { usePdfProtect } from '@/lib/pdf-document/usePdfProtect';
+import { usePdfHiddenInformation } from '@/lib/pdf-document/usePdfHiddenInformation';
 import { usePdfCompare } from '@/lib/pdf-document/usePdfCompare';
 import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
 import { usePdfInitialView } from '@/lib/pdf-document/usePdfInitialView';
@@ -167,6 +168,7 @@ import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
 import { PdfReduceDialog } from './PdfReduceDialog';
 import { PdfProtectDialogs } from './PdfProtectDialogs';
+import { PdfHiddenInformationDialog } from './PdfHiddenInformationDialog';
 import { PdfCompareDialog } from './PdfCompareDialog';
 import { PdfCompareView } from './PdfCompareView';
 import { PdfHeadingsDialog } from './PdfHeadingsDialog';
@@ -369,6 +371,7 @@ export function PdfDocumentSurface({
     isProtected: ready?.protected ?? false,
     onProblem: setProblem,
   });
+  const hidden = usePdfHiddenInformation({ deps: rewriteDeps, onProblem: setProblem });
 
   usePdfThumbnail(ready, marks, scope, home, level);
 
@@ -977,6 +980,7 @@ export function PdfDocumentSurface({
       ...documentProperties.actions,
       ...reduce.actions,
       ...protect.actions,
+      ...hidden.actions,
       ...compare.actions,
       ...bookmarks.actions,
       ...headings.actions,
@@ -1352,6 +1356,7 @@ export function PdfDocumentSurface({
       {ready ? (
         <PdfProtectDialogs protecting={protect.protecting} liftLimits={ready.liftLimits} />
       ) : null}
+      <PdfHiddenInformationDialog removing={hidden.removing} />
       <PdfCompareDialog comparing={compare.comparing} />
       <PdfCompareView comparing={compare.comparing} />
       <PdfSignedVersionView shown={signedVersion.shown} onBack={signedVersion.close}>

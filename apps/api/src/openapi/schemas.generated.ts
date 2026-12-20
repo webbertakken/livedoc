@@ -12811,6 +12811,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "reduced",
       "protected",
       "unprotected",
+      "hidden-removed",
       "signed",
       "sync"
     ],

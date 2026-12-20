@@ -982,3 +982,29 @@ describe('protecting the open file', () => {
     expect(documentOf(await engine.open(plain.bytes)).encrypted).toBe(false);
   });
 });
+
+// redaction-and-protection.md "Removing hidden information"
+describe('removing hidden information from the open file', () => {
+  it('finds what a bake holds and takes the rows ticked away, a protected file kept protected', async () => {
+    const locked = await protectedPdf({ userPassword: 'open', ownerPassword: 'owner' });
+    await engine.open(locked);
+    opened(await engine.unlock('owner'));
+    const found = await engine.findHidden(locked);
+    expect(found?.metadata.count).toBeGreaterThan(0);
+    const removed = await engine.removeHidden(locked, {
+      kinds: new Set(['metadata']),
+      marks: 'remove',
+      keepTitle: false,
+    });
+    if (!removed) throw new Error('not removed');
+    expect(await engine.open(removed.bytes)).toEqual({ ok: false, needsPassword: true });
+    expect(await engine.findHidden(new Uint8Array([1]))).toBeNull();
+    expect(
+      await engine.removeHidden(new Uint8Array([1]), {
+        kinds: new Set(),
+        marks: 'remove',
+        keepTitle: true,
+      }),
+    ).toBeNull();
+  });
+});

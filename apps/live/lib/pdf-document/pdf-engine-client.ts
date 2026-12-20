@@ -64,6 +64,8 @@ import type {
   TextSelection,
   PdfProtectionRead,
   ProtectWritten,
+  HiddenFound,
+  HiddenRemoved,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { PdfDevice } from './pdf-device';
@@ -170,6 +172,8 @@ const STOPPED = {
   reduceSize: null,
   protection: null,
   protect: { ok: false, why: 'unreadable' } satisfies ProtectWritten,
+  findHidden: null,
+  removeHidden: null,
   compareTexts: null,
   compareWholeTexts: null,
   comparedObjects: null,
@@ -367,6 +371,9 @@ export function pdfEngineClient(
     protection: () => ask<PdfProtectionRead | null>({ method: 'protection', args: [] }),
     protect: (bytes, settings) =>
       ask<ProtectWritten>({ method: 'protect', args: [bytes, settings] }),
+    findHidden: (bytes) => ask<HiddenFound | null>({ method: 'findHidden', args: [bytes] }),
+    removeHidden: (bytes, removal) =>
+      ask<HiddenRemoved | null>({ method: 'removeHidden', args: [bytes, removal] }),
     appendPdf: (first, more) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'appendPdf', args: [first, more] }),
     exportComments: (bytes, format, marks, pdfName) =>

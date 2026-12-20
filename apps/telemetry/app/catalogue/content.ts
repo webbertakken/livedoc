@@ -2203,6 +2203,15 @@ export const PDF_PROTECTION = chart(
   },
 );
 
+// redaction-and-protection.md "Removing hidden information": Tools > Protect > Remove hidden information applied.
+export const PDF_HIDDEN_REMOVED = chart(
+  'Pdf',
+  'Changed',
+  'PDFs Rid of Hidden Information',
+  'PDF documents whose metadata, scripts, comments and other hidden information were removed, earlier files purged.',
+  { types: ['HiddenInformationRemoved'], rising: 'neutral' },
+);
+
 // document-tools.md "Changing bookmarks": a PDF's bookmarks added, renamed, retargeted or deleted in Editing.
 export const PDF_BOOKMARKS_ADDED = chart(
   'Pdf',
@@ -2785,6 +2794,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_FLATTENED,
     PDF_REDUCED,
     PDF_PROTECTION,
+    PDF_HIDDEN_REMOVED,
     PDF_PROPERTIES_CHANGED,
     PDF_INITIAL_VIEW_CHANGED,
     PDF_BOOKMARKS_ADDED,
