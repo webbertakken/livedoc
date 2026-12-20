@@ -233,6 +233,15 @@ export {
   type ListedEmbeddedFile,
 } from './embedded-file';
 export {
+  BUILT_FIELD_TYPES,
+  BUILT_TICK_BOX_OPTION,
+  BuiltFields,
+  type BuiltButtonAction,
+  type BuiltField,
+  type BuiltFieldId,
+  type BuiltFieldType,
+} from './built-field';
+export {
   EmbeddedFileEntries,
   type AddedEmbeddedFile,
   type EmbeddedFileEdit,

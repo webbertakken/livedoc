@@ -19,6 +19,7 @@ import { HeaderFooter, type HeaderFooterEntry, type HeaderFooterId } from './hea
 import { Watermark, type WatermarkEntry, type WatermarkId } from './watermark';
 import { Background, type BackgroundEntry, type BackgroundId } from './background';
 import { EmbeddedFileEntries, type EmbeddedFileEntry } from './embedded-file-entry';
+import { BuiltFields, type BuiltField, type BuiltFieldId } from './built-field';
 import type { EmbeddedFileId } from './embedded-file';
 import { PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
@@ -377,6 +378,16 @@ export const PdfLiveChanges = {
       if (id && read) entries.set(id, read);
     }
     return entries;
+  },
+  /** The fields built here, by id, in the order built (building-fields.md "In the file"). */
+  builtFields: (doc: Y.Doc): ReadonlyMap<BuiltFieldId, BuiltField> => {
+    const read: [BuiltFieldId, BuiltField][] = [];
+    for (const [id, entry] of doc.getMap<unknown>('fields').entries()) {
+      const field =
+        BuiltFields.isId(id) && entry instanceof Y.Map ? BuiltFields.parse(entry.toJSON()) : null;
+      if (field) read.push([id, field]);
+    }
+    return new Map(read.sort(([a, x], [b, y]) => x.added - y.added || (a < b ? -1 : 1)));
   },
   bookmarks: (doc: Y.Doc): ReadonlyMap<BookmarkId, BookmarkEntry> => {
     const entries = new Map<BookmarkId, BookmarkEntry>();

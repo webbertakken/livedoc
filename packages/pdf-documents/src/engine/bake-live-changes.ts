@@ -271,6 +271,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       initialView: PdfLiveChanges.initialView(changes),
       bookmarks: PdfLiveChanges.bookmarks(changes),
       embeddedFiles: PdfLiveChanges.embeddedFiles(changes),
+      builtFields: PdfLiveChanges.builtFields(changes),
       ...(headerSets
         ? { headerFooters: headerSets, watermarks: watermarkSets, backgrounds: backgroundSets }
         : {}),
@@ -291,6 +292,10 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     const { info, xmp } = baked.propertiesWritten;
     if (xmp === 'unwritable') log('[pdf] xmp-unwritable');
     log(`[pdf] properties-written info=${info} xmp=${xmp}`);
+  }
+  if (baked.builtFieldsWritten) {
+    const { count, lost } = baked.builtFieldsWritten;
+    log(`[pdf] built-fields-written count=${count} lost=${lost}`);
   }
   if (baked.embeddedFilesWritten) {
     const { added, renamed, removed, lost } = baked.embeddedFilesWritten;

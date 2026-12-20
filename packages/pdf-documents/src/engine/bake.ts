@@ -40,6 +40,8 @@ import { writeInitialView, type InitialViewWritten } from './initial-view-file';
 import { writeBookmarks, type BookmarksWritten } from './bookmarks-file';
 import { writeHeaderFooters, type HeaderFootersWritten } from './header-footers-file';
 import { writeEmbeddedFiles, type EmbeddedFilesWritten } from './embedded-files-file';
+import { writeBuiltFields, type BuiltFieldsWritten } from './built-fields-file';
+import type { BuiltField, BuiltFieldId } from '../built-field';
 import type { EmbeddedFileEntry } from '../embedded-file-entry';
 import type { EmbeddedFileId } from '../embedded-file';
 import type { ShownWatermark } from '../watermark';
@@ -83,6 +85,8 @@ export type BakeChanges = {
   /** The embedded files added, renamed, described or deleted (document-tools.md "Changing embedded files"); an added
    *  one's bytes among `pictures`, by its key. */
   readonly embeddedFiles?: ReadonlyMap<EmbeddedFileId, EmbeddedFileEntry>;
+  /** The fields built in Editing, in the order built (building-fields.md "In the file"); none where none was. */
+  readonly builtFields?: ReadonlyMap<BuiltFieldId, BuiltField>;
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
   readonly names?: ReadonlyMap<number, PageName>;
   /** Each blob the changes name, by key: a custom stamp's picture, a picture field's, an embedded file's bytes. */
@@ -132,6 +136,8 @@ export type Written =
       readonly headerFootersWritten: HeaderFootersWritten | null;
       /** What writing the embedded files did (document-tools.md "An embedded file in the file"); null where none. */
       readonly embeddedFilesWritten: EmbeddedFilesWritten | null;
+      /** What writing the built fields did (building-fields.md "In the file"); null where none was built. */
+      readonly builtFieldsWritten: BuiltFieldsWritten | null;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -204,6 +210,13 @@ function standing(
       ? {
           links: changes.links.filter(
             (link) => shown.has(link.page) && (!('page' in link.to) || shown.has(link.to.page)),
+          ),
+        }
+      : {}),
+    ...(changes.builtFields
+      ? {
+          builtFields: new Map(
+            [...changes.builtFields].filter(([, field]) => shown.has(field.page)),
           ),
         }
       : {}),
@@ -514,6 +527,10 @@ export async function bakeChanges(
   );
   const linksWritten = writeLinks(pdf, pages, onPages.links ?? [], nameOf);
   const glyphsMissing = faces?.finish().missing ?? 0;
+  // building-fields.md "In the file": the fields built made before any value is filled, so theirs are filled too.
+  const builtFieldsWritten = onPages.builtFields
+    ? writeBuiltFields(pdf, pages, onPages.builtFields)
+    : null;
   const behaviourOf = (name: string) => onPages.behaviours?.get(name);
   // fields.md "In the file": a picture field's value is written as its face; a picture given any other field is not.
   const pictureFields = pictureFieldsOf(pdf);
@@ -578,5 +595,6 @@ export async function bakeChanges(
     initialViewWritten,
     headerFootersWritten,
     embeddedFilesWritten,
+    builtFieldsWritten,
   };
 }
