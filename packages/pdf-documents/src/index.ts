@@ -251,11 +251,15 @@ export {
   type BuiltFieldProperties,
 } from './built-field';
 export {
+  BUILT_FIELD_BORDER_STYLES,
+  BUILT_FIELD_FONTS,
   BUILT_FIELD_FONT_SIZES,
   BUILT_FIELD_LINE_WIDTHS,
   BUILT_FIELD_LOOK,
   BUILT_FIELD_NO_COLOUR,
   BUILT_FIELD_ROTATIONS,
+  type BuiltFieldBorderStyle,
+  type BuiltFieldFont,
   type BuiltFieldFontSize,
   type BuiltFieldLineWidth,
   type BuiltFieldLook,

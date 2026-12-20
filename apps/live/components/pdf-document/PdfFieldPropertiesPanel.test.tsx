@@ -158,6 +158,34 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(screen.getByRole('button', { name: 'Field text colour' })).toBeTruthy();
   });
 
+  it('offers the border styles and the standard faces by name, each applied at once', () => {
+    const props = panel({ ...FIELD, type: 'text' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Look' }));
+    const style = screen.getByLabelText<HTMLSelectElement>('Border style');
+    expect([...style.options].map(({ text }) => text)).toEqual([
+      'Solid',
+      'Dashed',
+      'Bevelled',
+      'Inset',
+      'Underline',
+    ]);
+    fireEvent.change(style, { target: { value: 'inset' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ borderStyle: 'inset' });
+    const font = screen.getByLabelText<HTMLSelectElement>('Font');
+    expect(font.value).toBe('Helvetica');
+    expect([...font.options].map(({ text }) => text)).toContain('Courier Bold Oblique');
+    expect([...font.options].map(({ text }) => text)).toContain('Times Roman');
+    fireEvent.change(font, { target: { value: 'Times-Bold' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ font: 'Times-Bold' });
+  });
+
+  it('dims the border style with no border, and offers a tick box no font', () => {
+    panel({ ...FIELD, border: 'none' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Look' }));
+    expect(screen.getByLabelText<HTMLSelectElement>('Border style').disabled).toBe(true);
+    expect(screen.queryByLabelText('Font')).toBeNull();
+  });
+
   it('dims a locked field’s look', () => {
     panel({ ...FIELD, locked: true });
     fireEvent.click(screen.getByRole('tab', { name: 'Look' }));

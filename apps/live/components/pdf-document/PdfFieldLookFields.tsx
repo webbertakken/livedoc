@@ -1,13 +1,16 @@
 'use client';
 
 // A built field's Look tab (docs/specs/035-pdf-documents/building-fields.md "Properties": Look): its border colour or
-// None and line width, its fill or None, its words' font size and colour where it shows words, and its rotation, each
-// applied at once; colours from the one colour picker. A locked field's look is dimmed.
+// None, line width and border style, its fill or None, its words' font, size and colour where it shows words, and
+// its rotation, each applied at once; colours from the one colour picker. A locked field's look is dimmed.
 import {
+  BUILT_FIELD_BORDER_STYLES,
+  BUILT_FIELD_FONTS,
   BUILT_FIELD_FONT_SIZES,
   BUILT_FIELD_LINE_WIDTHS,
   BUILT_FIELD_NO_COLOUR,
   BUILT_FIELD_ROTATIONS,
+  type BuiltFieldBorderStyle,
   type BuiltFieldFontSize,
   type BuiltFieldLineWidth,
   type BuiltFieldRotation,
@@ -24,6 +27,25 @@ const WIDTH_NAMES: Readonly<Record<BuiltFieldLineWidth, string>> = {
   3: 'Thick',
 };
 const WIDTHS = BUILT_FIELD_LINE_WIDTHS.map((width) => [String(width), WIDTH_NAMES[width]] as const);
+const STYLE_NAMES: Readonly<Record<BuiltFieldBorderStyle, string>> = {
+  solid: 'Solid',
+  dashed: 'Dashed',
+  bevelled: 'Bevelled',
+  inset: 'Inset',
+  underline: 'Underline',
+};
+const STYLES = BUILT_FIELD_BORDER_STYLES.map((style) => [style, STYLE_NAMES[style]] as const);
+/** A face's name as a person reads it: its standard name's parts spaced ("Times Bold Italic"). */
+const FONTS = BUILT_FIELD_FONTS.map(
+  (font) =>
+    [
+      font,
+      font
+        .replace('-', ' ')
+        .replace('BoldOblique', 'Bold Oblique')
+        .replace('BoldItalic', 'Bold Italic'),
+    ] as const,
+);
 const SIZES = BUILT_FIELD_FONT_SIZES.map(
   (size) => [String(size), size === 0 ? 'Auto' : `${size} pt`] as const,
 );
@@ -93,6 +115,13 @@ export function PdfFieldLookFields({
         disabled={locked || look.border === BUILT_FIELD_NO_COLOUR}
         onChoose={(width) => setProperties({ lineWidth: Number(width) as BuiltFieldLineWidth })}
       />
+      <PanelListField
+        label="Border style"
+        value={look.borderStyle}
+        options={STYLES}
+        disabled={locked || look.border === BUILT_FIELD_NO_COLOUR}
+        onChoose={(borderStyle) => setProperties({ borderStyle })}
+      />
       <ColourField
         label="Fill colour"
         name="Field fill colour"
@@ -103,6 +132,13 @@ export function PdfFieldLookFields({
       />
       {WORDED.has(selected.field.type) ? (
         <>
+          <PanelListField
+            label="Font"
+            value={look.font}
+            options={FONTS}
+            disabled={locked}
+            onChoose={(font) => setProperties({ font })}
+          />
           <PanelListField
             label="Font size"
             value={String(look.fontSize)}
