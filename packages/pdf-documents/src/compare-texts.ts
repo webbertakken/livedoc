@@ -10,6 +10,8 @@ import { matchPages, pageSignatures, type ComparedPages } from './compare-pages'
 import { pageWordsOf, wordRuns, type PageWords, type WordRange } from './compare-words';
 import type { TextSpan } from './text-range';
 
+import type { ObjectDifference } from './compare-objects';
+
 export type { ComparedPages } from './compare-pages';
 
 /** One difference, as the list names it; `left` and `right` are page indexes from 0. */
@@ -28,7 +30,8 @@ export type CompareDifference =
     }
   | { readonly kind: 'throughout' | 'moved'; readonly left: number; readonly right: number }
   | { readonly kind: 'added'; readonly right: number }
-  | { readonly kind: 'removed'; readonly left: number };
+  | { readonly kind: 'removed'; readonly left: number }
+  | ObjectDifference;
 
 export type CompareDifferenceKind = CompareDifference['kind'];
 
@@ -130,6 +133,11 @@ export function compareCounts(
     moved: 0,
     added: 0,
     removed: 0,
+    'picture-changed': 0,
+    'picture-added': 0,
+    'picture-removed': 0,
+    'mark-added': 0,
+    'mark-removed': 0,
   };
   for (const difference of differences) counts[difference.kind] += 1;
   return counts;

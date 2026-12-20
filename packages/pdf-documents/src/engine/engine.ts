@@ -39,6 +39,18 @@ import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
 import { compareTexts } from '../compare-texts';
+import { pictureDigest, type ComparedPicture } from '../compare-objects';
+import type { PagePicture } from '../page-pictures';
+
+/** A picture as Compare weighs it: its box, and a digest of its bytes, or its size where they were not handed over. */
+const comparedPicture = ({ box, width, height, picture }: PagePicture): ComparedPicture => ({
+  box: [box.left, box.bottom, box.right, box.top],
+  digest: !picture
+    ? `${width}x${height}`
+    : picture.type === 'rgba'
+      ? pictureDigest(picture.pixels, picture.width, picture.height)
+      : pictureDigest(picture.bytes, width, height),
+});
 import { picturesToRewrite, targetsOf, type JpegEncode } from './reduce-pictures';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
@@ -673,6 +685,18 @@ export function pdfEngineOver(
     textLookAt: async (index, at) => said(reader.textLookAt(index, at)),
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),
     fileMarks: async (index) => said(reader.fileMarks(index)),
+    comparedObjects: async (index) => {
+      const pictures = said(reader.pagePictures(index));
+      if (!pictures) return null;
+      return {
+        pictures: pictures.pictures.map(comparedPicture),
+        marks: said(reader.fileMarks(index)).map((mark) => ({
+          id: mark.id,
+          kind: mark.subtype,
+          box: mark.rect,
+        })),
+      };
+    },
     fileThreads: () => (threadsRead ??= readFileThreads()),
     fields: fieldsInOrder,
     signatures: async () => {

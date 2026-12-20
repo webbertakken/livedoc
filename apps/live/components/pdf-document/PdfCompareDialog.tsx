@@ -10,6 +10,7 @@ import type { PdfComparing } from '@/lib/pdf-document/usePdfCompare';
 import { PdfCombineDocumentChooser } from './PdfCombineDocumentChooser';
 import { COMBINE_WORD_BUTTON } from './PdfCombineFilesDialogs';
 import { PdfFileLockRow } from './PdfFileLockRow';
+import { PAGES_OPTION, PAGES_RADIO } from './PdfPagesChoice';
 
 const ACCEPT = 'application/pdf,.pdf';
 
@@ -74,6 +75,33 @@ export function PdfCompareDialog({ comparing }: { comparing: PdfComparing }) {
             />
           </label>
         </div>
+        <fieldset className="grid gap-1" disabled={!choosing}>
+          <legend className="text-supporting text-(--office-muted)">
+            {PDF_COMPARE_COPY.options}
+          </legend>
+          <label className={PAGES_OPTION}>
+            <input
+              type="checkbox"
+              className={PAGES_RADIO}
+              checked={comparing.options.ignoreMarks}
+              onChange={(event) =>
+                comparing.setOptions({ ...comparing.options, ignoreMarks: event.target.checked })
+              }
+            />
+            {PDF_COMPARE_COPY.ignoreMarks}
+          </label>
+          <label className={PAGES_OPTION}>
+            <input
+              type="checkbox"
+              className={PAGES_RADIO}
+              checked={comparing.options.ignoreHeaders}
+              onChange={(event) =>
+                comparing.setOptions({ ...comparing.options, ignoreHeaders: event.target.checked })
+              }
+            />
+            {PDF_COMPARE_COPY.ignoreHeaders}
+          </label>
+        </fieldset>
         {asking.step === 'comparing' ? (
           <p role="status" className="text-supporting text-(--office-muted)">
             {PDF_COMPARE_COPY.comparing}

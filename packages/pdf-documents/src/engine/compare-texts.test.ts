@@ -2,7 +2,7 @@
 // reader reads, and logs `[pdf] compare`.
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PdfEngine } from '../engine-contract';
-import { comparePdfs, readerWasm, textPdf } from '../testing/fixtures';
+import { balancedPdf, comparePdfs, marksPdf, readerWasm, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 
 let engine: PdfEngine;
@@ -43,9 +43,33 @@ describe('compareTexts', () => {
     });
   });
 
+  it('reads the picture changed and the mark added on the last pages', async () => {
+    const { before, after } = await comparePdfs();
+    await textsOf(before);
+    const left = await engine.comparedObjects(2);
+    await textsOf(after);
+    const right = await engine.comparedObjects(3);
+    expect(left?.pictures).toHaveLength(1);
+    expect(right?.pictures).toHaveLength(1);
+    expect(left!.pictures[0]!.digest).not.toBe(right!.pictures[0]!.digest);
+    expect(left?.marks).toEqual([]);
+    expect(right?.marks).toMatchObject([{ kind: 'square', box: [300, 360, 400, 460] }]);
+  });
+
   it('logs PDFs too different to compare', async () => {
     const compared = await engine.compareTexts(['alpha beta gamma'], ['delta epsilon']);
     expect(compared).toEqual({ ok: false, matched: 0, pages: 1 });
     expect(logged.at(-1)).toBe('[pdf] compare-too-different matched=0 pages=1');
+  });
+
+  it('reads a page’s pictures with digests of their pixels, and its marks with their kinds and boxes', async () => {
+    await textsOf(balancedPdf());
+    const pictures = await engine.comparedObjects(0);
+    expect(pictures?.pictures.length).toBeGreaterThan(0);
+    for (const picture of pictures!.pictures) expect(picture.digest).toMatch(/^\d+x\d+/u);
+    await textsOf(marksPdf());
+    const marks = await engine.comparedObjects(0);
+    expect(marks?.marks.length).toBeGreaterThan(0);
+    expect(marks!.marks[0]).toMatchObject({ kind: expect.any(String), box: [72, 700, 172, 720] });
   });
 });

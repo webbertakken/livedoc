@@ -5,8 +5,9 @@
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
 and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced, Smallest and Advanced presets, and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings), and
-[Comparing](#comparing) this PDF now with a PDF file, a PDF document or a signed version, its text so far: pages matched, word differences, the summary,
-the list, Next and Previous.
+[Comparing](#comparing) this PDF now with a PDF file, a PDF document or a signed version, so far: pages matched,
+word differences, pictures and marks, the summary, the list, Next and Previous, Ignore marks and Ignore headers and
+footers.
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -824,58 +825,88 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 - **Comparing runs in the engine's worker**, never on the page's thread, so the view stays answerable
   `(default)`; `[pdf] compare` logs its pages, differences and time.
 
+### Pictures and marks
+
+- **Pictures** are compared within a matched pair `(default)`: each picture a page draws, by its pixels (a digest of
+  its decoded bytes, or its size in pixels where it is too large to hand over) and its box. A picture on one side
+  with none of the same pixels on the other differs; one on each side whose boxes overlap is one **picture
+  changed**, one alone a **picture added** or **picture removed**. A picture moved or resized with its pixels kept
+  is no difference.
+- **Marks** are compared within a matched pair `(default)`: each mark of the page as the file holds it (the live marks
+  are in each side's bake), but links, popups and fields; the same mark on both sides by its name (`NM`), else by its
+  kind and its box within `PDF_COMPARE_MARK_TOLERANCE_PT`. One on the right only is a **mark added**, on the left
+  only a **mark removed**; a mark kept whose words, colour or box changed is no difference here.
+- **Their tints** are dashed outlines round the box: on the left in red for a removal, on the right in green for an
+  addition, so no difference is told by colour alone; a picture changed is outlined on both sides.
+- **Their names** in the list: "Page 3: picture changed", "Page 3: picture added", "Page 3: picture removed",
+  "Page 2: highlight added", "Page 2: note removed", the mark named by the file's own word for its kind.
+- **The summary** counts them as "2 pictures changed", "1 mark added", and so on.
+
+### Options
+
+- **The dialog's Options** `(default)`, under the choices: **Ignore marks** and **Ignore headers and footers**, both
+  unticked until ticked, remembered in this browser for the next compare.
+- **Ignore marks** compares no marks.
+- **Ignore headers and footers** leaves out of each page's words what the file marks as an artifact (page numbers,
+  running headers), and, on a page the file does not tag, every line lying wholly within `PDF_COMPARE_MARGIN_PT` of
+  the page's top or bottom.
+- **Compare text only** compares the two texts as one, pages not matched, and no pictures or marks: for scans, and
+  offered where two PDFs share too little to compare page by page. It comes with the report.
+
 ## Limits
 
-| Constant                            | Value   | Why                                                                                |
-| ----------------------------------- | ------- | ---------------------------------------------------------------------------------- |
-| `PDF_HEADER_MAX_CHARS`              | 500     | `(default)` One header or footer box                                               |
-| `PDF_HEADER_SETS_MAX`               | 20      | `(default)` Header and footer sets in a document                                   |
-| `PDF_HEADER_MIN_SIZE_PT`            | 4       | `(default)` A set's smallest size                                                  |
-| `PDF_HEADER_MAX_SIZE_PT`            | 72      | `(default)` A set's largest size                                                   |
-| `PDF_HEADER_DEFAULT_SIZE_PT`        | 8       | `(default)` A new set's size, Acrobat's own                                        |
-| `PDF_HEADER_MAX_MARGIN_PT`          | 360     | `(default)` A set's largest margin: 5 inches                                       |
-| `PDF_HEADER_DEFAULT_TOP_PT`         | 36      | `(default)` A new set's top margin: half an inch, Acrobat's own                    |
-| `PDF_HEADER_DEFAULT_BOTTOM_PT`      | 36      | `(default)` A new set's bottom margin: half an inch, Acrobat's own                 |
-| `PDF_HEADER_DEFAULT_SIDE_PT`        | 72      | `(default)` A new set's left and right margins: an inch, Acrobat's own             |
-| `PDF_HEADER_PREVIEW_MS`             | 300     | `(default)` The pause after a change before the preview is drawn again             |
-| `PDF_ARTIFACT_SECTIONS_MAX`         | 10,000  | `(default)` Another program's artifact sections read from one page                 |
-| `PDF_ARTIFACT_PROPERTIES_MAX_DEPTH` | 32      | `(default)` Nesting read in a section's properties                                 |
-| `PDF_WATERMARK_MAX_CHARS`           | 500     | `(default)` One watermark's words                                                  |
-| `PDF_WATERMARKS_MAX`                | 20      | `(default)` Watermarks in a document                                               |
-| `PDF_WATERMARK_MIN_SIZE_PT`         | 4       | `(default)` A watermark's smallest size                                            |
-| `PDF_WATERMARK_MAX_SIZE_PT`         | 144     | `(default)` A watermark's largest size: a text box's largest                       |
-| `PDF_WATERMARK_DEFAULT_SIZE_PT`     | 72      | `(default)` A new watermark's size                                                 |
-| `PDF_WATERMARK_DEFAULT_OPACITY`     | 50      | `(default)` A new watermark's opacity, in percent: Acrobat's own                   |
-| `PDF_WATERMARK_MAX_OFFSET_PT`       | 1,440   | `(default)` A watermark's offset either way: 20 inches                             |
-| `PDF_WATERMARK_MIN_SCALE`           | 1       | `(default)` A picture or page watermark's smallest scale, in percent               |
-| `PDF_WATERMARK_MAX_SCALE`           | 1,000   | `(default)` Its largest scale, in percent                                          |
-| `PDF_WATERMARK_DEFAULT_SCALE`       | 50      | `(default)` A new one's scale, relative to the page                                |
-| `PDF_BACKGROUND_DEFAULT_COLOUR`     | #f2f2f2 | `(default)` A new background's colour: a light grey that shows on white paper      |
-| `PDF_WATERMARK_MAX_FITTED_SIZE_PT`  | 720     | `(default)` A text watermark's largest size fitted to the page: 10 inches          |
-| `PDF_WATERMARK_MAX_NAME_CHARS`      | 255     | `(default)` The file's name a picture or page watermark keeps                      |
-| `PDF_MAX_BOOKMARKS`                 | 20,000  | `(default)` Bookmarks shown and written; a file arriving with more keeps them all  |
-| `PDF_BOOKMARK_MAX_DEPTH`            | 32      | `(default)` Nesting made here; deeper ones a file brings are shown                 |
-| `PDF_FONTS_MAX`                     | 1,000   | `(default)` Fonts listed under Properties > Fonts                                  |
-| `PDF_ACTIONS_READ_MAX`              | 10,000  | `(default)` Actions read for Properties > Security                                 |
-| `PDF_XMP_TREE_NODES_MAX`            | 5,000   | `(default)` Entries shown in Additional metadata's tree                            |
-| `PDF_HEADINGS_MAX`                  | 2,000   | `(default)` Headings listed by Bookmarks from headings                             |
-| `PDF_HEADING_SIZE_RATIO`            | 1.15    | `(default)` How much larger than the body an untagged heading is set               |
-| `PDF_EMBEDDED_FILES_MAX`            | 500     | `(default)` Embedded files listed and added here; a file with more keeps them all  |
-| `PDF_CUSTOM_PROPERTIES_MAX`         | 100     | `(default)` Custom properties                                                      |
-| `PDF_COMPARE_MAX_PAGES`             | 2,000   | `(default)` Pages a side in one compare; those after are not compared              |
-| `PDF_COMPARE_PAGE_MATCH`            | 0.4     | `(default)` How alike two pages are, at least, to be matched                       |
-| `PDF_COMPARE_SIGNATURE_HASHES`      | 64      | `(default)` Hashes a page's words are estimated from: within 0.07 of exact, mostly |
-| `PDF_COMPARE_MAX_EDITS`             | 2,000   | `(default)` Words inserted and deleted in a pair before it is changed throughout   |
-| `PDF_COMPARE_QUOTE_MAX_CHARS`       | 40      | `(default)` Characters of a difference's words quoted in the list                  |
-| `PDF_REDUCE_BALANCED_DPI`           | 150     | `(default)` Balanced's picture resolution, as the preset names it                  |
-| `PDF_REDUCE_DOWNSAMPLE_RATIO`       | 1.5     | `(default)` How far above the resolution a picture is downsampled, Acrobat's own   |
-| `PDF_REDUCE_JPEG_HIGH`              | 85      | `(default)` JPEG quality, of 100, for high quality                                 |
-| `PDF_REDUCE_SMALLEST_DPI`           | 96      | `(default)` Smallest's picture resolution, as the preset names it                  |
-| `PDF_REDUCE_JPEG_MEDIUM`            | 60      | `(default)` JPEG quality, of 100, for medium quality                               |
-| `PDF_REDUCE_JPEG_LOW`               | 40      | `(default)` JPEG quality, of 100, for low quality                                  |
-| `PDF_REDUCE_MONO_DPI`               | 300     | `(default)` Advanced's black and white resolution until changed, Acrobat's own     |
-| `PDF_REDUCE_MIN_DPI`                | 72      | `(default)` The least resolution Advanced takes: a page's own                      |
-| `PDF_REDUCE_MAX_DPI`                | 600     | `(default)` The most resolution Advanced takes                                     |
+| Constant                            | Value   | Why                                                                                     |
+| ----------------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `PDF_HEADER_MAX_CHARS`              | 500     | `(default)` One header or footer box                                                    |
+| `PDF_HEADER_SETS_MAX`               | 20      | `(default)` Header and footer sets in a document                                        |
+| `PDF_HEADER_MIN_SIZE_PT`            | 4       | `(default)` A set's smallest size                                                       |
+| `PDF_HEADER_MAX_SIZE_PT`            | 72      | `(default)` A set's largest size                                                        |
+| `PDF_HEADER_DEFAULT_SIZE_PT`        | 8       | `(default)` A new set's size, Acrobat's own                                             |
+| `PDF_HEADER_MAX_MARGIN_PT`          | 360     | `(default)` A set's largest margin: 5 inches                                            |
+| `PDF_HEADER_DEFAULT_TOP_PT`         | 36      | `(default)` A new set's top margin: half an inch, Acrobat's own                         |
+| `PDF_HEADER_DEFAULT_BOTTOM_PT`      | 36      | `(default)` A new set's bottom margin: half an inch, Acrobat's own                      |
+| `PDF_HEADER_DEFAULT_SIDE_PT`        | 72      | `(default)` A new set's left and right margins: an inch, Acrobat's own                  |
+| `PDF_HEADER_PREVIEW_MS`             | 300     | `(default)` The pause after a change before the preview is drawn again                  |
+| `PDF_ARTIFACT_SECTIONS_MAX`         | 10,000  | `(default)` Another program's artifact sections read from one page                      |
+| `PDF_ARTIFACT_PROPERTIES_MAX_DEPTH` | 32      | `(default)` Nesting read in a section's properties                                      |
+| `PDF_WATERMARK_MAX_CHARS`           | 500     | `(default)` One watermark's words                                                       |
+| `PDF_WATERMARKS_MAX`                | 20      | `(default)` Watermarks in a document                                                    |
+| `PDF_WATERMARK_MIN_SIZE_PT`         | 4       | `(default)` A watermark's smallest size                                                 |
+| `PDF_WATERMARK_MAX_SIZE_PT`         | 144     | `(default)` A watermark's largest size: a text box's largest                            |
+| `PDF_WATERMARK_DEFAULT_SIZE_PT`     | 72      | `(default)` A new watermark's size                                                      |
+| `PDF_WATERMARK_DEFAULT_OPACITY`     | 50      | `(default)` A new watermark's opacity, in percent: Acrobat's own                        |
+| `PDF_WATERMARK_MAX_OFFSET_PT`       | 1,440   | `(default)` A watermark's offset either way: 20 inches                                  |
+| `PDF_WATERMARK_MIN_SCALE`           | 1       | `(default)` A picture or page watermark's smallest scale, in percent                    |
+| `PDF_WATERMARK_MAX_SCALE`           | 1,000   | `(default)` Its largest scale, in percent                                               |
+| `PDF_WATERMARK_DEFAULT_SCALE`       | 50      | `(default)` A new one's scale, relative to the page                                     |
+| `PDF_BACKGROUND_DEFAULT_COLOUR`     | #f2f2f2 | `(default)` A new background's colour: a light grey that shows on white paper           |
+| `PDF_WATERMARK_MAX_FITTED_SIZE_PT`  | 720     | `(default)` A text watermark's largest size fitted to the page: 10 inches               |
+| `PDF_WATERMARK_MAX_NAME_CHARS`      | 255     | `(default)` The file's name a picture or page watermark keeps                           |
+| `PDF_MAX_BOOKMARKS`                 | 20,000  | `(default)` Bookmarks shown and written; a file arriving with more keeps them all       |
+| `PDF_BOOKMARK_MAX_DEPTH`            | 32      | `(default)` Nesting made here; deeper ones a file brings are shown                      |
+| `PDF_FONTS_MAX`                     | 1,000   | `(default)` Fonts listed under Properties > Fonts                                       |
+| `PDF_ACTIONS_READ_MAX`              | 10,000  | `(default)` Actions read for Properties > Security                                      |
+| `PDF_XMP_TREE_NODES_MAX`            | 5,000   | `(default)` Entries shown in Additional metadata's tree                                 |
+| `PDF_HEADINGS_MAX`                  | 2,000   | `(default)` Headings listed by Bookmarks from headings                                  |
+| `PDF_HEADING_SIZE_RATIO`            | 1.15    | `(default)` How much larger than the body an untagged heading is set                    |
+| `PDF_EMBEDDED_FILES_MAX`            | 500     | `(default)` Embedded files listed and added here; a file with more keeps them all       |
+| `PDF_CUSTOM_PROPERTIES_MAX`         | 100     | `(default)` Custom properties                                                           |
+| `PDF_COMPARE_MAX_PAGES`             | 2,000   | `(default)` Pages a side in one compare; those after are not compared                   |
+| `PDF_COMPARE_PAGE_MATCH`            | 0.4     | `(default)` How alike two pages are, at least, to be matched                            |
+| `PDF_COMPARE_SIGNATURE_HASHES`      | 64      | `(default)` Hashes a page's words are estimated from: within 0.07 of exact, mostly      |
+| `PDF_COMPARE_MAX_EDITS`             | 2,000   | `(default)` Words inserted and deleted in a pair before it is changed throughout        |
+| `PDF_COMPARE_QUOTE_MAX_CHARS`       | 40      | `(default)` Characters of a difference's words quoted in the list                       |
+| `PDF_COMPARE_MARK_TOLERANCE_PT`     | 2       | `(default)` How far a mark's box may move and be the same mark, in points               |
+| `PDF_COMPARE_MARGIN_PT`             | 54      | `(default)` The band at a page's top and bottom where headers and footers are: 3/4 inch |
+| `PDF_REDUCE_BALANCED_DPI`           | 150     | `(default)` Balanced's picture resolution, as the preset names it                       |
+| `PDF_REDUCE_DOWNSAMPLE_RATIO`       | 1.5     | `(default)` How far above the resolution a picture is downsampled, Acrobat's own        |
+| `PDF_REDUCE_JPEG_HIGH`              | 85      | `(default)` JPEG quality, of 100, for high quality                                      |
+| `PDF_REDUCE_SMALLEST_DPI`           | 96      | `(default)` Smallest's picture resolution, as the preset names it                       |
+| `PDF_REDUCE_JPEG_MEDIUM`            | 60      | `(default)` JPEG quality, of 100, for medium quality                                    |
+| `PDF_REDUCE_JPEG_LOW`               | 40      | `(default)` JPEG quality, of 100, for low quality                                       |
+| `PDF_REDUCE_MONO_DPI`               | 300     | `(default)` Advanced's black and white resolution until changed, Acrobat's own          |
+| `PDF_REDUCE_MIN_DPI`                | 72      | `(default)` The least resolution Advanced takes: a page's own                           |
+| `PDF_REDUCE_MAX_DPI`                | 600     | `(default)` The most resolution Advanced takes                                          |
 
 ## Share roles
 

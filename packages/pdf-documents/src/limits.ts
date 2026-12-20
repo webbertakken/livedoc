@@ -657,3 +657,7 @@ export const PDF_COMPARE_SIGNATURE_HASHES = 64;
 export const PDF_COMPARE_MAX_EDITS = 2_000;
 /** (default) Characters of a difference's words quoted in the list (document-tools.md "The compare view"). 20 to 80. */
 export const PDF_COMPARE_QUOTE_MAX_CHARS = 40;
+/** (default) How far a mark's box may move and be the same mark, in points (document-tools.md "Pictures and marks"). */
+export const PDF_COMPARE_MARK_TOLERANCE_PT = 2;
+/** (default) The band at a page's top and bottom where headers and footers are, in points: 3/4 inch. 18 to 108. */
+export const PDF_COMPARE_MARGIN_PT = 54;

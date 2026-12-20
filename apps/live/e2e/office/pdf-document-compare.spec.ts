@@ -34,18 +34,24 @@ test('Tools > Compare shows what differs between a PDF file and this PDF now', a
   const view = page.locator('[data-pdf-compare]');
   await expect(view).toBeVisible({ timeout: 30_000 });
   await expect(view).toContainText('Contract v1.pdf with this PDF now');
-  await expect(view.locator('[data-pdf-compare-summary]')).toHaveText('1 replaced · 1 page added');
+  await expect(view.locator('[data-pdf-compare-summary]')).toHaveText(
+    '1 replaced · 1 page added · 1 picture changed · 1 mark added',
+  );
   const list = view.getByRole('navigation', { name: 'Differences' });
   await expect(list.getByRole('button')).toHaveText([
     'Page 1: ‘thirty’ replaced by ‘sixty’',
     'Page 2 added',
+    'Page 4: picture changed',
+    'Page 4: square added',
   ]);
   // Rows: three matched pages and the one added, beside an empty place saying so.
   await expect(view.locator('[data-pdf-compare-row]')).toHaveCount(4);
   await expect(view.locator('[data-pdf-compare-row="added"]')).toContainText('Page added');
   // The word replaced, tinted on both sides once the pages are drawn.
-  await expect(view.locator('[data-pdf-compare-tint="left"]')).toHaveCount(1, { timeout: 30_000 });
-  await expect(view.locator('[data-pdf-compare-tint="right"]')).toHaveCount(1);
+  const words = (side: string) =>
+    view.locator(`[data-pdf-compare-tint="${side}"][data-pdf-compare-tint-of="words"]`);
+  await expect(words('left')).toHaveCount(1, { timeout: 30_000 });
+  await expect(words('right')).toHaveCount(1);
 
   await view.getByRole('button', { name: 'Next' }).click();
   await expect(list.getByRole('button', { name: /replaced/ })).toHaveAttribute(
@@ -56,8 +62,32 @@ test('Tools > Compare shows what differs between a PDF file and this PDF now', a
   await page.waitForTimeout(400);
   await page.screenshot({ path: test.info().outputPath('pdf-compare-view.png') });
 
+  // The picture and the mark, outlined once their pages are drawn.
+  await list.getByRole('button', { name: 'Page 4: square added' }).click();
+  const objects = (side: string) =>
+    view.locator(`[data-pdf-compare-tint="${side}"][data-pdf-compare-tint-of="object"]`);
+  await expect(objects('right')).toHaveCount(2, { timeout: 30_000 });
+  await expect(objects('left')).toHaveCount(1);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-compare-objects.png') });
   await view.getByRole('button', { name: 'Close' }).click();
   await expect(view).toBeHidden();
+
+  // "Options": Ignore marks, remembered, compares no marks.
+  await (await officeMenuItem(page, ['Tools', 'Compare'])).click();
+  await dialog.getByRole('checkbox', { name: 'Ignore marks' }).check();
+  await dialog.getByLabel('A PDF file…').setInputFiles({
+    name: 'Contract v1.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(before),
+  });
+  await expect(view.locator('[data-pdf-compare-summary]')).toHaveText(
+    '1 replaced · 1 page added · 1 picture changed',
+    { timeout: 30_000 },
+  );
+  await view.getByRole('button', { name: 'Close' }).click();
+  await (await officeMenuItem(page, ['Tools', 'Compare'])).click();
+  await expect(dialog.getByRole('checkbox', { name: 'Ignore marks' })).toBeChecked();
   expectNoPageErrors(pageErrors);
 });
 
@@ -94,14 +124,16 @@ test('Tools > Compare compares this PDF with another PDF document', async ({
   const view = page.locator('[data-pdf-compare]');
   await expect(view).toBeVisible({ timeout: 30_000 });
   await expect(view).toContainText('Contract v1 with this PDF now');
-  await expect(view.locator('[data-pdf-compare-summary]')).toHaveText('1 replaced · 1 page added');
+  await expect(view.locator('[data-pdf-compare-summary]')).toHaveText(
+    '1 replaced · 1 page added · 1 picture changed · 1 mark added',
+  );
   await view.getByRole('button', { name: 'Close' }).click();
   await expect(view).toBeHidden();
   expectNoPageErrors(pageErrors);
 });
 
 // signing.md "The signatures panel": Compare with now compares the signed version with this PDF now; a mark added
-// after signing changes no text.
+// after signing is a mark added, and no text changed.
 test('Compare with now compares a signed version with this PDF now', async ({
   page,
   pageErrors,
@@ -123,10 +155,10 @@ test('Compare with now compares a signed version with this PDF now', async ({
   const view = page.locator('[data-pdf-compare]');
   await expect(view).toBeVisible({ timeout: 30_000 });
   await expect(view).toContainText(/Signed by .+ with this PDF now/);
-  await expect(view.locator('[data-pdf-compare-summary]')).toHaveText(
-    'No differences in the text.',
-  );
-  await expect(view.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await expect(view.locator('[data-pdf-compare-summary]')).toHaveText('1 mark added');
+  await expect(
+    view.getByRole('navigation', { name: 'Differences' }).getByRole('button'),
+  ).toHaveText([/^Page 1: \w+ added$/]);
   await page.keyboard.press('Escape');
   await expect(view).toBeHidden();
   expectNoPageErrors(pageErrors);

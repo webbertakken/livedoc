@@ -14,6 +14,8 @@ function shown(asking: CompareAsking, choosingDocument: boolean | null = false) 
     choosingDocument,
     chooseDocument: vi.fn(),
     chooseFile: vi.fn(),
+    options: { ignoreMarks: false, ignoreHeaders: true },
+    setOptions: vi.fn(),
     unlock: vi.fn(),
     cancel: vi.fn(),
     documents: {
@@ -37,6 +39,16 @@ describe('the compare dialog', () => {
     const file = new File([new Uint8Array([1])], 'v1.pdf');
     fireEvent.change(screen.getByLabelText('A PDF file…'), { target: { files: [file] } });
     expect(comparing.chooseFile).toHaveBeenCalledWith([file]);
+  });
+
+  it('ticks the Options remembered, and remembers a change', () => {
+    const comparing = shown({ step: 'choosing', problem: null });
+    expect(screen.getByRole('checkbox', { name: 'Ignore headers and footers' })).toHaveProperty(
+      'checked',
+      true,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ignore marks' }));
+    expect(comparing.setOptions).toHaveBeenCalledWith({ ignoreMarks: true, ignoreHeaders: true });
   });
 
   it('offers no PDF document where none are offered', () => {

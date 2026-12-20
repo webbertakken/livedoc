@@ -3,6 +3,8 @@
 export * from './limits';
 export * from './reduce-settings';
 export * from './compare-texts';
+export * from './compare-objects';
+export { comparedText } from './compare-margins';
 export * from './custom-stamp';
 export { isPdfBytes } from './sniff';
 export {

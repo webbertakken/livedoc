@@ -1881,20 +1881,65 @@ const CONTRACT_PAGES: readonly (readonly string[])[] = [
   ['Either party may end this agreement with notice.', 'Notices are written and sent by post.'],
 ];
 
+// The last page's picture, a 2 by 2 square of one colour, and its Square mark, as Compare's fixtures draw them.
+type ContractLast = { readonly picture: readonly [number, number, number]; readonly mark: boolean };
+
 async function contractPdf(
   pages: readonly (readonly string[])[],
+  last: ContractLast,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const pdf = PDF.create();
   for (const lines of pages) {
     const page = pdf.addPage({ width: 612, height: 792 });
     lines.forEach((line, at) => page.drawText(line, { x: 72, y: 720 - at * 24, size: 12 }));
   }
+  const page = pdf.getPages().at(-1)!;
+  const picture = pdf.register(
+    PdfStream.fromDict(
+      {
+        Type: PdfName.of('XObject'),
+        Subtype: PdfName.of('Image'),
+        Width: PdfNumber.of(2),
+        Height: PdfNumber.of(2),
+        ColorSpace: PdfName.of('DeviceRGB'),
+        BitsPerComponent: PdfNumber.of(8),
+      },
+      Uint8Array.from({ length: 12 }, (_, at) => last.picture[at % 3]!),
+    ),
+  );
+  const resources = page.dict.get('Resources');
+  const own =
+    resources instanceof PdfDict ? resources : (pdf.getObject(resources as PdfRef) as PdfDict);
+  own.set('XObject', PdfDict.of({ Pic0: picture }));
+  const drawn = pdf.register(
+    PdfStream.fromDict({}, new TextEncoder().encode('q 144 0 0 144 72 360 cm /Pic0 Do Q')),
+  );
+  const contents = page.dict.get('Contents');
+  page.dict.set(
+    'Contents',
+    contents instanceof PdfArray ? PdfArray.of(...contents, drawn) : PdfArray.of(contents!, drawn),
+  );
+  if (last.mark)
+    page.dict.set(
+      'Annots',
+      PdfArray.of(
+        pdf.register(
+          PdfDict.of({
+            Type: PdfName.of('Annot'),
+            Subtype: PdfName.of('Square'),
+            Rect: PdfArray.of(...[300, 360, 400, 460].map((n) => PdfNumber.of(n))),
+            C: PdfArray.of(PdfNumber.of(1), PdfNumber.of(0), PdfNumber.of(0)),
+          }),
+        ),
+      ),
+    );
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }
 
 /**
  * Two versions of a contract for Compare (document-tools.md "Comparing"): `before` of three pages, and `after` with
- * "thirty" replaced by "sixty" on its first page and a page inserted after it.
+ * "thirty" replaced by "sixty" on its first page, a page inserted after it, and on its last page the picture's
+ * colour changed and a Square mark added.
  */
 export async function comparePdfs(): Promise<{
   before: Uint8Array<ArrayBuffer>;
@@ -1902,11 +1947,14 @@ export async function comparePdfs(): Promise<{
 }> {
   const [first, ...rest] = CONTRACT_PAGES;
   return {
-    before: await contractPdf(CONTRACT_PAGES),
-    after: await contractPdf([
-      [first![0]!, first![1]!.replace('thirty', 'sixty')],
-      ['Prices are fixed for the first year.', 'They rise with inflation after it.'],
-      ...rest,
-    ]),
+    before: await contractPdf(CONTRACT_PAGES, { picture: [200, 0, 0], mark: false }),
+    after: await contractPdf(
+      [
+        [first![0]!, first![1]!.replace('thirty', 'sixty')],
+        ['Prices are fixed for the first year.', 'They rise with inflation after it.'],
+        ...rest,
+      ],
+      { picture: [0, 0, 200], mark: true },
+    ),
   };
 }

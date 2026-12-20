@@ -7,7 +7,10 @@ import {
   type CompareDifference,
 } from '@livedoc/pdf-documents';
 import {
+  COMPARE_OPTIONS_NONE,
   compareCut,
+  compareOptionsOf,
+  withObjects,
   compareSummary,
   differenceName,
   openSide,
@@ -107,5 +110,93 @@ describe('reading a side', () => {
     vi.mocked(asks.open).mockResolvedValueOnce({ ok: false, refusal: 'pdf_damaged' });
     expect(await openSide(asks, new Uint8Array(1))).toEqual({ outcome: 'unreadable' });
     expect(await openSide(engine(2), new Uint8Array(1))).toMatchObject({ outcome: 'open' });
+  });
+});
+
+describe('pictures and marks', () => {
+  const box = [0, 0, 10, 10] as const;
+
+  it('names them by the right side’s page, a mark by the file’s word for its kind', () => {
+    expect(
+      differenceName({ kind: 'picture-changed', left: 0, right: 2, leftBox: box, rightBox: box }),
+    ).toBe('Page 3: picture changed');
+    expect(differenceName({ kind: 'picture-added', left: 0, right: 2, rightBox: box })).toBe(
+      'Page 3: picture added',
+    );
+    expect(differenceName({ kind: 'picture-removed', left: 0, right: 2, leftBox: box })).toBe(
+      'Page 3: picture removed',
+    );
+    expect(
+      differenceName({ kind: 'mark-added', left: 0, right: 1, mark: 'highlight', rightBox: box }),
+    ).toBe('Page 2: highlight added');
+    expect(
+      differenceName({ kind: 'mark-removed', left: 0, right: 1, mark: 'text', leftBox: box }),
+    ).toBe('Page 2: text removed');
+    expect(
+      compareSummary([
+        { kind: 'picture-changed', left: 0, right: 2, leftBox: box, rightBox: box },
+        { kind: 'mark-added', left: 0, right: 1, mark: 'square', rightBox: box },
+        { kind: 'mark-added', left: 0, right: 1, mark: 'square', rightBox: box },
+      ]),
+    ).toBe('1 picture changed · 2 marks added');
+  });
+
+  const sideOf = (objects: unknown) =>
+    ({
+      engine: { comparedObjects: vi.fn(async () => objects) },
+      pages: [],
+      texts: [],
+    }) as unknown as CompareSide;
+
+  it('puts each pair’s pictures and marks after its words, and leaves marks out where asked', async () => {
+    const left = sideOf({ pictures: [{ box, digest: 'a' }], marks: [] });
+    const right = sideOf({
+      pictures: [{ box, digest: 'b' }],
+      marks: [{ id: 'n', kind: 'square', box }],
+    });
+    const compared = {
+      ok: true as const,
+      rows: [
+        { kind: 'added' as const, right: 0 },
+        { kind: 'matched' as const, left: 0, right: 1 },
+      ],
+      differences: [{ kind: 'added' as const, right: 0 }, words('replaced', 'a', 'b')].map(
+        (difference, at) => (at === 1 ? { ...difference, left: 0, right: 1 } : difference),
+      ),
+    };
+    expect((await withObjects(left, right, compared)).map((d) => d.kind)).toEqual([
+      'added',
+      'replaced',
+      'picture-changed',
+      'mark-added',
+    ]);
+    expect(
+      (await withObjects(left, right, compared, { ignoreMarks: true, ignoreHeaders: false })).map(
+        (d) => d.kind,
+      ),
+    ).toEqual(['added', 'replaced', 'picture-changed']);
+  });
+
+  it('adds none for a page whose objects cannot be read', async () => {
+    const compared = {
+      ok: true as const,
+      rows: [{ kind: 'matched' as const, left: 0, right: 0 }],
+      differences: [],
+    };
+    expect(await withObjects(sideOf(null), sideOf({ pictures: [], marks: [] }), compared)).toEqual(
+      [],
+    );
+  });
+});
+
+describe('compareOptionsOf', () => {
+  it('reads the Options remembered, none ticked where they cannot be read', () => {
+    expect(compareOptionsOf('{"ignoreMarks":true}')).toEqual({
+      ignoreMarks: true,
+      ignoreHeaders: false,
+    });
+    expect(compareOptionsOf('not json')).toEqual(COMPARE_OPTIONS_NONE);
+    expect(compareOptionsOf(null)).toEqual(COMPARE_OPTIONS_NONE);
+    expect(compareOptionsOf('[1]')).toEqual(COMPARE_OPTIONS_NONE);
   });
 });

@@ -43,23 +43,34 @@ function rowOf(rows: readonly ComparedPages[], difference: CompareDifference): n
   );
 }
 
-/** The tints of one side of a row: each difference's span on that side, the one stepped to marked. */
+/** The tints of one side of a row: each difference's words or box on that side, the one stepped to marked. */
 function tintsOf(
   differences: readonly CompareDifference[],
   side: 'left' | 'right',
   page: number,
   current: CompareDifference | null,
 ): CompareTint[] {
-  return differences.flatMap((difference) => {
+  return differences.flatMap((difference): CompareTint[] => {
+    if (!('left' in difference) || !('right' in difference)) return [];
+    if ((side === 'left' ? difference.left : difference.right) !== page) return [];
+    const now = difference === current;
     if (
-      difference.kind !== 'replaced' &&
-      difference.kind !== 'inserted' &&
-      difference.kind !== 'deleted'
-    )
-      return [];
-    const span = side === 'left' ? difference.leftSpan : difference.rightSpan;
-    const onPage = side === 'left' ? difference.left : difference.right;
-    return span && onPage === page ? [{ span, current: difference === current }] : [];
+      difference.kind === 'replaced' ||
+      difference.kind === 'inserted' ||
+      difference.kind === 'deleted'
+    ) {
+      const span = side === 'left' ? difference.leftSpan : difference.rightSpan;
+      return span ? [{ span, current: now }] : [];
+    }
+    const box =
+      side === 'left'
+        ? 'leftBox' in difference
+          ? difference.leftBox
+          : null
+        : 'rightBox' in difference
+          ? difference.rightBox
+          : null;
+    return box ? [{ box, current: now }] : [];
   });
 }
 

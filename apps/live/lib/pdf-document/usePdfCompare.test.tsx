@@ -42,6 +42,7 @@ function fakeEngine(asks: (bytes: Uint8Array) => boolean = () => false): FakeEng
     unlock: vi.fn(async () => ({ ok: true, pages: [{ width: 612, height: 792 }], document: {} })),
     pageText: vi.fn(async () => ({ text: 'words' })),
     compareTexts: vi.fn(async () => SAME),
+    comparedObjects: vi.fn(async () => ({ pictures: [], marks: [] })),
     drawPage: vi.fn(),
     drawTile: vi.fn(),
     close: vi.fn(),

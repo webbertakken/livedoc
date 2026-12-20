@@ -224,6 +224,11 @@ describe('compareTexts', () => {
       moved: 0,
       added: 1,
       removed: 0,
+      'picture-changed': 0,
+      'picture-added': 0,
+      'picture-removed': 0,
+      'mark-added': 0,
+      'mark-removed': 0,
     });
   });
 });

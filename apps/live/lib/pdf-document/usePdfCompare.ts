@@ -17,6 +17,10 @@ import { bakeForDownload } from './download-pdf';
 export type CompareNow = Parameters<typeof bakeForDownload>[0];
 import {
   compareCut,
+  compareOptionsOf,
+  PDF_COMPARE_OPTIONS_KEY,
+  withObjects,
+  type CompareOptions,
   compareSides,
   compareSummary,
   openSide,
@@ -28,6 +32,7 @@ import {
   type SideOpened,
 } from './pdf-compare';
 import { COMPARE } from './pdf-menus';
+import { useLocalStorageValue, writeLocalStorageValue } from '@/hooks/ui/useLocalStorageValue';
 import {
   browserCombineDocuments,
   combineDocumentKind,
@@ -75,6 +80,9 @@ export type PdfComparing = {
   /** The dialog; null while it is closed. */
   readonly asking: CompareAsking | null;
   readonly chooseFile: (files: readonly File[]) => void;
+  /** The Options, remembered in this browser, and their change. */
+  readonly options: CompareOptions;
+  readonly setOptions: (options: CompareOptions) => void;
   /** Whether the person's documents are listed, to choose one from; null where none are offered. */
   readonly choosingDocument: boolean | null;
   readonly chooseDocument: (choosing: boolean) => void;
@@ -104,6 +112,7 @@ type Other = {
 type Run = {
   readonly id: number;
   readonly other: Other;
+  readonly options: CompareOptions;
   readonly names: Record<Side, string>;
   readonly engines: Record<Side, CompareEngineClient>;
   readonly opened: Partial<Record<Side, SideOpened>>;
@@ -134,6 +143,12 @@ export function usePdfCompare({
   const [asking, setAsking] = useState<CompareAsking | null>(null);
   const [shown, setShown] = useState<PdfCompareShown | null>(null);
   const [choosingDocument, setChoosingDocument] = useState(false);
+  const stored = useLocalStorageValue(PDF_COMPARE_OPTIONS_KEY);
+  const options = useMemo(() => compareOptionsOf(stored), [stored]);
+  const setOptions = useCallback(
+    (next: CompareOptions) => writeLocalStorageValue(PDF_COMPARE_OPTIONS_KEY, JSON.stringify(next)),
+    [],
+  );
   const documents = useMemo(() => documentsGiven ?? browserCombineDocuments(), [documentsGiven]);
   const ownerId = place?.ownerId ?? '';
   const readTabs = useMemo(
@@ -177,19 +192,21 @@ export function usePdfCompare({
         sideOf('left', leftPages),
         sideOf('right', rightPages),
       ]);
-      const compared = await compareSides(left, right);
+      const compared = await compareSides(left, right, current.options);
       if (run.current !== current) return;
       if (!compared) return stop(PDF_COMPARE_COPY.unreadable);
       if (!compared.ok) return stop(PDF_COMPARE_COPY.tooDifferent);
+      const differences = await withObjects(left, right, compared, current.options);
+      if (run.current !== current) return;
       track('Pdf', 'Opened', `Compare.${current.other.kind}`);
       setAsking(null);
       setShown({
         left,
         right,
         rows: compared.rows,
-        differences: compared.differences,
+        differences,
         line: PDF_COMPARE_COPY.line(left.name),
-        summary: compareSummary(compared.differences),
+        summary: compareSummary(differences),
         cut: compareCut(left, right),
       });
     },
@@ -230,6 +247,7 @@ export function usePdfCompare({
       const current: Run = {
         id: runs.current,
         other,
+        options,
         names: { left: other.name, right: PDF_COMPARE_COPY.now },
         engines: {
           left: startEngine((reason) =>
@@ -265,7 +283,7 @@ export function usePdfCompare({
       }
       next(current);
     },
-    [readNow, startEngine, end, stop, next],
+    [readNow, startEngine, end, stop, next, options],
   );
 
   const chooseFile = useCallback(
@@ -370,6 +388,8 @@ export function usePdfCompare({
     comparing: {
       asking,
       chooseFile,
+      options,
+      setOptions,
       choosingDocument: place ? choosingDocument : null,
       chooseDocument: setChoosingDocument,
       documents: {

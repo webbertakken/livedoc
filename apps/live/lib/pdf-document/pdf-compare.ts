@@ -6,6 +6,10 @@ import {
   compareCounts,
   PDF_COMPARE_MAX_PAGES,
   PDF_COMPARE_QUOTE_MAX_CHARS,
+  comparedText,
+  compareMarks,
+  comparePictures,
+  type ComparedPages,
   type CompareDifference,
   type CompareDifferenceKind,
   type PageInfo,
@@ -18,6 +22,9 @@ import { debugLog } from '@/lib/debug-log';
 export const PDF_COMPARE_COPY = {
   title: 'Compare',
   with: 'Compare this PDF with',
+  options: 'Options',
+  ignoreMarks: 'Ignore marks',
+  ignoreHeaders: 'Ignore headers and footers',
   file: 'A PDF file…',
   document: 'A PDF document…',
   documentTitle: 'Compare with a PDF document',
@@ -50,7 +57,14 @@ export type CompareSide = {
 
 export type CompareEngine = Pick<
   PdfEngine,
-  'open' | 'unlock' | 'pageText' | 'compareTexts' | 'drawPage' | 'drawTile' | 'close'
+  | 'open'
+  | 'unlock'
+  | 'pageText'
+  | 'compareTexts'
+  | 'comparedObjects'
+  | 'drawPage'
+  | 'drawTile'
+  | 'close'
 >;
 
 /** A side being opened: open, waiting for its password (`wrong` where the last one given did not open it), or not. */
@@ -84,15 +98,84 @@ export async function readSideTexts(
   return Promise.all(Array.from({ length: count }, (_, index) => engine.pageText(index)));
 }
 
+/** What the dialog's Options ask (document-tools.md "Options"). */
+export type CompareOptions = { readonly ignoreMarks: boolean; readonly ignoreHeaders: boolean };
+
+export const COMPARE_OPTIONS_NONE: CompareOptions = { ignoreMarks: false, ignoreHeaders: false };
+
+/** Where this browser remembers the Options for the next compare. */
+export const PDF_COMPARE_OPTIONS_KEY = 'livedoc:v2:pdf-compare-options';
+
+/** The Options remembered, each unticked unless it was ticked; what cannot be read is none ticked. */
+export function compareOptionsOf(stored: string | null): CompareOptions {
+  try {
+    const read: unknown = JSON.parse(stored ?? '{}');
+    if (typeof read !== 'object' || read === null) return COMPARE_OPTIONS_NONE;
+    const ticked = (name: string) => (read as Record<string, unknown>)[name] === true;
+    return { ignoreMarks: ticked('ignoreMarks'), ignoreHeaders: ticked('ignoreHeaders') };
+  } catch {
+    return COMPARE_OPTIONS_NONE;
+  }
+}
+
+/** The height of a page's own space, in points: its shown height, or its width where the file turns it a quarter. */
+const spaceHeight = ({ width, height, rotation }: PageInfo): number =>
+  rotation === 90 || rotation === 270 ? width : height;
+
 /** The comparison of two sides read, made in the right side's worker; null where it stopped. */
 export async function compareSides(
   left: CompareSide,
   right: CompareSide,
+  options: CompareOptions = COMPARE_OPTIONS_NONE,
 ): Promise<PdfComparison | null> {
-  const textsOf = (side: CompareSide) => side.texts.map((text) => text?.text ?? '');
+  const textsOf = (side: CompareSide) =>
+    side.texts.map((text, index) =>
+      text ? comparedText(text, spaceHeight(side.pages[index]!), options.ignoreHeaders) : '',
+    );
   const compared = await right.engine.compareTexts(textsOf(left), textsOf(right));
   if (!compared) debugLog('[pdf] compare-failed side=right reason=stopped');
   return compared;
+}
+
+/**
+ * The differences with each matched pair's pictures and marks among them, each after its pair's words: read of both
+ * sides' engines, marks left out where asked. A page whose objects cannot be read adds none.
+ */
+export async function withObjects(
+  left: CompareSide,
+  right: CompareSide,
+  compared: Extract<PdfComparison, { ok: true }>,
+  options: CompareOptions = COMPARE_OPTIONS_NONE,
+): Promise<readonly CompareDifference[]> {
+  const byRow = await Promise.all(
+    compared.rows.map(async (row): Promise<readonly CompareDifference[]> => {
+      if (row.kind === 'added' || row.kind === 'removed') return [];
+      const [before, after] = await Promise.all([
+        left.engine.comparedObjects(row.left),
+        right.engine.comparedObjects(row.right),
+      ]).catch((error: unknown) => {
+        debugLog(
+          `[pdf] compare-failed side=both reason=objects page=${row.right + 1}`,
+          String(error),
+        );
+        return [null, null];
+      });
+      if (!before || !after) return [];
+      const pages = { left: row.left, right: row.right };
+      return [
+        ...comparePictures(before.pictures, after.pictures, pages),
+        ...(options.ignoreMarks ? [] : compareMarks(before.marks, after.marks, pages)),
+      ];
+    }),
+  );
+  const ofRow = (row: ComparedPages) => (difference: CompareDifference) =>
+    row.kind === 'removed'
+      ? difference.kind === 'removed' && difference.left === row.left
+      : 'right' in difference && difference.right === row.right;
+  return compared.rows.flatMap((row, at) => [
+    ...compared.differences.filter(ofRow(row)),
+    ...byRow[at]!,
+  ]);
 }
 
 /** Whether either side had pages past PDF_COMPARE_MAX_PAGES, which the summary says were not compared. */
@@ -126,6 +209,16 @@ export function differenceName(difference: CompareDifference): string {
       return `Page ${difference.left + 1} removed`;
     case 'moved':
       return `Page ${difference.left + 1} moved to page ${difference.right + 1}`;
+    case 'picture-changed':
+      return `Page ${difference.right + 1}: picture changed`;
+    case 'picture-added':
+      return `Page ${difference.right + 1}: picture added`;
+    case 'picture-removed':
+      return `Page ${difference.right + 1}: picture removed`;
+    case 'mark-added':
+      return `Page ${difference.right + 1}: ${difference.mark} added`;
+    case 'mark-removed':
+      return `Page ${difference.right + 1}: ${difference.mark} removed`;
   }
 }
 
@@ -138,6 +231,11 @@ const SUMMARY: readonly (readonly [CompareDifferenceKind, (n: number) => string]
   ['added', (n) => `${n} ${n === 1 ? 'page' : 'pages'} added`],
   ['removed', (n) => `${n} ${n === 1 ? 'page' : 'pages'} removed`],
   ['moved', (n) => `${n} ${n === 1 ? 'page' : 'pages'} moved`],
+  ['picture-changed', (n) => `${n} ${n === 1 ? 'picture' : 'pictures'} changed`],
+  ['picture-added', (n) => `${n} ${n === 1 ? 'picture' : 'pictures'} added`],
+  ['picture-removed', (n) => `${n} ${n === 1 ? 'picture' : 'pictures'} removed`],
+  ['mark-added', (n) => `${n} ${n === 1 ? 'mark' : 'marks'} added`],
+  ['mark-removed', (n) => `${n} ${n === 1 ? 'mark' : 'marks'} removed`],
 ];
 
 /** The summary: each kind found counted, "3 replaced · 2 inserted · 1 page added"; none found, said so. */

@@ -47,6 +47,7 @@ import type { PageClaims } from './text-box-grouping';
 import type { PdfPermissions } from './permissions';
 import type { ReduceSettings } from './reduce-settings';
 import type { PdfComparison } from './compare-texts';
+import type { ComparedObjects } from './compare-objects';
 
 /** A named reason a PDF is not opened (opening.md "Refusals"). */
 export type PdfRefusal =
@@ -792,6 +793,8 @@ export type PdfEngine = {
    * here so the page's thread stays answerable; null where the worker has stopped.
    */
   compareTexts(left: readonly string[], right: readonly string[]): Promise<PdfComparison | null>;
+  /** A page's pictures and marks as Compare weighs them (document-tools.md "Pictures and marks"); null where none is. */
+  comparedObjects(index: number): Promise<ComparedObjects | null>;
   /**
    * The comments of `bytes` (a bake of the open file) as a comments file in `format` for the PDF `pdfName`: the
    * marks named in `marks` with their threads, every one where it is null; null where it cannot be read

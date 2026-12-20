@@ -3,14 +3,26 @@
 // One page of a comparison (docs/specs/035-pdf-documents/document-tools.md "The compare view"): its picture drawn by
 // its side's engine near view, and over it its differences tinted: deleted words red and struck through on the left,
 // inserted words green and underlined on the right, so none is told by colour alone; the one stepped to ringed.
-import type { PageInfo, PageMatrix, PageText, Quad, TextSpan } from '@livedoc/pdf-documents';
+import type {
+  CompareBox,
+  PageInfo,
+  PageMatrix,
+  PageText,
+  Quad,
+  TextSpan,
+} from '@livedoc/pdf-documents';
 import { PageView, TextRange } from '@livedoc/pdf-documents';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import { usePdfThumbnailPicture } from '@/lib/pdf-document/usePdfThumbnailPicture';
 import { pointsOf } from './PdfMarksOverlay';
 
-/** A tint on a page: its words' place in the page's text, and whether it is the difference stepped to. */
-export type CompareTint = { readonly span: TextSpan; readonly current: boolean };
+/**
+ * A tint on a page: its words' place in the page's text, or a picture's or mark's box; and whether it is the difference
+ * stepped to.
+ */
+export type CompareTint =
+  | { readonly span: TextSpan; readonly current: boolean }
+  | { readonly box: CompareBox; readonly current: boolean };
 
 // The tints' colours: a deletion's red and an insertion's green, each strong enough for its line on paper.
 const COLOURS = { deleted: '#c5221f', inserted: '#137333' } as const;
@@ -18,6 +30,18 @@ const TINT_OPACITY = 0.22;
 const RING = '#1a73e8';
 
 type Side = 'left' | 'right';
+
+/** A box as a quad: upper left, upper right, lower left, lower right. */
+const quadOf = ([left, bottom, right, top]: CompareBox): Quad => [
+  left,
+  top,
+  right,
+  top,
+  left,
+  bottom,
+  right,
+  bottom,
+];
 
 const middle = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
   x: (a.x + b.x) / 2,
@@ -98,20 +122,37 @@ export function PdfComparePage({
       }}
     >
       <canvas ref={attach} aria-hidden="true" className="block h-full w-full" />
-      {toView && text && tints.length > 0 ? (
+      {toView && tints.length > 0 ? (
         <svg
           aria-hidden="true"
           viewBox={`0 0 ${page.width} ${page.height}`}
           preserveAspectRatio="none"
           className="pointer-events-none absolute inset-0 h-full w-full"
         >
-          {tints.map((tint) => {
-            const quads = TextRange.quads(text, [tint.span]);
+          {tints.map((tint, n) => {
+            const quads =
+              'box' in tint ? [quadOf(tint.box)] : text ? TextRange.quads(text, [tint.span]) : [];
             return (
-              <g key={`${tint.span[0]}:${tint.span[1]}`} data-pdf-compare-tint={side}>
-                {quads.map((quad, at) => (
-                  <TintDrawn key={at} matrix={toView} quad={quad} side={side} />
-                ))}
+              <g
+                key={n}
+                data-pdf-compare-tint={side}
+                data-pdf-compare-tint-of={'box' in tint ? 'object' : 'words'}
+              >
+                {quads.map((quad, at) =>
+                  'box' in tint ? (
+                    <polygon
+                      key={at}
+                      points={pointsOf(toView, quad)}
+                      fill="none"
+                      stroke={side === 'left' ? COLOURS.deleted : COLOURS.inserted}
+                      strokeWidth={2}
+                      strokeDasharray="6 3"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ) : (
+                    <TintDrawn key={at} matrix={toView} quad={quad} side={side} />
+                  ),
+                )}
                 {tint.current
                   ? quads.map((quad, at) => (
                       <polygon
