@@ -254,8 +254,8 @@ export function generateComponentSchemas() {
   // (an external type) still goes the generator's own way. The schemas are the same.
   const named = new Map();
   generator.appendTypes(
-    generator.partitionFiles().projectFiles,
-    generator.program.getTypeChecker(),
+    generator.getSourceFiles(generator.partitionFiles().projectFiles),
+    generator.getTypeChecker(),
     named,
   );
   const findNamedNode = generator.findNamedNode.bind(generator);
