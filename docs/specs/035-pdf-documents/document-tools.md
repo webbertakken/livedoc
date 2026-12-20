@@ -723,6 +723,7 @@ and three presets, each saying what it does and what it will cost before it runs
   `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`,
   `[pdf] embedded-file op=<added|edited|deleted> count=<n>`, `[pdf] embedded-file-refused reason=<refusal>`,
   `[pdf] embedded-files-written added=<n> renamed=<n> removed=<n> lost=<n>`,
+  `[pdf] embedded-file-send-failed`, `[pdf] embedded-blob-read-failed`,
   `[pdf] bookmark-changed op=<added|renamed|retargeted|moved|look|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,
   `[pdf] bookmark-ids-unmatched count=<n>`, `[pdf] bookmarks-written count=<n> lost=<n>`,
   `[pdf] headings source=<tags|sizes|none> pages=<n> found=<n> cut=<bool> ms=<n>`, `[pdf] headings-failed`.
