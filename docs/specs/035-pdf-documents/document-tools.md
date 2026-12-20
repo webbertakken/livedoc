@@ -124,7 +124,8 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 
 ### In the file
 
-- **Each box is page content**, its words drawn in its font as a text box's are, the font embedded as a subset, each
+- **Each box is page content**, its words drawn in its font as a text box's are, in LiveDoc's face of it, never a font
+  the page already holds (one of them may have come with a set taken out as it is drawn), embedded as a subset, each
   line inside marked content `/Artifact` with `/Type /Pagination`, `/Subtype /Header` or `/Footer`, and
   `/LiveDocSet`, the set's id `(default)`. Readers that read aloud leave artifacts out, as
   [Accessibility](accessibility.md) reads them.
@@ -145,8 +146,7 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 - "Show when printing" and "Show on screen" are separate ticks, as the format allows.
 - **Update** and **Remove** as headers and footers; several watermarks may be added.
 - A watermark is page content marked as a watermark artifact; one is told from a mark by that.
-- **Built so far**: text, picture and PDF page watermarks as below, their scale, and another program's; the two ticks
-  join in a later slice.
+- **Built**: everything below.
 
 ### A watermark
 
@@ -190,11 +190,15 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 - **Behind or in front** `(default)`: **In front of the page** draws it after the page's own content, **Behind the
   page** before it, so the page's own content covers it; in front until chosen, as Acrobat's.
 - **The pages** are chosen as a header and footer set's ([A set](#a-set)) `(default)`.
+- **Show when printing** and **Show on screen** `(default)`: two ticks, both ticked until unticked; at least one stays
+  ticked, so the other is dimmed while one is not. On screen means LiveDoc's pages, thumbnails and the dialog's preview,
+  and every reader's; printing means a print, LiveDoc's included, whether the browser prints the file or LiveDoc draws
+  its pages as pictures. The preview's text equal says "(printed only)" or "(on screen only)" after the words.
 - **At most `PDF_WATERMARKS_MAX` watermarks** stand in a document; Add past it is refused, said "This PDF has as
   many watermarks as it can hold." `(default)`.
 - **The dialog** `(default)`: Source, as three choices; Text with Font, Size and Colour, or Choose a picture… or
   Choose a PDF… with the file's name, its password row and Page; Scale with Relative to the page; Rotation; Opacity;
-  Position's two offsets; Behind or in front; Pages; and the preview beside, as headers and footers'
+  Position's two offsets; Behind or in front; Show when printing and Show on screen; Pages; and the preview beside, as headers and footers'
   ([The dialog](#the-dialog)), with Update, Remove, All and the choice among several named by their words ("DRAFT") or
   their file's name. Add and Update are dimmed while a picture or page watermark has no file. Each of Add, Update and
   Remove is one undo step.
@@ -208,6 +212,12 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
   each in the same marked content; inside the form, the picture or the page is drawn at the watermark's opacity, as
   the graphics state's fill opacity `(default)`. A picture is written in its own encoding, as an added picture is; a
   page's content and what it uses are copied from its file.
+- **Shown only when printing, or only on screen**, a watermark is drawn inside optional content of its own: marked
+  content `/OC` around its artifact, naming an optional content group `/Name (Watermark)` with `/LiveDocSet`, its
+  id, and `/Usage` of `/PageElement /Subtype /W`, `/Print /PrintState` and `/View /ViewState` `/ON` or `/OFF`, listed
+  in the catalog's `/OCProperties` and in its default configuration's `/AS` for the `/View` and `/Print` events, as
+  Acrobat writes a watermark's `(default)`. A file's own layers are kept as they are; a group of LiveDoc's whose
+  watermark no longer needs one is taken out.
 - **Its file stays a blob of the document** while the watermark stands, held as an added picture's is
   ([Live editing and storage](live-editing-and-storage.md#storage)); one not to hand is not drawn, logged, and stops a
   bake as a missing picture does.
@@ -622,7 +632,7 @@ and three presets, each saying what it does and what it will cost before it runs
   `[pdf] header-footer op=<added|updated|removed> sets=<n>`,
   `[pdf] watermark op=<added|updated|removed> count=<n>`, `[pdf] watermark-refused reason=<refusal>`,
   `[pdf] watermarks-read count=<n> unreadable=<n>`, `[pdf] watermark-sources-missing count=<n>`,
-  `[pdf] watermark-source-refused reason=<unreadable|no-page>`, `[pdf] watermark-file reason=<refusal>`, `[pdf] watermarks-read-failed`, `[pdf] watermarks-written count=<n> pages=<n> removed=<n>`, `[pdf] header-footer-refused reason=<refusal>`,
+  `[pdf] watermark-source-refused reason=<unreadable|no-page>`, `[pdf] watermark-file reason=<refusal>`, `[pdf] watermarks-read-failed`, `[pdf] watermarks-written count=<n> pages=<n> removed=<n> layered=<n>`, `[pdf] header-footer-refused reason=<refusal>`,
   `[pdf] headers-read sets=<n> unreadable=<n>`, `[pdf] headers-read-failed`, `[pdf] headers-written sets=<n> pages=<n> removed=<n>`,
   `[pdf] header-footers-shown sets=<n> watermarks=<n> hidden=<n>`, `[pdf] header-footer-preview-failed`,
   `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts|size|xmp>`,

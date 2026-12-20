@@ -480,6 +480,7 @@ export {
   type WatermarkSource,
   type WatermarkText,
   type WatermarkTextSet,
+  type WatermarkIntent,
   type WatermarksRead,
 } from './watermark';
 export {

@@ -52,6 +52,11 @@ export type AddedTextBoxLook = {
   readonly width: number;
   readonly size: number;
   readonly font: string;
+  /**
+   * Set in LiveDoc's faces alone, never a font of the page's own: a header's, a footer's or a watermark's, whose font
+   * on the page came with one of its kind that may be taken out as it is drawn (document-tools.md "In the file").
+   */
+  readonly facesOnly?: true;
 };
 
 // The same letters and digits a page's inserted name may take.

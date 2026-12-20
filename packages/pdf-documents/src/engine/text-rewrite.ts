@@ -222,6 +222,8 @@ export async function rewriteTextBoxes(
   }: TextRewriteOptions,
 ): Promise<TextRewritten | null> {
   const file = new ReaderFile(pdfium);
+  // A file holds every watermark, each in its optional content: none is left out for the screen or a print.
+  file.drawIntent = null;
   try {
     if (!file.load(stored, password ?? '')) return null;
     file.count = pdfium.FPDF_GetPageCount(file.doc);

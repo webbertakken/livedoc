@@ -2,7 +2,7 @@
 // pagination artifact naming it, at its opacity, behind or in front of the page's own content, kept in the catalog's
 // page-piece dictionary beside the sets so it is found again; updated or taken out, it leaves every page; another
 // program's are taken out by their marking, its headers and footers kept.
-import { PDF, PdfDict, PdfRef } from '@libpdf/core';
+import { PDF, PdfArray, PdfDict, PdfName, PdfRef } from '@libpdf/core';
 import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PdfEngine } from '../engine-contract';
@@ -138,6 +138,13 @@ describe('a watermark written', () => {
     expect(textsOf(bytes)[0]).toContain('Folio');
   });
 
+  it('is written again in new words once updated, in LiveDoc’s faces, never the font the old words brought', async () => {
+    const once = await baked(await textPdf(1), PdfChange.watermark('w1', draft()));
+    const updated = await baked(once, PdfChange.watermark('w1', draft({ text: 'OTHER' })));
+    expect(textsOf(updated)[0]).toContain('OTHER');
+    expect(textsOf(updated)[0]).not.toContain('CONFIDENTIAL');
+  });
+
   it('leaves every page once taken out, and the file keeps none', async () => {
     const once = await baked(await textPdf(2), PdfChange.watermark('w1', draft()));
     const removed = await baked(once, PdfChange.removeWatermark('w1', true));
@@ -182,6 +189,56 @@ describe('a watermark shown live', () => {
     expect(faint.darkest).toBeGreaterThan(150);
     await engine.showWatermarks([], []);
     expect((await middleInk()).dark).toBe(0);
+  });
+});
+
+describe('a watermark shown only when printing, or only on screen', () => {
+  /** Ink in the page's middle band, drawn for the screen or as it prints. */
+  async function inkFor(look: 'paper' | 'print'): Promise<number> {
+    const { rgba, width, height } = (await engine.drawPage(0, 1, 0, [], look))!;
+    let dark = 0;
+    const middle = Math.round(height / 2);
+    for (let y = middle - 30; y < middle + 30; y += 1)
+      for (let x = 0; x < width; x += 1) if (rgba[(y * width + x) * 4]! < 250) dark += 1;
+    return dark;
+  }
+
+  it('is drawn live for that alone', async () => {
+    expect((await engine.open(await textPdf(1))).ok).toBe(true);
+    await engine.showWatermarks([{ id: 'w1', set: draft({ screen: false }) }], []);
+    expect(await inkFor('paper')).toBe(0);
+    expect(await inkFor('print')).toBeGreaterThan(0);
+    await engine.showWatermarks([{ id: 'w1', set: draft({ print: false }) }], []);
+    expect(await inkFor('paper')).toBeGreaterThan(0);
+    expect(await inkFor('print')).toBe(0);
+  });
+
+  it('is written in a group of its own that readers show as its ticks say, the file’s layers kept', async () => {
+    const bytes = await baked(
+      await textPdf(1),
+      PdfChange.watermark('w1', draft({ screen: false })),
+    );
+    const content = (await pageContentsOf(bytes))[0]!;
+    expect(content).toMatch(/\/OC\s*\/LdWm0\s*BDC\s*\/Artifact/);
+    const pdf = await PDF.load(bytes);
+    const resolve = (value: unknown) => (value instanceof PdfRef ? pdf.getObject(value) : value);
+    const properties = resolve(pdf.getCatalog().get('OCProperties')) as PdfDict;
+    const groups = (resolve(properties.get('OCGs')) as PdfArray).toArray();
+    expect(groups).toHaveLength(1);
+    const group = resolve(groups[0]) as PdfDict;
+    const usage = resolve(group.get('Usage')) as PdfDict;
+    expect(((resolve(usage.get('View')) as PdfDict).get('ViewState') as PdfName).value).toBe('OFF');
+    expect(((resolve(usage.get('Print')) as PdfDict).get('PrintState') as PdfName).value).toBe(
+      'ON',
+    );
+    expect(logged.some((line) => line.endsWith('layered=1'))).toBe(true);
+    // Opened again: not on screen, and in a print.
+    expect((await engine.open(bytes)).ok).toBe(true);
+    expect(await inkFor('paper')).toBe(0);
+    expect(await inkFor('print')).toBeGreaterThan(0);
+    // Shown everywhere again, its group goes.
+    const both = await baked(bytes, PdfChange.watermark('w1', draft()));
+    expect((await PDF.load(both)).getCatalog().get('OCProperties')).toBeUndefined();
   });
 });
 

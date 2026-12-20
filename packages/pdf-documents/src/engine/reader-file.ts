@@ -5,6 +5,7 @@ import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import type { HeldTextEdit } from './drawn-text-edits';
 import type { HeaderFootersShown, HeldPagination } from './drawn-header-footers';
 import type { Sheet, SheetRefusal } from './watermark-sheets';
+import type { WatermarkIntent } from '../watermark';
 import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
 import type { PageFont } from './page-fonts';
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS } from '../limits';
@@ -92,6 +93,11 @@ export class ReaderFile {
    * (document-tools.md "A watermark in the file"); null for one that could not be made. Let go of as the file closes.
    */
   readonly watermarkSheets = new Map<string, Sheet | null>();
+  /**
+   * What the pages are drawn for: the screen, a print, or, where null, the file a rewrite writes, which holds every
+   * watermark, each in its optional content (document-tools.md "A watermark in the file").
+   */
+  drawIntent: WatermarkIntent | null = 'screen';
   /** The sheets asked for whose file was not handed in, since last counted. */
   sourcesMissing = 0;
   /** Why each sheet not made was not, since last taken. */

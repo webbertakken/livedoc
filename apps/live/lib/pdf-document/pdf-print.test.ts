@@ -203,7 +203,7 @@ describe('makePrint', () => {
   it('draws the chosen pages at the print resolution, the marks over them where they print', async () => {
     const given = deps({ pictures: true });
     const made = await makePrint({ pages: [1], marks: true }, given);
-    expect(given.engine.drawPage).toHaveBeenCalledWith(1, 150 / 72);
+    expect(given.engine.drawPage).toHaveBeenCalledWith(1, 150 / 72, 0, [], 'print');
     expect(given.encode).toHaveBeenCalledWith(
       { bitmap: BITMAP, marks: [HIGHLIGHT], page: PAGES[1] },
       0.92,

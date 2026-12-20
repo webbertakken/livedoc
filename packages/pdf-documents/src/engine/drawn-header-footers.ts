@@ -6,8 +6,15 @@
 // the pages' places change. Another program's headers and footers taken out are matched to the objects drawn in them
 // ("Another program's headers and footers"). The page's content is never regenerated here: closing the page drops
 // every change.
+import type { AddedTextBoxLook } from '../added-text-box';
 import type { TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
-import { Watermark, type ShownWatermark, type WatermarkTextSet } from '../watermark';
+import {
+  Watermark,
+  type ShownWatermark,
+  type WatermarkIntent,
+  type WatermarkPlacing,
+  type WatermarkTextSet,
+} from '../watermark';
 import { BoxLayout } from '../box-layout';
 import { WatermarkSheet } from '../watermark-sheet';
 import {
@@ -64,7 +71,15 @@ type BoxEdit = {
   readonly artifact: HeldArtifact;
   readonly opacity?: number;
   readonly behind?: true;
+  readonly only?: WatermarkIntent;
 };
+
+/** A box's look set in LiveDoc's faces alone: never a font a set or watermark taken out may have brought. */
+const ownFaces = (look: AddedTextBoxLook): AddedTextBoxLook => ({ ...look, facesOnly: true });
+
+/** What a watermark is drawn only for, where it is not drawn for both. */
+const onlyOf = (set: WatermarkPlacing): { only?: WatermarkIntent } =>
+  set.print === false ? { only: 'screen' } : set.screen === false ? { only: 'print' } : {};
 
 // The reader's FPDF_OBJECT_STRING, FPDF_OBJECT_NAME and FPDF_OBJECT_UNKNOWN.
 const PARAM_STRING = 3;
@@ -125,23 +140,26 @@ function boxEditsOn(
         const sheet = sheetOf(file, sheeted);
         if (!sheet) return [];
         const matrix = WatermarkSheet.placed(sheeted, frame, sheet.size);
-        return [{ sheet, matrix, artifact, ...(set.behind ? { behind: true } : {}) }];
+        return [
+          { sheet, matrix, artifact, ...(set.behind ? { behind: true } : {}), ...onlyOf(set) },
+        ];
       }
       if (!Watermark.isText(set)) return [];
       const fit = fittedOn(file, shown, index, set, frame);
       const { look, text, format, opacity, behind } = Watermark.placed(fit.set, frame, fit.widest);
       return [
         {
-          edit: { page: index, lines: [], text, format, added: look },
+          edit: { page: index, lines: [], text, format, added: ownFaces(look) },
           artifact,
           ...(opacity < 1 ? { opacity } : {}),
           ...(behind ? { behind } : {}),
+          ...onlyOf(set),
         },
       ];
     }),
     ...standing.flatMap(({ id, set }) =>
       HeaderFooter.placed(set, frame, at).map(({ subtype, look, text, format }) => ({
-        edit: { page: index, lines: [], text, format, added: look },
+        edit: { page: index, lines: [], text, format, added: ownFaces(look) },
         artifact: { subtype, set: id },
       })),
     ),
@@ -164,7 +182,7 @@ function fittedOn(
   const { text, format, look } = Watermark.placed(set, frame);
   const laid = layTextEdit(
     file,
-    { page: index, lines: [], text, format, added: look },
+    { page: index, lines: [], text, format, added: ownFaces(look) },
     shown.supply,
   );
   if (!laid) return { set, widest: 0 };
@@ -188,7 +206,7 @@ export function probesOf(file: ReaderFile, shown: HeaderFootersShown): TextBoxEd
     const marks = shown.watermarks.flatMap(({ set }) => {
       if (!Watermark.isText(set)) return [];
       const { text, look, format } = Watermark.placed(set, frame);
-      return [{ page: index, lines: [], text, format, added: look }];
+      return [{ page: index, lines: [], text, format, added: ownFaces(look) }];
     });
     // An odd page and an even one: a set may differ on them.
     return [
@@ -202,7 +220,7 @@ export function probesOf(file: ReaderFile, shown: HeaderFootersShown): TextBoxEd
               lines: [],
               text: text.map((run) => ({ ...run, text: `${run.text}${numerals}` })),
               format,
-              added: look,
+              added: ownFaces(look),
             }),
           ),
         );
@@ -233,7 +251,7 @@ export function layHeaderFootersOn(
   return boxEditsOn(file, shown, index).flatMap((each): LaidPagination[] => {
     if ('sheet' in each)
       return [{ held: each, bounds: WatermarkSheet.bounds(each.matrix, each.sheet.size) }];
-    const { edit, artifact, opacity, behind } = each;
+    const { edit, artifact, opacity, behind, only } = each;
     const laid = layTextEdit(file, edit, shown.supply);
     if (!laid) return [];
     const held: HeldTextEdit = {
@@ -241,6 +259,7 @@ export function layHeaderFootersOn(
       artifact,
       ...(opacity === undefined ? {} : { opacity }),
       ...(behind ? { behind } : {}),
+      ...(only ? { only } : {}),
     };
     return [{ held, laidOut: laid.laidOut }];
   });
@@ -404,6 +423,8 @@ function drawPagination(file: ReaderFile, page: number, held: readonly HeldPagin
   let behind = 0;
   let words: HeldTextEdit[] = [];
   for (const each of held) {
+    // Shown only on screen or only in a print: drawn for that alone, and into a file always.
+    if (each.only && file.drawIntent && each.only !== file.drawIntent) continue;
     if (!('sheet' in each)) {
       words.push(each);
       continue;

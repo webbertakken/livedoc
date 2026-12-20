@@ -56,8 +56,13 @@ test('a watermark is added, drawn, written, updated and removed', async ({ page,
   const update = page.getByRole('dialog', { name: 'Update watermark' });
   await expect(update.getByRole('textbox', { name: 'Text' })).toHaveValue('CONFIDENTIAL');
   await update.getByRole('textbox', { name: 'Text' }).fill('DRAFT');
+  // Printed only: written in optional content of its own.
+  await update.getByRole('checkbox', { name: 'Show on screen' }).uncheck();
+  await expect(update.getByRole('checkbox', { name: 'Show when printing' })).toBeDisabled();
   await update.getByRole('button', { name: 'Update', exact: true }).click();
   await expect(page.locator('[data-pdf-watermark-said]')).toHaveText('Watermark updated.');
+  const printed = await pageContentsOf(new Uint8Array(await downloadedPdf(page)));
+  for (const content of printed) expect(content).toMatch(/\/OC\s*\/LdWm0\s*BDC/);
 
   await (await officeMenuItem(page, ['Insert', 'Watermark', 'Remove'])).click();
   await expect(page.locator('[data-pdf-watermark-said]')).toHaveText('Watermark removed.');

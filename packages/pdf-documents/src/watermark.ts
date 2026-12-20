@@ -81,6 +81,10 @@ export type WatermarkPlacing = {
   readonly offset: readonly [right: number, up: number];
   /** Drawn before the page's own content, so the page covers it; in front where absent. */
   readonly behind?: true;
+  /** Not printed: shown on screen only. Printed where absent. */
+  readonly print?: false;
+  /** Not shown on screen: printed only. Shown where absent. */
+  readonly screen?: false;
   readonly pages: HeaderFooterPages;
   /** When it was first added, in milliseconds: the watermarks stand in this order. */
   readonly added: number;
@@ -88,6 +92,9 @@ export type WatermarkPlacing = {
 
 /** A watermark, as its entry holds it. */
 export type WatermarkSet = WatermarkSource & WatermarkPlacing;
+
+/** What a page is drawn for: the screen, or a print. */
+export type WatermarkIntent = 'screen' | 'print';
 
 /** A watermark's id: the one it was written under in the stored file, or a fresh one; or `WATERMARK_OTHERS`. */
 export type WatermarkId = string;
@@ -190,7 +197,7 @@ export const Watermark = {
   /** The watermark a value holds, within its limits; null where it is none. */
   parse: (value: unknown): WatermarkSet | null => {
     if (!isRecord(value)) return null;
-    const { turn, opacity, offset, behind, added } = value;
+    const { turn, opacity, offset, behind, print, screen, added } = value;
     const source = sourceOf(value);
     const pages = pagesOf(value.pages);
     if (!source || !pages) return null;
@@ -200,6 +207,10 @@ export const Watermark = {
     const most = PDF_WATERMARK_MAX_OFFSET_PT;
     if (!within(right, -most, most) || !within(up, -most, most)) return null;
     if (behind !== undefined && behind !== true) return null;
+    if (print !== undefined && print !== false) return null;
+    if (screen !== undefined && screen !== false) return null;
+    // Shown somewhere: never both unticked.
+    if (print === false && screen === false) return null;
     if (!within(added, 0, Number.MAX_SAFE_INTEGER)) return null;
     return {
       ...source,
@@ -207,6 +218,8 @@ export const Watermark = {
       opacity,
       offset: [right, up],
       ...(behind ? { behind } : {}),
+      ...(print === false ? { print } : {}),
+      ...(screen === false ? { screen } : {}),
       pages,
       added,
     };
@@ -248,6 +261,11 @@ export const Watermark = {
   },
   /** A new picture's or page's scale: relative to the page, at its default share. */
   defaultScale: (): WatermarkScale => ({ percent: PDF_WATERMARK_DEFAULT_SCALE, relative: true }),
+  /** Whether a watermark is drawn for `intent`: on screen, or in a print. */
+  shownFor: (set: WatermarkPlacing, intent: WatermarkIntent): boolean =>
+    intent === 'print' ? set.print !== false : set.screen !== false,
+  /** Whether a watermark is shown only when printing, or only on screen: drawn in optional content of its own. */
+  isLayered: (set: WatermarkPlacing): boolean => set.print === false || set.screen === false,
   /** Whether a watermark is words. */
   isText: (set: WatermarkSet): set is WatermarkTextSet => 'text' in set,
   /** The picture or page a watermark draws as a sheet; null for words. */

@@ -389,7 +389,7 @@ const choicesOf = (edit: TextBoxEdit, fonts: readonly PageFont[]): CharacterChoi
     (format) => format && { bold: format.bold, italic: format.italic },
   ),
   fallback: edit.format?.fallback,
-  pageFonts: fonts,
+  pageFonts: edit.added?.facesOnly ? [] : fonts,
 });
 
 /** How the characters a box's own fonts lack were answered: each answer's count, and the faces that stand in. */

@@ -91,7 +91,7 @@ export function PdfWatermarkDialogs({
               caption={(at) => {
                 const set = watermarks.draft;
                 return set && Watermark.standsOn(set, at)
-                  ? PdfWatermarkCopy.draws(Watermark.named(set))
+                  ? PdfWatermarkCopy.draws(Watermark.named(set), set)
                   : '';
               }}
             />
