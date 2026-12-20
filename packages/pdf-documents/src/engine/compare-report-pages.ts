@@ -262,7 +262,7 @@ function sheetOf(sheet: CompareReportSheet, page: number, measure: SummaryMeasur
         opacity: TINT_OPACITY,
       });
       // A deletion struck through its middle; an insertion underlined along its foot.
-      const [from, to] =
+      const [from, to]: readonly [ReportPoint, ReportPoint] =
         which === 'left'
           ? [
               [(ul[0] + ll[0]) / 2, (ul[1] + ll[1]) / 2],
@@ -271,10 +271,10 @@ function sheetOf(sheet: CompareReportSheet, page: number, measure: SummaryMeasur
           : [ll, lr];
       add({
         kind: 'line',
-        x1: from[0]!,
-        y1: from[1]!,
-        x2: to[0]!,
-        y2: to[1]!,
+        x1: from[0],
+        y1: from[1],
+        x2: to[0],
+        y2: to[1],
         width: 0.75,
         colour,
       });
