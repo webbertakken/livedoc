@@ -1,7 +1,7 @@
 # Building fields
 
-**Status: specified, being built.** A field built is kept in the live changes and written into the file
-([In the file](#in-the-file)); the tools, properties, arranging and orders that make and change one follow.
+**Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
+the file ([In the file](#in-the-file)); the properties, arranging and orders that change one follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -25,11 +25,44 @@ the toolbar shows the field tools, and the Fields panel lists them in tab order.
 | **Button**          | A push button with a label: **Reset fields** or **Go to a page**; no other action        |
 | **Signature field** | An empty place to sign ([Signing](signing.md))                                           |
 
-- A field is drawn by a drag, or placed at a default size by a press; ⇧F cycles the tools.
-- Fields are built on any PDF. A fillable PDF made from a blank page waits on how a PDF is started
-  ([Starting and finding](starting-and-finding.md#starting-one), fork F12).
+- **Field building** is on while Prepare fields is checked; Insert > Field ▸ a type turns it on with that tool in
+  hand. Prepare fields again, or leaving Editing, turns it off `(default)`.
+- The toolbar's **Field** holds the nine tools behind its chevron, as Stamp holds the stamps, remembered apart, Text
+  field until another is taken ([The toolbar](reading-surface.md#the-toolbar)) `(default)`; F takes the tool it
+  shows and ⇧F the next, each turning field building on.
+- With no tool in hand, building selects: Escape puts a tool down, and so does pressing Field while its tool is in
+  hand `(default)`.
+- While building, every field of the page shows as a dashed box named with its type and name; a field built here
+  is pressed to select it, and Delete or ⌫ deletes the selected one, one undo step. A field of the file shows, and
+  is changed by [Properties](#properties) and [Arranging fields](#arranging-fields) `(default)`.
+- A field is drawn by a drag, or placed by a press at its type's size, its top left at the press, kept on the page
+  `(default)`:
+
+  | Type            | Size by a press, in points |
+  | --------------- | -------------------------- |
+  | Text field      | 144 by 22                  |
+  | Date field      | 96 by 22                   |
+  | Tick box        | 14 by 14                   |
+  | Radio button    | 14 by 14                   |
+  | Dropdown        | 144 by 22                  |
+  | List            | 144 by 66                  |
+  | Picture field   | 96 by 96                   |
+  | Button          | 96 by 24                   |
+  | Signature field | 180 by 48                  |
+
+- A drag narrower or shorter than `PDF_OBJECT_MIN_SIZE_PT` makes none, as the Link tool's.
+- Making one is one undo step, and selects it.
+- Fields are built on any PDF, a Blank PDF too: a fillable PDF from nothing
+  ([Starting and finding](starting-and-finding.md#starting-one)).
 - A new field is named by its type and a number ("Text 3") until renamed; a name is unique unless the person means
   two boxes to be one field, asked when a name is reused: "Use the same field in both places?"
+- The number is one past the highest any field of that word holds, in the file or built here, from 1 `(default)`.
+  The words are Text, Date, Tick box, Radio, Dropdown, List, Picture, Button and Signature `(default)`.
+- A new field holds `(default)`: a tick box "Yes"; a radio button, its own group, "Choice 1"; a dropdown and a list
+  "Option 1", "Option 2" and "Option 3"; a button, Reset fields. [Properties](#properties) changes each.
+- **Shown live**: the fields built are written into the file the pages show, as the bake writes them
+  ([In the file](#in-the-file)), so each is drawn, listed in the Fields panel and filled in Reviewing as any field.
+- A field past `PDF_MAX_FIELDS` built here is refused: `[pdf] field-refused reason=limit`.
 - **Preview** (P) shows the fields as a person filling will meet them, without leaving Editing.
 - Barcode fields are left out ([Parity matrix](parity-matrix.md#left-out)).
 
@@ -110,14 +143,17 @@ A selected field's properties show in the side panel, in tabs:
 - A **date field** is a text field whose format is the standard `AFDate_FormatEx("yyyy-mm-dd")` and its keystroke
   `AFDate_KeystrokeEx("yyyy-mm-dd")` `(default)`, as [Fields](fields.md#formats-and-calculations) recognises them.
 - **Radio buttons** sharing a name are one field, made with every button's option, each button a widget; a **tick
-  box** stands for its option, "Yes" where it gives none `(default)`; a **dropdown** and a **list** hold their options in
-  the order given.
+  box** stands for its option, "Yes" where it gives none `(default)`; a **dropdown** and a **list** hold their
+  options in the order given.
 - A **picture field** and a **button** are written as push buttons, a picture field taking its picture as a picture
   field of the file does ([Fields](fields.md)) and a button resetting the form or going to its page.
 - A built field whose name the file already gives a field of another type, or whose page the bake does not hold, is
   passed over and counted lost (`[pdf] built-fields-written count=<n> lost=<n>`). One of the same type adds a
   widget to that field: one field shown in two places.
 - A certification refuses a field built, as it refuses a change to the pages ([Signing](signing.md#certified-files)).
+- **The file the pages show** is written with the fields built the same way, after its inserted and replaced pages
+  ([Organising pages](organising-pages.md#in-the-file)), and written again each time a field is built or deleted;
+  the stored file is never touched.
 
 ## Limits
 
@@ -152,6 +188,9 @@ A selected field's properties show in the side panel, in tabs:
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
 - Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|limit|formula>`.
+- `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
+  `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
+  `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
 
 ## Errors
 

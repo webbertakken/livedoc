@@ -2292,6 +2292,36 @@ export const PDF_EMBEDDED_FILES_REMOVED = chart(
   { types: ['EmbeddedFile'], rising: 'neutral' },
 );
 
+// building-fields.md "The field tools": a field built on a PDF page in Editing, by its type, or a field built deleted.
+export const PDF_FIELDS_BUILT = chart(
+  'Pdf',
+  'Added',
+  'PDF Fields Built',
+  "A field built on a PDF page with Insert > Field, the toolbar's Field or F, in Editing, by its type.",
+  {
+    types: [
+      'Field.Text',
+      'Field.Date',
+      'Field.TickBox',
+      'Field.Radio',
+      'Field.Dropdown',
+      'Field.List',
+      'Field.Picture',
+      'Field.Button',
+      'Field.Signature',
+    ],
+    rising: 'good',
+  },
+);
+
+export const PDF_FIELDS_DELETED = chart(
+  'Pdf',
+  'Deleted',
+  'PDF Fields Deleted',
+  'A field built on a PDF page deleted with Delete, in Editing.',
+  { types: ['Field'], rising: 'neutral' },
+);
+
 // document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.
 export const PDF_PROPERTIES_CHANGED = chart(
   'Pdf',
@@ -2675,6 +2705,8 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_EMBEDDED_FILES,
     PDF_EMBEDDED_FILES_CHANGED,
     PDF_EMBEDDED_FILES_REMOVED,
+    PDF_FIELDS_BUILT,
+    PDF_FIELDS_DELETED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
     PDF_INVALIDATE_SIGNATURES_ANSWERED,

@@ -27,6 +27,7 @@ import {
   lucideSearch,
   lucideShapes,
   lucideSignature,
+  lucideSquareCheck,
   lucideSquareDashedMousePointer,
   lucideStamp,
   lucideTextAlignStart,
@@ -146,6 +147,8 @@ export const STAMP_TOOLS = 'stamp-tools';
 export const SIGN_TOOLS = 'sign-control';
 /** The toolbar's Fill mark: the fill marks' tool last taken, the rest behind its chevron (fields.md "Placing a fill mark"). */
 export const FILL_TOOLS = 'fill-tools';
+/** Field, holding the nine field tools behind its chevron: the last of them taken (building-fields.md "The field tools"). */
+export const FIELD_TOOLS = 'field-tools';
 /** The tool in hand's colour ("The toolbar"): the one colour picker's swatch button, while a mark tool is in hand. */
 export const TOOL_COLOUR = 'colour-control';
 /** The selected Rectangles' and Ellipses' fill (marks.md "Changing a mark"): the one colour picker, led by None. */
@@ -250,6 +253,10 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
       toggle(INSERT_TEXT_BOX, 'Text box', 'edit', lucideType, BUILT),
       button(INSERT_PICTURE, 'Picture', 'edit', lucideImage, BUILT),
       toggle(INSERT_LINK, 'Link', 'edit', lucideLink, BUILT),
+      {
+        ...toggle(FIELD_TOOLS, 'Field', 'edit', lucideSquareCheck, BUILT),
+        look: { kind: 'icon', icon: lucideSquareCheck, toggle: true, split: true },
+      },
       toggle(EDIT_OBJECTS, 'Object tool', 'edit', lucideSquareDashedMousePointer, BUILT),
       toggle(ORGANISE_PAGES, 'Organise pages', 'edit', lucideLayoutGrid, BUILT),
     ]),

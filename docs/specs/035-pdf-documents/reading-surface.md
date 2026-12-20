@@ -265,18 +265,18 @@ The shell's own.
 Declared as data ([Toolbar](../004-interface-design/office-shell.md#toolbar)). The first groups are every mode's; the
 rest are the mode's own. A control past the width goes into the shell's overflow row.
 
-| Editing mode  | Group        | Controls                                                         |
-| ------------- | ------------ | ---------------------------------------------------------------- |
-| Every mode    | History      | Undo; Redo                                                       |
-| Every mode    | File         | Print; Find                                                      |
-| Every mode    | Pointer      | Select; Hand                                                     |
-| **Viewing**   | View         | Page display; Rotate view; Dark pages                            |
-| **Reviewing** | Comment      | Comment                                                          |
-| **Reviewing** | Marks        | Highlight; Text; Drawing; Shape; Stamp; Fill mark; Sign          |
-| **Reviewing** | Tool in hand | Colour; Fill; Line width; Font; Font size                        |
-| **Editing**   | Content      | Edit text; Text box; Picture; Link; Object tool; Organise pages  |
-| **Editing**   | Text         | Font; Font size; Bold; Italic; Underline; Text colour; Alignment |
-| **Editing**   | Shape        | Colour; Fill; Line width                                         |
+| Editing mode  | Group        | Controls                                                               |
+| ------------- | ------------ | ---------------------------------------------------------------------- |
+| Every mode    | History      | Undo; Redo                                                             |
+| Every mode    | File         | Print; Find                                                            |
+| Every mode    | Pointer      | Select; Hand                                                           |
+| **Viewing**   | View         | Page display; Rotate view; Dark pages                                  |
+| **Reviewing** | Comment      | Comment                                                                |
+| **Reviewing** | Marks        | Highlight; Text; Drawing; Shape; Stamp; Fill mark; Sign                |
+| **Reviewing** | Tool in hand | Colour; Fill; Line width; Font; Font size                              |
+| **Editing**   | Content      | Edit text; Text box; Picture; Link; Field; Object tool; Organise pages |
+| **Editing**   | Text         | Font; Font size; Bold; Italic; Underline; Text colour; Alignment       |
+| **Editing**   | Shape        | Colour; Fill; Line width                                               |
 
 - **The table is the toolbar's source**: a row is one group, its controls separated by semicolons, and the toolbar's
   test reads it. A mode's own controls are at the level the mode is drawn for.
@@ -290,6 +290,8 @@ rest are the mode's own. A control past the width goes into the shell's overflow
   taken; D takes the Drawing `(default)`.
 - **Text** holds Text and Callout behind its chevron the same way, remembered apart, Text until another is taken
   `(default)`.
+- **Field** holds the nine field tools behind its chevron the same way, remembered apart, Text field until another
+  is taken ([Building fields](building-fields.md#the-field-tools)) `(default)`.
 - **Stamp** holds the stamps behind its chevron, in grids by category, each drawn as it looks; Approved until another
   is taken ([Marks](marks.md#stamps)).
 - **Fill mark** holds Tick, Cross, Dot, Circle, Line and Text behind its chevron the same way, remembered apart, Tick until

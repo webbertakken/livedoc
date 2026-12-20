@@ -268,6 +268,11 @@ export function usePdfDocument(
       let cropsShown: ReadonlyMap<PageName, Box> = new Map();
       // The replaced pages' content the engine was last handed, as one key.
       let contentsShown = '';
+      // building-fields.md "The field tools": the fields built the file shown holds, as one text.
+      let builtShown = '[]';
+      // A file with no form has one once a field is built.
+      const formWith = (built: number) =>
+        built > 0 && opened.document.form === 'none' ? ('fields' as const) : opened.document.form;
       const sameBoxes = (a: ReadonlyMap<PageName, Box>, b: ReadonlyMap<PageName, Box>) =>
         a.size === b.size && [...a].every(([name, box]) => PageBoxes.same(b.get(name), box));
       const boxesOf = (doc: PdfLiveBinding['doc'], kind: 'media' | 'crop') =>
@@ -321,8 +326,12 @@ export function usePdfDocument(
           // organising-pages.md "Deleting, extracting and replacing": the content each replaced page takes.
           const replaced = PdfLiveChanges.pageContents(doc);
           const contents = PageContent.keyOf(replaced);
+          // building-fields.md "In the file": the fields built, written into the file shown after its pages.
+          const builtFields = PdfLiveChanges.builtFields(doc);
+          const built = JSON.stringify([...builtFields]);
           const same =
             contents === contentsShown &&
+            built === builtShown &&
             wanted.length === pages.length &&
             wanted.every(
               (name, at) =>
@@ -344,7 +353,7 @@ export function usePdfDocument(
           const now = await client.arrangePages(
             wanted,
             { turns, sheets, crops },
-            { inserted, replaced },
+            { inserted, replaced, builtFields },
             files.size > 0 ? files : undefined,
           );
           for (const key of files.keys()) filesHanded.add(key);
@@ -357,9 +366,11 @@ export function usePdfDocument(
           sheetsShown = sheets;
           cropsShown = crops;
           contentsShown = contents;
+          builtShown = built;
           // Each page is drawn again where it now stands: a draw asked before the move would show another page.
           drawer = pdfPageDrawer(client);
-          if (current?.binding.doc === doc) show((current = { ...current, pages, drawer }));
+          const form = formWith(builtFields.size);
+          if (current?.binding.doc === doc) show((current = { ...current, pages, drawer, form }));
         }));
       // What the file asks, lifted by its permissions password; and the pages as last shown, to show again lifted.
       let permissions = opened.document.permissions;
@@ -382,8 +393,10 @@ export function usePdfDocument(
       const showBound = (bound: PdfLiveBinding) => {
         binding = bound;
         const pagesRoot = bound.doc.getMap('pages');
+        const fieldsRoot = bound.doc.getMap('fields');
         const rearrange = () => void arrangeFor(bound.doc);
         pagesRoot.observeDeep(rearrange);
+        fieldsRoot.observeDeep(rearrange);
         const steps = pdfUndo(bound.doc);
         undo = steps;
         const offRefused = bound.onRefused((refusal) => {
@@ -398,6 +411,7 @@ export function usePdfDocument(
           offRefused();
           offMoved();
           pagesRoot.unobserveDeep(rearrange);
+          fieldsRoot.unobserveDeep(rearrange);
         };
         current = {
           phase: 'ready',
@@ -408,7 +422,7 @@ export function usePdfDocument(
           bytes: size,
           version: opened.document.version,
           protected: opened.document.encrypted,
-          form: opened.document.form,
+          form: formWith(PdfLiveChanges.builtFields(bound.doc).size),
           permissions,
           liftLimits,
           repaired,

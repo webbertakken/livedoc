@@ -41,12 +41,18 @@ export function viewBoxOf(matrix: PageMatrix, [left, bottom, right, top]: Object
   };
 }
 
-/** A box shown back in page space; null where the matrix cannot be turned back. */
+/** A box shown back in page space, never a negative zero; null where the matrix cannot be turned back. */
 export function pageRectOf(matrix: PageMatrix, box: ViewBox): ObjectBounds | null {
   const a = PageView.toPage(matrix, { x: box.left, y: box.top });
   const b = PageView.toPage(matrix, { x: box.right, y: box.bottom });
   if (!a || !b) return null;
-  return [Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)];
+  // Adding zero turns a negative zero into zero.
+  return [
+    Math.min(a.x, b.x) + 0,
+    Math.min(a.y, b.y) + 0,
+    Math.max(a.x, b.x) + 0,
+    Math.max(a.y, b.y) + 0,
+  ];
 }
 
 const held = (value: number, from: number, to: number) =>

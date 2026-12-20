@@ -1,18 +1,22 @@
 // The pages a file is shown and baked with (docs/specs/035-pdf-documents/organising-pages.md "In the file"): the
 // stored file with the inserted pages written in at its end, then the replaced pages' content written over theirs.
 // Run on the file the engine shows and on the file a bake writes alike, so both name and draw everything the same.
+// The file shown takes the fields built too, written last as the bake writes them (building-fields.md "In the file").
 import type { PdfEngineLog, PagesToWrite } from '../engine-contract';
+import { writeBuiltFields, type BuiltFieldsWritten } from './built-fields-file';
 import { filePageGroups } from './insert-file-pages';
 import { insertPages, pageNamesOf, type PagesInserted } from './insert-pages';
 import { replacePages, type PagesReplaced } from './replace-pages';
 import { openWriter } from './writer';
 import type { PageName } from '../page-name';
 
-/** What was written: the inserted pages, named by their object numbers, and the replaced pages. */
+/** What was written: the inserted pages, named by their object numbers, the replaced pages and the fields built. */
 export type PagesWritten = {
   readonly bytes: Uint8Array<ArrayBuffer>;
   readonly inserted: PagesInserted;
   readonly replaced: PagesReplaced;
+  /** The fields built written; null where none was asked. */
+  readonly builtFields: BuiltFieldsWritten | null;
 };
 
 const NONE_INSERTED: PagesInserted = {
@@ -43,9 +47,9 @@ export async function withPagesWritten(
   const pdf = await openWriter(stored, password);
   if (!pdf) return null;
   const own = pageNamesOf(pdf, new Map());
-  const { inserted = [], replaced = new Map() } = pick(own);
-  if (inserted.length === 0 && replaced.size === 0)
-    return { bytes: stored, inserted: NONE_INSERTED, replaced: NONE_REPLACED };
+  const { inserted = [], replaced = new Map(), builtFields = new Map() } = pick(own);
+  if (inserted.length === 0 && replaced.size === 0 && builtFields.size === 0)
+    return { bytes: stored, inserted: NONE_INSERTED, replaced: NONE_REPLACED, builtFields: null };
   let written = NONE_INSERTED;
   if (inserted.length > 0) {
     const groups = await filePageGroups(inserted, files);
@@ -68,8 +72,15 @@ export async function withPagesWritten(
       `[pdf] pages-replaced count=${swapped.count} files=${swapped.files} pictures=${swapped.pictures} lost=${swapped.lost}`,
     );
   }
+  let built: BuiltFieldsWritten | null = null;
+  if (builtFields.size > 0) {
+    const names = pageNamesOf(pdf, written.names);
+    const pages = new Map(pdf.getPages().map((page, at) => [names[at]!, page] as const));
+    built = writeBuiltFields(pdf, pages, builtFields);
+    log(`[pdf] built-fields-shown count=${built?.count ?? 0} lost=${built?.lost ?? 0}`);
+  }
   // Appended where the file takes an addition: the stored file's bytes stand as they are, before the pages.
   const incremental = pdf.canSaveIncrementally() === null;
   const bytes = (await pdf.save({ incremental })) as Uint8Array<ArrayBuffer>;
-  return { bytes, inserted: written, replaced: swapped };
+  return { bytes, inserted: written, replaced: swapped, builtFields: built };
 }

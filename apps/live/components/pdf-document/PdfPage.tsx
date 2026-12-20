@@ -44,6 +44,7 @@ import { keyResize } from '@/lib/pdf-document/pdf-mark-handles';
 import { linkBox, PdfPageLinks, percentStyle } from './PdfPageLinks';
 import { PdfPeerHolds, peerFieldBoxesOf } from './PdfPeerHolds';
 import { PdfPageFields } from './PdfPageFields';
+import { PdfPageFieldBuilding } from './PdfPageFieldBuilding';
 import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
 import type {
   PdfPeerField,
@@ -95,6 +96,7 @@ import { PdfPageLinkTool } from './PdfPageLinkTool';
 import { PdfPageLinkLooks } from './PdfPageLinkLooks';
 import type { PdfAddedLink } from '@/lib/pdf-document/usePdfLinkEdits';
 import type { PdfPageLinking } from '@/lib/pdf-document/usePdfLinkTool';
+import type { PdfBuiltFieldEntry, PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import type { PdfPageCropping } from '@/lib/pdf-document/usePdfPageCrops';
 import { PdfPageCropTool } from './PdfPageCropTool';
 
@@ -159,6 +161,7 @@ export const PdfPage = memo(function PdfPage({
   removedLinks = NO_REMOVED_LINKS,
   linking = null,
   cropping = null,
+  building = null,
 }: {
   index: number;
   count: number;
@@ -251,6 +254,8 @@ export const PdfPage = memo(function PdfPage({
   linking?: PdfPageLinking | null;
   // The Crop tool, and where its boxes go; null where it is not offered.
   cropping?: PdfPageCropping | null;
+  // Field building, and where its fields go; null while it is off (building-fields.md "The field tools").
+  building?: PdfPageBuilding | null;
 }) {
   // The mark being typed is its box's while it is typed (live-editing-and-storage.md "A mark as it is made").
   const typingId = typing?.id ?? null;
@@ -318,7 +323,12 @@ export const PdfPage = memo(function PdfPage({
     NOT_IN_HAND,
   );
   // The page's fields, for filling and for the visible signatures' buttons (signing.md "The page button").
-  const pageFields = usePdfPageFields(engine, index, drawnBy, filling !== null);
+  const pageFields = usePdfPageFields(
+    engine,
+    index,
+    drawnBy,
+    filling !== null || building !== null,
+  );
   // A text selection being dragged with Select in hand.
   const selecting = useRef(false);
 
@@ -768,6 +778,17 @@ export const PdfPage = memo(function PdfPage({
           onDraw={(box) => cropping.onDraw(index, box)}
         />
       ) : null}
+      {matrix && building && editing ? (
+        <PdfPageFieldBuilding
+          index={index}
+          matrix={matrix}
+          width={shown.width}
+          height={shown.height}
+          fields={pageFields}
+          built={building.built.get(page.name) ?? NO_BUILT}
+          building={building}
+        />
+      ) : null}
       {matrix && filling && pageFields && pageFields.length > 0 ? (
         <PdfPageFields
           index={index}
@@ -787,6 +808,9 @@ export const PdfPage = memo(function PdfPage({
     </div>
   );
 });
+
+/** A page with no field built on it. */
+const NO_BUILT: readonly PdfBuiltFieldEntry[] = [];
 
 /** A page whose links are not read yet. */
 const NO_FILE_LINKS: readonly PageLink[] = [];

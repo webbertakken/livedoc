@@ -107,6 +107,13 @@ const PDF_LINK_TYPES = tokensAfter(
   '}',
 ).filter((token) => /^[A-Z]/.test(token));
 
+// The field tools, each field type's name in telemetry (building-fields.md "Telemetry and observability").
+const PDF_FIELD_TOOL_NAMES = tokensAfter(
+  read('live/lib/pdf-document/pdf-field-tools.ts'),
+  'export const FIELD_TOOL_NAMES',
+  '}',
+).filter((token) => /^[A-Z]/.test(token));
+
 // A PDF's fill marks and their tools, each one's name in telemetry (fields.md "Telemetry and observability").
 const PDF_FILL_MARK_NAMES = tokensAfter(
   read('../packages/pdf-documents/src/fill-mark.ts'),
@@ -657,6 +664,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   },
   'apps/live/lib/pdf-document/usePdfFillTool.ts Pdf·Added': {
     values: PDF_FILL_MARK_NAMES.map((name) => `FillMark.${name}`),
+  },
+  // A field built (building-fields.md "Telemetry and observability": `Field.<Type>`), by the tool's own names.
+  'apps/live/lib/pdf-document/usePdfFieldBuilding.ts Pdf·Added': {
+    values: PDF_FIELD_TOOL_NAMES.map((name) => `Field.${name}`),
   },
   'apps/live/lib/pdf-document/usePdfLinkTool.tsx Pdf·Added': {
     values: PDF_LINK_TYPES.map((name) => `Link.${name}`),
