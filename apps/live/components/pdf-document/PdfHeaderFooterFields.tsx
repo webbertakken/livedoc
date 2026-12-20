@@ -2,7 +2,7 @@
 
 // The header and footer dialog's fields (docs/specs/035-pdf-documents/document-tools.md "The dialog"): the boxes
 // (PdfHeaderFooterBoxes.tsx); Page number's Style and Start at; Font, Size, Colour and Underline; the margins in
-// millimetres; and the pages.
+// millimetres; and the pages (PdfArtifactPagesFields.tsx).
 import { useId } from 'react';
 import { HEADER_NUMBER_STYLES, type HeaderNumberStyle } from '@livedoc/pdf-documents';
 import { OfficeDialogSelect } from '@/components/office/OfficeDialogFields';
@@ -12,10 +12,9 @@ import { PDF_DEFAULT_FONT_CHOICES } from '@/lib/pdf-document/pdf-default-font';
 import {
   PdfHeaderFooterCopy,
   type PdfHeaderFooterForm,
-  type PdfHeaderParity,
 } from '@/lib/pdf-document/pdf-header-footer';
 import { PdfHeaderFooterBoxes } from './PdfHeaderFooterBoxes';
-import { PAGES_OPTION, PAGES_RADIO } from './PdfPagesChoice';
+import { PdfArtifactPagesFields } from './PdfArtifactPagesFields';
 
 const FIELD =
   'block h-field w-20 rounded-control border border-(--office-line) bg-transparent px-2 text-body text-(--office-ink) tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:text-base';
@@ -23,7 +22,6 @@ const CONTROL =
   'h-field rounded-control border border-(--office-line) bg-transparent px-2 text-body outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 const LEGEND = 'mb-2 text-body font-medium';
 const SIDES = ['top', 'bottom', 'left', 'right'] as const;
-const PARITIES: readonly PdfHeaderParity[] = ['all', 'odd', 'even'];
 
 export function PdfHeaderFooterFields({
   form,
@@ -120,65 +118,7 @@ export function PdfHeaderFooterFields({
           ))}
         </div>
       </fieldset>
-      <fieldset>
-        <legend className={LEGEND}>{PdfHeaderFooterCopy.pages}</legend>
-        <div className="flex flex-col gap-1">
-          <label className={PAGES_OPTION}>
-            <input
-              type="radio"
-              name={`${id}-pages`}
-              className={PAGES_RADIO}
-              checked={form.pages === 'all'}
-              onChange={() => set({ pages: 'all' })}
-            />
-            {PdfHeaderFooterCopy.allPages}
-          </label>
-          <div className={PAGES_OPTION}>
-            <input
-              id={`${id}-range`}
-              type="radio"
-              name={`${id}-pages`}
-              className={PAGES_RADIO}
-              checked={form.pages === 'range'}
-              onChange={() => set({ pages: 'range' })}
-            />
-            <label htmlFor={`${id}-range`}>{PdfHeaderFooterCopy.range}</label>
-            <input
-              aria-label={`${PdfHeaderFooterCopy.range}, from`}
-              className={FIELD}
-              inputMode="numeric"
-              value={form.from}
-              onChange={(event) => set({ pages: 'range', from: event.target.value })}
-            />
-            <span aria-hidden="true">{PdfHeaderFooterCopy.rangeTo}</span>
-            <input
-              aria-label={`${PdfHeaderFooterCopy.range}, ${PdfHeaderFooterCopy.rangeTo}`}
-              className={FIELD}
-              inputMode="numeric"
-              value={form.to}
-              onChange={(event) => set({ pages: 'range', to: event.target.value })}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <OfficeDialogSelect<PdfHeaderParity>
-              label={PdfHeaderFooterCopy.parityLabel}
-              value={form.parity}
-              options={PARITIES}
-              labelOf={(parity) => PdfHeaderFooterCopy.parity[parity]}
-              onChange={(parity) => set({ parity })}
-            />
-            <label className={PANEL_CHECK_ROW}>
-              <input
-                type="checkbox"
-                className={PANEL_CHECK}
-                checked={form.notFirst}
-                onChange={(event) => set({ notFirst: event.target.checked })}
-              />
-              {PdfHeaderFooterCopy.notFirst}
-            </label>
-          </div>
-        </div>
-      </fieldset>
+      <PdfArtifactPagesFields form={form} onChange={set} />
     </div>
   );
 }

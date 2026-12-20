@@ -1414,6 +1414,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone updated a set of headers and footers of a PDF document, in Editing.',
   'Pdf|Removed|HeaderFooter':
     'Someone took a set of headers and footers out of a PDF document, in Editing.',
+  'Pdf|Added|Watermark':
+    'Someone added a watermark to a PDF document with Insert > Watermark, in Editing.',
+  'Pdf|Changed|Watermark': 'Someone updated a watermark of a PDF document, in Editing.',
+  'Pdf|Removed|Watermark': 'Someone took a watermark out of a PDF document, in Editing.',
   'Pdf|Changed|BookmarksFromHeadings':
     'Someone made bookmarks of a PDF document from its headings with Insert > Bookmarks from headings, in Editing.',
   'Pdf|Changed|Bookmark.Look':

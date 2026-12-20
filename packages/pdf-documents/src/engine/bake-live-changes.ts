@@ -15,7 +15,9 @@ import { withPagesWritten } from './pages-written';
 import { PdfThreads } from '../threads';
 import { bakeChanges, type Written } from './bake';
 import { HEADER_FOOTER_OTHERS, HeaderFooter, type ShownHeaderFooter } from '../header-footer';
-import { readHeaderFooters } from './header-footers-file';
+import { readHeaderFooters, readWatermarks } from './header-footers-file';
+import { WATERMARK_OTHERS, Watermark, type ShownWatermark } from '../watermark';
+import type { ArtifactKind } from './artifact-sections';
 import { readPageArtifacts } from './artifacts-file';
 import { openWriter } from './writer';
 import type { HeaderFootersWrite, TextRewrite } from './text-rewrite';
@@ -142,27 +144,40 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   }
   // document-tools.md "In the file": the sets added or updated here drawn into their pages, the file's own updated or
   // taken out drawn without; every set standing kept in the file.
+  // "A watermark in the file": the watermarks drawn and kept with them, the same way.
   const headerEntries = PdfLiveChanges.headerFooters(changes);
+  const watermarkEntries = PdfLiveChanges.watermarks(changes);
   let headerFooters: HeaderFootersWrite | undefined;
   let headerSets: ShownHeaderFooter[] | undefined;
-  if (headerEntries.size > 0) {
+  let watermarkSets: ShownWatermark[] | undefined;
+  if (headerEntries.size + watermarkEntries.size > 0) {
     const own = await openWriter(base, inputs.password ?? null);
     if (!own) return { ok: false, refusal: 'unreadable' };
     const fileSets = readHeaderFooters(own).sets;
+    const fileWatermarks = readWatermarks(own).sets;
     headerSets = HeaderFooter.shown(fileSets, headerEntries);
+    watermarkSets = Watermark.shown(fileWatermarks, watermarkEntries);
+    const othersHidden = new Set<ArtifactKind>([
+      ...(headerEntries.has(HEADER_FOOTER_OTHERS) ? (['header'] as const) : []),
+      ...(watermarkEntries.has(WATERMARK_OTHERS) ? (['watermark'] as const) : []),
+    ]);
     // "Another program's headers and footers": theirs on the stored file's pages, an inserted page keeping its own.
-    const others = headerEntries.has(HEADER_FOOTER_OTHERS)
-      ? new Map(
-          [...readPageArtifacts(own, names)].filter(
-            ([name]) => PageName.objectNumber(name) !== null,
-          ),
-        )
-      : undefined;
+    const others =
+      othersHidden.size > 0
+        ? new Map(
+            [...readPageArtifacts(own, names)].filter(
+              ([name]) => PageName.objectNumber(name) !== null,
+            ),
+          )
+        : undefined;
     headerFooters = {
       sets: HeaderFooter.shown(new Map(), headerEntries),
-      hidden: new Set(
-        [...headerEntries.keys()].filter((id) => fileSets.has(id) || id === HEADER_FOOTER_OTHERS),
-      ),
+      watermarks: Watermark.shown(new Map(), watermarkEntries),
+      hidden: new Set([
+        ...[...headerEntries.keys()].filter((id) => fileSets.has(id)),
+        ...[...watermarkEntries.keys()].filter((id) => fileWatermarks.has(id)),
+      ]),
+      othersHidden,
       ...(others ? { others } : {}),
       places,
       turns,
@@ -206,6 +221,10 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       log(
         `[pdf] headers-written sets=${headerFooters.sets.length} pages=${rewritten.headerFooters?.pages ?? 0} removed=${headerFooters.hidden.size}`,
       );
+    if (headerFooters && watermarkEntries.size > 0)
+      log(
+        `[pdf] watermarks-written count=${headerFooters.watermarks?.length ?? 0} pages=${rewritten.headerFooters?.pages ?? 0} removed=${[...watermarkEntries.values()].filter((entry) => 'removed' in entry).length}`,
+      );
     log(
       `[pdf] text-rewrite count=${rewritten.count} lost=${rewritten.lost} ms=${Date.now() - started}`,
     );
@@ -232,7 +251,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       properties: PdfLiveChanges.properties(changes),
       initialView: PdfLiveChanges.initialView(changes),
       bookmarks: PdfLiveChanges.bookmarks(changes),
-      ...(headerSets ? { headerFooters: headerSets } : {}),
+      ...(headerSets ? { headerFooters: headerSets, watermarks: watermarkSets } : {}),
       names,
     },
     inputs.password ?? null,

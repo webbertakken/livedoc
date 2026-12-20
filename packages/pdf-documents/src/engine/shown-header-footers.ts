@@ -1,22 +1,36 @@
-// The header and footer sets drawn into the pages (docs/specs/035-pdf-documents/document-tools.md "A set"), by every
-// reader that draws them, and the faces their characters are set in, read before the sets are shown, in the same rack
-// as the text boxes' (editing-text.md "Missing glyphs").
+// The header and footer sets and the watermarks drawn into the pages (docs/specs/035-pdf-documents/document-tools.md
+// "A set", "A watermark"), by every reader that draws them, and the faces their characters are set in, read before
+// they are shown, in the same rack as the text boxes' (editing-text.md "Missing glyphs"). Another program's, where
+// taken out, are found in the file first ("Another program's headers and footers").
 import type { PdfEngineLog } from '../engine-contract';
 import { HEADER_FOOTER_OTHERS, type ShownHeaderFooter } from '../header-footer';
+import { WATERMARK_OTHERS, type ShownWatermark } from '../watermark';
+import type { ArtifactKind } from './artifact-sections';
 import type { PageArtifacts } from './artifacts-file';
 import type { BoxFaceRack } from './box-face-rack';
+import type { PaginationAsked } from './drawn-header-footers';
 import type { PdfReader } from './reader';
+
+/** What is shown of one kind: its sets standing and the ids of the file's own hidden, another program's included. */
+type Kind<T> = { readonly shown: readonly T[]; readonly hidden: readonly string[] };
+
+const NONE: PaginationAsked = {
+  sets: [],
+  watermarks: [],
+  hidden: new Set(),
+  othersHidden: new Set(),
+  others: new Map(),
+};
 
 export class ShownHeaderFooters {
   readonly #reader: PdfReader;
   readonly #faces: BoxFaceRack;
   readonly #log: PdfEngineLog;
-  #sets: readonly ShownHeaderFooter[] = [];
-  #hidden: ReadonlySet<string> = new Set();
-  // Another program's artifacts on the pages, read where theirs are hidden.
-  #others: PageArtifacts = new Map();
   readonly #artifacts: () => Promise<PageArtifacts | null>;
-  // The last sets asked to be shown, settled: each waits on the one before.
+  #sets: Kind<ShownHeaderFooter> = { shown: [], hidden: [] };
+  #watermarks: Kind<ShownWatermark> = { shown: [], hidden: [] };
+  #asked: PaginationAsked = NONE;
+  // The last asked to be shown, settled: each waits on the one before.
   #settled: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -31,42 +45,66 @@ export class ShownHeaderFooters {
     this.#log = log;
   }
 
-  /** Has another reader of the file, a drawing copy's, draw the same sets. */
+  /** Has another reader of the file, a drawing copy's, draw the same. */
   drawnBy(drawer: PdfReader): void {
-    drawer.showHeaderFooters(this.#sets, this.#hidden, this.#others);
+    drawer.showHeaderFooters(this.#asked);
   }
 
-  /** Drops the sets, as another file opens. */
+  /** Drops what is shown, as another file opens. */
   forget(): void {
-    this.#sets = [];
-    this.#hidden = new Set();
-    this.#others = new Map();
+    this.#sets = { shown: [], hidden: [] };
+    this.#watermarks = { shown: [], hidden: [] };
+    this.#asked = NONE;
   }
 
-  /**
-   * Shows `sets` and hides the file's own `hidden`, on the reader and on `copy`'s, in the order asked; another
-   * program's, hidden by `HEADER_FOOTER_OTHERS`, found in the file first.
-   */
+  /** Shows `sets` and hides the file's own `hidden`, on the reader and on `copy`'s, in the order asked. */
   show(
     sets: readonly ShownHeaderFooter[],
     hidden: readonly string[],
     copy: () => PdfReader | null | undefined,
   ): Promise<void> {
+    return this.#show(() => {
+      this.#sets = { shown: [...sets], hidden: [...hidden] };
+    }, copy);
+  }
+
+  /** Shows `watermarks` and hides the file's own `hidden`, as `show` does the sets. */
+  showWatermarks(
+    watermarks: readonly ShownWatermark[],
+    hidden: readonly string[],
+    copy: () => PdfReader | null | undefined,
+  ): Promise<void> {
+    return this.#show(() => {
+      this.#watermarks = { shown: [...watermarks], hidden: [...hidden] };
+    }, copy);
+  }
+
+  #show(take: () => void, copy: () => PdfReader | null | undefined): Promise<void> {
     const shown = this.#settled.then(async () => {
-      for (let wanted = this.#reader.headerFooterFacesWanted(sets); wanted.size > 0;) {
+      take();
+      const sets = this.#sets.shown;
+      const watermarks = this.#watermarks.shown;
+      for (let wanted = this.#reader.headerFooterFacesWanted(sets, watermarks); wanted.size > 0;) {
         // A face that does not load is remembered by the rack and asked no more.
         await this.#faces.load(wanted);
-        wanted = this.#reader.headerFooterFacesWanted(sets);
+        wanted = this.#reader.headerFooterFacesWanted(sets, watermarks);
       }
-      const others = hidden.includes(HEADER_FOOTER_OTHERS)
-        ? ((await this.#artifacts()) ?? new Map())
-        : new Map();
-      this.#sets = [...sets];
-      this.#hidden = new Set(hidden);
-      this.#others = others;
-      this.#reader.showHeaderFooters(this.#sets, this.#hidden, others);
-      copy()?.showHeaderFooters(this.#sets, this.#hidden, others);
-      this.#log(`[pdf] header-footers-shown sets=${sets.length} hidden=${this.#hidden.size}`);
+      const othersHidden = new Set<ArtifactKind>([
+        ...(this.#sets.hidden.includes(HEADER_FOOTER_OTHERS) ? (['header'] as const) : []),
+        ...(this.#watermarks.hidden.includes(WATERMARK_OTHERS) ? (['watermark'] as const) : []),
+      ]);
+      const others = othersHidden.size > 0 ? ((await this.#artifacts()) ?? new Map()) : new Map();
+      const hidden = new Set(
+        [...this.#sets.hidden, ...this.#watermarks.hidden].filter(
+          (id) => id !== HEADER_FOOTER_OTHERS && id !== WATERMARK_OTHERS,
+        ),
+      );
+      this.#asked = { sets, watermarks, hidden, othersHidden, others };
+      this.#reader.showHeaderFooters(this.#asked);
+      copy()?.showHeaderFooters(this.#asked);
+      this.#log(
+        `[pdf] header-footers-shown sets=${sets.length} watermarks=${watermarks.length} hidden=${hidden.size + othersHidden.size}`,
+      );
     });
     this.#settled = shown.catch(() => undefined);
     return shown;

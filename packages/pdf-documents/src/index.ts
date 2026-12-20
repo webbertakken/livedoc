@@ -466,6 +466,16 @@ export {
   type ShownBookmark,
 } from './bookmarks';
 export {
+  WATERMARK_OTHERS,
+  Watermark,
+  type PlacedWatermark,
+  type ShownWatermark,
+  type WatermarkEntry,
+  type WatermarkId,
+  type WatermarkSet,
+  type WatermarksRead,
+} from './watermark';
+export {
   HEADER_DATE_FORMATS,
   HEADER_FOOTER_BOXES,
   HEADER_FOOTER_TOKENS,

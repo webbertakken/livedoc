@@ -164,10 +164,10 @@ const NAMES: Readonly<Record<HeaderFooterBox, string>> = {
 };
 const ALIGNS = { Left: 'left', Centre: 'centre', Right: 'right' } as const;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const within = (value: unknown, min: number, max: number): value is number =>
+export const within = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 
 const isPageNumber = (value: unknown): value is number =>
@@ -218,7 +218,8 @@ function marginsOf(value: unknown): HeaderFooterMargins | null {
   return [top, bottom, left, right];
 }
 
-function pagesOf(value: unknown): HeaderFooterPages | null {
+/** The pages a set or a watermark is chosen for, as an entry holds them; null where they are none. */
+export function pagesOf(value: unknown): HeaderFooterPages | null {
   if (!isRecord(value)) return null;
   const { from, to, only, notFirst } = value;
   if (from !== undefined && !isPageNumber(from)) return null;
@@ -238,7 +239,7 @@ function pagesOf(value: unknown): HeaderFooterPages | null {
 const two = (value: number): string => String(value).padStart(2, '0');
 
 /** Where a point of the page as shown, from its bottom left, stands in the page's own space. */
-function ownPoint(
+export function ownPoint(
   { box, turn }: HeaderFooterFrame,
   x: number,
   y: number,
@@ -257,7 +258,7 @@ function ownPoint(
 }
 
 /** The turn a box takes, anticlockwise, to read upright on a page turned `turn` clockwise; none where upright. */
-const turnOf = (turn: HeaderFooterFrame['turn']): number | undefined =>
+export const turnOf = (turn: HeaderFooterFrame['turn']): number | undefined =>
   turn === 0 ? undefined : turn === 270 ? -90 : turn;
 
 export const HeaderFooter = {
@@ -355,7 +356,10 @@ export const HeaderFooter = {
     return shown.sort((a, b) => a.set.added - b.set.added || (a.id < b.id ? -1 : 1));
   },
   /** Whether a set stands on the page numbered `page` of `pages`. */
-  standsOn: ({ pages: chosen }: HeaderFooterSet, { page, pages }: HeaderFooterPage): boolean => {
+  standsOn: (
+    { pages: chosen }: { readonly pages: HeaderFooterPages },
+    { page, pages }: HeaderFooterPage,
+  ): boolean => {
     if (page < 1 || page > pages) return false;
     if (chosen.notFirst && page === 1) return false;
     if (chosen.from !== undefined && page < chosen.from) return false;

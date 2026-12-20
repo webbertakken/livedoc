@@ -48,6 +48,9 @@ import {
   INSERT_HEADER_FOOTER_REMOVE,
   INSERT_HEADER_FOOTER_UPDATE,
   INSERT_PAGE_NUMBERS,
+  INSERT_WATERMARK_ADD,
+  INSERT_WATERMARK_REMOVE,
+  INSERT_WATERMARK_UPDATE,
   PAGES_EXTRACT,
   PAGES_SPLIT,
   COMBINE_FILES,
@@ -338,6 +341,10 @@ describe("a PDF document's menus and toolbar", () => {
     INSERT_HEADER_FOOTER_UPDATE,
     INSERT_HEADER_FOOTER_REMOVE,
     INSERT_PAGE_NUMBERS,
+    // usePdfWatermarks.ts: Insert > Watermark (document-tools.md "Watermarks").
+    INSERT_WATERMARK_ADD,
+    INSERT_WATERMARK_UPDATE,
+    INSERT_WATERMARK_REMOVE,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").

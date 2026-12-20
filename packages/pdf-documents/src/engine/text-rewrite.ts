@@ -34,6 +34,8 @@ import {
 import { PageName } from '../page-name';
 import { PageOrder, type PagePlace } from '../page-order';
 import type { PageBoxSet } from '../page-boxes';
+import type { ShownWatermark } from '../watermark';
+import type { ArtifactKind } from './artifact-sections';
 import type { PageArtifacts } from './artifacts-file';
 import { layHeaderFootersOn, probesOf, type HeaderFootersShown } from './drawn-header-footers';
 
@@ -82,8 +84,13 @@ export type TextRewriteOptions = {
  */
 export type HeaderFootersWrite = {
   readonly sets: readonly ShownHeaderFooter[];
+  /** The watermarks standing (document-tools.md "A watermark in the file"). */
+  readonly watermarks?: readonly ShownWatermark[];
+  /** The file's own sets and watermarks updated or taken out, by id. */
   readonly hidden: ReadonlySet<HeaderFooterId>;
-  /** Another program's artifact sections on the stored file's pages, by name, where `hidden` names theirs. */
+  /** Which of another program's artifacts are taken out of every page. */
+  readonly othersHidden?: ReadonlySet<ArtifactKind>;
+  /** Another program's artifact sections on the stored file's pages, by name, where `othersHidden` names any. */
   readonly others?: PageArtifacts;
   readonly places: ReadonlyMap<PageName, PagePlace>;
   readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
@@ -229,7 +236,9 @@ export async function rewriteTextBoxes(
     const shown: HeaderFootersShown | null = headerFooters
       ? {
           sets: headerFooters.sets,
+          watermarks: headerFooters.watermarks ?? [],
           hidden: headerFooters.hidden,
+          othersHidden: headerFooters.othersHidden ?? new Set(),
           others: headerFooters.others ?? new Map(),
           numberOf: (index) => numbers.get(index) ?? null,
           supply: null,
@@ -289,7 +298,10 @@ export async function rewriteTextBoxes(
       ? [...numbers.keys()].filter(
           (index) =>
             framed.hidden.size > 0 ||
-            framed.sets.some(({ set }) => HeaderFooter.standsOn(set, numbers.get(index)!)),
+            framed.othersHidden.size > 0 ||
+            [...framed.sets, ...framed.watermarks].some(({ set }) =>
+              HeaderFooter.standsOn(set, numbers.get(index)!),
+            ),
         )
       : [];
     if (count === 0 && objectCount === 0 && headerPages.length === 0)

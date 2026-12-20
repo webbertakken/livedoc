@@ -6,8 +6,8 @@
 // ("Another program's headers and footers"). The page's content is never regenerated here: closing the page drops
 // every change.
 import type { TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
+import { Watermark, type ShownWatermark } from '../watermark';
 import {
-  HEADER_FOOTER_OTHERS,
   HeaderFooter,
   type HeaderFooterFrame,
   type HeaderFooterId,
@@ -15,7 +15,7 @@ import {
   type ShownHeaderFooter,
 } from '../header-footer';
 import type { Box } from '../mark';
-import { artifactKindOf, type ArtifactSection } from './artifact-sections';
+import { artifactKindOf, type ArtifactKind, type ArtifactSection } from './artifact-sections';
 import type { PageArtifacts } from './artifacts-file';
 import type { BoxFaceRack } from './box-face-rack';
 import { HEADER_ARTIFACT, HEADER_SET_KEY } from './header-artifacts';
@@ -23,21 +23,34 @@ import { drawHeldEdits, type HeldArtifact, type HeldTextEdit } from './drawn-tex
 import type { ReaderFile } from './reader-file';
 import { boxFaceNeeds, layTextEdit, type BoxFaceSupply } from './text-edits';
 
-/** The sets drawn into the pages, the file's own drawn without, and each page's number among those standing. */
-export type HeaderFootersShown = {
+/** The sets and watermarks asked to be drawn into the pages, and the file's own and another program's drawn without. */
+export type PaginationAsked = {
   readonly sets: readonly ShownHeaderFooter[];
-  /** The file's own sets updated or taken out: their marked content is taken out of every page. */
+  /** The watermarks drawn (document-tools.md "A watermark"), in the order added. */
+  readonly watermarks: readonly ShownWatermark[];
+  /** The file's own sets and watermarks updated or taken out: their marked content is taken out of every page. */
   readonly hidden: ReadonlySet<HeaderFooterId>;
-  /** Another program's artifact sections on each page, by name: read where `hidden` names theirs. */
+  /** Which of another program's artifacts are taken out of every page: its headers and footers, its watermarks. */
+  readonly othersHidden: ReadonlySet<ArtifactKind>;
+  /** Another program's artifact sections on each page, by name: read where `othersHidden` names any. */
   readonly others: PageArtifacts;
+};
+
+/** What is asked, with each page's number among those standing and the faces the words are set in. */
+export type HeaderFootersShown = PaginationAsked & {
   /** A page's number and how many pages stand, by its index in the open file; null for a page standing nowhere. */
   readonly numberOf: (index: number) => HeaderFooterPage | null;
   /** The faces the sets' characters their fonts lack are set in. */
   readonly supply: BoxFaceSupply | null;
 };
 
-/** A set's box on a page, as a text box added there, and the marked content it is drawn in. */
-type BoxEdit = { readonly edit: TextBoxEdit; readonly artifact: HeldArtifact };
+/** A set's box or a watermark on a page, as a text box added there, the marked content it is drawn in, and how. */
+type BoxEdit = {
+  readonly edit: TextBoxEdit;
+  readonly artifact: HeldArtifact;
+  readonly opacity?: number;
+  readonly behind?: true;
+};
 
 // The reader's FPDF_OBJECT_STRING, FPDF_OBJECT_NAME and FPDF_OBJECT_UNKNOWN.
 const PARAM_STRING = 3;
@@ -79,15 +92,27 @@ function boxEditsOn(file: ReaderFile, shown: HeaderFootersShown, index: number):
   const at = shown.numberOf(index);
   if (!at) return [];
   const standing = shown.sets.filter(({ set }) => HeaderFooter.standsOn(set, at));
-  if (standing.length === 0) return [];
+  const marks = shown.watermarks.filter(({ set }) => Watermark.standsOn(set, at));
+  if (standing.length === 0 && marks.length === 0) return [];
   const frame = file.withPage(index, (page) => frameOf(file, page));
   if (!frame) return [];
-  return standing.flatMap(({ id, set }) =>
-    HeaderFooter.placed(set, frame, at).map(({ subtype, look, text, format }) => ({
-      edit: { page: index, lines: [], text, format, added: look },
-      artifact: { subtype, set: id },
-    })),
-  );
+  return [
+    ...marks.map(({ id, set }): BoxEdit => {
+      const { look, text, format, opacity, behind } = Watermark.placed(set, frame);
+      return {
+        edit: { page: index, lines: [], text, format, added: look },
+        artifact: { subtype: 'Watermark', set: id },
+        ...(opacity < 1 ? { opacity } : {}),
+        ...(behind ? { behind } : {}),
+      };
+    }),
+    ...standing.flatMap(({ id, set }) =>
+      HeaderFooter.placed(set, frame, at).map(({ subtype, look, text, format }) => ({
+        edit: { page: index, lines: [], text, format, added: look },
+        artifact: { subtype, set: id },
+      })),
+    ),
+  ];
 }
 
 /**
@@ -100,21 +125,28 @@ export function probesOf(file: ReaderFile, shown: HeaderFootersShown): TextBoxEd
     const frame = file.withPage(index, (page) => frameOf(file, page));
     if (!frame) return [];
     const { pages } = shown.numberOf(index)!;
-    // An odd page and an even one: a set may differ on them.
-    return shown.sets.flatMap(({ set }) => {
-      const numerals = FIGURES + (set.numbers && set.numbers.style !== '1' ? LETTERS : '');
-      return [1, 2].flatMap((page) =>
-        HeaderFooter.placed({ ...set, pages: {} }, frame, { page, pages }).map(
-          ({ text, look, format }) => ({
-            page: index,
-            lines: [],
-            text: text.map((run) => ({ ...run, text: `${run.text}${numerals}` })),
-            format,
-            added: look,
-          }),
-        ),
-      );
+    const marks = shown.watermarks.map(({ set }) => {
+      const { text, look, format } = Watermark.placed(set, frame);
+      return { page: index, lines: [], text, format, added: look };
     });
+    // An odd page and an even one: a set may differ on them.
+    return [
+      ...marks,
+      ...shown.sets.flatMap(({ set }) => {
+        const numerals = FIGURES + (set.numbers && set.numbers.style !== '1' ? LETTERS : '');
+        return [1, 2].flatMap((page) =>
+          HeaderFooter.placed({ ...set, pages: {} }, frame, { page, pages }).map(
+            ({ text, look, format }) => ({
+              page: index,
+              lines: [],
+              text: text.map((run) => ({ ...run, text: `${run.text}${numerals}` })),
+              format,
+              added: look,
+            }),
+          ),
+        );
+      }),
+    ];
   }
   return [];
 }
@@ -134,9 +166,16 @@ export function layHeaderFootersOn(
   shown: HeaderFootersShown,
   index: number,
 ): { readonly held: HeldTextEdit; readonly laidOut: TextBoxLaidOut }[] {
-  return boxEditsOn(file, shown, index).flatMap(({ edit, artifact }) => {
+  return boxEditsOn(file, shown, index).flatMap(({ edit, artifact, opacity, behind }) => {
     const laid = layTextEdit(file, edit, shown.supply);
-    return laid ? [{ held: { ...laid.held, artifact }, laidOut: laid.laidOut }] : [];
+    if (!laid) return [];
+    const held: HeldTextEdit = {
+      ...laid.held,
+      artifact,
+      ...(opacity === undefined ? {} : { opacity }),
+      ...(behind ? { behind } : {}),
+    };
+    return [{ held, laidOut: laid.laidOut }];
   });
 }
 
@@ -146,7 +185,7 @@ export function layHeaderFootersOn(
  */
 export function layHeaderFooters(file: ReaderFile, index: number): readonly HeldTextEdit[] {
   const shown = file.headerFooters;
-  if (!shown || shown.sets.length === 0) return [];
+  if (!shown || shown.sets.length + shown.watermarks.length === 0) return [];
   const kept = file.headerFooterHeld.get(index);
   if (kept) return kept;
   const held = layHeaderFootersOn(file, shown, index).map((laid) => laid.held);
@@ -218,14 +257,15 @@ function otherSectionOf(file: ReaderFile, object: number): number | null {
 }
 
 /**
- * The objects of the page loaded as `page` drawn in another program's headers and footers: the reader's sections in
+ * The objects of the page loaded as `page` drawn in another program's artifacts of `kinds`: the reader's sections in
  * the order first drawn, matched to the scan's sections that draw, in order; where the counts differ, matched by kind
  * when every section the scan read is of one kind; else none, with how many each found.
  */
-export function otherHeaderObjects(
+export function otherArtifactObjects(
   file: ReaderFile,
   page: number,
   sections: readonly ArtifactSection[],
+  kinds: ReadonlySet<ArtifactKind>,
 ): { readonly objects: number[]; readonly unmatched?: { sections: number; drawn: number } } {
   const { p } = file;
   const objects: { object: number; section: number }[] = [];
@@ -238,14 +278,17 @@ export function otherHeaderObjects(
     objects.push({ object, section: order.get(mark)! });
   }
   const drawing = sections.filter(({ paints }) => paints).map(artifactKindOf);
-  const kinds = new Set(sections.map(artifactKindOf));
-  let kindOf: (section: number) => string | undefined;
+  const read = new Set(sections.map(artifactKindOf));
+  let kindOf: (section: number) => ArtifactKind | undefined;
   if (drawing.length === order.size) kindOf = (section) => drawing[section];
-  else if (kinds.size === 1) kindOf = () => [...kinds][0];
+  else if (read.size === 1) kindOf = () => [...read][0];
   else return { objects: [], unmatched: { sections: drawing.length, drawn: order.size } };
   return {
     objects: objects
-      .filter(({ section }) => kindOf(section) === 'header')
+      .filter(({ section }) => {
+        const kind = kindOf(section);
+        return kind !== undefined && kinds.has(kind);
+      })
       .map(({ object }) => object),
   };
 }
@@ -270,11 +313,9 @@ export function applyHeaderFooters(file: ReaderFile, index: number, page: number
         taken += 1;
       }
     }
-  const others = shown.hidden.has(HEADER_FOOTER_OTHERS)
-    ? shown.others.get(file.pageName(index))
-    : undefined;
+  const others = shown.othersHidden.size > 0 ? shown.others.get(file.pageName(index)) : undefined;
   if (others) {
-    const { objects, unmatched } = otherHeaderObjects(file, page, others);
+    const { objects, unmatched } = otherArtifactObjects(file, page, others, shown.othersHidden);
     // Said once a page while the same sets are shown.
     if (unmatched && !file.artifactsUnmatched.has(index))
       file.artifactsUnmatched.set(

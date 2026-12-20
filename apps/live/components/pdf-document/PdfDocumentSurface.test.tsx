@@ -127,11 +127,13 @@ function show(
   home: 'room' | 'this-browser' = 'room',
   chrome: OfficeChrome | null = null,
 ) {
-  // Every engine here reads no thread, no signature, no named place, no initial view and no header and footer set of
-  // its file's own unless a test says so.
+  // Every engine here reads no thread, no signature, no named place, no initial view, no header and footer set and
+  // no watermark of its file’s own unless a test says so.
   const unread = {
     headerFooters: async () => ({ sets: new Map(), unreadable: 0 }),
     showHeaderFooters: async () => {},
+    watermarks: async () => ({ sets: new Map(), unreadable: 0 }),
+    showWatermarks: async () => {},
     fileThreads: async () => [],
     signatures: async () => [],
     places: async () => ({ places: [], cut: false, skipped: 0 }),

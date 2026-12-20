@@ -51,10 +51,17 @@ export type HeldTextEdit = {
   readonly own?: number;
   /** The marked content each object it draws is put in: a header's or a footer's (document-tools.md "In the file"). */
   readonly artifact?: HeldArtifact;
+  /** A watermark's opacity, from 0 to 1, its words' fill drawn so (document-tools.md "A watermark in the file"). */
+  readonly opacity?: number;
+  /** A watermark drawn behind the page: its objects put before the page's own, in order. */
+  readonly behind?: true;
 };
 
-/** A header's or a footer's marked content: an `/Artifact` of pagination, naming its set. */
-export type HeldArtifact = { readonly subtype: 'Header' | 'Footer'; readonly set: string };
+/** A header's, a footer's or a watermark's marked content: an `/Artifact` of pagination, naming its set. */
+export type HeldArtifact = {
+  readonly subtype: 'Header' | 'Footer' | 'Watermark';
+  readonly set: string;
+};
 
 /** The look a run is drawn in, read from its fragment's object before anything of the page changes. */
 type Look = {
@@ -155,6 +162,18 @@ export function drawHeldEdits(
     }
     return looks.get(at) ?? null;
   };
+  // Objects drawn behind the page go before its own, each after the one put before it.
+  let behind = 0;
+  const put = (edit: HeldTextEdit, object: number) => {
+    marked(file, object, edit.artifact);
+    if (!edit.behind) p.FPDFPage_InsertObject(page, object);
+    else if (p.FPDFPage_InsertObjectAtIndex(page, object, behind)) behind += 1;
+  };
+  /** A colour at the edit's opacity, where it has one. */
+  const faded = (edit: HeldTextEdit, colour: Rgba): Rgba =>
+    edit.opacity === undefined
+      ? colour
+      : [colour[0], colour[1], colour[2], Math.round(colour[3] * edit.opacity)];
   try {
     /** A run's look: its fragment's, or an added box's own, black and upright at its size. */
     const lookOf = (edit: HeldTextEdit, at: number): Look | null =>
@@ -196,12 +215,11 @@ export function drawHeldEdits(
         );
         p.FPDFPageObj_SetMatrix(object, matrix);
         const fill = colourOf(run.colour, look.fill);
-        if (fill) p.FPDFPageObj_SetFillColor(object, ...fill);
+        if (fill) p.FPDFPageObj_SetFillColor(object, ...faded(edit, fill));
         const stroke = look.stroke ? colourOf(run.colour, look.stroke) : null;
-        if (stroke) p.FPDFPageObj_SetStrokeColor(object, ...stroke);
+        if (stroke) p.FPDFPageObj_SetStrokeColor(object, ...faded(edit, stroke));
         p.FPDFTextObj_SetTextRenderMode(object, look.mode);
-        marked(file, object, edit.artifact);
-        p.FPDFPage_InsertObject(page, object);
+        put(edit, object);
       }
     for (const edit of edits)
       for (const rule of edit.rules) {
@@ -211,10 +229,9 @@ export function drawHeldEdits(
         if (!path) continue;
         for (const corner of rest) p.FPDFPath_LineTo(path, corner.x, corner.y);
         p.FPDFPath_Close(path);
-        p.FPDFPageObj_SetFillColor(path, ...fill);
+        p.FPDFPageObj_SetFillColor(path, ...faded(edit, fill));
         p.FPDFPath_SetDrawMode(path, FILL_WINDING, false);
-        marked(file, path, edit.artifact);
-        p.FPDFPage_InsertObject(page, path);
+        put(edit, path);
       }
     for (const object of removed) {
       if (!object || !p.FPDFPage_RemoveObject(page, object)) continue;

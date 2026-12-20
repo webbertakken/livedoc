@@ -33,6 +33,7 @@ import { usePdfInitialView } from '@/lib/pdf-document/usePdfInitialView';
 import { usePdfBookmarkChanging } from '@/lib/pdf-document/usePdfBookmarkChanging';
 import { usePdfBookmarksFromHeadings } from '@/lib/pdf-document/usePdfBookmarksFromHeadings';
 import { usePdfHeaderFooters, withEveryPage } from '@/lib/pdf-document/usePdfHeaderFooters';
+import { usePdfWatermarks } from '@/lib/pdf-document/usePdfWatermarks';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
@@ -152,6 +153,7 @@ import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
 import { PdfHeadingsDialog } from './PdfHeadingsDialog';
 import { PdfHeaderFooterDialogs } from './PdfHeaderFooterDialogs';
+import { PdfWatermarkDialogs } from './PdfWatermarkDialogs';
 import { PdfPropertiesDialog } from './PdfPropertiesDialog';
 import { CertificateSignatureDialog } from './CertificateSignatureDialog';
 import { TimeStampDialog } from './TimeStampDialog';
@@ -527,6 +529,9 @@ export function PdfDocumentSurface({
   const headings = usePdfBookmarksFromHeadings({ ready, editing: organising, revealOutline });
   // "Headers and footers": Insert > Header and footer.
   const headerFooters = usePdfHeaderFooters({ ready, editing: organising, documentName });
+  // "Watermarks": Insert > Watermark.
+  const watermarks = usePdfWatermarks({ ready, editing: organising });
+  const everyDrawn = headerFooters.drawn + watermarks.drawn;
   const replace = usePdfReplace({ find, source: replaceSource, edits: textEdits });
   // "Making a mark": the tool in hand, and the text marks it makes.
   // "A mark as it is made": this person's Drawing stroke sent as it grows, and the others' drawn.
@@ -555,10 +560,10 @@ export function PdfDocumentSurface({
       ...{ readPicture: readStampPicture, documentName, onProblem: setProblem },
     },
   );
-  // What each page was drawn again for: its objects and text, and every set of headers and footers.
+  // What each page was drawn again for: its objects and text, and every set of headers and footers and watermark.
   const drawings = useMemo(
-    () => withEveryPage(objects.drawings, pages?.length ?? 0, headerFooters.drawn),
-    [objects.drawings, pages, headerFooters.drawn],
+    () => withEveryPage(objects.drawings, pages?.length ?? 0, everyDrawn),
+    [objects.drawings, pages, everyDrawn],
   );
   // marks.md "Stamps": the person's stamp identity, kept in their preferences.
   const stampIdentity = usePdfStampIdentity({ ownerId });
@@ -851,6 +856,7 @@ export function PdfDocumentSurface({
       ...bookmarks.actions,
       ...headings.actions,
       ...headerFooters.actions,
+      ...watermarks.actions,
     },
     turns: markTurns,
     threads: threads.actions,
@@ -1077,7 +1083,7 @@ export function PdfDocumentSurface({
                     editing={mode === 'editing'}
                     textEdits={textEdits}
                     objectEdits={objects.edits}
-                    everyDrawn={headerFooters.drawn}
+                    everyDrawn={everyDrawn}
                     linkEdits={objects.linkEdits}
                     linking={objects.linking}
                     cropping={pageOrganising.crops.cropping}
@@ -1171,6 +1177,12 @@ export function PdfDocumentSurface({
       <PdfHeadingsDialog headings={headings} pages={pages ?? NO_PAGES} />
       <PdfHeaderFooterDialogs
         headerFooters={headerFooters}
+        engine={ready?.engine ?? null}
+        pages={pages ?? NO_PAGES}
+        page={viewer.page}
+      />
+      <PdfWatermarkDialogs
+        watermarks={watermarks}
         engine={ready?.engine ?? null}
         pages={pages ?? NO_PAGES}
         page={viewer.page}

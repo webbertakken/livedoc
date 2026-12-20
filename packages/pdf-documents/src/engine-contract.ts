@@ -30,6 +30,7 @@ import type { PdfXmpRead } from './xmp-tree';
 import type { InitialView } from './initial-view';
 import type { BookmarkId, BookmarkLook } from './bookmarks';
 import type { HeaderFootersRead, ShownHeaderFooter } from './header-footer';
+import type { ShownWatermark, WatermarksRead } from './watermark';
 import type { InsertedPage } from './page-order';
 import type { PageContent } from './page-content';
 import type { PageText } from './page-text';
@@ -554,6 +555,14 @@ export type PdfEngine = {
   showHeaderFooters(sets: readonly ShownHeaderFooter[], hidden: readonly string[]): Promise<void>;
   /** The header and footer sets the file keeps (document-tools.md "In the file"); null where it cannot be read. */
   headerFooters(): Promise<HeaderFootersRead | null>;
+  /**
+   * The watermarks standing (document-tools.md "A watermark"), drawn into every page, tile and thumbnail from now on;
+   * the file's own `hidden` (updated or taken out here), and another program's where `hidden` names theirs, drawn
+   * without. None until asked, and none again for a file opened after. The file is never changed.
+   */
+  showWatermarks(watermarks: readonly ShownWatermark[], hidden: readonly string[]): Promise<void>;
+  /** The watermarks the file keeps (document-tools.md "A watermark in the file"); null where it cannot be read. */
+  watermarks(): Promise<WatermarksRead | null>;
   /**
    * How many of the stored file's pages hold headers and footers, and watermarks, another program added
    * (document-tools.md "Another program's headers and footers"), read once a file; null where it cannot be read.

@@ -295,4 +295,6 @@ export const BoxFormat = {
   patch: (format: BoxFormat | undefined, patch: BoxFormatPatch): BoxFormat | undefined =>
     patched(BOX_FIELDS, BOX_CLAMPS, format, patch),
   same: (one: BoxFormat | undefined, other: BoxFormat | undefined): boolean => same(one, other),
+  /** A turn in degrees taken into over -180 and up to 180, as a format holds it. */
+  normalTurn: halfTurn,
 } as const;

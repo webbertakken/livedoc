@@ -1,27 +1,22 @@
 'use client';
 
-// The header and footer dialog's preview (docs/specs/035-pdf-documents/document-tools.md "The dialog"): the page in
-// view as the engine draws it with the dialog's set, small, drawn again each time the pages are, beside its text
-// equal, which says what the set draws on that page.
+// The header and footer and the watermark dialogs' preview (docs/specs/035-pdf-documents/document-tools.md "The
+// dialog", "A watermark"): the page in view as the engine draws it with the dialog's fields, small, drawn again each
+// time the pages are, beside its text equal, which says what the fields draw on that page.
 import { useEffect, useRef } from 'react';
-import {
-  HeaderFooter,
-  type HeaderFooterSet,
-  type PageInfo,
-  type PdfEngine,
-} from '@livedoc/pdf-documents';
+import type { HeaderFooterPage, PageInfo, PdfEngine } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { PdfHeaderFooterCopy } from '@/lib/pdf-document/pdf-header-footer';
 
 /** (default) The preview's width, in CSS pixels: a thumbnail a dialog column holds. */
 const PREVIEW_WIDTH_PX = 160;
 
-export function PdfHeaderFooterPreview({
+export function PdfArtifactPreview({
   engine,
   pages,
   page,
   drawn,
-  set,
+  caption,
 }: {
   engine: Pick<PdfEngine, 'drawPage'>;
   pages: readonly PageInfo[];
@@ -29,7 +24,8 @@ export function PdfHeaderFooterPreview({
   page: number;
   // How many times the pages were drawn with the sets: the preview is drawn again with them.
   drawn: number;
-  set: HeaderFooterSet | null;
+  // What the fields draw on the page numbered so, in words; empty where nothing.
+  caption: (at: HeaderFooterPage) => string;
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const shown = pages[page];
@@ -54,7 +50,7 @@ export function PdfHeaderFooterPreview({
   }, [engine, page, shown, drawn]);
   if (!shown) return null;
   const at = { page: page + 1, pages: pages.length };
-  const words = set && HeaderFooter.standsOn(set, at) ? HeaderFooter.textEqual(set, at) : '';
+  const words = caption(at);
   return (
     <figure className="flex flex-col items-start gap-2" data-pdf-header-preview="">
       <canvas

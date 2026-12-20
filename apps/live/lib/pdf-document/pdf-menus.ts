@@ -110,6 +110,10 @@ export const INSERT_HEADER_FOOTER_ADD = 'insert-header-footer-add';
 export const INSERT_HEADER_FOOTER_UPDATE = 'insert-header-footer-update';
 export const INSERT_HEADER_FOOTER_REMOVE = 'insert-header-footer-remove';
 export const INSERT_PAGE_NUMBERS = 'insert-page-numbers';
+// Insert > Watermark (document-tools.md "Watermarks").
+export const INSERT_WATERMARK_ADD = 'insert-watermark-add';
+export const INSERT_WATERMARK_UPDATE = 'insert-watermark-update';
+export const INSERT_WATERMARK_REMOVE = 'insert-watermark-remove';
 /** Insert > Bookmarks from headings: the file's headings, ticked, made bookmarks (document-tools.md). */
 export const INSERT_BOOKMARKS_FROM_HEADINGS = 'insert-bookmarks-from-headings';
 /** File > Properties: the document's own (document-tools.md "Properties"). */
@@ -609,7 +613,11 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(INSERT_HEADER_FOOTER_REMOVE, 'Remove', 'edit', BUILT),
     ]),
     item(INSERT_PAGE_NUMBERS, 'Page numbers', 'edit', { ...BUILT, keywords: ['folio'] }),
-    item('insert-watermark', 'Watermark', 'edit'),
+    submenu('watermark', 'Watermark', [
+      item(INSERT_WATERMARK_ADD, 'Add…', 'edit', { ...BUILT, keywords: ['draft', 'confidential'] }),
+      item(INSERT_WATERMARK_UPDATE, 'Update…', 'edit', BUILT),
+      item(INSERT_WATERMARK_REMOVE, 'Remove', 'edit', BUILT),
+    ]),
     item('insert-background', 'Background', 'edit'),
     SEPARATOR,
     item(INSERT_BOOKMARK, 'Bookmark', 'edit', { shortcut: INSERT_BOOKMARK, status: 'built' }),
