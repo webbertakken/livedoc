@@ -1418,6 +1418,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone deleted a bookmark of a PDF document, with the bookmarks under it, in Editing.',
   'Pdf|Changed|Properties':
     'Someone changed the title, author, subject, keywords or custom properties of a PDF document with File > Properties.',
+  'Pdf|Changed|InitialView':
+    'Someone changed the page, zoom, page display or bookmarks panel a PDF document opens with, in File > Properties.',
   'Pdf|Changed|Flattened.Marks':
     'Someone flattened the marks of a PDF document into its pages with Tools > Flatten, replacing its stored file.',
   'Pdf|Changed|Flattened.Fields':
