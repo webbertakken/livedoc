@@ -1,7 +1,7 @@
 // A built field's Look in the file (docs/specs/035-pdf-documents/building-fields.md "In the file"): the options the
-// writer's makers take, so they write the box's `MK` `BC`, `BG` and `R`, its `BS` `W` and the field's `DA` and draw
-// every appearance with them; and, for the fields the writer has no maker for (a picture field, a button, a signature
-// field), those keys and an appearance drawn here: fill, border, and a button's words.
+// writer's makers take, so they write the box's `MK` `BC`, `BG` and `R`, its `BS` `W` and `S` and the field's `DA`
+// and draw every appearance with them; and, for the fields the writer has no maker for (a picture field, a button, a
+// signature field), those keys and an appearance drawn here: fill, border, and a button's words.
 import {
   PdfArray,
   PdfDict,
@@ -10,31 +10,40 @@ import {
   PdfStream,
   PdfString,
   degrees,
-  rgb,
-  type Color,
+  type BorderStyleType,
   type PDF,
   type PdfRef,
 } from '@libpdf/core';
 import { BuiltFields, type BuiltField } from '../built-field';
-import { BUILT_FIELD_NO_COLOUR, type BuiltFieldLook } from '../built-field-look';
-
-/** The parts of a `#rrggbb` colour, each 0 to 1. */
-const partsOf = (colour: string): [number, number, number] => [
-  parseInt(colour.slice(1, 3), 16) / 255,
-  parseInt(colour.slice(3, 5), 16) / 255,
-  parseInt(colour.slice(5, 7), 16) / 255,
-];
-
-const colourOf = (colour: string): Color => rgb(...partsOf(colour));
-
-/** A colour's parts as content operands, rounded to three places. */
-const operands = (colour: string): string =>
-  partsOf(colour)
-    .map((part) => Number(part.toFixed(3)))
-    .join(' ');
+import {
+  BUILT_FIELD_NO_COLOUR,
+  type BuiltFieldBorderStyle,
+  type BuiltFieldLook,
+} from '../built-field-look';
+import { BUILT_FIELD_DASH, borderLines, borderPadding } from './built-field-border';
+import { colourOf, colourOperands, colourParts } from './built-field-colour';
+import { FONT_RESOURCE_NAMES, defaultAppearanceOf } from './built-field-font';
 
 /** (default) The size words take where the look says Auto: what fits the box's height, at most 12 points. */
 const autoSize = (height: number): number => Math.max(4, Math.min(12, height * 0.6));
+
+/** A border style as the writer's makers name it. */
+const MAKER_STYLES: Readonly<Record<BuiltFieldBorderStyle, BorderStyleType>> = {
+  solid: 'solid',
+  dashed: 'dashed',
+  bevelled: 'beveled',
+  inset: 'inset',
+  underline: 'underline',
+};
+
+/** A border style's `BS` `S` (ISO 32000-2, 12.5.4). */
+const STYLE_NAMES: Readonly<Record<BuiltFieldBorderStyle, string>> = {
+  solid: 'S',
+  dashed: 'D',
+  bevelled: 'B',
+  inset: 'I',
+  underline: 'U',
+};
 
 /** The options the writer's makers take for a field's look; its border none, no border colour and a width of 0. */
 export function makerStyleOf(field: BuiltField) {
@@ -44,7 +53,11 @@ export function makerStyleOf(field: BuiltField) {
     color: colourOf(look.textColour),
     ...(look.border === BUILT_FIELD_NO_COLOUR
       ? { borderWidth: 0 }
-      : { borderColor: colourOf(look.border), borderWidth: look.lineWidth }),
+      : {
+          borderColor: colourOf(look.border),
+          borderWidth: look.lineWidth,
+          borderStyle: MAKER_STYLES[look.borderStyle],
+        }),
     ...(look.fill === BUILT_FIELD_NO_COLOUR ? {} : { backgroundColor: colourOf(look.fill) }),
     ...(look.rotation === 0 ? {} : { rotate: degrees(look.rotation) }),
   };
@@ -64,27 +77,43 @@ function matrixOf(rotation: BuiltFieldLook['rotation'], width: number, height: n
   }
 }
 
-/** The widget keys of a look for a field drawn here: `MK` `BC`, `BG` and `R`, `BS` `W`, and its words' `DA`. */
+/** A look's `BS`: its width (0 with no border), its style, and a dashed border's dash. */
+function borderStyleOf(look: BuiltFieldLook): PdfDict {
+  const none = look.border === BUILT_FIELD_NO_COLOUR;
+  return PdfDict.of({
+    W: PdfNumber.of(none ? 0 : look.lineWidth),
+    S: PdfName.of(STYLE_NAMES[none ? 'solid' : look.borderStyle]),
+    ...(!none && look.borderStyle === 'dashed'
+      ? { D: PdfArray.of(PdfNumber.of(BUILT_FIELD_DASH)) }
+      : {}),
+  });
+}
+
+/** The widget keys of a look for a field drawn here: `MK` `BC`, `BG` and `R`, `BS` `W` and `S`, and its words' `DA`. */
 export function ownLookKeys(field: BuiltField): Record<string, PdfDict | PdfString> {
   const look = BuiltFields.look(field);
   const mk: Record<string, PdfArray | PdfNumber> = {};
   if (look.border !== BUILT_FIELD_NO_COLOUR)
-    mk.BC = new PdfArray(partsOf(look.border).map((n) => PdfNumber.of(n)));
+    mk.BC = new PdfArray(colourParts(look.border).map((n) => PdfNumber.of(n)));
   if (look.fill !== BUILT_FIELD_NO_COLOUR)
-    mk.BG = new PdfArray(partsOf(look.fill).map((n) => PdfNumber.of(n)));
+    mk.BG = new PdfArray(colourParts(look.fill).map((n) => PdfNumber.of(n)));
   if (look.rotation !== 0) mk.R = PdfNumber.of(look.rotation);
   return {
     MK: PdfDict.of(mk),
-    BS: PdfDict.of({
-      W: PdfNumber.of(look.border === BUILT_FIELD_NO_COLOUR ? 0 : look.lineWidth),
-      S: PdfName.of('S'),
-    }),
-    DA: PdfString.fromString(`/Helv ${look.fontSize} Tf ${operands(look.textColour)} rg`),
+    BS: borderStyleOf(look),
+    DA: PdfString.fromString(defaultAppearanceOf(look)),
   };
 }
 
-/** The appearance of a field drawn here: its fill, its border, and its words, all in its look, rotated as it says. */
-export function ownAppearance(pdf: PDF, field: BuiltField, words = ''): PdfRef {
+/**
+ * The appearance of a field drawn here: its fill, its border in its style, and its words in its font (the form's
+ * `DR` font given), all in its look, rotated as it says.
+ */
+export function ownAppearance(
+  pdf: PDF,
+  field: BuiltField,
+  words?: { readonly text: string; readonly font: PdfRef | PdfDict },
+): PdfRef {
   const look = BuiltFields.look(field);
   const [left, bottom, right, top] = field.rect;
   const turned = look.rotation === 90 || look.rotation === 270;
@@ -93,19 +122,15 @@ export function ownAppearance(pdf: PDF, field: BuiltField, words = ''): PdfRef {
   const height = turned ? right - left : top - bottom;
   const lines: string[] = [];
   if (look.fill !== BUILT_FIELD_NO_COLOUR)
-    lines.push(`q ${operands(look.fill)} rg 0 0 ${width} ${height} re f Q`);
-  if (look.border !== BUILT_FIELD_NO_COLOUR) {
-    const line = look.lineWidth;
-    const half = line / 2;
-    lines.push(
-      `q ${operands(look.border)} RG ${line} w ${half} ${half} ${width - line} ${height - line} re S Q`,
-    );
-  }
+    lines.push(`q ${colourOperands(look.fill)} rg 0 0 ${width} ${height} re f Q`);
+  lines.push(...borderLines(look, width, height));
+  const name = FONT_RESOURCE_NAMES[look.font];
   if (words) {
     const size = look.fontSize === 0 ? autoSize(height) : look.fontSize;
-    const escaped = words.replace(/[\\()]/g, (c) => `\\${c}`);
+    const escaped = words.text.replace(/[\\()]/g, (c) => `\\${c}`);
     lines.push(
-      `BT /Helv ${size} Tf ${operands(look.textColour)} rg 4 ${(height - size) / 2 + 2} Td (${escaped}) Tj ET`,
+      `BT /${name} ${size} Tf ${colourOperands(look.textColour)} rg ${borderPadding(look) + 3} ` +
+        `${(height - size) / 2 + 2} Td (${escaped}) Tj ET`,
     );
   }
   const matrix = matrixOf(look.rotation, width, height);
@@ -115,19 +140,7 @@ export function ownAppearance(pdf: PDF, field: BuiltField, words = ''): PdfRef {
       Subtype: PdfName.of('Form'),
       BBox: new PdfArray([0, 0, width, height].map((n) => PdfNumber.of(n))),
       ...(matrix ? { Matrix: new PdfArray(matrix.map((n) => PdfNumber.of(n))) } : {}),
-      ...(words
-        ? {
-            Resources: PdfDict.of({
-              Font: PdfDict.of({
-                Helv: PdfDict.of({
-                  Type: PdfName.of('Font'),
-                  Subtype: PdfName.of('Type1'),
-                  BaseFont: PdfName.of('Helvetica'),
-                }),
-              }),
-            }),
-          }
-        : {}),
+      ...(words ? { Resources: PdfDict.of({ Font: PdfDict.of({ [name]: words.font }) }) } : {}),
     },
     new TextEncoder().encode(lines.join('\n')),
   );

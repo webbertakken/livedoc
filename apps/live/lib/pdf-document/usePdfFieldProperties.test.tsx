@@ -336,6 +336,21 @@ describe('a built field’s General properties', () => {
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Look');
   });
 
+  it('changes the border style and the font on every box, each logged by its name', () => {
+    const { select, props, entry } = setUp({ 'n:a': box('Name'), 'n:b': box('Name', 'text', 600) });
+    select('n:a');
+    act(() => props().setProperties({ borderStyle: 'dashed', font: 'Courier' }));
+    expect(entry('n:b')).toMatchObject({ borderStyle: 'dashed', font: 'Courier' });
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=look property=border-style page=1',
+    );
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=look property=font page=1',
+    );
+    act(() => props().setProperties({ font: 'Helvetica' }));
+    expect(entry('n:a')).not.toHaveProperty('font');
+  });
+
   it('takes the look of the field a box joins', () => {
     const { select, props, entry } = setUp({
       'n:a': box('Text 1'),

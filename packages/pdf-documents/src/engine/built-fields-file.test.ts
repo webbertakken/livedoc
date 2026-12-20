@@ -360,6 +360,108 @@ describe('a field built’s Look, in the file', () => {
     expect(ap('Go')).toContain('/Helv 18 Tf 0 0 1 rg');
     expect(ap('Sign')).not.toContain('Tf');
   });
+
+  it('writes each border style and font, drawn in every appearance and again once filled', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const doc = PdfLiveChanges.load();
+    for (const change of [
+      PdfChange.builtField(
+        'n:a',
+        field({ type: 'text', name: 'Name', page, borderStyle: 'dashed', font: 'Courier' }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({
+          type: 'dropdown',
+          name: 'Pick',
+          page,
+          options: ['One'],
+          rect: [72, 660, 272, 684],
+          border: '#ff0000',
+          fill: '#ffff00',
+          borderStyle: 'bevelled',
+        }),
+      ),
+      PdfChange.builtField(
+        'n:c',
+        field({
+          type: 'list',
+          name: 'Many',
+          page,
+          options: ['One'],
+          rect: [72, 560, 272, 640],
+          borderStyle: 'inset',
+          lineWidth: 2,
+        }),
+      ),
+      PdfChange.builtField(
+        'n:d',
+        field({
+          type: 'tick-box',
+          name: 'Agree',
+          page,
+          option: 'Yes',
+          rect: [72, 520, 90, 538],
+          borderStyle: 'underline',
+        }),
+      ),
+      PdfChange.builtField(
+        'n:e',
+        field({
+          type: 'button',
+          name: 'Go',
+          page,
+          action: 'reset',
+          rect: [72, 480, 172, 504],
+          borderStyle: 'inset',
+          font: 'Times-Bold',
+        }),
+      ),
+      PdfChange.fill(FieldValue.parse({ field: 'Name', value: 'Ada', by: 'Ada', at: 1 })!),
+    ])
+      expect(PdfChange.apply(doc, change)).toBeNull();
+    const result = await engine.bake(PdfLiveChanges.encode(doc), new Map());
+    if (!result.ok) throw new Error('not baked');
+    // No working key of the writer's is left in the file.
+    expect(new TextDecoder('latin1').decode(result.bytes)).not.toMatch(/\/_B[CGWS]|\/_R\b/);
+    const pdf = await PDF.load(result.bytes);
+    const form = pdf.getForm()!;
+    const widget = (name: string) => form.getField(name)!.getWidgets()[0]!;
+    const style = (name: string) => widget(name).dict.getDict('BS')!.getName('S')?.value;
+    expect(['Name', 'Pick', 'Many', 'Agree', 'Go'].map(style)).toEqual(['D', 'B', 'I', 'U', 'I']);
+    expect((widget('Name').dict.getDict('BS')!.getArray('D')!.at(0) as PdfNumber).value).toBe(3);
+    const ap = (name: string, state?: string) => {
+      const normal = widget(name).dict.getDict('AP')!;
+      const ref = state ? normal.getDict('N')!.getRef(state)! : normal.getRef('N')!;
+      return new TextDecoder().decode((pdf.getObject(ref) as PdfStream).getDecodedData());
+    };
+    // Filled, the text field is drawn again with its dash and its font.
+    expect(ap('Name')).toMatch(/\[3\] 0 d/);
+    expect(ap('Name')).toMatch(/\/Cour 12 Tf/);
+    expect(ap('Name')).toContain('(Ada) Tj');
+    expect(form.getField('Name')!.defaultAppearance).toBe('/Cour 12 Tf 0 0 0 rg');
+    // Bevelled: the fill, the border, then the band white and the fill at half.
+    expect(ap('Pick')).toMatch(/1 1 0 rg[\s\S]*1 0 0 RG[\s\S]*1 g[\s\S]*0\.5 0\.5 0 rg/);
+    // Inset: grey and light grey, past a border of 2.
+    expect(ap('Many')).toMatch(/2 w[\s\S]*0\.5 g[\s\S]*0\.75 g/);
+    expect(ap('Agree', 'Yes')).toMatch(/0 0\.5 m\s+18 0\.5 l\s+S/);
+    expect(ap('Go')).toContain('0.5 0.5 0.5 rg');
+    expect(ap('Go')).toContain('/TiBo 12 Tf');
+    const fonts = form
+      .acroForm()
+      .getDefaultResources()!
+      .getDict('Font', (ref) => pdf.getObject(ref))!;
+    const face = (name: string) =>
+      fonts.getDict(name, (ref) => pdf.getObject(ref))?.getName('BaseFont')?.value;
+    expect([face('Cour'), face('TiBo'), face('Helv')]).toEqual([
+      'Courier',
+      'Times-Bold',
+      'Helvetica',
+    ]);
+  });
 });
 
 describe('fields built, in the file shown', () => {

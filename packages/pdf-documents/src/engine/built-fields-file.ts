@@ -12,8 +12,14 @@ import {
   type PDFForm,
   type PDFPage,
 } from '@libpdf/core';
-import type { BuiltField, BuiltFieldId, BuiltFieldVisibility } from '../built-field';
+import {
+  BuiltFields,
+  type BuiltField,
+  type BuiltFieldId,
+  type BuiltFieldVisibility,
+} from '../built-field';
 import { makerStyleOf, ownAppearance, ownLookKeys } from './built-field-appearance';
+import { defaultAppearanceOf, fontResource } from './built-field-font';
 import type { PageName } from '../page-name';
 
 /** What writing the built fields did; `lost`, those passed over (a name of another type, a page not held). */
@@ -68,6 +74,25 @@ function setLastWidgetFlags(
     .at(-1)
     ?.dict.set('F', PdfNumber.of(widgetFlagsOf(field)));
 }
+/** The writer's working keys of a field it made, which the file never keeps (building-fields.md "In the file"). */
+const WORKING_KEYS = ['_BG', '_BC', '_BW', '_BS', '_R'] as const;
+
+/**
+ * A field the writer made: its words' font in the form's `DR` and its `DA` naming it, before any box is drawn, so
+ * every appearance is drawn in it.
+ */
+function madeWithFont<T extends { acroField(): PdfDict }>(
+  pdf: PDF,
+  form: PDFForm,
+  field: BuiltField,
+  made: T,
+): T {
+  const look = BuiltFields.look(field);
+  fontResource(pdf, form, look.font);
+  made.acroField().set('DA', PdfString.fromString(defaultAppearanceOf(look)));
+  return made;
+}
+
 /** A push button's layout that shows its icon alone (ISO 32000-2, 12.5.6.19 `TP`). */
 const ICON_ONLY = 1;
 
@@ -106,6 +131,7 @@ function placeOwnField(
   own: Record<string, unknown>,
   words = '',
 ): void {
+  const font = words ? fontResource(pdf, form, BuiltFields.look(field).font) : null;
   const widget = PdfDict.of({
     Type: PdfName.of('Annot'),
     Subtype: PdfName.of('Widget'),
@@ -113,7 +139,7 @@ function placeOwnField(
     Rect: new PdfArray(field.rect.map((n) => PdfNumber.of(n))),
     P: page.ref,
     F: PdfNumber.of(widgetFlagsOf(field)),
-    AP: PdfDict.of({ N: ownAppearance(pdf, field, words) }),
+    AP: PdfDict.of({ N: ownAppearance(pdf, field, font ? { text: words, font } : undefined) }),
     ...ownLookKeys(field),
     ...(own as Record<string, never>),
   });
@@ -168,7 +194,8 @@ export function writeBuiltFields(
       case 'text':
       case 'date': {
         const made =
-          form.getTextField(field.name) ?? form.createTextField(field.name, makerStyleOf(field));
+          form.getTextField(field.name) ??
+          madeWithFont(pdf, form, field, form.createTextField(field.name, makerStyleOf(field)));
         if (field.type === 'date' && file === null)
           made.acroField().set(
             'AA',
@@ -185,7 +212,12 @@ export function writeBuiltFields(
       case 'tick-box': {
         const made =
           form.getCheckbox(field.name) ??
-          form.createCheckbox(field.name, { ...makerStyleOf(field), onValue: field.option });
+          madeWithFont(
+            pdf,
+            form,
+            field,
+            form.createCheckbox(field.name, { ...makerStyleOf(field), onValue: field.option }),
+          );
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);
@@ -194,7 +226,15 @@ export function writeBuiltFields(
       case 'dropdown': {
         const made =
           form.getDropdown(field.name) ??
-          form.createDropdown(field.name, { ...makerStyleOf(field), options: [...field.options] });
+          madeWithFont(
+            pdf,
+            form,
+            field,
+            form.createDropdown(field.name, {
+              ...makerStyleOf(field),
+              options: [...field.options],
+            }),
+          );
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);
@@ -203,7 +243,12 @@ export function writeBuiltFields(
       case 'list': {
         const made =
           form.getListBox(field.name) ??
-          form.createListbox(field.name, { ...makerStyleOf(field), options: [...field.options] });
+          madeWithFont(
+            pdf,
+            form,
+            field,
+            form.createListbox(field.name, { ...makerStyleOf(field), options: [...field.options] }),
+          );
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);
@@ -255,7 +300,14 @@ export function writeBuiltFields(
   for (const [name, buttons] of radios) {
     const options = [...new Set(buttons.map(({ option }) => option))];
     const held = form.getRadioGroup(name);
-    const group = held ?? form.createRadioGroup(name, { ...makerStyleOf(buttons[0]!), options });
+    const group =
+      held ??
+      madeWithFont(
+        pdf,
+        form,
+        buttons[0]!,
+        form.createRadioGroup(name, { ...makerStyleOf(buttons[0]!), options }),
+      );
     if (!held) general(name, group, null);
     for (const button of buttons) {
       try {
@@ -270,7 +322,11 @@ export function writeBuiltFields(
     }
   }
   // A field's own properties are its boxes' alike (the surface keeps them so): the last box built of it says.
-  for (const [name, made] of madeHere) writeFieldGeneral(made.acroField(), lastOf.get(name)!);
+  for (const [name, made] of madeHere) {
+    const dict = made.acroField();
+    writeFieldGeneral(dict, lastOf.get(name)!);
+    for (const key of WORKING_KEYS) dict.delete(key);
+  }
   return { count, lost };
 }
 

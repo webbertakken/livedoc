@@ -1,8 +1,8 @@
 # Building fields
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
-the file ([In the file](#in-the-file)); a field built here takes its General properties and its Look but its border
-style and font; the other tabs, arranging and orders follow.
+the file ([In the file](#in-the-file)); a field built here takes its General properties and its Look; the other tabs,
+arranging and orders follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -127,12 +127,18 @@ A selected field's properties show in the side panel, in tabs:
 - **Visibility**: Visible, Hidden, Visible but not printed, Hidden but printed; Visible `(default)`.
 - **Read-only** and **Required**: checks, off `(default)`. A read-only field takes no value in Reviewing; a required one
   is asked for as [Fields](fields.md) says.
-- **Look** `(default)`: Border colour, or None; Line width, Thin, Medium or Thick (1, 2 or 3 points); Fill colour, or
-  None; Font size, Auto or 6, 8, 9, 10, 11, 12, 14, 16, 18, 24, 36, 48 or 72 points; Text colour; Rotation, 0°, 90°,
-  180° or 270°. A new field's look is a grey border (`#999999`), Thin, no fill, 12 points, black, 0°.
+- **Look** `(default)`: Border colour, or None; Line width, Thin, Medium or Thick (1, 2 or 3 points); Border style,
+  Solid, Dashed, Bevelled, Inset or Underline; Fill colour, or None; Font, one of the twelve standard faces of
+  Helvetica, Times and Courier (each upright, bold, italic or oblique, and both); Font size, Auto or 6, 8, 9, 10, 11,
+  12, 14, 16, 18, 24, 36, 48 or 72 points; Text colour; Rotation, 0°, 90°, 180° or 270°. A new field's look is a grey
+  border (`#999999`), Thin, Solid, no fill, Helvetica, 12 points, black, 0°.
+- The border styles are drawn as Acrobat draws them `(default)`: Dashed, 3 points on and 3 off; Bevelled, the border
+  with a band inside it as wide, white along the top and left and the fill at half its brightness along the bottom
+  and right (grey `#808080` with no fill); Inset, that band grey `#808080` along the top and left and `#bfbfbf` along
+  the bottom and right; Underline, the bottom side alone. Words keep clear of a bevelled or inset band.
 - The look is the field's: changing it on a box changes it on every box built with its name, as the tooltip does.
-  Font size and text colour are the words' of a text, date, dropdown or list field and a button; a tick box's and a
-  radio button's mark stays black `(default)`. Colours come from the one colour picker.
+  Font, font size and text colour are the words' of a text, date, dropdown or list field and a button; a tick box's
+  and a radio button's mark stays black `(default)`. Colours come from the one colour picker.
 - Each choice is written into the file as the standard function call Acrobat's own dialogs write, so Acrobat and
   other readers run it as theirs, and LiveDoc recognises it again
   ([Fields](fields.md#formats-and-calculations)).
@@ -187,8 +193,13 @@ A selected field's properties show in the side panel, in tabs:
   none, Hidden but printed NoView and Print (ISO 32000-2, 12.5.3). The field's own are written only where the field is
   made here, never onto a field of the file a box joins `(default)`.
 - Its Look is written as the standard keys of each box: the border colour and the fill its widget's `MK` `BC` and `BG`
-  (no border, no `BC` and a width of 0), the rotation its `MK` `R`, the line width its `BS` `W`; the font size and the
-  text colour the field's `DA`; and every appearance drawn with them. Only where the field is made here, as General.
+  (no border, no `BC` and a width of 0), the rotation its `MK` `R`, the line width and the border style its `BS` `W`
+  and `S` (`S`, `D` with the dash `D` `[3]`, `B`, `I` or `U`); the font, the font size and the text colour the
+  field's `DA`, the font named by its standard name (`/Helv`, `/HeBo`, `/HeOb`, `/HeBi`, `/TiRo`, `/TiBo`, `/TiIt`,
+  `/TiBi`, `/Cour`, `/CoBo`, `/CoOb`, `/CoBi`) in the form's `DR`, added where the form lacks it; and every
+  appearance drawn with them, again whenever a value is filled. Only where the field is made here, as General.
+- Nothing but the standard keys is left in the file: a writer's working keys are taken away once the fields are
+  written.
 - A **date field** is a text field whose format is the standard `AFDate_FormatEx("yyyy-mm-dd")` and its keystroke
   `AFDate_KeystrokeEx("yyyy-mm-dd")` `(default)`, as [Fields](fields.md#formats-and-calculations) recognises them.
 - **Radio buttons** sharing a name are one field, made with every button's option, each button a widget; a **tick
@@ -241,7 +252,8 @@ A selected field's properties show in the side panel, in tabs:
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
 - `[pdf] built-field-changed tab=general property=<name|type|locked|tooltip|visibility|read-only|required> page=<n>`
-  and `[pdf] built-field-changed tab=look property=<border|line-width|fill|font-size|text-colour|rotation> page=<n>`
+  and `[pdf] built-field-changed tab=look
+property=<border|line-width|border-style|fill|font|font-size|text-colour|rotation> page=<n>`
   for each property changed, `[pdf] built-field-joined page=<n>` for a name joining another field.
 
 ## Errors

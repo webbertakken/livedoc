@@ -14,11 +14,13 @@ const text: BuiltField = {
 };
 
 describe('a built field’s Look', () => {
-  it('is a grey thin border, no fill, 12 points, black and upright where none is held', () => {
+  it('is a grey thin solid border, no fill, Helvetica 12 points, black and upright where none is held', () => {
     expect(BuiltFields.look(text)).toEqual({
       border: '#999999',
       lineWidth: 1,
+      borderStyle: 'solid',
       fill: 'none',
+      font: 'Helvetica',
       fontSize: 12,
       textColour: '#000000',
       rotation: 0,
@@ -29,7 +31,9 @@ describe('a built field’s Look', () => {
     const held = {
       border: 'none',
       lineWidth: 3,
+      borderStyle: 'bevelled',
       fill: '#ffeecc',
+      font: 'Courier-BoldOblique',
       fontSize: 0,
       textColour: '#336699',
       rotation: 270,
@@ -45,6 +49,11 @@ describe('a built field’s Look', () => {
       { border: '#999999' },
       { lineWidth: 1 },
       { lineWidth: 4 },
+      { borderStyle: 'dotted' },
+      { borderStyle: 'solid' },
+      { font: 'Arial' },
+      { font: 'Helvetica' },
+      { font: 'Symbol' },
       { fill: 'none' },
       { fill: '#FFFFFF' },
       { fontSize: 13 },

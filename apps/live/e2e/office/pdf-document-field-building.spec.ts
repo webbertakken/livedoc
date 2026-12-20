@@ -101,9 +101,11 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
   await panel.getByRole('button', { name: 'Change type' }).click();
   await expect(page.getByRole('button', { name: 'Date field: applicant' })).toBeVisible();
 
-  // Its look: a fill and a thick border, drawn on the page as the file shown has them.
+  // Its look: a thick dashed border and Times 18, drawn on the page as the file shown has them.
   await panel.getByRole('tab', { name: 'Look' }).click();
   await panel.getByLabel('Line width').selectOption('3');
+  await panel.getByLabel('Border style').selectOption('dashed');
+  await panel.getByLabel('Font', { exact: true }).selectOption('Times-Roman');
   await panel.getByLabel('Font size').selectOption('18');
   await page.screenshot({
     path: test.info().outputPath('pdf-field-look.png'),
@@ -127,7 +129,8 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
   const written = (await downloadedPdf(page)).toString('latin1');
   expect(written).toContain('(applicant)');
   expect(written).toContain('AFDate_FormatEx');
-  expect(written).toMatch(/\/Helv 18 Tf/);
+  expect(written).toMatch(/\/TiRo 18 Tf/);
+  expect(written).toMatch(/\/S\s*\/D\b/);
   expect(written).toContain('(Your full name)');
   expect(written).toMatch(/\/Ff 2\b/);
   expect(written).not.toContain('(Text 1)');
