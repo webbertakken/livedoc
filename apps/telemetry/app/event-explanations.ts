@@ -1446,6 +1446,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone changed the calculation of a field built on a PDF page (a sum, product, average, minimum, maximum or simple formula), in Editing.',
   'Pdf|Changed|FieldProperty.Options':
     'Someone changed an Option of a field built on a PDF page (such as its alignment, default value, multi-line, character limit, password or comb), in Editing.',
+  'Pdf|Changed|Field.Moved':
+    'Someone moved a field built on a PDF page, by dragging it or with the arrow keys, in Editing.',
+  'Pdf|Changed|Field.Resized':
+    'Someone resized a field built on a PDF page, by a handle or with ⌥ and the arrow keys, in Editing.',
   'Pdf|Changed|FieldProperty.General':
     'Someone changed a General property of a field built on a PDF page (its name, type, lock, tooltip, visibility, read-only or required), in Editing.',
   'Pdf|Removed|EmbeddedFile': 'Someone deleted an embedded file of a PDF document, in Editing.',

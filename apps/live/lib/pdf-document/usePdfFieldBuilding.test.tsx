@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PageName,
   PDF_MAX_FIELDS,
+  PdfChange,
+  PdfChangeset,
   PdfLiveChanges,
   type BuiltFieldType,
 } from '@livedoc/pdf-documents';
@@ -188,6 +190,42 @@ describe('field building', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-deleted page=1');
     // Nothing selected: Delete is not building's.
     expect(press('Backspace')).toBe(false);
+  });
+
+  // building-fields.md "Arranging fields": Moving and resizing.
+  it('moves or resizes a field built, one undo step, selecting it and focusing the one just made', () => {
+    const { doc, view, run, make, built, steps } = setUp();
+    run(INSERT_FIELD.text);
+    make();
+    const [id] = [...PdfLiveChanges.builtFields(doc).keys()];
+    expect(view.result.current.building?.made).toBe(id);
+    act(() => view.result.current.building!.onSelect(null));
+    expect(view.result.current.building?.made).toBeNull();
+    act(() => view.result.current.building!.onPlace(id!, [80, 690, 224, 712], 'moved'));
+    expect(built()[0]?.rect).toEqual([80, 690, 224, 712]);
+    expect(view.result.current.building?.selected).toBe(id);
+    expect(steps).toHaveLength(2);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Moved');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-placed how=moved page=1');
+    act(() => view.result.current.building!.onPlace(id!, [80, 690, 300, 712], 'resized'));
+    expect(built()[0]?.rect).toEqual([80, 690, 300, 712]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Resized');
+  });
+
+  it('refuses to move a locked field, saying why', () => {
+    const { doc, view, run, make, built } = setUp();
+    run(INSERT_FIELD.text);
+    make();
+    const [id] = [...PdfLiveChanges.builtFields(doc).keys()];
+    PdfChangeset.apply(doc, [
+      PdfChange.changeBuiltField(id!, { set: { locked: true }, unset: [] })!,
+    ]);
+    act(() => view.result.current.building!.onPlace(id!, [80, 690, 224, 712], 'moved'));
+    expect(built()[0]?.rect).toEqual(RECT);
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-failed page=1 reason=pdf_field_locked',
+    );
+    expect(track).not.toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Moved');
   });
 
   it('selects by a press and forgets a selection deleted by another', () => {

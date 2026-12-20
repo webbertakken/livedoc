@@ -4,7 +4,8 @@
 // on and off, Insert > Field ▸ a type and the toolbar's Field turn it on with that tool in hand, F takes the tool Field
 // shows and ⇧F the next. With a tool in hand a drag or a press on a page makes a field of its type, named by its word
 // and a number, one undo step, and selects it; Escape puts the tool down, building on, selecting. A field built here
-// is selected by a press, and Delete or ⌫ deletes it, one undo step. Only an Editor reaches Editing, and only a
+// is selected by a press, and Delete or ⌫ deletes it, one undo step; a drag, its handles or the arrow keys move or
+// resize it (building-fields.md "Arranging fields"), one undo step each. Only an Editor reaches Editing, and only a
 // session that may change page content (`offered`) builds; leaving Editing turns building off. A selected field's
 // properties are composed in from usePdfFieldProperties.
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
@@ -31,6 +32,7 @@ import { fileOwnFields } from './pdf-field-naming';
 import { FIELD_CONTROL, FIELD_TOOL_NAMES } from './pdf-field-tools';
 import { PREPARE_FIELDS } from './pdf-menus';
 import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
+import type { PdfBoxPlaced } from './usePdfBoxDrag';
 import { usePdfFieldProperties, type PdfFieldProperties } from './usePdfFieldProperties';
 import { usePdfToolControl } from './usePdfToolControl';
 
@@ -47,10 +49,14 @@ export type PdfPageBuilding = {
   /** The fields built here, by the page they stand on, in the order built. */
   readonly built: ReadonlyMap<PageName, readonly PdfBuiltFieldEntry[]>;
   readonly selected: BuiltFieldId | null;
+  /** The field made last here, while it stays selected: it takes the focus. */
+  readonly made: BuiltFieldId | null;
   /** A field of the tool in hand made in `rect`, in page space, on the page at `index`. */
   readonly onMake: (index: number, rect: ObjectBounds) => void;
   readonly onSelect: (id: BuiltFieldId | null) => void;
   readonly onRemove: (id: BuiltFieldId) => void;
+  /** A field moved or resized to `rect`, in page space. */
+  readonly onPlace: (id: BuiltFieldId, rect: ObjectBounds, placed: PdfBoxPlaced) => void;
   // Opens a field's properties: a double-click on it.
   readonly onOpen: (id: BuiltFieldId) => void;
 };
@@ -105,6 +111,7 @@ export function usePdfFieldBuilding({
 } {
   const [tool, setTool] = useState<BuiltFieldType | null>(null);
   const [selected, setSelected] = useState<BuiltFieldId | null>(null);
+  const [made, setMade] = useState<BuiltFieldId | null>(null);
   const doc = live?.doc ?? null;
   const [read, setRead] = useState<{ doc: Y.Doc | null; built: typeof NONE_BUILT }>({
     doc: null,
@@ -200,6 +207,7 @@ export function usePdfFieldBuilding({
       );
       if (!write(page, index, [PdfChange.builtField(id, field)])) return;
       setSelected(id);
+      setMade(id);
       track('Pdf', 'Added', `Field.${FIELD_TOOL_NAMES[tool]}`);
       debugLog(`[pdf] built-field-added type=${tool} page=${index + 1}`);
     },
@@ -217,6 +225,25 @@ export function usePdfFieldBuilding({
     },
     [built, live, write],
   );
+
+  const onPlace = useCallback(
+    (id: BuiltFieldId, rect: ObjectBounds, placed: PdfBoxPlaced) => {
+      const field = built.get(id);
+      const at = field ? (live?.pages.findIndex(({ name }) => name === field.page) ?? -1) : -1;
+      const change = PdfChange.changeBuiltField(id, { set: { rect: [...rect] }, unset: [] });
+      if (!field || !change || !write(field.page, at, [change])) return;
+      setSelected(id);
+      track('Pdf', 'Changed', placed === 'moved' ? 'Field.Moved' : 'Field.Resized');
+      debugLog(`[pdf] built-field-placed how=${placed} page=${at + 1}`);
+    },
+    [built, live, write],
+  );
+
+  /** A field selected by a press, or none: the one just made takes the focus no more. */
+  const onSelect = useCallback((id: BuiltFieldId | null) => {
+    setSelected(id);
+    setMade(null);
+  }, []);
 
   const properties = usePdfFieldProperties({
     building,
@@ -238,13 +265,15 @@ export function usePdfFieldBuilding({
             tool,
             built: pages,
             selected: chosen,
+            made: made === chosen ? made : null,
             onMake,
-            onSelect: setSelected,
+            onSelect,
             onRemove,
+            onPlace,
             onOpen: openOn,
           }
         : null,
-    [building, tool, pages, chosen, onMake, onRemove, openOn],
+    [building, tool, pages, chosen, made, onMake, onSelect, onRemove, onPlace, openOn],
   );
 
   const control = usePdfToolControl(FIELD_CONTROL, {

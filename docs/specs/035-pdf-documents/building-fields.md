@@ -205,6 +205,19 @@ A selected field's properties show in the side panel, in tabs:
 ## Arranging fields
 
 - **Move, resize, delete, duplicate, copy and paste** as objects; arrow keys nudge.
+- **Moving and resizing** `(default)`: a field built here, selected, shows four corner and four side handles, as a
+  link's ([Objects](objects.md#links)). A drag of a field built here past `PDF_DRAG_SLOP_PX` moves it and selects it,
+  whatever tool is in hand; a handle's drag moves its side or corner, the opposite one staying. Each is shown as an
+  outline as it goes and written once let go, one step of undo, the box held on its page and no side nearer its
+  opposite than `PDF_OBJECT_MIN_SIZE_PT`. Escape during a drag puts it back.
+- **The keys** `(default)`: a field built here is focused once a press or a drag selects it, or once made. Focused,
+  an arrow moves it `PDF_MARK_NUDGE_PT` the way it points on screen, ⇧ `PDF_MARK_NUDGE_FAR_PT`; ⌥ with an arrow
+  resizes it by as much, the right side and the bottom moving as the page shows (→ and ↓ grow it). Each press is one
+  step of undo.
+- **A locked field** is neither moved nor resized: it shows no handles, and a drag of it only selects it
+  ([Properties](#properties): Locked).
+- A field of the file is not moved or resized yet `(default)`: changing the file's own fields is a later step.
+- A field moved or resized is drawn again in its new box, as when built: its box is its widget's `Rect`.
 - **Align** (left L, right R, top T, bottom B), **centre** (⇧H, ⇧V), **distribute**, **match size** (width, height,
   both), on a selection.
 - **Create multiple copies**: a grid of n by m copies of the selected fields with set gaps, each renamed in sequence;
@@ -323,6 +336,7 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 ## Telemetry and observability
 
 - `Pdf · Added · Field.<Type>`, `Pdf · Changed · FieldProperty.<General|Look|Options|Format|Validate|Calculate>`,
+  `Pdf · Changed · Field.<Moved|Resized>`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
 - Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
@@ -330,7 +344,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
 - `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
-  `[pdf] built-field-joined page=<n>` for a name joining another field. The properties by tab:
+  `[pdf] built-field-joined page=<n>` for a name joining another field, and
+  `[pdf] built-field-placed how=<moved|resized> page=<n>` for a field moved or resized. The properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
   - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,

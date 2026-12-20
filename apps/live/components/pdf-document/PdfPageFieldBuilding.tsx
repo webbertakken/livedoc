@@ -3,10 +3,10 @@
 // Field building over a page (docs/specs/035-pdf-documents/building-fields.md "The field tools"): every field of the
 // page shows as a dashed box named with its type and name. With a field tool in hand a drag draws a field, shown as it
 // goes, and a press places one at its type's size, its top left at the press; let go, it is made. A field built here
-// is a button that selects it, a double-click opening its properties, and Delete or ⌫ deletes the selected one; a
-// field of the file is shown, never changed here. The page's own fields stand under the boxes as the file shown draws
+// is a box that selects it, moved and resized as PdfBuiltFieldBox says; a field of the file is shown, never changed
+// here. The page's own fields stand under the boxes as the file shown draws
 // them.
-import { useState, type PointerEvent } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import {
   AddedLink,
   PageView,
@@ -19,9 +19,10 @@ import {
 } from '@livedoc/pdf-documents';
 import { isBuiltShown } from '@/lib/pdf-document/pdf-field-naming';
 import { FIELD_TOOL_LABELS, pressedBox } from '@/lib/pdf-document/pdf-field-tools';
-import { pageRectOf } from '@/lib/pdf-document/pdf-link-place';
+import { pageRectOf, viewBoxOf } from '@/lib/pdf-document/pdf-link-place';
 import { pageBoxOf } from '@/lib/pdf-document/pdf-typed';
 import type { PdfBuiltFieldEntry, PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
+import { PdfBuiltFieldBox } from './PdfBuiltFieldBox';
 import { linkBox, percentStyle } from './PdfPageLinks';
 
 /** The drag so far: where it started on screen, and its corners in view space. */
@@ -64,6 +65,7 @@ export function PdfPageFieldBuilding({
   building: PdfPageBuilding;
 }) {
   const [drawing, setDrawing] = useState<Drawing | null>(null);
+  const overlay = useRef<HTMLDivElement>(null);
   const { tool } = building;
   const builtHere = built.map(({ field }) => field);
   const fileFields = (fields ?? []).filter((field) => !isBuiltShown(field, builtHere));
@@ -111,6 +113,7 @@ export function PdfPageFieldBuilding({
   const shown = drawing?.dragged ? drawing : null;
   return (
     <div
+      ref={overlay}
       data-pdf-field-building={tool ?? ''}
       className={`absolute inset-0 touch-none ${tool ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none'}`}
       onPointerDown={onPointerDown}
@@ -132,41 +135,28 @@ export function PdfPageFieldBuilding({
           </span>
         </div>
       ))}
-      {built.map(({ id, field }) => {
-        const selected = building.selected === id;
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-label={`${TYPE_WORDS[field.type]}: ${field.name}`}
-            aria-pressed={selected}
-            data-pdf-built-field={id}
-            className={`${BOX} pointer-events-auto cursor-pointer bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) ${
-              selected ? 'border-2 border-solid border-(--office-focus)' : 'border-(--office-focus)'
-            }`}
-            style={percentStyle(linkBox(matrix, field.rect, width, height))}
-            onPointerDown={(event) => {
-              // A press on a field built is the field's: it selects it, whatever tool is in hand.
-              event.stopPropagation();
-              building.onSelect(id);
-            }}
-            onDoubleClick={() => building.onOpen(id)}
-            onKeyDown={(event) => {
-              if (event.key !== 'Delete' && event.key !== 'Backspace') return;
-              event.preventDefault();
-              event.stopPropagation();
-              building.onRemove(id);
-            }}
-          >
-            <span
-              aria-hidden="true"
-              className={`${NAME} bg-(--office-primary) text-(--office-primary-ink)`}
-            >
-              {field.name}
-            </span>
-          </button>
-        );
-      })}
+      {built.map(({ id, field }) => (
+        <PdfBuiltFieldBox
+          key={id}
+          id={id}
+          name={field.name}
+          label={`${TYPE_WORDS[field.type]}: ${field.name}`}
+          box={viewBoxOf(matrix, field.rect)}
+          shown={{ width, height }}
+          selected={building.selected === id}
+          locked={field.locked === true}
+          focusNow={building.made === id}
+          pointAt={(client) => viewOf(overlay.current ?? document.body, client)}
+          pointsPerPixel={() => width / (overlay.current?.getBoundingClientRect().width || width)}
+          onSelect={() => building.onSelect(id)}
+          onOpen={() => building.onOpen(id)}
+          onPlace={(box, placed) => {
+            const rect = pageRectOf(matrix, box);
+            if (rect) building.onPlace(id, rect, placed);
+          }}
+          onRemove={() => building.onRemove(id)}
+        />
+      ))}
       {shown ? (
         <svg
           viewBox={`0 0 ${width} ${height}`}
