@@ -54,9 +54,30 @@ test('Mark for redaction marks text and an area, outlined, hovered as applied, a
   await expect(page.locator(`${PAGE_ONE} [data-pdf-redaction-applied]`)).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('pdf-redaction-marked-dark.png') });
 
+  // Selected, its look when applied changes in Properties: overlay words, and their alignment.
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('v');
+  await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.35);
+  await (await officeMenuItem(page, ['Format', 'Properties'])).click();
+  const look = page.locator('[data-pdf-redaction-look]');
+  await expect(look.getByRole('heading', { name: 'When applied' })).toBeVisible();
+  await look.getByLabel('Overlay text').fill('Exemption 6');
+  await look.getByLabel('Overlay text').press('Enter');
+  await look.getByLabel('Align').selectOption('left');
+  await expect(look.getByLabel('Font')).toHaveValue('Helvetica');
+  // The panel moves the page: hovered where the area is now.
+  const moved = (await first.boundingBox())!;
+  await page.mouse.move(moved.x + moved.width * 0.45, moved.y + moved.height * 0.35);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-redaction-applied]`)).toContainText(
+    'Exemption 6',
+  );
+  await page.screenshot({ path: test.info().outputPath('pdf-redaction-look-dark.png') });
+
   const baked = (await downloadedPdf(page)).toString('latin1');
   expect(baked.match(/\/Subtype\s*\/Redact/g)).toHaveLength(2);
   expect(baked).toContain('/QuadPoints');
+  expect(baked).toContain('/OverlayText (Exemption 6)');
+  expect(baked).toMatch(/\/Q\s*0/);
 
   // Back in Reviewing the marks still show, and the tool is put down.
   await chooseMode(page, 'Reviewing');

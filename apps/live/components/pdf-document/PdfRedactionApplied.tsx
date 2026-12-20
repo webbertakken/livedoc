@@ -54,7 +54,7 @@ export function PdfRedactionApplied({
       {overlay ? (
         <g
           fill={overlay.colour}
-          fontFamily="Helvetica, Arial, sans-serif"
+          fontFamily={`${overlay.font ? `"${overlay.font}", ` : ''}Helvetica, Arial, sans-serif`}
           style={{ whiteSpace: 'pre' }}
         >
           {mark.quads.flatMap((quad, n) =>

@@ -3,8 +3,8 @@
 **Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
 but encrypting embedded files only. Removing hidden information is built, every row of its table.
 Of redaction, the redaction mark is built: marking text and areas with the tool, and pages by range, drawn outlined
-and hovered as applied, listed under Redactions, in the file as a `Redact`. The look when applied, finding text,
-codes and applying are not.
+and hovered as applied, listed under Redactions, its look when applied chosen, in the file as a `Redact`. Finding
+text, codes and applying are not.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -50,6 +50,11 @@ Redaction is two steps, so nothing is destroyed by a slip: content is **marked**
   a size (`PDF_REDACTION_OVERLAY_SIZE_PT` until chosen), a colour (white until chosen), once or repeated (once until
   chosen), and aligned left, centre (until chosen) or right.
 - **Hovering** a redaction mark draws it as applied: each quadrilateral filled, its overlay words over it.
+- Its look when applied is changed in its Properties ([Marks](marks.md#changing-a-mark)), under **When applied**:
+  **Fill**, the one colour picker with None first; **Overlay text**, taken by Enter or leaving it, its words emptied
+  taking the overlay away; and, while it has words, **Font**, **Size** (points, whole, within a Text's sizes),
+  **Text colour**, **Repeat to fill** and **Align**. Each change is one step of undo; a file's own mark changed
+  becomes LiveDoc's, as any mark does.
 - It is moved whole; one over an area or a page is resized by its box's handles, one over text is not.
 - Only an Editor in Editing selects, moves, changes or deletes one; everyone sees it.
 - With the tool in hand, a drag begun on text marks the text it covers, a drag begun on no text marks the area it
