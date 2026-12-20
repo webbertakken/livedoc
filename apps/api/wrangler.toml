@@ -82,7 +82,7 @@ AI_ALLOWED_ORIGINS = "https://docs.nu"
 #   - GOOGLE_CLIENT_SECRET, DRIVE_TOKEN_KEY: secrets, set by hand exactly like
 #     RESEND_API_KEY: `wrangler secret put GOOGLE_CLIENT_SECRET` and
 #     `wrangler secret put DRIVE_TOKEN_KEY` (base64 of 32 random bytes).
-# Without GOOGLE_CLIENT_ID every /api/drive route answers 503 and the live app
+# Without GOOGLE_CLIENT_ID every /api/drive route answers 404 and the live app
 # shows no Drive entry, which is the self-host default.
 
 # D1 database holding documents + participants. The local binding name

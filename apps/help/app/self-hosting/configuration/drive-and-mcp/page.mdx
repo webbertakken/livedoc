@@ -29,7 +29,7 @@ Drive traffic goes from each person's browser straight to Google. Your api Worke
 
 | Variable                       | Where                | What it does                                                       |
 | ------------------------------ | -------------------- | ------------------------------------------------------------------ |
-| `GOOGLE_CLIENT_ID`             | api Worker, `[vars]` | Switches the mirror on. Without it every Drive route answers `503` |
+| `GOOGLE_CLIENT_ID`             | api Worker, `[vars]` | Switches the mirror on. Without it every Drive route answers `404` |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | live build           | The same client id. Without it the editor shows no Drive option    |
 | `GOOGLE_CLIENT_SECRET`         | api Worker, secret   | Lets the server renew access, so syncing never needs a click       |
 | `DRIVE_TOKEN_KEY`              | api Worker, secret   | Seals the stored refresh tokens: base64 of 32 random bytes         |

@@ -605,11 +605,17 @@ D1, owned by the api worker:
   `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, and the Google Picker's browser key as
   `NEXT_PUBLIC_GOOGLE_API_KEY`. Documented in each `.env.example`. The api's
   `GOOGLE_CLIENT_ID` switches the feature on at all; without it every Drive
-  route answers `503 drive_not_configured`.
+  route answers `404 drive_not_configured`, logged as `drive: <route> not_configured`.
+- A deployment without Drive offers no Drive routes, so it answers like any route it does not offer.
+  The off state is configuration, never a passing fault: no status of the 5xx family, which monitoring counts as an
+  outage and callers retry.
+  A route Drive does not know stays a plain `404` too, matched before any gate.
 - **All three unset:** no Cloud Sync section in Settings.
 - **Client id only (no secret):** browser-only tokens via the Google Identity
   Services token model. Google cannot renew those without a click, so when a
   token lapses the Cloud Sync row shows **Resume sync** instead of syncing silently.
+  The broker routes (state, connect, account switch, token) answer `404 drive_broker_unavailable`,
+  logged as `drive: <route> broker_unavailable`; the app never calls them in this mode.
 - A mirror is per Google project: files created by one deployment are foreign
   to another (`ldOrigin`), and are imported as copies.
 - `GOOGLE_OAUTH_BASE_URL` on the api worker points the token exchange and
@@ -632,7 +638,7 @@ Within an environment the api worker and the live build always carry the
 **same** client id: both come from that environment's entry in the hosted
 profile, and every deploy proves it (the worker's live vars, and the built
 live app, checked against the entry). While an entry is empty the Drive mirror
-is off in that environment (no Drive entry, every route `503`). Each
+is off in that environment (no Drive entry, every route `404`). Each
 environment's Picker key is its own secret (production's is `NEXT_PUBLIC_GOOGLE_API_KEY`); the client secret and
 `DRIVE_TOKEN_KEY` are per environment too.
 

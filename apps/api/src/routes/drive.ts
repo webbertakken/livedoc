@@ -52,10 +52,15 @@ function driveError(status: number, error: string): Response {
 
 const invalidRequest = () => driveError(400, 'invalid_request');
 const notConnected = () => driveError(404, 'drive_not_connected');
-const brokerUnavailable = () => driveError(503, 'drive_broker_unavailable');
 
 function logOutcome(route: string, outcome: string): void {
   console.log(`drive: ${route} ${outcome}`);
+}
+
+// Browser-only tokens are configuration, not a fault: no 5xx (drive-mirror.md, "Self-hosting").
+function brokerUnavailable(route: DriveRoute): Response {
+  logOutcome(route, 'broker_unavailable');
+  return driveError(404, 'drive_broker_unavailable');
 }
 
 async function readJson(request: Request): Promise<Record<string, unknown> | null> {
@@ -145,7 +150,11 @@ export async function handleDrive(ctx: RouteContext): Promise<Response> {
   const route = matchRoute(segments, method);
   if (!route) return notFound();
   const mode = driveMode(env);
-  if (mode === 'off') return driveError(503, 'drive_not_configured');
+  // Off is configuration, not a fault: no 5xx (drive-mirror.md, "Self-hosting").
+  if (mode === 'off') {
+    logOutcome(route, 'not_configured');
+    return driveError(404, 'drive_not_configured');
+  }
   // A session only: never the unsigned guest header, and never an API
   // token (docs/specs/022-drive-mirror/drive-mirror.md, "Tokens").
   const owner = ctx.sessionAccountId;
@@ -153,7 +162,7 @@ export async function handleDrive(ctx: RouteContext): Promise<Response> {
   const now = Date.now();
 
   if (route === 'state') {
-    if (mode !== 'broker') return brokerUnavailable();
+    if (mode !== 'broker') return brokerUnavailable(route);
     const body = await readJson(request);
     if (!isAllowedRedirectUri(body?.redirectUri)) {
       return driveError(400, 'invalid_redirect_uri');
@@ -163,7 +172,7 @@ export async function handleDrive(ctx: RouteContext): Promise<Response> {
   }
 
   if (route === 'connect') {
-    if (mode !== 'broker') return brokerUnavailable();
+    if (mode !== 'broker') return brokerUnavailable(route);
     const body = await readJson(request);
     const code = body?.code;
     const stateValue = body?.state;
@@ -235,7 +244,7 @@ export async function handleDrive(ctx: RouteContext): Promise<Response> {
   }
 
   if (route === 'account-switch') {
-    if (mode !== 'broker') return brokerUnavailable();
+    if (mode !== 'broker') return brokerUnavailable(route);
     if (method === 'DELETE') {
       logOutcome('account-switch', (await cancelAccountSwitch(env, owner)) ? 'cancelled' : 'none');
       return noContent();
@@ -249,7 +258,7 @@ export async function handleDrive(ctx: RouteContext): Promise<Response> {
   }
 
   if (route === 'token') {
-    if (mode !== 'broker') return brokerUnavailable();
+    if (mode !== 'broker') return brokerUnavailable(route);
     // Its own bound: a token is good for an hour, so a browser needs about one
     // an hour; anything near the limit is a loop, and each call reaches Google.
     if (
