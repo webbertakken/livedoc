@@ -392,6 +392,14 @@ export class PdfReader {
     look: PageLook = 'paper',
   ): PageBitmap | null {
     const { file } = this;
+    if (look === 'print') {
+      file.drawIntent = 'print';
+      try {
+        return drawPage(file, index, scale, ceiling, turns, true);
+      } finally {
+        file.drawIntent = 'screen';
+      }
+    }
     const drawn = drawPage(file, index, scale, ceiling, turns);
     if (!drawn || look === 'paper') return drawn;
     return darkened(file, index, drawn, pagePlace(file, index, turns, drawn.width));
@@ -406,7 +414,7 @@ export class PdfReader {
   ): PageBitmap | null {
     const { file } = this;
     const drawn = drawTile(file, index, scale, turns, rect);
-    if (!drawn || look === 'paper') return drawn;
+    if (!drawn || look !== 'dark') return drawn;
     const place = {
       factor: scale,
       x: Math.max(0, Math.floor(rect.x)),

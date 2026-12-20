@@ -112,6 +112,8 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
   print dialog closes, or after `PDF_PRINT_FRAME_MS` `(default)`.
 - Where a browser cannot print a PDF it is handed (phones), the chosen pages are drawn at `PDF_PRINT_DPI` into a
   print-only document.
+  - Each is drawn as it prints, not as it shows: what a file or a watermark shows only when printing is drawn, and what
+    it shows only on screen is not ([Document tools](document-tools.md#a-watermark)) `(default)`.
   - A browser that says it shows no PDF itself (`navigator.pdfViewerEnabled` false) is such a browser `(default)`.
   - A file that allows printing only at low resolution is printed this way too, on every browser.
   - Each page is one picture filling one sheet of its own size; nothing else is in the document.

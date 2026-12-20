@@ -4,7 +4,7 @@
 // are kept; Text with Font, Size and Colour, and Relative to the page with its Scale, or a picture's or a PDF page's
 // file and scale (PdfWatermarkSourceFields);
 // Rotation, Custom taking degrees; Opacity; Position's two offsets in millimetres from the page's middle;
-// behind or in front; and the pages (PdfArtifactPagesFields.tsx).
+// behind or in front; Show when printing and Show on screen, one kept ticked; and the pages (PdfArtifactPagesFields.tsx).
 import { useId } from 'react';
 import { PANEL_CHECK, PANEL_CHECK_ROW } from '@/components/text-document/TextDocumentPanelFields';
 import { PDF_WATERMARK_MAX_CHARS } from '@livedoc/pdf-documents';
@@ -195,6 +195,24 @@ export function PdfWatermarkFields({
                 onChange={() => set({ behind })}
               />
               {behind ? PdfWatermarkCopy.behind : PdfWatermarkCopy.inFront}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className={LEGEND}>{PdfWatermarkCopy.shows}</legend>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {(['print', 'screen'] as const).map((where) => (
+            <label key={where} className={PANEL_CHECK_ROW}>
+              <input
+                type="checkbox"
+                className={PANEL_CHECK}
+                checked={form[where]}
+                // One stays ticked: a watermark shows somewhere.
+                disabled={form[where] && !form[where === 'print' ? 'screen' : 'print']}
+                onChange={(event) => set({ [where]: event.target.checked })}
+              />
+              {PdfWatermarkCopy[where]}
             </label>
           ))}
         </div>

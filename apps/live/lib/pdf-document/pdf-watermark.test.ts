@@ -50,6 +50,8 @@ describe('PdfWatermarkForm', () => {
       set({ turn: -45, behind: true, pages: { from: 1, to: 2, only: 'odd' } }),
       set({ turn: 30, offset: [28.35, -14.17] }),
       set({ scale: { percent: 70, relative: true } }),
+      set({ print: false }),
+      set({ screen: false }),
     ]) {
       const read = PdfWatermarkForm.read(PdfWatermarkForm.of(each, 'Arimo'), 3, 7);
       expect(read).toEqual({ ok: true, set: each });
@@ -156,5 +158,11 @@ describe('PdfWatermarkForm', () => {
     expect(PdfWatermarkCopy.removed(1)).toBe('Watermark removed.');
     expect(PdfWatermarkCopy.removed(3)).toBe('3 watermarks removed.');
     expect(PdfWatermarkCopy.draws('DRAFT')).toBe('Watermark: DRAFT');
+    expect(PdfWatermarkCopy.draws('DRAFT', { screen: false })).toBe(
+      'Watermark: DRAFT (printed only)',
+    );
+    expect(PdfWatermarkCopy.draws('DRAFT', { print: false })).toBe(
+      'Watermark: DRAFT (on screen only)',
+    );
   });
 });

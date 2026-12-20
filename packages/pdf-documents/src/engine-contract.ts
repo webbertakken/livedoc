@@ -128,8 +128,11 @@ export type PdfOpened =
 /** How far a page is drawn turned, in quarters clockwise: Rotate view (reading-surface.md "The pages"). */
 export type PageTurns = 0 | 1 | 2 | 3;
 
-/** How a page is shown: as the file says, or one person's Dark pages (dark-pages.md). */
-export type PageLook = 'paper' | 'dark';
+/**
+ * How a page is shown: as the file says, one person's Dark pages (dark-pages.md), or as it prints, on paper with what
+ * shows only when printing (files-print-and-sync.md "Printing"; document-tools.md "A watermark").
+ */
+export type PageLook = 'paper' | 'dark' | 'print';
 
 /** A part of a page in pixels of the whole page drawn at a scale and a turn: its left, its top and its size. */
 export type TileRect = {

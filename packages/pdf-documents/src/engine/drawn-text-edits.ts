@@ -55,6 +55,8 @@ export type HeldTextEdit = {
   readonly opacity?: number;
   /** A watermark drawn behind the page: its objects put before the page's own, in order. */
   readonly behind?: true;
+  /** A watermark shown only on screen or only when printing: drawn for that alone. */
+  readonly only?: 'screen' | 'print';
 };
 
 /** A header's, a footer's or a watermark's marked content: an `/Artifact` of pagination, naming its set. */

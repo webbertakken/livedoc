@@ -21,6 +21,8 @@ export type HeldSheet = {
   readonly matrix: PageMatrix;
   readonly artifact: HeldArtifact;
   readonly behind?: true;
+  /** Shown only on screen or only when printing: drawn for that alone. */
+  readonly only?: 'screen' | 'print';
 };
 
 /** Why a sheet was not made, logged as `watermark-source-refused`. */

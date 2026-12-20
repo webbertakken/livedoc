@@ -80,6 +80,21 @@ describe('the watermark fields', () => {
     ).toBe(false);
     fireEvent.click(screen.getByRole('checkbox', { name: PdfWatermarkCopy.relative }));
     expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ textRelative: true }));
+    fireEvent.click(screen.getByRole('checkbox', { name: PdfWatermarkCopy.screen }));
+    expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ screen: false }));
+  });
+
+  it('keep one of Show when printing and Show on screen ticked', () => {
+    const form = { ...PdfWatermarkForm.of(null, 'Arimo'), text: 'DRAFT', screen: false };
+    shown(
+      watermarksOf({ view: { phase: 'editing', id: null, form, problem: null, replacing: false } }),
+    );
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: PdfWatermarkCopy.print }).disabled,
+    ).toBe(true);
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: PdfWatermarkCopy.screen }).disabled,
+    ).toBe(false);
   });
 
   it('show Custom’s degrees once chosen, and the preview’s words', () => {

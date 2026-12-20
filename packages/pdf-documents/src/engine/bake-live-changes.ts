@@ -226,7 +226,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       );
     if (headerFooters && watermarkEntries.size > 0)
       log(
-        `[pdf] watermarks-written count=${headerFooters.watermarks?.length ?? 0} pages=${rewritten.headerFooters?.pages ?? 0} removed=${[...watermarkEntries.values()].filter((entry) => 'removed' in entry).length}`,
+        `[pdf] watermarks-written count=${headerFooters.watermarks?.length ?? 0} pages=${rewritten.headerFooters?.pages ?? 0} removed=${[...watermarkEntries.values()].filter((entry) => 'removed' in entry).length} layered=${(headerFooters.watermarks ?? []).filter(({ set }) => Watermark.isLayered(set)).length}`,
       );
     log(
       `[pdf] text-rewrite count=${rewritten.count} lost=${rewritten.lost} ms=${Date.now() - started}`,

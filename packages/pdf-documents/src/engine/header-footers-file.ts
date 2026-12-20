@@ -19,6 +19,7 @@ import {
   type WatermarksRead,
 } from '../watermark';
 import { HEADER_SET_KEY } from './header-artifacts';
+import { layerWatermarks } from './watermark-layers-file';
 
 /** The page-piece dictionary's entry LiveDoc keeps its data under, and its sets' key there. */
 const PIECE = 'LiveDoc';
@@ -30,6 +31,8 @@ export type HeaderFootersWritten = {
   readonly sets: number;
   readonly watermarks: number;
   readonly streams: number;
+  /** The watermarks drawn in optional content of their own: shown only when printing, or only on screen. */
+  readonly layered: number;
 };
 
 /** JSON text read as a value; null where it is no JSON. */
@@ -120,6 +123,7 @@ export function writeHeaderFooters(
       stream.setData(fixed);
       streams += 1;
     }
+  const layered = layerWatermarks(pdf, watermarks);
   const catalog = pdf.getCatalog();
   const pieces = dictAt(pdf, catalog, 'PieceInfo');
   if (shown.length + watermarks.length === 0) {
@@ -129,7 +133,7 @@ export function writeHeaderFooters(
       else pieces.dirty = true;
       catalog.dirty = true;
     }
-    return { sets: 0, watermarks: 0, streams };
+    return { sets: 0, watermarks: 0, streams, layered };
   }
   // The latest day a set or watermark was set down: a watermark's by when it was first added.
   const latest = Math.max(
@@ -153,5 +157,5 @@ export function writeHeaderFooters(
   own.dirty = true;
   if (!pieces) catalog.set('PieceInfo', own);
   catalog.dirty = true;
-  return { sets: shown.length, watermarks: watermarks.length, streams };
+  return { sets: shown.length, watermarks: watermarks.length, streams, layered };
 }

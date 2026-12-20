@@ -137,7 +137,14 @@ async function drawn(
   const pictures: PdfPrintPicture[] = [];
   for (const index of chosen) {
     const page = deps.pages[index]!;
-    const bitmap = await deps.engine.drawPage(index, PDF_PRINT_DPI / POINTS_AN_INCH);
+    // Drawn as it prints: what shows only when printing with it (document-tools.md "A watermark").
+    const bitmap = await deps.engine.drawPage(
+      index,
+      PDF_PRINT_DPI / POINTS_AN_INCH,
+      0,
+      [],
+      'print',
+    );
     const jpeg = bitmap
       ? await deps.encode(
           { bitmap, marks: choice.marks ? deps.marksOn(page) : [], page },

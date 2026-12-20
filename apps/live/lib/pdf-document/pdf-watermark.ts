@@ -66,6 +66,9 @@ export type PdfWatermarkForm = PdfArtifactPagesForm & {
   readonly right: string;
   readonly up: string;
   readonly behind: boolean;
+  /** Show when printing, and Show on screen: one stays ticked. */
+  readonly print: boolean;
+  readonly screen: boolean;
 };
 
 /** What the dialog's fields make: a watermark, or what is wrong with them. */
@@ -116,6 +119,9 @@ export const PdfWatermarkCopy = {
   right: 'Right',
   up: 'Up',
   behind: 'Behind the page',
+  shows: 'Show',
+  print: 'Show when printing',
+  screen: 'Show on screen',
   inFront: 'In front of the page',
   layer: 'Appearance',
   chooseUpdate: 'Which watermark to update?',
@@ -132,7 +138,8 @@ export const PdfWatermarkCopy = {
   replaced: 'Watermark replaced.',
   removed: (count: number) => (count === 1 ? 'Watermark removed.' : `${count} watermarks removed.`),
   /** The preview's text equal: what the watermark draws on the page in view. */
-  draws: (words: string) => `Watermark: ${words}`,
+  draws: (words: string, shows: { readonly print?: false; readonly screen?: false } = {}) =>
+    `Watermark: ${words}${shows.screen === false ? ' (printed only)' : shows.print === false ? ' (on screen only)' : ''}`,
 } as const;
 
 /** The turn's choice a watermark's degrees show as. */
@@ -183,6 +190,8 @@ export const PdfWatermarkForm = {
       right: millimetres(own.offset[0]),
       up: millimetres(own.offset[1]),
       behind: own.behind === true,
+      print: own.print !== false,
+      screen: own.screen !== false,
       ...PdfArtifactPages.of(own.pages),
     };
   },
@@ -219,6 +228,8 @@ export const PdfWatermarkForm = {
       opacity,
       offset,
       ...(form.behind ? { behind: true } : {}),
+      ...(form.print ? {} : { print: false }),
+      ...(form.screen ? {} : { screen: false }),
       pages: chosen,
       added,
     });
