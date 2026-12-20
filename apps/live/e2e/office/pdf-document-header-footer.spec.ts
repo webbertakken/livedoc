@@ -34,7 +34,6 @@ test('a footer is added, drawn, written numbered, updated and removed', async ({
   const footer = dialog.getByRole('textbox', { name: 'Footer, centre' });
   await footer.fill('Folio ');
   await dialog.getByRole('combobox', { name: 'Insert token' }).selectOption('page');
-  await footer.press('End');
   await footer.pressSequentially(' of ');
   await dialog.getByRole('combobox', { name: 'Insert token' }).selectOption('pages');
   await expect(footer).toHaveValue('Folio <<page>> of <<pages>>');

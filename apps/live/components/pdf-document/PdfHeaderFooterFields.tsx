@@ -3,7 +3,7 @@
 // The header and footer dialog's fields (docs/specs/035-pdf-documents/document-tools.md "The dialog"): the six boxes
 // as two rows of three, Header then Footer, with Insert token, which puts a token at the caret of the box last in
 // focus, and Date format beside them; Font, Size, Colour and Underline; the margins in millimetres; and the pages.
-import { useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import {
   HEADER_FOOTER_TOKENS,
   HeaderFooter,
@@ -63,6 +63,7 @@ export function PdfHeaderFooterFields({
     from: form.boxes.footerCentre.length,
     to: form.boxes.footerCentre.length,
   });
+  const placing = useRef<{ box: HeaderFooterBox; at: number } | null>(null);
   const set = (patch: Partial<PdfHeaderFooterForm>) => onChange({ ...form, ...patch });
   const keepCaret = (box: HeaderFooterBox, element: HTMLTextAreaElement) => {
     last.current = { box, from: element.selectionStart, to: element.selectionEnd };
@@ -72,14 +73,20 @@ export function PdfHeaderFooterFields({
     const words = form.boxes[box];
     const text = tokenText(token);
     const caret = from + text.length;
-    set({ boxes: { ...form.boxes, [box]: words.slice(0, from) + text + words.slice(to) } });
     last.current = { box, from: caret, to: caret };
-    requestAnimationFrame(() => {
-      const element = boxes.current.get(box);
-      element?.focus();
-      element?.setSelectionRange(caret, caret);
-    });
+    placing.current = { box, at: caret };
+    set({ boxes: { ...form.boxes, [box]: words.slice(0, from) + text + words.slice(to) } });
   };
+  // The caret put after a token inserted, as the box shows its new words: before anything else is typed.
+  useLayoutEffect(() => {
+    const place = placing.current;
+    if (!place) return;
+    const element = boxes.current.get(place.box);
+    if (!element || element.value.length < place.at) return;
+    placing.current = null;
+    element.focus();
+    element.setSelectionRange(place.at, place.at);
+  });
   const dates = PdfHeaderFooterForm.dateFormats(date);
   return (
     <div className="flex flex-col gap-4" data-pdf-header-fields="">
