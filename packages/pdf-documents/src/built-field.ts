@@ -10,6 +10,14 @@ import {
   type BuiltFieldLook,
   type HeldLook,
 } from './built-field-look';
+import {
+  BUILT_FIELD_OPTION_KEYS,
+  optionDefaultsOf,
+  BuiltFieldOptions,
+  optionKeysOf,
+  type BuiltFieldOptionProperties,
+  type HeldOptionProperties,
+} from './built-field-option-properties';
 import { isRecord } from './header-footer';
 import {
   PDF_FIELD_NAME_MAX_CHARS,
@@ -69,31 +77,34 @@ const FAMILIES: readonly (readonly BuiltFieldType[])[] = [
 ];
 
 /**
- * The properties that are the field's, shared by every box built with its name: its tooltip, read-only, required and
- * look; visibility and the lock are each box's.
+ * The properties that are the field's, shared by every box built with its name: its tooltip, read-only, required,
+ * look and options; visibility, the lock and whether a tick box or radio button is on by default are each box's.
  */
 export const BUILT_FIELD_SHARED = [
   'tooltip',
   'readOnly',
   'required',
   ...BUILT_FIELD_LOOK_KEYS,
+  ...BUILT_FIELD_OPTION_KEYS.filter((key) => key !== 'ticked'),
 ] as const;
 
-/** A built field's properties set in its panel, each read whole: its General and its Look. */
-export type BuiltFieldProperties = BuiltFieldGeneral & BuiltFieldLook;
+/** A built field's properties set in its panel, each read whole: its General, its Look and its Options. */
+export type BuiltFieldProperties = BuiltFieldGeneral & BuiltFieldLook & BuiltFieldOptionProperties;
 
-/** A field's properties as a new field has them: each held only where it differs. */
-const DEFAULTS: BuiltFieldProperties = {
+/** A field's properties as a new field of its type has them: each held only where it differs. */
+const defaultsOf = (type: BuiltFieldType): BuiltFieldProperties => ({
   tooltip: '',
   visibility: 'visible',
   readOnly: false,
   required: false,
   locked: false,
   ...BUILT_FIELD_LOOK,
-};
+  ...optionDefaultsOf(type),
+});
 
 type Base<T extends BuiltFieldType> = General &
-  HeldLook & {
+  HeldLook &
+  HeldOptionProperties & {
     readonly type: T;
     readonly name: string;
     readonly page: PageName;
@@ -107,8 +118,18 @@ type Each<T extends BuiltFieldType, More> = T extends unknown ? Base<T> & More :
 export type BuiltField =
   | Each<'text' | 'date' | 'picture' | 'signature', unknown>
   | Each<'tick-box' | 'radio', { readonly option: string }>
-  | Each<'dropdown' | 'list', { readonly options: readonly string[] }>
+  | Each<
+      'dropdown' | 'list',
+      {
+        readonly options: readonly string[];
+        // Each option's stored value, empty for its shown name; absent where every one is.
+        readonly optionValues?: readonly string[];
+      }
+    >
   | Each<'button', { readonly action: BuiltButtonAction }>;
+
+/** A dropdown's or a list's option: its shown name and its stored value. */
+export type BuiltFieldChoice = { readonly text: string; readonly value: string };
 
 /** A built field's id: `n:<id>`. */
 export type BuiltFieldId = string;
@@ -175,8 +196,8 @@ const KEYS: Readonly<Record<BuiltFieldType, readonly string[]>> = {
   signature: [],
   'tick-box': ['option'],
   radio: ['option'],
-  dropdown: ['options'],
-  list: ['options'],
+  dropdown: ['options', 'optionValues'],
+  list: ['options', 'optionValues'],
   button: ['action'],
 };
 const BASE_KEYS = [
@@ -228,11 +249,25 @@ function holds(
   return 'options' in field && field.options.includes(value);
 }
 
-/** A field's General and Look as its entry holds them; null where one is malformed. */
-const heldOf = (value: Readonly<Record<string, unknown>>): (General & HeldLook) | null => {
+/** A field's keys but those holding a new field's own value of `type`, as a field changed to it holds them. */
+const withoutDefaultsOf = (field: BuiltField, type: BuiltFieldType) => {
+  const defaults = defaultsOf(type);
+  return Object.fromEntries(
+    Object.entries(field).filter(
+      ([key, value]) => !(key in defaults) || defaults[key as keyof BuiltFieldProperties] !== value,
+    ),
+  );
+};
+
+/** A field's General, Look and the Options its type holds as its entry holds them; null where one is malformed. */
+const heldOf = (
+  value: Readonly<Record<string, unknown>>,
+  type: BuiltFieldType,
+): (General & HeldLook & HeldOptionProperties) | null => {
   const general = generalOf(value);
   const look = BuiltFieldLooks.held(value);
-  return general && look ? { ...general, ...look } : null;
+  const options = BuiltFieldOptions.held(type, value);
+  return general && look && options ? { ...general, ...look, ...options } : null;
 };
 
 function actionOf(value: unknown): BuiltButtonAction | null {
@@ -291,7 +326,7 @@ export const BuiltFields = {
     if (typeof type !== 'string' || !(BUILT_FIELD_TYPES as readonly string[]).includes(type))
       return null;
     const kind = type as BuiltFieldType;
-    const allowed = new Set([...BASE_KEYS, ...KEYS[kind]]);
+    const allowed = new Set([...BASE_KEYS, ...KEYS[kind], ...optionKeysOf(kind)]);
     if (Object.keys(value).some((key) => !allowed.has(key))) return null;
     const page = PageName.parse(value.page);
     if (!isName(name) || !page) return null;
@@ -299,7 +334,7 @@ export const BuiltFields = {
     const [left, bottom, right, top] = rect as [number, number, number, number];
     if (right <= left || top <= bottom) return null;
     if (!Number.isSafeInteger(added) || (added as number) < 0) return null;
-    const general = heldOf(value);
+    const general = heldOf(value, kind);
     if (!general) return null;
     const base = {
       name,
@@ -320,7 +355,22 @@ export const BuiltFields = {
         if (!Array.isArray(options) || options.length === 0) return null;
         if (options.length > PDF_FIELD_OPTIONS_MAX) return null;
         if (!options.every((option) => isText(option, PDF_FIELD_NAME_MAX_CHARS))) return null;
-        return { type: kind, ...base, options: [...options] };
+        const { optionValues } = value;
+        if (optionValues === undefined) return { type: kind, ...base, options: [...options] };
+        if (
+          !Array.isArray(optionValues) ||
+          optionValues.length > PDF_FIELD_OPTIONS_MAX ||
+          !optionValues.every(
+            (one) => typeof one === 'string' && one.length <= PDF_FIELD_NAME_MAX_CHARS,
+          )
+        )
+          return null;
+        return {
+          type: kind,
+          ...base,
+          options: [...options],
+          optionValues: optionValues as string[],
+        };
       }
       case 'button': {
         const action = actionOf(value.action);
@@ -340,6 +390,28 @@ export const BuiltFields = {
   }),
   /** A built field's Look, each read whole. */
   look: (field: BuiltField): BuiltFieldLook => BuiltFieldLooks.of(field),
+  /** A built field's Options, each read whole as the panel shows them; a new field's where its type has none. */
+  optionProperties: (field: BuiltField): BuiltFieldOptionProperties => {
+    const options = BuiltFieldOptions.of(field.type, field);
+    // A default option no longer among the options is none.
+    return 'options' in field && !field.options.includes(options.defaultOption)
+      ? { ...options, defaultOption: '' }
+      : options;
+  },
+  /**
+   * A dropdown's or a list's options as shown and stored, each stored value its shown name where none is given (read
+   * leniently where the two lists differ in length); in alphabetical order of their shown names where sorted.
+   */
+  choices: (field: BuiltField): readonly BuiltFieldChoice[] => {
+    if (!('options' in field)) return [];
+    const choices = field.options.map((text, at) => ({
+      text,
+      value: field.optionValues?.[at] || text,
+    }));
+    return BuiltFieldOptions.of(field.type, field).sorted
+      ? [...choices].sort((a, b) => a.text.localeCompare(b.text, 'en'))
+      : choices;
+  },
   /**
    * The types a field may change to, its own first: those of its family that hold the value filled, where one is;
    * its own alone for a type of no family (building-fields.md "Properties": Type).
@@ -357,8 +429,9 @@ export const BuiltFields = {
     ];
   },
   /**
-   * A field changed to `type`: its name, page, box, time built and General properties kept; a dropdown's and a list's
-   * options carried between them, a tick box's and a radio button's option; any other type's own defaults.
+   * A field changed to `type`: its name, page, box, time built, General properties, Look and the Options `type` has
+   * too kept; a dropdown's and a list's options carried between them, a tick box's and a radio button's option; any
+   * other type's own defaults.
    */
   retyped: (field: BuiltField, type: BuiltFieldType): BuiltField => {
     const base = {
@@ -366,14 +439,17 @@ export const BuiltFields = {
       page: field.page,
       rect: field.rect,
       added: field.added,
-      ...heldOf(field)!,
+      ...heldOf(withoutDefaultsOf(field, type), type)!,
     };
     const made = BuiltFields.made(type, base.name, base.page, base.rect, base.added);
     const carried =
       (type === 'tick-box' || type === 'radio') && 'option' in field
         ? { option: field.option }
         : (type === 'dropdown' || type === 'list') && 'options' in field
-          ? { options: field.options }
+          ? {
+              options: field.options,
+              ...(field.optionValues ? { optionValues: field.optionValues } : {}),
+            }
           : {};
     return { ...made, ...base, ...carried };
   },
@@ -387,8 +463,9 @@ export const BuiltFields = {
   ): { readonly set: Readonly<Record<string, unknown>>; readonly unset: readonly string[] } => {
     const set: Record<string, unknown> = {};
     const unset: string[] = [];
+    const defaults = defaultsOf(field.type);
     for (const key of Object.keys(next) as (keyof BuiltFieldProperties)[]) {
-      const now = next[key] === DEFAULTS[key] ? undefined : next[key];
+      const now = next[key] === defaults[key] ? undefined : next[key];
       if (now === (field as Partial<BuiltFieldProperties>)[key]) continue;
       if (now === undefined) unset.push(key);
       else set[key] = now;
@@ -400,6 +477,9 @@ export const BuiltFields = {
     ...field,
     rect: [...field.rect],
     ...('options' in field ? { options: [...field.options] } : {}),
+    ...('optionValues' in field && field.optionValues
+      ? { optionValues: [...field.optionValues] }
+      : {}),
     ...('action' in field && field.action !== 'reset' ? { action: { ...field.action } } : {}),
   }),
 } as const;

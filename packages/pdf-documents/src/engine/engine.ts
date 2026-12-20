@@ -10,7 +10,8 @@ import type {
   PdfEngineLog,
   PdfOpened,
 } from '../engine-contract';
-import type { BuiltField, BuiltFieldId } from '../built-field';
+import { BuiltFields, type BuiltField, type BuiltFieldId } from '../built-field';
+import type { PageField } from '../file-field';
 import type { LinkTarget } from '../link-target';
 import type { PageName } from '../page-name';
 import { PageContent } from '../page-content';
@@ -45,6 +46,7 @@ import { DOCUMENT_TIME_STAMP, timeStampOf } from './time-stamp-check';
 import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
+import { textLimitsOf } from './text-limits';
 import { layersOf, openWriter } from './writer';
 import { readBackgrounds, readHeaderFooters, readWatermarks } from './header-footers-file';
 import { ShownHeaderFooters } from './shown-header-footers';
@@ -209,8 +211,28 @@ export function pdfEngineOver(
   // a signature.
   let locking: Promise<readonly SignatureLock[]> | null = null;
   const locksRead = () => (locking ??= writer().then(signatureLocks));
+  // fields.md "What a file's fields are": the limits the reader cannot see, read once a file through the writer, and
+  // those of the text fields built.
+  let limiting: Promise<ReadonlyMap<string, number>> | null = null;
+  const limitsOf = async (): Promise<ReadonlyMap<string, number>> => {
+    const read = await (limiting ??= writer().then(textLimitsOf));
+    const built = [...builtShown.values()].flatMap((field) => {
+      const { limit } = BuiltFields.optionProperties(field);
+      return field.type === 'text' && limit > 0 ? [[field.name, limit] as const] : [];
+    });
+    return built.length === 0 ? read : new Map([...read, ...built]);
+  };
+  const withLimits = async (fields: readonly PageField[]): Promise<readonly PageField[]> => {
+    if (!fields.some((field) => field.type === 'text' && field.maxLength === 0)) return fields;
+    const limits = await limitsOf();
+    return fields.map((field) =>
+      field.type === 'text' && field.maxLength === 0
+        ? { ...field, maxLength: limits.get(field.name) ?? 0 }
+        : field,
+    );
+  };
   const fieldsInOrder = async (index: number) => {
-    const unlocked = said(reader.fields(index));
+    const unlocked = await withLimits(said(reader.fields(index)));
     const signed = unlocked.length > 0 && said(reader.signatures(undefined, 0)).length > 0;
     const read = signed ? withLocks(unlocked, await locksRead()) : unlocked;
     // A push button is a picture field where it asks for its icon, which only the writer reads.
@@ -309,6 +331,7 @@ export function pdfEngineOver(
     calculating = null;
     tabbing = null;
     locking = null;
+    limiting = null;
     xfa = opened.ok && opened.document.form === 'xfa';
     pages = opened.ok ? opened.pages : [];
     storedNames = pages.map(({ name }) => name);

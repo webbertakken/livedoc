@@ -249,7 +249,18 @@ export {
   type BuiltFieldId,
   type BuiltFieldType,
   type BuiltFieldProperties,
+  type BuiltFieldChoice,
 } from './built-field';
+export {
+  BUILT_FIELD_ALIGNMENTS,
+  BUILT_FIELD_GLYPHS,
+  optionDefaultsOf,
+  type BuiltFieldGlyph,
+  BUILT_FIELD_OPTION_DEFAULTS,
+  optionKeysOf,
+  type BuiltFieldAlignment,
+  type BuiltFieldOptionProperties,
+} from './built-field-option-properties';
 export {
   BUILT_FIELD_BORDER_STYLES,
   BUILT_FIELD_FONTS,

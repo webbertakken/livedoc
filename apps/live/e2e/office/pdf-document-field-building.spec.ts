@@ -136,3 +136,183 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
   expect(written).not.toContain('(Text 1)');
   expectNoPageErrors(pageErrors);
 });
+
+// A text field's Options (building-fields.md "Properties": Options): alignment, default value, a limit and the comb,
+// shown live; in Reviewing the field holds its default value and takes no more than its limit; the download carries
+// them as `Q`, `DV` and `MaxLen`.
+test('a text field built takes its Options', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Options.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Text field: Text 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Options' }).click();
+  await panel.getByLabel('Alignment').selectOption('right');
+  const limit = panel.getByLabel('Character limit');
+  await limit.fill('6');
+  await limit.press('Enter');
+  await panel.getByLabel('Comb').check();
+  const value = panel.getByLabel('Default value');
+  await value.fill('AB12');
+  await value.press('Enter');
+  await expect(panel.getByLabel('Comb')).toBeChecked();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-options.png'),
+    animations: 'disabled',
+  });
+
+  // In Reviewing the field holds its default value and takes six characters at most.
+  await chooseMode(page, 'Reviewing');
+  const control = page.getByRole('textbox', { name: 'Text 1', exact: true });
+  await expect(control).toHaveValue('AB12');
+  await expect(control).toHaveAttribute('maxlength', '6');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\/MaxLen 6\b/);
+  expect(written).toMatch(/\/Q 2\b/);
+  expect(written).toContain('/DV (AB12)');
+  expectNoPageErrors(pageErrors);
+});
+
+// A tick box's Options (building-fields.md "Properties": Options): a star, its on value and ticked by default; in
+// Reviewing it is ticked before anyone ticks it; the download carries the glyph as `MK` `CA` and the default as `DV`.
+test('a tick box built takes its Options', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Ticks.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Tick box'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Tick box: Tick box 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Options' }).click();
+  await panel.getByLabel('Glyph').selectOption('star');
+  const on = panel.getByLabel('On value');
+  await on.fill('Off');
+  await on.press('Enter');
+  await expect(panel.getByRole('alert')).toHaveText('Use 1 to 255 characters, other than Off.');
+  await on.fill('Sure');
+  await on.press('Enter');
+  await panel.getByLabel('Ticked by default').check();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-tick-options.png'),
+    animations: 'disabled',
+  });
+
+  await chooseMode(page, 'Reviewing');
+  await expect(page.getByRole('checkbox', { name: 'Tick box 1' })).toBeChecked();
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\/DV \/Sure\b/);
+  expect(written).toMatch(/\/CA \(H\)/);
+  expectNoPageErrors(pageErrors);
+});
+
+// A dropdown's Options (building-fields.md "Properties": Options): an option renamed and given a stored value, made
+// the default; in Reviewing the dropdown shows it before anyone chooses; the download carries the pair in `Opt` and
+// the stored value as `DV`.
+test('a dropdown built takes its Options', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Choices.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Dropdown'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Dropdown: Dropdown 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Options' }).click();
+  const name = panel.getByLabel('Option 1', { exact: true });
+  await name.fill('Pear');
+  await name.press('Enter');
+  const value = panel.getByLabel('Stored value of option 1');
+  await value.fill('P');
+  await value.press('Enter');
+  await panel.getByLabel('Default option').selectOption({ label: 'Pear' });
+  await panel.getByRole('button', { name: 'Remove option 3' }).click();
+  await expect(panel.getByLabel('Option 3', { exact: true })).toHaveCount(0);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-choice-options.png'),
+    animations: 'disabled',
+  });
+
+  await chooseMode(page, 'Reviewing');
+  await expect(page.getByRole('combobox', { name: 'Dropdown 1' })).toHaveValue('Pear');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\[\s*\(P\)\s*\(Pear\)\s*\]/);
+  expect(written).toMatch(/\/DV \(P\)/);
+  expect(written).not.toContain('(Option 3)');
+  expectNoPageErrors(pageErrors);
+});
+
+// A button's Options (building-fields.md "Properties": Options): a label and Go to a page; the download carries the
+// label as `MK` `CA` and the go-to as the button's action.
+test('a button built takes its Options', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Buttons.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Button'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Button: Button 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Options' }).click();
+  const label = panel.getByLabel('Label');
+  await label.fill('Next page');
+  await label.press('Enter');
+  await panel.getByLabel('Action').selectOption('page');
+  await panel.getByLabel('Page', { exact: true }).selectOption({ label: 'Page 2' });
+  await expect(panel.getByLabel('Page', { exact: true })).toHaveValue('1');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-button-options.png'),
+    animations: 'disabled',
+  });
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toContain('/CA (Next page)');
+  expect(written).toMatch(/\/S \/GoTo/);
+  expectNoPageErrors(pageErrors);
+});

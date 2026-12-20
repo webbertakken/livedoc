@@ -2,7 +2,7 @@
 // docs/specs/035-pdf-documents/building-fields.md "Properties": the Field panel's General reads the type, takes the
 // name and tooltip by Enter or leaving and puts them back by Escape, says why a name is refused, asks before joining,
 // and applies visibility, read-only and required at once; with no field built selected it says so.
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { BuiltFields, PageName, type BuiltField } from '@livedoc/pdf-documents';
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/lib/pdf-document/pdf-field-naming';
 import { NO_FIELD_COPY, type PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
 import { NO_TOOLTIP_COPY } from './PdfFieldGeneralFields';
+import { COMB_COPY, LIMIT_COPY } from './PdfFieldOptionsFields';
 import { PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
 
 const FIELD: BuiltField = {
@@ -28,7 +29,12 @@ const FIELD: BuiltField = {
 
 function panel(
   field: BuiltField | null,
-  more: Partial<Pick<PdfFieldProperties, 'refused' | 'asking' | 'askingType'>> = {},
+  more: Partial<
+    Pick<
+      PdfFieldProperties,
+      'refused' | 'asking' | 'askingType' | 'onValueRefused' | 'choicesRefused'
+    >
+  > = {},
   shownTwice = false,
 ) {
   const props: PdfFieldProperties = {
@@ -41,6 +47,7 @@ function panel(
           field,
           general: BuiltFields.general(field),
           look: BuiltFields.look(field),
+          options: BuiltFields.optionProperties(field),
           types: BuiltFields.typesFor(field, null),
           shownTwice,
         }
@@ -56,6 +63,12 @@ function panel(
     join: vi.fn(),
     keepApart: vi.fn(),
     setProperties: vi.fn(),
+    setOnValue: vi.fn(),
+    onValueRefused: null,
+    setChoices: vi.fn(),
+    choicesRefused: null,
+    pages: [PageName.ofObject(4), PageName.ofObject(9)],
+    setAction: vi.fn(),
     openOn: vi.fn(),
     actions: {},
     ...more,
@@ -184,6 +197,185 @@ describe('PdfFieldPropertiesPanel', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Look' }));
     expect(screen.getByLabelText<HTMLSelectElement>('Border style').disabled).toBe(true);
     expect(screen.queryByLabelText('Font')).toBeNull();
+  });
+
+  it('shows Options for a text field, none for a picture field', () => {
+    panel({ ...FIELD, type: 'picture' });
+    expect(screen.queryByRole('tab', { name: 'Options' })).toBeNull();
+    cleanup();
+    panel({ ...FIELD, type: 'text' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByRole('tabpanel', { name: 'Options' })).toBeTruthy();
+  });
+
+  it('applies a text field’s options; ticking multi-line or password takes the comb off', () => {
+    const props = panel({ ...FIELD, type: 'text', limit: 4, comb: true });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Comb').checked).toBe(true);
+    expect(screen.getByText(COMB_COPY)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Alignment'), { target: { value: 'right' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ alignment: 'right' });
+    fireEvent.click(screen.getByLabelText('Multi-line'));
+    expect(props.setProperties).toHaveBeenCalledWith({ multiLine: true, comb: false });
+    fireEvent.click(screen.getByLabelText('Password'));
+    expect(props.setProperties).toHaveBeenCalledWith({
+      password: true,
+      comb: false,
+      defaultValue: '',
+    });
+    fireEvent.click(screen.getByLabelText('Scroll long text'));
+    expect(props.setProperties).toHaveBeenCalledWith({ scrolls: false });
+    const value = screen.getByLabelText('Default value');
+    fireEvent.change(value, { target: { value: 'Ada' } });
+    fireEvent.keyDown(value, { key: 'Enter' });
+    expect(props.setProperties).toHaveBeenCalledWith({ defaultValue: 'Ada' });
+  });
+
+  it('takes a limit typed, refuses one out of range, and takes the comb off with none', () => {
+    const props = panel({ ...FIELD, type: 'text', limit: 4, comb: true });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    const limit = screen.getByLabelText('Character limit');
+    fireEvent.change(limit, { target: { value: '0' } });
+    fireEvent.keyDown(limit, { key: 'Enter' });
+    expect(screen.getByRole('alert').textContent).toBe(LIMIT_COPY);
+    fireEvent.change(limit, { target: { value: '12' } });
+    fireEvent.keyDown(limit, { key: 'Enter' });
+    expect(props.setProperties).toHaveBeenCalledWith({ limit: 12 });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(limit, { target: { value: '' } });
+    fireEvent.blur(limit);
+    expect(props.setProperties).toHaveBeenCalledWith({ limit: 0, comb: false });
+  });
+
+  it('offers the comb only with a limit, and a date field its alignment and default value alone', () => {
+    panel({ ...FIELD, type: 'text' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Comb').disabled).toBe(true);
+    cleanup();
+    panel({ ...FIELD, type: 'date' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText('Alignment')).toBeTruthy();
+    expect(screen.getByLabelText('Default value')).toBeTruthy();
+    expect(screen.queryByLabelText('Multi-line')).toBeNull();
+    expect(screen.queryByLabelText('Character limit')).toBeNull();
+  });
+
+  it('offers a tick box its glyph, on value and ticked by default; a radio button its option', () => {
+    const props = panel(FIELD);
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    const glyph = screen.getByLabelText<HTMLSelectElement>('Glyph');
+    expect(glyph.value).toBe('tick');
+    expect([...glyph.options].map(({ text }) => text)).toEqual([
+      'Tick',
+      'Cross',
+      'Circle',
+      'Square',
+      'Diamond',
+      'Star',
+    ]);
+    fireEvent.change(glyph, { target: { value: 'star' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ glyph: 'star' });
+    fireEvent.click(screen.getByLabelText('Ticked by default'));
+    expect(props.setProperties).toHaveBeenCalledWith({ ticked: true });
+    const on = screen.getByLabelText<HTMLInputElement>('On value');
+    expect(on.value).toBe('Yes');
+    fireEvent.change(on, { target: { value: 'Sure' } });
+    fireEvent.keyDown(on, { key: 'Enter' });
+    expect(props.setOnValue).toHaveBeenCalledWith('Sure');
+    cleanup();
+    panel({ ...FIELD, type: 'radio', option: 'Card' }, { onValueRefused: 'Use 1 to 255.' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText<HTMLSelectElement>('Glyph').value).toBe('circle');
+    expect(screen.getByLabelText<HTMLInputElement>('Option').value).toBe('Card');
+    expect(screen.getByLabelText('Chosen by default')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('Use 1 to 255.');
+  });
+
+  it('edits a dropdown’s options: renamed keeping the default, valued, moved, removed and added', () => {
+    const dropdown: BuiltField = {
+      ...FIELD,
+      type: 'dropdown',
+      options: ['Pear', 'Apple'],
+      optionValues: ['P', ''],
+      defaultOption: 'Pear',
+    };
+    const props = panel(dropdown);
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Stored value of option 1').value).toBe('P');
+    expect(screen.getByLabelText<HTMLInputElement>('Stored value of option 2').value).toBe('');
+    const first = screen.getByLabelText('Option 1');
+    fireEvent.change(first, { target: { value: 'Pears' } });
+    fireEvent.keyDown(first, { key: 'Enter' });
+    expect(props.setChoices).toHaveBeenLastCalledWith(
+      [
+        { text: 'Pears', value: 'P' },
+        { text: 'Apple', value: 'Apple' },
+      ],
+      'Pears',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Move option 2 up' }));
+    expect(props.setChoices).toHaveBeenLastCalledWith(
+      [
+        { text: 'Apple', value: 'Apple' },
+        { text: 'Pear', value: 'P' },
+      ],
+      'Pear',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remove option 1' }));
+    expect(props.setChoices).toHaveBeenLastCalledWith([{ text: 'Apple', value: 'Apple' }], '');
+    fireEvent.click(screen.getByRole('button', { name: 'Add option' }));
+    expect(props.setChoices).toHaveBeenLastCalledWith(
+      [
+        { text: 'Pear', value: 'P' },
+        { text: 'Apple', value: 'Apple' },
+        { text: 'Option 3', value: 'Option 3' },
+      ],
+      'Pear',
+    );
+    fireEvent.change(screen.getByLabelText('Default option'), { target: { value: '-1' } });
+    expect(props.setChoices).toHaveBeenLastCalledWith(expect.any(Array), '');
+    fireEvent.click(screen.getByLabelText('Typing allowed'));
+    expect(props.setProperties).toHaveBeenCalledWith({ typing: true });
+    expect(screen.queryByLabelText('Several allowed')).toBeNull();
+  });
+
+  it('stills the moves of sorted options and the removal of the last; a list offers several', () => {
+    const props = panel(
+      { ...FIELD, type: 'list', options: ['B', 'A'], sorted: true },
+      { choicesRefused: 'Give each option its own name.' },
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Option 1').value).toBe('A');
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Move option 1 down' }).disabled,
+    ).toBe(true);
+    expect(screen.getByRole('alert').textContent).toBe('Give each option its own name.');
+    fireEvent.click(screen.getByLabelText('Several allowed'));
+    expect(props.setProperties).toHaveBeenCalledWith({ several: true });
+    cleanup();
+    panel({ ...FIELD, type: 'list', options: ['Only'] });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Remove option 1' }).disabled,
+    ).toBe(true);
+  });
+
+  it('offers a button its label and action, a page to go to by its place; a signature field no Options', () => {
+    const props = panel({ ...FIELD, type: 'button', action: { page: PageName.ofObject(9) } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByText('Empty, it shows what it does.')).toBeTruthy();
+    const label = screen.getByLabelText('Label');
+    fireEvent.change(label, { target: { value: 'Next' } });
+    fireEvent.keyDown(label, { key: 'Enter' });
+    expect(props.setProperties).toHaveBeenCalledWith({ label: 'Next' });
+    expect(screen.getByLabelText<HTMLSelectElement>('Page').value).toBe('1');
+    fireEvent.change(screen.getByLabelText('Page'), { target: { value: '0' } });
+    expect(props.setAction).toHaveBeenCalledWith({ page: PageName.ofObject(4) });
+    fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'reset' } });
+    expect(props.setAction).toHaveBeenCalledWith('reset');
+    cleanup();
+    panel({ ...FIELD, type: 'signature' });
+    expect(screen.queryByRole('tab', { name: 'Options' })).toBeNull();
   });
 
   it('dims a locked field’s look', () => {

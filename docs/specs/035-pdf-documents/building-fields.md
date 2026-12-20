@@ -1,8 +1,8 @@
 # Building fields
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
-the file ([In the file](#in-the-file)); a field built here takes its General properties and its Look; the other tabs,
-arranging and orders follow.
+the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
+the Format, Validate and Calculate tabs, arranging and orders follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -115,9 +115,9 @@ A selected field's properties show in the side panel, in tabs:
 - A type is offered only where it holds the value filled: a text value is held by a text or a date field, and by a
   dropdown or a list only where one of the options it carries is that value; several options chosen by a list alone.
   A tick box and a radio button carry their option, so each holds the other's value `(default)`.
-- A changed field keeps its name, place, box and General properties; a dropdown and a list carry each other's
-  options; a tick box and a radio button their option; any other type takes its own defaults
-  ([The field tools](#the-field-tools)) `(default)`.
+- A changed field keeps its name, place, box, General properties and Look, and the Options its new type has too; a
+  dropdown and a list carry each other's options; a tick box and a radio button their option; any other type takes
+  its own defaults ([The field tools](#the-field-tools)) `(default)`.
 - A field shown in two places keeps its type: the list says "A field shown in two places keeps its type." `(default)`.
 - **Locked**: a check, off `(default)`. A locked field's other properties take no change until it is unlocked; the
   panel dims them, and a change that reaches one anyway is refused (`pdf_field_locked`). It is deleted and moved as
@@ -139,6 +139,37 @@ A selected field's properties show in the side panel, in tabs:
 - The look is the field's: changing it on a box changes it on every box built with its name, as the tooltip does.
   Font, font size and text colour are the words' of a text, date, dropdown or list field and a button; a tick box's
   and a radio button's mark stays black `(default)`. Colours come from the one colour picker.
+- **Options of a text field** `(default)`: Alignment, Left, Centre or Right; Default value; Multi-line; Scroll long
+  text, on; Character limit, none or 1 to `PDF_FIELD_VALUE_MAX_CHARS`; Password; Comb, one character a box, to the
+  limit. A **date field**'s Options are its Alignment and its Default value. A new field's: Left, no default value,
+  one line, scrolling, no limit, no password, no comb.
+- The Options are the field's, as the look is. Comb is offered only with a limit and with neither Multi-line nor
+  Password, and ticking either takes Comb off; a password field holds no default value, since LiveDoc fills none
+  ([Fields](fields.md)); a default value is one line unless the field is multi-line, and no longer than the limit
+  `(default)`.
+- A **default value** is what the field holds while no value is filled, and what Reset fields brings back: shown in
+  Editing and Reviewing, and filled over as any value.
+- **Options of a tick box** `(default)`: Glyph, Tick, Cross, Circle, Square, Diamond or Star, Tick for a new one; On
+  value, what it stands for when ticked, "Yes" for a new one; Ticked by default, off. A **radio button**'s: Glyph,
+  Circle for a new one; Option, what it stands for when chosen; Chosen by default, off.
+- The glyph is the field's, as the look is; the on value, the option and the default are each box's. A tick box
+  shown in two places is ticked by default in both, or in neither. A radio button chosen by default is the group's
+  one: choosing it so takes the others' off in the same step `(default)`.
+- **Options of a button** `(default)`: Label, the words it shows, "Reset fields" or "Go to page" by its action while
+  none is given, up to `PDF_FIELD_NAME_MAX_CHARS` characters; Action, Reset fields or Go to a page, and that page,
+  one of the document's, page 1 when first chosen. A picture field and a signature field have no Options, and show
+  no Options tab.
+- **Options of a dropdown and a list** `(default)`: its options in order, each a shown name and a stored value (the
+  shown name where none is given), added, renamed, moved up and down and removed; Sorted, off; Default option, none
+  or one of them; a dropdown's Typing allowed, off; a list's Several allowed, off. A new one's: "Option 1",
+  "Option 2" and "Option 3", unsorted, no default, no typing, one at a time.
+- A dropdown or a list holds 1 to `PDF_FIELD_OPTIONS_MAX` options, each shown name 1 to `PDF_FIELD_NAME_MAX_CHARS`
+  characters and its own: "Give each option its own name of 1 to 255 characters." A stored value is up to
+  `PDF_FIELD_NAME_MAX_CHARS` characters. Removing the last option is not offered.
+- The options, Sorted and the default are the field's, as the look is. Sorted shows and writes them in alphabetical
+  order of their shown names; a default option renamed stays the default, and removed leaves none `(default)`.
+- An on value or an option is 1 to `PDF_FIELD_NAME_MAX_CHARS` characters and never "Off", the state of a box not on:
+  "Use 1 to 255 characters, other than Off." It is taken by Enter or by leaving it, as the name is.
 - Each choice is written into the file as the standard function call Acrobat's own dialogs write, so Acrobat and
   other readers run it as theirs, and LiveDoc recognises it again
   ([Fields](fields.md#formats-and-calculations)).
@@ -200,13 +231,25 @@ A selected field's properties show in the side panel, in tabs:
   appearance drawn with them, again whenever a value is filled. Only where the field is made here, as General.
 - Nothing but the standard keys is left in the file: a writer's working keys are taken away once the fields are
   written.
+- Its Options are written as the standard keys of the field: the alignment its `Q` (0, 1, 2), the default value its
+  `DV` and its `V` (a value filled replaces the `V`), the limit its `MaxLen`; Multi-line, Password, Scroll long text
+  off and Comb its field flags 13, 14, 24 and 25 (ISO 32000-2, 12.7.5.3); every appearance drawn with them. Only where
+  the field is made here, as General.
+- A tick box's and a radio button's glyph is its widget's `MK` `CA`, the ZapfDingbats character Acrobat writes for it
+  (Tick `4`, Cross `8`, Circle `l`, Square `n`, Diamond `u`, Star `H`), and its on appearance is drawn with it; ticked
+  or chosen by default is the field's `DV` and, while no value is filled, its `V` and the box's `AS`.
+- A dropdown's and a list's options are its `Opt`, a pair of stored value and shown name where the two differ; Sorted,
+  Typing allowed and Several allowed its field flags 20, 19 and 22 (ISO 32000-2, 12.7.5.4); its default option's
+  stored value its `DV` and, while no value is filled, its `V`.
 - A **date field** is a text field whose format is the standard `AFDate_FormatEx("yyyy-mm-dd")` and its keystroke
   `AFDate_KeystrokeEx("yyyy-mm-dd")` `(default)`, as [Fields](fields.md#formats-and-calculations) recognises them.
 - **Radio buttons** sharing a name are one field, made with every button's option, each button a widget; a **tick
   box** stands for its option, "Yes" where it gives none `(default)`; a **dropdown** and a **list** hold their
   options in the order given.
 - A **picture field** and a **button** are written as push buttons, a picture field taking its picture as a picture
-  field of the file does ([Fields](fields.md)) and a button resetting the form or going to its page.
+  field of the file does ([Fields](fields.md)) and a button resetting the form or going to its page; a button's label
+  is its widget's `MK` `CA` and its appearance's words. A button going to a page that is no longer in the document
+  goes nowhere, and its panel names no page `(default)`.
 - A built field whose name the file already gives a field of another type, or whose page the bake does not hold, is
   passed over and counted lost (`[pdf] built-fields-written count=<n> lost=<n>`). One of the same type adds a
   widget to that field: one field shown in two places.
@@ -247,14 +290,16 @@ A selected field's properties show in the side panel, in tabs:
 - `Pdf · Added · Field.<Type>`, `Pdf · Changed · FieldProperty.<General|Look|Options|Format|Validate|Calculate>`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
-- Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|limit|formula>`.
+- Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
-- `[pdf] built-field-changed tab=general property=<name|type|locked|tooltip|visibility|read-only|required> page=<n>`
-  and `[pdf] built-field-changed tab=look
-property=<border|line-width|border-style|fill|font|font-size|text-colour|rotation> page=<n>`
-  for each property changed, `[pdf] built-field-joined page=<n>` for a name joining another field.
+- `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
+  `[pdf] built-field-joined page=<n>` for a name joining another field. The properties by tab:
+  - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
+  - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
+  - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,
+    `on-value`, `ticked`, `choices`, `sorted`, `default-option`, `typing`, `several`, `label`, `action`.
 
 ## Errors
 
@@ -265,4 +310,6 @@ property=<border|line-width|border-style|fill|font|font-size|text-colour|rotatio
 | A calculation reads itself             | "This calculation uses its own field."                                  |
 | A name is already used by another type | "'Total' is already a tick box. Choose another name."                   |
 | A name is empty, too long or malformed | "Use up to 255 characters, with no empty part between dots."            |
+| An on value or option is empty or Off  | "Use 1 to 255 characters, other than Off."                              |
+| An option's name is empty or twice     | "Give each option its own name of 1 to 255 characters."                 |
 | Detect fields finds nothing            | "No blanks were found on these pages. Add fields with the tools above." |

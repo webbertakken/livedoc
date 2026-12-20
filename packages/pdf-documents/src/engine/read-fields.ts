@@ -80,24 +80,30 @@ function fieldOf(
   const pressed = type === 'tick-box' || type === 'radio';
   // A password field's value is never read out of the file; a button and a signature field hold no text.
   const valued = !password && type !== 'button' && type !== 'signature';
+  const options = type === 'dropdown' || type === 'list' ? optionsOf(file, form, annotation) : [];
+  // A dropdown's value is the shown name of its option chosen, the file holding its stored value; a value of one's
+  // own, chosen from none, is the value.
+  const chosen = type === 'dropdown' ? options.find((option) => option.chosen) : undefined;
   return {
     name: file.written(PDF_FIELD_NAME_MAX_CHARS, (buffer, size) =>
       p.FPDFAnnot_GetFormFieldName(form, annotation, buffer, size),
     ),
     type,
     rect: rectOf(file, annotation),
-    value: valued
-      ? file.written(PDF_FIELD_VALUE_MAX_CHARS, (buffer, size) =>
-          p.FPDFAnnot_GetFormFieldValue(form, annotation, buffer, size),
-        )
-      : '',
+    value: chosen
+      ? chosen.label
+      : valued
+        ? file.written(PDF_FIELD_VALUE_MAX_CHARS, (buffer, size) =>
+            p.FPDFAnnot_GetFormFieldValue(form, annotation, buffer, size),
+          )
+        : '',
     on: pressed ? Boolean(p.FPDFAnnot_IsChecked(form, annotation)) : null,
     onValue: pressed
       ? file.written(PDF_NAME_MAX_CHARS, (buffer, size) =>
           p.FPDFAnnot_GetFormFieldExportValue(form, annotation, buffer, size),
         )
       : '',
-    options: type === 'dropdown' || type === 'list' ? optionsOf(file, form, annotation) : [],
+    options,
     label: file.written(PDF_NAME_MAX_CHARS, (buffer, size) =>
       p.FPDFAnnot_GetFormFieldAlternateName(form, annotation, buffer, size),
     ),

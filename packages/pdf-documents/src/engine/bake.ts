@@ -396,6 +396,18 @@ const READ_ONLY = 1;
  * options. A text field's appearance shows the value in its format, and the field holds the value as typed
  * ("Formats and calculations"); a value `reckoned` by a calculation is written into a read-only field too.
  */
+/**
+ * A dropdown's or a list's value as the file stores it (fields.md "Filling"): LiveDoc holds an option by its shown
+ * name, the file by its stored value; a value that is no option's shown name is kept as it is.
+ */
+function storedOf(
+  options: readonly { readonly value: string; readonly display: string }[],
+  value: string,
+): string {
+  if (options.some((option) => option.value === value)) return value;
+  return options.find((option) => option.display === value)?.value ?? value;
+}
+
 function fillField(
   pdf: PDF,
   { field, value }: Pick<FieldValue, 'field' | 'value'>,
@@ -408,7 +420,7 @@ function fillField(
   try {
     if (typeof value !== 'string') {
       const list = form.getListBox(field);
-      list?.setValue([...value]);
+      list?.setValue(value.map((one) => storedOf(list.getOptions(), one)));
       return list !== undefined;
     }
     const tick = form.getCheckbox(field);
@@ -426,9 +438,14 @@ function fillField(
       if (shown !== value) text.acroField().set('V', PdfString.fromString(value));
       return true;
     }
-    const taking = form.getRadioGroup(field) ?? form.getDropdown(field);
-    taking?.setValue(value);
-    return taking !== undefined;
+    const dropdown = form.getDropdown(field);
+    if (dropdown) {
+      dropdown.setValue(storedOf(dropdown.getOptions(), value));
+      return true;
+    }
+    const radio = form.getRadioGroup(field);
+    radio?.setValue(value);
+    return radio !== undefined;
   } catch {
     // The writer refuses a value that is none of the field's options.
     return false;

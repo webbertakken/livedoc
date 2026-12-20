@@ -18,8 +18,15 @@ import {
   type BuiltFieldId,
   type BuiltFieldVisibility,
 } from '../built-field';
+import type { BuiltFieldGlyph } from '../built-field-option-properties';
 import { makerStyleOf, ownAppearance, ownLookKeys } from './built-field-appearance';
 import { defaultAppearanceOf, fontResource } from './built-field-font';
+import {
+  makerChoiceOptionsOf,
+  makerListOptionsOf,
+  writeOwnChoiceOptions,
+} from './built-field-choice-options';
+import { makerTextOptionsOf, writeOwnTextOptions } from './built-field-text-options';
 import type { PageName } from '../page-name';
 
 /** What writing the built fields did; `lost`, those passed over (a name of another type, a page not held). */
@@ -75,7 +82,17 @@ function setLastWidgetFlags(
     ?.dict.set('F', PdfNumber.of(widgetFlagsOf(field)));
 }
 /** The writer's working keys of a field it made, which the file never keeps (building-fields.md "In the file"). */
-const WORKING_KEYS = ['_BG', '_BC', '_BW', '_BS', '_R'] as const;
+const WORKING_KEYS = ['_BG', '_BC', '_BW', '_BS', '_R', '_CA', '_Symbol', '_OnValue'] as const;
+
+/** Each glyph's ZapfDingbats character, as Acrobat writes it in `MK` `CA`. */
+const GLYPH_CHARACTERS: Readonly<Record<BuiltFieldGlyph, string>> = {
+  tick: '4',
+  cross: '8',
+  circle: 'l',
+  square: 'n',
+  diamond: 'u',
+  star: 'H',
+};
 
 /**
  * A field the writer made: its words' font in the form's `DR` and its `DA` naming it, before any box is drawn, so
@@ -90,6 +107,14 @@ function madeWithFont<T extends { acroField(): PdfDict }>(
   const look = BuiltFields.look(field);
   fontResource(pdf, form, look.font);
   made.acroField().set('DA', PdfString.fromString(defaultAppearanceOf(look)));
+  // A tick box's and a radio button's glyph, which the writer puts in each box's `MK` `CA` and draws.
+  if (field.type === 'tick-box' || field.type === 'radio')
+    made
+      .acroField()
+      .set(
+        '_CA',
+        PdfString.fromString(GLYPH_CHARACTERS[BuiltFields.optionProperties(field).glyph]),
+      );
   return made;
 }
 
@@ -130,6 +155,8 @@ function placeOwnField(
   field: BuiltField,
   own: Record<string, unknown>,
   words = '',
+  // Entries of the box's `MK` beside its look's: a picture field's icon layout.
+  marks: Record<string, PdfNumber> = {},
 ): void {
   const font = words ? fontResource(pdf, form, BuiltFields.look(field).font) : null;
   const widget = PdfDict.of({
@@ -140,7 +167,7 @@ function placeOwnField(
     P: page.ref,
     F: PdfNumber.of(widgetFlagsOf(field)),
     AP: PdfDict.of({ N: ownAppearance(pdf, field, font ? { text: words, font } : undefined) }),
-    ...ownLookKeys(field),
+    ...ownLookKeys(field, { ...marks, ...(words ? { CA: PdfString.fromString(words) } : {}) }),
     ...(own as Record<string, never>),
   });
   writeFieldGeneral(widget, field);
@@ -151,9 +178,10 @@ function placeOwnField(
   form.acroForm().addField(ref);
 }
 
-/** Words a button shows: what it does (default). */
+/** Words a button shows: its label, else what it does (default). */
 const buttonWords = (field: Extract<BuiltField, { type: 'button' }>): string =>
-  field.action === 'reset' ? 'Reset fields' : 'Go to page';
+  BuiltFields.optionProperties(field).label ||
+  (field.action === 'reset' ? 'Reset fields' : 'Go to page');
 
 /**
  * Writes the fields built (building-fields.md "In the file"), on the pages written by name; null where none was
@@ -195,7 +223,17 @@ export function writeBuiltFields(
       case 'date': {
         const made =
           form.getTextField(field.name) ??
-          madeWithFont(pdf, form, field, form.createTextField(field.name, makerStyleOf(field)));
+          madeWithFont(
+            pdf,
+            form,
+            field,
+            form.createTextField(field.name, {
+              ...makerStyleOf(field),
+              ...makerTextOptionsOf(field),
+            }),
+          );
+        if (file === null && !madeHere.has(field.name))
+          writeOwnTextOptions(made.acroField(), field);
         if (field.type === 'date' && file === null)
           made.acroField().set(
             'AA',
@@ -216,7 +254,11 @@ export function writeBuiltFields(
             pdf,
             form,
             field,
-            form.createCheckbox(field.name, { ...makerStyleOf(field), onValue: field.option }),
+            form.createCheckbox(field.name, {
+              ...makerStyleOf(field),
+              onValue: field.option,
+              defaultChecked: BuiltFields.optionProperties(field).ticked,
+            }),
           );
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
@@ -232,9 +274,11 @@ export function writeBuiltFields(
             field,
             form.createDropdown(field.name, {
               ...makerStyleOf(field),
-              options: [...field.options],
+              ...makerChoiceOptionsOf(field),
             }),
           );
+        if (file === null && !madeHere.has(field.name))
+          writeOwnChoiceOptions(made.acroField(), field);
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);
@@ -247,8 +291,13 @@ export function writeBuiltFields(
             pdf,
             form,
             field,
-            form.createListbox(field.name, { ...makerStyleOf(field), options: [...field.options] }),
+            form.createListbox(field.name, {
+              ...makerStyleOf(field),
+              ...makerListOptionsOf(field),
+            }),
           );
+        if (file === null && !madeHere.has(field.name))
+          writeOwnChoiceOptions(made.acroField(), field);
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);
@@ -264,12 +313,19 @@ export function writeBuiltFields(
         placeOwnField(pdf, form, page, field, { FT: PdfName.of('Sig') });
         break;
       case 'picture':
-        placeOwnField(pdf, form, page, field, {
-          FT: PdfName.of('Btn'),
-          Ff: PdfNumber.of(PUSH_BUTTON),
-          MK: PdfDict.of({ TP: PdfNumber.of(ICON_ONLY) }),
-          A: javaScript('event.target.buttonImportIcon();'),
-        });
+        placeOwnField(
+          pdf,
+          form,
+          page,
+          field,
+          {
+            FT: PdfName.of('Btn'),
+            Ff: PdfNumber.of(PUSH_BUTTON),
+            A: javaScript('event.target.buttonImportIcon();'),
+          },
+          '',
+          { TP: PdfNumber.of(ICON_ONLY) },
+        );
         break;
       case 'button': {
         const to = field.action === 'reset' ? null : pages.get(field.action.page);
@@ -281,12 +337,17 @@ export function writeBuiltFields(
           {
             FT: PdfName.of('Btn'),
             Ff: PdfNumber.of(PUSH_BUTTON),
-            A: to
-              ? PdfDict.of({
-                  S: PdfName.of('GoTo'),
-                  D: new PdfArray([to.ref, PdfName.of('Fit')]),
-                })
-              : PdfDict.of({ S: PdfName.of('ResetForm') }),
+            // A button going to a page no longer held goes nowhere.
+            ...(to
+              ? {
+                  A: PdfDict.of({
+                    S: PdfName.of('GoTo'),
+                    D: new PdfArray([to.ref, PdfName.of('Fit')]),
+                  }),
+                }
+              : field.action === 'reset'
+                ? { A: PdfDict.of({ S: PdfName.of('ResetForm') }) }
+                : {}),
           },
           buttonWords(field),
         );
@@ -299,6 +360,8 @@ export function writeBuiltFields(
   }
   for (const [name, buttons] of radios) {
     const options = [...new Set(buttons.map(({ option }) => option))];
+    // The button chosen by default is the group's one: the last built, where more than one says so.
+    const chosen = buttons.findLast((button) => BuiltFields.optionProperties(button).ticked);
     const held = form.getRadioGroup(name);
     const group =
       held ??
@@ -306,7 +369,11 @@ export function writeBuiltFields(
         pdf,
         form,
         buttons[0]!,
-        form.createRadioGroup(name, { ...makerStyleOf(buttons[0]!), options }),
+        form.createRadioGroup(name, {
+          ...makerStyleOf(buttons[0]!),
+          options,
+          ...(chosen ? { defaultValue: chosen.option } : {}),
+        }),
       );
     if (!held) general(name, group, null);
     for (const button of buttons) {

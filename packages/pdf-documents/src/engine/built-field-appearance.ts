@@ -89,10 +89,16 @@ function borderStyleOf(look: BuiltFieldLook): PdfDict {
   });
 }
 
-/** The widget keys of a look for a field drawn here: `MK` `BC`, `BG` and `R`, `BS` `W` and `S`, and its words' `DA`. */
-export function ownLookKeys(field: BuiltField): Record<string, PdfDict | PdfString> {
+/**
+ * The widget keys of a look for a field drawn here: `MK` `BC`, `BG` and `R` beside the `MK` entries given (a
+ * button's caption, a picture field's icon layout), `BS` `W` and `S`, and its words' `DA`.
+ */
+export function ownLookKeys(
+  field: BuiltField,
+  marks: Record<string, PdfNumber | PdfString> = {},
+): Record<string, PdfDict | PdfString> {
   const look = BuiltFields.look(field);
-  const mk: Record<string, PdfArray | PdfNumber> = {};
+  const mk: Record<string, PdfArray | PdfNumber | PdfString> = { ...marks };
   if (look.border !== BUILT_FIELD_NO_COLOUR)
     mk.BC = new PdfArray(colourParts(look.border).map((n) => PdfNumber.of(n)));
   if (look.fill !== BUILT_FIELD_NO_COLOUR)

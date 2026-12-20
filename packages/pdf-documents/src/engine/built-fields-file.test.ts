@@ -464,6 +464,233 @@ describe('a field built’s Look, in the file', () => {
   });
 });
 
+describe('a field built’s Options, in the file', () => {
+  it('writes a text field’s alignment, default value, limit, comb and scrolling, and a date field’s', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({
+          type: 'text',
+          name: 'Code',
+          page,
+          alignment: 'right',
+          defaultValue: 'AB12',
+          limit: 6,
+          comb: true,
+          scrolls: false,
+        }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({
+          type: 'text',
+          name: 'Notes',
+          page,
+          rect: [72, 560, 272, 640],
+          multiLine: true,
+          password: true,
+        }),
+      ),
+      PdfChange.builtField(
+        'n:c',
+        field({
+          type: 'date',
+          name: 'When',
+          page,
+          rect: [72, 500, 172, 524],
+          alignment: 'centre',
+          defaultValue: '2026-12-21',
+        }),
+      ),
+      PdfChange.fill(FieldValue.parse({ field: 'When', value: '2027-01-01', by: 'Ada', at: 1 })!),
+    );
+    const read = new Map((await fieldsOf(result.bytes)).map((one) => [one.name, one]));
+    expect(read.get('Code')).toMatchObject({ value: 'AB12', comb: true, maxLength: 6 });
+    expect(read.get('Notes')).toMatchObject({ multiline: true, password: true, comb: false });
+    expect(read.get('When')).toMatchObject({ value: '2027-01-01' });
+    const pdf = await PDF.load(result.bytes);
+    const form = pdf.getForm()!;
+    const dict = (name: string) => form.getField(name)!.acroField();
+    expect(dict('Code').getNumber('Q')?.value).toBe(2);
+    expect(dict('Code').getString('DV')?.asString()).toBe('AB12');
+    const flags = dict('Code').getNumber('Ff')!.value;
+    expect(flags & (1 << 23)).not.toBe(0);
+    expect(flags & (1 << 24)).not.toBe(0);
+    expect(dict('Notes').getNumber('Ff')!.value & (1 << 23)).toBe(0);
+    expect(dict('When').getNumber('Q')?.value).toBe(1);
+    // A value filled replaces the value shown, the default value kept.
+    expect(dict('When').getString('DV')?.asString()).toBe('2026-12-21');
+    expect(dict('When').getString('V')?.asString()).toBe('2027-01-01');
+  });
+});
+
+describe('a tick box’s and a radio button’s Options, in the file', () => {
+  it('writes the glyph as MK CA, drawn on, and the default as DV, V and AS', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({
+          type: 'tick-box',
+          name: 'Agree',
+          page,
+          option: 'Sure',
+          glyph: 'star',
+          ticked: true,
+        }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({ type: 'radio', name: 'Pay', page, option: 'Card', rect: [72, 600, 86, 614] }),
+      ),
+      PdfChange.builtField(
+        'n:c',
+        field({
+          type: 'radio',
+          name: 'Pay',
+          page,
+          option: 'Cash',
+          rect: [72, 580, 86, 594],
+          glyph: 'cross',
+          ticked: true,
+        }),
+      ),
+    );
+    // No working key of the writer's is left in the file.
+    expect(new TextDecoder('latin1').decode(result.bytes)).not.toMatch(
+      /\/_CA|\/_Symbol|\/_OnValue/,
+    );
+    const read = new Map((await fieldsOf(result.bytes)).map((one) => [one.onValue, one]));
+    expect(read.get('Sure')).toMatchObject({ on: true });
+    expect(read.get('Cash')).toMatchObject({ on: true });
+    expect(read.get('Card')).toMatchObject({ on: false });
+    const pdf = await PDF.load(result.bytes);
+    const form = pdf.getForm()!;
+    const widgets = (name: string) => form.getField(name)!.getWidgets();
+    const caption = (name: string, at = 0) =>
+      widgets(name)[at]!.dict.getDict('MK')?.getString('CA')?.asString();
+    // The glyph is the field's: the first button built gives the group's.
+    expect([caption('Agree'), caption('Pay', 0), caption('Pay', 1)]).toEqual(['H', 'l', 'l']);
+    expect(form.getField('Agree')!.acroField().getName('DV')?.value).toBe('Sure');
+    expect(form.getField('Pay')!.acroField().getName('DV')?.value).toBe('Cash');
+    const on = widgets('Agree')[0]!.dict.getDict('AP')!.getDict('N')!.getRef('Sure')!;
+    const drawn = new TextDecoder().decode((pdf.getObject(on) as PdfStream).getDecodedData());
+    expect(drawn).toContain('(H) Tj');
+  });
+});
+
+describe('a dropdown’s and a list’s Options, in the file', () => {
+  it('writes stored values beside shown names, sorted, the default, typing and several', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({
+          type: 'dropdown',
+          name: 'Fruit',
+          page,
+          options: ['Pear', 'Apple'],
+          optionValues: ['P', ''],
+          sorted: true,
+          defaultOption: 'Pear',
+          typing: true,
+        }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({
+          type: 'list',
+          name: 'Many',
+          page,
+          options: ['One', 'Two'],
+          optionValues: ['1', '2'],
+          several: true,
+          rect: [72, 560, 272, 640],
+        }),
+      ),
+      PdfChange.fill(FieldValue.parse({ field: 'Many', value: ['Two'], by: 'Ada', at: 1 })!),
+    );
+    const read = new Map((await fieldsOf(result.bytes)).map((one) => [one.name, one]));
+    // LiveDoc holds an option by its shown name; the file by its stored value.
+    expect(read.get('Fruit')).toMatchObject({ value: 'Pear', ownValue: true });
+    expect(read.get('Fruit')!.options.map(({ label }) => label)).toEqual(['Apple', 'Pear']);
+    expect(read.get('Many')).toMatchObject({ severalChoices: true });
+    expect(read.get('Many')!.options).toEqual([
+      { label: 'One', chosen: false },
+      { label: 'Two', chosen: true },
+    ]);
+    const pdf = await PDF.load(result.bytes);
+    const form = pdf.getForm()!;
+    const fruit = form.getField('Fruit')!.acroField();
+    expect(fruit.getString('DV')?.asString()).toBe('P');
+    expect(fruit.getNumber('Ff')!.value & (1 << 19)).not.toBe(0);
+    expect(form.getListBox('Many')!.getOptions()).toEqual([
+      { value: '1', display: 'One' },
+      { value: '2', display: 'Two' },
+    ]);
+    expect(form.getListBox('Many')!.getValue()).toEqual(['2']);
+  });
+});
+
+describe('a button’s Options, in the file', () => {
+  it('writes its label as MK CA and its words; a picture field keeps its look beside its icon layout', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({ type: 'button', name: 'Again', page, action: 'reset', label: 'Start again' }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({ type: 'picture', name: 'Photo', page, rect: [72, 500, 168, 596], fill: '#ffff00' }),
+      ),
+      PdfChange.builtField(
+        'n:c',
+        field({
+          type: 'button',
+          name: 'Gone',
+          page,
+          action: { page: PageName.ofObject(999) },
+          rect: [72, 400, 168, 424],
+        }),
+      ),
+    );
+    const pdf = await PDF.load(result.bytes);
+    const form = pdf.getForm()!;
+    const mk = (name: string) => form.getField(name)!.getWidgets()[0]!.dict.getDict('MK')!;
+    expect(mk('Again').getString('CA')?.asString()).toBe('Start again');
+    expect(mk('Photo').getNumber('TP')?.value).toBe(1);
+    expect(mk('Photo').getArray('BG')).toBeDefined();
+    const widget = form.getField('Again')!.getWidgets()[0]!;
+    const drawn = new TextDecoder().decode(
+      (pdf.getObject(widget.dict.getDict('AP')!.getRef('N')!) as PdfStream).getDecodedData(),
+    );
+    expect(drawn).toContain('(Start again) Tj');
+    // A button going to a page no longer held goes nowhere.
+    expect(form.getField('Gone')!.getWidgets()[0]!.dict.has('A')).toBe(false);
+    expect(form.getField('Again')!.getWidgets()[0]!.dict.getDict('A')?.getName('S')?.value).toBe(
+      'ResetForm',
+    );
+  });
+});
+
 describe('fields built, in the file shown', () => {
   it('shows each field built on its page, fillable, and takes it away once none is asked', async () => {
     const stored = await textPdf(1);

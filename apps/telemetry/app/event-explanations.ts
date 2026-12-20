@@ -1437,9 +1437,11 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Added|Field.Signature': 'Someone built a signature field on a PDF page, in Editing.',
   'Pdf|Deleted|Field': 'Someone deleted a field built on a PDF page, in Editing.',
   'Pdf|Changed|FieldProperty.Look':
-    'Someone changed the look of a field built on a PDF page (its border, line width, fill, font size, text colour or rotation), in Editing.',
+    'Someone changed the look of a field built on a PDF page (its border, line width, border style, fill, font, font size, text colour or rotation), in Editing.',
+  'Pdf|Changed|FieldProperty.Options':
+    'Someone changed an Option of a field built on a PDF page (such as its alignment, default value, multi-line, character limit, password or comb), in Editing.',
   'Pdf|Changed|FieldProperty.General':
-    'Someone changed a General property of a field built on a PDF page (its name, tooltip, visibility, read-only or required), in Editing.',
+    'Someone changed a General property of a field built on a PDF page (its name, type, lock, tooltip, visibility, read-only or required), in Editing.',
   'Pdf|Removed|EmbeddedFile': 'Someone deleted an embedded file of a PDF document, in Editing.',
   'Pdf|Changed|BookmarksFromHeadings':
     'Someone made bookmarks of a PDF document from its headings with Insert > Bookmarks from headings, in Editing.',

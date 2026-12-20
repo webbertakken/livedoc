@@ -18,6 +18,8 @@ import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { pageField } from '@/lib/testing/page-field';
 import { NAME_MALFORMED_COPY } from './pdf-field-naming';
+import { CHOICES_COPY } from './pdf-field-choices';
+import { ON_VALUE_COPY } from './pdf-field-on-value';
 import { FIELD_PROPERTIES, PREPARE_FIELDS } from './pdf-menus';
 import { usePdfFieldBuilding, type PdfFieldBuildingLive } from './usePdfFieldBuilding';
 
@@ -349,6 +351,129 @@ describe('a built field’s General properties', () => {
     );
     act(() => props().setProperties({ font: 'Helvetica' }));
     expect(entry('n:a')).not.toHaveProperty('font');
+  });
+
+  it('changes a text field’s options on every box, as Options, each logged by its name', () => {
+    const { select, props, entry } = setUp({ 'n:a': box('Name'), 'n:b': box('Name', 'text', 600) });
+    select('n:a');
+    act(() => props().setProperties({ alignment: 'right', limit: 6, comb: true, scrolls: false }));
+    expect(entry('n:b')).toMatchObject({
+      alignment: 'right',
+      limit: 6,
+      comb: true,
+      scrolls: false,
+    });
+    expect(props().field?.options).toMatchObject({ alignment: 'right', limit: 6, comb: true });
+    for (const name of ['alignment', 'limit', 'comb', 'scrolling'])
+      expect(debugLog).toHaveBeenCalledWith(
+        `[pdf] built-field-changed tab=options property=${name} page=1`,
+      );
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Options');
+  });
+
+  it('chooses one radio button of a group by default, and ticks a tick box by default in every place', () => {
+    const radio = (option: string, top: number) =>
+      ({ ...box('Pay', 'radio', top), option }) as BuiltField;
+    const tick = (top: number) =>
+      ({ ...box('Agree', 'tick-box', top), option: 'Yes' }) as BuiltField;
+    const { select, props, entry } = setUp({
+      'n:a': radio('Card', 722),
+      'n:b': { ...radio('Cash', 690), ticked: true },
+      'n:c': tick(600),
+      'n:d': tick(560),
+    });
+    select('n:a');
+    act(() => props().setProperties({ ticked: true, glyph: 'star' }));
+    expect(entry('n:a')).toMatchObject({ ticked: true, glyph: 'star' });
+    expect(entry('n:b')).toMatchObject({ glyph: 'star' });
+    expect(entry('n:b')).not.toHaveProperty('ticked');
+    select('n:c');
+    act(() => props().setProperties({ ticked: true }));
+    expect(entry('n:d')).toMatchObject({ ticked: true });
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=options property=ticked page=1',
+    );
+  });
+
+  it('takes an on value typed, refusing Off, and moves a value filled with it', () => {
+    const { select, props, entry, doc } = setUp({
+      'n:a': { ...box('Agree', 'tick-box'), option: 'Yes' } as BuiltField,
+    });
+    PdfChange.apply(
+      doc,
+      PdfChange.fill(FieldValue.parse({ field: 'Agree', value: 'Yes', by: 'Ada', at: 1 })!),
+    );
+    select('n:a');
+    act(() => props().setOnValue('Off'));
+    expect(props().onValueRefused).toBe(ON_VALUE_COPY);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] field-refused reason=on-value');
+    act(() => props().setOnValue('Sure'));
+    expect(props().onValueRefused).toBeNull();
+    expect(entry('n:a')).toMatchObject({ option: 'Sure' });
+    expect(PdfLiveChanges.fieldValues(doc)).toEqual([
+      expect.objectContaining({ field: 'Agree', value: 'Sure' }),
+    ]);
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=options property=on-value page=1',
+    );
+  });
+
+  it('writes a dropdown’s options and default, refusing a name twice', () => {
+    const { select, props, entry } = setUp({
+      'n:a': { ...box('Fruit', 'dropdown'), options: ['Pear'] } as BuiltField,
+    });
+    select('n:a');
+    act(() =>
+      props().setChoices(
+        [
+          { text: 'Pear', value: 'Pear' },
+          { text: 'Pear', value: 'P' },
+        ],
+        '',
+      ),
+    );
+    expect(props().choicesRefused).toBe(CHOICES_COPY);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] field-refused reason=choices');
+    act(() =>
+      props().setChoices(
+        [
+          { text: 'Pear', value: 'Pear' },
+          { text: 'Fig', value: 'F' },
+        ],
+        'Fig',
+      ),
+    );
+    expect(props().choicesRefused).toBeNull();
+    expect(entry('n:a')).toMatchObject({
+      options: ['Pear', 'Fig'],
+      optionValues: ['', 'F'],
+      defaultOption: 'Fig',
+    });
+    for (const name of ['choices', 'default-option'])
+      expect(debugLog).toHaveBeenCalledWith(
+        `[pdf] built-field-changed tab=options property=${name} page=1`,
+      );
+  });
+
+  it('sets a button’s action, a page or a reset, and its label', () => {
+    const { select, props, entry } = setUp({
+      'n:a': { ...box('Go', 'button'), action: 'reset' } as BuiltField,
+    });
+    select('n:a');
+    expect(props().pages).toEqual([PAGE]);
+    act(() => props().setAction({ page: PAGE }));
+    expect(entry('n:a')).toMatchObject({ action: { page: PAGE } });
+    act(() => props().setAction({ page: PAGE }));
+    act(() => props().setProperties({ label: 'Next' }));
+    expect(entry('n:a')).toMatchObject({ label: 'Next' });
+    for (const name of ['action', 'label'])
+      expect(debugLog).toHaveBeenCalledWith(
+        `[pdf] built-field-changed tab=options property=${name} page=1`,
+      );
+    // The same page again changes nothing.
+    expect(
+      vi.mocked(debugLog).mock.calls.filter(([line]) => String(line).includes('property=action')),
+    ).toHaveLength(1);
   });
 
   it('takes the look of the field a box joins', () => {
