@@ -505,7 +505,12 @@ export function PdfDocumentSurface({
         : null,
     [ready, readStored, documentName, readStampPicture],
   );
-  const compare = usePdfCompare({ now: compareNow, startEngine: deps.startEngine });
+  const compare = usePdfCompare({
+    now: compareNow,
+    startEngine: deps.startEngine,
+    readStored,
+    place: insertPlace,
+  });
   const download = usePdfDownload({
     engine: ready?.engine ?? null,
     doc: ready?.binding.doc ?? null,
@@ -1132,6 +1137,7 @@ export function PdfDocumentSurface({
                       signatures={signatures}
                       verificationAdding={verificationAdding}
                       onViewVersion={version ? null : viewVersion}
+                      onCompareVersion={version ? null : compare.comparing.compareSigned}
                       places={namedPlaces.places}
                       placeEditing={namedPlaces.editing}
                       liveChanges={ready.binding.doc}

@@ -34,6 +34,7 @@ export const PDF_SIGNATURES_COPY = {
   addingVerification: 'Adding…',
   download: 'Download certificate',
   viewVersion: 'View signed version',
+  compareWithNow: 'Compare with now',
   version: 'Signed version',
   readOnly: 'Read only',
   backToNow: 'Back to now',
@@ -181,6 +182,11 @@ export function signedVersionLine(signature: FileSignature, words: SignatureWord
   return [signedByOf(signature), signedMoment(signature, words), PDF_SIGNATURES_COPY.readOnly]
     .filter((part) => part !== null)
     .join(' · ');
+}
+
+/** A signed version as Compare names it: "Signed by Ada Lovelace, 21 Nov 2026, 14:02". */
+export function signedVersionName(signature: FileSignature, words: SignatureWords = {}): string {
+  return [signedByOf(signature), signedMoment(signature, words)].filter(Boolean).join(', ');
 }
 
 /** When it was signed, written: a checked time stamp's time, else the signer's clock; none where the file gives none. */

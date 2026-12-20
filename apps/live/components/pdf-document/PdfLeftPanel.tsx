@@ -60,6 +60,7 @@ export function PdfLeftPanel({
   signatures,
   verificationAdding,
   onViewVersion,
+  onCompareVersion = null,
   places,
   placeEditing,
   liveChanges,
@@ -94,6 +95,8 @@ export function PdfLeftPanel({
   verificationAdding: PdfVerificationAdding;
   /** A signature row's View signed version; null where it is not offered. */
   onViewVersion: ((signature: FileSignature) => void) | null;
+  /** A signature row's Compare with now; null where it is not offered. */
+  onCompareVersion?: ((signature: FileSignature) => void) | null;
   /** The named places, for the Outline's Places tab (objects.md "Named places"). */
   places: PdfPlaces;
   /** Adding, renaming and deleting places, in Editing; null elsewhere. */
@@ -167,6 +170,7 @@ export function PdfLeftPanel({
                 engine={engine}
                 verificationAdding={verificationAdding}
                 onViewVersion={onViewVersion}
+                onCompareVersion={onCompareVersion}
               />
               <PdfDrawnSignaturesList marks={marks} pages={pages} onGoTo={onGoTo} />
             </>

@@ -5,7 +5,7 @@
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
 and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced, Smallest and Advanced presets, and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings), and
-[Comparing](#comparing) this PDF now with a PDF file, its text so far: pages matched, word differences, the summary,
+[Comparing](#comparing) this PDF now with a PDF file, a PDF document or a signed version, its text so far: pages matched, word differences, the summary,
 the list, Next and Previous.
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
@@ -760,7 +760,8 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 
 - **Tools > Compare** opens a dialog, "Compare" `(default)`: "Compare this PDF with", and two choices, **A PDF
   document…** (the documents Insert pages' **From a LiveDoc document…** lists, this one left out, their PDF tabs
-  only) and **A PDF file…** (the computer's file picker, PDF files, or one dropped on the dialog); its × closes it.
+  only, "Compare with a PDF document" its title, "This document has no PDF to compare." where it has none `(default)`)
+  and **A PDF file…** (the computer's file picker, PDF files, or one dropped on the dialog); its × closes it.
 - **A signed version** is compared from its row in the Signatures panel: **Compare with now**, beside View signed
   version, on every row that offers that.
 - **Versions** are compared from version history once it is built

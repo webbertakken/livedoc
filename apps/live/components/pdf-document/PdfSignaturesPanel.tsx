@@ -53,6 +53,7 @@ function SignatureRow({
   onDownload,
   verification,
   onViewVersion,
+  onCompareVersion,
   changes,
   onReadChanges,
   start,
@@ -67,6 +68,8 @@ function SignatureRow({
   onReadChanges: (at: number) => void;
   /** View signed version, where the surface shows one. */
   onViewVersion: ((signature: FileSignature) => void) | null;
+  /** Compare with now, where the surface offers it. */
+  onCompareVersion: ((signature: FileSignature) => void) | null;
   /** Add verification information, where offered. */
   verification: PdfVerificationAdding | null;
   /** Details opened: a row not yet checked is checked. */
@@ -108,6 +111,11 @@ function SignatureRow({
       {onViewVersion && signature.covers !== 'unknown' ? (
         <button type="button" className={BUTTON} onClick={() => onViewVersion(signature)}>
           {PDF_SIGNATURES_COPY.viewVersion}
+        </button>
+      ) : null}
+      {onCompareVersion && signature.covers !== 'unknown' ? (
+        <button type="button" className={BUTTON} onClick={() => onCompareVersion(signature)}>
+          {PDF_SIGNATURES_COPY.compareWithNow}
         </button>
       ) : null}
       <button
@@ -221,11 +229,14 @@ export function PdfSignaturesPanel({
   engine,
   verificationAdding = null,
   onViewVersion = null,
+  onCompareVersion = null,
 }: {
   signatures: PdfSignatures;
   engine: Pick<PdfEngine, 'signatureCertificate'>;
   /** View signed version (signing.md "The signatures panel"); null where it is not offered. */
   onViewVersion?: ((signature: FileSignature) => void) | null;
+  /** Compare with now (document-tools.md "Comparing"); null where it is not offered. */
+  onCompareVersion?: ((signature: FileSignature) => void) | null;
   /** A row's Add verification information; null where it is not offered. */
   verificationAdding?: PdfVerificationAdding | null;
 }) {
@@ -282,6 +293,7 @@ export function PdfSignaturesPanel({
           onDownload={download}
           verification={verificationAdding}
           onViewVersion={onViewVersion}
+          onCompareVersion={onCompareVersion}
           changes={signatures.changes.get(at)}
           onReadChanges={readChanges}
           start={focused?.at === at}

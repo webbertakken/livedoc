@@ -4,7 +4,9 @@
 // its password; too different or unreadable is said in the dialog; the view opens counted; closing ends both engines.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PdfComparison } from '@livedoc/pdf-documents';
+import { PdfLiveChanges, type FileSignature, type PdfComparison } from '@livedoc/pdf-documents';
+import type { TabSummary } from '@livedoc/api-schema';
+import type { CombineDocumentDeps } from './pdf-combine-documents';
 import { track } from '@/lib/telemetry';
 import { bakeForDownload } from './download-pdf';
 import { PDF_COMPARE_COPY } from './pdf-compare';
@@ -29,9 +31,14 @@ type FakeEngine = CompareEngineClient & {
   [K in 'open' | 'unlock' | 'compareTexts' | 'terminate']: ReturnType<typeof vi.fn>;
 };
 
-function fakeEngine(): FakeEngine {
+const OPENED = { ok: true, pages: [{ width: 612, height: 792 }], document: {} };
+
+// `asks`: the bytes that ask a password when opened; none unless given.
+function fakeEngine(asks: (bytes: Uint8Array) => boolean = () => false): FakeEngine {
   return {
-    open: vi.fn(async () => ({ ok: true, pages: [{ width: 612, height: 792 }], document: {} })),
+    open: vi.fn(async (bytes: Uint8Array) =>
+      asks(bytes) ? { ok: false, needsPassword: true } : OPENED,
+    ),
     unlock: vi.fn(async () => ({ ok: true, pages: [{ width: 612, height: 792 }], document: {} })),
     pageText: vi.fn(async () => ({ text: 'words' })),
     compareTexts: vi.fn(async () => SAME),
@@ -42,14 +49,17 @@ function fakeEngine(): FakeEngine {
   } as unknown as FakeEngine;
 }
 
-function comparing(now: CompareNow | null = NOW) {
+function comparing(
+  now: CompareNow | null = NOW,
+  more: Partial<Parameters<typeof usePdfCompare>[0]> = {},
+) {
   const engines: FakeEngine[] = [];
   const startEngine = vi.fn(() => {
     const engine = fakeEngine();
     engines.push(engine);
     return engine;
   });
-  const { result } = renderHook(() => usePdfCompare({ now, startEngine }));
+  const { result } = renderHook(() => usePdfCompare({ now, startEngine, ...more }));
   const open = () => act(() => result.current.actions[COMPARE]!.run());
   const choose = () =>
     act(() =>
@@ -172,5 +182,98 @@ describe('usePdfCompare', () => {
     await act(async () => answer(SAME));
     expect(result.current.comparing.shown).toBeNull();
     expect(engines[1]!.terminate).toHaveBeenCalled();
+  });
+
+  it('compares a signed version, its bytes as far as the signature covers, named by its signer', async () => {
+    const readStored = vi.fn(async () => new Uint8Array([5, 6, 7, 8]));
+    const { result, engines } = comparing(NOW, { readStored });
+    const signature = {
+      signedBytes: 3,
+      signer: { name: 'Ada Lovelace' },
+      time: 'D:20261121140200Z',
+      timeStamp: null,
+    } as unknown as FileSignature;
+    act(() => result.current.comparing.compareSigned!(signature));
+    await waitFor(() => expect(result.current.comparing.shown).not.toBeNull());
+    expect(engines[0]!.open).toHaveBeenCalledWith(new Uint8Array([5, 6, 7]));
+    expect(result.current.comparing.shown?.line).toMatch(
+      /^Signed by Ada Lovelace, .+ with this PDF now$/u,
+    );
+    expect(track).toHaveBeenCalledWith('Pdf', 'Opened', 'Compare.Signed');
+    expect(comparing(NOW).result.current.comparing.compareSigned).toBeNull();
+  });
+
+  it('lists only a document’s PDF tabs, and compares the one chosen as written', async () => {
+    const empty = PdfLiveChanges.encode(PdfLiveChanges.load());
+    const documents = {
+      loadState: vi.fn(async () => ({ update: empty, storedFile: 'k' })),
+      readBlob: vi.fn(async () => new Uint8Array([9])),
+      bake: vi.fn(),
+    } as unknown as CombineDocumentDeps;
+    const tabs = [
+      { id: 't1', name: 'Plan', kind: 'pdf' },
+      { id: 't2', name: 'Board' },
+    ] as unknown as TabSummary[];
+    const { result, engines, open } = comparing(NOW, {
+      place: { ownerId: 'o', documentId: 'here' },
+      documents,
+      documentTabs: async () => tabs,
+    });
+    open();
+    expect(result.current.comparing.choosingDocument).toBe(false);
+    act(() => result.current.comparing.chooseDocument(true));
+    expect(result.current.comparing.choosingDocument).toBe(true);
+    expect(await result.current.comparing.documents.documentTabs('d')).toEqual([tabs[0]]);
+    await act(() =>
+      result.current.comparing.documents.addDocument({ id: 'd', name: 'Roadmap' }, tabs[0]!, false),
+    );
+    await waitFor(() => expect(result.current.comparing.shown).not.toBeNull());
+    expect(result.current.comparing.choosingDocument).toBe(false);
+    expect(engines[0]!.open).toHaveBeenCalledWith(new Uint8Array([9]));
+    expect(result.current.comparing.shown?.line).toBe('Roadmap with this PDF now');
+    expect(track).toHaveBeenCalledWith('Pdf', 'Opened', 'Compare.Document');
+    expect(comparing().result.current.comparing.choosingDocument).toBeNull();
+  });
+
+  it('bakes a protected document’s live changes once its password is given', async () => {
+    const changed = PdfLiveChanges.load();
+    changed.getMap('marks').set('x', 1);
+    const documents = {
+      loadState: vi.fn(async () => ({ update: PdfLiveChanges.encode(changed), storedFile: 'k' })),
+      readBlob: vi.fn(async () => new Uint8Array([9])),
+      bake: vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, reason: 'password' })
+        .mockResolvedValueOnce({ ok: false, reason: 'password' })
+        .mockResolvedValueOnce({ ok: true, bytes: new Uint8Array([10]) }),
+    } as unknown as CombineDocumentDeps;
+    const tab = { id: 't1', name: '', kind: 'pdf' } as unknown as TabSummary;
+    const engines: FakeEngine[] = [];
+    const startEngine = () => {
+      // The stored file asks its password; the bake, made with it, opens.
+      const engine = fakeEngine((bytes) => bytes[0] === 9);
+      engines.push(engine);
+      return engine;
+    };
+    const { result, open } = comparing(NOW, {
+      place: { ownerId: 'o', documentId: 'here' },
+      documents,
+      startEngine,
+    });
+    open();
+    await act(() =>
+      result.current.comparing.documents.addDocument({ id: 'd', name: 'Plan' }, tab, false),
+    );
+    await waitFor(() =>
+      expect(result.current.comparing.asking).toMatchObject({ step: 'password', side: 'left' }),
+    );
+    act(() => result.current.comparing.unlock('nope'));
+    await waitFor(() =>
+      expect(result.current.comparing.asking).toMatchObject({ step: 'password', wrong: true }),
+    );
+    act(() => result.current.comparing.unlock('right'));
+    await waitFor(() => expect(result.current.comparing.shown).not.toBeNull());
+    expect(documents.bake).toHaveBeenLastCalledWith(expect.anything(), 'right');
+    expect(engines[0]!.open).toHaveBeenLastCalledWith(new Uint8Array([10]));
   });
 });

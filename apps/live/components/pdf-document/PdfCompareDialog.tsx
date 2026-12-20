@@ -7,6 +7,7 @@ import { useState, type DragEvent } from 'react';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { PDF_COMPARE_COPY } from '@/lib/pdf-document/pdf-compare';
 import type { PdfComparing } from '@/lib/pdf-document/usePdfCompare';
+import { PdfCombineDocumentChooser } from './PdfCombineDocumentChooser';
 import { COMBINE_WORD_BUTTON } from './PdfCombineFilesDialogs';
 import { PdfFileLockRow } from './PdfFileLockRow';
 
@@ -16,6 +17,17 @@ export function PdfCompareDialog({ comparing }: { comparing: PdfComparing }) {
   const [over, setOver] = useState(false);
   const { asking } = comparing;
   if (!asking) return null;
+  if (comparing.choosingDocument && asking.step === 'choosing')
+    return (
+      <OfficeDialog open wide onClose={comparing.cancel} title={PDF_COMPARE_COPY.documentTitle}>
+        <PdfCombineDocumentChooser
+          combines={comparing.documents}
+          nothing={PDF_COMPARE_COPY.nothingToCompare}
+          onBack={() => comparing.chooseDocument(false)}
+          onJoined={() => {}}
+        />
+      </OfficeDialog>
+    );
   const choosing = asking.step === 'choosing';
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -36,6 +48,16 @@ export function PdfCompareDialog({ comparing }: { comparing: PdfComparing }) {
       >
         <p className="text-body">{PDF_COMPARE_COPY.with}</p>
         <div className="flex flex-wrap items-center gap-2">
+          {comparing.choosingDocument === null ? null : (
+            <button
+              type="button"
+              disabled={!choosing}
+              onClick={() => comparing.chooseDocument(true)}
+              className={COMBINE_WORD_BUTTON}
+            >
+              {PDF_COMPARE_COPY.document}
+            </button>
+          )}
           <label className={COMBINE_WORD_BUTTON} aria-disabled={choosing ? undefined : true}>
             {PDF_COMPARE_COPY.file}
             <input

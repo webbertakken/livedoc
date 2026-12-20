@@ -1,5 +1,6 @@
-import { comparePdfs } from '@livedoc/pdf-documents/testing';
-import { expect, expectNoPageErrors, test } from '../fixtures';
+import { comparePdfs, signedThenMarkedPdf } from '@livedoc/pdf-documents/testing';
+import { expect, expectNoPageErrors, mintSignedGuest, test } from '../fixtures';
+import { asGuest } from '../home-seed';
 import { officeMenuItem } from './office-menus';
 import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 
@@ -56,6 +57,77 @@ test('Tools > Compare shows what differs between a PDF file and this PDF now', a
   await page.screenshot({ path: test.info().outputPath('pdf-compare-view.png') });
 
   await view.getByRole('button', { name: 'Close' }).click();
+  await expect(view).toBeHidden();
+  expectNoPageErrors(pageErrors);
+});
+
+// "Choosing what to compare": A PDF document… lists the person's documents, this one left out, and compares the PDF
+// chosen as written.
+test('Tools > Compare compares this PDF with another PDF document', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await asGuest(page, await mintSignedGuest(page.request));
+  const { before, after } = await comparePdfs();
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Contract v1.pdf', before, { byAddress: true });
+  await pageOneDrawn(page);
+  await page.goto('/explorer/all');
+  await dropPdf(page, 'Contract.pdf', after, { byAddress: true });
+  await pageOneDrawn(page);
+
+  await (await officeMenuItem(page, ['Tools', 'Compare'])).click();
+  await page
+    .getByRole('dialog', { name: 'Compare' })
+    .getByRole('button', { name: 'A PDF document…' })
+    .click();
+  const chooser = page.getByRole('dialog', { name: 'Compare with a PDF document' });
+  await expect(chooser.getByRole('button', { name: /Contract v1/ })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.screenshot({ path: test.info().outputPath('pdf-compare-document.png') });
+  await chooser.getByRole('button', { name: /Contract v1/ }).click();
+
+  const view = page.locator('[data-pdf-compare]');
+  await expect(view).toBeVisible({ timeout: 30_000 });
+  await expect(view).toContainText('Contract v1 with this PDF now');
+  await expect(view.locator('[data-pdf-compare-summary]')).toHaveText('1 replaced · 1 page added');
+  await view.getByRole('button', { name: 'Close' }).click();
+  await expect(view).toBeHidden();
+  expectNoPageErrors(pageErrors);
+});
+
+// signing.md "The signatures panel": Compare with now compares the signed version with this PDF now; a mark added
+// after signing changes no text.
+test('Compare with now compares a signed version with this PDF now', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Signed then marked.pdf', await signedThenMarkedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await page.getByRole('button', { name: 'Signed, changed since: open Signatures' }).click();
+  const row = page
+    .getByRole('list', { name: 'Signatures' })
+    .locator('li[data-pdf-signature]')
+    .first();
+  await row.getByRole('button', { name: 'Compare with now' }).click();
+
+  const view = page.locator('[data-pdf-compare]');
+  await expect(view).toBeVisible({ timeout: 30_000 });
+  await expect(view).toContainText(/Signed by .+ with this PDF now/);
+  await expect(view.locator('[data-pdf-compare-summary]')).toHaveText(
+    'No differences in the text.',
+  );
+  await expect(view.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await page.keyboard.press('Escape');
   await expect(view).toBeHidden();
   expectNoPageErrors(pageErrors);
 });

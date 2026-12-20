@@ -28,6 +28,21 @@ import {
   type SideOpened,
 } from './pdf-compare';
 import { COMPARE } from './pdf-menus';
+import {
+  browserCombineDocuments,
+  combineDocumentKind,
+  combineDocumentRowName,
+  readCombineDocumentTabs,
+  writeCombineDocument,
+  type CombineDocumentDeps,
+  type CombineDocumentWritten,
+} from './pdf-combine-documents';
+import { signedVersionName } from './pdf-signatures';
+import { signedVersionBytes } from './pdf-version';
+import type { PdfDocumentPlace } from './usePdfDocumentSource';
+import type { PdfCombineFiles } from './usePdfCombineFiles';
+import type { TabSummary } from '@livedoc/api-schema';
+import type { FileSignature } from '@livedoc/pdf-documents';
 
 type Side = 'left' | 'right';
 
@@ -60,6 +75,13 @@ export type PdfComparing = {
   /** The dialog; null while it is closed. */
   readonly asking: CompareAsking | null;
   readonly chooseFile: (files: readonly File[]) => void;
+  /** Whether the person's documents are listed, to choose one from; null where none are offered. */
+  readonly choosingDocument: boolean | null;
+  readonly chooseDocument: (choosing: boolean) => void;
+  /** The chooser's side: whose documents, a document's PDF tabs, and the tab chosen compared. */
+  readonly documents: Pick<PdfCombineFiles, 'place' | 'documentTabs' | 'addDocument'>;
+  /** Compare with now, from a signature's row; null where the stored file cannot be read. */
+  readonly compareSigned: ((signature: FileSignature) => void) | null;
   readonly unlock: (password: string) => void;
   readonly cancel: () => void;
   /** The view; null while none is open. */
@@ -69,9 +91,19 @@ export type PdfComparing = {
 
 export type CompareEngineClient = CompareEngine & Pick<PdfEngineClient, 'terminate'>;
 
+/** What this PDF is compared with: its kind (as it is counted), its name, its bytes, and its bake once a password. */
+type Other = {
+  readonly kind: 'File' | 'Signed' | 'Document';
+  readonly name: string;
+  readonly bytes: Promise<Uint8Array<ArrayBuffer> | null>;
+  /** A protected PDF document with live changes: its stored file opened, its bake made once its password is given. */
+  readonly bake?: (password: string) => Promise<Uint8Array<ArrayBuffer> | null>;
+};
+
 // A comparison under way: its two engines, the bytes each opens, and each side's pages once open.
 type Run = {
   readonly id: number;
+  readonly other: Other;
   readonly names: Record<Side, string>;
   readonly engines: Record<Side, CompareEngineClient>;
   readonly opened: Partial<Record<Side, SideOpened>>;
@@ -82,7 +114,18 @@ const SIDES: readonly Side[] = ['left', 'right'];
 export function usePdfCompare({
   now,
   startEngine,
+  readStored = null,
+  place = null,
+  documents: documentsGiven,
+  documentTabs: documentTabsGiven,
 }: {
+  /** The stored file's bytes, read again, for a signed version; null until one is known. */
+  readStored?: (() => Promise<Uint8Array<ArrayBuffer>>) | null;
+  /** This document and its owner, for A PDF document…; null offers none. */
+  place?: PdfDocumentPlace | null;
+  /** How another document is read and written as PDF; the browser's where none is given. */
+  documents?: CombineDocumentDeps;
+  documentTabs?: (documentId: string) => Promise<readonly TabSummary[] | null>;
   /** This PDF now, every live change baked in when read; null until the PDF is open. */
   now: CompareNow | null;
   startEngine: (onStopped: (reason: PdfEngineStop) => void) => CompareEngineClient;
@@ -90,6 +133,13 @@ export function usePdfCompare({
   const readNow = useMemo(() => (now ? () => bakeForDownload(now) : null), [now]);
   const [asking, setAsking] = useState<CompareAsking | null>(null);
   const [shown, setShown] = useState<PdfCompareShown | null>(null);
+  const [choosingDocument, setChoosingDocument] = useState(false);
+  const documents = useMemo(() => documentsGiven ?? browserCombineDocuments(), [documentsGiven]);
+  const ownerId = place?.ownerId ?? '';
+  const readTabs = useMemo(
+    () => documentTabsGiven ?? ((id: string) => readCombineDocumentTabs(ownerId, id)),
+    [documentTabsGiven, ownerId],
+  );
   const run = useRef<Run | null>(null);
   const runs = useRef(0);
 
@@ -131,7 +181,7 @@ export function usePdfCompare({
       if (run.current !== current) return;
       if (!compared) return stop(PDF_COMPARE_COPY.unreadable);
       if (!compared.ok) return stop(PDF_COMPARE_COPY.tooDifferent);
-      track('Pdf', 'Opened', 'Compare.File');
+      track('Pdf', 'Opened', `Compare.${current.other.kind}`);
       setAsking(null);
       setShown({
         left,
@@ -173,13 +223,14 @@ export function usePdfCompare({
   );
 
   const compareWith = useCallback(
-    async (name: string, bytes: Promise<Uint8Array<ArrayBuffer>>) => {
+    async (other: Other) => {
       if (!readNow) return;
       end(run.current);
       runs.current += 1;
       const current: Run = {
         id: runs.current,
-        names: { left: name, right: PDF_COMPARE_COPY.now },
+        other,
+        names: { left: other.name, right: PDF_COMPARE_COPY.now },
         engines: {
           left: startEngine((reason) =>
             debugLog(`[pdf] compare-failed side=left reason=${reason}`),
@@ -199,7 +250,9 @@ export function usePdfCompare({
           if (run.current === current) stop(PDF_COMPARE_COPY.unreadable);
           return;
         }
-        const sides = { left: await bytes, right: now.bytes };
+        const left = await other.bytes;
+        if (!left) throw new Error('no bytes');
+        const sides = { left, right: now.bytes };
         await Promise.all(
           SIDES.map(async (side) => {
             current.opened[side] = await openSide(current.engines[side], sides[side]);
@@ -220,7 +273,7 @@ export function usePdfCompare({
       const file = files[0];
       if (!file) return;
       const chosen = chosenOf(file);
-      void compareWith(chosen.name, chosen.bytes());
+      void compareWith({ kind: 'File', name: chosen.name, bytes: chosen.bytes() });
     },
     [compareWith],
   );
@@ -231,12 +284,74 @@ export function usePdfCompare({
       if (!current || asking?.step !== 'password') return;
       const { side } = asking;
       setAsking({ step: 'comparing' });
-      void unlockSide(current.engines[side], password).then((opened) => {
+      const engine = current.engines[side];
+      const bake = side === 'left' ? current.other.bake : undefined;
+      const opening = bake
+        ? bake(password).then(async (baked): Promise<SideOpened> => {
+            if (!baked) return { outcome: 'password', wrong: true };
+            const opened = await openSide(engine, baked);
+            return opened.outcome === 'password' ? unlockSide(engine, password) : opened;
+          })
+        : unlockSide(engine, password);
+      void opening.then((opened) => {
         current.opened[side] = opened;
         next(current);
       });
     },
     [asking, next],
+  );
+
+  const compareSigned = useCallback(
+    (signature: FileSignature) => {
+      if (!readStored) return;
+      const bytes = readStored().then((stored) => signedVersionBytes(stored, signature));
+      void compareWith({ kind: 'Signed', name: signedVersionName(signature), bytes });
+    },
+    [readStored, compareWith],
+  );
+
+  // A PDF document chosen: written as Combine files writes it, its bake, or its stored file waiting for a password.
+  const addDocument = useCallback(
+    async (
+      document: { readonly id: string; readonly name: string },
+      tab: TabSummary,
+      several: boolean,
+    ) => {
+      if (!place) return;
+      setChoosingDocument(false);
+      const asked = runs.current;
+      const name = combineDocumentRowName(document.name, tab.name, several);
+      setAsking({ step: 'comparing' });
+      const written: CombineDocumentWritten = await writeCombineDocument(
+        { ownerId: place.ownerId, documentId: document.id, tab },
+        documents,
+      ).catch(() => ({ ok: false, reason: 'unread' }) as const);
+      // Cancelled while it was written: nothing is compared.
+      if (runs.current !== asked) return;
+      const waiting = written.ok ? written.waiting : null;
+      void compareWith({
+        kind: 'Document',
+        name,
+        bytes: Promise.resolve(written.ok ? written.bytes : null),
+        ...(waiting
+          ? {
+              bake: async (password: string) => {
+                const baked = await documents.bake(waiting, password);
+                return baked.ok ? baked.bytes : null;
+              },
+            }
+          : {}),
+      });
+    },
+    [place, documents, compareWith],
+  );
+
+  const documentTabs = useCallback(
+    async (documentId: string) => {
+      const tabs = await readTabs(documentId);
+      return tabs && tabs.filter((tab) => combineDocumentKind(tab) === 'pdf');
+    },
+    [readTabs],
   );
 
   const close = useCallback(() => {
@@ -252,6 +367,25 @@ export function usePdfCompare({
 
   return {
     actions,
-    comparing: { asking, chooseFile, unlock, cancel: () => stop(null), shown, close },
+    comparing: {
+      asking,
+      chooseFile,
+      choosingDocument: place ? choosingDocument : null,
+      chooseDocument: setChoosingDocument,
+      documents: {
+        place: { ownerId: place?.ownerId ?? '', documentId: place?.documentId ?? '' },
+        documentTabs,
+        addDocument,
+      },
+      compareSigned: readStored ? compareSigned : null,
+      unlock,
+      cancel: () => {
+        runs.current += 1;
+        setChoosingDocument(false);
+        stop(null);
+      },
+      shown,
+      close,
+    },
   };
 }
