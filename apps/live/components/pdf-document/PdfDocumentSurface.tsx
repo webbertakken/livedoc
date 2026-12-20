@@ -846,6 +846,11 @@ export function PdfDocumentSurface({
     fileFields: fields.listing.read.fields,
     pageInView: viewer.page,
   });
+  // building-fields.md "Tab order and calculation order": By hand, from the Fields panel while building.
+  const fieldsListing = useMemo(
+    () => ({ ...fields.listing, reorder: fieldBuilding.reorder }),
+    [fields.listing, fieldBuilding.reorder],
+  );
   // building-fields.md "Arranging fields": Copy and paste of the fields built selected, in Editing.
   const fieldClipboard = usePdfFieldClipboard({
     live: ready,
@@ -1064,7 +1069,7 @@ export function PdfDocumentSurface({
                       onOpenPdf={(file) => openEmbeddedPdf(ownerId, home, file)}
                       embeddedFiles={embeddedFiles}
                       layerView={layerView}
-                      fields={fields.listing}
+                      fields={fieldsListing}
                       signatures={signatures}
                       verificationAdding={verificationAdding}
                       onViewVersion={version ? null : viewVersion}

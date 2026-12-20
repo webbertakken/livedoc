@@ -4,7 +4,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { useState, type KeyboardEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PageName, PdfLiveChanges } from '@livedoc/pdf-documents';
+import { PageName, PdfLiveChanges, type PageField } from '@livedoc/pdf-documents';
+import { pageField } from '@/lib/testing/page-field';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { INSERT_FIELD, PREPARE_FIELDS, SHOW_TAB_ORDER } from './pdf-menus';
@@ -18,7 +19,7 @@ const PAGES = [{ name: PageName.ofObject(4) }, { name: PageName.ofObject(9) }];
 const ROWS = 'tab-order-order-by-rows';
 const COLUMNS = 'tab-order-order-by-columns';
 
-function setUp() {
+function setUp(fileFields: readonly (readonly PageField[])[] = []) {
   const doc = PdfLiveChanges.load();
   const steps: string[] = [];
   const view = renderHook(() => {
@@ -37,7 +38,7 @@ function setUp() {
       offered: true,
       on,
       setOn,
-      fileFields: [],
+      fileFields,
       pageInView: 1,
     });
   });
@@ -100,5 +101,28 @@ describe('the tab order while building', () => {
     });
     expect(view.result.current.building!.numbered).toBe(false);
     expect(debugLog).toHaveBeenCalledWith('[pdf] tab-order-shown state=off');
+  });
+});
+
+// building-fields.md "Tab order and calculation order": By hand.
+describe('a field moved by hand', () => {
+  it('sets its page’s order by hand, one step of undo, offered only while building', () => {
+    const { doc, view, run, steps } = setUp([
+      [pageField({ name: 'a' }), pageField({ name: 'b' })],
+      [],
+    ]);
+    expect(view.result.current.reorder).toBeNull();
+    run(PREPARE_FIELDS);
+    const reorder = view.result.current.reorder!;
+    expect(reorder.can({ name: 'b', page: 0 }, 'up')).toBe(true);
+    expect(reorder.can({ name: 'a', page: 0 }, 'up')).toBe(false);
+    act(() => reorder.move({ name: 'b', page: 0 }, 'up'));
+    expect(PdfLiveChanges.pageTabs(doc)).toEqual(
+      new Map([[PAGES[0]!.name, { hand: ['b#0', 'a#0'] }]]),
+    );
+    expect(steps).toEqual([PAGES[0]!.name]);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] tab-order-set by=hand page=1');
+    // No Order by item is checked for an order by hand.
+    expect(view.result.current.actions[ROWS]!.checked).toBe(false);
   });
 });

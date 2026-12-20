@@ -375,3 +375,15 @@ describe('a page’s tab order set', () => {
     expect(PdfLiveChanges.pageTabs(doc).has('p:5')).toBe(false);
   });
 });
+
+describe('a page’s order by hand', () => {
+  it('is read with its order, and an order set after it takes its order away', () => {
+    const doc = PdfLiveChanges.load();
+    PdfChange.apply(doc, PdfChange.setPageTabs('p:4', null, { hand: ['a#0', 'b#0'] })!);
+    expect(PdfLiveChanges.pageTabs(doc)).toEqual(new Map([['p:4', { hand: ['a#0', 'b#0'] }]]));
+    const held = doc.getMap<Y.Map<unknown>>('pages').get('p:4')!.toJSON();
+    expect(PdfChange.setPageTabs('p:4', held, { hand: ['a#0', 'b#0'] })).toBeNull();
+    PdfChange.apply(doc, PdfChange.setPageTabs('p:4', held, 'rows')!);
+    expect(doc.getMap<Y.Map<unknown>>('pages').get('p:4')!.toJSON()).toEqual({ tabs: 'rows' });
+  });
+});

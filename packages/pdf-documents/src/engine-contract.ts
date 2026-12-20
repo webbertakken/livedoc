@@ -1,7 +1,7 @@
 // The one interface a PDF is read, drawn and written through (docs/specs/035-pdf-documents/security.md "The
 // boundary", opening.md "What is read", saving.md): the surface, the api and the CLI speak only this, never the
 // library beneath it. Every value that crosses it is typed and bounded; nothing of a file crosses as markup.
-import type { PdfTabOrderSet } from './field-tab-order';
+import type { PageTabs } from './field-tab-order';
 import type { FaceStyle, GlyphAnswer } from './box-faces';
 import type { LinkLook } from './link-look';
 import type { AddedTextBoxLook } from './added-text-box';
@@ -186,7 +186,7 @@ export type PagesToWrite = {
    */
   readonly builtFields?: ReadonlyMap<BuiltFieldId, BuiltField>;
   /** Each page's tab order set while fields are built: the fields read in it, the file shown left as it is. */
-  readonly tabs?: ReadonlyMap<PageName, PdfTabOrderSet>;
+  readonly tabs?: ReadonlyMap<PageName, PageTabs>;
 };
 
 /**

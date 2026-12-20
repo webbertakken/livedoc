@@ -36,7 +36,7 @@ import { usePdfFieldArrange, type PdfFieldPlacement } from './usePdfFieldArrange
 import { usePdfFieldCopies, type PdfFieldGrid } from './usePdfFieldCopies';
 import { usePdfFieldsAcrossPages, type PdfFieldsAcross } from './usePdfFieldsAcrossPages';
 import { usePdfFieldProperties, type PdfFieldProperties } from './usePdfFieldProperties';
-import { usePdfFieldTabOrder } from './usePdfFieldTabOrder';
+import { usePdfFieldTabOrder, type PdfFieldsReorder } from './usePdfFieldTabOrder';
 import { usePdfToolControl } from './usePdfToolControl';
 
 /** The single-key tool of the field tools (keyboard-shortcuts.md "Tools"): F, and ⇧F the next. */
@@ -143,6 +143,8 @@ export function usePdfFieldBuilding({
   grid: PdfFieldGrid;
   across: PdfFieldsAcross;
   clip: PdfFieldClipTarget;
+  // A field moved in its page's tab order by hand, from the Fields panel; null while not building.
+  reorder: PdfFieldsReorder | null;
   actions: OfficeActions;
   choices: OfficeChoices;
   onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
@@ -335,6 +337,8 @@ export function usePdfFieldBuilding({
     page: livePages?.[orderAt]?.name ?? null,
     index: orderAt,
     write,
+    pages: livePages ?? NO_PAGES,
+    fields: fileFields,
   });
   const arrange = usePdfFieldArrange({
     picked: building ? picked : FieldPicks.none,
@@ -450,6 +454,7 @@ export function usePdfFieldBuilding({
     grid: copies.grid,
     across: spread.across,
     clip,
+    reorder: tabOrder.reorder,
     actions,
     choices: control.choices,
     onKey,

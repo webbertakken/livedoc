@@ -731,5 +731,20 @@ test('a page’s tab order is set and shown', async ({ page, pageErrors }) => {
 
   const written = (await downloadedPdf(page)).toString('latin1');
   expect(written).toMatch(/\/Tabs\s*\/R/);
+
+  // By hand: the Fields panel moves Text 2 down, after Text 1.
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Fields' })
+    .click();
+  await page.getByRole('button', { name: 'Move Text 2 down' }).click();
+  await expect.poll(() => numberOf('Text 1')).toBe('1');
+  await expect.poll(() => numberOf('Text 2')).toBe('2');
+  await expect(page.getByRole('button', { name: 'Move Text 1 up' })).toBeDisabled();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-tab-order-by-hand.png'),
+    animations: 'disabled',
+  });
+  expect((await downloadedPdf(page)).toString('latin1')).not.toMatch(/\/Tabs\s*\/R/);
   expectNoPageErrors(pageErrors);
 });

@@ -17,7 +17,7 @@ import type { PageName } from '../page-name';
 import { PageContent } from '../page-content';
 import type { InsertedPage } from '../page-order';
 import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
-import { FieldTabOrder, PageTabOrders, type PdfTabOrderSet } from '../field-tab-order';
+import { FieldTabOrder, PageTabOrders, type PageTabs } from '../field-tab-order';
 import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
 import type { FileThread } from '../file-threads';
 import type { FieldValue } from '../field-value';
@@ -116,7 +116,7 @@ export function pdfEngineOver(
   // The fields built the file shown holds: a push button of them that is a picture field is said to be one.
   let builtShown: ReadonlyMap<BuiltFieldId, BuiltField> = new Map();
   // building-fields.md "Tab order and calculation order": each page's tab order set, by name, in place of its `Tabs`.
-  let tabsSet: ReadonlyMap<PageName, PdfTabOrderSet> = new Map();
+  let tabsSet: ReadonlyMap<PageName, PageTabs> = new Map();
   // The PDFs and pictures inserted and replaced pages take, by blob key, as handed in (organising-pages.md "Inserting").
   let insertFiles = new Map<string, Uint8Array>();
   // The order the pages were put in, where they were moved; the readers made later are put in it too.
@@ -259,6 +259,7 @@ export function pdfEngineOver(
     if (fields.length < 2) return fields;
     const name = pages[index]?.name;
     const set = name ? tabsSet.get(name) : undefined;
+    if (set && typeof set !== 'string') return FieldTabOrder.byHand(fields, set.hand);
     const tabs = set ? PageTabOrders.tabs(set) : ((await tabsRead())[storedIndex(index)] ?? null);
     return FieldTabOrder.sort(fields, FieldTabOrder.of(tabs));
   };

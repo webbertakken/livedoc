@@ -61,3 +61,19 @@ describe('a page’s tab order set', () => {
     expect(await names(0)).toEqual(['town', 'surname', 'given', 'ref']);
   });
 });
+
+// building-fields.md "Tab order and calculation order": By hand.
+describe('a page’s order by hand', () => {
+  it('answers the places it names first, in it, the rest after as declared', async () => {
+    const result = await engine.open(tabbedPdf());
+    opened(result);
+    if (!result.ok) return;
+    const order = result.pages.map(({ name }) => name);
+    await engine.arrangePages(
+      order,
+      {},
+      { tabs: new Map([[order[0]!, { hand: ['ref#0', 'town#0'] }]]) },
+    );
+    expect(await names(0)).toEqual(['ref', 'town', 'surname', 'given']);
+  });
+});

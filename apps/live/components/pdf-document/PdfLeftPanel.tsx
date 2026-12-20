@@ -172,7 +172,12 @@ export function PdfLeftPanel({
             </>
           ) : null}
           {open.id === FIELDS_PANEL.id ? (
-            <PdfFieldsPanel read={fields.read} filled={fields.filled} onGo={fields.onGo} />
+            <PdfFieldsPanel
+              read={fields.read}
+              filled={fields.filled}
+              onGo={fields.onGo}
+              reorder={fields.reorder}
+            />
           ) : null}
         </OfficePanel>
       ) : null}

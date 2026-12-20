@@ -5,7 +5,7 @@ import { PdfArray, PdfDict, PdfRef, PdfString, type PDF } from '@libpdf/core';
 import { PDF_MAX_FIELDS, PDF_MAX_TREE_DEPTH } from '../limits';
 
 /** A field's full name: its own name after each of its parents', read no deeper than a tree may go. */
-function fullNameOf(pdf: PDF, field: PdfDict): string | null {
+export function fullNameOf(pdf: PDF, field: PdfDict): string | null {
   const parts: string[] = [];
   let at: PdfDict | null = field;
   for (let depth = 0; at && depth < PDF_MAX_TREE_DEPTH; depth += 1) {

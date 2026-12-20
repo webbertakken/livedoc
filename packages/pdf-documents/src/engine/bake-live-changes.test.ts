@@ -3,6 +3,7 @@ import { PdfChange } from '../pdf-change';
 import { PdfLiveChanges } from '../live-changes';
 import { ObjectName, TextBoxEntry } from '../text-box-entry';
 import { markFaceFiles, objectsPdf, pageNamesOf, tabbedPdf, textPdf } from '../testing/fixtures';
+import { PdfArray, type PdfRef } from '@libpdf/core';
 import { tabsOf } from './tab-orders';
 import { openWriter } from './writer';
 import { bakeLiveChanges } from './bake-live-changes';
@@ -78,5 +79,31 @@ describe('a bake over a tab order set', () => {
     if (!baked.ok) throw new Error('the bake was refused');
     expect(baked).toMatchObject({ kind: 'addition' });
     expect(tabsOf((await openWriter(baked.bytes, null))!)).toEqual(['C', 'S']);
+  });
+});
+
+// building-fields.md "Tab order and calculation order": By hand.
+describe('a bake over an order by hand', () => {
+  it('writes the page’s widgets in it and takes its Tabs away', async () => {
+    const stored = tabbedPdf();
+    const [first] = await pageNamesOf(stored);
+    const doc = PdfLiveChanges.load();
+    PdfChange.apply(doc, PdfChange.setPageTabs(first!, null, { hand: ['ref#0', 'given#0'] })!);
+    const baked = await bakeLiveChanges({
+      stored,
+      liveChanges: PdfLiveChanges.encode(doc),
+      pictures: new Map(),
+      faces: null,
+    });
+    if (!baked.ok) throw new Error('the bake was refused');
+    const pdf = (await openWriter(baked.bytes, null))!;
+    expect(tabsOf(pdf)).toEqual([null, null]);
+    const annots = pdf.getPages()[0]!.dict.get('Annots') as PdfArray;
+    const numbers = Array.from(
+      { length: annots.length },
+      (_, at) => (annots.at(at) as PdfRef).objectNumber,
+    );
+    // town 5, surname 6, given 7, ref 8: ref and given first, the rest as declared.
+    expect(numbers).toEqual([8, 7, 5, 6]);
   });
 });

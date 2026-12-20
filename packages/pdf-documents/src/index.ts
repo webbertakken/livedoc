@@ -313,6 +313,8 @@ export {
   PageTabOrders,
   PDF_TAB_ORDERS_SET,
   type PdfTabOrder,
+  type PageTabs,
+  type PageTabsByHand,
   type PdfTabOrderSet,
 } from './field-tab-order';
 export * from './field-scripts';

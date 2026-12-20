@@ -5,10 +5,8 @@
 // asking its password; Add PDF files… and files dropped on the dialog; what it makes; that the files stay as they
 // are; Add a LiveDoc document… fills the dialog with the person's documents until one joins or Back; Combine reads "Combining…" while the document is made. What the list leaves out and what stops a combine are
 // alerts under the list; each change to the list is said politely, and focus stays with the row it moved.
-import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { lucideArrowDown, lucideArrowUp, lucideTrash2 } from '@livedoc/icons/lucide';
-import type { IconPrim } from '@livedoc/icons';
-import { Glyph, Prims, Tooltip } from '@livedoc/ui';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import {
   combinePlan,
@@ -17,14 +15,12 @@ import {
 } from '@/lib/pdf-document/pdf-combine-files';
 import type { PdfCombineFiles } from '@/lib/pdf-document/usePdfCombineFiles';
 import { PdfCombineDocumentChooser } from './PdfCombineDocumentChooser';
+import { PdfRowIconButton } from './PdfRowIconButton';
 
 const ACCEPT = 'application/pdf,.pdf';
 
 export const COMBINE_FIELD =
   'block h-field w-28 rounded-control border border-(--office-line) bg-transparent px-2 text-body text-(--office-ink) tabular-nums outline-none placeholder:text-(--office-muted) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 aria-invalid:border-(--office-error) pointer-coarse:h-11 pointer-coarse:text-base';
-
-const ICON_BUTTON =
-  'relative flex size-row touch-target-y shrink-0 items-center justify-center rounded-control text-(--office-icon) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 disabled:hover:bg-transparent';
 
 export const COMBINE_WORD_BUTTON =
   'touch-target-y inline-flex h-field shrink-0 cursor-pointer items-center rounded-control border border-(--office-line) px-3 text-body text-(--office-ink) outline-none hover:bg-(--office-hover) has-focus-visible:ring-2 has-focus-visible:ring-(--office-focus) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 pointer-coarse:h-11';
@@ -255,24 +251,24 @@ function CombineFileRow({
             />
           </span>
         ) : null}
-        <RowButton
+        <PdfRowIconButton
           label={PdfCombineFilesCopy.moveUp(row.name)}
           icon={lucideArrowUp}
-          control="up"
+          data="data-combine-up"
           disabled={busy || first}
           onPress={() => onMove(-1)}
         />
-        <RowButton
+        <PdfRowIconButton
           label={PdfCombineFilesCopy.moveDown(row.name)}
           icon={lucideArrowDown}
-          control="down"
+          data="data-combine-down"
           disabled={busy || last}
           onPress={() => onMove(1)}
         />
-        <RowButton
+        <PdfRowIconButton
           label={PdfCombineFilesCopy.remove(row.name)}
           icon={lucideTrash2}
-          control="remove"
+          data="data-combine-remove"
           disabled={busy}
           onPress={onRemove}
         />
@@ -321,36 +317,5 @@ function CombineFileRow({
         </div>
       ) : null}
     </li>
-  );
-}
-
-function RowButton({
-  label,
-  icon,
-  control,
-  disabled,
-  onPress,
-}: {
-  label: string;
-  icon: readonly IconPrim[];
-  control: 'up' | 'down' | 'remove';
-  disabled: boolean;
-  onPress: () => void;
-}): ReactNode {
-  return (
-    <Tooltip label={label}>
-      <button
-        type="button"
-        aria-label={label}
-        disabled={disabled}
-        onClick={onPress}
-        className={ICON_BUTTON}
-        {...{ [`data-combine-${control}`]: '' }}
-      >
-        <Glyph size={18} units={24}>
-          <Prims prims={icon} />
-        </Glyph>
-      </button>
-    </Tooltip>
   );
 }

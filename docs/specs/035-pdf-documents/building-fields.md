@@ -300,8 +300,8 @@ A selected field's properties show in the side panel, in tabs:
 
 ## Tab order and calculation order
 
-- **Tab order**: the Fields panel lists fields in order; drag a row to reorder, or choose **Order by rows**, **Order
-  by columns** or **Order by structure** for the page. ⇧N shows each field's number on the page.
+- **Tab order**: the Fields panel lists fields in order; move a row up or down to reorder, or choose **Order by
+  rows**, **Order by columns** or **Order by structure** for the page. ⇧N shows each field's number on the page.
 - **Calculation order**: Fields panel > More > Calculation order lists calculated fields; drag to reorder. A formula
   that reads a field calculated later in the order is flagged.
 - Both are the file's own entries, read and written.
@@ -312,6 +312,15 @@ A selected field's properties show in the side panel, in tabs:
 - The order set is the page's entry `tabs`, a live change every reader reads at once: the Fields panel, ⇥ and the
   numbers follow it. A bake writes it as the page's `Tabs`, `R`, `C` or `S`. Order by structure reads as the page
   declares its fields, as a page whose `Tabs` says `S` reads.
+- **By hand** `(default)`: while building, each row of the Fields panel's All list shows **Move up** and **Move
+  down**, and ⌥↑ and ⌥↓ on a focused row do the same: the field's places on its first page move before the places
+  of the field above it on that page, or after those of the field below. Each is one step of undo, dimmed at its
+  page's first or last field; a field never moves to another page.
+- An order by hand is the page's entry `tabs`, `hand`, with `order`: each place by its field's full name and its
+  number among that name's places on the page (`Total#0`). A place the order does not name follows those it names,
+  in the order the page declares them; a field renamed is such a place. No Order by item is checked.
+- A bake writes an order by hand as the page's widgets in its order, every other annotation where it stood, and
+  takes the page's `Tabs` away, so every reader reads them in the order declared.
 - **Show tab order** `(default)`: Format > Tab order ▸ Show tab order, and ⇧N, show each place's number in its page's
   tab order at its box's top right while building, from 1 on each page; again hides them. They are the eye's: the
   Fields panel says the order to a screen reader.
@@ -412,8 +421,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   apply while building only ([Keyboard shortcuts](keyboard-shortcuts.md#building-fields)).
 - The builder asks for each field's tooltip, since it becomes the field's accessible name for everyone who fills it
   after; "12 fields have no tooltip" stands in the Fields panel until answered.
-- A field's box, in building, is named with its type and name; reorder in the panel has **Move up** and **Move
-  down** beside dragging.
+- A field's box, in building, is named with its type and name; reorder in the panel is **Move up** and **Move
+  down**, ⌥↑ and ⌥↓ on a focused row.
 
 ## Telemetry and observability
 
