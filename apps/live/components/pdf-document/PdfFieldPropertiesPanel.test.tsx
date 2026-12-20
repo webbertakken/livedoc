@@ -5,7 +5,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { BuiltFields, PageName, type BuiltField } from '@livedoc/pdf-documents';
-import { JOIN_COPY, JOIN_QUESTION, KEEP_APART_COPY } from '@/lib/pdf-document/pdf-field-naming';
+import {
+  CHANGE_TYPE_COPY,
+  JOIN_COPY,
+  JOIN_QUESTION,
+  KEEP_APART_COPY,
+  KEEP_TYPE_COPY,
+  TYPE_KEPT_COPY,
+} from '@/lib/pdf-document/pdf-field-naming';
 import { NO_FIELD_COPY, type PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
 import { NO_TOOLTIP_COPY, PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
 
@@ -20,15 +27,28 @@ const FIELD: BuiltField = {
 
 function panel(
   field: BuiltField | null,
-  more: Partial<Pick<PdfFieldProperties, 'refused' | 'asking'>> = {},
+  more: Partial<Pick<PdfFieldProperties, 'refused' | 'asking' | 'askingType'>> = {},
+  shownTwice = false,
 ) {
   const props: PdfFieldProperties = {
     open: true,
     close: vi.fn(),
     focusNonce: 0,
-    field: field ? { id: 'n:a', field, general: BuiltFields.general(field) } : null,
+    field: field
+      ? {
+          id: 'n:a',
+          field,
+          general: BuiltFields.general(field),
+          types: BuiltFields.typesFor(field, null),
+          shownTwice,
+        }
+      : null,
     refused: null,
     asking: null,
+    askingType: null,
+    setType: vi.fn(),
+    changeType: vi.fn(),
+    keepType: vi.fn(),
     nameNonce: 0,
     setName: vi.fn(),
     join: vi.fn(),
@@ -48,9 +68,8 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(screen.getByText(NO_FIELD_COPY)).toBeTruthy();
   });
 
-  it('reads the type, and takes the name by Enter and by leaving, Escape putting it back', () => {
+  it('takes the name by Enter and by leaving, Escape putting it back', () => {
     const props = panel(FIELD);
-    expect(screen.getByText('Tick box')).toBeTruthy();
     const name = screen.getByLabelText<HTMLInputElement>('Name');
     fireEvent.change(name, { target: { value: 'Consent' } });
     fireEvent.keyDown(name, { key: 'Enter' });
@@ -76,6 +95,33 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(props.join).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: KEEP_APART_COPY }));
     expect(props.keepApart).toHaveBeenCalled();
+  });
+
+  it('offers the types of its family, and asks before changing one', () => {
+    const props = panel(FIELD, { askingType: 'radio' });
+    const type = screen.getByLabelText<HTMLSelectElement>('Type');
+    expect([...type.options].map(({ text }) => text)).toEqual(['Tick box', 'Radio button']);
+    fireEvent.change(type, { target: { value: 'radio' } });
+    expect(props.setType).toHaveBeenCalledWith('radio');
+    expect(screen.getByRole('group', { name: 'Make ‘Agree’ a radio button?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: CHANGE_TYPE_COPY }));
+    expect(props.changeType).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: KEEP_TYPE_COPY }));
+    expect(props.keepType).toHaveBeenCalled();
+  });
+
+  it('keeps the type of a field shown in two places, and says so', () => {
+    panel(FIELD, {}, true);
+    expect(screen.getByLabelText<HTMLSelectElement>('Type').disabled).toBe(true);
+    expect(screen.getByText(TYPE_KEPT_COPY)).toBeTruthy();
+  });
+
+  it('locks, dimming every other property', () => {
+    const props = panel({ ...FIELD, locked: true });
+    for (const label of ['Name', 'Type', 'Tooltip', 'Visibility', 'Read-only', 'Required'])
+      expect(screen.getByLabelText<HTMLInputElement>(label).disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText('Locked'));
+    expect(props.setGeneral).toHaveBeenCalledWith({ locked: false });
   });
 
   it('asks for a tooltip while there is none, and takes one typed', () => {

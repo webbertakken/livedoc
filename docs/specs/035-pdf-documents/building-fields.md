@@ -1,8 +1,8 @@
 # Building fields
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
-the file ([In the file](#in-the-file)); a field built here takes its General properties but its type and lock; the
-other tabs, arranging and orders follow.
+the file ([In the file](#in-the-file)); a field built here takes its General properties; the other tabs, arranging and
+orders follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -109,6 +109,19 @@ A selected field's properties show in the side panel, in tabs:
   on a box changes it on every box built with its name `(default)`. Visibility is each box's own.
 - A field renamed keeps its value: a value filled under its old name moves to its new one in the same step, where no
   other field holds the old name and the new one holds no value `(default)`.
+- **Type**: a field built here changes type within its family, asked first ("Make ‘Name’ a date field?", **Change
+  type** or **Keep**), one undo step `(default)`. The families are Text field, Date field, Dropdown and List; Tick box
+  and Radio button. A picture field, a button and a signature field keep theirs.
+- A type is offered only where it holds the value filled: a text value is held by a text or a date field, and by a
+  dropdown or a list only where one of the options it carries is that value; several options chosen by a list alone.
+  A tick box and a radio button carry their option, so each holds the other's value `(default)`.
+- A changed field keeps its name, place, box and General properties; a dropdown and a list carry each other's
+  options; a tick box and a radio button their option; any other type takes its own defaults
+  ([The field tools](#the-field-tools)) `(default)`.
+- A field shown in two places keeps its type: the list says "A field shown in two places keeps its type." `(default)`.
+- **Locked**: a check, off `(default)`. A locked field's other properties take no change until it is unlocked; the
+  panel dims them, and a change that reaches one anyway is refused (`pdf_field_locked`). It is deleted and moved as
+  any field. The lock is LiveDoc's own, kept in the live changes and not written into the file `(default)`.
 - **Tooltip**: up to `PDF_NAME_MAX_CHARS` characters; while empty the panel says "Add a tooltip. Screen readers read it
   as the field's name."
 - **Visibility**: Visible, Hidden, Visible but not printed, Hidden but printed; Visible `(default)`.
@@ -218,8 +231,8 @@ A selected field's properties show in the side panel, in tabs:
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
-- `[pdf] built-field-changed tab=general property=<name|tooltip|visibility|read-only|required> page=<n>` for each
-  property changed, `[pdf] built-field-joined page=<n>` for a name joining another field.
+- `[pdf] built-field-changed tab=general property=<name|type|locked|tooltip|visibility|read-only|required> page=<n>`
+  for each property changed, `[pdf] built-field-joined page=<n>` for a name joining another field.
 
 ## Errors
 

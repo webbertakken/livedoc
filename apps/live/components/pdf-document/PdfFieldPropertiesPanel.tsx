@@ -1,9 +1,10 @@
 'use client';
 
 // A built field's properties (docs/specs/035-pdf-documents/building-fields.md "Properties"): the side panel Field on
-// the right, following the selected field built here. General reads its type, then its name and tooltip, each taken
-// by Enter or by leaving it and put back by Escape; a name refused says why, and a name of another field of its type
-// asks "Use the same field in both places?"; then its visibility, read-only and required, each applied at once.
+// the right, following the selected field built here. General reads its name, taken by Enter or by leaving it and put
+// back by Escape, a name refused saying why and a name of another field of its type asking "Use the same field in
+// both places?"; its type, within its family, asked first; Locked, which dims the rest; its tooltip as the name; then
+// its visibility, read-only and required, each applied at once.
 import { useId, useState } from 'react';
 import {
   BUILT_FIELD_VISIBILITIES,
@@ -27,7 +28,15 @@ import {
   clampPanelWidth,
   type OfficePanelSpec,
 } from '@/lib/office/office-panels';
-import { JOIN_COPY, JOIN_QUESTION, KEEP_APART_COPY } from '@/lib/pdf-document/pdf-field-naming';
+import {
+  CHANGE_TYPE_COPY,
+  JOIN_COPY,
+  JOIN_QUESTION,
+  KEEP_APART_COPY,
+  KEEP_TYPE_COPY,
+  TYPE_KEPT_COPY,
+  typeQuestion,
+} from '@/lib/pdf-document/pdf-field-naming';
 import { FIELD_TOOL_LABELS } from '@/lib/pdf-document/pdf-field-tools';
 import { FIELD_PROPERTIES } from '@/lib/pdf-document/pdf-menus';
 import { NO_FIELD_COPY, type PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
@@ -55,12 +64,42 @@ const VISIBILITIES = BUILT_FIELD_VISIBILITIES.map(
 const BUTTON =
   'touch-target relative h-row rounded-full border border-(--office-line) px-3 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
+/** A question the panel asks of a change, with its two answers. */
+function Question({
+  question,
+  yes,
+  no,
+}: {
+  question: string;
+  yes: readonly [string, () => void];
+  no: readonly [string, () => void];
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={question}
+      className="flex flex-col gap-2 rounded-control border border-(--office-line) p-2"
+    >
+      <p className="text-body text-(--office-ink)">{question}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={BUTTON} onClick={yes[1]}>
+          {yes[0]}
+        </button>
+        <button type="button" className={BUTTON} onClick={no[1]}>
+          {no[0]}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** A text taken by Enter or by leaving its field; Escape puts back what it shows. */
 function PanelTextField({
   label,
   shown,
   most,
   start = false,
+  disabled = false,
   problem,
   note,
   onTake,
@@ -69,6 +108,7 @@ function PanelTextField({
   shown: string;
   most: number;
   start?: boolean;
+  disabled?: boolean;
   // Why what was typed was refused, said under it; null where it was not.
   problem: string | null;
   // What is said under it while there is no problem.
@@ -89,6 +129,7 @@ function PanelTextField({
         className={`${OFFICE_PANEL_CONTROL} w-full`}
         value={typed}
         maxLength={most}
+        disabled={disabled}
         aria-invalid={problem !== null}
         aria-describedby={said ? `${id}-said` : undefined}
         onChange={(event) => setTyped(event.target.value)}
@@ -120,6 +161,7 @@ function PanelTextField({
 export function PdfFieldPropertiesPanel({ properties }: { properties: PdfFieldProperties }) {
   const [width, setWidth] = useState<number>(OFFICE_PANEL_WIDTH.initial);
   const { field: selected, setGeneral } = properties;
+  const locked = selected?.general.locked ?? false;
   return (
     <OfficePanel
       spec={FIELD_PROPERTIES_PANEL}
@@ -131,12 +173,7 @@ export function PdfFieldPropertiesPanel({ properties }: { properties: PdfFieldPr
       {selected ? (
         <div data-pdf-field-properties={selected.id} className="flex flex-col gap-4 px-2 pt-1">
           <h3 className="text-panel-title text-(--office-ink)">General</h3>
-          <dl className="flex flex-col">
-            <dt className={PANEL_LABEL}>Type</dt>
-            <dd className="text-body text-(--office-muted)">
-              {FIELD_TOOL_LABELS[selected.field.type]}
-            </dd>
-          </dl>
+
           {/* A new name from anyone, Keep apart, or another field starts the field afresh. */}
           <PanelTextField
             key={`name ${selected.id} ${selected.field.name} ${properties.nameNonce}`}
@@ -144,31 +181,51 @@ export function PdfFieldPropertiesPanel({ properties }: { properties: PdfFieldPr
             shown={selected.field.name}
             most={PDF_FIELD_NAME_MAX_CHARS}
             start
+            disabled={locked}
             problem={properties.refused}
             onTake={properties.setName}
           />
           {properties.asking !== null ? (
-            <div
-              role="group"
-              aria-label={JOIN_QUESTION}
-              className="flex flex-col gap-2 rounded-control border border-(--office-line) p-2"
-            >
-              <p className="text-body text-(--office-ink)">{JOIN_QUESTION}</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={BUTTON} onClick={properties.join}>
-                  {JOIN_COPY}
-                </button>
-                <button type="button" className={BUTTON} onClick={properties.keepApart}>
-                  {KEEP_APART_COPY}
-                </button>
-              </div>
-            </div>
+            <Question
+              question={JOIN_QUESTION}
+              yes={[JOIN_COPY, properties.join]}
+              no={[KEEP_APART_COPY, properties.keepApart]}
+            />
           ) : null}
+          <div className="flex flex-col">
+            <PanelListField
+              label="Type"
+              value={selected.field.type}
+              options={selected.types.map((type) => [type, FIELD_TOOL_LABELS[type]] as const)}
+              disabled={locked || selected.shownTwice || selected.types.length === 1}
+              onChoose={properties.setType}
+            />
+            {selected.shownTwice ? (
+              <p className="mt-1 text-supporting text-(--office-muted)">{TYPE_KEPT_COPY}</p>
+            ) : null}
+          </div>
+          {properties.askingType !== null ? (
+            <Question
+              question={typeQuestion(selected.field.name, properties.askingType)}
+              yes={[CHANGE_TYPE_COPY, properties.changeType]}
+              no={[KEEP_TYPE_COPY, properties.keepType]}
+            />
+          ) : null}
+          <label className={PANEL_CHECK_ROW}>
+            <input
+              type="checkbox"
+              className={PANEL_CHECK}
+              checked={locked}
+              onChange={(event) => setGeneral({ locked: event.target.checked })}
+            />
+            Locked
+          </label>
           <PanelTextField
             key={`tooltip ${selected.id} ${selected.general.tooltip}`}
             label="Tooltip"
             shown={selected.general.tooltip}
             most={PDF_NAME_MAX_CHARS}
+            disabled={locked}
             problem={null}
             note={selected.general.tooltip === '' ? NO_TOOLTIP_COPY : null}
             onTake={(tooltip) => {
@@ -179,6 +236,7 @@ export function PdfFieldPropertiesPanel({ properties }: { properties: PdfFieldPr
             label="Visibility"
             value={selected.general.visibility}
             options={VISIBILITIES}
+            disabled={locked}
             onChoose={(visibility) => setGeneral({ visibility })}
           />
           <div className="flex flex-col">
@@ -187,6 +245,7 @@ export function PdfFieldPropertiesPanel({ properties }: { properties: PdfFieldPr
                 type="checkbox"
                 className={PANEL_CHECK}
                 checked={selected.general.readOnly}
+                disabled={locked}
                 onChange={(event) => setGeneral({ readOnly: event.target.checked })}
               />
               Read-only
@@ -196,6 +255,7 @@ export function PdfFieldPropertiesPanel({ properties }: { properties: PdfFieldPr
                 type="checkbox"
                 className={PANEL_CHECK}
                 checked={selected.general.required}
+                disabled={locked}
                 onChange={(event) => setGeneral({ required: event.target.checked })}
               />
               Required

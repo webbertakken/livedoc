@@ -137,12 +137,14 @@ describe('a built field’s General properties', () => {
       visibility: 'visible',
       readOnly: false,
       required: false,
+      locked: false,
     });
     expect(BuiltFields.general(general)).toEqual({
       tooltip: 'Your full name',
       visibility: 'print-only',
       readOnly: true,
       required: true,
+      locked: false,
     });
   });
 
@@ -155,6 +157,7 @@ describe('a built field’s General properties', () => {
       { ...text, visibility: 'faint' },
       { ...text, readOnly: false },
       { ...text, required: 'yes' },
+      { ...text, locked: false },
     ])
       expect(BuiltFields.parse(wrong)).toBeNull();
   });
@@ -193,6 +196,64 @@ describe('a built field’s General properties', () => {
       tooltip: 'Name',
       required: true,
     });
+  });
+});
+
+// building-fields.md "Properties": Type, within its family where it holds the value filled; what a changed one keeps.
+describe('a built field’s type', () => {
+  const list: BuiltField = { ...text, type: 'list', options: ['Red', 'Blue'] };
+  const tick: BuiltField = { ...text, type: 'tick-box', option: 'Agreed' };
+
+  it('is offered within its family, its own first, or its own alone', () => {
+    expect(BuiltFields.typesFor(text, null)).toEqual(['text', 'date', 'dropdown', 'list']);
+    expect(BuiltFields.typesFor(tick, null)).toEqual(['tick-box', 'radio']);
+    expect(BuiltFields.typesFor({ ...text, type: 'signature' }, null)).toEqual(['signature']);
+  });
+
+  it('is offered only where it holds the value filled', () => {
+    expect(BuiltFields.typesFor(text, 'Ada')).toEqual(['text', 'date']);
+    expect(BuiltFields.typesFor(list, 'Red')).toEqual(['list', 'text', 'date', 'dropdown']);
+    expect(BuiltFields.typesFor(list, 'Green')).toEqual(['list', 'text', 'date']);
+    expect(BuiltFields.typesFor(list, ['Red', 'Blue'])).toEqual(['list']);
+    expect(BuiltFields.typesFor(tick, 'Agreed')).toEqual(['tick-box', 'radio']);
+  });
+
+  it('keeps its name, place, box and General, carrying options and option within the family', () => {
+    const general = { tooltip: 'Colour', required: true, locked: true } as const;
+    expect(BuiltFields.retyped({ ...list, ...general }, 'dropdown')).toEqual({
+      ...list,
+      ...general,
+      type: 'dropdown',
+    });
+    expect(BuiltFields.retyped(tick, 'radio')).toEqual({ ...tick, type: 'radio' });
+    expect(BuiltFields.retyped(text, 'list')).toEqual({
+      ...text,
+      type: 'list',
+      options: BUILT_FIELD_OPTIONS,
+    });
+    expect(BuiltFields.retyped(list, 'date')).toEqual({ ...text, type: 'date' });
+  });
+});
+
+// building-fields.md "Properties": Locked; live-editing-and-storage.md "The layout": refused with pdf_field_locked.
+describe('a locked built field', () => {
+  it('takes no change but to its lock, nor a type, and is still deleted', () => {
+    const doc = new Y.Doc();
+    PdfChangeset.apply(doc, [PdfChange.builtField('n:a', { ...text, locked: true })]);
+    const refused = (change: PdfChange) =>
+      expect(PdfChangeset.apply(doc, [change])).toMatchObject({
+        ok: false,
+        refusal: 'pdf_field_locked',
+      });
+    refused(PdfChange.changeBuiltField('n:a', { set: { tooltip: 'x' }, unset: [] })!);
+    refused(PdfChange.changeBuiltField('n:a', { set: { locked: true }, unset: ['required'] })!);
+    refused(PdfChange.builtField('n:a', { ...text, type: 'date' }));
+    expect(
+      PdfChangeset.apply(doc, [PdfChange.changeBuiltField('n:a', { set: {}, unset: ['locked'] })!])
+        .ok,
+    ).toBe(true);
+    PdfChangeset.apply(doc, [PdfChange.builtField('n:a', { ...text, locked: true })]);
+    expect(PdfChangeset.apply(doc, [PdfChange.removeBuiltField('n:a')]).ok).toBe(true);
   });
 });
 

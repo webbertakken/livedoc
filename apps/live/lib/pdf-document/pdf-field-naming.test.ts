@@ -8,7 +8,9 @@ import {
   checkName,
   fileOwnFields,
   isBuiltShown,
+  isShownTwice,
   takenCopy,
+  typeQuestion,
 } from './pdf-field-naming';
 
 const page = PageName.ofObject(4);
@@ -86,5 +88,17 @@ describe('the file’s own fields', () => {
     ]);
     expect(fileOwnFields(null, [], built)).toEqual([]);
     expect(isBuiltShown(read[0]![0]!, [box('Text 1')])).toBe(true);
+  });
+});
+
+describe('a type changed', () => {
+  it('is asked of a field by its name and the type', () => {
+    expect(typeQuestion('Name', 'date')).toBe('Make ‘Name’ a date field?');
+  });
+
+  it('is kept by a field shown in two places, built or the file’s', () => {
+    expect(isShownTwice('n:a', built, fileOwn)).toBe(false);
+    expect(isShownTwice('n:a', new Map([...built, ['n:z', box('Text 1')]]), fileOwn)).toBe(true);
+    expect(isShownTwice('n:a', built, [{ name: 'Text 1', type: 'text' }])).toBe(true);
   });
 });
