@@ -30,6 +30,7 @@ import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement'
 import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { usePdfReduce } from '@/lib/pdf-document/usePdfReduce';
+import { usePdfCompare } from '@/lib/pdf-document/usePdfCompare';
 import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
 import { usePdfInitialView } from '@/lib/pdf-document/usePdfInitialView';
 import { usePdfBookmarkChanging } from '@/lib/pdf-document/usePdfBookmarkChanging';
@@ -164,6 +165,8 @@ import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
 import { PdfReduceDialog } from './PdfReduceDialog';
+import { PdfCompareDialog } from './PdfCompareDialog';
+import { PdfCompareView } from './PdfCompareView';
 import { PdfHeadingsDialog } from './PdfHeadingsDialog';
 import { PdfHeaderFooterDialogs } from './PdfHeaderFooterDialogs';
 import { PdfWatermarkDialogs } from './PdfWatermarkDialogs';
@@ -488,6 +491,21 @@ export function PdfDocumentSurface({
     (signature: FileSignature) => void openSignedVersion(signature),
     [openSignedVersion],
   );
+  // document-tools.md "Comparing": this PDF now, its bake, with another, over the whole window.
+  const compareNow = useMemo(
+    () =>
+      ready && readStored
+        ? {
+            engine: ready.engine,
+            doc: ready.binding.doc,
+            documentName,
+            readStored,
+            readPicture: readStampPicture,
+          }
+        : null,
+    [ready, readStored, documentName, readStampPicture],
+  );
+  const compare = usePdfCompare({ now: compareNow, startEngine: deps.startEngine });
   const download = usePdfDownload({
     engine: ready?.engine ?? null,
     doc: ready?.binding.doc ?? null,
@@ -946,6 +964,7 @@ export function PdfDocumentSurface({
     documentTools: {
       ...documentProperties.actions,
       ...reduce.actions,
+      ...compare.actions,
       ...bookmarks.actions,
       ...headings.actions,
       ...headerFooters.actions,
@@ -1316,6 +1335,8 @@ export function PdfDocumentSurface({
         warning={home === 'room' ? FLATTEN_WARNING : FLATTEN_WARNING_HERE}
       />
       <PdfReduceDialog reducing={reduce.reducing} readSize={documentProperties.readSize} />
+      <PdfCompareDialog comparing={compare.comparing} />
+      <PdfCompareView comparing={compare.comparing} />
       <PdfSignedVersionView shown={signedVersion.shown} onBack={signedVersion.close}>
         {(shown) => (
           <PdfDocumentSurface

@@ -1574,6 +1574,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Opened|Read': 'A PDF document opened, its pages read as they came.',
   'Pdf|Opened|SignedVersion':
     'Someone viewed a PDF’s signed version from its signature’s row: the file as it stood when it was signed, read only.',
+  'Pdf|Opened|Compare.File':
+    'Someone compared a PDF document now with a PDF file from their computer, with Tools > Compare, side by side.',
   'Pdf|Opened|OrganiseView':
     'Someone opened the organise view of a PDF document in Editing: its pages as a grid of thumbnails, to select and organise.',
   'Pdf|Opened|PasswordGiven': 'A protected PDF document opened with the password someone gave it.',

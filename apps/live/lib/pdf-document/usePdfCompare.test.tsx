@@ -1,0 +1,176 @@
+// @vitest-environment jsdom
+// docs/specs/035-pdf-documents/document-tools.md "Choosing what to compare": Compare opens the dialog; a PDF file
+// chosen is the left side and this PDF now, its bake, the right, each in an engine of its own; a protected one asks
+// its password; too different or unreadable is said in the dialog; the view opens counted; closing ends both engines.
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PdfComparison } from '@livedoc/pdf-documents';
+import { track } from '@/lib/telemetry';
+import { bakeForDownload } from './download-pdf';
+import { PDF_COMPARE_COPY } from './pdf-compare';
+import { COMPARE } from './pdf-menus';
+import { usePdfCompare, type CompareEngineClient, type CompareNow } from './usePdfCompare';
+
+vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
+vi.mock('./download-pdf', async (actual) => ({
+  ...(await actual<typeof import('./download-pdf')>()),
+  bakeForDownload: vi.fn(),
+}));
+
+const NOW = { documentName: 'Contract' } as unknown as CompareNow;
+const SAME: PdfComparison = {
+  ok: true,
+  rows: [{ kind: 'matched', left: 0, right: 0 }],
+  differences: [],
+};
+
+type FakeEngine = CompareEngineClient & {
+  [K in 'open' | 'unlock' | 'compareTexts' | 'terminate']: ReturnType<typeof vi.fn>;
+};
+
+function fakeEngine(): FakeEngine {
+  return {
+    open: vi.fn(async () => ({ ok: true, pages: [{ width: 612, height: 792 }], document: {} })),
+    unlock: vi.fn(async () => ({ ok: true, pages: [{ width: 612, height: 792 }], document: {} })),
+    pageText: vi.fn(async () => ({ text: 'words' })),
+    compareTexts: vi.fn(async () => SAME),
+    drawPage: vi.fn(),
+    drawTile: vi.fn(),
+    close: vi.fn(),
+    terminate: vi.fn(),
+  } as unknown as FakeEngine;
+}
+
+function comparing(now: CompareNow | null = NOW) {
+  const engines: FakeEngine[] = [];
+  const startEngine = vi.fn(() => {
+    const engine = fakeEngine();
+    engines.push(engine);
+    return engine;
+  });
+  const { result } = renderHook(() => usePdfCompare({ now, startEngine }));
+  const open = () => act(() => result.current.actions[COMPARE]!.run());
+  const choose = () =>
+    act(() =>
+      result.current.comparing.chooseFile([new File([new Uint8Array([1])], 'Contract v1.pdf')]),
+    );
+  return { result, engines, open, choose, startEngine };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(bakeForDownload).mockResolvedValue({
+    ok: true,
+    kind: 'unchanged',
+    bytes: new Uint8Array([2]),
+    fileName: 'Contract.pdf',
+  });
+});
+
+describe('usePdfCompare', () => {
+  it('offers Compare only once this PDF is open', () => {
+    expect(Object.keys(comparing().result.current.actions)).toEqual([COMPARE]);
+    expect(comparing(null).result.current.actions).toEqual({});
+  });
+
+  it('opens the dialog, then compares a file chosen with this PDF now, and opens the view counted', async () => {
+    const { result, engines, open, choose } = comparing();
+    open();
+    expect(result.current.comparing.asking).toEqual({ step: 'choosing', problem: null });
+    choose();
+    expect(result.current.comparing.asking).toEqual({ step: 'comparing' });
+    await waitFor(() => expect(result.current.comparing.shown).not.toBeNull());
+    const [left, right] = engines;
+    expect(left!.open).toHaveBeenCalledWith(new Uint8Array([1]));
+    expect(right!.open).toHaveBeenCalledWith(new Uint8Array([2]));
+    expect(right!.compareTexts).toHaveBeenCalledWith(['words'], ['words']);
+    expect(result.current.comparing.asking).toBeNull();
+    expect(result.current.comparing.shown).toMatchObject({
+      line: 'Contract v1.pdf with this PDF now',
+      summary: PDF_COMPARE_COPY.none,
+      cut: false,
+    });
+    expect(track).toHaveBeenCalledWith('Pdf', 'Opened', 'Compare.File');
+    act(() => result.current.comparing.close());
+    expect(result.current.comparing.shown).toBeNull();
+    expect(left!.terminate).toHaveBeenCalled();
+    expect(right!.terminate).toHaveBeenCalled();
+  });
+
+  it('asks a protected side’s password, again where it was wrong, then compares', async () => {
+    const { result, engines, open, choose } = comparing();
+    open();
+    choose();
+    vi.mocked(engines[0]!.open).mockResolvedValueOnce({ ok: false, needsPassword: true });
+    await waitFor(() =>
+      expect(result.current.comparing.asking).toEqual({
+        step: 'password',
+        side: 'left',
+        name: 'Contract v1.pdf',
+        wrong: false,
+      }),
+    );
+    engines[0]!.unlock.mockResolvedValueOnce({ ok: false, needsPassword: true, wrong: true });
+    act(() => result.current.comparing.unlock('nope'));
+    await waitFor(() =>
+      expect(result.current.comparing.asking).toMatchObject({ step: 'password', wrong: true }),
+    );
+    act(() => result.current.comparing.unlock('right'));
+    await waitFor(() => expect(result.current.comparing.shown).not.toBeNull());
+    expect(engines[0]!.unlock).toHaveBeenLastCalledWith('right');
+  });
+
+  it('says PDFs too different to compare, in the dialog', async () => {
+    const { result, engines, open, choose } = comparing();
+    open();
+    choose();
+    engines[1]!.compareTexts.mockResolvedValueOnce({ ok: false, matched: 0, pages: 1 });
+    await waitFor(() =>
+      expect(result.current.comparing.asking).toEqual({
+        step: 'choosing',
+        problem: PDF_COMPARE_COPY.tooDifferent,
+      }),
+    );
+    expect(result.current.comparing.shown).toBeNull();
+    expect(engines[0]!.terminate).toHaveBeenCalled();
+  });
+
+  it('says a side that cannot be read, or this PDF that cannot be baked', async () => {
+    const unread = comparing();
+    unread.open();
+    unread.choose();
+    unread.engines[0]!.open.mockResolvedValueOnce({ ok: false, refusal: 'pdf_damaged' });
+    await waitFor(() =>
+      expect(unread.result.current.comparing.asking).toEqual({
+        step: 'choosing',
+        problem: PDF_COMPARE_COPY.unreadable,
+      }),
+    );
+    vi.mocked(bakeForDownload).mockResolvedValueOnce({ ok: false, refusal: 'unreadable' });
+    const unbaked = comparing();
+    unbaked.open();
+    unbaked.choose();
+    await waitFor(() =>
+      expect(unbaked.result.current.comparing.asking).toMatchObject({
+        problem: PDF_COMPARE_COPY.unreadable,
+      }),
+    );
+  });
+
+  it('never shows a comparison cancelled meanwhile', async () => {
+    const { result, engines, open, choose } = comparing();
+    open();
+    let answer: (compared: PdfComparison) => void = () => {};
+    choose();
+    engines[1]!.compareTexts.mockReturnValueOnce(
+      new Promise<PdfComparison>((resolve) => (answer = resolve)),
+    );
+    await waitFor(() => expect(engines[1]!.compareTexts).toHaveBeenCalled());
+    act(() => result.current.comparing.cancel());
+    expect(result.current.comparing.asking).toBeNull();
+    await act(async () => answer(SAME));
+    expect(result.current.comparing.shown).toBeNull();
+    expect(engines[1]!.terminate).toHaveBeenCalled();
+  });
+});

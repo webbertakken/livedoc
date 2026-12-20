@@ -1867,3 +1867,46 @@ export async function wholeFontPdf(): Promise<Uint8Array<ArrayBuffer>> {
   page.drawText(WHOLE_FONT_TEXT, { x: 72, y: 700, size: 14, font: lora });
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }
+
+// A contract's pages, as Compare's fixtures write them: a few lines each, alike enough to read as one document.
+const CONTRACT_PAGES: readonly (readonly string[])[] = [
+  [
+    'Supply agreement between Acme Ltd and Globex plc.',
+    'The buyer pays within thirty days of delivery.',
+  ],
+  [
+    'Deliveries arrive at the buyer\u2019s warehouse in Leeds.',
+    'Each delivery carries a signed note.',
+  ],
+  ['Either party may end this agreement with notice.', 'Notices are written and sent by post.'],
+];
+
+async function contractPdf(
+  pages: readonly (readonly string[])[],
+): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  for (const lines of pages) {
+    const page = pdf.addPage({ width: 612, height: 792 });
+    lines.forEach((line, at) => page.drawText(line, { x: 72, y: 720 - at * 24, size: 12 }));
+  }
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * Two versions of a contract for Compare (document-tools.md "Comparing"): `before` of three pages, and `after` with
+ * "thirty" replaced by "sixty" on its first page and a page inserted after it.
+ */
+export async function comparePdfs(): Promise<{
+  before: Uint8Array<ArrayBuffer>;
+  after: Uint8Array<ArrayBuffer>;
+}> {
+  const [first, ...rest] = CONTRACT_PAGES;
+  return {
+    before: await contractPdf(CONTRACT_PAGES),
+    after: await contractPdf([
+      [first![0]!, first![1]!.replace('thirty', 'sixty')],
+      ['Prices are fixed for the first year.', 'They rise with inflation after it.'],
+      ...rest,
+    ]),
+  };
+}

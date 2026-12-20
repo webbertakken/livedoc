@@ -2,7 +2,7 @@
 // reader reads, and logs `[pdf] compare`.
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PdfEngine } from '../engine-contract';
-import { readerWasm, textPdf } from '../testing/fixtures';
+import { comparePdfs, readerWasm, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 
 let engine: PdfEngine;
@@ -29,6 +29,18 @@ describe('compareTexts', () => {
       differences: [{ kind: 'removed', left: 2 }],
     });
     expect(logged.at(-1)).toMatch(/^\[pdf\] compare pages=3 differences=1 ms=\d+$/u);
+  });
+
+  it('finds a word replaced and a page inserted between two versions', async () => {
+    const { before, after } = await comparePdfs();
+    const compared = await engine.compareTexts(await textsOf(before), await textsOf(after));
+    expect(compared).toMatchObject({
+      ok: true,
+      differences: [
+        { kind: 'replaced', left: 0, right: 0, leftWords: 'thirty', rightWords: 'sixty' },
+        { kind: 'added', right: 1 },
+      ],
+    });
   });
 
   it('logs PDFs too different to compare', async () => {

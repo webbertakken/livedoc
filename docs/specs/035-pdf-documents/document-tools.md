@@ -4,7 +4,9 @@
 [A set](#a-set) says, [Flattening](#flattening), Properties' [Description](#description) with its
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
 and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced, Smallest and Advanced presets, and
-[Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
+[Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings), and
+[Comparing](#comparing) this PDF now with a PDF file, its text so far: pages matched, word differences, the summary,
+the list, Next and Previous.
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -758,7 +760,7 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 
 - **Tools > Compare** opens a dialog, "Compare" `(default)`: "Compare this PDF with", and two choices, **A PDF
   document…** (the documents Insert pages' **From a LiveDoc document…** lists, this one left out, their PDF tabs
-  only) and **A PDF file…** (the computer's file picker, PDF files); **Cancel** closes it.
+  only) and **A PDF file…** (the computer's file picker, PDF files, or one dropped on the dialog); its × closes it.
 - **A signed version** is compared from its row in the Signatures panel: **Compare with now**, beside View signed
   version, on every row that offers that.
 - **Versions** are compared from version history once it is built
@@ -771,7 +773,7 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
   says "That PDF couldn't be read." and opens nothing.
 - **A side past `PDF_COMPARE_MAX_PAGES` pages** is compared up to it, and the summary says "Pages after 2,000 are not
   compared." `(default)`; a page range comes later.
-- While both are read and compared, the dialog reads "Comparing…" and waits; **Cancel** stops it `(default)`.
+- While both are read and compared, the dialog reads "Comparing…" and waits; its × stops it `(default)`.
 
 ### The compare view
 

@@ -2475,6 +2475,15 @@ export const PDF_SIGNED_VERSIONS_OPENED = chart(
   { types: ['SignedVersion'], rising: 'neutral' },
 );
 
+// document-tools.md "Comparing": Tools > Compare's view opened, by what this PDF was compared with.
+export const PDF_COMPARED = chart(
+  'Pdf',
+  'Opened',
+  'PDFs Compared',
+  'A PDF document compared with another PDF with Tools > Compare, by what it was compared with.',
+  { types: ['Compare.File'], rising: 'neutral' },
+);
+
 export const PDF_CUSTOM_STAMPS_DELETED = chart(
   'Pdf',
   'Deleted',
