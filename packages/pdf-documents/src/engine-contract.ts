@@ -45,6 +45,7 @@ import type { TextLook } from './text-look';
 import type { PageTextBoxes } from './text-boxes';
 import type { PageClaims } from './text-box-grouping';
 import type { PdfPermissions } from './permissions';
+import type { ReduceSettings } from './reduce-settings';
 
 /** A named reason a PDF is not opened (opening.md "Refusals"). */
 export type PdfRefusal =
@@ -349,6 +350,23 @@ export type Flattened = {
   readonly fields: number;
   /** The ids of the marks that left the file, as the reader names them: drawn, or removed as hidden or replies. */
   readonly markIds: readonly string[];
+};
+
+/** A file rewritten smaller, with how many duplicate pictures and font files it made one, and pictures it rewrote. */
+export type Reduced = {
+  readonly bytes: Uint8Array<ArrayBuffer>;
+  readonly duplicates: number;
+  readonly pictures: number;
+  /** What Smallest took away: thumbnails, other programs' private data, unused named destinations. */
+  readonly thumbnails: number;
+  readonly private: number;
+  readonly destinations: number;
+  /** Fonts embedded whole that Smallest cut to the glyphs shown. */
+  readonly fonts: number;
+  /** Fonts every reader has that are no longer embedded. */
+  readonly unembedded: number;
+  /** What Advanced took away that the file held. */
+  readonly removed: readonly ('bookmarks' | 'embeddedFiles' | 'scripts' | 'tags')[];
 };
 
 /** A text box typed in (editing-text.md "Typing"): its page, its fragments a line as it was read, and its words now. */
@@ -763,6 +781,11 @@ export type PdfEngine = {
     target: FlattenTarget,
     options?: FlattenOptions,
   ): Promise<Flattened | null>;
+  /**
+   * `bytes` (a bake of the open file) rewritten as `settings` ask, as a new file; null where it cannot be read or
+   * written (document-tools.md "Reducing file size"). Whether it is smaller is the caller's to judge.
+   */
+  reduceSize(bytes: Uint8Array, settings: ReduceSettings): Promise<Reduced | null>;
   /**
    * The comments of `bytes` (a bake of the open file) as a comments file in `format` for the PDF `pdfName`: the
    * marks named in `marks` with their threads, every one where it is null; null where it cannot be read

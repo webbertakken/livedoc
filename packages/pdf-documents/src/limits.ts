@@ -624,3 +624,22 @@ export const PDF_WATERMARK_MAX_NAME_CHARS = 255;
 export const PDF_WATERMARK_MAX_FITTED_SIZE_PT = 720;
 /** (default) A new background's colour: a light grey that shows on white paper (document-tools.md "A background"). */
 export const PDF_BACKGROUND_DEFAULT_COLOUR = '#f2f2f2';
+
+/** (default) Balanced's picture resolution, as the preset names it (document-tools.md "Balanced, in the file"). 72 to 300. */
+export const PDF_REDUCE_BALANCED_DPI = 150;
+/** (default) How far above the resolution a picture is downsampled: Acrobat's presets' own. 1 to 2. */
+export const PDF_REDUCE_DOWNSAMPLE_RATIO = 1.5;
+/** (default) JPEG quality, of 100, for high quality. 70 to 95. */
+export const PDF_REDUCE_JPEG_HIGH = 85;
+/** (default) Smallest's picture resolution, as the preset names it (document-tools.md "Smallest, in the file"). 72 to 150. */
+export const PDF_REDUCE_SMALLEST_DPI = 96;
+/** (default) JPEG quality, of 100, for medium quality. 40 to 75. */
+export const PDF_REDUCE_JPEG_MEDIUM = 60;
+/** (default) JPEG quality, of 100, for low quality. 20 to 50. */
+export const PDF_REDUCE_JPEG_LOW = 40;
+/** (default) Advanced's black and white resolution until changed: Acrobat's own. 150 to 600. */
+export const PDF_REDUCE_MONO_DPI = 300;
+/** (default) The least resolution Advanced takes: a page's own. */
+export const PDF_REDUCE_MIN_DPI = 72;
+/** (default) The most resolution Advanced takes. */
+export const PDF_REDUCE_MAX_DPI = 600;

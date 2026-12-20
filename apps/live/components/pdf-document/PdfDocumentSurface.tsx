@@ -29,6 +29,7 @@ import { sendBlob } from '@/lib/blob-store/send-blob';
 import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
 import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
+import { usePdfReduce } from '@/lib/pdf-document/usePdfReduce';
 import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
 import { usePdfInitialView } from '@/lib/pdf-document/usePdfInitialView';
 import { usePdfBookmarkChanging } from '@/lib/pdf-document/usePdfBookmarkChanging';
@@ -162,6 +163,7 @@ import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
+import { PdfReduceDialog } from './PdfReduceDialog';
 import { PdfHeadingsDialog } from './PdfHeadingsDialog';
 import { PdfHeaderFooterDialogs } from './PdfHeaderFooterDialogs';
 import { PdfWatermarkDialogs } from './PdfWatermarkDialogs';
@@ -337,25 +339,26 @@ export function PdfDocumentSurface({
   // document-tools.md "Flattening": Tools > Flatten, an Editor's; in This Browser the stored file is replaced here
   // (live-editing-and-storage.md "Flattening here replaces the stored file").
   const localStoredRoom = useMemo(() => pdfLocalStoredRoom({ documentId }), [documentId]);
-  const flatten = usePdfFlatten({
-    deps: useMemo(
-      () =>
-        ready && level === 'edit'
-          ? {
-              ...(home === 'room' ? storedRoom : localStoredRoom),
-              tabId,
-              doc: ready.binding.doc,
-              storedFile: ready.storedFile,
-              pages: ready.pages.length,
-              engine: ready.engine,
-              readPicture: readStampPicture,
-              isSaved: ready.binding.isSaved,
-            }
-          : null,
-      [ready, home, level, storedRoom, localStoredRoom, readStampPicture, tabId],
-    ),
-    onProblem: setProblem,
-  });
+  // document-tools.md "Reducing file size": Tools > Reduce file size, an Editor's rewrite as Flattening is.
+  const rewriteDeps = useMemo(
+    () =>
+      ready && level === 'edit'
+        ? {
+            ...(home === 'room' ? storedRoom : localStoredRoom),
+            tabId,
+            doc: ready.binding.doc,
+            storedFile: ready.storedFile,
+            storedBytes: ready.bytes,
+            pages: ready.pages.length,
+            engine: ready.engine,
+            readPicture: readStampPicture,
+            isSaved: ready.binding.isSaved,
+          }
+        : null,
+    [ready, home, level, storedRoom, localStoredRoom, readStampPicture, tabId],
+  );
+  const flatten = usePdfFlatten({ deps: rewriteDeps, onProblem: setProblem });
+  const reduce = usePdfReduce({ deps: rewriteDeps, onProblem: setProblem });
 
   usePdfThumbnail(ready, marks, scope, home, level);
 
@@ -942,6 +945,7 @@ export function PdfDocumentSurface({
     properties: markProperties.actions,
     documentTools: {
       ...documentProperties.actions,
+      ...reduce.actions,
       ...bookmarks.actions,
       ...headings.actions,
       ...headerFooters.actions,
@@ -1311,6 +1315,7 @@ export function PdfDocumentSurface({
         current={viewer.page}
         warning={home === 'room' ? FLATTEN_WARNING : FLATTEN_WARNING_HERE}
       />
+      <PdfReduceDialog reducing={reduce.reducing} readSize={documentProperties.readSize} />
       <PdfSignedVersionView shown={signedVersion.shown} onBack={signedVersion.close}>
         {(shown) => (
           <PdfDocumentSurface

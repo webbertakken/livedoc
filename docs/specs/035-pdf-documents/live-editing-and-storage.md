@@ -462,7 +462,7 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 - **A client replaces it**: it bakes the stored file with the live changes it holds, stores the result in the
   [blob store](../006-document/blob-store.md), and sends the room
   `{ kind: 'pdf-stored', tabId, from, blob, size, pages, reason, at }`: the key it replaces, the new file's key,
-  bytes and page count, why (`budget`, `flattened`, `signed`, `sync`; the other triggers join with their phases), and the
+  bytes and page count, why (`budget`, `flattened`, `reduced`, `signed`, `sync`; the other triggers join with their phases), and the
   **fingerprint** of the live changes the new file holds.
 - **The fingerprint** `(default)` is the SHA-256 of what every root of the layout holds, written with its keys in
   order: two states that show the same changes have the same fingerprint, whatever order their updates arrived in.
@@ -482,7 +482,7 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 | `cannot_check_calculated` | A Participant's `signed` file: the form calculates or formats, so the room cannot bake                                                                       |
 | `files_unavailable`       | The server has no file storage                                                                                                                               |
 
-- **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened` and `sync` an Editor's,
+- **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened`, `reduced` and `sync` an Editor's,
   `signed` a Participant's. The level is judged first, so a Participant's `sync` is refused `level_too_low` before
   the room reads anything of its file; only a Participant's `signed` file is checked as an addition and a signature.
 - **Without a socket** (the command line's [repository sync](files-print-and-sync.md#repository-sync)), the same
@@ -633,7 +633,8 @@ The engine is not in the api Worker yet, so the first page a list shows is the o
     from storage is: "This PDF's file is missing from storage." Its live changes stay in the record.
   - The stored file is not replaced for the budget here, so the live changes may pass `PDF_REPLACE_AT_BYTES`.
   - <a id="replacing-here"></a>**Flattening here replaces the stored file in this browser's own store** `(default)`
-    ([Flattening](document-tools.md#flattening)), as the room's replacement does, with no room:
+    ([Flattening](document-tools.md#flattening)), and so does a kept
+    [reduction](document-tools.md#reducing-file-size), as the room's replacement does, with no room:
     - The flattened bytes are kept in this browser under their key; then, in one transaction, the record's PDF tab
       names the new key and size, and its live changes start again on the new file holding only the comment threads.
     - That transaction refuses, changing nothing, when the record's tab no longer stands on the file flattened

@@ -2179,6 +2179,18 @@ export const PDF_FLATTENED = chart(
   { types: ['Flattened.Marks', 'Flattened.Fields', 'Flattened.Both'], rising: 'neutral' },
 );
 
+// document-tools.md "Reducing file size": Tools > Reduce file size kept, by its preset.
+export const PDF_REDUCED = chart(
+  'Pdf',
+  'Changed',
+  'PDFs Reduced',
+  'PDF documents rewritten smaller with Tools > Reduce file size and kept, replacing their stored file, by preset.',
+  {
+    types: ['Reduced.Light', 'Reduced.Balanced', 'Reduced.Smallest', 'Reduced.Advanced'],
+    rising: 'neutral',
+  },
+);
+
 // document-tools.md "Changing bookmarks": a PDF's bookmarks added, renamed, retargeted or deleted in Editing.
 export const PDF_BOOKMARKS_ADDED = chart(
   'Pdf',
@@ -2749,6 +2761,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_FIELDS_CLEARED,
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
+    PDF_REDUCED,
     PDF_PROPERTIES_CHANGED,
     PDF_INITIAL_VIEW_CHANGED,
     PDF_BOOKMARKS_ADDED,

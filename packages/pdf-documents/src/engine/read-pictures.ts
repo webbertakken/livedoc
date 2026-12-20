@@ -60,7 +60,7 @@ function filtersOf(file: ReaderFile, object: number, name: number): string[] {
 }
 
 /** A picture's bytes as the file holds them; null where the reader gives none. */
-function rawBytes(file: ReaderFile, object: number): Uint8Array<ArrayBuffer> | null {
+export function rawBytes(file: ReaderFile, object: number): Uint8Array<ArrayBuffer> | null {
   const { p } = file;
   const size = p.FPDFImageObj_GetImageDataRaw(object, 0, 0);
   if (size <= 0) return null;
@@ -74,7 +74,7 @@ function rawBytes(file: ReaderFile, object: number): Uint8Array<ArrayBuffer> | n
 }
 
 /** A picture's pixels as the reader decodes them at its own size, every pixel opaque; null where it decodes none. */
-function pixelsOf(file: ReaderFile, object: number): PagePictureBytes | null {
+export function pixelsOf(file: ReaderFile, object: number): PagePictureBytes | null {
   const { p } = file;
   const bitmap = p.FPDFImageObj_GetBitmap(object);
   if (!bitmap) return null;

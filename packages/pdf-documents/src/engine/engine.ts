@@ -37,6 +37,8 @@ import { keepPages } from './keep-pages';
 import { combinePdfs } from './combine-pdfs';
 import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
+import { reduceSize } from './reduce-size';
+import { picturesToRewrite, targetsOf, type JpegEncode } from './reduce-pictures';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
 import { ShownTextEdits } from './shown-text-edits';
@@ -75,6 +77,7 @@ export function pdfEngineOver(
   write: typeof bakeChanges = bakeChanges,
   log: PdfEngineLog = () => {},
   faces: MarkFaceSource | null = null,
+  jpeg: JpegEncode | null = null,
 ): PdfEngine {
   const reader = new PdfReader(pdfium);
   /** An answer on its way out: what was held back in reading it is logged, once a call (security.md "The boundary"). */
@@ -915,6 +918,21 @@ export function pdfEngineOver(
           : '[pdf] flatten-failed',
       );
       return flattened;
+    },
+    reduceSize: async (bytes, settings) => {
+      const started = Date.now();
+      const targets = targetsOf(settings);
+      const rewrites =
+        targets.colour || targets.grey || targets.mono !== null
+          ? await picturesToRewrite(pdfium, bytes, password, targets, jpeg)
+          : new Map();
+      const reduced = rewrites ? await reduceSize(bytes, settings, password, rewrites) : null;
+      log(
+        reduced
+          ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${settings.preset} duplicates=${reduced.duplicates} pictures=${reduced.pictures} thumbnails=${reduced.thumbnails} private=${reduced.private} destinations=${reduced.destinations} fonts=${reduced.fonts} unembedded=${reduced.unembedded} removed=${reduced.removed.join('+') || 'none'} ms=${Date.now() - started}`
+          : '[pdf] reduce-failed',
+      );
+      return reduced;
     },
     appendPdf: async (first, more) => appendPdf(first, more, password),
     exportComments: async (bytes, format, marks, pdfName) =>

@@ -105,6 +105,7 @@
     "@livedoc/vitest-config": "workspace:*",
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.5",
+    "jpeg-js": "0.4.4",
     "oxlint": "^1.88.0",
     "pixelmatch": "^8.0.0",
     "typescript": "^7.0.2",

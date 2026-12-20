@@ -1718,3 +1718,152 @@ export function wantingPdf(): Uint8Array<ArrayBuffer> {
     '<< /Type /Annot /Subtype /Link /Rect [72 500 172 520] /A << /S /Rendition /OP 0 >> >>',
   ]);
 }
+
+const DUPLICATE_MASK =
+  '/Type /XObject /Subtype /Image /Width 64 /Height 64 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode';
+const DUPLICATE_FONT_PROGRAM = 'not a real font program, the same bytes twice '.repeat(30);
+
+/**
+ * Reduce file size's file (document-tools.md "Light, in the file"): two pages, each with its own copy of one picture,
+ * each copy with its own copy of one soft mask, and its own copy of one font program; an object nothing reaches; and
+ * a long page drawing stored uncompressed. Light makes it well under half its size.
+ */
+export function duplicatesPdf(version = '1.7'): Uint8Array<ArrayBuffer> {
+  const mask = (n: number) => `${PICTURE} /SMask ${n} 0 R`;
+  const pageOf = (picture: number, descriptor: number) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 13 0 R /Resources << /XObject << /P ${picture} 0 R >> /Font << /F << /Type /Font /Subtype /TrueType /BaseFont /Same /FontDescriptor ${descriptor} 0 R >> >> >> >>`;
+  const descriptor = (file: number) =>
+    `<< /Type /FontDescriptor /FontName /Same /Flags 32 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 /FontFile2 ${file} 0 R >>`;
+  const photo = pictureHex((x, y) => [x * 4, y * 4, (x * y) % 256]);
+  let grey = '';
+  for (let at = 0; at < 64 * 64; at += 1) grey += (at % 256).toString(16).padStart(2, '0');
+  const pdf = rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    pageOf(5, 9),
+    pageOf(6, 10),
+    stream(mask(7), photo),
+    stream(mask(8), photo),
+    stream(DUPLICATE_MASK, `${grey}>`),
+    stream(DUPLICATE_MASK, `${grey}>`),
+    descriptor(11),
+    descriptor(12),
+    stream(`/Length1 ${DUPLICATE_FONT_PROGRAM.length}`, DUPLICATE_FONT_PROGRAM),
+    stream(`/Length1 ${DUPLICATE_FONT_PROGRAM.length}`, DUPLICATE_FONT_PROGRAM),
+    stream('', 'q 64 0 0 64 72 600 cm /P Do Q '.repeat(200)),
+    stream('', 'an object nothing reaches '.repeat(100)),
+  ]);
+  if (version === '1.7') return pdf;
+  const header = new TextEncoder().encode(`%PDF-${version}`);
+  pdf.set(header, 0);
+  return pdf;
+}
+
+const hexOf = (
+  width: number,
+  height: number,
+  pixel: (x: number, y: number) => number[],
+): string => {
+  const out: string[] = [];
+  for (let y = 0; y < height; y += 1)
+    for (let x = 0; x < width; x += 1)
+      out.push(
+        pixel(x, y)
+          .map((value) => value.toString(16).padStart(2, '0'))
+          .join(''),
+      );
+  return `${out.join('')}>`;
+};
+
+/** The pictures of `balancedPdf`, by their name in the page's resources, and the points each is drawn across. */
+export const BALANCED_PICTURES = {
+  /** A photograph of 300 by 300 pixels drawn an inch across: 300 dpi. */
+  photo: { pixels: 300, drawn: 72 },
+  /** A chart's two colours, 300 by 300 drawn an inch across. */
+  chart: { pixels: 300, drawn: 72 },
+  /** Black and white, 304 by 300 at one bit a pixel, an inch across. */
+  mono: { pixels: 300, drawn: 72 },
+  /** A photograph of 64 by 64 drawn an inch across: 64 dpi. */
+  small: { pixels: 64, drawn: 72 },
+} as const;
+
+/**
+ * Balanced's file (document-tools.md "Balanced, in the file"): one page drawing `BALANCED_PICTURES`, each stored
+ * as hexadecimal so it is far from small, and `photo` drawn a second time, `large` points across where asked.
+ */
+export function balancedPdf(large = 0): Uint8Array<ArrayBuffer> {
+  const rgb =
+    '/Type /XObject /Subtype /Image /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode';
+  const draw = (name: string, size: number, x: number) =>
+    `q ${size} 0 0 ${size} ${x} 600 cm /${name} Do Q`;
+  const content = [
+    draw('Photo', 72, 72),
+    draw('Chart', 72, 172),
+    draw('Mono', 72, 272),
+    draw('Small', 72, 372),
+    large > 0 ? `q ${large} 0 0 ${large} 72 100 cm /Photo Do Q` : '',
+  ].join('\n');
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Photo 5 0 R /Chart 6 0 R /Mono 7 0 R /Small 8 0 R >> >> /Contents 4 0 R >>',
+    stream('', content),
+    stream(
+      `${rgb} /Width 300 /Height 300`,
+      hexOf(300, 300, (x, y) => [(x * 7 + y * 3) % 256, (x * y) % 256, (x * 13 + y * 5) % 256]),
+    ),
+    stream(
+      `${rgb} /Width 300 /Height 300`,
+      hexOf(300, 300, (x) => (x < 150 ? [51, 102, 204] : [255, 255, 255])),
+    ),
+    stream(
+      '/Type /XObject /Subtype /Image /ColorSpace /DeviceGray /BitsPerComponent 1 /Width 304 /Height 300 /Filter /ASCIIHexDecode',
+      hexOf(38, 300, (x, y) => [(x + y) % 2 === 0 ? 0xf0 : 0x0f]),
+    ),
+    stream(
+      `${rgb} /Width 64 /Height 64`,
+      hexOf(64, 64, (x, y) => [x * 4, y * 4, (x * y) % 256]),
+    ),
+  ]);
+}
+
+/**
+ * Smallest's file (document-tools.md "Smallest, in the file"): one page with a thumbnail; private data of another
+ * program and LiveDoc's own on the catalogue, the page and a form it draws; named destinations in the tree (`link`,
+ * named by a link; `chapter`, by a bookmark's go-to action; `stale`, by nothing) and in the catalogue's old `/Dests`
+ * (`opening`, named by the open action; `old`, by nothing).
+ */
+export function smallestPdf(): Uint8Array<ArrayBuffer> {
+  const piece = (who: string) =>
+    `/PieceInfo << /${who} << /LastModified (D:20260101) /Private << /Blob (${'x'.repeat(400)}) >> >> /LiveDoc << /LastModified (D:20260101) /Private << /Sets (kept) >> >> >>`;
+  const place = '[3 0 R /XYZ 0 792 0]';
+  return rawPdf([
+    `<< /Type /Catalog /Pages 2 0 R /Outlines 9 0 R /OpenAction (opening) /Names << /Dests << /Names [(chapter) ${place} (link) ${place} (stale) ${place}] >> >> /Dests << /opening ${place} /old ${place} >> ${piece('Illustrator')} >>`,
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Thumb 5 0 R /Contents 4 0 R /Resources << /XObject << /F 6 0 R >> >> /Annots [7 0 R] ${piece('Photoshop')} >>`,
+    stream('', 'q /F Do Q'),
+    stream('/Width 8 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8', 'y'.repeat(192)),
+    stream(`/Type /XObject /Subtype /Form /BBox [0 0 10 10] ${piece('Other')}`, '0 0 m 10 10 l S'),
+    '<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /Dest (link) >>',
+    '<< /Title (Chapter) /Parent 9 0 R /A << /S /GoTo /D (chapter) >> >>',
+    '<< /Type /Outlines /First 8 0 R /Last 8 0 R /Count 1 >>',
+  ]);
+}
+
+/** The words `wholeFontPdf` sets in Lora. */
+export const WHOLE_FONT_TEXT = 'Set in Lora, embedded whole';
+
+/**
+ * One page with `WHOLE_FONT_TEXT` in Lora, its whole face embedded as the writer embeds a font (document-tools.md
+ * "Smallest, in the file": a font embedded whole is subset).
+ */
+export async function wholeFontPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  const page = pdf.addPage({ width: 612, height: 792 });
+  const face = Sfnt.build(
+    await woffTables(await markFaceFiles('lora/files/lora-latin-400-normal.woff')),
+  );
+  const lora = pdf.embedFont(face);
+  page.drawText(WHOLE_FONT_TEXT, { x: 72, y: 700, size: 14, font: lora });
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}

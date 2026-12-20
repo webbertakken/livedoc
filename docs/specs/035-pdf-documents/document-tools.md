@@ -3,7 +3,7 @@
 **Status: specified, in part built.** Built: [Headers and footers](#headers-and-footers) so far as
 [A set](#a-set) says, [Flattening](#flattening), Properties' [Description](#description) with its
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
-and [Size](#size), and
+and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced, Smallest and Advanced presets, and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
@@ -611,7 +611,7 @@ and three presets, each saying what it does and what it will cost before it runs
 
 | Preset       | Does                                                                                                                                                  |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Light**    | Compresses uncompressed streams, packs objects, removes unused objects and duplicate fonts and pictures. Nothing a person can see changes             |
+| **Light**    | Compresses uncompressed streams, removes unused objects and duplicate fonts and pictures. Nothing a person can see changes                            |
 | **Balanced** | Light, and downsamples pictures above 150 dpi to 150, recompressing photographs as JPEG at high quality                                               |
 | **Smallest** | Balanced at 96 dpi and medium quality, subsets fonts embedded whole, removes thumbnails, private data of other software and unused named destinations |
 
@@ -623,6 +623,120 @@ and three presets, each saying what it does and what it will cost before it runs
 - Removing the structure tree or anything else accessibility needs is never part of a preset, and warns in Advanced.
 - It is a rewrite, breaks certificate signatures, and is asked first on a signed file
   ([Signing](signing.md#changes-after-a-signature)).
+- Packing objects into object streams is left out `(default)`: the writer writes none, so a file that arrives packed
+  may come out larger, which is said and not kept.
+
+### Reducing's dialog
+
+- **Title** "Reduce file size" `(default)`; first the Size table, read as Properties > Size reads it, then the
+  presets as a radio group, each its name with what it does and what it costs on a line under it, the first chosen;
+  then **Reduce**, and **Cancel** `(default)`.
+- **What each says** `(default)`: Light "Compresses what isn't compressed and removes unused and duplicate parts."
+  and "Nothing you can see changes."; Balanced "Light, and makes pictures above 150 dpi 150 dpi, photographs JPEG."
+  and "Pictures may look softer close up."; Smallest "Balanced at 96 dpi and lower quality; cuts fonts to the
+  letters used, and removes thumbnails, other programs' private data and unused named destinations." and "Pictures
+  may look soft. Links from other files to a place in this one may stop working."
+- **Reduce** saves everything not yet saved, bakes the file with its live changes, and rewrites the bake with the
+  preset; the primary says "Reducing…" and waits meanwhile `(default)`.
+- **The result** replaces the dialog's body: "4.2 MB becomes 1.1 MB.", the stored file's size first (as the title
+  row's pill gives it) and the rewrite's after, with **Keep** and **Cancel**. Cancel throws the rewrite away and
+  changes nothing.
+- **Not smaller**: a rewrite of at least the stored file's bytes says "This PDF is already as small as this setting
+  makes it." with no Keep, the dialog's × closing it, and is never kept `(default)`.
+- **Keep** is a rewrite that **replaces the stored file** ([Saving](saving.md#when-the-stored-file-is-replaced)),
+  reason `reduced`, an Editor's, as Flattening's is: the room makes it the stored file for everyone; in This
+  Browser it is replaced in this browser's own store ([Live editing and storage](live-editing-and-storage.md#replacing-here)).
+  Keep waits, unpressable, until it is stored `(default)`.
+- **The live changes the rewrite holds** are those at the bake: a change made by anyone before Keep makes the room
+  refuse it, which says "This PDF changed while it was being reduced. Try again." `(default)`.
+- **A rewrite that cannot be made or stored** says "This PDF couldn't be written. Your changes are safe." and changes
+  nothing `(default)`.
+
+### Advanced
+
+The fourth preset, **Advanced** ("Choose what is made smaller and what is removed." and "What it costs depends on
+what you choose."), opens its choices under it when chosen, set as Balanced's until changed `(default)`:
+
+- **Colour pictures** and **Grey pictures**, each: **Downsample** (ticked) to a resolution in dpi, from
+  `PDF_REDUCE_MIN_DPI` to `PDF_REDUCE_MAX_DPI`, for pictures above `PDF_REDUCE_DOWNSAMPLE_RATIO` times it; and
+  **Quality** for photographs written as JPEG: High (`PDF_REDUCE_JPEG_HIGH`), Medium (`PDF_REDUCE_JPEG_MEDIUM`) or
+  Low (`PDF_REDUCE_JPEG_LOW`). Unticked, those pictures are left as they are, photographs too.
+- **Black and white pictures**: **Downsample** (unticked) to a resolution, `PDF_REDUCE_MONO_DPI` until changed; each
+  new pixel black where the pixels it covers average darker than half, written with Flate at one bit a pixel.
+- **Fonts**: **Cut fonts embedded whole to the letters used** (as Smallest does), and **Stop embedding fonts every
+  reader has**: a simple font named as one of the standard 14 (Times, Helvetica and Courier in their four styles,
+  Symbol and ZapfDingbats), its subset tag aside, keeps its name, widths and encoding and loses its embedded face;
+  readers draw their own. Both unticked until ticked.
+- **Remove**, each a tick with what it loses on a line under it, unticked until ticked:
+  - **Thumbnails**: "Readers draw their own."; **Other programs' private data**: "Other programs lose what they kept to
+    edit this PDF again."; **Unused named destinations**: "Links from other files to a place in this one may stop
+    working."; each taken away as Smallest takes it.
+  - **Bookmarks**: "Readers show no bookmarks."; the outline is taken away.
+  - **Embedded files**: "Files carried inside the PDF are gone. Pinned files stay with their marks."; the
+    `EmbeddedFiles` tree is taken away.
+  - **Form scripts**: "Fields stop calculating, formatting and checking what is typed."; every field's and widget's
+    `/AA`, the form's calculation order (`/CO`), and the document's `/JavaScript` names are taken away.
+  - **Tags**: "Screen readers lose the reading order, headings and descriptions. Keep them for anyone who reads by
+    ear."; ticked, the line shows as a warning. The structure tree, `/MarkInfo` and every page's and object's
+    `/StructParents` and `/StructParent` are taken away.
+- **Reduce** runs the choices as one preset would; a resolution outside its bounds is said under its field ("Between
+  72 and 600 dpi.") and stops Reduce.
+
+### Light, in the file
+
+- **Duplicate pictures and font files** `(default)`: two image streams, or two embedded font programs, whose
+  dictionaries (but for `Length`) and stored bytes are the same are one: every reference to the later points at the
+  first, which leaves the later unused. A picture whose soft mask is a duplicate is compared after its mask is.
+- **Unused objects** are those the catalogue, the information dictionary and the encryption dictionary no longer
+  reach: the full rewrite leaves them out, with every earlier revision of the file.
+- **Uncompressed streams** are compressed with Flate where that makes them smaller; a stream with a filter of its own
+  (a JPEG, a Flate stream) is left as it is.
+- **The cross-reference** is written as a stream, itself compressed, where the file's version is 1.5 or later; as a
+  table otherwise `(default)`.
+- **A protected file** keeps its protection: the rewrite is encrypted as the stored file was.
+
+### Balanced, in the file
+
+Light first, then the pictures the pages draw `(default)`:
+
+- **Which pictures**: every image the pages and their forms draw, each once however often it is drawn; a picture
+  only marks or fields draw is left as it is.
+- **A picture's resolution** is its pixels over the inches it is drawn across, each way, taken where it is drawn
+  largest: a picture drawn at several sizes is made fit for the largest.
+- **Downsampled** where that is above `PDF_REDUCE_DOWNSAMPLE_RATIO` times `PDF_REDUCE_BALANCED_DPI`, to
+  `PDF_REDUCE_BALANCED_DPI`, each new pixel the average of those it covers, its proportions kept: as Acrobat's
+  presets do, a picture just above the resolution is not worth softening.
+- **A photograph** (as [Dark pages](dark-pages.md) judges one, by its colours) is written as JPEG at
+  `PDF_REDUCE_JPEG_HIGH`; any other picture downsampled is written with Flate, a grey one as grey.
+- **Left as they are**: a picture of one bit a pixel (black and white, which Advanced will offer), a stencil mask, a
+  soft mask (a picture's transparency, kept at its own resolution), a JPEG not downsampled, a picture past
+  `PDF_PICTURE_HANDED_MAX_PIXELS`, one the reader cannot decode, and any whose rewrite is not smaller.
+- **A picture rewritten** is written in the colours the page shows, RGB or grey; its own colour space (CMYK, ICC,
+  indexed), its decode array and a colour-key mask are given up with it; its soft mask, its stencil mask and its
+  other entries are kept.
+- **The count**: `[pdf] reduce` adds `pictures=<n>`, the pictures rewritten.
+
+### Smallest, in the file
+
+Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`, then `(default)`:
+
+- **Thumbnails**: every page's `/Thumb` is taken away; readers draw their own.
+- **Other programs' private data**: every page-piece dictionary's (`/PieceInfo`, on the catalogue, the pages and
+  the forms they draw) entries but LiveDoc's own, which holds the header and footer sets, watermarks and backgrounds;
+  a `/PieceInfo` left empty is taken away.
+- **Unused named destinations**: a named destination (in the catalogue's `/Dests`, or its `/Names` tree's `/Dests`)
+  that no link, bookmark, open action or go-to action of the file names is taken away; the tree is written anew as
+  one node of those left, sorted, or taken away where none is. A link from another file to a place in this one by
+  name stops working, which the preset says.
+- **Fonts embedded whole**: a TrueType face under a Type 0 font of identity encoding (`Identity-H` or `Identity-V`),
+  its name carrying no subset tag, is cut to the glyphs the file's text shows in it, each glyph kept at its id so no
+  code changes, and its name tagged as a subset's (`ABCDEF+Name`). The text read is every page's content and what its
+  resources reach (forms, patterns, Type 3 glyphs) and every mark's drawing. Left whole: a font a field may type in
+  (the form's `/DR`), a face another font draws from that cannot be cut, a font named where no text read could set
+  it, a CID to glyph map that cannot be read, and any other kind of font (simple TrueType, Type 1, CFF), whose cut
+  would change how codes reach glyphs.
+- **The count**: `[pdf] reduce` adds `thumbnails=<n> private=<n> destinations=<n> fonts=<n>`, each taken away or
+  cut.
 
 ## Comparing
 
@@ -678,6 +792,15 @@ and three presets, each saying what it does and what it will cost before it runs
 | `PDF_EMBEDDED_FILES_MAX`            | 500     | `(default)` Embedded files listed and added here; a file with more keeps them all |
 | `PDF_CUSTOM_PROPERTIES_MAX`         | 100     | `(default)` Custom properties                                                     |
 | `PDF_COMPARE_MAX_PAGES`             | 2,000   | `(default)` Pages a side in one compare; more asks for a page range               |
+| `PDF_REDUCE_BALANCED_DPI`           | 150     | `(default)` Balanced's picture resolution, as the preset names it                 |
+| `PDF_REDUCE_DOWNSAMPLE_RATIO`       | 1.5     | `(default)` How far above the resolution a picture is downsampled, Acrobat's own  |
+| `PDF_REDUCE_JPEG_HIGH`              | 85      | `(default)` JPEG quality, of 100, for high quality                                |
+| `PDF_REDUCE_SMALLEST_DPI`           | 96      | `(default)` Smallest's picture resolution, as the preset names it                 |
+| `PDF_REDUCE_JPEG_MEDIUM`            | 60      | `(default)` JPEG quality, of 100, for medium quality                              |
+| `PDF_REDUCE_JPEG_LOW`               | 40      | `(default)` JPEG quality, of 100, for low quality                                 |
+| `PDF_REDUCE_MONO_DPI`               | 300     | `(default)` Advanced's black and white resolution until changed, Acrobat's own    |
+| `PDF_REDUCE_MIN_DPI`                | 72      | `(default)` The least resolution Advanced takes: a page's own                     |
+| `PDF_REDUCE_MAX_DPI`                | 600     | `(default)` The most resolution Advanced takes                                    |
 
 ## Share roles
 
@@ -702,7 +825,10 @@ and three presets, each saying what it does and what it will cost before it runs
   `Pdf · Changed · <HeaderFooter|Watermark|Background|EmbeddedFile|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
-- Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
+- Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> duplicates=<n> pictures=<n> thumbnails=<n>
+private=<n> destinations=<n> fonts=<n> ms=<n>`, `[pdf] reduce-failed`,
+  `[pdf] reduce-refused name=<refusal>`, `[pdf] reduce-kept before=<n> after=<n>`,
+  `[pdf] reduce-not-smaller before=<n> after=<n> preset=<name>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n> backgrounds=<n> pages=<n> ms=<n>`, `[pdf] artifacts-failed`,
   `[pdf] artifacts-unmatched page=<n> sections=<n> drawn=<n>`,

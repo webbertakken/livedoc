@@ -4,6 +4,7 @@
 import { PDF, PDFImage, PdfName, PdfNumber, PdfStream, PdfString } from '@libpdf/core';
 import { PDF_MAX_PAGE_POINTS, PDF_PROPERTY_MAX_CHARS } from '../limits';
 import { infoDictOf, infoEntriesWritable } from './info-entries';
+import { deflated } from './deflated';
 
 /** One page that is one picture, drawn across the whole of it. */
 export type PicturePage = {
@@ -40,12 +41,6 @@ function refusalOf(pages: readonly PicturePage[]): PicturePagesRefusal | null {
     if (!isSide(pageWidth) || !isSide(pageHeight)) return 'page_size';
   }
   return null;
-}
-
-/** Bytes packed as a PDF's FlateDecode reads them, by the platform's own packer. */
-async function deflated(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
-  const packed = new Blob([bytes.slice()]).stream().pipeThrough(new CompressionStream('deflate'));
-  return new Uint8Array(await new Response(packed).arrayBuffer());
 }
 
 /**

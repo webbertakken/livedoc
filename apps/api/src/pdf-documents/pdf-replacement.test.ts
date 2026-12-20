@@ -233,6 +233,8 @@ describe('replacing the stored file', () => {
     ['view', 'budget'],
     ['participate', 'flattened'],
     ['view', 'flattened'],
+    ['participate', 'reduced'],
+    ['view', 'reduced'],
   ] as const)('refuses one asked at %s, for %s', async (level, reason) => {
     const name = 'level_too_low';
     const { tabs, told, everyone } = room();
@@ -318,6 +320,14 @@ describe('replacing the stored file', () => {
   it('takes an Editor’s sync, keeping the file it replaces as a previous version', async () => {
     const { tabs } = room();
     expect(await tabs.replace(editor, await asking({ reason: 'sync' }))).toBe(true);
+    expect((await getTab(db.env, 'D', 't1'))?.blob).toBe(second);
+    expect((await previousStoredFiles(db.env, 't1')).map((p) => p.blob)).toEqual([first]);
+  });
+
+  // document-tools.md "Reducing's dialog": Keep makes the smaller rewrite the stored file, reason reduced, an Editor's.
+  it('takes an Editor’s reduced file, keeping the file it replaces as a previous version', async () => {
+    const { tabs } = room();
+    expect(await tabs.replace(editor, await asking({ reason: 'reduced' }))).toBe(true);
     expect((await getTab(db.env, 'D', 't1'))?.blob).toBe(second);
     expect((await previousStoredFiles(db.env, 't1')).map((p) => p.blob)).toEqual([first]);
   });

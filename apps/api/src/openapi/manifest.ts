@@ -1183,7 +1183,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "Make a new file the PDF document's stored file, as the room's pdf-stored op does: from (the stored file it replaces), blob (stored for the document first, PUT /files/{key}?document=), size, pages, reason and at (the fingerprint of the live changes the file holds). Judged by the room: each reason asks a least level (sync, budget and flattened an Editor's; signed a Participant's, whose file is checked as an addition and a signature). 400 replacement_invalid; 403 level_too_low; 404 pdf_not_found; 409 stored_file_changed, live_changes_moved or blob_missing; 422 not_an_addition, not_the_bake, not_a_signature or cannot_check_*; 503 files_unavailable or room_unavailable. A tab-scoped link on its own tab.",
+      "Make a new file the PDF document's stored file, as the room's pdf-stored op does: from (the stored file it replaces), blob (stored for the document first, PUT /files/{key}?document=), size, pages, reason and at (the fingerprint of the live changes the file holds). Judged by the room: each reason asks a least level (sync, budget, flattened and reduced an Editor's; signed a Participant's, whose file is checked as an addition and a signature). 400 replacement_invalid; 403 level_too_low; 404 pdf_not_found; 409 stored_file_changed, live_changes_moved or blob_missing; 422 not_an_addition, not_the_bake, not_a_signature or cannot_check_*; 503 files_unavailable or room_unavailable. A tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: 'PdfStoredRequest',

@@ -29,6 +29,7 @@ import {
   type LaidOutTag,
 } from './laid-out-structure';
 import { loadTypesetter, type MarkFaceSource, type ShapedRun, type Typesetter } from './typesetter';
+import { deflated } from './deflated';
 
 export type { LaidOutFace } from './laid-out-faces';
 export type { LaidOutHeading, LaidOutItemRef, LaidOutRole, LaidOutTag } from './laid-out-structure';
@@ -166,11 +167,6 @@ function refusalOf(pages: readonly LaidOutPage[]): LaidOutRefusal | null {
   if (pages.length === 0) return 'no_pages';
   const bad = (n: number) => !Number.isFinite(n) || n <= 0 || n > PDF_MAX_PAGE_POINTS;
   return pages.some((page) => bad(page.width) || bad(page.height)) ? 'page_size' : null;
-}
-
-async function deflated(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
-  const packed = new Blob([bytes.slice()]).stream().pipeThrough(new CompressionStream('deflate'));
-  return new Uint8Array(await new Response(packed).arrayBuffer());
 }
 
 /** A text item's runs: what is fitted, and the white space after it. */
