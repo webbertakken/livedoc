@@ -645,6 +645,52 @@ describe('a dropdown’s and a list’s Options, in the file', () => {
   });
 });
 
+describe('a button’s Options, in the file', () => {
+  it('writes its label as MK CA and its words; a picture field keeps its look beside its icon layout', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({ type: 'button', name: 'Again', page, action: 'reset', label: 'Start again' }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({ type: 'picture', name: 'Photo', page, rect: [72, 500, 168, 596], fill: '#ffff00' }),
+      ),
+      PdfChange.builtField(
+        'n:c',
+        field({
+          type: 'button',
+          name: 'Gone',
+          page,
+          action: { page: PageName.ofObject(999) },
+          rect: [72, 400, 168, 424],
+        }),
+      ),
+    );
+    const pdf = await PDF.load(result.bytes);
+    const form = pdf.getForm()!;
+    const mk = (name: string) => form.getField(name)!.getWidgets()[0]!.dict.getDict('MK')!;
+    expect(mk('Again').getString('CA')?.asString()).toBe('Start again');
+    expect(mk('Photo').getNumber('TP')?.value).toBe(1);
+    expect(mk('Photo').getArray('BG')).toBeDefined();
+    const widget = form.getField('Again')!.getWidgets()[0]!;
+    const drawn = new TextDecoder().decode(
+      (pdf.getObject(widget.dict.getDict('AP')!.getRef('N')!) as PdfStream).getDecodedData(),
+    );
+    expect(drawn).toContain('(Start again) Tj');
+    // A button going to a page no longer held goes nowhere.
+    expect(form.getField('Gone')!.getWidgets()[0]!.dict.has('A')).toBe(false);
+    expect(form.getField('Again')!.getWidgets()[0]!.dict.getDict('A')?.getName('S')?.value).toBe(
+      'ResetForm',
+    );
+  });
+});
+
 describe('fields built, in the file shown', () => {
   it('shows each field built on its page, fillable, and takes it away once none is asked', async () => {
     const stored = await textPdf(1);

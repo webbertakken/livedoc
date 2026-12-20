@@ -1,9 +1,8 @@
 # Building fields
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
-the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look, and a text or date
-field, a tick box, a radio button, a dropdown and a list its Options; the other types' Options, the other tabs, arranging and orders
-follow.
+the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
+the Format, Validate and Calculate tabs, arranging and orders follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -156,6 +155,10 @@ A selected field's properties show in the side panel, in tabs:
 - The glyph is the field's, as the look is; the on value, the option and the default are each box's. A tick box
   shown in two places is ticked by default in both, or in neither. A radio button chosen by default is the group's
   one: choosing it so takes the others' off in the same step `(default)`.
+- **Options of a button** `(default)`: Label, the words it shows, "Reset fields" or "Go to page" by its action while
+  none is given, up to `PDF_FIELD_NAME_MAX_CHARS` characters; Action, Reset fields or Go to a page, and that page,
+  one of the document's, page 1 when first chosen. A picture field and a signature field have no Options, and show
+  no Options tab.
 - **Options of a dropdown and a list** `(default)`: its options in order, each a shown name and a stored value (the
   shown name where none is given), added, renamed, moved up and down and removed; Sorted, off; Default option, none
   or one of them; a dropdown's Typing allowed, off; a list's Several allowed, off. A new one's: "Option 1",
@@ -244,7 +247,9 @@ A selected field's properties show in the side panel, in tabs:
   box** stands for its option, "Yes" where it gives none `(default)`; a **dropdown** and a **list** hold their
   options in the order given.
 - A **picture field** and a **button** are written as push buttons, a picture field taking its picture as a picture
-  field of the file does ([Fields](fields.md)) and a button resetting the form or going to its page.
+  field of the file does ([Fields](fields.md)) and a button resetting the form or going to its page; a button's label
+  is its widget's `MK` `CA` and its appearance's words. A button going to a page that is no longer in the document
+  goes nowhere, and its panel names no page `(default)`.
 - A built field whose name the file already gives a field of another type, or whose page the bake does not hold, is
   passed over and counted lost (`[pdf] built-fields-written count=<n> lost=<n>`). One of the same type adds a
   widget to that field: one field shown in two places.
@@ -294,7 +299,7 @@ A selected field's properties show in the side panel, in tabs:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
   - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,
-    `on-value`, `ticked`, `choices`, `sorted`, `default-option`, `typing`, `several`.
+    `on-value`, `ticked`, `choices`, `sorted`, `default-option`, `typing`, `several`, `label`, `action`.
 
 ## Errors
 

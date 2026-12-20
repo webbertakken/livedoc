@@ -155,6 +155,8 @@ function placeOwnField(
   field: BuiltField,
   own: Record<string, unknown>,
   words = '',
+  // Entries of the box's `MK` beside its look's: a picture field's icon layout.
+  marks: Record<string, PdfNumber> = {},
 ): void {
   const font = words ? fontResource(pdf, form, BuiltFields.look(field).font) : null;
   const widget = PdfDict.of({
@@ -165,7 +167,7 @@ function placeOwnField(
     P: page.ref,
     F: PdfNumber.of(widgetFlagsOf(field)),
     AP: PdfDict.of({ N: ownAppearance(pdf, field, font ? { text: words, font } : undefined) }),
-    ...ownLookKeys(field),
+    ...ownLookKeys(field, { ...marks, ...(words ? { CA: PdfString.fromString(words) } : {}) }),
     ...(own as Record<string, never>),
   });
   writeFieldGeneral(widget, field);
@@ -176,9 +178,10 @@ function placeOwnField(
   form.acroForm().addField(ref);
 }
 
-/** Words a button shows: what it does (default). */
+/** Words a button shows: its label, else what it does (default). */
 const buttonWords = (field: Extract<BuiltField, { type: 'button' }>): string =>
-  field.action === 'reset' ? 'Reset fields' : 'Go to page';
+  BuiltFields.optionProperties(field).label ||
+  (field.action === 'reset' ? 'Reset fields' : 'Go to page');
 
 /**
  * Writes the fields built (building-fields.md "In the file"), on the pages written by name; null where none was
@@ -310,12 +313,19 @@ export function writeBuiltFields(
         placeOwnField(pdf, form, page, field, { FT: PdfName.of('Sig') });
         break;
       case 'picture':
-        placeOwnField(pdf, form, page, field, {
-          FT: PdfName.of('Btn'),
-          Ff: PdfNumber.of(PUSH_BUTTON),
-          MK: PdfDict.of({ TP: PdfNumber.of(ICON_ONLY) }),
-          A: javaScript('event.target.buttonImportIcon();'),
-        });
+        placeOwnField(
+          pdf,
+          form,
+          page,
+          field,
+          {
+            FT: PdfName.of('Btn'),
+            Ff: PdfNumber.of(PUSH_BUTTON),
+            A: javaScript('event.target.buttonImportIcon();'),
+          },
+          '',
+          { TP: PdfNumber.of(ICON_ONLY) },
+        );
         break;
       case 'button': {
         const to = field.action === 'reset' ? null : pages.get(field.action.page);
@@ -327,12 +337,17 @@ export function writeBuiltFields(
           {
             FT: PdfName.of('Btn'),
             Ff: PdfNumber.of(PUSH_BUTTON),
-            A: to
-              ? PdfDict.of({
-                  S: PdfName.of('GoTo'),
-                  D: new PdfArray([to.ref, PdfName.of('Fit')]),
-                })
-              : PdfDict.of({ S: PdfName.of('ResetForm') }),
+            // A button going to a page no longer held goes nowhere.
+            ...(to
+              ? {
+                  A: PdfDict.of({
+                    S: PdfName.of('GoTo'),
+                    D: new PdfArray([to.ref, PdfName.of('Fit')]),
+                  }),
+                }
+              : field.action === 'reset'
+                ? { A: PdfDict.of({ S: PdfName.of('ResetForm') }) }
+                : {}),
           },
           buttonWords(field),
         );

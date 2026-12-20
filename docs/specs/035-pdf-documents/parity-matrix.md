@@ -14,11 +14,11 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 35   |
+| `specified`                                        | In, by the spec named                                                            | 34   |
 | `specified, in part`                               | In, but for the part its rule names as left out                                  | 22   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 96   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 97   |
 | `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 24   |
 | `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 12   |
 
@@ -408,14 +408,14 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Forms: customise fields
 
-| Topic                                  | Rule                                                                                                                       | Mode    | Status             | Spec                                                                  |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------ | --------------------------------------------------------------------- |
-| Change form field settings             | A field's properties in the side panel                                                                                     | Editing | specified          | [Building fields](building-fields.md#properties)                      |
-| Form fields general settings           | General: name, type, locked, tooltip, visibility, read-only, required; the Actions tab is left out but for reset and go to | Editing | specified, in part | [Building fields](building-fields.md#properties)                      |
-| Field specific properties              | Options by field type                                                                                                      | Editing | specified          | [Building fields](building-fields.md#properties)                      |
-| Field formatting options               | Number, percentage, date, time and special formats                                                                         | Editing | specified          | [Building fields](building-fields.md#properties)                      |
-| Configure form fields for calculations | Sum, product, average, minimum, maximum and simple formulas; custom scripts are never written                              | Editing | specified, in part | [Building fields](building-fields.md#properties)                      |
-| Set form field navigation              | Tab order by rows, columns, structure or by hand                                                                           | Editing | specified          | [Building fields](building-fields.md#tab-order-and-calculation-order) |
+| Topic                                  | Rule                                                                                                                       | Mode    | Status                                                                                                                     | Spec                                                                  |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Change form field settings             | A field's properties in the side panel                                                                                     | Editing | specified                                                                                                                  | [Building fields](building-fields.md#properties)                      |
+| Form fields general settings           | General: name, type, locked, tooltip, visibility, read-only, required; the Actions tab is left out but for reset and go to | Editing | specified, in part                                                                                                         | [Building fields](building-fields.md#properties)                      |
+| Field specific properties              | Options by field type                                                                                                      | Editing | built (`built-field-option-properties.test.ts`, `PdfFieldPropertiesPanel.test.tsx`, `pdf-document-field-building.spec.ts`) | [Building fields](building-fields.md#properties)                      |
+| Field formatting options               | Number, percentage, date, time and special formats                                                                         | Editing | specified                                                                                                                  | [Building fields](building-fields.md#properties)                      |
+| Configure form fields for calculations | Sum, product, average, minimum, maximum and simple formulas; custom scripts are never written                              | Editing | specified, in part                                                                                                         | [Building fields](building-fields.md#properties)                      |
+| Set form field navigation              | Tab order by rows, columns, structure or by hand                                                                           | Editing | specified                                                                                                                  | [Building fields](building-fields.md#tab-order-and-calculation-order) |
 
 ## Forms: barcodes
 

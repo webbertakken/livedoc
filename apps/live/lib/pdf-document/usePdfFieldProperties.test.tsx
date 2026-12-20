@@ -455,6 +455,27 @@ describe('a built field’s General properties', () => {
       );
   });
 
+  it('sets a button’s action, a page or a reset, and its label', () => {
+    const { select, props, entry } = setUp({
+      'n:a': { ...box('Go', 'button'), action: 'reset' } as BuiltField,
+    });
+    select('n:a');
+    expect(props().pages).toEqual([PAGE]);
+    act(() => props().setAction({ page: PAGE }));
+    expect(entry('n:a')).toMatchObject({ action: { page: PAGE } });
+    act(() => props().setAction({ page: PAGE }));
+    act(() => props().setProperties({ label: 'Next' }));
+    expect(entry('n:a')).toMatchObject({ label: 'Next' });
+    for (const name of ['action', 'label'])
+      expect(debugLog).toHaveBeenCalledWith(
+        `[pdf] built-field-changed tab=options property=${name} page=1`,
+      );
+    // The same page again changes nothing.
+    expect(
+      vi.mocked(debugLog).mock.calls.filter(([line]) => String(line).includes('property=action')),
+    ).toHaveLength(1);
+  });
+
   it('takes the look of the field a box joins', () => {
     const { select, props, entry } = setUp({
       'n:a': box('Text 1'),

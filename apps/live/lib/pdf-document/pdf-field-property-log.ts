@@ -7,7 +7,7 @@ import { track } from '@/lib/telemetry';
 /** A property as `[pdf] built-field-changed` names it, with its tab. */
 export const PROPERTY_LOGS: Readonly<
   Record<
-    keyof BuiltFieldProperties | 'name' | 'type' | 'option' | 'options',
+    keyof BuiltFieldProperties | 'name' | 'type' | 'option' | 'options' | 'action',
     readonly ['general' | 'look' | 'options', string]
   >
 > = {
@@ -41,6 +41,8 @@ export const PROPERTY_LOGS: Readonly<
   defaultOption: ['options', 'default-option'],
   typing: ['options', 'typing'],
   several: ['options', 'several'],
+  label: ['options', 'label'],
+  action: ['options', 'action'],
 };
 
 /** A property the Field panel changes. */

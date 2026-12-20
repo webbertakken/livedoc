@@ -277,3 +277,42 @@ test('a dropdown built takes its Options', async ({ page, pageErrors }) => {
   expect(written).not.toContain('(Option 3)');
   expectNoPageErrors(pageErrors);
 });
+
+// A button's Options (building-fields.md "Properties": Options): a label and Go to a page; the download carries the
+// label as `MK` `CA` and the go-to as the button's action.
+test('a button built takes its Options', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Buttons.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Button'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Button: Button 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Options' }).click();
+  const label = panel.getByLabel('Label');
+  await label.fill('Next page');
+  await label.press('Enter');
+  await panel.getByLabel('Action').selectOption('page');
+  await panel.getByLabel('Page', { exact: true }).selectOption({ label: 'Page 2' });
+  await expect(panel.getByLabel('Page', { exact: true })).toHaveValue('1');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-button-options.png'),
+    animations: 'disabled',
+  });
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toContain('/CA (Next page)');
+  expect(written).toMatch(/\/S \/GoTo/);
+  expectNoPageErrors(pageErrors);
+});

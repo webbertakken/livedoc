@@ -67,6 +67,8 @@ function panel(
     onValueRefused: null,
     setChoices: vi.fn(),
     choicesRefused: null,
+    pages: [PageName.ofObject(4), PageName.ofObject(9)],
+    setAction: vi.fn(),
     openOn: vi.fn(),
     actions: {},
     ...more,
@@ -356,6 +358,24 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Remove option 1' }).disabled,
     ).toBe(true);
+  });
+
+  it('offers a button its label and action, a page to go to by its place; a signature field no Options', () => {
+    const props = panel({ ...FIELD, type: 'button', action: { page: PageName.ofObject(9) } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByText('Empty, it shows what it does.')).toBeTruthy();
+    const label = screen.getByLabelText('Label');
+    fireEvent.change(label, { target: { value: 'Next' } });
+    fireEvent.keyDown(label, { key: 'Enter' });
+    expect(props.setProperties).toHaveBeenCalledWith({ label: 'Next' });
+    expect(screen.getByLabelText<HTMLSelectElement>('Page').value).toBe('1');
+    fireEvent.change(screen.getByLabelText('Page'), { target: { value: '0' } });
+    expect(props.setAction).toHaveBeenCalledWith({ page: PageName.ofObject(4) });
+    fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'reset' } });
+    expect(props.setAction).toHaveBeenCalledWith('reset');
+    cleanup();
+    panel({ ...FIELD, type: 'signature' });
+    expect(screen.queryByRole('tab', { name: 'Options' })).toBeNull();
   });
 
   it('dims a locked field’s look', () => {

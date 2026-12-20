@@ -18,6 +18,7 @@ import {
   type BuiltField,
   type BuiltFieldGeneral,
   type BuiltFieldLook,
+  type BuiltButtonAction,
   type BuiltFieldChoice,
   type BuiltFieldOptionProperties,
   type BuiltFieldProperties,
@@ -73,6 +74,10 @@ export type PdfFieldProperties = {
   readonly join: () => void;
   readonly keepApart: () => void;
   readonly setProperties: (next: Partial<BuiltFieldProperties>) => void;
+  // The document's pages in order, which a button goes to.
+  readonly pages: readonly PageName[];
+  // A button's action: reset the form, or go to a page.
+  readonly setAction: (action: BuiltButtonAction) => void;
   // A dropdown's or a list's options and default written whole; why the last were refused, null where they were not.
   readonly setChoices: (choices: readonly BuiltFieldChoice[], defaultOption: string) => void;
   readonly choicesRefused: string | null;
@@ -292,6 +297,20 @@ export function usePdfFieldProperties({
       if (check.kind === 'changes' && write(field.page, at, check.changes)) changed('option');
     };
 
+    const setAction = (action: BuiltButtonAction) => {
+      if (!selected || !field || field.type !== 'button') return;
+      const same =
+        action === 'reset'
+          ? field.action === 'reset'
+          : field.action !== 'reset' && field.action.page === action.page;
+      if (same) return;
+      const change = PdfChange.changeBuiltField(selected, {
+        set: { action: action === 'reset' ? action : { ...action } },
+        unset: [],
+      })!;
+      if (write(field.page, at, [change])) changed('action');
+    };
+
     const setChoices = (choices: readonly BuiltFieldChoice[], defaultOption: string) => {
       if (!selected || !field || !('options' in field)) return;
       const copy = choicesRefusal(choices);
@@ -351,6 +370,8 @@ export function usePdfFieldProperties({
       },
       setProperties,
       setOnValue,
+      pages: pages.map(({ name }) => name),
+      setAction,
       setChoices,
       choicesRefused: choicesRefused && choicesRefused.id === selected ? choicesRefused.copy : null,
       onValueRefused: onValueRefused && onValueRefused.id === selected ? onValueRefused.copy : null,

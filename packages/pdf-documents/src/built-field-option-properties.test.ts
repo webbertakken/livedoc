@@ -31,7 +31,16 @@ describe('a built field’s Options', () => {
       defaultOption: '',
       typing: false,
       several: false,
+      label: '',
     });
+  });
+
+  it('holds a button’s label alone', () => {
+    const button = { ...text, type: 'button', action: 'reset', label: 'Start again' } as const;
+    expect(BuiltFields.parse(button)).toEqual(button);
+    expect(BuiltFields.optionProperties(button).label).toBe('Start again');
+    expect(BuiltFields.parse({ ...button, label: '' })).toBeNull();
+    expect(BuiltFields.parse({ ...text, label: 'Go' })).toBeNull();
   });
 
   it('reads each key a text field holds, and keeps them through the entry', () => {

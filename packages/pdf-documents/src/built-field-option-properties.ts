@@ -2,7 +2,7 @@
 // live-editing-and-storage.md "The layout"): by type, a text field's alignment, default value, multi-line, scrolling,
 // character limit, password and comb; a date field's alignment and default value; a tick box's and a radio button's
 // glyph and whether it is on by default; a dropdown's and a list's sorting, default option, and typing or several
-// allowed. Its entry holds each only where it is not a new field's of its type; options
+// allowed; a button's label. Its entry holds each only where it is not a new field's of its type; options
 // that do not go together are read as the panel shows them, never as malformed. Pure.
 import type { BuiltFieldType } from './built-field';
 import { PDF_FIELD_NAME_MAX_CHARS, PDF_FIELD_VALUE_MAX_CHARS } from './limits';
@@ -31,6 +31,8 @@ export type BuiltFieldOptionProperties = {
   readonly defaultOption: string;
   readonly typing: boolean;
   readonly several: boolean;
+  // A button's words; empty for those of its action.
+  readonly label: string;
 };
 
 /**
@@ -51,6 +53,7 @@ export const BUILT_FIELD_OPTION_DEFAULTS: BuiltFieldOptionProperties = {
   defaultOption: '',
   typing: false,
   several: false,
+  label: '',
 };
 
 /** (default) A new field's Options by its type: a radio button's glyph a circle, as Acrobat's. */
@@ -77,7 +80,7 @@ const KEYS_BY_TYPE: Readonly<
   dropdown: ['sorted', 'defaultOption', 'typing'],
   list: ['sorted', 'defaultOption', 'several'],
   picture: [],
-  button: [],
+  button: ['label'],
   signature: [],
 };
 
@@ -107,6 +110,7 @@ const VALID: Readonly<Record<keyof BuiltFieldOptionProperties, (value: unknown) 
   defaultOption: (value) => typeof value === 'string' && value.length <= PDF_FIELD_NAME_MAX_CHARS,
   typing: isFlag,
   several: isFlag,
+  label: (value) => typeof value === 'string' && value.length <= PDF_FIELD_NAME_MAX_CHARS,
 };
 
 export const BuiltFieldOptions = {

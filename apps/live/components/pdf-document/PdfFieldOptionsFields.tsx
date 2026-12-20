@@ -19,6 +19,7 @@ import {
 } from '@livedoc/pdf-documents';
 import { PanelListField } from '@/components/text-document/TextDocumentPanelFields';
 import type { PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
+import { PdfFieldButtonOptions } from './PdfFieldButtonOptions';
 import { PdfFieldChoiceOptions } from './PdfFieldChoiceOptions';
 import { PanelCheck, PanelTextField } from './PdfFieldPanelControls';
 
@@ -113,6 +114,10 @@ export function PdfFieldOptionsFields({
   const [refused, setRefused] = useState<string | null>(null);
   const combOffered = options.limit > 0 && !options.multiLine && !options.password;
   if (keys.includes('glyph')) return <PressedOptions properties={properties} selected={selected} />;
+  if (selected.field.type === 'button')
+    return (
+      <PdfFieldButtonOptions properties={properties} selected={selected} button={selected.field} />
+    );
   if (keys.includes('sorted'))
     return <PdfFieldChoiceOptions properties={properties} selected={selected} />;
   return (
