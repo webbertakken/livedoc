@@ -9,7 +9,6 @@
 // file, another engine, nothing placed.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as Y from 'yjs';
-import type { BlobKey } from '@livedoc/document';
 import {
   ObjectName,
   ObjectPlace,
@@ -25,6 +24,7 @@ import {
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { ReadPicture } from './download-pdf';
+import { readBlobBytes } from './pdf-blob-bytes';
 import { PdfObjectSelection } from './pdf-object-selection';
 import { PdfTextBoxTool } from './pdf-text-box-tool';
 import type { PdfUndo } from './pdf-undo';
@@ -212,7 +212,7 @@ export function usePdfObjectEdits(
       const bytes =
         named === toldKeys.current
           ? undefined
-          : await readPictures(keys, reader.current, reading.current);
+          : await readBlobBytes(keys, reader.current, reading.current);
       if (gone || now !== told.current) return;
       // Handed whole, the same keys are not handed again; with one missing, they are read again next time.
       if (bytes && bytes.size === keys.length) toldKeys.current = named;
@@ -269,29 +269,4 @@ export function usePdfObjectEdits(
     }),
     [current, tool, selection, cropping, writes],
   );
-}
-
-/** The bytes of each picture, by key, each read once into `cache`; one that is not read is left out, and logged. */
-async function readPictures(
-  keys: readonly BlobKey[],
-  read: ReadPicture | undefined,
-  cache: Map<string, Promise<Uint8Array | null>>,
-): Promise<Map<string, Uint8Array>> {
-  const pictures = new Map<string, Uint8Array>();
-  if (!read) return pictures;
-  const bytesOf = (key: BlobKey) => {
-    let held = cache.get(key);
-    if (!held) {
-      held = read(key).catch((error: unknown) => {
-        debugLog(`[pdf] picture-read-failed key=${key.slice(0, 8)}`, String(error));
-        cache.delete(key);
-        return null;
-      });
-      cache.set(key, held);
-    }
-    return held;
-  };
-  const bytes = await Promise.all(keys.map(bytesOf));
-  for (const [at, each] of bytes.entries()) if (each) pictures.set(keys[at]!, each);
-  return pictures;
 }

@@ -2,7 +2,8 @@
 // pagination artifact naming it, at its opacity, behind or in front of the page's own content, kept in the catalog's
 // page-piece dictionary beside the sets so it is found again; updated or taken out, it leaves every page; another
 // program's are taken out by their marking, its headers and footers kept.
-import { PDF, PdfArray, PdfRef, PdfStream } from '@libpdf/core';
+import { PDF, PdfDict, PdfRef } from '@libpdf/core';
+import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PdfEngine } from '../engine-contract';
 import { HeaderFooter } from '../header-footer';
@@ -15,10 +16,17 @@ import {
   OTHER_WATERMARK,
   markFaceFiles,
   otherHeadersPdf,
+  pageContentsOf,
+  pngOf,
   readerWasm,
   textPdf,
 } from '../testing/fixtures';
-import { WATERMARK_OTHERS, Watermark, type WatermarkSet } from '../watermark';
+import {
+  WATERMARK_OTHERS,
+  Watermark,
+  type WatermarkSet,
+  type WatermarkTextSet,
+} from '../watermark';
 import { createPdfEngine } from './index';
 import { PdfReader, startReader } from './reader';
 
@@ -37,7 +45,7 @@ beforeAll(async () => {
 
 afterAll(() => reader.close());
 
-const draft = (over: Partial<WatermarkSet> = {}): WatermarkSet => ({
+const draft = (over: Partial<WatermarkTextSet> = {}): WatermarkTextSet => ({
   ...Watermark.defaults('Arimo'),
   text: 'CONFIDENTIAL',
   turn: 0,
@@ -46,10 +54,18 @@ const draft = (over: Partial<WatermarkSet> = {}): WatermarkSet => ({
 });
 
 async function baked(stored: Uint8Array<ArrayBuffer>, ...changes: PdfChange[]) {
+  return bakedWith(stored, new Map(), ...changes);
+}
+
+async function bakedWith(
+  stored: Uint8Array<ArrayBuffer>,
+  sources: ReadonlyMap<string, Uint8Array>,
+  ...changes: PdfChange[]
+) {
   expect((await engine.open(stored)).ok).toBe(true);
   const doc = PdfLiveChanges.load();
   for (const change of changes) expect(PdfChange.apply(doc, change)).toBeNull();
-  const result = await engine.bake(PdfLiveChanges.encode(doc));
+  const result = await engine.bake(PdfLiveChanges.encode(doc), sources);
   if (!result.ok) throw new Error(`not baked: ${JSON.stringify(result)}`);
   return result.bytes;
 }
@@ -61,20 +77,6 @@ const textsOf = (bytes: Uint8Array): string[] => {
   reader.close();
   return texts;
 };
-
-async function contentsOf(bytes: Uint8Array): Promise<string[]> {
-  const pdf = await PDF.load(bytes);
-  const resolve = (value: unknown) => (value instanceof PdfRef ? pdf.getObject(value) : value);
-  return pdf.getPages().map((page) => {
-    const contents = resolve(page.dict.get('Contents'));
-    const list = contents instanceof PdfArray ? [...contents] : [contents];
-    return list
-      .map((each) => resolve(each))
-      .filter((each): each is PdfStream => each instanceof PdfStream)
-      .map((stream) => new TextDecoder('latin1').decode(stream.getDecodedData()))
-      .join('\n');
-  });
-}
 
 /** How many dark pixels the first page's middle band holds as the engine draws it, and the darkest one there. */
 async function middleInk(): Promise<{ dark: number; darkest: number }> {
@@ -95,7 +97,7 @@ describe('a watermark written', () => {
   it('draws its words on every page as a watermark artifact naming it, at its opacity', async () => {
     const bytes = await baked(await textPdf(2), PdfChange.watermark('w1', draft()));
     for (const text of textsOf(bytes)) expect(text).toContain('CONFIDENTIAL');
-    for (const content of await contentsOf(bytes)) {
+    for (const content of await pageContentsOf(bytes)) {
       expect(content).toMatch(/\/Subtype\s*\/Watermark/);
       expect(content).toMatch(/\/LiveDocSet\s*\(w1\)/);
       expect(content).not.toMatch(/\(Watermark\)/);
@@ -108,11 +110,11 @@ describe('a watermark written', () => {
 
   it('is drawn before the page’s own content where behind, after it where in front', async () => {
     const front = (
-      await contentsOf(await baked(await textPdf(1), PdfChange.watermark('w1', draft())))
+      await pageContentsOf(await baked(await textPdf(1), PdfChange.watermark('w1', draft())))
     )[0]!;
     expect(front.indexOf('Watermark')).toBeGreaterThan(front.indexOf('BT'));
     const behind = (
-      await contentsOf(
+      await pageContentsOf(
         await baked(await textPdf(1), PdfChange.watermark('w1', draft({ behind: true }))),
       )
     )[0]!;
@@ -180,5 +182,142 @@ describe('a watermark shown live', () => {
     expect(faint.darkest).toBeGreaterThan(150);
     await engine.showWatermarks([], []);
     expect((await middleInk()).dark).toBe(0);
+  });
+});
+
+describe('a picture or page watermark', () => {
+  // A red picture 200 by 100 pixels: 150 by 75 points at its own size.
+  const red = new Uint8Array(pngOf(200, 100, [255, 0, 0, 255]));
+  let redKey: BlobKey;
+  let pageFile: Uint8Array<ArrayBuffer>;
+  let pageKey: BlobKey;
+
+  beforeAll(async () => {
+    redKey = await blobKeyOf(red);
+    pageFile = await otherHeadersPdf(2);
+    pageKey = await blobKeyOf(pageFile);
+  });
+
+  const placing = (over: Partial<WatermarkSet> = {}) => {
+    const { text: _, font: __, size: ___, colour: ____, ...rest } = draft();
+    return { ...rest, ...over };
+  };
+  const picture = (over: Partial<WatermarkSet> = {}): WatermarkSet => ({
+    ...placing(over),
+    picture: { key: redKey, type: 'png', width: 200, height: 100 },
+    name: 'red.png',
+    scale: { percent: 100 },
+    ...over,
+  });
+  const page = (over: Partial<WatermarkSet> = {}): WatermarkSet => ({
+    ...placing(over),
+    file: pageKey,
+    index: 1,
+    name: 'other.pdf',
+    scale: { percent: 100 },
+    ...over,
+  });
+
+  /** The page's middle pixel as the engine draws it: red, green, blue. */
+  async function middlePixel(): Promise<[number, number, number]> {
+    const { rgba, width, height } = (await engine.drawPage(0, 1))!;
+    const at = (Math.round(height / 2) * width + Math.round(width / 2)) * 4;
+    return [rgba[at]!, rgba[at + 1]!, rgba[at + 2]!];
+  }
+
+  it('draws a picture at its opacity, live, and nothing where its file is not handed in', async () => {
+    expect((await engine.open(await textPdf(1))).ok).toBe(true);
+    logged.length = 0;
+    await engine.showWatermarks([{ id: 'w1', set: picture({ opacity: 50 }) }], []);
+    expect(await middlePixel()).toEqual([255, 255, 255]);
+    expect(logged).toContain('[pdf] watermark-sources-missing count=1');
+    await engine.showWatermarks(
+      [{ id: 'w1', set: picture({ opacity: 50 }) }],
+      [],
+      new Map([[redKey, red]]),
+    );
+    const [r, g, b] = await middlePixel();
+    expect(r).toBe(255);
+    // Half red over white.
+    expect(g).toBeGreaterThan(110);
+    expect(g).toBeLessThan(145);
+    expect(b).toBe(g);
+  });
+
+  it('draws another PDF’s page as its file shows it, its words in the page', async () => {
+    expect((await engine.open(await textPdf(1))).ok).toBe(true);
+    await engine.showWatermarks(
+      [{ id: 'w1', set: page({ opacity: 100 }) }],
+      [],
+      new Map([[pageKey, pageFile]]),
+    );
+    // The other file's page 2 is the same size, drawn over the whole page: its middle watermark is inked.
+    expect((await middleInk()).dark).toBeGreaterThan(0);
+  });
+
+  it('says a page its file does not hold, and draws nothing', async () => {
+    expect((await engine.open(await textPdf(1))).ok).toBe(true);
+    logged.length = 0;
+    await engine.showWatermarks(
+      [{ id: 'w1', set: page({ index: 7 }) }],
+      [],
+      new Map([[pageKey, pageFile]]),
+    );
+    expect(await middlePixel()).toEqual([255, 255, 255]);
+    expect(logged).toContain('[pdf] watermark-source-refused reason=no-page');
+  });
+
+  it('is written once as a form every page draws, in its artifact, its opacity inside', async () => {
+    const bytes = await bakedWith(
+      await textPdf(3),
+      new Map([[redKey, red]]),
+      PdfChange.watermark('w1', picture({ opacity: 40 })),
+    );
+    const pdf = await PDF.load(bytes);
+    const resolve = (value: unknown) => (value instanceof PdfRef ? pdf.getObject(value) : value);
+    const forms = new Set<number>();
+    for (const each of pdf.getPages()) {
+      const resources = resolve(each.dict.get('Resources')) as PdfDict;
+      const objects = resolve(resources.get('XObject')) as PdfDict;
+      for (const [, ref] of objects) if (ref instanceof PdfRef) forms.add(ref.objectNumber);
+    }
+    expect(forms.size).toBe(1);
+    for (const content of await pageContentsOf(bytes)) {
+      expect(content).toMatch(/\/Subtype\s*\/Watermark/);
+      expect(content).toMatch(/\/LiveDocSet\s*\(w1\)[^]*Do/);
+    }
+    expect((await engine.open(bytes)).ok).toBe(true);
+    expect([...((await engine.watermarks())?.sets ?? new Map())]).toEqual([
+      ['w1', picture({ opacity: 40 })],
+    ]);
+    const [, g] = await middlePixel();
+    expect(g).toBeGreaterThan(140);
+    expect(g).toBeLessThan(170);
+  });
+
+  it('stops a bake whose picture is not handed in', async () => {
+    expect((await engine.open(await textPdf(1))).ok).toBe(true);
+    const doc = PdfLiveChanges.load();
+    expect(PdfChange.apply(doc, PdfChange.watermark('w1', picture()))).toBeNull();
+    expect(await engine.bake(PdfLiveChanges.encode(doc), new Map())).toEqual({
+      ok: false,
+      refusal: 'pictures-unavailable',
+    });
+  });
+
+  it('stands among the others in the order added, behind or in front', async () => {
+    const bytes = await bakedWith(
+      await textPdf(1),
+      new Map([[pageKey, pageFile]]),
+      PdfChange.watermark('w1', page({ behind: true, added: 1 })),
+      PdfChange.watermark('w2', draft({ behind: true, added: 2 })),
+    );
+    const content = (await pageContentsOf(bytes))[0]!;
+    const first = content.indexOf('(w1)');
+    const second = content.indexOf('(w2)');
+    expect(first).toBeGreaterThan(-1);
+    expect(first).toBeLessThan(second);
+    // The page's own line, "The…", drawn after both.
+    expect(second).toBeLessThan(content.indexOf('<546865'));
   });
 });

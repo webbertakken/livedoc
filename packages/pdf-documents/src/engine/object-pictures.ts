@@ -46,16 +46,20 @@ export function putPicture(
   }
 }
 
-/** A new image object of `bytes` drawn over `box` of the loaded page `page`, not yet on it; 0 where it is refused. */
+/**
+ * A new image object of `bytes` drawn over `box` of the loaded page `page`, not yet on it; 0 where it is refused.
+ * Made in `doc`, the page's: the open file's where none is named.
+ */
 export function newPicture(
   file: ReaderFile,
   page: number,
   box: ObjectBounds,
   picture: StampPicture,
   bytes: Uint8Array,
+  doc: number = file.doc,
 ): number {
   const { p } = file;
-  const object = p.FPDFPageObj_NewImageObj(file.doc);
+  const object = p.FPDFPageObj_NewImageObj(doc);
   if (!object) return 0;
   const [left, bottom, right, top] = box;
   if (

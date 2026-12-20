@@ -288,11 +288,24 @@ export class PdfReader {
         : null;
     this.file.headerFooterHeld.clear();
     this.file.artifactsUnmatched.clear();
+    // A sheet not made is tried again: its file may be handed in now.
+    for (const [key, sheet] of this.file.watermarkSheets)
+      if (!sheet) this.file.watermarkSheets.delete(key);
   }
 
-  /** The lines another program's artifacts unmatched since last asked gave, once each: the engine logs them. */
-  takeArtifactsUnmatched(): string[] {
+  /**
+   * The lines drawing the sets and watermarks gave since last asked, once each, for the engine to log: another
+   * program's artifacts unmatched, and the watermarks' sheets not made, by why.
+   */
+  takePaginationLines(): string[] {
+    const { file } = this;
     const lines: string[] = [];
+    if (file.sourcesMissing > 0)
+      lines.push(`[pdf] watermark-sources-missing count=${file.sourcesMissing}`);
+    for (const reason of file.sheetsRefused)
+      lines.push(`[pdf] watermark-source-refused reason=${reason}`);
+    file.sourcesMissing = 0;
+    file.sheetsRefused = [];
     for (const [index, line] of this.file.artifactsUnmatched)
       if (line !== null) {
         lines.push(line);
@@ -313,6 +326,7 @@ export class PdfReader {
       hidden: new Set(),
       othersHidden: new Set(),
       others: new Map(),
+      sources: new Map(),
     };
     return headerFooterFacesWanted(this.file, this.#headerFooters(asked), this.faces);
   }

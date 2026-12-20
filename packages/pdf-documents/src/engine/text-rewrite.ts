@@ -35,6 +35,7 @@ import { PageName } from '../page-name';
 import { PageOrder, type PagePlace } from '../page-order';
 import type { PageBoxSet } from '../page-boxes';
 import type { ShownWatermark } from '../watermark';
+import type { Box } from '../mark';
 import type { ArtifactKind } from './artifact-sections';
 import type { PageArtifacts } from './artifacts-file';
 import { layHeaderFootersOn, probesOf, type HeaderFootersShown } from './drawn-header-footers';
@@ -151,6 +152,9 @@ function written(file: ReaderFile): Uint8Array<ArrayBuffer> {
   }
 }
 
+/** A sheet's bounds as the guards judge them. */
+const boundsOf = ([left, bottom, right, top]: Box) => ({ left, bottom, right, top });
+
 /** A box as the guards judge it: its new lines' bounds, at its angle, and the characters it draws. */
 function guardedOf({ layout, shape }: TextBoxLaidOut, drawn: HeldTextEdit): GuardedBox {
   return {
@@ -240,6 +244,7 @@ export async function rewriteTextBoxes(
           hidden: headerFooters.hidden,
           othersHidden: headerFooters.othersHidden ?? new Set(),
           others: headerFooters.others ?? new Map(),
+          sources: pictures,
           numberOf: (index) => numbers.get(index) ?? null,
           supply: null,
         }
@@ -315,7 +320,12 @@ export async function rewriteTextBoxes(
       );
       if (laid.length === 0) continue;
       const boxes = guarded.get(index) ?? [];
-      for (const { held: drawn, laidOut } of laid) boxes.push(guardedOf(laidOut, drawn));
+      for (const each of laid)
+        boxes.push(
+          'laidOut' in each
+            ? guardedOf(each.laidOut, each.held)
+            : { ...boundsOf(each.bounds), angle: 0, text: '' },
+        );
       guarded.set(index, boxes);
     }
     file.textEdits = held;

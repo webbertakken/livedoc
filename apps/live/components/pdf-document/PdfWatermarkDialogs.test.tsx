@@ -4,6 +4,7 @@
 // or remove, another program's after LiveDoc's.
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { BlobKey } from '@livedoc/document';
 import { PageName, WATERMARK_OTHERS, Watermark } from '@livedoc/pdf-documents';
 import { PdfWatermarkCopy, PdfWatermarkForm } from '@/lib/pdf-document/pdf-watermark';
 import type { PdfWatermarks } from '@/lib/pdf-document/usePdfWatermarks';
@@ -28,6 +29,8 @@ function watermarksOf(patch: Partial<PdfWatermarks>): PdfWatermarks {
     invalidating: null,
     said: '',
     change: vi.fn(),
+    amend: vi.fn(),
+    source: null,
     write: vi.fn(),
     choose: vi.fn(),
     editAnyway: vi.fn(),
@@ -83,6 +86,75 @@ describe('the watermark fields', () => {
     expect(screen.getByRole('textbox', { name: PdfWatermarkCopy.degrees })).toBeTruthy();
     expect(screen.getByText(PdfWatermarkCopy.draws('DRAFT'))).toBeTruthy();
     expect(screen.getByRole('button', { name: PdfWatermarkCopy.update })).toBeTruthy();
+  });
+});
+
+describe('a picture or page watermark’s fields', () => {
+  const picker = {
+    reading: false,
+    problem: null,
+    locked: null,
+    larger: null,
+    choosePicture: vi.fn(async () => {}),
+    scaleDown: vi.fn(async () => {}),
+    choosePdf: vi.fn(async () => {}),
+    unlock: vi.fn(async () => {}),
+  };
+
+  it('offer the source where files are kept, and words alone where not', () => {
+    const change = vi.fn();
+    const form = PdfWatermarkForm.of(null, 'Arimo');
+    const view = { phase: 'editing', id: null, form, problem: null, replacing: false } as const;
+    const { unmount } = shown(watermarksOf({ view, change }));
+    expect(screen.queryByRole('radio', { name: PdfWatermarkCopy.sources.picture })).toBeNull();
+    unmount();
+    shown(watermarksOf({ view, change, source: picker }));
+    fireEvent.click(screen.getByRole('radio', { name: PdfWatermarkCopy.sources.page }));
+    expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ source: 'page' }));
+  });
+
+  it('dim Add until a picture is chosen, and take its scale', () => {
+    const change = vi.fn();
+    const form = { ...PdfWatermarkForm.of(null, 'Arimo'), source: 'picture' as const };
+    shown(
+      watermarksOf({
+        view: { phase: 'editing', id: null, form, problem: null, replacing: false },
+        change,
+        source: { ...picker, problem: 'That picture couldn’t be read.' },
+      }),
+    );
+    expect(
+      screen.getByRole('button', { name: PdfWatermarkCopy.add }).hasAttribute('disabled'),
+    ).toBe(true);
+    expect(screen.queryByRole('textbox', { name: PdfWatermarkCopy.text })).toBeNull();
+    expect(screen.getByText(/Choose a picture/)).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('That picture couldn’t be read.');
+    fireEvent.change(screen.getByRole('textbox', { name: /Scale/ }), {
+      target: { value: '80' },
+    });
+    expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ scale: '80' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: PdfWatermarkCopy.relative }));
+    expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ relative: false }));
+  });
+
+  it('show a PDF’s name and its Page of how many', () => {
+    const form = {
+      ...PdfWatermarkForm.of(null, 'Arimo'),
+      source: 'page' as const,
+      file: { key: 'd'.repeat(64) as BlobKey, name: 'letterhead.pdf', pages: 4 },
+    };
+    shown(
+      watermarksOf({
+        view: { phase: 'editing', id: null, form, problem: null, replacing: false },
+        source: picker,
+      }),
+    );
+    expect(screen.getByText('letterhead.pdf')).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: PdfWatermarkCopy.page })).toBeTruthy();
+    expect(screen.getByText(PdfWatermarkCopy.ofPages(4))).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: PdfWatermarkCopy.add }).hasAttribute('disabled'),
+    ).toBe(false);
   });
 });
 

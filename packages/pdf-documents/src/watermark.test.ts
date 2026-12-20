@@ -1,19 +1,31 @@
 // docs/specs/035-pdf-documents/document-tools.md "A watermark", "A watermark in the file".
 import { describe, expect, it } from 'vitest';
+import type { BlobKey } from '@livedoc/document';
 import { PDF_TEXT_ASCENT_EM, PDF_TEXT_DESCENT_EM } from './box-layout';
 import {
   PDF_WATERMARK_DEFAULT_OPACITY,
+  PDF_WATERMARK_DEFAULT_SCALE,
+  PDF_WATERMARK_MAX_NAME_CHARS,
+  PDF_WATERMARK_MAX_SCALE,
   PDF_WATERMARK_DEFAULT_SIZE_PT,
   PDF_WATERMARK_MAX_CHARS,
   PDF_WATERMARK_MAX_OFFSET_PT,
   PDF_WATERMARK_MAX_SIZE_PT,
 } from './limits';
+import { pdfDigest } from './digest';
 import { PdfLiveChanges } from './live-changes';
 import { PdfChange } from './pdf-change';
 import { PDF_TEXT_SINGLE_LEADING } from './text-box-shape';
-import { WATERMARK_OTHERS, Watermark, type WatermarkEntry, type WatermarkSet } from './watermark';
+import {
+  WATERMARK_OTHERS,
+  Watermark,
+  type WatermarkEntry,
+  type WatermarkTextSet,
+} from './watermark';
 
-const set = (over: Partial<WatermarkSet> = {}): WatermarkSet => ({
+const KEY = 'a'.repeat(64) as BlobKey;
+
+const set = (over: Partial<WatermarkTextSet> = {}): WatermarkTextSet => ({
   ...Watermark.defaults('Arimo'),
   text: 'DRAFT',
   added: 1,
@@ -48,6 +60,50 @@ describe('Watermark.parse', () => {
     ];
     for (const over of bad) expect(Watermark.parse({ ...set(), ...over })).toBeNull();
     expect(Watermark.parse('DRAFT')).toBeNull();
+  });
+
+  it('reads a picture or a page of a PDF as its source, with its name and scale', () => {
+    const { text: _, font: __, size: ___, colour: ____, ...placing } = set();
+    const picture = {
+      ...placing,
+      picture: { key: KEY, type: 'png', width: 40, height: 20 },
+      name: 'logo.png',
+      scale: { percent: 50, relative: true },
+    } as const;
+    const page = {
+      ...placing,
+      file: KEY,
+      index: 2,
+      name: 'letterhead.pdf',
+      scale: { percent: 100 },
+    };
+    expect(Watermark.parse(picture)).toEqual(picture);
+    expect(Watermark.parse(page)).toEqual(page);
+    expect(Watermark.named(Watermark.parse(page)!)).toBe('letterhead.pdf, page 3');
+    expect(Watermark.named(Watermark.parse(picture)!)).toBe('logo.png');
+    expect(Watermark.blobOf(Watermark.parse(page)!)).toBe(KEY);
+    expect(Watermark.blobOf(set())).toBeNull();
+    expect(Watermark.sheetOf(set())).toBeNull();
+    const bad: Record<string, unknown>[] = [
+      { ...picture, text: 'DRAFT' },
+      { ...picture, file: KEY, index: 0 },
+      { ...picture, name: '' },
+      { ...picture, name: 'x'.repeat(PDF_WATERMARK_MAX_NAME_CHARS + 1) },
+      { ...picture, scale: { percent: 0 } },
+      { ...picture, scale: { percent: PDF_WATERMARK_MAX_SCALE + 1 } },
+      { ...picture, scale: { percent: 50.5 } },
+      { ...picture, scale: { percent: 50, relative: false } },
+      { ...picture, picture: { key: KEY, type: 'gif', width: 4, height: 4 } },
+      { ...page, file: 'not a key' },
+      { ...page, index: -1 },
+      { ...page, index: 1.5 },
+      { ...placing },
+    ];
+    for (const each of bad) expect(Watermark.parse(each)).toBeNull();
+    expect(Watermark.defaultScale()).toEqual({
+      percent: PDF_WATERMARK_DEFAULT_SCALE,
+      relative: true,
+    });
   });
 
   it('starts from the defaults', () => {
@@ -92,6 +148,17 @@ describe('Watermark entries', () => {
     expect(PdfLiveChanges.rewrites(doc)).toBe(true);
     expect(PdfChange.apply(doc, PdfChange.removeWatermark('w1', false))).toBeNull();
     expect([...PdfLiveChanges.watermarks(doc).keys()]).toEqual(['f1']);
+  });
+
+  it('hold the picture or PDF a watermark draws, while it stands (blob-store.md "Holds and retention")', () => {
+    const doc = PdfLiveChanges.load();
+    const { text: _, font: __, size: ___, colour: ____, ...placing } = set();
+    const page = { ...placing, file: KEY, index: 0, name: 'a.pdf', scale: { percent: 50 } };
+    expect(PdfChange.apply(doc, PdfChange.watermark('w1', page))).toBeNull();
+    expect(PdfChange.apply(doc, PdfChange.watermark('w2', set()))).toBeNull();
+    expect(pdfDigest(doc).blobKeys).toEqual([KEY]);
+    expect(PdfChange.apply(doc, PdfChange.removeWatermark('w1', false))).toBeNull();
+    expect(pdfDigest(doc).blobKeys).toEqual([]);
   });
 });
 

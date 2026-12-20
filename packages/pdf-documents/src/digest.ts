@@ -8,6 +8,7 @@ import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
 import { PageContent } from './page-content';
 import { PdfThreads } from './threads';
+import { Watermark } from './watermark';
 
 export type PdfDigest = {
   readonly characters: number;
@@ -20,9 +21,10 @@ export type PdfDigest = {
   readonly searchText: string;
   readonly marks: number;
   /**
-   * The blobs its marks, field values, objects and pages name (a custom stamp's picture, a Pinned file's file, a
-   * picture field's picture, a picture added or drawn in another's place, the PDF an inserted page comes from, the PDF or picture a replaced page takes), each
-   * once, in order: what the tab holds of the blob store besides its stored file (blob-store.md "Holds and retention").
+   * The blobs its marks, field values, objects, pages and watermarks name (a custom stamp's picture, a Pinned file's
+   * file, a picture field's picture, a picture added or drawn in another's place, the PDF an inserted page comes from,
+   * the PDF or picture a replaced page takes, a watermark's picture or PDF), each once, in order: what the tab holds
+   * of the blob store besides its stored file (blob-store.md "Holds and retention").
    */
   readonly blobKeys: readonly BlobKey[];
   /** The threads' rows in the collaboration index, authors as adder keys, no team (inbox.md §2.7). */
@@ -61,6 +63,10 @@ export function pdfDigest(doc: Y.Doc): PdfDigest {
           from && 'file' in from ? [from.file] : [],
         ),
         ...[...PdfLiveChanges.pageContents(doc).values()].map(PageContent.key),
+        ...[...PdfLiveChanges.watermarks(doc).values()].flatMap((entry) => {
+          const key = 'removed' in entry ? null : Watermark.blobOf(entry);
+          return key ? [key] : [];
+        }),
       ]),
     ].sort(),
     collab: pdfCollabRows(

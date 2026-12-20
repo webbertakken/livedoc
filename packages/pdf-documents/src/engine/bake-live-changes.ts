@@ -83,6 +83,9 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     ...fieldValues.flatMap((value) => (value.picture ? [value.picture] : [])),
     ...PdfLiveChanges.objectEdits(changes).flatMap((edit) => (edit.picture ? [edit.picture] : [])),
     ...PdfLiveChanges.addedPictures(changes).map((added) => added.picture),
+    ...[...PdfLiveChanges.watermarks(changes).values()].flatMap((entry) =>
+      'picture' in entry ? [entry.picture] : [],
+    ),
   ];
   const unfit = named.filter(
     (picture) =>

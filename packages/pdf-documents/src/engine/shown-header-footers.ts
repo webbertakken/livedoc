@@ -20,6 +20,7 @@ const NONE: PaginationAsked = {
   hidden: new Set(),
   othersHidden: new Set(),
   others: new Map(),
+  sources: new Map(),
 };
 
 export class ShownHeaderFooters {
@@ -30,6 +31,8 @@ export class ShownHeaderFooters {
   #sets: Kind<ShownHeaderFooter> = { shown: [], hidden: [] };
   #watermarks: Kind<ShownWatermark> = { shown: [], hidden: [] };
   #asked: PaginationAsked = NONE;
+  // The pictures and PDFs the watermarks draw, as last handed in.
+  #sources: ReadonlyMap<string, Uint8Array> = new Map();
   // The last asked to be shown, settled: each waits on the one before.
   #settled: Promise<unknown> = Promise.resolve();
 
@@ -54,6 +57,7 @@ export class ShownHeaderFooters {
   forget(): void {
     this.#sets = { shown: [], hidden: [] };
     this.#watermarks = { shown: [], hidden: [] };
+    this.#sources = new Map();
     this.#asked = NONE;
   }
 
@@ -68,14 +72,19 @@ export class ShownHeaderFooters {
     }, copy);
   }
 
-  /** Shows `watermarks` and hides the file's own `hidden`, as `show` does the sets. */
+  /**
+   * Shows `watermarks` and hides the file's own `hidden`, as `show` does the sets, drawing the pictures and PDFs
+   * of `sources`; none handed keeps those handed last.
+   */
   showWatermarks(
     watermarks: readonly ShownWatermark[],
     hidden: readonly string[],
     copy: () => PdfReader | null | undefined,
+    sources?: ReadonlyMap<string, Uint8Array>,
   ): Promise<void> {
     return this.#show(() => {
       this.#watermarks = { shown: [...watermarks], hidden: [...hidden] };
+      if (sources) this.#sources = sources;
     }, copy);
   }
 
@@ -99,7 +108,7 @@ export class ShownHeaderFooters {
           (id) => id !== HEADER_FOOTER_OTHERS && id !== WATERMARK_OTHERS,
         ),
       );
-      this.#asked = { sets, watermarks, hidden, othersHidden, others };
+      this.#asked = { sets, watermarks, hidden, othersHidden, others, sources: this.#sources };
       this.#reader.showHeaderFooters(this.#asked);
       copy()?.showHeaderFooters(this.#asked);
       this.#log(

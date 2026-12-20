@@ -1,9 +1,10 @@
 'use client';
 
 // Watermarks' dialogs (docs/specs/035-pdf-documents/document-tools.md "A watermark"): Editing's question on a signed
-// file first; which watermark to update or remove where there are several, each named by its words, another program's
-// after LiveDoc's, Remove also offering All; and the watermark's fields beside the preview of the page in view, Add or
-// Update dimmed while it has no words, a problem with the fields said under them. What was done is said politely.
+// file first; which watermark to update or remove where there are several, each named by its words or file, another
+// program's after LiveDoc's, Remove also offering All; and the watermark's fields beside the preview of the page in
+// view, Add or Update dimmed while it has no words or file, a problem with the fields said under them. What was done
+// is said politely.
 import { WATERMARK_OTHERS, Watermark, type PageInfo, type PdfEngine } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { PdfWatermarkCopy, PdfWatermarkForm } from '@/lib/pdf-document/pdf-watermark';
@@ -58,7 +59,7 @@ export function PdfWatermarkDialogs({
                 ? PdfWatermarkCopy.update
                 : PdfWatermarkCopy.add,
             onPress: watermarks.write,
-            disabled: !PdfWatermarkForm.hasWords(view.form),
+            disabled: !PdfWatermarkForm.isComplete(view.form),
           }}
         >
           <div
@@ -71,7 +72,11 @@ export function PdfWatermarkDialogs({
                   {PdfWatermarkCopy.replaceNote}
                 </p>
               ) : null}
-              <PdfWatermarkFields form={view.form} onChange={watermarks.change} />
+              <PdfWatermarkFields
+                form={view.form}
+                picker={watermarks.source}
+                onChange={watermarks.change}
+              />
               {view.problem ? (
                 <p role="alert" className="text-body text-(--office-error)">
                   {view.problem}

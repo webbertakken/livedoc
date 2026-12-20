@@ -1,7 +1,9 @@
-// Watermarks (docs/specs/035-pdf-documents/document-tools.md "A watermark"): what one Add makes, its words, look, turn,
-// opacity, place, behind or in front and pages, kept as a `document` entry by its id; and where it stands on a page,
-// as an added text box's look and format. Pure: the surface, the engine and the bake each read a watermark through
-// here, so every one of them draws it alike.
+// Watermarks (docs/specs/035-pdf-documents/document-tools.md "A watermark"): what one Add makes, its source (words in a
+// look, a picture, or a page of a PDF), turn, opacity, place, behind or in front and pages, kept as a `document` entry
+// by its id; and where a text watermark stands on a page, as an added text box's look and format (a picture's or a
+// page's is watermark-sheet.ts). Pure: the surface, the engine and the bake each read a watermark through here, so
+// every one of them draws it alike.
+import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { ADDED_LOOK, type AddedTextBoxLook } from './added-text-box';
 import { PDF_TEXT_ASCENT_EM, PDF_TEXT_DESCENT_EM } from './box-layout';
 import type { BoxText } from './box-text';
@@ -15,24 +17,59 @@ import {
   type HeaderFooterFrame,
   type HeaderFooterPages,
 } from './header-footer';
+import { CustomStamp, type StampPicture } from './custom-stamp';
 import {
+  PDF_MAX_PAGES,
+  PDF_PICTURE_MAX_SIDE_PX,
   PDF_WATERMARK_DEFAULT_OPACITY,
+  PDF_WATERMARK_DEFAULT_SCALE,
   PDF_WATERMARK_DEFAULT_SIZE_PT,
   PDF_WATERMARK_MAX_CHARS,
+  PDF_WATERMARK_MAX_NAME_CHARS,
   PDF_WATERMARK_MAX_OFFSET_PT,
+  PDF_WATERMARK_MAX_SCALE,
   PDF_WATERMARK_MAX_SIZE_PT,
+  PDF_WATERMARK_MIN_SCALE,
   PDF_WATERMARK_MIN_SIZE_PT,
 } from './limits';
 import { PDF_TEXT_SINGLE_LEADING } from './text-box-shape';
 import { BoxFormat, PDF_TEXT_DEFAULT_FAMILY, type BoxFormat as Format } from './text-format';
 import { MarkFonts } from './mark-fonts';
 
-/** A watermark, as its entry holds it. */
-export type WatermarkSet = {
+/** A picture's or a page's scale: a whole percentage of the page as shown, or of its own size. */
+export type WatermarkScale = { readonly percent: number; readonly relative?: true };
+
+/** A text watermark's source: its words in a look. */
+export type WatermarkText = {
   readonly text: string;
   readonly font: string;
   readonly size: number;
   readonly colour: string;
+};
+
+/** A picture watermark's source: the picture, as an added picture names one, its file's name, and its scale. */
+export type WatermarkPicture = {
+  readonly picture: StampPicture;
+  readonly name: string;
+  readonly scale: WatermarkScale;
+};
+
+/** A page watermark's source: a PDF's blob, its page from 0, its file's name, and its scale. */
+export type WatermarkPage = {
+  readonly file: BlobKey;
+  readonly index: number;
+  readonly name: string;
+  readonly scale: WatermarkScale;
+};
+
+/** What a watermark draws: words, a picture, or a page of a PDF. */
+export type WatermarkSource = WatermarkText | WatermarkPicture | WatermarkPage;
+
+/** A picture or a page: drawn as one form, a sheet, wherever it stands (document-tools.md "A watermark in the file"). */
+export type WatermarkSheetSource = WatermarkPicture | WatermarkPage;
+
+/** What every watermark holds besides its source. */
+export type WatermarkPlacing = {
   /** Degrees anticlockwise as the page is read, from -180 to 180. */
   readonly turn: number;
   /** A whole percentage, from 0 to 100. */
@@ -45,6 +82,9 @@ export type WatermarkSet = {
   /** When it was first added, in milliseconds: the watermarks stand in this order. */
   readonly added: number;
 };
+
+/** A watermark, as its entry holds it. */
+export type WatermarkSet = WatermarkSource & WatermarkPlacing;
 
 /** A watermark's id: the one it was written under in the stored file, or a fresh one; or `WATERMARK_OTHERS`. */
 export type WatermarkId = string;
@@ -60,6 +100,9 @@ export type WatermarksRead = {
   readonly sets: ReadonlyMap<WatermarkId, WatermarkSet>;
   readonly unreadable: number;
 };
+
+/** A text watermark, as its entry holds it. */
+export type WatermarkTextSet = WatermarkText & WatermarkPlacing;
 
 /** A watermark as it is drawn on a page: an added box's look, words and format, its opacity and whether behind. */
 export type PlacedWatermark = {
@@ -87,6 +130,41 @@ const familyOf = (value: unknown): string | null =>
 const isWhole = (value: unknown, min: number, max: number): value is number =>
   Number.isInteger(value) && within(value, min, max);
 
+const isName = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim() !== '' && value.length <= PDF_WATERMARK_MAX_NAME_CHARS;
+
+function scaleOf(value: unknown): WatermarkScale | null {
+  if (!isRecord(value)) return null;
+  const { percent, relative } = value;
+  if (!isWhole(percent, PDF_WATERMARK_MIN_SCALE, PDF_WATERMARK_MAX_SCALE)) return null;
+  if (relative !== undefined && relative !== true) return null;
+  return relative ? { percent, relative } : { percent };
+}
+
+/** The source a value holds, within its limits; null where it holds none, or more than one. */
+function sourceOf(value: Record<string, unknown>): WatermarkSource | null {
+  const { text, size, colour, picture, file, index, name } = value;
+  const kinds = [text, picture, file].filter((each) => each !== undefined).length;
+  if (kinds !== 1) return null;
+  if (text !== undefined) {
+    const font = familyOf(value.font);
+    if (!font) return null;
+    if (typeof text !== 'string' || text.length > PDF_WATERMARK_MAX_CHARS || text.trim() === '')
+      return null;
+    if (!within(size, PDF_WATERMARK_MIN_SIZE_PT, PDF_WATERMARK_MAX_SIZE_PT)) return null;
+    if (typeof colour !== 'string' || !COLOUR.test(colour)) return null;
+    return { text, font, size, colour };
+  }
+  const scale = scaleOf(value.scale);
+  if (!scale || !isName(name)) return null;
+  if (picture !== undefined) {
+    const read = CustomStamp.picture(picture, PDF_PICTURE_MAX_SIDE_PX);
+    return read ? { picture: read, name, scale } : null;
+  }
+  if (!isBlobKey(file) || !isWhole(index, 0, PDF_MAX_PAGES - 1)) return null;
+  return { file, index, name, scale };
+}
+
 export const Watermark = {
   /** The `document` entry's key of a watermark. */
   keyOf: (id: WatermarkId): string => `${PREFIX}${id}`,
@@ -103,14 +181,10 @@ export const Watermark = {
   /** The watermark a value holds, within its limits; null where it is none. */
   parse: (value: unknown): WatermarkSet | null => {
     if (!isRecord(value)) return null;
-    const { text, size, colour, turn, opacity, offset, behind, added } = value;
-    const font = familyOf(value.font);
+    const { turn, opacity, offset, behind, added } = value;
+    const source = sourceOf(value);
     const pages = pagesOf(value.pages);
-    if (!font || !pages) return null;
-    if (typeof text !== 'string' || text.length > PDF_WATERMARK_MAX_CHARS || text.trim() === '')
-      return null;
-    if (!within(size, PDF_WATERMARK_MIN_SIZE_PT, PDF_WATERMARK_MAX_SIZE_PT)) return null;
-    if (typeof colour !== 'string' || !COLOUR.test(colour)) return null;
+    if (!source || !pages) return null;
     if (!isWhole(turn, -180, 180) || !isWhole(opacity, 0, 100)) return null;
     if (!Array.isArray(offset) || offset.length !== 2) return null;
     const [right, up] = offset as unknown[];
@@ -119,10 +193,7 @@ export const Watermark = {
     if (behind !== undefined && behind !== true) return null;
     if (!within(added, 0, Number.MAX_SAFE_INTEGER)) return null;
     return {
-      text,
-      font,
-      size,
-      colour,
+      ...source,
       turn,
       opacity,
       offset: [right, up],
@@ -142,7 +213,7 @@ export const Watermark = {
         ? null
         : Watermark.parse(value),
   /** A new watermark before anything is chosen: the defaults of "A watermark". */
-  defaults: (font: string): Omit<WatermarkSet, 'text' | 'added'> => ({
+  defaults: (font: string): Omit<WatermarkTextSet, 'text' | 'added'> => ({
     font,
     size: PDF_WATERMARK_DEFAULT_SIZE_PT,
     colour: '#000000',
@@ -166,14 +237,29 @@ export const Watermark = {
     }
     return shown.sort((a, b) => a.set.added - b.set.added || (a.id < b.id ? -1 : 1));
   },
-  /** A watermark named by its words, on one line: "DRAFT". */
-  named: (set: WatermarkSet): string => set.text.replace(/\s+/g, ' ').trim(),
+  /** A new picture's or page's scale: relative to the page, at its default share. */
+  defaultScale: (): WatermarkScale => ({ percent: PDF_WATERMARK_DEFAULT_SCALE, relative: true }),
+  /** Whether a watermark is words. */
+  isText: (set: WatermarkSet): set is WatermarkTextSet => 'text' in set,
+  /** The picture or page a watermark draws as a sheet; null for words. */
+  sheetOf: (set: WatermarkSet): (WatermarkSheetSource & WatermarkPlacing) | null =>
+    'text' in set ? null : set,
+  /** The blob a picture or page watermark takes; null for words. */
+  blobOf: (set: WatermarkSet): BlobKey | null =>
+    'picture' in set ? set.picture.key : 'file' in set ? set.file : null,
+  /** A watermark named on one line: by its words ("DRAFT"), its picture's file, or its PDF's and page. */
+  named: (set: WatermarkSet): string =>
+    'text' in set
+      ? set.text.replace(/\s+/g, ' ').trim()
+      : 'file' in set
+        ? `${set.name}, page ${set.index + 1}`
+        : set.name,
   /**
    * A watermark as it is drawn on a page framed `frame`: an added text box, its lines centred, as wide as the frame's
    * diagonal so a line breaks only where it could not fit the page however turned; its words' middle at the frame's
    * middle moved by its offset, turned about that middle, and turned again to read upright as the page is shown.
    */
-  placed: (set: WatermarkSet, frame: HeaderFooterFrame): PlacedWatermark => {
+  placed: (set: WatermarkTextSet, frame: HeaderFooterFrame): PlacedWatermark => {
     const [left, bottom, right, top] = frame.box;
     const sideways = frame.turn === 90 || frame.turn === 270;
     const width = sideways ? top - bottom : right - left;
