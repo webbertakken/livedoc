@@ -351,6 +351,15 @@ export type Flattened = {
   readonly markIds: readonly string[];
 };
 
+/** A preset of Reduce file size (document-tools.md "Reducing file size"): the ones built. */
+export type ReducePreset = 'light';
+
+/** A file rewritten smaller, with how many duplicate pictures and font files it made one. */
+export type Reduced = {
+  readonly bytes: Uint8Array<ArrayBuffer>;
+  readonly duplicates: number;
+};
+
 /** A text box typed in (editing-text.md "Typing"): its page, its fragments a line as it was read, and its words now. */
 export type TextBoxEdit = {
   readonly page: number;
@@ -763,6 +772,11 @@ export type PdfEngine = {
     target: FlattenTarget,
     options?: FlattenOptions,
   ): Promise<Flattened | null>;
+  /**
+   * `bytes` (a bake of the open file) rewritten as `preset` asks, as a new file; null where it cannot be read or
+   * written (document-tools.md "Reducing file size"). Whether it is smaller is the caller's to judge.
+   */
+  reduceSize(bytes: Uint8Array, preset: ReducePreset): Promise<Reduced | null>;
   /**
    * The comments of `bytes` (a bake of the open file) as a comments file in `format` for the PDF `pdfName`: the
    * marks named in `marks` with their threads, every one where it is null; null where it cannot be read

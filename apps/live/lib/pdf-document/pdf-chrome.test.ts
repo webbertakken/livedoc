@@ -28,6 +28,7 @@ import {
   FLATTEN_BOTH,
   FLATTEN_FIELDS,
   FLATTEN_MARKS,
+  REDUCE_FILE_SIZE,
   DOWNLOAD_SUMMARY_PDF,
   DOWNLOAD_SUMMARY_TEXT,
   GROUP_MARKS,
@@ -244,6 +245,8 @@ describe("a PDF document's menus and toolbar", () => {
     FLATTEN_MARKS,
     FLATTEN_FIELDS,
     FLATTEN_BOTH,
+    // usePdfReduce.ts: Tools > Reduce file size (document-tools.md "Reducing file size").
+    REDUCE_FILE_SIZE,
     // usePdfCommentsSummary.ts: File > Download > Comments summary (comments.md "Summary").
     DOWNLOAD_SUMMARY_PDF,
     DOWNLOAD_SUMMARY_TEXT,

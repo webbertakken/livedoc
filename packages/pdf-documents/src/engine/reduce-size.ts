@@ -1,0 +1,188 @@
+// Reduce file size (docs/specs/035-pdf-documents/document-tools.md "Reducing file size", "Light, in the file"): duplicate
+// pictures and font files made one, then a full rewrite, which leaves out what nothing reaches and every earlier
+// revision, compresses what is not compressed, and writes the cross-reference as a stream where the version allows.
+// A copy of the bytes handed in is rewritten; they are never touched.
+import {
+  PdfArray,
+  PdfBool,
+  PdfDict,
+  PdfName,
+  PdfNumber,
+  PdfRef,
+  PdfStream,
+  PdfString,
+  type PDF,
+  type PdfObject,
+} from '@libpdf/core';
+import type { Reduced, ReducePreset } from '../engine-contract';
+import { PDF_MAX_TREE_DEPTH } from '../limits';
+import { openWriter } from './writer';
+
+/** The keys under which a font descriptor holds its embedded font program (ISO 32000-1, 9.8.1). */
+const FONT_FILE_KEYS = new Set(['FontFile', 'FontFile2', 'FontFile3']);
+
+/** (default) Rounds of making duplicates one: a picture is compared again once its soft mask was made one. */
+export const REDUCE_DUPLICATE_ROUNDS = 4;
+
+/** The first version whose readers read a cross-reference stream (ISO 32000-1, 7.5.8). */
+const XREF_STREAM_VERSION = 1.5;
+
+const keyOf = (ref: PdfRef): string => `${ref.objectNumber} ${ref.generation}`;
+
+/** A direct object written out the same way whenever it is the same: a dictionary's keys sorted. */
+function canonical(value: PdfObject, depth = 0): string {
+  if (depth >= PDF_MAX_TREE_DEPTH) return '…';
+  if (value instanceof PdfRef) return `${keyOf(value)} R`;
+  if (value instanceof PdfDict) {
+    const entries = [...value]
+      .filter(([key]) => key.value !== 'Length')
+      .map(([key, each]) => `/${key.value} ${canonical(each, depth + 1)}`)
+      .sort();
+    return `<<${entries.join(' ')}>>`;
+  }
+  if (value instanceof PdfArray)
+    return `[${value
+      .toArray()
+      .map((each) => canonical(each, depth + 1))
+      .join(' ')}]`;
+  if (value instanceof PdfName) return `/${value.value}`;
+  if (value instanceof PdfNumber) return String(value.value);
+  if (value instanceof PdfString)
+    return `<${[...value.bytes].map((b) => b.toString(16)).join('.')}>`;
+  if (value instanceof PdfBool) return String(value.value);
+  return 'null';
+}
+
+/** FNV-1a over a stream's stored bytes: which streams may be the same, before their bytes are compared. */
+function fnv(bytes: Uint8Array): number {
+  let hash = 0x811c9dc5;
+  for (const byte of bytes) hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
+  return hash;
+}
+
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
+  a.length === b.length && a.every((byte, at) => byte === b[at]);
+
+/** Every container the catalogue reaches, each indirect object once, with the streams that may be duplicates. */
+type Reached = {
+  readonly containers: (PdfDict | PdfArray)[];
+  /** The streams that may be duplicates: pictures and embedded font programs, by their reference. */
+  readonly candidates: Map<string, { readonly ref: PdfRef; readonly stream: PdfStream }>;
+};
+
+function reach(pdf: PDF): Reached {
+  const containers: (PdfDict | PdfArray)[] = [];
+  const candidates: Reached['candidates'] = new Map();
+  const seen = new Set<string>();
+  const stack: { value: PdfObject; depth: number; fontFile: boolean }[] = [
+    { value: pdf.getCatalog(), depth: 0, fontFile: false },
+  ];
+  while (stack.length > 0) {
+    const { value, depth, fontFile } = stack.pop()!;
+    if (depth >= PDF_MAX_TREE_DEPTH) continue;
+    if (value instanceof PdfRef) {
+      const key = keyOf(value);
+      const body = pdf.getObject(value);
+      if (
+        body instanceof PdfStream &&
+        (fontFile || body.getName('Subtype')?.value === 'Image') &&
+        !candidates.has(key)
+      )
+        candidates.set(key, { ref: value, stream: body });
+      if (seen.has(key) || !body) continue;
+      seen.add(key);
+      // Depth counts nesting within one object: an object first met far down is still walked whole.
+      stack.push({ value: body, depth: 0, fontFile: false });
+    } else if (value instanceof PdfDict) {
+      containers.push(value);
+      for (const [key, each] of value)
+        stack.push({ value: each, depth: depth + 1, fontFile: FONT_FILE_KEYS.has(key.value) });
+    } else if (value instanceof PdfArray) {
+      containers.push(value);
+      for (const each of value.toArray())
+        stack.push({ value: each, depth: depth + 1, fontFile: false });
+    }
+  }
+  return { containers, candidates };
+}
+
+/** Which candidate each duplicate is the same as: the first of each set of the same dictionary and bytes. */
+function duplicatesOf(candidates: Reached['candidates']): Map<string, PdfRef> {
+  const firsts = new Map<string, { ref: PdfRef; stream: PdfStream }[]>();
+  const into = new Map<string, PdfRef>();
+  const ordered = [...candidates.values()].sort(
+    (a, b) => a.ref.objectNumber - b.ref.objectNumber || a.ref.generation - b.ref.generation,
+  );
+  for (const each of ordered) {
+    const sorted = `${canonical(each.stream)}|${each.stream.data.length}|${fnv(each.stream.data)}`;
+    const alike = firsts.get(sorted) ?? [];
+    const same = alike.find((first) => sameBytes(first.stream.data, each.stream.data));
+    if (same) into.set(keyOf(each.ref), same.ref);
+    else firsts.set(sorted, [...alike, each]);
+  }
+  return into;
+}
+
+/** Points every reference to a duplicate at the one it is the same as; how many references changed. */
+function pointAtFirsts(containers: readonly (PdfDict | PdfArray)[], into: Map<string, PdfRef>) {
+  let changed = 0;
+  for (const container of containers) {
+    if (container instanceof PdfArray) {
+      container.toArray().forEach((each, at) => {
+        const first = each instanceof PdfRef ? into.get(keyOf(each)) : undefined;
+        if (first) {
+          container.set(at, first);
+          changed += 1;
+        }
+      });
+      continue;
+    }
+    for (const [key, each] of [...container]) {
+      const first = each instanceof PdfRef ? into.get(keyOf(each)) : undefined;
+      if (first) {
+        container.set(key.value, first);
+        changed += 1;
+      }
+    }
+  }
+  return changed;
+}
+
+/** Makes duplicate pictures and font files one, a round at a time until none is left; how many were made one. */
+export function joinDuplicates(pdf: PDF, rounds = REDUCE_DUPLICATE_ROUNDS): number {
+  let joined = 0;
+  for (let round = 0; round < rounds; round += 1) {
+    const { containers, candidates } = reach(pdf);
+    const into = duplicatesOf(candidates);
+    if (into.size === 0 || pointAtFirsts(containers, into) === 0) break;
+    joined += into.size;
+  }
+  return joined;
+}
+
+/**
+ * `bytes` rewritten as `preset` asks, as a new file; null where the writer cannot read or write it. Always a full
+ * rewrite, even where nothing was joined: that is what leaves out what nothing reaches.
+ */
+export async function reduceSize(
+  bytes: Uint8Array,
+  preset: ReducePreset,
+  password: string | null,
+): Promise<Reduced | null> {
+  const pdf = await openWriter(bytes, password);
+  if (!pdf) return null;
+  try {
+    const duplicates = preset === 'light' ? joinDuplicates(pdf) : 0;
+    // The writer hands back the bytes it read where nothing changed: the catalogue set again makes it write anew.
+    pdf.getCatalog().set('Type', PdfName.of('Catalog'));
+    const saved = await pdf.save({
+      incremental: false,
+      compressStreams: true,
+      compressionThreshold: 0,
+      useXRefStream: Number.parseFloat(pdf.version) >= XREF_STREAM_VERSION,
+    });
+    return { bytes: saved as Uint8Array<ArrayBuffer>, duplicates };
+  } catch {
+    return null;
+  }
+}

@@ -8,9 +8,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { FlattenOptions, FlattenTarget } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
-import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { PdfEditAnyway } from './pdf-edit-anyway';
 import { BAKE_FAILED_COPY } from './download-pdf';
 import {
   FLATTEN_CHANGED,
@@ -20,6 +18,7 @@ import {
   type PdfFlattenDeps,
 } from './pdf-flatten';
 import { FLATTEN_BOTH, FLATTEN_FIELDS, FLATTEN_MARKS } from './pdf-menus';
+import { usePdfSignedFirst } from './usePdfSignedFirst';
 
 /** What a flattening is counted as, by what it flattens. */
 const FLATTENED = {
@@ -59,19 +58,9 @@ export function usePdfFlatten({
   onProblem: (problem: string | null) => void;
 }): { actions: OfficeActions; flattening: PdfFlattening } {
   const [asking, setAsking] = useState<FlattenTarget | null>(null);
-  const [invalidating, setInvalidating] = useState<{
-    target: FlattenTarget;
-    sentence: string;
-  } | null>(null);
   // A rewrite of a signed file is asked of first; the dialog straight away where it is not.
-  const ask = useCallback(
-    (target: FlattenTarget) => {
-      const sentence = deps ? PdfEditAnyway.asks(deps.doc, deps.storedFile) : null;
-      if (sentence) setInvalidating({ target, sentence });
-      else setAsking(target);
-    },
-    [deps],
-  );
+  const signedFirst = usePdfSignedFirst(deps, setAsking);
+  const ask = signedFirst.ask;
   const [busy, setBusy] = useState(false);
 
   const flatten = useCallback(
@@ -111,21 +100,9 @@ export function usePdfFlatten({
       asking,
       busy,
       flatten,
-      invalidating: invalidating?.sentence ?? null,
-      editAnyway: () => {
-        if (!invalidating || !deps) return;
-        PdfEditAnyway.keep(deps.storedFile);
-        debugLog('[pdf] invalidate-signatures choice=edit');
-        track('Pdf', 'Selected', 'InvalidateSignatures.Edit');
-        setInvalidating(null);
-        setAsking(invalidating.target);
-      },
-      keepSigned: () => {
-        if (!invalidating) return;
-        debugLog('[pdf] invalidate-signatures choice=cancel');
-        track('Pdf', 'Selected', 'InvalidateSignatures.Cancel');
-        setInvalidating(null);
-      },
+      invalidating: signedFirst.invalidating,
+      editAnyway: signedFirst.editAnyway,
+      keepSigned: signedFirst.keepSigned,
       cancel: () => {
         if (!busy) setAsking(null);
       },

@@ -37,6 +37,7 @@ import { keepPages } from './keep-pages';
 import { combinePdfs } from './combine-pdfs';
 import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
+import { reduceSize } from './reduce-size';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
 import { ShownTextEdits } from './shown-text-edits';
@@ -915,6 +916,16 @@ export function pdfEngineOver(
           : '[pdf] flatten-failed',
       );
       return flattened;
+    },
+    reduceSize: async (bytes, preset) => {
+      const started = Date.now();
+      const reduced = await reduceSize(bytes, preset, password);
+      log(
+        reduced
+          ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${preset} duplicates=${reduced.duplicates} ms=${Date.now() - started}`
+          : '[pdf] reduce-failed',
+      );
+      return reduced;
     },
     appendPdf: async (first, more) => appendPdf(first, more, password),
     exportComments: async (bytes, format, marks, pdfName) =>

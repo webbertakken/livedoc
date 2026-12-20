@@ -70,6 +70,8 @@ export const DOWNLOAD_PDF_FLATTENED = 'download-pdf-flattened';
 export const FLATTEN_MARKS = 'flatten-marks';
 export const FLATTEN_FIELDS = 'flatten-fields';
 export const FLATTEN_BOTH = 'flatten-both';
+/** Tools > Reduce file size: the stored file rewritten smaller, shown before it is kept (document-tools.md "Reducing file size"). */
+export const REDUCE_FILE_SIZE = 'reduce-file-size';
 /** File > Download > Comments summary, as a PDF or as text (comments.md "Summary"). */
 export const DOWNLOAD_SUMMARY_PDF = 'download-summary-pdf';
 export const DOWNLOAD_SUMMARY_TEXT = 'download-summary-text';
@@ -938,7 +940,10 @@ export const PDF_MENUS: OfficeCatalogue = [
       'Remove hidden information',
     ]),
     choices('flatten', 'Flatten', 'edit', ['Marks', 'Fields', 'Both'], BUILT),
-    item('reduce-file-size', 'Reduce file size', 'edit', { keywords: ['compress', 'optimise'] }),
+    item(REDUCE_FILE_SIZE, 'Reduce file size', 'edit', {
+      ...BUILT,
+      keywords: ['compress', 'optimise'],
+    }),
     SEPARATOR,
     item('compare', 'Compare', 'view', { keywords: ['diff', 'versions'] }),
   ]),

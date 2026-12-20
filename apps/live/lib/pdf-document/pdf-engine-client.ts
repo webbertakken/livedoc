@@ -14,6 +14,7 @@ import type {
   ArtifactsFound,
   CommentsExported,
   Flattened,
+  Reduced,
   PdfFileFacts,
   PdfsCombined,
   CommentsImported,
@@ -162,6 +163,7 @@ const STOPPED = {
   plainFile: null,
   combinePdfs: { ok: false, file: null } satisfies PdfsCombined,
   flatten: null,
+  reduceSize: null,
   appendPdf: null,
   exportComments: null,
   importComments: { ok: false, refusal: 'format' } satisfies CommentsImported,
@@ -342,6 +344,8 @@ export function pdfEngineClient(
         method: 'flatten',
         args: options ? [bytes, target, options] : [bytes, target],
       }),
+    reduceSize: (bytes, preset) =>
+      ask<Reduced | null>({ method: 'reduceSize', args: [bytes, preset] }),
     appendPdf: (first, more) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'appendPdf', args: [first, more] }),
     exportComments: (bytes, format, marks, pdfName) =>

@@ -196,6 +196,8 @@ export type {
   Flattened,
   FlattenOptions,
   FlattenTarget,
+  Reduced,
+  ReducePreset,
   Outline,
   OutlineItem,
   PageBitmap,

@@ -3,7 +3,7 @@
 **Status: specified, in part built.** Built: [Headers and footers](#headers-and-footers) so far as
 [A set](#a-set) says, [Flattening](#flattening), Properties' [Description](#description) with its
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
-and [Size](#size), and
+and [Size](#size), [Reducing file size](#reducing-file-size) with its Light preset, and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
@@ -611,7 +611,7 @@ and three presets, each saying what it does and what it will cost before it runs
 
 | Preset       | Does                                                                                                                                                  |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Light**    | Compresses uncompressed streams, packs objects, removes unused objects and duplicate fonts and pictures. Nothing a person can see changes             |
+| **Light**    | Compresses uncompressed streams, removes unused objects and duplicate fonts and pictures. Nothing a person can see changes                            |
 | **Balanced** | Light, and downsamples pictures above 150 dpi to 150, recompressing photographs as JPEG at high quality                                               |
 | **Smallest** | Balanced at 96 dpi and medium quality, subsets fonts embedded whole, removes thumbnails, private data of other software and unused named destinations |
 
@@ -623,6 +623,44 @@ and three presets, each saying what it does and what it will cost before it runs
 - Removing the structure tree or anything else accessibility needs is never part of a preset, and warns in Advanced.
 - It is a rewrite, breaks certificate signatures, and is asked first on a signed file
   ([Signing](signing.md#changes-after-a-signature)).
+- Packing objects into object streams is left out `(default)`: the writer writes none, so a file that arrives packed
+  may come out larger, which is said and not kept.
+
+### Reducing's dialog
+
+- **Title** "Reduce file size" `(default)`; first the Size table, read as Properties > Size reads it, then the
+  presets as a radio group, each its name with what it does and what it costs on a line under it, the first chosen;
+  then **Reduce**, and **Cancel** `(default)`.
+- **What each says** `(default)`: Light "Compresses what isn't compressed and removes unused and duplicate parts."
+  and "Nothing you can see changes."; a preset not yet built is not listed.
+- **Reduce** saves everything not yet saved, bakes the file with its live changes, and rewrites the bake with the
+  preset; the primary says "Reducing…" and waits meanwhile `(default)`.
+- **The result** replaces the dialog's body: "4.2 MB becomes 1.1 MB.", the stored file's size first (as the title
+  row's pill gives it) and the rewrite's after, with **Keep** and **Cancel**. Cancel throws the rewrite away and
+  changes nothing.
+- **Not smaller**: a rewrite of at least the stored file's bytes says "This PDF is already as small as this setting
+  makes it." with no Keep, the dialog's × closing it, and is never kept `(default)`.
+- **Keep** is a rewrite that **replaces the stored file** ([Saving](saving.md#when-the-stored-file-is-replaced)),
+  reason `reduced`, an Editor's, as Flattening's is: the room makes it the stored file for everyone; in This
+  Browser it is replaced in this browser's own store ([Live editing and storage](live-editing-and-storage.md#replacing-here)).
+  Keep waits, unpressable, until it is stored `(default)`.
+- **The live changes the rewrite holds** are those at the bake: a change made by anyone before Keep makes the room
+  refuse it, which says "This PDF changed while it was being reduced. Try again." `(default)`.
+- **A rewrite that cannot be made or stored** says "This PDF couldn't be written. Your changes are safe." and changes
+  nothing `(default)`.
+
+### Light, in the file
+
+- **Duplicate pictures and font files** `(default)`: two image streams, or two embedded font programs, whose
+  dictionaries (but for `Length`) and stored bytes are the same are one: every reference to the later points at the
+  first, which leaves the later unused. A picture whose soft mask is a duplicate is compared after its mask is.
+- **Unused objects** are those the catalogue, the information dictionary and the encryption dictionary no longer
+  reach: the full rewrite leaves them out, with every earlier revision of the file.
+- **Uncompressed streams** are compressed with Flate where that makes them smaller; a stream with a filter of its own
+  (a JPEG, a Flate stream) is left as it is.
+- **The cross-reference** is written as a stream, itself compressed, where the file's version is 1.5 or later; as a
+  table otherwise `(default)`.
+- **A protected file** keeps its protection: the rewrite is encrypted as the stored file was.
 
 ## Comparing
 
@@ -702,7 +740,9 @@ and three presets, each saying what it does and what it will cost before it runs
   `Pdf · Changed · <HeaderFooter|Watermark|Background|EmbeddedFile|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
-- Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
+- Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> duplicates=<n> ms=<n>`, `[pdf] reduce-failed`,
+  `[pdf] reduce-refused name=<refusal>`, `[pdf] reduce-kept before=<n> after=<n>`,
+  `[pdf] reduce-not-smaller before=<n> after=<n> preset=<name>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n> backgrounds=<n> pages=<n> ms=<n>`, `[pdf] artifacts-failed`,
   `[pdf] artifacts-unmatched page=<n> sections=<n> drawn=<n>`,

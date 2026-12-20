@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+// docs/specs/035-pdf-documents/document-tools.md "Reducing's dialog": what takes the bytes, then the presets with what each
+// does and costs, the first chosen; Reduce hands the preset over and waits; the result with Keep, or no smaller and
+// nothing to keep; Editing's question first on a signed file.
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FileSize } from '@livedoc/pdf-documents';
+import { NOT_SMALLER } from '@/lib/pdf-document/pdf-reduce';
+import type { PdfReducing, ReducePhase } from '@/lib/pdf-document/usePdfReduce';
+import { PdfReduceDialog } from './PdfReduceDialog';
+
+afterEach(cleanup);
+
+const readSize = async () => FileSize.of(4_000, new Map([['pictures', 3_000]]));
+
+function shown(phase: ReducePhase | null, over: Partial<PdfReducing> = {}) {
+  const reducing: PdfReducing = {
+    phase,
+    result: null,
+    invalidating: null,
+    editAnyway: vi.fn(),
+    keepSigned: vi.fn(),
+    reduce: vi.fn(),
+    keep: vi.fn(),
+    cancel: vi.fn(),
+    ...over,
+  };
+  render(<PdfReduceDialog reducing={reducing} readSize={readSize} />);
+  return reducing;
+}
+
+describe('PdfReduceDialog', () => {
+  it('shows what takes the bytes and the presets, and Reduce hands the one chosen over', async () => {
+    const reducing = shown('choosing');
+    expect(await screen.findByText('Pictures')).toBeTruthy();
+    const light = screen.getByRole('radio', { name: /Light/ });
+    expect((light as HTMLInputElement).checked).toBe(true);
+    expect(light.closest('label')!.textContent).toContain('Nothing you can see changes.');
+    fireEvent.click(screen.getByRole('button', { name: 'Reduce' }));
+    expect(reducing.reduce).toHaveBeenCalledWith('light');
+  });
+
+  it('says Reducing… and waits while the rewrite is made', () => {
+    shown('reducing');
+    const primary = screen.getByRole<HTMLButtonElement>('button', { name: 'Reducing…' });
+    expect(primary.disabled).toBe(true);
+  });
+
+  it('shows a smaller rewrite with Keep and Cancel', () => {
+    const reducing = shown('smaller', { result: { before: 4_200_000, after: 1_100_000 } });
+    expect(screen.getByRole('status').textContent).toBe('4.2 MB becomes 1.1 MB.');
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(reducing.keep).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(reducing.cancel).toHaveBeenCalled();
+  });
+
+  it('waits while a kept rewrite is stored', () => {
+    shown('keeping', { result: { before: 4_200_000, after: 1_100_000 } });
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Keep' }).disabled).toBe(true);
+  });
+
+  it('says a rewrite is no smaller, with nothing to keep', () => {
+    shown('not-smaller', { result: { before: 1_000, after: 1_200 } });
+    expect(screen.getByRole('status').textContent).toBe(NOT_SMALLER);
+    expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
+  });
+
+  it('asks Edit anyway first on a signed file', () => {
+    const sentence =
+      'Editing will invalidate 1 signature. The signed version stays in version history.';
+    const reducing = shown(null, { invalidating: sentence });
+    expect(screen.getByRole('dialog', { name: 'Edit a signed PDF?' }).textContent).toContain(
+      sentence,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit anyway' }));
+    expect(reducing.editAnyway).toHaveBeenCalled();
+  });
+
+  it('shows nothing while closed', () => {
+    shown(null);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

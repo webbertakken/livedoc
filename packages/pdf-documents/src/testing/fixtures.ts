@@ -1718,3 +1718,43 @@ export function wantingPdf(): Uint8Array<ArrayBuffer> {
     '<< /Type /Annot /Subtype /Link /Rect [72 500 172 520] /A << /S /Rendition /OP 0 >> >>',
   ]);
 }
+
+const DUPLICATE_MASK =
+  '/Type /XObject /Subtype /Image /Width 64 /Height 64 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode';
+const DUPLICATE_FONT_PROGRAM = 'not a real font program, the same bytes twice '.repeat(30);
+
+/**
+ * Reduce file size's file (document-tools.md "Light, in the file"): two pages, each with its own copy of one picture,
+ * each copy with its own copy of one soft mask, and its own copy of one font program; an object nothing reaches; and
+ * a long page drawing stored uncompressed. Light makes it well under half its size.
+ */
+export function duplicatesPdf(version = '1.7'): Uint8Array<ArrayBuffer> {
+  const mask = (n: number) => `${PICTURE} /SMask ${n} 0 R`;
+  const pageOf = (picture: number, descriptor: number) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 13 0 R /Resources << /XObject << /P ${picture} 0 R >> /Font << /F << /Type /Font /Subtype /TrueType /BaseFont /Same /FontDescriptor ${descriptor} 0 R >> >> >> >>`;
+  const descriptor = (file: number) =>
+    `<< /Type /FontDescriptor /FontName /Same /Flags 32 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 /FontFile2 ${file} 0 R >>`;
+  const photo = pictureHex((x, y) => [x * 4, y * 4, (x * y) % 256]);
+  let grey = '';
+  for (let at = 0; at < 64 * 64; at += 1) grey += (at % 256).toString(16).padStart(2, '0');
+  const pdf = rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    pageOf(5, 9),
+    pageOf(6, 10),
+    stream(mask(7), photo),
+    stream(mask(8), photo),
+    stream(DUPLICATE_MASK, `${grey}>`),
+    stream(DUPLICATE_MASK, `${grey}>`),
+    descriptor(11),
+    descriptor(12),
+    stream(`/Length1 ${DUPLICATE_FONT_PROGRAM.length}`, DUPLICATE_FONT_PROGRAM),
+    stream(`/Length1 ${DUPLICATE_FONT_PROGRAM.length}`, DUPLICATE_FONT_PROGRAM),
+    stream('', 'q 64 0 0 64 72 600 cm /P Do Q '.repeat(200)),
+    stream('', 'an object nothing reaches '.repeat(100)),
+  ]);
+  if (version === '1.7') return pdf;
+  const header = new TextEncoder().encode(`%PDF-${version}`);
+  pdf.set(header, 0);
+  return pdf;
+}

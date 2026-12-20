@@ -1,0 +1,81 @@
+import { duplicatesPdf, pageTextsOf } from '@livedoc/pdf-documents/testing';
+import { expect, expectNoPageErrors, test } from '../fixtures';
+import { officeMenuItem } from './office-menus';
+import {
+  chooseEditing,
+  downloadedPdf,
+  dropPdf,
+  pageOneDrawn,
+  sha256,
+  withEditing,
+} from './pdf-document-pages';
+
+// Tools > Reduce file size (docs/specs/035-pdf-documents/document-tools.md "Reducing file size", "The dialog"): what
+// takes the bytes and the Light preset; Reduce shows the result before it is kept; Cancel keeps the file as it was;
+// Keep makes the smaller file the stored file; a second Light is no smaller and keeps nothing.
+
+const SIZE_TEXT = /^(\d+ kB|\d+\.\d MB) becomes (\d+ kB|\d+\.\d MB)\.$/;
+
+test('Tools > Reduce file size shows the result first, and Keep makes it the stored file', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = duplicatesPdf();
+  await dropPdf(page, 'Brochure.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  // The dialog: what takes the bytes, Light chosen with what it does and costs.
+  const open = async () => (await officeMenuItem(page, ['Tools', 'Reduce file size'])).click();
+  await open();
+  const dialog = page.getByRole('dialog', { name: 'Reduce file size' });
+  await expect(dialog.getByRole('row', { name: /Pictures/ })).toBeVisible({ timeout: 30_000 });
+  const light = dialog.getByRole('radio', { name: /Light/ });
+  await expect(light).toBeChecked();
+  await expect(dialog).toContainText('Nothing you can see changes.');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-reduce-dialog.png') });
+
+  // Reduce, then Cancel: the result said, the stored file as it was.
+  await dialog.getByRole('button', { name: 'Reduce' }).click();
+  await expect(dialog.getByRole('status')).toHaveText(SIZE_TEXT, { timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  expect(sha256(Uint8Array.from(await downloadedPdf(page)))).toBe(sha256(stored));
+
+  // Reduce, then Keep: the stored file is the smaller one, its pages as they were.
+  await open();
+  await dialog.getByRole('button', { name: 'Reduce' }).click();
+  await expect(dialog.getByRole('status')).toHaveText(SIZE_TEXT, { timeout: 30_000 });
+  await page.screenshot({ path: test.info().outputPath('pdf-reduce-result.png') });
+  await dialog.getByRole('button', { name: 'Keep' }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+  await expect
+    .poll(async () => (await downloadedPdf(page)).length, { timeout: 30_000 })
+    .toBeLessThan(stored.length / 2);
+  const reduced = Uint8Array.from(await downloadedPdf(page));
+  expect(await pageTextsOf(reduced)).toHaveLength(2);
+
+  // After a reload, a second Light is no smaller, and keeps nothing.
+  await page.reload();
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await open();
+  await dialog.getByRole('button', { name: 'Reduce' }).click();
+  await expect(dialog.getByRole('status')).toHaveText(
+    'This PDF is already as small as this setting makes it.',
+    { timeout: 30_000 },
+  );
+  await expect(dialog.getByRole('button', { name: 'Keep' })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath('pdf-reduce-not-smaller.png') });
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+  expect(sha256(Uint8Array.from(await downloadedPdf(page)))).toBe(sha256(reduced));
+  expectNoPageErrors(pageErrors);
+});
