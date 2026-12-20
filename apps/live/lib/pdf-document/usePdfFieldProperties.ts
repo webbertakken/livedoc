@@ -3,8 +3,9 @@
 // A built field's properties (docs/specs/035-pdf-documents/building-fields.md "Properties"): while fields are built,
 // Format > Field properties, or a double-click on a field built here, opens the side panel Field, which follows the
 // selected field built here. General: its name (refused where malformed or another type's, asked where it joins a
-// field of its type), tooltip, visibility, read-only and required, each one undo step. The tooltip, read-only and
-// required are the field's: a change reaches every box built with its name; a box joining takes them. A field renamed
+// field of its type), type, lock, tooltip, visibility, read-only and required; Look: its border, line width, fill,
+// font size, text colour and rotation; each one undo step. The tooltip, read-only, required and look are the field's:
+// a change reaches every box built with its name; a box joining takes them. A field renamed
 // keeps its value, moved to its new name where nothing else holds the old one and the new one holds none.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
@@ -15,6 +16,8 @@ import {
   PdfLiveChanges,
   type BuiltField,
   type BuiltFieldGeneral,
+  type BuiltFieldLook,
+  type BuiltFieldProperties,
   type BuiltFieldId,
   type BuiltFieldType,
   type FieldValue,
@@ -31,15 +34,23 @@ const NONE_FILLED: readonly FieldValue[] = [];
 /** The copy with no built field selected. */
 export const NO_FIELD_COPY = 'Select a field you built to see its properties.';
 
-/** A General property as `[pdf] built-field-changed` names it. */
-const PROPERTY_LOGS: Readonly<Record<keyof BuiltFieldGeneral | 'name' | 'type', string>> = {
-  name: 'name',
-  type: 'type',
-  locked: 'locked',
-  tooltip: 'tooltip',
-  visibility: 'visibility',
-  readOnly: 'read-only',
-  required: 'required',
+/** A property as `[pdf] built-field-changed` names it, with its tab. */
+const PROPERTY_LOGS: Readonly<
+  Record<keyof BuiltFieldProperties | 'name' | 'type', readonly ['general' | 'look', string]>
+> = {
+  name: ['general', 'name'],
+  type: ['general', 'type'],
+  locked: ['general', 'locked'],
+  tooltip: ['general', 'tooltip'],
+  visibility: ['general', 'visibility'],
+  readOnly: ['general', 'read-only'],
+  required: ['general', 'required'],
+  border: ['look', 'border'],
+  lineWidth: ['look', 'line-width'],
+  fill: ['look', 'fill'],
+  fontSize: ['look', 'font-size'],
+  textColour: ['look', 'text-colour'],
+  rotation: ['look', 'rotation'],
 };
 
 export type PdfFieldProperties = {
@@ -52,6 +63,7 @@ export type PdfFieldProperties = {
     readonly id: BuiltFieldId;
     readonly field: BuiltField;
     readonly general: BuiltFieldGeneral;
+    readonly look: BuiltFieldLook;
     // The types it may change to, its own first.
     readonly types: readonly BuiltFieldType[];
     // Shown in two places, so it keeps its type.
@@ -71,7 +83,7 @@ export type PdfFieldProperties = {
   readonly setName: (typed: string) => void;
   readonly join: () => void;
   readonly keepApart: () => void;
-  readonly setGeneral: (next: Partial<BuiltFieldGeneral>) => void;
+  readonly setProperties: (next: Partial<BuiltFieldProperties>) => void;
   // Opens the panel on a field built here, selecting it.
   readonly openOn: (id: BuiltFieldId) => void;
   readonly actions: OfficeActions;
@@ -87,12 +99,11 @@ function renameChanges(
   fileOwn: readonly PdfNamedField[],
   joined: BuiltField | null,
 ): PdfChange[] {
-  const shared = joined
-    ? Object.fromEntries(
-        BUILT_FIELD_SHARED.map((key) => [key, BuiltFields.general(joined)[key]] as const),
-      )
+  const theirs = joined ? { ...BuiltFields.general(joined), ...BuiltFields.look(joined) } : null;
+  const shared = theirs
+    ? Object.fromEntries(BUILT_FIELD_SHARED.map((key) => [key, theirs[key]] as const))
     : {};
-  const { set, unset } = BuiltFields.generalDelta(field, shared);
+  const { set, unset } = BuiltFields.delta(field, shared);
   const changes = [PdfChange.changeBuiltField(id, { set: { ...set, name: to }, unset })!];
   const was = values.find((value) => value.field === field.name);
   if (was && !isShownTwice(id, built, fileOwn) && !values.some((value) => value.field === to))
@@ -186,10 +197,10 @@ export function usePdfFieldProperties({
     };
 
     const changed = (property: keyof typeof PROPERTY_LOGS) => {
-      debugLog(
-        `[pdf] built-field-changed tab=general property=${PROPERTY_LOGS[property]} page=${at + 1}`,
-      );
-      track('Pdf', 'Changed', 'FieldProperty.General');
+      const [tab, name] = PROPERTY_LOGS[property];
+      debugLog(`[pdf] built-field-changed tab=${tab} property=${name} page=${at + 1}`);
+      if (tab === 'look') track('Pdf', 'Changed', 'FieldProperty.Look');
+      else track('Pdf', 'Changed', 'FieldProperty.General');
     };
 
     const rename = (to: string, joining: boolean) => {
@@ -228,10 +239,10 @@ export function usePdfFieldProperties({
       }
     };
 
-    const setGeneral = (next: Partial<BuiltFieldGeneral>) => {
+    const setProperties = (next: Partial<BuiltFieldProperties>) => {
       if (!selected || !field) return;
       const changes: PdfChange[] = [];
-      const own = PdfChange.changeBuiltField(selected, BuiltFields.generalDelta(field, next));
+      const own = PdfChange.changeBuiltField(selected, BuiltFields.delta(field, next));
       if (own) changes.push(own);
       // The field's own properties reach every box built with its name.
       const shared = Object.fromEntries(
@@ -241,12 +252,13 @@ export function usePdfFieldProperties({
       );
       for (const [other, box] of built) {
         if (other === selected || box.name !== field.name || box.type !== field.type) continue;
-        const change = PdfChange.changeBuiltField(other, BuiltFields.generalDelta(box, shared));
+        const change = PdfChange.changeBuiltField(other, BuiltFields.delta(box, shared));
         if (change) changes.push(change);
       }
       if (changes.length === 0 || !write(field.page, at, changes)) return;
-      for (const key of Object.keys(next) as (keyof BuiltFieldGeneral)[])
-        if (BuiltFields.general(field)[key] !== next[key]) changed(key);
+      const was = { ...BuiltFields.general(field), ...BuiltFields.look(field) };
+      for (const key of Object.keys(next) as (keyof BuiltFieldProperties)[])
+        if (was[key] !== next[key]) changed(key);
     };
 
     const actions: OfficeActions = building
@@ -269,7 +281,14 @@ export function usePdfFieldProperties({
       focusNonce,
       field:
         selected && field
-          ? { id: selected, field, general: BuiltFields.general(field), types, shownTwice }
+          ? {
+              id: selected,
+              field,
+              general: BuiltFields.general(field),
+              look: BuiltFields.look(field),
+              types,
+              shownTwice,
+            }
           : null,
       askingType,
       setType,
@@ -286,7 +305,7 @@ export function usePdfFieldProperties({
         setTyped(null);
         setNameNonce((n) => n + 1);
       },
-      setGeneral,
+      setProperties,
       openOn,
       actions,
     };

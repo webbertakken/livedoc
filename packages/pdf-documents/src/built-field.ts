@@ -1,8 +1,15 @@
 // A field built in Editing (docs/specs/035-pdf-documents/building-fields.md "In the file"; live-editing-and-storage.md
 // "The layout"): the `fields` root's entry by a fresh id, its type, its full name, its page and its box, and what its
 // type holds: a tick box's or a radio button's option, a dropdown's or a list's options, a button's action; and its
-// General properties where set (building-fields.md "Properties"). Pure: the surface, the digest and the bake each read
-// a built field through here.
+// General and Look properties where set (building-fields.md "Properties"). Pure: the surface, the digest and the bake
+// each read a built field through here.
+import {
+  BUILT_FIELD_LOOK,
+  BUILT_FIELD_LOOK_KEYS,
+  BuiltFieldLooks,
+  type BuiltFieldLook,
+  type HeldLook,
+} from './built-field-look';
 import { isRecord } from './header-footer';
 import {
   PDF_FIELD_NAME_MAX_CHARS,
@@ -61,16 +68,38 @@ const FAMILIES: readonly (readonly BuiltFieldType[])[] = [
   ['tick-box', 'radio'],
 ];
 
-/** The General properties that are the field's, shared by every box built with its name; visibility is each box's. */
-export const BUILT_FIELD_SHARED = ['tooltip', 'readOnly', 'required'] as const;
+/**
+ * The properties that are the field's, shared by every box built with its name: its tooltip, read-only, required and
+ * look; visibility and the lock are each box's.
+ */
+export const BUILT_FIELD_SHARED = [
+  'tooltip',
+  'readOnly',
+  'required',
+  ...BUILT_FIELD_LOOK_KEYS,
+] as const;
 
-type Base<T extends BuiltFieldType> = General & {
-  readonly type: T;
-  readonly name: string;
-  readonly page: PageName;
-  readonly rect: ObjectBounds;
-  readonly added: number;
+/** A built field's properties set in its panel, each read whole: its General and its Look. */
+export type BuiltFieldProperties = BuiltFieldGeneral & BuiltFieldLook;
+
+/** A field's properties as a new field has them: each held only where it differs. */
+const DEFAULTS: BuiltFieldProperties = {
+  tooltip: '',
+  visibility: 'visible',
+  readOnly: false,
+  required: false,
+  locked: false,
+  ...BUILT_FIELD_LOOK,
 };
+
+type Base<T extends BuiltFieldType> = General &
+  HeldLook & {
+    readonly type: T;
+    readonly name: string;
+    readonly page: PageName;
+    readonly rect: ObjectBounds;
+    readonly added: number;
+  };
 
 /** One member a type, so a field narrows by its type. */
 type Each<T extends BuiltFieldType, More> = T extends unknown ? Base<T> & More : never;
@@ -161,6 +190,7 @@ const BASE_KEYS = [
   'readOnly',
   'required',
   'locked',
+  ...BUILT_FIELD_LOOK_KEYS,
 ];
 
 /** The General properties an entry holds, within their limits; null where one is malformed. */
@@ -198,12 +228,12 @@ function holds(
   return 'options' in field && field.options.includes(value);
 }
 
-/** One General property as its entry holds it: the value set, or undefined where it is the default, unset. */
-function heldOf<K extends keyof BuiltFieldGeneral>(key: K, value: BuiltFieldGeneral[K]): unknown {
-  if (key === 'tooltip') return value === '' ? undefined : value;
-  if (key === 'visibility') return value === 'visible' ? undefined : value;
-  return value === true ? true : undefined;
-}
+/** A field's General and Look as its entry holds them; null where one is malformed. */
+const heldOf = (value: Readonly<Record<string, unknown>>): (General & HeldLook) | null => {
+  const general = generalOf(value);
+  const look = BuiltFieldLooks.held(value);
+  return general && look ? { ...general, ...look } : null;
+};
 
 function actionOf(value: unknown): BuiltButtonAction | null {
   if (value === 'reset') return 'reset';
@@ -269,7 +299,7 @@ export const BuiltFields = {
     const [left, bottom, right, top] = rect as [number, number, number, number];
     if (right <= left || top <= bottom) return null;
     if (!Number.isSafeInteger(added) || (added as number) < 0) return null;
-    const general = generalOf(value);
+    const general = heldOf(value);
     if (!general) return null;
     const base = {
       name,
@@ -308,6 +338,8 @@ export const BuiltFields = {
     required: field.required === true,
     locked: field.locked === true,
   }),
+  /** A built field's Look, each read whole. */
+  look: (field: BuiltField): BuiltFieldLook => BuiltFieldLooks.of(field),
   /**
    * The types a field may change to, its own first: those of its family that hold the value filled, where one is;
    * its own alone for a type of no family (building-fields.md "Properties": Type).
@@ -334,7 +366,7 @@ export const BuiltFields = {
       page: field.page,
       rect: field.rect,
       added: field.added,
-      ...generalOf(field)!,
+      ...heldOf(field)!,
     };
     const made = BuiltFields.made(type, base.name, base.page, base.rect, base.added);
     const carried =
@@ -346,18 +378,18 @@ export const BuiltFields = {
     return { ...made, ...base, ...carried };
   },
   /**
-   * The keys set and unset to give a field these General properties, as its entry holds them: only those that differ
-   * from what it holds, so a change touches what it changes alone.
+   * The keys set and unset to give a field these properties, as its entry holds them: each held only where it is not
+   * a new field's, and only those that differ from what it holds, so a change touches what it changes alone.
    */
-  generalDelta: (
+  delta: (
     field: BuiltField,
-    next: Partial<BuiltFieldGeneral>,
+    next: Partial<BuiltFieldProperties>,
   ): { readonly set: Readonly<Record<string, unknown>>; readonly unset: readonly string[] } => {
     const set: Record<string, unknown> = {};
     const unset: string[] = [];
-    for (const key of Object.keys(next) as (keyof BuiltFieldGeneral)[]) {
-      const now = heldOf(key, next[key]!);
-      if (now === (field as General)[key]) continue;
+    for (const key of Object.keys(next) as (keyof BuiltFieldProperties)[]) {
+      const now = next[key] === DEFAULTS[key] ? undefined : next[key];
+      if (now === (field as Partial<BuiltFieldProperties>)[key]) continue;
       if (now === undefined) unset.push(key);
       else set[key] = now;
     }

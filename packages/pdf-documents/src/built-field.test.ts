@@ -163,19 +163,19 @@ describe('a built field’s General properties', () => {
   });
 
   it('sets what changes and unsets what returns to its default, touching nothing else', () => {
-    expect(BuiltFields.generalDelta(text, { tooltip: 'Name', visibility: 'hidden' })).toEqual({
+    expect(BuiltFields.delta(text, { tooltip: 'Name', visibility: 'hidden' })).toEqual({
       set: { tooltip: 'Name', visibility: 'hidden' },
       unset: [],
     });
     expect(
-      BuiltFields.generalDelta(general, {
+      BuiltFields.delta(general, {
         tooltip: '',
         visibility: 'visible',
         readOnly: false,
         required: true,
       }),
     ).toEqual({ set: {}, unset: ['tooltip', 'visibility', 'readOnly'] });
-    expect(PdfChange.changeBuiltField('n:a', BuiltFields.generalDelta(text, {}))).toBeNull();
+    expect(PdfChange.changeBuiltField('n:a', BuiltFields.delta(text, {}))).toBeNull();
   });
 
   // building-fields.md "Together and in the file": two people changing one field, the later write wins per property.
@@ -185,10 +185,10 @@ describe('a built field’s General properties', () => {
     const other = new Y.Doc();
     Y.applyUpdate(other, Y.encodeStateAsUpdate(doc));
     PdfChangeset.apply(doc, [
-      PdfChange.changeBuiltField('n:a', BuiltFields.generalDelta(text, { tooltip: 'Name' }))!,
+      PdfChange.changeBuiltField('n:a', BuiltFields.delta(text, { tooltip: 'Name' }))!,
     ]);
     PdfChangeset.apply(other, [
-      PdfChange.changeBuiltField('n:a', BuiltFields.generalDelta(text, { required: true }))!,
+      PdfChange.changeBuiltField('n:a', BuiltFields.delta(text, { required: true }))!,
     ]);
     Y.applyUpdate(doc, Y.encodeStateAsUpdate(other));
     expect(PdfLiveChanges.builtFields(doc).get('n:a')).toEqual({

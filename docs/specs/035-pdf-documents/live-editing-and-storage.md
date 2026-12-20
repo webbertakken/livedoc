@@ -135,7 +135,9 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   stands for when on; a dropdown's or a list's `options`, 1 to `PDF_FIELD_OPTIONS_MAX` texts, none empty; a button's
   `action`, `reset`, or `{ page }` by page name; and its General properties where set: `tooltip`, 1 to
   `PDF_NAME_MAX_CHARS` characters; `visibility`, `hidden`, `no-print` or `print-only`, visible where absent;
-  `readOnly`, `required` and `locked`, `true` where on. A property changed is set or unset alone, so two people
+  `readOnly`, `required` and `locked`, `true` where on; and its Look where set: `border`, `#rrggbb` or `none`;
+  `lineWidth`, `2` or `3`; `fill`, `#rrggbb`; `fontSize`, `0` for Auto or one of the sizes offered; `textColour`,
+  `#rrggbb`; `rotation`, `90`, `180` or `270`. A property changed is set or unset alone, so two people
   changing two properties keep both; a type changed puts the entry whole. A change to a locked entry's other
   properties is refused whole with `pdf_field_locked`. Deleting it removes its entry. A rectangle of no area or past
   `PDF_MAX_COORDINATE`, a name, page or option malformed, or a property of another type is read as none.
