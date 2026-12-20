@@ -10,7 +10,7 @@ import {
   PdfLiveChanges,
   type PageMatrix,
 } from '@livedoc/pdf-documents';
-import { addPageRedactions, areaCovered, pageShown, REDACTION_LOOK } from './pdf-redaction-mark';
+import { addRedactions, areaCovered, pageShown, REDACTION_LOOK } from './pdf-redaction-mark';
 
 const STORED = { blob: 'a'.repeat(64) as BlobKey, pages: 2 };
 const BY = {
@@ -43,7 +43,7 @@ describe('pageShown', () => {
   });
 });
 
-describe('addPageRedactions', () => {
+describe('addRedactions', () => {
   const pages = [
     { page: FIRST, covered: areaCovered([0, 0, 612, 792], 'Ada Lovelace') },
     { page: SECOND, covered: areaCovered([0, 0, 612, 792], '') },
@@ -55,7 +55,7 @@ describe('addPageRedactions', () => {
     doc.on('afterTransaction', (transaction: Y.Transaction) => {
       if (transaction.changed.size > 0) changes.push(1);
     });
-    const made = addPageRedactions(doc, STORED, pages, BY);
+    const made = addRedactions(doc, STORED, pages, BY);
     expect(made.ok).toBe(true);
     expect(changes).toHaveLength(1);
     expect(PdfLiveChanges.marks(doc)).toEqual([
@@ -78,7 +78,7 @@ describe('addPageRedactions', () => {
     doc.transact(() => {
       for (let n = 0; n < PDF_MAX_MARKS - 1; n += 1) marks.set(`x${n}`, new Y.Map());
     });
-    expect(addPageRedactions(doc, STORED, pages, BY)).toEqual({
+    expect(addRedactions(doc, STORED, pages, BY)).toEqual({
       ok: false,
       reason: 'pdf_too_many_marks',
     });
@@ -87,7 +87,7 @@ describe('addPageRedactions', () => {
 
   it('covers nothing where no page is given', () => {
     const doc = PdfLiveChanges.load();
-    expect(addPageRedactions(doc, STORED, [], BY)).toEqual({
+    expect(addRedactions(doc, STORED, [], BY)).toEqual({
       ok: false,
       reason: 'nothing_covered',
     });

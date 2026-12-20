@@ -1764,6 +1764,13 @@ export const PDF_MANAGE_STAMPS_DIALOG_OPENED = opened(
   (t) => t === 'PdfDocumentManageStampsDialog',
 );
 
+// Redaction codes opened (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes").
+export const PDF_REDACTION_CODES_DIALOG_OPENED = opened(
+  'PDF Redaction Codes Dialog',
+  "Redaction codes opened from a redaction mark's Properties on a PDF document.",
+  (t) => t === 'PdfDocumentRedactionCodesDialog',
+);
+
 // A text document's context menu opened (docs/specs/004-interface-design/office-shell.md "Context menus").
 export const TEXT_DOCUMENT_CONTEXT_MENU_OPENED = opened(
   'Text Document Context Menu',
@@ -1816,6 +1823,7 @@ export const PANELS_OPENED: MetricStack = {
     PDF_DOCUMENT_PANELS_OPENED,
     PDF_CUSTOM_STAMP_DIALOG_OPENED,
     PDF_MANAGE_STAMPS_DIALOG_OPENED,
+    PDF_REDACTION_CODES_DIALOG_OPENED,
     PDF_SIGNATURE_DIALOG_OPENED,
     PDF_MANAGE_SIGNATURES_DIALOG_OPENED,
     PDF_CERTIFICATE_SIGNATURE_DIALOG_OPENED,

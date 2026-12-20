@@ -141,6 +141,7 @@ import {
   TOOL_PINNED_FILE,
   REDACT_MARK,
   REDACT_MARK_PAGES,
+  REDACT_FIND,
   LOCK_MARKS,
   TOOL_DRAWING,
   TOOL_ERASE,
@@ -302,6 +303,8 @@ describe("a PDF document's menus and toolbar", () => {
     REDACT_MARK,
     // usePdfRedactPages.ts: Tools > Redact > Mark pages… (redaction-and-protection.md "A redaction mark").
     REDACT_MARK_PAGES,
+    // usePdfRedactFind.ts: Tools > Redact > Find text to redact ("Finding text to redact").
+    REDACT_FIND,
     LOCK_MARKS,
     // usePdfToolControl.ts: the shape tools.
     TOOL_LINE,

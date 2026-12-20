@@ -3,8 +3,8 @@
 **Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
 but encrypting embedded files only. Removing hidden information is built, every row of its table.
 Of redaction, the redaction mark is built: marking text and areas with the tool, and pages by range, drawn outlined
-and hovered as applied, listed under Redactions, its look when applied chosen, in the file as a `Redact`. Finding
-text, codes and applying are not.
+and hovered as applied, listed under Redactions, its look when applied chosen, in the file as a `Redact`; Find text
+to redact; redaction codes, kept with their owner and picked for a mark. Applying is not.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -34,6 +34,41 @@ Redaction is two steps, so nothing is destroyed by a slip: content is **marked**
   each code with its paragraph; a person may delete them.
 - Redaction marks are **live for everyone and not yet applied**: others see them outlined; they are in the file as
   the standard's own redaction annotations if it is baked meanwhile, so another reader can apply them too.
+
+### Finding text to redact
+
+`(default)` as it is built:
+
+- **Find text to redact** (Tools > Redact) opens the panel "Find text to redact" on the right, where Find's results
+  and Properties open; an Editor's in Editing. It asks for one of: **Words** (a word or phrase), **A list** (one a
+  line, each searched) or **Patterns** (any of the five below, each a tick), with **Match case** and **Whole words**
+  for words and lists, as Find has them.
+- **Search** reads every page's text in turn, saying "Searching page 3 of 12…", and lists the results by page: each
+  a tick and its line of text, the match marked. Every result starts ticked; **Tick all** and **Tick none** sit above
+  them. A search past `PDF_REDACTION_FIND_MAX` results lists that many and says "More than 5,000 found. Narrow the
+  search to see the rest."
+- **Mark** (the primary, "Mark 14", dimmed while nothing is ticked) makes a redaction mark of each ticked result,
+  its glyphs and its text, all one step of undo, refused whole past the limit of marks; the marked results then read
+  "Marked" without a tick. A result whose text a redaction mark covers already reads "Marked" from the start.
+- A press on a result's line goes to it as Find goes to a match: its page in view, the match two lines below the top.
+- Matches overlapping on a page are one result; a list's lines that are only spaces are passed over.
+- The patterns, each matched over the page's text, spaces and line breaks between parts allowed where a part may be
+  spaced:
+  - **Email addresses**: a local part of letters, digits and `.!#$%&'*+/=?^_`{|}~-`, `@`, then a domain of labels
+    of letters, digits and hyphens joined by dots, its last of two or more letters.
+  - **Phone numbers**: `+` then 8 to 15 digits, as an international number has; or 9 to 11 digits starting with
+    `0`; or a North American `(212) 555-0187` or `212-555-0187`, its area code from 2. Parts may be split by one
+    space, dot or hyphen, and an area code bracketed; digits past the most are left out of the match.
+  - **Dates**: ISO `2026-12-20`; numbers `20/12/2026`, `12.20.26`, `20-12-2026` (day, month and year in either
+    order, a two- or four-digit year); and English written dates, `20 December 2026`, `December 20, 2026`,
+    `Dec 20 2026`, `20 Dec 2026`. A date of an impossible day or month is no match.
+  - **Credit card numbers**: 13 to 19 digits, in groups split by spaces or hyphens or none, passing the Luhn check.
+  - **National identity numbers**: a U.S. Social Security number `123-45-6789` (not an area of 000, 666 or 900 to
+    999, a group of 00 or a serial of 0000); a U.K. National Insurance number `AB 12 34 56 C`; a Dutch BSN of nine
+    digits passing the eleven test.
+- A match is whole: a pattern's match never starts or ends inside a longer run of letters or digits.
+- `UI · Opened · PdfDocumentPanelFindToRedact` counts the panel opened, `Pdf · Added · RedactionMark.Found` a Mark; the log is `[pdf] redaction-found results=<n> pages=<n>
+by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<n>`, never the words or patterns.
 
 ### A redaction mark
 
@@ -77,6 +112,55 @@ Redaction is two steps, so nothing is destroyed by a slip: content is **marked**
   say take the defaults above.
 - A Participant's update that adds, changes or deletes a redaction mark asks an Editor, `level_too_low`
   ([Live editing](live-editing-and-storage.md#the-rooms-op-kinds)).
+
+### Redaction codes
+
+`(default)` as it is built:
+
+- A **set** has a name and its codes, in the order made; a **code** is its words ("(b)(6)") and its meaning
+  ("Personnel, medical and similar files…"), the meaning optional. A set holds a code's words once; letter case tells words apart.
+- Sets are a person's, kept by LiveDoc for their owner as custom stamps are, guests included; a guest's go to their
+  account at sign-up, and go with the account deleted. Codes are a picker's aid: a mark holds only its overlay words.
+- The two shipped sets, **U.S. FOIA** (5 U.S.C. § 552(b), the nine exemptions and the six of (b)(7)) and **U.S.
+  Privacy Act** (5 U.S.C. § 552a, (d)(5), (j)(1), (j)(2) and (k)(1) to (k)(7)), each code with its meaning, are
+  given to an owner the first time their sets are read; deleted, they stay deleted. At sign-up a guest's shipped
+  sets as given are left behind where the account was given its own.
+- **Redaction codes…**, a button under a redaction mark's Overlay text in its Properties, opens the dialog
+  "Redaction codes": the sets on the left, the chosen set's codes on the right, each a tick, its words and its
+  meaning. **Use codes** ("Use 2 codes", dimmed while none is ticked) makes the ticked codes, in their set's order
+  joined by ", ", the mark's overlay words, one step of undo; past `PDF_OVERLAY_TEXT_MAX_CHARS` it is refused, said
+  under the codes: "Too long for overlay text. Tick fewer codes." Ticks are of one set at a time.
+- In the dialog: **New set**, **Rename set** and **Delete set** under the sets, for the chosen set; **New code**
+  under the codes, and **Edit** and **Delete** on each code's row. New, Rename and Edit open a form in place, the
+  set's name or the code's words and meaning, **Save** (or Enter) and **Cancel** (or Escape); Delete asks "Delete
+  the set <name> and its codes?" or "Delete the code <words>?", **Delete** and **Cancel**. A refused change is said
+  under the dialog, the form left open, nothing kept: "Give the set a name.", "Give the code its words.", "This set
+  has that code already.", "A set holds at most 500 codes.", "You can keep at most 100 code sets."
+- While the sets are read the dialog says "Reading your redaction codes…"; a read that fails says "Couldn't read
+  your redaction codes." with **Try again**; a change that fails says "Couldn't save that change. Try again." and the
+  sets are read again. A person with no sets left sees "No code sets. Make one with New set."
+- `/api/redaction-codes`, owner-scoped (`requireOwner`), guests included, the sets oldest first:
+
+| Request                           | Body                                           | Answer         |
+| --------------------------------- | ---------------------------------------------- | -------------- |
+| `GET /api/redaction-codes`        |                                                | `200 { sets }` |
+| `POST /api/redaction-codes`       | `{ id, name, codes }`                          | `201 { set }`  |
+| `PATCH /api/redaction-codes/:id`  | `{ name?, codes? }`, one at least, codes whole | `200 { set }`  |
+| `DELETE /api/redaction-codes/:id` |                                                | `204`          |
+
+| Refusal                        | Status | When                                                                                                                                        |
+| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `redaction_codes_invalid`      | 400    | An id not `codes-<uuid>`, a name or a code's words empty or too long, a meaning too long, words twice, codes past `PDF_REDACTION_CODES_MAX` |
+| `redaction_code_set_exists`    | 409    | The id is taken (a create sent again)                                                                                                       |
+| `too_many_redaction_code_sets` | 409    | The owner keeps `PDF_REDACTION_CODE_SETS_MAX` sets already                                                                                  |
+| `redaction_code_set_not_found` | 404    | No set of that id is the owner's (another's reads as none)                                                                                  |
+
+- The api logs `[redaction-codes] shipped sets=2`, `created`, `changed` and `deleted` with the set's id and its count
+  of codes, `refused reason=<name>`, and `codes-unreadable id=<id>` for a set kept in no set's form, read as empty;
+  never a set's name nor a code. The browser logs `[pdf] redaction-codes-read sets=<n>`,
+  `[pdf] redaction-codes-changed how=<made|renamed|deleted|code-made|code-changed|code-deleted>` and
+  `[pdf] redaction-codes-failed reason=<list, or the change's how>`. The dialog's opening counts
+  `UI · Opened · PdfDocumentRedactionCodesDialog`, Use codes `Pdf · Changed · RedactionMark.Codes`.
 
 ## Applying
 
@@ -294,16 +378,20 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 
 ## Limits
 
-| Constant                        | Value | Why                                                                    |
-| ------------------------------- | ----- | ---------------------------------------------------------------------- |
-| `PDF_PASSWORD_MAX_BYTES`        | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
-| `PDF_HIDDEN_PAGES_LISTED`       | 10    | `(default)` Pages a row of Remove hidden information names             |
-| `PDF_HIDDEN_WHITE_LEVEL`        | 250   | `(default)` 0.98 of white in each channel: text white on white         |
-| `PDF_REDACTION_FIND_MAX`        | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
-| `PDF_REDACTION_CODES_MAX`       | 500   | `(default)` Codes in one set                                           |
-| `PDF_OVERLAY_TEXT_MAX_CHARS`    | 200   | `(default)` A redaction's overlay text                                 |
-| `PDF_REDACTION_OUTLINE_PT`      | 1.5   | `(default)` A redaction mark's outline, in points                      |
-| `PDF_REDACTION_OVERLAY_SIZE_PT` | 10    | `(default)` A redaction's overlay words until chosen, in points        |
+| Constant                                | Value | Why                                                                    |
+| --------------------------------------- | ----- | ---------------------------------------------------------------------- |
+| `PDF_PASSWORD_MAX_BYTES`                | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
+| `PDF_HIDDEN_PAGES_LISTED`               | 10    | `(default)` Pages a row of Remove hidden information names             |
+| `PDF_HIDDEN_WHITE_LEVEL`                | 250   | `(default)` 0.98 of white in each channel: text white on white         |
+| `PDF_REDACTION_FIND_MAX`                | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
+| `PDF_REDACTION_CODES_MAX`               | 500   | `(default)` Codes in one set                                           |
+| `PDF_REDACTION_CODE_SETS_MAX`           | 100   | `(default)` Sets one owner keeps                                       |
+| `PDF_REDACTION_CODE_SET_NAME_MAX_CHARS` | 80    | `(default)` A set's name                                               |
+| `PDF_REDACTION_CODE_MAX_CHARS`          | 60    | `(default)` A code's words                                             |
+| `PDF_REDACTION_CODE_MEANING_MAX_CHARS`  | 500   | `(default)` A code's meaning                                           |
+| `PDF_OVERLAY_TEXT_MAX_CHARS`            | 200   | `(default)` A redaction's overlay text                                 |
+| `PDF_REDACTION_OUTLINE_PT`              | 1.5   | `(default)` A redaction mark's outline, in points                      |
+| `PDF_REDACTION_OVERLAY_SIZE_PT`         | 10    | `(default)` A redaction's overlay words until chosen, in points        |
 
 ## Share roles
 

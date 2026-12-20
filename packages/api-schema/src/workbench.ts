@@ -356,6 +356,7 @@ const WORKSPACE_ROUTES: readonly RouteShape[] = [
     'files',
     'custom-themes',
     'custom-stamps',
+    'redaction-codes',
     'shape-libraries',
   ].map((resource) => shape(ALL_METHODS, `${resource}/**`)),
   shape('GET', 'teams'),

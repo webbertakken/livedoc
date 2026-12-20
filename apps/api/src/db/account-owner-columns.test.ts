@@ -45,6 +45,9 @@ const OWNER_COLUMNS: OwnerColumn[] = [
   { table: 'custom_themes', column: 'owner_id', migrate: { kind: 'moves' } },
   // Custom stamps (docs/specs/035-pdf-documents/custom-stamps.md): guests have them too.
   { table: 'custom_stamps', column: 'owner_id', migrate: { kind: 'moves' } },
+  // Redaction code sets (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes"): guests too.
+  { table: 'redaction_code_sets', column: 'owner_id', migrate: { kind: 'moves' } },
+  { table: 'redaction_code_owners', column: 'owner_id', migrate: { kind: 'moves' } },
   // Shape libraries (docs/specs/013-workspace/shape-libraries.md): guests have them too.
   { table: 'shape_libraries', column: 'owner_id', migrate: { kind: 'moves' } },
   // Explorer Home's opens (docs/specs/013-workspace/explorer-home.md): guests open documents too.
@@ -235,6 +238,16 @@ function seedGuestHoldable(sql: DatabaseSync, id: string, peerDocument: string) 
     created_at: T0,
     updated_at: T0,
   });
+  insert(sql, 'redaction_code_sets', {
+    id: `codes-${id}`,
+    owner_id: id,
+    name: 'Mine',
+    codes: '[]',
+    shipped: null,
+    created_at: T0,
+    updated_at: T0,
+  });
+  insert(sql, 'redaction_code_owners', { owner_id: id, shipped_at: T0 });
   insert(sql, 'tags', {
     id: `tag-${id}`,
     owner_id: id,

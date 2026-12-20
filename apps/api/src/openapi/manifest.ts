@@ -210,6 +210,28 @@ const CUSTOM_STAMP = {
   required: ['id', 'name', 'category', 'picture', 'natural', 'createdAt', 'updatedAt'],
 } as const;
 
+/** A redaction code set as kept (redaction-and-protection.md "Redaction codes"); the record is the package's. */
+const REDACTION_CODE_SET = {
+  type: 'object',
+  properties: {
+    id: { type: 'string' },
+    name: { type: 'string' },
+    codes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { code: { type: 'string' }, meaning: { type: 'string' } },
+        required: ['code'],
+      },
+    },
+    // The shipped set it was given as, while unchanged; absent, the person's own.
+    shipped: { type: 'string', enum: ['foia', 'privacy-act'] },
+    createdAt: { type: 'integer' },
+    updatedAt: { type: 'integer' },
+  },
+  required: ['id', 'name', 'codes', 'createdAt', 'updatedAt'],
+} as const;
+
 export const ROUTE_MANIFEST: RouteSpec[] = [
   // ---- Meta ----
   {
@@ -2609,6 +2631,60 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     tokenUsable: true,
     responseMediaType: 'application/octet-stream',
     statuses: [200, 401, 404, 503],
+  },
+
+  // ---- Redaction codes (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes") ----
+  {
+    method: 'GET',
+    path: '/redaction-codes',
+    segment: 'redaction-codes',
+    tag: 'Redaction codes',
+    summary:
+      "List the caller's redaction code sets, oldest first; the shipped sets given on the first read.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: {
+      type: 'object',
+      properties: { sets: { type: 'array', items: REDACTION_CODE_SET } },
+    },
+    statuses: [200, 400, 401],
+  },
+  {
+    method: 'POST',
+    path: '/redaction-codes',
+    segment: 'redaction-codes',
+    tag: 'Redaction codes',
+    summary: 'Make a redaction code set.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: REDACTION_CODE_SET,
+    responseSchema: { type: 'object', properties: { set: REDACTION_CODE_SET } },
+    statuses: [201, 400, 401, 409],
+  },
+  {
+    method: 'PATCH',
+    path: '/redaction-codes/{id}',
+    segment: 'redaction-codes',
+    tag: 'Redaction codes',
+    summary: 'Rename a redaction code set, or replace its codes whole.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: {
+      type: 'object',
+      properties: { name: { type: 'string' }, codes: REDACTION_CODE_SET.properties.codes },
+    },
+    responseSchema: { type: 'object', properties: { set: REDACTION_CODE_SET } },
+    statuses: [200, 400, 401, 404],
+  },
+  {
+    method: 'DELETE',
+    path: '/redaction-codes/{id}',
+    segment: 'redaction-codes',
+    tag: 'Redaction codes',
+    summary: 'Delete a redaction code set.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    statuses: [204, 400, 401, 404],
   },
 
   // ---- Shape libraries ----

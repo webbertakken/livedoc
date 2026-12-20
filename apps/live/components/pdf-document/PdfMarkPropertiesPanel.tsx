@@ -228,10 +228,13 @@ function SaveFileField({ mark, onSave }: { mark: PinnedFileMark; onSave: () => P
 export function PdfMarkPropertiesPanel({
   properties,
   threads,
+  ownerId,
 }: {
   properties: PdfMarkProperties;
   /** The document's threads: the selected mark's gives its History. */
   threads: readonly PdfThread[];
+  /** The person: whose redaction codes a redaction's look offers. */
+  ownerId: string;
 }) {
   const [width, setWidth] = useState<number>(OFFICE_PANEL_WIDTH.initial);
   const { mark, makeDefault } = properties;
@@ -277,6 +280,7 @@ export function PdfMarkPropertiesPanel({
             <PdfRedactionLookFields
               key={mark.id}
               mark={mark}
+              ownerId={ownerId}
               onLook={properties.setRedactionLook}
             />
           ) : null}

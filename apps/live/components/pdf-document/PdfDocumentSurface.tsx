@@ -30,6 +30,7 @@ import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement'
 import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { usePdfRedactPages } from '@/lib/pdf-document/usePdfRedactPages';
+import { usePdfRedactFind } from '@/lib/pdf-document/usePdfRedactFind';
 import { usePdfReduce } from '@/lib/pdf-document/usePdfReduce';
 import { usePdfProtect } from '@/lib/pdf-document/usePdfProtect';
 import { usePdfHiddenInformation } from '@/lib/pdf-document/usePdfHiddenInformation';
@@ -168,6 +169,7 @@ import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
 import { PdfRedactPagesDialog } from './PdfRedactPagesDialog';
+import { PdfRedactFindPanel } from './PdfRedactFindPanel';
 import { PdfReduceDialog } from './PdfReduceDialog';
 import { PdfProtectDialogs } from './PdfProtectDialogs';
 import { PdfHiddenInformationDialog } from './PdfHiddenInformationDialog';
@@ -765,13 +767,32 @@ export function PdfDocumentSurface({
   const findListShown = find.open && find.listOpen;
   const { setListOpen } = find;
   const closeFindList = useCallback(() => setListOpen(false), [setListOpen]);
+  // redaction-and-protection.md "Finding text to redact": its panel on the right, Find's results giving it up,
+  // and Properties opening closing it.
+  const redactFind = usePdfRedactFind({
+    ready,
+    offered: organising,
+    texts: textSelection.texts,
+    marks: changeable,
+    author,
+    authorKey,
+    jump: { engine: ready?.engine ?? null, turns: viewer.view.turns, jump },
+    covered: findListShown,
+    onOpen: closeFindList,
+    onProblem: setProblem,
+  });
+  const { close: closeRedactFind } = redactFind.finding;
+  const closeFindAndRedactFind = useCallback(() => {
+    closeFindList();
+    closeRedactFind();
+  }, [closeFindList, closeRedactFind]);
   const markProperties = usePdfMarkProperties({
     ready,
     marks: changeable,
     marking,
     chosen: markSelection.chosen,
-    covered: findListShown,
-    onOpen: closeFindList,
+    covered: findListShown || redactFind.finding.open,
+    onOpen: closeFindAndRedactFind,
     readFile: readStampPicture,
   });
   // editing-text.md "The Spacing panel": the caret's box's spacing, on the right above the comments panel; Find's
@@ -997,6 +1018,7 @@ export function PdfDocumentSurface({
       ...hidden.actions,
       ...compare.actions,
       ...redactPages.actions,
+      ...redactFind.actions,
       ...bookmarks.actions,
       ...headings.actions,
       ...headerFooters.actions,
@@ -1197,8 +1219,14 @@ export function PdfDocumentSurface({
                     />
                   ) : findListShown ? (
                     <PdfFindResults find={find} pages={ready.pages} focusNonce={0} />
+                  ) : redactFind.finding.open ? (
+                    <PdfRedactFindPanel finding={redactFind.finding} pages={ready.pages} />
                   ) : markProperties.open ? (
-                    <PdfMarkPropertiesPanel properties={markProperties} threads={threads.threads} />
+                    <PdfMarkPropertiesPanel
+                      properties={markProperties}
+                      threads={threads.threads}
+                      ownerId={ownerId}
+                    />
                   ) : objects.linkProperties.open ? (
                     <PdfLinkPropertiesPanel properties={objects.linkProperties} />
                   ) : fieldBuilding.properties.open ? (

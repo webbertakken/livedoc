@@ -170,6 +170,8 @@ export const TOOL_PINNED_FILE = 'tool-pinned-file';
 export const REDACT_MARK = 'redact-mark-for-redaction';
 /** Tools > Redact > Mark pages…: whole pages by range (redaction-and-protection.md "Marking"). */
 export const REDACT_MARK_PAGES = 'redact-mark-pages';
+/** Tools > Redact > Find text to redact: words, lists and patterns (redaction-and-protection.md "Finding text"). */
+export const REDACT_FIND = 'redact-find-text-to-redact';
 export const TOOL_TEXT = 'tool-text';
 export const TOOL_CALLOUT = 'tool-callout';
 export const TOOL_DRAWING = 'tool-drawing';
@@ -948,7 +950,11 @@ export const PDF_MENUS: OfficeCatalogue = [
         ...BUILT,
         keywords: ['redact pages', 'black out pages'],
       }),
-      item('redact-find-text-to-redact', 'Find text to redact', 'edit'),
+      item(REDACT_FIND, 'Find text to redact', 'edit', {
+        ...CHECK,
+        ...BUILT,
+        keywords: ['search and redact', 'patterns', 'email', 'phone numbers'],
+      }),
       item('redact-apply-redactions', 'Apply redactions', 'edit'),
     ]),
     submenu('protect', 'Protect', [

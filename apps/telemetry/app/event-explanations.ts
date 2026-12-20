@@ -1295,6 +1295,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone deleted one of their own custom stamps in Manage stamps.',
   'Pdf|Deleted|CustomStamp.Category':
     'Someone deleted a category of their own custom stamps, with every stamp in it, in Manage stamps.',
+  'UI|Opened|PdfDocumentRedactionCodesDialog':
+    "Someone opened Redaction codes from a redaction mark's Properties on a PDF document.",
   'UI|Opened|PdfDocumentManageStampsDialog':
     'Someone opened Manage stamps on a PDF document, to rename, move or delete their own stamps.',
   'UI|Opened|PdfDocumentCustomStampDialog':
@@ -1334,6 +1336,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|LookDefault.Callout':
     "Someone made a mark's look the Callout tool's own from its Properties on a PDF document.",
   'Pdf|Changed|Mark.Turned': 'Someone turned stamps on a PDF page a quarter with Format > Rotate.',
+  'Pdf|Changed|RedactionMark.Codes':
+    "Someone made redaction codes a redaction mark's overlay words in its Properties on a PDF document.",
   'Pdf|Changed|Mark.Subject': "Someone changed a mark's subject in its Properties on a PDF page.",
   'Pdf|Changed|Mark.Resized':
     'Someone resized a mark on a PDF page, by a handle or with ⌥ and the arrow keys.',
@@ -1376,6 +1380,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Added|RedactionMark.Text': 'Someone marked text on a PDF page for redaction.',
   'Pdf|Added|RedactionMark.Area': 'Someone marked an area of a PDF page for redaction.',
   'Pdf|Added|RedactionMark.Page': 'Someone marked whole PDF pages for redaction with Mark pages.',
+  'Pdf|Added|RedactionMark.Found':
+    'Someone marked results of Find text to redact (words, a list or patterns) for redaction.',
   'Pdf|Deleted|Mark.Redaction': 'Someone deleted a redaction mark from a PDF page.',
   'Pdf|Selected|Tool.Redact': 'Someone took the Mark for redaction tool in hand on a PDF document.',
   'Pdf|Exported|PinnedFile': 'Someone saved the file a Pinned file holds from a PDF document.',

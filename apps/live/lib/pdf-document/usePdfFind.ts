@@ -24,12 +24,11 @@ import {
   type PdfFindProgress,
   type PdfFindResult,
 } from './pdf-find';
-import { placeOnPage } from './pdf-link';
+import { jumpToMatch } from './pdf-match-jump';
 import { FIND, FIND_AND_REPLACE } from './pdf-menus';
 import { searchPdfBoxes, type PdfReplaceSource } from './pdf-replace';
 import { textEditKey } from './pdf-text-edit-changes';
 import { FIND_NEXT, FIND_PREVIOUS } from './pdf-shortcuts';
-import { PdfView } from './pdf-view';
 import type { PdfSpot } from './usePdfView';
 
 export const PDF_FIND_OPTIONS_OFF: PdfFindOptions = {
@@ -130,18 +129,7 @@ export function usePdfFind({
   const goTo = useCallback(
     (result: PdfFindResult) => {
       if (result.kind === 'bookmark') return follow(result.target);
-      const page = pages[result.page];
-      const first = result.quads[0];
-      if (!engine || !page || !first) return jump(result.page);
-      // Two of the match's lines above it: the match sits two lines below the view's top.
-      const lines = Math.abs(first[1] - first[5]);
-      void engine.pageMatrix(result.page, turns).then((matrix) => {
-        const y = first[1] + 2 * lines;
-        jump(
-          result.page,
-          matrix ? placeOnPage(matrix, PdfView.sizeTurned(page, turns), { x: null, y }) : undefined,
-        );
-      });
+      jumpToMatch({ engine, pages, turns, jump }, result.page, result.quads);
     },
     [engine, pages, turns, jump, follow],
   );

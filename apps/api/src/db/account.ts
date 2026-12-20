@@ -122,6 +122,13 @@ export async function deleteAccount(
   await env.DB.prepare('DELETE FROM custom_themes WHERE owner_id = ?').bind(ownerId).run();
   // custom_stamps (docs/specs/035-pdf-documents/custom-stamps.md): this owner's stamps go too.
   await env.DB.prepare('DELETE FROM custom_stamps WHERE owner_id = ?').bind(ownerId).run();
+  // redaction_code_sets (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes"): this owner's sets
+  // go too, and the record that they were given the shipped ones.
+  await env.DB.batch(
+    ['redaction_code_sets', 'redaction_code_owners'].map((table) =>
+      env.DB.prepare(`DELETE FROM ${table} WHERE owner_id = ?`).bind(ownerId),
+    ),
+  );
   // shape_libraries (docs/specs/013-workspace/shape-libraries.md): this owner's libraries go too.
   await env.DB.prepare('DELETE FROM shape_libraries WHERE owner_id = ?').bind(ownerId).run();
   // Workbench rows (docs/specs/013-workspace/workbench-embeds.md), before the tokens they were minted from.
@@ -382,6 +389,27 @@ export async function migrateOwnerId(
       toOwnerId,
       fromOwnerId,
     ),
+    // redaction_code_sets (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes"): the guest's
+    // sets go to the account, but the shipped sets as given where the account was given its own; then the record
+    // that the shipped sets were given, the account's kept where both have one.
+    codeSetsShippedDrop: move(
+      `DELETE FROM redaction_code_sets WHERE owner_id = ? AND shipped IS NOT NULL
+         AND EXISTS (SELECT 1 FROM redaction_code_owners WHERE owner_id = ?)`,
+      fromOwnerId,
+      toOwnerId,
+    ),
+    codeSets: move(
+      'UPDATE redaction_code_sets SET owner_id = ? WHERE owner_id = ?',
+      toOwnerId,
+      fromOwnerId,
+    ),
+    codeOwners: move(
+      `INSERT OR IGNORE INTO redaction_code_owners (owner_id, shipped_at)
+       SELECT ?, shipped_at FROM redaction_code_owners WHERE owner_id = ?`,
+      toOwnerId,
+      fromOwnerId,
+    ),
+    codeOwnersDrop: move('DELETE FROM redaction_code_owners WHERE owner_id = ?', fromOwnerId),
   };
   const keys = Object.keys(statements) as (keyof typeof statements)[];
   const results = await env.DB.batch(keys.map((key) => statements[key]));

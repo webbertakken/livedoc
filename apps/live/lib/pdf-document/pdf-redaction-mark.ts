@@ -1,6 +1,6 @@
 // Making a redaction mark (docs/specs/035-pdf-documents/redaction-and-protection.md "Marking", "A redaction mark"): the
 // text a selection or a drag covers, or the area a drag spans where it began on no text, as one redaction mark in its
-// first look, in one change; or whole pages, each the page as shown, as one change. Nothing is removed until the marks
+// first look, in one change; or several at once (whole pages, results found), as one change. Nothing is removed until the marks
 // are applied.
 import type * as Y from 'yjs';
 import { standardColours } from '@livedoc/document';
@@ -112,10 +112,10 @@ export type RedactionsMade =
   { ok: true; marks: readonly Mark[] } | { ok: false; reason: PdfLimitRefusal | 'nothing_covered' };
 
 /**
- * A redaction mark over each page's area, as one change: refused whole where they would pass the document's limit of
- * marks, or where the file's certification forbids marks. `id` names each mark.
+ * A redaction mark over each of what is covered, on its page, as one change: refused whole where they would pass the
+ * document's limit of marks, or where the file's certification forbids marks. `id` names each mark.
  */
-export function addPageRedactions(
+export function addRedactions(
   doc: Y.Doc,
   stored: PdfStoredFile,
   pages: readonly { page: PageName; covered: RedactionCovered }[],
