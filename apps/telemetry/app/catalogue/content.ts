@@ -2603,6 +2603,7 @@ export const PDF_MARKS_CHANGED = chart(
       'Mark.Erased',
       'Mark.Subject',
       'Mark.Turned',
+      'RedactionMark.Codes',
     ],
     rising: 'neutral',
   },

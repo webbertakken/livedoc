@@ -3,8 +3,8 @@
 **Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
 but encrypting embedded files only. Removing hidden information is built, every row of its table.
 Of redaction, the redaction mark is built: marking text and areas with the tool, and pages by range, drawn outlined
-and hovered as applied, listed under Redactions, its look when applied chosen, in the file as a `Redact`. Finding
-text, codes and applying are not.
+and hovered as applied, listed under Redactions, its look when applied chosen, in the file as a `Redact`; Find text
+to redact; redaction codes, kept with their owner and picked for a mark. Applying is not.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -112,6 +112,55 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
   say take the defaults above.
 - A Participant's update that adds, changes or deletes a redaction mark asks an Editor, `level_too_low`
   ([Live editing](live-editing-and-storage.md#the-rooms-op-kinds)).
+
+### Redaction codes
+
+`(default)` as it is built:
+
+- A **set** has a name and its codes, in the order made; a **code** is its words ("(b)(6)") and its meaning
+  ("Personnel, medical and similar files…"), the meaning optional. A set holds a code's words once; letter case tells words apart.
+- Sets are a person's, kept by LiveDoc for their owner as custom stamps are, guests included; a guest's go to their
+  account at sign-up, and go with the account deleted. Codes are a picker's aid: a mark holds only its overlay words.
+- The two shipped sets, **U.S. FOIA** (5 U.S.C. § 552(b), the nine exemptions and the six of (b)(7)) and **U.S.
+  Privacy Act** (5 U.S.C. § 552a, (d)(5), (j)(1), (j)(2) and (k)(1) to (k)(7)), each code with its meaning, are
+  given to an owner the first time their sets are read; deleted, they stay deleted. At sign-up a guest's shipped
+  sets as given are left behind where the account was given its own.
+- **Redaction codes…**, a button under a redaction mark's Overlay text in its Properties, opens the dialog
+  "Redaction codes": the sets on the left, the chosen set's codes on the right, each a tick, its words and its
+  meaning. **Use codes** ("Use 2 codes", dimmed while none is ticked) makes the ticked codes, in their set's order
+  joined by ", ", the mark's overlay words, one step of undo; past `PDF_OVERLAY_TEXT_MAX_CHARS` it is refused, said
+  under the codes: "Too long for overlay text. Tick fewer codes." Ticks are of one set at a time.
+- In the dialog: **New set**, **Rename set** and **Delete set** under the sets, for the chosen set; **New code**
+  under the codes, and **Edit** and **Delete** on each code's row. New, Rename and Edit open a form in place, the
+  set's name or the code's words and meaning, **Save** (or Enter) and **Cancel** (or Escape); Delete asks "Delete
+  the set <name> and its codes?" or "Delete the code <words>?", **Delete** and **Cancel**. A refused change is said
+  under the dialog, the form left open, nothing kept: "Give the set a name.", "Give the code its words.", "This set
+  has that code already.", "A set holds at most 500 codes.", "You can keep at most 100 code sets."
+- While the sets are read the dialog says "Reading your redaction codes…"; a read that fails says "Couldn't read
+  your redaction codes." with **Try again**; a change that fails says "Couldn't save that change. Try again." and the
+  sets are read again. A person with no sets left sees "No code sets. Make one with New set."
+- `/api/redaction-codes`, owner-scoped (`requireOwner`), guests included, the sets oldest first:
+
+| Request                           | Body                                           | Answer         |
+| --------------------------------- | ---------------------------------------------- | -------------- |
+| `GET /api/redaction-codes`        |                                                | `200 { sets }` |
+| `POST /api/redaction-codes`       | `{ id, name, codes }`                          | `201 { set }`  |
+| `PATCH /api/redaction-codes/:id`  | `{ name?, codes? }`, one at least, codes whole | `200 { set }`  |
+| `DELETE /api/redaction-codes/:id` |                                                | `204`          |
+
+| Refusal                        | Status | When                                                                                                                                        |
+| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `redaction_codes_invalid`      | 400    | An id not `codes-<uuid>`, a name or a code's words empty or too long, a meaning too long, words twice, codes past `PDF_REDACTION_CODES_MAX` |
+| `redaction_code_set_exists`    | 409    | The id is taken (a create sent again)                                                                                                       |
+| `too_many_redaction_code_sets` | 409    | The owner keeps `PDF_REDACTION_CODE_SETS_MAX` sets already                                                                                  |
+| `redaction_code_set_not_found` | 404    | No set of that id is the owner's (another's reads as none)                                                                                  |
+
+- The api logs `[redaction-codes] shipped sets=2`, `created`, `changed` and `deleted` with the set's id and its count
+  of codes, `refused reason=<name>`, and `codes-unreadable id=<id>` for a set kept in no set's form, read as empty;
+  never a set's name nor a code. The browser logs `[pdf] redaction-codes-read sets=<n>`,
+  `[pdf] redaction-codes-changed how=<made|renamed|deleted|code-made|code-changed|code-deleted>` and
+  `[pdf] redaction-codes-failed reason=<list, or the change's how>`. The dialog's opening counts
+  `UI · Opened · PdfDocumentRedactionCodesDialog`, Use codes `Pdf · Changed · RedactionMark.Codes`.
 
 ## Applying
 
@@ -329,16 +378,20 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 
 ## Limits
 
-| Constant                        | Value | Why                                                                    |
-| ------------------------------- | ----- | ---------------------------------------------------------------------- |
-| `PDF_PASSWORD_MAX_BYTES`        | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
-| `PDF_HIDDEN_PAGES_LISTED`       | 10    | `(default)` Pages a row of Remove hidden information names             |
-| `PDF_HIDDEN_WHITE_LEVEL`        | 250   | `(default)` 0.98 of white in each channel: text white on white         |
-| `PDF_REDACTION_FIND_MAX`        | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
-| `PDF_REDACTION_CODES_MAX`       | 500   | `(default)` Codes in one set                                           |
-| `PDF_OVERLAY_TEXT_MAX_CHARS`    | 200   | `(default)` A redaction's overlay text                                 |
-| `PDF_REDACTION_OUTLINE_PT`      | 1.5   | `(default)` A redaction mark's outline, in points                      |
-| `PDF_REDACTION_OVERLAY_SIZE_PT` | 10    | `(default)` A redaction's overlay words until chosen, in points        |
+| Constant                                | Value | Why                                                                    |
+| --------------------------------------- | ----- | ---------------------------------------------------------------------- |
+| `PDF_PASSWORD_MAX_BYTES`                | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
+| `PDF_HIDDEN_PAGES_LISTED`               | 10    | `(default)` Pages a row of Remove hidden information names             |
+| `PDF_HIDDEN_WHITE_LEVEL`                | 250   | `(default)` 0.98 of white in each channel: text white on white         |
+| `PDF_REDACTION_FIND_MAX`                | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
+| `PDF_REDACTION_CODES_MAX`               | 500   | `(default)` Codes in one set                                           |
+| `PDF_REDACTION_CODE_SETS_MAX`           | 100   | `(default)` Sets one owner keeps                                       |
+| `PDF_REDACTION_CODE_SET_NAME_MAX_CHARS` | 80    | `(default)` A set's name                                               |
+| `PDF_REDACTION_CODE_MAX_CHARS`          | 60    | `(default)` A code's words                                             |
+| `PDF_REDACTION_CODE_MEANING_MAX_CHARS`  | 500   | `(default)` A code's meaning                                           |
+| `PDF_OVERLAY_TEXT_MAX_CHARS`            | 200   | `(default)` A redaction's overlay text                                 |
+| `PDF_REDACTION_OUTLINE_PT`              | 1.5   | `(default)` A redaction mark's outline, in points                      |
+| `PDF_REDACTION_OVERLAY_SIZE_PT`         | 10    | `(default)` A redaction's overlay words until chosen, in points        |
 
 ## Share roles
 

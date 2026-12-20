@@ -130,6 +130,8 @@ export const API_ROUTE_RESOURCES: ReadonlySet<string> = new Set([
   'folders',
   'custom-themes',
   'custom-stamps',
+  // A person's redaction code sets (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes").
+  'redaction-codes',
   // A signing's time stamp relay (docs/specs/035-pdf-documents/signing.md "The relay").
   'pdf',
   'shape-libraries',

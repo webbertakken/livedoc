@@ -2,7 +2,8 @@
 
 // A redaction mark's look when applied in its Properties (docs/specs/035-pdf-documents/redaction-and-protection.md "A
 // redaction mark"): under When applied, Fill from the one colour picker with None first; Overlay text taken by Enter
-// or leaving it, put back by Escape; and, while it has words, Font, Size, Text colour, Repeat to fill and Align.
+// or leaving it, put back by Escape, or chosen as redaction codes ("Redaction codes"); and, while it has words, Font,
+// Size, Text colour, Repeat to fill and Align.
 import { useState } from 'react';
 import {
   MARK_FONTS,
@@ -17,6 +18,8 @@ import {
   OfficeDialogColourField,
 } from '@/components/office/OfficeDialogColourField';
 import { overlaySizeTyped, type RedactionLookAsked } from '@/lib/pdf-document/pdf-redaction-look';
+import { track } from '@/lib/telemetry';
+import { PdfRedactionCodesDialog } from './PdfRedactionCodesDialog';
 
 /** The Font menu's first family: none chosen. */
 const HELVETICA = 'Helvetica';
@@ -82,11 +85,15 @@ function TypedField({
 
 export function PdfRedactionLookFields({
   mark,
+  ownerId,
   onLook,
 }: {
   mark: RedactionMark;
+  // Whose redaction codes are offered.
+  ownerId: string;
   onLook: (asked: RedactionLookAsked) => void;
 }) {
+  const [coding, setCoding] = useState(false);
   const overlay = mark.overlay;
   const at = (part: string) => `redaction-${part}-${mark.id}`;
   const size = overlay ? String(overlay.size) : '';
@@ -116,6 +123,18 @@ export function PdfRedactionLookFields({
             onTake={(words) => onLook({ overlay: { words } })}
           />
         </Row>
+        <div className="px-2 py-1">
+          <button
+            type="button"
+            className="h-field rounded-control border border-(--office-line) px-3 text-body text-(--office-ink) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+            onClick={() => {
+              track('UI', 'Opened', 'PdfDocumentRedactionCodesDialog');
+              setCoding(true);
+            }}
+          >
+            Redaction codes…
+          </button>
+        </div>
         {overlay ? (
           <>
             <Row id={at('font')} label="Font">
@@ -191,6 +210,15 @@ export function PdfRedactionLookFields({
           </>
         ) : null}
       </dl>
+      <PdfRedactionCodesDialog
+        open={coding}
+        ownerId={ownerId}
+        onClose={() => setCoding(false)}
+        onUse={(words) => {
+          track('Pdf', 'Changed', 'RedactionMark.Codes');
+          onLook({ overlay: { words } });
+        }}
+      />
     </section>
   );
 }

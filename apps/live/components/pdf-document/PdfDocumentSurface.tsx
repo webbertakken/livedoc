@@ -1222,7 +1222,11 @@ export function PdfDocumentSurface({
                   ) : redactFind.finding.open ? (
                     <PdfRedactFindPanel finding={redactFind.finding} pages={ready.pages} />
                   ) : markProperties.open ? (
-                    <PdfMarkPropertiesPanel properties={markProperties} threads={threads.threads} />
+                    <PdfMarkPropertiesPanel
+                      properties={markProperties}
+                      threads={threads.threads}
+                      ownerId={ownerId}
+                    />
                   ) : objects.linkProperties.open ? (
                     <PdfLinkPropertiesPanel properties={objects.linkProperties} />
                   ) : fieldBuilding.properties.open ? (

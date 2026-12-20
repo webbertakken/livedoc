@@ -168,3 +168,85 @@ test('Find text to redact marks every result ticked', async ({ page, pageErrors 
   expect(baked.match(/\/Subtype\s*\/Redact/g)).toHaveLength(2);
   expectNoPageErrors(pageErrors);
 });
+
+// Redaction codes ("Redaction codes"): the shipped sets given on the first read, a set of the person's own made with a
+// code, and ticked codes made a mark's overlay words, baked as its OverlayText.
+test('Redaction codes are kept, made and picked as a mark’s overlay words', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Report.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Redact', 'Mark for redaction'])).click();
+  const box = (await first.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.4, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-kind="redaction"]`)).toHaveCount(1);
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('v');
+  await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.35);
+  await (await officeMenuItem(page, ['Format', 'Properties'])).click();
+  const look = page.locator('[data-pdf-redaction-look]');
+  await look.getByRole('button', { name: 'Redaction codes…' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Redaction codes' });
+  await expect(dialog.getByRole('button', { name: 'U.S. FOIA' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(dialog.getByRole('button', { name: 'U.S. Privacy Act' })).toBeVisible();
+  await dialog.getByRole('checkbox', { name: /^\(b\)\(6\)/ }).check();
+  await dialog.getByRole('checkbox', { name: /^\(b\)\(7\)\(C\)/ }).check();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-redaction-codes-dark.png'),
+    animations: 'disabled',
+  });
+
+  // A set of the person's own, with a code, kept by LiveDoc.
+  await dialog.getByRole('button', { name: 'New set' }).click();
+  await dialog.getByRole('textbox', { name: 'Set name' }).fill('Legal');
+  await dialog.getByRole('textbox', { name: 'Set name' }).press('Enter');
+  await dialog.getByRole('button', { name: 'Legal' }).click();
+  await dialog.getByRole('button', { name: 'New code' }).click();
+  await dialog.getByRole('textbox', { name: 'Code', exact: true }).fill('Privileged');
+  await dialog.getByRole('textbox', { name: 'Meaning', exact: true }).fill('Legal advice');
+  await dialog.getByRole('textbox', { name: 'Meaning', exact: true }).press('Enter');
+  await expect(dialog.getByRole('checkbox', { name: /^Privileged/ })).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'U.S. FOIA' }).click();
+  await dialog.getByRole('checkbox', { name: /^\(b\)\(6\)/ }).check();
+  await dialog.getByRole('checkbox', { name: /^\(b\)\(7\)\(C\)/ }).check();
+  await dialog.getByRole('button', { name: 'Use 2 codes' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(look.getByLabel('Overlay text')).toHaveValue('(b)(6), (b)(7)(C)');
+
+  const baked = (await downloadedPdf(page)).toString('latin1');
+  // A string's brackets may be escaped in the file.
+  expect(baked.replaceAll('\\', '')).toContain('/OverlayText ((b)(6), (b)(7)(C))');
+
+  // Kept by LiveDoc: read again after a reload, the person's own set among the shipped ones.
+  await page.reload();
+  const again = await pageOneDrawn(page);
+  // A reload opens in Reviewing: a mark is selected in Editing.
+  await chooseEditing(page);
+  const shown = (await again.boundingBox())!;
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('v');
+  await page.mouse.click(shown.x + shown.width * 0.45, shown.y + shown.height * 0.35);
+  await (await officeMenuItem(page, ['Format', 'Properties'])).click();
+  await look.getByRole('button', { name: 'Redaction codes…' }).click();
+  await dialog.getByRole('button', { name: 'Legal' }).click();
+  await expect(dialog.getByRole('checkbox', { name: /^Privileged/ })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'U.S. FOIA' })).toBeVisible();
+  expectNoPageErrors(pageErrors);
+});

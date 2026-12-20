@@ -37,7 +37,7 @@ function panel(over: Partial<PdfMarkProperties> = {}, threads: readonly PdfThrea
     focusNonce: 0,
     ...over,
   };
-  render(<PdfMarkPropertiesPanel properties={props} threads={threads} />);
+  render(<PdfMarkPropertiesPanel properties={props} threads={threads} ownerId="ada" />);
   return props;
 }
 

@@ -698,3 +698,15 @@ export {
   type RedactionPattern,
 } from './redaction-patterns';
 export { RedactionFind, type RedactionSearch } from './redaction-find';
+export {
+  RedactionCodes,
+  SHIPPED_REDACTION_CODE_SETS,
+  type RedactionCode,
+  type RedactionCodeSetInput,
+  type RedactionCodeSetPatch,
+  type RedactionCodeSetRecord,
+  type RedactionCodesRead,
+  type RedactionCodesRefusal,
+  type ShippedRedactionCodeSet,
+} from './redaction-codes';
+export { SHIPPED_REDACTION_CODES, type ShippedRedactionCodes } from './shipped-redaction-codes';
