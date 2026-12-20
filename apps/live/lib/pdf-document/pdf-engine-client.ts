@@ -24,6 +24,7 @@ import type {
   LaterChanges,
   SignatureCheck,
   HeadingsRead,
+  HeaderFootersRead,
   PdfFontsRead,
   PdfSecurityRead,
   PdfSizeRead,
@@ -114,6 +115,8 @@ const STOPPED = {
   pageRules: null,
   pageTextBoxes: null,
   showTextEdits: [] as readonly (TextBoxLaidOut | null)[],
+  showHeaderFooters: undefined,
+  headerFooters: null,
   pageObjects: null,
   showObjectEdits: undefined,
   objectPicture: null,
@@ -260,6 +263,9 @@ export function pdfEngineClient(
       ask<PageTextBoxes | null>({ method: 'pageTextBoxes', args: [index, claims] }),
     showTextEdits: (edits) =>
       ask<readonly (TextBoxLaidOut | null)[]>({ method: 'showTextEdits', args: [edits] }),
+    showHeaderFooters: (sets, hidden) =>
+      ask<void>({ method: 'showHeaderFooters', args: [sets, hidden] }),
+    headerFooters: () => ask<HeaderFootersRead | null>({ method: 'headerFooters', args: [] }),
     layTextBox: (edit) => ask<TextBoxLaidOut | null>({ method: 'layTextBox', args: [edit] }),
     pageObjects: (index) => ask<PageObjects | null>({ method: 'pageObjects', args: [index] }),
     showObjectEdits: (edits, added, pictures) =>
