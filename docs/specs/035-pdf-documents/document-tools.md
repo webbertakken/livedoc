@@ -1,7 +1,9 @@
 # Document tools
 
-**Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description) with its
-[Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts) and [Size](#size), and
+**Status: specified, in part built.** Built: [Headers and footers](#headers-and-footers) so far as
+[A set](#a-set) says, [Flattening](#flattening), Properties' [Description](#description) with its
+[Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
+and [Size](#size), and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
@@ -12,8 +14,9 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 
 ## Headers and footers
 
-- **Insert > Header and footer** opens a dialog: six boxes (left, centre, right; header, footer), each taking text
-  and tokens from a menu: page number, page count, date (in a format chosen), the document's name, the file's title.
+- **Insert > Header and footer ▸ Add…** opens a dialog: six boxes (left, centre, right; header, footer), each taking
+  text and tokens from a menu: page number, page count, date (in a format chosen), the document's name, the file's
+  title.
 - **Look**: font from the document fonts, size, colour, underline; margins from each edge; "Shrink the page to make
   room" scales the page content away from the header and footer.
 - **Pages**: all, a range, odd or even only, "Not on the first page"; different text for odd and even pages.
@@ -29,6 +32,78 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 - Each of these tools acts on the PDF document that is open. Applying a header, a watermark or a background to
   several files at once, as Acrobat's dialogs offer, is left out: an agent does it, one changeset a document
   ([Agents](agents.md)) `(default)`.
+
+### A set
+
+- **A header and footer set** is what one Add makes: its six boxes' words, one look, its margins and its pages
+  `(default)`. Several sets stand on a page at once, each drawn where its own margins put it.
+- **A box's words** are text and tokens, at most `PDF_HEADER_MAX_CHARS` characters, a line break starting a new
+  line. A token is written in the words as `<<page>>`, `<<pages>>`, `<<date>>`, `<<name>>` or `<<title>>`; the
+  dialog's **Insert token** menu puts one at the caret, and a token typed by hand is read the same `(default)`.
+- **What each token stands for** `(default)`: `<<page>>` the page's number, its place among the pages standing from
+  1, so a page moved, inserted or deleted renumbers every page live; `<<pages>>` how many pages stand; `<<date>>`
+  the day the set was added or last updated, in its date format; `<<name>>` the document's name and `<<title>>` the
+  file's title (Properties' Title, else the name), each as it stood when the set was added or last updated.
+- **Date formats** `(default)`: `20/12/2026`, `20 December 2026`, `2026-12-20`, `12/20/2026`, `December 20, 2026`,
+  shown in the menu as the set's own date; the first unless chosen. Month names are English.
+- **The look** `(default)`: one font, size, colour and underline for all six boxes. The font is the person's Default
+  font until chosen, from the Font control's document fonts; the size from `PDF_HEADER_MIN_SIZE_PT` to
+  `PDF_HEADER_MAX_SIZE_PT`, `PDF_HEADER_DEFAULT_SIZE_PT` until chosen; the colour from the one colour picker, black
+  until chosen.
+- **The margins** `(default)`: top, bottom, left and right, each in millimetres to a tenth, as Crop pages' are
+  ([Organising pages](organising-pages.md#rotating-cropping-and-resizing)), from 0 to `PDF_HEADER_MAX_MARGIN_PT`;
+  `PDF_HEADER_DEFAULT_TOP_PT` and `PDF_HEADER_DEFAULT_BOTTOM_PT` above and below, `PDF_HEADER_DEFAULT_SIDE_PT` either
+  side, until set: Acrobat's own. One that is no number reads "Margins are numbers of millimetres, 0 or more."
+- **The pages** `(default)`: all, or a range from one page number to another; of those all, the odd or the even
+  numbers; and "Not on the first page" leaves the first page standing out whatever the range. The pages are judged
+  by their numbers as they stand, so a set follows the pages as they move.
+- **A set holds at least one box with words**: Add and Update are dimmed while every box is empty `(default)`.
+- **At most `PDF_HEADER_SETS_MAX` sets** stand in a document; Add past it is refused, said "This PDF has as many
+  headers and footers as it can hold." `(default)`.
+- **Built so far**: one look and one text a set, the tokens above with the page number in figures; "Shrink the page
+  to make room", different text for odd and even pages, Page numbers' style, "Start at" and pattern, presets, and
+  sets another program added join in later slices.
+
+### Where a set stands on a page
+
+- **The frame** is the page as shown: its crop box, turned as the page is, so a header sits at the top as the page
+  is read, live as the page is turned or cropped `(default)`.
+- **The header's** first line's top stands the top margin below the frame's top, and its lines go down; **the
+  footer's** last line's bottom stands the bottom margin above the frame's bottom `(default)`. A line is the font's
+  ascent above its baseline and its descent below, as a text box's.
+- **Each box spans the frame** between the left and right margins: the left box's words start at the left margin, the
+  right box's end at the right margin, the centre box's are centred between them `(default)`. Boxes that meet are
+  drawn over each other, as Acrobat draws them.
+- **A line too long for the frame breaks** as a text box's words do, pushing the lines after it down; a box is placed
+  by its own line breaks, so a footer whose line breaks reaches below its margin `(default)`.
+
+### The dialog
+
+- **Add** opens it with every box empty and the defaults above `(default)`. **Update** opens it on a set;
+  **Remove** takes one out. With several sets, Update and Remove ask which first, each named by its first words ("Footer, centre: Page <<page>> of <<pages>>") in the order added; Remove
+  also offers **All** `(default)`.
+- **Its parts, top to bottom** `(default)`: the six boxes as two rows of three, Header then Footer, with Insert token
+  and Date format beside them; Font, Size, Colour and Underline; Margins; Pages; and the preview.
+- **The preview** is the page in view drawn with the set as it stands in the dialog, beside its text equal
+  ("Header, left: Annual report; Footer, centre: Page 3 of 14"); it is drawn again a pause after each change
+  (`PDF_HEADER_PREVIEW_MS`) `(default)`. Nothing is written until Add or Update; Cancel and Escape leave the document
+  as it was.
+- **Add and Update are one step each** of the person's undo, live for everyone; Remove too.
+
+### In the file
+
+- **Each box is page content**, its words drawn in its font as a text box's are, the font embedded as a subset, each
+  line inside marked content `/Artifact` with `/Type /Pagination`, `/Subtype /Header` or `/Footer`, and
+  `/LiveDocSet`, the set's id `(default)`. Readers that read aloud leave artifacts out, as
+  [Accessibility](accessibility.md) reads them.
+- **The set itself is kept in the file** under the catalog's page-piece dictionary, `/PieceInfo /LiveDoc /Private
+/HeaderFooters`: each set's id and its settings, as JSON text, so Update finds it again in the file `(default)`.
+  `/LastModified` is the latest date among the sets.
+- **Writing a set is a rewrite** ([Saving](saving.md#addition-or-rewrite)): every page it stands on is written
+  anew. A file opened again shows its sets as written, from the page-piece dictionary, and Update and Remove act on
+  them as on one added live: each draws the page without the set's marked content and writes it so.
+- **Before a set is added, updated or removed on a signed file**, the warning of
+  [Signing](signing.md#changes-after-a-signature) is shown first.
 
 ## Watermarks
 
@@ -376,19 +451,28 @@ and three presets, each saying what it does and what it will cost before it runs
 
 ## Limits
 
-| Constant                    | Value  | Why                                                                               |
-| --------------------------- | ------ | --------------------------------------------------------------------------------- |
-| `PDF_HEADER_MAX_CHARS`      | 500    | `(default)` One header or footer box                                              |
-| `PDF_MAX_BOOKMARKS`         | 20,000 | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
-| `PDF_BOOKMARK_MAX_DEPTH`    | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |
-| `PDF_FONTS_MAX`             | 1,000  | `(default)` Fonts listed under Properties > Fonts                                 |
-| `PDF_ACTIONS_READ_MAX`      | 10,000 | `(default)` Actions read for Properties > Security                                |
-| `PDF_XMP_TREE_NODES_MAX`    | 5,000  | `(default)` Entries shown in Additional metadata's tree                           |
-| `PDF_HEADINGS_MAX`          | 2,000  | `(default)` Headings listed by Bookmarks from headings                            |
-| `PDF_HEADING_SIZE_RATIO`    | 1.15   | `(default)` How much larger than the body an untagged heading is set              |
-| `PDF_EMBEDDED_FILES_MAX`    | 500    | `(default)` Embedded files listed and added here; a file with more keeps them all |
-| `PDF_CUSTOM_PROPERTIES_MAX` | 100    | `(default)` Custom properties                                                     |
-| `PDF_COMPARE_MAX_PAGES`     | 2,000  | `(default)` Pages a side in one compare; more asks for a page range               |
+| Constant                       | Value  | Why                                                                               |
+| ------------------------------ | ------ | --------------------------------------------------------------------------------- |
+| `PDF_HEADER_MAX_CHARS`         | 500    | `(default)` One header or footer box                                              |
+| `PDF_HEADER_SETS_MAX`          | 20     | `(default)` Header and footer sets in a document                                  |
+| `PDF_HEADER_MIN_SIZE_PT`       | 4      | `(default)` A set's smallest size                                                 |
+| `PDF_HEADER_MAX_SIZE_PT`       | 72     | `(default)` A set's largest size                                                  |
+| `PDF_HEADER_DEFAULT_SIZE_PT`   | 8      | `(default)` A new set's size, Acrobat's own                                       |
+| `PDF_HEADER_MAX_MARGIN_PT`     | 360    | `(default)` A set's largest margin: 5 inches                                      |
+| `PDF_HEADER_DEFAULT_TOP_PT`    | 36     | `(default)` A new set's top margin: half an inch, Acrobat's own                   |
+| `PDF_HEADER_DEFAULT_BOTTOM_PT` | 36     | `(default)` A new set's bottom margin: half an inch, Acrobat's own                |
+| `PDF_HEADER_DEFAULT_SIDE_PT`   | 72     | `(default)` A new set's left and right margins: an inch, Acrobat's own            |
+| `PDF_HEADER_PREVIEW_MS`        | 300    | `(default)` The pause after a change before the preview is drawn again            |
+| `PDF_MAX_BOOKMARKS`            | 20,000 | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
+| `PDF_BOOKMARK_MAX_DEPTH`       | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |
+| `PDF_FONTS_MAX`                | 1,000  | `(default)` Fonts listed under Properties > Fonts                                 |
+| `PDF_ACTIONS_READ_MAX`         | 10,000 | `(default)` Actions read for Properties > Security                                |
+| `PDF_XMP_TREE_NODES_MAX`       | 5,000  | `(default)` Entries shown in Additional metadata's tree                           |
+| `PDF_HEADINGS_MAX`             | 2,000  | `(default)` Headings listed by Bookmarks from headings                            |
+| `PDF_HEADING_SIZE_RATIO`       | 1.15   | `(default)` How much larger than the body an untagged heading is set              |
+| `PDF_EMBEDDED_FILES_MAX`       | 500    | `(default)` Embedded files listed and added here; a file with more keeps them all |
+| `PDF_CUSTOM_PROPERTIES_MAX`    | 100    | `(default)` Custom properties                                                     |
+| `PDF_COMPARE_MAX_PAGES`        | 2,000  | `(default)` Pages a side in one compare; more asks for a page range               |
 
 ## Share roles
 
@@ -410,12 +494,14 @@ and three presets, each saying what it does and what it will cost before it runs
 ## Telemetry and observability
 
 - `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the same>`,
-  `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
+  `Pdf · Changed · <HeaderFooter|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n>`,
+  `[pdf] header-footer op=<added|updated|removed> sets=<n>`, `[pdf] header-footer-refused reason=<refusal>`,
+  `[pdf] headers-read sets=<n> unreadable=<n>`, `[pdf] headers-written sets=<n> pages=<n> removed=<n>`,
   `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts|size|xmp>`,
   `[pdf] xmp-read state=<none|read|unreadable> nodes=<n> cut=<bool> ms=<n>`,
   `[pdf] security-read actions=<n> scripts=<n> ms=<n>`, `[pdf] size-read bytes=<n> other=<n> ms=<n>`, `[pdf] fonts-read count=<n> cut=<bool> ms=<n>`,
@@ -432,6 +518,7 @@ and three presets, each saying what it does and what it will cost before it runs
 | -------------------------------------- | ---------------------------------------------------------------------------- |
 | Reduce file size makes nothing smaller | "This PDF is already as small as this setting makes it."                     |
 | A watermark's picture cannot be read   | "That picture couldn't be read."                                             |
+| A header and footer set past the limit | "This PDF has as many headers and footers as it can hold."                   |
 | An embedded file is too large          | The blob store's own refusal                                                 |
 | Two PDFs are too different to match    | "These PDFs share too little to compare page by page." **Compare text only** |
 | A tool would break signatures          | The warning of [Signing](signing.md#changes-after-a-signature), first        |
