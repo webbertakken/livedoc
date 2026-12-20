@@ -3,6 +3,7 @@ import type { BlobKey } from '@livedoc/document';
 import { AddedPicture } from './added-picture';
 import type { AddedShapeEntry } from './added-shape';
 import type { StampPicture } from './custom-stamp';
+import type { BuiltField } from './built-field';
 import { Mark } from './mark';
 import { MarkClipboard } from './mark-clipboard';
 import { PDF_CLIPBOARD_MAX_CHARS, PDF_PASTE_OFFSET_PT } from './limits';
@@ -15,7 +16,7 @@ import {
 } from './object-clipboard';
 
 // objects.md "Arranging": Copy, Paste, Where a paste lands, What travels, A copy too large to leave its window, What a
-// paste refuses.
+// paste refuses; building-fields.md "Arranging fields": Copy and paste.
 
 const KEY = 'a'.repeat(64) as BlobKey;
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
@@ -39,6 +40,7 @@ const clip: ObjectClip = {
   objects: [picture, shape],
   marks: [],
   boxes: [],
+  fields: [],
   pictures: new Map([[KEY, PNG]]),
 };
 
@@ -212,5 +214,49 @@ describe('where a paste lands', () => {
 
   it('reckons the box around an object as it stands', () => {
     expect(ObjectClipboard.box({ ...shape, moveX: 5 })).toEqual([15, 50, 65, 80]);
+  });
+});
+
+describe('fields on the clipboard', () => {
+  const FIELD: BuiltField = {
+    type: 'dropdown',
+    name: 'Country',
+    page: 'p:4',
+    rect: [72, 600, 216, 622],
+    added: 1,
+    options: ['NL', 'BE'],
+    tooltip: 'Where you live',
+  };
+
+  it('travel as their entries hold them, alone a copy of ours', () => {
+    const fields: ObjectClip = { ...clip, objects: [], pictures: new Map(), fields: [FIELD] };
+    expect(ObjectClipboard.read(ObjectClipboard.text(fields).text)).toEqual({
+      kind: 'clip',
+      clip: fields,
+    });
+  });
+
+  it('leave out an entry that is no field', () => {
+    const text = ObjectClipboard.text({ ...clip, fields: [FIELD] }).text.replace(
+      '"type":"dropdown"',
+      '"type":"slider"',
+    );
+    const read = ObjectClipboard.read(text);
+    expect(read?.kind === 'clip' && read.clip.fields).toEqual([]);
+  });
+
+  it('land moved as objects do, held on the page, never sized', () => {
+    const step = PDF_PASTE_OFFSET_PT;
+    const [moved] = ObjectClipboard.landedFields([FIELD], 1, DOWN, LETTER);
+    expect(moved?.rect).toEqual([72 + step, 600 - step, 216 + step, 622 - step]);
+    // At the page's foot: moved right a step, held up.
+    const [held] = ObjectClipboard.landedFields(
+      [{ ...FIELD, rect: [72, 0, 216, 22] }],
+      1,
+      DOWN,
+      LETTER,
+    );
+    expect(held?.rect).toEqual([72 + step, 0, 216 + step, 22]);
+    expect(ObjectClipboard.landedFields([], 1, DOWN, LETTER)).toEqual([]);
   });
 });

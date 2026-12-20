@@ -2,11 +2,12 @@
 
 // A field built here as field building shows it (docs/specs/035-pdf-documents/building-fields.md "The field tools",
 // "Arranging fields"): a dashed box named with its type and name, a button that selects it and is focused, a
-// double-click opening its properties. A drag moves it and its eight handles, while selected, move a side or a
+// double-click opening its properties. A drag moves it, snapping to the guides, and its eight handles, while selected, move a side or a
 // corner, each written once let go; focused, an arrow moves it, ⇧ further, ⌥ resizes it, and Delete or ⌫ deletes it.
 // With several selected (`group`), a drag or an arrow moves them all as one, and none shows handles; ⇧ with a press
 // adds it or takes it out. A locked field is only selected, never moved.
 import { useEffect, useRef, type KeyboardEvent } from 'react';
+import type { AlignmentGuide, GuideBox } from '@livedoc/document';
 import {
   PDF_MARK_NUDGE_FAR_PT,
   PDF_MARK_NUDGE_PT,
@@ -16,6 +17,7 @@ import {
 import { keyedBox, type ViewBox } from '@/lib/pdf-document/pdf-link-place';
 import { shifted, usePdfBoxDrag, type PdfBoxPlaced } from '@/lib/pdf-document/usePdfBoxDrag';
 import { PdfBoxHandles, percentOfBox } from './PdfBoxHandles';
+import { PdfTabNumber } from './PdfTabNumber';
 
 export function PdfBuiltFieldBox({
   id,
@@ -36,6 +38,9 @@ export function PdfBuiltFieldBox({
   offset = null,
   onMoving,
   onShift,
+  snapTo = null,
+  onGuides,
+  tabNumber = null,
 }: {
   id: BuiltFieldId;
   // The field's name, shown above its box.
@@ -64,6 +69,11 @@ export function PdfBuiltFieldBox({
   onMoving?: (by: PagePoint | null) => void;
   // Every field selected moved by `by`, held on the page already.
   onShift?: (by: PagePoint) => void;
+  // The boxes a move snaps to, and the guides it meets as it goes (building-fields.md "Arranging fields": Guides).
+  snapTo?: readonly GuideBox[] | null;
+  onGuides?: (guides: readonly AlignmentGuide[]) => void;
+  // Its number in its page's tab order, shown while Show tab order is on; null while it is off.
+  tabNumber?: number | null;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const movable = !locked;
@@ -75,6 +85,8 @@ export function PdfBuiltFieldBox({
     pointsPerPixel,
     group,
     onMoving,
+    snapTo,
+    onGuides,
     onPlace: (now, placed) => {
       if (group && placed === 'moved' && onShift)
         onShift({ x: now.left - box.left, y: now.top - box.top });
@@ -152,6 +164,7 @@ export function PdfBuiltFieldBox({
         >
           {name}
         </span>
+        <PdfTabNumber number={tabNumber} />
       </button>
       {selected && movable && !group ? (
         <PdfBoxHandles drag={drag} data="data-pdf-built-field-handle" />

@@ -3,9 +3,12 @@
 // An upright box on a page moved or resized by the pointer (docs/specs/035-pdf-documents/objects.md "Links": Moving
 // and resizing; building-fields.md "Arranging fields": Moving and resizing): a drag past PDF_DRAG_SLOP_PX moves it,
 // a handle's drag takes its side or corner to the pointer, shown as it goes and handed on once let go; Escape during a
-// drag puts it back. A link and a field built here share it.
+// drag puts it back. A link and a field built here share it. Given guides, a move snaps the box around what moves to
+// their lines unless ⌘ or Ctrl is held (building-fields.md "Arranging fields": Guides); a handle's drag never snaps.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { PDF_DRAG_SLOP_PX, type PagePoint } from '@livedoc/pdf-documents';
+import type { AlignmentGuide, GuideBox } from '@livedoc/document';
+import { PDF_DRAG_SLOP_PX, PDF_GUIDE_SNAP_PX, type PagePoint } from '@livedoc/pdf-documents';
+import { guidedBox } from './pdf-object-guides';
 import { movedBox, resizedBox, type LinkHandle, type ViewBox } from './pdf-link-place';
 
 /** How a box was placed: moved whole, or resized by a handle. */
@@ -31,6 +34,16 @@ export type PdfBoxDrag = {
   readonly justDragged: () => boolean;
 };
 
+const NO_GUIDES: readonly AlignmentGuide[] = [];
+
+/** A box as the guides measure it. */
+export const guideBoxOfView = ({ left, top, right, bottom }: ViewBox): GuideBox => ({
+  x: left,
+  y: top,
+  width: right - left,
+  height: bottom - top,
+});
+
 /** A box moved by `by`, its size kept. */
 export const shifted = (box: ViewBox, by: PagePoint): ViewBox => ({
   left: box.left + by.x,
@@ -54,6 +67,8 @@ export function usePdfBoxDrag({
   onPlace,
   group = null,
   onMoving,
+  snapTo = null,
+  onGuides,
 }: {
   // Its box as the page shows it.
   box: ViewBox;
@@ -70,14 +85,31 @@ export function usePdfBoxDrag({
   group?: ViewBox | null;
   // How far a drag has moved it as it goes, null once let go or put back: others moved with it follow.
   onMoving?: (by: PagePoint | null) => void;
+  // The boxes a move snaps to, in view space; none where it never snaps.
+  snapTo?: readonly GuideBox[] | null;
+  // The guides a move meets as it goes, none once let go or put back.
+  onGuides?: (guides: readonly AlignmentGuide[]) => void;
 }): PdfBoxDrag {
   const [moving, setMoving] = useState<Moving | null>(null);
   const dragged = useRef(false);
   // The latest onMoving, for Escape's listener, which is set once a drag starts.
   const onMovingRef = useRef(onMoving);
+  const onGuidesRef = useRef(onGuides);
   useEffect(() => {
     onMovingRef.current = onMoving;
+    onGuidesRef.current = onGuides;
   });
+  // Where several move as one, the box around them snaps: it moves as the box does.
+  const snapped = (
+    box: ViewBox,
+    from: ViewBox,
+    targets: readonly GuideBox[],
+    threshold: number,
+  ): { box: ViewBox; guides: readonly AlignmentGuide[] } => {
+    const around = group ? shifted(group, { x: box.left - from.left, y: box.top - from.top }) : box;
+    const { by, guides } = guidedBox(guideBoxOfView(around), targets, threshold);
+    return { box: shifted(box, heldBy(around, by, shown)), guides };
+  };
 
   // Escape during a drag puts the box back, before a tool hears it and is put down.
   const held = moving !== null;
@@ -89,6 +121,7 @@ export function usePdfBoxDrag({
       event.stopPropagation();
       setMoving(null);
       onMovingRef.current?.(null);
+      onGuidesRef.current?.(NO_GUIDES);
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -109,11 +142,17 @@ export function usePdfBoxDrag({
     if (!moving.dragged && Math.hypot(across, down) < PDF_DRAG_SLOP_PX) return;
     const perPixel = pointsPerPixel();
     const by = { x: across * perPixel, y: down * perPixel };
-    const now = moving.handle
+    const free = moving.handle
       ? resizedBox(moving.from, moving.handle, pointAt(event), shown)
       : group
         ? shifted(moving.from, heldBy(group, by, shown))
         : movedBox(moving.from, by, shown);
+    const guided =
+      !moving.handle && snapTo && !(event.metaKey || event.ctrlKey)
+        ? snapped(free, moving.from, snapTo, PDF_GUIDE_SNAP_PX * perPixel)
+        : null;
+    const now = guided?.box ?? free;
+    onGuides?.(guided?.guides ?? NO_GUIDES);
     setMoving({ ...moving, now, dragged: true });
     if (!moving.handle)
       onMoving?.({ x: now.left - moving.from.left, y: now.top - moving.from.top });
@@ -122,6 +161,7 @@ export function usePdfBoxDrag({
     if (!moving) return;
     setMoving(null);
     onMoving?.(null);
+    onGuides?.(NO_GUIDES);
     if (!moving.dragged) return;
     dragged.current = true;
     onPlace(moving.now, moving.handle ? 'resized' : 'moved');
@@ -140,6 +180,7 @@ export function usePdfBoxDrag({
     cancel: () => {
       setMoving(null);
       onMoving?.(null);
+      onGuides?.(NO_GUIDES);
     },
     justDragged,
   };

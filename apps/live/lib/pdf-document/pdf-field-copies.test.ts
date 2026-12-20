@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PageName, PDF_PASTE_OFFSET_PT, type BuiltField } from '@livedoc/pdf-documents';
-import { fieldCopies, fieldGrid } from './pdf-field-copies';
+import { fieldCopies, fieldGrid, fieldsAcrossPages, pastedFields } from './pdf-field-copies';
 
 // building-fields.md "Arranging fields": Duplicate.
 const PAGE = PageName.ofObject(4);
@@ -133,5 +133,98 @@ describe('fieldGrid', () => {
         now: 9,
       }),
     ).toEqual({ refused: 'too-many' });
+  });
+});
+
+// building-fields.md "Arranging fields": Across pages.
+describe('fieldsAcrossPages', () => {
+  const [P1, P2, P3] = [PAGE, PageName.ofObject(8), PageName.ofObject(12)];
+  const pages = [
+    { name: P1, box: BOX },
+    { name: P2, box: BOX },
+    { name: P3, box: null },
+  ];
+  const across = (
+    sources: readonly BuiltField[],
+    more: Partial<Parameters<typeof fieldsAcrossPages>[1]> = {},
+  ) => fieldsAcrossPages(sources, { pages, joined: true, taken: [], room: 100, now: 9, ...more });
+
+  it('copies each onto every page but its own, in its box, joined by its name', () => {
+    expect(across([TEXT, TICK])).toEqual({
+      copies: [
+        { ...TEXT, page: P2, added: 9 },
+        { ...TICK, page: P2, added: 9 },
+        { ...TEXT, page: P3, added: 9 },
+        { ...TICK, page: P3, added: 9 },
+      ],
+    });
+  });
+
+  it('names each its own, pages in turn, where not joined', () => {
+    const made = across([TEXT], { joined: false, taken: ['Text 1'] });
+    expect('copies' in made && made.copies.map(({ name, page }) => [name, page])).toEqual([
+      ['Text 2', P2],
+      ['Text 3', P3],
+    ]);
+  });
+
+  it('names a picture, a button and a signature field their own even joined', () => {
+    const picture: BuiltField = { ...TEXT, type: 'picture', name: 'Photo' };
+    const made = across([picture, TEXT], { taken: ['Picture 1'] });
+    expect('copies' in made && made.copies.map(({ name }) => name)).toEqual([
+      'Picture 2',
+      'Total',
+      'Picture 3',
+      'Total',
+    ]);
+  });
+
+  it('holds the box around the copies on a smaller page as drawn', () => {
+    const small = { name: P2, box: [0, 0, 200, 300] as const };
+    const made = across([TEXT], { pages: [small] });
+    // 144 wide at 72 to 216, up at 600 to 622: moved left 16 and down 322.
+    expect('copies' in made && made.copies[0]?.rect).toEqual([56, 278, 200, 300]);
+  });
+
+  it('refuses pages that are only its own, and more copies than allowed or room is left for', () => {
+    expect(across([TEXT], { pages: [{ name: P1, box: BOX }] })).toEqual({ refused: 'own-page' });
+    expect(across([TEXT, TICK], { room: 3 })).toEqual({ refused: 'too-many' });
+    const many = Array.from({ length: 1001 }, (_, at) => ({
+      name: PageName.ofObject(at + 100),
+      box: null,
+    }));
+    expect(across([TEXT], { pages: many, room: 1e6 })).toEqual({ refused: 'too-many' });
+  });
+});
+
+// building-fields.md "Arranging fields": Copy and paste.
+describe('pastedFields', () => {
+  const HERE = PageName.ofObject(20);
+  const ELSEWHERE = PageName.ofObject(99);
+
+  it('puts each on the page, its own field named past every name taken, made now', () => {
+    expect(
+      pastedFields([TEXT, TICK], { page: HERE, pages: [HERE], taken: ['Total', 'Text 1'], now: 9 }),
+    ).toEqual([
+      { ...TEXT, name: 'Text 2', page: HERE, added: 9 },
+      { ...TICK, name: 'Tick box 1', page: HERE, added: 9 },
+    ]);
+  });
+
+  it('sends a button going to a page this document lacks to its first page', () => {
+    const button: BuiltField = {
+      ...TEXT,
+      type: 'button',
+      action: { page: ELSEWHERE },
+    };
+    const reset: BuiltField = { ...TEXT, type: 'button', action: 'reset' };
+    const pages = [PAGE, HERE];
+    const [gone, kept, still] = pastedFields(
+      [button, { ...button, action: { page: HERE } }, reset],
+      { page: HERE, pages, taken: [], now: 9 },
+    );
+    expect(gone).toMatchObject({ action: { page: PAGE } });
+    expect(kept).toMatchObject({ action: { page: HERE } });
+    expect(still).toMatchObject({ action: 'reset' });
   });
 });

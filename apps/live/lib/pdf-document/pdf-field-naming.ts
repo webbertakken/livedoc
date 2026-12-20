@@ -68,7 +68,7 @@ export const isShownTwice = (
 };
 
 /** The types written one box a field, whose name joins none (building-fields.md "In the file"). */
-const ONE_BOX: ReadonlySet<BuiltFieldType> = new Set(['picture', 'button', 'signature']);
+export const ONE_BOX: ReadonlySet<BuiltFieldType> = new Set(['picture', 'button', 'signature']);
 
 /** Whether a field the page reads is one built here: the same name in the same box. */
 export const isBuiltShown = (field: PageField, built: readonly BuiltField[]): boolean =>

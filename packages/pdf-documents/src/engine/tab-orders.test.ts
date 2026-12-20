@@ -45,3 +45,35 @@ describe('a page’s tab order', () => {
     expect((await names(0))[0]).toBe('name');
   });
 });
+
+// building-fields.md "Tab order and calculation order": an order set while fields are built is read in place of the
+// page's own Tabs.
+describe('a page’s tab order set', () => {
+  it('answers the page in the order set, the others as they say', async () => {
+    const result = await engine.open(tabbedPdf());
+    opened(result);
+    if (!result.ok) return;
+    const order = result.pages.map(({ name }) => name);
+    await engine.arrangePages(order, {}, { tabs: new Map([[order[0]!, 'columns']]) });
+    expect(await names(0)).toEqual(['given', 'town', 'ref', 'surname']);
+    expect(await names(1)).toEqual(['email', 'phone']);
+    await engine.arrangePages(order, {}, { tabs: new Map([[order[0]!, 'structure']]) });
+    expect(await names(0)).toEqual(['town', 'surname', 'given', 'ref']);
+  });
+});
+
+// building-fields.md "Tab order and calculation order": By hand.
+describe('a page’s order by hand', () => {
+  it('answers the places it names first, in it, the rest after as declared', async () => {
+    const result = await engine.open(tabbedPdf());
+    opened(result);
+    if (!result.ok) return;
+    const order = result.pages.map(({ name }) => name);
+    await engine.arrangePages(
+      order,
+      {},
+      { tabs: new Map([[order[0]!, { hand: ['ref#0', 'town#0'] }]]) },
+    );
+    expect(await names(0)).toEqual(['ref', 'town', 'surname', 'given']);
+  });
+});

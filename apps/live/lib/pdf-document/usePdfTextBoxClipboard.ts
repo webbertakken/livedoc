@@ -139,6 +139,7 @@ export function usePdfTextBoxClipboard({
         objects: [],
         marks: [],
         boxes: [copied],
+        fields: [],
         pictures: new Map(),
       };
       PdfClipboard.hold(id, Promise.resolve(clip));

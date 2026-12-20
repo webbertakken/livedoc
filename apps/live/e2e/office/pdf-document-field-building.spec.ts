@@ -602,3 +602,149 @@ test('a grid of copies is made of a field built', async ({ page, pageErrors }) =
   expect(written).toContain('(Text 4)');
   expectNoPageErrors(pageErrors);
 });
+
+// Across pages (building-fields.md "Arranging fields": Across pages): Format > Duplicate across pages… copies Text 1
+// onto every other page of three, the same field; the download carries one field shown in three boxes.
+test('a field built is duplicated across pages', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Across.pdf', await textPdf(3));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 150 * perPoint);
+  await page.keyboard.press('Escape');
+
+  await (await officeMenuItem(page, ['Format', 'Duplicate across pages…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Duplicate across pages' });
+  await expect(dialog.getByRole('checkbox', { name: 'Same field on every page' })).toBeChecked();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-across-pages.png'),
+    animations: 'disabled',
+  });
+  await dialog.getByRole('button', { name: 'Duplicate' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Text 1 from (72, 150) as the page shows, 144 by 22: [72 620 216 642] in page space, on each of the three pages.
+  const written = (await downloadedPdf(page)).toString('latin1');
+  const rects = [...written.matchAll(/\/Rect\s*\[([^\]]+)\]/g)].map(([, numbers]) =>
+    numbers!
+      .trim()
+      .split(/\s+/)
+      .map((n) => Math.round(Number(n)))
+      .join(' '),
+  );
+  expect(rects.filter((rect) => rect === '72 620 216 642')).toHaveLength(3);
+  expect(written.match(/\/T\s*\(Text 1\)/g)).toHaveLength(1);
+  expectNoPageErrors(pageErrors);
+});
+
+// Copy and paste (building-fields.md "Arranging fields": Copy and paste): ⌘C puts Text 1 on the clipboard as
+// `livedoc.pdf-content`; Edit > Paste puts Text 2 a step on, selected; the download carries both.
+test('a field built is copied and pasted', async ({ page, context, pageErrors }) => {
+  test.setTimeout(180_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Clipboard.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 150 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Text field: Text 1' }).focus();
+
+  await page.keyboard.press('ControlOrMeta+c');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('livedoc.pdf-content');
+  await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
+  const pasted = page.getByRole('button', { name: 'Text field: Text 2' });
+  await expect(pasted).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-pasted.png'),
+    animations: 'disabled',
+  });
+
+  // Text 1 at [72 620 216 642] in page space; Text 2 10 points right and 10 down.
+  const written = (await downloadedPdf(page)).toString('latin1');
+  const rects = [...written.matchAll(/\/Rect\s*\[([^\]]+)\]/g)].map(([, numbers]) =>
+    numbers!
+      .trim()
+      .split(/\s+/)
+      .map((n) => Math.round(Number(n)))
+      .join(' '),
+  );
+  expect(rects).toContain('82 610 226 632');
+  expect(written).toContain('(Text 2)');
+  expectNoPageErrors(pageErrors);
+});
+
+// Tab order (building-fields.md "Tab order and calculation order"): Text 1 stands right of Text 2 on one row, so by
+// rows Text 2 reads first; Show tab order numbers them; the download says `/Tabs /R`.
+test('a page’s tab order is set and shown', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Tabs.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  await page.mouse.click(sheet.x + 320 * perPoint, sheet.y + 150 * perPoint);
+  await page.keyboard.press('Escape');
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 150 * perPoint);
+  await page.keyboard.press('Escape');
+
+  await (await officeMenuItem(page, ['Format', 'Tab order', 'Order by rows'])).click();
+  await (await officeMenuItem(page, ['Format', 'Tab order', 'Show tab order'])).click();
+  const numberOf = (name: string) =>
+    page
+      .getByRole('button', { name: `Text field: ${name}` })
+      .locator('[data-pdf-tab-number]')
+      .getAttribute('data-pdf-tab-number');
+  await expect.poll(() => numberOf('Text 2')).toBe('1');
+  await expect.poll(() => numberOf('Text 1')).toBe('2');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-tab-order.png'),
+    animations: 'disabled',
+  });
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\/Tabs\s*\/R/);
+
+  // By hand: the Fields panel moves Text 2 down, after Text 1.
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Fields' })
+    .click();
+  await page.getByRole('button', { name: 'Move Text 2 down' }).click();
+  await expect.poll(() => numberOf('Text 1')).toBe('1');
+  await expect.poll(() => numberOf('Text 2')).toBe('2');
+  await expect(page.getByRole('button', { name: 'Move Text 1 up' })).toBeDisabled();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-tab-order-by-hand.png'),
+    animations: 'disabled',
+  });
+  expect((await downloadedPdf(page)).toString('latin1')).not.toMatch(/\/Tabs\s*\/R/);
+  expectNoPageErrors(pageErrors);
+});

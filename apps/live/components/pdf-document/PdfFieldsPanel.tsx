@@ -2,12 +2,16 @@
 
 // The left panel's Fields (docs/specs/035-pdf-documents/fields.md "The Fields panel"): every field once, in the tab
 // order, with its type and its state; the required fields still to fill at the head while there are any; how many
-// fields carry a script LiveDoc does not run. A press goes to the field.
-import { useMemo, useState } from 'react';
+// fields carry a script LiveDoc does not run. A press goes to the field. While fields are built, each row of All moves
+// its field up or down its page's tab order (building-fields.md "Tab order and calculation order": By hand).
+import { useMemo, useState, type KeyboardEvent } from 'react';
+import { lucideArrowDown, lucideArrowUp } from '@livedoc/icons/lucide';
 import type { FieldValue } from '@livedoc/pdf-documents';
 import { CountBadge } from '@livedoc/ui';
 import { fieldsPanel, type PdfFieldsPanelRow } from '@/lib/pdf-document/pdf-fields-panel';
 import type { PdfFormFieldsRead } from '@/lib/pdf-document/usePdfFormFields';
+import type { PdfFieldsReorder } from '@/lib/pdf-document/usePdfFieldTabOrder';
+import { PdfRowIconButton } from './PdfRowIconButton';
 
 export const FIELDS_COPY = {
   reading: 'Reading fields…',
@@ -23,30 +27,43 @@ export const FIELDS_COPY = {
       ? '1 field has a custom script, which LiveDoc doesn’t run.'
       : `${count} fields have a custom script, which LiveDoc doesn’t run.`,
   required: 'Required',
+  moveUp: (label: string) => `Move ${label} up`,
+  moveDown: (label: string) => `Move ${label} down`,
 } as const;
 
 const ROW =
-  'flex min-h-row w-full flex-col items-start pointer-coarse:min-h-11 rounded-control px-2 py-1 text-left outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
+  'flex min-h-row w-full min-w-0 flex-col items-start pointer-coarse:min-h-11 rounded-control px-2 py-1 text-left outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 const HEADING = 'flex items-center gap-2 px-2 pt-2 text-supporting text-(--office-muted)';
 
 function Rows({
   label,
   rows,
   onGo,
+  reorder = null,
 }: {
   label: string;
   rows: readonly PdfFieldsPanelRow[];
   onGo: (row: PdfFieldsPanelRow) => void;
+  // While fields are built: each row moves its field up or down its page's tab order, ⌥↑ and ⌥↓ alike.
+  reorder?: PdfFieldsReorder | null;
 }) {
+  const onKeyDown = (row: PdfFieldsPanelRow) => (event: KeyboardEvent<HTMLButtonElement>) => {
+    const way = event.key === 'ArrowUp' ? 'up' : event.key === 'ArrowDown' ? 'down' : null;
+    if (!reorder || !way || !event.altKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (reorder.can(row, way)) reorder.move(row, way);
+  };
   return (
     <ul aria-label={label} className="flex flex-col gap-0.5 py-1 pointer-coarse:gap-0">
       {rows.map((row) => (
-        <li key={row.name}>
+        <li key={row.name} className="flex items-center gap-0.5">
           <button
             type="button"
             data-pdf-fields-row={row.name}
             className={ROW}
             onClick={() => onGo(row)}
+            onKeyDown={onKeyDown(row)}
           >
             <span className="w-full truncate text-body">{row.label}</span>
             <span className="w-full truncate text-supporting text-(--office-muted)">
@@ -55,6 +72,24 @@ function Rows({
                 .join(' · ')}
             </span>
           </button>
+          {reorder ? (
+            <>
+              <PdfRowIconButton
+                label={FIELDS_COPY.moveUp(row.label)}
+                icon={lucideArrowUp}
+                data="data-pdf-fields-up"
+                disabled={!reorder.can(row, 'up')}
+                onPress={() => reorder.move(row, 'up')}
+              />
+              <PdfRowIconButton
+                label={FIELDS_COPY.moveDown(row.label)}
+                icon={lucideArrowDown}
+                data="data-pdf-fields-down"
+                disabled={!reorder.can(row, 'down')}
+                onPress={() => reorder.move(row, 'down')}
+              />
+            </>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -65,8 +100,11 @@ export function PdfFieldsPanel({
   read,
   filled,
   onGo,
+  reorder = null,
 }: {
   read: PdfFormFieldsRead;
+  // While fields are built, a field moved in its page's tab order by hand (building-fields.md: By hand).
+  reorder?: PdfFieldsReorder | null;
   /** The values filled in LiveDoc, by field name. */
   filled: ReadonlyMap<string, FieldValue>;
   onGo: (row: PdfFieldsPanelRow) => void;
@@ -115,7 +153,7 @@ export function PdfFieldsPanel({
           </h3>
         </>
       ) : null}
-      <Rows label={FIELDS_COPY.all} rows={panel.rows} onGo={onGo} />
+      <Rows label={FIELDS_COPY.all} rows={panel.rows} onGo={onGo} reorder={reorder} />
     </>
   );
 }

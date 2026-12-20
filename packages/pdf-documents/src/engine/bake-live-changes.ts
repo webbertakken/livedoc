@@ -272,6 +272,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       bookmarks: PdfLiveChanges.bookmarks(changes),
       embeddedFiles: PdfLiveChanges.embeddedFiles(changes),
       builtFields: PdfLiveChanges.builtFields(changes),
+      tabs: PdfLiveChanges.pageTabs(changes),
       ...(headerSets
         ? { headerFooters: headerSets, watermarks: watermarkSets, backgrounds: backgroundSets }
         : {}),

@@ -67,6 +67,7 @@ import { usePdfKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
 import { usePdfMarkClipboard } from '@/lib/pdf-document/usePdfMarkClipboard';
 import { usePdfMarkOrder } from '@/lib/pdf-document/usePdfMarkOrder';
 import { usePdfPaste } from '@/lib/pdf-document/usePdfPaste';
+import { usePdfFieldClipboard } from '@/lib/pdf-document/usePdfFieldClipboard';
 import { usePdfTextBoxClipboard } from '@/lib/pdf-document/usePdfTextBoxClipboard';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfMarkTools } from '@/lib/pdf-document/usePdfMarkTools';
@@ -143,6 +144,7 @@ import { PdfPageMoveDialogs } from './PdfPageMoveDialogs';
 import { PdfPageDeleteDialogs } from './PdfPageDeleteDialogs';
 import { PdfPageTurnDialogs } from './PdfPageTurnDialogs';
 import { PdfFieldGridDialog } from './PdfFieldGridDialog';
+import { PdfFieldsAcrossDialog } from './PdfFieldsAcrossDialog';
 import { PdfPageCropDialogs } from './PdfPageCropDialogs';
 import { PdfPageResizeDialogs } from './PdfPageResizeDialogs';
 import { PdfReplacePagesDialogs } from './PdfReplacePagesDialogs';
@@ -657,15 +659,6 @@ export function PdfDocumentSurface({
     editing: mode === 'editing' && drawnLevel === 'edit',
     onProblem: setProblem,
   });
-  const paste = usePdfPaste({
-    landing: { objects: objects.land, marks: markClipboard.land, boxes: textBoxClipboard.land },
-    pagesElement,
-    onProblem: setProblem,
-  });
-  const markSelectionActions = useMemo(
-    () => ({ ...markSelection.actions, ...markOrder, ...markClipboard.actions, ...paste }),
-    [markSelection.actions, markOrder, markClipboard.actions, paste],
-  );
   // signing.md "Certificate signatures", "A time stamp alone": signing with a certificate, a time stamp alone, and a
   // visible signature's place.
   const { certificateSigning, timeStamping, certificatePlace, verificationAdding } =
@@ -851,7 +844,35 @@ export function PdfDocumentSurface({
     on: buildingFields,
     setOn: setBuildingFields,
     fileFields: fields.listing.read.fields,
+    pageInView: viewer.page,
   });
+  // building-fields.md "Tab order and calculation order": By hand, from the Fields panel while building.
+  const fieldsListing = useMemo(
+    () => ({ ...fields.listing, reorder: fieldBuilding.reorder }),
+    [fields.listing, fieldBuilding.reorder],
+  );
+  // building-fields.md "Arranging fields": Copy and paste of the fields built selected, in Editing.
+  const fieldClipboard = usePdfFieldClipboard({
+    live: ready,
+    target: fieldBuilding.clip,
+    ...{ tab: tabId, page: viewer.page },
+    editing: mode === 'editing' && drawnLevel === 'edit',
+    onProblem: setProblem,
+  });
+  const paste = usePdfPaste({
+    landing: {
+      objects: objects.land,
+      marks: markClipboard.land,
+      boxes: textBoxClipboard.land,
+      fields: fieldClipboard.land,
+    },
+    pagesElement,
+    onProblem: setProblem,
+  });
+  const markSelectionActions = useMemo(
+    () => ({ ...markSelection.actions, ...markOrder, ...markClipboard.actions, ...paste }),
+    [markSelection.actions, markOrder, markClipboard.actions, paste],
+  );
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.
   const readMode = usePdfReadMode();
@@ -894,6 +915,7 @@ export function PdfDocumentSurface({
       ...backgrounds.actions,
       ...embeddedFiles.actions,
       ...fieldBuilding.actions,
+      ...fieldClipboard.actions,
     },
     turns: markTurns,
     threads: threads.actions,
@@ -938,6 +960,7 @@ export function PdfDocumentSurface({
     if (markClipboard.onKey(event)) return;
     if (reading.onKey(event)) return;
     if (fields.onKey(event)) return;
+    if (fieldClipboard.onKey(event)) return;
     if (fieldBuilding.onKey(event)) return;
     if (keyPlacing.onKey(event)) return;
     if (pageOrganising.crops.onKey(event)) return;
@@ -1046,7 +1069,7 @@ export function PdfDocumentSurface({
                       onOpenPdf={(file) => openEmbeddedPdf(ownerId, home, file)}
                       embeddedFiles={embeddedFiles}
                       layerView={layerView}
-                      fields={fields.listing}
+                      fields={fieldsListing}
                       signatures={signatures}
                       verificationAdding={verificationAdding}
                       onViewVersion={version ? null : viewVersion}
@@ -1196,6 +1219,7 @@ export function PdfDocumentSurface({
       <PdfPageDeleteDialogs deletes={pageOrganising.deletes} />
       <PdfPageTurnDialogs turns={pageOrganising.turns} />
       <PdfFieldGridDialog grid={fieldBuilding.grid} />
+      <PdfFieldsAcrossDialog across={fieldBuilding.across} />
       <PdfPageCropDialogs crops={pageOrganising.crops} />
       <PdfPageResizeDialogs resizes={pageOrganising.resizes} />
       <PdfReplacePagesDialogs replace={pageOrganising.replace} />

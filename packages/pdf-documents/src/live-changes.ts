@@ -13,6 +13,7 @@ import {
   type PdfStandardProperty,
   type PropertiesSet,
 } from './document-properties';
+import { PageTabOrders, type PageTabs } from './field-tab-order';
 import { FieldValue } from './field-value';
 import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-view';
 import { HeaderFooter, type HeaderFooterEntry, type HeaderFooterId } from './header-footer';
@@ -457,6 +458,17 @@ export const PdfLiveChanges = {
         removed.set(id, kind);
     }
     return removed;
+  },
+  /** Each page's tab order set while fields are built, by page name (building-fields.md "Tab order and calculation order"). */
+  pageTabs: (doc: Y.Doc): ReadonlyMap<PageName, PageTabs> => {
+    const tabs = new Map<PageName, PageTabs>();
+    for (const [name, entry] of doc.getMap<unknown>('pages').entries()) {
+      const page = PageName.parse(name);
+      const set =
+        entry instanceof Y.Map ? PageTabOrders.parse(entry.get('tabs'), entry.get('order')) : null;
+      if (page && set) tabs.set(page, set);
+    }
+    return tabs;
   },
   /** How far each turned page stands turned, by page name; a page nobody turned is not named. */
   pageTurns: (doc: Y.Doc): ReadonlyMap<PageName, 0 | 90 | 180 | 270> => {

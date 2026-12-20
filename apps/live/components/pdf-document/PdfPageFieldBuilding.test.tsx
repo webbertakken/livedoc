@@ -72,7 +72,13 @@ function draw(
     entries = [BUILT],
     made = null,
     picked = selected ? [selected] : [],
-  }: { entries?: PdfBuiltFieldEntry[]; made?: string | null; picked?: string[] } = {},
+    numbered = false,
+  }: {
+    entries?: PdfBuiltFieldEntry[];
+    made?: string | null;
+    picked?: string[];
+    numbered?: boolean;
+  } = {},
 ) {
   const onMake = vi.fn<(index: number, rect: ObjectBounds) => void>();
   const onSelect = vi.fn<(id: string | null) => void>();
@@ -100,6 +106,7 @@ function draw(
     onPlace,
     onPageBox,
     onOpen,
+    numbered,
   };
   render(
     <PdfPageFieldBuilding
@@ -201,6 +208,38 @@ describe('field building over a page', () => {
     fireEvent.pointerUp(box, { clientX: 130, clientY: 160, pointerId: 1 });
     expect(onPlace).toHaveBeenCalledWith([{ id: BUILT.id, rect: [102, 620, 246, 642] }], 'moved');
     expect(onMake).not.toHaveBeenCalled();
+  });
+
+  // building-fields.md "Arranging fields": Guides.
+  it('snaps a move to the page’s margin, showing the guides it meets until let go', () => {
+    const { onPlace } = draw(null, BUILT.id);
+    const box = screen.getByRole('button', { name: 'Text field: Text 1' });
+    // From left 72: 38 left lands at 34, within 6 of the margin at 36; 3 down lands its top at 173.
+    fireEvent.pointerDown(box, { button: 0, clientX: 100, clientY: 180, pointerId: 1 });
+    fireEvent.pointerMove(box, { clientX: 62, clientY: 183, pointerId: 1 });
+    const guides = document.querySelectorAll('[data-pdf-field-guide="x"]');
+    expect(guides).toHaveLength(1);
+    expect(guides[0]!.getAttribute('x1')).toBe('36');
+    fireEvent.pointerUp(box, { clientX: 62, clientY: 183, pointerId: 1 });
+    expect(onPlace).toHaveBeenCalledWith([{ id: BUILT.id, rect: [36, 597, 180, 619] }], 'moved');
+    expect(document.querySelector('[data-pdf-field-guide]')).toBeNull();
+  });
+
+  it('snaps no move while ⌘ or Ctrl is held, nor a handle’s drag', () => {
+    const { onPlace } = draw(null, BUILT.id);
+    const box = screen.getByRole('button', { name: 'Text field: Text 1' });
+    fireEvent.pointerDown(box, { button: 0, clientX: 100, clientY: 180, pointerId: 1 });
+    fireEvent.pointerMove(box, { clientX: 62, clientY: 183, pointerId: 1, metaKey: true });
+    expect(document.querySelector('[data-pdf-field-guide]')).toBeNull();
+    fireEvent.pointerUp(box, { clientX: 62, clientY: 183, pointerId: 1 });
+    expect(onPlace).toHaveBeenLastCalledWith(
+      [{ id: BUILT.id, rect: [34, 597, 178, 619] }],
+      'moved',
+    );
+    const handle = document.querySelector<HTMLElement>('[data-pdf-built-field-handle="w"]')!;
+    fireEvent.pointerDown(handle, { button: 0, clientX: 72, clientY: 181, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 38, clientY: 181, pointerId: 1 });
+    expect(document.querySelector('[data-pdf-field-guide]')).toBeNull();
   });
 
   it('takes a side to the pointer by its handle, the opposite one staying', () => {
@@ -358,6 +397,27 @@ describe('field building over a page', () => {
     expect(onPlace).toHaveBeenCalledWith([{ id: BUILT.id, rect: [72, 601, 216, 623] }], 'moved');
   });
 
+  // building-fields.md "Tab order and calculation order": Show tab order.
+  it('numbers each place in the page’s tab order while Show tab order is on', () => {
+    draw(null, null, { numbered: true });
+    const numbers = [...document.querySelectorAll('[data-pdf-tab-number]')].map((each) =>
+      each.getAttribute('data-pdf-tab-number'),
+    );
+    // The fields read: agree first, then Text 1, built here.
+    expect(numbers.toSorted()).toEqual(['1', '2']);
+    expect(
+      screen
+        .getByRole('button', { name: 'Text field: Text 1' })
+        .querySelector('[data-pdf-tab-number]')
+        ?.getAttribute('data-pdf-tab-number'),
+    ).toBe('2');
+  });
+
+  it('numbers none while Show tab order is off', () => {
+    draw(null);
+    expect(document.querySelector('[data-pdf-tab-number]')).toBeNull();
+  });
+
   it('tells building the page’s box, as drawn', () => {
     const { onPageBox } = draw(null);
     expect(onPageBox).toHaveBeenCalledWith(PAGE, [0, 0, 612, 792]);
@@ -371,6 +431,7 @@ describe('field building over a page', () => {
       selected: null,
       made: null,
       tool: null,
+      numbered: false,
     };
     const props = (entry: PdfBuiltFieldEntry) => ({
       index: 2,

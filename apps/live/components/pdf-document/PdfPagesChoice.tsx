@@ -39,10 +39,13 @@ export function usePagesChoice(
 export function PdfPagesChoice({
   choice,
   rangeLabel,
+  withCurrent = true,
 }: {
   choice: ReturnType<typeof usePagesChoice>;
   /** The range field's name, "Pages to print". */
   rangeLabel: string;
+  /** Whether "Current page" is offered: not where the current page is the one acted from. */
+  withCurrent?: boolean;
 }) {
   const name = useId();
   const problemId = useId();
@@ -63,7 +66,7 @@ export function PdfPagesChoice({
     <fieldset className="grid gap-1">
       <legend className="mb-1 text-body">Pages</legend>
       {option('all', 'All')}
-      {option('current', 'Current page')}
+      {withCurrent ? option('current', 'Current page') : null}
       <div className={PAGES_OPTION}>
         <label className="flex items-center gap-3">
           <input

@@ -2045,22 +2045,33 @@ export const PDF_OBJECTS_COPIED = chart(
   'Pdf',
   'Copied',
   'PDF Objects Copied',
-  'Pictures and shapes, or a text box, of a PDF page copied, or cut, in Editing; or marks copied.',
-  { types: ['Objects', 'Marks', 'TextBoxes'], rising: 'good' },
+  'Pictures and shapes, a text box, or fields, of a PDF page copied, or cut, in Editing; or marks copied.',
+  { types: ['Objects', 'Marks', 'TextBoxes', 'Fields'], rising: 'good' },
 );
 export const PDF_OBJECTS_PASTED = chart(
   'Pdf',
   'Added',
   'PDF Objects Pasted',
-  'Copied pictures, shapes and text boxes pasted onto a PDF page in Editing, or copied marks pasted.',
-  { types: ['ObjectsPasted', 'MarksPasted', 'TextBoxesPasted'], rising: 'good' },
+  'Copied pictures, shapes, text boxes and fields pasted onto a PDF page in Editing, or copied marks pasted.',
+  { types: ['ObjectsPasted', 'MarksPasted', 'TextBoxesPasted', 'FieldsPasted'], rising: 'good' },
+);
+// building-fields.md "Tab order and calculation order": a page's tab order set while fields are built.
+export const PDF_FIELDS_REORDERED = chart(
+  'Pdf',
+  'Reordered',
+  'PDF Fields Reordered',
+  "A page's tab order set while fields are built on a PDF, in Editing.",
+  { types: ['TabOrder'], rising: 'neutral' },
 );
 export const PDF_OBJECTS_DUPLICATED = chart(
   'Pdf',
   'Duplicated',
   'PDF Objects Duplicated',
   'Pictures and shapes, a text box, or marks, of a PDF page duplicated with Edit > Duplicate.',
-  { types: ['Objects', 'Marks', 'TextBoxes', 'Fields', 'FieldGrid'], rising: 'good' },
+  {
+    types: ['Objects', 'Marks', 'TextBoxes', 'Fields', 'FieldGrid', 'FieldsAcrossPages'],
+    rising: 'good',
+  },
 );
 
 // objects.md "Shapes": Add. A line, rectangle, ellipse or polygon drawn into a PDF page in Editing.
@@ -2718,6 +2729,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_OBJECTS_COPIED,
     PDF_OBJECTS_PASTED,
     PDF_OBJECTS_DUPLICATED,
+    PDF_FIELDS_REORDERED,
     PDF_LINKS_ADDED,
     PDF_LINKS_CHANGED,
     PDF_PLACES_ADDED,

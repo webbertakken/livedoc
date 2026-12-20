@@ -192,6 +192,8 @@ to act on is dimmed. Colours come from the one colour picker
 | Link properties         | The selected link's look and lock, in the side panel ([Objects](objects.md#links))                                                                 | edit        | Editing   |
 | Field properties        | The selected field's properties, in the side panel ([Building fields](building-fields.md#properties))                                              | edit        | Editing   |
 | Create multiple copies… | A grid of copies of the fields built selected ([Building fields](building-fields.md#arranging-fields))                                             | edit        | Editing   |
+| Duplicate across pages… | Copies of the fields built selected on other pages, joined or their own ([Building fields](building-fields.md#arranging-fields))                   | edit        | Editing   |
+| Tab order ▸             | Order by rows; Order by columns; Order by structure; Show tab order. [Building fields](building-fields.md#tab-order-and-calculation-order)         | edit        | Editing   |
 | Text ▸                  | Bold; Italic; Underline; Strikethrough; Superscript; Subscript; Increase font size; Decrease font size. [Editing text](editing-text.md#formatting) | edit        | Editing   |
 | Spacing                 | Line, paragraph and character spacing and the horizontal scale, in the side panel                                                                  | edit        | Editing   |
 | Split box               | The caret's box parted at the caret ([Editing text](editing-text.md#split-and-join))                                                               | edit        | Editing   |

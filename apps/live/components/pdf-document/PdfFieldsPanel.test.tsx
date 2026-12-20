@@ -97,3 +97,44 @@ describe('the Fields panel', () => {
     );
   });
 });
+
+// building-fields.md "Tab order and calculation order": By hand.
+describe('the Fields panel while fields are built', () => {
+  const reorder = {
+    can: vi.fn(
+      (row: { name: string }, way: 'up' | 'down') => !(row.name === 'name' && way === 'up'),
+    ),
+    move: vi.fn(),
+  };
+  const draw = () =>
+    render(
+      <PdfFieldsPanel
+        read={{ fields: PAGES, failed: false }}
+        filled={new Map()}
+        onGo={vi.fn()}
+        reorder={reorder}
+      />,
+    );
+
+  it('moves a row’s field up or down its page’s order, dimmed where it cannot', () => {
+    const view = draw();
+    const up = view.getByRole('button', { name: FIELDS_COPY.moveUp('Your name') });
+    expect(up).toHaveProperty('disabled', true);
+    fireEvent.click(view.getByRole('button', { name: FIELDS_COPY.moveDown('Your name') }));
+    expect(reorder.move).toHaveBeenCalledWith(expect.objectContaining({ name: 'name' }), 'down');
+  });
+
+  it('moves a focused row’s field by ⌥↑ and ⌥↓', () => {
+    const view = draw();
+    const row = view.container.querySelector<HTMLElement>('[data-pdf-fields-row="town"]')!;
+    fireEvent.keyDown(row, { key: 'ArrowUp', altKey: true });
+    expect(reorder.move).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'town' }), 'up');
+  });
+
+  it('offers no moves while fields are not built', () => {
+    const view = render(
+      <PdfFieldsPanel read={{ fields: PAGES, failed: false }} filled={new Map()} onGo={vi.fn()} />,
+    );
+    expect(view.queryByRole('button', { name: FIELDS_COPY.moveUp('Your name') })).toBeNull();
+  });
+});

@@ -245,6 +245,8 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
   numbers within `PDF_MAX_COORDINATE` of the origin spanning `PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS` each
   way. The engine shows every page on its sheet, within its crop box cut to it; a copy takes its source's boxes with its
   turn ([Organising pages](organising-pages.md#rotating-cropping-and-resizing)).
+- A page's tab order set while fields are built is `tabs`: `rows`, `columns` or `structure`, in place of the page's
+  `Tabs`; read as absent where it is none of these ([Building fields](building-fields.md#tab-order-and-calculation-order)).
 
 ### Concurrent changes
 

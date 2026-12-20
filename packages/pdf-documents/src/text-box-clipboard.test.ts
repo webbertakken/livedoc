@@ -31,6 +31,7 @@ const clip: ObjectClip = {
   objects: [],
   marks: [],
   boxes: [BOX],
+  fields: [],
   pictures: new Map(),
 };
 

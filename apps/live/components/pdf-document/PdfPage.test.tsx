@@ -603,6 +603,7 @@ describe('a page’s fields', () => {
       onPlace: vi.fn(),
       onPageBox: vi.fn(),
       onOpen: vi.fn(),
+      numbered: false,
     };
     const { view } = await page('select', [], [], false, null, null, null, null, null, {
       fields: [city],

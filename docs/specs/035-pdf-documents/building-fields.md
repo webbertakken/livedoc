@@ -263,15 +263,67 @@ A selected field's properties show in the side panel, in tabs:
   whole number from 1 to 20." or "Use a gap from 0 to 100 mm."
 - **Duplicate across pages**: the same field on a page range; each copy the same field (one value everywhere) or its
   own, as chosen.
+- **Across pages** `(default)`: while building, with fields built here selected, Format > Duplicate across pages…
+  asks **Pages**, All or a range typed ("1-3, 8") as Print asks, All at first, and **Same field on every page**,
+  ticked at first.
+- Each page chosen other than the selection's own takes a copy of every field selected, in its source's box, moved
+  only as far as keeps the box around them on that page where the page has been drawn.
+- Ticked, each copy keeps its source's name, joined to it: one field shown on every page, one value everywhere. A
+  picture field, a button and a signature field are written one box each, so their copies are their own either way.
+- Unticked, or for those three, each copy is its own field, named by its word and the next number, the pages taken in
+  order; every other property is its source's.
+- The item is dimmed in a file of one page.
+- **Duplicate** makes them all, one step of undo, the selection staying selected.
+- Pages that are only the selection's own make none: "Choose pages other than this one."
+- A range that is none is refused as Print refuses it: "Pages like 1-3, 8, from 1 to 12."
+- Copies past `PDF_FIELD_COPIES_MAX`, or past `PDF_MAX_FIELDS` fields, are refused: "That is more copies than
+  the file can hold. Use fewer pages."
+- **Copy and paste** `(default)`: while building, with fields built here selected, Edit > Copy and ⌘C put them on
+  the clipboard as they stand, every property with them; Edit > Cut and ⌘X copy them, then delete them, one step of
+  undo. A field of the file's own is not copied yet.
+- They travel under `fields` of `livedoc.pdf-content` ([Objects](objects.md#arranging): What travels), within and
+  across PDF documents.
+- In Editing, Edit > Paste and ⌘V put them on the page in view, where objects land
+  ([Objects](objects.md#arranging): Where a paste lands), one step of undo; building turns on, the tool put down, and
+  the fields pasted are selected.
+- Each field pasted is its own field, named by its word and the next number, every other property its source's. A
+  button that goes to a page the document does not hold goes to its first page.
+- Fields pasted outside Editing, alone on the clipboard, are said: "Switch to Editing to paste fields." A paste past
+  `PDF_MAX_FIELDS` fields is refused whole: "Those fields couldn't be pasted. The file may hold too many fields."
 - Guides and snapping to the page's own lines and to other fields, as [Marks](marks.md#making-a-mark).
+- **Guides** `(default)`: while fields built here are moved by a drag, the box around those moved snaps as objects'
+  smart guides snap ([Objects](objects.md#arranging): Smart guides): its sides and middles to the same lines of the
+  page's other fields, built here or the file's own, of the page's box and of its margins.
+- Every line the box then meets is drawn across the page as a thin line in the focus colour, gone once let go.
+- ⌘, or Ctrl, held turns snapping and the guides off for as long as it is held; a handle's drag and the arrow keys
+  never snap.
 
 ## Tab order and calculation order
 
-- **Tab order**: the Fields panel lists fields in order; drag a row to reorder, or choose **Order by rows**, **Order
-  by columns** or **Order by structure** for the page. ⇧N shows each field's number on the page.
+- **Tab order**: the Fields panel lists fields in order; move a row up or down to reorder, or choose **Order by
+  rows**, **Order by columns** or **Order by structure** for the page. ⇧N shows each field's number on the page.
 - **Calculation order**: Fields panel > More > Calculation order lists calculated fields; drag to reorder. A formula
   that reads a field calculated later in the order is flagged.
 - Both are the file's own entries, read and written.
+- **Order by** `(default)`: while building, Format > Tab order ▸ **Order by rows**, **Order by columns** or **Order
+  by structure** sets the tab order of the page the selection is on, else of the page in view, one step of undo.
+- The item checked is the order the page was set to here; a page set to none is ordered as the file says
+  ([Fields](fields.md#filling): Tab order), and no item is checked.
+- The order set is the page's entry `tabs`, a live change every reader reads at once: the Fields panel, ⇥ and the
+  numbers follow it. A bake writes it as the page's `Tabs`, `R`, `C` or `S`. Order by structure reads as the page
+  declares its fields, as a page whose `Tabs` says `S` reads.
+- **By hand** `(default)`: while building, each row of the Fields panel's All list shows **Move up** and **Move
+  down**, and ⌥↑ and ⌥↓ on a focused row do the same: the field's places on its first page move before the places
+  of the field above it on that page, or after those of the field below. Each is one step of undo, dimmed at its
+  page's first or last field; a field never moves to another page.
+- An order by hand is the page's entry `tabs`, `hand`, with `order`: each place by its field's full name and its
+  number among that name's places on the page (`Total#0`). A place the order does not name follows those it names,
+  in the order the page declares them; a field renamed is such a place. No Order by item is checked.
+- A bake writes an order by hand as the page's widgets in its order, every other annotation where it stood, and
+  takes the page's `Tabs` away, so every reader reads them in the order declared.
+- **Show tab order** `(default)`: Format > Tab order ▸ Show tab order, and ⇧N, show each place's number in its page's
+  tab order at its box's top right while building, from 1 on each page; again hides them. They are the eye's: the
+  Fields panel says the order to a screen reader.
 
 ## Together and in the file
 
@@ -369,13 +421,13 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   apply while building only ([Keyboard shortcuts](keyboard-shortcuts.md#building-fields)).
 - The builder asks for each field's tooltip, since it becomes the field's accessible name for everyone who fills it
   after; "12 fields have no tooltip" stands in the Fields panel until answered.
-- A field's box, in building, is named with its type and name; reorder in the panel has **Move up** and **Move
-  down** beside dragging.
+- A field's box, in building, is named with its type and name; reorder in the panel is **Move up** and **Move
+  down**, ⌥↑ and ⌥↓ on a focused row.
 
 ## Telemetry and observability
 
 - `Pdf · Added · Field.<Type>`, `Pdf · Changed · FieldProperty.<General|Look|Options|Format|Validate|Calculate>`,
-  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · <Fields|FieldGrid>`,
+  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · <Fields|FieldGrid|FieldsAcrossPages>`, `Pdf · Copied · Fields`, `Pdf · Reordered · TabOrder` for an order set, `Pdf · Added · FieldsPasted`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
 - Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
@@ -386,7 +438,13 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `[pdf] built-field-joined page=<n>` for a name joining another field, and
   `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields
   moved, resized or arranged, `[pdf] built-fields-duplicated count=<n> page=<n>` for fields duplicated, and
-  `[pdf] built-fields-copied across=<n> down=<n> count=<n> page=<n>` for a grid of copies. The properties by tab:
+  `[pdf] built-fields-copied across=<n> down=<n> count=<n> page=<n>` for a grid of copies, and
+  `[pdf] built-fields-spread pages=<n> count=<n> joined=<yes|no> page=<n>` for copies across pages,
+  `[pdf] built-fields-clipped count=<n> cut=<yes|no>` for fields copied or cut, `[pdf] built-fields-copy-failed` where the clipboard
+  refuses them, and
+  `[pdf] built-fields-pasted page=<n> count=<n>` or `[pdf] built-fields-paste-refused reason=<mode|failed>` for a
+  paste, `[pdf] tab-order-set by=<rows|columns|structure> page=<n>` and `[pdf] tab-order-shown state=<on|off>`. The
+  properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
   - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,

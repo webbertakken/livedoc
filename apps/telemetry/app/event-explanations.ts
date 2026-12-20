@@ -1211,9 +1211,15 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Duplicated|Marks': 'Someone duplicated marks of a PDF page.',
   'Pdf|Added|TextBoxesPasted': 'Someone pasted copied text boxes onto a PDF page, in Editing.',
   'Pdf|Copied|TextBoxes': 'Someone copied, or cut, a text box of a PDF page, in Editing.',
+  'Pdf|Added|FieldsPasted': 'Someone pasted copied fields onto a PDF page, in Editing.',
+  'Pdf|Copied|Fields': 'Someone copied, or cut, fields built on a PDF page, in Editing.',
   'Pdf|Duplicated|TextBoxes': 'Someone duplicated a text box of a PDF page, in Editing.',
   'Pdf|Duplicated|FieldGrid':
     'Someone made a grid of copies of fields built on a PDF page with Format > Create multiple copies, in Editing.',
+  'Pdf|Duplicated|FieldsAcrossPages':
+    'Someone copied fields built on a PDF page onto other pages with Format > Duplicate across pages, in Editing.',
+  'Pdf|Reordered|TabOrder':
+    'Someone set a PDF page’s tab order by rows, columns or structure while building fields, in Editing.',
   'Pdf|Duplicated|Fields':
     'Someone duplicated fields built on a PDF page with Edit > Duplicate, in Editing.',
   'Pdf|Added|Link.Page': 'Someone added a link to another page of a PDF, in Editing.',
@@ -3578,6 +3584,7 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Pdf|Opened': 'A PDF document was opened or refused (the value says how it came out).',
   'Pdf|Copied': 'Someone copied something from a PDF document (the value says what).',
   'Pdf|Duplicated': 'Someone duplicated something on a PDF page (the value says what).',
+  'Pdf|Reordered': 'Someone reordered something on a PDF page (the value says what).',
   'Pdf|Searched': 'Someone searched a PDF document (the value says how).',
   'Pdf|Toggled':
     'Someone turned something of their own view of a PDF document on or off (the value says what).',

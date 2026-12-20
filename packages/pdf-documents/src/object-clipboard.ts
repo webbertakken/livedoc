@@ -1,19 +1,21 @@
-// Pictures, shapes, marks and text boxes on the clipboard (docs/specs/035-pdf-documents/objects.md "Arranging": Copy,
-// Cut, Paste, Duplicate, Where a paste lands, What travels, A copy too large to leave its window, What a paste
-// refuses; marks.md "Changing a mark": Copy, cut, paste, duplicate; editing-text.md "Boxes as objects": Copy, Paste):
-// the LiveDoc text a copy writes, `livedoc.pdf-content` version 1, each object as an added picture or shape holds it,
-// each mark and text box as it travels, and each picture's bytes; the marker written in its place past
-// PDF_CLIPBOARD_MAX_CHARS; reading either back, checked as a string this never wrote; and where a paste lands on its
-// page. Pure; plain values.
+// Pictures, shapes, marks, text boxes and fields on the clipboard (docs/specs/035-pdf-documents/objects.md
+// "Arranging": Copy, Cut, Paste, Duplicate, Where a paste lands, What travels, A copy too large to leave its window,
+// What a paste refuses; marks.md "Changing a mark": Copy, cut, paste, duplicate; editing-text.md "Boxes as objects":
+// Copy, Paste; building-fields.md "Arranging fields": Copy and paste): the LiveDoc text a copy writes,
+// `livedoc.pdf-content` version 1, each object as an added picture or shape holds it, each mark, text box and field as
+// it travels, and each picture's bytes; the marker written in its place past PDF_CLIPBOARD_MAX_CHARS; reading either
+// back, checked as a string this never wrote; and where a paste lands on its page. Pure; plain values.
 import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { AddedPicture, type AddedPictureEntry } from './added-picture';
 import { AddedShape, type AddedShapeEntry } from './added-shape';
+import { BuiltFields, type BuiltField } from './built-field';
 import { StampPictureBytes } from './custom-stamp';
 import type { Mark } from './mark';
 import { MarkClipboard } from './mark-clipboard';
 import type { PagePoint } from './engine-contract';
 import {
   PDF_CLIPBOARD_MAX_CHARS,
+  PDF_FIELD_COPIES_MAX,
   PDF_PAGE_MAX_OBJECTS_SHOWN,
   PDF_PASTE_OFFSET_PT,
   PDF_PICTURE_MAX_BYTES,
@@ -42,6 +44,8 @@ export type ObjectClip = {
   readonly marks: readonly Mark[];
   /** Each as it travels (text-box-clipboard.ts). */
   readonly boxes: readonly ClipboardTextBox[];
+  /** Fields built here, each as its entry holds it, its page the one it was copied from (building-fields.md). */
+  readonly fields: readonly BuiltField[];
   readonly pictures: ReadonlyMap<BlobKey, Uint8Array>;
 };
 
@@ -173,6 +177,7 @@ export const ObjectClipboard = {
       objects: clip.objects,
       marks: clip.marks,
       boxes: clip.boxes,
+      fields: clip.fields,
       pictures: Object.fromEntries(
         [...clip.pictures].map(([key, bytes]) => [key, base64Of(bytes)]),
       ),
@@ -198,13 +203,14 @@ export const ObjectClipboard = {
     if (!isRecord(parsed) || parsed.kind !== PDF_CLIPBOARD_KIND) return null;
     if (parsed.version !== PDF_CLIPBOARD_VERSION || typeof parsed.id !== 'string') return null;
     if (parsed.inWindow === true) return { kind: 'marker', id: parsed.id };
-    const { source, objects, pictures, marks, boxes } = parsed;
+    const { source, objects, pictures, marks, boxes, fields } = parsed;
     if (!isRecord(source) || typeof source.tab !== 'string') return null;
     if (typeof source.page !== 'number' || !Number.isInteger(source.page) || source.page < 0)
       return null;
     if (!Array.isArray(objects) || !isRecord(pictures)) return null;
     if (marks !== undefined && !Array.isArray(marks)) return null;
     if (boxes !== undefined && !Array.isArray(boxes)) return null;
+    if (fields !== undefined && !Array.isArray(fields)) return null;
     const bytes = new Map<BlobKey, Uint8Array>();
     for (const [key, held] of Object.entries(pictures)) {
       if (!isBlobKey(key) || typeof held !== 'string') continue;
@@ -233,7 +239,17 @@ export const ObjectClipboard = {
       .slice(0, PDF_PAGE_MAX_OBJECTS_SHOWN)
       .map(TextBoxClipboard.read)
       .filter((box): box is ClipboardTextBox => box !== null);
-    if (kept.length === 0 && keptMarks.length === 0 && keptBoxes.length === 0) return null;
+    const keptFields = (fields ?? [])
+      .slice(0, PDF_FIELD_COPIES_MAX)
+      .map(BuiltFields.parse)
+      .filter((field): field is BuiltField => field !== null);
+    if (
+      kept.length === 0 &&
+      keptMarks.length === 0 &&
+      keptBoxes.length === 0 &&
+      keptFields.length === 0
+    )
+      return null;
     const used = new Set([
       ...kept.flatMap((object) => (object.kind === 'picture' ? [object.picture.key] : [])),
       ...keptMarks.flatMap((mark) =>
@@ -249,6 +265,7 @@ export const ObjectClipboard = {
         objects: kept,
         marks: keptMarks,
         boxes: keptBoxes,
+        fields: keptFields,
         pictures: new Map([...bytes].filter(([key]) => used.has(key))),
       },
     };
@@ -305,5 +322,28 @@ export const ObjectClipboard = {
       page,
     );
     return boxes.map((box) => TextBoxClipboard.moved(box, move));
+  },
+
+  /**
+   * Fields built moved as `landed` moves objects (building-fields.md "Arranging fields": Copy and paste), held on `page`
+   * by the box around their rectangles; never sized.
+   */
+  landedFields: (
+    fields: readonly BuiltField[],
+    steps: number,
+    down: PagePoint,
+    page: ObjectBounds,
+  ): BuiltField[] => {
+    if (fields.length === 0) return [];
+    const { x, y } = moveOf(
+      fields.map(({ rect }) => rect),
+      steps,
+      down,
+      page,
+    );
+    return fields.map((field) => {
+      const [left, bottom, right, top] = field.rect;
+      return { ...field, rect: [left + x, bottom + y, right + x, top + y] as const };
+    });
   },
 } as const;

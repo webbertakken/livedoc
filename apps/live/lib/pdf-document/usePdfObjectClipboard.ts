@@ -168,6 +168,7 @@ export function usePdfObjectClipboard({
               objects: copied.objects,
               marks: [],
               boxes: [],
+              fields: [],
               pictures: copied.pictures,
             }
           : null,

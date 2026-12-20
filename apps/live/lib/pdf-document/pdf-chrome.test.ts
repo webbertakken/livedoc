@@ -10,6 +10,7 @@ import {
   DISTRIBUTE_ITEMS,
   MATCH_ITEMS,
 } from './usePdfObjectAlign';
+import { TAB_ORDER_ITEMS } from './usePdfFieldTabOrder';
 import { catalogueFaults, catalogueItems, visibleMenus } from '@/lib/office/office-catalogue';
 import { levelInMode, modesFor, startingMode } from '@/lib/office/office-mode';
 import { visibleToolbar } from '@/lib/office/office-toolbar';
@@ -58,6 +59,8 @@ import {
   PREPARE_FIELDS,
   FIELD_PROPERTIES,
   CREATE_FIELD_COPIES,
+  DUPLICATE_FIELDS_ACROSS,
+  SHOW_TAB_ORDER,
   INSERT_BACKGROUND_REMOVE,
   INSERT_BACKGROUND_UPDATE,
   PAGES_EXTRACT,
@@ -455,6 +458,11 @@ describe("a PDF document's menus and toolbar", () => {
     ...Object.keys(CENTRE_ITEMS),
     // usePdfFieldCopies.ts: Format > Create multiple copies… (building-fields.md "The copies' grid").
     CREATE_FIELD_COPIES,
+    // usePdfFieldsAcrossPages.ts: Format > Duplicate across pages… (building-fields.md "Across pages").
+    DUPLICATE_FIELDS_ACROSS,
+    // usePdfFieldTabOrder.ts: Format > Tab order ▸ (building-fields.md "Tab order and calculation order").
+    ...Object.keys(TAB_ORDER_ITEMS),
+    SHOW_TAB_ORDER,
     ...Object.keys(DISTRIBUTE_ITEMS),
     ...Object.keys(MATCH_ITEMS),
     // Format > Crop puts the picture selected into cropping (objects.md "Pictures": Crop).

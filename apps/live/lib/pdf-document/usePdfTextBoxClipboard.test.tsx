@@ -89,7 +89,7 @@ function setUp({ editing = true } = {}) {
         clipboard,
       });
       const paste = usePdfPaste({
-        landing: { objects: null, marks: null, boxes: boxes.land },
+        landing: { objects: null, marks: null, boxes: boxes.land, fields: null },
         pagesElement: document.body,
         onProblem,
         clipboard,

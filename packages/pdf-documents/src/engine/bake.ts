@@ -14,6 +14,8 @@ import {
   type PdfObject,
   type PDFPage,
 } from '@libpdf/core';
+import { PageTabOrders, type PageTabs } from '../field-tab-order';
+import { widgetsInOrder } from './widget-order';
 import { FieldBehaviour } from '../field-scripts';
 import type { FieldValue } from '../field-value';
 import type { Box, Mark } from '../mark';
@@ -87,6 +89,8 @@ export type BakeChanges = {
   readonly embeddedFiles?: ReadonlyMap<EmbeddedFileId, EmbeddedFileEntry>;
   /** The fields built in Editing, in the order built (building-fields.md "In the file"); none where none was. */
   readonly builtFields?: ReadonlyMap<BuiltFieldId, BuiltField>;
+  /** Each page's tab order set while fields are built (building-fields.md "Tab order and calculation order"). */
+  readonly tabs?: ReadonlyMap<PageName, PageTabs>;
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
   readonly names?: ReadonlyMap<number, PageName>;
   /** Each blob the changes name, by key: a custom stamp's picture, a picture field's, an embedded file's bytes. */
@@ -548,6 +552,16 @@ export async function bakeChanges(
   const builtFieldsWritten = onPages.builtFields
     ? writeBuiltFields(pdf, pages, onPages.builtFields)
     : null;
+  // building-fields.md "Tab order and calculation order": each page's tab order set, as its `Tabs`.
+  for (const [name, set] of changes.tabs ?? []) {
+    const page = pages.get(name);
+    if (!page) continue;
+    if (typeof set === 'string') page.dict.set('Tabs', PdfName.of(PageTabOrders.tabs(set)));
+    else {
+      widgetsInOrder(pdf, page.dict, set.hand);
+      page.dict.delete('Tabs');
+    }
+  }
   const behaviourOf = (name: string) => onPages.behaviours?.get(name);
   // fields.md "In the file": a picture field's value is written as its face; a picture given any other field is not.
   const pictureFields = pictureFieldsOf(pdf);
