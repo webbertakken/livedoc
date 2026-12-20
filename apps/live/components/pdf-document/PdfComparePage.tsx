@@ -12,7 +12,8 @@ import { pointsOf } from './PdfMarksOverlay';
 
 const COLOURS = COMPARE_TINT;
 const TINT_OPACITY = COMPARE_TINT.opacity;
-const RING = '#1a73e8';
+// The difference stepped to is ringed in the shell's focus colour.
+const RING = 'var(--office-focus)';
 
 type Side = 'left' | 'right';
 
@@ -132,7 +133,7 @@ export function PdfComparePage({
                         data-pdf-compare-current=""
                         points={pointsOf(toView, quad)}
                         fill="none"
-                        stroke={RING}
+                        style={{ stroke: RING }}
                         strokeWidth={2}
                         vectorEffect="non-scaling-stroke"
                       />
