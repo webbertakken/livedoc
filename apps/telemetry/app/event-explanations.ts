@@ -1436,6 +1436,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Added|Field.Button': 'Someone built a button on a PDF page, in Editing.',
   'Pdf|Added|Field.Signature': 'Someone built a signature field on a PDF page, in Editing.',
   'Pdf|Deleted|Field': 'Someone deleted a field built on a PDF page, in Editing.',
+  'Pdf|Changed|FieldProperty.General':
+    'Someone changed a General property of a field built on a PDF page (its name, tooltip, visibility, read-only or required), in Editing.',
   'Pdf|Removed|EmbeddedFile': 'Someone deleted an embedded file of a PDF document, in Editing.',
   'Pdf|Changed|BookmarksFromHeadings':
     'Someone made bookmarks of a PDF document from its headings with Insert > Bookmarks from headings, in Editing.',

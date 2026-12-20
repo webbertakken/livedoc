@@ -55,6 +55,7 @@ import {
   INSERT_EMBEDDED_FILE,
   INSERT_FIELD,
   PREPARE_FIELDS,
+  FIELD_PROPERTIES,
   INSERT_BACKGROUND_REMOVE,
   INSERT_BACKGROUND_UPDATE,
   PAGES_EXTRACT,
@@ -360,6 +361,8 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfFieldBuilding.ts: Insert > Field ▸ and Tools > Prepare fields (building-fields.md "The field tools").
     ...Object.values(INSERT_FIELD),
     PREPARE_FIELDS,
+    // usePdfFieldProperties.ts: Format > Field properties (building-fields.md "Properties").
+    FIELD_PROPERTIES,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").

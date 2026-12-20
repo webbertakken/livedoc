@@ -1,7 +1,8 @@
 # Building fields
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
-the file ([In the file](#in-the-file)); the properties, arranging and orders that change one follow.
+the file ([In the file](#in-the-file)); a field built here takes its General properties but its type and lock; the
+other tabs, arranging and orders follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -91,6 +92,28 @@ A selected field's properties show in the side panel, in tabs:
 | **Validate**  | None, or a value from n to m                                                                                                                                                                                                                                                                        |
 | **Calculate** | None; the sum, product, average, minimum or maximum of fields chosen; or a simple formula over field names (`+ - * /` and brackets)                                                                                                                                                                 |
 
+- **Format > Field properties**, or a double-click on a field built here, opens the side panel **Field**, which follows
+  the field built here that is selected `(default)`; with none selected it says "Select a field you built to see its
+  properties." The tabs show as each is built; a field of the file is changed here once a file's own fields take
+  changes `(default)`.
+- Each property applies at once, one undo step; the name and the tooltip when Enter is pressed or the field is left,
+  Escape putting them back.
+- **Name**: 1 to `PDF_FIELD_NAME_MAX_CHARS` characters with no empty part between dots, else "Use up to 255 characters,
+  with no empty part between dots." The name of a field of another type, in the file or built here, is refused:
+  "'Total' is already a tick box. Choose another name." A date field and a text field are other types here.
+- The name of another field of the same type asks "Use the same field in both places?": **Use the same field** joins
+  them, one field shown in two places (a radio button joins that group); **Keep apart** puts the name back. A picture
+  field, a button and a signature field are written one box each, so their names are refused as another type's
+  `(default)`.
+- A field joining another takes that field's tooltip, read-only and required; these are the field's, so changing one
+  on a box changes it on every box built with its name `(default)`. Visibility is each box's own.
+- A field renamed keeps its value: a value filled under its old name moves to its new one in the same step, where no
+  other field holds the old name and the new one holds no value `(default)`.
+- **Tooltip**: up to `PDF_NAME_MAX_CHARS` characters; while empty the panel says "Add a tooltip. Screen readers read it
+  as the field's name."
+- **Visibility**: Visible, Hidden, Visible but not printed, Hidden but printed; Visible `(default)`.
+- **Read-only** and **Required**: checks, off `(default)`. A read-only field takes no value in Reviewing; a required one
+  is asked for as [Fields](fields.md) says.
 - Each choice is written into the file as the standard function call Acrobat's own dialogs write, so Acrobat and
   other readers run it as theirs, and LiveDoc recognises it again
   ([Fields](fields.md#formats-and-calculations)).
@@ -140,6 +163,10 @@ A selected field's properties show in the side panel, in tabs:
 - **Written as an addition** `(default)`, before the values are filled, so a value filled in a built field is
   written as any field's: the form is made where the file has none; each field is made by its type with one widget,
   its box, on its page, Helvetica 12 its words, a thin grey border and no fill `(default)`, then its appearance.
+- A field's General properties are written as the standard keys: its tooltip the field's `TU`, read-only and required
+  its field flags 1 and 2; its visibility its widget's flags, Visible Print, Hidden Hidden, Visible but not printed
+  none, Hidden but printed NoView and Print (ISO 32000-2, 12.5.3). The field's own are written only where the field is
+  made here, never onto a field of the file a box joins `(default)`.
 - A **date field** is a text field whose format is the standard `AFDate_FormatEx("yyyy-mm-dd")` and its keystroke
   `AFDate_KeystrokeEx("yyyy-mm-dd")` `(default)`, as [Fields](fields.md#formats-and-calculations) recognises them.
 - **Radio buttons** sharing a name are one field, made with every button's option, each button a widget; a **tick
@@ -191,6 +218,8 @@ A selected field's properties show in the side panel, in tabs:
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
+- `[pdf] built-field-changed tab=general property=<name|tooltip|visibility|read-only|required> page=<n>` for each
+  property changed, `[pdf] built-field-joined page=<n>` for a name joining another field.
 
 ## Errors
 
@@ -200,4 +229,5 @@ A selected field's properties show in the side panel, in tabs:
 | A formula cannot be read               | "Use field names, numbers and + - * / ( )."                             |
 | A calculation reads itself             | "This calculation uses its own field."                                  |
 | A name is already used by another type | "'Total' is already a tick box. Choose another name."                   |
+| A name is empty, too long or malformed | "Use up to 255 characters, with no empty part between dots."            |
 | Detect fields finds nothing            | "No blanks were found on these pages. Add fields with the tools above." |

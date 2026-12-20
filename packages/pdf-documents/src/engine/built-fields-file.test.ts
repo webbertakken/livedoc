@@ -1,6 +1,7 @@
 // building-fields.md "In the file": each field built made by its type with one widget, its box, on its page, before
 // the values are filled; radio buttons sharing a name one group; written as an addition; a name of another type or a
 // page not held passed over.
+import { PDF, type PdfDict, type PdfRef } from '@libpdf/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BuiltField } from '../built-field';
 import type { PdfEngine } from '../engine-contract';
@@ -169,6 +170,113 @@ describe('fields built, in the file', () => {
       ['name', 'Ada', [72, 700, 272, 720]],
       ['name', 'Ada', [300, 100, 400, 124]],
     ]);
+  });
+});
+
+// building-fields.md "In the file": General as the standard keys, the field's own only onto a field made here.
+describe('a field built’s General properties, in the file', () => {
+  it('writes the tooltip, read-only, required and each box’s visibility', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const at = (n: number): BuiltField['rect'] => [72, 700 - n * 40, 172, 724 - n * 40];
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({ type: 'text', name: 'Name', page, tooltip: 'Your name', required: true }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({
+          type: 'tick-box',
+          name: 'Agree',
+          page,
+          option: 'Yes',
+          rect: at(1),
+          readOnly: true,
+        }),
+      ),
+      PdfChange.builtField(
+        'n:c',
+        field({ type: 'radio', name: 'Pay', page, option: 'Card', rect: at(2), tooltip: 'How' }),
+      ),
+      PdfChange.builtField(
+        'n:d',
+        field({ type: 'button', name: 'Go', page, action: 'reset', rect: at(3), readOnly: true }),
+      ),
+      PdfChange.builtField(
+        'n:e',
+        field({ type: 'text', name: 'Hidden', page, rect: at(4), visibility: 'hidden' }),
+      ),
+      PdfChange.builtField(
+        'n:f',
+        field({ type: 'text', name: 'Screen', page, rect: at(5), visibility: 'no-print' }),
+      ),
+      PdfChange.builtField(
+        'n:g',
+        field({ type: 'text', name: 'Paper', page, rect: at(6), visibility: 'print-only' }),
+      ),
+    );
+    const read = await fieldsOf(result.bytes);
+    const of = (name: string) => read.find((one) => one.name === name)!;
+    expect(of('Name')).toMatchObject({ label: 'Your name', required: true, readOnly: false });
+    expect(of('Agree')).toMatchObject({ label: '', readOnly: true, required: false });
+    expect(of('Pay')).toMatchObject({ label: 'How' });
+    expect(of('Go')).toMatchObject({ readOnly: true });
+    expect(read.filter(({ hidden }) => hidden).map(({ name }) => name)).toEqual([
+      'Hidden',
+      'Paper',
+    ]);
+    const pdf = await PDF.load(result.bytes);
+    const flags = new Map(
+      pdf
+        .getForm()!
+        .getFields()
+        .map((one) => [one.name, one.getWidgets()[0]!.dict.getNumber('F')?.value]),
+    );
+    expect(Object.fromEntries(flags)).toMatchObject({
+      Name: 4,
+      Go: 4,
+      Hidden: 2,
+      Screen: 0,
+      Paper: 36,
+    });
+    // A push button keeps its own flag beside read-only.
+    expect(pdf.getForm()!.getField('Go')!.flags).toBe((1 << 16) | 1);
+  });
+
+  it('writes nothing of the field’s own onto a field of the file a box joins', async () => {
+    const stored = fieldsPdf();
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({
+          type: 'text',
+          name: 'name',
+          page,
+          rect: [300, 100, 400, 124],
+          tooltip: 'Not mine',
+          readOnly: true,
+          visibility: 'no-print',
+        }),
+      ),
+    );
+    const read = await fieldsOf(result.bytes);
+    expect(read.map(({ label, readOnly }) => [label, readOnly])).toEqual([
+      ['', false],
+      ['', false],
+    ]);
+    const pdf = await PDF.load(result.bytes);
+    // The box added is the page's last annotation; its visibility is its own.
+    const annots = pdf.getPage(0)!.dict.getArray('Annots')!;
+    const last = pdf.getObject(annots.at(annots.length - 1) as PdfRef) as PdfDict;
+    expect(last.getNumber('F')?.value).toBe(0);
   });
 });
 

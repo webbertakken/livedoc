@@ -1,0 +1,261 @@
+// @vitest-environment jsdom
+// building-fields.md "Properties": Format > Field properties, or a double-click on a field built here, opens the side
+// panel Field on the selected field built here; General's name (refused, asked to join, value kept), tooltip,
+// visibility, read-only and required, each one undo step, the field's own reaching every box built with its name.
+import { act, renderHook } from '@testing-library/react';
+import { useState, type KeyboardEvent } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  FieldValue,
+  PageName,
+  PdfCertifiedChanges,
+  PdfChange,
+  PdfChangeset,
+  PdfLiveChanges,
+  type BuiltField,
+} from '@livedoc/pdf-documents';
+import { debugLog } from '@/lib/debug-log';
+import { track } from '@/lib/telemetry';
+import { pageField } from '@/lib/testing/page-field';
+import { NAME_MALFORMED_COPY } from './pdf-field-naming';
+import { FIELD_PROPERTIES, PREPARE_FIELDS } from './pdf-menus';
+import { usePdfFieldBuilding, type PdfFieldBuildingLive } from './usePdfFieldBuilding';
+
+vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
+
+afterEach(() => vi.clearAllMocks());
+
+const PAGE = PageName.ofObject(4);
+const box = (name: string, type: BuiltField['type'] = 'text', top = 722): BuiltField =>
+  ({ type, name, page: PAGE, rect: [72, top - 22, 216, top], added: 1 }) as BuiltField;
+
+function setUp(fields: Record<string, BuiltField>, fileNames: readonly string[] = []) {
+  const doc = PdfLiveChanges.load();
+  PdfChangeset.apply(
+    doc,
+    Object.entries(fields).map(([id, field]) => PdfChange.builtField(id, field)),
+  );
+  const steps: string[] = [];
+  const live: PdfFieldBuildingLive = {
+    doc,
+    pages: [{ name: PAGE }],
+    undo: {
+      step: (place, act) => {
+        steps.push(place.page);
+        return act();
+      },
+    },
+  };
+  const fileFields = [fileNames.map((name) => pageField({ name, rect: [300, 0, 400, 20] }))];
+  const view = renderHook(() => {
+    const [on, setOn] = useState(false);
+    return usePdfFieldBuilding({ live, offered: true, on, setOn, fileFields });
+  });
+  act(() => view.result.current.actions[PREPARE_FIELDS]!.run());
+  const select = (id: string) => act(() => view.result.current.building!.onSelect(id));
+  const props = () => view.result.current.properties;
+  const entry = (id: string) => PdfLiveChanges.builtFields(doc).get(id);
+  return { doc, view, select, props, entry, steps };
+}
+
+describe('the Field panel', () => {
+  it('is opened and closed by Format > Field properties while fields are built', () => {
+    const { view, props } = setUp({ 'n:a': box('Text 1') });
+    expect(props().open).toBe(false);
+    act(() => view.result.current.actions[FIELD_PROPERTIES]!.run());
+    expect(props().open).toBe(true);
+    expect(view.result.current.actions[FIELD_PROPERTIES]!.checked).toBe(true);
+    expect(track).toHaveBeenCalledWith('UI', 'Opened', 'PdfDocumentPanelFieldProperties');
+    expect(props().field).toBeNull();
+    act(() => view.result.current.actions[FIELD_PROPERTIES]!.run());
+    expect(props().open).toBe(false);
+    act(() => view.result.current.actions[FIELD_PROPERTIES]!.run());
+    act(() => view.result.current.actions[PREPARE_FIELDS]!.run());
+    expect(props().open).toBe(false);
+    expect(view.result.current.actions[FIELD_PROPERTIES]).toBeUndefined();
+  });
+
+  it('opens on a field built by a double-click, selecting it, and follows the selection', () => {
+    const { view, props, select } = setUp({
+      'n:a': box('Text 1'),
+      'n:b': box('Agree', 'tick-box'),
+    });
+    act(() => view.result.current.building!.onOpen('n:b'));
+    expect(props().open).toBe(true);
+    expect(props().focusNonce).toBe(1);
+    expect(view.result.current.building!.selected).toBe('n:b');
+    expect(props().field).toMatchObject({
+      id: 'n:b',
+      general: { tooltip: '', visibility: 'visible', readOnly: false, required: false },
+    });
+    select('n:a');
+    expect(props().field?.field.name).toBe('Text 1');
+    act(() => props().close());
+    expect(props().open).toBe(false);
+  });
+});
+
+describe('a built field’s name', () => {
+  it('is renamed in one step, its value moved with it', () => {
+    const { doc, select, props, entry, steps } = setUp({ 'n:a': box('Text 1') });
+    PdfChange.apply(
+      doc,
+      PdfChange.fill(FieldValue.parse({ field: 'Text 1', value: 'Ada', by: 'Ada', at: 1 })!),
+    );
+    select('n:a');
+    act(() => props().setName('applicant.name'));
+    expect(entry('n:a')?.name).toBe('applicant.name');
+    expect(steps).toEqual([PAGE]);
+    expect(PdfLiveChanges.fieldValues(doc).map(({ field, value }) => [field, value])).toEqual([
+      ['applicant.name', 'Ada'],
+    ]);
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=general property=name page=1',
+    );
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.General');
+  });
+
+  it('leaves a value where another field holds the old name, or the new one holds a value', () => {
+    const { doc, select, props } = setUp({
+      'n:a': box('Text 1'),
+      'n:b': box('Text 1', 'text', 600),
+    });
+    const fill = (field: string, value: string) =>
+      PdfChange.apply(doc, PdfChange.fill(FieldValue.parse({ field, value, by: 'Ada', at: 1 })!));
+    fill('Text 1', 'Ada');
+    fill('Free', 'Grace');
+    select('n:a');
+    act(() => props().setName('Moved'));
+    act(() => props().setName('Free'));
+    expect(PdfLiveChanges.fieldValues(doc).map(({ field }) => field)).toEqual(['Free', 'Text 1']);
+  });
+
+  it('is refused malformed or another type’s, writing nothing, the refusal the field’s alone', () => {
+    const { select, props, entry, steps } = setUp(
+      { 'n:a': box('Text 1'), 'n:b': box('Agree', 'tick-box') },
+      ['Total'],
+    );
+    select('n:a');
+    act(() => props().setName('a..b'));
+    expect(props().refused).toBe(NAME_MALFORMED_COPY);
+    act(() => props().setName('Agree'));
+    expect(props().refused).toBe('‘Agree’ is already a tick box. Choose another name.');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] field-refused reason=name');
+    expect(entry('n:a')?.name).toBe('Text 1');
+    expect(steps).toEqual([]);
+    select('n:b');
+    expect(props().refused).toBeNull();
+    select('n:a');
+    act(() => props().setName('Text 1'));
+    expect(props().refused).toBeNull();
+  });
+
+  it('asks before joining a field of its type, and takes that field’s own properties on joining', () => {
+    const { select, props, entry } = setUp({
+      'n:a': box('Text 1'),
+      'n:b': {
+        ...box('Name', 'text', 600),
+        tooltip: 'Your name',
+        required: true,
+        visibility: 'hidden',
+      },
+    });
+    select('n:a');
+    act(() => props().setName('Name'));
+    expect(props().asking).toBe('Name');
+    expect(entry('n:a')?.name).toBe('Text 1');
+    act(() => props().join());
+    expect(entry('n:a')).toMatchObject({ name: 'Name', tooltip: 'Your name', required: true });
+    expect(entry('n:a')?.visibility).toBeUndefined();
+    expect(props().asking).toBeNull();
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-joined page=1');
+  });
+
+  it('puts the name back with Keep apart', () => {
+    const { select, props, entry } = setUp({ 'n:a': box('Text 1') }, ['applicant']);
+    select('n:a');
+    act(() => props().setName('applicant'));
+    expect(props().asking).toBe('applicant');
+    const nonce = props().nameNonce;
+    act(() => props().keepApart());
+    expect(props().asking).toBeNull();
+    expect(props().nameNonce).toBe(nonce + 1);
+    act(() => props().join());
+    expect(entry('n:a')?.name).toBe('Text 1');
+  });
+});
+
+describe('a built field’s General properties', () => {
+  it('sets the field’s own on every box built with its name, and visibility on its own box', () => {
+    const { select, props, entry, steps } = setUp({
+      'n:a': box('Name'),
+      'n:b': box('Name', 'text', 600),
+      'n:c': box('Name', 'date', 500),
+    });
+    select('n:a');
+    act(() => props().setGeneral({ tooltip: 'Your name', required: true }));
+    expect(entry('n:b')).toMatchObject({ tooltip: 'Your name', required: true });
+    expect(entry('n:c')?.tooltip).toBeUndefined();
+    act(() => props().setGeneral({ visibility: 'print-only' }));
+    expect(entry('n:a')?.visibility).toBe('print-only');
+    expect(entry('n:b')?.visibility).toBeUndefined();
+    act(() => props().setGeneral({ readOnly: true }));
+    act(() => props().setGeneral({ readOnly: false, tooltip: '' }));
+    expect(entry('n:a')?.readOnly).toBeUndefined();
+    expect(entry('n:b')?.tooltip).toBeUndefined();
+    expect(steps).toHaveLength(4);
+    for (const property of ['tooltip', 'required', 'visibility', 'read-only'])
+      expect(debugLog).toHaveBeenCalledWith(
+        `[pdf] built-field-changed tab=general property=${property} page=1`,
+      );
+  });
+
+  // building-fields.md "In the file": a certification refuses a field built, its properties too.
+  it('changes nothing a certification refuses', () => {
+    const { doc, select, props, entry } = setUp({ 'n:a': box('Name') });
+    PdfCertifiedChanges.hold(doc, 'fields-and-marks');
+    select('n:a');
+    act(() => props().setName('Other'));
+    act(() => props().setGeneral({ required: true }));
+    expect(entry('n:a')).toEqual(box('Name'));
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-failed page=1 reason=pdf_certified');
+    expect(track).not.toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.General');
+  });
+
+  // A key in the panel is the panel's: Delete or ⌫ on its checks never deletes the field.
+  it('leaves the field selected when Delete is pressed in the side panel', () => {
+    const { view, select, entry } = setUp({ 'n:a': box('Name') });
+    select('n:a');
+    const aside = document.createElement('aside');
+    aside.dataset.region = 'right';
+    const check = aside.appendChild(document.createElement('input'));
+    const key = (target: EventTarget) =>
+      ({
+        key: 'Delete',
+        shiftKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        target,
+        preventDefault: () => {},
+      }) as unknown as KeyboardEvent<HTMLElement>;
+    act(() => {
+      expect(view.result.current.onKey(key(check))).toBe(false);
+    });
+    expect(entry('n:a')).toBeDefined();
+    act(() => {
+      expect(view.result.current.onKey(key(document.body))).toBe(true);
+    });
+    expect(entry('n:a')).toBeUndefined();
+  });
+
+  it('writes nothing where nothing changes, or none is selected', () => {
+    const { select, props, steps } = setUp({ 'n:a': box('Name') });
+    act(() => props().setGeneral({ required: true }));
+    act(() => props().setName('Other'));
+    select('n:a');
+    act(() => props().setGeneral({ required: false, visibility: 'visible' }));
+    expect(steps).toEqual([]);
+  });
+});

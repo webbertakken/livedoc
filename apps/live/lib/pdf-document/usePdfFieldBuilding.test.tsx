@@ -12,6 +12,7 @@ import {
   type BuiltFieldType,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
+import { pageField } from '@/lib/testing/page-field';
 import { track } from '@/lib/telemetry';
 import { resetFieldPick } from './pdf-field-tools';
 import { INSERT_FIELD, PREPARE_FIELDS } from './pdf-menus';
@@ -30,9 +31,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.clearAllMocks());
 
-function setUp(
-  initial: { offered?: boolean; fileNames?: readonly string[] | null; undo?: boolean } = {},
-) {
+function setUp(initial: { offered?: boolean; fileNames?: readonly string[]; undo?: boolean } = {}) {
   const doc = PdfLiveChanges.load();
   const steps: string[] = [];
   const live: PdfFieldBuildingLive = {
@@ -49,14 +48,14 @@ function setUp(
           },
   };
   const view = renderHook(
-    (props: { offered: boolean; fileNames: readonly string[] | null }) => {
+    (props: { offered: boolean; fileNames: readonly string[] }) => {
       const [on, setOn] = useState(false);
       return usePdfFieldBuilding({
         live,
         offered: props.offered,
         on,
         setOn,
-        fileNames: props.fileNames,
+        fileFields: [props.fileNames.map((name) => pageField({ name }))],
       });
     },
     { initialProps: { offered: initial.offered ?? true, fileNames: initial.fileNames ?? [] } },

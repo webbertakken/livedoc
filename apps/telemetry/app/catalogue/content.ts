@@ -2322,6 +2322,15 @@ export const PDF_FIELDS_DELETED = chart(
   { types: ['Field'], rising: 'neutral' },
 );
 
+// building-fields.md "Properties": a built field's property changed in the Field panel, by its tab.
+export const PDF_FIELD_PROPERTIES_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Field Properties Changed',
+  'A property of a field built on a PDF page changed in the Field panel, in Editing, by its tab.',
+  { types: ['FieldProperty.General'], rising: 'good' },
+);
+
 // document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.
 export const PDF_PROPERTIES_CHANGED = chart(
   'Pdf',
@@ -2707,6 +2716,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_EMBEDDED_FILES_REMOVED,
     PDF_FIELDS_BUILT,
     PDF_FIELDS_DELETED,
+    PDF_FIELD_PROPERTIES_CHANGED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
     PDF_INVALIDATE_SIGNATURES_ANSWERED,

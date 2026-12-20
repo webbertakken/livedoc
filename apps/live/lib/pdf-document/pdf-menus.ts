@@ -127,6 +127,8 @@ export const DOCUMENT_PROPERTIES = 'properties';
 export const MARK_PROPERTIES = 'mark-properties';
 /** Format > Link properties: the selected link's look and lock, in the side panel (objects.md "Links"). */
 export const LINK_PROPERTIES = 'link-properties';
+/** Format > Field properties: the selected built field's, in the side panel (building-fields.md "Properties"). */
+export const FIELD_PROPERTIES = 'field-properties';
 export const PRINT = 'print';
 /** Edit > Copy and Select all: the text selected on the pages (reading-surface.md "The pages"). */
 export const COPY = 'copy';
@@ -725,6 +727,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(LINK_PROPERTIES, 'Link properties', 'edit', {
       ...BUILT,
       keywords: ['link look', 'link border', 'visible rectangle'],
+    }),
+    item(FIELD_PROPERTIES, 'Field properties', 'edit', {
+      ...BUILT,
+      keywords: ['field name', 'tooltip', 'read-only', 'required', 'hidden field'],
     }),
     SEPARATOR,
     // The selection's or the caret's box's (editing-text.md "Formatting"); the keys a text document's.

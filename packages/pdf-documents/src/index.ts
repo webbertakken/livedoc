@@ -239,9 +239,13 @@ export {
   BUILT_FIELD_OPTIONS,
   BUILT_FIELD_SIZES_PT,
   BUILT_FIELD_WORDS,
+  BUILT_FIELD_VISIBILITIES,
+  BUILT_FIELD_SHARED,
   BuiltFields,
   type BuiltButtonAction,
   type BuiltField,
+  type BuiltFieldGeneral,
+  type BuiltFieldVisibility,
   type BuiltFieldId,
   type BuiltFieldType,
 } from './built-field';

@@ -165,6 +165,7 @@ import { TimeStampDialog } from './TimeStampDialog';
 import { PdfFindBar } from './PdfFindBar';
 import { PdfFindResults } from './PdfFindResults';
 import { PdfMarkPropertiesPanel } from './PdfMarkPropertiesPanel';
+import { PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
 import { PdfLinkPropertiesPanel } from './PdfLinkPropertiesPanel';
 import { PdfTextSpacingPanel } from './PdfTextSpacingPanel';
 import { PdfCommentsPanel } from './PdfCommentsPanel';
@@ -843,16 +844,12 @@ export function PdfDocumentSurface({
     documentName,
   });
   const { filling } = fields;
-  const fileFieldNames = useMemo(
-    () => fields.listing.read.fields?.flatMap((page) => page.map(({ name }) => name)) ?? null,
-    [fields.listing.read.fields],
-  );
   const fieldBuilding = usePdfFieldBuilding({
     live: ready ? { doc: ready.binding.doc, pages: ready.pages, undo: ready.undo } : null,
     offered: mode === 'editing' && drawnLevel === 'edit',
     on: buildingFields,
     setOn: setBuildingFields,
-    fileNames: fileFieldNames,
+    fileFields: fields.listing.read.fields,
   });
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.
@@ -1088,6 +1085,8 @@ export function PdfDocumentSurface({
                     <PdfMarkPropertiesPanel properties={markProperties} threads={threads.threads} />
                   ) : objects.linkProperties.open ? (
                     <PdfLinkPropertiesPanel properties={objects.linkProperties} />
+                  ) : fieldBuilding.properties.open ? (
+                    <PdfFieldPropertiesPanel properties={fieldBuilding.properties} />
                   ) : null
                 }
               >

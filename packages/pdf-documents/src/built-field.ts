@@ -1,9 +1,15 @@
 // A field built in Editing (docs/specs/035-pdf-documents/building-fields.md "In the file"; live-editing-and-storage.md
 // "The layout"): the `fields` root's entry by a fresh id, its type, its full name, its page and its box, and what its
-// type holds: a tick box's or a radio button's option, a dropdown's or a list's options, a button's action. Pure: the
-// surface, the digest and the bake each read a built field through here.
+// type holds: a tick box's or a radio button's option, a dropdown's or a list's options, a button's action; and its
+// General properties where set (building-fields.md "Properties"). Pure: the surface, the digest and the bake each read
+// a built field through here.
 import { isRecord } from './header-footer';
-import { PDF_FIELD_NAME_MAX_CHARS, PDF_FIELD_OPTIONS_MAX, PDF_MAX_COORDINATE } from './limits';
+import {
+  PDF_FIELD_NAME_MAX_CHARS,
+  PDF_FIELD_OPTIONS_MAX,
+  PDF_MAX_COORDINATE,
+  PDF_NAME_MAX_CHARS,
+} from './limits';
 import type { ObjectBounds } from './object-place';
 import { PageName } from './page-name';
 
@@ -24,7 +30,30 @@ export type BuiltFieldType = (typeof BUILT_FIELD_TYPES)[number];
 /** A button's action: the form's fields emptied, or a page gone to. */
 export type BuiltButtonAction = 'reset' | { readonly page: PageName };
 
-type Base<T extends BuiltFieldType> = {
+/** Whether a field's box shows and prints (building-fields.md "Properties": Visibility). */
+export const BUILT_FIELD_VISIBILITIES = ['visible', 'hidden', 'no-print', 'print-only'] as const;
+export type BuiltFieldVisibility = (typeof BUILT_FIELD_VISIBILITIES)[number];
+
+/** A built field's General properties as its entry holds them: each absent where it is its default. */
+type General = {
+  readonly tooltip?: string;
+  readonly visibility?: Exclude<BuiltFieldVisibility, 'visible'>;
+  readonly readOnly?: true;
+  readonly required?: true;
+};
+
+/** A built field's General properties, each read whole: no tooltip, visible, neither read-only nor required. */
+export type BuiltFieldGeneral = {
+  readonly tooltip: string;
+  readonly visibility: BuiltFieldVisibility;
+  readonly readOnly: boolean;
+  readonly required: boolean;
+};
+
+/** The General properties that are the field's, shared by every box built with its name; visibility is each box's. */
+export const BUILT_FIELD_SHARED = ['tooltip', 'readOnly', 'required'] as const;
+
+type Base<T extends BuiltFieldType> = General & {
   readonly type: T;
   readonly name: string;
   readonly page: PageName;
@@ -110,7 +139,46 @@ const KEYS: Readonly<Record<BuiltFieldType, readonly string[]>> = {
   list: ['options'],
   button: ['action'],
 };
-const BASE_KEYS = ['type', 'name', 'page', 'rect', 'added'];
+const BASE_KEYS = [
+  'type',
+  'name',
+  'page',
+  'rect',
+  'added',
+  'tooltip',
+  'visibility',
+  'readOnly',
+  'required',
+];
+
+/** The General properties an entry holds, within their limits; null where one is malformed. */
+function generalOf(value: Readonly<Record<string, unknown>>): General | null {
+  const { tooltip, visibility, readOnly, required } = value;
+  if (tooltip !== undefined && !isText(tooltip, PDF_NAME_MAX_CHARS)) return null;
+  if (
+    visibility !== undefined &&
+    (visibility === 'visible' ||
+      !(BUILT_FIELD_VISIBILITIES as readonly unknown[]).includes(visibility))
+  )
+    return null;
+  if (readOnly !== undefined && readOnly !== true) return null;
+  if (required !== undefined && required !== true) return null;
+  return {
+    ...(tooltip === undefined ? {} : { tooltip }),
+    ...(visibility === undefined
+      ? {}
+      : { visibility: visibility as Exclude<BuiltFieldVisibility, 'visible'> }),
+    ...(readOnly ? { readOnly } : {}),
+    ...(required ? { required } : {}),
+  };
+}
+
+/** One General property as its entry holds it: the value set, or undefined where it is the default, unset. */
+function heldOf<K extends keyof BuiltFieldGeneral>(key: K, value: BuiltFieldGeneral[K]): unknown {
+  if (key === 'tooltip') return value === '' ? undefined : value;
+  if (key === 'visibility') return value === 'visible' ? undefined : value;
+  return value === true ? true : undefined;
+}
 
 function actionOf(value: unknown): BuiltButtonAction | null {
   if (value === 'reset') return 'reset';
@@ -176,7 +244,15 @@ export const BuiltFields = {
     const [left, bottom, right, top] = rect as [number, number, number, number];
     if (right <= left || top <= bottom) return null;
     if (!Number.isSafeInteger(added) || (added as number) < 0) return null;
-    const base = { name, page, rect: [left, bottom, right, top] as const, added: added as number };
+    const general = generalOf(value);
+    if (!general) return null;
+    const base = {
+      name,
+      page,
+      rect: [left, bottom, right, top] as const,
+      added: added as number,
+      ...general,
+    };
     switch (kind) {
       case 'tick-box':
       case 'radio': {
@@ -198,6 +274,31 @@ export const BuiltFields = {
       default:
         return { type: kind, ...base };
     }
+  },
+  /** A built field's General properties, each read whole. */
+  general: (field: BuiltField): BuiltFieldGeneral => ({
+    tooltip: field.tooltip ?? '',
+    visibility: field.visibility ?? 'visible',
+    readOnly: field.readOnly === true,
+    required: field.required === true,
+  }),
+  /**
+   * The keys set and unset to give a field these General properties, as its entry holds them: only those that differ
+   * from what it holds, so a change touches what it changes alone.
+   */
+  generalDelta: (
+    field: BuiltField,
+    next: Partial<BuiltFieldGeneral>,
+  ): { readonly set: Readonly<Record<string, unknown>>; readonly unset: readonly string[] } => {
+    const set: Record<string, unknown> = {};
+    const unset: string[] = [];
+    for (const key of Object.keys(next) as (keyof BuiltFieldGeneral)[]) {
+      const now = heldOf(key, next[key]!);
+      if (now === (field as General)[key]) continue;
+      if (now === undefined) unset.push(key);
+      else set[key] = now;
+    }
+    return { set, unset };
   },
   /** A built field as its entry is put: plain values, whole. */
   written: (field: BuiltField): Readonly<Record<string, unknown>> => ({
