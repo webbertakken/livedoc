@@ -1,0 +1,142 @@
+// @vitest-environment jsdom
+// docs/specs/035-pdf-documents/document-tools.md "Tabs", "Security", "Fonts": the tabs in order, Size dimmed; Security
+// and Fonts read as first chosen, saying so meanwhile and where they cannot be read; Description kept as typed across
+// a tab; Security's protection, permissions, signatures, scripts and what the file wanted; Fonts' table.
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { PdfFontsRead, PdfPropertiesRead, PropertiesShown } from '@livedoc/pdf-documents';
+import {
+  PDF_PROPERTIES_TABS_COPY as COPY,
+  type PdfSecurityShown,
+} from '@/lib/pdf-document/pdf-properties-tabs';
+import type { PdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
+import { PdfPropertiesDialog } from './PdfPropertiesDialog';
+
+vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
+
+const SHOWN: PropertiesShown = {
+  standard: { title: 'Contract', author: '', subject: '', keywords: '' },
+  custom: [],
+};
+const ALLOWED = {
+  print: true,
+  printSharp: true,
+  changeContent: true,
+  copy: true,
+  mark: true,
+  fill: true,
+  organise: true,
+};
+const SECURITY: PdfSecurityShown = {
+  encryption: { algorithm: 'AES-256', bits: 256, openPassword: false, permissionsPassword: true },
+  wanted: new Map([
+    ['launch', 2],
+    ['script', 1],
+  ]),
+  scripts: 1,
+  cut: false,
+  permissions: { ...ALLOWED, print: false, copy: false },
+  signatures: 2,
+};
+const FONTS: PdfFontsRead = {
+  fonts: [
+    { name: 'Arial-BoldMT', kind: 'truetype', embedding: 'subset', encoding: 'WinAnsiEncoding' },
+    { name: 'Helvetica', kind: 'type1', embedding: 'not-embedded', encoding: 'Built-in' },
+  ],
+  cut: false,
+};
+
+function shown(parts: Partial<PdfDocumentProperties> = {}) {
+  const properties: PdfDocumentProperties = {
+    actions: {},
+    view: { phase: 'ready', read: SHOWN as unknown as PdfPropertiesRead, shown: SHOWN, facts: [] },
+    editable: true,
+    said: '',
+    open: vi.fn(),
+    apply: vi.fn(),
+    close: vi.fn(),
+    readSecurity: vi.fn(async () => SECURITY),
+    readFonts: vi.fn(async () => FONTS),
+    ...parts,
+  };
+  render(<PdfPropertiesDialog properties={properties} />);
+  return properties;
+}
+
+const tab = (name: string) => screen.getByRole('tab', { name });
+
+describe('the Properties tabs', () => {
+  it('lists Description, Security, Fonts and Size, Size dimmed, reading none until chosen', () => {
+    const properties = shown();
+    expect(screen.getAllByRole('tab').map((each) => each.textContent)).toEqual([
+      'Description',
+      'Security',
+      'Fonts',
+      'Size',
+    ]);
+    expect(tab('Size').getAttribute('aria-disabled')).toBe('true');
+    expect(properties.readSecurity).not.toHaveBeenCalled();
+    expect(properties.readFonts).not.toHaveBeenCalled();
+  });
+
+  it('keeps Description as typed across another tab, and applies it from there', async () => {
+    const properties = shown();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Title' }), {
+      target: { value: 'Signed' },
+    });
+    await act(async () => fireEvent.click(tab('Fonts')));
+    await act(async () => fireEvent.click(tab('Description')));
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Title' }).value).toBe('Signed');
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(properties.apply).toHaveBeenCalledWith(
+      expect.objectContaining({ standard: expect.objectContaining({ title: 'Signed' }) }),
+    );
+  });
+
+  it('shows Security: protection, permissions, signatures, scripts and what the file wanted', async () => {
+    shown();
+    await act(async () => fireEvent.click(tab('Security')));
+    const panel = screen.getByRole('tabpanel', { name: 'Security' });
+    const text = panel.textContent ?? '';
+    expect(text).toContain('A password to change its permissions');
+    expect(text).toContain('AES 256-bit');
+    expect(text).toContain('PrintingNot allowed');
+    expect(text).toContain('2 signatures. The Signatures panel checks them.');
+    expect(text).toContain('1 script, not run.');
+    expect(text).toContain(COPY.kept);
+    expect(
+      within(panel)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'This file wanted to start a program (2 times)',
+      'This file wanted to run a script (once)',
+    ]);
+  });
+
+  it('shows Fonts as a table, and the note on fonts not embedded', async () => {
+    shown();
+    await act(async () => fireEvent.click(tab('Fonts')));
+    const panel = screen.getByRole('tabpanel', { name: 'Fonts' });
+    const rows = within(panel)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.textContent);
+    expect(rows).toEqual([
+      'Arial-BoldMTTrueTypeEmbedded subsetWinAnsiEncoding',
+      'HelveticaType 1Not embeddedBuilt-in',
+    ]);
+    expect(panel.textContent).toContain(COPY.notEmbeddedNote);
+  });
+
+  it('says what cannot be read, and a file with no fonts', async () => {
+    shown({
+      readSecurity: vi.fn(async () => null),
+      readFonts: async () => ({ fonts: [], cut: false }),
+    });
+    await act(async () => fireEvent.click(tab('Security')));
+    expect(screen.getByRole('alert').textContent).toBe(COPY.failed);
+    await act(async () => fireEvent.click(tab('Fonts')));
+    expect(screen.getByText(COPY.noFonts)).toBeTruthy();
+  });
+});

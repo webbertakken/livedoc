@@ -48,6 +48,7 @@ import { layersOf, openWriter } from './writer';
 import { readPageLabels } from './page-labels-file';
 import { readDocumentProperties } from './document-properties-file';
 import { heldBookmarks, withBookmarkIds } from './bookmarks-file';
+import { readFonts, readSecurity } from './properties-tabs-file';
 import { withPagesWritten } from './pages-written';
 import { namedByDss } from './dss-names';
 import { fileReading } from './later-changes-read';
@@ -675,6 +676,31 @@ export function pdfEngineOver(
       log(
         `[pdf] properties custom=${read.custom.length} xmp=${read.xmp} ms=${Date.now() - started}`,
       );
+      return read;
+    },
+    documentSecurity: async () => {
+      const started = Date.now();
+      const pdf = await writer();
+      if (!pdf) {
+        log('[pdf] properties-failed part=security');
+        return null;
+      }
+      const read = readSecurity(pdf, password !== null && password !== '');
+      const actions = [...read.wanted.values()].reduce((sum, count) => sum + count, 0);
+      log(
+        `[pdf] security-read actions=${actions} scripts=${read.scripts} ms=${Date.now() - started}`,
+      );
+      return read;
+    },
+    documentFonts: async () => {
+      const started = Date.now();
+      const pdf = await writer();
+      if (!pdf) {
+        log('[pdf] properties-failed part=fonts');
+        return null;
+      }
+      const read = readFonts(pdf);
+      log(`[pdf] fonts-read count=${read.fonts.length} cut=${read.cut} ms=${Date.now() - started}`);
       return read;
     },
     bake,

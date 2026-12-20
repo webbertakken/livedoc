@@ -1,6 +1,7 @@
 'use client';
 
-// File > Properties (docs/specs/035-pdf-documents/document-tools.md "Properties", "Description"): Title, Author,
+// File > Properties (docs/specs/035-pdf-documents/document-tools.md "Properties", "Tabs", "Description"): its tabs,
+// Description first, Security and Fonts read when chosen. Description: Title, Author,
 // Subject and Keywords as fields, what the file is as text, and its custom properties, each a name and a value. An
 // Editor in Editing changes the four and the custom ones and applies them; everyone else reads them, the × closing it.
 import { useId, useState, type KeyboardEvent } from 'react';
@@ -12,6 +13,13 @@ import {
   type PropertiesShown,
 } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
+import { OfficeDialogTabs, officeTabPanel } from '@/components/office/OfficeDialogTabs';
+import {
+  PDF_PROPERTIES_TABS,
+  PDF_PROPERTIES_TABS_DIMMED,
+  type PdfPropertiesTab,
+} from '@/lib/pdf-document/pdf-properties-tabs';
+import { PdfFontsTab, PdfSecurityTab } from './PdfPropertiesTabs';
 import {
   PDF_PROPERTIES_COPY as COPY,
   PDF_STANDARD_FIELDS,
@@ -70,6 +78,13 @@ function ReadyDialog({
     }));
   const remove = (at: number) =>
     setShown((was) => ({ ...was, custom: was.custom.filter((_, i) => i !== at) }));
+  // document-tools.md "Tabs": Security and Fonts are read when first chosen; Description stays as typed meanwhile.
+  const [tab, setTab] = useState<PdfPropertiesTab>('description');
+  const [chosen, setChosen] = useState<ReadonlySet<PdfPropertiesTab>>(new Set(['description']));
+  const choose = (next: PdfPropertiesTab) => {
+    setTab(next);
+    setChosen((was) => new Set([...was, next]));
+  };
 
   return (
     <OfficeDialog
@@ -81,90 +96,110 @@ function ReadyDialog({
         ? { primary: { label: COPY.apply, onPress: () => properties.apply(shown) } }
         : {})}
     >
-      <div className="grid gap-2" data-pdf-properties-description="">
-        {PDF_STANDARD_FIELDS.map(([key, label]) => (
-          <div key={key} className="flex items-center gap-3">
-            <label
-              htmlFor={`${id}-${key}`}
-              className="w-28 shrink-0 text-body text-(--office-muted)"
-            >
-              {label}
-            </label>
-            <input
-              id={`${id}-${key}`}
-              type="text"
-              autoComplete="off"
-              readOnly={!editable}
-              maxLength={PDF_PROPERTY_MAX_CHARS}
-              value={shown.standard[key]}
-              onChange={(event) =>
-                setShown((was) => ({
-                  ...was,
-                  standard: { ...was.standard, [key]: event.target.value },
-                }))
-              }
-              className={FIELD}
-            />
-          </div>
-        ))}
-      </div>
-      <dl className="mt-4 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-body">
-        {view.facts.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-(--office-muted)">{label}</dt>
-            <dd className="min-w-0 break-words">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <section aria-labelledby={`${id}-custom`} className="mt-4" data-pdf-properties-custom="">
-        <h3 id={`${id}-custom`} className="mb-1 text-body font-medium">
-          {COPY.custom}
-        </h3>
-        {shown.custom.length === 0 ? (
-          <p className="text-body text-(--office-muted)">{COPY.noCustom}</p>
-        ) : (
-          <ul className="grid gap-1">
-            {shown.custom.map(({ name, value }, at) => (
-              <li key={name} className="flex items-center gap-2">
-                <label
-                  htmlFor={`${id}-custom-${name}`}
-                  className="w-28 shrink-0 truncate text-body text-(--office-muted)"
-                >
-                  {name}
-                </label>
-                <input
-                  id={`${id}-custom-${name}`}
-                  type="text"
-                  autoComplete="off"
-                  readOnly={!editable}
-                  maxLength={PDF_PROPERTY_MAX_CHARS}
-                  value={value}
-                  onChange={(event) => setValue(at, event.target.value)}
-                  className={FIELD}
-                />
-                {editable ? (
-                  <button
-                    type="button"
-                    className={BUTTON}
-                    aria-label={COPY.removeOf(name)}
-                    onClick={() => remove(at)}
+      <OfficeDialogTabs
+        id={id}
+        label={COPY.title}
+        tabs={PDF_PROPERTIES_TABS}
+        value={tab}
+        onChange={choose}
+        disabled={PDF_PROPERTIES_TABS_DIMMED}
+      />
+      <div {...officeTabPanel(id, 'description')} hidden={tab !== 'description'}>
+        <div className="grid gap-2" data-pdf-properties-description="">
+          {PDF_STANDARD_FIELDS.map(([key, label]) => (
+            <div key={key} className="flex items-center gap-3">
+              <label
+                htmlFor={`${id}-${key}`}
+                className="w-28 shrink-0 text-body text-(--office-muted)"
+              >
+                {label}
+              </label>
+              <input
+                id={`${id}-${key}`}
+                type="text"
+                autoComplete="off"
+                readOnly={!editable}
+                maxLength={PDF_PROPERTY_MAX_CHARS}
+                value={shown.standard[key]}
+                onChange={(event) =>
+                  setShown((was) => ({
+                    ...was,
+                    standard: { ...was.standard, [key]: event.target.value },
+                  }))
+                }
+                className={FIELD}
+              />
+            </div>
+          ))}
+        </div>
+        <dl className="mt-4 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-body">
+          {view.facts.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-(--office-muted)">{label}</dt>
+              <dd className="min-w-0 break-words">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <section aria-labelledby={`${id}-custom`} className="mt-4" data-pdf-properties-custom="">
+          <h3 id={`${id}-custom`} className="mb-1 text-body font-medium">
+            {COPY.custom}
+          </h3>
+          {shown.custom.length === 0 ? (
+            <p className="text-body text-(--office-muted)">{COPY.noCustom}</p>
+          ) : (
+            <ul className="grid gap-1">
+              {shown.custom.map(({ name, value }, at) => (
+                <li key={name} className="flex items-center gap-2">
+                  <label
+                    htmlFor={`${id}-custom-${name}`}
+                    className="w-28 shrink-0 truncate text-body text-(--office-muted)"
                   >
-                    {COPY.remove}
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        {editable ? (
-          <AddProperty
-            listed={shown.custom.map(({ name }) => name)}
-            onAdd={(name, value) =>
-              setShown((was) => ({ ...was, custom: [...was.custom, { name, value }] }))
-            }
-          />
-        ) : null}
-      </section>
+                    {name}
+                  </label>
+                  <input
+                    id={`${id}-custom-${name}`}
+                    type="text"
+                    autoComplete="off"
+                    readOnly={!editable}
+                    maxLength={PDF_PROPERTY_MAX_CHARS}
+                    value={value}
+                    onChange={(event) => setValue(at, event.target.value)}
+                    className={FIELD}
+                  />
+                  {editable ? (
+                    <button
+                      type="button"
+                      className={BUTTON}
+                      aria-label={COPY.removeOf(name)}
+                      onClick={() => remove(at)}
+                    >
+                      {COPY.remove}
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+          {editable ? (
+            <AddProperty
+              listed={shown.custom.map(({ name }) => name)}
+              onAdd={(name, value) =>
+                setShown((was) => ({ ...was, custom: [...was.custom, { name, value }] }))
+              }
+            />
+          ) : null}
+        </section>
+      </div>
+      {chosen.has('security') ? (
+        <div {...officeTabPanel(id, 'security')} hidden={tab !== 'security'}>
+          <PdfSecurityTab read={properties.readSecurity} />
+        </div>
+      ) : null}
+      {chosen.has('fonts') ? (
+        <div {...officeTabPanel(id, 'fonts')} hidden={tab !== 'fonts'}>
+          <PdfFontsTab read={properties.readFonts} />
+        </div>
+      ) : null}
     </OfficeDialog>
   );
 }

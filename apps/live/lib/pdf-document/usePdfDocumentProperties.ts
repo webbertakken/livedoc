@@ -5,7 +5,7 @@
 // changes over them. An Editor in Editing changes the four and the custom ones, Apply making what changed one undo
 // step; everyone else reads them.
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { PdfPropertiesRead, PropertiesShown } from '@livedoc/pdf-documents';
+import type { PdfFontsRead, PdfPropertiesRead, PropertiesShown } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { DOCUMENT_PROPERTIES } from './pdf-menus';
@@ -15,6 +15,7 @@ import {
   pdfPropertiesFacts,
   pdfPropertiesShown,
 } from './pdf-document-properties';
+import type { PdfSecurityShown } from './pdf-properties-tabs';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
@@ -42,6 +43,10 @@ export type PdfDocumentProperties = {
   readonly open: () => void;
   readonly apply: (after: PropertiesShown) => void;
   readonly close: () => void;
+  /** Security, as its tab is first chosen: the engine's read, with the permissions and how many signatures. */
+  readonly readSecurity: () => Promise<PdfSecurityShown | null>;
+  /** Fonts, as its tab is first chosen. */
+  readonly readFonts: () => Promise<PdfFontsRead | null>;
 };
 
 export function usePdfDocumentProperties({
@@ -117,5 +122,25 @@ export function usePdfDocumentProperties({
     [ready, open],
   );
 
-  return { actions, view, editable: editing, said, open, apply, close };
+  const readSecurity = useCallback(async (): Promise<PdfSecurityShown | null> => {
+    if (!ready) return null;
+    const [read, signatures] = await Promise.all([
+      ready.engine.documentSecurity(),
+      ready.engine.signatures(),
+    ]);
+    return read ? { ...read, permissions: ready.permissions, signatures: signatures.length } : null;
+  }, [ready]);
+  const readFonts = useCallback(async () => (ready ? ready.engine.documentFonts() : null), [ready]);
+
+  return {
+    actions,
+    view,
+    editable: editing,
+    said,
+    open,
+    apply,
+    close,
+    readSecurity,
+    readFonts,
+  };
 }
