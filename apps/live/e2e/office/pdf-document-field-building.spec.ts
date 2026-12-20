@@ -648,8 +648,9 @@ test('a field built is duplicated across pages', async ({ page, pageErrors }) =>
 
 // Copy and paste (building-fields.md "Arranging fields": Copy and paste): ⌘C puts Text 1 on the clipboard as
 // `livedoc.pdf-content`; Edit > Paste puts Text 2 a step on, selected; the download carries both.
-test('a field built is copied and pasted', async ({ page, pageErrors }) => {
+test('a field built is copied and pasted', async ({ page, context, pageErrors }) => {
   test.setTimeout(180_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 1280, height: 900 });
   await withEditing(page);
   await page.goto('/explorer/all');
