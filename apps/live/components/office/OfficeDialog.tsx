@@ -103,7 +103,14 @@ export function OfficeDialog({
           {children}
         </div>
         {primary ? (
-          <div className="flex justify-end gap-2 px-6 pb-6 max-sm:absolute max-sm:top-2.5 max-sm:right-2 max-sm:p-0">
+          <div
+            className={
+              // Two ways to confirm do not fit beside a phone's title: they stay below, wrapping.
+              alternative
+                ? 'flex flex-wrap justify-end gap-2 px-6 pb-6 max-sm:px-4'
+                : 'flex justify-end gap-2 px-6 pb-6 max-sm:absolute max-sm:top-2.5 max-sm:right-2 max-sm:p-0'
+            }
+          >
             {secondary ? (
               <button
                 type="button"

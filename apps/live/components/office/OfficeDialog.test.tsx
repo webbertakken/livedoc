@@ -57,6 +57,8 @@ describe('OfficeDialog', () => {
     const other = screen.getByRole('button', { name: 'Redact this PDF' });
     expect(other.getAttribute('type')).toBe('button');
     expect(other.className).toContain('border-(--office-error)');
+    // Below the body on a phone too, never over the title.
+    expect(other.parentElement!.className).not.toContain('max-sm:absolute');
     fireEvent.click(other);
     expect(alternative).toHaveBeenCalledOnce();
     expect(primary).not.toHaveBeenCalled();

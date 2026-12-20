@@ -318,6 +318,11 @@ test('Apply redactions makes a redacted copy, opened beside this one', async ({
   await (await officeMenuItem(page, ['Tools', 'Redact', 'Apply redactions'])).click();
   const dialog = page.getByRole('dialog', { name: 'Apply redactions' });
   await expect(dialog).toContainText('Apply 2 redactions on 2 pages?', { timeout: 30_000 });
+  // On a phone both ways stay below the words, the title clear.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-redact-apply-phone-dark.png') });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await dialog.getByRole('button', { name: 'Make a redacted copy' }).click();
   await page.waitForURL((url) => url.href !== original && /\/document\//.test(url.href), {
     timeout: 30_000,
