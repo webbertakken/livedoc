@@ -2,7 +2,7 @@
 // docs/specs/035-pdf-documents/building-fields.md "Properties": the Field panel's General reads the type, takes the
 // name and tooltip by Enter or leaving and puts them back by Escape, says why a name is refused, asks before joining,
 // and applies visibility, read-only and required at once; with no field built selected it says so.
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { BuiltFields, PageName, type BuiltField } from '@livedoc/pdf-documents';
 import {
@@ -15,6 +15,7 @@ import {
 } from '@/lib/pdf-document/pdf-field-naming';
 import { NO_FIELD_COPY, type PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
 import { NO_TOOLTIP_COPY } from './PdfFieldGeneralFields';
+import { COMB_COPY, LIMIT_COPY } from './PdfFieldOptionsFields';
 import { PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
 
 const FIELD: BuiltField = {
@@ -41,6 +42,7 @@ function panel(
           field,
           general: BuiltFields.general(field),
           look: BuiltFields.look(field),
+          options: BuiltFields.optionProperties(field),
           types: BuiltFields.typesFor(field, null),
           shownTwice,
         }
@@ -184,6 +186,67 @@ describe('PdfFieldPropertiesPanel', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Look' }));
     expect(screen.getByLabelText<HTMLSelectElement>('Border style').disabled).toBe(true);
     expect(screen.queryByLabelText('Font')).toBeNull();
+  });
+
+  it('shows Options for a text field, none for a tick box', () => {
+    panel(FIELD);
+    expect(screen.queryByRole('tab', { name: 'Options' })).toBeNull();
+    cleanup();
+    panel({ ...FIELD, type: 'text' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByRole('tabpanel', { name: 'Options' })).toBeTruthy();
+  });
+
+  it('applies a text field’s options; ticking multi-line or password takes the comb off', () => {
+    const props = panel({ ...FIELD, type: 'text', limit: 4, comb: true });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Comb').checked).toBe(true);
+    expect(screen.getByText(COMB_COPY)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Alignment'), { target: { value: 'right' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ alignment: 'right' });
+    fireEvent.click(screen.getByLabelText('Multi-line'));
+    expect(props.setProperties).toHaveBeenCalledWith({ multiLine: true, comb: false });
+    fireEvent.click(screen.getByLabelText('Password'));
+    expect(props.setProperties).toHaveBeenCalledWith({
+      password: true,
+      comb: false,
+      defaultValue: '',
+    });
+    fireEvent.click(screen.getByLabelText('Scroll long text'));
+    expect(props.setProperties).toHaveBeenCalledWith({ scrolls: false });
+    const value = screen.getByLabelText('Default value');
+    fireEvent.change(value, { target: { value: 'Ada' } });
+    fireEvent.keyDown(value, { key: 'Enter' });
+    expect(props.setProperties).toHaveBeenCalledWith({ defaultValue: 'Ada' });
+  });
+
+  it('takes a limit typed, refuses one out of range, and takes the comb off with none', () => {
+    const props = panel({ ...FIELD, type: 'text', limit: 4, comb: true });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    const limit = screen.getByLabelText('Character limit');
+    fireEvent.change(limit, { target: { value: '0' } });
+    fireEvent.keyDown(limit, { key: 'Enter' });
+    expect(screen.getByRole('alert').textContent).toBe(LIMIT_COPY);
+    fireEvent.change(limit, { target: { value: '12' } });
+    fireEvent.keyDown(limit, { key: 'Enter' });
+    expect(props.setProperties).toHaveBeenCalledWith({ limit: 12 });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(limit, { target: { value: '' } });
+    fireEvent.blur(limit);
+    expect(props.setProperties).toHaveBeenCalledWith({ limit: 0, comb: false });
+  });
+
+  it('offers the comb only with a limit, and a date field its alignment and default value alone', () => {
+    panel({ ...FIELD, type: 'text' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Comb').disabled).toBe(true);
+    cleanup();
+    panel({ ...FIELD, type: 'date' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText('Alignment')).toBeTruthy();
+    expect(screen.getByLabelText('Default value')).toBeTruthy();
+    expect(screen.queryByLabelText('Multi-line')).toBeNull();
+    expect(screen.queryByLabelText('Character limit')).toBeNull();
   });
 
   it('dims a locked field’s look', () => {

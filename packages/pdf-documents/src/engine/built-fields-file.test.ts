@@ -464,6 +464,71 @@ describe('a field built’s Look, in the file', () => {
   });
 });
 
+describe('a field built’s Options, in the file', () => {
+  it('writes a text field’s alignment, default value, limit, comb and scrolling, and a date field’s', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({
+          type: 'text',
+          name: 'Code',
+          page,
+          alignment: 'right',
+          defaultValue: 'AB12',
+          limit: 6,
+          comb: true,
+          scrolls: false,
+        }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({
+          type: 'text',
+          name: 'Notes',
+          page,
+          rect: [72, 560, 272, 640],
+          multiLine: true,
+          password: true,
+        }),
+      ),
+      PdfChange.builtField(
+        'n:c',
+        field({
+          type: 'date',
+          name: 'When',
+          page,
+          rect: [72, 500, 172, 524],
+          alignment: 'centre',
+          defaultValue: '2026-12-21',
+        }),
+      ),
+      PdfChange.fill(FieldValue.parse({ field: 'When', value: '2027-01-01', by: 'Ada', at: 1 })!),
+    );
+    const read = new Map((await fieldsOf(result.bytes)).map((one) => [one.name, one]));
+    expect(read.get('Code')).toMatchObject({ value: 'AB12', comb: true, maxLength: 6 });
+    expect(read.get('Notes')).toMatchObject({ multiline: true, password: true, comb: false });
+    expect(read.get('When')).toMatchObject({ value: '2027-01-01' });
+    const pdf = await PDF.load(result.bytes);
+    const form = pdf.getForm()!;
+    const dict = (name: string) => form.getField(name)!.acroField();
+    expect(dict('Code').getNumber('Q')?.value).toBe(2);
+    expect(dict('Code').getString('DV')?.asString()).toBe('AB12');
+    const flags = dict('Code').getNumber('Ff')!.value;
+    expect(flags & (1 << 23)).not.toBe(0);
+    expect(flags & (1 << 24)).not.toBe(0);
+    expect(dict('Notes').getNumber('Ff')!.value & (1 << 23)).toBe(0);
+    expect(dict('When').getNumber('Q')?.value).toBe(1);
+    // A value filled replaces the value shown, the default value kept.
+    expect(dict('When').getString('DV')?.asString()).toBe('2026-12-21');
+    expect(dict('When').getString('V')?.asString()).toBe('2027-01-01');
+  });
+});
+
 describe('fields built, in the file shown', () => {
   it('shows each field built on its page, fillable, and takes it away once none is asked', async () => {
     const stored = await textPdf(1);

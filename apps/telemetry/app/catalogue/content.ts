@@ -2328,7 +2328,10 @@ export const PDF_FIELD_PROPERTIES_CHANGED = chart(
   'Changed',
   'PDF Field Properties Changed',
   'A property of a field built on a PDF page changed in the Field panel, in Editing, by its tab.',
-  { types: ['FieldProperty.General', 'FieldProperty.Look'], rising: 'good' },
+  {
+    types: ['FieldProperty.General', 'FieldProperty.Look', 'FieldProperty.Options'],
+    rising: 'good',
+  },
 );
 
 // document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.

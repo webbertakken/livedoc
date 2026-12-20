@@ -1,0 +1,110 @@
+// docs/specs/035-pdf-documents/building-fields.md "Properties": Options; live-editing-and-storage.md "The layout": a
+// text field's alignment, default value, multi-line, scrolling, limit, password and comb, a date field's alignment and
+// default value; each key held only where it is not a new field's; options that do not go together read as the panel
+// shows them.
+import { describe, expect, it } from 'vitest';
+import { BuiltFields, type BuiltField } from './built-field';
+import { BUILT_FIELD_OPTION_DEFAULTS, BuiltFieldOptions } from './built-field-option-properties';
+import { PageName } from './page-name';
+
+const text: BuiltField = {
+  type: 'text',
+  name: 'Name',
+  page: PageName.ofObject(3),
+  rect: [72, 700, 272, 724],
+  added: 1,
+};
+
+describe('a built field’s Options', () => {
+  it('is left, no default value, one line, scrolling, no limit, no password and no comb where none is held', () => {
+    expect(BuiltFields.optionProperties(text)).toEqual({
+      alignment: 'left',
+      defaultValue: '',
+      multiLine: false,
+      scrolls: true,
+      limit: 0,
+      password: false,
+      comb: false,
+    });
+  });
+
+  it('reads each key a text field holds, and keeps them through the entry', () => {
+    const held = {
+      alignment: 'right',
+      defaultValue: 'Ada',
+      scrolls: false,
+      limit: 8,
+      comb: true,
+    } as const;
+    const field = { ...text, ...held };
+    expect(BuiltFields.parse(BuiltFields.written(field))).toEqual(field);
+    expect(BuiltFields.optionProperties(field)).toEqual({
+      ...BUILT_FIELD_OPTION_DEFAULTS,
+      ...held,
+    });
+  });
+
+  it('holds a date field’s alignment and default value alone', () => {
+    const date = { ...text, type: 'date' } as const;
+    expect(BuiltFields.parse({ ...date, alignment: 'centre', defaultValue: '2026-12-21' })).toEqual(
+      {
+        ...date,
+        alignment: 'centre',
+        defaultValue: '2026-12-21',
+      },
+    );
+    expect(BuiltFields.parse({ ...date, multiLine: true })).toBeNull();
+    expect(
+      BuiltFields.parse({ ...text, type: 'tick-box', option: 'Yes', alignment: 'right' }),
+    ).toBeNull();
+  });
+
+  it('reads none malformed, past its limits, or holding the new field’s own value', () => {
+    for (const wrong of [
+      { alignment: 'left' },
+      { alignment: 'justify' },
+      { defaultValue: '' },
+      { defaultValue: 'x'.repeat(100_001) },
+      { multiLine: false },
+      { scrolls: true },
+      { limit: 0 },
+      { limit: 1.5 },
+      { limit: 100_001 },
+      { password: 'yes' },
+      { comb: false },
+    ]) {
+      expect(BuiltFieldOptions.held('text', wrong)).toBeNull();
+      expect(BuiltFields.parse({ ...text, ...wrong })).toBeNull();
+    }
+  });
+
+  it('reads options that do not go together as the panel shows them', () => {
+    const of = (held: object) => BuiltFieldOptions.of(held);
+    expect(of({ comb: true }).comb).toBe(false);
+    expect(of({ comb: true, limit: 5, multiLine: true }).comb).toBe(false);
+    expect(of({ comb: true, limit: 5, password: true }).comb).toBe(false);
+    expect(of({ comb: true, limit: 5 }).comb).toBe(true);
+    expect(of({ defaultValue: 'secret', password: true }).defaultValue).toBe('');
+    expect(of({ defaultValue: 'one\ntwo' }).defaultValue).toBe('one two');
+    expect(of({ defaultValue: 'one\ntwo', multiLine: true }).defaultValue).toBe('one\ntwo');
+    expect(of({ defaultValue: 'Ada Lovelace', limit: 3 }).defaultValue).toBe('Ada');
+  });
+
+  it('carries the Options a new type has too, and drops the rest', () => {
+    const field = { ...text, alignment: 'right', defaultValue: 'Ada', multiLine: true } as const;
+    expect(BuiltFields.retyped(field, 'date')).toEqual({
+      ...text,
+      type: 'date',
+      alignment: 'right',
+      defaultValue: 'Ada',
+    });
+  });
+
+  it('sets what changes and unsets what returns to the new field’s Options', () => {
+    const field = { ...text, limit: 8, comb: true } as const;
+    expect(BuiltFields.delta(field, { limit: 0, comb: false, alignment: 'centre' })).toEqual({
+      set: { alignment: 'centre' },
+      unset: ['limit', 'comb'],
+    });
+  });
+});

@@ -1,7 +1,7 @@
 'use client';
 
 // A built field's properties (docs/specs/035-pdf-documents/building-fields.md "Properties"): the side panel Field on
-// the right, following the selected field built here, its tabs General and Look as each is built.
+// the right, following the selected field built here, its tabs General and Look, and Options where its type has any.
 import { useId, useState } from 'react';
 import { OfficeDialogTabs, officeTabPanel } from '@/components/office/OfficeDialogTabs';
 import { OfficePanel } from '@/components/office/OfficePanel';
@@ -11,9 +11,11 @@ import {
   type OfficePanelSpec,
 } from '@/lib/office/office-panels';
 import { FIELD_PROPERTIES } from '@/lib/pdf-document/pdf-menus';
+import { optionKeysOf } from '@livedoc/pdf-documents';
 import { NO_FIELD_COPY, type PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
 import { PdfFieldGeneralFields } from './PdfFieldGeneralFields';
 import { PdfFieldLookFields } from './PdfFieldLookFields';
+import { PdfFieldOptionsFields } from './PdfFieldOptionsFields';
 
 export const FIELD_PROPERTIES_PANEL: OfficePanelSpec = {
   id: 'field-properties',
@@ -22,10 +24,11 @@ export const FIELD_PROPERTIES_PANEL: OfficePanelSpec = {
   item: FIELD_PROPERTIES,
 };
 
-type Tab = 'general' | 'look';
+type Tab = 'general' | 'look' | 'options';
 const TABS: readonly (readonly [Tab, string])[] = [
   ['general', 'General'],
   ['look', 'Look'],
+  ['options', 'Options'],
 ];
 
 export function PdfFieldPropertiesPanel({ properties }: { properties: PdfFieldProperties }) {
@@ -33,6 +36,9 @@ export function PdfFieldPropertiesPanel({ properties }: { properties: PdfFieldPr
   const [width, setWidth] = useState<number>(OFFICE_PANEL_WIDTH.initial);
   const [tab, setTab] = useState<Tab>('general');
   const { field: selected } = properties;
+  // A type with no Options shows no Options tab; one chosen before shows General.
+  const tabs = selected && optionKeysOf(selected.field.type).length > 0 ? TABS : TABS.slice(0, 2);
+  const shown = tabs.some(([each]) => each === tab) ? tab : 'general';
   return (
     <OfficePanel
       spec={FIELD_PROPERTIES_PANEL}
@@ -46,15 +52,21 @@ export function PdfFieldPropertiesPanel({ properties }: { properties: PdfFieldPr
           <OfficeDialogTabs
             id={id}
             label="Field properties"
-            tabs={TABS}
-            value={tab}
+            tabs={tabs}
+            value={shown}
             onChange={setTab}
           />
-          <div {...officeTabPanel(id, tab)} className="flex flex-col gap-4">
-            {tab === 'general' ? (
+          <div {...officeTabPanel(id, shown)} className="flex flex-col gap-4">
+            {shown === 'general' ? (
               <PdfFieldGeneralFields properties={properties} selected={selected} />
-            ) : (
+            ) : shown === 'look' ? (
               <PdfFieldLookFields properties={properties} selected={selected} />
+            ) : (
+              <PdfFieldOptionsFields
+                key={selected.id}
+                properties={properties}
+                selected={selected}
+              />
             )}
           </div>
         </div>

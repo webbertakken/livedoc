@@ -3,9 +3,10 @@
 // A built field's properties (docs/specs/035-pdf-documents/building-fields.md "Properties"): while fields are built,
 // Format > Field properties, or a double-click on a field built here, opens the side panel Field, which follows the
 // selected field built here. General: its name (refused where malformed or another type's, asked where it joins a
-// field of its type), type, lock, tooltip, visibility, read-only and required; Look: its border, line width, fill,
-// font size, text colour and rotation; each one undo step. The tooltip, read-only, required and look are the field's:
-// a change reaches every box built with its name; a box joining takes them. A field renamed
+// field of its type), type, lock, tooltip, visibility, read-only and required; Look: its border, line width, border
+// style, fill, font, font size, text colour and rotation; Options by type; each one undo step. The tooltip, read-only,
+// required, look and options are the field's: a change reaches every box built with its name; a box joining takes
+// them. A field renamed
 // keeps its value, moved to its new name where nothing else holds the old one and the new one holds none.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
@@ -17,6 +18,7 @@ import {
   type BuiltField,
   type BuiltFieldGeneral,
   type BuiltFieldLook,
+  type BuiltFieldOptionProperties,
   type BuiltFieldProperties,
   type BuiltFieldId,
   type BuiltFieldType,
@@ -36,7 +38,10 @@ export const NO_FIELD_COPY = 'Select a field you built to see its properties.';
 
 /** A property as `[pdf] built-field-changed` names it, with its tab. */
 const PROPERTY_LOGS: Readonly<
-  Record<keyof BuiltFieldProperties | 'name' | 'type', readonly ['general' | 'look', string]>
+  Record<
+    keyof BuiltFieldProperties | 'name' | 'type',
+    readonly ['general' | 'look' | 'options', string]
+  >
 > = {
   name: ['general', 'name'],
   type: ['general', 'type'],
@@ -53,6 +58,13 @@ const PROPERTY_LOGS: Readonly<
   fontSize: ['look', 'font-size'],
   textColour: ['look', 'text-colour'],
   rotation: ['look', 'rotation'],
+  alignment: ['options', 'alignment'],
+  defaultValue: ['options', 'default-value'],
+  multiLine: ['options', 'multi-line'],
+  scrolls: ['options', 'scrolling'],
+  limit: ['options', 'limit'],
+  password: ['options', 'password'],
+  comb: ['options', 'comb'],
 };
 
 export type PdfFieldProperties = {
@@ -66,6 +78,8 @@ export type PdfFieldProperties = {
     readonly field: BuiltField;
     readonly general: BuiltFieldGeneral;
     readonly look: BuiltFieldLook;
+    // Its Options as the panel shows them; a new field's where its type has none.
+    readonly options: BuiltFieldOptionProperties;
     // The types it may change to, its own first.
     readonly types: readonly BuiltFieldType[];
     // Shown in two places, so it keeps its type.
@@ -101,7 +115,13 @@ function renameChanges(
   fileOwn: readonly PdfNamedField[],
   joined: BuiltField | null,
 ): PdfChange[] {
-  const theirs = joined ? { ...BuiltFields.general(joined), ...BuiltFields.look(joined) } : null;
+  const theirs = joined
+    ? {
+        ...BuiltFields.general(joined),
+        ...BuiltFields.look(joined),
+        ...BuiltFields.optionProperties(joined),
+      }
+    : null;
   const shared = theirs
     ? Object.fromEntries(BUILT_FIELD_SHARED.map((key) => [key, theirs[key]] as const))
     : {};
@@ -202,6 +222,7 @@ export function usePdfFieldProperties({
       const [tab, name] = PROPERTY_LOGS[property];
       debugLog(`[pdf] built-field-changed tab=${tab} property=${name} page=${at + 1}`);
       if (tab === 'look') track('Pdf', 'Changed', 'FieldProperty.Look');
+      else if (tab === 'options') track('Pdf', 'Changed', 'FieldProperty.Options');
       else track('Pdf', 'Changed', 'FieldProperty.General');
     };
 
@@ -258,7 +279,11 @@ export function usePdfFieldProperties({
         if (change) changes.push(change);
       }
       if (changes.length === 0 || !write(field.page, at, changes)) return;
-      const was = { ...BuiltFields.general(field), ...BuiltFields.look(field) };
+      const was = {
+        ...BuiltFields.general(field),
+        ...BuiltFields.look(field),
+        ...BuiltFields.optionProperties(field),
+      };
       for (const key of Object.keys(next) as (keyof BuiltFieldProperties)[])
         if (was[key] !== next[key]) changed(key);
     };
@@ -288,6 +313,7 @@ export function usePdfFieldProperties({
               field,
               general: BuiltFields.general(field),
               look: BuiltFields.look(field),
+              options: BuiltFields.optionProperties(field),
               types,
               shownTwice,
             }

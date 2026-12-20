@@ -10,6 +10,14 @@ import {
   type BuiltFieldLook,
   type HeldLook,
 } from './built-field-look';
+import {
+  BUILT_FIELD_OPTION_DEFAULTS,
+  BUILT_FIELD_OPTION_KEYS,
+  BuiltFieldOptions,
+  optionKeysOf,
+  type BuiltFieldOptionProperties,
+  type HeldOptionProperties,
+} from './built-field-option-properties';
 import { isRecord } from './header-footer';
 import {
   PDF_FIELD_NAME_MAX_CHARS,
@@ -69,18 +77,19 @@ const FAMILIES: readonly (readonly BuiltFieldType[])[] = [
 ];
 
 /**
- * The properties that are the field's, shared by every box built with its name: its tooltip, read-only, required and
- * look; visibility and the lock are each box's.
+ * The properties that are the field's, shared by every box built with its name: its tooltip, read-only, required,
+ * look and options; visibility and the lock are each box's.
  */
 export const BUILT_FIELD_SHARED = [
   'tooltip',
   'readOnly',
   'required',
   ...BUILT_FIELD_LOOK_KEYS,
+  ...BUILT_FIELD_OPTION_KEYS,
 ] as const;
 
-/** A built field's properties set in its panel, each read whole: its General and its Look. */
-export type BuiltFieldProperties = BuiltFieldGeneral & BuiltFieldLook;
+/** A built field's properties set in its panel, each read whole: its General, its Look and its Options. */
+export type BuiltFieldProperties = BuiltFieldGeneral & BuiltFieldLook & BuiltFieldOptionProperties;
 
 /** A field's properties as a new field has them: each held only where it differs. */
 const DEFAULTS: BuiltFieldProperties = {
@@ -90,10 +99,12 @@ const DEFAULTS: BuiltFieldProperties = {
   required: false,
   locked: false,
   ...BUILT_FIELD_LOOK,
+  ...BUILT_FIELD_OPTION_DEFAULTS,
 };
 
 type Base<T extends BuiltFieldType> = General &
-  HeldLook & {
+  HeldLook &
+  HeldOptionProperties & {
     readonly type: T;
     readonly name: string;
     readonly page: PageName;
@@ -228,11 +239,15 @@ function holds(
   return 'options' in field && field.options.includes(value);
 }
 
-/** A field's General and Look as its entry holds them; null where one is malformed. */
-const heldOf = (value: Readonly<Record<string, unknown>>): (General & HeldLook) | null => {
+/** A field's General, Look and the Options its type holds as its entry holds them; null where one is malformed. */
+const heldOf = (
+  value: Readonly<Record<string, unknown>>,
+  type: BuiltFieldType,
+): (General & HeldLook & HeldOptionProperties) | null => {
   const general = generalOf(value);
   const look = BuiltFieldLooks.held(value);
-  return general && look ? { ...general, ...look } : null;
+  const options = BuiltFieldOptions.held(type, value);
+  return general && look && options ? { ...general, ...look, ...options } : null;
 };
 
 function actionOf(value: unknown): BuiltButtonAction | null {
@@ -291,7 +306,7 @@ export const BuiltFields = {
     if (typeof type !== 'string' || !(BUILT_FIELD_TYPES as readonly string[]).includes(type))
       return null;
     const kind = type as BuiltFieldType;
-    const allowed = new Set([...BASE_KEYS, ...KEYS[kind]]);
+    const allowed = new Set([...BASE_KEYS, ...KEYS[kind], ...optionKeysOf(kind)]);
     if (Object.keys(value).some((key) => !allowed.has(key))) return null;
     const page = PageName.parse(value.page);
     if (!isName(name) || !page) return null;
@@ -299,7 +314,7 @@ export const BuiltFields = {
     const [left, bottom, right, top] = rect as [number, number, number, number];
     if (right <= left || top <= bottom) return null;
     if (!Number.isSafeInteger(added) || (added as number) < 0) return null;
-    const general = heldOf(value);
+    const general = heldOf(value, kind);
     if (!general) return null;
     const base = {
       name,
@@ -340,6 +355,8 @@ export const BuiltFields = {
   }),
   /** A built field's Look, each read whole. */
   look: (field: BuiltField): BuiltFieldLook => BuiltFieldLooks.of(field),
+  /** A built field's Options, each read whole as the panel shows them; a new field's where its type has none. */
+  optionProperties: (field: BuiltField): BuiltFieldOptionProperties => BuiltFieldOptions.of(field),
   /**
    * The types a field may change to, its own first: those of its family that hold the value filled, where one is;
    * its own alone for a type of no family (building-fields.md "Properties": Type).
@@ -357,8 +374,9 @@ export const BuiltFields = {
     ];
   },
   /**
-   * A field changed to `type`: its name, page, box, time built and General properties kept; a dropdown's and a list's
-   * options carried between them, a tick box's and a radio button's option; any other type's own defaults.
+   * A field changed to `type`: its name, page, box, time built, General properties, Look and the Options `type` has
+   * too kept; a dropdown's and a list's options carried between them, a tick box's and a radio button's option; any
+   * other type's own defaults.
    */
   retyped: (field: BuiltField, type: BuiltFieldType): BuiltField => {
     const base = {
@@ -366,7 +384,7 @@ export const BuiltFields = {
       page: field.page,
       rect: field.rect,
       added: field.added,
-      ...heldOf(field)!,
+      ...heldOf(field, type)!,
     };
     const made = BuiltFields.made(type, base.name, base.page, base.rect, base.added);
     const carried =

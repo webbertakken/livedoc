@@ -251,6 +251,13 @@ export {
   type BuiltFieldProperties,
 } from './built-field';
 export {
+  BUILT_FIELD_ALIGNMENTS,
+  BUILT_FIELD_OPTION_DEFAULTS,
+  optionKeysOf,
+  type BuiltFieldAlignment,
+  type BuiltFieldOptionProperties,
+} from './built-field-option-properties';
+export {
   BUILT_FIELD_BORDER_STYLES,
   BUILT_FIELD_FONTS,
   BUILT_FIELD_FONT_SIZES,

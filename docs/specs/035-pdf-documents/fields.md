@@ -41,6 +41,8 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
   wherever the page shows, in every mode and before anyone fills it.
 - Read-only and hidden fields are as the file says: a read-only field shows its value and takes none; a hidden one
   is not shown.
+- A text field takes at most its **limit** (`MaxLen`) of characters, read where the file keeps it: on the field's
+  widget, on the field, or on a field above it, as the key is inherited.
 - **A read-only field** is still a control a screen reader finds, named and said read-only, but it takes no value,
   no press and no place in the tab order `(default)`, as Acrobat skips it.
 - **A password field's value is never read out of the file** `(default)`: the engine answers it empty, so it reaches

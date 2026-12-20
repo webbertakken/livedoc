@@ -20,6 +20,7 @@ import {
 } from '../built-field';
 import { makerStyleOf, ownAppearance, ownLookKeys } from './built-field-appearance';
 import { defaultAppearanceOf, fontResource } from './built-field-font';
+import { makerTextOptionsOf, writeOwnTextOptions } from './built-field-text-options';
 import type { PageName } from '../page-name';
 
 /** What writing the built fields did; `lost`, those passed over (a name of another type, a page not held). */
@@ -195,7 +196,17 @@ export function writeBuiltFields(
       case 'date': {
         const made =
           form.getTextField(field.name) ??
-          madeWithFont(pdf, form, field, form.createTextField(field.name, makerStyleOf(field)));
+          madeWithFont(
+            pdf,
+            form,
+            field,
+            form.createTextField(field.name, {
+              ...makerStyleOf(field),
+              ...makerTextOptionsOf(field),
+            }),
+          );
+        if (file === null && !madeHere.has(field.name))
+          writeOwnTextOptions(made.acroField(), field);
         if (field.type === 'date' && file === null)
           made.acroField().set(
             'AA',

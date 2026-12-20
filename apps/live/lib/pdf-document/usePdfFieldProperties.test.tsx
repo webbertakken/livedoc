@@ -351,6 +351,24 @@ describe('a built field’s General properties', () => {
     expect(entry('n:a')).not.toHaveProperty('font');
   });
 
+  it('changes a text field’s options on every box, as Options, each logged by its name', () => {
+    const { select, props, entry } = setUp({ 'n:a': box('Name'), 'n:b': box('Name', 'text', 600) });
+    select('n:a');
+    act(() => props().setProperties({ alignment: 'right', limit: 6, comb: true, scrolls: false }));
+    expect(entry('n:b')).toMatchObject({
+      alignment: 'right',
+      limit: 6,
+      comb: true,
+      scrolls: false,
+    });
+    expect(props().field?.options).toMatchObject({ alignment: 'right', limit: 6, comb: true });
+    for (const name of ['alignment', 'limit', 'comb', 'scrolling'])
+      expect(debugLog).toHaveBeenCalledWith(
+        `[pdf] built-field-changed tab=options property=${name} page=1`,
+      );
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Options');
+  });
+
   it('takes the look of the field a box joins', () => {
     const { select, props, entry } = setUp({
       'n:a': box('Text 1'),

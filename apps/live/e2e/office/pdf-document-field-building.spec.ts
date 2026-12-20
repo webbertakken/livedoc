@@ -136,3 +136,53 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
   expect(written).not.toContain('(Text 1)');
   expectNoPageErrors(pageErrors);
 });
+
+// A text field's Options (building-fields.md "Properties": Options): alignment, default value, a limit and the comb,
+// shown live; in Reviewing the field holds its default value and takes no more than its limit; the download carries
+// them as `Q`, `DV` and `MaxLen`.
+test('a text field built takes its Options', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Options.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Text field: Text 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Options' }).click();
+  await panel.getByLabel('Alignment').selectOption('right');
+  const limit = panel.getByLabel('Character limit');
+  await limit.fill('6');
+  await limit.press('Enter');
+  await panel.getByLabel('Comb').check();
+  const value = panel.getByLabel('Default value');
+  await value.fill('AB12');
+  await value.press('Enter');
+  await expect(panel.getByLabel('Comb')).toBeChecked();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-options.png'),
+    animations: 'disabled',
+  });
+
+  // In Reviewing the field holds its default value and takes six characters at most.
+  await chooseMode(page, 'Reviewing');
+  const control = page.getByRole('textbox', { name: 'Text 1', exact: true });
+  await expect(control).toHaveValue('AB12');
+  await expect(control).toHaveAttribute('maxlength', '6');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\/MaxLen 6\b/);
+  expect(written).toMatch(/\/Q 2\b/);
+  expect(written).toContain('/DV (AB12)');
+  expectNoPageErrors(pageErrors);
+});

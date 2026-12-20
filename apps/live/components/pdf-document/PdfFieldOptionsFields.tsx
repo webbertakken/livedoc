@@ -1,0 +1,133 @@
+'use client';
+
+// A built field's Options tab (docs/specs/035-pdf-documents/building-fields.md "Properties": Options): a text field's
+// alignment, default value, multi-line, scrolling, character limit, password and comb; a date field's alignment and
+// default value. Each applies at once; the default value and the limit when Enter is pressed or the field is left.
+// Comb is offered only with a limit and neither multi-line nor password, and ticking either takes it off; a password
+// field holds no default value. A locked field's options are dimmed.
+import { useState } from 'react';
+import {
+  BUILT_FIELD_ALIGNMENTS,
+  PDF_FIELD_VALUE_MAX_CHARS,
+  optionKeysOf,
+  type BuiltFieldAlignment,
+} from '@livedoc/pdf-documents';
+import { PanelListField } from '@/components/text-document/TextDocumentPanelFields';
+import type { PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
+import { PanelCheck, PanelTextField } from './PdfFieldPanelControls';
+
+const ALIGNMENT_NAMES: Readonly<Record<BuiltFieldAlignment, string>> = {
+  left: 'Left',
+  centre: 'Centre',
+  right: 'Right',
+};
+const ALIGNMENTS = BUILT_FIELD_ALIGNMENTS.map(
+  (alignment) => [alignment, ALIGNMENT_NAMES[alignment]] as const,
+);
+
+/** Why a limit typed was refused. */
+export const LIMIT_COPY = `Use a whole number from 1 to ${PDF_FIELD_VALUE_MAX_CHARS.toLocaleString('en-GB')}, or leave it empty.`;
+/** What the comb is, said under it. */
+export const COMB_COPY =
+  'One character a box, to the limit. Needs a limit, one line and no password.';
+
+/** A limit typed: 0 for none, null where it is no whole number in range. */
+function limitOf(typed: string): number | null {
+  const trimmed = typed.trim();
+  if (trimmed === '') return 0;
+  if (!/^\d{1,6}$/.test(trimmed)) return null;
+  const limit = Number(trimmed);
+  return limit >= 1 && limit <= PDF_FIELD_VALUE_MAX_CHARS ? limit : null;
+}
+
+export function PdfFieldOptionsFields({
+  properties,
+  selected,
+}: {
+  properties: PdfFieldProperties;
+  selected: NonNullable<PdfFieldProperties['field']>;
+}) {
+  const { setProperties } = properties;
+  const { options, id } = selected;
+  const keys = optionKeysOf(selected.field.type);
+  const locked = selected.general.locked;
+  // A limit refused is the field's it was typed for.
+  const [refused, setRefused] = useState<string | null>(null);
+  const combOffered = options.limit > 0 && !options.multiLine && !options.password;
+  return (
+    <>
+      <PanelListField
+        label="Alignment"
+        value={options.alignment}
+        options={ALIGNMENTS}
+        disabled={locked}
+        onChoose={(alignment) => setProperties({ alignment })}
+      />
+      <PanelTextField
+        key={`default ${id} ${options.defaultValue}`}
+        label="Default value"
+        shown={options.defaultValue}
+        most={options.limit > 0 ? options.limit : PDF_FIELD_VALUE_MAX_CHARS}
+        disabled={locked || options.password}
+        problem={null}
+        onTake={(defaultValue) => {
+          if (defaultValue !== options.defaultValue) setProperties({ defaultValue });
+        }}
+      />
+      {keys.includes('multiLine') ? (
+        <>
+          <div className="flex flex-col">
+            <PanelCheck
+              checked={options.multiLine}
+              disabled={locked}
+              onCheck={(multiLine) =>
+                setProperties(multiLine ? { multiLine, comb: false } : { multiLine })
+              }
+            >
+              Multi-line
+            </PanelCheck>
+            <PanelCheck
+              checked={options.scrolls}
+              disabled={locked}
+              onCheck={(scrolls) => setProperties({ scrolls })}
+            >
+              Scroll long text
+            </PanelCheck>
+            <PanelCheck
+              checked={options.password}
+              disabled={locked}
+              onCheck={(password) =>
+                setProperties(password ? { password, comb: false, defaultValue: '' } : { password })
+              }
+            >
+              Password
+            </PanelCheck>
+          </div>
+          <PanelTextField
+            key={`limit ${id} ${options.limit}`}
+            label="Character limit"
+            shown={options.limit > 0 ? String(options.limit) : ''}
+            most={6}
+            disabled={locked}
+            problem={refused}
+            onTake={(typed) => {
+              const limit = limitOf(typed);
+              if (limit === null) return setRefused(LIMIT_COPY);
+              setRefused(null);
+              if (limit !== options.limit)
+                setProperties(limit === 0 ? { limit, comb: false } : { limit });
+            }}
+          />
+          <PanelCheck
+            checked={options.comb}
+            disabled={locked || !combOffered}
+            note={COMB_COPY}
+            onCheck={(comb) => setProperties({ comb })}
+          >
+            Comb
+          </PanelCheck>
+        </>
+      ) : null}
+    </>
+  );
+}

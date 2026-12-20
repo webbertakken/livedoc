@@ -1,8 +1,8 @@
 # Building fields
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
-the file ([In the file](#in-the-file)); a field built here takes its General properties and its Look; the other tabs,
-arranging and orders follow.
+the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look, and a text or date
+field its Options; the other types' Options, the other tabs, arranging and orders follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -115,9 +115,9 @@ A selected field's properties show in the side panel, in tabs:
 - A type is offered only where it holds the value filled: a text value is held by a text or a date field, and by a
   dropdown or a list only where one of the options it carries is that value; several options chosen by a list alone.
   A tick box and a radio button carry their option, so each holds the other's value `(default)`.
-- A changed field keeps its name, place, box and General properties; a dropdown and a list carry each other's
-  options; a tick box and a radio button their option; any other type takes its own defaults
-  ([The field tools](#the-field-tools)) `(default)`.
+- A changed field keeps its name, place, box, General properties and Look, and the Options its new type has too; a
+  dropdown and a list carry each other's options; a tick box and a radio button their option; any other type takes
+  its own defaults ([The field tools](#the-field-tools)) `(default)`.
 - A field shown in two places keeps its type: the list says "A field shown in two places keeps its type." `(default)`.
 - **Locked**: a check, off `(default)`. A locked field's other properties take no change until it is unlocked; the
   panel dims them, and a change that reaches one anyway is refused (`pdf_field_locked`). It is deleted and moved as
@@ -139,6 +139,16 @@ A selected field's properties show in the side panel, in tabs:
 - The look is the field's: changing it on a box changes it on every box built with its name, as the tooltip does.
   Font, font size and text colour are the words' of a text, date, dropdown or list field and a button; a tick box's
   and a radio button's mark stays black `(default)`. Colours come from the one colour picker.
+- **Options of a text field** `(default)`: Alignment, Left, Centre or Right; Default value; Multi-line; Scroll long
+  text, on; Character limit, none or 1 to `PDF_FIELD_VALUE_MAX_CHARS`; Password; Comb, one character a box, to the
+  limit. A **date field**'s Options are its Alignment and its Default value. A new field's: Left, no default value,
+  one line, scrolling, no limit, no password, no comb.
+- The Options are the field's, as the look is. Comb is offered only with a limit and with neither Multi-line nor
+  Password, and ticking either takes Comb off; a password field holds no default value, since LiveDoc fills none
+  ([Fields](fields.md)); a default value is one line unless the field is multi-line, and no longer than the limit
+  `(default)`.
+- A **default value** is what the field holds while no value is filled, and what Reset fields brings back: shown in
+  Editing and Reviewing, and filled over as any value.
 - Each choice is written into the file as the standard function call Acrobat's own dialogs write, so Acrobat and
   other readers run it as theirs, and LiveDoc recognises it again
   ([Fields](fields.md#formats-and-calculations)).
@@ -200,6 +210,10 @@ A selected field's properties show in the side panel, in tabs:
   appearance drawn with them, again whenever a value is filled. Only where the field is made here, as General.
 - Nothing but the standard keys is left in the file: a writer's working keys are taken away once the fields are
   written.
+- Its Options are written as the standard keys of the field: the alignment its `Q` (0, 1, 2), the default value its
+  `DV` and its `V` (a value filled replaces the `V`), the limit its `MaxLen`; Multi-line, Password, Scroll long text
+  off and Comb its field flags 13, 14, 24 and 25 (ISO 32000-2, 12.7.5.3); every appearance drawn with them. Only where
+  the field is made here, as General.
 - A **date field** is a text field whose format is the standard `AFDate_FormatEx("yyyy-mm-dd")` and its keystroke
   `AFDate_KeystrokeEx("yyyy-mm-dd")` `(default)`, as [Fields](fields.md#formats-and-calculations) recognises them.
 - **Radio buttons** sharing a name are one field, made with every button's option, each button a widget; a **tick
@@ -251,10 +265,11 @@ A selected field's properties show in the side panel, in tabs:
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
-- `[pdf] built-field-changed tab=general property=<name|type|locked|tooltip|visibility|read-only|required> page=<n>`
-  and `[pdf] built-field-changed tab=look
-property=<border|line-width|border-style|fill|font|font-size|text-colour|rotation> page=<n>`
-  for each property changed, `[pdf] built-field-joined page=<n>` for a name joining another field.
+- `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
+  `[pdf] built-field-joined page=<n>` for a name joining another field. The properties by tab:
+  - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
+  - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
+  - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`.
 
 ## Errors
 

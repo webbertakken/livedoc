@@ -139,7 +139,11 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   `lineWidth`, `2` or `3`; `borderStyle`, `dashed`, `bevelled`, `inset` or `underline`; `fill`, `#rrggbb`; `font`,
   one of the standard faces offered by its standard name but Helvetica (`Times-Roman`, `Courier-Bold`, ...);
   `fontSize`, `0` for Auto or one of the sizes offered; `textColour`,
-  `#rrggbb`; `rotation`, `90`, `180` or `270`. A property changed is set or unset alone, so two people
+  `#rrggbb`; `rotation`, `90`, `180` or `270`; and its Options where set, a text field's: `alignment`, `centre` or
+  `right`; `defaultValue`, 1 to `PDF_FIELD_VALUE_MAX_CHARS` characters; `multiLine`, `password` and `comb`, `true`
+  where on; `scrolls`, `false` where off; `limit`, a whole number from 1 to `PDF_FIELD_VALUE_MAX_CHARS`; a date
+  field's `alignment` and `defaultValue`. Options that do not go together are read as the panel shows them
+  ([Building fields](building-fields.md#properties)), never as malformed. A property changed is set or unset alone, so two people
   changing two properties keep both; a type changed puts the entry whole. A change to a locked entry's other
   properties is refused whole with `pdf_field_locked`. Deleting it removes its entry. A rectangle of no area or past
   `PDF_MAX_COORDINATE`, a name, page or option malformed, or a property of another type is read as none.

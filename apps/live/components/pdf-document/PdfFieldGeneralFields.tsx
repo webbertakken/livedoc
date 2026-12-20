@@ -5,20 +5,13 @@
 // "Use the same field in both places?"; its type, within its family, asked first; Locked, which dims the rest; its
 // tooltip, the field's accessible name, asked for while empty; then its visibility, read-only and required, each
 // applied at once.
-import { useId, useState } from 'react';
 import {
   BUILT_FIELD_VISIBILITIES,
   PDF_FIELD_NAME_MAX_CHARS,
   PDF_NAME_MAX_CHARS,
   type BuiltFieldVisibility,
 } from '@livedoc/pdf-documents';
-import { OFFICE_PANEL_CONTROL, OFFICE_PANEL_START } from '@/components/office/OfficePanel';
-import {
-  PANEL_CHECK,
-  PANEL_CHECK_ROW,
-  PANEL_LABEL,
-  PanelListField,
-} from '@/components/text-document/TextDocumentPanelFields';
+import { PanelListField } from '@/components/text-document/TextDocumentPanelFields';
 import {
   CHANGE_TYPE_COPY,
   JOIN_COPY,
@@ -30,6 +23,7 @@ import {
 } from '@/lib/pdf-document/pdf-field-naming';
 import { FIELD_TOOL_LABELS } from '@/lib/pdf-document/pdf-field-tools';
 import type { PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
+import { PanelCheck, PanelTextField, Question } from './PdfFieldPanelControls';
 
 /** What the panel says while a field has no tooltip (building-fields.md "Keyboard and accessibility"). */
 export const NO_TOOLTIP_COPY = 'Add a tooltip. Screen readers read it as the field’s name.';
@@ -43,103 +37,6 @@ const VISIBILITY_NAMES: Readonly<Record<BuiltFieldVisibility, string>> = {
 const VISIBILITIES = BUILT_FIELD_VISIBILITIES.map(
   (visibility) => [visibility, VISIBILITY_NAMES[visibility]] as const,
 );
-
-const BUTTON =
-  'touch-target relative h-row rounded-full border border-(--office-line) px-3 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
-
-/** A question the panel asks of a change, with its two answers. */
-function Question({
-  question,
-  yes,
-  no,
-}: {
-  question: string;
-  yes: readonly [string, () => void];
-  no: readonly [string, () => void];
-}) {
-  return (
-    <div
-      role="group"
-      aria-label={question}
-      className="flex flex-col gap-2 rounded-control border border-(--office-line) p-2"
-    >
-      <p className="text-body text-(--office-ink)">{question}</p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={BUTTON} onClick={yes[1]}>
-          {yes[0]}
-        </button>
-        <button type="button" className={BUTTON} onClick={no[1]}>
-          {no[0]}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** A text taken by Enter or by leaving its field; Escape puts back what it shows. */
-function PanelTextField({
-  label,
-  shown,
-  most,
-  start = false,
-  disabled = false,
-  problem,
-  note,
-  onTake,
-}: {
-  label: string;
-  shown: string;
-  most: number;
-  start?: boolean;
-  disabled?: boolean;
-  // Why what was typed was refused, said under it; null where it was not.
-  problem: string | null;
-  // What is said under it while there is no problem.
-  note?: string | null;
-  onTake: (typed: string) => void;
-}) {
-  const id = useId();
-  const [typed, setTyped] = useState(shown);
-  const said = problem ?? note ?? null;
-  return (
-    <div className="flex flex-col">
-      <label htmlFor={id} className={PANEL_LABEL}>
-        {label}
-      </label>
-      <input
-        id={id}
-        {...(start ? { [OFFICE_PANEL_START]: '' } : {})}
-        className={`${OFFICE_PANEL_CONTROL} w-full`}
-        value={typed}
-        maxLength={most}
-        disabled={disabled}
-        aria-invalid={problem !== null}
-        aria-describedby={said ? `${id}-said` : undefined}
-        onChange={(event) => setTyped(event.target.value)}
-        onBlur={() => onTake(typed)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            onTake(typed);
-          } else if (event.key === 'Escape' && typed !== shown) {
-            event.preventDefault();
-            event.stopPropagation();
-            setTyped(shown);
-          }
-        }}
-      />
-      {said ? (
-        <p
-          id={`${id}-said`}
-          {...(problem ? { role: 'alert' } : {})}
-          className={`mt-1 text-supporting ${problem ? 'text-(--office-error)' : 'text-(--office-muted)'}`}
-        >
-          {said}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 export function PdfFieldGeneralFields({
   properties,
@@ -189,15 +86,9 @@ export function PdfFieldGeneralFields({
           no={[KEEP_TYPE_COPY, properties.keepType]}
         />
       ) : null}
-      <label className={PANEL_CHECK_ROW}>
-        <input
-          type="checkbox"
-          className={PANEL_CHECK}
-          checked={locked}
-          onChange={(event) => setProperties({ locked: event.target.checked })}
-        />
+      <PanelCheck checked={locked} onCheck={(on) => setProperties({ locked: on })}>
         Locked
-      </label>
+      </PanelCheck>
       <PanelTextField
         key={`tooltip ${selected.id} ${selected.general.tooltip}`}
         label="Tooltip"
@@ -218,26 +109,20 @@ export function PdfFieldGeneralFields({
         onChoose={(visibility) => setProperties({ visibility })}
       />
       <div className="flex flex-col">
-        <label className={PANEL_CHECK_ROW}>
-          <input
-            type="checkbox"
-            className={PANEL_CHECK}
-            checked={selected.general.readOnly}
-            disabled={locked}
-            onChange={(event) => setProperties({ readOnly: event.target.checked })}
-          />
+        <PanelCheck
+          checked={selected.general.readOnly}
+          disabled={locked}
+          onCheck={(on) => setProperties({ readOnly: on })}
+        >
           Read-only
-        </label>
-        <label className={PANEL_CHECK_ROW}>
-          <input
-            type="checkbox"
-            className={PANEL_CHECK}
-            checked={selected.general.required}
-            disabled={locked}
-            onChange={(event) => setProperties({ required: event.target.checked })}
-          />
+        </PanelCheck>
+        <PanelCheck
+          checked={selected.general.required}
+          disabled={locked}
+          onCheck={(on) => setProperties({ required: on })}
+        >
           Required
-        </label>
+        </PanelCheck>
       </div>
     </>
   );
