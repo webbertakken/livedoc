@@ -205,6 +205,32 @@ describe('applyRedactions', () => {
     expect(content).toContain('200 10 m 220 30 260 30 280 10 c S');
   });
 
+  it('takes the words under a mark out of bookmarks and alternative text, and removes recognised text', async () => {
+    const applied = await applyRedactions(
+      pdfium,
+      await bakedWith(redactablePdf(), [
+        LOOKS[0],
+        { box: R.recognisedBox },
+        { box: [20, 199, 26, 211] },
+      ]),
+      null,
+    );
+    if (!applied.ok) throw new Error(applied.why);
+    const pdf = await PDF.load(applied.bytes);
+    const resolve = (ref: PdfRef) => pdf.getObject(ref);
+    const outlines = pdf.getCatalog().getDict('Outlines', resolve)!;
+    const bookmark = outlines.getDict('First', resolve)!;
+    // The A a mark covered alone is too short to take out anywhere else.
+    expect(bookmark.getString('Title')?.asString()).toBe('About  plans');
+    const root = pdf.getCatalog().getDict('StructTreeRoot', resolve)!;
+    const figure = resolve(root.getArray('K', resolve)!.toArray()[0] as PdfRef) as PdfDict;
+    expect(figure.getString('Alt')?.asString()).toBe('A chart of  numbers');
+    expect(figure.getString('ActualText')?.asString()).toBe('');
+    const all = await everythingIn(applied.bytes);
+    expect(all).not.toContain(R.secret);
+    expect(all).not.toContain(R.recognised);
+  });
+
   it('counts a mark that removed more than it covered as widened', async () => {
     // Over the right of S and the left of E in SECRET: neither glyph's middle is under it.
     const applied = await applyRedactions(

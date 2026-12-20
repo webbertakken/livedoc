@@ -21,6 +21,12 @@ export const REDACTABLE = {
   fieldValue: 'FIELDVALUE',
   twoValue: 'TWOVALUE',
   pageTwo: 'Page two words',
+  /** A bookmark's title and a figure's alternative text that name SECRET too. */
+  bookmark: 'About SECRET plans',
+  alt: 'A chart of SECRET numbers',
+  /** Invisible text at 20, 280, as a scan's recognised text is, and a box over it. */
+  recognised: 'SCANNEDWORD',
+  recognisedBox: [18, 276, 99, 292] as const,
   /** A green line across the page at 240 up, stroked 2 wide, a red square filled from 200 to 280 across, and a blue
    *  curve at the foot no mark meets. */
   shapeBox: [100, 225, 160, 290] as const,
@@ -38,10 +44,11 @@ export function redactablePdf(): Uint8Array<ArrayBuffer> {
     'q 0 1 0 RG 2 w [6 3] 1 d 10 240 m 290 240 l S Q',
     'q 1 0 0 rg 200 230 80 50 re f Q',
     'q 0 0 1 RG 200 10 m 220 30 260 30 280 10 c S Q',
+    `q BT /F1 12 Tf 3 Tr 20 280 Td (${r.recognised}) Tj ET Q`,
   ].join('\n');
   return rawPdf(
     [
-      '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [8 0 R 9 0 R] >> >>',
+      '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [8 0 R 9 0 R] >> /Outlines 18 0 R /StructTreeRoot 20 0 R >>',
       '<< /Type /Pages /Kids [3 0 R 14 0 R] /Count 2 >>',
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 4 0 R /Annots [6 0 R 7 0 R 8 0 R 10 0 R 11 0 R 12 0 R 13 0 R] ` +
         `/Resources << ${FONT} /XObject << /Fm1 5 0 R /Im1 16 0 R >> >> >>`,
@@ -68,6 +75,10 @@ export function redactablePdf(): Uint8Array<ArrayBuffer> {
         `/Type /XObject /Subtype /Form /BBox [0 0 80 15] /Resources << ${FONT} >>`,
         `BT /F1 10 Tf 2 3 Td (${r.twoValue}) Tj ET`,
       ),
+      '<< /Type /Outlines /First 19 0 R /Last 19 0 R /Count 1 >>',
+      `<< /Title (${r.bookmark}) /Parent 18 0 R /Dest [3 0 R /Fit] >>`,
+      '<< /Type /StructTreeRoot /K [21 0 R] >>',
+      `<< /S /Figure /P 20 0 R /Alt (${r.alt}) /ActualText (${r.secret}) >>`,
     ],
     '',
     true,

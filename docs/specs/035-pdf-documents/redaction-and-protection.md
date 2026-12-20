@@ -186,8 +186,9 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
   mark meets followed in short straight runs; a path within a form the page draws is left to the fill `(default)`;
   marks, links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
   pop-up, and a widget's field loses its value, the field itself going where no widget of it is left `(default)`; the
-  same words are removed from bookmarks, the structure tree's alternative text and recognised text where they fall under
-  the mark. The fill and overlay text are then drawn.
+  text under each mark, `PDF_REDACTION_PHRASE_MIN_CHARS` characters or more, is taken out of every bookmark's title and
+  every structure element's alternative text, actual text and expansion `(default)`; recognised text under a mark goes
+  as any text does. The fill and overlay text are then drawn.
 - **The test of a redaction** is the file, not the page: text extracted from a redacted area of the baked file is
   empty, a search of the file's bytes for the removed text finds nothing, and the picture's removed pixels are gone
   from its stream.
@@ -405,6 +406,7 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 | `PDF_OVERLAY_TEXT_MAX_CHARS`            | 200   | `(default)` A redaction's overlay text                                 |
 | `PDF_REDACTION_OUTLINE_PT`              | 1.5   | `(default)` A redaction mark's outline, in points                      |
 | `PDF_REDACTION_OVERLAY_SIZE_PT`         | 10    | `(default)` A redaction's overlay words until chosen, in points        |
+| `PDF_REDACTION_PHRASE_MIN_CHARS`        | 3     | `(default)` The shortest text under a mark taken out of titles too     |
 
 ## Share roles
 

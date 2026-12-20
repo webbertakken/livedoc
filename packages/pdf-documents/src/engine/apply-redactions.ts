@@ -4,11 +4,14 @@
 // them (redaction-shapes.ts), then applies every `Redact`
 // on each page holding one, which removes the glyphs and pixels under its boxes, cuts text in forms the page draws, and
 // draws its `RO`, the look when applied; then the file written whole is read again, and any text left under a box
-// refuses it. Text outside every box that the page lost counts its redactions as widened.
+// refuses it. Text outside every box that the page lost counts its redactions as widened. The text that lay under
+// each box is taken out of the bookmarks and alternative text too (redaction-words-file.ts).
 import type { Box } from '../mark';
 import type { RedactionsApplied } from '../redactions-applied';
 import { APPLIED_REDACTION_KEY } from './redaction-applied';
+import { PDF_REDACTION_PHRASE_MIN_CHARS } from '../limits';
 import { cutShapes } from './redaction-shapes';
+import { removeRedactedWords } from './redaction-words-file';
 import { clearUnderRedactions, type RedactionPages } from './redaction-annotations-file';
 import { withReaderFile, type Pdfium, type ReaderFile } from './reader-file';
 import { openWriter } from './writer';
@@ -63,6 +66,29 @@ function counted(file: ReaderFile, page: number, boxes: readonly Box[]): Counted
   }
 }
 
+/** The text under each box of a page, its whitespace collapsed: phrases long enough to take out elsewhere. */
+function phrasesUnder(file: ReaderFile, page: number, boxes: readonly Box[]): string[] {
+  const { p } = file;
+  const text = p.FPDFText_LoadPage(page);
+  if (!text) return [];
+  try {
+    return boxes.flatMap(([left, bottom, right, top]) => {
+      const size = p.FPDFText_GetBoundedText(text, left, top, right, bottom, 0, 0);
+      if (size <= 0) return [];
+      const out = file.alloc((size + 1) * 2);
+      try {
+        p.FPDFText_GetBoundedText(text, left, top, right, bottom, out, size + 1);
+        const phrase = file.runtime.UTF16ToString(out).replace(/\s+/gu, ' ').trim();
+        return phrase.length >= PDF_REDACTION_PHRASE_MIN_CHARS ? [phrase] : [];
+      } finally {
+        file.free(out);
+      }
+    });
+  } finally {
+    p.FPDFText_ClosePage(text);
+  }
+}
+
 /** Each page holding a redaction counted, by its place; null where a page does not load. */
 function countedPages(file: ReaderFile, pages: RedactionPages): Map<number, Counted> | null {
   const all = new Map<number, Counted>();
@@ -78,14 +104,20 @@ function countedPages(file: ReaderFile, pages: RedactionPages): Map<number, Coun
 function appliedWhole(
   file: ReaderFile,
   pages: RedactionPages,
-): { readonly bytes: Uint8Array<ArrayBuffer>; readonly before: Map<number, Counted> } | null {
+): {
+  readonly bytes: Uint8Array<ArrayBuffer>;
+  readonly before: Map<number, Counted>;
+  readonly phrases: readonly string[];
+} | null {
   const { p } = file;
   const before = countedPages(file, pages);
   if (!before) return null;
+  const phrases = new Set<string>();
   for (const [at, { boxes }] of pages) {
     const done = file.withPage(
       at,
       (page) =>
+        phrasesUnder(file, page, boxes).every((phrase) => phrases.add(phrase)) &&
         cutShapes(file, page, boxes) !== null &&
         p.EPDFPage_ApplyRedactions(page) &&
         p.FPDFPage_GenerateContent(page),
@@ -93,7 +125,26 @@ function appliedWhole(
     if (!done) return null;
   }
   try {
-    return { bytes: file.writtenWhole(), before };
+    // Longest first, so a phrase within another never leaves the rest of it behind.
+    const longestFirst = [...phrases].sort((a, b) => b.length - a.length);
+    return { bytes: file.writtenWhole(), before, phrases: longestFirst };
+  } catch {
+    return null;
+  }
+}
+
+/** `bytes` with the phrases taken out of its bookmarks and alternative text, written whole where any were. */
+async function withoutWords(
+  bytes: Uint8Array<ArrayBuffer>,
+  phrases: readonly string[],
+  password: string | null,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (phrases.length === 0) return bytes;
+  const pdf = await openWriter(bytes, password);
+  if (!pdf) return null;
+  if (removeRedactedWords(pdf, phrases) === 0) return bytes;
+  try {
+    return (await pdf.save()) as Uint8Array<ArrayBuffer>;
   } catch {
     return null;
   }
@@ -117,9 +168,9 @@ export async function applyRedactions(
   }
   const applied = withReaderFile(pdfium, cleared, password, (file) => appliedWhole(file, pages));
   if (!applied) return { ok: false, why: 'unwritten' };
-  const after = withReaderFile(pdfium, applied.bytes, password, (file) =>
-    countedPages(file, pages),
-  );
+  const written = await withoutWords(applied.bytes, applied.phrases, password);
+  if (!written) return { ok: false, why: 'unwritten' };
+  const after = withReaderFile(pdfium, written, password, (file) => countedPages(file, pages));
   if (!after) return { ok: false, why: 'unreadable' };
   let textLeft = 0;
   let widened = 0;
@@ -129,5 +180,5 @@ export async function applyRedactions(
     if (now.outside < applied.before.get(at)!.outside) widened += marks;
   }
   if (textLeft > 0) return { ok: false, why: 'text-left', textLeft };
-  return { ok: true, bytes: applied.bytes, applied: count, pages: pages.size, widened, markIds };
+  return { ok: true, bytes: written, applied: count, pages: pages.size, widened, markIds };
 }
