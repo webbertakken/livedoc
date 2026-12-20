@@ -7,6 +7,7 @@ import {
   PdfDict,
   PdfName,
   PdfNumber,
+  PdfRef,
   PdfString,
   type PDF,
   type PDFForm,
@@ -18,6 +19,8 @@ import {
   type BuiltFieldId,
   type BuiltFieldVisibility,
 } from '../built-field';
+import { BuiltFieldCalculations } from '../built-field-calculation';
+import { BuiltFieldFormats } from '../built-field-format';
 import type { BuiltFieldGlyph } from '../built-field-option-properties';
 import { makerStyleOf, ownAppearance, ownLookKeys } from './built-field-appearance';
 import { defaultAppearanceOf, fontResource } from './built-field-font';
@@ -33,9 +36,6 @@ import type { PageName } from '../page-name';
 export type BuiltFieldsWritten = { readonly count: number; readonly lost: number };
 
 type Pages = ReadonlyMap<PageName, PDFPage>;
-
-/** The standard date format and keystroke a date field is written with (fields.md "Formats and calculations"). */
-const DATE_FORMAT = 'yyyy-mm-dd';
 
 /** The field flag that makes a button a push button (ISO 32000-2, 12.7.5.2.1). */
 const PUSH_BUTTON = 1 << 16;
@@ -116,6 +116,17 @@ function madeWithFont<T extends { acroField(): PdfDict }>(
         PdfString.fromString(GLYPH_CHARACTERS[BuiltFields.optionProperties(field).glyph]),
       );
   return made;
+}
+
+/** A field calculated, added at the end of the form's calculation order (ISO 32000-2, 12.7.3 `CO`). */
+function calculatedLast(pdf: PDF, ref: PdfRef): void {
+  const held = pdf.getCatalog().get('AcroForm');
+  const form = held instanceof PdfRef ? pdf.getObject(held) : held;
+  if (!(form instanceof PdfDict)) return;
+  const listed = form.get('CO');
+  const order = listed instanceof PdfRef ? pdf.getObject(listed) : listed;
+  if (order instanceof PdfArray) order.push(ref);
+  else form.set('CO', PdfArray.of(ref));
 }
 
 /** A push button's layout that shows its icon alone (ISO 32000-2, 12.5.6.19 `TP`). */
@@ -232,16 +243,29 @@ export function writeBuiltFields(
               ...makerTextOptionsOf(field),
             }),
           );
-        if (file === null && !madeHere.has(field.name))
+        if (file === null && !madeHere.has(field.name)) {
           writeOwnTextOptions(made.acroField(), field);
-        if (field.type === 'date' && file === null)
-          made.acroField().set(
-            'AA',
-            PdfDict.of({
-              F: javaScript(`AFDate_FormatEx("${DATE_FORMAT}");`),
-              K: javaScript(`AFDate_KeystrokeEx("${DATE_FORMAT}");`),
-            }),
-          );
+          // A date field's pattern, or a text field's Format, as its format and keystroke actions.
+          const scripts =
+            field.type === 'date'
+              ? BuiltFieldFormats.dateScripts(BuiltFields.datePattern(field))
+              : field.format
+                ? BuiltFieldFormats.scripts(field.format)
+                : null;
+          // A text field's Validate and Calculate beside its Format; a field calculated joins the form's order.
+          const actions = {
+            ...(scripts ? { F: javaScript(scripts.format), K: javaScript(scripts.keystroke) } : {}),
+            ...(field.range
+              ? { V: javaScript(BuiltFieldCalculations.rangeScript(field.range)) }
+              : {}),
+            ...(field.calculation
+              ? { C: javaScript(BuiltFieldCalculations.calculationScript(field.calculation)) }
+              : {}),
+          };
+          if (Object.keys(actions).length > 0) made.acroField().set('AA', PdfDict.of(actions));
+          const ref = made.getRef();
+          if (field.calculation && ref) calculatedLast(pdf, ref);
+        }
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);

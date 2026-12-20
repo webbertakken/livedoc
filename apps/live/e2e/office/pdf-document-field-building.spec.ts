@@ -316,3 +316,94 @@ test('a button built takes its Options', async ({ page, pageErrors }) => {
   expect(written).toMatch(/\/S \/GoTo/);
   expectNoPageErrors(pageErrors);
 });
+
+// A text field's Format (building-fields.md "Properties": Format): Number in dollars; in Reviewing a value that is no
+// number is refused as any field of a file's is; the download carries Acrobat's format and keystroke calls.
+test('a text field built takes its Format', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Format.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Text field: Text 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Format' }).click();
+  await panel.getByLabel('Category').selectOption('number');
+  await panel.getByLabel('Currency', { exact: true }).selectOption('$');
+  await expect(panel.getByLabel('Currency side')).toHaveValue('before');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-format.png'),
+    animations: 'disabled',
+  });
+
+  await chooseMode(page, 'Reviewing');
+  const control = page.getByRole('textbox', { name: 'Text 1', exact: true });
+  await control.click();
+  await control.fill('abc');
+  await control.press('Enter');
+  await expect(page.getByText('Enter a number.')).toBeVisible();
+  await control.fill('1234.5');
+  await control.press('Enter');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  // A string's brackets are escaped in the file.
+  expect(written).toMatch(/AFNumber_Format\\\(2, 0, 0, 0, "\$", true\\\)/);
+  expect(written).toMatch(/AFNumber_Keystroke\\\(2, 0, 0, 0, "\$", true\\\)/);
+  expectNoPageErrors(pageErrors);
+});
+
+// A text field's Calculate (building-fields.md "Properties": Calculate): Total, the sum of Amount; in Reviewing it
+// follows the value filled, as any calculated field of a file's does; the download carries Acrobat's call and the
+// form's calculation order.
+test('a text field built takes its Calculate', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Sums.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 360 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Text field: Text 2' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Calculate' }).click();
+  await panel.getByLabel('Calculation').selectOption('SUM');
+  await panel.getByLabel('Text 1', { exact: true }).check();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-calculate.png'),
+    animations: 'disabled',
+  });
+
+  await chooseMode(page, 'Reviewing');
+  const amount = page.getByRole('textbox', { name: 'Text 1', exact: true });
+  await amount.click();
+  await amount.fill('5');
+  await amount.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Text 2', exact: true })).toHaveValue('5');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/AFSimple_Calculate\\\("SUM", new Array\\\("Text 1"\\\)\\\)/);
+  expect(written).toMatch(/\/CO \[/);
+  expectNoPageErrors(pageErrors);
+});

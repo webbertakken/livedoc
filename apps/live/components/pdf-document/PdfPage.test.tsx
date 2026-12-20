@@ -34,6 +34,7 @@ import type { PdfPageTyping } from '@/lib/pdf-document/usePdfTyping';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import { NOTHING_REMEMBERED, type PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
+import type { PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 
 import { PdfPage } from './PdfPage';
@@ -104,6 +105,8 @@ type Choosing = {
   // In Editing, and the text boxes the engine reads.
   editing?: boolean;
   textBoxes?: readonly TextBox[];
+  // Field building, while it is on.
+  building?: PdfPageBuilding | null;
 };
 
 async function page(
@@ -129,6 +132,7 @@ async function page(
     keyPlacing = null,
     editing = false,
     textBoxes = [],
+    building = null,
   }: Choosing = {},
 ) {
   const onFileMarks = vi.fn();
@@ -184,6 +188,7 @@ async function page(
       filling={filling}
       keyPlacing={keyPlacing}
       editing={editing}
+      building={building}
       textEdits={NO_TEXT_EDITS}
     />,
   );
@@ -581,6 +586,27 @@ describe('a page’s fields', () => {
     const control = view.getByRole('textbox', { name: 'City' });
     fireEvent.pointerDown(control, { button: 0, pointerType: 'mouse', clientX: 100, clientY: 100 });
     expect(onText).not.toHaveBeenCalled();
+  });
+
+  // building-fields.md "The field tools": while building, no field of the page is filled.
+  it('lays none while fields are built, the field shown as its box', async () => {
+    const building: PdfPageBuilding = {
+      tool: null,
+      built: new Map(),
+      selected: null,
+      onMake: vi.fn(),
+      onSelect: vi.fn(),
+      onRemove: vi.fn(),
+      onOpen: vi.fn(),
+    };
+    const { view } = await page('select', [], [], false, null, null, null, null, null, {
+      fields: [city],
+      filling: filling(true),
+      editing: true,
+      building,
+    });
+    expect(await view.findByRole('img', { name: 'Text field: city' })).not.toBeNull();
+    expect(view.queryByRole('textbox')).toBeNull();
   });
 
   it('lays none over a page whose fields take no values', async () => {

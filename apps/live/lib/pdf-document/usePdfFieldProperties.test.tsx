@@ -7,6 +7,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   FieldValue,
+  formulaAbsentCopy,
   PageName,
   PdfCertifiedChanges,
   PdfChange,
@@ -474,6 +475,63 @@ describe('a built field’s General properties', () => {
     expect(
       vi.mocked(debugLog).mock.calls.filter(([line]) => String(line).includes('property=action')),
     ).toHaveLength(1);
+  });
+
+  it('sets a text field’s Format and a date field’s pattern on every box, as Format', () => {
+    const { select, props, entry } = setUp({
+      'n:a': box('Price'),
+      'n:b': box('Price', 'text', 600),
+      'n:c': box('When', 'date', 500),
+    });
+    select('n:a');
+    act(() => props().setFormat({ kind: 'percent', decimals: 1, separator: 0 }));
+    expect(entry('n:b')).toMatchObject({ format: { kind: 'percent', decimals: 1 } });
+    act(() => props().setFormat({ kind: 'percent', decimals: 1, separator: 0 }));
+    act(() => props().setFormat(null));
+    expect(entry('n:a')).not.toHaveProperty('format');
+    select('n:c');
+    act(() => props().setDatePattern('dd/mm/yyyy'));
+    expect(entry('n:c')).toMatchObject({ datePattern: 'dd/mm/yyyy' });
+    act(() => props().setDatePattern('yyyy-mm-dd'));
+    expect(entry('n:c')).not.toHaveProperty('datePattern');
+    expect(
+      vi
+        .mocked(debugLog)
+        .mock.calls.filter(([line]) => String(line).includes('tab=format property=format')),
+    ).toHaveLength(2);
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=format property=date-pattern page=1',
+    );
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Format');
+  });
+
+  it('takes a formula naming the document’s fields, refusing an absent one, and a range', () => {
+    const { select, props, entry } = setUp(
+      { 'n:a': box('Total'), 'n:b': box('Qty', 'text', 600), 'n:c': box('Agree', 'tick-box', 500) },
+      ['Price'],
+    );
+    select('n:a');
+    expect(props().textFields).toEqual(['Price', 'Qty']);
+    act(() => props().setFormula('Price * Qtty'));
+    expect(props().formulaRefused).toBe(formulaAbsentCopy('Qtty'));
+    expect(debugLog).toHaveBeenCalledWith('[pdf] field-refused reason=formula');
+    act(() => props().setFormula(' Price * Qty '));
+    expect(props().formulaRefused).toBeNull();
+    expect(entry('n:a')).toMatchObject({
+      calculation: { kind: 'formula', formula: 'Price * Qty' },
+    });
+    act(() => props().setRange({ least: 0, most: null }));
+    expect(entry('n:a')).toMatchObject({ range: { least: 0, most: null } });
+    act(() => props().setCalculation(null));
+    expect(entry('n:a')).not.toHaveProperty('calculation');
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=calculate property=calculation page=1',
+    );
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=validate property=range page=1',
+    );
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Calculate');
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Validate');
   });
 
   it('takes the look of the field a box joins', () => {

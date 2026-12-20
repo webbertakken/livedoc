@@ -458,3 +458,17 @@ describe('calculations', () => {
     expect(skipped).toEqual(['absent-field']);
   });
 });
+
+describe('an input mask written as the format too, as Acrobat’s dialog writes it', () => {
+  it('is understood, and shows a value as typed', () => {
+    const behaviour = FieldBehaviour.read({
+      keystroke: 'AFSpecial_KeystrokeEx("AA-99");',
+      format: 'AFSpecial_KeystrokeEx("AA-99");',
+      validate: '',
+      calculate: '',
+    });
+    expect(behaviour.scripted).toBe(0);
+    expect(behaviour.format).toEqual({ kind: 'mask', mask: 'AA-99' });
+    expect(FieldBehaviour.shown(behaviour, 'AB-12')).toBe('AB-12');
+  });
+});

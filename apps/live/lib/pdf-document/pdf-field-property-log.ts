@@ -7,8 +7,17 @@ import { track } from '@/lib/telemetry';
 /** A property as `[pdf] built-field-changed` names it, with its tab. */
 export const PROPERTY_LOGS: Readonly<
   Record<
-    keyof BuiltFieldProperties | 'name' | 'type' | 'option' | 'options' | 'action',
-    readonly ['general' | 'look' | 'options', string]
+    | keyof BuiltFieldProperties
+    | 'name'
+    | 'type'
+    | 'option'
+    | 'options'
+    | 'action'
+    | 'format'
+    | 'datePattern'
+    | 'range'
+    | 'calculation',
+    readonly ['general' | 'look' | 'options' | 'format' | 'validate' | 'calculate', string]
   >
 > = {
   name: ['general', 'name'],
@@ -43,6 +52,10 @@ export const PROPERTY_LOGS: Readonly<
   several: ['options', 'several'],
   label: ['options', 'label'],
   action: ['options', 'action'],
+  format: ['format', 'format'],
+  datePattern: ['format', 'date-pattern'],
+  range: ['validate', 'range'],
+  calculation: ['calculate', 'calculation'],
 };
 
 /** A property the Field panel changes. */
@@ -54,5 +67,8 @@ export function fieldPropertyChanged(property: PdfFieldProperty, at: number): vo
   debugLog(`[pdf] built-field-changed tab=${tab} property=${name} page=${at + 1}`);
   if (tab === 'look') track('Pdf', 'Changed', 'FieldProperty.Look');
   else if (tab === 'options') track('Pdf', 'Changed', 'FieldProperty.Options');
+  else if (tab === 'format') track('Pdf', 'Changed', 'FieldProperty.Format');
+  else if (tab === 'validate') track('Pdf', 'Changed', 'FieldProperty.Validate');
+  else if (tab === 'calculate') track('Pdf', 'Changed', 'FieldProperty.Calculate');
   else track('Pdf', 'Changed', 'FieldProperty.General');
 }
