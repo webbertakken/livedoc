@@ -36,7 +36,7 @@ export function PdfHeaderFooterPreview({
   useEffect(() => {
     if (!shown) return;
     let live = true;
-    const ratio = typeof window === 'undefined' ? 1 : (window.devicePixelRatio ?? 1);
+    const ratio = window.devicePixelRatio || 1;
     void engine.drawPage(page, (PREVIEW_WIDTH_PX / shown.width) * ratio).then(
       (bitmap) => {
         const element = canvas.current;
@@ -61,7 +61,7 @@ export function PdfHeaderFooterPreview({
         ref={canvas}
         role="img"
         aria-label={PdfHeaderFooterCopy.previewOf(page + 1)}
-        className="rounded-control border border-(--office-line) bg-white"
+        className="rounded-control border border-(--office-line) bg-(--pdf-paper)"
         style={{ width: PREVIEW_WIDTH_PX, height: (PREVIEW_WIDTH_PX * shown.height) / shown.width }}
       />
       <figcaption className="text-supporting text-(--office-muted)">
