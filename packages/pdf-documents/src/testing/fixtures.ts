@@ -1567,3 +1567,46 @@ export async function pageMediaBoxesOf(bytes: Uint8Array): Promise<(number[] | n
     return box ? box.map((n) => (n instanceof PdfNumber ? n.value : Number.NaN)) : null;
   });
 }
+
+/** A line of Helvetica at `size` points, its baseline starting at `x`, `y`. */
+const helveticaLine = (size: number, x: number, y: number, words: string): string =>
+  `BT /F1 ${size} Tf ${x} ${y} Td (${words}) Tj ET`;
+
+/** Body text: `count` lines of 12 point Helvetica from `y` down, 16 points apart. */
+const bodyLines = (y: number, count: number): string[] =>
+  Array.from({ length: count }, (_, at) =>
+    helveticaLine(12, 72, y - at * 16, 'Plain words set at the size of the body of the text.'),
+  );
+
+/**
+ * Two untagged pages of headings set larger than their body (document-tools.md "Making bookmarks from headings"):
+ * "Introduction" at 20 points over "Background" at 14 on page one, "Method" at 20 over "Sample" at 14 on page two,
+ * each heading over body text at 12; and the page number, at 12, at the foot of each.
+ */
+export function headingsPdf(): Uint8Array<ArrayBuffer> {
+  const pageOne = [
+    helveticaLine(20, 72, 720, 'Introduction'),
+    ...bodyLines(680, 4),
+    helveticaLine(14, 72, 580, 'Background'),
+    ...bodyLines(550, 4),
+    helveticaLine(12, 300, 40, '1'),
+  ].join('\n');
+  const pageTwo = [
+    helveticaLine(20, 72, 720, 'Method'),
+    ...bodyLines(680, 4),
+    helveticaLine(14, 72, 580, 'Sample'),
+    ...bodyLines(550, 4),
+    helveticaLine(12, 300, 40, '2'),
+  ].join('\n');
+  const page = (contents: number) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contents} 0 R >>`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    page(5),
+    stream('', pageOne),
+    page(7),
+    stream('', pageTwo),
+  ]);
+}

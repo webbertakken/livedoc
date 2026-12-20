@@ -30,6 +30,7 @@ import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
 import { usePdfBookmarkChanging } from '@/lib/pdf-document/usePdfBookmarkChanging';
+import { usePdfBookmarksFromHeadings } from '@/lib/pdf-document/usePdfBookmarksFromHeadings';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
@@ -147,6 +148,7 @@ import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
+import { PdfHeadingsDialog } from './PdfHeadingsDialog';
 import { PdfPropertiesDialog } from './PdfPropertiesDialog';
 import { CertificateSignatureDialog } from './CertificateSignatureDialog';
 import { TimeStampDialog } from './TimeStampDialog';
@@ -517,6 +519,8 @@ export function PdfDocumentSurface({
     selectedText,
     revealOutline,
   });
+  // "Making bookmarks from headings": Insert > Bookmarks from headings.
+  const headings = usePdfBookmarksFromHeadings({ ready, editing: organising, revealOutline });
   const replace = usePdfReplace({ find, source: replaceSource, edits: textEdits });
   // "Making a mark": the tool in hand, and the text marks it makes.
   // "A mark as it is made": this person's Drawing stroke sent as it grows, and the others' drawn.
@@ -831,7 +835,7 @@ export function PdfDocumentSurface({
     text: textActions,
     lines: tools.lineActions,
     properties: markProperties.actions,
-    documentTools: { ...documentProperties.actions, ...bookmarks.actions },
+    documentTools: { ...documentProperties.actions, ...bookmarks.actions, ...headings.actions },
     turns: markTurns,
     threads: threads.actions,
     filters: commentFilters.actions,
@@ -1147,6 +1151,7 @@ export function PdfDocumentSurface({
       <CertificateSignatureDialog signing={certificateSigning.signing} />
       <TimeStampDialog stamping={timeStamping.stamping} />
       <PdfPropertiesDialog properties={documentProperties} />
+      <PdfHeadingsDialog headings={headings} pages={pages ?? NO_PAGES} />
       <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-bookmark-said="">
         {bookmarks.said}
       </p>

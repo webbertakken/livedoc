@@ -474,6 +474,14 @@ export function pdfEngineOver(
       if (unmatched > 0) log(`[pdf] bookmark-ids-unmatched count=${unmatched}`);
       return { ...outline, items };
     },
+    headings: async () => {
+      const started = performance.now();
+      const read = said(reader.headings());
+      log(
+        `[pdf] headings source=${read.source} pages=${reader.pageCount()} found=${read.headings.length} cut=${read.cut} ms=${Math.round(performance.now() - started)}`,
+      );
+      return read;
+    },
     places: async () => {
       const read = said(reader.places());
       log(`[pdf] places-read count=${read.places.length} skipped=${read.skipped} cut=${read.cut}`);

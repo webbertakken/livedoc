@@ -162,6 +162,7 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 | Field ▸                                                 | Text field; Date field; Tick box; Radio button; Dropdown; List; Picture field; Button; Signature field. [Building fields](building-fields.md) | edit        | Editing   |
 | Header and footer, Page numbers, Watermark, Background  | [Document tools](document-tools.md)                                                                                                           | edit        | Editing   |
 | Bookmark                                                | A bookmark to the place in view                                                                                                               | edit        | Editing   |
+| Bookmarks from headings                                 | [Making bookmarks from headings](document-tools.md#making-bookmarks-from-headings)                                                            | edit        | Editing   |
 | Embedded file                                           | [Document tools](document-tools.md#embedded-files)                                                                                            | edit        | Editing   |
 
 - Stamp's four entries are its categories and their keeper `(default)`: the stamps themselves are a person's own, so

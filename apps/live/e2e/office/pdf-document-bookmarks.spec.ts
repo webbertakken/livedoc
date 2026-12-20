@@ -1,4 +1,9 @@
-import { bookmarkLooksOf, bookmarksOf, outlinePdf } from '@livedoc/pdf-documents/testing';
+import {
+  bookmarkLooksOf,
+  bookmarksOf,
+  headingsPdf,
+  outlinePdf,
+} from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -215,5 +220,45 @@ test('a bookmark’s look is shown, changed in Editing, and leaves in the file',
   expect(looks[0]![1].colour).toMatch(/^#[0-9a-f]{6}$/);
   expect(looks[1]).toEqual(['Section 1.1', { bold: true, italic: false, colour: '#cc0000' }, 2]);
   expect(looks[2]).toEqual(['Website', { bold: false, italic: true, colour: null }, 5]);
+  expectNoPageErrors(pageErrors);
+});
+
+// Bookmarks from headings ("Making bookmarks from headings"): an untagged file's headings by size, each ticked; one
+// unticked; Make bookmarks nests the rest by level, shows the Outline, and the downloaded file holds them.
+test('bookmarks are made from an untagged file’s headings, and leave in the file', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Headings.pdf', headingsPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Bookmarks from headings'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Bookmarks from headings' });
+  await expect(dialog).toContainText('From text set larger than the body.');
+  const list = dialog.getByRole('list', { name: 'Headings' });
+  await expect(list.getByRole('checkbox')).toHaveCount(4);
+  await list.getByRole('checkbox', { name: /Sample/ }).uncheck();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-bookmarks-from-headings.png'),
+    animations: 'disabled',
+  });
+  await dialog.getByRole('button', { name: 'Make bookmarks' }).click();
+  await expect(dialog).toBeHidden();
+
+  const tree = page.getByRole('tree', { name: 'Bookmarks' });
+  await page.getByRole('button', { name: 'Expand all' }).click();
+  await expect(tree.getByRole('treeitem')).toHaveText(['Introduction', 'Background', 'Method']);
+  expect(await bookmarksOf(new Uint8Array(await downloadedPdf(page)))).toEqual([
+    ['Introduction', 0],
+    ['Background', 1],
+    ['Method', 0],
+  ]);
   expectNoPageErrors(pageErrors);
 });

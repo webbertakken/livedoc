@@ -2171,9 +2171,15 @@ export const PDF_BOOKMARKS_CHANGED = chart(
   'Pdf',
   'Changed',
   'PDF Bookmarks Changed',
-  'A bookmark of a PDF renamed or led to the view with Set destination, in Editing.',
+  'A bookmark of a PDF renamed, led to the view, moved or styled, or bookmarks made from headings, in Editing.',
   {
-    types: ['Bookmark.Renamed', 'Bookmark.Retargeted', 'Bookmark.Moved', 'Bookmark.Look'],
+    types: [
+      'Bookmark.Renamed',
+      'Bookmark.Retargeted',
+      'Bookmark.Moved',
+      'Bookmark.Look',
+      'BookmarksFromHeadings',
+    ],
     rising: 'neutral',
   },
 );

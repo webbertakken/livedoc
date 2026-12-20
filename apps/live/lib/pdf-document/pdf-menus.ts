@@ -105,6 +105,8 @@ export const TEXT_LIST_ITEMS = {
 
 /** Insert > Bookmark: one to the view, in the Outline panel (document-tools.md "Changing bookmarks"). */
 export const INSERT_BOOKMARK = 'insert-bookmark';
+/** Insert > Bookmarks from headings: the file's headings, ticked, made bookmarks (document-tools.md). */
+export const INSERT_BOOKMARKS_FROM_HEADINGS = 'insert-bookmarks-from-headings';
 /** File > Properties: the document's own (document-tools.md "Properties"). */
 export const DOCUMENT_PROPERTIES = 'properties';
 /** Format > Properties: the selected mark's, in the side panel (marks.md "Changing a mark"). */
@@ -599,6 +601,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     item('insert-background', 'Background', 'edit'),
     SEPARATOR,
     item(INSERT_BOOKMARK, 'Bookmark', 'edit', { shortcut: INSERT_BOOKMARK, status: 'built' }),
+    item(INSERT_BOOKMARKS_FROM_HEADINGS, 'Bookmarks from headings', 'edit', {
+      keywords: ['outline', 'table of contents'],
+      status: 'built',
+    }),
     item('insert-embedded-file', 'Embedded file', 'edit', { keywords: ['attachment'] }),
   ]),
   menu('format', 'Format', [
