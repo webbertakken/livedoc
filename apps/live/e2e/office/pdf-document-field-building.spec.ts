@@ -230,3 +230,50 @@ test('a tick box built takes its Options', async ({ page, pageErrors }) => {
   expect(written).toMatch(/\/CA \(H\)/);
   expectNoPageErrors(pageErrors);
 });
+
+// A dropdown's Options (building-fields.md "Properties": Options): an option renamed and given a stored value, made
+// the default; in Reviewing the dropdown shows it before anyone chooses; the download carries the pair in `Opt` and
+// the stored value as `DV`.
+test('a dropdown built takes its Options', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Choices.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Dropdown'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Dropdown: Dropdown 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Options' }).click();
+  const name = panel.getByLabel('Option 1', { exact: true });
+  await name.fill('Pear');
+  await name.press('Enter');
+  const value = panel.getByLabel('Stored value of option 1');
+  await value.fill('P');
+  await value.press('Enter');
+  await panel.getByLabel('Default option').selectOption({ label: 'Pear' });
+  await panel.getByRole('button', { name: 'Remove option 3' }).click();
+  await expect(panel.getByLabel('Option 3', { exact: true })).toHaveCount(0);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-choice-options.png'),
+    animations: 'disabled',
+  });
+
+  await chooseMode(page, 'Reviewing');
+  await expect(page.getByRole('combobox', { name: 'Dropdown 1' })).toHaveValue('Pear');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\[\s*\(P\)\s*\(Pear\)\s*\]/);
+  expect(written).toMatch(/\/DV \(P\)/);
+  expect(written).not.toContain('(Option 3)');
+  expectNoPageErrors(pageErrors);
+});

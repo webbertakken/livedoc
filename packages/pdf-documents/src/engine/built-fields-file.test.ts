@@ -566,7 +566,9 @@ describe('a tick box’s and a radio button’s Options, in the file', () => {
       ),
     );
     // No working key of the writer's is left in the file.
-    expect(new TextDecoder('latin1').decode(result.bytes)).not.toMatch(/\/_CA|\/_Symbol|\/_OnValue/);
+    expect(new TextDecoder('latin1').decode(result.bytes)).not.toMatch(
+      /\/_CA|\/_Symbol|\/_OnValue/,
+    );
     const read = new Map((await fieldsOf(result.bytes)).map((one) => [one.onValue, one]));
     expect(read.get('Sure')).toMatchObject({ on: true });
     expect(read.get('Cash')).toMatchObject({ on: true });
@@ -583,6 +585,63 @@ describe('a tick box’s and a radio button’s Options, in the file', () => {
     const on = widgets('Agree')[0]!.dict.getDict('AP')!.getDict('N')!.getRef('Sure')!;
     const drawn = new TextDecoder().decode((pdf.getObject(on) as PdfStream).getDecodedData());
     expect(drawn).toContain('(H) Tj');
+  });
+});
+
+describe('a dropdown’s and a list’s Options, in the file', () => {
+  it('writes stored values beside shown names, sorted, the default, typing and several', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({
+          type: 'dropdown',
+          name: 'Fruit',
+          page,
+          options: ['Pear', 'Apple'],
+          optionValues: ['P', ''],
+          sorted: true,
+          defaultOption: 'Pear',
+          typing: true,
+        }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({
+          type: 'list',
+          name: 'Many',
+          page,
+          options: ['One', 'Two'],
+          optionValues: ['1', '2'],
+          several: true,
+          rect: [72, 560, 272, 640],
+        }),
+      ),
+      PdfChange.fill(FieldValue.parse({ field: 'Many', value: ['Two'], by: 'Ada', at: 1 })!),
+    );
+    const read = new Map((await fieldsOf(result.bytes)).map((one) => [one.name, one]));
+    // LiveDoc holds an option by its shown name; the file by its stored value.
+    expect(read.get('Fruit')).toMatchObject({ value: 'Pear', ownValue: true });
+    expect(read.get('Fruit')!.options.map(({ label }) => label)).toEqual(['Apple', 'Pear']);
+    expect(read.get('Many')).toMatchObject({ severalChoices: true });
+    expect(read.get('Many')!.options).toEqual([
+      { label: 'One', chosen: false },
+      { label: 'Two', chosen: true },
+    ]);
+    const pdf = await PDF.load(result.bytes);
+    const form = pdf.getForm()!;
+    const fruit = form.getField('Fruit')!.acroField();
+    expect(fruit.getString('DV')?.asString()).toBe('P');
+    expect(fruit.getNumber('Ff')!.value & (1 << 19)).not.toBe(0);
+    expect(form.getListBox('Many')!.getOptions()).toEqual([
+      { value: '1', display: 'One' },
+      { value: '2', display: 'Two' },
+    ]);
+    expect(form.getListBox('Many')!.getValue()).toEqual(['2']);
   });
 });
 

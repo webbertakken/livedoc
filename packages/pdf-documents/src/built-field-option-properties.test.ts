@@ -27,6 +27,10 @@ describe('a built field’s Options', () => {
       comb: false,
       glyph: 'tick',
       ticked: false,
+      sorted: false,
+      defaultOption: '',
+      typing: false,
+      several: false,
     });
   });
 
@@ -123,6 +127,67 @@ describe('a built field’s Options', () => {
     expect(BuiltFields.delta(BuiltFields.retyped(tick, 'radio'), { glyph: 'circle' })).toEqual({
       set: {},
       unset: [],
+    });
+  });
+
+  it('holds a dropdown’s and a list’s stored values, sorting, default option, typing and several', () => {
+    const dropdown = {
+      ...text,
+      type: 'dropdown',
+      options: ['Pear', 'Apple', 'Fig'],
+      optionValues: ['P', '', 'F'],
+      sorted: true,
+      defaultOption: 'Fig',
+      typing: true,
+    } as const;
+    expect(BuiltFields.parse(BuiltFields.written(dropdown))).toEqual(dropdown);
+    expect(BuiltFields.choices(dropdown)).toEqual([
+      { text: 'Apple', value: 'Apple' },
+      { text: 'Fig', value: 'F' },
+      { text: 'Pear', value: 'P' },
+    ]);
+    expect(BuiltFields.optionProperties(dropdown)).toMatchObject({
+      sorted: true,
+      defaultOption: 'Fig',
+      typing: true,
+    });
+    expect(BuiltFields.parse({ ...dropdown, several: true })).toBeNull();
+    expect(BuiltFields.parse({ ...dropdown, optionValues: [1] })).toBeNull();
+    const list = { ...text, type: 'list', options: ['A'], several: true } as const;
+    expect(BuiltFields.parse(list)).toEqual(list);
+    expect(BuiltFields.parse({ ...list, typing: true })).toBeNull();
+  });
+
+  it('reads a default option no longer offered as none, and stored values short as the shown names', () => {
+    const list = {
+      ...text,
+      type: 'list',
+      options: ['A', 'B'],
+      optionValues: ['a'],
+      defaultOption: 'C',
+    } as const;
+    expect(BuiltFields.optionProperties(list).defaultOption).toBe('');
+    expect(BuiltFields.choices(list)).toEqual([
+      { text: 'A', value: 'a' },
+      { text: 'B', value: 'B' },
+    ]);
+  });
+
+  it('carries a dropdown’s options, stored values and default to a list, but its typing', () => {
+    const dropdown = {
+      ...text,
+      type: 'dropdown',
+      options: ['A', 'B'],
+      optionValues: ['a', 'b'],
+      defaultOption: 'B',
+      typing: true,
+    } as const;
+    expect(BuiltFields.retyped(dropdown, 'list')).toEqual({
+      ...text,
+      type: 'list',
+      options: ['A', 'B'],
+      optionValues: ['a', 'b'],
+      defaultOption: 'B',
     });
   });
 

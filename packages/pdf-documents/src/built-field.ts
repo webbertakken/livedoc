@@ -118,8 +118,18 @@ type Each<T extends BuiltFieldType, More> = T extends unknown ? Base<T> & More :
 export type BuiltField =
   | Each<'text' | 'date' | 'picture' | 'signature', unknown>
   | Each<'tick-box' | 'radio', { readonly option: string }>
-  | Each<'dropdown' | 'list', { readonly options: readonly string[] }>
+  | Each<
+      'dropdown' | 'list',
+      {
+        readonly options: readonly string[];
+        // Each option's stored value, empty for its shown name; absent where every one is.
+        readonly optionValues?: readonly string[];
+      }
+    >
   | Each<'button', { readonly action: BuiltButtonAction }>;
+
+/** A dropdown's or a list's option: its shown name and its stored value. */
+export type BuiltFieldChoice = { readonly text: string; readonly value: string };
 
 /** A built field's id: `n:<id>`. */
 export type BuiltFieldId = string;
@@ -186,8 +196,8 @@ const KEYS: Readonly<Record<BuiltFieldType, readonly string[]>> = {
   signature: [],
   'tick-box': ['option'],
   radio: ['option'],
-  dropdown: ['options'],
-  list: ['options'],
+  dropdown: ['options', 'optionValues'],
+  list: ['options', 'optionValues'],
   button: ['action'],
 };
 const BASE_KEYS = [
@@ -345,7 +355,22 @@ export const BuiltFields = {
         if (!Array.isArray(options) || options.length === 0) return null;
         if (options.length > PDF_FIELD_OPTIONS_MAX) return null;
         if (!options.every((option) => isText(option, PDF_FIELD_NAME_MAX_CHARS))) return null;
-        return { type: kind, ...base, options: [...options] };
+        const { optionValues } = value;
+        if (optionValues === undefined) return { type: kind, ...base, options: [...options] };
+        if (
+          !Array.isArray(optionValues) ||
+          optionValues.length > PDF_FIELD_OPTIONS_MAX ||
+          !optionValues.every(
+            (one) => typeof one === 'string' && one.length <= PDF_FIELD_NAME_MAX_CHARS,
+          )
+        )
+          return null;
+        return {
+          type: kind,
+          ...base,
+          options: [...options],
+          optionValues: optionValues as string[],
+        };
       }
       case 'button': {
         const action = actionOf(value.action);
@@ -366,8 +391,27 @@ export const BuiltFields = {
   /** A built field's Look, each read whole. */
   look: (field: BuiltField): BuiltFieldLook => BuiltFieldLooks.of(field),
   /** A built field's Options, each read whole as the panel shows them; a new field's where its type has none. */
-  optionProperties: (field: BuiltField): BuiltFieldOptionProperties =>
-    BuiltFieldOptions.of(field.type, field),
+  optionProperties: (field: BuiltField): BuiltFieldOptionProperties => {
+    const options = BuiltFieldOptions.of(field.type, field);
+    // A default option no longer among the options is none.
+    return 'options' in field && !field.options.includes(options.defaultOption)
+      ? { ...options, defaultOption: '' }
+      : options;
+  },
+  /**
+   * A dropdown's or a list's options as shown and stored, each stored value its shown name where none is given (read
+   * leniently where the two lists differ in length); in alphabetical order of their shown names where sorted.
+   */
+  choices: (field: BuiltField): readonly BuiltFieldChoice[] => {
+    if (!('options' in field)) return [];
+    const choices = field.options.map((text, at) => ({
+      text,
+      value: field.optionValues?.[at] || text,
+    }));
+    return BuiltFieldOptions.of(field.type, field).sorted
+      ? [...choices].sort((a, b) => a.text.localeCompare(b.text, 'en'))
+      : choices;
+  },
   /**
    * The types a field may change to, its own first: those of its family that hold the value filled, where one is;
    * its own alone for a type of no family (building-fields.md "Properties": Type).
@@ -402,7 +446,10 @@ export const BuiltFields = {
       (type === 'tick-box' || type === 'radio') && 'option' in field
         ? { option: field.option }
         : (type === 'dropdown' || type === 'list') && 'options' in field
-          ? { options: field.options }
+          ? {
+              options: field.options,
+              ...(field.optionValues ? { optionValues: field.optionValues } : {}),
+            }
           : {};
     return { ...made, ...base, ...carried };
   },
@@ -430,6 +477,9 @@ export const BuiltFields = {
     ...field,
     rect: [...field.rect],
     ...('options' in field ? { options: [...field.options] } : {}),
+    ...('optionValues' in field && field.optionValues
+      ? { optionValues: [...field.optionValues] }
+      : {}),
     ...('action' in field && field.action !== 'reset' ? { action: { ...field.action } } : {}),
   }),
 } as const;

@@ -249,6 +249,7 @@ export {
   type BuiltFieldId,
   type BuiltFieldType,
   type BuiltFieldProperties,
+  type BuiltFieldChoice,
 } from './built-field';
 export {
   BUILT_FIELD_ALIGNMENTS,

@@ -19,6 +19,7 @@ import {
 } from '@livedoc/pdf-documents';
 import { PanelListField } from '@/components/text-document/TextDocumentPanelFields';
 import type { PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
+import { PdfFieldChoiceOptions } from './PdfFieldChoiceOptions';
 import { PanelCheck, PanelTextField } from './PdfFieldPanelControls';
 
 const ALIGNMENT_NAMES: Readonly<Record<BuiltFieldAlignment, string>> = {
@@ -112,6 +113,8 @@ export function PdfFieldOptionsFields({
   const [refused, setRefused] = useState<string | null>(null);
   const combOffered = options.limit > 0 && !options.multiLine && !options.password;
   if (keys.includes('glyph')) return <PressedOptions properties={properties} selected={selected} />;
+  if (keys.includes('sorted'))
+    return <PdfFieldChoiceOptions properties={properties} selected={selected} />;
   return (
     <>
       <PanelListField

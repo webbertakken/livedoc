@@ -30,7 +30,10 @@ const FIELD: BuiltField = {
 function panel(
   field: BuiltField | null,
   more: Partial<
-    Pick<PdfFieldProperties, 'refused' | 'asking' | 'askingType' | 'onValueRefused'>
+    Pick<
+      PdfFieldProperties,
+      'refused' | 'asking' | 'askingType' | 'onValueRefused' | 'choicesRefused'
+    >
   > = {},
   shownTwice = false,
 ) {
@@ -62,6 +65,8 @@ function panel(
     setProperties: vi.fn(),
     setOnValue: vi.fn(),
     onValueRefused: null,
+    setChoices: vi.fn(),
+    choicesRefused: null,
     openOn: vi.fn(),
     actions: {},
     ...more,
@@ -282,6 +287,75 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Option').value).toBe('Card');
     expect(screen.getByLabelText('Chosen by default')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe('Use 1 to 255.');
+  });
+
+  it('edits a dropdown’s options: renamed keeping the default, valued, moved, removed and added', () => {
+    const dropdown: BuiltField = {
+      ...FIELD,
+      type: 'dropdown',
+      options: ['Pear', 'Apple'],
+      optionValues: ['P', ''],
+      defaultOption: 'Pear',
+    };
+    const props = panel(dropdown);
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Stored value of option 1').value).toBe('P');
+    expect(screen.getByLabelText<HTMLInputElement>('Stored value of option 2').value).toBe('');
+    const first = screen.getByLabelText('Option 1');
+    fireEvent.change(first, { target: { value: 'Pears' } });
+    fireEvent.keyDown(first, { key: 'Enter' });
+    expect(props.setChoices).toHaveBeenLastCalledWith(
+      [
+        { text: 'Pears', value: 'P' },
+        { text: 'Apple', value: 'Apple' },
+      ],
+      'Pears',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Move option 2 up' }));
+    expect(props.setChoices).toHaveBeenLastCalledWith(
+      [
+        { text: 'Apple', value: 'Apple' },
+        { text: 'Pear', value: 'P' },
+      ],
+      'Pear',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remove option 1' }));
+    expect(props.setChoices).toHaveBeenLastCalledWith([{ text: 'Apple', value: 'Apple' }], '');
+    fireEvent.click(screen.getByRole('button', { name: 'Add option' }));
+    expect(props.setChoices).toHaveBeenLastCalledWith(
+      [
+        { text: 'Pear', value: 'P' },
+        { text: 'Apple', value: 'Apple' },
+        { text: 'Option 3', value: 'Option 3' },
+      ],
+      'Pear',
+    );
+    fireEvent.change(screen.getByLabelText('Default option'), { target: { value: '-1' } });
+    expect(props.setChoices).toHaveBeenLastCalledWith(expect.any(Array), '');
+    fireEvent.click(screen.getByLabelText('Typing allowed'));
+    expect(props.setProperties).toHaveBeenCalledWith({ typing: true });
+    expect(screen.queryByLabelText('Several allowed')).toBeNull();
+  });
+
+  it('stills the moves of sorted options and the removal of the last; a list offers several', () => {
+    const props = panel(
+      { ...FIELD, type: 'list', options: ['B', 'A'], sorted: true },
+      { choicesRefused: 'Give each option its own name.' },
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Option 1').value).toBe('A');
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Move option 1 down' }).disabled,
+    ).toBe(true);
+    expect(screen.getByRole('alert').textContent).toBe('Give each option its own name.');
+    fireEvent.click(screen.getByLabelText('Several allowed'));
+    expect(props.setProperties).toHaveBeenCalledWith({ several: true });
+    cleanup();
+    panel({ ...FIELD, type: 'list', options: ['Only'] });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Remove option 1' }).disabled,
+    ).toBe(true);
   });
 
   it('dims a locked field’s look', () => {

@@ -18,6 +18,7 @@ import {
   type BuiltField,
   type BuiltFieldGeneral,
   type BuiltFieldLook,
+  type BuiltFieldChoice,
   type BuiltFieldOptionProperties,
   type BuiltFieldProperties,
   type BuiltFieldId,
@@ -29,47 +30,15 @@ import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { checkName, isShownTwice, type PdfNamedField } from './pdf-field-naming';
+import { choicesChanges, choicesRefusal } from './pdf-field-choices';
 import { onValueChanges } from './pdf-field-on-value';
+import { fieldPropertyChanged, type PdfFieldProperty } from './pdf-field-property-log';
 import { FIELD_PROPERTIES } from './pdf-menus';
 
 const NONE_FILLED: readonly FieldValue[] = [];
 
 /** The copy with no built field selected. */
 export const NO_FIELD_COPY = 'Select a field you built to see its properties.';
-
-/** A property as `[pdf] built-field-changed` names it, with its tab. */
-const PROPERTY_LOGS: Readonly<
-  Record<
-    keyof BuiltFieldProperties | 'name' | 'type' | 'option',
-    readonly ['general' | 'look' | 'options', string]
-  >
-> = {
-  name: ['general', 'name'],
-  type: ['general', 'type'],
-  locked: ['general', 'locked'],
-  tooltip: ['general', 'tooltip'],
-  visibility: ['general', 'visibility'],
-  readOnly: ['general', 'read-only'],
-  required: ['general', 'required'],
-  border: ['look', 'border'],
-  lineWidth: ['look', 'line-width'],
-  borderStyle: ['look', 'border-style'],
-  fill: ['look', 'fill'],
-  font: ['look', 'font'],
-  fontSize: ['look', 'font-size'],
-  textColour: ['look', 'text-colour'],
-  rotation: ['look', 'rotation'],
-  alignment: ['options', 'alignment'],
-  defaultValue: ['options', 'default-value'],
-  multiLine: ['options', 'multi-line'],
-  scrolls: ['options', 'scrolling'],
-  limit: ['options', 'limit'],
-  password: ['options', 'password'],
-  comb: ['options', 'comb'],
-  glyph: ['options', 'glyph'],
-  ticked: ['options', 'ticked'],
-  option: ['options', 'on-value'],
-};
 
 export type PdfFieldProperties = {
   readonly open: boolean;
@@ -104,6 +73,9 @@ export type PdfFieldProperties = {
   readonly join: () => void;
   readonly keepApart: () => void;
   readonly setProperties: (next: Partial<BuiltFieldProperties>) => void;
+  // A dropdown's or a list's options and default written whole; why the last were refused, null where they were not.
+  readonly setChoices: (choices: readonly BuiltFieldChoice[], defaultOption: string) => void;
+  readonly choicesRefused: string | null;
   // A tick box's on value or a radio button's option typed; why the last was refused, null where it was not.
   readonly setOnValue: (typed: string) => void;
   readonly onValueRefused: string | null;
@@ -171,6 +143,10 @@ export function usePdfFieldProperties({
     refused: string | null;
     asking: string | null;
   } | null>(null);
+  const [choicesRefused, setChoicesRefused] = useState<{
+    id: BuiltFieldId;
+    copy: string;
+  } | null>(null);
   const [onValueRefused, setOnValueRefused] = useState<{
     id: BuiltFieldId;
     copy: string;
@@ -229,13 +205,7 @@ export function usePdfFieldProperties({
       if (write(field.page, at, changes)) changed('type');
     };
 
-    const changed = (property: keyof typeof PROPERTY_LOGS) => {
-      const [tab, name] = PROPERTY_LOGS[property];
-      debugLog(`[pdf] built-field-changed tab=${tab} property=${name} page=${at + 1}`);
-      if (tab === 'look') track('Pdf', 'Changed', 'FieldProperty.Look');
-      else if (tab === 'options') track('Pdf', 'Changed', 'FieldProperty.Options');
-      else track('Pdf', 'Changed', 'FieldProperty.General');
-    };
+    const changed = (property: PdfFieldProperty) => fieldPropertyChanged(property, at);
 
     const rename = (to: string, joining: boolean) => {
       if (!selected || !field || !doc) return;
@@ -322,6 +292,18 @@ export function usePdfFieldProperties({
       if (check.kind === 'changes' && write(field.page, at, check.changes)) changed('option');
     };
 
+    const setChoices = (choices: readonly BuiltFieldChoice[], defaultOption: string) => {
+      if (!selected || !field || !('options' in field)) return;
+      const copy = choicesRefusal(choices);
+      setChoicesRefused(copy ? { id: selected, copy } : null);
+      if (copy) return debugLog('[pdf] field-refused reason=choices');
+      const changes = choicesChanges(selected, field, choices, defaultOption, built);
+      if (changes.length === 0 || !write(field.page, at, changes)) return;
+      changed('options');
+      if (BuiltFields.optionProperties(field).defaultOption !== defaultOption)
+        changed('defaultOption');
+    };
+
     const actions: OfficeActions = building
       ? {
           [FIELD_PROPERTIES]: {
@@ -369,6 +351,8 @@ export function usePdfFieldProperties({
       },
       setProperties,
       setOnValue,
+      setChoices,
+      choicesRefused: choicesRefused && choicesRefused.id === selected ? choicesRefused.copy : null,
       onValueRefused: onValueRefused && onValueRefused.id === selected ? onValueRefused.copy : null,
       openOn,
       actions,
@@ -380,6 +364,7 @@ export function usePdfFieldProperties({
     typed,
     askedType,
     onValueRefused,
+    choicesRefused,
     filled,
     doc,
     fileOwn,

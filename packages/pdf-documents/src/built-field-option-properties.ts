@@ -1,10 +1,11 @@
 // A built field's Options tab (docs/specs/035-pdf-documents/building-fields.md "Properties": Options;
 // live-editing-and-storage.md "The layout"): by type, a text field's alignment, default value, multi-line, scrolling,
 // character limit, password and comb; a date field's alignment and default value; a tick box's and a radio button's
-// glyph and whether it is on by default. Its entry holds each only where it is not a new field's of its type; options
+// glyph and whether it is on by default; a dropdown's and a list's sorting, default option, and typing or several
+// allowed. Its entry holds each only where it is not a new field's of its type; options
 // that do not go together are read as the panel shows them, never as malformed. Pure.
 import type { BuiltFieldType } from './built-field';
-import { PDF_FIELD_VALUE_MAX_CHARS } from './limits';
+import { PDF_FIELD_NAME_MAX_CHARS, PDF_FIELD_VALUE_MAX_CHARS } from './limits';
 
 /** Where a field's words stand in its box (ISO 32000-2, 12.7.4.3 `Q`). */
 export const BUILT_FIELD_ALIGNMENTS = ['left', 'centre', 'right'] as const;
@@ -25,6 +26,11 @@ export type BuiltFieldOptionProperties = {
   readonly comb: boolean;
   readonly glyph: BuiltFieldGlyph;
   readonly ticked: boolean;
+  readonly sorted: boolean;
+  // The shown name of a dropdown's or a list's default option; empty for none.
+  readonly defaultOption: string;
+  readonly typing: boolean;
+  readonly several: boolean;
 };
 
 /**
@@ -41,6 +47,10 @@ export const BUILT_FIELD_OPTION_DEFAULTS: BuiltFieldOptionProperties = {
   comb: false,
   glyph: 'tick',
   ticked: false,
+  sorted: false,
+  defaultOption: '',
+  typing: false,
+  several: false,
 };
 
 /** (default) A new field's Options by its type: a radio button's glyph a circle, as Acrobat's. */
@@ -64,8 +74,8 @@ const KEYS_BY_TYPE: Readonly<
   date: ['alignment', 'defaultValue'],
   'tick-box': ['glyph', 'ticked'],
   radio: ['glyph', 'ticked'],
-  dropdown: [],
-  list: [],
+  dropdown: ['sorted', 'defaultOption', 'typing'],
+  list: ['sorted', 'defaultOption', 'several'],
   picture: [],
   button: [],
   signature: [],
@@ -93,6 +103,10 @@ const VALID: Readonly<Record<keyof BuiltFieldOptionProperties, (value: unknown) 
   comb: isFlag,
   glyph: (value) => (BUILT_FIELD_GLYPHS as readonly unknown[]).includes(value),
   ticked: isFlag,
+  sorted: isFlag,
+  defaultOption: (value) => typeof value === 'string' && value.length <= PDF_FIELD_NAME_MAX_CHARS,
+  typing: isFlag,
+  several: isFlag,
 };
 
 export const BuiltFieldOptions = {

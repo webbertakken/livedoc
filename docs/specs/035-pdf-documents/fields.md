@@ -41,6 +41,8 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
   wherever the page shows, in every mode and before anyone fills it.
 - Read-only and hidden fields are as the file says: a read-only field shows its value and takes none; a hidden one
   is not shown.
+- A dropdown's and a list's options are shown by their shown names, and a value filled is held by the shown name of
+  its option; the file keeps each option's stored value where it gives one, and a value is written as it.
 - A text field takes at most its **limit** (`MaxLen`) of characters, read where the file keeps it: on the field's
   widget, on the field, or on a field above it, as the key is inherited.
 - **A read-only field** is still a control a screen reader finds, named and said read-only, but it takes no value,

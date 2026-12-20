@@ -21,6 +21,11 @@ import {
 import type { BuiltFieldGlyph } from '../built-field-option-properties';
 import { makerStyleOf, ownAppearance, ownLookKeys } from './built-field-appearance';
 import { defaultAppearanceOf, fontResource } from './built-field-font';
+import {
+  makerChoiceOptionsOf,
+  makerListOptionsOf,
+  writeOwnChoiceOptions,
+} from './built-field-choice-options';
 import { makerTextOptionsOf, writeOwnTextOptions } from './built-field-text-options';
 import type { PageName } from '../page-name';
 
@@ -266,9 +271,11 @@ export function writeBuiltFields(
             field,
             form.createDropdown(field.name, {
               ...makerStyleOf(field),
-              options: [...field.options],
+              ...makerChoiceOptionsOf(field),
             }),
           );
+        if (file === null && !madeHere.has(field.name))
+          writeOwnChoiceOptions(made.acroField(), field);
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);
@@ -281,8 +288,13 @@ export function writeBuiltFields(
             pdf,
             form,
             field,
-            form.createListbox(field.name, { ...makerStyleOf(field), options: [...field.options] }),
+            form.createListbox(field.name, {
+              ...makerStyleOf(field),
+              ...makerListOptionsOf(field),
+            }),
           );
+        if (file === null && !madeHere.has(field.name))
+          writeOwnChoiceOptions(made.acroField(), field);
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);

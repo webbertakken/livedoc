@@ -18,6 +18,7 @@ import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { pageField } from '@/lib/testing/page-field';
 import { NAME_MALFORMED_COPY } from './pdf-field-naming';
+import { CHOICES_COPY } from './pdf-field-choices';
 import { ON_VALUE_COPY } from './pdf-field-on-value';
 import { FIELD_PROPERTIES, PREPARE_FIELDS } from './pdf-menus';
 import { usePdfFieldBuilding, type PdfFieldBuildingLive } from './usePdfFieldBuilding';
@@ -415,6 +416,43 @@ describe('a built field’s General properties', () => {
     expect(debugLog).toHaveBeenCalledWith(
       '[pdf] built-field-changed tab=options property=on-value page=1',
     );
+  });
+
+  it('writes a dropdown’s options and default, refusing a name twice', () => {
+    const { select, props, entry } = setUp({
+      'n:a': { ...box('Fruit', 'dropdown'), options: ['Pear'] } as BuiltField,
+    });
+    select('n:a');
+    act(() =>
+      props().setChoices(
+        [
+          { text: 'Pear', value: 'Pear' },
+          { text: 'Pear', value: 'P' },
+        ],
+        '',
+      ),
+    );
+    expect(props().choicesRefused).toBe(CHOICES_COPY);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] field-refused reason=choices');
+    act(() =>
+      props().setChoices(
+        [
+          { text: 'Pear', value: 'Pear' },
+          { text: 'Fig', value: 'F' },
+        ],
+        'Fig',
+      ),
+    );
+    expect(props().choicesRefused).toBeNull();
+    expect(entry('n:a')).toMatchObject({
+      options: ['Pear', 'Fig'],
+      optionValues: ['', 'F'],
+      defaultOption: 'Fig',
+    });
+    for (const name of ['choices', 'default-option'])
+      expect(debugLog).toHaveBeenCalledWith(
+        `[pdf] built-field-changed tab=options property=${name} page=1`,
+      );
   });
 
   it('takes the look of the field a box joins', () => {
