@@ -105,6 +105,10 @@ export const TEXT_LIST_ITEMS = {
 
 /** Insert > Bookmark: one to the view, in the Outline panel (document-tools.md "Changing bookmarks"). */
 export const INSERT_BOOKMARK = 'insert-bookmark';
+// Insert > Header and footer (document-tools.md "Headers and footers").
+export const INSERT_HEADER_FOOTER_ADD = 'insert-header-footer-add';
+export const INSERT_HEADER_FOOTER_UPDATE = 'insert-header-footer-update';
+export const INSERT_HEADER_FOOTER_REMOVE = 'insert-header-footer-remove';
 /** Insert > Bookmarks from headings: the file's headings, ticked, made bookmarks (document-tools.md). */
 export const INSERT_BOOKMARKS_FROM_HEADINGS = 'insert-bookmarks-from-headings';
 /** File > Properties: the document's own (document-tools.md "Properties"). */
@@ -595,7 +599,14 @@ export const PDF_MENUS: OfficeCatalogue = [
       'Signature field',
     ]),
     SEPARATOR,
-    item('insert-header-and-footer', 'Header and footer', 'edit'),
+    submenu('header-and-footer', 'Header and footer', [
+      item(INSERT_HEADER_FOOTER_ADD, 'Add…', 'edit', {
+        ...BUILT,
+        keywords: ['page numbers', 'running head'],
+      }),
+      item(INSERT_HEADER_FOOTER_UPDATE, 'Update…', 'edit', BUILT),
+      item(INSERT_HEADER_FOOTER_REMOVE, 'Remove', 'edit', BUILT),
+    ]),
     item('insert-page-numbers', 'Page numbers', 'edit'),
     item('insert-watermark', 'Watermark', 'edit'),
     item('insert-background', 'Background', 'edit'),

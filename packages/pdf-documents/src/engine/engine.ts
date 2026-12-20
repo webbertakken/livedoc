@@ -45,6 +45,8 @@ import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
+import { readHeaderFooters } from './header-footers-file';
+import { ShownHeaderFooters } from './shown-header-footers';
 import { readPageLabels } from './page-labels-file';
 import { readDocumentProperties, readXmpTree } from './document-properties-file';
 import { readInitialView } from './initial-view-file';
@@ -139,6 +141,8 @@ export function pdfEngineOver(
   let marksHidden: readonly string[] = [];
   // The text boxes typed in and the faces they are set in, drawn by both readers.
   const textEdits = new ShownTextEdits(reader, faces, log);
+  // The header and footer sets, in the text boxes' faces, drawn by both readers.
+  const headerFooters = new ShownHeaderFooters(reader, textEdits.faces, log);
   // The values people filled in, drawn into the fields by every reader that draws the pages (fields.md "Filling").
   let fieldValues: readonly FieldValue[] = [];
   // The values of the picture fields, drawn from the copy, and the bytes of each picture they name that was handed in.
@@ -233,6 +237,7 @@ export function pdfEngineOver(
       if (drawer && read?.ok && (!arranged || drawer.arrange(arranged.order, arranged.standing))) {
         drawer.hideMarks(marksHidden);
         textEdits.drawnBy(drawer);
+        headerFooters.drawnBy(drawer);
         drawer.showObjectEdits(objectEdits, addedObjects, objectPictures);
         drawer.showFieldValues(drawnByReaders(), await orderOf());
         view = { key, reader: drawer, layered: copy!.layered };
@@ -258,6 +263,7 @@ export function pdfEngineOver(
     marksHidden = [];
     reader.hideMarks(marksHidden);
     textEdits.forget();
+    headerFooters.forget();
     objectEdits = [];
     addedObjects = [];
     objectPictures = new Map();
@@ -343,6 +349,7 @@ export function pdfEngineOver(
     dropView();
     reader.hideMarks(marksHidden);
     textEdits.drawnBy(reader);
+    headerFooters.drawnBy(reader);
     reader.showObjectEdits(objectEdits, addedObjects, objectPictures);
     if (fieldValues.length > 0) reader.showFieldValues(drawnByReaders(), await orderOf());
     return opened?.ok === true;
@@ -509,6 +516,17 @@ export function pdfEngineOver(
       return read;
     },
     showTextEdits: (edits) => textEdits.show(edits, () => view?.reader),
+    showHeaderFooters: (sets, hidden) => headerFooters.show(sets, hidden, () => view?.reader),
+    headerFooters: async () => {
+      const pdf = await writer();
+      if (!pdf) {
+        log('[pdf] headers-read-failed');
+        return null;
+      }
+      const read = readHeaderFooters(pdf);
+      log(`[pdf] headers-read sets=${read.sets.size} unreadable=${read.unreadable}`);
+      return read;
+    },
     pageObjects: async (index) => said(reader.pageObjects(index)),
     objectPicture: async (index, object) => said(reader.objectPicture(index, object)),
     showObjectEdits: async (edits, added = [], handed) => {

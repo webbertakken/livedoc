@@ -2192,6 +2192,31 @@ export const PDF_BOOKMARKS_REMOVED = chart(
   { types: ['Bookmark'], rising: 'neutral' },
 );
 
+// document-tools.md "Headers and footers": a set of headers and footers added, updated or removed, in Editing.
+export const PDF_HEADER_FOOTERS = chart(
+  'Pdf',
+  'Added',
+  'PDF Headers and Footers Added',
+  'A set of headers and footers added to a PDF document with Insert > Header and footer, in Editing.',
+  { types: ['HeaderFooter'], rising: 'good' },
+);
+
+export const PDF_HEADER_FOOTERS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Headers and Footers Updated',
+  'A set of headers and footers of a PDF document updated with Insert > Header and footer > Update, in Editing.',
+  { types: ['HeaderFooter'], rising: 'neutral' },
+);
+
+export const PDF_HEADER_FOOTERS_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Headers and Footers Removed',
+  'A set of headers and footers taken out of a PDF document with Insert > Header and footer > Remove, in Editing.',
+  { types: ['HeaderFooter'], rising: 'neutral' },
+);
+
 // document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.
 export const PDF_PROPERTIES_CHANGED = chart(
   'Pdf',
@@ -2563,6 +2588,9 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_BOOKMARKS_ADDED,
     PDF_BOOKMARKS_CHANGED,
     PDF_BOOKMARKS_REMOVED,
+    PDF_HEADER_FOOTERS,
+    PDF_HEADER_FOOTERS_CHANGED,
+    PDF_HEADER_FOOTERS_REMOVED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
     PDF_INVALIDATE_SIGNATURES_ANSWERED,

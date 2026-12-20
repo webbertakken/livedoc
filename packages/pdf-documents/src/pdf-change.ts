@@ -37,6 +37,7 @@ import { wordsDiff } from './words-diff';
 import { DocumentProperties, PROPERTIES_ENTRY } from './document-properties';
 import { Bookmarks, type BookmarkEntry, type BookmarkId } from './bookmarks';
 import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-view';
+import { HeaderFooter, type HeaderFooterId, type HeaderFooterSet } from './header-footer';
 
 /** The roots a change reaches; the others join as what they hold is built. */
 export type PdfChangeRoot =
@@ -636,6 +637,26 @@ export const PdfChange = {
       ? { root: 'document', id: Bookmarks.keyOf(id), set: values, unset: [] }
       : { root: 'document', id: Bookmarks.keyOf(id), put: values };
   },
+
+  /** A header and footer set added, or updated (document-tools.md "A set"): put whole under its id. */
+  headerFooter: (id: HeaderFooterId, set: HeaderFooterSet): PdfChange => ({
+    root: 'document',
+    id: HeaderFooter.keyOf(id),
+    put: {
+      ...set,
+      boxes: { ...set.boxes },
+      margins: [...set.margins],
+      pages: { ...set.pages },
+    },
+  }),
+  /**
+   * A header and footer set taken out: one of the stored file (`ofFile`) held removed by its id, so the bake draws its
+   * pages without it; one added here, its entry taken away.
+   */
+  removeHeaderFooter: (id: HeaderFooterId, ofFile: boolean): PdfChange =>
+    ofFile
+      ? { root: 'document', id: HeaderFooter.keyOf(id), put: { removed: true } }
+      : { root: 'document', id: HeaderFooter.keyOf(id), remove: true },
 
   /** A text box grouped by hand (editing-text.md "Split and Join"), put whole under its page and first fragment. */
   groupTextBox: (page: PageName, lines: readonly (readonly number[])[]): PdfChange => {

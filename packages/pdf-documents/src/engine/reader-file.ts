@@ -3,6 +3,7 @@
 // of the file, typed and bounded on the way out.
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import type { HeldTextEdit } from './drawn-text-edits';
+import type { HeaderFootersShown } from './drawn-header-footers';
 import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
 import type { PageFont } from './page-fonts';
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS } from '../limits';
@@ -81,6 +82,10 @@ export class ReaderFile {
   readonly boxFonts = new Map<string, number>();
   /** Each page's own fonts, by page index, read once while the file is open (editing-text.md "Formatting": Font). */
   readonly pageFonts = new Map<number, readonly PageFont[]>();
+  /** The header and footer sets drawn into the pages (document-tools.md "A set"); null until any is shown. */
+  headerFooters: HeaderFootersShown | null = null;
+  /** Each page's sets laid out, by page index, as the page is first drawn with them. */
+  readonly headerFooterHeld = new Map<number, readonly HeldTextEdit[]>();
   /** The values people filled in, as the form shows them (fields.md "Filling"); null until any is shown. */
   shownFields: ShownFields | null = null;
   /** The named places, walked once for the open file (read-places.ts). */
@@ -252,6 +257,7 @@ export class ReaderFile {
     this.textEdits = new Map();
     this.objectEdits = new Map();
     this.addedObjects = new Map();
+    this.headerFooterHeld.clear();
   }
 
   close(): void {
@@ -273,6 +279,8 @@ export class ReaderFile {
     this.objectEdits = new Map();
     this.boxFonts.clear();
     this.pageFonts.clear();
+    this.headerFooters = null;
+    this.headerFooterHeld.clear();
     this.shownFields = null;
     this.places = null;
     this.names = new Map();

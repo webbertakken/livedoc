@@ -12,7 +12,6 @@ import {
   type GuardedBox,
   type GuardFailure,
 } from '../edit-guard';
-import type { PageName } from '../page-name';
 import { PageTextEntry } from '../text-box-entry';
 import type { PageBitmap, PdfEngineLog, TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
 import { BoxFaceRack } from './box-face-rack';
@@ -26,6 +25,16 @@ import { boxFaceNeeds, layTextEdit } from './text-edits';
 import { drawPage } from './draw-page';
 import { readPageText } from './read-text';
 import type { MarkFaceSource } from './typesetter';
+import {
+  HeaderFooter,
+  type HeaderFooterId,
+  type HeaderFooterPage,
+  type ShownHeaderFooter,
+} from '../header-footer';
+import { PageName } from '../page-name';
+import { PageOrder, type PagePlace } from '../page-order';
+import type { PageBoxSet } from '../page-boxes';
+import { layHeaderFootersOn, probesOf, type HeaderFootersShown } from './drawn-header-footers';
 
 /** A text box's edit as the live changes hold it, on its page. */
 export type TextBoxEdited = { readonly page: PageName; readonly edit: PageTextEntry };
@@ -42,6 +51,8 @@ export type TextRewritten =
       readonly faces: readonly string[];
       /** The pictures and shapes placed or deleted (objects.md "In the file"), and those whose page is gone. */
       readonly objects?: { readonly count: number; readonly lost: number };
+      /** The pages the header and footer sets were written on (document-tools.md "In the file"). */
+      readonly headerFooters?: { readonly pages: number };
     }
   | { readonly faceFailed: string }
   /** A page that failed a guard (editing-text.md "Guards"): its number from 1, and which guard. */
@@ -60,7 +71,48 @@ export type TextRewriteOptions = {
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
   /** The inserted pages' names by their object numbers (organising-pages.md "In the file"); none where none is. */
   readonly names?: ReadonlyMap<number, PageName>;
+  /** The header and footer sets standing, written on every page they stand on (document-tools.md "In the file"). */
+  readonly headerFooters?: HeaderFootersWrite;
 };
+
+/**
+ * The header and footer sets as a bake writes them: those standing, the file's own drawn without, and what numbers and
+ * frames the pages as they will stand: where each stands, and each page's turn and boxes set here.
+ */
+export type HeaderFootersWrite = {
+  readonly sets: readonly ShownHeaderFooter[];
+  readonly hidden: ReadonlySet<HeaderFooterId>;
+  readonly places: ReadonlyMap<PageName, PagePlace>;
+  readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
+  readonly boxes: ReadonlyMap<PageName, PageBoxSet>;
+};
+
+/**
+ * Sets each page's turn and boxes as the bake will write them, so a set is framed as the page will be shown, and
+ * answers each page's number among the pages that will stand, by its index in the file.
+ */
+function framePages(file: ReaderFile, write: HeaderFootersWrite): Map<number, HeaderFooterPage> {
+  const { p } = file;
+  const names = Array.from({ length: file.count }, (_, index) => file.pageName(index));
+  const held = new Set(names);
+  const stored = names.filter((name) => PageName.objectNumber(name) !== null);
+  const order = PageOrder.names(stored, write.places).filter((name) => held.has(name));
+  const numbers = new Map<number, HeaderFooterPage>();
+  names.forEach((name, index) => {
+    const at = order.indexOf(name);
+    if (at < 0) return;
+    numbers.set(index, { page: at + 1, pages: order.length });
+    const turn = write.turns.get(name);
+    const boxes = write.boxes.get(name);
+    if (turn === undefined && !boxes?.crop && !boxes?.media) return;
+    file.withPage(index, (page) => {
+      if (turn !== undefined) p.FPDFPage_SetRotation(page, turn / 90);
+      if (boxes?.media) p.FPDFPage_SetMediaBox(page, ...boxes.media);
+      if (boxes?.crop) p.FPDFPage_SetCropBox(page, ...boxes.crop);
+    });
+  });
+  return numbers;
+}
 
 /** How a runtime writes edited boxes into a file: null where the reader does not open the file. */
 export type TextRewrite = (
@@ -152,6 +204,7 @@ export async function rewriteTextBoxes(
     added = [],
     pictures = new Map(),
     names = new Map(),
+    headerFooters,
   }: TextRewriteOptions,
 ): Promise<TextRewritten | null> {
   const file = new ReaderFile(pdfium);
@@ -166,12 +219,25 @@ export async function rewriteTextBoxes(
       return index === undefined ? null : PageTextEntry.edit(index, edit);
     });
     const onPages = placed.filter((edit): edit is TextBoxEdit => edit !== null);
+    // document-tools.md "In the file": the sets framed and numbered as the pages will stand.
+    const numbers = headerFooters
+      ? framePages(file, headerFooters)
+      : new Map<number, HeaderFooterPage>();
+    const shown: HeaderFootersShown | null = headerFooters
+      ? {
+          sets: headerFooters.sets,
+          hidden: headerFooters.hidden,
+          numberOf: (index) => numbers.get(index) ?? null,
+          supply: null,
+        }
+      : null;
+    const asked = shown ? [...onPages, ...probesOf(file, shown)] : onPages;
     // Every face the boxes ask for is read before any is laid out, so each face is cut once, to every box's glyphs.
     const rack = new BoxFaceRack(faces, log);
-    let needs = boxFaceNeeds(file, onPages, rack);
+    let needs = boxFaceNeeds(file, asked, rack);
     while (needs.wanted.size > 0) {
       await rack.load(needs.wanted);
-      needs = boxFaceNeeds(file, onPages, rack);
+      needs = boxFaceNeeds(file, asked, rack);
     }
     const [failed] = rack.failed;
     if (failed) return { faceFailed: failed };
@@ -213,14 +279,40 @@ export async function rewriteTextBoxes(
       objects.length + added.length > 0
         ? { objects: { count: objectCount, lost: objectsLost } }
         : {};
-    if (count === 0 && objectCount === 0)
+    // document-tools.md "In the file": each page a set stands on, every page where a set of the file is taken out.
+    const framed = shown ? { ...shown, supply } : null;
+    const headerPages = framed
+      ? [...numbers.keys()].filter(
+          (index) =>
+            framed.hidden.size > 0 ||
+            framed.sets.some(({ set }) => HeaderFooter.standsOn(set, numbers.get(index)!)),
+        )
+      : [];
+    if (count === 0 && objectCount === 0 && headerPages.length === 0)
       return { bytes: stored, count, lost, faces: [], ...objectsWritten };
+    file.headerFooters = framed;
+    for (const index of headerPages) {
+      const laid = layHeaderFootersOn(file, framed!, index);
+      file.headerFooterHeld.set(
+        index,
+        laid.map(({ held: drawn }) => drawn),
+      );
+      if (laid.length === 0) continue;
+      const boxes = guarded.get(index) ?? [];
+      for (const { held: drawn, laidOut } of laid) boxes.push(guardedOf(laidOut, drawn));
+      guarded.set(index, boxes);
+    }
     file.textEdits = held;
     file.objectEdits = heldObjectEdits(objectsPlaced);
     file.addedObjects = heldObjectEdits(addedPlaced);
     file.objectPictures = pictures;
     const pages = [
-      ...new Set([...held.keys(), ...file.objectEdits.keys(), ...file.addedObjects.keys()]),
+      ...new Set([
+        ...held.keys(),
+        ...file.objectEdits.keys(),
+        ...file.addedObjects.keys(),
+        ...headerPages,
+      ]),
     ].sort((a, b) => a - b);
     // editing-text.md "Guards": each page as the engine draws it with its edits, before its regeneration.
     const before = new Map(
@@ -245,6 +337,7 @@ export async function rewriteTextBoxes(
       lost,
       faces: used,
       ...objectsWritten,
+      ...(headerFooters ? { headerFooters: { pages: headerPages.length } } : {}),
     };
   } finally {
     file.close();

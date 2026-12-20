@@ -14,7 +14,10 @@ import { PageOrder } from '../page-order';
 import { withPagesWritten } from './pages-written';
 import { PdfThreads } from '../threads';
 import { bakeChanges, type Written } from './bake';
-import type { TextRewrite } from './text-rewrite';
+import { HeaderFooter, type ShownHeaderFooter } from '../header-footer';
+import { readHeaderFooters } from './header-footers-file';
+import { openWriter } from './writer';
+import type { HeaderFootersWrite, TextRewrite } from './text-rewrite';
 import {
   loadTypesetter,
   markRunsOf,
@@ -136,8 +139,26 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     names = written.inserted.names;
     pagesInserted = written.inserted.count;
   }
+  // document-tools.md "In the file": the sets added or updated here drawn into their pages, the file's own updated or
+  // taken out drawn without; every set standing kept in the file.
+  const headerEntries = PdfLiveChanges.headerFooters(changes);
+  let headerFooters: HeaderFootersWrite | undefined;
+  let headerSets: ShownHeaderFooter[] | undefined;
+  if (headerEntries.size > 0) {
+    const own = await openWriter(base, inputs.password ?? null);
+    if (!own) return { ok: false, refusal: 'unreadable' };
+    const fileSets = readHeaderFooters(own).sets;
+    headerSets = HeaderFooter.shown(fileSets, headerEntries);
+    headerFooters = {
+      sets: HeaderFooter.shown(new Map(), headerEntries),
+      hidden: new Set([...headerEntries.keys()].filter((id) => fileSets.has(id))),
+      places,
+      turns,
+      boxes: PdfLiveChanges.pageBoxes(changes),
+    };
+  }
   let boxFaces: readonly string[] = [];
-  if (edits.length > 0 || objects.length > 0 || added.length > 0) {
+  if (edits.length > 0 || objects.length > 0 || added.length > 0 || headerFooters) {
     if (!inputs.rewrite) {
       log('[pdf] text-rewrite unavailable');
       return { ok: false, refusal: 'rewrite-unavailable' };
@@ -153,6 +174,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
         added,
         pictures,
         names,
+        ...(headerFooters ? { headerFooters } : {}),
       });
     } catch {
       // The reader did not start, or did not write the file: the edits are kept, the bake refused by name.
@@ -168,6 +190,10 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       return { ok: false, refusal: 'edit-guard', guard: { page, reason } };
     }
     boxFaces = rewritten.faces;
+    if (headerFooters)
+      log(
+        `[pdf] headers-written sets=${headerFooters.sets.length} pages=${rewritten.headerFooters?.pages ?? 0} removed=${headerFooters.hidden.size}`,
+      );
     log(
       `[pdf] text-rewrite count=${rewritten.count} lost=${rewritten.lost} ms=${Date.now() - started}`,
     );
@@ -194,6 +220,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       properties: PdfLiveChanges.properties(changes),
       initialView: PdfLiveChanges.initialView(changes),
       bookmarks: PdfLiveChanges.bookmarks(changes),
+      ...(headerSets ? { headerFooters: headerSets } : {}),
       names,
     },
     inputs.password ?? null,

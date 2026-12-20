@@ -96,6 +96,15 @@ top]` in points in its own space, and `turn` its turn then, which the content is
 - **The initial view set here** is the `document` root's entry `initialView`, `page`, `zoom`, `display` and `panel`
   each where set ([Document tools](document-tools.md#initial-view)) `(default)`; a part that is none of its values is
   read as unset.
+- **A header and footer set** is the `document` root's entry `headerFooter:<id>`, a set of the stored file by the id
+  it was written under or one added by a fresh id ([Document tools](document-tools.md#a-set)) `(default)`: `boxes`,
+  each of `headerLeft`, `headerCentre`, `headerRight`, `footerLeft`, `footerCentre` and `footerRight` its words where
+  it has any; `font`, `size`, `colour` (`#rrggbb`) and `underline` (`true`, else absent); `margins`, `[top, bottom,
+left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `odd` or `even`; `date`, the day it was
+  added or last updated as `yyyy-mm-dd`, and `dateFormat`; `name` and `title` as they stood then; and `added`, when it
+  was first added in milliseconds, which orders the sets. A set of the stored file taken out is `{ removed: true }`.
+  An entry with words past `PDF_HEADER_MAX_CHARS`, no box with words, a look or margin outside its limits, or
+  malformed is read as none.
 - **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object
   number or one added by a fresh id ([Document tools](document-tools.md#changing-bookmarks)) `(default)`.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or

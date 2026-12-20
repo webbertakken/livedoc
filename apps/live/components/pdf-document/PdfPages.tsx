@@ -99,6 +99,7 @@ export function PdfPages({
   editing = false,
   textEdits = null,
   objectEdits = null,
+  everyDrawn = 0,
   linkEdits = NO_LINK_EDITS,
   linking = null,
   cropping = null,
@@ -165,6 +166,8 @@ export function PdfPages({
   // The pictures and shapes placed and deleted, drawn in every mode; reached with the Object tool in Editing
   // (objects.md "Selecting").
   objectEdits?: PdfObjectEdits | null;
+  // How many times every page was drawn again: the header and footer sets changed (document-tools.md "A set").
+  everyDrawn?: number;
   // The links added in Editing, by page index, and the file's deleted (objects.md "Links").
   linkEdits?: PdfLinkEdits;
   // The Link tool, and where its rectangles and presses go; null where it is not offered.
@@ -315,6 +318,7 @@ export function PdfPages({
                   editing={editing}
                   textEdits={textEdits}
                   objectEdits={objectEdits}
+                  everyDrawn={everyDrawn}
                   addedLinks={linkEdits.added.get(box.index)}
                   removedLinks={linkEdits.removed}
                   linking={linking}

@@ -44,6 +44,9 @@ import {
   DOCUMENT_PROPERTIES,
   INSERT_BOOKMARK,
   INSERT_BOOKMARKS_FROM_HEADINGS,
+  INSERT_HEADER_FOOTER_ADD,
+  INSERT_HEADER_FOOTER_REMOVE,
+  INSERT_HEADER_FOOTER_UPDATE,
   PAGES_EXTRACT,
   PAGES_SPLIT,
   COMBINE_FILES,
@@ -329,6 +332,10 @@ describe("a PDF document's menus and toolbar", () => {
     INSERT_BOOKMARK,
     // usePdfBookmarksFromHeadings.ts: Insert > Bookmarks from headings (document-tools.md).
     INSERT_BOOKMARKS_FROM_HEADINGS,
+    // usePdfHeaderFooters.ts: Insert > Header and footer (document-tools.md "Headers and footers").
+    INSERT_HEADER_FOOTER_ADD,
+    INSERT_HEADER_FOOTER_UPDATE,
+    INSERT_HEADER_FOOTER_REMOVE,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").

@@ -29,6 +29,8 @@ import { PageName } from '../page-name';
 import { readPageBoxes, setCropBox, setMediaBox, sheetOf, whiteMarginsOf } from './page-boxes-read';
 import type { HeldTextEdit } from './drawn-text-edits';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
+import type { ShownHeaderFooter } from '../header-footer';
+import { headerFooterFacesWanted, type HeaderFootersShown } from './drawn-header-footers';
 import type { BoxFaceRack } from './box-face-rack';
 import type { EmbeddedFiles } from '../embedded-file';
 import type { PageField } from '../file-field';
@@ -266,6 +268,38 @@ export class PdfReader {
   /** The face files the edits' characters ask for that are not read yet; none without faces. */
   boxFacesWanted(edits: readonly TextBoxEdit[]): ReadonlySet<string> {
     return this.faces ? boxFaceNeeds(this.file, edits, this.faces).wanted : new Set();
+  }
+
+  /**
+   * The header and footer sets drawn into its pages from now on (document-tools.md "A set"), each page numbered by
+   * its place among the pages shown; the file's own sets `hidden` drawn without. Laid out as each page is drawn.
+   */
+  showHeaderFooters(sets: readonly ShownHeaderFooter[], hidden: ReadonlySet<string>): void {
+    this.file.headerFooters =
+      sets.length > 0 || hidden.size > 0 ? this.#headerFooters(sets, hidden) : null;
+    this.file.headerFooterHeld.clear();
+  }
+
+  /** The face files the sets' characters ask for that are not read yet; none without faces. */
+  headerFooterFacesWanted(sets: readonly ShownHeaderFooter[]): ReadonlySet<string> {
+    if (!this.faces || sets.length === 0) return new Set();
+    return headerFooterFacesWanted(this.file, this.#headerFooters(sets, new Set()), this.faces);
+  }
+
+  #headerFooters(
+    sets: readonly ShownHeaderFooter[],
+    hidden: ReadonlySet<string>,
+  ): HeaderFootersShown {
+    const { file } = this;
+    return {
+      sets,
+      hidden,
+      numberOf: (index) =>
+        Number.isInteger(index) && index >= 0 && index < file.count
+          ? { page: index + 1, pages: file.count }
+          : null,
+      supply: this.faces ? { rack: this.faces } : null,
+    };
   }
 
   /**

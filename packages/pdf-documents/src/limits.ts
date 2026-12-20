@@ -542,3 +542,23 @@ export const PDF_PAGE_LABEL_MAX_PREFIX_CHARS = 64;
  * past any book's pages. `(default)`; safe range 9,999 to 999,999, below the reader's roman numerals' wrap of a million.
  */
 export const PDF_PAGE_LABEL_MAX_START = 99_999;
+
+/** (default) The most characters one header or footer box holds (document-tools.md "A set"). Safe range: 100 to 2,000. */
+export const PDF_HEADER_MAX_CHARS = 500;
+/** (default) The header and footer sets one document holds (document-tools.md "A set"); past it Add is refused, each
+ *  set being drawn into every page it stands on. Safe range: 5 to 50. */
+export const PDF_HEADER_SETS_MAX = 20;
+/** (default) A set's smallest size, in points (document-tools.md "A set"). Safe range: 1 to 6. */
+export const PDF_HEADER_MIN_SIZE_PT = 4;
+/** (default) A set's largest size, in points. Safe range: 36 to PDF_TEXT_RUN_SIZE_MAX_PT. */
+export const PDF_HEADER_MAX_SIZE_PT = 72;
+/** (default) A new set's size, in points: Acrobat's own. Safe range: PDF_HEADER_MIN_SIZE_PT to 14. */
+export const PDF_HEADER_DEFAULT_SIZE_PT = 8;
+/** (default) A set's largest margin, in points: 5 inches. Safe range: 72 to 720. */
+export const PDF_HEADER_MAX_MARGIN_PT = 360;
+/** (default) A new set's top margin, in points: half an inch, Acrobat's own. Safe range: 0 to PDF_HEADER_MAX_MARGIN_PT. */
+export const PDF_HEADER_DEFAULT_TOP_PT = 36;
+/** (default) A new set's bottom margin, in points: half an inch, Acrobat's own. Safe range: as the top's. */
+export const PDF_HEADER_DEFAULT_BOTTOM_PT = 36;
+/** (default) A new set's left and right margins, in points: an inch, Acrobat's own. Safe range: as the top's. */
+export const PDF_HEADER_DEFAULT_SIDE_PT = 72;

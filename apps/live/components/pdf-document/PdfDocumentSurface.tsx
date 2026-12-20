@@ -32,6 +32,7 @@ import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentPrope
 import { usePdfInitialView } from '@/lib/pdf-document/usePdfInitialView';
 import { usePdfBookmarkChanging } from '@/lib/pdf-document/usePdfBookmarkChanging';
 import { usePdfBookmarksFromHeadings } from '@/lib/pdf-document/usePdfBookmarksFromHeadings';
+import { usePdfHeaderFooters, withEveryPage } from '@/lib/pdf-document/usePdfHeaderFooters';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
@@ -150,6 +151,7 @@ import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
 import { PdfHeadingsDialog } from './PdfHeadingsDialog';
+import { PdfHeaderFooterDialogs } from './PdfHeaderFooterDialogs';
 import { PdfPropertiesDialog } from './PdfPropertiesDialog';
 import { CertificateSignatureDialog } from './CertificateSignatureDialog';
 import { TimeStampDialog } from './TimeStampDialog';
@@ -523,6 +525,8 @@ export function PdfDocumentSurface({
   });
   // "Making bookmarks from headings": Insert > Bookmarks from headings.
   const headings = usePdfBookmarksFromHeadings({ ready, editing: organising, revealOutline });
+  // "Headers and footers": Insert > Header and footer.
+  const headerFooters = usePdfHeaderFooters({ ready, editing: organising, documentName });
   const replace = usePdfReplace({ find, source: replaceSource, edits: textEdits });
   // "Making a mark": the tool in hand, and the text marks it makes.
   // "A mark as it is made": this person's Drawing stroke sent as it grows, and the others' drawn.
@@ -550,6 +554,11 @@ export function PdfDocumentSurface({
       },
       ...{ readPicture: readStampPicture, documentName, onProblem: setProblem },
     },
+  );
+  // What each page was drawn again for: its objects and text, and every set of headers and footers.
+  const drawings = useMemo(
+    () => withEveryPage(objects.drawings, pages?.length ?? 0, headerFooters.drawn),
+    [objects.drawings, pages, headerFooters.drawn],
   );
   // marks.md "Stamps": the person's stamp identity, kept in their preferences.
   const stampIdentity = usePdfStampIdentity({ ownerId });
@@ -837,7 +846,12 @@ export function PdfDocumentSurface({
     text: textActions,
     lines: tools.lineActions,
     properties: markProperties.actions,
-    documentTools: { ...documentProperties.actions, ...bookmarks.actions, ...headings.actions },
+    documentTools: {
+      ...documentProperties.actions,
+      ...bookmarks.actions,
+      ...headings.actions,
+      ...headerFooters.actions,
+    },
     turns: markTurns,
     threads: threads.actions,
     filters: commentFilters.actions,
@@ -975,7 +989,7 @@ export function PdfDocumentSurface({
                       page={viewer.page}
                       engine={ready.engine}
                       drawer={layerView.drawer ?? ready.drawer}
-                      drawings={objects.drawings}
+                      drawings={drawings}
                       marks={marks}
                       onGoTo={jump}
                       onFollow={links.follow}
@@ -1063,6 +1077,7 @@ export function PdfDocumentSurface({
                     editing={mode === 'editing'}
                     textEdits={textEdits}
                     objectEdits={objects.edits}
+                    everyDrawn={headerFooters.drawn}
                     linkEdits={objects.linkEdits}
                     linking={objects.linking}
                     cropping={pageOrganising.crops.cropping}
@@ -1072,7 +1087,7 @@ export function PdfDocumentSurface({
                       tabId={tabId}
                       pages={ready.pages}
                       drawer={layerView.drawer ?? ready.drawer}
-                      drawings={objects.drawings}
+                      drawings={drawings}
                       marks={marks}
                       organise={pageOrganising.organise}
                       actions={pageActions}
@@ -1154,6 +1169,12 @@ export function PdfDocumentSurface({
       <TimeStampDialog stamping={timeStamping.stamping} />
       <PdfPropertiesDialog properties={documentProperties} pages={pages ?? NO_PAGES} />
       <PdfHeadingsDialog headings={headings} pages={pages ?? NO_PAGES} />
+      <PdfHeaderFooterDialogs
+        headerFooters={headerFooters}
+        engine={ready?.engine ?? null}
+        pages={pages ?? NO_PAGES}
+        page={viewer.page}
+      />
       <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-bookmark-said="">
         {bookmarks.said}
       </p>

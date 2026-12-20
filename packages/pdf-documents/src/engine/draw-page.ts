@@ -11,6 +11,7 @@ import { PDF_MAX_PAGE_PIXELS } from '../limits';
 import { idOf } from './read-marks';
 import { clampSide, type ReaderFile } from './reader-file';
 import { applyPageEdits } from './drawn-object-edits';
+import { layHeaderFooters } from './drawn-header-footers';
 
 // FPDFBitmap_BGRA; FPDF_ANNOT draws the file's own marks, FPDF_REVERSE_BYTE_ORDER answers RGBA.
 const BITMAP_BGRA = 4;
@@ -174,6 +175,7 @@ export function drawPage(
   turns: PageTurns = 0,
 ): PageBitmap | null {
   const { p } = file;
+  layHeaderFooters(file, index);
   return file.withFormPage(index, (page, form) => {
     const pageWidth = clampSide(p.FPDF_GetPageWidthF(page));
     const pageHeight = clampSide(p.FPDF_GetPageHeightF(page));
@@ -206,6 +208,7 @@ export function drawTile(
   rect: TileRect,
 ): PageBitmap | null {
   const { p } = file;
+  layHeaderFooters(file, index);
   return file.withFormPage(index, (page, form) => {
     const view = turnedView(
       clampSide(p.FPDF_GetPageWidthF(page)),
