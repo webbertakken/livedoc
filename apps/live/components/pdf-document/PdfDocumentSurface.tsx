@@ -57,6 +57,7 @@ import { usePdfTextGrouping } from '@/lib/pdf-document/usePdfTextGrouping';
 import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { usePdfFieldBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
+import { usePdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrder';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
 import { usePdfPagesOut } from '@/lib/pdf-document/usePdfPagesOut';
@@ -846,10 +847,19 @@ export function PdfDocumentSurface({
     fileFields: fields.listing.read.fields,
     pageInView: viewer.page,
   });
-  // building-fields.md "Tab order and calculation order": By hand, from the Fields panel while building.
+  // building-fields.md "Tab order and calculation order": By hand and the calculation order, from the Fields panel
+  // while building.
+  const calculation = usePdfCalculationOrder({
+    engine: ready?.engine ?? null,
+    doc: ready?.binding.doc ?? null,
+    building: fieldBuilding.building !== null,
+    pages: ready?.pages ?? NO_PAGES,
+    fields: fields.listing.read.fields,
+    write: fieldBuilding.write,
+  });
   const fieldsListing = useMemo(
-    () => ({ ...fields.listing, reorder: fieldBuilding.reorder }),
-    [fields.listing, fieldBuilding.reorder],
+    () => ({ ...fields.listing, reorder: fieldBuilding.reorder, calculation }),
+    [fields.listing, fieldBuilding.reorder, calculation],
   );
   // building-fields.md "Arranging fields": Copy and paste of the fields built selected, in Editing.
   const fieldClipboard = usePdfFieldClipboard({

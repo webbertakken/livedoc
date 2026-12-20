@@ -104,3 +104,63 @@ describe('the bake', () => {
     expect(fields.find((field) => field.name === 'total')!.readOnly).toBe(true);
   });
 });
+
+// building-fields.md "Tab order and calculation order": the calculated fields in the order they calculate; an order
+// set first, the values shown reckoned again in it, and a bake writing it as the form's CO.
+describe('the calculation order', () => {
+  const setOrder = async (order: readonly string[] | null) => {
+    const result = await engine.open(scriptedPdf());
+    if (!result.ok) throw new Error('the fixture did not open');
+    const names = result.pages.map(({ name }) => name);
+    await engine.arrangePages(names, {}, { calculationOrder: order });
+    return names;
+  };
+
+  it('lists the file’s own calculated fields in its order', async () => {
+    await opened();
+    logged.length = 0;
+    const order = await engine.calculationOrder();
+    expect(order.map(({ name }) => name)).toEqual(['double', 'total', 'broken']);
+    expect(order[1]!.calculation).toEqual({ kind: 'simple', fn: 'PRD', fields: ['qty', 'price'] });
+    expect(logged).toContain('[pdf] calculation-order count=3 set=no');
+  });
+
+  it('puts an order set first and reckons the values shown again in it', async () => {
+    await setOrder(null);
+    await engine.showFieldValues([value('qty', '3')]);
+    expect(valueOf(await engine.fields(0), 'double')).toBe('50');
+    await setOrder(['total', 'double']);
+    await engine.showFieldValues([value('qty', '3')]);
+    expect(valueOf(await engine.fields(0), 'double')).toBe('75');
+    expect((await engine.calculationOrder()).map(({ name }) => name)).toEqual([
+      'total',
+      'double',
+      'broken',
+    ]);
+  });
+
+  it('reckons the values shown again when only the order changes', async () => {
+    const names = await setOrder(null);
+    await engine.showFieldValues([value('qty', '3')]);
+    expect(valueOf(await engine.fields(0), 'double')).toBe('50');
+    await engine.arrangePages(names, {}, { calculationOrder: ['total', 'double'] });
+    expect(valueOf(await engine.fields(0), 'double')).toBe('75');
+  });
+
+  it('is written by a bake as the form’s CO', async () => {
+    await opened();
+    const doc = PdfLiveChanges.load();
+    PdfChange.apply(doc, PdfChange.setCalculationOrder(null, ['total', 'double'])!);
+    logged.length = 0;
+    const baked = await engine.bake(PdfLiveChanges.encode(doc));
+    if (!baked.ok) throw new Error(baked.refusal);
+    expect(logged).toContain('[pdf] calculation-order-written count=3');
+    const reopened = await engine.open(baked.bytes);
+    if (!reopened.ok) throw new Error('the bake did not open');
+    expect((await engine.calculationOrder()).map(({ name }) => name)).toEqual([
+      'total',
+      'double',
+      'broken',
+    ]);
+  });
+});

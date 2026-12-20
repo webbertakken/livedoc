@@ -7,8 +7,10 @@
 // the live changes are read and bound again, the pages staying as drawn. A stored file replaced is opened in place,
 // and what the room had not confirmed is made again on it ("A change carried across a replacement").
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
 import {
+  CALCULATION_ORDER_ENTRY,
   PageBoxes,
   PageContent,
   PdfLiveChanges,
@@ -271,6 +273,7 @@ export function usePdfDocument(
       // building-fields.md "The field tools": the fields built the file shown holds, as one text.
       let builtShown = '[]';
       let tabsShown = '[]';
+      let calculationShown = 'null';
       // A file with no form has one once a field is built.
       const formWith = (built: number) =>
         built > 0 && opened.document.form === 'none' ? ('fields' as const) : opened.document.form;
@@ -333,10 +336,13 @@ export function usePdfDocument(
           // building-fields.md "Tab order and calculation order": each page's tab order set, the fields read in it.
           const tabs = PdfLiveChanges.pageTabs(doc);
           const tabbed = JSON.stringify([...tabs]);
+          const calculationOrder = PdfLiveChanges.calculationOrder(doc);
+          const calculated = JSON.stringify(calculationOrder);
           const same =
             contents === contentsShown &&
             built === builtShown &&
             tabbed === tabsShown &&
+            calculated === calculationShown &&
             wanted.length === pages.length &&
             wanted.every(
               (name, at) =>
@@ -358,7 +364,7 @@ export function usePdfDocument(
           const now = await client.arrangePages(
             wanted,
             { turns, sheets, crops },
-            { inserted, replaced, builtFields, tabs },
+            { inserted, replaced, builtFields, tabs, calculationOrder },
             files.size > 0 ? files : undefined,
           );
           for (const key of files.keys()) filesHanded.add(key);
@@ -373,6 +379,7 @@ export function usePdfDocument(
           contentsShown = contents;
           builtShown = built;
           tabsShown = tabbed;
+          calculationShown = calculated;
           // Each page is drawn again where it now stands: a draw asked before the move would show another page.
           drawer = pdfPageDrawer(client);
           const form = formWith(builtFields.size);
@@ -400,9 +407,15 @@ export function usePdfDocument(
         binding = bound;
         const pagesRoot = bound.doc.getMap('pages');
         const fieldsRoot = bound.doc.getMap('fields');
+        const documentRoot = bound.doc.getMap('document');
         const rearrange = () => void arrangeFor(bound.doc);
+        // building-fields.md "Tab order and calculation order": the calculation order set, of the document root.
+        const reordered = (event: Y.YMapEvent<unknown>) => {
+          if (event.keysChanged.has(CALCULATION_ORDER_ENTRY)) rearrange();
+        };
         pagesRoot.observeDeep(rearrange);
         fieldsRoot.observeDeep(rearrange);
+        documentRoot.observe(reordered);
         const steps = pdfUndo(bound.doc);
         undo = steps;
         const offRefused = bound.onRefused((refusal) => {
@@ -418,6 +431,7 @@ export function usePdfDocument(
           offMoved();
           pagesRoot.unobserveDeep(rearrange);
           fieldsRoot.unobserveDeep(rearrange);
+          documentRoot.unobserve(reordered);
         };
         current = {
           phase: 'ready',

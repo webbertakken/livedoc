@@ -748,3 +748,67 @@ test('a page’s tab order is set and shown', async ({ page, pageErrors }) => {
   expect((await downloadedPdf(page)).toString('latin1')).not.toMatch(/\/Tabs\s*\/R/);
   expectNoPageErrors(pageErrors);
 });
+
+// The calculation order (building-fields.md "Tab order and calculation order"): Text 2 sums Text 3, which sums Text 1,
+// built in that order, so Text 2 reads a field calculated later and is flagged; More ▸ Calculation order moves Text 3
+// up, the flag goes, and Text 2 follows the value filled; the download carries the order.
+test('the calculation order is listed and set', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Order.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  for (const top of [300, 360, 420]) {
+    await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+    await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + top * perPoint);
+  }
+  await page.keyboard.press('Escape');
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  const sums = async (field: string, of: string) => {
+    await page.getByRole('button', { name: `Text field: ${field}` }).dblclick();
+    await panel.getByRole('tab', { name: 'Calculate' }).click();
+    await panel.getByLabel('Calculation').selectOption('SUM');
+    await panel.getByLabel(of, { exact: true }).check();
+  };
+  await sums('Text 2', 'Text 3');
+  await sums('Text 3', 'Text 1');
+
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Fields' })
+    .click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Calculation order/ }).click();
+  const order = page.getByRole('list', { name: 'Calculation order' });
+  await expect(order.getByRole('listitem')).toHaveCount(2);
+  await expect(order.getByText("Reads 'Text 3', calculated later.")).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-calculation-order.png'),
+    animations: 'disabled',
+  });
+  await page.getByRole('button', { name: 'Move Text 3 up' }).click();
+  await expect(order.getByText("Reads 'Text 3', calculated later.")).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Move Text 3 up' })).toBeDisabled();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-calculation-order-set.png'),
+    animations: 'disabled',
+  });
+
+  await chooseMode(page, 'Reviewing');
+  const amount = page.getByRole('textbox', { name: 'Text 1', exact: true });
+  await amount.click();
+  await amount.fill('5');
+  await amount.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Text 2', exact: true })).toHaveValue('5');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\/CO \[/);
+  expectNoPageErrors(pageErrors);
+});

@@ -17,6 +17,7 @@ import { usePdfRememberedEntries } from './usePdfRememberedEntries';
 import { usePdfFieldTabbing } from './usePdfFieldTabbing';
 import { usePdfFormFields, type PdfFormFields, type PdfFormFieldsRead } from './usePdfFormFields';
 import type { PdfDocumentOpen } from './usePdfDocument';
+import type { PdfCalculationOrder } from './usePdfCalculationOrder';
 import type { PdfFieldsReorder } from './usePdfFieldTabOrder';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
@@ -28,6 +29,8 @@ export type PdfFieldsListing = {
   readonly onGo: (row: PdfFieldsPanelRow) => void;
   /** While fields are built, a field moved in its page's tab order by hand (usePdfFieldTabOrder.ts). */
   readonly reorder?: PdfFieldsReorder | null;
+  /** While fields are built, the calculation order (usePdfCalculationOrder.ts). */
+  readonly calculation?: PdfCalculationOrder | null;
 };
 
 const NONE_FILLED: ReadonlyMap<string, FieldValue> = new Map();

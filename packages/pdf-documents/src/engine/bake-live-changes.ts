@@ -44,8 +44,14 @@ export type LiveBakeInputs = {
   readonly pictures: ReadonlyMap<string, Uint8Array>;
   /** The mark faces' files; with none, a bake whose marks need a face is refused. */
   readonly faces: MarkFaceSource | null;
-  /** The form's reckoning over the values filled; none for a form that calculates and formats nothing. */
-  readonly reckon?: (values: readonly FieldValue[]) => Promise<FieldReckoning>;
+  /**
+   * The form's reckoning over the values filled, in the calculation order set where one is (building-fields.md "Tab
+   * order and calculation order"); none for a form that calculates and formats nothing.
+   */
+  readonly reckon?: (
+    values: readonly FieldValue[],
+    calculationOrder: readonly string[] | null,
+  ) => Promise<FieldReckoning>;
   readonly password?: string | null;
   readonly log?: PdfEngineLog;
   readonly write?: typeof bakeChanges;
@@ -251,7 +257,9 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   }
   // fields.md "Formats and calculations": the calculations reckoned over the values filled, each value written in
   // its field's format.
-  const reckoning = inputs.reckon ? await inputs.reckon(fieldValues) : null;
+  const reckoning = inputs.reckon
+    ? await inputs.reckon(fieldValues, PdfLiveChanges.calculationOrder(changes))
+    : null;
   const baked = await write(
     base,
     {
@@ -273,6 +281,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       embeddedFiles: PdfLiveChanges.embeddedFiles(changes),
       builtFields: PdfLiveChanges.builtFields(changes),
       tabs: PdfLiveChanges.pageTabs(changes),
+      calculationOrder: PdfLiveChanges.calculationOrder(changes),
       ...(headerSets
         ? { headerFooters: headerSets, watermarks: watermarkSets, backgrounds: backgroundSets }
         : {}),
@@ -298,6 +307,8 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     const { count, lost } = baked.builtFieldsWritten;
     log(`[pdf] built-fields-written count=${count} lost=${lost}`);
   }
+  if (baked.calculationOrderWritten !== null)
+    log(`[pdf] calculation-order-written count=${baked.calculationOrderWritten}`);
   if (baked.embeddedFilesWritten) {
     const { added, renamed, removed, lost } = baked.embeddedFilesWritten;
     log(

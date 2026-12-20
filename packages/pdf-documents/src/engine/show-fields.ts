@@ -5,6 +5,7 @@
 // ("Formats and calculations"). The stored file is never touched: only the reader's copy in memory changes, and a bake
 // writes from the stored bytes.
 import { calculateAll, FieldBehaviour, type CalculationSkipped } from '../field-scripts';
+import { FieldCalculationOrder, type CalculationOrderAsked } from '../field-calculation-order';
 import type { FieldValue } from '../field-value';
 import type { PdfFieldType } from '../file-field';
 import { PDF_MAX_FIELDS } from '../limits';
@@ -212,15 +213,16 @@ const asTexts = (value: Value): readonly string[] => (typeof value === 'string' 
 
 /**
  * The form's calculations over the values given, every other field as stored (fields.md "Formats and
- * calculations"), in `order` (the file's calculation order, by full name) where it gives one, else the fields' order.
+ * calculations"), in `order`, the order asked by full name (building-fields.md "Tab order and calculation order"),
+ * else the fields' order.
  */
 function reckonOver(
   fields: ReadonlyMap<string, Indexed>,
   current: (name: string, field: Indexed) => Value,
-  order: readonly string[] | null,
+  order: CalculationOrderAsked | null,
 ) {
   const values = new Map([...fields].map(([name, field]) => [name, asTexts(current(name, field))]));
-  const named = order ?? [...fields.keys()];
+  const named = FieldCalculationOrder.resolve(order, [...fields.keys()]);
   const calculated = named.flatMap((name) => {
     const calculation = fields.get(name)?.behaviour.calculation;
     return calculation ? [{ name, calculation }] : [];
@@ -236,7 +238,7 @@ function reckonOver(
 export function showFieldValues(
   file: ReaderFile,
   values: readonly FieldValue[],
-  order: readonly string[] | null = null,
+  order: CalculationOrderAsked | null = null,
 ): FieldsShown {
   const held = shownOf(file);
   if (!held) return { refused: values.length, skipped: [], read: null };
@@ -291,7 +293,7 @@ export function showFieldValues(
 export function reckonFieldValues(
   file: ReaderFile,
   values: readonly FieldValue[],
-  order: readonly string[] | null = null,
+  order: CalculationOrderAsked | null = null,
 ): {
   reckoned: ReadonlyMap<string, string>;
   skipped: readonly CalculationSkipped[];

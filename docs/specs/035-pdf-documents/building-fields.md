@@ -2,8 +2,8 @@
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
-its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others; copies,
-guides and orders follow.
+its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others, copied and
+pasted, with smart guides; the tab order and the calculation order are set. Detecting fields follows.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -302,8 +302,8 @@ A selected field's properties show in the side panel, in tabs:
 
 - **Tab order**: the Fields panel lists fields in order; move a row up or down to reorder, or choose **Order by
   rows**, **Order by columns** or **Order by structure** for the page. ⇧N shows each field's number on the page.
-- **Calculation order**: Fields panel > More > Calculation order lists calculated fields; drag to reorder. A formula
-  that reads a field calculated later in the order is flagged.
+- **Calculation order**: Fields panel > More > Calculation order lists calculated fields; move a row up or down to
+  reorder. A calculation that reads a field calculated later in the order is flagged.
 - Both are the file's own entries, read and written.
 - **Order by** `(default)`: while building, Format > Tab order ▸ **Order by rows**, **Order by columns** or **Order
   by structure** sets the tab order of the page the selection is on, else of the page in view, one step of undo.
@@ -321,6 +321,23 @@ A selected field's properties show in the side panel, in tabs:
   in the order the page declares them; a field renamed is such a place. No Order by item is checked.
 - A bake writes an order by hand as the page's widgets in its order, every other annotation where it stood, and
   takes the page's `Tabs` away, so every reader reads them in the order declared.
+- **The calculation order's list** `(default)`: while building, the Fields panel's head shows **More** ▸
+  **Calculation order**, which turns the panel to every calculated field, the file's and those built here, in the
+  order they calculate, each row its field's name; **All fields** turns it back. With none calculated it says
+  "No field is calculated yet. Give a text field a calculation in its properties."
+- Each row shows **Move up** and **Move down**, and ⌥↑ and ⌥↓ on a focused row do the same: each is one step of
+  undo, dimmed at the first or last row.
+- A row whose calculation reads a field calculated later in the order, or under such a field's name, says "Reads
+  'Subtotal', calculated later.", naming the first such field; the reader still runs it, from the value that field
+  then holds.
+- **The order set** `(default)` is the `document` root's entry `calculationOrder`, `order`, every calculated field's
+  full name in the order the list shows once moved: a live change every reader reads at once, the values shown
+  reckoned again in it.
+- A field calculated that the order set does not name, built or renamed since, follows those it names, in the order
+  it would otherwise take: the file's own order, then the fields built here as they were built; where the file gives
+  no order, the form's order, the fields built among it. A name the order holds that is no field calculated now is
+  passed over.
+- A bake writes the order set as the form's `CO`, in the order the list shows, so every reader calculates in it.
 - **Show tab order** `(default)`: Format > Tab order ▸ Show tab order, and ⇧N, show each place's number in its page's
   tab order at its box's top right while building, from 1 on each page; again hides them. They are the eye's: the
   Fields panel says the order to a screen reader.
@@ -443,7 +460,11 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `[pdf] built-fields-clipped count=<n> cut=<yes|no>` for fields copied or cut, `[pdf] built-fields-copy-failed` where the clipboard
   refuses them, and
   `[pdf] built-fields-pasted page=<n> count=<n>` or `[pdf] built-fields-paste-refused reason=<mode|failed>` for a
-  paste, `[pdf] tab-order-set by=<rows|columns|structure> page=<n>` and `[pdf] tab-order-shown state=<on|off>`. The
+  paste, `[pdf] tab-order-set by=<rows|columns|structure> page=<n>` and `[pdf] tab-order-shown state=<on|off>`,
+  `[pdf] calculation-order-set count=<n>` for an order moved, the engine's
+  `[pdf] calculation-order count=<n> set=<yes|no>` each time the list is read (`[pdf] calculation-order-failed`
+  where it cannot be), and the bake's
+  `[pdf] calculation-order-written count=<n>`. The
   properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;

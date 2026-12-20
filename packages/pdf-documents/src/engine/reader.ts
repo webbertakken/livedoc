@@ -3,6 +3,7 @@
 // everything it answers is typed and bounded on the way out. No script runtime is built into the engine, so no
 // script of a file can run.
 import type { HeadingsRead } from '../bookmark-headings';
+import type { CalculationOrderAsked } from '../field-calculation-order';
 import type {
   EmbeddedFileRead,
   FileMark,
@@ -370,18 +371,18 @@ export class PdfReader {
   }
 
   /**
-   * Shows the values filled in the form its pages are drawn with, its calculations run in `order` (the file's
-   * calculation order, where it gives one).
+   * Shows the values filled in the form its pages are drawn with, its calculations run in `order` (the order asked,
+   * where the file gives one or one is set; else the form's).
    */
   showFieldValues(
     values: readonly FieldValue[],
-    order: readonly string[] | null = null,
+    order: CalculationOrderAsked | null = null,
   ): FieldsShown {
     return showFieldValues(this.file, values, order);
   }
 
   /** What the form's calculations come to over the values given, nothing drawn; with each field's behaviour. */
-  reckonFieldValues(values: readonly FieldValue[], order: readonly string[] | null = null) {
+  reckonFieldValues(values: readonly FieldValue[], order: CalculationOrderAsked | null = null) {
     return reckonFieldValues(this.file, values, order);
   }
 

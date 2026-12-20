@@ -2055,13 +2055,14 @@ export const PDF_OBJECTS_PASTED = chart(
   'Copied pictures, shapes, text boxes and fields pasted onto a PDF page in Editing, or copied marks pasted.',
   { types: ['ObjectsPasted', 'MarksPasted', 'TextBoxesPasted', 'FieldsPasted'], rising: 'good' },
 );
-// building-fields.md "Tab order and calculation order": a page's tab order set while fields are built.
+// building-fields.md "Tab order and calculation order": a page's tab order, or the calculation order, set while
+// fields are built.
 export const PDF_FIELDS_REORDERED = chart(
   'Pdf',
   'Reordered',
   'PDF Fields Reordered',
-  "A page's tab order set while fields are built on a PDF, in Editing.",
-  { types: ['TabOrder'], rising: 'neutral' },
+  "A page's tab order, or the form's calculation order, set while fields are built on a PDF, in Editing.",
+  { types: ['TabOrder', 'CalculationOrder'], rising: 'neutral' },
 );
 export const PDF_OBJECTS_DUPLICATED = chart(
   'Pdf',

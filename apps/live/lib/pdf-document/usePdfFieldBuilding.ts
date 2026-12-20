@@ -20,6 +20,7 @@ import {
   type PageField,
   type PageInfo,
   type PageName,
+  type PdfChange,
 } from '@livedoc/pdf-documents';
 import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import { debugLog } from '@/lib/debug-log';
@@ -145,6 +146,8 @@ export function usePdfFieldBuilding({
   clip: PdfFieldClipTarget;
   // A field moved in its page's tab order by hand, from the Fields panel; null while not building.
   reorder: PdfFieldsReorder | null;
+  // A change written as one step on a page: the calculation order moved (usePdfCalculationOrder.ts).
+  write: (page: PageName, at: number, changes: readonly PdfChange[]) => boolean;
   actions: OfficeActions;
   choices: OfficeChoices;
   onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
@@ -455,6 +458,7 @@ export function usePdfFieldBuilding({
     across: spread.across,
     clip,
     reorder: tabOrder.reorder,
+    write,
     actions,
     choices: control.choices,
     onKey,

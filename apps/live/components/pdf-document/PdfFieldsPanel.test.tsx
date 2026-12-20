@@ -5,6 +5,8 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FieldBehaviour, type FieldValue, type PageField } from '@livedoc/pdf-documents';
+import type { PdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrder';
+import { CALCULATION_ORDER_COPY } from './PdfCalculationOrderList';
 import { FIELDS_COPY, PdfFieldsPanel } from './PdfFieldsPanel';
 
 const field = (name: string, rest: Partial<PageField> = {}): PageField => ({
@@ -136,5 +138,75 @@ describe('the Fields panel while fields are built', () => {
       <PdfFieldsPanel read={{ fields: PAGES, failed: false }} filled={new Map()} onGo={vi.fn()} />,
     );
     expect(view.queryByRole('button', { name: FIELDS_COPY.moveUp('Your name') })).toBeNull();
+  });
+});
+
+// building-fields.md "Tab order and calculation order": The calculation order's list.
+describe('the Fields panel’s calculation order', () => {
+  const order = (over: Partial<PdfCalculationOrder> = {}): PdfCalculationOrder => ({
+    open: false,
+    setOpen: vi.fn(),
+    rows: null,
+    can: vi.fn((name: string, way: 'up' | 'down') => !(name === 'town' && way === 'up')),
+    move: vi.fn(),
+    ...over,
+  });
+  const draw = (calculation: PdfCalculationOrder, onGo = vi.fn()) =>
+    render(
+      <PdfFieldsPanel
+        read={{ fields: PAGES, failed: false }}
+        filled={new Map()}
+        onGo={onGo}
+        calculation={calculation}
+      />,
+    );
+
+  it('opens from More ▸ Calculation order while fields are built', () => {
+    const calculation = order();
+    const view = draw(calculation);
+    fireEvent.click(view.getByRole('button', { name: FIELDS_COPY.more }));
+    fireEvent.click(view.getByRole('menuitem', { name: /Calculation order/ }));
+    expect(calculation.setOpen).toHaveBeenCalledWith(true);
+  });
+
+  it('offers no More while fields are not built', () => {
+    const view = render(
+      <PdfFieldsPanel read={{ fields: PAGES, failed: false }} filled={new Map()} onGo={vi.fn()} />,
+    );
+    expect(view.queryByRole('button', { name: FIELDS_COPY.more })).toBeNull();
+  });
+
+  it('lists the order, flags a field read later, moves rows and goes to a field', () => {
+    const onGo = vi.fn();
+    const calculation = order({
+      open: true,
+      rows: [
+        { name: 'town', later: 'name' },
+        { name: 'name', later: null },
+      ],
+    });
+    const view = draw(calculation, onGo);
+    expect(view.getByRole('list', { name: CALCULATION_ORDER_COPY.title })).toBeTruthy();
+    expect(view.getByText(CALCULATION_ORDER_COPY.later('name'))).toBeTruthy();
+    expect(
+      view.getByRole('button', { name: CALCULATION_ORDER_COPY.moveUp('town') }),
+    ).toHaveProperty('disabled', true);
+    fireEvent.click(view.getByRole('button', { name: CALCULATION_ORDER_COPY.moveDown('town') }));
+    expect(calculation.move).toHaveBeenCalledWith('town', 'down');
+    const row = view.container.querySelector<HTMLElement>('[data-pdf-calculation-row="name"]')!;
+    fireEvent.keyDown(row, { key: 'ArrowUp', altKey: true });
+    expect(calculation.move).toHaveBeenLastCalledWith('name', 'up');
+    fireEvent.click(row);
+    expect(onGo).toHaveBeenCalledWith(expect.objectContaining({ name: 'name' }));
+    fireEvent.click(view.getByRole('button', { name: CALCULATION_ORDER_COPY.back }));
+    expect(calculation.setOpen).toHaveBeenCalledWith(false);
+  });
+
+  it('says while it reads and where nothing is calculated', () => {
+    const reading = draw(order({ open: true }));
+    expect(reading.getByRole('status').textContent).toBe(CALCULATION_ORDER_COPY.reading);
+    reading.unmount();
+    const none = draw(order({ open: true, rows: [] }));
+    expect(none.getByText(CALCULATION_ORDER_COPY.none)).toBeTruthy();
   });
 });

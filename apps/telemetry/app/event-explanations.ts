@@ -1220,6 +1220,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone copied fields built on a PDF page onto other pages with Format > Duplicate across pages, in Editing.',
   'Pdf|Reordered|TabOrder':
     'Someone set a PDF page’s tab order by rows, columns or structure while building fields, in Editing.',
+  'Pdf|Reordered|CalculationOrder':
+    'Someone moved a field up or down a PDF form’s calculation order while building fields, in Editing.',
   'Pdf|Duplicated|Fields':
     'Someone duplicated fields built on a PDF page with Edit > Duplicate, in Editing.',
   'Pdf|Added|Link.Page': 'Someone added a link to another page of a PDF, in Editing.',

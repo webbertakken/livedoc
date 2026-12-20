@@ -30,6 +30,7 @@ import { appendPdf } from './append-pdf';
 import { exportComments } from './comments-export';
 import { importComments, type ImportPage } from './comments-import';
 import { calculationOrder } from './calculation-order';
+import { FieldCalculationOrder, type CalculationOrderAsked } from '../field-calculation-order';
 import { tabsOf } from './tab-orders';
 import { cutPages } from './cut-pages';
 import { keepPages } from './keep-pages';
@@ -117,6 +118,8 @@ export function pdfEngineOver(
   let builtShown: ReadonlyMap<BuiltFieldId, BuiltField> = new Map();
   // building-fields.md "Tab order and calculation order": each page's tab order set, by name, in place of its `Tabs`.
   let tabsSet: ReadonlyMap<PageName, PageTabs> = new Map();
+  // building-fields.md "Tab order and calculation order": the calculation order set, before the file's own.
+  let calculationSet: readonly string[] | null = null;
   // The PDFs and pictures inserted and replaced pages take, by blob key, as handed in (organising-pages.md "Inserting").
   let insertFiles = new Map<string, Uint8Array>();
   // The order the pages were put in, where they were moved; the readers made later are put in it too.
@@ -194,17 +197,16 @@ export function pdfEngineOver(
   // The form's calculation order, read once a file through the writer; and whether its form is an XFA form.
   let calculating: Promise<readonly string[] | null> | null = null;
   let xfa = false;
-  // The order the pages shown calculate in: the stored file's, the fields calculated built here at its end
-  // (building-fields.md "Properties": Calculate); none where the file gives none, every field then in its order.
-  const orderOf = async (): Promise<readonly string[] | null> => {
+  // The order the pages shown calculate in (building-fields.md "Tab order and calculation order"): the order set,
+  // then the stored file's, then the fields calculated built here; none where neither is, every field then in its order.
+  const orderOf = async (set = calculationSet): Promise<CalculationOrderAsked | null> => {
     const read = await (calculating ??= writer().then((pdf) =>
       pdf ? calculationOrder(pdf) : null,
     ));
-    if (!read) return null;
     const built = [...builtShown.values()].flatMap((field) =>
-      field.calculation && !read.includes(field.name) ? [field.name] : [],
+      field.calculation ? [field.name] : [],
     );
-    return built.length === 0 ? read : [...read, ...new Set(built)];
+    return FieldCalculationOrder.asked(read, built, set);
   };
   // fields.md "Filling": what each page says of its tab order, read once a file through the writer, and only once a
   // page has two fields to order.
@@ -341,6 +343,7 @@ export function pdfEngineOver(
     picturing = null;
     builtShown = new Map();
     tabsSet = new Map();
+    calculationSet = null;
     artifactsRead = null;
     calculating = null;
     tabbing = null;
@@ -370,9 +373,11 @@ export function pdfEngineOver(
     replaced = new Map(),
     builtFields = new Map(),
     tabs = new Map(),
+    calculationOrder = null,
   }: PagesToWrite): Promise<boolean> {
     if (!stored) return false;
     tabsSet = tabs;
+    calculationSet = calculationOrder;
     // A page held is one written into the file shown; one whose file was not to hand is asked again.
     const held = new Set(shown?.names.values());
     const fresh = inserted.filter(({ name }) => !held.has(name));
@@ -447,8 +452,8 @@ export function pdfEngineOver(
       log,
       write,
       rewrite: textRewriteBy(pdfium),
-      reckon: async (values) => {
-        const reckoning = reader.reckonFieldValues(values, await orderOf());
+      reckon: async (values, calculationOrder) => {
+        const reckoning = reader.reckonFieldValues(values, await orderOf(calculationOrder));
         logged({ refused: 0, ...reckoning });
         return reckoning;
       },
@@ -498,6 +503,7 @@ export function pdfEngineOver(
     },
     arrangePages: async (order, standing = {}, written = {}, files) => {
       if (files) insertFiles = new Map([...insertFiles, ...files]);
+      const reckonedIn = JSON.stringify(calculationSet);
       if (!(await showWritten(written))) {
         log(`[pdf] pages-refused reason=insert count=${written.inserted?.length ?? 0}`);
         return null;
@@ -517,7 +523,9 @@ export function pdfEngineOver(
       if (view?.reader && !view.reader.arrange(order, standing)) dropView();
       // What was drawn into the pages by their places is handed in again: the field values here, the edits by the
       // surface as it reads the pages' new places.
-      if (changed && fieldValues.length > 0) {
+      // The values shown are reckoned again in a calculation order set anew.
+      const reordered = JSON.stringify(calculationSet) !== reckonedIn;
+      if ((changed || reordered) && fieldValues.length > 0) {
         const calculation = await orderOf();
         reader.showFieldValues(drawnByReaders(), calculation);
         view?.reader?.showFieldValues(drawnByReaders(), calculation);
@@ -777,6 +785,19 @@ export function pdfEngineOver(
       view?.reader?.showFieldValues(drawnByReaders(), order);
       log(`[pdf] field-values-shown count=${fieldValues.length} refused=${refused}`);
       return refused;
+    },
+    calculationOrder: async () => {
+      const asked = await orderOf();
+      const { behaviours } = reader.reckonFieldValues([], asked);
+      const names = FieldCalculationOrder.resolve(asked, [...behaviours.keys()]);
+      const calculated = [...new Set(names)].flatMap((name) => {
+        const calculation = behaviours.get(name)?.calculation;
+        return calculation ? [{ name, calculation }] : [];
+      });
+      log(
+        `[pdf] calculation-order count=${calculated.length} set=${calculationSet ? 'yes' : 'no'}`,
+      );
+      return calculated;
     },
     canAppend: async () => (await writer())?.canSaveIncrementally() === null,
     repaired: async () => (await writer())?.recoveredViaBruteForce ?? false,

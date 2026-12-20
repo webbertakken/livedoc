@@ -205,6 +205,7 @@ describe('usePdfDocument', () => {
       replaced: new Map(),
       builtFields: new Map([['n:one', field]]),
       tabs: new Map(),
+      calculationOrder: null,
     });
     const drawer = readyOf(o).drawer;
     act(() => {
@@ -228,6 +229,22 @@ describe('usePdfDocument', () => {
     await waitFor(() => expect(readyOf(o).drawer).not.toBe(drawer));
     expect(vi.mocked(o.engine.arrangePages).mock.calls.at(-1)![2]).toMatchObject({
       tabs: new Map([[PAGES[0]!.name, 'rows']]),
+    });
+  });
+
+  // building-fields.md "Tab order and calculation order": the calculation order set is handed to the engine, which
+  // reckons the values shown in it.
+  it('hands the calculation order set to the pages shown', async () => {
+    const o = opening();
+    await waitFor(() => expect(phase(o)).toBe('ready'));
+    const { doc } = readyOf(o).binding;
+    const drawer = readyOf(o).drawer;
+    act(() => {
+      PdfChangeset.apply(doc, [PdfChange.setCalculationOrder(null, ['Sub', 'Total'])!]);
+    });
+    await waitFor(() => expect(readyOf(o).drawer).not.toBe(drawer));
+    expect(vi.mocked(o.engine.arrangePages).mock.calls.at(-1)![2]).toMatchObject({
+      calculationOrder: ['Sub', 'Total'],
     });
   });
 
