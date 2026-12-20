@@ -2,7 +2,8 @@
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
-its Format, Validate and Calculate; arranging and orders follow.
+its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others; copies,
+guides and orders follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -218,8 +219,29 @@ A selected field's properties show in the side panel, in tabs:
   ([Properties](#properties): Locked).
 - A field of the file is not moved or resized yet `(default)`: changing the file's own fields is a later step.
 - A field moved or resized is drawn again in its new box, as when built: its box is its widget's `Rect`.
+- **Several selected** `(default)`: as objects are ([Objects](objects.md#selecting)). ⇧ with a press on a field built
+  here adds it, or takes it out where it is selected; with no tool in hand, a drag from where no field is draws a
+  rectangle, and every field built here it touches is selected, with ⇧ added; a press there selects none. What is
+  selected is on one page: a press or a rectangle on another page selects there alone. The field selected first is
+  the **key field**; the Field panel shows the key field's properties.
+- **With several selected** `(default)`: each shows its outline and none its handles; a drag of any of them moves them
+  all, the arrow keys move them all and Delete deletes them all, each one step of undo; ⌥ with an arrow resizes none.
+  What moves together stops where the box around them meets the page's edge.
 - **Align** (left L, right R, top T, bottom B), **centre** (⇧H, ⇧V), **distribute**, **match size** (width, height,
   both), on a selection.
+- **Aligning** `(default)`: Format > Align objects, Distribute and Match size reach the fields built here selected
+  while building, as they reach objects ([Objects](objects.md#arranging)): **Align** several to the box around theirs
+  and one to the page's box, by Left, Centre, Right, Top, Middle or Bottom; **Distribute** three or more, the two
+  outermost staying; **Match size** two or more to the key field, each about its own middle. A field's box is its
+  rectangle in page space, as the page reads upright.
+- **Centring on the page** `(default)`: Format > Centre on page ▸ **Across**, **Up** or **Both** moves what is selected
+  as one, so the box around it stands at the page's middle across, up, or both. Objects selected with the Object tool
+  are centred the same way.
+- **The align keys** `(default)`: while building, with fields built here selected and no side panel focused, L, R, T
+  and B align them left, right, top and bottom, ⇧H centres them across the page and ⇧V up it; they shadow the
+  single-key tools only then.
+- Each of these is one step of undo, dimmed where nothing would change; a locked field among them is left where it
+  stands.
 - **Create multiple copies**: a grid of n by m copies of the selected fields with set gaps, each renamed in sequence;
   for a table of fields.
 - **Duplicate across pages**: the same field on a page range; each copy the same field (one value everywhere) or its
@@ -336,7 +358,7 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 ## Telemetry and observability
 
 - `Pdf · Added · Field.<Type>`, `Pdf · Changed · FieldProperty.<General|Look|Options|Format|Validate|Calculate>`,
-  `Pdf · Changed · Field.<Moved|Resized>`,
+  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
 - Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
@@ -345,7 +367,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
 - `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
   `[pdf] built-field-joined page=<n>` for a name joining another field, and
-  `[pdf] built-field-placed how=<moved|resized> page=<n>` for a field moved or resized. The properties by tab:
+  `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields
+  moved, resized or arranged. The properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
   - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,

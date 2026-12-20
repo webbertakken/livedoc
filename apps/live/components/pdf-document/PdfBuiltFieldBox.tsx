@@ -4,7 +4,8 @@
 // "Arranging fields"): a dashed box named with its type and name, a button that selects it and is focused, a
 // double-click opening its properties. A drag moves it and its eight handles, while selected, move a side or a
 // corner, each written once let go; focused, an arrow moves it, ⇧ further, ⌥ resizes it, and Delete or ⌫ deletes it.
-// A locked field is only selected, never moved.
+// With several selected (`group`), a drag or an arrow moves them all as one, and none shows handles; ⇧ with a press
+// adds it or takes it out. A locked field is only selected, never moved.
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import {
   PDF_MARK_NUDGE_FAR_PT,
@@ -13,7 +14,7 @@ import {
   type PagePoint,
 } from '@livedoc/pdf-documents';
 import { keyedBox, type ViewBox } from '@/lib/pdf-document/pdf-link-place';
-import { usePdfBoxDrag, type PdfBoxPlaced } from '@/lib/pdf-document/usePdfBoxDrag';
+import { shifted, usePdfBoxDrag, type PdfBoxPlaced } from '@/lib/pdf-document/usePdfBoxDrag';
 import { PdfBoxHandles, percentOfBox } from './PdfBoxHandles';
 
 export function PdfBuiltFieldBox({
@@ -31,6 +32,10 @@ export function PdfBuiltFieldBox({
   onOpen,
   onPlace,
   onRemove,
+  group = null,
+  offset = null,
+  onMoving,
+  onShift,
 }: {
   id: BuiltFieldId;
   // The field's name, shown above its box.
@@ -47,19 +52,42 @@ export function PdfBuiltFieldBox({
   focusNow: boolean;
   pointAt: (client: { clientX: number; clientY: number }) => PagePoint;
   pointsPerPixel: () => number;
-  onSelect: () => void;
+  // A press: ⇧ held adds it or takes it out.
+  onSelect: (adding: boolean) => void;
   onOpen: () => void;
   onPlace: (box: ViewBox, placed: PdfBoxPlaced) => void;
   onRemove: () => void;
+  // The box around every field selected, where several are and this is one: they move as one, never resized.
+  group?: ViewBox | null;
+  // How far another field's drag has moved this one, shown as it goes.
+  offset?: PagePoint | null;
+  onMoving?: (by: PagePoint | null) => void;
+  // Every field selected moved by `by`, held on the page already.
+  onShift?: (by: PagePoint) => void;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const movable = !locked;
-  const drag = usePdfBoxDrag({ box, shown, movable, pointAt, pointsPerPixel, onPlace });
+  const drag = usePdfBoxDrag({
+    box,
+    shown,
+    movable,
+    pointAt,
+    pointsPerPixel,
+    group,
+    onMoving,
+    onPlace: (now, placed) => {
+      if (group && placed === 'moved' && onShift)
+        onShift({ x: now.left - box.left, y: now.top - box.top });
+      else onPlace(now, placed);
+    },
+  });
+  const showing = offset ? shifted(box, offset) : drag.showing;
 
   useEffect(() => {
     if (focusNow) button.current?.focus({ preventScroll: true });
   }, [focusNow]);
 
+  const asOne = { shown, resizes: false };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
@@ -69,6 +97,15 @@ export function PdfBuiltFieldBox({
     }
     if (event.ctrlKey || event.metaKey) return;
     const step = event.shiftKey ? PDF_MARK_NUDGE_FAR_PT : PDF_MARK_NUDGE_PT;
+    if (group && onShift) {
+      // Several move as one by the keys, never resized.
+      const keyed = movable && !event.altKey ? keyedBox(group, event, step, asOne) : null;
+      if (!keyed) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onShift({ x: keyed.box.left - group.left, y: keyed.box.top - group.top });
+      return;
+    }
     const keyed = movable ? keyedBox(box, event, step, { shown, resizes: true }) : null;
     if (!keyed) return;
     event.preventDefault();
@@ -77,7 +114,7 @@ export function PdfBuiltFieldBox({
   };
 
   return (
-    <div className="pointer-events-auto absolute" style={percentOfBox(drag.showing, shown)}>
+    <div className="pointer-events-auto absolute" style={percentOfBox(showing, shown)}>
       <button
         ref={button}
         type="button"
@@ -91,8 +128,14 @@ export function PdfBuiltFieldBox({
         } ${movable ? 'cursor-move' : 'cursor-pointer'}`}
         onPointerDown={(event) => {
           // A press on a field built is the field's: it selects it, whatever tool is in hand.
+          // ⇧ with a press on one of several selected takes it out, and moves none.
+          if (event.button === 0 && event.shiftKey) {
+            event.stopPropagation();
+            onSelect(true);
+            return;
+          }
           if (event.button === 0) {
-            onSelect();
+            if (!selected) onSelect(false);
             event.currentTarget.focus({ preventScroll: true });
           }
           drag.start(event, null);
@@ -110,7 +153,7 @@ export function PdfBuiltFieldBox({
           {name}
         </span>
       </button>
-      {selected && movable ? (
+      {selected && movable && !group ? (
         <PdfBoxHandles drag={drag} data="data-pdf-built-field-handle" />
       ) : null}
     </div>

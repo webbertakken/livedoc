@@ -197,6 +197,7 @@ to act on is dimmed. Colours come from the one colour picker
 | Join boxes           | The boxes chosen to join made one ([Editing text](editing-text.md#split-and-join))                                                                 | edit        | Editing   |
 | List ▸               | Bulleted; Numbered; None                                                                                                                           | edit        | Editing   |
 | Align objects ▸      | Left; Centre; Right; Top; Middle; Bottom. [Objects](objects.md#arranging)                                                                          | edit        | Editing   |
+| Centre on page ▸     | Across; Up; Both. [Objects](objects.md#arranging), [Building fields](building-fields.md#arranging-fields)                                          | edit        | Editing   |
 | Distribute ▸         | Horizontally; Vertically                                                                                                                           | edit        | Editing   |
 | Match size ▸         | Width; Height; Both                                                                                                                                | edit        | Editing   |
 | Flip ▸               | Horizontally; Vertically                                                                                                                           | edit        | Editing   |

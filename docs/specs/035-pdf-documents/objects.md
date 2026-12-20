@@ -199,6 +199,9 @@ For any selection of text boxes, pictures and shapes on one page:
 - **Align** `(default)`: with several selected, to the box around theirs; with one, to the page's box as it is
   drawn. **Left** moves each so its box's left side meets that box's, **Centre** so its middle across meets that
   box's, **Right**, **Top**, **Middle** and **Bottom** likewise.
+- **Centre on page** `(default)`: Format > Centre on page ▸ **Across**, **Up** or **Both** moves what is selected as
+  one, so the box around their boxes stands at the middle of the page's box as it is drawn; one step of undo, dimmed
+  where nothing would change.
 - **Distribute** `(default)`: with three or more selected, the two outermost stay and the others move so the gaps
   between neighbouring boxes are equal: **Horizontally** in the order of their left sides, **Vertically** of their
   bottoms. Dimmed with fewer than three.

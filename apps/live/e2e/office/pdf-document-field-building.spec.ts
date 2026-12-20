@@ -479,3 +479,64 @@ test('a field built is moved and resized', async ({ page, pageErrors }) => {
   expect(rects).toContainEqual([132, 428, 332, 452]);
   expectNoPageErrors(pageErrors);
 });
+
+// Several fields arranged (building-fields.md "Arranging fields": Several selected, Aligning, The align keys,
+// Centring on the page): a rectangle selects Text 1 and Text 2, L aligns them left and Format > Centre on page ▸
+// Across centres them as one; the download carries both boxes.
+test('fields built are selected together and aligned', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Align.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  const at = (x: number, y: number) => [sheet.x + x * perPoint, sheet.y + y * perPoint] as const;
+  // High on the page, clear of the zoom bar at the window's foot.
+  await page.mouse.click(...at(72, 150));
+  await page.mouse.click(...at(200, 200));
+  await page.keyboard.press('Escape');
+  const one = page.getByRole('button', { name: 'Text field: Text 1' });
+  const two = page.getByRole('button', { name: 'Text field: Text 2' });
+
+  // A rectangle from empty space touching both selects both.
+  await page.mouse.move(...at(40, 130));
+  await page.mouse.down();
+  await page.mouse.move(...at(150, 180), { steps: 4 });
+  await page.mouse.move(...at(260, 230), { steps: 4 });
+  await page.mouse.up();
+  await expect(one).toHaveAttribute('aria-pressed', 'true');
+  await expect(two).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-pdf-built-field-handle]')).toHaveCount(0);
+
+  await two.focus();
+  await page.keyboard.press('l');
+  await expect
+    .poll(async () => Math.round(((await two.boundingBox())!.x - sheet.x) / perPoint))
+    .toBe(72);
+  await (await officeMenuItem(page, ['Format', 'Centre on page', 'Across'])).click();
+  await expect
+    .poll(async () => Math.round(((await one.boundingBox())!.x - sheet.x) / perPoint))
+    .toBe(234);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-aligned.png'),
+    animations: 'disabled',
+  });
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  const rects = [...written.matchAll(/\/Rect\s*\[([^\]]+)\]/g)].map(([, numbers]) =>
+    numbers!
+      .trim()
+      .split(/\s+/)
+      .map((n) => Math.round(Number(n))),
+  );
+  expect(rects).toContainEqual([234, 620, 378, 642]);
+  expect(rects).toContainEqual([234, 570, 378, 592]);
+  expectNoPageErrors(pageErrors);
+});

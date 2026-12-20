@@ -6,21 +6,24 @@
 // is a box that selects it, moved and resized as PdfBuiltFieldBox says; a field of the file is shown, never changed
 // here. The page's own fields stand under the boxes as the file shown draws
 // them.
-import { useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
   AddedLink,
   PageView,
   PDF_DRAG_SLOP_PX,
   type BuiltFieldType,
+  type ObjectBounds,
   type PageField,
   type PageMatrix,
+  type PageName,
   type PagePoint,
   type PdfFieldType,
 } from '@livedoc/pdf-documents';
 import { isBuiltShown } from '@/lib/pdf-document/pdf-field-naming';
 import { FIELD_TOOL_LABELS, pressedBox } from '@/lib/pdf-document/pdf-field-tools';
-import { pageRectOf, viewBoxOf } from '@/lib/pdf-document/pdf-link-place';
+import { pageRectOf, viewBoxOf, type ViewBox } from '@/lib/pdf-document/pdf-link-place';
 import { pageBoxOf } from '@/lib/pdf-document/pdf-typed';
+import { shifted } from '@/lib/pdf-document/usePdfBoxDrag';
 import type { PdfBuiltFieldEntry, PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import { PdfBuiltFieldBox } from './PdfBuiltFieldBox';
 import { linkBox, percentStyle } from './PdfPageLinks';
@@ -31,6 +34,8 @@ type Drawing = {
   readonly from: PagePoint;
   readonly to: PagePoint;
   readonly dragged: boolean;
+  // ⇧ held as it started: a rectangle adds what it touches.
+  readonly adding: boolean;
 };
 
 /** A field's type as building names it. */
@@ -39,12 +44,21 @@ const TYPE_WORDS: Readonly<Record<PdfFieldType | BuiltFieldType, string>> = {
   text: 'Text field',
 };
 
+/** The box around boxes, in view space. */
+const aroundOf = (boxes: readonly ViewBox[]): ViewBox => ({
+  left: Math.min(...boxes.map(({ left }) => left)),
+  top: Math.min(...boxes.map(({ top }) => top)),
+  right: Math.max(...boxes.map(({ right }) => right)),
+  bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
+});
+
 const BOX = 'absolute rounded-control border border-dashed';
 const NAME =
   'pointer-events-none absolute bottom-full left-0 mb-px max-w-48 truncate rounded-control px-1 text-glyph';
 
 export function PdfPageFieldBuilding({
   index,
+  page,
   matrix,
   width,
   height,
@@ -53,6 +67,7 @@ export function PdfPageFieldBuilding({
   building,
 }: {
   index: number;
+  page: PageName;
   // Page space to view space, as the picture under it was drawn.
   matrix: PageMatrix;
   // The page as it shows, in points: the view space's size.
@@ -65,9 +80,45 @@ export function PdfPageFieldBuilding({
   building: PdfPageBuilding;
 }) {
   const [drawing, setDrawing] = useState<Drawing | null>(null);
+  // How far a drag of one of several selected has moved them, shown as it goes.
+  const [following, setFollowing] = useState<PagePoint | null>(null);
   const overlay = useRef<HTMLDivElement>(null);
-  const { tool } = building;
-  const builtHere = built.map(({ field }) => field);
+  const { tool, onPageBox } = building;
+
+  // The page's box as drawn, told to building: one field aligns and centres to it.
+  useEffect(() => {
+    onPageBox(page, pageBoxOf(matrix, { width, height }));
+  }, [onPageBox, page, matrix, width, height]);
+
+  // Several selected here move as one: the box around those that may move.
+  const views = new Map(built.map(({ id, field }) => [id, viewBoxOf(matrix, field.rect)]));
+  const moving = built.filter(
+    ({ id, field }) => building.picked.includes(id) && field.locked !== true,
+  );
+  const group =
+    building.picked.length > 1 && moving.length > 0
+      ? aroundOf(moving.map(({ id }) => views.get(id)!))
+      : null;
+  const shiftAll = (by: PagePoint) => {
+    const placements = moving.flatMap(({ id }) => {
+      const rect = pageRectOf(matrix, shifted(views.get(id)!, by));
+      return rect ? [{ id, rect }] : [];
+    });
+    if (placements.length > 0) building.onPlace(placements, 'moved');
+  };
+  // Every box a field built here has stood in: the file shown is written again a moment after a move, and until it
+  // is, its widget there is the built field's, never a field of the file's own. Kept as it renders.
+  const [stood, setStood] = useState<ReadonlyMap<string, readonly ObjectBounds[]>>(new Map());
+  const unseen = built.filter(({ id, field }) => !(stood.get(id) ?? []).includes(field.rect));
+  if (unseen.length > 0) {
+    const next = new Map(stood);
+    for (const { id, field } of unseen) next.set(id, [...(next.get(id) ?? []), field.rect]);
+    setStood(next);
+  }
+  const builtHere = built.flatMap(({ id, field }) => [
+    field,
+    ...(stood.get(id) ?? []).map((rect) => ({ ...field, rect })),
+  ]);
   const fileFields = (fields ?? []).filter((field) => !isBuiltShown(field, builtHere));
 
   const viewOf = (element: Element, client: { clientX: number; clientY: number }): PagePoint => {
@@ -79,12 +130,13 @@ export function PdfPageFieldBuilding({
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || !tool) return;
+    if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     const at = viewOf(event.currentTarget, event);
-    setDrawing({ start: { x: event.clientX, y: event.clientY }, from: at, to: at, dragged: false });
+    const start = { x: event.clientX, y: event.clientY };
+    setDrawing({ start, from: at, to: at, dragged: false, adding: event.shiftKey });
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!drawing) return;
@@ -95,8 +147,15 @@ export function PdfPageFieldBuilding({
     setDrawing({ ...drawing, to: viewOf(event.currentTarget, event), dragged });
   };
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    if (!drawing || !tool) return;
+    if (!drawing) return;
     setDrawing(null);
+    if (!tool) {
+      // With no tool in hand a rectangle selects what it touches; a press selects none.
+      if (drawing.dragged)
+        building.onTouch(touched(drawing.from, viewOf(event.currentTarget, event)), drawing.adding);
+      else if (!drawing.adding) building.onSelect(null);
+      return;
+    }
     const rect = drawing.dragged
       ? drawnRect(drawing.from, viewOf(event.currentTarget, event))
       : pageRectOf(
@@ -104,6 +163,17 @@ export function PdfPageFieldBuilding({
           pressedBox(tool, drawing.from, { left: 0, top: 0, right: width, bottom: height }),
         );
     if (rect) building.onMake(index, rect);
+  };
+  /** The fields built here a rectangle from `from` to `to` touches, in view space. */
+  const touched = (from: PagePoint, to: PagePoint) => {
+    const [left, right] = [Math.min(from.x, to.x), Math.max(from.x, to.x)];
+    const [top, bottom] = [Math.min(from.y, to.y), Math.max(from.y, to.y)];
+    return built.flatMap(({ id }) => {
+      const box = views.get(id)!;
+      const meets =
+        box.left <= right && box.right >= left && box.top <= bottom && box.bottom >= top;
+      return meets ? [id] : [];
+    });
   };
   const drawnRect = (from: PagePoint, to: PagePoint) => {
     const [a, b] = [PageView.toPage(matrix, from), PageView.toPage(matrix, to)];
@@ -115,7 +185,7 @@ export function PdfPageFieldBuilding({
     <div
       ref={overlay}
       data-pdf-field-building={tool ?? ''}
-      className={`absolute inset-0 touch-none ${tool ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none'}`}
+      className={`pointer-events-auto absolute inset-0 touch-none ${tool ? 'cursor-crosshair' : ''}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -141,19 +211,25 @@ export function PdfPageFieldBuilding({
           id={id}
           name={field.name}
           label={`${TYPE_WORDS[field.type]}: ${field.name}`}
-          box={viewBoxOf(matrix, field.rect)}
+          box={views.get(id)!}
           shown={{ width, height }}
-          selected={building.selected === id}
+          selected={building.picked.includes(id)}
           locked={field.locked === true}
           focusNow={building.made === id}
           pointAt={(client) => viewOf(overlay.current ?? document.body, client)}
           pointsPerPixel={() => width / (overlay.current?.getBoundingClientRect().width || width)}
-          onSelect={() => building.onSelect(id)}
+          onSelect={(adding) => building.onSelect(id, adding)}
           onOpen={() => building.onOpen(id)}
           onPlace={(box, placed) => {
             const rect = pageRectOf(matrix, box);
-            if (rect) building.onPlace(id, rect, placed);
+            if (rect) building.onPlace([{ id, rect }], placed);
           }}
+          group={group && building.picked.includes(id) ? group : null}
+          offset={
+            following && building.picked.includes(id) && field.locked !== true ? following : null
+          }
+          onMoving={setFollowing}
+          onShift={shiftAll}
           onRemove={() => building.onRemove(id)}
         />
       ))}

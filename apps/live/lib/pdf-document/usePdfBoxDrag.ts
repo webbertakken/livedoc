@@ -31,6 +31,20 @@ export type PdfBoxDrag = {
   readonly justDragged: () => boolean;
 };
 
+/** A box moved by `by`, its size kept. */
+export const shifted = (box: ViewBox, by: PagePoint): ViewBox => ({
+  left: box.left + by.x,
+  top: box.top + by.y,
+  right: box.right + by.x,
+  bottom: box.bottom + by.y,
+});
+
+/** How far `group` moves by `by` before its edges meet the page's. */
+export function heldBy(group: ViewBox, by: PagePoint, shown: { width: number; height: number }) {
+  const moved = movedBox(group, by, shown);
+  return { x: moved.left - group.left, y: moved.top - group.top };
+}
+
 export function usePdfBoxDrag({
   box,
   shown,
@@ -38,6 +52,8 @@ export function usePdfBoxDrag({
   pointAt,
   pointsPerPixel,
   onPlace,
+  group = null,
+  onMoving,
 }: {
   // Its box as the page shows it.
   box: ViewBox;
@@ -50,9 +66,18 @@ export function usePdfBoxDrag({
   // Points a CSS pixel of the window, as the page shows now.
   pointsPerPixel: () => number;
   onPlace: (box: ViewBox, placed: PdfBoxPlaced) => void;
+  // The box around everything moved with it, where several move together: held on the page as one.
+  group?: ViewBox | null;
+  // How far a drag has moved it as it goes, null once let go or put back: others moved with it follow.
+  onMoving?: (by: PagePoint | null) => void;
 }): PdfBoxDrag {
   const [moving, setMoving] = useState<Moving | null>(null);
   const dragged = useRef(false);
+  // The latest onMoving, for Escape's listener, which is set once a drag starts.
+  const onMovingRef = useRef(onMoving);
+  useEffect(() => {
+    onMovingRef.current = onMoving;
+  });
 
   // Escape during a drag puts the box back, before a tool hears it and is put down.
   const held = moving !== null;
@@ -63,6 +88,7 @@ export function usePdfBoxDrag({
       event.preventDefault();
       event.stopPropagation();
       setMoving(null);
+      onMovingRef.current?.(null);
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -82,14 +108,20 @@ export function usePdfBoxDrag({
     const down = event.clientY - moving.start.y;
     if (!moving.dragged && Math.hypot(across, down) < PDF_DRAG_SLOP_PX) return;
     const perPixel = pointsPerPixel();
+    const by = { x: across * perPixel, y: down * perPixel };
     const now = moving.handle
       ? resizedBox(moving.from, moving.handle, pointAt(event), shown)
-      : movedBox(moving.from, { x: across * perPixel, y: down * perPixel }, shown);
+      : group
+        ? shifted(moving.from, heldBy(group, by, shown))
+        : movedBox(moving.from, by, shown);
     setMoving({ ...moving, now, dragged: true });
+    if (!moving.handle)
+      onMoving?.({ x: now.left - moving.from.left, y: now.top - moving.from.top });
   };
   const end = () => {
     if (!moving) return;
     setMoving(null);
+    onMoving?.(null);
     if (!moving.dragged) return;
     dragged.current = true;
     onPlace(moving.now, moving.handle ? 'resized' : 'moved');
@@ -105,7 +137,10 @@ export function usePdfBoxDrag({
     start,
     move,
     end,
-    cancel: () => setMoving(null),
+    cancel: () => {
+      setMoving(null);
+      onMoving?.(null);
+    },
     justDragged,
   };
 }

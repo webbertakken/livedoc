@@ -2024,6 +2024,7 @@ export const PDF_OBJECTS_CHANGED = chart(
       'Object.Aligned',
       'Object.Distributed',
       'Object.Matched',
+      'Object.Centred',
       'AltText',
     ],
     rising: 'good',
@@ -2346,8 +2347,18 @@ export const PDF_FIELDS_ARRANGED = chart(
   'Pdf',
   'Changed',
   'PDF Fields Arranged',
-  'A field built on a PDF page moved or resized, by a drag, a handle or the arrow keys, in Editing.',
-  { types: ['Field.Moved', 'Field.Resized'], rising: 'good' },
+  'Fields built on a PDF page moved, resized, aligned, distributed, matched or centred, in Editing.',
+  {
+    types: [
+      'Field.Moved',
+      'Field.Resized',
+      'Field.Aligned',
+      'Field.Distributed',
+      'Field.Matched',
+      'Field.Centred',
+    ],
+    rising: 'good',
+  },
 );
 
 // document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.

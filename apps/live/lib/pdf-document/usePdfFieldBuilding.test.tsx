@@ -201,13 +201,17 @@ describe('field building', () => {
     expect(view.result.current.building?.made).toBe(id);
     act(() => view.result.current.building!.onSelect(null));
     expect(view.result.current.building?.made).toBeNull();
-    act(() => view.result.current.building!.onPlace(id!, [80, 690, 224, 712], 'moved'));
+    act(() =>
+      view.result.current.building!.onPlace([{ id: id!, rect: [80, 690, 224, 712] }], 'moved'),
+    );
     expect(built()[0]?.rect).toEqual([80, 690, 224, 712]);
     expect(view.result.current.building?.selected).toBe(id);
     expect(steps).toHaveLength(2);
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Moved');
-    expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-placed how=moved page=1');
-    act(() => view.result.current.building!.onPlace(id!, [80, 690, 300, 712], 'resized'));
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-placed how=moved count=1 page=1');
+    act(() =>
+      view.result.current.building!.onPlace([{ id: id!, rect: [80, 690, 300, 712] }], 'resized'),
+    );
     expect(built()[0]?.rect).toEqual([80, 690, 300, 712]);
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Resized');
   });
@@ -220,12 +224,97 @@ describe('field building', () => {
     PdfChangeset.apply(doc, [
       PdfChange.changeBuiltField(id!, { set: { locked: true }, unset: [] })!,
     ]);
-    act(() => view.result.current.building!.onPlace(id!, [80, 690, 224, 712], 'moved'));
+    act(() =>
+      view.result.current.building!.onPlace([{ id: id!, rect: [80, 690, 224, 712] }], 'moved'),
+    );
     expect(built()[0]?.rect).toEqual(RECT);
     expect(debugLog).toHaveBeenCalledWith(
       '[pdf] built-field-failed page=1 reason=pdf_field_locked',
     );
     expect(track).not.toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Moved');
+  });
+
+  // building-fields.md "Arranging fields": Several selected, With several selected, Aligning, The align keys.
+  /** Two text fields made on the first page, the second at `at`; both selected, the first the key field. */
+  function twoSelected(at: readonly [number, number, number, number] = [300, 600, 444, 622]) {
+    const setup = setUp();
+    setup.run(INSERT_FIELD.text);
+    setup.make();
+    act(() => setup.view.result.current.building!.onMake(0, at));
+    // A live map's keys hold no order: each is found by its rectangle.
+    const fields = [...PdfLiveChanges.builtFields(setup.doc)];
+    const idAt = (rect: readonly number[]) =>
+      fields.find(([, field]) => field.rect.every((side, i) => side === rect[i]))![0];
+    const [first, second] = [idAt(RECT), idAt(at)];
+    act(() => setup.view.result.current.building!.onSelect(first));
+    act(() => setup.view.result.current.building!.onSelect(second, true));
+    act(() => setup.view.result.current.building!.onPageBox(PAGES[0]!.name, [0, 0, 612, 792]));
+    const rectOf = (id: string) => PdfLiveChanges.builtFields(setup.doc).get(id)?.rect;
+    return { ...setup, first, second, rectOf };
+  }
+
+  it('selects several by ⇧ and a press, or a rectangle, the key field first', () => {
+    const { view, first, second } = twoSelected();
+    expect(view.result.current.building?.picked).toEqual([first, second]);
+    expect(view.result.current.building?.selected).toBe(first);
+    act(() => view.result.current.building!.onSelect(first, true));
+    expect(view.result.current.building?.picked).toEqual([second]);
+    act(() => view.result.current.building!.onTouch([first, second], false));
+    expect(view.result.current.building?.picked).toEqual([first, second]);
+  });
+
+  it('deletes every field selected, one undo step', () => {
+    const { view, built, steps, first } = twoSelected();
+    const before = steps.length;
+    act(() => view.result.current.building!.onRemove(first));
+    expect(built()).toEqual([]);
+    expect(steps).toHaveLength(before + 1);
+    expect(view.result.current.building?.picked).toEqual([]);
+  });
+
+  it('aligns, centres and matches what is selected by the items, one undo step each', () => {
+    const { view, run, first, second, rectOf } = twoSelected([300, 650, 400, 672]);
+    run('align-objects-top');
+    expect(rectOf(first)).toEqual([72, 700, 216, 722]);
+    expect(rectOf(second)).toEqual([300, 700, 400, 722]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Aligned');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-placed how=aligned count=1 page=1');
+    // Aligned already: dimmed.
+    expect(view.result.current.actions['align-objects-top']?.disabled).toBe(true);
+    run('match-size-width');
+    expect(rectOf(second)).toEqual([278, 700, 422, 722]);
+    run('centre-on-page-up');
+    expect(rectOf(first)).toEqual([72, 385, 216, 407]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Centred');
+    // Two are not distributed.
+    expect(view.result.current.actions['distribute-horizontally']?.disabled).toBe(true);
+  });
+
+  it('aligns by L, R, T and B and centres by ⇧H and ⇧V while fields are selected', () => {
+    const { press, first, second, rectOf } = twoSelected([300, 650, 400, 672]);
+    expect(press('l')).toBe(true);
+    expect(rectOf(second)).toEqual([72, 650, 172, 672]);
+    expect(press('H', true)).toBe(true);
+    // Around both: 72..216 across, its middle 144; the page's 306.
+    expect(rectOf(first)).toEqual([234, 700, 378, 722]);
+  });
+
+  it('leaves a locked field where it stands as the others are aligned', () => {
+    const { doc, run, first, second, rectOf } = twoSelected([300, 650, 400, 672]);
+    PdfChangeset.apply(doc, [
+      PdfChange.changeBuiltField(second, { set: { locked: true }, unset: [] })!,
+    ]);
+    run('align-objects-bottom');
+    expect(rectOf(first)).toEqual([72, 650, 216, 672]);
+    expect(rectOf(second)).toEqual([300, 650, 400, 672]);
+  });
+
+  it('hears no align key with nothing selected, leaving L to the tools', () => {
+    const { view, run, make, press } = setUp();
+    run(INSERT_FIELD.text);
+    make();
+    act(() => view.result.current.building!.onSelect(null));
+    expect(press('l')).toBe(false);
   });
 
   it('selects by a press and forgets a selection deleted by another', () => {

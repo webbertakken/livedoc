@@ -390,12 +390,15 @@ export {
   type LinkLineWidth,
 } from './link-look';
 export { ObjectEntry, type ObjectEntryRead } from './object-entry';
+export { BuiltFieldArrange } from './built-field-arrange';
 export {
   ObjectAlign,
   ALIGN_WAYS,
+  CENTRE_WAYS,
   DISTRIBUTE_WAYS,
   MATCH_WAYS,
   type AlignWay,
+  type CentreWay,
   type DistributeWay,
   type MatchWay,
   type PlacedObject,

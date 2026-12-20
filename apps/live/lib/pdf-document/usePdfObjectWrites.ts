@@ -40,7 +40,7 @@ export type PictureAdding = 'Insert' | 'Drop' | 'Paste';
 export type ObjectCopying = 'pasted' | 'duplicated';
 
 /** How several objects were placed at once by Format (objects.md "Arranging"). */
-export type ObjectArrangeChange = 'aligned' | 'distributed' | 'matched';
+export type ObjectArrangeChange = 'aligned' | 'distributed' | 'matched' | 'centred';
 
 /** One object and the place it is given. */
 export type ObjectPlaced = { readonly object: PageObject; readonly place: ObjectPlace };
@@ -58,6 +58,7 @@ const COUNT: Readonly<Record<ObjectPlaceChange | ObjectArrangeChange, () => void
   aligned: () => track('Pdf', 'Changed', 'Object.Aligned'),
   distributed: () => track('Pdf', 'Changed', 'Object.Distributed'),
   matched: () => track('Pdf', 'Changed', 'Object.Matched'),
+  centred: () => track('Pdf', 'Changed', 'Object.Centred'),
 };
 const DELETED: Readonly<Record<PageObject['kind'], () => void>> = {
   picture: () => track('Pdf', 'Deleted', 'Picture'),

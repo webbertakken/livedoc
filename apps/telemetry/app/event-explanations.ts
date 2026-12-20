@@ -1181,6 +1181,16 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone aligned pictures or shapes of a PDF page with Format > Align objects, in Editing.',
   'Pdf|Changed|Object.Distributed':
     'Someone spaced three or more pictures or shapes of a PDF page evenly with Format > Distribute, in Editing.',
+  'Pdf|Changed|Object.Centred':
+    'Someone centred pictures or shapes on a PDF page with Format > Centre on page.',
+  'Pdf|Changed|Field.Aligned':
+    'Someone aligned fields built on a PDF page with Format > Align objects or the align keys, in Editing.',
+  'Pdf|Changed|Field.Distributed':
+    'Someone spaced fields built on a PDF page evenly with Format > Distribute, in Editing.',
+  'Pdf|Changed|Field.Matched':
+    'Someone gave fields built on a PDF page the key field’s size with Format > Match size, in Editing.',
+  'Pdf|Changed|Field.Centred':
+    'Someone centred fields built on a PDF page with Format > Centre on page or ⇧H and ⇧V, in Editing.',
   'Pdf|Changed|Object.Matched':
     'Someone sized pictures or shapes of a PDF page alike with Format > Match size, in Editing.',
   'Pdf|Changed|Object.Cropped': 'Someone cropped a picture of a PDF page, in Editing.',

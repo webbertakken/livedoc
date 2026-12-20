@@ -6,6 +6,7 @@ import { FLIP_ITEMS } from './usePdfObjectActions';
 import { ARRANGE_ITEMS } from './usePdfObjectOrder';
 import {
   ALIGN_ITEMS as ALIGN_OBJECT_ITEMS,
+  CENTRE_ITEMS,
   DISTRIBUTE_ITEMS,
   MATCH_ITEMS,
 } from './usePdfObjectAlign';
@@ -448,8 +449,9 @@ describe("a PDF document's menus and toolbar", () => {
     DUPLICATE,
     // usePdfObjectOrder.ts: Format > Arrange on the object selected (objects.md "Arranging").
     ...Object.keys(ARRANGE_ITEMS),
-    // usePdfObjectAlign.ts: Format > Align objects, Distribute and Match size.
+    // usePdfObjectAlign.ts and usePdfFieldArrange.ts: Format > Align objects, Distribute, Match size, Centre on page.
     ...Object.keys(ALIGN_OBJECT_ITEMS),
+    ...Object.keys(CENTRE_ITEMS),
     ...Object.keys(DISTRIBUTE_ITEMS),
     ...Object.keys(MATCH_ITEMS),
     // Format > Crop puts the picture selected into cropping (objects.md "Pictures": Crop).

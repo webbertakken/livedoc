@@ -782,6 +782,7 @@ export const PdfPage = memo(function PdfPage({
       {matrix && building && editing ? (
         <PdfPageFieldBuilding
           index={index}
+          page={page.name}
           matrix={matrix}
           width={shown.width}
           height={shown.height}

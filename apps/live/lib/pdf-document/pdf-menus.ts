@@ -785,6 +785,10 @@ export const PDF_MENUS: OfficeCatalogue = [
       ['Left', 'Centre', 'Right', 'Top', 'Middle', 'Bottom'],
       BUILT,
     ),
+    choices('centre-on-page', 'Centre on page', 'edit', ['Across', 'Up', 'Both'], {
+      ...BUILT,
+      keywords: ['center on page', 'middle of the page'],
+    }),
     choices('distribute', 'Distribute', 'edit', ['Horizontally', 'Vertically'], BUILT),
     choices('match-size', 'Match size', 'edit', ['Width', 'Height', 'Both'], BUILT),
     choices('flip', 'Flip', 'edit', ['Horizontally', 'Vertically'], BUILT),
