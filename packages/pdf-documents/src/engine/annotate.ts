@@ -57,6 +57,7 @@ import {
 } from './appearance';
 import type { EmbeddedFaces } from './embedded-faces';
 import { redactionDict } from './redaction-annotation';
+import { appliedAppearance } from './redaction-applied';
 
 /** How a bake writes words in the mark faces: its typesetter, and the faces it embeds (marks.md "In the file"). */
 export type MarkFaceWriting = { readonly setter: RunSetter; readonly faces: EmbeddedFaces };
@@ -470,10 +471,21 @@ function annotateInsert(pdf: PDF, page: PDFPage, mark: InsertMark): PdfDict {
   return dict;
 }
 
-/** A redaction mark's `Redact` (redaction-and-protection.md "A redaction mark"), its appearance its outline. */
-function annotateRedaction(pdf: PDF, page: PDFPage, mark: RedactionMark): PdfDict {
+/**
+ * A redaction mark's `Redact` (redaction-and-protection.md "A redaction mark"), its appearance its outline and its
+ * `RO` its look when applied, where it draws any.
+ */
+function annotateRedaction(
+  pdf: PDF,
+  page: PDFPage,
+  mark: RedactionMark,
+  writing: MarkFaceWriting | null,
+): PdfDict {
   const dict = redactionDict(mark);
   dict.set('AP', streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)));
+  const applied = appliedAppearance(mark, writing?.setter ?? null);
+  const overlay = applied ? streamOf(pdf, applied, writing).get('N') : undefined;
+  if (overlay) dict.set('RO', overlay);
   const list = page.dict.getArray('Annots');
   if (list) list.push(pdf.register(dict));
   else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
@@ -594,7 +606,7 @@ export function annotate(
           : mark.kind === 'pinned'
             ? annotatePinned(pdf, page, mark, pictures.get(mark.file.key)!)
             : mark.kind === 'redaction'
-              ? annotateRedaction(pdf, page, mark)
+              ? annotateRedaction(pdf, page, mark, writing)
               : mark.kind === 'drawing'
                 ? annotateDrawing(pdf, page, mark, color)
                 : Mark.isPoly(mark)

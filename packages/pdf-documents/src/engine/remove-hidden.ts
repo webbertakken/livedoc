@@ -20,25 +20,8 @@ import {
   removePageHidden,
   type PageHiddenKind,
 } from './hidden-page-objects';
-import { ReaderFile, type Pdfium } from './reader-file';
+import { withReaderFile, type Pdfium } from './reader-file';
 import { openWriter } from './writer';
-
-/** `bytes` opened by the reader for as long as `read` runs; null where it does not open them. */
-function withReaderFile<T>(
-  pdfium: Pdfium,
-  bytes: Uint8Array,
-  password: string | null,
-  read: (file: ReaderFile) => T,
-): T | null {
-  const file = new ReaderFile(pdfium);
-  try {
-    if (!file.load(bytes, password ?? '')) return null;
-    file.count = pdfium.FPDF_GetPageCount(file.doc);
-    return read(file);
-  } finally {
-    file.close();
-  }
-}
 
 /** The writer's save of `pdf`; null where it cannot write it. */
 async function saved(pdf: Awaited<ReturnType<typeof openWriter>>): Promise<Uint8Array | null> {

@@ -817,6 +817,13 @@ export const Mark = {
     bottom,
   ],
 
+  /** A quadrilateral's upright bounds: the box a redaction's overlay words are set in. */
+  quadBounds: (quad: Quad): Box => {
+    const xs = [quad[0], quad[2], quad[4], quad[6]];
+    const ys = [quad[1], quad[3], quad[5], quad[7]];
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  },
+
   /** Whether a redaction mark covers an area (one quadrilateral, upright), so it is resized by its box. */
   isAreaRedaction: (mark: Mark): mark is RedactionMark => {
     if (mark.kind !== 'redaction' || mark.quads.length !== 1) return false;

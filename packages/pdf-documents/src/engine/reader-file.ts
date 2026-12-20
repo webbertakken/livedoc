@@ -339,3 +339,20 @@ export class ReaderFile {
     this.formInfo = 0;
   }
 }
+
+/** `bytes` opened by the reader for as long as `read` runs; null where it does not open them. */
+export function withReaderFile<T>(
+  pdfium: Pdfium,
+  bytes: Uint8Array,
+  password: string | null,
+  read: (file: ReaderFile) => T,
+): T | null {
+  const file = new ReaderFile(pdfium);
+  try {
+    if (!file.load(bytes, password ?? '')) return null;
+    file.count = pdfium.FPDF_GetPageCount(file.doc);
+    return read(file);
+  } finally {
+    file.close();
+  }
+}

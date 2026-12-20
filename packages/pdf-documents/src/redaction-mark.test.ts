@@ -7,6 +7,8 @@ import { MarkDrawing } from './mark-drawing';
 import { MarkHit } from './mark-hit';
 import { MarkPlace } from './mark-place';
 import { MarkReshape } from './mark-reshape';
+import { MarkWords } from './mark-words';
+import { RedactionOverlayLayout } from './redaction-overlay';
 import { RedactionLook } from './redaction-look';
 
 const QUAD: Quad = [72, 716, 300, 716, 72, 700, 300, 700];
@@ -102,6 +104,25 @@ describe('a redaction mark', () => {
     ]);
     expect(MarkDrawing.applied(mark).fills).toEqual([drawing.strokes[0]!.points]);
     expect(MarkDrawing.applied({ quads: mark.quads }).fills).toEqual([]);
+  });
+
+  it('sets its overlay words in each quad’s bounds once applied, in its font; none without an overlay', () => {
+    const turned: Quad = [80, 720, 72, 700, 300, 716, 292, 696];
+    expect(Mark.quadBounds(turned)).toEqual([72, 696, 300, 720]);
+    const overlay = { words: 'Exemption 6', size: 9, colour: '#ffffff', font: 'Lora' };
+    const mark = Mark.redaction(
+      input({ quads: [QUAD, Mark.quadOf([72, 600, 200, 640])], overlay }),
+    )!;
+    const words = MarkWords.applied(mark)!;
+    expect(words.lines.map(({ text, x, y }) => ({ text, x, y }))).toEqual(
+      [
+        ...RedactionOverlayLayout.place([72, 700, 300, 716], mark.overlay!),
+        ...RedactionOverlayLayout.place([72, 600, 200, 640], mark.overlay!),
+      ].map(({ text, x, y }) => ({ text, x, y })),
+    );
+    expect(words).toMatchObject({ box: [72, 600, 300, 716], faces: 'embedded', font: 'Lora' });
+    expect(words.lines.every((line) => line.size === 9 && !line.bold && !line.rtl)).toBe(true);
+    expect(MarkWords.applied({ quads: [QUAD] })).toBeNull();
   });
 
   it('is reached anywhere inside its quads', () => {

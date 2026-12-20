@@ -40,6 +40,7 @@ import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
 import { protectFile, readProtection } from './protect-file';
 import { findHidden, removeHidden } from './remove-hidden';
+import { applyRedactions } from './apply-redactions';
 import { HiddenInformation } from '../hidden-information';
 import { compareTexts } from '../compare-texts';
 import { compareWholeTexts } from '../compare-whole';
@@ -1019,6 +1020,18 @@ export function pdfEngineOver(
           : '[pdf] hidden-failed why=unwritten',
       );
       return removed;
+    },
+    applyRedactions: async (bytes) => {
+      const applied = await applyRedactions(pdfium, bytes, password);
+      if (applied.ok) {
+        log('[pdf] redaction-verified text-left=0');
+        log(
+          `[pdf] redactions applied=${applied.applied} widened=${applied.widened} pages=${applied.pages}`,
+        );
+      } else if (applied.why === 'text-left')
+        log(`[pdf] redaction-verified text-left=${applied.textLeft}`);
+      else log(`[pdf] redactions-failed why=${applied.why}`);
+      return applied;
     },
     appendPdf: async (first, more) => appendPdf(first, more, password),
     exportComments: async (bytes, format, marks, pdfName) =>

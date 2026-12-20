@@ -105,8 +105,9 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
   quoted, or "An area" where it removes no text; a press goes to the mark and, for an Editor in Editing, selects it.
   A file's own redaction marks join the list as their pages are read.
 - **In the file** it is a `Redact`: `QuadPoints` its quadrilaterals, `Rect` their bounds, `C` its outline, `IC` its
-  fill (absent for none), `OverlayText`, `Repeat`, `DA` the overlay's font, size and colour, `Q` its alignment, and
-  an appearance of its outline as drawn here.
+  fill (absent for none), `OverlayText`, `Repeat`, `DA` the overlay's font, size and colour, `Q` its alignment,
+  an appearance of its outline as drawn here, and `RO` its look when applied (its fill, then its overlay words in
+  their font), which a reader applying it draws where it stood.
 - A file's `Redact` reads back as a redaction mark: its `QuadPoints`, or its `Rect` where it has none; its text the
   file's text under them; no fill where it has no `IC`; overlay words in a font, size or colour its `DA` does not
   say take the defaults above.
@@ -175,14 +176,17 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
 - A tick, on by default: **Also remove hidden information** ([below](#removing-hidden-information)).
 - **What applying does to the content**: the text under a mark is removed from the page's content, not covered;
   the part of a picture under a mark is replaced by the fill in the picture's own pixels; shapes are cut; marks,
-  links and field values under it are removed; the same words are removed from bookmarks, the structure tree's
+  links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
+  pop-up, and a widget's field loses its value, the field itself going where no widget of it is left `(default)`; the same words are removed from bookmarks, the structure tree's
   alternative text and recognised text where they fall under the mark. The fill and overlay text are then drawn.
 - **The test of a redaction** is the file, not the page: text extracted from a redacted area of the baked file is
   empty, a search of the file's bytes for the removed text finds nothing, and the picture's removed pixels are gone
   from its stream.
-- A mark that cannot be applied cleanly (text in a font with no character map, where LiveDoc cannot tell which
-  glyphs fall under the mark) removes the whole text object it touches, and says so in the dialog before applying:
-  "2 redactions remove more than was marked, to be safe."
+- Glyphs are removed by their boxes, whatever their font's character map: a glyph a mark only touches is removed
+  whole, so a mark can remove more than it covers. A page that loses text outside every mark counts its marks as
+  widened, and the dialog says so before applying: "2 redactions remove more than was marked, to be safe."
+- The check after applying reads the written file again: a character whose middle falls under a mark, the overlay
+  words aside, is text left.
 - Applying is refused while anyone else has unconfirmed changes to the document, and while a bake is being made.
 
 ## What applying removes
@@ -413,7 +417,7 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 - `Pdf · Added · RedactionMark.<Text|Area|Page|Found>`, `Pdf · Changed · RedactionsApplied`,
   `Pdf · Changed · HiddenInformationRemoved`, `Pdf · Changed · Protection.<Set|Changed|Removed>`. Never a password, a
   pattern, a code or any removed text.
-- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`, `[pdf] redaction-verified
+- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`, `[pdf] redactions-failed why=<none|unreadable|unwritten>`, `[pdf] redaction-verified
 text-left=<0|n>` (a non-zero count fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`,
   `[pdf] hidden-removed kinds=<n>`, `[pdf] hidden-failed why=<name>`, `[pdf] hidden-refused name=<name>`,
   `[pdf] purged files=<n> versions=<n>`, `[pdf] protection set open=<bool> permissions=<bool>`,
