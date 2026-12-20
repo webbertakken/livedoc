@@ -133,6 +133,36 @@ describe('HeaderFooter.words', () => {
   });
 });
 
+// document-tools.md "A set": Page numbers, Different on even pages.
+describe('page numbers and even pages', () => {
+  it('writes the page number in its style from its start', () => {
+    const roman = set({ numbers: { style: 'i', start: 3 } });
+    expect(HeaderFooter.words(roman, '<<page>>/<<pages>>', { page: 2, pages: 9 })).toBe('iv/9');
+    const letters = set({ numbers: { style: 'A', start: 1 } });
+    expect(HeaderFooter.words(letters, '<<page>>', { page: 27, pages: 30 })).toBe('AA');
+  });
+
+  it('reads figures from 1 as no numbers, and a style or start outside its limits as no set', () => {
+    expect(HeaderFooter.parse({ ...set(), numbers: { style: '1', start: 1 } })).toEqual(set());
+    expect(HeaderFooter.parse({ ...set(), numbers: { style: 'x', start: 1 } })).toBeNull();
+    expect(HeaderFooter.parse({ ...set(), numbers: { style: 'i', start: 0 } })).toBeNull();
+    expect(HeaderFooter.parse({ ...set(), numbers: { style: 'i', start: 1.5 } })).toBeNull();
+  });
+
+  it('takes the even six on even pages, an empty one drawing nothing there', () => {
+    const differs = set({
+      boxes: { footerRight: 'Odd <<page>>' },
+      evenBoxes: { footerLeft: 'Even <<page>>' },
+    });
+    expect(HeaderFooter.parse(differs)).toEqual(differs);
+    expect(HeaderFooter.textEqual(differs, { page: 1, pages: 2 })).toBe('Footer, right: Odd 1');
+    expect(HeaderFooter.textEqual(differs, { page: 2, pages: 2 })).toBe('Footer, left: Even 2');
+    const blankEven = set({ evenBoxes: {} });
+    expect(HeaderFooter.parse(blankEven)).toEqual(blankEven);
+    expect(HeaderFooter.placed(blankEven, { box: A4, turn: 0 }, { page: 2, pages: 2 })).toEqual([]);
+  });
+});
+
 describe('HeaderFooter.named and textEqual', () => {
   it('names a set by its first box with words', () => {
     expect(HeaderFooter.named(set())).toBe('Footer, centre: Page <<page>> of <<pages>>');

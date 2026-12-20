@@ -29,12 +29,14 @@ import {
   PDF_HEADER_PREVIEW_MS,
   PdfHeaderFooterCopy,
   PdfHeaderFooterForm,
+  tokenText,
   type PdfHeaderFooterStamp,
 } from './pdf-header-footer';
 import {
   INSERT_HEADER_FOOTER_ADD,
   INSERT_HEADER_FOOTER_REMOVE,
   INSERT_HEADER_FOOTER_UPDATE,
+  INSERT_PAGE_NUMBERS,
 } from './pdf-menus';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 import type { PdfDocumentOpen } from './usePdfDocument';
@@ -53,6 +55,8 @@ export type PdfHeaderFooterView =
       readonly problem: string | null;
       /** The day the set is written for, `yyyy-mm-dd`: what each date format shows. */
       readonly date: string;
+      /** Opened by Page numbers: the caret starts after the footer's page number. */
+      readonly numbered: boolean;
     };
 
 export type PdfHeaderFooters = {
@@ -220,11 +224,22 @@ export function usePdfHeaderFooters({
     [ready],
   );
 
+  /** Opens the fields on a set, or empty ones; `numbered`, Page numbers', the footer's centre holding the number. */
   const openFields = useCallback(
-    (id: HeaderFooterId | null) => {
+    (id: HeaderFooterId | null, numbered = false) => {
       const set = id ? (sets.find((each) => each.id === id)?.set ?? null) : null;
-      const form = PdfHeaderFooterForm.of(set, pdfDefaultFont(readUserPreferences()));
-      setView({ phase: 'editing', id, form, problem: null, date: HeaderFooter.today(new Date()) });
+      const own = PdfHeaderFooterForm.of(set, pdfDefaultFont(readUserPreferences()));
+      const form = numbered
+        ? { ...own, boxes: { ...own.boxes, footerCentre: tokenText('page') } }
+        : own;
+      setView({
+        phase: 'editing',
+        id,
+        form,
+        problem: null,
+        date: HeaderFooter.today(new Date()),
+        numbered,
+      });
       if (set) setDraft({ id: id!, set });
     },
     [sets],
@@ -252,14 +267,17 @@ export function usePdfHeaderFooters({
     [ready, own],
   );
 
-  const add = useCallback(() => {
-    if (sets.length >= PDF_HEADER_SETS_MAX) {
-      debugLog('[pdf] header-footer-refused reason=too-many');
-      setSaid(PdfHeaderFooterCopy.tooMany);
-      return;
-    }
-    guarded(() => openFields(null));
-  }, [sets.length, guarded, openFields]);
+  const add = useCallback(
+    (numbered: boolean) => {
+      if (sets.length >= PDF_HEADER_SETS_MAX) {
+        debugLog('[pdf] header-footer-refused reason=too-many');
+        setSaid(PdfHeaderFooterCopy.tooMany);
+        return;
+      }
+      guarded(() => openFields(null, numbered));
+    },
+    [sets.length, guarded, openFields],
+  );
 
   const ask = useCallback(
     (op: 'update' | 'remove') => {
@@ -338,7 +356,10 @@ export function usePdfHeaderFooters({
 
   const actions: OfficeActions = useMemo(() => {
     if (!ready || !editing) return {};
-    const offered: OfficeActions = { [INSERT_HEADER_FOOTER_ADD]: { run: add } };
+    const offered: OfficeActions = {
+      [INSERT_HEADER_FOOTER_ADD]: { run: () => add(false) },
+      [INSERT_PAGE_NUMBERS]: { run: () => add(true) },
+    };
     if (sets.length === 0) return offered;
     return {
       ...offered,

@@ -17,9 +17,11 @@ import {
   PDF_HEADER_MIN_SIZE_PT,
   PDF_MAX_PAGES,
   PDF_NAME_MAX_CHARS,
+  PDF_PAGE_LABEL_MAX_START,
   PDF_PROPERTY_MAX_CHARS,
 } from './limits';
 import { MarkFonts } from './mark-fonts';
+import { PageLabels } from './page-labels';
 import { PDF_TEXT_SINGLE_LEADING } from './text-box-shape';
 import { PDF_TEXT_BOX_MIN_WIDTH_PT, PDF_TEXT_DEFAULT_FAMILY, type BoxFormat } from './text-format';
 
@@ -48,6 +50,16 @@ export const HEADER_DATE_FORMATS = [
 ] as const;
 export type HeaderDateFormat = (typeof HEADER_DATE_FORMATS)[number];
 
+/** A set's six boxes' words, those with any. */
+export type HeaderFooterBoxes = Readonly<Partial<Record<HeaderFooterBox, string>>>;
+
+/** The styles a page number is written in, as a page label's. */
+export const HEADER_NUMBER_STYLES = ['1', 'i', 'I', 'a', 'A'] as const;
+export type HeaderNumberStyle = (typeof HEADER_NUMBER_STYLES)[number];
+
+/** A page number's style, and the number the first page takes. */
+export type HeaderFooterNumbers = { readonly style: HeaderNumberStyle; readonly start: number };
+
 /** Which of a set's pages it stands on: a range by page number, odd or even only, and the first page left out. */
 export type HeaderFooterPages = {
   readonly from?: number;
@@ -66,7 +78,11 @@ export type HeaderFooterMargins = readonly [
 
 /** A header and footer set, as its entry holds it. */
 export type HeaderFooterSet = {
-  readonly boxes: Readonly<Partial<Record<HeaderFooterBox, string>>>;
+  readonly boxes: HeaderFooterBoxes;
+  /** The six the pages with even numbers take, where the set differs on them; empty ones draw nothing there. */
+  readonly evenBoxes?: HeaderFooterBoxes;
+  /** The page number's style and the number the first page takes, where not figures from 1. */
+  readonly numbers?: HeaderFooterNumbers;
   readonly font: string;
   readonly size: number;
   readonly colour: string;
@@ -168,7 +184,7 @@ const isDay = (value: unknown): value is string => {
 const familyOf = (value: unknown): string | null =>
   value === PDF_TEXT_DEFAULT_FAMILY ? value : MarkFonts.of(value);
 
-function boxesOf(value: unknown): Partial<Record<HeaderFooterBox, string>> | null {
+function boxesOf(value: unknown, empty = false): Partial<Record<HeaderFooterBox, string>> | null {
   if (!isRecord(value)) return null;
   const boxes: Partial<Record<HeaderFooterBox, string>> = {};
   for (const [key, words] of Object.entries(value)) {
@@ -176,7 +192,17 @@ function boxesOf(value: unknown): Partial<Record<HeaderFooterBox, string>> | nul
     if (!isText(words, PDF_HEADER_MAX_CHARS)) return null;
     if (words.trim() !== '') boxes[key as HeaderFooterBox] = words;
   }
-  return Object.keys(boxes).length > 0 ? boxes : null;
+  return empty || Object.keys(boxes).length > 0 ? boxes : null;
+}
+
+/** A page number's style and start; undefined where they are figures from 1, as none; null where they are neither. */
+function numbersOf(value: unknown): HeaderFooterNumbers | undefined | null {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) return null;
+  const { style, start } = value;
+  if (!(HEADER_NUMBER_STYLES as readonly unknown[]).includes(style)) return null;
+  if (!Number.isInteger(start) || !within(start, 1, PDF_PAGE_LABEL_MAX_START)) return null;
+  return style === '1' && start === 1 ? undefined : { style: style as HeaderNumberStyle, start };
 }
 
 function marginsOf(value: unknown): HeaderFooterMargins | null {
@@ -244,12 +270,18 @@ export const HeaderFooter = {
   /** The set a value holds, within its limits; null where it is none. */
   parse: (value: unknown): HeaderFooterSet | null => {
     if (!isRecord(value)) return null;
-    const boxes = boxesOf(value.boxes);
+    const boxes = boxesOf(value.boxes, true);
     const font = familyOf(value.font);
     const margins = marginsOf(value.margins);
     const pages = pagesOf(value.pages);
     const { size, colour, underline, date, dateFormat, name, title, added } = value;
     if (!boxes || !font || !margins || !pages) return null;
+    const evenBoxes = value.evenBoxes === undefined ? undefined : boxesOf(value.evenBoxes, true);
+    if (evenBoxes === null) return null;
+    // A set holds words: in its own six, or in the even pages' where it differs on them.
+    if (Object.keys(boxes).length + Object.keys(evenBoxes ?? {}).length === 0) return null;
+    const numbers = numbersOf(value.numbers);
+    if (numbers === null) return null;
     if (!within(size, PDF_HEADER_MIN_SIZE_PT, PDF_HEADER_MAX_SIZE_PT)) return null;
     if (typeof colour !== 'string' || !COLOUR.test(colour)) return null;
     if (underline !== undefined && underline !== true) return null;
@@ -259,6 +291,8 @@ export const HeaderFooter = {
     if (!within(added, 0, Number.MAX_SAFE_INTEGER)) return null;
     return {
       boxes,
+      ...(evenBoxes ? { evenBoxes } : {}),
+      ...(numbers ? { numbers } : {}),
       font,
       size,
       colour,
@@ -346,7 +380,12 @@ export const HeaderFooter = {
     words.replace(TOKEN, (_, token: HeaderFooterToken) => {
       switch (token) {
         case 'page':
-          return String(page);
+          return set.numbers
+            ? PageLabels.format(
+                { style: set.numbers.style, prefix: '', start: set.numbers.start },
+                page + set.numbers.start - 1,
+              )
+            : String(page);
         case 'pages':
           return String(pages);
         case 'date':
@@ -364,10 +403,13 @@ export const HeaderFooter = {
     const box = HEADER_FOOTER_BOXES.find((each) => set.boxes[each]);
     return box ? `${NAMES[box]}: ${set.boxes[box]!.replace(/\s+/g, ' ').trim()}` : '';
   },
+  /** The six a page takes: the even pages' where the set differs on them, else its own. */
+  boxesOn: (set: HeaderFooterSet, page: number): HeaderFooterBoxes =>
+    set.evenBoxes && page % 2 === 0 ? set.evenBoxes : set.boxes,
   /** What a set draws on a page, as words: "Header, left: Annual report; Footer, centre: Page 3 of 14". */
   textEqual: (set: HeaderFooterSet, at: HeaderFooterPage): string =>
     HEADER_FOOTER_BOXES.flatMap((box) => {
-      const words = set.boxes[box];
+      const words = HeaderFooter.boxesOn(set, at.page)[box];
       return words
         ? [`${NAMES[box]}: ${HeaderFooter.words(set, words, at).replace(/\s+/g, ' ').trim()}`]
         : [];
@@ -395,7 +437,7 @@ export const HeaderFooter = {
     const turn = turnOf(frame.turn);
     const placed: PlacedHeaderFooter[] = [];
     for (const box of HEADER_FOOTER_BOXES) {
-      const own = set.boxes[box];
+      const own = HeaderFooter.boxesOn(set, at.page)[box];
       if (!own) continue;
       const words = HeaderFooter.words(set, own, at);
       const footer = box.startsWith('footer');

@@ -135,6 +135,27 @@ describe('a header and footer set written', () => {
   });
 });
 
+describe('page numbers and even pages written', () => {
+  it('numbers in roman numerals from the start, and draws the even six on even pages', async () => {
+    const bytes = await baked(
+      await textPdf(3),
+      PdfChange.headerFooter(
+        's1',
+        footer({
+          numbers: { style: 'I', start: 4 },
+          boxes: { footerRight: 'Odd <<page>>' },
+          evenBoxes: { footerLeft: 'Even <<page>>' },
+        }),
+      ),
+    );
+    const texts = textsOf(bytes);
+    expect(texts[0]).toContain('Odd IV');
+    expect(texts[1]).toContain('Even V');
+    expect(texts[1]).not.toContain('Odd');
+    expect(texts[2]).toContain('Odd VI');
+  });
+});
+
 describe('a set of the file updated or taken out', () => {
   it('takes its marked content out of every page and the set out of the file', async () => {
     const once = await baked(await textPdf(2), PdfChange.headerFooter('s1', footer()));

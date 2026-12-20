@@ -8,8 +8,11 @@ import {
   PDF_HEADER_MAX_MARGIN_PT,
   PDF_HEADER_MAX_SIZE_PT,
   PDF_HEADER_MIN_SIZE_PT,
+  PDF_PAGE_LABEL_MAX_START,
   type HeaderDateFormat,
   type HeaderFooterBox,
+  type HeaderFooterBoxes,
+  type HeaderNumberStyle,
   type HeaderFooterSet,
   type HeaderFooterToken,
 } from '@livedoc/pdf-documents';
@@ -29,6 +32,11 @@ export type PdfHeaderParity = 'all' | 'odd' | 'even';
 /** The dialog's fields, each as it was typed. */
 export type PdfHeaderFooterForm = {
   readonly boxes: Readonly<Record<HeaderFooterBox, string>>;
+  /** Whether the even pages take a six of their own, and those six. */
+  readonly differs: boolean;
+  readonly evenBoxes: Readonly<Record<HeaderFooterBox, string>>;
+  readonly numberStyle: HeaderNumberStyle;
+  readonly start: string;
   readonly font: string;
   readonly size: string;
   readonly colour: string;
@@ -102,6 +110,21 @@ export const PdfHeaderFooterCopy = {
   notAMargin: 'Margins are numbers of millimetres, 0 or more.',
   marginTooLarge: `Margins are at most ${MAX_MARGIN_MM} mm.`,
   notASize: `Sizes are from ${PDF_HEADER_MIN_SIZE_PT} to ${PDF_HEADER_MAX_SIZE_PT} points.`,
+  notAStart: `Start at is a whole number from 1 to ${PDF_PAGE_LABEL_MAX_START.toLocaleString('en-GB')}.`,
+  differs: 'Different on even pages',
+  oddPages: 'Odd pages',
+  evenPages: 'Even pages',
+  pageNumber: 'Page number',
+  style: 'Style',
+  start: 'Start at',
+  styles: {
+    '1': '1, 2, 3',
+    i: 'i, ii, iii',
+    I: 'I, II, III',
+    a: 'a, b, c',
+    A: 'A, B, C',
+  } satisfies Record<HeaderNumberStyle, string>,
+  insertPattern: 'Insert page number',
   notARange: (pages: number) =>
     `Pages are numbers from 1 to ${pages}, the first no later than the last.`,
   tooMany: 'This PDF has as many headers and footers as it can hold.',
@@ -123,23 +146,36 @@ const millimetres = (points: number): string =>
   String(Math.round((points / PDF_POINTS_PER_MM) * 10) / 10);
 
 /** A box's words, as the dialog's field holds them: empty where the set has none. */
-const boxesOf = (set: Pick<HeaderFooterSet, 'boxes'> | null): Record<HeaderFooterBox, string> =>
-  Object.fromEntries(HEADER_FOOTER_BOXES.map((box) => [box, set?.boxes[box] ?? ''])) as Record<
+const boxesOf = (boxes: HeaderFooterBoxes | undefined): Record<HeaderFooterBox, string> =>
+  Object.fromEntries(HEADER_FOOTER_BOXES.map((box) => [box, boxes?.[box] ?? ''])) as Record<
     HeaderFooterBox,
     string
   >;
 
+/** The boxes with words, as a set holds them. */
+const withWords = (boxes: Readonly<Record<HeaderFooterBox, string>>): HeaderFooterBoxes =>
+  Object.fromEntries(
+    HEADER_FOOTER_BOXES.flatMap((box) => (boxes[box].trim() === '' ? [] : [[box, boxes[box]]])),
+  );
+
 export const PdfHeaderFooterForm = {
   /** The fields of a set: an update's, or a new one's from the defaults in the person's Default font. */
   of: (set: HeaderFooterSet | null, font: string): PdfHeaderFooterForm => {
-    const own = set ?? { ...HeaderFooter.defaults(font), boxes: {} };
+    const own: Omit<HeaderFooterSet, 'date' | 'name' | 'title' | 'added'> = set ?? {
+      ...HeaderFooter.defaults(font),
+      boxes: {},
+    };
     const [top, bottom, left, right] = own.margins;
     return {
-      boxes: boxesOf(own),
+      boxes: boxesOf(own.boxes),
+      differs: own.evenBoxes !== undefined,
+      evenBoxes: boxesOf(own.evenBoxes),
+      numberStyle: own.numbers?.style ?? '1',
+      start: String(own.numbers?.start ?? 1),
       font: own.font,
       size: String(own.size),
       colour: own.colour,
-      underline: 'underline' in own && own.underline === true,
+      underline: own.underline === true,
       margins: {
         top: millimetres(top),
         bottom: millimetres(bottom),
@@ -156,7 +192,9 @@ export const PdfHeaderFooterForm = {
   },
   /** Whether any box holds words: Add and Update are dimmed until one does. */
   hasWords: (form: PdfHeaderFooterForm): boolean =>
-    HEADER_FOOTER_BOXES.some((box) => form.boxes[box].trim() !== ''),
+    HEADER_FOOTER_BOXES.some(
+      (box) => form.boxes[box].trim() !== '' || (form.differs && form.evenBoxes[box].trim() !== ''),
+    ),
   /** The set the fields make, on a document of `pages` pages; or the first problem with them. */
   read: (
     form: PdfHeaderFooterForm,
@@ -186,13 +224,13 @@ export const PdfHeaderFooterForm = {
         return { ok: false, problem: PdfHeaderFooterCopy.notARange(pages) };
       range = { from: from!, to: to! };
     }
-    const boxes = Object.fromEntries(
-      HEADER_FOOTER_BOXES.flatMap((box) =>
-        form.boxes[box].trim() === '' ? [] : [[box, form.boxes[box]]],
-      ),
-    );
+    const start = numberOf(form.start);
+    if (start === null || !Number.isInteger(start) || start < 1 || start > PDF_PAGE_LABEL_MAX_START)
+      return { ok: false, problem: PdfHeaderFooterCopy.notAStart };
     const set = HeaderFooter.parse({
-      boxes,
+      boxes: withWords(form.boxes),
+      ...(form.differs ? { evenBoxes: withWords(form.evenBoxes) } : {}),
+      numbers: { style: form.numberStyle, start },
       font: form.font,
       size,
       colour: form.colour.toLowerCase(),
@@ -213,6 +251,18 @@ export const PdfHeaderFooterForm = {
   dateFormats: (date: string): readonly { format: HeaderDateFormat; shown: string }[] =>
     HEADER_DATE_FORMATS.map((format) => ({ format, shown: HeaderFooter.dateText(date, format) })),
 } as const;
+
+/** Insert page number's patterns (document-tools.md "The dialog"), each as the words hold it and as it reads. */
+export const PDF_PAGE_NUMBER_PATTERNS: readonly {
+  readonly words: string;
+  readonly shown: string;
+}[] = [
+  { words: '<<page>>', shown: '1' },
+  { words: 'Page <<page>>', shown: 'Page 1' },
+  { words: '<<page>> of <<pages>>', shown: '1 of 14' },
+  { words: 'Page <<page>> of <<pages>>', shown: 'Page 1 of 14' },
+  { words: '- <<page>> -', shown: '- 1 -' },
+];
 
 /** A token as the words hold it. */
 export const tokenText = (token: HeaderFooterToken): string => `<<${token}>>`;

@@ -36,6 +36,8 @@ type BoxEdit = { readonly edit: TextBoxEdit; readonly artifact: HeldArtifact };
 const PARAM_STRING = 3;
 // Every figure a page number may be written in, so a face is read for each before any page is drawn.
 const FIGURES = '0123456789';
+// And every letter a page number written in roman numerals or letters may take.
+const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /** A box of the page's own dictionary, read by `get`; null where it names none. */
 function boxOf(
@@ -88,16 +90,22 @@ export function probesOf(file: ReaderFile, shown: HeaderFootersShown): TextBoxEd
     if (!shown.numberOf(index)) continue;
     const frame = file.withPage(index, (page) => frameOf(file, page));
     if (!frame) return [];
-    const at = shown.numberOf(index)!;
-    return shown.sets.flatMap(({ set }) =>
-      HeaderFooter.placed({ ...set, pages: {} }, frame, at).map(({ text, look, format }) => ({
-        page: index,
-        lines: [],
-        text: text.map((run) => ({ ...run, text: `${run.text}${FIGURES}` })),
-        format,
-        added: look,
-      })),
-    );
+    const { pages } = shown.numberOf(index)!;
+    // An odd page and an even one: a set may differ on them.
+    return shown.sets.flatMap(({ set }) => {
+      const numerals = FIGURES + (set.numbers && set.numbers.style !== '1' ? LETTERS : '');
+      return [1, 2].flatMap((page) =>
+        HeaderFooter.placed({ ...set, pages: {} }, frame, { page, pages }).map(
+          ({ text, look, format }) => ({
+            page: index,
+            lines: [],
+            text: text.map((run) => ({ ...run, text: `${run.text}${numerals}` })),
+            format,
+            added: look,
+          }),
+        ),
+      );
+    });
   }
   return [];
 }
