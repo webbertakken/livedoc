@@ -32,7 +32,7 @@ export function PdfRedactionsList({
         <span className="text-supporting text-(--office-muted)">{rows.length}</span>
         <ChevronDownIcon
           aria-hidden="true"
-          className="ml-auto shrink-0 text-(--office-icon) transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          className="ml-auto shrink-0 text-(--office-icon) group-open:rotate-180"
         />
       </summary>
       <ul aria-label="Redactions" className="flex flex-col py-1">
