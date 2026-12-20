@@ -110,7 +110,7 @@ box, a row of small circles a radio group.
 - **The proposals** list, in page order, each with a tick, its name in a box, its type (Text field or Tick box) and
   **Dismiss**; every proposal starts ticked. Each shows on its page as a dashed box with its name while the list
   shows; pressing a row goes to it.
-- **Add fields (n)** makes the ticked proposals, as the tools make fields, one step of undo, and turns the panel back.
+- **Add fields**, how many it adds a count badge beside it ("Add 4 fields" to a screen reader), makes the ticked proposals, as the tools make fields, one step of undo, and turns the panel back.
   It is dimmed with none ticked; at most `PDF_DETECT_PROPOSALS_MAX` proposals are read, and the list says when more
   were found.
 - A page with no text and no lines or boxes, holding a picture, is a scan: the list says "Page 3 is a scan, so no

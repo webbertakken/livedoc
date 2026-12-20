@@ -216,7 +216,7 @@ describe('the Fields panel’s calculation order', () => {
 });
 
 // building-fields.md "Detecting fields": More ▸ Detect fields, on a form with fields or none; the proposals listed with
-// their tick, name, type and Dismiss; a name that cannot be made said; Add fields (n) and Cancel.
+// their tick, name, type and Dismiss; a name that cannot be made said; Add fields, its count a badge, and Cancel.
 describe('the Fields panel’s Detect fields', () => {
   const proposal = (key: string, name: string, over: Partial<PdfFieldProposal> = {}) => ({
     key,
@@ -295,7 +295,7 @@ describe('the Fields panel’s Detect fields', () => {
     expect(detection.dismiss).toHaveBeenCalledWith('d1');
     fireEvent.click(view.getAllByRole('button', { name: DETECT_LIST_COPY.go(1) })[0]!);
     expect(onGoToPage).toHaveBeenCalledWith(0);
-    expect(view.getByRole('button', { name: DETECT_LIST_COPY.add(0) })).toHaveProperty(
+    expect(view.getByRole('button', { name: DETECT_LIST_COPY.adding(0) })).toHaveProperty(
       'disabled',
       true,
     );

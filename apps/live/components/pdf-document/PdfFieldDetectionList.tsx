@@ -2,9 +2,10 @@
 
 // Detect fields' proposals in the Fields panel (docs/specs/035-pdf-documents/building-fields.md "Detecting fields"):
 // each blank found with its tick, its name, its type and Dismiss, a name that cannot be made saying why; what was not
-// read said above them; Add fields (n) makes those ticked, Cancel makes nothing. A press on a row's page goes there.
+// read said above them; Add fields, its count a badge, makes those ticked, Cancel makes nothing. A press on a row's page goes there.
 import { useEffect, useId, useRef } from 'react';
 import { lucideX } from '@livedoc/icons/lucide';
+import { CountBadge } from '@livedoc/ui';
 import { OFFICE_PANEL_CONTROL } from '@/components/office/OfficePanel';
 import type { PdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
 import type { PdfFieldProposal } from '@/lib/pdf-document/pdf-field-detection';
@@ -21,7 +22,8 @@ export const DETECT_LIST_COPY = {
   dismiss: (name: string) => `Dismiss ${name}`,
   go: (page: number) => `Page ${page}`,
   types: { text: 'Text field', 'tick-box': 'Tick box' },
-  add: (count: number) => `Add fields (${count})`,
+  add: 'Add fields',
+  adding: (count: number) => (count === 1 ? 'Add 1 field' : `Add ${count} fields`),
   cancel: 'Cancel',
 } as const;
 
@@ -51,7 +53,7 @@ function Proposal({
           checked={ticked}
           aria-label={DETECT_LIST_COPY.tick(name)}
           onChange={(event) => detection.change(key, { ticked: event.target.checked })}
-          className="size-4 shrink-0 accent-(--office-focus)"
+          className="size-icon-row shrink-0 accent-(--office-focus)"
         />
         <input
           type="text"
@@ -70,7 +72,7 @@ function Proposal({
           onPress={() => detection.dismiss(key)}
         />
       </div>
-      <div className="flex items-center gap-2 pl-5">
+      <div className="flex items-center gap-2 pl-6">
         <select
           value={type}
           aria-label={DETECT_LIST_COPY.type(name)}
@@ -90,7 +92,7 @@ function Proposal({
         </button>
       </div>
       {problem ? (
-        <p id={problemId} className="pl-5 text-supporting text-(--office-error)">
+        <p id={problemId} className="pl-6 text-supporting text-(--office-error)">
           {problem}
         </p>
       ) : null}
@@ -159,10 +161,12 @@ export function PdfFieldDetectionList({
         <button
           type="button"
           className={PRIMARY}
+          aria-label={DETECT_LIST_COPY.adding(detection.adding)}
           disabled={detection.adding === 0}
           onClick={() => detection.add()}
         >
-          {DETECT_LIST_COPY.add(detection.adding)}
+          {DETECT_LIST_COPY.add}
+          <CountBadge count={detection.adding} className="ml-2" />
         </button>
       </div>
     </div>

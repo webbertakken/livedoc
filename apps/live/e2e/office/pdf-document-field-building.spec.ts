@@ -844,7 +844,7 @@ test('fields are detected on a flat form and added', async ({ page, pageErrors }
   });
   await page.getByRole('checkbox', { name: 'Make Tick box 2' }).uncheck();
   await page.locator('[data-pdf-proposal] input[type="text"][value="Name"]').fill('Full name');
-  await page.getByRole('button', { name: 'Add fields (4)' }).click();
+  await page.getByRole('button', { name: 'Add 4 fields' }).click();
 
   await expect(page.getByRole('button', { name: 'Text field: Full name' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tick box: Ref' })).toBeVisible();
