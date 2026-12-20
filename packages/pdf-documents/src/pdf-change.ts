@@ -725,6 +725,17 @@ export const PdfChange = {
     id,
     put: BuiltFields.written(field),
   }),
+  /**
+   * A built field's properties changed (building-fields.md "Properties"): only the keys given set or unset, so two
+   * people changing two properties keep both; null where nothing changes.
+   */
+  changeBuiltField: (
+    id: BuiltFieldId,
+    delta: { readonly set: PdfEntry; readonly unset: readonly string[] },
+  ): PdfChange | null =>
+    Object.keys(delta.set).length + delta.unset.length === 0
+      ? null
+      : { root: 'fields', id, set: { ...delta.set }, unset: [...delta.unset] },
   /** A built field deleted: its entry taken. */
   removeBuiltField: (id: BuiltFieldId): PdfChange => ({ root: 'fields', id, remove: true }),
 

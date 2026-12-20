@@ -3,8 +3,9 @@
 // Field building over a page (docs/specs/035-pdf-documents/building-fields.md "The field tools"): every field of the
 // page shows as a dashed box named with its type and name. With a field tool in hand a drag draws a field, shown as it
 // goes, and a press places one at its type's size, its top left at the press; let go, it is made. A field built here
-// is a button that selects it, and Delete or ⌫ deletes the selected one; a field of the file is shown, never changed
-// here. The page's own fields stand under the boxes as the file shown draws them.
+// is a button that selects it, a double-click opening its properties, and Delete or ⌫ deletes the selected one; a
+// field of the file is shown, never changed here. The page's own fields stand under the boxes as the file shown draws
+// them.
 import { useState, type PointerEvent } from 'react';
 import {
   AddedLink,
@@ -16,6 +17,7 @@ import {
   type PagePoint,
   type PdfFieldType,
 } from '@livedoc/pdf-documents';
+import { isBuiltShown } from '@/lib/pdf-document/pdf-field-naming';
 import { FIELD_TOOL_LABELS, pressedBox } from '@/lib/pdf-document/pdf-field-tools';
 import { pageRectOf } from '@/lib/pdf-document/pdf-link-place';
 import { pageBoxOf } from '@/lib/pdf-document/pdf-typed';
@@ -40,14 +42,6 @@ const BOX = 'absolute rounded-control border border-dashed';
 const NAME =
   'pointer-events-none absolute bottom-full left-0 mb-px max-w-48 truncate rounded-control px-1 text-glyph';
 
-/** Whether a field the page reads is one built here: the same name in the same box. */
-const isBuilt = (field: PageField, built: readonly PdfBuiltFieldEntry[]): boolean =>
-  built.some(
-    ({ field: own }) =>
-      own.name === field.name &&
-      own.rect.every((side, at) => Math.abs(side - field.rect[at]!) < 0.5),
-  );
-
 export function PdfPageFieldBuilding({
   index,
   matrix,
@@ -71,7 +65,8 @@ export function PdfPageFieldBuilding({
 }) {
   const [drawing, setDrawing] = useState<Drawing | null>(null);
   const { tool } = building;
-  const fileFields = (fields ?? []).filter((field) => !isBuilt(field, built));
+  const builtHere = built.map(({ field }) => field);
+  const fileFields = (fields ?? []).filter((field) => !isBuiltShown(field, builtHere));
 
   const viewOf = (element: Element, client: { clientX: number; clientY: number }): PagePoint => {
     const rect = element.getBoundingClientRect();
@@ -155,6 +150,7 @@ export function PdfPageFieldBuilding({
               event.stopPropagation();
               building.onSelect(id);
             }}
+            onDoubleClick={() => building.onOpen(id)}
             onKeyDown={(event) => {
               if (event.key !== 'Delete' && event.key !== 'Backspace') return;
               event.preventDefault();

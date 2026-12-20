@@ -19,6 +19,7 @@ import {
   PDF_FIELD_NAME_MAX_CHARS,
   PDF_FIELD_OPTIONS_MAX,
   PDF_MAX_COORDINATE,
+  PDF_NAME_MAX_CHARS,
   PDF_OBJECT_MIN_SIZE_PT,
 } from './limits';
 
@@ -115,6 +116,82 @@ describe('fields built in the live changes', () => {
     expect(PdfChangeset.apply(doc, [PdfChange.builtField('n:a', text)])).toMatchObject({
       ok: false,
       refusal: 'pdf_certified',
+    });
+  });
+});
+
+// building-fields.md "Properties": General; live-editing-and-storage.md "The layout": each set where not its default.
+describe('a built field’s General properties', () => {
+  const general = {
+    ...text,
+    tooltip: 'Your full name',
+    visibility: 'print-only',
+    readOnly: true,
+    required: true,
+  } as const;
+
+  it('reads them where set, and their defaults where absent', () => {
+    expect(BuiltFields.parse(BuiltFields.written(general))).toEqual(general);
+    expect(BuiltFields.general(text)).toEqual({
+      tooltip: '',
+      visibility: 'visible',
+      readOnly: false,
+      required: false,
+    });
+    expect(BuiltFields.general(general)).toEqual({
+      tooltip: 'Your full name',
+      visibility: 'print-only',
+      readOnly: true,
+      required: true,
+    });
+  });
+
+  it('reads none malformed or past its limit', () => {
+    for (const wrong of [
+      { ...text, tooltip: '' },
+      { ...text, tooltip: 'x'.repeat(PDF_NAME_MAX_CHARS + 1) },
+      { ...text, tooltip: 3 },
+      { ...text, visibility: 'visible' },
+      { ...text, visibility: 'faint' },
+      { ...text, readOnly: false },
+      { ...text, required: 'yes' },
+    ])
+      expect(BuiltFields.parse(wrong)).toBeNull();
+  });
+
+  it('sets what changes and unsets what returns to its default, touching nothing else', () => {
+    expect(BuiltFields.generalDelta(text, { tooltip: 'Name', visibility: 'hidden' })).toEqual({
+      set: { tooltip: 'Name', visibility: 'hidden' },
+      unset: [],
+    });
+    expect(
+      BuiltFields.generalDelta(general, {
+        tooltip: '',
+        visibility: 'visible',
+        readOnly: false,
+        required: true,
+      }),
+    ).toEqual({ set: {}, unset: ['tooltip', 'visibility', 'readOnly'] });
+    expect(PdfChange.changeBuiltField('n:a', BuiltFields.generalDelta(text, {}))).toBeNull();
+  });
+
+  // building-fields.md "Together and in the file": two people changing one field, the later write wins per property.
+  it('keeps two people’s changes to two properties of one field', () => {
+    const doc = new Y.Doc();
+    PdfChangeset.apply(doc, [PdfChange.builtField('n:a', text)]);
+    const other = new Y.Doc();
+    Y.applyUpdate(other, Y.encodeStateAsUpdate(doc));
+    PdfChangeset.apply(doc, [
+      PdfChange.changeBuiltField('n:a', BuiltFields.generalDelta(text, { tooltip: 'Name' }))!,
+    ]);
+    PdfChangeset.apply(other, [
+      PdfChange.changeBuiltField('n:a', BuiltFields.generalDelta(text, { required: true }))!,
+    ]);
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(other));
+    expect(PdfLiveChanges.builtFields(doc).get('n:a')).toEqual({
+      ...text,
+      tooltip: 'Name',
+      required: true,
     });
   });
 });

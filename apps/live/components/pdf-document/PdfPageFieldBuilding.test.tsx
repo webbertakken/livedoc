@@ -68,6 +68,7 @@ function draw(tool: BuiltFieldType | null, selected: string | null = null) {
   const onMake = vi.fn<(index: number, rect: ObjectBounds) => void>();
   const onSelect = vi.fn<(id: string | null) => void>();
   const onRemove = vi.fn<(id: string) => void>();
+  const onOpen = vi.fn<(id: string) => void>();
   const building: PdfPageBuilding = {
     tool,
     built: new Map([[PAGE, [BUILT]]]),
@@ -75,6 +76,7 @@ function draw(tool: BuiltFieldType | null, selected: string | null = null) {
     onMake,
     onSelect,
     onRemove,
+    onOpen,
   };
   render(
     <PdfPageFieldBuilding
@@ -92,7 +94,7 @@ function draw(tool: BuiltFieldType | null, selected: string | null = null) {
     />,
   );
   const layer = document.querySelector<HTMLElement>('[data-pdf-field-building]')!;
-  return { onMake, onSelect, onRemove, layer };
+  return { onMake, onSelect, onRemove, onOpen, layer };
 }
 
 describe('field building over a page', () => {
@@ -156,5 +158,12 @@ describe('field building over a page', () => {
     expect(onRemove).toHaveBeenCalledTimes(2);
     fireEvent.keyDown(box, { key: 'a' });
     expect(onRemove).toHaveBeenCalledTimes(2);
+  });
+
+  // building-fields.md "Properties": a double-click on a field built here opens its properties.
+  it('opens a field built’s properties with a double-click', () => {
+    const { onOpen } = draw(null);
+    fireEvent.doubleClick(screen.getByRole('button', { name: 'Text field: Text 1' }));
+    expect(onOpen).toHaveBeenCalledWith(BUILT.id);
   });
 });

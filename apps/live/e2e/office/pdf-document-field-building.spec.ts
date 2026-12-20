@@ -61,3 +61,55 @@ test('a field is built, filled, written, and deleted', async ({ page, pageErrors
   expect(written).not.toContain('(Text 2)');
   expectNoPageErrors(pageErrors);
 });
+
+// A field's General properties (building-fields.md "Properties"): a double-click opens the Field panel; the name, the
+// tooltip and Required are taken, shown live (the tooltip names the field in Reviewing) and written into the file.
+test('a field built takes its General properties', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Properties.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Text field: Text 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await expect(panel.getByText('Add a tooltip.', { exact: false })).toBeVisible();
+  const name = panel.getByLabel('Name');
+  await expect(name).toBeFocused();
+  await name.fill('applicant');
+  await name.press('Enter');
+  await expect(page.getByRole('button', { name: 'Text field: applicant' })).toBeVisible();
+  const tooltip = panel.getByLabel('Tooltip');
+  await tooltip.fill('Your full name');
+  await tooltip.press('Enter');
+  await panel.getByLabel('Required').check();
+  await expect(panel.getByText('Add a tooltip.', { exact: false })).toHaveCount(0);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-properties.png'),
+    animations: 'disabled',
+  });
+
+  // In Reviewing the tooltip names the field, as any field of a file.
+  await chooseMode(page, 'Reviewing');
+  const control = page.getByRole('textbox', { name: 'Your full name' });
+  await control.click();
+  await control.fill('Ada');
+  await control.press('Enter');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toContain('(applicant)');
+  expect(written).toContain('(Your full name)');
+  expect(written).toMatch(/\/Ff 2\b/);
+  expect(written).not.toContain('(Text 1)');
+  expectNoPageErrors(pageErrors);
+});

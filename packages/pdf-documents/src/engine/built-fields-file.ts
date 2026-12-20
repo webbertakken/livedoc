@@ -15,7 +15,7 @@ import {
   type PDFForm,
   type PDFPage,
 } from '@libpdf/core';
-import type { BuiltField, BuiltFieldId } from '../built-field';
+import type { BuiltField, BuiltFieldId, BuiltFieldVisibility } from '../built-field';
 import type { PageName } from '../page-name';
 
 /** What writing the built fields did; `lost`, those passed over (a name of another type, a page not held). */
@@ -34,8 +34,48 @@ const DATE_FORMAT = 'yyyy-mm-dd';
 
 /** The field flag that makes a button a push button (ISO 32000-2, 12.7.5.2.1). */
 const PUSH_BUTTON = 1 << 16;
-/** A widget printed (ISO 32000-2, 12.5.3). */
+/** A widget's flags (ISO 32000-2, 12.5.3): not shown, printed, not shown on screen. */
+const HIDDEN = 2;
 const PRINT = 4;
+const NO_VIEW = 32;
+/** The field flags read-only and required (ISO 32000-2, 12.7.4.1). */
+const READ_ONLY = 1;
+const REQUIRED = 2;
+
+/** A box's widget flags by its visibility (building-fields.md "In the file"). */
+const WIDGET_FLAGS: Readonly<Record<BuiltFieldVisibility, number>> = {
+  visible: PRINT,
+  hidden: HIDDEN,
+  'no-print': 0,
+  'print-only': NO_VIEW | PRINT,
+};
+
+const widgetFlagsOf = (field: BuiltField): number => WIDGET_FLAGS[field.visibility ?? 'visible'];
+
+/** A field's own flags from its read-only and required, with those it holds already. */
+const fieldFlagsOf = (field: BuiltField, held = 0): number =>
+  held | (field.readOnly ? READ_ONLY : 0) | (field.required ? REQUIRED : 0);
+
+/**
+ * The field's own General properties onto a field made here (building-fields.md "In the file"): its tooltip as `TU`,
+ * read-only and required in its flags.
+ */
+function writeFieldGeneral(dict: PdfDict, field: BuiltField): void {
+  if (field.tooltip) dict.set('TU', PdfString.fromString(field.tooltip));
+  const flags = fieldFlagsOf(field, dict.getNumber('Ff')?.value ?? 0);
+  if (flags !== 0) dict.set('Ff', PdfNumber.of(flags));
+}
+
+/** The visibility of the widget a field was just drawn with: its last. */
+function setLastWidgetFlags(
+  made: { getWidgets(): readonly { dict: PdfDict }[] },
+  field: BuiltField,
+) {
+  made
+    .getWidgets()
+    .at(-1)
+    ?.dict.set('F', PdfNumber.of(widgetFlagsOf(field)));
+}
 /** A push button's layout that shows its icon alone (ISO 32000-2, 12.5.6.19 `TP`). */
 const ICON_ONLY = 1;
 
@@ -122,10 +162,11 @@ function placeOwnField(
     T: PdfString.fromString(field.name),
     Rect: new PdfArray(field.rect.map((n) => PdfNumber.of(n))),
     P: page.ref,
-    F: PdfNumber.of(PRINT),
+    F: PdfNumber.of(widgetFlagsOf(field)),
     AP: PdfDict.of({ N: borderAppearance(pdf, field.rect, words) }),
     ...(own as Record<string, never>),
   });
+  writeFieldGeneral(widget, field);
   const ref = pdf.register(widget);
   const list = page.dict.getArray('Annots');
   if (list) list.push(ref);
@@ -153,6 +194,12 @@ export function writeBuiltFields(
   const radios = new Map<string, Extract<BuiltField, { type: 'radio' }>[]>();
   // The fields this writer makes whole: a name made once.
   const ownMade = new Set<string>();
+  // The fields drawn by the writer's makers that the file had none of, by name: their General is written.
+  const madeHere = new Map<string, { acroField(): PdfDict }>();
+  const general = (name: string, made: { acroField(): PdfDict }, file: unknown) => {
+    if (file === null && !madeHere.has(name)) madeHere.set(name, made);
+  };
+  const lastOf = new Map<string, BuiltField>();
   for (const field of fields.values()) {
     const page = pages.get(field.page);
     const file = typeOfFile(form, field.name);
@@ -179,6 +226,8 @@ export function writeBuiltFields(
             }),
           );
         page.drawField(made, box);
+        setLastWidgetFlags(made, field);
+        general(field.name, made, file);
         break;
       }
       case 'tick-box': {
@@ -186,22 +235,28 @@ export function writeBuiltFields(
           form.getCheckbox(field.name) ??
           form.createCheckbox(field.name, { ...STYLE, onValue: field.option });
         page.drawField(made, box);
+        setLastWidgetFlags(made, field);
+        general(field.name, made, file);
         break;
       }
-      case 'dropdown':
-        page.drawField(
+      case 'dropdown': {
+        const made =
           form.getDropdown(field.name) ??
-            form.createDropdown(field.name, { ...STYLE, options: [...field.options] }),
-          box,
-        );
+          form.createDropdown(field.name, { ...STYLE, options: [...field.options] });
+        page.drawField(made, box);
+        setLastWidgetFlags(made, field);
+        general(field.name, made, file);
         break;
-      case 'list':
-        page.drawField(
+      }
+      case 'list': {
+        const made =
           form.getListBox(field.name) ??
-            form.createListbox(field.name, { ...STYLE, options: [...field.options] }),
-          box,
-        );
+          form.createListbox(field.name, { ...STYLE, options: [...field.options] });
+        page.drawField(made, box);
+        setLastWidgetFlags(made, field);
+        general(field.name, made, file);
         break;
+      }
       case 'radio': {
         const group = radios.get(field.name);
         if (group) group.push(field);
@@ -242,14 +297,19 @@ export function writeBuiltFields(
       }
     }
     if (own) ownMade.add(field.name);
+    lastOf.set(field.name, field);
     count += 1;
   }
   for (const [name, buttons] of radios) {
     const options = [...new Set(buttons.map(({ option }) => option))];
-    const group = form.getRadioGroup(name) ?? form.createRadioGroup(name, { ...STYLE, options });
+    const held = form.getRadioGroup(name);
+    const group = held ?? form.createRadioGroup(name, { ...STYLE, options });
+    if (!held) general(name, group, null);
     for (const button of buttons) {
       try {
         pageOf(pages, button).drawField(group, { ...boxOf(button.rect), option: button.option });
+        setLastWidgetFlags(group, button);
+        lastOf.set(name, button);
         count += 1;
       } catch {
         // The file's own group of that name holds no such option.
@@ -257,6 +317,8 @@ export function writeBuiltFields(
       }
     }
   }
+  // A field's own properties are its boxes' alike (the surface keeps them so): the last box built of it says.
+  for (const [name, made] of madeHere) writeFieldGeneral(made.acroField(), lastOf.get(name)!);
   return { count, lost };
 }
 
