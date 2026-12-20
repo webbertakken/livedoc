@@ -7,6 +7,7 @@
 // here. The page's own fields stand under the boxes as the file shown draws
 // them.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import type { AlignmentGuide } from '@livedoc/document';
 import {
   AddedLink,
   PageView,
@@ -23,7 +24,8 @@ import { isBuiltShown } from '@/lib/pdf-document/pdf-field-naming';
 import { FIELD_TOOL_LABELS, pressedBox } from '@/lib/pdf-document/pdf-field-tools';
 import { pageRectOf, viewBoxOf, type ViewBox } from '@/lib/pdf-document/pdf-link-place';
 import { pageBoxOf } from '@/lib/pdf-document/pdf-typed';
-import { shifted } from '@/lib/pdf-document/usePdfBoxDrag';
+import { guideBoxOfView, shifted } from '@/lib/pdf-document/usePdfBoxDrag';
+import { pageGuideBoxes } from '@/lib/pdf-document/pdf-object-guides';
 import type { PdfBuiltFieldEntry, PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import { PdfBuiltFieldBox } from './PdfBuiltFieldBox';
 import { linkBox, percentStyle } from './PdfPageLinks';
@@ -86,6 +88,8 @@ export function PdfPageFieldBuilding({
   const [drawing, setDrawing] = useState<Drawing | null>(null);
   // How far a drag of one of several selected has moved them, shown as it goes.
   const [following, setFollowing] = useState<PagePoint | null>(null);
+  // The guides a move meets as it goes (building-fields.md "Arranging fields": Guides).
+  const [guides, setGuides] = useState<readonly AlignmentGuide[]>([]);
   const overlay = useRef<HTMLDivElement>(null);
   const { tool, onPageBox } = building;
 
@@ -128,6 +132,20 @@ export function PdfPageFieldBuilding({
     ...(stood.get(id) ?? []).map((rect) => ({ ...field, rect })),
   ]);
   const fileFields = (fields ?? []).filter((field) => !isBuiltShown(field, builtHere));
+  // What a move snaps to: the page's box and margins, the file's own fields, and every field built here that it
+  // does not move.
+  const fixed = [
+    ...pageGuideBoxes([0, 0, width, height]),
+    ...fileFields.map((field) => guideBoxOfView(viewBoxOf(matrix, field.rect))),
+  ];
+  const snapFor = (id: string) =>
+    fixed.concat(
+      built.flatMap((each) =>
+        each.id === id || (building.picked.includes(id) && building.picked.includes(each.id))
+          ? []
+          : [guideBoxOfView(views.get(each.id)!)],
+      ),
+    );
 
   const viewOf = (element: Element, client: { clientX: number; clientY: number }): PagePoint => {
     const rect = element.getBoundingClientRect();
@@ -237,10 +255,34 @@ export function PdfPageFieldBuilding({
             following && building.picked.includes(id) && field.locked !== true ? following : null
           }
           onMoving={setFollowing}
+          snapTo={snapFor(id)}
+          onGuides={setGuides}
           onShift={shiftAll}
           onRemove={() => building.onRemove(id)}
         />
       ))}
+      {guides.length > 0 ? (
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          {guides.map(({ axis, position, start, end }) => (
+            <line
+              key={`${axis}:${position}`}
+              data-pdf-field-guide={axis}
+              x1={axis === 'x' ? position : start}
+              y1={axis === 'x' ? start : position}
+              x2={axis === 'x' ? position : end}
+              y2={axis === 'x' ? end : position}
+              vectorEffect="non-scaling-stroke"
+              strokeWidth={1}
+              className="stroke-(--office-focus)"
+            />
+          ))}
+        </svg>
+      ) : null}
       {shown ? (
         <svg
           viewBox={`0 0 ${width} ${height}`}

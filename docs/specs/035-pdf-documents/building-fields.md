@@ -291,6 +291,12 @@ A selected field's properties show in the side panel, in tabs:
 - Fields pasted outside Editing, alone on the clipboard, are said: "Switch to Editing to paste fields." A paste past
   `PDF_MAX_FIELDS` fields is refused whole: "Those fields couldn't be pasted. The file may hold too many fields."
 - Guides and snapping to the page's own lines and to other fields, as [Marks](marks.md#making-a-mark).
+- **Guides** `(default)`: while fields built here are moved by a drag, the box around those moved snaps as objects'
+  smart guides snap ([Objects](objects.md#arranging): Smart guides): its sides and middles to the same lines of the
+  page's other fields, built here or the file's own, of the page's box and of its margins.
+- Every line the box then meets is drawn across the page as a thin line in the focus colour, gone once let go.
+- ⌘, or Ctrl, held turns snapping and the guides off for as long as it is held; a handle's drag and the arrow keys
+  never snap.
 
 ## Tab order and calculation order
 
