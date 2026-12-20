@@ -278,6 +278,7 @@ export class RoomLiveTabs {
         for (const told of judged.told) seq = this.hooks.sequence('system', told);
         written(seq);
         console.info(`${kind.tag} ${judged.log} ${where}`);
+        await judged.after?.();
         return { ok: true, tabId };
       }
     });

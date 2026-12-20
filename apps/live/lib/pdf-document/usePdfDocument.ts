@@ -45,6 +45,7 @@ import {
   type PdfSurfaceRefusal,
 } from './pdf-refusals';
 import { pdfUndo, type PdfUndo } from './pdf-undo';
+import { PdfPasswordHandoff } from './pdf-password-handoff';
 
 export type PdfDocumentOpen =
   | { phase: 'opening' }
@@ -197,6 +198,16 @@ export function usePdfDocument(
         debugLog(`[pdf] password-asked tab=${tabId}`);
         ask(0);
       });
+    // The open password this person set on the file a moment ago, handed to its engine once
+    // (redaction-and-protection.md "Writing it"); null where none was, or it does not open the file.
+    const passwordHanded = async (client: PdfEngineClient, storedFile: BlobKey) => {
+      const password = PdfPasswordHandoff.take(storedFile);
+      if (password === null) return null;
+      const answer = await client.unlock(password);
+      if (!answer.ok && answer.needsPassword) return null;
+      debugLog(`[pdf] password-handed tab=${tabId}`);
+      return answer;
+    };
     const readState = async (): Promise<PdfStateRead | null> => {
       try {
         return await from.loadState(where);
@@ -246,7 +257,9 @@ export function usePdfDocument(
       const first = await client.open(bytes);
       if (cancelled) return ending(client.terminate());
       engine = client;
-      const opened = asksPassword(first) ? await passwordGiven(client, storedFile) : first;
+      const opened = asksPassword(first)
+        ? ((await passwordHanded(client, storedFile)) ?? (await passwordGiven(client, storedFile)))
+        : first;
       const asked = opened !== first;
       if (!opened.ok) {
         counted(opened.refusal);

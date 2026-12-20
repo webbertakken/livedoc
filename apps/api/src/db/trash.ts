@@ -9,7 +9,7 @@ import { TRASH_RETENTION_MS, trashPurgeDueAt, type TrashedDocument } from '@live
 import type { Env } from '../types';
 import { documentRemovalStatements } from './document-removal';
 import { purgeRooms, roomCallBudget, type RoomCallBudget } from '../room-purge-client';
-import { snapshotKeys } from './documents';
+import { snapshotKeys } from './snapshot-keys';
 import { documentsTimelineSweepStatement } from './timeline';
 
 // Ids per purge batch: one json_each list bound into three statements, so the

@@ -38,6 +38,7 @@ import { combinePdfs } from './combine-pdfs';
 import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
+import { protectFile, readProtection } from './protect-file';
 import { compareTexts } from '../compare-texts';
 import { compareWholeTexts } from '../compare-whole';
 import { pictureDigest, type ComparedPicture } from '../compare-objects';
@@ -115,6 +116,8 @@ export function pdfEngineOver(
   // The file held while its password is asked, and the password it opened with: both the engine's alone.
   let waiting: Uint8Array<ArrayBuffer> | null = null;
   let password: string | null = null;
+  // Whether opening the file asked a password: the writer cannot tell once it has opened it.
+  let opensAsked = false;
   let pages: readonly PageInfo[] = [];
   // The stored file's pages by name, in its own order: what the writer reads by place (organising-pages.md "Together").
   let storedNames: readonly PageName[] = [];
@@ -499,7 +502,11 @@ export function pdfEngineOver(
   }
 
   return {
-    open: async (bytes) => opening(bytes, null),
+    open: async (bytes) => {
+      const opened = opening(bytes, null);
+      opensAsked = !opened.ok && opened.needsPassword === true;
+      return opened;
+    },
     unlock: async (given) => {
       const held = waiting ?? stored;
       if (!held) return { ok: false, refusal: 'pdf_damaged' };
@@ -977,6 +984,21 @@ export function pdfEngineOver(
           : '[pdf] reduce-failed',
       );
       return reduced;
+    },
+    protection: async () => {
+      const pdf = await writer();
+      return pdf ? readProtection(pdf, opensAsked) : null;
+    },
+    protect: async (bytes, settings) => {
+      const written = await protectFile(bytes, settings, password);
+      log(
+        written.ok
+          ? settings.open === null && settings.permissions === null
+            ? '[pdf] protection removed'
+            : `[pdf] protection set open=${settings.open !== null} permissions=${settings.permissions !== null}`
+          : `[pdf] protection-failed why=${written.why}`,
+      );
+      return written;
     },
     appendPdf: async (first, more) => appendPdf(first, more, password),
     exportComments: async (bytes, format, marks, pdfName) =>

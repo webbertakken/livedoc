@@ -22,6 +22,21 @@ describe('OfficeDialog', () => {
     expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }));
   });
 
+  it('starts on Cancel where the primary cannot be undone', () => {
+    render(
+      <OfficeDialog
+        open
+        onClose={() => {}}
+        title="Remove protection"
+        primary={{ label: 'Remove', onPress: () => {} }}
+        cancelFirst
+      >
+        <p>For good.</p>
+      </OfficeDialog>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+  });
+
   it('is 720 px wide when wide', () => {
     render(
       <OfficeDialog open onClose={() => {}} title="Wide" wide>

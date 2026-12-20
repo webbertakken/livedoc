@@ -5,7 +5,7 @@
 import { deleteTimelineForOwner, migrateTimelineOwner } from './timeline';
 import { deleteCollabIndexForOwner, recordOwnerAlias } from './collab-index';
 import { deleteDocumentOpensForOwner, migrateDocumentOpens } from './document-opens';
-import { snapshotKeys } from './documents';
+import { snapshotKeys } from './snapshot-keys';
 import { documentRemovalStatements } from './document-removal';
 import { purgeRooms } from '../room-purge-client';
 import { detachUserFromTeams } from './teams';

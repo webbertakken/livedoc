@@ -65,6 +65,8 @@ export type LiveTabReplacement =
       readonly told: readonly Readonly<Record<string, unknown>>[];
       /** The log's fingerprint, its name first. */
       readonly log: string;
+      /** What the kind does once it is written and told, outside the transaction; it logs its own failures. */
+      readonly after?: () => Promise<void>;
     };
 
 export type LiveTabReplace = {

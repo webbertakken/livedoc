@@ -46,6 +46,7 @@ import type { PageTextBoxes } from './text-boxes';
 import type { PageClaims } from './text-box-grouping';
 import type { PdfPermissions } from './permissions';
 import type { ReduceSettings } from './reduce-settings';
+import type { PdfProtectionRead, ProtectionSettings, ProtectWritten } from './protection';
 import type { PdfComparison } from './compare-texts';
 import type { ComparedObjects } from './compare-objects';
 
@@ -788,6 +789,16 @@ export type PdfEngine = {
    * written (document-tools.md "Reducing file size"). Whether it is smaller is the caller's to judge.
    */
   reduceSize(bytes: Uint8Array, settings: ReduceSettings): Promise<Reduced | null>;
+  /**
+   * The open file's protection, as Tools > Protect's dialog opens on it (redaction-and-protection.md "The dialog");
+   * null where the writer cannot read it.
+   */
+  protection(): Promise<PdfProtectionRead | null>;
+  /**
+   * `bytes` (a bake of the open file) rewritten whole as `settings` ask: protected with AES-256, or plain where both
+   * passwords are off (redaction-and-protection.md "Writing it"). The passwords stay in this worker.
+   */
+  protect(bytes: Uint8Array, settings: ProtectionSettings): Promise<ProtectWritten>;
   /**
    * What differs between two PDFs' pages' texts, the older on the left (document-tools.md "Comparing"): pure, run
    * here so the page's thread stays answerable; null where the worker has stopped.

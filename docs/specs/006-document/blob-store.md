@@ -125,8 +125,8 @@ and belong to an owner's gallery, never held exactly.
   that checks its holds again at that instant, and a run that would delete more than half of the old blobs, and
   more than `FILE_SWEEP_TRIPWIRE_MIN` of them, deletes at most `FILE_SWEEP_TRIPPED_MAX`, oldest first, and logs an
   error. A gap in what the rooms pushed looks exactly like that.
-- **Purging** removes a blob at once, held or not, for one reason only: a redaction or removal of hidden information
-  that must leave no earlier copy ([Redaction and protection](../035-pdf-documents/redaction-and-protection.md#what-applying-removes)).
+- **Purging** removes a blob at once, held or not, for one reason only: a redaction, a removal of hidden information or
+  a protection that must leave no earlier copy ([Redaction and protection](../035-pdf-documents/redaction-and-protection.md#what-applying-removes)).
 - **Usage** counts each distinct key once per owner, previous versions included while they are kept.
 
 ## This Browser

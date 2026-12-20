@@ -72,6 +72,8 @@ export const FLATTEN_FIELDS = 'flatten-fields';
 export const FLATTEN_BOTH = 'flatten-both';
 /** Tools > Reduce file size: the stored file rewritten smaller, shown before it is kept (document-tools.md "Reducing file size"). */
 export const REDUCE_FILE_SIZE = 'reduce-file-size';
+export const PROTECT_SET_PASSWORDS = 'protect-set-passwords-and-permissions';
+export const PROTECT_REMOVE_PROTECTION = 'protect-remove-protection';
 /** Tools > Compare: what differs between this PDF now and another, changing neither (document-tools.md "Comparing"). */
 export const COMPARE = 'compare';
 /** File > Download > Comments summary, as a PDF or as text (comments.md "Summary"). */
@@ -936,10 +938,16 @@ export const PDF_MENUS: OfficeCatalogue = [
       'Find text to redact',
       'Apply redactions',
     ]),
-    choices('protect', 'Protect', 'edit', [
-      'Set passwords and permissions',
-      'Remove protection',
-      'Remove hidden information',
+    submenu('protect', 'Protect', [
+      item(PROTECT_SET_PASSWORDS, 'Set passwords and permissions', 'edit', {
+        ...BUILT,
+        keywords: ['password', 'encrypt', 'permissions', 'secure'],
+      }),
+      item(PROTECT_REMOVE_PROTECTION, 'Remove protection', 'edit', {
+        ...BUILT,
+        keywords: ['password', 'decrypt', 'unlock'],
+      }),
+      item('protect-remove-hidden-information', 'Remove hidden information', 'edit'),
     ]),
     choices('flatten', 'Flatten', 'edit', ['Marks', 'Fields', 'Both'], BUILT),
     item(REDUCE_FILE_SIZE, 'Reduce file size', 'edit', {
