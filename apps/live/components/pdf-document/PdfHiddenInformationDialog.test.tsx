@@ -17,6 +17,9 @@ const FOUND: HiddenFound = {
   marks: { count: 2, pages: [0, 2] },
   links: { count: 1, pages: [1] },
   earlierSaves: { count: 1, pages: [] },
+  hiddenText: { count: 4, pages: [0] },
+  recognisedText: { count: 9, pages: [1] },
+  overlapping: { count: 2, pages: [0, 3] },
 };
 
 function shown(phase: HiddenPhase | null, found: HiddenFound | null = FOUND) {
@@ -55,6 +58,15 @@ describe('PdfHiddenInformationDialog', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
   });
 
+  it('lists the rows drawn on pages, recognised text not ticked, overlapping objects with no tick', () => {
+    shown('choosing');
+    expect(tick(HIDDEN_ROWS.hiddenText.name).checked).toBe(true);
+    expect(tick(HIDDEN_ROWS.recognisedText.name).checked).toBe(false);
+    expect(screen.queryByRole('checkbox', { name: HIDDEN_ROWS.overlapping.name })).toBeNull();
+    expect(screen.getByText(HIDDEN_ROWS.overlapping.name).tagName).toBe('SPAN');
+    expect(screen.getByText(/2 found\. On pages 1 and 4\. Listed only/)).toBeTruthy();
+  });
+
   it('removes what is ticked, with the marks flattened and the title gone where chosen', () => {
     const removing = shown('choosing');
     fireEvent.click(screen.getByRole('radio', { name: HIDDEN_COPY.flatten }));
@@ -62,7 +74,7 @@ describe('PdfHiddenInformationDialog', () => {
     fireEvent.click(tick(HIDDEN_ROWS.links.name));
     fireEvent.click(screen.getByRole('button', { name: HIDDEN_COPY.remove }));
     expect(removing.remove).toHaveBeenCalledWith({
-      kinds: new Set(['metadata', 'marks', 'earlierSaves', 'links']),
+      kinds: new Set(['metadata', 'marks', 'hiddenText', 'earlierSaves', 'links']),
       marks: 'flatten',
       keepTitle: false,
     });
@@ -72,6 +84,7 @@ describe('PdfHiddenInformationDialog', () => {
     shown('choosing');
     fireEvent.click(tick(HIDDEN_ROWS.metadata.name));
     fireEvent.click(tick(HIDDEN_ROWS.marks.name));
+    fireEvent.click(tick(HIDDEN_ROWS.hiddenText.name));
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: HIDDEN_COPY.remove }).disabled,
     ).toBe(true);

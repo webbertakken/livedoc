@@ -1,8 +1,7 @@
 # Redaction and protection
 
 **Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
-but encrypting embedded files only. Removing hidden information is built but for the rows drawn on pages (hidden
-layers, hidden text, recognised text, cropped-off content, overlapping objects), which its dialog does not list yet.
+but encrypting embedded files only. Removing hidden information is built, every row of its table.
 Redaction is not built.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
@@ -132,19 +131,25 @@ counts, and removes what is ticked:
 - **Scripts and actions**: every script (the document's, on opening, on a page, in a mark, a link or a field) and
   every action LiveDoc never performs ([Security](security.md#links-and-actions)). Removed; a link or bookmark whose
   only action goes is left with none.
-- **Hidden PDF layers**: each layer off in the file's default view. Removed: what each draws, then every layer's
-  marking, so the shown layers' content is the page's own.
+- **Hidden PDF layers**: each layer off in the file's default view, and each membership of layers (by its policy, or
+  its visibility expression where it has one) that leaves what it marks off. Removed: what each draws, then every
+  layer's marking, so the shown layers' content is the page's own. A picture or form whose own dictionary names a
+  layer off is drawn empty where the page draws it; a mark in one is removed, before marks are flattened.
 - **Hidden text**: text drawn invisible (render mode 3), white on white (filled at 0.98 or more of white, over
   nothing drawn but the white page), wholly off the crop box, or wholly under a picture drawn after it. Invisible
   text on a page that is one picture is recognised text, its own row. Removed: the text objects.
-- **Cropped-off content**: page objects wholly outside the crop box. Removed. A picture partly outside keeps its
-  hidden part: cutting a picture to what shows is not built.
+- **Cropped-off content**: page objects wholly outside the crop box, or that their clip leaves nothing of. Removed.
+  A picture partly outside keeps its hidden part: cutting a picture to what shows is not built.
 - **Content of earlier saves**: each incremental update after the first save. Always removed by the whole rewrite,
   with every object nothing reaches.
-- **Overlapping objects**: text objects partly under a picture or shape drawn after them. Listed only.
+- **Overlapping objects**: text objects under a picture or a filled shape drawn after them, but text wholly under a
+  picture, which is hidden text. Listed only.
 - **Unreferenced data and private data**: page thumbnails, and other programs' private entries (page-piece
   dictionaries, the catalogue's). Removed.
 - **Links**: each link annotation. Removed where ticked.
+- The rows drawn on pages read the objects of a page's own content: a form's objects are judged as the form, one
+  object. Each object is counted under the first row of the table it is, so no object is counted twice.
+- White is each channel at `PDF_HIDDEN_WHITE_LEVEL` or above; text stroked only is judged by its stroke's colour.
 
 ## Protection
 
@@ -248,6 +253,7 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 | ---------------------------- | ----- | ---------------------------------------------------------------------- |
 | `PDF_PASSWORD_MAX_BYTES`     | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
 | `PDF_HIDDEN_PAGES_LISTED`    | 10    | `(default)` Pages a row of Remove hidden information names             |
+| `PDF_HIDDEN_WHITE_LEVEL`     | 250   | `(default)` 0.98 of white in each channel: text white on white         |
 | `PDF_REDACTION_FIND_MAX`     | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
 | `PDF_REDACTION_CODES_MAX`    | 500   | `(default)` Codes in one set                                           |
 | `PDF_OVERLAY_TEXT_MAX_CHARS` | 200   | `(default)` A redaction's overlay text                                 |

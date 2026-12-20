@@ -77,21 +77,6 @@ export const HIDDEN_ROWS: Readonly<
   links: { name: 'Links', does: 'Removed where ticked.' },
 };
 
-/**
- * The rows the dialog lists: those the engine reads. The rows drawn on pages (layers, hidden text, recognised text,
- * cropped-off content, overlapping objects) join once the engine reads page objects for them.
- */
-export const HIDDEN_ROWS_SHOWN: readonly HiddenKind[] = [
-  'metadata',
-  'marks',
-  'fieldValues',
-  'embeddedFiles',
-  'scripts',
-  'earlierSaves',
-  'privateData',
-  'links',
-];
-
 /** "3 found", or that none was. */
 export const foundText = (count: number): string =>
   count > 0 ? `${count} found` : HIDDEN_COPY.none;

@@ -1,7 +1,8 @@
 // Remove hidden information in the file (docs/specs/035-pdf-documents/redaction-and-protection.md "What each row reads
 // and removes"): the rows the writer reads, counted with their pages, and taken away from a copy that is then written
 // whole, so what an earlier save left and what nothing reaches go with it. The rows drawn on pages (layers, hidden
-// text, cropped-off content, overlapping objects) are the page objects' (hidden-page-objects.ts).
+// text, cropped-off content, overlapping objects) are the page objects' (hidden-page-objects.ts); remove-hidden.ts
+// runs both.
 import {
   PdfArray,
   PdfBool,
@@ -13,17 +14,8 @@ import {
   type PdfObject,
 } from '@libpdf/core';
 import { FileSecurity } from '../file-security';
-import {
-  HIDDEN_KINDS,
-  HiddenInformation,
-  type HiddenFinding,
-  type HiddenFound,
-  type HiddenKind,
-  type HiddenRemoval,
-  type HiddenRemoved,
-} from '../hidden-information';
+import type { HiddenFinding, HiddenKind } from '../hidden-information';
 import { PDF_MAX_TREE_DEPTH } from '../limits';
-import { flatten } from './flatten';
 import { readSecurity } from './properties-tabs-file';
 import {
   dropEmbeddedFiles,
@@ -33,7 +25,6 @@ import {
   fieldsOf,
   treePairs,
 } from './reduce-discards';
-import { openWriter } from './writer';
 
 /** The rows this module reads. */
 export type FileHiddenKind = Extract<
@@ -69,7 +60,7 @@ const annotationsOf = (pdf: PDF, page: PdfDict): PdfDict[] => {
 const subtypeOf = (annotation: PdfDict): string => annotation.getName('Subtype')?.value ?? '';
 
 /** Counted on pages: how many each page holds, as a finding. */
-function onPages(perPage: readonly number[]): HiddenFinding {
+export function onPages(perPage: readonly number[]): HiddenFinding {
   return {
     count: perPage.reduce((sum, count) => sum + count, 0),
     pages: perPage.flatMap((count, page) => (count > 0 ? [page] : [])),
@@ -251,42 +242,5 @@ export function removeFileHidden(
   if (kinds.has('privateData')) {
     dropThumbnails(pdf);
     dropPrivateData(pdf);
-  }
-}
-
-/** What the search found in `bytes` (a bake of the open file), opened with `password`; null where it cannot be read. */
-export async function findHidden(
-  bytes: Uint8Array,
-  password: string | null,
-): Promise<HiddenFound | null> {
-  const pdf = await openWriter(bytes, password);
-  return pdf ? { ...HiddenInformation.none(), ...findFileHidden(pdf, bytes) } : null;
-}
-
-/**
- * `bytes` (a bake of the open file) with the rows ticked taken away, written whole; null where it cannot be read or
- * written. Marks to flatten are drawn into the pages first, as Flattening draws them.
- */
-export async function removeHidden(
-  bytes: Uint8Array,
-  removal: HiddenRemoval,
-  password: string | null,
-): Promise<HiddenRemoved | null> {
-  const flattening = removal.kinds.has('marks') && removal.marks === 'flatten';
-  const flat = flattening ? await flatten(bytes, 'marks', password) : null;
-  const source = flattening ? flat?.bytes : bytes;
-  const pdf = source ? await openWriter(source, password) : null;
-  if (!pdf) return null;
-  removeFileHidden(pdf, removal.kinds, removal);
-  try {
-    return {
-      bytes: (await pdf.save()) as Uint8Array<ArrayBuffer>,
-      kinds: HIDDEN_KINDS.filter(
-        (kind) => removal.kinds.has(kind) || HiddenInformation.always(kind),
-      ),
-      flattened: flat?.markIds ?? [],
-    };
-  } catch {
-    return null;
   }
 }

@@ -135,26 +135,6 @@ export type TextRewrite = (
   options: TextRewriteOptions,
 ) => Promise<TextRewritten | null>;
 
-/** The file as the reader holds it, written whole. */
-function written(file: ReaderFile): Uint8Array<ArrayBuffer> {
-  const { p } = file;
-  const writer = p.PDFiumExt_OpenFileWriter();
-  try {
-    if (!p.PDFiumExt_SaveAsCopy(file.doc, writer))
-      throw new Error('the reader did not write the file');
-    const size = p.PDFiumExt_GetFileWriterSize(writer);
-    const buffer = file.alloc(size);
-    try {
-      p.PDFiumExt_GetFileWriterData(writer, buffer, size);
-      return file.heap.slice(buffer, buffer + size);
-    } finally {
-      file.free(buffer);
-    }
-  } finally {
-    p.PDFiumExt_CloseFileWriter(writer);
-  }
-}
-
 /** A sheet's bounds as the guards judge them. */
 const boundsOf = ([left, bottom, right, top]: Box) => ({ left, bottom, right, top });
 
@@ -361,7 +341,7 @@ export async function rewriteTextBoxes(
       });
     for (const line of file.artifactsUnmatched.values()) if (line) log?.(line);
     const used = [...file.boxFonts].flatMap(([face, font]) => (font ? [face] : [])).sort();
-    const bytes = written(file);
+    const bytes = file.writtenWhole();
     const guard = guardWritten(pdfium, bytes, password, before, guarded, log);
     if (guard) return { guardFailed: guard };
     return {
