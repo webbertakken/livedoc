@@ -29,6 +29,7 @@ import {
   FLATTEN_FIELDS,
   FLATTEN_MARKS,
   REDUCE_FILE_SIZE,
+  PROTECT_REMOVE_HIDDEN,
   PROTECT_REMOVE_PROTECTION,
   PROTECT_SET_PASSWORDS,
   COMPARE,
@@ -253,6 +254,8 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfProtect.ts: Tools > Protect (redaction-and-protection.md "Protection").
     PROTECT_SET_PASSWORDS,
     PROTECT_REMOVE_PROTECTION,
+    // usePdfHiddenInformation.ts: Tools > Protect > Remove hidden information.
+    PROTECT_REMOVE_HIDDEN,
     // usePdfCompare.ts: Tools > Compare (document-tools.md "Comparing").
     COMPARE,
     // usePdfCommentsSummary.ts: File > Download > Comments summary (comments.md "Summary").

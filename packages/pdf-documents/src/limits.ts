@@ -667,3 +667,5 @@ export const PDF_COMPARE_REPORT_DPI = 150;
 export const PDF_COMPARE_REPORT_MAX_SHEETS = 200;
 /** A revision 6 password's most bytes in UTF-8, the standard's own limit (redaction-and-protection.md "Limits"). */
 export const PDF_PASSWORD_MAX_BYTES = 127;
+/** (default) Pages a row of Remove hidden information names, then "and n more" (redaction-and-protection.md). 1 to 50. */
+export const PDF_HIDDEN_PAGES_LISTED = 10;

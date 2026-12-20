@@ -74,6 +74,7 @@ export const FLATTEN_BOTH = 'flatten-both';
 export const REDUCE_FILE_SIZE = 'reduce-file-size';
 export const PROTECT_SET_PASSWORDS = 'protect-set-passwords-and-permissions';
 export const PROTECT_REMOVE_PROTECTION = 'protect-remove-protection';
+export const PROTECT_REMOVE_HIDDEN = 'protect-remove-hidden-information';
 /** Tools > Compare: what differs between this PDF now and another, changing neither (document-tools.md "Comparing"). */
 export const COMPARE = 'compare';
 /** File > Download > Comments summary, as a PDF or as text (comments.md "Summary"). */
@@ -947,7 +948,10 @@ export const PDF_MENUS: OfficeCatalogue = [
         ...BUILT,
         keywords: ['password', 'decrypt', 'unlock'],
       }),
-      item('protect-remove-hidden-information', 'Remove hidden information', 'edit'),
+      item(PROTECT_REMOVE_HIDDEN, 'Remove hidden information', 'edit', {
+        ...BUILT,
+        keywords: ['sanitise', 'metadata', 'clean'],
+      }),
     ]),
     choices('flatten', 'Flatten', 'edit', ['Marks', 'Fields', 'Both'], BUILT),
     item(REDUCE_FILE_SIZE, 'Reduce file size', 'edit', {

@@ -43,6 +43,8 @@ const REASON_LEVEL: Record<PdfStoredReason, AccessLevel> = {
   // redaction-and-protection.md "Share roles": setting, changing and removing protection are an Editor's.
   protected: 'edit',
   unprotected: 'edit',
+  // redaction-and-protection.md "Share roles": removing hidden information is an Editor's.
+  'hidden-removed': 'edit',
   // F7, ruled: a Participant signs with a certificate, by an addition (signing.md "Share roles").
   signed: 'participate',
   // A repository file folded back (files-print-and-sync.md "Repository sync"): an Editor's alone, judged here before
@@ -98,9 +100,10 @@ async function judge(asking: LiveTabReplacementAsked): Promise<LiveTabReplacemen
   // The live changes stand on the new file from here, holding only the comment threads.
   const state = PdfStoredReplacement.stateOn(before, asked);
   const { blob, size, pages, reason, from } = asked;
-  // redaction-and-protection.md "Writing it": a protected file leaves no earlier file anyone on it could read.
+  // redaction-and-protection.md "Writing it", "What applying removes": a protected file, or one rid of hidden
+  // information, leaves no earlier file behind.
   const earlier =
-    reason === 'protected'
+    reason === 'protected' || reason === 'hidden-removed'
       ? [...new Set([file.blob, ...(await previousStoredFiles(env, tabId)).map((p) => p.blob)])]
       : null;
   return {

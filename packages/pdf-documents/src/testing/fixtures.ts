@@ -1958,3 +1958,38 @@ export async function comparePdfs(): Promise<{
     ),
   };
 }
+
+const hiddenStream = (dict: string, body: string) =>
+  `<< ${dict} /Length ${body.length} >>\nstream\n${body}\nendstream`;
+const HIDDEN_RECT = '/Rect [10 10 50 20]';
+
+/**
+ * One page holding a bit of every row of Remove hidden information the writer reads (redaction-and-protection.md
+ * "What each row reads and removes"), and a line of text.
+ */
+export const hiddenInformationPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf(
+    [
+      '<< /Type /Catalog /Pages 2 0 R /Metadata 10 0 R /AcroForm << /Fields [8 0 R] /XFA 12 0 R >> ' +
+        '/Names << /EmbeddedFiles << /Names [(a.txt) 11 0 R] >> /JavaScript << /Names [(js) << /S /JavaScript /JS (app.alert(1)) >>] >> >> ' +
+        '/OpenAction << /S /JavaScript /JS (x) >> /PieceInfo << /Other << /LastModified (D:2020) >> /LiveDoc << /A 1 >> >> >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R] /Thumb 13 0 R ' +
+        '/Contents 16 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> ' +
+        '/AA << /O << /S /JavaScript /JS (y) >> >> >>',
+      `<< /Type /Annot /Subtype /Highlight ${HIDDEN_RECT} /QuadPoints [10 20 50 20 10 10 50 10] /Popup 5 0 R /T (Ada) >>`,
+      `<< /Type /Annot /Subtype /Popup ${HIDDEN_RECT} /Parent 4 0 R >>`,
+      `<< /Type /Annot /Subtype /Link ${HIDDEN_RECT} /A << /S /URI /URI (https://example.com) >> >>`,
+      `<< /Type /Annot /Subtype /Link ${HIDDEN_RECT} /A << /S /Launch /F (calc.exe) >> >>`,
+      `<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Secret) /DV (Default) ${HIDDEN_RECT} /P 3 0 R >>`,
+      `<< /Type /Annot /Subtype /FileAttachment ${HIDDEN_RECT} /FS << /Type /Filespec /F (b.txt) >> >>`,
+      hiddenStream('/Type /Metadata /Subtype /XML', '<x:xmpmeta/>'),
+      '<< /Type /Filespec /F (a.txt) /EF << /F 14 0 R >> >>',
+      hiddenStream('', '<xdp/>'),
+      hiddenStream('/Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8', 'x'),
+      hiddenStream('/Type /EmbeddedFile', 'hello'),
+      '<< /Title (Lease) /Author (Ada) /Producer (Thing) /Creator () >>',
+      hiddenStream('', 'BT /F1 24 Tf 20 100 Td (Lease) Tj ET'),
+    ],
+    '/Info 15 0 R',
+  );

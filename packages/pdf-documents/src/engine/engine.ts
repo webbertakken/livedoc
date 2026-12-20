@@ -39,6 +39,8 @@ import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
 import { protectFile, readProtection } from './protect-file';
+import { findHidden, removeHidden } from './hidden-information-file';
+import { HiddenInformation } from '../hidden-information';
 import { compareTexts } from '../compare-texts';
 import { compareWholeTexts } from '../compare-whole';
 import { pictureDigest, type ComparedPicture } from '../compare-objects';
@@ -999,6 +1001,24 @@ export function pdfEngineOver(
           : `[pdf] protection-failed why=${written.why}`,
       );
       return written;
+    },
+    findHidden: async (bytes) => {
+      const found = await findHidden(bytes, password);
+      log(
+        found
+          ? `[pdf] hidden-found kinds=${HiddenInformation.kindsFound(found)}`
+          : '[pdf] hidden-failed why=unreadable',
+      );
+      return found;
+    },
+    removeHidden: async (bytes, removal) => {
+      const removed = await removeHidden(bytes, removal, password);
+      log(
+        removed
+          ? `[pdf] hidden-removed kinds=${removed.kinds.length}`
+          : '[pdf] hidden-failed why=unwritten',
+      );
+      return removed;
     },
     appendPdf: async (first, more) => appendPdf(first, more, password),
     exportComments: async (bytes, format, marks, pdfName) =>

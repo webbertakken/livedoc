@@ -116,7 +116,7 @@ function namesUsed(pdf: PDF): Set<string> {
 }
 
 /** A name tree's pairs, its `Names` read before its `Kids`, each node once. */
-function treePairs(pdf: PDF, root: PdfDict): [PdfString, PdfObject][] {
+export function treePairs(pdf: PDF, root: PdfDict): [PdfString, PdfObject][] {
   const pairs: [PdfString, PdfObject][] = [];
   const seen = new Set<PdfDict>();
   const walk = (node: PdfDict | null, depth: number) => {
@@ -190,7 +190,7 @@ export function dropEmbeddedFiles(pdf: PDF): boolean {
 }
 
 /** Every field and its kids, each once. */
-function fieldsOf(pdf: PDF): PdfDict[] {
+export function fieldsOf(pdf: PDF): PdfDict[] {
   const fields: PdfDict[] = [];
   const seen = new Set<PdfDict>();
   const walk = (list: PdfObject | undefined, depth: number) => {

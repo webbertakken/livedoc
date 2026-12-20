@@ -128,6 +128,25 @@ describe('protecting the stored file', () => {
   });
 });
 
+// redaction-and-protection.md "What applying removes": removing hidden information purges as a protection does.
+describe('removing hidden information', () => {
+  it('purges every earlier stored file of the tab, an Editor’s alone', async () => {
+    const { tabs } = pdfRoom(db.env);
+    expect(
+      await tabs.replace(
+        inRoom('participate'),
+        await asking(second, third, THIRD.byteLength, 'hidden-removed'),
+      ),
+    ).toBe(false);
+    expect(
+      await tabs.replace(editor, await asking(second, third, THIRD.byteLength, 'hidden-removed')),
+    ).toBe(true);
+    expect(await previousStoredFiles(db.env, 't1')).toEqual([]);
+    expect(ownerHolds(first)).toBe(false);
+    expect(ownerHolds(second)).toBe(false);
+  });
+});
+
 describe('a purge that fails', () => {
   it('logs its failure, and the replacement stands', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});

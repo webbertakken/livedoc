@@ -1,0 +1,59 @@
+import { hiddenInformationPdf } from '@livedoc/pdf-documents/testing';
+import { expect, expectNoPageErrors, test } from '../fixtures';
+import { officeMenuItem } from './office-menus';
+import {
+  chooseEditing,
+  downloadedPdf,
+  dropPdf,
+  pageOneDrawn,
+  withEditing,
+} from './pdf-document-pages';
+
+// Tools > Protect > Remove hidden information (docs/specs/035-pdf-documents/redaction-and-protection.md "Removing
+// hidden information", "Its dialog"): what the file holds that a reader does not see, counted by row; Remove takes
+// what is ticked away and makes the result the stored file, the title kept.
+
+test('Tools > Protect > Remove hidden information lists what the file hides, and Remove takes it away', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = hiddenInformationPdf();
+  await dropPdf(page, 'Lease.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Tools', 'Protect', 'Remove hidden information'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Remove hidden information' });
+  const metadata = dialog.getByRole('checkbox', { name: /^Metadata/ });
+  await expect(metadata).toBeChecked({ timeout: 30_000 });
+  await expect(dialog.getByRole('checkbox', { name: 'Links' })).not.toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: /^Scripts and actions/ })).toBeChecked();
+  await expect(dialog).toContainText("This can't be undone.");
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-hidden-dialog-dark.png') });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.screenshot({ path: test.info().outputPath('pdf-hidden-dialog-light.png') });
+  await page.emulateMedia({ colorScheme: 'dark' });
+
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+  await expect
+    .poll(async () => (await downloadedPdf(page)).toString('latin1').includes('/Author'), {
+      timeout: 30_000,
+    })
+    .toBe(false);
+  const clean = (await downloadedPdf(page)).toString('latin1');
+  expect(clean).toContain('(Lease)');
+  expect(clean).not.toContain('/JavaScript');
+  expect(clean).not.toContain('/Highlight');
+  expect(clean).not.toContain('/EmbeddedFile');
+  expect(clean).toContain('/Link');
+  expectNoPageErrors(pageErrors);
+});
