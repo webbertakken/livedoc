@@ -98,10 +98,20 @@ function runsOf(words: readonly TextRun[]): TextRun[] {
   return runs;
 }
 
+// A character a label may close with that its name leaves out: an underscore, a colon, or spacing.
+const isClosing = (character: string): boolean =>
+  character === '_' || character === ':' || /\s/u.test(character);
+
+/** `label` without the closing characters it ends with, read from the end: linear however many there are. */
+function withoutClosing(label: string): string {
+  let end = label.length;
+  while (end > 0 && isClosing(label[end - 1]!)) end -= 1;
+  return label.slice(0, end);
+}
+
 /** A label's words as a field's name: no closing colon or underscores, a dot a space, within a name's length. */
 const nameOf = (label: string): string =>
-  label
-    .replace(/[_:\s]+$/u, '')
+  withoutClosing(label)
     .replace(/\./g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
