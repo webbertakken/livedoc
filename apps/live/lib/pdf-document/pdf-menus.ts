@@ -922,7 +922,11 @@ export const PDF_MENUS: OfficeCatalogue = [
     item('recognise-text', 'Recognise text', 'participate', { keywords: ['ocr', 'scan'] }),
     SEPARATOR,
     item(PREPARE_FIELDS, 'Prepare fields', 'edit', { ...CHECK, ...BUILT, keywords: ['form'] }),
-    item(PREVIEW_FIELDS, 'Preview fields', 'edit', { ...CHECK, ...BUILT, keywords: ['form', 'fill'] }),
+    item(PREVIEW_FIELDS, 'Preview fields', 'edit', {
+      ...CHECK,
+      ...BUILT,
+      keywords: ['form', 'fill'],
+    }),
     choices('redact', 'Redact', 'edit', [
       'Mark for redaction',
       'Find text to redact',
