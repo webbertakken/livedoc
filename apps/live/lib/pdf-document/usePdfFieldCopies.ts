@@ -89,9 +89,7 @@ const gapOf = (typed: string): number | null => {
 };
 
 /** The form's first field that is out of range, or the grid it asks. */
-export function readGridForm(
-  form: PdfFieldGridForm,
-):
+export function readGridForm(form: PdfFieldGridForm):
   | {
       readonly across: number;
       readonly down: number;
