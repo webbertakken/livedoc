@@ -8,6 +8,7 @@ import {
   TextBoxClipboard,
   type ClipboardTextBox,
   type AddedShapeEntry,
+  type BuiltField,
   type Mark,
   type ObjectClip,
 } from '@livedoc/pdf-documents';
@@ -16,13 +17,14 @@ import { PASTE } from './pdf-menus';
 import {
   COPY_IN_ITS_WINDOW,
   PASTE_BOXES_IN_EDITING,
+  PASTE_FIELDS_IN_EDITING,
   PASTE_OBJECTS_IN_EDITING,
   usePdfPaste,
   type PdfPasteLanding,
 } from './usePdfPaste';
 
 // objects.md "Arranging": Paste, A copy too large to leave its window; marks.md "Changing a mark": Paste, A copy in
-// another mode; editing-text.md "Boxes as objects": Paste.
+// another mode; editing-text.md "Boxes as objects": Paste; building-fields.md "Arranging fields": Copy and paste.
 
 const LINE: AddedShapeEntry = {
   kind: 'shape',
@@ -51,6 +53,13 @@ const BOX: ClipboardTextBox = TextBoxClipboard.of(
     { x: 110, y: 20 },
   ],
 );
+const FIELD: BuiltField = {
+  type: 'text',
+  name: 'Total',
+  page: 'p:4',
+  rect: [72, 600, 216, 622],
+  added: 1,
+};
 const clipOf = (change: Partial<ObjectClip>): ObjectClip => ({
   id: 'copy',
   source: { tab: 't', page: 0 },
@@ -58,6 +67,7 @@ const clipOf = (change: Partial<ObjectClip>): ObjectClip => ({
   objects: [],
   marks: [],
   boxes: [],
+  fields: [],
   pictures: new Map(),
   ...change,
 });
@@ -83,7 +93,10 @@ describe('pasting a copy of ours', () => {
     const objects = vi.fn(async () => {});
     const marks = vi.fn(async () => {});
     const both = clipOf({ objects: [LINE], marks: [MARK] });
-    const { paste } = setUp({ objects, marks, boxes: null }, ObjectClipboard.text(both).text);
+    const { paste } = setUp(
+      { objects, marks, boxes: null, fields: null },
+      ObjectClipboard.text(both).text,
+    );
     await paste();
     expect(objects).toHaveBeenCalledTimes(1);
     expect(marks).toHaveBeenCalledTimes(1);
@@ -92,7 +105,7 @@ describe('pasting a copy of ours', () => {
   it('says pictures and shapes paste only in Editing', async () => {
     const marks = vi.fn(async () => {});
     const { paste, onProblem } = setUp(
-      { objects: null, marks, boxes: null },
+      { objects: null, marks, boxes: null, fields: null },
       ObjectClipboard.text(clipOf({ objects: [LINE] })).text,
     );
     await paste();
@@ -108,11 +121,14 @@ describe('pasting a copy of ours', () => {
       id: 'far',
       inWindow: true,
     });
-    const far = setUp({ objects: null, marks, boxes: null }, marker);
+    const far = setUp({ objects: null, marks, boxes: null, fields: null }, marker);
     await far.paste();
     expect(far.onProblem).toHaveBeenCalledWith(COPY_IN_ITS_WINDOW);
     PdfClipboard.hold('near', Promise.resolve(clipOf({ id: 'near', marks: [MARK] })));
-    const near = setUp({ objects: null, marks, boxes: null }, marker.replace('far', 'near'));
+    const near = setUp(
+      { objects: null, marks, boxes: null, fields: null },
+      marker.replace('far', 'near'),
+    );
     await near.paste();
     expect(marks).toHaveBeenCalledTimes(1);
   });
@@ -120,25 +136,41 @@ describe('pasting a copy of ours', () => {
   it('pastes the window’s own copy where the clipboard may not be read, and nothing for others’ text', async () => {
     const marks = vi.fn(async () => {});
     PdfClipboard.hold('own', Promise.resolve(clipOf({ id: 'own', marks: [MARK] })));
-    await setUp({ objects: null, marks, boxes: null }, null).paste();
+    await setUp({ objects: null, marks, boxes: null, fields: null }, null).paste();
     expect(marks).toHaveBeenCalledTimes(1);
-    await setUp({ objects: null, marks, boxes: null }, 'Hello').paste();
+    await setUp({ objects: null, marks, boxes: null, fields: null }, 'Hello').paste();
     expect(marks).toHaveBeenCalledTimes(1);
   });
 
   it('hands its text boxes to Editing, and says they paste only there', async () => {
     const boxes = vi.fn(async () => {});
     const text = ObjectClipboard.text(clipOf({ boxes: [BOX] })).text;
-    await setUp({ objects: null, marks: null, boxes }, text).paste();
+    await setUp({ objects: null, marks: null, boxes, fields: null }, text).paste();
     expect(boxes).toHaveBeenCalledTimes(1);
-    const outside = setUp({ objects: null, marks: vi.fn(async () => {}), boxes: null }, text);
+    const outside = setUp(
+      { objects: null, marks: vi.fn(async () => {}), boxes: null, fields: null },
+      text,
+    );
     await outside.paste();
     expect(outside.onProblem).toHaveBeenCalledWith(PASTE_BOXES_IN_EDITING);
   });
 
-  it('offers no Paste where nothing may be pasted', () => {
-    expect(setUp({ objects: null, marks: null, boxes: null }, null).view.result.current).toEqual(
-      {},
+  it('hands its fields to Editing, and says they paste only there', async () => {
+    const fields = vi.fn(async () => {});
+    const text = ObjectClipboard.text(clipOf({ fields: [FIELD] })).text;
+    await setUp({ objects: null, marks: null, boxes: null, fields }, text).paste();
+    expect(fields).toHaveBeenCalledTimes(1);
+    const outside = setUp(
+      { objects: null, marks: vi.fn(async () => {}), boxes: null, fields: null },
+      text,
     );
+    await outside.paste();
+    expect(outside.onProblem).toHaveBeenCalledWith(PASTE_FIELDS_IN_EDITING);
+  });
+
+  it('offers no Paste where nothing may be pasted', () => {
+    expect(
+      setUp({ objects: null, marks: null, boxes: null, fields: null }, null).view.result.current,
+    ).toEqual({});
   });
 });

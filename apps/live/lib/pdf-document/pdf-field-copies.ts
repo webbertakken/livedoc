@@ -173,3 +173,31 @@ export function fieldsAcrossPages(
     }),
   };
 }
+
+/**
+ * Fields from the clipboard put on `page` (building-fields.md "Arranging fields": Copy and paste), each its own field
+ * named past `taken` and those before it, made at `now`; a button going to a page none of `pages` is goes to the first.
+ */
+export function pastedFields(
+  fields: readonly BuiltField[],
+  {
+    page,
+    pages,
+    taken,
+    now,
+  }: {
+    page: PageName;
+    pages: readonly PageName[];
+    taken: readonly string[];
+    now: number;
+  },
+): BuiltField[] {
+  const names = [...taken];
+  return fields.map((field): BuiltField => {
+    const name = BuiltFields.nameFor(field.type, names);
+    names.push(name);
+    const pasted = { ...field, name, page, added: now };
+    if (pasted.type !== 'button' || pasted.action === 'reset') return pasted;
+    return pages.includes(pasted.action.page) ? pasted : { ...pasted, action: { page: pages[0]! } };
+  });
+}

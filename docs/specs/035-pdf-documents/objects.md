@@ -236,7 +236,8 @@ For any selection of text boxes, pictures and shapes on one page:
   picture: its pixels as the file holds them, a JPEG as a JPEG and any other as a PNG, held within
   `PDF_PICTURE_MAX_BYTES` and `PDF_PICTURE_MAX_SIDE_PX` as Scale down holds it, in the box around it as read, with
   its place and description; one the file draws turned or slanted travels upright in that box. Marks travel under
-  `marks` ([Marks](marks.md#changing-a-mark)) and text boxes under `boxes`
+  `marks` ([Marks](marks.md#changing-a-mark)), fields built under `fields`
+  ([Building fields](building-fields.md#arranging-fields)) and text boxes under `boxes`
   ([Editing text](editing-text.md#boxes-as-objects)).
 - **A copy too large to leave its window** `(default)`: past `PDF_CLIPBOARD_MAX_CHARS`, the clipboard holds a
   marker naming the copy, and only the window that made it pastes it, as the canvas does

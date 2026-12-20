@@ -67,6 +67,7 @@ import { usePdfKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
 import { usePdfMarkClipboard } from '@/lib/pdf-document/usePdfMarkClipboard';
 import { usePdfMarkOrder } from '@/lib/pdf-document/usePdfMarkOrder';
 import { usePdfPaste } from '@/lib/pdf-document/usePdfPaste';
+import { usePdfFieldClipboard } from '@/lib/pdf-document/usePdfFieldClipboard';
 import { usePdfTextBoxClipboard } from '@/lib/pdf-document/usePdfTextBoxClipboard';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfMarkTools } from '@/lib/pdf-document/usePdfMarkTools';
@@ -658,15 +659,6 @@ export function PdfDocumentSurface({
     editing: mode === 'editing' && drawnLevel === 'edit',
     onProblem: setProblem,
   });
-  const paste = usePdfPaste({
-    landing: { objects: objects.land, marks: markClipboard.land, boxes: textBoxClipboard.land },
-    pagesElement,
-    onProblem: setProblem,
-  });
-  const markSelectionActions = useMemo(
-    () => ({ ...markSelection.actions, ...markOrder, ...markClipboard.actions, ...paste }),
-    [markSelection.actions, markOrder, markClipboard.actions, paste],
-  );
   // signing.md "Certificate signatures", "A time stamp alone": signing with a certificate, a time stamp alone, and a
   // visible signature's place.
   const { certificateSigning, timeStamping, certificatePlace, verificationAdding } =
@@ -853,6 +845,28 @@ export function PdfDocumentSurface({
     setOn: setBuildingFields,
     fileFields: fields.listing.read.fields,
   });
+  // building-fields.md "Arranging fields": Copy and paste of the fields built selected, in Editing.
+  const fieldClipboard = usePdfFieldClipboard({
+    live: ready,
+    target: fieldBuilding.clip,
+    ...{ tab: tabId, page: viewer.page },
+    editing: mode === 'editing' && drawnLevel === 'edit',
+    onProblem: setProblem,
+  });
+  const paste = usePdfPaste({
+    landing: {
+      objects: objects.land,
+      marks: markClipboard.land,
+      boxes: textBoxClipboard.land,
+      fields: fieldClipboard.land,
+    },
+    pagesElement,
+    onProblem: setProblem,
+  });
+  const markSelectionActions = useMemo(
+    () => ({ ...markSelection.actions, ...markOrder, ...markClipboard.actions, ...paste }),
+    [markSelection.actions, markOrder, markClipboard.actions, paste],
+  );
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.
   const readMode = usePdfReadMode();
@@ -895,6 +909,7 @@ export function PdfDocumentSurface({
       ...backgrounds.actions,
       ...embeddedFiles.actions,
       ...fieldBuilding.actions,
+      ...fieldClipboard.actions,
     },
     turns: markTurns,
     threads: threads.actions,
@@ -939,6 +954,7 @@ export function PdfDocumentSurface({
     if (markClipboard.onKey(event)) return;
     if (reading.onKey(event)) return;
     if (fields.onKey(event)) return;
+    if (fieldClipboard.onKey(event)) return;
     if (fieldBuilding.onKey(event)) return;
     if (keyPlacing.onKey(event)) return;
     if (pageOrganising.crops.onKey(event)) return;

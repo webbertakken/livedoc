@@ -291,7 +291,7 @@ export function usePdfMarkClipboard({
       const id = PdfClipboard.freshId();
       const source = { tab, page: chosen.page };
       const made = copyTaken().then((copied): ObjectClip | null =>
-        copied ? { id, source, cut, objects: [], boxes: [], ...copied } : null,
+        copied ? { id, source, cut, objects: [], boxes: [], fields: [], ...copied } : null,
       );
       PdfClipboard.hold(id, made);
       const text = made.then((clip) => {

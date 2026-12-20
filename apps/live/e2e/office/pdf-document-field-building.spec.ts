@@ -645,3 +645,49 @@ test('a field built is duplicated across pages', async ({ page, pageErrors }) =>
   expect(written.match(/\/T\s*\(Text 1\)/g)).toHaveLength(1);
   expectNoPageErrors(pageErrors);
 });
+
+// Copy and paste (building-fields.md "Arranging fields": Copy and paste): ⌘C puts Text 1 on the clipboard as
+// `livedoc.pdf-content`; Edit > Paste puts Text 2 a step on, selected; the download carries both.
+test('a field built is copied and pasted', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Clipboard.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 150 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Text field: Text 1' }).focus();
+
+  await page.keyboard.press('ControlOrMeta+c');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('livedoc.pdf-content');
+  await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
+  const pasted = page.getByRole('button', { name: 'Text field: Text 2' });
+  await expect(pasted).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-pasted.png'),
+    animations: 'disabled',
+  });
+
+  // Text 1 at [72 620 216 642] in page space; Text 2 10 points right and 10 down.
+  const written = (await downloadedPdf(page)).toString('latin1');
+  const rects = [...written.matchAll(/\/Rect\s*\[([^\]]+)\]/g)].map(([, numbers]) =>
+    numbers!
+      .trim()
+      .split(/\s+/)
+      .map((n) => Math.round(Number(n)))
+      .join(' '),
+  );
+  expect(rects).toContain('82 610 226 632');
+  expect(written).toContain('(Text 2)');
+  expectNoPageErrors(pageErrors);
+});

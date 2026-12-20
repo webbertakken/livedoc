@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PageName, PDF_PASTE_OFFSET_PT, type BuiltField } from '@livedoc/pdf-documents';
-import { fieldCopies, fieldGrid, fieldsAcrossPages } from './pdf-field-copies';
+import { fieldCopies, fieldGrid, fieldsAcrossPages, pastedFields } from './pdf-field-copies';
 
 // building-fields.md "Arranging fields": Duplicate.
 const PAGE = PageName.ofObject(4);
@@ -194,5 +194,37 @@ describe('fieldsAcrossPages', () => {
       box: null,
     }));
     expect(across([TEXT], { pages: many, room: 1e6 })).toEqual({ refused: 'too-many' });
+  });
+});
+
+// building-fields.md "Arranging fields": Copy and paste.
+describe('pastedFields', () => {
+  const HERE = PageName.ofObject(20);
+  const ELSEWHERE = PageName.ofObject(99);
+
+  it('puts each on the page, its own field named past every name taken, made now', () => {
+    expect(
+      pastedFields([TEXT, TICK], { page: HERE, pages: [HERE], taken: ['Total', 'Text 1'], now: 9 }),
+    ).toEqual([
+      { ...TEXT, name: 'Text 2', page: HERE, added: 9 },
+      { ...TICK, name: 'Tick box 1', page: HERE, added: 9 },
+    ]);
+  });
+
+  it('sends a button going to a page this document lacks to its first page', () => {
+    const button: BuiltField = {
+      ...TEXT,
+      type: 'button',
+      action: { page: ELSEWHERE },
+    };
+    const reset: BuiltField = { ...TEXT, type: 'button', action: 'reset' };
+    const pages = [PAGE, HERE];
+    const [gone, kept, still] = pastedFields(
+      [button, { ...button, action: { page: HERE } }, reset],
+      { page: HERE, pages, taken: [], now: 9 },
+    );
+    expect(gone).toMatchObject({ action: { page: PAGE } });
+    expect(kept).toMatchObject({ action: { page: HERE } });
+    expect(still).toMatchObject({ action: 'reset' });
   });
 });

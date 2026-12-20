@@ -2045,15 +2045,15 @@ export const PDF_OBJECTS_COPIED = chart(
   'Pdf',
   'Copied',
   'PDF Objects Copied',
-  'Pictures and shapes, or a text box, of a PDF page copied, or cut, in Editing; or marks copied.',
-  { types: ['Objects', 'Marks', 'TextBoxes'], rising: 'good' },
+  'Pictures and shapes, a text box, or fields, of a PDF page copied, or cut, in Editing; or marks copied.',
+  { types: ['Objects', 'Marks', 'TextBoxes', 'Fields'], rising: 'good' },
 );
 export const PDF_OBJECTS_PASTED = chart(
   'Pdf',
   'Added',
   'PDF Objects Pasted',
-  'Copied pictures, shapes and text boxes pasted onto a PDF page in Editing, or copied marks pasted.',
-  { types: ['ObjectsPasted', 'MarksPasted', 'TextBoxesPasted'], rising: 'good' },
+  'Copied pictures, shapes, text boxes and fields pasted onto a PDF page in Editing, or copied marks pasted.',
+  { types: ['ObjectsPasted', 'MarksPasted', 'TextBoxesPasted', 'FieldsPasted'], rising: 'good' },
 );
 export const PDF_OBJECTS_DUPLICATED = chart(
   'Pdf',

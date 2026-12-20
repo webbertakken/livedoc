@@ -24,6 +24,7 @@ import {
 import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
+import { pastedFields } from './pdf-field-copies';
 import { fileOwnFields } from './pdf-field-naming';
 import { FieldPicks } from './pdf-field-picks';
 import { FIELD_CONTROL } from './pdf-field-tools';
@@ -69,6 +70,16 @@ export type PdfPageBuilding = {
   readonly onPageBox: (page: PageName, box: ObjectBounds) => void;
   // Opens a field's properties: a double-click on it.
   readonly onOpen: (id: BuiltFieldId) => void;
+};
+
+/** What the clipboard reaches of field building (usePdfFieldClipboard.ts). */
+export type PdfFieldClipTarget = {
+  /** The fields built selected while building, the key field first. */
+  readonly selected: readonly BuiltField[];
+  /** Deletes what is selected, one step; whether it was. */
+  readonly removeSelected: () => boolean;
+  /** Fields from the clipboard put on the page at `into`, building on and them selected; null where refused. */
+  readonly paste: (fields: readonly BuiltField[], into: number) => readonly BuiltFieldId[] | null;
 };
 
 /** What the fields are built in: the live changes, the pages and the person's undo. */
@@ -125,6 +136,7 @@ export function usePdfFieldBuilding({
   // Create multiple copies' dialog, and Duplicate across pages'.
   grid: PdfFieldGrid;
   across: PdfFieldsAcross;
+  clip: PdfFieldClipTarget;
   actions: OfficeActions;
   choices: OfficeChoices;
   onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
@@ -276,6 +288,38 @@ export function usePdfFieldBuilding({
     pageBoxes,
     copy: writes.copy,
   });
+  const selectedFields = useMemo(
+    () => (building ? picked.flatMap((id) => built.get(id) ?? []) : []),
+    [building, picked, built],
+  );
+  const clip = useMemo(
+    (): PdfFieldClipTarget => ({
+      selected: selectedFields,
+      removeSelected: () => {
+        const removed = picked.length > 0 && writes.remove(picked);
+        if (removed) setPicks(FieldPicks.none);
+        return removed;
+      },
+      paste: (fields, into) => {
+        const page = livePages?.[into]?.name;
+        if (!offered || !page || fields.length === 0) return null;
+        const pasted = pastedFields(fields, {
+          page,
+          pages: livePages.map(({ name }) => name),
+          taken,
+          now: Date.now(),
+        });
+        const ids = writes.copy(pasted, page);
+        if (!ids) return null;
+        if (!on) turn(true);
+        setTool(null);
+        setPicks(ids);
+        setMade(null);
+        return ids;
+      },
+    }),
+    [selectedFields, picked, writes, livePages, offered, taken, on, turn],
+  );
   const arrange = usePdfFieldArrange({
     picked: building ? picked : FieldPicks.none,
     built,
@@ -384,6 +428,7 @@ export function usePdfFieldBuilding({
     properties,
     grid: copies.grid,
     across: spread.across,
+    clip,
     actions,
     choices: control.choices,
     onKey,

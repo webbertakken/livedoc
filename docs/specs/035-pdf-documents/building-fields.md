@@ -278,6 +278,18 @@ A selected field's properties show in the side panel, in tabs:
 - A range that is none is refused as Print refuses it: "Pages like 1-3, 8, from 1 to 12."
 - Copies past `PDF_FIELD_COPIES_MAX`, or past `PDF_MAX_FIELDS` fields, are refused: "That is more copies than
   the file can hold. Use fewer pages."
+- **Copy and paste** `(default)`: while building, with fields built here selected, Edit > Copy and ⌘C put them on
+  the clipboard as they stand, every property with them; Edit > Cut and ⌘X copy them, then delete them, one step of
+  undo. A field of the file's own is not copied yet.
+- They travel under `fields` of `livedoc.pdf-content` ([Objects](objects.md#arranging): What travels), within and
+  across PDF documents.
+- In Editing, Edit > Paste and ⌘V put them on the page in view, where objects land
+  ([Objects](objects.md#arranging): Where a paste lands), one step of undo; building turns on, the tool put down, and
+  the fields pasted are selected.
+- Each field pasted is its own field, named by its word and the next number, every other property its source's. A
+  button that goes to a page the document does not hold goes to its first page.
+- Fields pasted outside Editing, alone on the clipboard, are said: "Switch to Editing to paste fields." A paste past
+  `PDF_MAX_FIELDS` fields is refused whole: "Those fields couldn't be pasted. The file may hold too many fields."
 - Guides and snapping to the page's own lines and to other fields, as [Marks](marks.md#making-a-mark).
 
 ## Tab order and calculation order
@@ -390,7 +402,7 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 ## Telemetry and observability
 
 - `Pdf · Added · Field.<Type>`, `Pdf · Changed · FieldProperty.<General|Look|Options|Format|Validate|Calculate>`,
-  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · <Fields|FieldGrid|FieldsAcrossPages>`,
+  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · <Fields|FieldGrid|FieldsAcrossPages>`, `Pdf · Copied · Fields`, `Pdf · Added · FieldsPasted`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
 - Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
@@ -402,8 +414,10 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields
   moved, resized or arranged, `[pdf] built-fields-duplicated count=<n> page=<n>` for fields duplicated, and
   `[pdf] built-fields-copied across=<n> down=<n> count=<n> page=<n>` for a grid of copies, and
-  `[pdf] built-fields-spread pages=<n> count=<n> joined=<yes|no> page=<n>` for copies across pages. The properties by
-  tab:
+  `[pdf] built-fields-spread pages=<n> count=<n> joined=<yes|no> page=<n>` for copies across pages,
+  `[pdf] built-fields-clipped count=<n> cut=<yes|no>` for fields copied or cut, and
+  `[pdf] built-fields-pasted page=<n> count=<n>` or `[pdf] built-fields-paste-refused reason=<mode|failed>` for a
+  paste. The properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
   - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,
