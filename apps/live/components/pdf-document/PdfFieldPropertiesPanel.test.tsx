@@ -14,7 +14,8 @@ import {
   TYPE_KEPT_COPY,
 } from '@/lib/pdf-document/pdf-field-naming';
 import { NO_FIELD_COPY, type PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
-import { NO_TOOLTIP_COPY, PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
+import { NO_TOOLTIP_COPY } from './PdfFieldGeneralFields';
+import { PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
 
 const FIELD: BuiltField = {
   type: 'tick-box',
@@ -39,6 +40,7 @@ function panel(
           id: 'n:a',
           field,
           general: BuiltFields.general(field),
+          look: BuiltFields.look(field),
           types: BuiltFields.typesFor(field, null),
           shownTwice,
         }
@@ -53,7 +55,7 @@ function panel(
     setName: vi.fn(),
     join: vi.fn(),
     keepApart: vi.fn(),
-    setGeneral: vi.fn(),
+    setProperties: vi.fn(),
     openOn: vi.fn(),
     actions: {},
     ...more,
@@ -121,7 +123,48 @@ describe('PdfFieldPropertiesPanel', () => {
     for (const label of ['Name', 'Type', 'Tooltip', 'Visibility', 'Read-only', 'Required'])
       expect(screen.getByLabelText<HTMLInputElement>(label).disabled).toBe(true);
     fireEvent.click(screen.getByLabelText('Locked'));
-    expect(props.setGeneral).toHaveBeenCalledWith({ locked: false });
+    expect(props.setProperties).toHaveBeenCalledWith({ locked: false });
+  });
+
+  it('shows General first and Look on its tab', () => {
+    panel(FIELD);
+    expect(screen.getByRole('tab', { name: 'General' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Look' }));
+    expect(screen.getByRole('tabpanel', { name: 'Look' })).toBeTruthy();
+    expect(screen.queryByLabelText('Name')).toBeNull();
+  });
+
+  it('applies the look at once; a tick box offers no font size or text colour', () => {
+    const props = panel({ ...FIELD, border: 'none' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Look' }));
+    expect(screen.getByLabelText<HTMLSelectElement>('Line width').disabled).toBe(true);
+    expect(screen.queryByLabelText('Font size')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Field text colour' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Field border colour' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Field fill colour' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Rotation'), { target: { value: '90' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ rotation: 90 });
+  });
+
+  it('offers a field with words its font size and text colour, Auto among the sizes', () => {
+    const props = panel({ ...FIELD, type: 'text' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Look' }));
+    const size = screen.getByLabelText<HTMLSelectElement>('Font size');
+    expect(size.options[0]!.text).toBe('Auto');
+    fireEvent.change(size, { target: { value: '0' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ fontSize: 0 });
+    fireEvent.change(screen.getByLabelText('Line width'), { target: { value: '3' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ lineWidth: 3 });
+    expect(screen.getByRole('button', { name: 'Field text colour' })).toBeTruthy();
+  });
+
+  it('dims a locked field’s look', () => {
+    panel({ ...FIELD, locked: true });
+    fireEvent.click(screen.getByRole('tab', { name: 'Look' }));
+    expect(screen.getByLabelText<HTMLSelectElement>('Rotation').disabled).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Field fill colour' }).disabled,
+    ).toBe(true);
   });
 
   it('asks for a tooltip while there is none, and takes one typed', () => {
@@ -129,21 +172,21 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(screen.getByText(NO_TOOLTIP_COPY)).toBeTruthy();
     const tooltip = screen.getByLabelText('Tooltip');
     fireEvent.blur(tooltip);
-    expect(props.setGeneral).not.toHaveBeenCalled();
+    expect(props.setProperties).not.toHaveBeenCalled();
     fireEvent.change(tooltip, { target: { value: 'I agree' } });
     fireEvent.keyDown(tooltip, { key: 'Enter' });
-    expect(props.setGeneral).toHaveBeenCalledWith({ tooltip: 'I agree' });
+    expect(props.setProperties).toHaveBeenCalledWith({ tooltip: 'I agree' });
   });
 
   it('applies visibility, read-only and required at once', () => {
     const props = panel({ ...FIELD, tooltip: 'I agree', readOnly: true });
     expect(screen.queryByText(NO_TOOLTIP_COPY)).toBeNull();
     fireEvent.change(screen.getByLabelText('Visibility'), { target: { value: 'no-print' } });
-    expect(props.setGeneral).toHaveBeenCalledWith({ visibility: 'no-print' });
+    expect(props.setProperties).toHaveBeenCalledWith({ visibility: 'no-print' });
     expect(screen.getByLabelText<HTMLInputElement>('Read-only').checked).toBe(true);
     fireEvent.click(screen.getByLabelText('Read-only'));
-    expect(props.setGeneral).toHaveBeenCalledWith({ readOnly: false });
+    expect(props.setProperties).toHaveBeenCalledWith({ readOnly: false });
     fireEvent.click(screen.getByLabelText('Required'));
-    expect(props.setGeneral).toHaveBeenCalledWith({ required: true });
+    expect(props.setProperties).toHaveBeenCalledWith({ required: true });
   });
 });

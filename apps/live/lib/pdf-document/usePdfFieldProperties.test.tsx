@@ -240,15 +240,15 @@ describe('a built field’s type and lock', () => {
   it('locks a field, refusing its other properties until unlocked', () => {
     const { select, props, entry } = setUp({ 'n:a': box('Name') });
     select('n:a');
-    act(() => props().setGeneral({ locked: true }));
+    act(() => props().setProperties({ locked: true }));
     expect(entry('n:a')?.locked).toBe(true);
-    act(() => props().setGeneral({ required: true }));
+    act(() => props().setProperties({ required: true }));
     act(() => props().setName('Other'));
     expect(entry('n:a')).toEqual({ ...box('Name'), locked: true });
     expect(debugLog).toHaveBeenCalledWith(
       '[pdf] built-field-failed page=1 reason=pdf_field_locked',
     );
-    act(() => props().setGeneral({ locked: false }));
+    act(() => props().setProperties({ locked: false }));
     expect(entry('n:a')?.locked).toBeUndefined();
     expect(debugLog).toHaveBeenCalledWith(
       '[pdf] built-field-changed tab=general property=locked page=1',
@@ -264,14 +264,14 @@ describe('a built field’s General properties', () => {
       'n:c': box('Name', 'date', 500),
     });
     select('n:a');
-    act(() => props().setGeneral({ tooltip: 'Your name', required: true }));
+    act(() => props().setProperties({ tooltip: 'Your name', required: true }));
     expect(entry('n:b')).toMatchObject({ tooltip: 'Your name', required: true });
     expect(entry('n:c')?.tooltip).toBeUndefined();
-    act(() => props().setGeneral({ visibility: 'print-only' }));
+    act(() => props().setProperties({ visibility: 'print-only' }));
     expect(entry('n:a')?.visibility).toBe('print-only');
     expect(entry('n:b')?.visibility).toBeUndefined();
-    act(() => props().setGeneral({ readOnly: true }));
-    act(() => props().setGeneral({ readOnly: false, tooltip: '' }));
+    act(() => props().setProperties({ readOnly: true }));
+    act(() => props().setProperties({ readOnly: false, tooltip: '' }));
     expect(entry('n:a')?.readOnly).toBeUndefined();
     expect(entry('n:b')?.tooltip).toBeUndefined();
     expect(steps).toHaveLength(4);
@@ -287,7 +287,7 @@ describe('a built field’s General properties', () => {
     PdfCertifiedChanges.hold(doc, 'fields-and-marks');
     select('n:a');
     act(() => props().setName('Other'));
-    act(() => props().setGeneral({ required: true }));
+    act(() => props().setProperties({ required: true }));
     expect(entry('n:a')).toEqual(box('Name'));
     expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-failed page=1 reason=pdf_certified');
     expect(track).not.toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.General');
@@ -320,12 +320,39 @@ describe('a built field’s General properties', () => {
     expect(entry('n:a')).toBeUndefined();
   });
 
+  // building-fields.md "Properties": Look, the field's own, reaching every box built with its name.
+  it('changes the look on every box built with its name, as Look', () => {
+    const { select, props, entry } = setUp({ 'n:a': box('Name'), 'n:b': box('Name', 'text', 600) });
+    select('n:a');
+    act(() => props().setProperties({ fill: '#ffeecc', fontSize: 0 }));
+    expect(entry('n:b')).toMatchObject({ fill: '#ffeecc', fontSize: 0 });
+    expect(props().field?.look).toMatchObject({ fill: '#ffeecc', fontSize: 0, border: '#999999' });
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=look property=fill page=1',
+    );
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=look property=font-size page=1',
+    );
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Look');
+  });
+
+  it('takes the look of the field a box joins', () => {
+    const { select, props, entry } = setUp({
+      'n:a': box('Text 1'),
+      'n:b': { ...box('Name', 'text', 600), border: 'none', rotation: 90 },
+    });
+    select('n:a');
+    act(() => props().setName('Name'));
+    act(() => props().join());
+    expect(entry('n:a')).toMatchObject({ name: 'Name', border: 'none', rotation: 90 });
+  });
+
   it('writes nothing where nothing changes, or none is selected', () => {
     const { select, props, steps } = setUp({ 'n:a': box('Name') });
-    act(() => props().setGeneral({ required: true }));
+    act(() => props().setProperties({ required: true }));
     act(() => props().setName('Other'));
     select('n:a');
-    act(() => props().setGeneral({ required: false, visibility: 'visible' }));
+    act(() => props().setProperties({ required: false, visibility: 'visible' }));
     expect(steps).toEqual([]);
   });
 });

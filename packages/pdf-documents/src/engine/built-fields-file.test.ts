@@ -1,7 +1,14 @@
 // building-fields.md "In the file": each field built made by its type with one widget, its box, on its page, before
 // the values are filled; radio buttons sharing a name one group; written as an addition; a name of another type or a
 // page not held passed over.
-import { PDF, type PdfDict, type PdfRef } from '@libpdf/core';
+import {
+  PDF,
+  type PdfArray,
+  type PdfDict,
+  type PdfNumber,
+  type PdfRef,
+  type PdfStream,
+} from '@libpdf/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BuiltField } from '../built-field';
 import type { PdfEngine } from '../engine-contract';
@@ -277,6 +284,81 @@ describe('a field built’s General properties, in the file', () => {
     const annots = pdf.getPage(0)!.dict.getArray('Annots')!;
     const last = pdf.getObject(annots.at(annots.length - 1) as PdfRef) as PdfDict;
     expect(last.getNumber('F')?.value).toBe(0);
+  });
+});
+
+// building-fields.md "In the file": the Look as each box's MK and BS and the field's DA, every appearance drawn with it.
+describe('a field built’s Look, in the file', () => {
+  it('writes the border, width, fill, rotation, size and text colour, drawn in every appearance', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const look = {
+      border: '#ff0000',
+      lineWidth: 3,
+      fill: '#ffff00',
+      fontSize: 18,
+      textColour: '#0000ff',
+      rotation: 90,
+    } as const;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField('n:a', field({ type: 'text', name: 'Name', page, ...look })),
+      PdfChange.builtField(
+        'n:b',
+        field({
+          type: 'button',
+          name: 'Go',
+          page,
+          action: 'reset',
+          rect: [72, 600, 172, 624],
+          ...look,
+        }),
+      ),
+      PdfChange.builtField(
+        'n:c',
+        field({
+          type: 'tick-box',
+          name: 'Bare',
+          page,
+          option: 'Yes',
+          rect: [72, 500, 86, 514],
+          border: 'none',
+        }),
+      ),
+      PdfChange.builtField(
+        'n:d',
+        field({ type: 'signature', name: 'Sign', page, rect: [72, 400, 272, 448], fontSize: 0 }),
+      ),
+    );
+    const pdf = await PDF.load(result.bytes);
+    const form = pdf.getForm()!;
+    const widget = (name: string) => form.getField(name)!.getWidgets()[0]!;
+    const numbers = (array: PdfArray | undefined) =>
+      array
+        ? Array.from({ length: array.length }, (_, at) => (array.at(at) as PdfNumber).value)
+        : null;
+    for (const name of ['Name', 'Go']) {
+      const mk = widget(name).dict.getDict('MK')!;
+      expect(numbers(mk.getArray('BC'))).toEqual([1, 0, 0]);
+      expect(numbers(mk.getArray('BG'))).toEqual([1, 1, 0]);
+      expect(mk.getNumber('R')?.value).toBe(90);
+      expect(widget(name).dict.getDict('BS')!.getNumber('W')?.value).toBe(3);
+    }
+    expect(form.getField('Name')!.defaultAppearance).toMatch(/18 Tf 0 0 1 rg/);
+    expect(widget('Go').dict.getString('DA')?.asString()).toBe('/Helv 18 Tf 0 0 1 rg');
+    expect(widget('Bare').dict.getDict('MK')?.getArray('BC')).toBeUndefined();
+    const ap = (name: string) =>
+      new TextDecoder().decode(
+        (
+          pdf.getObject(widget(name).dict.getDict('AP')!.getRef('N')!) as PdfStream
+        ).getDecodedData(),
+      );
+    expect(ap('Go')).toContain('1 0 0 RG 3 w');
+    expect(ap('Go')).toContain('1 1 0 rg 0 0 24 100 re f');
+    expect(ap('Go')).toContain('/Helv 18 Tf 0 0 1 rg');
+    expect(ap('Sign')).not.toContain('Tf');
   });
 });
 

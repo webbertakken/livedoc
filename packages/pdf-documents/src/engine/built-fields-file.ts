@@ -7,27 +7,19 @@ import {
   PdfDict,
   PdfName,
   PdfNumber,
-  PdfStream,
   PdfString,
-  rgb,
   type PDF,
-  type PdfRef,
   type PDFForm,
   type PDFPage,
 } from '@libpdf/core';
 import type { BuiltField, BuiltFieldId, BuiltFieldVisibility } from '../built-field';
+import { makerStyleOf, ownAppearance, ownLookKeys } from './built-field-appearance';
 import type { PageName } from '../page-name';
 
 /** What writing the built fields did; `lost`, those passed over (a name of another type, a page not held). */
 export type BuiltFieldsWritten = { readonly count: number; readonly lost: number };
 
 type Pages = ReadonlyMap<PageName, PDFPage>;
-
-/** (default) A built field's look: Helvetica 12, a thin grey border, no fill. */
-const FONT_SIZE = 12;
-const BORDER = rgb(0.6, 0.6, 0.6);
-const BORDER_WIDTH = 1;
-const STYLE = { fontSize: FONT_SIZE, borderColor: BORDER, borderWidth: BORDER_WIDTH } as const;
 
 /** The standard date format and keystroke a date field is written with (fields.md "Formats and calculations"). */
 const DATE_FORMAT = 'yyyy-mm-dd';
@@ -105,48 +97,6 @@ const boxOf = ([left, bottom, right, top]: BuiltField['rect']) => ({
   height: top - bottom,
 });
 
-/** A border drawn as a form, for the widgets the writer draws no appearance for. */
-function borderAppearance(
-  pdf: PDF,
-  [left, bottom, right, top]: BuiltField['rect'],
-  words = '',
-): PdfRef {
-  const width = right - left;
-  const height = top - bottom;
-  const half = BORDER_WIDTH / 2;
-  const lines = [
-    `q 0.6 0.6 0.6 RG ${BORDER_WIDTH} w ${half} ${half} ${width - BORDER_WIDTH} ${height - BORDER_WIDTH} re S Q`,
-  ];
-  if (words) {
-    const escaped = words.replace(/[\\()]/g, (c) => `\\${c}`);
-    lines.push(
-      `BT /Helv ${FONT_SIZE} Tf 0 g 4 ${(height - FONT_SIZE) / 2 + 2} Td (${escaped}) Tj ET`,
-    );
-  }
-  const stream = PdfStream.fromDict(
-    {
-      Type: PdfName.of('XObject'),
-      Subtype: PdfName.of('Form'),
-      BBox: new PdfArray([0, 0, width, height].map((n) => PdfNumber.of(n))),
-      ...(words
-        ? {
-            Resources: PdfDict.of({
-              Font: PdfDict.of({
-                Helv: PdfDict.of({
-                  Type: PdfName.of('Font'),
-                  Subtype: PdfName.of('Type1'),
-                  BaseFont: PdfName.of('Helvetica'),
-                }),
-              }),
-            }),
-          }
-        : {}),
-    },
-    new TextEncoder().encode(lines.join('\n')),
-  );
-  return pdf.register(stream);
-}
-
 /** A field the writer makes no maker for: its dictionary with one widget merged in, on its page and in the form. */
 function placeOwnField(
   pdf: PDF,
@@ -163,7 +113,8 @@ function placeOwnField(
     Rect: new PdfArray(field.rect.map((n) => PdfNumber.of(n))),
     P: page.ref,
     F: PdfNumber.of(widgetFlagsOf(field)),
-    AP: PdfDict.of({ N: borderAppearance(pdf, field.rect, words) }),
+    AP: PdfDict.of({ N: ownAppearance(pdf, field, words) }),
+    ...ownLookKeys(field),
     ...(own as Record<string, never>),
   });
   writeFieldGeneral(widget, field);
@@ -216,7 +167,8 @@ export function writeBuiltFields(
     switch (field.type) {
       case 'text':
       case 'date': {
-        const made = form.getTextField(field.name) ?? form.createTextField(field.name, STYLE);
+        const made =
+          form.getTextField(field.name) ?? form.createTextField(field.name, makerStyleOf(field));
         if (field.type === 'date' && file === null)
           made.acroField().set(
             'AA',
@@ -233,7 +185,7 @@ export function writeBuiltFields(
       case 'tick-box': {
         const made =
           form.getCheckbox(field.name) ??
-          form.createCheckbox(field.name, { ...STYLE, onValue: field.option });
+          form.createCheckbox(field.name, { ...makerStyleOf(field), onValue: field.option });
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);
@@ -242,7 +194,7 @@ export function writeBuiltFields(
       case 'dropdown': {
         const made =
           form.getDropdown(field.name) ??
-          form.createDropdown(field.name, { ...STYLE, options: [...field.options] });
+          form.createDropdown(field.name, { ...makerStyleOf(field), options: [...field.options] });
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);
@@ -251,7 +203,7 @@ export function writeBuiltFields(
       case 'list': {
         const made =
           form.getListBox(field.name) ??
-          form.createListbox(field.name, { ...STYLE, options: [...field.options] });
+          form.createListbox(field.name, { ...makerStyleOf(field), options: [...field.options] });
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);
@@ -303,7 +255,7 @@ export function writeBuiltFields(
   for (const [name, buttons] of radios) {
     const options = [...new Set(buttons.map(({ option }) => option))];
     const held = form.getRadioGroup(name);
-    const group = held ?? form.createRadioGroup(name, { ...STYLE, options });
+    const group = held ?? form.createRadioGroup(name, { ...makerStyleOf(buttons[0]!), options });
     if (!held) general(name, group, null);
     for (const button of buttons) {
       try {

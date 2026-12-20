@@ -248,7 +248,19 @@ export {
   type BuiltFieldVisibility,
   type BuiltFieldId,
   type BuiltFieldType,
+  type BuiltFieldProperties,
 } from './built-field';
+export {
+  BUILT_FIELD_FONT_SIZES,
+  BUILT_FIELD_LINE_WIDTHS,
+  BUILT_FIELD_LOOK,
+  BUILT_FIELD_NO_COLOUR,
+  BUILT_FIELD_ROTATIONS,
+  type BuiltFieldFontSize,
+  type BuiltFieldLineWidth,
+  type BuiltFieldLook,
+  type BuiltFieldRotation,
+} from './built-field-look';
 export {
   EmbeddedFileEntries,
   type AddedEmbeddedFile,
