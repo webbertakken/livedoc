@@ -23,6 +23,7 @@ import { usePdfSignedFirst } from './usePdfSignedFirst';
 const REDUCED: Readonly<Record<ReducePreset, string>> = {
   light: 'Reduced.Light',
   balanced: 'Reduced.Balanced',
+  smallest: 'Reduced.Smallest',
 };
 
 /** Where the dialog is: choosing a preset, making the rewrite, showing it, or keeping it. */

@@ -16,6 +16,7 @@ import {
 } from '@libpdf/core';
 import type { Reduced, ReducePreset } from '../engine-contract';
 import { PDF_MAX_TREE_DEPTH } from '../limits';
+import { dropPrivateData, dropThumbnails, dropUnusedDestinations } from './reduce-discards';
 import { pictureKey, type PictureRewrite } from './reduce-pictures';
 import { openWriter } from './writer';
 
@@ -208,6 +209,10 @@ export async function reduceSize(
   try {
     const duplicates = joinDuplicates(pdf);
     const pictures = preset === 'light' ? 0 : rewritePictures(pdf, rewrites);
+    const smallest = preset === 'smallest';
+    const thumbnails = smallest ? dropThumbnails(pdf) : 0;
+    const privateData = smallest ? dropPrivateData(pdf) : 0;
+    const destinations = smallest ? dropUnusedDestinations(pdf) : 0;
     // The writer hands back the bytes it read where nothing changed: the catalogue set again makes it write anew.
     pdf.getCatalog().set('Type', PdfName.of('Catalog'));
     const saved = await pdf.save({
@@ -216,7 +221,14 @@ export async function reduceSize(
       compressionThreshold: 0,
       useXRefStream: Number.parseFloat(pdf.version) >= XREF_STREAM_VERSION,
     });
-    return { bytes: saved as Uint8Array<ArrayBuffer>, duplicates, pictures };
+    return {
+      bytes: saved as Uint8Array<ArrayBuffer>,
+      duplicates,
+      pictures,
+      thumbnails,
+      private: privateData,
+      destinations,
+    };
   } catch {
     return null;
   }

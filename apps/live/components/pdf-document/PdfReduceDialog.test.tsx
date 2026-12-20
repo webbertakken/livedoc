@@ -42,11 +42,17 @@ describe('PdfReduceDialog', () => {
 
   it('lists Balanced with what it costs, and hands it over once chosen', async () => {
     const reducing = shown('choosing');
-    const balanced = screen.getByRole('radio', { name: /Balanced/ });
+    const balanced = screen.getByRole('radio', { name: /^Balanced/ });
     expect(balanced.closest('label')!.textContent).toContain('Pictures may look softer close up.');
     fireEvent.click(balanced);
     fireEvent.click(screen.getByRole('button', { name: 'Reduce' }));
     expect(reducing.reduce).toHaveBeenCalledWith('balanced');
+  });
+
+  it('lists Smallest with what it costs', () => {
+    shown('choosing');
+    const smallest = screen.getByRole('radio', { name: /^Smallest/ });
+    expect(smallest.closest('label')!.textContent).toContain('may stop working.');
   });
 
   it('says Reducing… and waits while the rewrite is made', () => {

@@ -631,3 +631,7 @@ export const PDF_REDUCE_BALANCED_DPI = 150;
 export const PDF_REDUCE_DOWNSAMPLE_RATIO = 1.5;
 /** (default) JPEG quality, of 100, for high quality. 70 to 95. */
 export const PDF_REDUCE_JPEG_HIGH = 85;
+/** (default) Smallest's picture resolution, as the preset names it (document-tools.md "Smallest, in the file"). 72 to 150. */
+export const PDF_REDUCE_SMALLEST_DPI = 96;
+/** (default) JPEG quality, of 100, for medium quality. 40 to 75. */
+export const PDF_REDUCE_JPEG_MEDIUM = 60;

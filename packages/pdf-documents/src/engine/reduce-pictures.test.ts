@@ -116,6 +116,15 @@ describe('reducing a file, Balanced', () => {
     ]);
   });
 
+  // document-tools.md "Smallest, in the file": the same at 96 dpi.
+  it('downsamples to 96 dpi for Smallest', async () => {
+    const reduced = (await engine(jpeg).reduceSize(balancedPdf(), 'smallest'))!;
+    const pictures = await picturesOf(reduced.bytes);
+    expect([pictures.Photo!.width, pictures.Chart!.width, pictures.Small!.width]).toEqual([
+      96, 96, 64,
+    ]);
+  });
+
   it('leaves every picture as it is for Light', async () => {
     const reduced = (await engine(jpeg).reduceSize(balancedPdf(), 'light'))!;
     expect(reduced.pictures).toBe(0);

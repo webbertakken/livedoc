@@ -38,6 +38,13 @@ export const REDUCE_PRESETS: readonly {
     does: 'Light, and makes pictures above 150 dpi 150 dpi, photographs JPEG.',
     costs: 'Pictures may look softer close up.',
   },
+  {
+    preset: 'smallest',
+    name: 'Smallest',
+    does: "Balanced at 96 dpi and lower quality, and removes thumbnails, other programs' private data and unused named destinations.",
+    costs:
+      'Pictures may look soft. Links from other files to a place in this one may stop working.',
+  },
 ];
 
 /** What the primary says while a rewrite is under way (default). */

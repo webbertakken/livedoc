@@ -3,7 +3,7 @@
 **Status: specified, in part built.** Built: [Headers and footers](#headers-and-footers) so far as
 [A set](#a-set) says, [Flattening](#flattening), Properties' [Description](#description) with its
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
-and [Size](#size), [Reducing file size](#reducing-file-size) with its Light and Balanced presets, and
+and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced and Smallest presets (but subsetting fonts), and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
@@ -633,7 +633,9 @@ and three presets, each saying what it does and what it will cost before it runs
   then **Reduce**, and **Cancel** `(default)`.
 - **What each says** `(default)`: Light "Compresses what isn't compressed and removes unused and duplicate parts."
   and "Nothing you can see changes."; Balanced "Light, and makes pictures above 150 dpi 150 dpi, photographs JPEG."
-  and "Pictures may look softer close up."; a preset not yet built is not listed.
+  and "Pictures may look softer close up."; Smallest "Balanced at 96 dpi and lower quality, and removes thumbnails,
+  other programs' private data and unused named destinations." and "Pictures may look soft. Links from other files to a
+  place in this one may stop working."; a preset not yet built is not listed.
 - **Reduce** saves everything not yet saved, bakes the file with its live changes, and rewrites the bake with the
   preset; the primary says "Reducing…" and waits meanwhile `(default)`.
 - **The result** replaces the dialog's body: "4.2 MB becomes 1.1 MB.", the stored file's size first (as the title
@@ -683,6 +685,20 @@ Light first, then the pictures the pages draw `(default)`:
   indexed), its decode array and a colour-key mask are given up with it; its soft mask, its stencil mask and its
   other entries are kept.
 - **The count**: `[pdf] reduce` adds `pictures=<n>`, the pictures rewritten.
+
+### Smallest, in the file
+
+Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`, then `(default)`:
+
+- **Thumbnails**: every page's `/Thumb` is taken away; readers draw their own.
+- **Other programs' private data**: every page-piece dictionary's (`/PieceInfo`, on the catalogue, the pages and
+  the forms they draw) entries but LiveDoc's own, which holds the header and footer sets, watermarks and backgrounds;
+  a `/PieceInfo` left empty is taken away.
+- **Unused named destinations**: a named destination (in the catalogue's `/Dests`, or its `/Names` tree's `/Dests`)
+  that no link, bookmark, open action or go-to action of the file names is taken away; the tree is written anew as
+  one node of those left, sorted, or taken away where none is. A link from another file to a place in this one by
+  name stops working, which the preset says.
+- **The count**: `[pdf] reduce` adds `thumbnails=<n> private=<n> destinations=<n>`, each taken away.
 
 ## Comparing
 
@@ -741,6 +757,8 @@ Light first, then the pictures the pages draw `(default)`:
 | `PDF_REDUCE_BALANCED_DPI`           | 150     | `(default)` Balanced's picture resolution, as the preset names it                 |
 | `PDF_REDUCE_DOWNSAMPLE_RATIO`       | 1.5     | `(default)` How far above the resolution a picture is downsampled, Acrobat's own  |
 | `PDF_REDUCE_JPEG_HIGH`              | 85      | `(default)` JPEG quality, of 100, for high quality                                |
+| `PDF_REDUCE_SMALLEST_DPI`           | 96      | `(default)` Smallest's picture resolution, as the preset names it                 |
+| `PDF_REDUCE_JPEG_MEDIUM`            | 60      | `(default)` JPEG quality, of 100, for medium quality                              |
 
 ## Share roles
 
@@ -765,7 +783,7 @@ Light first, then the pictures the pages draw `(default)`:
   `Pdf · Changed · <HeaderFooter|Watermark|Background|EmbeddedFile|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
-- Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> duplicates=<n> pictures=<n> ms=<n>`, `[pdf] reduce-failed`,
+- Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> duplicates=<n> pictures=<n> thumbnails=<n> private=<n> destinations=<n> ms=<n>`, `[pdf] reduce-failed`,
   `[pdf] reduce-refused name=<refusal>`, `[pdf] reduce-kept before=<n> after=<n>`,
   `[pdf] reduce-not-smaller before=<n> after=<n> preset=<name>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,

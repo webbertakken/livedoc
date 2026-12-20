@@ -24,6 +24,8 @@ import {
   PDF_REDUCE_BALANCED_DPI,
   PDF_REDUCE_DOWNSAMPLE_RATIO,
   PDF_REDUCE_JPEG_HIGH,
+  PDF_REDUCE_JPEG_MEDIUM,
+  PDF_REDUCE_SMALLEST_DPI,
 } from '../limits';
 import type { FileThread } from '../file-threads';
 import type { FieldValue } from '../field-value';
@@ -78,6 +80,12 @@ const BALANCED = {
   dpi: PDF_REDUCE_BALANCED_DPI,
   ratio: PDF_REDUCE_DOWNSAMPLE_RATIO,
   quality: PDF_REDUCE_JPEG_HIGH,
+} as const;
+/** What Smallest asks of pictures (document-tools.md "Smallest, in the file"). */
+const SMALLEST = {
+  dpi: PDF_REDUCE_SMALLEST_DPI,
+  ratio: PDF_REDUCE_DOWNSAMPLE_RATIO,
+  quality: PDF_REDUCE_JPEG_MEDIUM,
 } as const;
 
 /**
@@ -935,13 +943,19 @@ export function pdfEngineOver(
     reduceSize: async (bytes, preset) => {
       const started = Date.now();
       const rewrites =
-        preset === 'balanced'
-          ? await picturesToRewrite(pdfium, bytes, password, BALANCED, jpeg)
-          : new Map();
+        preset === 'light'
+          ? new Map()
+          : await picturesToRewrite(
+              pdfium,
+              bytes,
+              password,
+              preset === 'balanced' ? BALANCED : SMALLEST,
+              jpeg,
+            );
       const reduced = rewrites ? await reduceSize(bytes, preset, password, rewrites) : null;
       log(
         reduced
-          ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${preset} duplicates=${reduced.duplicates} pictures=${reduced.pictures} ms=${Date.now() - started}`
+          ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${preset} duplicates=${reduced.duplicates} pictures=${reduced.pictures} thumbnails=${reduced.thumbnails} private=${reduced.private} destinations=${reduced.destinations} ms=${Date.now() - started}`
           : '[pdf] reduce-failed',
       );
       return reduced;

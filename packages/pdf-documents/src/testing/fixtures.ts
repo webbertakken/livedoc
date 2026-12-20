@@ -1826,3 +1826,26 @@ export function balancedPdf(large = 0): Uint8Array<ArrayBuffer> {
     ),
   ]);
 }
+
+/**
+ * Smallest's file (document-tools.md "Smallest, in the file"): one page with a thumbnail; private data of another
+ * program and LiveDoc's own on the catalogue, the page and a form it draws; named destinations in the tree (`link`,
+ * named by a link; `chapter`, by a bookmark's go-to action; `stale`, by nothing) and in the catalogue's old `/Dests`
+ * (`opening`, named by the open action; `old`, by nothing).
+ */
+export function smallestPdf(): Uint8Array<ArrayBuffer> {
+  const piece = (who: string) =>
+    `/PieceInfo << /${who} << /LastModified (D:20260101) /Private << /Blob (${'x'.repeat(400)}) >> >> /LiveDoc << /LastModified (D:20260101) /Private << /Sets (kept) >> >> >>`;
+  const place = '[3 0 R /XYZ 0 792 0]';
+  return rawPdf([
+    `<< /Type /Catalog /Pages 2 0 R /Outlines 9 0 R /OpenAction (opening) /Names << /Dests << /Names [(chapter) ${place} (link) ${place} (stale) ${place}] >> >> /Dests << /opening ${place} /old ${place} >> ${piece('Illustrator')} >>`,
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Thumb 5 0 R /Contents 4 0 R /Resources << /XObject << /F 6 0 R >> >> /Annots [7 0 R] ${piece('Photoshop')} >>`,
+    stream('', 'q /F Do Q'),
+    stream('/Width 8 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8', 'y'.repeat(192)),
+    stream(`/Type /XObject /Subtype /Form /BBox [0 0 10 10] ${piece('Other')}`, '0 0 m 10 10 l S'),
+    '<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /Dest (link) >>',
+    '<< /Title (Chapter) /Parent 9 0 R /A << /S /GoTo /D (chapter) >> >>',
+    '<< /Type /Outlines /First 8 0 R /Last 8 0 R /Count 1 >>',
+  ]);
+}
