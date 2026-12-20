@@ -2,6 +2,10 @@
 // marks. None of the engine comes with this entry; the engine is `@livedoc/pdf-documents/engine`.
 export * from './limits';
 export * from './reduce-settings';
+export * from './compare-texts';
+export { compareWholeTexts } from './compare-whole';
+export * from './compare-objects';
+export { comparedText } from './compare-margins';
 export * from './custom-stamp';
 export { isPdfBytes } from './sniff';
 export {

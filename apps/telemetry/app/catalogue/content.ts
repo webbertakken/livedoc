@@ -2475,6 +2475,15 @@ export const PDF_SIGNED_VERSIONS_OPENED = chart(
   { types: ['SignedVersion'], rising: 'neutral' },
 );
 
+// document-tools.md "Comparing": Tools > Compare's view opened, by what this PDF was compared with.
+export const PDF_COMPARED = chart(
+  'Pdf',
+  'Opened',
+  'PDFs Compared',
+  'A PDF document compared with another PDF with Tools > Compare, by what it was compared with.',
+  { types: ['Compare.File', 'Compare.Document', 'Compare.Signed'], rising: 'neutral' },
+);
+
 export const PDF_CUSTOM_STAMPS_DELETED = chart(
   'Pdf',
   'Deleted',
@@ -2495,6 +2504,7 @@ export const PDFS_EXPORTED = chart(
       'Print',
       'EmbeddedFile',
       'CommentsSummary',
+      'CompareReport',
       'Comments',
       'PinnedFile',
       'FieldData',
@@ -2789,6 +2799,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_TIME_STAMPS_ADDED,
     PDF_VERIFICATION_INFORMATION_ADDED,
     PDF_SIGNED_VERSIONS_OPENED,
+    PDF_COMPARED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,
     PDF_VIEW_TURNS,

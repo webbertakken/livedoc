@@ -14,7 +14,7 @@ export function PdfFileLockRow({
   asks,
   onUnlock,
 }: {
-  file: InsertFile;
+  file: Pick<InsertFile, 'name'>;
   lock: NonNullable<InsertFile['lock']>;
   busy: boolean;
   /** What the row says the password is for, by what the file asks. */

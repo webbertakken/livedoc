@@ -643,3 +643,25 @@ export const PDF_REDUCE_MONO_DPI = 300;
 export const PDF_REDUCE_MIN_DPI = 72;
 /** (default) The most resolution Advanced takes. */
 export const PDF_REDUCE_MAX_DPI = 600;
+
+/** (default) Pages a side in one compare; those after are not compared (document-tools.md "Comparing"). 100 to 5,000. */
+export const PDF_COMPARE_MAX_PAGES = 2_000;
+/** (default) How alike two pages are, at least, to be matched (document-tools.md "Matching pages"). 0.2 to 0.8. */
+export const PDF_COMPARE_PAGE_MATCH = 0.4;
+/** (default) Hashes a page's words are estimated from: within 0.07 of exact, mostly. 16 to 256. */
+export const PDF_COMPARE_SIGNATURE_HASHES = 64;
+/**
+ * (default) Words inserted and deleted in a pair before it is changed throughout (document-tools.md "Word
+ * differences"); the comparison holds about its square in numbers. 500 to 5,000.
+ */
+export const PDF_COMPARE_MAX_EDITS = 2_000;
+/** (default) Characters of a difference's words quoted in the list (document-tools.md "The compare view"). 20 to 80. */
+export const PDF_COMPARE_QUOTE_MAX_CHARS = 40;
+/** (default) How far a mark's box may move and be the same mark, in points (document-tools.md "Pictures and marks"). */
+export const PDF_COMPARE_MARK_TOLERANCE_PT = 2;
+/** (default) The band at a page's top and bottom where headers and footers are, in points: 3/4 inch. 18 to 108. */
+export const PDF_COMPARE_MARGIN_PT = 54;
+/** (default) How finely the report's pages are drawn, in dots an inch (document-tools.md "The report"). 96 to 300. */
+export const PDF_COMPARE_REPORT_DPI = 150;
+/** (default) Sheets of tinted pages in one report (document-tools.md "The report"): about 50 MB at most. 50 to 500. */
+export const PDF_COMPARE_REPORT_MAX_SHEETS = 200;

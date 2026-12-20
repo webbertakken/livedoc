@@ -4,7 +4,10 @@
 [A set](#a-set) says, [Flattening](#flattening), Properties' [Description](#description) with its
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
 and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced, Smallest and Advanced presets, and
-[Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
+[Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings), and
+[Comparing](#comparing) this PDF now with a PDF file, a PDF document or a signed version, so far: pages matched,
+word differences, pictures and marks, the summary, the list, Next and Previous, Ignore marks, Ignore headers and
+footers, Compare text only, and the report.
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -743,7 +746,8 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 **Tools > Compare** shows what differs between two PDFs, changing neither; it is everyone's who may read both.
 
 - **What**: this PDF document now and one of its versions; two versions; a signed version and now
-  ([Signing](signing.md#the-signatures-panel)); or this and another PDF document.
+  ([Signing](signing.md#the-signatures-panel)); this and another PDF document; or this and a PDF file from this
+  computer `(default)`.
 - **The view**: the two side by side, pages matched, scrolling together, with differences tinted: text inserted,
   deleted and replaced (by word), pictures changed, marks added and removed, pages added, removed and moved.
 - **A summary** at the top counts each kind; a list at the side goes to each difference; Next and Previous step
@@ -751,56 +755,192 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 - **Options**: compare text only (for scans, their recognised text); ignore marks; ignore headers and footers.
 - Pages are matched by their text, so an inserted page shifts the match and is not reported as every later page
   changed.
-- **Download a report** writes the summary and the tinted pages as a new PDF.
+- **Download a report** writes the summary and the tinted pages as a new PDF ([The report](#the-report)).
+
+### Choosing what to compare
+
+- **Tools > Compare** opens a dialog, "Compare" `(default)`: "Compare this PDF with", and two choices, **A PDF
+  document…** (the documents Insert pages' **From a LiveDoc document…** lists, this one left out, their PDF tabs
+  only, "Compare with a PDF document" its title, "This document has no PDF to compare." where it has none `(default)`)
+  and **A PDF file…** (the computer's file picker, PDF files, or one dropped on the dialog); its × closes it.
+- **A signed version** is compared from its row in the Signatures panel: **Compare with now**, beside View signed
+  version, on every row that offers that.
+- **Versions** are compared from version history once it is built
+  ([Files, print and sync](files-print-and-sync.md)); until then Compare offers none.
+- **The sides** `(default)`: the other, older one on the left, this PDF now on the right, so what was added reads
+  on the right and what was taken away on the left.
+- **Each side is read as written** `(default)`: this PDF now is its bake, every live change in it, as Download >
+  PDF writes it; another PDF document is its bake, as Combine files writes it; a file and a signed version are their
+  bytes as they are. A protected one asks for its password as Combine files asks; one that cannot be read or written
+  says "That PDF couldn't be read." and opens nothing.
+- **A side past `PDF_COMPARE_MAX_PAGES` pages** is compared up to it, and the summary says "Pages after 2,000 are not
+  compared." `(default)`; a page range comes later.
+- While both are read and compared, the dialog reads "Comparing…" and waits; its × stops it `(default)`.
+
+### The compare view
+
+- **It opens over the whole window** `(default)`, as View signed version does: a bar with "Compare", a line naming
+  the two ("Contract.pdf with this PDF now"; "Signed by Ada Lovelace, 21 Nov 2026 with this PDF now"), the summary,
+  **Previous**, **Next** and **Close**. It is a modal: Tab stays inside, Escape closes it, focus goes back to where
+  it was opened from.
+- **The summary** counts each kind found, as "3 replaced · 2 inserted · 1 deleted · 1 page added"; none found:
+  "No differences in the text." `(default)`.
+- **The list** at the side names every difference in order, by the right side's page then its place on it (a
+  removed page's by the left's): "Page 4: 'thirty days' replaced by 'sixty days'", "Page 2: 'net' deleted",
+  "Page 5: 'and the buyer' inserted", "Page 3 added", "Page 7 removed", "Page 2 moved to page 5". Words quoted are
+  cut at `PDF_COMPARE_QUOTE_MAX_CHARS` with "…".
+- **The pages** are rows of matched pairs, left and right, drawn at the column's width, in one scroll, so they scroll
+  together. A page added has an empty place on the left reading "Page added"; a page removed, on the right, "Page
+  removed"; a moved page is shown in its place on the right beside its match, and its row says "Moved from page 2".
+- **The tints** `(default)`: deleted words on the left, tinted red and struck through; inserted words on the right,
+  tinted green and underlined; a replacement is both. A page added or removed is outlined in its colour. No
+  difference is shown by colour alone.
+- **Next and Previous** step through the list, wrapping round; the difference stepped to is selected in the list,
+  scrolled into view on its page, and ringed. Choosing a row in the list does the same. Next and Previous are
+  unpressable where nothing differs.
+- **On a phone** `(default)`: the list is hidden behind **Differences**, which shows it over the pages; the pages
+  stay two side by side, each half the width.
+
+### Matching pages
+
+- **A page's words** are its text as the reader orders it, cut into words (runs of letters, marks and digits) and
+  single other characters, spacing dropped: a change in spacing alone is no difference `(default)`.
+- **How alike two pages are** is the share of their distinct words they hold in common (their words in common over
+  their words together), estimated from `PDF_COMPARE_SIGNATURE_HASHES` hashes of each page's words; two pages with
+  no words are alike `(default)`.
+- **Pages are matched in order**: the pairs, each left page before the next and each right page after the last, that
+  are each at least `PDF_COMPARE_PAGE_MATCH` alike and together the most alike; a page matched by none is added or
+  removed. A page added on one side and removed from the other that are at least that alike are one page **moved**.
+- **Too different**: where fewer than half the pages of the shorter side match, the view does not open; the dialog
+  says "These PDFs share too little to compare page by page." `(default)` and offers **Compare text only**, which
+  compares the two already read as text only, the Options left as they are.
+
+### Word differences
+
+- **Within a matched pair** the words are compared in order, the fewest words inserted and deleted; a run of words
+  deleted beside a run inserted is one **replaced**, any other run **inserted** or **deleted** `(default)`.
+- **A pair too changed to compare word by word**, past `PDF_COMPARE_MAX_EDITS` words inserted and deleted, is one
+  difference, "Page 4: changed throughout" `(default)`.
+- **Each difference's place** is the boxes of its characters on its page: on the left for what was deleted, on the
+  right for what was inserted; a replacement has both.
+- **Comparing runs in the engine's worker**, never on the page's thread, so the view stays answerable
+  `(default)`; `[pdf] compare` logs its pages, differences and time.
+
+### Pictures and marks
+
+- **Pictures** are compared within a matched pair `(default)`: each picture a page draws, by its pixels (a digest of
+  its decoded bytes, or its size in pixels where it is too large to hand over) and its box. A picture on one side
+  with none of the same pixels on the other differs; one on each side whose boxes overlap is one **picture
+  changed**, one alone a **picture added** or **picture removed**. A picture moved or resized with its pixels kept
+  is no difference.
+- **Marks** are compared within a matched pair `(default)`: each mark of the page as the file holds it (the live marks
+  are in each side's bake), but links, popups and fields; the same mark on both sides by its name (`NM`), else by its
+  kind and its box within `PDF_COMPARE_MARK_TOLERANCE_PT`. One on the right only is a **mark added**, on the left
+  only a **mark removed**; a mark kept whose words, colour or box changed is no difference here.
+- **Their tints** are dashed outlines round the box: on the left in red for a removal, on the right in green for an
+  addition, so no difference is told by colour alone; a picture changed is outlined on both sides.
+- **Their names** in the list: "Page 3: picture changed", "Page 3: picture added", "Page 3: picture removed",
+  "Page 2: highlight added", "Page 2: note removed", the mark named by the file's own word for its kind.
+- **The summary** counts them as "2 pictures changed", "1 mark added", and so on.
+
+### Options
+
+- **The dialog's Options** `(default)`, under the choices: **Ignore marks**, **Ignore headers and footers** and
+  **Compare text only**, each unticked until ticked, remembered in this browser for the next compare. While Compare
+  text only is ticked, Ignore marks is unpressable: no marks are compared.
+- **Ignore marks** compares no marks.
+- **Ignore headers and footers** leaves out of each page's words what the file marks as an artifact (page numbers,
+  running headers), and, on a page the file does not tag, every line lying wholly within `PDF_COMPARE_MARGIN_PT` of
+  the page's top or bottom.
+- **Compare text only** compares the two texts as one, pages not matched, and no pictures or marks: for scans, and
+  offered where two PDFs share too little to compare page by page.
+- **Its words** are each side's pages' words in order, one list a side. Words found exactly once on each side, in the
+  same order on both, are kept as anchors; between two anchors the words are compared as a pair's are, the fewest
+  inserted and deleted; a stretch past `PDF_COMPARE_MAX_EDITS` words inserted and deleted is one replaced
+  `(default)`. Nothing is changed throughout, moved, added or removed.
+- **A run crossing pages** is split at each page it crosses, one difference a page, the pieces of each side paired in
+  order; each is named by its right page, an insertion's left page and a deletion's right page where it sits.
+- **Its rows** are page 1 beside page 1, page 2 beside page 2, and so on; a page past the other side's last is beside
+  an empty place reading "No page" `(default)`.
+- **Its summary** begins "Text only · " `(default)`, so the view says how it was compared.
+
+### The report
+
+- **Download report** `(default)` is in the compare view's bar, before Close; it writes the report and downloads it as
+  "<this document's name> compared.pdf". While it writes, the button reads "Writing report…" and is unpressable; one
+  that cannot be written says "The report couldn't be written." in the bar.
+- **Its first pages** `(default)`, A4 portrait in the comments summary's look ([Comments](comments.md#summary)):
+  "Compare report", the line naming the two, "Compared <date and time>", the summary as the view shows it, then
+  "Differences" and every difference named as the list names it, or "No differences in the text.".
+- **Then a sheet a row** `(default)`, A4 landscape, for each row of the view that holds a difference, in order: its
+  heading names the right page ("Page 4"; a removed page's "Page 7 removed"), each side's name and page above its
+  column, the two pages drawn side by side at `PDF_COMPARE_REPORT_DPI`, fitted to their columns, tinted as the view
+  tints them: deleted words red, filled and struck through, inserted words green, filled and underlined, pictures
+  and marks outlined dashed, a page added or removed outlined, its empty place reading as the view's does.
+- **Rows past `PDF_COMPARE_REPORT_MAX_SHEETS`** are left out of the sheets, and the first page says "The first 200
+  pages with differences are drawn; the list names them all." `(default)`.
+- **It is tagged** `(default)`: headings as headings and bookmarks, each sheet's heading a bookmark, each page drawn a
+  figure named "<side's name>, page <n>"; the tints are artifacts, the list names what they show.
+- **It is written in this browser**, the writer loaded only once a report is asked for; it changes neither PDF.
+  `[pdf] compare-report sheets=<n> bytes=<n> ms=<n>` logs it, `[pdf] compare-report-failed reason=<refusal>` a failure;
+  `Pdf · Exported · CompareReport` counts it.
 
 ## Limits
 
-| Constant                            | Value   | Why                                                                               |
-| ----------------------------------- | ------- | --------------------------------------------------------------------------------- |
-| `PDF_HEADER_MAX_CHARS`              | 500     | `(default)` One header or footer box                                              |
-| `PDF_HEADER_SETS_MAX`               | 20      | `(default)` Header and footer sets in a document                                  |
-| `PDF_HEADER_MIN_SIZE_PT`            | 4       | `(default)` A set's smallest size                                                 |
-| `PDF_HEADER_MAX_SIZE_PT`            | 72      | `(default)` A set's largest size                                                  |
-| `PDF_HEADER_DEFAULT_SIZE_PT`        | 8       | `(default)` A new set's size, Acrobat's own                                       |
-| `PDF_HEADER_MAX_MARGIN_PT`          | 360     | `(default)` A set's largest margin: 5 inches                                      |
-| `PDF_HEADER_DEFAULT_TOP_PT`         | 36      | `(default)` A new set's top margin: half an inch, Acrobat's own                   |
-| `PDF_HEADER_DEFAULT_BOTTOM_PT`      | 36      | `(default)` A new set's bottom margin: half an inch, Acrobat's own                |
-| `PDF_HEADER_DEFAULT_SIDE_PT`        | 72      | `(default)` A new set's left and right margins: an inch, Acrobat's own            |
-| `PDF_HEADER_PREVIEW_MS`             | 300     | `(default)` The pause after a change before the preview is drawn again            |
-| `PDF_ARTIFACT_SECTIONS_MAX`         | 10,000  | `(default)` Another program's artifact sections read from one page                |
-| `PDF_ARTIFACT_PROPERTIES_MAX_DEPTH` | 32      | `(default)` Nesting read in a section's properties                                |
-| `PDF_WATERMARK_MAX_CHARS`           | 500     | `(default)` One watermark's words                                                 |
-| `PDF_WATERMARKS_MAX`                | 20      | `(default)` Watermarks in a document                                              |
-| `PDF_WATERMARK_MIN_SIZE_PT`         | 4       | `(default)` A watermark's smallest size                                           |
-| `PDF_WATERMARK_MAX_SIZE_PT`         | 144     | `(default)` A watermark's largest size: a text box's largest                      |
-| `PDF_WATERMARK_DEFAULT_SIZE_PT`     | 72      | `(default)` A new watermark's size                                                |
-| `PDF_WATERMARK_DEFAULT_OPACITY`     | 50      | `(default)` A new watermark's opacity, in percent: Acrobat's own                  |
-| `PDF_WATERMARK_MAX_OFFSET_PT`       | 1,440   | `(default)` A watermark's offset either way: 20 inches                            |
-| `PDF_WATERMARK_MIN_SCALE`           | 1       | `(default)` A picture or page watermark's smallest scale, in percent              |
-| `PDF_WATERMARK_MAX_SCALE`           | 1,000   | `(default)` Its largest scale, in percent                                         |
-| `PDF_WATERMARK_DEFAULT_SCALE`       | 50      | `(default)` A new one's scale, relative to the page                               |
-| `PDF_BACKGROUND_DEFAULT_COLOUR`     | #f2f2f2 | `(default)` A new background's colour: a light grey that shows on white paper     |
-| `PDF_WATERMARK_MAX_FITTED_SIZE_PT`  | 720     | `(default)` A text watermark's largest size fitted to the page: 10 inches         |
-| `PDF_WATERMARK_MAX_NAME_CHARS`      | 255     | `(default)` The file's name a picture or page watermark keeps                     |
-| `PDF_MAX_BOOKMARKS`                 | 20,000  | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
-| `PDF_BOOKMARK_MAX_DEPTH`            | 32      | `(default)` Nesting made here; deeper ones a file brings are shown                |
-| `PDF_FONTS_MAX`                     | 1,000   | `(default)` Fonts listed under Properties > Fonts                                 |
-| `PDF_ACTIONS_READ_MAX`              | 10,000  | `(default)` Actions read for Properties > Security                                |
-| `PDF_XMP_TREE_NODES_MAX`            | 5,000   | `(default)` Entries shown in Additional metadata's tree                           |
-| `PDF_HEADINGS_MAX`                  | 2,000   | `(default)` Headings listed by Bookmarks from headings                            |
-| `PDF_HEADING_SIZE_RATIO`            | 1.15    | `(default)` How much larger than the body an untagged heading is set              |
-| `PDF_EMBEDDED_FILES_MAX`            | 500     | `(default)` Embedded files listed and added here; a file with more keeps them all |
-| `PDF_CUSTOM_PROPERTIES_MAX`         | 100     | `(default)` Custom properties                                                     |
-| `PDF_COMPARE_MAX_PAGES`             | 2,000   | `(default)` Pages a side in one compare; more asks for a page range               |
-| `PDF_REDUCE_BALANCED_DPI`           | 150     | `(default)` Balanced's picture resolution, as the preset names it                 |
-| `PDF_REDUCE_DOWNSAMPLE_RATIO`       | 1.5     | `(default)` How far above the resolution a picture is downsampled, Acrobat's own  |
-| `PDF_REDUCE_JPEG_HIGH`              | 85      | `(default)` JPEG quality, of 100, for high quality                                |
-| `PDF_REDUCE_SMALLEST_DPI`           | 96      | `(default)` Smallest's picture resolution, as the preset names it                 |
-| `PDF_REDUCE_JPEG_MEDIUM`            | 60      | `(default)` JPEG quality, of 100, for medium quality                              |
-| `PDF_REDUCE_JPEG_LOW`               | 40      | `(default)` JPEG quality, of 100, for low quality                                 |
-| `PDF_REDUCE_MONO_DPI`               | 300     | `(default)` Advanced's black and white resolution until changed, Acrobat's own    |
-| `PDF_REDUCE_MIN_DPI`                | 72      | `(default)` The least resolution Advanced takes: a page's own                     |
-| `PDF_REDUCE_MAX_DPI`                | 600     | `(default)` The most resolution Advanced takes                                    |
+| Constant                            | Value   | Why                                                                                     |
+| ----------------------------------- | ------- | --------------------------------------------------------------------------------------- |
+| `PDF_HEADER_MAX_CHARS`              | 500     | `(default)` One header or footer box                                                    |
+| `PDF_HEADER_SETS_MAX`               | 20      | `(default)` Header and footer sets in a document                                        |
+| `PDF_HEADER_MIN_SIZE_PT`            | 4       | `(default)` A set's smallest size                                                       |
+| `PDF_HEADER_MAX_SIZE_PT`            | 72      | `(default)` A set's largest size                                                        |
+| `PDF_HEADER_DEFAULT_SIZE_PT`        | 8       | `(default)` A new set's size, Acrobat's own                                             |
+| `PDF_HEADER_MAX_MARGIN_PT`          | 360     | `(default)` A set's largest margin: 5 inches                                            |
+| `PDF_HEADER_DEFAULT_TOP_PT`         | 36      | `(default)` A new set's top margin: half an inch, Acrobat's own                         |
+| `PDF_HEADER_DEFAULT_BOTTOM_PT`      | 36      | `(default)` A new set's bottom margin: half an inch, Acrobat's own                      |
+| `PDF_HEADER_DEFAULT_SIDE_PT`        | 72      | `(default)` A new set's left and right margins: an inch, Acrobat's own                  |
+| `PDF_HEADER_PREVIEW_MS`             | 300     | `(default)` The pause after a change before the preview is drawn again                  |
+| `PDF_ARTIFACT_SECTIONS_MAX`         | 10,000  | `(default)` Another program's artifact sections read from one page                      |
+| `PDF_ARTIFACT_PROPERTIES_MAX_DEPTH` | 32      | `(default)` Nesting read in a section's properties                                      |
+| `PDF_WATERMARK_MAX_CHARS`           | 500     | `(default)` One watermark's words                                                       |
+| `PDF_WATERMARKS_MAX`                | 20      | `(default)` Watermarks in a document                                                    |
+| `PDF_WATERMARK_MIN_SIZE_PT`         | 4       | `(default)` A watermark's smallest size                                                 |
+| `PDF_WATERMARK_MAX_SIZE_PT`         | 144     | `(default)` A watermark's largest size: a text box's largest                            |
+| `PDF_WATERMARK_DEFAULT_SIZE_PT`     | 72      | `(default)` A new watermark's size                                                      |
+| `PDF_WATERMARK_DEFAULT_OPACITY`     | 50      | `(default)` A new watermark's opacity, in percent: Acrobat's own                        |
+| `PDF_WATERMARK_MAX_OFFSET_PT`       | 1,440   | `(default)` A watermark's offset either way: 20 inches                                  |
+| `PDF_WATERMARK_MIN_SCALE`           | 1       | `(default)` A picture or page watermark's smallest scale, in percent                    |
+| `PDF_WATERMARK_MAX_SCALE`           | 1,000   | `(default)` Its largest scale, in percent                                               |
+| `PDF_WATERMARK_DEFAULT_SCALE`       | 50      | `(default)` A new one's scale, relative to the page                                     |
+| `PDF_BACKGROUND_DEFAULT_COLOUR`     | #f2f2f2 | `(default)` A new background's colour: a light grey that shows on white paper           |
+| `PDF_WATERMARK_MAX_FITTED_SIZE_PT`  | 720     | `(default)` A text watermark's largest size fitted to the page: 10 inches               |
+| `PDF_WATERMARK_MAX_NAME_CHARS`      | 255     | `(default)` The file's name a picture or page watermark keeps                           |
+| `PDF_MAX_BOOKMARKS`                 | 20,000  | `(default)` Bookmarks shown and written; a file arriving with more keeps them all       |
+| `PDF_BOOKMARK_MAX_DEPTH`            | 32      | `(default)` Nesting made here; deeper ones a file brings are shown                      |
+| `PDF_FONTS_MAX`                     | 1,000   | `(default)` Fonts listed under Properties > Fonts                                       |
+| `PDF_ACTIONS_READ_MAX`              | 10,000  | `(default)` Actions read for Properties > Security                                      |
+| `PDF_XMP_TREE_NODES_MAX`            | 5,000   | `(default)` Entries shown in Additional metadata's tree                                 |
+| `PDF_HEADINGS_MAX`                  | 2,000   | `(default)` Headings listed by Bookmarks from headings                                  |
+| `PDF_HEADING_SIZE_RATIO`            | 1.15    | `(default)` How much larger than the body an untagged heading is set                    |
+| `PDF_EMBEDDED_FILES_MAX`            | 500     | `(default)` Embedded files listed and added here; a file with more keeps them all       |
+| `PDF_CUSTOM_PROPERTIES_MAX`         | 100     | `(default)` Custom properties                                                           |
+| `PDF_COMPARE_MAX_PAGES`             | 2,000   | `(default)` Pages a side in one compare; those after are not compared                   |
+| `PDF_COMPARE_PAGE_MATCH`            | 0.4     | `(default)` How alike two pages are, at least, to be matched                            |
+| `PDF_COMPARE_SIGNATURE_HASHES`      | 64      | `(default)` Hashes a page's words are estimated from: within 0.07 of exact, mostly      |
+| `PDF_COMPARE_MAX_EDITS`             | 2,000   | `(default)` Words inserted and deleted in a pair before it is changed throughout        |
+| `PDF_COMPARE_QUOTE_MAX_CHARS`       | 40      | `(default)` Characters of a difference's words quoted in the list                       |
+| `PDF_COMPARE_MARK_TOLERANCE_PT`     | 2       | `(default)` How far a mark's box may move and be the same mark, in points               |
+| `PDF_COMPARE_MARGIN_PT`             | 54      | `(default)` The band at a page's top and bottom where headers and footers are: 3/4 inch |
+| `PDF_COMPARE_REPORT_DPI`            | 150     | `(default)` How finely the report's pages are drawn: clear on paper, a sheet ~250 KB    |
+| `PDF_COMPARE_REPORT_MAX_SHEETS`     | 200     | `(default)` Sheets of tinted pages in one report: about 50 MB at most                   |
+| `PDF_REDUCE_BALANCED_DPI`           | 150     | `(default)` Balanced's picture resolution, as the preset names it                       |
+| `PDF_REDUCE_DOWNSAMPLE_RATIO`       | 1.5     | `(default)` How far above the resolution a picture is downsampled, Acrobat's own        |
+| `PDF_REDUCE_JPEG_HIGH`              | 85      | `(default)` JPEG quality, of 100, for high quality                                      |
+| `PDF_REDUCE_SMALLEST_DPI`           | 96      | `(default)` Smallest's picture resolution, as the preset names it                       |
+| `PDF_REDUCE_JPEG_MEDIUM`            | 60      | `(default)` JPEG quality, of 100, for medium quality                                    |
+| `PDF_REDUCE_JPEG_LOW`               | 40      | `(default)` JPEG quality, of 100, for low quality                                       |
+| `PDF_REDUCE_MONO_DPI`               | 300     | `(default)` Advanced's black and white resolution until changed, Acrobat's own          |
+| `PDF_REDUCE_MIN_DPI`                | 72      | `(default)` The least resolution Advanced takes: a page's own                           |
+| `PDF_REDUCE_MAX_DPI`                | 600     | `(default)` The most resolution Advanced takes                                          |
 
 ## Share roles
 
@@ -824,12 +964,13 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 - `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the same>`,
   `Pdf · Changed · <HeaderFooter|Watermark|Background|EmbeddedFile|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
-  `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
+  `Pdf · Opened · Compare.<Version|Signed|Document|File>`, `Pdf · Exported · CompareReport`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> duplicates=<n> pictures=<n> thumbnails=<n>
 private=<n> destinations=<n> fonts=<n> ms=<n>`, `[pdf] reduce-failed`,
   `[pdf] reduce-refused name=<refusal>`, `[pdf] reduce-kept before=<n> after=<n>`,
   `[pdf] reduce-not-smaller before=<n> after=<n> preset=<name>`, `[pdf] flatten marks=<n> fields=<n>`,
-  `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
+  `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`, `[pdf] compare-failed side=<left|right> reason=<refusal>`,
+  `[pdf] compare-too-different matched=<n> pages=<n>`, `[pdf] compare-text words=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n> backgrounds=<n> pages=<n> ms=<n>`, `[pdf] artifacts-failed`,
   `[pdf] artifacts-unmatched page=<n> sections=<n> drawn=<n>`,
   `[pdf] header-footer op=<added|updated|removed> sets=<n>`,
@@ -880,4 +1021,5 @@ private=<n> destinations=<n> fonts=<n> ms=<n>`, `[pdf] reduce-failed`,
 | An embedded file past the limit        | "This PDF has as many embedded files as LiveDoc adds (500)."                     |
 | An embedded file's name left empty     | "A file needs a name."                                                           |
 | Two PDFs are too different to match    | "These PDFs share too little to compare page by page." **Compare text only**     |
+| A side that cannot be read             | "That PDF couldn't be read."                                                     |
 | A tool would break signatures          | The warning of [Signing](signing.md#changes-after-a-signature), first            |

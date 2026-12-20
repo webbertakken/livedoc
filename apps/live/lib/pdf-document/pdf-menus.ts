@@ -72,6 +72,8 @@ export const FLATTEN_FIELDS = 'flatten-fields';
 export const FLATTEN_BOTH = 'flatten-both';
 /** Tools > Reduce file size: the stored file rewritten smaller, shown before it is kept (document-tools.md "Reducing file size"). */
 export const REDUCE_FILE_SIZE = 'reduce-file-size';
+/** Tools > Compare: what differs between this PDF now and another, changing neither (document-tools.md "Comparing"). */
+export const COMPARE = 'compare';
 /** File > Download > Comments summary, as a PDF or as text (comments.md "Summary"). */
 export const DOWNLOAD_SUMMARY_PDF = 'download-summary-pdf';
 export const DOWNLOAD_SUMMARY_TEXT = 'download-summary-text';
@@ -945,7 +947,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       keywords: ['compress', 'optimise'],
     }),
     SEPARATOR,
-    item('compare', 'Compare', 'view', { keywords: ['diff', 'versions'] }),
+    item(COMPARE, 'Compare', 'view', { ...BUILT, keywords: ['diff', 'versions'] }),
   ]),
   menu('help', 'Help', [
     item('search-the-menus', 'Search the menus', 'view', {

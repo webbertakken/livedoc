@@ -200,6 +200,29 @@ describe('the signatures panel', () => {
     expect(onViewVersion).toHaveBeenCalledWith(earlier);
   });
 
+  // document-tools.md "Choosing what to compare": Compare with now, beside View signed version, on the same rows.
+  it('offers Compare with now on a row whose covering can be said, and none other', () => {
+    const onCompareVersion = vi.fn();
+    const earlier = { ...ada, covers: 'earlier-state' as const, signedBytes: 600 };
+    const unknown = {
+      ...ada,
+      covers: 'unknown' as const,
+      signedBytes: null,
+      check: 'unchecked' as const,
+    };
+    render(
+      <PdfSignaturesPanel
+        signatures={listed([earlier, unknown])}
+        engine={{ signatureCertificate: certificate }}
+        onCompareVersion={onCompareVersion}
+      />,
+    );
+    const compares = screen.getAllByRole('button', { name: 'Compare with now' });
+    expect(compares).toHaveLength(1);
+    fireEvent.click(compares[0]!);
+    expect(onCompareVersion).toHaveBeenCalledWith(earlier);
+  });
+
   it('offers no View signed version where the surface shows none', () => {
     render(
       <PdfSignaturesPanel
@@ -208,6 +231,7 @@ describe('the signatures panel', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: 'View signed version' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Compare with now' })).toBeNull();
   });
 
   // "They are listed under 'The file before later changes'", read as the panel shows the row, the first 20.

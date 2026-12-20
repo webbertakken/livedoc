@@ -18,9 +18,9 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 | `specified, in part`                               | In, but for the part its rule names as left out                                  | 18   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 100  |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 101  |
 | `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 29   |
-| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 12   |
+| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 11   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
 - **C4, F5 and F14 are ruled** (Webber, 2026-11-21): the reference is this inventory, and Acrobat's far tools are left
@@ -338,14 +338,14 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Manage digital signatures
 
-| Topic                                             | Rule                                                                                    | Mode      | Status                                                                                        | Spec                                               |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Certify PDFs                                      | Certify a PDF                                                                           | Reviewing | built (`certificate-certify.test.ts`, `CertificateSignatureDialog.test.tsx`)                  | [Signing](signing.md#certified-files)              |
-| Compare signed document versions                  | View a signed version and compare it with now                                           | Viewing   | built so far: View signed version (`pdf-document-signed-version.spec.ts`); the rest: Phase 15 | [Signing](signing.md#the-signatures-panel)         |
-| Validate digital signatures                       | Intact or not, what it covers, whom the certificate names, what LiveDoc has not checked | Viewing   | built (`pdf-document-signatures.spec.ts`)                                                     | [Signing](signing.md#the-signatures-panel)         |
-| View signed and certified PDF portfolios          | Portfolios are kept untouched; their files are listed                                   |           | left out (F14)                                                                                | [Document tools](document-tools.md#embedded-files) |
-| Set certificate trust level                       | A browser holds no list of trusted issuers; LiveDoc says it has not checked             |           | left out (F5)                                                                                 | [Signing](signing.md#the-signatures-panel)         |
-| Set preferences for validating digital signatures | The check is one fixed check, with no preferences                                       |           | left out (F5)                                                                                 | [Signing](signing.md#the-signatures-panel)         |
+| Topic                                             | Rule                                                                                    | Mode      | Status                                                                        | Spec                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------- | -------------------------------------------------- |
+| Certify PDFs                                      | Certify a PDF                                                                           | Reviewing | built (`certificate-certify.test.ts`, `CertificateSignatureDialog.test.tsx`)  | [Signing](signing.md#certified-files)              |
+| Compare signed document versions                  | View a signed version and compare it with now                                           | Viewing   | built (`pdf-document-signed-version.spec.ts`, `pdf-document-compare.spec.ts`) | [Signing](signing.md#the-signatures-panel)         |
+| Validate digital signatures                       | Intact or not, what it covers, whom the certificate names, what LiveDoc has not checked | Viewing   | built (`pdf-document-signatures.spec.ts`)                                     | [Signing](signing.md#the-signatures-panel)         |
+| View signed and certified PDF portfolios          | Portfolios are kept untouched; their files are listed                                   |           | left out (F14)                                                                | [Document tools](document-tools.md#embedded-files) |
+| Set certificate trust level                       | A browser holds no list of trusted issuers; LiveDoc says it has not checked             |           | left out (F5)                                                                 | [Signing](signing.md#the-signatures-panel)         |
+| Set preferences for validating digital signatures | The check is one fixed check, with no preferences                                       |           | left out (F5)                                                                 | [Signing](signing.md#the-signatures-panel)         |
 
 ## Fill and sign documents
 

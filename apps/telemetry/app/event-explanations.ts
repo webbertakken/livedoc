@@ -1425,6 +1425,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone exported the comments of a PDF document as an XFDF or FDF file, for another PDF reader.',
   'Pdf|Exported|CommentsSummary':
     'Someone downloaded the comments summary of a PDF document: its threads by page, as a PDF or as text.',
+  'Pdf|Exported|CompareReport':
+    'Someone downloaded a compare report: what differs between two PDFs, listed and drawn on their pages, as a PDF.',
   'Pdf|Exported|Pdf':
     'Someone downloaded a PDF document as a PDF, with every change made in LiveDoc written into the file.',
   'Pdf|Added|Bookmark':
@@ -1574,6 +1576,12 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Opened|Read': 'A PDF document opened, its pages read as they came.',
   'Pdf|Opened|SignedVersion':
     'Someone viewed a PDF’s signed version from its signature’s row: the file as it stood when it was signed, read only.',
+  'Pdf|Opened|Compare.File':
+    'Someone compared a PDF document now with a PDF file from their computer, with Tools > Compare, side by side.',
+  'Pdf|Opened|Compare.Document':
+    'Someone compared a PDF document now with another of their PDF documents, with Tools > Compare, side by side.',
+  'Pdf|Opened|Compare.Signed':
+    'Someone compared a signed PDF’s signed version with the PDF now, with Compare with now on its signature’s row.',
   'Pdf|Opened|OrganiseView':
     'Someone opened the organise view of a PDF document in Editing: its pages as a grid of thumbnails, to select and organise.',
   'Pdf|Opened|PasswordGiven': 'A protected PDF document opened with the password someone gave it.',

@@ -662,6 +662,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/lib/pdf-document/usePdfCertificateSigning.ts Pdf·Added': {
     values: PDF_CERTIFIED_NAMES.map((name) => `Certification.${name}`),
   },
+  // Tools > Compare's view opened (document-tools.md "Comparing"), by what this PDF was compared with.
+  'apps/live/lib/pdf-document/usePdfCompare.ts Pdf·Opened': {
+    values: ['Compare.File', 'Compare.Document', 'Compare.Signed'],
+  },
   'apps/live/lib/pdf-document/usePdfFillTool.ts Pdf·Added': {
     values: PDF_FILL_MARK_NAMES.map((name) => `FillMark.${name}`),
   },

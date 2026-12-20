@@ -46,6 +46,8 @@ import type { PageTextBoxes } from './text-boxes';
 import type { PageClaims } from './text-box-grouping';
 import type { PdfPermissions } from './permissions';
 import type { ReduceSettings } from './reduce-settings';
+import type { PdfComparison } from './compare-texts';
+import type { ComparedObjects } from './compare-objects';
 
 /** A named reason a PDF is not opened (opening.md "Refusals"). */
 export type PdfRefusal =
@@ -786,6 +788,21 @@ export type PdfEngine = {
    * written (document-tools.md "Reducing file size"). Whether it is smaller is the caller's to judge.
    */
   reduceSize(bytes: Uint8Array, settings: ReduceSettings): Promise<Reduced | null>;
+  /**
+   * What differs between two PDFs' pages' texts, the older on the left (document-tools.md "Comparing"): pure, run
+   * here so the page's thread stays answerable; null where the worker has stopped.
+   */
+  compareTexts(left: readonly string[], right: readonly string[]): Promise<PdfComparison | null>;
+  /**
+   * Compare text only (document-tools.md "Options"): the two texts as one, pages not matched, page i beside page i;
+   * null where the worker has stopped.
+   */
+  compareWholeTexts(
+    left: readonly string[],
+    right: readonly string[],
+  ): Promise<Extract<PdfComparison, { ok: true }> | null>;
+  /** A page's pictures and marks as Compare weighs them (document-tools.md "Pictures and marks"); null where none is. */
+  comparedObjects(index: number): Promise<ComparedObjects | null>;
   /**
    * The comments of `bytes` (a bake of the open file) as a comments file in `format` for the PDF `pdfName`: the
    * marks named in `marks` with their threads, every one where it is null; null where it cannot be read

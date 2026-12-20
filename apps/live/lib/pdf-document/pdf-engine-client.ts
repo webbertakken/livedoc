@@ -15,6 +15,8 @@ import type {
   CommentsExported,
   Flattened,
   Reduced,
+  PdfComparison,
+  ComparedObjects,
   PdfFileFacts,
   PdfsCombined,
   CommentsImported,
@@ -164,6 +166,9 @@ const STOPPED = {
   combinePdfs: { ok: false, file: null } satisfies PdfsCombined,
   flatten: null,
   reduceSize: null,
+  compareTexts: null,
+  compareWholeTexts: null,
+  comparedObjects: null,
   appendPdf: null,
   exportComments: null,
   importComments: { ok: false, refusal: 'format' } satisfies CommentsImported,
@@ -343,6 +348,15 @@ export function pdfEngineClient(
       ask<Flattened | null>({
         method: 'flatten',
         args: options ? [bytes, target, options] : [bytes, target],
+      }),
+    comparedObjects: (index) =>
+      ask<ComparedObjects | null>({ method: 'comparedObjects', args: [index] }),
+    compareTexts: (left, right) =>
+      ask<PdfComparison | null>({ method: 'compareTexts', args: [left, right] }),
+    compareWholeTexts: (left, right) =>
+      ask<Extract<PdfComparison, { ok: true }> | null>({
+        method: 'compareWholeTexts',
+        args: [left, right],
       }),
     reduceSize: (bytes, preset) =>
       ask<Reduced | null>({ method: 'reduceSize', args: [bytes, preset] }),
