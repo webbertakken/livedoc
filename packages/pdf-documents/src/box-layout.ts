@@ -282,6 +282,18 @@ export const BoxLayout = {
     }),
 
   /** The box's extent as laid out: its width, and its lines' height. */
+  /**
+   * How wide its widest line is set, from its first character's left edge to its last's right, the breaks and spaces
+   * that end it left out: `text` is the box's characters, as laid out.
+   */
+  widest: (layout: BoxLayout, text: string): number =>
+    Math.max(
+      0,
+      ...layout.lines.map(({ start, end, x }) => {
+        const shown = text.slice(start, end).trimEnd().length;
+        return shown === 0 ? 0 : (x[shown] ?? 0) - (x[0] ?? 0);
+      }),
+    ),
   bounds: (layout: BoxLayout, shape: TextBoxShape): BoxBounds => {
     const first = layout.lines[0]!;
     const last = layout.lines.at(-1)!;

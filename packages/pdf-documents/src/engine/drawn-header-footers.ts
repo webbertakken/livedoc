@@ -7,7 +7,8 @@
 // ("Another program's headers and footers"). The page's content is never regenerated here: closing the page drops
 // every change.
 import type { TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
-import { Watermark, type ShownWatermark } from '../watermark';
+import { Watermark, type ShownWatermark, type WatermarkTextSet } from '../watermark';
+import { BoxLayout } from '../box-layout';
 import { WatermarkSheet } from '../watermark-sheet';
 import {
   HeaderFooter,
@@ -127,7 +128,8 @@ function boxEditsOn(
         return [{ sheet, matrix, artifact, ...(set.behind ? { behind: true } : {}) }];
       }
       if (!Watermark.isText(set)) return [];
-      const { look, text, format, opacity, behind } = Watermark.placed(set, frame);
+      const fit = fittedOn(file, shown, index, set, frame);
+      const { look, text, format, opacity, behind } = Watermark.placed(fit.set, frame, fit.widest);
       return [
         {
           edit: { page: index, lines: [], text, format, added: look },
@@ -144,6 +146,33 @@ function boxEditsOn(
       })),
     ),
   ];
+}
+
+/**
+ * A text watermark sized for the page at `index` framed `frame` (document-tools.md "A watermark": a text watermark's
+ * scale): as it is, or, relative to the page, laid out at its own size, measured, and sized to fit its share, with its
+ * widest line at that size.
+ */
+function fittedOn(
+  file: ReaderFile,
+  shown: HeaderFootersShown,
+  index: number,
+  set: WatermarkTextSet,
+  frame: HeaderFooterFrame,
+): { readonly set: WatermarkTextSet; readonly widest: number } {
+  if (!set.scale) return { set, widest: 0 };
+  const { text, format, look } = Watermark.placed(set, frame);
+  const laid = layTextEdit(
+    file,
+    { page: index, lines: [], text, format, added: look },
+    shown.supply,
+  );
+  if (!laid) return { set, widest: 0 };
+  const { layout, shape } = laid.laidOut;
+  const width = BoxLayout.widest(layout, set.text);
+  const { top, bottom } = BoxLayout.bounds(layout, shape);
+  const size = Watermark.fittedSize(set, frame, { width, height: top - bottom });
+  return { set: { ...set, size }, widest: (width * size) / set.size };
 }
 
 /**

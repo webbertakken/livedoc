@@ -49,6 +49,7 @@ describe('PdfWatermarkForm', () => {
       set({ turn: 0 }),
       set({ turn: -45, behind: true, pages: { from: 1, to: 2, only: 'odd' } }),
       set({ turn: 30, offset: [28.35, -14.17] }),
+      set({ scale: { percent: 70, relative: true } }),
     ]) {
       const read = PdfWatermarkForm.read(PdfWatermarkForm.of(each, 'Arimo'), 3, 7);
       expect(read).toEqual({ ok: true, set: each });
@@ -106,6 +107,26 @@ describe('PdfWatermarkForm', () => {
     );
     // A size that is none does not matter to a picture.
     expect(problem({ source: 'picture', size: 'big' })).toBe('');
+  });
+
+  it('sizes words relative to the page once ticked, its share checked', () => {
+    expect(PdfWatermarkForm.of(null, 'Arimo')).toMatchObject({
+      textRelative: false,
+      textScale: '50',
+    });
+    expect(
+      PdfWatermarkForm.read(formOf({ textRelative: true, textScale: '90' }), 1, 1),
+    ).toMatchObject({
+      set: { size: 72, scale: { percent: 90, relative: true } },
+    });
+    expect(
+      (
+        PdfWatermarkForm.read(formOf({ textRelative: true, textScale: '0' }), 1, 1) as {
+          problem: string;
+        }
+      ).problem,
+    ).toBe(PdfWatermarkCopy.notAScale);
+    expect(PdfWatermarkForm.read(formOf({ textScale: 'x' }), 1, 1)).toMatchObject({ ok: true });
   });
 
   it('takes Custom’s degrees, and the named turns their own', () => {

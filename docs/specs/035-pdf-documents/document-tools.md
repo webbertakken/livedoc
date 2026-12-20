@@ -145,8 +145,8 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 - "Show when printing" and "Show on screen" are separate ticks, as the format allows.
 - **Update** and **Remove** as headers and footers; several watermarks may be added.
 - A watermark is page content marked as a watermark artifact; one is told from a mark by that.
-- **Built so far**: text, picture and PDF page watermarks as below, and another program's; a text watermark's scale
-  relative to the page and the two ticks join in later slices.
+- **Built so far**: text, picture and PDF page watermarks as below, their scale, and another program's; the two ticks
+  join in a later slice.
 
 ### A watermark
 
@@ -175,11 +175,16 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
   `PDF_WATERMARK_MAX_SCALE`, with **Relative to the page** ticked or not. Ticked, the largest size within that share
   of the page's width and height as shown, its proportions kept; unticked, that share of its own size, a picture's
   pixels at 96 to the inch and a page's crop box as it is. Relative to the page, `PDF_WATERMARK_DEFAULT_SCALE` until
-  chosen. A text watermark's size is its words' size.
+  chosen.
+- **A text watermark's scale** `(default)`: its words' Size, or, with Relative to the page ticked, the size whose lines
+  as laid out fit within the Scale's share of the page's width and height as shown, their proportions kept, held
+  within `PDF_WATERMARK_MIN_SIZE_PT` and `PDF_WATERMARK_MAX_FITTED_SIZE_PT`. Unticked until chosen; Size is dimmed
+  while it is ticked, and kept for when it is not.
 - **The turn** `(default)`: None, 45°, −45°, or Custom, a whole number of degrees from −180 to 180, anticlockwise as
   the page is read; 45° until chosen.
 - **The opacity** `(default)`: a whole percentage from 0 to 100, `PDF_WATERMARK_DEFAULT_OPACITY` until chosen.
-- **The place** `(default)`: the middle of its words, picture or page stands at the middle of the page as shown (its frame, as a
+- **The place** `(default)`: the middle of its words, picture or page stands at the middle of the page as shown (its
+  frame, as a
   header's), moved by a horizontal and a vertical offset in millimetres to a tenth, right and up, each at most
   `PDF_WATERMARK_MAX_OFFSET_PT` either way; 0 and 0 until set.
 - **Behind or in front** `(default)`: **In front of the page** draws it after the page's own content, **Behind the
@@ -188,10 +193,11 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 - **At most `PDF_WATERMARKS_MAX` watermarks** stand in a document; Add past it is refused, said "This PDF has as
   many watermarks as it can hold." `(default)`.
 - **The dialog** `(default)`: Source, as three choices; Text with Font, Size and Colour, or Choose a picture… or
-  Choose a PDF… with the file's name, its password row and Page, and Scale with Relative to the page; Rotation; Opacity; Position's two offsets; Behind or in front;
-  Pages; and the preview beside, as headers and footers' ([The dialog](#the-dialog)), with Update, Remove, All and
-  the choice among several named by their words ("DRAFT") or their file's name. Add and Update are dimmed while a
-  picture or page watermark has no file. Each of Add, Update and Remove is one undo step.
+  Choose a PDF… with the file's name, its password row and Page; Scale with Relative to the page; Rotation; Opacity;
+  Position's two offsets; Behind or in front; Pages; and the preview beside, as headers and footers'
+  ([The dialog](#the-dialog)), with Update, Remove, All and the choice among several named by their words ("DRAFT") or
+  their file's name. Add and Update are dimmed while a picture or page watermark has no file. Each of Add, Update and
+  Remove is one undo step.
 
 ### A watermark in the file
 
@@ -573,6 +579,7 @@ and three presets, each saying what it does and what it will cost before it runs
 | `PDF_WATERMARK_MIN_SCALE`           | 1      | `(default)` A picture or page watermark's smallest scale, in percent              |
 | `PDF_WATERMARK_MAX_SCALE`           | 1,000  | `(default)` Its largest scale, in percent                                         |
 | `PDF_WATERMARK_DEFAULT_SCALE`       | 50     | `(default)` A new one's scale, relative to the page                               |
+| `PDF_WATERMARK_MAX_FITTED_SIZE_PT`  | 720    | `(default)` A text watermark's largest size fitted to the page: 10 inches         |
 | `PDF_WATERMARK_MAX_NAME_CHARS`      | 255    | `(default)` The file's name a picture or page watermark keeps                     |
 | `PDF_MAX_BOOKMARKS`                 | 20,000 | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
 | `PDF_BOOKMARK_MAX_DEPTH`            | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |

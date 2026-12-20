@@ -32,6 +32,10 @@ test('a watermark is added, drawn, written, updated and removed', async ({ page,
   await dialog.getByRole('textbox', { name: 'Opacity' }).fill('30');
   // Upright, so the file's text reads as one word.
   await dialog.getByRole('combobox', { name: 'Rotation' }).selectOption('none');
+  // Sized relative to the page: its words span most of its width.
+  await dialog.getByRole('checkbox', { name: 'Relative to the page' }).check();
+  await expect(dialog.getByRole('textbox', { name: 'Size' })).toBeDisabled();
+  await dialog.getByRole('textbox', { name: 'Scale' }).fill('80');
   await expect(dialog.getByText('Watermark: CONFIDENTIAL')).toBeVisible();
   await page.screenshot({
     path: test.info().outputPath('pdf-watermark-dialog.png'),

@@ -11,6 +11,7 @@ import {
   WATERMARK_OTHERS,
   Watermark,
   type WatermarkSet,
+  type WatermarkTextSet,
 } from '@livedoc/pdf-documents';
 import {
   INSERT_WATERMARK_ADD,
@@ -27,7 +28,7 @@ vi.mock('@/lib/telemetry', () => ({ track }));
 
 afterEach(() => vi.clearAllMocks());
 
-const set = (over: Partial<WatermarkSet> = {}): WatermarkSet => ({
+const set = (over: Partial<WatermarkTextSet> = {}): WatermarkTextSet => ({
   ...Watermark.defaults('Arimo'),
   text: 'DRAFT',
   added: 1,
