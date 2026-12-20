@@ -5,6 +5,8 @@
 // none, the sum, product, average, minimum or maximum of the fields ticked, or a simple formula, checked as it is
 // taken. Bounds and the formula are taken by Enter or by leaving them. A locked field's are dimmed.
 import { useState } from 'react';
+import { lucideTextCursorInput } from '@livedoc/icons/lucide';
+import { CompactEmptyState, lucideGlyph } from '@livedoc/ui';
 import {
   PDF_FORMULA_MAX_CHARS,
   type BuiltField,
@@ -13,6 +15,8 @@ import {
 import { PANEL_LABEL, PanelListField } from '@/components/text-document/TextDocumentPanelFields';
 import type { PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
 import { PanelCheck, PanelTextField } from './PdfFieldPanelControls';
+
+const TextFieldIcon = lucideGlyph(lucideTextCursorInput, 16);
 
 /** Why a bound typed was refused. */
 export const BOUND_COPY = 'Enter a number, or leave it empty.';
@@ -150,7 +154,12 @@ export function PdfFieldCalculateFields({ properties, selected, text }: Props) {
             Fields it reads
           </span>
           {properties.textFields.length === 0 ? (
-            <p className="text-supporting text-(--office-muted)">No other text field yet.</p>
+            <CompactEmptyState
+              size="small"
+              icon={<TextFieldIcon />}
+              title="No other text field yet."
+              description="Add a text field; a calculation reads it here."
+            />
           ) : (
             properties.textFields.map((name) => (
               <PanelCheck
