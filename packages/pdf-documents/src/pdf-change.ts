@@ -46,10 +46,19 @@ import {
   type EmbeddedFileEdit,
 } from './embedded-file-entry';
 import type { EmbeddedFileId } from './embedded-file';
+import { BuiltFields, type BuiltField, type BuiltFieldId } from './built-field';
 
 /** The roots a change reaches; the others join as what they hold is built. */
 export type PdfChangeRoot =
-  'marks' | 'fieldValues' | 'pages' | 'objects' | 'boxes' | 'places' | 'document' | 'removed';
+  | 'marks'
+  | 'fieldValues'
+  | 'pages'
+  | 'objects'
+  | 'boxes'
+  | 'places'
+  | 'document'
+  | 'fields'
+  | 'removed';
 
 /** An entry's properties, each a whole value. */
 export type PdfEntry = Readonly<Record<string, unknown>>;
@@ -709,6 +718,15 @@ export const PdfChange = {
     EmbeddedFileEntries.placeOf(id) === null
       ? { root: 'document', id: EmbeddedFileEntries.keyOf(id), remove: true }
       : { root: 'document', id: EmbeddedFileEntries.keyOf(id), put: { removed: true } },
+
+  /** A field built, or changed (building-fields.md "In the file"): put whole under its id. */
+  builtField: (id: BuiltFieldId, field: BuiltField): PdfChange => ({
+    root: 'fields',
+    id,
+    put: BuiltFields.written(field),
+  }),
+  /** A built field deleted: its entry taken. */
+  removeBuiltField: (id: BuiltFieldId): PdfChange => ({ root: 'fields', id, remove: true }),
 
   /** A text box grouped by hand (editing-text.md "Split and Join"), put whole under its page and first fragment. */
   groupTextBox: (page: PageName, lines: readonly (readonly number[])[]): PdfChange => {

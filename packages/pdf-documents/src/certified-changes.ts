@@ -20,12 +20,13 @@ const listening = new WeakMap<Y.Doc, Set<(certification: Certification) => void>
 function reachOf(change: PdfChange, there: unknown): CertifiedReach {
   if (change.root === 'marks') return 'marks';
   if (change.root === 'fieldValues') return 'fields';
-  // A page's turn and its content alike; the document's own properties with them.
+  // A page's turn and its content alike; the document's own properties and the fields built with them.
   if (
     change.root === 'pages' ||
     change.root === 'objects' ||
     change.root === 'places' ||
-    change.root === 'document'
+    change.root === 'document' ||
+    change.root === 'fields'
   )
     return 'pages';
   // A deletion of the file's own names its kind; taking one back is judged by the kind it named.

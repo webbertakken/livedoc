@@ -1,6 +1,7 @@
 # Building fields
 
-**Status: specified.** Nothing is built.
+**Status: specified, being built.** A field built is kept in the live changes and written into the file
+([In the file](#in-the-file)); the tools, properties, arranging and orders that make and change one follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -91,12 +92,32 @@ A selected field's properties show in the side panel, in tabs:
   write wins per property.
 - Someone filling a field while it is renamed keeps their value: a value follows its field's id, not its name.
 - A deleted field's value is kept in history; deleting a field someone is in tells them "Ada removed this field."
-- Built fields are written at a bake as a rewrite `(default)`; each field gets its appearance for its empty and
-  filled states, so every reader draws it.
+- Built fields are written at a bake as an addition `(default)`, as [In the file](#in-the-file) says; each field gets
+  its appearance for its empty and filled states, so every reader draws it.
 - A file with certificate signatures is changed only after the warning of
   [Signing](signing.md#changes-after-a-signature).
 - "Enable filling and saving rights for Reader users" is left out: it needs Adobe's own signing key
   ([Parity matrix](parity-matrix.md#left-out)).
+
+### In the file
+
+- **A field built here** is a live change by a fresh id, its page and its box, as
+  [Live editing and storage](live-editing-and-storage.md#the-layout) lays it out; a field standing on a deleted page
+  leaves with it.
+- **Written as an addition** `(default)`, before the values are filled, so a value filled in a built field is
+  written as any field's: the form is made where the file has none; each field is made by its type with one widget,
+  its box, on its page, Helvetica 12 its words, a thin grey border and no fill `(default)`, then its appearance.
+- A **date field** is a text field whose format is the standard `AFDate_FormatEx("yyyy-mm-dd")` and its keystroke
+  `AFDate_KeystrokeEx("yyyy-mm-dd")` `(default)`, as [Fields](fields.md#formats-and-calculations) recognises them.
+- **Radio buttons** sharing a name are one field, made with every button's option, each button a widget; a **tick
+  box** stands for its option, "Yes" where it gives none `(default)`; a **dropdown** and a **list** hold their options in
+  the order given.
+- A **picture field** and a **button** are written as push buttons, a picture field taking its picture as a picture
+  field of the file does ([Fields](fields.md)) and a button resetting the form or going to its page.
+- A built field whose name the file already gives a field of another type, or whose page the bake does not hold, is
+  passed over and counted lost (`[pdf] built-fields-written count=<n> lost=<n>`). One of the same type adds a
+  widget to that field: one field shown in two places.
+- A certification refuses a field built, as it refuses a change to the pages ([Signing](signing.md#certified-files)).
 
 ## Limits
 

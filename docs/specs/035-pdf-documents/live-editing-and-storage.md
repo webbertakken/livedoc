@@ -127,6 +127,14 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   `{ removed: true }` where deleted. A name empty or past `PDF_NAME_MAX_CHARS`, a description past
   `PDF_PROPERTY_MAX_CHARS`, a size that is no whole number to `PDF_EMBEDDED_FILE_MAX_BYTES`, or malformed is read as
   none.
+- **A field built here** is the `fields` root's entry by a fresh id (`n:<id>`)
+  ([Building fields](building-fields.md#in-the-file)) `(default)`: `type`, one of `text`, `date`, `tick-box`, `radio`,
+  `dropdown`, `list`, `picture`, `button` and `signature`; `name`, its full name, 1 to `PDF_FIELD_NAME_MAX_CHARS`
+  characters, its parts between dots none empty; `page`, its page name; `rect`, `[left, bottom, right, top]` in page
+  space; `added`, when it was built in milliseconds; and by type: a tick box's or a radio button's `option`, what it
+  stands for when on; a dropdown's or a list's `options`, 1 to `PDF_FIELD_OPTIONS_MAX` texts, none empty; a button's
+  `action`, `reset`, or `{ page }` by page name. Deleting it removes its entry. A rectangle of no area or past
+  `PDF_MAX_COORDINATE`, a name, page or option malformed, or a property of another type is read as none.
 - **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object
   number or one added by a fresh id ([Document tools](document-tools.md#changing-bookmarks)) `(default)`.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or
