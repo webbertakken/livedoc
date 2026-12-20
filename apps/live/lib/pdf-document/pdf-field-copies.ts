@@ -1,8 +1,9 @@
 // Copies of fields built here (docs/specs/035-pdf-documents/building-fields.md "Arranging fields": Duplicate): each its
 // own field, named by its word and the next number, every other property its source's, moved by an offset only as far
-// as keeps the box around them on the page. Pure.
+// as keeps the box around them on the page; and a grid of them ("The copies' grid"). Pure.
 import {
   BuiltFields,
+  PDF_FIELD_COPIES_MAX,
   PDF_PASTE_OFFSET_PT,
   type BuiltField,
   type ObjectBounds,
@@ -47,4 +48,69 @@ export function fieldCopies(
     const [l, b, r, t] = source.rect;
     return { ...source, name, rect: [l + x, b + y, r + x, t + y] as const, added: now };
   });
+}
+
+/** The most a grid holds each way, and its gaps' range in millimetres (building-fields.md "The copies' grid"). */
+export const FIELD_GRID_MAX = 20;
+export const FIELD_GRID_GAP_MAX_MM = 100;
+
+/** Why a grid of copies was refused. */
+export type FieldGridRefusal = 'off-page' | 'too-many';
+
+/**
+ * A grid of copies of `sources`: `across` by `down` cells, the box around them the top left one, each further cell
+ * that box's width and `gapAcross` right and its height and `gapDown` lower, in points; refused where a cell leaves
+ * `page` or the copies pass PDF_FIELD_COPIES_MAX or `room`, the fields still to be made. Named row by row past `taken`.
+ */
+export function fieldGrid(
+  sources: readonly BuiltField[],
+  {
+    across,
+    down,
+    gapAcross,
+    gapDown,
+    page,
+    taken,
+    room,
+    now,
+  }: {
+    across: number;
+    down: number;
+    gapAcross: number;
+    gapDown: number;
+    page: ObjectBounds | null;
+    taken: readonly string[];
+    room: number;
+    now: number;
+  },
+): { readonly copies: BuiltField[] } | { readonly refused: FieldGridRefusal } {
+  if (sources.length === 0) return { copies: [] };
+  const count = sources.length * (across * down - 1);
+  if (count > PDF_FIELD_COPIES_MAX || count > room) return { refused: 'too-many' };
+  const rects = sources.map(({ rect }) => rect);
+  const left = Math.min(...rects.map(([l]) => l));
+  const bottom = Math.min(...rects.map(([, b]) => b));
+  const right = Math.max(...rects.map(([, , r]) => r));
+  const top = Math.max(...rects.map(([, , , t]) => t));
+  const stepAcross = right - left + gapAcross;
+  const stepDown = top - bottom + gapDown;
+  if (page) {
+    const farRight = right + (across - 1) * stepAcross;
+    const farBottom = bottom - (down - 1) * stepDown;
+    if (farRight > page[2] || farBottom < page[1]) return { refused: 'off-page' };
+  }
+  const names = [...taken];
+  const copies: BuiltField[] = [];
+  for (let row = 0; row < down; row += 1)
+    for (let column = 0; column < across; column += 1) {
+      if (row === 0 && column === 0) continue;
+      const [x, y] = [column * stepAcross, -row * stepDown];
+      for (const source of sources) {
+        const name = BuiltFields.nameFor(source.type, names);
+        names.push(name);
+        const [l, b, r, t] = source.rect;
+        copies.push({ ...source, name, rect: [l + x, b + y, r + x, t + y] as const, added: now });
+      }
+    }
+  return { copies };
 }

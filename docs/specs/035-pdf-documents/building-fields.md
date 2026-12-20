@@ -249,6 +249,18 @@ A selected field's properties show in the side panel, in tabs:
   Copies past `PDF_MAX_FIELDS` are refused whole: `[pdf] field-refused reason=limit`.
 - **Create multiple copies**: a grid of n by m copies of the selected fields with set gaps, each renamed in sequence;
   for a table of fields.
+- **The copies' grid** `(default)`: while building, with fields built here selected, Format > Create multiple
+  copies… asks **Across** and **Down**, how many the grid holds each way, the selection one of them (1 to 20, Across
+  1 and Down 2 at first), and **Gap across** and **Gap down** between them, in millimetres (0 to 100, 2 at first).
+  The box around the selection is the grid's top left cell; each further cell holds a copy of every field selected,
+  that box's width and the gap across to the right and its height and the gap down lower in page space.
+- Each copy is its own field, named by its word and the next number, the cells taken row by row, every other
+  property its source's; **Make copies** makes them all, one step of undo, the selection and every copy selected.
+  Across and Down both 1 makes none and dims Make copies.
+- A grid any cell of which leaves the page is refused: "The copies don't fit on the page. Use fewer copies or
+  smaller gaps." One past `PDF_FIELD_COPIES_MAX` copies, or past `PDF_MAX_FIELDS` fields, is refused: "That is
+  more copies than a page can hold. Use fewer." A count or a gap that is no number in its range is refused: "Use a
+  whole number from 1 to 20." or "Use a gap from 0 to 100 mm."
 - **Duplicate across pages**: the same field on a page range; each copy the same field (one value everywhere) or its
   own, as chosen.
 - Guides and snapping to the page's own lines and to other fields, as [Marks](marks.md#making-a-mark).
@@ -363,7 +375,7 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 ## Telemetry and observability
 
 - `Pdf · Added · Field.<Type>`, `Pdf · Changed · FieldProperty.<General|Look|Options|Format|Validate|Calculate>`,
-  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · Fields`,
+  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · <Fields|FieldGrid>`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
 - Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
@@ -373,7 +385,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 - `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
   `[pdf] built-field-joined page=<n>` for a name joining another field, and
   `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields
-  moved, resized or arranged, and `[pdf] built-fields-duplicated count=<n> page=<n>` for fields duplicated. The properties by tab:
+  moved, resized or arranged, `[pdf] built-fields-duplicated count=<n> page=<n>` for fields duplicated, and
+  `[pdf] built-fields-copied across=<n> down=<n> count=<n> page=<n>` for a grid of copies. The properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
   - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,
