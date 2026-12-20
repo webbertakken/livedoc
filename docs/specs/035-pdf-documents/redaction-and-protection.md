@@ -428,14 +428,15 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 - `Pdf · Added · RedactionMark.<Text|Area|Page|Found>`, `Pdf · Changed · RedactionsApplied`,
   `Pdf · Changed · HiddenInformationRemoved`, `Pdf · Changed · Protection.<Set|Changed|Removed>`. Never a password, a
   pattern, a code or any removed text.
-- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`, `[pdf] redactions-failed
-why=<none|unreadable|unwritten>`, `[pdf] redactions-refused why=<name>`, `[pdf] redactions-copied applied=<n>
-hidden=<bool>`, `[pdf] redaction-verified text-left=<0|n>` (a non-zero count fails the apply and nothing is stored),
-  `[pdf] hidden-found kinds=<n>`, `[pdf] hidden-removed kinds=<n>`, `[pdf] hidden-failed why=<name>`, `[pdf]
-hidden-refused name=<name>`, `[pdf] purged files=<n> versions=<n>`, `[pdf] protection set open=<bool>
-permissions=<bool>`, `[pdf] protection removed`, `[pdf] protection-failed why=<name>`, `[pdf] protection-refused
-name=<name>`, `[pdf] password-handed` (the setter's engine opened the new file with the password handed), `[pdf]
-purge-failed`. No log carries what was removed, nor a password.
+- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`,
+  `[pdf] redactions-failed why=<none|unreadable|unwritten>`, `[pdf] redactions-refused why=<name>`,
+  `[pdf] redactions-copied applied=<n> hidden=<bool>`, `[pdf] redaction-verified text-left=<0|n>` (a non-zero count
+  fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`, `[pdf] hidden-removed kinds=<n>`,
+  `[pdf] hidden-failed why=<name>`, `[pdf] hidden-refused name=<name>`, `[pdf] purged files=<n> versions=<n>`,
+  `[pdf] protection set open=<bool> permissions=<bool>`, `[pdf] protection removed`,
+  `[pdf] protection-failed why=<name>`, `[pdf] protection-refused name=<name>`, `[pdf] password-handed` (the setter's
+  engine opened the new file with the password handed), `[pdf] purge-failed`. No log carries what was removed, nor a
+  password.
 
 ## Errors
 
