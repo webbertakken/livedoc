@@ -139,6 +139,7 @@ import {
   TOOL_INSERT_TEXT,
   REPLACE_TEXT,
   TOOL_PINNED_FILE,
+  REDACT_MARK,
   LOCK_MARKS,
   TOOL_DRAWING,
   TOOL_ERASE,
@@ -296,6 +297,8 @@ describe("a PDF document's menus and toolbar", () => {
     TOOL_INSERT_TEXT,
     REPLACE_TEXT,
     TOOL_PINNED_FILE,
+    // usePdfRedactionTool.ts: Tools > Redact > Mark for redaction (redaction-and-protection.md "Marking").
+    REDACT_MARK,
     LOCK_MARKS,
     // usePdfToolControl.ts: the shape tools.
     TOOL_LINE,
@@ -612,7 +615,7 @@ describe("a PDF document's menus and toolbar", () => {
     expect(labels('editing')).not.toContain('Highlight');
   });
 
-  // keyboard-shortcuts.md "Tools": Select V, Highlight U, Drawing D, Text X, Stamp K, Sign G, Cloud Q, Note S; "Fields": Highlight fields ⇧L; the modes' keys are a text document's.
+  // keyboard-shortcuts.md "Tools": Select V, Highlight U, Drawing D, Text X, Stamp K, Sign G, Cloud Q, Note S; "Fields": Highlight fields ⇧L; Mark for redaction ⇧Y; the modes' keys are a text document's.
   it('keeps the tools’ own keys and the modes’ shared ones', () => {
     expect(PDF_TOOL_KEYS).toEqual({
       select: 'v',
@@ -624,6 +627,7 @@ describe("a PDF document's menus and toolbar", () => {
       cloud: 'q',
       note: 's',
       highlightFields: 'l',
+      redact: 'y',
     });
     const keys = Object.fromEntries(PDF_SHORTCUTS.map((row) => [row.id, row.keys.pc]));
     expect(keys['switch-to-reviewing']).toBe('Ctrl+Alt+Shift+X');

@@ -27,6 +27,7 @@ import {
   type LineMark,
   type NoteMark,
   type PolyMark,
+  type RedactionMark,
   type ShapeMark,
   type StampMark,
   type Stroke,
@@ -55,6 +56,7 @@ import {
   type RunSetter,
 } from './appearance';
 import type { EmbeddedFaces } from './embedded-faces';
+import { redactionDict } from './redaction-annotation';
 
 /** How a bake writes words in the mark faces: its typesetter, and the faces it embeds (marks.md "In the file"). */
 export type MarkFaceWriting = { readonly setter: RunSetter; readonly faces: EmbeddedFaces };
@@ -468,6 +470,16 @@ function annotateInsert(pdf: PDF, page: PDFPage, mark: InsertMark): PdfDict {
   return dict;
 }
 
+/** A redaction mark's `Redact` (redaction-and-protection.md "A redaction mark"), its appearance its outline. */
+function annotateRedaction(pdf: PDF, page: PDFPage, mark: RedactionMark): PdfDict {
+  const dict = redactionDict(mark);
+  dict.set('AP', streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)));
+  const list = page.dict.getArray('Annots');
+  if (list) list.push(pdf.register(dict));
+  else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
+  return dict;
+}
+
 /** LiveDoc's private entry on a Pinned file's `FileAttachment`: the key of the bytes it embeds (marks.md "In the
  *  file"), so it is read back as LiveDoc's only where the bytes are those. */
 export const PINNED_FILE_KEY = 'LDk';
@@ -549,7 +561,7 @@ function subtypeOf(page: PDFPage, mark: LineMark | ShapeMark, color: ReturnType<
 
 /**
  * One mark as its annotation on its page, answered as its dictionary: a text mark as its kind's, a Drawing as `Ink`, a
- * line or shape as its own, a Text or a Callout as `FreeText`, a stamp as `Stamp`, a Note as `Text`, an Insert text as `Caret`, a Pinned file as `FileAttachment`.
+ * line or shape as its own, a Text or a Callout as `FreeText`, a stamp as `Stamp`, a Note as `Text`, an Insert text as `Caret`, a Pinned file as `FileAttachment`, a redaction mark as `Redact`.
  */
 export function annotate(
   pdf: PDF,
@@ -581,11 +593,13 @@ export function annotate(
           ? annotateInsert(pdf, page, mark)
           : mark.kind === 'pinned'
             ? annotatePinned(pdf, page, mark, pictures.get(mark.file.key)!)
-            : mark.kind === 'drawing'
-              ? annotateDrawing(pdf, page, mark, color)
-              : Mark.isPoly(mark)
-                ? annotatePoly(pdf, page, mark)
-                : annotateDragged(pdf, page, mark, color);
+            : mark.kind === 'redaction'
+              ? annotateRedaction(pdf, page, mark)
+              : mark.kind === 'drawing'
+                ? annotateDrawing(pdf, page, mark, color)
+                : Mark.isPoly(mark)
+                  ? annotatePoly(pdf, page, mark)
+                  : annotateDragged(pdf, page, mark, color);
   // marks.md "In the file": a locked mark carries the standard's Locked flag.
   if (mark.locked)
     annotation.set('F', PdfNumber.of((annotation.getNumber('F')?.value ?? 0) | LOCKED));

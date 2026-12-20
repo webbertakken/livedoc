@@ -36,6 +36,7 @@ import type { PdfPageErasing } from '@/lib/pdf-document/usePdfErase';
 import type { PdfPageTyping } from '@/lib/pdf-document/usePdfTyping';
 import { PdfPage } from './PdfPage';
 import type { PdfTextGesture, PdfTextSelected } from '@/lib/pdf-document/usePdfTextSelection';
+import type { RedactionCovered } from '@/lib/pdf-document/pdf-redaction-mark';
 import type { PdfFindTints } from '@/lib/pdf-document/usePdfFind';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
 import type { PdfPageTap } from '@/lib/pdf-document/usePdfColumnZoom';
@@ -79,6 +80,7 @@ export function PdfPages({
   marks,
   tool,
   onMark,
+  onMarkArea = null,
   ink,
   shaping,
   stamping,
@@ -129,6 +131,8 @@ export function PdfPages({
   marks: PdfChangeableStore;
   tool: PdfPageTool;
   onMark: (index: number, selection: TextSelection) => void;
+  // A drag begun on no text with Mark for redaction in hand: the area it spans, to mark; null with any other tool.
+  onMarkArea?: ((index: number, covered: RedactionCovered) => void) | null;
   ink: PdfPageInk | null;
   // A shape tool's look and where its lines and shapes go; null while another tool is in hand.
   shaping: PdfPageShaping | null;
@@ -295,6 +299,7 @@ export function PdfPages({
                   onFileMarks={marks.putFileMarks}
                   tool={tool}
                   onMark={onMark}
+                  onMarkArea={onMarkArea}
                   ink={ink}
                   shaping={shaping}
                   stamping={stamping}

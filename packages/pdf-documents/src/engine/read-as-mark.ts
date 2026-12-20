@@ -19,6 +19,7 @@ import { MarkDrawing } from '../mark-drawing';
 import { NOTE_FILE_NAMES } from '../note-glyphs';
 import { COMB_STYLE, LOCKED } from './annotate';
 import { pinnedValue, readPinnedFile } from './read-pinned-file';
+import { overlayRead } from './read-redaction';
 import type { PageName } from '../page-name';
 import { PdfDate } from '../pdf-date';
 import {
@@ -496,6 +497,20 @@ function valueOf(
       rect: uprightRead(innerBox(file, annotation, rect), turn),
       text: '',
       ...(turn ? { turn } : {}),
+    };
+  }
+  // A `Redact` is a redaction mark not yet applied (redaction-and-protection.md "A redaction mark"): over its
+  // `QuadPoints`, or its `Rect` where it has none.
+  if (subtype === 'redact') {
+    const quads = mark.quads.length > 0 ? mark.quads : [Mark.quadOf(rect)];
+    const fill = insideColour(file, annotation);
+    return {
+      ...baseOf(mark, name, mark.colour),
+      kind: 'redaction',
+      quads,
+      text: textUnder(file, page, quads),
+      ...(fill ? { fill } : {}),
+      ...overlayRead(file, annotation, typedLook(file, annotation)),
     };
   }
   // A `FileAttachment` is a Pinned file only where LiveDoc pinned the bytes it embeds (marks.md "In the file").

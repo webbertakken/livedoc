@@ -258,6 +258,8 @@ export const PDF_TOOL_KEYS = {
   note: 's',
   // With ⇧: Highlight fields (keyboard-shortcuts.md "Fields").
   highlightFields: 'l',
+  // With ⇧: Mark for redaction (keyboard-shortcuts.md "Tools"), Editing's.
+  redact: 'y',
 } as const;
 
 /** The pages' own plain keys (keyboard-shortcuts.md "Reading"), by `KeyboardEvent.key`. */

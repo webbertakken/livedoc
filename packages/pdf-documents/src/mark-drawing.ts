@@ -11,6 +11,7 @@ import {
   PDF_ARROW_HEAD_WIDTHS,
   PDF_CLOUD_ARC_PT,
   PDF_MARK_LINE_PT,
+  PDF_REDACTION_OUTLINE_PT,
   PDF_SQUIGGLE_STEP_PT,
 } from './limits';
 import type {
@@ -23,6 +24,7 @@ import type {
   LineStyle,
   PolyMark,
   Quad,
+  RedactionMark,
   ShapeMark,
   StampMark,
   Stroke,
@@ -61,7 +63,12 @@ export type MarkShape =
   | PolyShape
   | NoteShape
   | InsertShape
-  | PinnedShape;
+  | PinnedShape
+  | RedactionShape;
+
+/** A redaction mark as it draws: an outline along each of its quadrilaterals (redaction-and-protection.md "A
+ *  redaction mark"). */
+export type RedactionShape = Pick<RedactionMark, 'kind' | 'quads'>;
 
 /** An Insert text as it draws: its caret, ‸, filling its box, its point at the box's top middle (marks.md "Making a
  *  mark": Insert text). */
@@ -360,6 +367,16 @@ const caretOf = ([left, bottom, right, top]: Box): PagePoint[] => [
 ];
 
 export const MarkDrawing = {
+  /**
+   * A redaction mark as it will look applied (redaction-and-protection.md "A redaction mark": Hovering): each
+   * quadrilateral filled, to be drawn in its fill's colour; nothing for one with no fill. Its overlay words are the
+   * page's to set.
+   */
+  applied: (mark: Pick<RedactionMark, 'quads' | 'fill'>): MarkDrawing => ({
+    fills: mark.fill ? mark.quads.map(around) : [],
+    strokes: [],
+  }),
+
   /** A line style's pattern for a line `width` points wide, in points: empty for Solid. */
   pattern: patternOf,
 
@@ -383,6 +400,11 @@ export const MarkDrawing = {
     if (mark.kind === 'insert') return { fills: [caretOf(mark.rect)], strokes: [] };
     if (mark.kind === 'pinned') return { fills: [], ...pinnedDrawing(mark), ink: NOTE_INK };
     if ('rect' in mark) return shapeDrawing(mark);
+    if (mark.kind === 'redaction')
+      return {
+        fills: [],
+        strokes: mark.quads.map((quad) => line(around(quad), PDF_REDACTION_OUTLINE_PT, true)),
+      };
     const { kind, quads } = mark;
     return kind === 'highlight'
       ? { fills: quads.map(around), strokes: [] }

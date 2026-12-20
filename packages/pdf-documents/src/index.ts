@@ -81,6 +81,8 @@ export {
   type PolyMark,
   type PolyMarkKind,
   type Quad,
+  type RedactionInput,
+  type RedactionMark,
   type Segment,
   type ShapeInput,
   type ShapeMark,
@@ -104,10 +106,20 @@ export {
   type MarkShape,
   type MarkStroke,
   type PolyShape,
+  type RedactionShape,
   type StampShape,
   type TypedShape,
 } from './mark-drawing';
 export { MarkErase } from './mark-erase';
+export {
+  OVERLAY_ALIGNS,
+  REDACTION_FILL,
+  REDACTION_OVERLAY_COLOUR,
+  RedactionLook,
+  type OverlayAlign,
+  type RedactionOverlay,
+} from './redaction-look';
+export { RedactionOverlayLayout, type OverlayLine } from './redaction-overlay';
 export { MarkHit } from './mark-hit';
 export { MarkPlace } from './mark-place';
 export { MarkGroups } from './mark-groups';

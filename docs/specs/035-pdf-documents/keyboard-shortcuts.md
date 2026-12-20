@@ -83,7 +83,7 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Link                                                 | L                | The same                 | Editing   | specified |
 | Crop                                                 | C                | The same                 | Editing   | built     |
 | Text field; cycle the field types                    | F; ⇧F            | The same                 | Editing   | built     |
-| Mark for redaction                                   | ⇧Y               | The same                 | Editing   | specified |
+| Mark for redaction                                   | ⇧Y               | The same                 | Editing   | built     |
 | Insert blank page                                    | ⌘⌥B `(default)`  | ⌘⇧T                      | Editing   | built     |
 | Insert pages from a file                             | ⌘⌥I `(default)`  | ⌘⇧I                      | Editing   | specified |
 | Delete pages                                         | ⌘⇧D              | The same                 | Editing   | built     |
