@@ -17,6 +17,7 @@ import {
   INSERT_HEADER_FOOTER_ADD,
   INSERT_HEADER_FOOTER_REMOVE,
   INSERT_HEADER_FOOTER_UPDATE,
+  INSERT_PAGE_NUMBERS,
 } from './pdf-menus';
 import { PDF_HEADER_PREVIEW_MS, PdfHeaderFooterCopy } from './pdf-header-footer';
 import { pdfUndo } from './pdf-undo';
@@ -97,7 +98,20 @@ describe('Add', () => {
     const { ready } = readyOf();
     expect(Object.keys(opened(ready, false).result.current.actions)).toEqual([]);
     const { result } = opened(ready);
-    expect(Object.keys(result.current.actions)).toEqual([INSERT_HEADER_FOOTER_ADD]);
+    expect(Object.keys(result.current.actions)).toEqual([
+      INSERT_HEADER_FOOTER_ADD,
+      INSERT_PAGE_NUMBERS,
+    ]);
+  });
+
+  it('opens on the footer\u2019s centre holding the page number, from Page numbers', () => {
+    const { ready } = readyOf();
+    const { result } = opened(ready);
+    act(() => result.current.actions[INSERT_PAGE_NUMBERS]!.run());
+    expect(result.current.view).toMatchObject({ phase: 'editing', id: null, numbered: true });
+    const view = result.current.view;
+    if (view.phase !== 'editing') throw new Error('not editing');
+    expect(view.form.boxes.footerCentre).toBe('<<page>>');
   });
 
   it('opens empty fields, draws them a pause after each change, and writes the set as one step', async () => {

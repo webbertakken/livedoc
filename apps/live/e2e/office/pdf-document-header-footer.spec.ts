@@ -78,3 +78,47 @@ test('a footer is added, drawn, written numbered, updated and removed', async ({
   expect(after.some((text) => text.includes('Folio') || text.includes('report'))).toBe(false);
   expectNoPageErrors(pageErrors);
 });
+
+// Page numbers (document-tools.md "A set": Page numbers; "The dialog"): Insert > Page numbers opens the footer's centre
+// holding the number, caret after it; a style and Start at number every page so, and the even pages take their own.
+test('page numbers in a style from a start, the even pages their own', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Numbered.pdf', await textPdf(3));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Page numbers'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Add header and footer' });
+  const footer = dialog.getByRole('textbox', { name: 'Footer, centre' });
+  await expect(footer).toHaveValue('<<page>>');
+  await expect(footer).toBeFocused();
+  await page.keyboard.type(' folio');
+  await expect(footer).toHaveValue('<<page>> folio');
+  await dialog.getByRole('combobox', { name: 'Style' }).selectOption('i');
+  await dialog.getByRole('textbox', { name: 'Start at' }).fill('2');
+  await dialog.getByRole('checkbox', { name: 'Different on even pages' }).check();
+  await dialog.getByRole('tab', { name: 'Even pages' }).click();
+  await dialog.getByRole('textbox', { name: 'Footer, left' }).fill('<<page>> verso');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-page-numbers-dialog.png'),
+    animations: 'disabled',
+  });
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.locator('[data-pdf-header-said]')).toHaveText('Header and footer added.');
+
+  const texts = await pageTextsOf(new Uint8Array(await downloadedPdf(page)));
+  expect(texts.map((text) => /\b([ivx]+) (folio|verso)\b/.exec(text)?.slice(1).join(' '))).toEqual([
+    'ii folio',
+    'iii verso',
+    'iv folio',
+  ]);
+  expectNoPageErrors(pageErrors);
+});

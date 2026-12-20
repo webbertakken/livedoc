@@ -59,6 +59,7 @@ export function PdfHeaderFooterDialogs({
               <PdfHeaderFooterFields
                 form={view.form}
                 date={view.date}
+                numbered={view.numbered}
                 onChange={headerFooters.change}
               />
               {view.problem ? (

@@ -61,9 +61,14 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 - **A set holds at least one box with words**: Add and Update are dimmed while every box is empty `(default)`.
 - **At most `PDF_HEADER_SETS_MAX` sets** stand in a document; Add past it is refused, said "This PDF has as many
   headers and footers as it can hold." `(default)`.
-- **Built so far**: one look and one text a set, the tokens above with the page number in figures; "Shrink the page
-  to make room", different text for odd and even pages, Page numbers' style, "Start at" and pattern, presets, and
-  sets another program added join in later slices.
+- **Page numbers** `(default)`: a set's page number takes a style, `1`, `i`, `I`, `a` or `A`, as a page label's
+  ([Organising pages](organising-pages.md#page-labels)), and "Start at", the number the first page takes, from 1 to
+  `PDF_PAGE_LABEL_MAX_START`: `<<page>>` is then the page's place plus "Start at" less one, in the style. Figures from
+  1 until chosen. `<<pages>>` stays how many pages stand.
+- **Different on even pages** `(default)`: a tick; ticked, the set holds a second six boxes, which the pages with even
+  numbers take, and the first six the odd. A box empty in the even six draws nothing on an even page.
+- **Built so far**: everything above; "Shrink the page to make room", presets, and sets another program added join in
+  later slices.
 
 ### Where a set stands on a page
 
@@ -84,8 +89,12 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
   **Remove** takes one out. With several sets, Update and Remove ask which first, each named by its first words
   ("Footer, centre: Page <<page>> of <<pages>>") in the order added; Remove also
   offers **All** `(default)`.
-- **Its parts, top to bottom** `(default)`: the six boxes as two rows of three, Header then Footer, with Insert token
-  and Date format beside them; Font, Size, Colour and Underline; Margins; Pages; and the preview.
+- **Its parts, top to bottom** `(default)`: Different on even pages, which shows Odd pages and Even pages as two tabs;
+  the six boxes as two rows of three, Header then Footer, with Insert token, Insert page number and Date format below
+  them; Page number's Style and Start at; Font, Size, Colour and Underline; Margins; Pages; and the preview beside.
+- **Insert page number** `(default)` puts a pattern at the caret, as Insert token does: `1`, `Page 1`, `1 of 14`,
+  `Page 1 of 14` or `- 1 -`, its numbers the tokens.
+- **Insert > Page numbers** opens Add with the footer's centre holding `<<page>>` and its caret after it `(default)`.
 - **The preview** is the page in view drawn with the set as it stands in the dialog, beside its text equal
   ("Header, left: Annual report; Footer, centre: Page 3 of 14"); it is drawn again a pause after each change
   (`PDF_HEADER_PREVIEW_MS`) `(default)`. Nothing is written until Add or Update; Cancel and Escape leave the document
@@ -526,6 +535,7 @@ and three presets, each saying what it does and what it will cost before it runs
 | A set's margin past its limit          | "Margins are at most 127 mm."                                                |
 | A set's size outside its limits        | "Sizes are from 4 to 72 points."                                             |
 | A set's page range that is none        | "Pages are numbers from 1 to <n>, the first no later than the last."         |
+| A set's Start at that is none          | "Start at is a whole number from 1 to 99,999."                               |
 | An embedded file is too large          | The blob store's own refusal                                                 |
 | Two PDFs are too different to match    | "These PDFs share too little to compare page by page." **Compare text only** |
 | A tool would break signatures          | The warning of [Signing](signing.md#changes-after-a-signature), first        |

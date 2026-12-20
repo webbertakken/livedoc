@@ -47,6 +47,7 @@ import {
   INSERT_HEADER_FOOTER_ADD,
   INSERT_HEADER_FOOTER_REMOVE,
   INSERT_HEADER_FOOTER_UPDATE,
+  INSERT_PAGE_NUMBERS,
   PAGES_EXTRACT,
   PAGES_SPLIT,
   COMBINE_FILES,
@@ -336,6 +337,7 @@ describe("a PDF document's menus and toolbar", () => {
     INSERT_HEADER_FOOTER_ADD,
     INSERT_HEADER_FOOTER_UPDATE,
     INSERT_HEADER_FOOTER_REMOVE,
+    INSERT_PAGE_NUMBERS,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").

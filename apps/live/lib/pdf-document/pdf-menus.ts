@@ -109,6 +109,7 @@ export const INSERT_BOOKMARK = 'insert-bookmark';
 export const INSERT_HEADER_FOOTER_ADD = 'insert-header-footer-add';
 export const INSERT_HEADER_FOOTER_UPDATE = 'insert-header-footer-update';
 export const INSERT_HEADER_FOOTER_REMOVE = 'insert-header-footer-remove';
+export const INSERT_PAGE_NUMBERS = 'insert-page-numbers';
 /** Insert > Bookmarks from headings: the file's headings, ticked, made bookmarks (document-tools.md). */
 export const INSERT_BOOKMARKS_FROM_HEADINGS = 'insert-bookmarks-from-headings';
 /** File > Properties: the document's own (document-tools.md "Properties"). */
@@ -607,7 +608,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(INSERT_HEADER_FOOTER_UPDATE, 'Update…', 'edit', BUILT),
       item(INSERT_HEADER_FOOTER_REMOVE, 'Remove', 'edit', BUILT),
     ]),
-    item('insert-page-numbers', 'Page numbers', 'edit'),
+    item(INSERT_PAGE_NUMBERS, 'Page numbers', 'edit', { ...BUILT, keywords: ['folio'] }),
     item('insert-watermark', 'Watermark', 'edit'),
     item('insert-background', 'Background', 'edit'),
     SEPARATOR,

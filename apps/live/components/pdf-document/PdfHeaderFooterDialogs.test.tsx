@@ -58,7 +58,14 @@ describe('the header and footer fields', () => {
     const form = PdfHeaderFooterForm.of(null, 'Arimo');
     shown(
       headerFootersOf({
-        view: { phase: 'editing', id: null, form, problem: null, date: '2026-12-20' },
+        view: {
+          phase: 'editing',
+          id: null,
+          form,
+          problem: null,
+          date: '2026-12-20',
+          numbered: false,
+        },
         change,
       }),
     );
@@ -88,6 +95,7 @@ describe('the header and footer fields', () => {
           form,
           problem: PdfHeaderFooterCopy.notASize,
           date: '2026-12-20',
+          numbered: false,
         },
         draft: set(),
       }),
@@ -97,6 +105,42 @@ describe('the header and footer fields', () => {
     expect(screen.getByRole('img', { name: PdfHeaderFooterCopy.previewOf(2) })).toBeTruthy();
     expect(screen.getByText('Footer, centre: Page 2 of 2')).toBeTruthy();
     expect(engine.drawPage).toHaveBeenCalledWith(1, expect.any(Number));
+  });
+});
+
+describe('page numbers and even pages in the fields', () => {
+  it('inserts a page number pattern at the caret, and shows the even six on their own tab', () => {
+    const change = vi.fn();
+    const form = { ...PdfHeaderFooterForm.of(null, 'Arimo'), differs: true };
+    shown(
+      headerFootersOf({
+        view: {
+          phase: 'editing',
+          id: null,
+          form,
+          problem: null,
+          date: '2026-12-20',
+          numbered: false,
+        },
+        change,
+      }),
+    );
+    expect(
+      screen.getByRole('tab', { name: PdfHeaderFooterCopy.oddPages }).getAttribute('aria-selected'),
+    ).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: PdfHeaderFooterCopy.evenPages }));
+    const box = screen.getByRole('textbox', { name: 'Footer, left' });
+    fireEvent.focus(box);
+    fireEvent.change(screen.getByRole('combobox', { name: PdfHeaderFooterCopy.insertPattern }), {
+      target: { value: 'Page <<page>> of <<pages>>' },
+    });
+    expect(change).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        evenBoxes: expect.objectContaining({ footerLeft: 'Page <<page>> of <<pages>>' }),
+      }),
+    );
+    expect(screen.getByRole('combobox', { name: PdfHeaderFooterCopy.style })).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: PdfHeaderFooterCopy.start })).toBeTruthy();
   });
 });
 

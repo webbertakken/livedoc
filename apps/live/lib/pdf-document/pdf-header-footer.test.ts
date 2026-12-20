@@ -46,6 +46,42 @@ describe('a new set’s fields', () => {
   });
 });
 
+describe('page numbers and even pages in the set the fields make', () => {
+  it('writes a style and start, and the even six where the set differs', () => {
+    const base = withFooter({ numberStyle: 'i', start: '3', differs: true });
+    const read = PdfHeaderFooterForm.read(
+      { ...base, evenBoxes: { ...base.evenBoxes, headerLeft: 'Even' } },
+      4,
+      STAMP,
+    );
+    expect(read).toMatchObject({
+      ok: true,
+      set: { numbers: { style: 'i', start: 3 }, evenBoxes: { headerLeft: 'Even' } },
+    });
+    expect(PdfHeaderFooterForm.of(read.ok ? read.set : null, 'Arimo')).toMatchObject({
+      numberStyle: 'i',
+      start: '3',
+      differs: true,
+    });
+  });
+
+  it('says a start that is no whole number in its range, and writes figures from 1 as none', () => {
+    expect(PdfHeaderFooterForm.read(withFooter({ start: '0' }), 1, STAMP)).toEqual({
+      ok: false,
+      problem: PdfHeaderFooterCopy.notAStart,
+    });
+    const plain = PdfHeaderFooterForm.read(withFooter(), 1, STAMP);
+    expect(plain.ok && plain.set.numbers).toBeUndefined();
+  });
+
+  it('counts words in the even six only where the set differs', () => {
+    const base = form();
+    const even = { ...base, evenBoxes: { ...base.evenBoxes, footerLeft: 'x' } };
+    expect(PdfHeaderFooterForm.hasWords(even)).toBe(false);
+    expect(PdfHeaderFooterForm.hasWords({ ...even, differs: true })).toBe(true);
+  });
+});
+
 describe('the set the fields make', () => {
   it('is the words with the look, margins in points and pages chosen', () => {
     const read = PdfHeaderFooterForm.read(
