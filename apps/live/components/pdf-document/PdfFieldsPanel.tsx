@@ -3,14 +3,20 @@
 // The left panel's Fields (docs/specs/035-pdf-documents/fields.md "The Fields panel"): every field once, in the tab
 // order, with its type and its state; the required fields still to fill at the head while there are any; how many
 // fields carry a script LiveDoc does not run. A press goes to the field. While fields are built, each row of All moves
-// its field up or down its page's tab order (building-fields.md "Tab order and calculation order": By hand).
-import { useMemo, useState, type KeyboardEvent } from 'react';
+// its field up or down its page's tab order (building-fields.md "Tab order and calculation order": By hand), and More ▸
+// Calculation order turns the panel to the calculation order.
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { lucideArrowDown, lucideArrowUp } from '@livedoc/icons/lucide';
 import type { FieldValue } from '@livedoc/pdf-documents';
 import { CountBadge } from '@livedoc/ui';
 import { fieldsPanel, type PdfFieldsPanelRow } from '@/lib/pdf-document/pdf-fields-panel';
 import type { PdfFormFieldsRead } from '@/lib/pdf-document/usePdfFormFields';
+import type { PdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
+import type { PdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrder';
 import type { PdfFieldsReorder } from '@/lib/pdf-document/usePdfFieldTabOrder';
+import { PdfCalculationOrderList } from './PdfCalculationOrderList';
+import { PdfFieldDetectionList } from './PdfFieldDetectionList';
+import { FIELDS_CALCULATION_ORDER, FIELDS_DETECT, PdfFieldsMore } from './PdfFieldsMore';
 import { PdfRowIconButton } from './PdfRowIconButton';
 
 export const FIELDS_COPY = {
@@ -100,14 +106,23 @@ export function PdfFieldsPanel({
   read,
   filled,
   onGo,
+  onGoToPage = () => {},
   reorder = null,
+  calculation = null,
+  detection = null,
 }: {
   read: PdfFormFieldsRead;
+  // While fields are built, the calculation order (building-fields.md "Tab order and calculation order").
+  calculation?: PdfCalculationOrder | null;
+  // While fields are built, Detect fields (building-fields.md "Detecting fields").
+  detection?: PdfFieldDetection | null;
   // While fields are built, a field moved in its page's tab order by hand (building-fields.md: By hand).
   reorder?: PdfFieldsReorder | null;
   /** The values filled in LiveDoc, by field name. */
   filled: ReadonlyMap<string, FieldValue>;
   onGo: (row: PdfFieldsPanelRow) => void;
+  // Goes to a page by its index: a proposal's.
+  onGoToPage?: (index: number) => void;
 }) {
   const { fields } = read;
   // Today, as the panel opened: a value filled today says its time, an earlier one its day.
@@ -116,6 +131,38 @@ export function PdfFieldsPanel({
     () => (fields ? fieldsPanel(fields, filled, now) : null),
     [fields, filled, now],
   );
+  const turned = calculation?.open === true || detection?.open === true;
+  // Back from a list More opened, the focus returns to More.
+  const more = useRef<HTMLDivElement>(null);
+  const wasTurned = useRef(turned);
+  useEffect(() => {
+    if (wasTurned.current && !turned) more.current?.querySelector('button')?.focus();
+    wasTurned.current = turned;
+  }, [turned]);
+  if (detection?.open) return <PdfFieldDetectionList detection={detection} onGo={onGoToPage} />;
+  if (calculation?.open)
+    return (
+      <PdfCalculationOrderList
+        order={calculation}
+        onGo={(name) => {
+          const row = panel?.rows.find((each) => each.name === name);
+          if (row) onGo(row);
+        }}
+      />
+    );
+  const head =
+    calculation || detection ? (
+      <div ref={more}>
+        <PdfFieldsMore
+          actions={{
+            ...(detection ? { [FIELDS_DETECT]: { run: detection.start } } : {}),
+            ...(calculation
+              ? { [FIELDS_CALCULATION_ORDER]: { run: () => calculation.setOpen(true) } }
+              : {}),
+          }}
+        />
+      </div>
+    ) : null;
   if (read.failed)
     return (
       <p role="alert" className="px-2 py-2 text-body">
@@ -129,9 +176,15 @@ export function PdfFieldsPanel({
       </p>
     );
   if (panel.rows.length === 0)
-    return <p className="px-2 py-2 text-body text-(--office-muted)">{FIELDS_COPY.none}</p>;
+    return (
+      <>
+        {head}
+        <p className="px-2 py-2 text-body text-(--office-muted)">{FIELDS_COPY.none}</p>
+      </>
+    );
   return (
     <>
+      {head}
       {panel.scripted > 0 ? (
         <p className="px-2 py-2 text-supporting text-(--office-muted)">
           {FIELDS_COPY.scripted(panel.scripted)}

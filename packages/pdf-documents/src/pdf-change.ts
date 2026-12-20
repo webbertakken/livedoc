@@ -38,6 +38,7 @@ import { wordsDiff } from './words-diff';
 import { DocumentProperties, PROPERTIES_ENTRY } from './document-properties';
 import { Bookmarks, type BookmarkEntry, type BookmarkId } from './bookmarks';
 import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-view';
+import { CALCULATION_ORDER_ENTRY, FieldCalculationOrder } from './field-calculation-order';
 import { HeaderFooter, type HeaderFooterId, type HeaderFooterSet } from './header-footer';
 import { Watermark, type WatermarkId, type WatermarkSet } from './watermark';
 import { Background, type BackgroundId, type BackgroundSet } from './background';
@@ -657,6 +658,18 @@ export const PdfChange = {
       remove: true as const,
     })),
   ],
+
+  /**
+   * The calculation order set (building-fields.md "Tab order and calculation order"), put whole in place of the order
+   * `held`; null where it is the same.
+   */
+  setCalculationOrder: (
+    held: readonly string[] | null,
+    order: readonly string[],
+  ): PdfChange | null =>
+    held && JSON.stringify(held) === JSON.stringify(order)
+      ? null
+      : { root: 'document', id: CALCULATION_ORDER_ENTRY, put: FieldCalculationOrder.entry(order) },
 
   /**
    * The initial view's parts set (document-tools.md "Initial view"): set on the `initialView` entry where it has one

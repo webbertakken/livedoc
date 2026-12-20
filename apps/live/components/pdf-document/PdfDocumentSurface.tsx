@@ -11,6 +11,7 @@ import {
   Mark,
   type FileSignature,
   type PageInfo,
+  type PageName,
   type PdfStoredRoom,
 } from '@livedoc/pdf-documents';
 import type { OfficeChrome } from '@/components/office/office-chrome';
@@ -57,6 +58,9 @@ import { usePdfTextGrouping } from '@/lib/pdf-document/usePdfTextGrouping';
 import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { usePdfFieldBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
+import { usePdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrder';
+import { usePdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
+import { usePdfFieldPreview } from '@/lib/pdf-document/usePdfFieldPreview';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
 import { usePdfPagesOut } from '@/lib/pdf-document/usePdfPagesOut';
@@ -846,11 +850,41 @@ export function PdfDocumentSurface({
     fileFields: fields.listing.read.fields,
     pageInView: viewer.page,
   });
-  // building-fields.md "Tab order and calculation order": By hand, from the Fields panel while building.
+  // building-fields.md "Tab order and calculation order": By hand and the calculation order, from the Fields panel
+  // while building.
+  const calculation = usePdfCalculationOrder({
+    engine: ready?.engine ?? null,
+    doc: ready?.binding.doc ?? null,
+    building: fieldBuilding.building !== null,
+    pages: ready?.pages ?? NO_PAGES,
+    fields: fields.listing.read.fields,
+    write: fieldBuilding.write,
+  });
+  // building-fields.md "Detecting fields": More ▸ Detect fields, its proposals shown on their pages.
+  const detection = usePdfFieldDetection({
+    engine: ready?.engine ?? null,
+    building: fieldBuilding.building !== null,
+    pages: ready?.pages ?? NO_PAGES,
+    copy: fieldBuilding.copy,
+  });
   const fieldsListing = useMemo(
-    () => ({ ...fields.listing, reorder: fieldBuilding.reorder }),
-    [fields.listing, fieldBuilding.reorder],
+    () => ({
+      ...fields.listing,
+      reorder: fieldBuilding.reorder,
+      calculation,
+      detection,
+      onGoToPage: goToPage,
+    }),
+    [fields.listing, fieldBuilding.reorder, calculation, detection, goToPage],
   );
+  // building-fields.md "The field tools": Preview shows the pages as they fill, building drawn over none of them.
+  const fieldPreview = usePdfFieldPreview(fieldBuilding.building !== null);
+  const pageBuilding = useMemo(() => {
+    const building = fieldPreview.previewing ? null : fieldBuilding.building;
+    if (!building || !detection?.open) return building;
+    const at = new Map((ready?.pages ?? NO_PAGES).map(({ name }, index) => [name, index]));
+    return { ...building, proposed: (page: PageName) => detection.onPage(at.get(page) ?? -1) };
+  }, [fieldBuilding.building, fieldPreview.previewing, detection, ready?.pages]);
   // building-fields.md "Arranging fields": Copy and paste of the fields built selected, in Editing.
   const fieldClipboard = usePdfFieldClipboard({
     live: ready,
@@ -915,6 +949,7 @@ export function PdfDocumentSurface({
       ...backgrounds.actions,
       ...embeddedFiles.actions,
       ...fieldBuilding.actions,
+      ...fieldPreview.actions,
       ...fieldClipboard.actions,
     },
     turns: markTurns,
@@ -961,7 +996,8 @@ export function PdfDocumentSurface({
     if (reading.onKey(event)) return;
     if (fields.onKey(event)) return;
     if (fieldClipboard.onKey(event)) return;
-    if (fieldBuilding.onKey(event)) return;
+    if (fieldPreview.onKey(event)) return;
+    if (!fieldPreview.previewing && fieldBuilding.onKey(event)) return;
     if (keyPlacing.onKey(event)) return;
     if (pageOrganising.crops.onKey(event)) return;
     tools.onKey(event);
@@ -1156,7 +1192,7 @@ export function PdfDocumentSurface({
                     everyDrawn={everyDrawn}
                     linkEdits={objects.linkEdits}
                     linking={objects.linking}
-                    building={fieldBuilding.building}
+                    building={pageBuilding}
                     cropping={pageOrganising.crops.cropping}
                   />
                   {pageOrganising.organise.open ? (

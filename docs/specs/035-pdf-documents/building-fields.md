@@ -2,8 +2,9 @@
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
-its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others; copies,
-guides and orders follow.
+its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others, copied and
+pasted, with smart guides; the tab order and the calculation order are set; Detect fields proposes a flat form's
+blanks, radio groups from circles following.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -68,6 +69,11 @@ the toolbar shows the field tools, and the Fields panel lists them in tab order.
   ([In the file](#in-the-file)), so each is drawn, listed in the Fields panel and filled in Reviewing as any field.
 - A field past `PDF_MAX_FIELDS` built here is refused: `[pdf] field-refused reason=limit`.
 - **Preview** (P) shows the fields as a person filling will meet them, without leaving Editing.
+- **Preview** `(default)`: while building, Tools > **Preview fields** and P show the pages as a person filling meets
+  them: no dashed box, name or number, every field filled by a press as Editing fills it, a value filled kept as any
+  value is. Preview fields again, P, Escape, or building turned off ends it; building stays on.
+- Preview fields is checked while previewing; the field tools and the arrange keys wait until it ends, and a press on
+  a field fills it. `[pdf] field-preview state=<on|off>`.
 - Barcode fields are left out ([Parity matrix](parity-matrix.md#left-out)).
 
 ## Detecting fields
@@ -81,6 +87,35 @@ box, a row of small circles a radio group.
 - It reads the page's own lines and text ([Fields](fields.md#the-pages-lines-and-boxes)); a scanned page needs
   [text recognition](scans.md) first, and says so.
 - Nothing is sent anywhere: detection runs in the browser.
+- **Where** `(default)`: while building, the Fields panel's **More** ▸ **Detect fields** reads every page, at most
+  `PDF_DETECT_PAGES_MAX` of them, and turns the panel to its proposals; **Cancel** turns it back, making nothing.
+- **A blank** `(default)`, read from a page's lines and boxes and its text:
+  - a level line at least `PDF_DETECT_LINE_MIN_PT` long that is no side of a box, or a run of at least
+    `PDF_DETECT_UNDERSCORES_MIN` underscores typed, is a text field standing on it, `PDF_DETECT_TEXT_HEIGHT_PT` high;
+  - a box whose sides are each from `PDF_DETECT_TICK_MIN_PT` to `PDF_DETECT_TICK_MAX_PT`, the longer at most
+    `PDF_DETECT_SQUARE_SLACK` longer than the shorter, is a tick box filling it;
+  - at least `PDF_DETECT_COMB_MIN` such boxes alike side by side, each starting where the last ends, are one text
+    field over them, comb, its limit their count;
+  - a box from `PDF_DETECT_TEXT_MIN_HEIGHT_PT` to `PDF_DETECT_TEXT_MAX_HEIGHT_PT` high and at least
+    `PDF_DETECT_LINE_MIN_PT` wide is a text field filling it;
+  - a line words stand on along most of its length underlines them, and a box holding words frames them: neither is
+    a blank; nor is one mostly covered by a field already there, built here or the file's own, or by a blank before
+    it.
+- **The label** `(default)` is the line of words nearest the blank: words standing on a line at its left end, which
+  the field then starts after; else words on its line to its left, at most `PDF_DETECT_LABEL_GAP_PT` away; else words
+  just above it, at most `PDF_DETECT_LABEL_ABOVE_PT` above and over it. A tick box looks to its right first, as close.
+  Its name is the label's words without a closing colon or underscores, a dot made a space, at most
+  `PDF_FIELD_NAME_MAX_CHARS` characters; with no label it is named by its type as a field made with the tools is.
+  A name taken, by a field there or another proposal, takes the next number ("Name 2").
+- **The proposals** list, in page order, each with a tick, its name in a box, its type (Text field or Tick box) and
+  **Dismiss**; every proposal starts ticked. Each shows on its page as a dashed box with its name while the list
+  shows; pressing a row goes to it.
+- **Add fields**, how many it adds a count badge beside it ("Add 4 fields" to a screen reader), makes the ticked proposals, as the tools make fields, one step of undo, and turns the panel back.
+  It is dimmed with none ticked; at most `PDF_DETECT_PROPOSALS_MAX` proposals are read, and the list says when more
+  were found.
+- A page with no text and no lines or boxes, holding a picture, is a scan: the list says "Page 3 is a scan, so no
+  blanks were read on it."; a page that cannot be read, "Page 3 couldn’t be read, so no blanks were read on it.";
+  a document past `PDF_DETECT_PAGES_MAX` pages, "Only the first 200 pages were read." Radio groups from a row of small circles follow: a page's circles are not read yet.
 
 ## Properties
 
@@ -302,8 +337,8 @@ A selected field's properties show in the side panel, in tabs:
 
 - **Tab order**: the Fields panel lists fields in order; move a row up or down to reorder, or choose **Order by
   rows**, **Order by columns** or **Order by structure** for the page. ⇧N shows each field's number on the page.
-- **Calculation order**: Fields panel > More > Calculation order lists calculated fields; drag to reorder. A formula
-  that reads a field calculated later in the order is flagged.
+- **Calculation order**: Fields panel > More > Calculation order lists calculated fields; move a row up or down to
+  reorder. A calculation that reads a field calculated later in the order is flagged.
 - Both are the file's own entries, read and written.
 - **Order by** `(default)`: while building, Format > Tab order ▸ **Order by rows**, **Order by columns** or **Order
   by structure** sets the tab order of the page the selection is on, else of the page in view, one step of undo.
@@ -321,6 +356,23 @@ A selected field's properties show in the side panel, in tabs:
   in the order the page declares them; a field renamed is such a place. No Order by item is checked.
 - A bake writes an order by hand as the page's widgets in its order, every other annotation where it stood, and
   takes the page's `Tabs` away, so every reader reads them in the order declared.
+- **The calculation order's list** `(default)`: while building, the Fields panel's head shows **More** ▸
+  **Calculation order**, which turns the panel to every calculated field, the file's and those built here, in the
+  order they calculate, each row its field's name; **All fields** turns it back. With none calculated it says
+  "No field is calculated yet. Give a text field a calculation in its properties."
+- Each row shows **Move up** and **Move down**, and ⌥↑ and ⌥↓ on a focused row do the same: each is one step of
+  undo, dimmed at the first or last row.
+- A row whose calculation reads a field calculated later in the order, or under such a field's name, says "Reads
+  'Subtotal', calculated later.", naming the first such field; the reader still runs it, from the value that field
+  then holds.
+- **The order set** `(default)` is the `document` root's entry `calculationOrder`, `order`, every calculated field's
+  full name in the order the list shows once moved: a live change every reader reads at once, the values shown
+  reckoned again in it.
+- A field calculated that the order set does not name, built or renamed since, follows those it names, in the order
+  it would otherwise take: the file's own order, then the fields built here as they were built; where the file gives
+  no order, the form's order, the fields built among it. A name the order holds that is no field calculated now is
+  passed over.
+- A bake writes the order set as the form's `CO`, in the order the list shows, so every reader calculates in it.
 - **Show tab order** `(default)`: Format > Tab order ▸ Show tab order, and ⇧N, show each place's number in its page's
   tab order at its box's top right while building, from 1 on each page; again hides them. They are the eye's: the
   Fields panel says the order to a screen reader.
@@ -399,13 +451,26 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 
 ## Limits
 
-| Constant                   | Value  | Why                                                        |
-| -------------------------- | ------ | ---------------------------------------------------------- |
-| `PDF_MAX_FIELDS`           | 10,000 | `(default)` Fields in one PDF ([Fields](fields.md#limits)) |
-| `PDF_FIELD_NAME_MAX_CHARS` | 255    | `(default)` A field's full name                            |
-| `PDF_FIELD_OPTIONS_MAX`    | 5,000  | `(default)` Options of one dropdown or list                |
-| `PDF_FORMULA_MAX_CHARS`    | 2,000  | `(default)` A simple formula                               |
-| `PDF_FIELD_COPIES_MAX`     | 1,000  | `(default)` Copies one Create multiple copies makes        |
+| Constant                        | Value  | Why                                                        |
+| ------------------------------- | ------ | ---------------------------------------------------------- |
+| `PDF_MAX_FIELDS`                | 10,000 | `(default)` Fields in one PDF ([Fields](fields.md#limits)) |
+| `PDF_FIELD_NAME_MAX_CHARS`      | 255    | `(default)` A field's full name                            |
+| `PDF_FIELD_OPTIONS_MAX`         | 5,000  | `(default)` Options of one dropdown or list                |
+| `PDF_FORMULA_MAX_CHARS`         | 2,000  | `(default)` A simple formula                               |
+| `PDF_FIELD_COPIES_MAX`          | 1,000  | `(default)` Copies one Create multiple copies makes        |
+| `PDF_DETECT_PAGES_MAX`          | 200    | `(default)` Pages one Detect fields reads                  |
+| `PDF_DETECT_PROPOSALS_MAX`      | 500    | `(default)` Proposals one Detect fields lists              |
+| `PDF_DETECT_LINE_MIN_PT`        | 36     | `(default)` A line or box wide enough to write on          |
+| `PDF_DETECT_UNDERSCORES_MIN`    | 4      | `(default)` Underscores typed that make a blank            |
+| `PDF_DETECT_TEXT_HEIGHT_PT`     | 18     | `(default)` A text field standing on a line                |
+| `PDF_DETECT_TICK_MIN_PT`        | 6      | `(default)` A tick box's shortest side                     |
+| `PDF_DETECT_TICK_MAX_PT`        | 20     | `(default)` A tick box's longest side                      |
+| `PDF_DETECT_SQUARE_SLACK`       | 25%    | `(default)` How far from square a tick box may be          |
+| `PDF_DETECT_COMB_MIN`           | 3      | `(default)` Boxes side by side that make a comb            |
+| `PDF_DETECT_TEXT_MIN_HEIGHT_PT` | 10     | `(default)` A text box's lowest height                     |
+| `PDF_DETECT_TEXT_MAX_HEIGHT_PT` | 40     | `(default)` A text box's highest height                    |
+| `PDF_DETECT_LABEL_GAP_PT`       | 72     | `(default)` How far beside a blank its label may stand     |
+| `PDF_DETECT_LABEL_ABOVE_PT`     | 24     | `(default)` How far above a blank its label may stand      |
 
 ## Share roles
 
@@ -430,7 +495,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · <Fields|FieldGrid|FieldsAcrossPages>`, `Pdf · Copied · Fields`, `Pdf · Reordered · TabOrder` for an order set, `Pdf · Added · FieldsPasted`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
-- Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
+- Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>` once Add fields or Cancel ends a Detect fields
+  (`[pdf] built-field-failed page=<n> reason=detect` where the fields could not be made, the list kept), `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
@@ -443,7 +509,11 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `[pdf] built-fields-clipped count=<n> cut=<yes|no>` for fields copied or cut, `[pdf] built-fields-copy-failed` where the clipboard
   refuses them, and
   `[pdf] built-fields-pasted page=<n> count=<n>` or `[pdf] built-fields-paste-refused reason=<mode|failed>` for a
-  paste, `[pdf] tab-order-set by=<rows|columns|structure> page=<n>` and `[pdf] tab-order-shown state=<on|off>`. The
+  paste, `[pdf] tab-order-set by=<rows|columns|structure> page=<n>` and `[pdf] tab-order-shown state=<on|off>`,
+  `[pdf] calculation-order-set count=<n>` for an order moved, the engine's
+  `[pdf] calculation-order count=<n> set=<yes|no>` each time the list is read (`[pdf] calculation-order-failed`
+  where it cannot be), and the bake's
+  `[pdf] calculation-order-written count=<n>`. The
   properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
@@ -464,3 +534,5 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 | An on value or option is empty or Off  | "Use 1 to 255 characters, other than Off."                              |
 | An option's name is empty or twice     | "Give each option its own name of 1 to 255 characters."                 |
 | Detect fields finds nothing            | "No blanks were found on these pages. Add fields with the tools above." |
+| A page is a scan                       | "Page 3 is a scan, so no blanks were read on it."                       |
+| A page cannot be read                  | "Page 3 couldn’t be read, so no blanks were read on it."                |

@@ -822,6 +822,53 @@ describe('a field built’s Validate and Calculate, in the file', () => {
     expect([shown.get('Total'), shown.get('Double')]).toEqual(['8', '16']);
   });
 
+  // building-fields.md "Tab order and calculation order": the order set, reckoned in and written as the form's CO.
+  it('reckons and writes the calculation order set, the fields it names first', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const text = (id: string, name: string, bottom: number, formula?: string) =>
+      PdfChange.builtField(
+        id,
+        field({
+          type: 'text',
+          name,
+          page,
+          rect: [72, bottom, 272, bottom + 24],
+          ...(formula ? { calculation: { kind: 'formula', formula } } : {}),
+        }),
+      );
+    const doc = PdfLiveChanges.load();
+    for (const change of [
+      text('n:a', 'A', 700),
+      text('n:b', 'Total', 600, 'Sub * 2'),
+      text('n:c', 'Sub', 500, 'A + 1'),
+      PdfChange.setCalculationOrder(null, ['Sub', 'Total'])!,
+      PdfChange.fill(FieldValue.parse({ field: 'A', value: '4', by: 'Ada', at: 1 })!),
+    ])
+      expect(PdfChange.apply(doc, change)).toBeNull();
+    // As the pages shown hold them: the fields built written in, the order set reckoned in.
+    const builtFields = PdfLiveChanges.builtFields(doc);
+    const calculationOrder = PdfLiveChanges.calculationOrder(doc);
+    const pages = opened.pages.map(({ name }) => name);
+    expect(await engine.arrangePages(pages, {}, { builtFields, calculationOrder })).not.toBeNull();
+    expect(await engine.showFieldValues(PdfLiveChanges.fieldValues(doc))).toBe(0);
+    const shown = new Map((await engine.fields(0)).map((one) => [one.name, one.value]));
+    expect([shown.get('Sub'), shown.get('Total')]).toEqual(['5', '10']);
+    logged.length = 0;
+    const result = await engine.bake(PdfLiveChanges.encode(doc), new Map());
+    if (!result.ok) throw new Error(result.refusal);
+    expect(logged).toContain('[pdf] calculation-order-written count=2');
+    const pdf = await PDF.load(result.bytes);
+    const acro = pdf.getCatalog().getDict('AcroForm', (ref) => pdf.getObject(ref))!;
+    const order = acro.getArray('CO')!;
+    const refOf = (name: string) => pdf.getForm()!.getField(name)!.getRef();
+    expect([order.at(0), order.at(1)]).toEqual([refOf('Sub'), refOf('Total')]);
+    const read = new Map((await fieldsOf(result.bytes)).map((one) => [one.name, one.value]));
+    expect([read.get('Sub'), read.get('Total')]).toEqual(['5', '10']);
+  });
+
   it('calculates a field built in the pages shown, after the file’s own order', async () => {
     const opened = await engine.open(await textPdf(1));
     if (!opened.ok) throw new Error('not opened');

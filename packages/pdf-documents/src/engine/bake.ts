@@ -15,6 +15,7 @@ import {
   type PDFPage,
 } from '@libpdf/core';
 import { PageTabOrders, type PageTabs } from '../field-tab-order';
+import { calculationOrder, writeCalculationOrder } from './calculation-order';
 import { widgetsInOrder } from './widget-order';
 import { FieldBehaviour } from '../field-scripts';
 import type { FieldValue } from '../field-value';
@@ -91,6 +92,8 @@ export type BakeChanges = {
   readonly builtFields?: ReadonlyMap<BuiltFieldId, BuiltField>;
   /** Each page's tab order set while fields are built (building-fields.md "Tab order and calculation order"). */
   readonly tabs?: ReadonlyMap<PageName, PageTabs>;
+  /** The calculation order set while fields are built (building-fields.md "Tab order and calculation order"). */
+  readonly calculationOrder?: readonly string[] | null;
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
   readonly names?: ReadonlyMap<number, PageName>;
   /** Each blob the changes name, by key: a custom stamp's picture, a picture field's, an embedded file's bytes. */
@@ -142,6 +145,8 @@ export type Written =
       readonly embeddedFilesWritten: EmbeddedFilesWritten | null;
       /** What writing the built fields did (building-fields.md "In the file"); null where none was built. */
       readonly builtFieldsWritten: BuiltFieldsWritten | null;
+      /** How many fields the calculation order set written holds; null where none was set or the file has no form. */
+      readonly calculationOrderWritten: number | null;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -549,6 +554,7 @@ export async function bakeChanges(
   const linksWritten = writeLinks(pdf, pages, onPages.links ?? [], nameOf);
   const glyphsMissing = faces?.finish().missing ?? 0;
   // building-fields.md "In the file": the fields built made before any value is filled, so theirs are filled too.
+  const ownCalculationOrder = changes.calculationOrder ? calculationOrder(pdf) : null;
   const builtFieldsWritten = onPages.builtFields
     ? writeBuiltFields(pdf, pages, onPages.builtFields)
     : null;
@@ -562,6 +568,10 @@ export async function bakeChanges(
       page.dict.delete('Tabs');
     }
   }
+  // building-fields.md "Tab order and calculation order": the order set, as the form's CO.
+  const calculationOrderWritten = changes.calculationOrder
+    ? writeCalculationOrder(pdf, changes.calculationOrder, ownCalculationOrder)
+    : null;
   const behaviourOf = (name: string) => onPages.behaviours?.get(name);
   // fields.md "In the file": a picture field's value is written as its face; a picture given any other field is not.
   const pictureFields = pictureFieldsOf(pdf);
@@ -627,5 +637,6 @@ export async function bakeChanges(
     headerFootersWritten,
     embeddedFilesWritten,
     builtFieldsWritten,
+    calculationOrderWritten,
   };
 }

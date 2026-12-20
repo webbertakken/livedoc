@@ -16,6 +16,7 @@ import {
 import { PageTabOrders, type PageTabs } from './field-tab-order';
 import { FieldValue } from './field-value';
 import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-view';
+import { CALCULATION_ORDER_ENTRY, FieldCalculationOrder } from './field-calculation-order';
 import { HeaderFooter, type HeaderFooterEntry, type HeaderFooterId } from './header-footer';
 import { Watermark, type WatermarkEntry, type WatermarkId } from './watermark';
 import { Background, type BackgroundEntry, type BackgroundId } from './background';
@@ -398,6 +399,11 @@ export const PdfLiveChanges = {
       if (id && read) entries.set(id, read);
     }
     return entries;
+  },
+  /** The calculation order set while fields are built (building-fields.md "Tab order and calculation order"). */
+  calculationOrder: (doc: Y.Doc): readonly string[] | null => {
+    const entry: unknown = doc.getMap<unknown>('document').get(CALCULATION_ORDER_ENTRY);
+    return entry instanceof Y.Map ? FieldCalculationOrder.parse(entry.toJSON()) : null;
   },
   /** The initial view's parts set (document-tools.md "Initial view"); each one not its part's value read as unset. */
   initialView: (doc: Y.Doc): InitialViewSet => {

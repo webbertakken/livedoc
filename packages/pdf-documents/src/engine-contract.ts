@@ -13,6 +13,7 @@ import type { CommentsExported, CommentsFileFormat, CommentsImported } from './c
 import type { EmbeddedFiles } from './embedded-file';
 import type { FileThread } from './file-threads';
 import type { FieldValue } from './field-value';
+import type { CalculatedField } from './field-calculation-order';
 import type { AddedObjectEdit, ObjectEdit, PageObjects } from './page-objects';
 import type { PageField } from './file-field';
 import type { FileSignature, SignatureCheck } from './file-signature';
@@ -187,6 +188,8 @@ export type PagesToWrite = {
   readonly builtFields?: ReadonlyMap<BuiltFieldId, BuiltField>;
   /** Each page's tab order set while fields are built: the fields read in it, the file shown left as it is. */
   readonly tabs?: ReadonlyMap<PageName, PageTabs>;
+  /** The calculation order set while fields are built: the values shown reckoned in it, the file shown as it is. */
+  readonly calculationOrder?: readonly string[] | null;
 };
 
 /**
@@ -693,6 +696,11 @@ export type PdfEngine = {
    * written as a rewritten file (opening.md "Damaged files"). Asking reads the whole file a second time.
    */
   canAppend(): Promise<boolean>;
+  /**
+   * Every calculated field of the pages shown, the file's and those built, with its calculation, in the order they
+   * calculate (building-fields.md "Tab order and calculation order"); empty for a file with no form.
+   */
+  calculationOrder(): Promise<readonly CalculatedField[]>;
   /**
    * Whether the writer read the open file only by rebuilding where each of its parts lies (opening.md "Damaged
    * files"); false where it read it whole, or cannot read it at all. Asking reads the whole file a second time.

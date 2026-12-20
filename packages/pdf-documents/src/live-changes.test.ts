@@ -387,3 +387,23 @@ describe('a page’s order by hand', () => {
     expect(doc.getMap<Y.Map<unknown>>('pages').get('p:4')!.toJSON()).toEqual({ tabs: 'rows' });
   });
 });
+
+// building-fields.md 'Tab order and calculation order': The order set, the document root's entry calculationOrder.
+describe('the calculation order set', () => {
+  it('is read as set, put whole, and only where it changes', () => {
+    const doc = PdfLiveChanges.load();
+    expect(PdfLiveChanges.calculationOrder(doc)).toBeNull();
+    PdfChange.apply(doc, PdfChange.setCalculationOrder(null, ['Sub', 'Total'])!);
+    expect(PdfLiveChanges.calculationOrder(doc)).toEqual(['Sub', 'Total']);
+    const held = PdfLiveChanges.calculationOrder(doc);
+    expect(PdfChange.setCalculationOrder(held, ['Sub', 'Total'])).toBeNull();
+    PdfChange.apply(doc, PdfChange.setCalculationOrder(held, ['Total', 'Sub'])!);
+    expect(PdfLiveChanges.calculationOrder(doc)).toEqual(['Total', 'Sub']);
+  });
+
+  it('reads a malformed order as none', () => {
+    const doc = PdfLiveChanges.load();
+    PdfChange.apply(doc, { root: 'document', id: 'calculationOrder', put: { order: ['a', 'a'] } });
+    expect(PdfLiveChanges.calculationOrder(doc)).toBeNull();
+  });
+});

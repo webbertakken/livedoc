@@ -240,6 +240,19 @@ export function PdfPageFieldBuilding({
           <PdfTabNumber number={building.numbered ? read.indexOf(field) + 1 : null} />
         </div>
       ))}
+      {(building.proposed?.(page) ?? []).map((proposal) => (
+        <div
+          key={proposal.key}
+          aria-hidden="true"
+          data-pdf-proposed-box={proposal.name}
+          className={`${BOX} pointer-events-none border-(--office-focus) ${proposal.ticked ? '' : 'opacity-40'}`}
+          style={percentStyle(linkBox(matrix, proposal.rect, width, height))}
+        >
+          <span className={`${NAME} bg-(--office-chrome) text-(--office-ink)`}>
+            {proposal.name}
+          </span>
+        </div>
+      ))}
       {built.map(({ id, field }) => (
         <PdfBuiltFieldBox
           key={id}

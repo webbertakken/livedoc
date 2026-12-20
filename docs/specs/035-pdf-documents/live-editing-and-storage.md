@@ -158,6 +158,9 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   A property changed is set or unset alone, so two people changing two properties keep both; a type changed puts the entry whole. A change to a locked entry's other
   properties is refused whole with `pdf_field_locked`. Deleting it removes its entry. A rectangle of no area or past
   `PDF_MAX_COORDINATE`, a name, page or option malformed, or a property of another type is read as none.
+- **The calculation order set** is the `document` root's entry `calculationOrder`, `order`, 1 to `PDF_MAX_FIELDS`
+  full names, none twice ([Building fields](building-fields.md#tab-order-and-calculation-order)) `(default)`; an
+  order malformed is read as none.
 - **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object
   number or one added by a fresh id ([Document tools](document-tools.md#changing-bookmarks)) `(default)`.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or

@@ -57,6 +57,7 @@ import {
   INSERT_EMBEDDED_FILE,
   INSERT_FIELD,
   PREPARE_FIELDS,
+  PREVIEW_FIELDS,
   FIELD_PROPERTIES,
   CREATE_FIELD_COPIES,
   DUPLICATE_FIELDS_ACROSS,
@@ -366,6 +367,8 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfFieldBuilding.ts: Insert > Field ▸ and Tools > Prepare fields (building-fields.md "The field tools").
     ...Object.values(INSERT_FIELD),
     PREPARE_FIELDS,
+    // usePdfFieldPreview.ts: Tools > Preview fields (building-fields.md "The field tools": Preview).
+    PREVIEW_FIELDS,
     // usePdfFieldProperties.ts: Format > Field properties (building-fields.md "Properties").
     FIELD_PROPERTIES,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").

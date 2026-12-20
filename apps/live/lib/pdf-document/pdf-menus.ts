@@ -211,6 +211,8 @@ export const INSERT_FIELD = {
 } as const;
 /** Tools > Prepare fields: field building on or off (building-fields.md "The field tools"). */
 export const PREPARE_FIELDS = 'prepare-fields';
+/** Tools > Preview fields: the fields as a person filling meets them, while building (building-fields.md). */
+export const PREVIEW_FIELDS = 'preview-fields';
 /** Edit > Remove all links (objects.md "Links"). */
 export const REMOVE_ALL_LINKS = 'remove-all-links';
 /** Edit > Create links from addresses (objects.md "Links"). */
@@ -920,6 +922,11 @@ export const PDF_MENUS: OfficeCatalogue = [
     item('recognise-text', 'Recognise text', 'participate', { keywords: ['ocr', 'scan'] }),
     SEPARATOR,
     item(PREPARE_FIELDS, 'Prepare fields', 'edit', { ...CHECK, ...BUILT, keywords: ['form'] }),
+    item(PREVIEW_FIELDS, 'Preview fields', 'edit', {
+      ...CHECK,
+      ...BUILT,
+      keywords: ['form', 'fill'],
+    }),
     choices('redact', 'Redact', 'edit', [
       'Mark for redaction',
       'Find text to redact',

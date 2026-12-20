@@ -1,4 +1,4 @@
-import { textPdf } from '@livedoc/pdf-documents/testing';
+import { flatFormPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -746,5 +746,153 @@ test('a page’s tab order is set and shown', async ({ page, pageErrors }) => {
     animations: 'disabled',
   });
   expect((await downloadedPdf(page)).toString('latin1')).not.toMatch(/\/Tabs\s*\/R/);
+  expectNoPageErrors(pageErrors);
+});
+
+// The calculation order (building-fields.md "Tab order and calculation order"): Text 2 sums Text 3, which sums Text 1,
+// built in that order, so Text 2 reads a field calculated later and is flagged; More ▸ Calculation order moves Text 3
+// up, the flag goes, and Text 2 follows the value filled; the download carries the order.
+test('the calculation order is listed and set', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Order.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  // Side by side on one row, clear of the page and zoom bar.
+  for (const [at, left] of [72, 250, 430].entries()) {
+    await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+    await page.mouse.click(sheet.x + left * perPoint, sheet.y + 300 * perPoint);
+    await expect(page.getByRole('button', { name: `Text field: Text ${at + 1}` })).toBeVisible();
+    await page.keyboard.press('Escape');
+  }
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  const sums = async (field: string, of: string) => {
+    await page.getByRole('button', { name: `Text field: ${field}` }).dblclick();
+    await panel.getByRole('tab', { name: 'Calculate' }).click();
+    await panel.getByLabel('Calculation').selectOption('SUM');
+    await panel.getByLabel(of, { exact: true }).check();
+  };
+  await sums('Text 2', 'Text 3');
+  await sums('Text 3', 'Text 1');
+
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Fields' })
+    .click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Calculation order/ }).click();
+  const order = page.getByRole('list', { name: 'Calculation order' });
+  await expect(order.getByRole('listitem')).toHaveCount(2);
+  await expect(order.getByText("Reads 'Text 3', calculated later.")).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-calculation-order.png'),
+    animations: 'disabled',
+  });
+  await page.getByRole('button', { name: 'Move Text 3 up' }).click();
+  await expect(order.getByText("Reads 'Text 3', calculated later.")).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Move Text 3 up' })).toBeDisabled();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-calculation-order-set.png'),
+    animations: 'disabled',
+  });
+
+  await chooseMode(page, 'Reviewing');
+  const amount = page.getByRole('textbox', { name: 'Text 1', exact: true });
+  await amount.click();
+  await amount.fill('5');
+  await amount.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Text 2', exact: true })).toHaveValue('5');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\/CO \[/);
+  expectNoPageErrors(pageErrors);
+});
+
+// Detect fields (building-fields.md "Detecting fields"): a flat form's blanks proposed in the Fields panel and shown on
+// the page; one unticked, one renamed; Add fields makes the rest, and the download carries them.
+test('fields are detected on a flat form and added', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Flat.pdf', flatFormPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Prepare fields'])).click();
+
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Fields' })
+    .click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Detect fields/ }).click();
+  const list = page.getByRole('list', { name: 'Detected fields' });
+  await expect(list.getByRole('listitem')).toHaveCount(5);
+  await expect(page.locator('[data-pdf-proposed-box="Ref"]')).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-fields-detected.png'),
+    animations: 'disabled',
+  });
+  await page.getByRole('checkbox', { name: 'Make Tick box 2' }).uncheck();
+  await page.locator('[data-pdf-proposal] input[type="text"][value="Name"]').fill('Full name');
+  await page.getByRole('button', { name: 'Add 4 fields' }).click();
+
+  await expect(page.getByRole('button', { name: 'Text field: Full name' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tick box: Ref' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'All fields' })).toBeVisible();
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toContain('(Full name)');
+  expect(written).toContain('(Ref)');
+  expect(written).not.toContain('(Tick box 2)');
+  expectNoPageErrors(pageErrors);
+});
+
+// Preview (building-fields.md "The field tools": Preview): P shows the page as it fills, no dashed box, the field built
+// filled by a press; Preview fields again shows building as it was, and the value is kept.
+test('fields are previewed while building', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Preview.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  const box = page.getByRole('button', { name: 'Text field: Text 1' });
+  await expect(box).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // The field just made holds the focus: P reaches the surface.
+  await page.keyboard.press('p');
+  await expect(box).toHaveCount(0);
+  const field = page.getByRole('textbox', { name: 'Text 1', exact: true });
+  await field.click();
+  await field.fill('Ada');
+  await field.press('Enter');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-preview.png'),
+    animations: 'disabled',
+  });
+  await (await officeMenuItem(page, ['Tools', 'Preview fields'])).click();
+  await expect(box).toBeVisible();
+  await expect(field).toHaveCount(0);
+  // Previewed again, the value filled is kept.
+  await (await officeMenuItem(page, ['Tools', 'Preview fields'])).click();
+  await expect(field).toHaveValue('Ada');
   expectNoPageErrors(pageErrors);
 });

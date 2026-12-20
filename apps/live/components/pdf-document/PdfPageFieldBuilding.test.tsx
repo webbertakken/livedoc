@@ -73,11 +73,13 @@ function draw(
     made = null,
     picked = selected ? [selected] : [],
     numbered = false,
+    proposed,
   }: {
     entries?: PdfBuiltFieldEntry[];
     made?: string | null;
     picked?: string[];
     numbered?: boolean;
+    proposed?: PdfPageBuilding['proposed'];
   } = {},
 ) {
   const onMake = vi.fn<(index: number, rect: ObjectBounds) => void>();
@@ -107,6 +109,7 @@ function draw(
     onPageBox,
     onOpen,
     numbered,
+    ...(proposed ? { proposed } : {}),
   };
   render(
     <PdfPageFieldBuilding
@@ -411,6 +414,23 @@ describe('field building over a page', () => {
         .querySelector('[data-pdf-tab-number]')
         ?.getAttribute('data-pdf-tab-number'),
     ).toBe('2');
+  });
+
+  // building-fields.md "Detecting fields": each proposal on its page as a dashed box with its name, one unticked faint.
+  it('shows the fields Detect fields proposes on the page', () => {
+    const proposal = {
+      key: 'd0',
+      page: 2,
+      type: 'text' as const,
+      rect: [72, 500, 272, 518] as const,
+      name: 'Surname',
+      comb: null,
+      ticked: false,
+    };
+    draw(null, null, { proposed: (page) => (page === PAGE ? [proposal] : []) });
+    const box = document.querySelector<HTMLElement>('[data-pdf-proposed-box="Surname"]')!;
+    expect(box.textContent).toBe('Surname');
+    expect(box.className).toContain('opacity-40');
   });
 
   it('numbers none while Show tab order is off', () => {

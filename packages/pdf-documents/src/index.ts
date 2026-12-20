@@ -317,6 +317,14 @@ export {
   type PageTabsByHand,
   type PdfTabOrderSet,
 } from './field-tab-order';
+export {
+  CALCULATION_ORDER_ENTRY,
+  FieldCalculationOrder,
+  type CalculatedField,
+  type CalculationMove,
+  type CalculationOrderAsked,
+} from './field-calculation-order';
+export { FieldDetection, type DetectedBlank } from './field-detection';
 export * from './field-scripts';
 export {
   PdfChange,

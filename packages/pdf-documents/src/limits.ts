@@ -198,6 +198,32 @@ export const PDF_PAGE_MAX_MARKS = 5_000;
 export const PDF_MAX_FIELDS = 10_000;
 /** (default) Copies one Create multiple copies makes (building-fields.md "Limits"). Safe range: 100 to 10,000. */
 export const PDF_FIELD_COPIES_MAX = 1_000;
+/** (default) Pages one Detect fields reads (building-fields.md "Limits"). Safe range: 20 to 1,000. */
+export const PDF_DETECT_PAGES_MAX = 200;
+/** (default) Proposals one Detect fields lists (building-fields.md "Limits"). Safe range: 50 to PDF_MAX_FIELDS. */
+export const PDF_DETECT_PROPOSALS_MAX = 500;
+/** (default) A line or box wide enough to write on, in points: half an inch. Safe range: 18 to 144. */
+export const PDF_DETECT_LINE_MIN_PT = 36;
+/** (default) Underscores typed in a row that make a blank. Safe range: 3 to 10. */
+export const PDF_DETECT_UNDERSCORES_MIN = 4;
+/** (default) A text field standing on a line, in points: a line of 12-point words. Safe range: 12 to 30. */
+export const PDF_DETECT_TEXT_HEIGHT_PT = 18;
+/** (default) A tick box's shortest side, in points. Safe range: 4 to 10. */
+export const PDF_DETECT_TICK_MIN_PT = 6;
+/** (default) A tick box's longest side, in points. Safe range: 12 to 30. */
+export const PDF_DETECT_TICK_MAX_PT = 20;
+/** (default) How much longer a tick box's longer side may be than its shorter, as a share. Safe range: 0.1 to 0.5. */
+export const PDF_DETECT_SQUARE_SLACK = 0.25;
+/** (default) Tick-sized boxes side by side that make one comb field. Safe range: 2 to 6. */
+export const PDF_DETECT_COMB_MIN = 3;
+/** (default) A text box's lowest height, in points. Safe range: 8 to 14. */
+export const PDF_DETECT_TEXT_MIN_HEIGHT_PT = 10;
+/** (default) A text box's highest height, in points: taller is a frame. Safe range: 24 to 72. */
+export const PDF_DETECT_TEXT_MAX_HEIGHT_PT = 40;
+/** (default) How far beside a blank its label may stand, in points: an inch. Safe range: 24 to 144. */
+export const PDF_DETECT_LABEL_GAP_PT = 72;
+/** (default) How far above a blank its label may stand, in points. Safe range: 12 to 36. */
+export const PDF_DETECT_LABEL_ABOVE_PT = 24;
 /** (default) A field's full name (building-fields.md "Limits"). */
 export const PDF_FIELD_NAME_MAX_CHARS = 255;
 /** (default) One field value, unless the field's own maximum is smaller (fields.md "Limits"). */

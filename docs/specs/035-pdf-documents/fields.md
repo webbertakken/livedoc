@@ -198,7 +198,8 @@ them with its own functions of the same names:
 - **A field whose script is not understood** is fillable and unformatted, with a small mark and the tooltip "This
   field has a custom script, which LiveDoc doesn't run."; the Fields panel counts them, and File > Properties >
   Security lists them.
-- **Calculation order** is the file's own; a calculation naming a field that is absent yields nothing and is logged.
+- **Calculation order** is the file's own, or the one set while building
+  ([Building fields](building-fields.md#tab-order-and-calculation-order)); a calculation naming a field that is absent yields nothing and is logged.
 - LiveDoc's functions follow Acrobat's results for the same arguments, proven by a table of cases per function;
   dates and numbers are formatted as the format says, never by the person's locale.
 - Scripts stay in the file as text, written back untouched.
