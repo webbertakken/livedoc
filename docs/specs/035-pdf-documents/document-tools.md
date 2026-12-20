@@ -145,22 +145,41 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 - "Show when printing" and "Show on screen" are separate ticks, as the format allows.
 - **Update** and **Remove** as headers and footers; several watermarks may be added.
 - A watermark is page content marked as a watermark artifact; one is told from a mark by that.
-- **Built so far**: text watermarks as below, and another program's; pictures, PDF pages, scale and the two ticks
-  join in later slices.
+- **Built so far**: text, picture and PDF page watermarks as below, and another program's; a text watermark's scale
+  relative to the page and the two ticks join in later slices.
 
 ### A watermark
 
-- **A watermark** is what one Add makes: its words, its look, its turn, its opacity, its place, behind or in front,
-  and its pages `(default)`. Several stand on a page at once, drawn in the order added.
+- **A watermark** is what one Add makes: its source, its turn, its opacity, its place, behind or in front, and its
+  pages `(default)`. Several stand on a page at once, drawn in the order added.
+- **Its source** `(default)`: **Text**, its words in a look; **A picture**, one file; or **A page of a PDF**, one page
+  of a PDF file. Text until chosen. A watermark has one source: changing it in Update leaves the other's settings.
 - **Its words** are at most `PDF_WATERMARK_MAX_CHARS` characters, a line break starting a new line, each line centred
   on the others `(default)`. A watermark holds words: Add and Update are dimmed while it has none.
 - **The look** `(default)`: font from the Font control's document fonts, the person's Default font until chosen; size
   from `PDF_WATERMARK_MIN_SIZE_PT` to `PDF_WATERMARK_MAX_SIZE_PT`, `PDF_WATERMARK_DEFAULT_SIZE_PT` until chosen;
   colour from the one colour picker, black until chosen.
+- **A picture and a page of a PDF** are offered where the deployment keeps files, as Insert > Picture is; where it
+  keeps none, a watermark is words alone `(default)`.
+- **A picture** `(default)` is chosen as Insert > Picture chooses one, a PNG, JPEG, GIF, WebP, AVIF or SVG, and kept
+  as an added picture is ([Objects](objects.md#pictures)): a blob of the document, drawn into a PNG where its own
+  encoding is not one, one past `PDF_PICTURE_MAX_BYTES` drawn smaller only when asked. It is kept as it is chosen,
+  before Add, so the preview draws it.
+- **A page of a PDF** `(default)`: a file chosen as Insert pages from a PDF chooses one, its password asked in its row,
+  kept as a blob of the document with its protection lifted, as soon as it is read; and its **Page**, a page number
+  of it, 1 until chosen. What is drawn is the page as its file shows it: its crop box, turned as the page is, its own
+  content only, without its marks, fields and links.
+- **Its name** is the file's, as chosen, at most `PDF_WATERMARK_MAX_NAME_CHARS` characters: what names the watermark
+  where several are listed ("logo.png", "letterhead.pdf, page 2").
+- **The scale** `(default)` of a picture or a page: a whole percentage from `PDF_WATERMARK_MIN_SCALE` to
+  `PDF_WATERMARK_MAX_SCALE`, with **Relative to the page** ticked or not. Ticked, the largest size within that share
+  of the page's width and height as shown, its proportions kept; unticked, that share of its own size, a picture's
+  pixels at 96 to the inch and a page's crop box as it is. Relative to the page, `PDF_WATERMARK_DEFAULT_SCALE` until
+  chosen. A text watermark's size is its words' size.
 - **The turn** `(default)`: None, 45°, −45°, or Custom, a whole number of degrees from −180 to 180, anticlockwise as
   the page is read; 45° until chosen.
 - **The opacity** `(default)`: a whole percentage from 0 to 100, `PDF_WATERMARK_DEFAULT_OPACITY` until chosen.
-- **The place** `(default)`: the middle of its words stands at the middle of the page as shown (its frame, as a
+- **The place** `(default)`: the middle of its words, picture or page stands at the middle of the page as shown (its frame, as a
   header's), moved by a horizontal and a vertical offset in millimetres to a tenth, right and up, each at most
   `PDF_WATERMARK_MAX_OFFSET_PT` either way; 0 and 0 until set.
 - **Behind or in front** `(default)`: **In front of the page** draws it after the page's own content, **Behind the
@@ -168,15 +187,24 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 - **The pages** are chosen as a header and footer set's ([A set](#a-set)) `(default)`.
 - **At most `PDF_WATERMARKS_MAX` watermarks** stand in a document; Add past it is refused, said "This PDF has as
   many watermarks as it can hold." `(default)`.
-- **The dialog** `(default)`: Text; Font, Size, Colour; Rotation; Opacity; Position's two offsets; Behind or in front;
+- **The dialog** `(default)`: Source, as three choices; Text with Font, Size and Colour, or Choose a picture… or
+  Choose a PDF… with the file's name, its password row and Page, and Scale with Relative to the page; Rotation; Opacity; Position's two offsets; Behind or in front;
   Pages; and the preview beside, as headers and footers' ([The dialog](#the-dialog)), with Update, Remove, All and
-  the choice among several named by their words ("DRAFT"). Each of Add, Update and Remove is one undo step.
+  the choice among several named by their words ("DRAFT") or their file's name. Add and Update are dimmed while a
+  picture or page watermark has no file. Each of Add, Update and Remove is one undo step.
 
 ### A watermark in the file
 
 - **Its words are page content** drawn as a text box's, each line in marked content `/Artifact` with
   `/Type /Pagination`, `/Subtype /Watermark` and `/LiveDocSet`, its id; its opacity is the graphics state's fill
   opacity `(default)`.
+- **A picture or a page is one form** of its own, written once in the file however many pages it stands on, drawn on
+  each in the same marked content; inside the form, the picture or the page is drawn at the watermark's opacity, as
+  the graphics state's fill opacity `(default)`. A picture is written in its own encoding, as an added picture is; a
+  page's content and what it uses are copied from its file.
+- **Its file stays a blob of the document** while the watermark stands, held as an added picture's is
+  ([Live editing and storage](live-editing-and-storage.md#storage)); one not to hand is not drawn, logged, and stops a
+  bake as a missing picture does.
 - **Kept with the header and footer sets** under `/PieceInfo /LiveDoc /Private /Watermarks`, each its id and settings
   as JSON text `(default)`; writing one is a rewrite of every page it stands on, as a set's
   ([In the file](#in-the-file)).
@@ -542,6 +570,10 @@ and three presets, each saying what it does and what it will cost before it runs
 | `PDF_WATERMARK_DEFAULT_SIZE_PT`     | 72     | `(default)` A new watermark's size                                                |
 | `PDF_WATERMARK_DEFAULT_OPACITY`     | 50     | `(default)` A new watermark's opacity, in percent: Acrobat's own                  |
 | `PDF_WATERMARK_MAX_OFFSET_PT`       | 1,440  | `(default)` A watermark's offset either way: 20 inches                            |
+| `PDF_WATERMARK_MIN_SCALE`           | 1      | `(default)` A picture or page watermark's smallest scale, in percent              |
+| `PDF_WATERMARK_MAX_SCALE`           | 1,000  | `(default)` Its largest scale, in percent                                         |
+| `PDF_WATERMARK_DEFAULT_SCALE`       | 50     | `(default)` A new one's scale, relative to the page                               |
+| `PDF_WATERMARK_MAX_NAME_CHARS`      | 255    | `(default)` The file's name a picture or page watermark keeps                     |
 | `PDF_MAX_BOOKMARKS`                 | 20,000 | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
 | `PDF_BOOKMARK_MAX_DEPTH`            | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |
 | `PDF_FONTS_MAX`                     | 1,000  | `(default)` Fonts listed under Properties > Fonts                                 |
@@ -582,7 +614,8 @@ and three presets, each saying what it does and what it will cost before it runs
   `[pdf] artifacts-unmatched page=<n> sections=<n> drawn=<n>`,
   `[pdf] header-footer op=<added|updated|removed> sets=<n>`,
   `[pdf] watermark op=<added|updated|removed> count=<n>`, `[pdf] watermark-refused reason=<refusal>`,
-  `[pdf] watermarks-read count=<n> unreadable=<n>`, `[pdf] watermarks-read-failed`, `[pdf] watermarks-written count=<n> pages=<n> removed=<n>`, `[pdf] header-footer-refused reason=<refusal>`,
+  `[pdf] watermarks-read count=<n> unreadable=<n>`, `[pdf] watermark-sources-missing count=<n>`,
+  `[pdf] watermark-source-refused reason=<unreadable|no-page>`, `[pdf] watermark-file reason=<refusal>`, `[pdf] watermarks-read-failed`, `[pdf] watermarks-written count=<n> pages=<n> removed=<n>`, `[pdf] header-footer-refused reason=<refusal>`,
   `[pdf] headers-read sets=<n> unreadable=<n>`, `[pdf] headers-read-failed`, `[pdf] headers-written sets=<n> pages=<n> removed=<n>`,
   `[pdf] header-footers-shown sets=<n> watermarks=<n> hidden=<n>`, `[pdf] header-footer-preview-failed`,
   `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts|size|xmp>`,
@@ -597,21 +630,24 @@ and three presets, each saying what it does and what it will cost before it runs
 
 ## Errors
 
-| When                                   | A person sees                                                                |
-| -------------------------------------- | ---------------------------------------------------------------------------- |
-| Reduce file size makes nothing smaller | "This PDF is already as small as this setting makes it."                     |
-| A watermark's picture cannot be read   | "That picture couldn't be read."                                             |
-| A watermark past the limit             | "This PDF has as many watermarks as it can hold."                            |
-| A watermark's size outside its limits  | "Sizes are from 4 to 144 points."                                            |
-| A watermark's rotation that is none    | "Rotation is a whole number of degrees from -180 to 180."                    |
-| A watermark's opacity that is none     | "Opacity is a whole number from 0 to 100."                                   |
-| A watermark's offset that is none      | "Offsets are numbers of millimetres, at most 508 either way."                |
-| A header and footer set past the limit | "This PDF has as many headers and footers as it can hold."                   |
-| A set's margin that is no number       | "Margins are numbers of millimetres, 0 or more."                             |
-| A set's margin past its limit          | "Margins are at most 127 mm."                                                |
-| A set's size outside its limits        | "Sizes are from 4 to 72 points."                                             |
-| A set's page range that is none        | "Pages are numbers from 1 to <n>, the first no later than the last."         |
-| A set's Start at that is none          | "Start at is a whole number from 1 to 99,999."                               |
-| An embedded file is too large          | The blob store's own refusal                                                 |
-| Two PDFs are too different to match    | "These PDFs share too little to compare page by page." **Compare text only** |
-| A tool would break signatures          | The warning of [Signing](signing.md#changes-after-a-signature), first        |
+| When                                   | A person sees                                                                    |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| Reduce file size makes nothing smaller | "This PDF is already as small as this setting makes it."                         |
+| A watermark's picture cannot be read   | Insert > Picture's own sentences                                                 |
+| A watermark's PDF cannot be read       | Insert pages from a PDF's own sentences                                          |
+| A watermark's page that is none        | "Page is a whole number from 1 to <n>.", or "…, 1 or more." where <n> is unknown |
+| A watermark's scale that is none       | "Scale is a whole number from 1 to 1000."                                        |
+| A watermark past the limit             | "This PDF has as many watermarks as it can hold."                                |
+| A watermark's size outside its limits  | "Sizes are from 4 to 144 points."                                                |
+| A watermark's rotation that is none    | "Rotation is a whole number of degrees from -180 to 180."                        |
+| A watermark's opacity that is none     | "Opacity is a whole number from 0 to 100."                                       |
+| A watermark's offset that is none      | "Offsets are numbers of millimetres, at most 508 either way."                    |
+| A header and footer set past the limit | "This PDF has as many headers and footers as it can hold."                       |
+| A set's margin that is no number       | "Margins are numbers of millimetres, 0 or more."                                 |
+| A set's margin past its limit          | "Margins are at most 127 mm."                                                    |
+| A set's size outside its limits        | "Sizes are from 4 to 72 points."                                                 |
+| A set's page range that is none        | "Pages are numbers from 1 to <n>, the first no later than the last."             |
+| A set's Start at that is none          | "Start at is a whole number from 1 to 99,999."                                   |
+| An embedded file is too large          | The blob store's own refusal                                                     |
+| Two PDFs are too different to match    | "These PDFs share too little to compare page by page." **Compare text only**     |
+| A tool would break signatures          | The warning of [Signing](signing.md#changes-after-a-signature), first            |

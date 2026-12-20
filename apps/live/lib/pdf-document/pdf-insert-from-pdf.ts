@@ -181,15 +181,16 @@ export function insertFilePages(
 }
 
 /**
- * The file kept as a blob of the document, its protection lifted (organising-pages.md "Inserting"): its key; or what
- * is said where it could not be. Logged as `insert-file` with its size and time.
+ * The file kept as a blob of the document, its protection lifted (organising-pages.md "Inserting"): its key and the
+ * bytes kept; or what is said where it could not be. Logged as `insert-file` with its size and time.
  */
 export async function keepInsertFile(
   file: InsertFile,
   engine: Pick<PdfEngine, 'plainFile'>,
   send: FieldPictureSend,
 ): Promise<
-  { readonly ok: true; readonly key: BlobKey } | { readonly ok: false; readonly said: string }
+  | { readonly ok: true; readonly key: BlobKey; readonly bytes: Uint8Array<ArrayBuffer> }
+  | { readonly ok: false; readonly said: string }
 > {
   const started = Date.now();
   const plain = await engine.plainFile(file.bytes, file.password);
@@ -203,7 +204,7 @@ export async function keepInsertFile(
     debugLog(
       `[pdf] insert-file pages=${plain.pages} bytes=${plain.bytes.byteLength} ms=${Date.now() - started}`,
     );
-    return { ok: true, key };
+    return { ok: true, key, bytes: plain.bytes };
   } catch (error) {
     const reason = pictureSendRefusal(error);
     if (reason === 'files_full') {

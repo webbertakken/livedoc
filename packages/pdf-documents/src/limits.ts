@@ -582,3 +582,11 @@ export const PDF_WATERMARK_DEFAULT_SIZE_PT = 72;
 export const PDF_WATERMARK_DEFAULT_OPACITY = 50;
 /** (default) A watermark's offset from the page's middle either way, in points: 20 inches. Safe range: 720 to 14,400. */
 export const PDF_WATERMARK_MAX_OFFSET_PT = 1440;
+/** (default) A picture or page watermark's smallest scale, in percent (document-tools.md "A watermark"). Safe range: 1 to 10. */
+export const PDF_WATERMARK_MIN_SCALE = 1;
+/** (default) A picture or page watermark's largest scale, in percent. Safe range: 200 to 2,000. */
+export const PDF_WATERMARK_MAX_SCALE = 1000;
+/** (default) A new picture or page watermark's scale, in percent of the page. Safe range: 10 to 100. */
+export const PDF_WATERMARK_DEFAULT_SCALE = 50;
+/** (default) The characters of the file's name a picture or page watermark keeps. Safe range: 64 to 1,024. */
+export const PDF_WATERMARK_MAX_NAME_CHARS = 255;

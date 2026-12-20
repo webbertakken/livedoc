@@ -530,7 +530,10 @@ export function PdfDocumentSurface({
   // "Headers and footers": Insert > Header and footer.
   const headerFooters = usePdfHeaderFooters({ ready, editing: organising, documentName });
   // "Watermarks": Insert > Watermark.
-  const watermarks = usePdfWatermarks({ ready, editing: organising });
+  const watermarks = usePdfWatermarks({
+    ...{ ready, editing: organising, readPicture: readStampPicture },
+    send: customStamps?.send ?? null,
+  });
   const everyDrawn = headerFooters.drawn + watermarks.drawn;
   const replace = usePdfReplace({ find, source: replaceSource, edits: textEdits });
   // "Making a mark": the tool in hand, and the text marks it makes.

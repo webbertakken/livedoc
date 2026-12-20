@@ -121,7 +121,7 @@ function lookOf(file: ReaderFile, object: number, matrix: number): Look | null {
 }
 
 /** Puts an object the edit draws in its artifact's marked content, where it is a header's or a footer's. */
-function marked(file: ReaderFile, object: number, artifact: HeldArtifact | undefined): void {
+export function marked(file: ReaderFile, object: number, artifact: HeldArtifact | undefined): void {
   if (!artifact) return;
   const { p } = file;
   const mark = p.FPDFPageObj_AddMark(object, HEADER_ARTIFACT);
@@ -140,13 +140,17 @@ export function applyTextEdits(file: ReaderFile, index: number, page: number): v
   drawHeldEdits(file, page, file.textEdits.get(index) ?? []);
 }
 
-/** The page loaded as `page` changed for drawing by `edits`, as `applyTextEdits` changes it. */
+/**
+ * The page loaded as `page` changed for drawing by `edits`, as `applyTextEdits` changes it; those drawn behind put
+ * from `behindFrom` on, after any drawn behind before them. Answers where the next drawn behind goes.
+ */
 export function drawHeldEdits(
   file: ReaderFile,
   page: number,
   edits: readonly HeldTextEdit[],
-): void {
-  if (edits.length === 0) return;
+  behindFrom = 0,
+): number {
+  if (edits.length === 0) return behindFrom;
   const { p } = file;
   const matrix = file.alloc(24);
   const looks = new Map<number, Look | null>();
@@ -163,7 +167,7 @@ export function drawHeldEdits(
     return looks.get(at) ?? null;
   };
   // Objects drawn behind the page go before its own, each after the one put before it.
-  let behind = 0;
+  let behind = behindFrom;
   const put = (edit: HeldTextEdit, object: number) => {
     marked(file, object, edit.artifact);
     if (!edit.behind) p.FPDFPage_InsertObject(page, object);
@@ -240,4 +244,5 @@ export function drawHeldEdits(
   } finally {
     file.free(matrix);
   }
+  return behind;
 }

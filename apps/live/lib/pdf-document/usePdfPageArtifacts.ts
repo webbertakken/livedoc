@@ -108,6 +108,8 @@ export type PdfPageArtifacts<S, F, O, A = void> = {
   /** What was done, said politely. */
   readonly said: string;
   readonly change: (form: F) => void;
+  /** Changes the fields as they stand when it lands: for what is read or kept after a pause (a file chosen). */
+  readonly amend: (patch: (form: F) => F) => void;
   /** Writes the dialog's: added, updated, or replacing another program's. */
   readonly write: () => void;
   /** Opens the fields on one chosen, or takes it out; null takes every one out. */
@@ -372,6 +374,22 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
     },
     [view, preview],
   );
+  // The fields as they stand now, for a change that lands after a pause.
+  const latest = useRef(view);
+  useEffect(() => {
+    latest.current = view;
+  }, [view]);
+  const amend = useCallback(
+    (patch: (form: F) => F) => {
+      const now = latest.current;
+      if (now.phase !== 'editing') return;
+      const form = patch(now.form);
+      latest.current = { ...now, form, problem: null };
+      setView(latest.current);
+      preview(now.id, form);
+    },
+    [preview],
+  );
 
   const write = useCallback(() => {
     if (!ready || view.phase !== 'editing') return;
@@ -435,6 +453,7 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
     invalidating: held?.sentence ?? null,
     said,
     change,
+    amend,
     write,
     choose,
     editAnyway,

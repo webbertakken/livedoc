@@ -1,12 +1,14 @@
 // Header and footer sets drawn into a page (docs/specs/035-pdf-documents/document-tools.md "Where a set stands on a
 // page", "In the file"): each box a set has on the page laid out as an added text box is, in its frame, and drawn in
 // its artifact's marked content; and the file's own sets that were updated or taken out drawn without, their marked
-// content taken out of the page. A page's sets are laid out once, before it is first drawn, and kept until the sets or
+// content taken out of the page; a picture or page watermark is drawn from its sheet (watermark-sheets.ts), in the
+// order added among the rest. A page's sets are laid out once, before it is first drawn, and kept until the sets or
 // the pages' places change. Another program's headers and footers taken out are matched to the objects drawn in them
 // ("Another program's headers and footers"). The page's content is never regenerated here: closing the page drops
 // every change.
 import type { TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
 import { Watermark, type ShownWatermark } from '../watermark';
+import { WatermarkSheet } from '../watermark-sheet';
 import {
   HeaderFooter,
   type HeaderFooterFrame,
@@ -20,6 +22,7 @@ import type { PageArtifacts } from './artifacts-file';
 import type { BoxFaceRack } from './box-face-rack';
 import { HEADER_ARTIFACT, HEADER_SET_KEY } from './header-artifacts';
 import { drawHeldEdits, type HeldArtifact, type HeldTextEdit } from './drawn-text-edits';
+import { drawSheet, sheetOf, type HeldSheet } from './watermark-sheets';
 import type { ReaderFile } from './reader-file';
 import { boxFaceNeeds, layTextEdit, type BoxFaceSupply } from './text-edits';
 
@@ -34,7 +37,17 @@ export type PaginationAsked = {
   readonly othersHidden: ReadonlySet<ArtifactKind>;
   /** Another program's artifact sections on each page, by name: read where `othersHidden` names any. */
   readonly others: PageArtifacts;
+  /** The bytes of the pictures and PDFs the watermarks draw, by blob key: one not here is not drawn. */
+  readonly sources: ReadonlyMap<string, Uint8Array>;
 };
+
+/** What a page draws for its sets and watermarks: a box's words, or a picture's or a page's sheet. */
+export type HeldPagination = HeldTextEdit | HeldSheet;
+
+/** A box laid out with how it stands, or a sheet with the bounds it covers: what the bake's guards take. */
+export type LaidPagination =
+  | { readonly held: HeldTextEdit; readonly laidOut: TextBoxLaidOut }
+  | { readonly held: HeldSheet; readonly bounds: Box };
 
 /** What is asked, with each page's number among those standing and the faces the words are set in. */
 export type HeaderFootersShown = PaginationAsked & {
@@ -87,8 +100,15 @@ export function frameOf(file: ReaderFile, page: number): HeaderFooterFrame | nul
   return { box, turn: turn as HeaderFooterFrame['turn'] };
 }
 
-/** Each box the sets have on the page at `index`, as a text box added there; none where no set stands on it. */
-function boxEditsOn(file: ReaderFile, shown: HeaderFootersShown, index: number): BoxEdit[] {
+/**
+ * Each box the sets have on the page at `index`, as a text box added there, and each picture or page watermark as its
+ * sheet placed there, watermarks first in the order added; none where nothing stands on it.
+ */
+function boxEditsOn(
+  file: ReaderFile,
+  shown: HeaderFootersShown,
+  index: number,
+): (BoxEdit | HeldSheet)[] {
   const at = shown.numberOf(index);
   if (!at) return [];
   const standing = shown.sets.filter(({ set }) => HeaderFooter.standsOn(set, at));
@@ -97,14 +117,25 @@ function boxEditsOn(file: ReaderFile, shown: HeaderFootersShown, index: number):
   const frame = file.withPage(index, (page) => frameOf(file, page));
   if (!frame) return [];
   return [
-    ...marks.map(({ id, set }): BoxEdit => {
+    ...marks.flatMap(({ id, set }): (BoxEdit | HeldSheet)[] => {
+      const artifact = { subtype: 'Watermark', set: id } as const;
+      const sheeted = Watermark.sheetOf(set);
+      if (sheeted) {
+        const sheet = sheetOf(file, sheeted);
+        if (!sheet) return [];
+        const matrix = WatermarkSheet.placed(sheeted, frame, sheet.size);
+        return [{ sheet, matrix, artifact, ...(set.behind ? { behind: true } : {}) }];
+      }
+      if (!Watermark.isText(set)) return [];
       const { look, text, format, opacity, behind } = Watermark.placed(set, frame);
-      return {
-        edit: { page: index, lines: [], text, format, added: look },
-        artifact: { subtype: 'Watermark', set: id },
-        ...(opacity < 1 ? { opacity } : {}),
-        ...(behind ? { behind } : {}),
-      };
+      return [
+        {
+          edit: { page: index, lines: [], text, format, added: look },
+          artifact,
+          ...(opacity < 1 ? { opacity } : {}),
+          ...(behind ? { behind } : {}),
+        },
+      ];
     }),
     ...standing.flatMap(({ id, set }) =>
       HeaderFooter.placed(set, frame, at).map(({ subtype, look, text, format }) => ({
@@ -125,9 +156,10 @@ export function probesOf(file: ReaderFile, shown: HeaderFootersShown): TextBoxEd
     const frame = file.withPage(index, (page) => frameOf(file, page));
     if (!frame) return [];
     const { pages } = shown.numberOf(index)!;
-    const marks = shown.watermarks.map(({ set }) => {
+    const marks = shown.watermarks.flatMap(({ set }) => {
+      if (!Watermark.isText(set)) return [];
       const { text, look, format } = Watermark.placed(set, frame);
-      return { page: index, lines: [], text, format, added: look };
+      return [{ page: index, lines: [], text, format, added: look }];
     });
     // An odd page and an even one: a set may differ on them.
     return [
@@ -160,13 +192,19 @@ export function headerFooterFacesWanted(
   return boxFaceNeeds(file, probesOf(file, shown), rack).wanted;
 }
 
-/** The sets' boxes on the page at `index` laid out: what drawing takes, each in its artifact, and how it stands. */
+/**
+ * The sets' boxes and the watermarks on the page at `index` laid out: what drawing takes, each in its artifact, and
+ * how it stands or what it covers.
+ */
 export function layHeaderFootersOn(
   file: ReaderFile,
   shown: HeaderFootersShown,
   index: number,
-): { readonly held: HeldTextEdit; readonly laidOut: TextBoxLaidOut }[] {
-  return boxEditsOn(file, shown, index).flatMap(({ edit, artifact, opacity, behind }) => {
+): LaidPagination[] {
+  return boxEditsOn(file, shown, index).flatMap((each): LaidPagination[] => {
+    if ('sheet' in each)
+      return [{ held: each, bounds: WatermarkSheet.bounds(each.matrix, each.sheet.size) }];
+    const { edit, artifact, opacity, behind } = each;
     const laid = layTextEdit(file, edit, shown.supply);
     if (!laid) return [];
     const held: HeldTextEdit = {
@@ -183,7 +221,7 @@ export function layHeaderFootersOn(
  * The sets' boxes on the page at `index` laid out, as drawing takes them, each in its artifact; laid out once and kept
  * on the file until the sets or the pages' places change. Laid out before the page is loaded to be drawn.
  */
-export function layHeaderFooters(file: ReaderFile, index: number): readonly HeldTextEdit[] {
+export function layHeaderFooters(file: ReaderFile, index: number): readonly HeldPagination[] {
   const shown = file.headerFooters;
   if (!shown || shown.sets.length + shown.watermarks.length === 0) return [];
   const kept = file.headerFooterHeld.get(index);
@@ -328,6 +366,21 @@ export function applyHeaderFooters(file: ReaderFile, index: number, page: number
         taken += 1;
       }
   }
-  drawHeldEdits(file, page, file.headerFooterHeld.get(index) ?? []);
+  drawPagination(file, page, file.headerFooterHeld.get(index) ?? []);
   return taken;
+}
+
+/** Draws what a page holds for its sets and watermarks in order, those behind before the page's own, in order. */
+function drawPagination(file: ReaderFile, page: number, held: readonly HeldPagination[]): void {
+  let behind = 0;
+  let words: HeldTextEdit[] = [];
+  for (const each of held) {
+    if (!('sheet' in each)) {
+      words.push(each);
+      continue;
+    }
+    behind = drawSheet(file, page, each, drawHeldEdits(file, page, words, behind));
+    words = [];
+  }
+  drawHeldEdits(file, page, words, behind);
 }

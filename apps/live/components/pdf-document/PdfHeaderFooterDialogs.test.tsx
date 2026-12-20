@@ -44,6 +44,7 @@ function headerFootersOf(patch: Partial<PdfHeaderFooters>): PdfHeaderFooters {
     invalidating: null,
     said: '',
     change: vi.fn(),
+    amend: vi.fn(),
     write: vi.fn(),
     choose: vi.fn(),
     editAnyway: vi.fn(),

@@ -472,7 +472,14 @@ export {
   type ShownWatermark,
   type WatermarkEntry,
   type WatermarkId,
+  type WatermarkPage,
+  type WatermarkPicture,
+  type WatermarkPlacing,
+  type WatermarkScale,
   type WatermarkSet,
+  type WatermarkSource,
+  type WatermarkText,
+  type WatermarkTextSet,
   type WatermarksRead,
 } from './watermark';
 export {

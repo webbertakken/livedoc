@@ -83,7 +83,7 @@ export function pdfEngineOver(
   // DARK_PAGES_LOG_EVERY; a failed step always.
   let darkSteps = 0;
   const stepped = <T>(drawer: PdfReader, drawn: T): T => {
-    for (const line of drawer.takeArtifactsUnmatched()) log(line);
+    for (const line of drawer.takePaginationLines()) log(line);
     const step = drawer.takeDarkStep();
     if (step && 'failed' in step) log('[pdf] dark-pages step-failed');
     else if (step && darkSteps++ % DARK_PAGES_LOG_EVERY === 0)
@@ -539,8 +539,8 @@ export function pdfEngineOver(
     },
     showTextEdits: (edits) => textEdits.show(edits, () => view?.reader),
     showHeaderFooters: (sets, hidden) => headerFooters.show(sets, hidden, () => view?.reader),
-    showWatermarks: (watermarks, hidden) =>
-      headerFooters.showWatermarks(watermarks, hidden, () => view?.reader),
+    showWatermarks: (watermarks, hidden, sources) =>
+      headerFooters.showWatermarks(watermarks, hidden, () => view?.reader, sources),
     watermarks: async () => {
       const pdf = await writer();
       if (!pdf) {

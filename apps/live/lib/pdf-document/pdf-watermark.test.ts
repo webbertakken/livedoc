@@ -1,11 +1,14 @@
 // docs/specs/035-pdf-documents/document-tools.md "A watermark": the dialog's fields, every number as typed, and the
 // watermark they make or the problem said under them.
 import { describe, expect, it } from 'vitest';
-import { Watermark, type WatermarkSet } from '@livedoc/pdf-documents';
+import type { BlobKey } from '@livedoc/document';
+import { Watermark, type WatermarkSet, type WatermarkTextSet } from '@livedoc/pdf-documents';
 import { PdfHeaderFooterCopy } from './pdf-header-footer';
 import { PdfWatermarkCopy, PdfWatermarkForm, type PdfWatermarkForm as Form } from './pdf-watermark';
 
-const set = (over: Partial<WatermarkSet> = {}): WatermarkSet => ({
+const KEY = 'c'.repeat(64) as BlobKey;
+
+const set = (over: Partial<WatermarkTextSet> = {}): WatermarkTextSet => ({
   ...Watermark.defaults('Arimo'),
   text: 'DRAFT',
   added: 7,
@@ -31,8 +34,13 @@ describe('PdfWatermarkForm', () => {
       behind: false,
       pages: 'all',
     });
-    expect(PdfWatermarkForm.hasWords(form)).toBe(false);
-    expect(PdfWatermarkForm.hasWords(formOf({ text: '  x ' }))).toBe(true);
+    expect(form.source).toBe('text');
+    expect(form.scale).toBe('50');
+    expect(form.relative).toBe(true);
+    expect(PdfWatermarkForm.isComplete(form)).toBe(false);
+    expect(PdfWatermarkForm.isComplete(formOf({ text: '  x ' }))).toBe(true);
+    expect(PdfWatermarkForm.isComplete(formOf({ source: 'picture' }))).toBe(false);
+    expect(PdfWatermarkForm.isComplete(formOf({ source: 'page' }))).toBe(false);
   });
 
   it('reads back the watermark it opened on', () => {
@@ -45,6 +53,59 @@ describe('PdfWatermarkForm', () => {
       const read = PdfWatermarkForm.read(PdfWatermarkForm.of(each, 'Arimo'), 3, 7);
       expect(read).toEqual({ ok: true, set: each });
     }
+  });
+
+  it('reads back a picture or page watermark it opened on, the words’ defaults kept aside', () => {
+    const { text: _, font: __, size: ___, colour: ____, ...placing } = set();
+    const picture: WatermarkSet = {
+      ...placing,
+      picture: { key: KEY, type: 'jpeg', width: 30, height: 20 },
+      name: 'logo.jpg',
+      scale: { percent: 120 },
+    };
+    const page: WatermarkSet = {
+      ...placing,
+      file: KEY,
+      index: 3,
+      name: 'letterhead.pdf',
+      scale: { percent: 40, relative: true },
+    };
+    for (const each of [picture, page]) {
+      const form = PdfWatermarkForm.of(each, 'Arimo');
+      expect(form.text).toBe('');
+      expect(PdfWatermarkForm.isComplete(form)).toBe(true);
+      expect(PdfWatermarkForm.read(form, 3, 7)).toEqual({ ok: true, set: each });
+    }
+    expect(PdfWatermarkForm.of(page, 'Arimo')).toMatchObject({
+      source: 'page',
+      page: '4',
+      scale: '40',
+    });
+  });
+
+  it('makes a picture or page watermark from a file chosen, its page and scale checked', () => {
+    const chosen = formOf({
+      source: 'page',
+      file: { key: KEY, name: 'a.pdf', pages: 5 },
+      page: '2',
+      scale: '80',
+      relative: false,
+    });
+    expect(PdfWatermarkForm.read(chosen, 3, 1)).toMatchObject({
+      ok: true,
+      set: { file: KEY, index: 1, name: 'a.pdf', scale: { percent: 80 } },
+    });
+    const problem = (over: Partial<Form>) =>
+      (PdfWatermarkForm.read({ ...chosen, ...over }, 3, 1) as { problem: string }).problem;
+    expect(problem({ page: '6' })).toBe(PdfWatermarkCopy.notAPage(5));
+    expect(problem({ page: '1.5' })).toBe(PdfWatermarkCopy.notAPage(5));
+    expect(problem({ scale: '0' })).toBe(PdfWatermarkCopy.notAScale);
+    expect(problem({ scale: '1001' })).toBe(PdfWatermarkCopy.notAScale);
+    expect(problem({ file: { key: KEY, name: 'a.pdf', pages: 0 }, page: '0' })).toBe(
+      'Page is a whole number, 1 or more.',
+    );
+    // A size that is none does not matter to a picture.
+    expect(problem({ source: 'picture', size: 'big' })).toBe('');
   });
 
   it('takes Custom’s degrees, and the named turns their own', () => {

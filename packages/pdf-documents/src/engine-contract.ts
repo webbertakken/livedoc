@@ -558,9 +558,15 @@ export type PdfEngine = {
   /**
    * The watermarks standing (document-tools.md "A watermark"), drawn into every page, tile and thumbnail from now on;
    * the file's own `hidden` (updated or taken out here), and another program's where `hidden` names theirs, drawn
-   * without. None until asked, and none again for a file opened after. The file is never changed.
+   * without. None until asked, and none again for a file opened after. The file is never changed. `sources`: the bytes
+   * of the pictures and PDFs they draw, by blob key; none handed keeps those handed last, and one not handed is not
+   * drawn.
    */
-  showWatermarks(watermarks: readonly ShownWatermark[], hidden: readonly string[]): Promise<void>;
+  showWatermarks(
+    watermarks: readonly ShownWatermark[],
+    hidden: readonly string[],
+    sources?: ReadonlyMap<string, Uint8Array>,
+  ): Promise<void>;
   /** The watermarks the file keeps (document-tools.md "A watermark in the file"); null where it cannot be read. */
   watermarks(): Promise<WatermarksRead | null>;
   /**

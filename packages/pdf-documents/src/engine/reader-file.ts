@@ -3,7 +3,8 @@
 // of the file, typed and bounded on the way out.
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import type { HeldTextEdit } from './drawn-text-edits';
-import type { HeaderFootersShown } from './drawn-header-footers';
+import type { HeaderFootersShown, HeldPagination } from './drawn-header-footers';
+import type { Sheet, SheetRefusal } from './watermark-sheets';
 import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
 import type { PageFont } from './page-fonts';
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS } from '../limits';
@@ -85,7 +86,16 @@ export class ReaderFile {
   /** The header and footer sets drawn into the pages (document-tools.md "A set"); null until any is shown. */
   headerFooters: HeaderFootersShown | null = null;
   /** Each page's sets laid out, by page index, as the page is first drawn with them. */
-  readonly headerFooterHeld = new Map<number, readonly HeldTextEdit[]>();
+  readonly headerFooterHeld = new Map<number, readonly HeldPagination[]>();
+  /**
+   * The sheets picture and page watermarks are drawn from, by their sheet's key, each made once while the file is open
+   * (document-tools.md "A watermark in the file"); null for one that could not be made. Let go of as the file closes.
+   */
+  readonly watermarkSheets = new Map<string, Sheet | null>();
+  /** The sheets asked for whose file was not handed in, since last counted. */
+  sourcesMissing = 0;
+  /** Why each sheet not made was not, since last taken. */
+  sheetsRefused: SheetRefusal[] = [];
   /**
    * The pages whose artifacts of another program's could not be matched to what they draw, by page index, each with
    * its line to log, until the sets shown change; null once its line was taken ("Another program's headers and footers").
@@ -270,8 +280,10 @@ export class ReaderFile {
     // The form's environment is ended before the file it was started for.
     if (this.form) this.p.PDFiumExt_ExitFormFillEnvironment(this.form);
     if (this.formInfo) this.p.PDFiumExt_CloseFormFillInfo(this.formInfo);
-    // A loaded font is let go of before the file that holds it.
+    // A loaded font is let go of before the file that holds it, and so is a sheet.
     for (const font of this.boxFonts.values()) if (font) this.p.FPDFFont_Close(font);
+    for (const sheet of this.watermarkSheets.values())
+      if (sheet) this.p.FPDF_CloseXObject(sheet.xobject);
     if (this.doc) this.p.FPDF_CloseDocument(this.doc);
     if (this.memory) this.free(this.memory);
     this.forget();
@@ -287,6 +299,9 @@ export class ReaderFile {
     this.pageFonts.clear();
     this.headerFooters = null;
     this.headerFooterHeld.clear();
+    this.watermarkSheets.clear();
+    this.sourcesMissing = 0;
+    this.sheetsRefused = [];
     this.artifactsUnmatched.clear();
     this.shownFields = null;
     this.places = null;

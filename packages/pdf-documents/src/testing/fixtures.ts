@@ -15,7 +15,7 @@ import {
   PdfStream,
   PdfString,
   type PdfObject,
-  type PdfRef,
+  PdfRef,
 } from '@libpdf/core';
 import { COMMENT_TEXT_MAX } from '@livedoc/live-updates';
 import * as asn1js from 'asn1js';
@@ -1222,6 +1222,21 @@ export async function fieldValueOf(bytes: Uint8Array, name: string): Promise<unk
 export async function pageTextsOf(bytes: Uint8Array): Promise<string[]> {
   const pdf = await PDF.load(bytes);
   return pdf.getPages().map((page) => page.extractText().text);
+}
+
+/** Each page's content streams, decoded and joined, as Latin-1 text: what a test checks a written page draws. */
+export async function pageContentsOf(bytes: Uint8Array): Promise<string[]> {
+  const pdf = await PDF.load(bytes.slice());
+  const resolve = (value: unknown) => (value instanceof PdfRef ? pdf.getObject(value) : value);
+  return pdf.getPages().map((page) => {
+    const contents = resolve(page.dict.get('Contents'));
+    const list = contents instanceof PdfArray ? [...contents] : [contents];
+    return list
+      .map((each) => resolve(each))
+      .filter((each): each is PdfStream => each instanceof PdfStream)
+      .map((stream) => new TextDecoder('latin1').decode(stream.getDecodedData()))
+      .join('\n');
+  });
 }
 
 /**

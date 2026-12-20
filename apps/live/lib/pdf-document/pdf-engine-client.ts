@@ -270,8 +270,8 @@ export function pdfEngineClient(
       ask<readonly (TextBoxLaidOut | null)[]>({ method: 'showTextEdits', args: [edits] }),
     showHeaderFooters: (sets, hidden) =>
       ask<void>({ method: 'showHeaderFooters', args: [sets, hidden] }),
-    showWatermarks: (watermarks, hidden) =>
-      ask<void>({ method: 'showWatermarks', args: [watermarks, hidden] }),
+    showWatermarks: (watermarks, hidden, sources) =>
+      ask<void>({ method: 'showWatermarks', args: [watermarks, hidden, sources] }),
     watermarks: () => ask<WatermarksRead | null>({ method: 'watermarks', args: [] }),
     headerFooters: () => ask<HeaderFootersRead | null>({ method: 'headerFooters', args: [] }),
     artifactsFound: () => ask<ArtifactsFound | null>({ method: 'artifactsFound', args: [] }),

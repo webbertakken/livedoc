@@ -1,11 +1,17 @@
 // The watermark dialog's words and fields (docs/specs/035-pdf-documents/document-tools.md "A watermark"): a watermark
-// as the dialog shows it, every number as it was typed, its offsets in millimetres; and the watermark those fields
+// as the dialog shows it, its source chosen among words, a picture and a page of a PDF (each source's settings kept
+// while another is chosen), every number as it was typed, its offsets in millimetres; and the watermark those fields
 // make, or the problem with them, said under the fields. Pure: the dialog shows what this answers.
+import type { BlobKey } from '@livedoc/document';
 import {
+  PDF_WATERMARK_MAX_NAME_CHARS,
   PDF_WATERMARK_MAX_OFFSET_PT,
+  PDF_WATERMARK_MAX_SCALE,
   PDF_WATERMARK_MAX_SIZE_PT,
+  PDF_WATERMARK_MIN_SCALE,
   PDF_WATERMARK_MIN_SIZE_PT,
   Watermark,
+  type StampPicture,
   type WatermarkSet,
 } from '@livedoc/pdf-documents';
 import {
@@ -21,12 +27,34 @@ import { PDF_POINTS_PER_MM } from './pdf-page-crop';
 export const PDF_WATERMARK_TURNS = ['none', '45', '-45', 'custom'] as const;
 export type PdfWatermarkTurn = (typeof PDF_WATERMARK_TURNS)[number];
 
+/** What a watermark draws, as the dialog offers it. */
+export const PDF_WATERMARK_SOURCES = ['text', 'picture', 'page'] as const;
+export type PdfWatermarkSource = (typeof PDF_WATERMARK_SOURCES)[number];
+
+/** A picture chosen, kept as a blob of the document, by its file's name. */
+export type PdfWatermarkPictureChosen = { readonly picture: StampPicture; readonly name: string };
+
+/** A PDF chosen, kept as a blob of the document, by its file's name, with how many pages it has. */
+export type PdfWatermarkFileChosen = {
+  readonly key: BlobKey;
+  readonly name: string;
+  readonly pages: number;
+};
+
 /** The dialog's fields, each as it was typed. */
 export type PdfWatermarkForm = PdfArtifactPagesForm & {
+  readonly source: PdfWatermarkSource;
   readonly text: string;
   readonly font: string;
   readonly size: string;
   readonly colour: string;
+  readonly picture: PdfWatermarkPictureChosen | null;
+  readonly file: PdfWatermarkFileChosen | null;
+  /** The PDF's page, its number from 1. */
+  readonly page: string;
+  /** The picture's or the page's scale, in percent. */
+  readonly scale: string;
+  readonly relative: boolean;
   readonly turn: PdfWatermarkTurn;
   /** Custom's degrees. */
   readonly degrees: string;
@@ -52,6 +80,20 @@ export const PdfWatermarkCopy = {
   remove: 'Remove',
   replace: 'Replace',
   all: 'All',
+  source: 'Source',
+  sources: {
+    text: 'Text',
+    picture: 'A picture',
+    page: 'A page of a PDF',
+  } satisfies Record<PdfWatermarkSource, string>,
+  page: 'Page',
+  ofPages: (pages: number) => `of ${pages}`,
+  scale: 'Scale',
+  relative: 'Relative to the page',
+  /** A page that is none, of a PDF of `pages` pages; 0 where its count is not known. */
+  notAPage: (pages: number) =>
+    pages > 0 ? `Page is a whole number from 1 to ${pages}.` : 'Page is a whole number, 1 or more.',
+  notAScale: `Scale is a whole number from ${PDF_WATERMARK_MIN_SCALE} to ${PDF_WATERMARK_MAX_SCALE}.`,
   text: 'Text',
   font: 'Font',
   size: 'Size',
@@ -99,15 +141,35 @@ const DEGREES: Readonly<Record<Exclude<PdfWatermarkTurn, 'custom'>, number>> = {
   '-45': -45,
 };
 
+/** The source of a watermark, as the dialog offers it. */
+const sourceOf = (set: WatermarkSet): PdfWatermarkSource =>
+  'picture' in set ? 'picture' : 'file' in set ? 'page' : 'text';
+
+/** A file's name as a watermark keeps it. */
+export const watermarkNameOf = (name: string): string =>
+  name.trim().slice(0, PDF_WATERMARK_MAX_NAME_CHARS) || 'Untitled';
+
 export const PdfWatermarkForm = {
-  /** The fields of a watermark: an update's, or a new one's from the defaults in the person's Default font. */
+  /**
+   * The fields of a watermark: an update's, or a new one's from the defaults in the person's Default font. A source
+   * not chosen shows its defaults; a PDF read from the file shows its page with no count, until chosen again.
+   */
   of: (set: WatermarkSet | null, font: string): PdfWatermarkForm => {
-    const own: Omit<WatermarkSet, 'added'> = set ?? { ...Watermark.defaults(font), text: '' };
+    const defaults = Watermark.defaults(font);
+    const own = set ?? { ...defaults, text: '', added: 0 };
+    const words = 'text' in own ? own : { ...defaults, text: '' };
+    const scale = 'scale' in own ? own.scale : Watermark.defaultScale();
     return {
-      text: own.text,
-      font: own.font,
-      size: String(own.size),
-      colour: own.colour,
+      source: sourceOf(own),
+      text: words.text,
+      font: words.font,
+      size: String(words.size),
+      colour: words.colour,
+      picture: 'picture' in own ? { picture: own.picture, name: own.name } : null,
+      file: 'file' in own ? { key: own.file, name: own.name, pages: 0 } : null,
+      page: 'file' in own ? String(own.index + 1) : '1',
+      scale: String(scale.percent),
+      relative: scale.relative === true,
       turn: turnOf(own.turn),
       degrees: String(own.turn),
       opacity: String(own.opacity),
@@ -117,13 +179,17 @@ export const PdfWatermarkForm = {
       ...PdfArtifactPages.of(own.pages),
     };
   },
-  /** Whether the fields hold words: Add and Update are dimmed until they do. */
-  hasWords: (form: PdfWatermarkForm): boolean => form.text.trim() !== '',
+  /** Whether the fields hold their source: words, or a file chosen. Add and Update are dimmed until they do. */
+  isComplete: (form: PdfWatermarkForm): boolean =>
+    form.source === 'text'
+      ? form.text.trim() !== ''
+      : form.source === 'picture'
+        ? form.picture !== null
+        : form.file !== null,
   /** The watermark the fields make on a document of `pages` pages, first added at `added`; or the first problem. */
   read: (form: PdfWatermarkForm, pages: number, added: number): PdfWatermarkRead => {
-    const size = numberOf(form.size);
-    if (size === null || size < PDF_WATERMARK_MIN_SIZE_PT || size > PDF_WATERMARK_MAX_SIZE_PT)
-      return { ok: false, problem: PdfWatermarkCopy.notASize };
+    const source = sourceRead(form);
+    if ('problem' in source) return { ok: false, problem: source.problem };
     const turn = form.turn === 'custom' ? numberOf(form.degrees) : DEGREES[form.turn];
     if (turn === null || !Number.isInteger(turn) || turn < -180 || turn > 180)
       return { ok: false, problem: PdfWatermarkCopy.notATurn };
@@ -141,10 +207,7 @@ export const PdfWatermarkForm = {
     const chosen = PdfArtifactPages.read(form, pages);
     if (!chosen) return { ok: false, problem: PdfHeaderFooterCopy.notARange(pages) };
     const set = Watermark.parse({
-      text: form.text,
-      font: form.font,
-      size,
-      colour: form.colour.toLowerCase(),
+      ...source.source,
       turn,
       opacity,
       offset,
@@ -152,7 +215,41 @@ export const PdfWatermarkForm = {
       pages: chosen,
       added,
     });
-    // Every field is checked above; a watermark still refused is one with no words, which Add is dimmed for.
+    // Every field is checked above; a watermark still refused is one with no words or file, which Add is dimmed for.
     return set ? { ok: true, set } : { ok: false, problem: '' };
   },
 } as const;
+
+/** The source the fields make, as its entry holds it; or the problem with them. */
+function sourceRead(
+  form: PdfWatermarkForm,
+): { readonly source: Record<string, unknown> } | { readonly problem: string } {
+  if (form.source === 'text') {
+    const size = numberOf(form.size);
+    if (size === null || size < PDF_WATERMARK_MIN_SIZE_PT || size > PDF_WATERMARK_MAX_SIZE_PT)
+      return { problem: PdfWatermarkCopy.notASize };
+    return {
+      source: { text: form.text, font: form.font, size, colour: form.colour.toLowerCase() },
+    };
+  }
+  const percent = numberOf(form.scale);
+  if (
+    percent === null ||
+    !Number.isInteger(percent) ||
+    percent < PDF_WATERMARK_MIN_SCALE ||
+    percent > PDF_WATERMARK_MAX_SCALE
+  )
+    return { problem: PdfWatermarkCopy.notAScale };
+  const scale = form.relative ? { percent, relative: true } : { percent };
+  if (form.source === 'picture')
+    return form.picture
+      ? { source: { picture: form.picture.picture, name: form.picture.name, scale } }
+      : { source: {} };
+  if (!form.file) return { source: {} };
+  const page = numberOf(form.page);
+  // A PDF read from the file says no count: its page is checked as it is drawn.
+  const most = form.file.pages > 0 ? form.file.pages : Number.MAX_SAFE_INTEGER;
+  if (page === null || !Number.isInteger(page) || page < 1 || page > most)
+    return { problem: PdfWatermarkCopy.notAPage(form.file.pages) };
+  return { source: { file: form.file.key, index: page - 1, name: form.file.name, scale } };
+}

@@ -108,8 +108,10 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   added taken out ([Document tools](document-tools.md#another-programs-headers-and-footers)). An entry with words past `PDF_HEADER_MAX_CHARS`, no box with words, a look or margin
   outside its limits, or malformed is read as none.
 - **A watermark** is the `document` root's entry `watermark:<id>`, as a header and footer set's is
-  ([Document tools](document-tools.md#a-watermark)) `(default)`: `text`; `font`, `size` and `colour`; `turn`, whole
-  degrees; `opacity`, a whole percentage; `offset`, `[right, up]` in points; `behind` (`true`, else absent);
+  ([Document tools](document-tools.md#a-watermark)) `(default)`: its source, one of `text` with `font`, `size` and
+  `colour`; `picture`, `{ key, type, width, height }` as an added picture names one; or `file`, a PDF's blob key,
+  with `index`, its page from 0; a picture or a file with `name`, the file's name, and `scale`,
+  `{ percent, relative }` (`relative` `true`, else absent); then `turn`, whole degrees; `opacity`, a whole percentage; `offset`, `[right, up]` in points; `behind` (`true`, else absent);
   `pages` as a set's; and `added`. One of the stored file taken out is `{ removed: true }`, and so is
   `watermark:*`, every watermark another program added taken out. An entry outside its limits is read as none.
 - **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object
@@ -368,7 +370,7 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
 - **The stored file's bytes** are in the [blob store](../006-document/blob-store.md), sent before the tab names them:
   the room refuses a `blob` the store does not hold (`409 blob_missing`).
 - **Pictures and files a change brings** (a stamp's picture, a drawn signature, an inserted picture, an embedded
-  file, the pages inserted from another PDF) are blobs too, named by SHA-256 in the change and fetched by it; the
+  file, the pages inserted from another PDF, a watermark's picture or PDF) are blobs too, named by SHA-256 in the change and fetched by it; the
   state holds keys, never bytes past `PDF_INLINE_MAX_BYTES`.
 - **Revision and hash**: each persisted state has a revision, as every tab has; the tab's hash for a sync is the hash
   of its bake, computed where the bake is made.
