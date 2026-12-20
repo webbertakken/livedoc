@@ -36,6 +36,8 @@ the toolbar shows the field tools, and the Fields panel lists them in tab order.
 - While building, every field of the page shows as a dashed box named with its type and name; a field built here
   is pressed to select it, and Delete or ⌫ deletes the selected one, one undo step. A field of the file shows, and
   is changed by [Properties](#properties) and [Arranging fields](#arranging-fields) `(default)`.
+- While building, no field of the page is filled: its box takes every press, and filling waits until building is
+  off `(default)`.
 - A field is drawn by a drag, or placed by a press at its type's size, its top left at the press, kept on the page
   `(default)`:
 

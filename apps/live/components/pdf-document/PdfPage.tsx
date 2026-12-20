@@ -778,6 +778,7 @@ export const PdfPage = memo(function PdfPage({
           onDraw={(box) => cropping.onDraw(index, box)}
         />
       ) : null}
+      {/* While building, a field is its box: the page's fields are not filled under it (building-fields.md). */}
       {matrix && building && editing ? (
         <PdfPageFieldBuilding
           index={index}
@@ -789,7 +790,7 @@ export const PdfPage = memo(function PdfPage({
           building={building}
         />
       ) : null}
-      {matrix && filling && pageFields && pageFields.length > 0 ? (
+      {matrix && filling && !(building && editing) && pageFields && pageFields.length > 0 ? (
         <PdfPageFields
           index={index}
           matrix={matrix}
