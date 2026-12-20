@@ -36,9 +36,9 @@ const TYPE_WORDS: Readonly<Record<PdfFieldType | BuiltFieldType, string>> = {
   text: 'Text field',
 };
 
-const BOX = 'absolute rounded-[2px] border border-dashed';
+const BOX = 'absolute rounded-control border border-dashed';
 const NAME =
-  'pointer-events-none absolute bottom-full left-0 mb-px max-w-48 truncate rounded-[2px] px-1 text-[10px] leading-4';
+  'pointer-events-none absolute bottom-full left-0 mb-px max-w-48 truncate rounded-control px-1 text-glyph';
 
 /** Whether a field the page reads is one built here: the same name in the same box. */
 const isBuilt = (field: PageField, built: readonly PdfBuiltFieldEntry[]): boolean =>
