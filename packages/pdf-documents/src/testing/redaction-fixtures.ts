@@ -21,6 +21,9 @@ export const REDACTABLE = {
   fieldValue: 'FIELDVALUE',
   twoValue: 'TWOVALUE',
   pageTwo: 'Page two words',
+  /** A green line across the page at 240 up, stroked 2 wide, a red square filled from 200 to 280 across, and a blue
+   *  curve at the foot no mark meets. */
+  shapeBox: [100, 225, 160, 290] as const,
 } as const;
 
 const FONT = '/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>';
@@ -32,6 +35,9 @@ export function redactablePdf(): Uint8Array<ArrayBuffer> {
     `q BT /F1 12 Tf 20 200 Td (${r.line}) Tj ET Q`,
     'q /Fm1 Do Q',
     'q 40 0 0 40 20 100 cm /Im1 Do Q',
+    'q 0 1 0 RG 2 w [6 3] 1 d 10 240 m 290 240 l S Q',
+    'q 1 0 0 rg 200 230 80 50 re f Q',
+    'q 0 0 1 RG 200 10 m 220 30 260 30 280 10 c S Q',
   ].join('\n');
   return rawPdf(
     [

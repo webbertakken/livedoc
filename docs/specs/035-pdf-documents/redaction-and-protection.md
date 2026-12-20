@@ -180,11 +180,14 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
   before the buttons **Cancel** (where focus starts), **Redact this PDF** (outlined in the error colour) and **Make a
   redacted copy** (the primary). A redacted copy made is opened; this PDF redacted stays open, its marks gone.
 - Nothing to apply says "This PDF has no redactions to apply." and opens no dialog.
-- **What applying does to the content**: the text under a mark is removed from the page's content, not covered;
-  the part of a picture under a mark is replaced by the fill in the picture's own pixels; shapes are cut; marks,
-  links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
-  pop-up, and a widget's field loses its value, the field itself going where no widget of it is left `(default)`; the same words are removed from bookmarks, the structure tree's
-  alternative text and recognised text where they fall under the mark. The fill and overlay text are then drawn.
+- **What applying does to the content**: the text under a mark is removed from the page's content, not covered; the part
+  of a picture under a mark is replaced by the fill in the picture's own pixels; shapes are cut: a path the page draws
+  keeps only its outline's runs and its inside's area outside every mark, in its colours, width and dashes, a curve a
+  mark meets followed in short straight runs; a path within a form the page draws is left to the fill `(default)`;
+  marks, links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
+  pop-up, and a widget's field loses its value, the field itself going where no widget of it is left `(default)`; the
+  same words are removed from bookmarks, the structure tree's alternative text and recognised text where they fall under
+  the mark. The fill and overlay text are then drawn.
 - **The test of a redaction** is the file, not the page: text extracted from a redacted area of the baked file is
   empty, a search of the file's bytes for the removed text finds nothing, and the picture's removed pixels are gone
   from its stream.
@@ -423,12 +426,14 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 - `Pdf · Added · RedactionMark.<Text|Area|Page|Found>`, `Pdf · Changed · RedactionsApplied`,
   `Pdf · Changed · HiddenInformationRemoved`, `Pdf · Changed · Protection.<Set|Changed|Removed>`. Never a password, a
   pattern, a code or any removed text.
-- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`, `[pdf] redactions-failed why=<none|unreadable|unwritten>`, `[pdf] redactions-refused why=<name>`, `[pdf] redactions-copied applied=<n> hidden=<bool>`, `[pdf] redaction-verified
-text-left=<0|n>` (a non-zero count fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`,
-  `[pdf] hidden-removed kinds=<n>`, `[pdf] hidden-failed why=<name>`, `[pdf] hidden-refused name=<name>`,
-  `[pdf] purged files=<n> versions=<n>`, `[pdf] protection set open=<bool> permissions=<bool>`,
-  `[pdf] protection removed`, `[pdf] protection-failed why=<name>`, `[pdf] protection-refused name=<name>`,
-  `[pdf] password-handed` (the setter's engine opened the new file with the password handed), `[pdf] purge-failed`. No log carries what was removed, nor a password.
+- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`, `[pdf] redactions-failed
+why=<none|unreadable|unwritten>`, `[pdf] redactions-refused why=<name>`, `[pdf] redactions-copied applied=<n>
+hidden=<bool>`, `[pdf] redaction-verified text-left=<0|n>` (a non-zero count fails the apply and nothing is stored),
+  `[pdf] hidden-found kinds=<n>`, `[pdf] hidden-removed kinds=<n>`, `[pdf] hidden-failed why=<name>`, `[pdf]
+hidden-refused name=<name>`, `[pdf] purged files=<n> versions=<n>`, `[pdf] protection set open=<bool>
+permissions=<bool>`, `[pdf] protection removed`, `[pdf] protection-failed why=<name>`, `[pdf] protection-refused
+name=<name>`, `[pdf] password-handed` (the setter's engine opened the new file with the password handed), `[pdf]
+purge-failed`. No log carries what was removed, nor a password.
 
 ## Errors
 

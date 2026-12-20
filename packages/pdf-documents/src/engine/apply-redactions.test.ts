@@ -7,7 +7,13 @@ import type { PdfEngine, PdfOpened } from '../engine-contract';
 import { PdfLiveChanges } from '../live-changes';
 import { Mark, type Box } from '../mark';
 import { PdfChange, PdfChangeset } from '../pdf-change';
-import { markFaceFiles, pageTextsOf, readerWasm, textPdf } from '../testing/fixtures';
+import {
+  markFaceFiles,
+  pageContentsOf,
+  pageTextsOf,
+  readerWasm,
+  textPdf,
+} from '../testing/fixtures';
 import { REDACTABLE as R, redactablePdf } from '../testing/redaction-fixtures';
 import { applyRedactions } from './apply-redactions';
 import { createPdfEngine } from './index';
@@ -179,6 +185,24 @@ describe('applyRedactions', () => {
     const kids = fields[0]!.getArray('Kids', resolve)!.toArray();
     expect(kids).toHaveLength(1);
     expect((resolve(kids[0] as PdfRef) as PdfDict).has('AP')).toBe(false);
+  });
+
+  it('cuts a line under a mark into its runs either side, and a fill into its area outside', async () => {
+    const applied = await applyRedactions(
+      pdfium,
+      await bakedWith(redactablePdf(), [{ box: R.shapeBox }, { box: [220, 220, 300, 300] }]),
+      null,
+    );
+    if (!applied.ok) throw new Error(applied.why);
+    const [content] = await pageContentsOf(applied.bytes);
+    // The line, in its colour, width and dashes: from 10 to 100 and from 160 to 220, between and past the marks nothing.
+    expect(content).toMatch(/0 1 0 RG 2 w \[6 3\] 1 d 10 240 m 100 240 l 160 240 m 220 240 l S/);
+    expect(content).not.toContain('290 240');
+    // The square, in its colour: only what is left of 220.
+    expect(content).toContain('1 0 0 rg 0 G 200 230 20 50 re f');
+    expect(content).not.toContain('80 50 re');
+    // A curve no mark meets is left as it is.
+    expect(content).toContain('200 10 m 220 30 260 30 280 10 c S');
   });
 
   it('counts a mark that removed more than it covered as widened', async () => {

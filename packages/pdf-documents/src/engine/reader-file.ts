@@ -20,7 +20,7 @@ type Runtime = {
   readonly HEAPU8: Uint8Array;
   readonly wasmExports: { malloc(size: number): number; free(pointer: number): void };
   getValue(pointer: number, type: 'float' | 'double' | 'i32'): number;
-  setValue(pointer: number, value: number, type: 'i32'): void;
+  setValue(pointer: number, value: number, type: 'i32' | 'float'): void;
   UTF16ToString(pointer: number): string;
 };
 

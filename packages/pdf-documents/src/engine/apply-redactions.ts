@@ -1,12 +1,14 @@
 // Applying redactions (docs/specs/035-pdf-documents/redaction-and-protection.md "Applying", "What applying does to the
 // content", "The test of a redaction") over a bake of the open file, in steps each written before the next reads it:
-// the writer takes off what lies under each `Redact` (redaction-annotations-file.ts); the reader applies every `Redact`
+// the writer takes off what lies under each `Redact` (redaction-annotations-file.ts); the reader cuts the shapes under
+// them (redaction-shapes.ts), then applies every `Redact`
 // on each page holding one, which removes the glyphs and pixels under its boxes, cuts text in forms the page draws, and
 // draws its `RO`, the look when applied; then the file written whole is read again, and any text left under a box
 // refuses it. Text outside every box that the page lost counts its redactions as widened.
 import type { Box } from '../mark';
 import type { RedactionsApplied } from '../redactions-applied';
 import { APPLIED_REDACTION_KEY } from './redaction-applied';
+import { cutShapes } from './redaction-shapes';
 import { clearUnderRedactions, type RedactionPages } from './redaction-annotations-file';
 import { withReaderFile, type Pdfium, type ReaderFile } from './reader-file';
 import { openWriter } from './writer';
@@ -80,10 +82,13 @@ function appliedWhole(
   const { p } = file;
   const before = countedPages(file, pages);
   if (!before) return null;
-  for (const at of pages.keys()) {
+  for (const [at, { boxes }] of pages) {
     const done = file.withPage(
       at,
-      (page) => p.EPDFPage_ApplyRedactions(page) && p.FPDFPage_GenerateContent(page),
+      (page) =>
+        cutShapes(file, page, boxes) !== null &&
+        p.EPDFPage_ApplyRedactions(page) &&
+        p.FPDFPage_GenerateContent(page),
     );
     if (!done) return null;
   }
