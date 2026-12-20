@@ -459,6 +459,7 @@ export const PDF_STORED_REASONS = [
   'protected',
   'unprotected',
   'hidden-removed',
+  'redacted',
   'signed',
   'sync',
 ] as const;

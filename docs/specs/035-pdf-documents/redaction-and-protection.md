@@ -173,7 +173,13 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
     redacted. Share the copy."
   - **Redact this PDF**: "Apply 14 redactions on 6 pages? The marked text and pictures are removed from this PDF for
     good. The earlier file, its versions and its history are deleted, for everyone. This can't be undone."
-- A tick, on by default: **Also remove hidden information** ([below](#removing-hidden-information)).
+- A tick, on by default: **Also remove hidden information** ([below](#removing-hidden-information)). It removes
+  the rows Remove hidden information ticks first, marks removed, the title kept.
+- The dialog `(default)`: "Checking the redactions…" while every redaction is applied to the bake to count them; then
+  the question, each way and its consequences, any widened count, the tick and the copies it never reaches, read
+  before the buttons **Cancel** (where focus starts), **Redact this PDF** (outlined in the error colour) and **Make a
+  redacted copy** (the primary). A redacted copy made is opened; this PDF redacted stays open, its marks gone.
+- Nothing to apply says "This PDF has no redactions to apply." and opens no dialog.
 - **What applying does to the content**: the text under a mark is removed from the page's content, not covered;
   the part of a picture under a mark is replaced by the fill in the picture's own pixels; shapes are cut; marks,
   links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
@@ -417,7 +423,7 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 - `Pdf · Added · RedactionMark.<Text|Area|Page|Found>`, `Pdf · Changed · RedactionsApplied`,
   `Pdf · Changed · HiddenInformationRemoved`, `Pdf · Changed · Protection.<Set|Changed|Removed>`. Never a password, a
   pattern, a code or any removed text.
-- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`, `[pdf] redactions-failed why=<none|unreadable|unwritten>`, `[pdf] redaction-verified
+- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`, `[pdf] redactions-failed why=<none|unreadable|unwritten>`, `[pdf] redactions-refused why=<name>`, `[pdf] redactions-copied applied=<n> hidden=<bool>`, `[pdf] redaction-verified
 text-left=<0|n>` (a non-zero count fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`,
   `[pdf] hidden-removed kinds=<n>`, `[pdf] hidden-failed why=<name>`, `[pdf] hidden-refused name=<name>`,
   `[pdf] purged files=<n> versions=<n>`, `[pdf] protection set open=<bool> permissions=<bool>`,

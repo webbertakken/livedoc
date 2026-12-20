@@ -2217,6 +2217,15 @@ export const PDF_HIDDEN_REMOVED = chart(
   { types: ['HiddenInformationRemoved'], rising: 'neutral' },
 );
 
+// redaction-and-protection.md "Applying": Tools > Redact > Apply redactions, as a redacted copy or in place.
+export const PDF_REDACTIONS_APPLIED = chart(
+  'Pdf',
+  'Changed',
+  'PDFs Redacted',
+  'PDF documents whose redactions were applied, as a redacted copy beside them or in place with earlier files purged.',
+  { types: ['RedactionsApplied'], rising: 'neutral' },
+);
+
 // document-tools.md "Changing bookmarks": a PDF's bookmarks added, renamed, retargeted or deleted in Editing.
 export const PDF_BOOKMARKS_ADDED = chart(
   'Pdf',
@@ -2802,6 +2811,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_REDUCED,
     PDF_PROTECTION,
     PDF_HIDDEN_REMOVED,
+    PDF_REDACTIONS_APPLIED,
     PDF_PROPERTIES_CHANGED,
     PDF_INITIAL_VIEW_CHANGED,
     PDF_BOOKMARKS_ADDED,

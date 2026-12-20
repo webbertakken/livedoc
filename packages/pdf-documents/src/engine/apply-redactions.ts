@@ -102,7 +102,7 @@ export async function applyRedactions(
 ): Promise<RedactionsApplied> {
   const pdf = await openWriter(bytes, password);
   if (!pdf) return { ok: false, why: 'unreadable' };
-  const { pages, count } = clearUnderRedactions(pdf);
+  const { pages, count, markIds } = clearUnderRedactions(pdf);
   if (count === 0) return { ok: false, why: 'none' };
   let cleared: Uint8Array;
   try {
@@ -124,5 +124,5 @@ export async function applyRedactions(
     if (now.outside < applied.before.get(at)!.outside) widened += marks;
   }
   if (textLeft > 0) return { ok: false, why: 'text-left', textLeft };
-  return { ok: true, bytes: applied.bytes, applied: count, pages: pages.size, widened };
+  return { ok: true, bytes: applied.bytes, applied: count, pages: pages.size, widened, markIds };
 }

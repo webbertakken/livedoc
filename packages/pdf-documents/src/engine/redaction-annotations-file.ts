@@ -5,6 +5,7 @@
 import { PdfArray, PdfDict, PdfNumber, PdfRef, type PDF, type PdfObject } from '@libpdf/core';
 import { Mark, type Box, type Quad } from '../mark';
 import { PDF_MAX_TREE_DEPTH } from '../limits';
+import { nameOf } from './page-annotations';
 
 /** A page holding a `Redact`: the boxes they cover, and how many there are. */
 export type RedactionPage = { readonly boxes: readonly Box[]; readonly marks: number };
@@ -132,24 +133,34 @@ function widgetLeaves(pdf: PDF, entry: PdfObject, widget: PdfDict): void {
 
 /**
  * Takes off every page of `pdf` what leaves with its redactions, and answers the pages holding a `Redact` with the
- * boxes they cover, and how many `Redact`s there are.
+ * boxes they cover, how many `Redact`s there are, and every mark that leaves the file, a `Redact` too, by its name.
  */
 export function clearUnderRedactions(pdf: PDF): {
   readonly pages: RedactionPages;
   readonly count: number;
+  readonly markIds: readonly string[];
 } {
   const pages = new Map<number, RedactionPage>();
+  const markIds: string[] = [];
   let count = 0;
   pdf.getPages().forEach((page, at) => {
     const list = page.dict.getArray('Annots', (ref) => pdf.getObject(ref));
     if (!list) return;
     const entries = list.toArray();
-    const redacts = entries.map((entry) => dictOf(pdf, entry)).filter((d) => d && isRedact(d));
+    const redactEntries = entries.filter((entry) => {
+      const dict = dictOf(pdf, entry);
+      return dict !== null && isRedact(dict);
+    });
+    const redacts = redactEntries.map((entry) => dictOf(pdf, entry)!);
     if (redacts.length === 0) return;
-    const boxes = redacts.flatMap((dict) => redactBoxes(pdf, dict!));
+    const boxes = redacts.flatMap((dict) => redactBoxes(pdf, dict));
     count += redacts.length;
     pages.set(at, { boxes, marks: redacts.length });
     const gone = leaving(pdf, entries, boxes);
+    for (const entry of [...redactEntries, ...gone]) {
+      const name = nameOf(pdf, entry);
+      if (name) markIds.push(name);
+    }
     if (gone.size === 0) return;
     for (const entry of gone) {
       const dict = dictOf(pdf, entry);
@@ -157,5 +168,5 @@ export function clearUnderRedactions(pdf: PDF): {
     }
     page.dict.set('Annots', new PdfArray(entries.filter((entry) => !gone.has(entry))));
   });
-  return { pages, count };
+  return { pages, count, markIds };
 }

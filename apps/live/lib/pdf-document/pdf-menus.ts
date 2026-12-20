@@ -172,6 +172,8 @@ export const REDACT_MARK = 'redact-mark-for-redaction';
 export const REDACT_MARK_PAGES = 'redact-mark-pages';
 /** Tools > Redact > Find text to redact: words, lists and patterns (redaction-and-protection.md "Finding text"). */
 export const REDACT_FIND = 'redact-find-text-to-redact';
+/** Tools > Redact > Apply redactions: a redacted copy, or this PDF redacted (redaction-and-protection.md "Applying"). */
+export const REDACT_APPLY = 'redact-apply-redactions';
 export const TOOL_TEXT = 'tool-text';
 export const TOOL_CALLOUT = 'tool-callout';
 export const TOOL_DRAWING = 'tool-drawing';
@@ -955,7 +957,10 @@ export const PDF_MENUS: OfficeCatalogue = [
         ...BUILT,
         keywords: ['search and redact', 'patterns', 'email', 'phone numbers'],
       }),
-      item('redact-apply-redactions', 'Apply redactions', 'edit'),
+      item(REDACT_APPLY, 'Apply redactions', 'edit', {
+        ...BUILT,
+        keywords: ['redact', 'redacted copy', 'black out', 'remove for good'],
+      }),
     ]),
     submenu('protect', 'Protect', [
       item(PROTECT_SET_PASSWORDS, 'Set passwords and permissions', 'edit', {

@@ -1524,6 +1524,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone removed the protection of a PDF document with Tools > Protect, rewriting it without passwords.',
   'Pdf|Changed|HiddenInformationRemoved':
     'Someone removed hidden information from a PDF document (Tools > Protect), its earlier files purged.',
+  'Pdf|Changed|RedactionsApplied':
+    'Someone applied the redactions of a PDF document (Tools > Redact), as a redacted copy or in place.',
   'Pdf|Exported|Flattened':
     'Someone downloaded a PDF document as a flattened copy: its marks and fields written into the page content.',
   'Pdf|Undone|': 'Someone took back their last change to a PDF document.',

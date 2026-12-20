@@ -115,6 +115,10 @@ describe('applyRedactions', () => {
     const applied = await applyRedactions(pdfium, await bakedWith(redactablePdf(), LOOKS), null);
     if (!applied.ok) throw new Error(applied.why);
     expect(applied).toMatchObject({ applied: 4, pages: 1, widened: 0 });
+    // The four redactions by their ids, the square under one by its name, the link and widget by their objects.
+    expect(applied.markIds.slice(0, 4)).toEqual(['r0', 'r1', 'r2', 'r3']);
+    expect(applied.markIds).toContain('under');
+    expect(applied.markIds).toHaveLength(9);
     const [one, two] = await pageTextsOf(applied.bytes);
     expect(one).toContain('Alpha');
     expect(one).toContain('Omega');

@@ -31,6 +31,7 @@ export function OfficeDialog({
   title,
   wide = false,
   primary,
+  alternative,
   secondary,
   helpArticle,
   cancelFirst = false,
@@ -43,6 +44,8 @@ export function OfficeDialog({
   wide?: boolean;
   // What the dialog confirms; Cancel comes with it. None: the dialog only shows, and its × closes it.
   primary?: OfficeDialogPrimary;
+  // A second way to confirm, one that cannot be undone, beside the primary and outlined in the error colour.
+  alternative?: OfficeDialogPrimary;
   // An action that changes only the dialog (Reset), at the footer's start.
   secondary?: { label: string; onPress: () => void; disabled?: boolean };
   // The help centre's article on this dialog, its `?` left of Close (docs/specs/018-help/contextual-help-links.md).
@@ -119,6 +122,16 @@ export function OfficeDialog({
             >
               <span className="text-optical-centre">Cancel</span>
             </button>
+            {alternative ? (
+              <button
+                type="button"
+                onClick={alternative.onPress}
+                disabled={alternative.disabled}
+                className={`${PILL} border border-(--office-error) text-(--office-error) hover:bg-(--office-hover) disabled:opacity-40 disabled:hover:bg-transparent max-sm:px-3`}
+              >
+                <span className="text-optical-centre">{alternative.label}</span>
+              </button>
+            ) : null}
             <button
               type="submit"
               disabled={primary.disabled}

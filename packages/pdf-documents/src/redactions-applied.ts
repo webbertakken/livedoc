@@ -16,6 +16,8 @@ export type RedactionsApplied =
       readonly pages: number;
       /** Redactions on a page that lost text outside every mark: they removed more than was marked. */
       readonly widened: number;
+      /** The marks that left the file, each redaction and what lay under it, as the reader names them. */
+      readonly markIds: readonly string[];
     }
   | {
       readonly ok: false;

@@ -37,6 +37,31 @@ describe('OfficeDialog', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
   });
 
+  it('offers a second way to confirm between Cancel and the primary, which Enter never runs', () => {
+    const alternative = vi.fn();
+    const primary = vi.fn();
+    render(
+      <OfficeDialog
+        open
+        onClose={() => {}}
+        title="Apply redactions"
+        primary={{ label: 'Make a redacted copy', onPress: primary }}
+        alternative={{ label: 'Redact this PDF', onPress: alternative }}
+        cancelFirst
+      >
+        <p>For good.</p>
+      </OfficeDialog>,
+    );
+    const names = screen.getAllByRole('button').map((button) => button.textContent);
+    expect(names.slice(-3)).toEqual(['Cancel', 'Redact this PDF', 'Make a redacted copy']);
+    const other = screen.getByRole('button', { name: 'Redact this PDF' });
+    expect(other.getAttribute('type')).toBe('button');
+    expect(other.className).toContain('border-(--office-error)');
+    fireEvent.click(other);
+    expect(alternative).toHaveBeenCalledOnce();
+    expect(primary).not.toHaveBeenCalled();
+  });
+
   it('is 720 px wide when wide', () => {
     render(
       <OfficeDialog open onClose={() => {}} title="Wide" wide>
