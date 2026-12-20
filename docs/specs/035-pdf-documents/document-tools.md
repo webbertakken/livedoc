@@ -230,11 +230,40 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 
 ## Backgrounds
 
-- **Insert > Background**: a colour from the one [colour picker](../004-interface-design/colour-picker.md) or a
-  picture or a PDF page, with opacity, scale, position and the pages it goes on, drawn behind everything.
-- **Update** and **Remove** as above; a file has one background LiveDoc manages at a time, and adding another
-  replaces it, asked first.
+- **Insert > Background ▸ Add…; Update…; Remove**: a colour from the one
+  [colour picker](../004-interface-design/colour-picker.md) or a picture or a PDF page, with opacity, scale, position
+  and the pages it goes on, drawn behind everything.
+- **One background at a time** `(default)`: a document has at most one background LiveDoc manages. Add is offered while
+  none stands; once one does, Update changes it and Remove takes it out, so another is never added over it unasked.
 - A background is not a person's Dark pages: it is in the file, for everyone.
+
+### A background
+
+- **Its source** `(default)`: **Colour**, the one colour picker's, `PDF_BACKGROUND_DEFAULT_COLOUR` until chosen; **A
+  picture**; or **A page of a PDF**, each chosen, kept and named as a watermark's ([A watermark](#a-watermark)). Colour
+  until chosen; offered where the deployment keeps files, as a watermark's are.
+- **A colour fills the page as shown**: its crop box, whatever its turn; scale, position and rotation are not asked of
+  it `(default)`.
+- **A picture or a page** takes a scale, relative to the page or not, as a watermark's, relative at 100% until chosen,
+  so it covers the page as far as its proportions let it; a rotation and a position as a watermark's, None and the
+  middle until chosen `(default)`.
+- **The opacity** `(default)`: a whole percentage from 0 to 100, 100 until chosen.
+- **The pages** are chosen as a header and footer set's `(default)`.
+- **Behind everything** `(default)`: drawn before the page's own content and before every watermark behind it.
+- **The dialog** `(default)`: Source; Colour, or the file's fields with Scale and Relative to the page; Rotation;
+  Opacity; Position; Pages; and the preview beside, its text equal "Background: <colour, or the file's name>". Add and
+  Update are one undo step each, dimmed while a picture or page background has no file; Remove too.
+
+### A background in the file
+
+- **Page content**, as a watermark's: a colour a filled rectangle over the crop box, a picture or a page one form
+  written once, each in marked content `/Artifact` with `/Type /Pagination`, `/Subtype /Background` and
+  `/LiveDocSet`, its id; its opacity the fill opacity `(default)`.
+- **Kept** under `/PieceInfo /LiveDoc /Private /Backgrounds`, its id and settings as JSON text, beside the sets and
+  watermarks, and written as theirs are: a rewrite of every page it stands on `(default)`.
+- **Another program's background** is found by `/Subtype /Background` as its watermarks are, and listed as one more,
+  "Added by another program": Remove takes it out of every page, and Update replaces it with the background made
+  `(default)`. While theirs stands, Add is not offered.
 
 ## Bookmarks
 
@@ -565,42 +594,43 @@ and three presets, each saying what it does and what it will cost before it runs
 
 ## Limits
 
-| Constant                            | Value  | Why                                                                               |
-| ----------------------------------- | ------ | --------------------------------------------------------------------------------- |
-| `PDF_HEADER_MAX_CHARS`              | 500    | `(default)` One header or footer box                                              |
-| `PDF_HEADER_SETS_MAX`               | 20     | `(default)` Header and footer sets in a document                                  |
-| `PDF_HEADER_MIN_SIZE_PT`            | 4      | `(default)` A set's smallest size                                                 |
-| `PDF_HEADER_MAX_SIZE_PT`            | 72     | `(default)` A set's largest size                                                  |
-| `PDF_HEADER_DEFAULT_SIZE_PT`        | 8      | `(default)` A new set's size, Acrobat's own                                       |
-| `PDF_HEADER_MAX_MARGIN_PT`          | 360    | `(default)` A set's largest margin: 5 inches                                      |
-| `PDF_HEADER_DEFAULT_TOP_PT`         | 36     | `(default)` A new set's top margin: half an inch, Acrobat's own                   |
-| `PDF_HEADER_DEFAULT_BOTTOM_PT`      | 36     | `(default)` A new set's bottom margin: half an inch, Acrobat's own                |
-| `PDF_HEADER_DEFAULT_SIDE_PT`        | 72     | `(default)` A new set's left and right margins: an inch, Acrobat's own            |
-| `PDF_HEADER_PREVIEW_MS`             | 300    | `(default)` The pause after a change before the preview is drawn again            |
-| `PDF_ARTIFACT_SECTIONS_MAX`         | 10,000 | `(default)` Another program's artifact sections read from one page                |
-| `PDF_ARTIFACT_PROPERTIES_MAX_DEPTH` | 32     | `(default)` Nesting read in a section's properties                                |
-| `PDF_WATERMARK_MAX_CHARS`           | 500    | `(default)` One watermark's words                                                 |
-| `PDF_WATERMARKS_MAX`                | 20     | `(default)` Watermarks in a document                                              |
-| `PDF_WATERMARK_MIN_SIZE_PT`         | 4      | `(default)` A watermark's smallest size                                           |
-| `PDF_WATERMARK_MAX_SIZE_PT`         | 144    | `(default)` A watermark's largest size: a text box's largest                      |
-| `PDF_WATERMARK_DEFAULT_SIZE_PT`     | 72     | `(default)` A new watermark's size                                                |
-| `PDF_WATERMARK_DEFAULT_OPACITY`     | 50     | `(default)` A new watermark's opacity, in percent: Acrobat's own                  |
-| `PDF_WATERMARK_MAX_OFFSET_PT`       | 1,440  | `(default)` A watermark's offset either way: 20 inches                            |
-| `PDF_WATERMARK_MIN_SCALE`           | 1      | `(default)` A picture or page watermark's smallest scale, in percent              |
-| `PDF_WATERMARK_MAX_SCALE`           | 1,000  | `(default)` Its largest scale, in percent                                         |
-| `PDF_WATERMARK_DEFAULT_SCALE`       | 50     | `(default)` A new one's scale, relative to the page                               |
-| `PDF_WATERMARK_MAX_FITTED_SIZE_PT`  | 720    | `(default)` A text watermark's largest size fitted to the page: 10 inches         |
-| `PDF_WATERMARK_MAX_NAME_CHARS`      | 255    | `(default)` The file's name a picture or page watermark keeps                     |
-| `PDF_MAX_BOOKMARKS`                 | 20,000 | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
-| `PDF_BOOKMARK_MAX_DEPTH`            | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |
-| `PDF_FONTS_MAX`                     | 1,000  | `(default)` Fonts listed under Properties > Fonts                                 |
-| `PDF_ACTIONS_READ_MAX`              | 10,000 | `(default)` Actions read for Properties > Security                                |
-| `PDF_XMP_TREE_NODES_MAX`            | 5,000  | `(default)` Entries shown in Additional metadata's tree                           |
-| `PDF_HEADINGS_MAX`                  | 2,000  | `(default)` Headings listed by Bookmarks from headings                            |
-| `PDF_HEADING_SIZE_RATIO`            | 1.15   | `(default)` How much larger than the body an untagged heading is set              |
-| `PDF_EMBEDDED_FILES_MAX`            | 500    | `(default)` Embedded files listed and added here; a file with more keeps them all |
-| `PDF_CUSTOM_PROPERTIES_MAX`         | 100    | `(default)` Custom properties                                                     |
-| `PDF_COMPARE_MAX_PAGES`             | 2,000  | `(default)` Pages a side in one compare; more asks for a page range               |
+| Constant                            | Value   | Why                                                                               |
+| ----------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `PDF_HEADER_MAX_CHARS`              | 500     | `(default)` One header or footer box                                              |
+| `PDF_HEADER_SETS_MAX`               | 20      | `(default)` Header and footer sets in a document                                  |
+| `PDF_HEADER_MIN_SIZE_PT`            | 4       | `(default)` A set's smallest size                                                 |
+| `PDF_HEADER_MAX_SIZE_PT`            | 72      | `(default)` A set's largest size                                                  |
+| `PDF_HEADER_DEFAULT_SIZE_PT`        | 8       | `(default)` A new set's size, Acrobat's own                                       |
+| `PDF_HEADER_MAX_MARGIN_PT`          | 360     | `(default)` A set's largest margin: 5 inches                                      |
+| `PDF_HEADER_DEFAULT_TOP_PT`         | 36      | `(default)` A new set's top margin: half an inch, Acrobat's own                   |
+| `PDF_HEADER_DEFAULT_BOTTOM_PT`      | 36      | `(default)` A new set's bottom margin: half an inch, Acrobat's own                |
+| `PDF_HEADER_DEFAULT_SIDE_PT`        | 72      | `(default)` A new set's left and right margins: an inch, Acrobat's own            |
+| `PDF_HEADER_PREVIEW_MS`             | 300     | `(default)` The pause after a change before the preview is drawn again            |
+| `PDF_ARTIFACT_SECTIONS_MAX`         | 10,000  | `(default)` Another program's artifact sections read from one page                |
+| `PDF_ARTIFACT_PROPERTIES_MAX_DEPTH` | 32      | `(default)` Nesting read in a section's properties                                |
+| `PDF_WATERMARK_MAX_CHARS`           | 500     | `(default)` One watermark's words                                                 |
+| `PDF_WATERMARKS_MAX`                | 20      | `(default)` Watermarks in a document                                              |
+| `PDF_WATERMARK_MIN_SIZE_PT`         | 4       | `(default)` A watermark's smallest size                                           |
+| `PDF_WATERMARK_MAX_SIZE_PT`         | 144     | `(default)` A watermark's largest size: a text box's largest                      |
+| `PDF_WATERMARK_DEFAULT_SIZE_PT`     | 72      | `(default)` A new watermark's size                                                |
+| `PDF_WATERMARK_DEFAULT_OPACITY`     | 50      | `(default)` A new watermark's opacity, in percent: Acrobat's own                  |
+| `PDF_WATERMARK_MAX_OFFSET_PT`       | 1,440   | `(default)` A watermark's offset either way: 20 inches                            |
+| `PDF_WATERMARK_MIN_SCALE`           | 1       | `(default)` A picture or page watermark's smallest scale, in percent              |
+| `PDF_WATERMARK_MAX_SCALE`           | 1,000   | `(default)` Its largest scale, in percent                                         |
+| `PDF_WATERMARK_DEFAULT_SCALE`       | 50      | `(default)` A new one's scale, relative to the page                               |
+| `PDF_BACKGROUND_DEFAULT_COLOUR`     | #f2f2f2 | `(default)` A new background's colour: a light grey that shows on white paper     |
+| `PDF_WATERMARK_MAX_FITTED_SIZE_PT`  | 720     | `(default)` A text watermark's largest size fitted to the page: 10 inches         |
+| `PDF_WATERMARK_MAX_NAME_CHARS`      | 255     | `(default)` The file's name a picture or page watermark keeps                     |
+| `PDF_MAX_BOOKMARKS`                 | 20,000  | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
+| `PDF_BOOKMARK_MAX_DEPTH`            | 32      | `(default)` Nesting made here; deeper ones a file brings are shown                |
+| `PDF_FONTS_MAX`                     | 1,000   | `(default)` Fonts listed under Properties > Fonts                                 |
+| `PDF_ACTIONS_READ_MAX`              | 10,000  | `(default)` Actions read for Properties > Security                                |
+| `PDF_XMP_TREE_NODES_MAX`            | 5,000   | `(default)` Entries shown in Additional metadata's tree                           |
+| `PDF_HEADINGS_MAX`                  | 2,000   | `(default)` Headings listed by Bookmarks from headings                            |
+| `PDF_HEADING_SIZE_RATIO`            | 1.15    | `(default)` How much larger than the body an untagged heading is set              |
+| `PDF_EMBEDDED_FILES_MAX`            | 500     | `(default)` Embedded files listed and added here; a file with more keeps them all |
+| `PDF_CUSTOM_PROPERTIES_MAX`         | 100     | `(default)` Custom properties                                                     |
+| `PDF_COMPARE_MAX_PAGES`             | 2,000   | `(default)` Pages a side in one compare; more asks for a page range               |
 
 ## Share roles
 
@@ -622,19 +652,22 @@ and three presets, each saying what it does and what it will cost before it runs
 ## Telemetry and observability
 
 - `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the same>`,
-  `Pdf · Changed · <HeaderFooter|Watermark|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
+  `Pdf · Changed · <HeaderFooter|Watermark|Background|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
-  `[pdf] artifacts-found headers=<n> watermarks=<n> pages=<n> ms=<n>`, `[pdf] artifacts-failed`,
+  `[pdf] artifacts-found headers=<n> watermarks=<n> backgrounds=<n> pages=<n> ms=<n>`, `[pdf] artifacts-failed`,
   `[pdf] artifacts-unmatched page=<n> sections=<n> drawn=<n>`,
   `[pdf] header-footer op=<added|updated|removed> sets=<n>`,
   `[pdf] watermark op=<added|updated|removed> count=<n>`, `[pdf] watermark-refused reason=<refusal>`,
+  `[pdf] background op=<added|updated|removed> count=<n>`, `[pdf] background-refused reason=<refusal>`,
+  `[pdf] backgrounds-read count=<n> unreadable=<n>`, `[pdf] backgrounds-read-failed`,
+  `[pdf] backgrounds-written count=<n> pages=<n> removed=<n>`,
   `[pdf] watermarks-read count=<n> unreadable=<n>`, `[pdf] watermark-sources-missing count=<n>`,
   `[pdf] watermark-source-refused reason=<unreadable|no-page>`, `[pdf] watermark-file reason=<refusal>`, `[pdf] watermarks-read-failed`, `[pdf] watermarks-written count=<n> pages=<n> removed=<n> layered=<n>`, `[pdf] header-footer-refused reason=<refusal>`,
   `[pdf] headers-read sets=<n> unreadable=<n>`, `[pdf] headers-read-failed`, `[pdf] headers-written sets=<n> pages=<n> removed=<n>`,
-  `[pdf] header-footers-shown sets=<n> watermarks=<n> hidden=<n>`, `[pdf] header-footer-preview-failed`,
+  `[pdf] header-footers-shown sets=<n> watermarks=<n> backgrounds=<n> hidden=<n>`, `[pdf] header-footer-preview-failed`,
   `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts|size|xmp>`,
   `[pdf] xmp-read state=<none|read|unreadable> nodes=<n> cut=<bool> ms=<n>`,
   `[pdf] security-read actions=<n> scripts=<n> ms=<n>`, `[pdf] size-read bytes=<n> other=<n> ms=<n>`, `[pdf] fonts-read count=<n> cut=<bool> ms=<n>`,

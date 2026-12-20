@@ -281,9 +281,9 @@ export class PdfReader {
    * another program's of the kinds hidden. Laid out as each page is drawn.
    */
   showHeaderFooters(asked: PaginationAsked): void {
-    const { sets, watermarks, hidden, othersHidden } = asked;
+    const { sets, watermarks, backgrounds, hidden, othersHidden } = asked;
     this.file.headerFooters =
-      sets.length + watermarks.length + hidden.size + othersHidden.size > 0
+      sets.length + watermarks.length + backgrounds.length + hidden.size + othersHidden.size > 0
         ? this.#headerFooters(asked)
         : null;
     this.file.headerFooterHeld.clear();
@@ -327,6 +327,7 @@ export class PdfReader {
       othersHidden: new Set(),
       others: new Map(),
       sources: new Map(),
+      backgrounds: [],
     };
     return headerFooterFacesWanted(this.file, this.#headerFooters(asked), this.faces);
   }

@@ -39,7 +39,7 @@ function readyOf(file: ReadonlyMap<string, WatermarkSet> = new Map(), otherPages
   const doc = PdfLiveChanges.load();
   const engine = {
     watermarks: vi.fn(async () => ({ sets: file, unreadable: 0 })),
-    artifactsFound: vi.fn(async () => ({ headers: 0, watermarks: otherPages })),
+    artifactsFound: vi.fn(async () => ({ headers: 0, watermarks: otherPages, backgrounds: 0 })),
     showWatermarks: vi.fn(async () => {}),
   };
   const ready = {

@@ -40,6 +40,7 @@ import { writeInitialView, type InitialViewWritten } from './initial-view-file';
 import { writeBookmarks, type BookmarksWritten } from './bookmarks-file';
 import { writeHeaderFooters, type HeaderFootersWritten } from './header-footers-file';
 import type { ShownWatermark } from '../watermark';
+import type { ShownBackground } from '../background';
 import type { ShownHeaderFooter } from '../header-footer';
 import type { BookmarkEntry, BookmarkId } from '../bookmarks';
 import type { PlaceEntry, PlaceId } from '../named-place';
@@ -74,6 +75,8 @@ export type BakeChanges = {
   readonly headerFooters?: readonly ShownHeaderFooter[];
   /** The watermarks standing, kept beside the sets (document-tools.md "A watermark in the file"), given with them. */
   readonly watermarks?: readonly ShownWatermark[];
+  /** The backgrounds standing, kept with the sets (document-tools.md "A background in the file"). */
+  readonly backgrounds?: readonly ShownBackground[];
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
   readonly names?: ReadonlyMap<number, PageName>;
   /** Each picture the marks and field values name, by key: a custom stamp's, a picture field's. */
@@ -454,7 +457,7 @@ export async function bakeChanges(
   let bookmarksWritten: BookmarksWritten | null = null;
   // document-tools.md "In the file": the pages' artifacts named and the sets kept, written whole with the pages.
   const headerFootersWritten = changes.headerFooters
-    ? writeHeaderFooters(first, changes.headerFooters, changes.watermarks)
+    ? writeHeaderFooters(first, changes.headerFooters, changes.watermarks, changes.backgrounds)
     : null;
   if (rewrites) {
     anchorsLost += turn(pagesOf(first, own), changes.turns);

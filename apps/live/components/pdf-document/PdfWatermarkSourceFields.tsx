@@ -9,7 +9,7 @@ import { PANEL_CHECK, PANEL_CHECK_ROW } from '@/components/text-document/TextDoc
 import { PdfInsertFromPdfCopy } from '@/lib/pdf-document/pdf-insert-from-pdf';
 import { PAGE_PICTURE_ACCEPT } from '@/lib/pdf-document/pdf-page-picture';
 import { PdfPageReplaceCopy } from '@/lib/pdf-document/pdf-page-replace';
-import { PdfWatermarkCopy, type PdfWatermarkForm } from '@/lib/pdf-document/pdf-watermark';
+import { PdfWatermarkCopy, type PdfSheetSourceForm } from '@/lib/pdf-document/pdf-watermark';
 import type { PdfWatermarkSourcePicker } from '@/lib/pdf-document/usePdfWatermarkSource';
 import { COMBINE_FIELD, COMBINE_WORD_BUTTON } from './PdfCombineFilesDialogs';
 import { PdfFileLockRow } from './PdfFileLockRow';
@@ -22,9 +22,9 @@ export function PdfWatermarkSourceFields({
   picker,
   onChange,
 }: {
-  form: PdfWatermarkForm;
+  form: PdfSheetSourceForm;
   picker: PdfWatermarkSourcePicker;
-  onChange: (patch: Partial<PdfWatermarkForm>) => void;
+  onChange: (patch: Partial<Omit<PdfSheetSourceForm, 'source'>>) => void;
 }) {
   const id = useId();
   const page = form.source === 'page';

@@ -51,6 +51,9 @@ import {
   INSERT_WATERMARK_ADD,
   INSERT_WATERMARK_REMOVE,
   INSERT_WATERMARK_UPDATE,
+  INSERT_BACKGROUND_ADD,
+  INSERT_BACKGROUND_REMOVE,
+  INSERT_BACKGROUND_UPDATE,
   PAGES_EXTRACT,
   PAGES_SPLIT,
   COMBINE_FILES,
@@ -345,6 +348,10 @@ describe("a PDF document's menus and toolbar", () => {
     INSERT_WATERMARK_ADD,
     INSERT_WATERMARK_UPDATE,
     INSERT_WATERMARK_REMOVE,
+    // usePdfBackgrounds.ts: Insert > Background (document-tools.md "Backgrounds").
+    INSERT_BACKGROUND_ADD,
+    INSERT_BACKGROUND_UPDATE,
+    INSERT_BACKGROUND_REMOVE,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").

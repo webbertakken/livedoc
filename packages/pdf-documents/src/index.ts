@@ -484,6 +484,18 @@ export {
   type WatermarksRead,
 } from './watermark';
 export {
+  BACKGROUND_OTHERS,
+  Background,
+  type BackgroundColour,
+  type BackgroundEntry,
+  type BackgroundId,
+  type BackgroundPlacing,
+  type BackgroundSet,
+  type BackgroundSource,
+  type BackgroundsRead,
+  type ShownBackground,
+} from './background';
+export {
   HEADER_DATE_FORMATS,
   HEADER_FOOTER_BOXES,
   HEADER_FOOTER_TOKENS,

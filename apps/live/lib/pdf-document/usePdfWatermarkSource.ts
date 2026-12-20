@@ -23,7 +23,7 @@ import {
   type InsertFile,
 } from './pdf-insert-from-pdf';
 import { keepPagePicture, PAGE_PICTURE_COPY, sendPagePicture } from './pdf-page-picture';
-import { watermarkNameOf, type PdfWatermarkForm } from './pdf-watermark';
+import { watermarkNameOf, type PdfSheetSourceForm } from './pdf-watermark';
 
 export type PdfWatermarkSourcePicker = {
   /** Whether a file is being read or kept. */
@@ -40,7 +40,7 @@ export type PdfWatermarkSourcePicker = {
   readonly unlock: (password: string) => Promise<void>;
 };
 
-export function usePdfWatermarkSource({
+export function usePdfWatermarkSource<F extends PdfSheetSourceForm>({
   engine,
   send,
   open,
@@ -53,7 +53,7 @@ export function usePdfWatermarkSource({
   send: FieldPictureSend | null;
   // Whether the dialog's fields are open: closing them lets go of what is being read.
   open: boolean;
-  amend: (patch: (form: PdfWatermarkForm) => PdfWatermarkForm) => void;
+  amend: (patch: (form: F) => F) => void;
   // Told each file kept, by its key: the document serves a blob only once a change names it.
   onKept: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) => void;
   // How a picture is read and drawn smaller; the browser's where none is given.

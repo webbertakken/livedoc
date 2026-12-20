@@ -9,6 +9,7 @@ import { Mark } from './mark';
 import { PageContent } from './page-content';
 import { PdfThreads } from './threads';
 import { Watermark } from './watermark';
+import { Background } from './background';
 
 export type PdfDigest = {
   readonly characters: number;
@@ -23,7 +24,7 @@ export type PdfDigest = {
   /**
    * The blobs its marks, field values, objects, pages and watermarks name (a custom stamp's picture, a Pinned file's
    * file, a picture field's picture, a picture added or drawn in another's place, the PDF an inserted page comes from,
-   * the PDF or picture a replaced page takes, a watermark's picture or PDF), each once, in order: what the tab holds
+   * the PDF or picture a replaced page takes, a watermark's or background's picture or PDF), each once, in order: what the tab holds
    * of the blob store besides its stored file (blob-store.md "Holds and retention").
    */
   readonly blobKeys: readonly BlobKey[];
@@ -65,6 +66,10 @@ export function pdfDigest(doc: Y.Doc): PdfDigest {
         ...[...PdfLiveChanges.pageContents(doc).values()].map(PageContent.key),
         ...[...PdfLiveChanges.watermarks(doc).values()].flatMap((entry) => {
           const key = 'removed' in entry ? null : Watermark.blobOf(entry);
+          return key ? [key] : [];
+        }),
+        ...[...PdfLiveChanges.backgrounds(doc).values()].flatMap((entry) => {
+          const key = 'removed' in entry ? null : Background.blobOf(entry);
           return key ? [key] : [];
         }),
       ]),

@@ -93,10 +93,12 @@ export function readPageArtifacts(
 export function artifactsFound(artifacts: PageArtifacts): ArtifactsFound {
   let headers = 0;
   let watermarks = 0;
+  let backgrounds = 0;
   for (const sections of artifacts.values()) {
     const kinds = new Set(sections.map(artifactKindOf));
     if (kinds.has('header')) headers += 1;
     if (kinds.has('watermark')) watermarks += 1;
+    if (kinds.has('background')) backgrounds += 1;
   }
-  return { headers, watermarks };
+  return { headers, watermarks, backgrounds };
 }

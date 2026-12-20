@@ -39,6 +39,7 @@ import { Bookmarks, type BookmarkEntry, type BookmarkId } from './bookmarks';
 import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-view';
 import { HeaderFooter, type HeaderFooterId, type HeaderFooterSet } from './header-footer';
 import { Watermark, type WatermarkId, type WatermarkSet } from './watermark';
+import { Background, type BackgroundId, type BackgroundSet } from './background';
 
 /** The roots a change reaches; the others join as what they hold is built. */
 export type PdfChangeRoot =
@@ -673,6 +674,18 @@ export const PdfChange = {
     ofFile
       ? { root: 'document', id: Watermark.keyOf(id), put: { removed: true } }
       : { root: 'document', id: Watermark.keyOf(id), remove: true },
+
+  /** A background added, or updated (document-tools.md "A background"): put whole under its id. */
+  background: (id: BackgroundId, set: BackgroundSet): PdfChange => ({
+    root: 'document',
+    id: Background.keyOf(id),
+    put: { ...set, offset: [...set.offset], pages: { ...set.pages } },
+  }),
+  /** A background taken out, as a watermark is. */
+  removeBackground: (id: BackgroundId, ofFile: boolean): PdfChange =>
+    ofFile
+      ? { root: 'document', id: Background.keyOf(id), put: { removed: true } }
+      : { root: 'document', id: Background.keyOf(id), remove: true },
 
   /** A text box grouped by hand (editing-text.md "Split and Join"), put whole under its page and first fragment. */
   groupTextBox: (page: PageName, lines: readonly (readonly number[])[]): PdfChange => {

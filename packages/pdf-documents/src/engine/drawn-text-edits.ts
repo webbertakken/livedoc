@@ -59,9 +59,9 @@ export type HeldTextEdit = {
   readonly only?: 'screen' | 'print';
 };
 
-/** A header's, a footer's or a watermark's marked content: an `/Artifact` of pagination, naming its set. */
+/** A header's, a footer's, a watermark's or a background's marked content: an `/Artifact` of pagination, naming its set. */
 export type HeldArtifact = {
-  readonly subtype: 'Header' | 'Footer' | 'Watermark';
+  readonly subtype: 'Header' | 'Footer' | 'Watermark' | 'Background';
   readonly set: string;
 };
 
