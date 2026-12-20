@@ -480,3 +480,19 @@ export {
   type HeadingsSource,
   type SizedBlock,
 } from './bookmark-headings';
+export {
+  ACTIONS_WANTED,
+  FileSecurity,
+  type ActionWanted,
+  type FileEncryption,
+  type PdfSecurityRead,
+} from './file-security';
+export {
+  FileFonts,
+  type FileFont,
+  type FontDescribed,
+  type FontEmbedding,
+  type FontKind,
+  type PdfFontsRead,
+} from './file-fonts';
+export { FileSize, SIZE_PARTS_CLAIMED, type PdfSizeRead, type SizePart } from './file-size';

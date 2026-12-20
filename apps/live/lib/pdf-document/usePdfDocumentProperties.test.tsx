@@ -235,3 +235,37 @@ describe('usePdfDocumentProperties', () => {
     expect(result.current.actions).toEqual({});
   });
 });
+
+describe('Security and Fonts as their tabs ask', () => {
+  it('reads Security with the file’s permissions and how many signatures, and Fonts as read', async () => {
+    const doc = PdfLiveChanges.load();
+    const permissions = {
+      print: false,
+      printSharp: false,
+      changeContent: true,
+      copy: true,
+      mark: true,
+      fill: true,
+      organise: true,
+    };
+    const fonts = { fonts: [], cut: false };
+    const ready = {
+      binding: { doc },
+      pages: [],
+      permissions,
+      engine: {
+        documentSecurity: async () => ({
+          encryption: null,
+          wanted: new Map(),
+          scripts: 0,
+          cut: false,
+        }),
+        signatures: async () => [{}, {}],
+        documentFonts: async () => fonts,
+      },
+    } as never;
+    const { result } = opened(ready);
+    expect(await result.current.readSecurity()).toMatchObject({ permissions, signatures: 2 });
+    expect(await result.current.readFonts()).toBe(fonts);
+  });
+});

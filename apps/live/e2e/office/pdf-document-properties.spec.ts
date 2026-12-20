@@ -1,4 +1,4 @@
-import { propertiesOf, textPdf } from '@livedoc/pdf-documents/testing';
+import { propertiesOf, textPdf, wantingPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -35,6 +35,17 @@ test('File > Properties shows the file, and an Editor’s changes leave in the f
   );
   await expect(dialog.getByText('215.9 × 279.4 mm (Letter)')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Apply' })).toHaveCount(0);
+  // "Fonts": read as its tab is chosen; the file's one font, not embedded.
+  await dialog.getByRole('tab', { name: 'Fonts' }).click();
+  await expect(
+    dialog.getByRole('tabpanel', { name: 'Fonts' }).getByRole('row', { name: /Helvetica/ }),
+  ).toContainText('Not embedded');
+  // "Size": the file's bytes by part; Page content holds the two pages.
+  await dialog.getByRole('tab', { name: 'Size' }).click();
+  await expect(
+    dialog.getByRole('tabpanel', { name: 'Size' }).getByRole('row', { name: /Page content/ }),
+  ).toContainText('%');
+  await dialog.getByRole('tab', { name: 'Description' }).click();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 
@@ -70,5 +81,40 @@ test('File > Properties shows the file, and an Editor’s changes leave in the f
   await (await officeMenuItem(page, ['File', 'Properties'])).click();
   await expect(title).toHaveValue(before);
   await expect(dialog.getByText('No custom properties.')).toBeVisible();
+  expectNoPageErrors(pageErrors);
+});
+
+// Properties > Security ("Security"): everyone reads what a file wanted that LiveDoc never performs, each kind with how
+// many times, and how many scripts it carries; none of it run.
+test('File > Properties > Security lists what a file wanted, none of it run', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Wanting.pdf', wantingPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await (await officeMenuItem(page, ['File', 'Properties'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Properties' });
+  await dialog.getByRole('tab', { name: 'Security' }).click();
+  const security = dialog.getByRole('tabpanel', { name: 'Security' });
+  await expect(security).toContainText('3 scripts, none run.');
+  await expect(security.getByRole('listitem')).toHaveText([
+    'This file wanted to start a program (once)',
+    'This file wanted to send form data (once)',
+    'This file wanted to run a script (3 times)',
+    'This file wanted to play media (once)',
+    'This file wanted to change which layers show (once)',
+    'This file wanted to show or hide fields (once)',
+    'This file wanted to run a reader’s command (once)',
+  ]);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-properties-security.png'),
+    animations: 'disabled',
+  });
   expectNoPageErrors(pageErrors);
 });

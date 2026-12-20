@@ -24,6 +24,9 @@ import type {
   LaterChanges,
   SignatureCheck,
   HeadingsRead,
+  PdfFontsRead,
+  PdfSecurityRead,
+  PdfSizeRead,
   Outline,
   PlacesRead,
   PageBitmap,
@@ -132,6 +135,9 @@ const STOPPED = {
   repaired: false,
   pageLabels: null,
   documentProperties: null,
+  documentSecurity: null,
+  documentFonts: null,
+  documentSize: null,
   bake: { ok: false, refusal: 'unreadable' } satisfies BakeResult,
   cutPages: null,
   keepPages: null,
@@ -282,6 +288,9 @@ export function pdfEngineClient(
     pageLabels: () => ask<readonly PageLabelPlace[] | null>({ method: 'pageLabels', args: [] }),
     documentProperties: () =>
       ask<PdfPropertiesRead | null>({ method: 'documentProperties', args: [] }),
+    documentSecurity: () => ask<PdfSecurityRead | null>({ method: 'documentSecurity', args: [] }),
+    documentFonts: () => ask<PdfFontsRead | null>({ method: 'documentFonts', args: [] }),
+    documentSize: () => ask<PdfSizeRead | null>({ method: 'documentSize', args: [] }),
     bake: (liveChanges, pictures) =>
       ask<BakeResult>({ method: 'bake', args: pictures ? [liveChanges, pictures] : [liveChanges] }),
     cutPages: (bytes, indexes) =>

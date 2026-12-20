@@ -23,6 +23,9 @@ import type { PageName } from './page-name';
 import type { PageLabelPlace } from './page-labels';
 import type { PropertiesRead } from './document-properties';
 import type { HeadingsRead } from './bookmark-headings';
+import type { PdfFontsRead } from './file-fonts';
+import type { PdfSizeRead } from './file-size';
+import type { PdfSecurityRead } from './file-security';
 import type { BookmarkId, BookmarkLook } from './bookmarks';
 import type { InsertedPage } from './page-order';
 import type { PageContent } from './page-content';
@@ -637,6 +640,12 @@ export type PdfEngine = {
   pageLabels(): Promise<readonly PageLabelPlace[] | null>;
   /** The stored file's properties as Properties shows them (document-tools.md "Description"); null where unread. */
   documentProperties(): Promise<PdfPropertiesRead | null>;
+  /** Properties > Security: the file's encryption and what it wanted (document-tools.md "Security"); null unread. */
+  documentSecurity(): Promise<PdfSecurityRead | null>;
+  /** Properties > Fonts: every font the pages use (document-tools.md "Fonts"); null where it cannot be read. */
+  documentFonts(): Promise<PdfFontsRead | null>;
+  /** Properties > Size: what takes the stored file's bytes (document-tools.md "Size"); null where it cannot be read. */
+  documentSize(): Promise<PdfSizeRead | null>;
   /**
    * The open stored file with the live changes (one Yjs update) written in; `pictures` the bytes of each picture its
    * marks name, by key (a custom stamp's, custom-stamps.md "Placing one"): one missing refuses the bake by name.

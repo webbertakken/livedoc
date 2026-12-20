@@ -1,6 +1,7 @@
 # Document tools
 
-**Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description), and
+**Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description), [Security](#security),
+[Fonts](#fonts) and [Size](#size), and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
@@ -200,6 +201,55 @@ File > Properties, a dialog with four tabs, readable by everyone who reads the d
   is, and logs `[pdf] xmp-unwritable` `(default)`. The dates and the producer are never changed by it.
 - On a certified file, Apply is refused as a change to its pages is ([Signing](signing.md#certified-files)).
 
+### Tabs
+
+- The dialog's tabs `(default)`: Description, Security, Fonts and Size, in that order, Description chosen as it
+  opens. Apply, an Editor's, applies Description whichever tab is chosen.
+- Security, Fonts and Size are read when their tab is first chosen, each saying "Reading…" meanwhile, and "This
+  couldn't be read." with `[pdf] properties-failed part=<security|fonts|size>` where it cannot be.
+
+### Security
+
+Read only, for everyone who reads the document `(default)`:
+
+- **Protection**: "None", "A password to open it", "A password to change its permissions", or both, as the file is
+  encrypted; and its encryption, as "AES 256-bit", "AES 128-bit" or "RC4 128-bit" (or "RC4 40-bit").
+- **What its permissions ask**, a line each: Printing (Allowed, Low resolution only, Not allowed), Changing pages,
+  Copying text and pictures, Marks and comments, Filling fields and signing, Organising pages (Allowed or Not allowed);
+  under them "LiveDoc keeps to what it asks." where any is not allowed.
+- **Signatures**: how many the file holds ("2 signatures. The Signatures panel checks them."), or None.
+- **Scripts**: how many scripts the file carries, anywhere ("3 scripts, none run."), or None.
+- **What the file wanted**: one line for each kind of action the file holds and LiveDoc never performs
+  ([Security](security.md#links-and-actions)), with how many, as "This file wanted to start a program (2 times)":
+  start a program, send form data, import form data, run a script, play media, change which layers show, show or
+  hide fields, run a reader's command, and do something else. Found on opening the document, on a page, in a mark or
+  a link, in a field and in a bookmark, each action's next ones too; none found says "Nothing.".
+- **Limits**: at most `PDF_ACTIONS_READ_MAX` actions are read; past it the count reads "at least".
+
+### Size
+
+Read only, for everyone who reads the document `(default)`:
+
+- **What takes the stored file's bytes**, a row a part, largest first, each with its size (as the title row's pill
+  gives sizes) and its share of the file ("42%"), a part of none left out: Pictures, Fonts, Page content (the pages,
+  their drawing and its forms), Marks (and their drawings), Fields (and theirs), Embedded files, Structure (the tags),
+  and Other (bookmarks, metadata, and what the file's own layout takes), Other being what is left of the file.
+- **Counted** from the file's catalogue: each object once, in the first part to reach it, in that order but Pictures
+  and Fonts first: a stream by the bytes it stores, anything else by the bytes it takes written out, so a part reads
+  near, not exact; a walk that does not reach an object leaves its bytes to Other.
+- It says what the bytes are, and changes nothing; [Reducing file size](#reducing-file-size) acts on it.
+
+### Fonts
+
+Read only, for everyone who reads the document `(default)`:
+
+- **The list**: every font the pages use, each once, by name (the subset's tag taken off, "Arial-BoldMT"), with its
+  type (Type 1, TrueType, OpenType, Type 3, CID Type 0, CID TrueType), whether it is embedded (Embedded, Embedded
+  subset, Not embedded), and its encoding (its name, "Custom" where the file gives its own, "Built-in" where none);
+  sorted by name; a page's forms and its marks' drawings are read too.
+- A font not embedded reads "Not embedded: shown with a font like it." `(default)`.
+- None says "This PDF uses no fonts."; at most `PDF_FONTS_MAX` are listed, and the tab says so past it.
+
 ## Flattening
 
 **Tools > Flatten** writes marks, fields or both into the page content, so they are no longer marks or fields:
@@ -277,6 +327,8 @@ and three presets, each saying what it does and what it will cost before it runs
 | `PDF_HEADER_MAX_CHARS`      | 500    | `(default)` One header or footer box                                              |
 | `PDF_MAX_BOOKMARKS`         | 20,000 | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
 | `PDF_BOOKMARK_MAX_DEPTH`    | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |
+| `PDF_FONTS_MAX`             | 1,000  | `(default)` Fonts listed under Properties > Fonts                                 |
+| `PDF_ACTIONS_READ_MAX`      | 10,000 | `(default)` Actions read for Properties > Security                                |
 | `PDF_HEADINGS_MAX`          | 2,000  | `(default)` Headings listed by Bookmarks from headings                            |
 | `PDF_HEADING_SIZE_RATIO`    | 1.15   | `(default)` How much larger than the body an untagged heading is set              |
 | `PDF_EMBEDDED_FILES_MAX`    | 500    | `(default)` Embedded files listed and added here; a file with more keeps them all |
@@ -309,7 +361,8 @@ and three presets, each saying what it does and what it will cost before it runs
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n>`,
-  `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`,
+  `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts|size>`,
+  `[pdf] security-read actions=<n> scripts=<n> ms=<n>`, `[pdf] size-read bytes=<n> other=<n> ms=<n>`, `[pdf] fonts-read count=<n> cut=<bool> ms=<n>`,
   `[pdf] properties-set count=<n>`, `[pdf] properties-refused reason=<refusal>`,
   `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`,
   `[pdf] bookmark-changed op=<added|renamed|retargeted|moved|look|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,

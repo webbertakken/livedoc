@@ -1610,3 +1610,26 @@ export function headingsPdf(): Uint8Array<ArrayBuffer> {
     stream('', pageTwo),
   ]);
 }
+
+/**
+ * One page holding an action of every kind LiveDoc never performs, and some it follows (security.md "Links and
+ * actions"): a script on opening; two scripts in the document's name tree; a page that runs a reader's print command
+ * as it opens; a link that starts a program; a field that sends its data, then hides a field, then sends again (the
+ * same action, a loop); a bookmark that sets a layer's state and one that goes to the page; a link that plays media.
+ */
+export function wantingPdf(): Uint8Array<ArrayBuffer> {
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /OpenAction << /S /JavaScript /JS (app.alert\\(1\\)) >> /Names << /JavaScript 4 0 R >> /AcroForm << /Fields [6 0 R] >> /Outlines 9 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /AA << /O << /S /Named /N /Print >> >> /Annots [5 0 R 6 0 R 12 0 R] >>',
+    '<< /Names [(one) << /S /JavaScript /JS (1) >> (two) << /S /JavaScript /JS (2) >>] >>',
+    '<< /Type /Annot /Subtype /Link /Rect [72 700 172 720] /A << /S /Launch /F (calc.exe) >> >>',
+    '<< /Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /T (send) /Rect [72 600 172 620] /P 3 0 R /A 7 0 R >>',
+    '<< /S /SubmitForm /F (https://example.com/send) /Next 8 0 R >>',
+    '<< /S /Hide /T (send) /Next 7 0 R >>',
+    '<< /Type /Outlines /First 10 0 R /Last 11 0 R /Count 2 >>',
+    '<< /Title (Layers) /Parent 9 0 R /Next 11 0 R /A << /S /SetOCGState /State [/OFF] >> >>',
+    '<< /Title (Top) /Parent 9 0 R /Prev 10 0 R /A << /S /GoTo /D [3 0 R /Fit] >> >>',
+    '<< /Type /Annot /Subtype /Link /Rect [72 500 172 520] /A << /S /Rendition /OP 0 >> >>',
+  ]);
+}
