@@ -38,6 +38,7 @@ import { combinePdfs } from './combine-pdfs';
 import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
+import { compareTexts } from '../compare-texts';
 import { picturesToRewrite, targetsOf, type JpegEncode } from './reduce-pictures';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
@@ -918,6 +919,16 @@ export function pdfEngineOver(
           : '[pdf] flatten-failed',
       );
       return flattened;
+    },
+    compareTexts: async (left, right) => {
+      const started = Date.now();
+      const compared = compareTexts(left, right);
+      log(
+        compared.ok
+          ? `[pdf] compare pages=${Math.max(left.length, right.length)} differences=${compared.differences.length} ms=${Date.now() - started}`
+          : `[pdf] compare-too-different matched=${compared.matched} pages=${compared.pages}`,
+      );
+      return compared;
     },
     reduceSize: async (bytes, settings) => {
       const started = Date.now();
