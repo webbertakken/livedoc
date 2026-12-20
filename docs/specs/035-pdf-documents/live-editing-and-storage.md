@@ -107,6 +107,11 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   taken out is `{ removed: true }`, and so is the entry `headerFooter:*`, every header and footer another program
   added taken out ([Document tools](document-tools.md#another-programs-headers-and-footers)). An entry with words past `PDF_HEADER_MAX_CHARS`, no box with words, a look or margin
   outside its limits, or malformed is read as none.
+- **A watermark** is the `document` root's entry `watermark:<id>`, as a header and footer set's is
+  ([Document tools](document-tools.md#a-watermark)) `(default)`: `text`; `font`, `size` and `colour`; `turn`, whole
+  degrees; `opacity`, a whole percentage; `offset`, `[right, up]` in points; `behind` (`true`, else absent);
+  `pages` as a set's; and `added`. One of the stored file taken out is `{ removed: true }`, and so is
+  `watermark:*`, every watermark another program added taken out. An entry outside its limits is read as none.
 - **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object
   number or one added by a fresh id ([Document tools](document-tools.md#changing-bookmarks)) `(default)`.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or

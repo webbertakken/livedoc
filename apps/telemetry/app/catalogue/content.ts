@@ -2217,6 +2217,31 @@ export const PDF_HEADER_FOOTERS_REMOVED = chart(
   { types: ['HeaderFooter'], rising: 'neutral' },
 );
 
+// document-tools.md "A watermark": a watermark added, updated or removed, in Editing.
+export const PDF_WATERMARKS = chart(
+  'Pdf',
+  'Added',
+  'PDF Watermarks Added',
+  'A watermark added to a PDF document with Insert > Watermark, in Editing.',
+  { types: ['Watermark'], rising: 'good' },
+);
+
+export const PDF_WATERMARKS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Watermarks Updated',
+  'A watermark of a PDF document updated with Insert > Watermark > Update, in Editing.',
+  { types: ['Watermark'], rising: 'neutral' },
+);
+
+export const PDF_WATERMARKS_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Watermarks Removed',
+  'A watermark taken out of a PDF document with Insert > Watermark > Remove, in Editing.',
+  { types: ['Watermark'], rising: 'neutral' },
+);
+
 // document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.
 export const PDF_PROPERTIES_CHANGED = chart(
   'Pdf',
@@ -2591,6 +2616,9 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_HEADER_FOOTERS,
     PDF_HEADER_FOOTERS_CHANGED,
     PDF_HEADER_FOOTERS_REMOVED,
+    PDF_WATERMARKS,
+    PDF_WATERMARKS_CHANGED,
+    PDF_WATERMARKS_REMOVED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
     PDF_INVALIDATE_SIGNATURES_ANSWERED,

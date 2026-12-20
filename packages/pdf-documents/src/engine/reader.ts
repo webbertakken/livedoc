@@ -30,8 +30,12 @@ import { readPageBoxes, setCropBox, setMediaBox, sheetOf, whiteMarginsOf } from 
 import type { HeldTextEdit } from './drawn-text-edits';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
 import type { ShownHeaderFooter } from '../header-footer';
-import { headerFooterFacesWanted, type HeaderFootersShown } from './drawn-header-footers';
-import type { PageArtifacts } from './artifacts-file';
+import type { ShownWatermark } from '../watermark';
+import {
+  headerFooterFacesWanted,
+  type HeaderFootersShown,
+  type PaginationAsked,
+} from './drawn-header-footers';
 import type { BoxFaceRack } from './box-face-rack';
 import type { EmbeddedFiles } from '../embedded-file';
 import type { PageField } from '../file-field';
@@ -272,17 +276,16 @@ export class PdfReader {
   }
 
   /**
-   * The header and footer sets drawn into its pages from now on (document-tools.md "A set"), each page numbered by
-   * its place among the pages shown; the file's own sets `hidden` drawn without, and another program's `others` where
-   * `hidden` names theirs. Laid out as each page is drawn.
+   * The header and footer sets and the watermarks drawn into its pages from now on (document-tools.md "A set", "A
+   * watermark"), each page numbered by its place among the pages shown; the file's own `hidden` drawn without, and
+   * another program's of the kinds hidden. Laid out as each page is drawn.
    */
-  showHeaderFooters(
-    sets: readonly ShownHeaderFooter[],
-    hidden: ReadonlySet<string>,
-    others: PageArtifacts = new Map(),
-  ): void {
+  showHeaderFooters(asked: PaginationAsked): void {
+    const { sets, watermarks, hidden, othersHidden } = asked;
     this.file.headerFooters =
-      sets.length > 0 || hidden.size > 0 ? this.#headerFooters(sets, hidden, others) : null;
+      sets.length + watermarks.length + hidden.size + othersHidden.size > 0
+        ? this.#headerFooters(asked)
+        : null;
     this.file.headerFooterHeld.clear();
     this.file.artifactsUnmatched.clear();
   }
@@ -298,22 +301,26 @@ export class PdfReader {
     return lines;
   }
 
-  /** The face files the sets' characters ask for that are not read yet; none without faces. */
-  headerFooterFacesWanted(sets: readonly ShownHeaderFooter[]): ReadonlySet<string> {
-    if (!this.faces || sets.length === 0) return new Set();
-    return headerFooterFacesWanted(this.file, this.#headerFooters(sets, new Set()), this.faces);
+  /** The face files the sets' and watermarks' characters ask for that are not read yet; none without faces. */
+  headerFooterFacesWanted(
+    sets: readonly ShownHeaderFooter[],
+    watermarks: readonly ShownWatermark[] = [],
+  ): ReadonlySet<string> {
+    if (!this.faces || sets.length + watermarks.length === 0) return new Set();
+    const asked: PaginationAsked = {
+      sets,
+      watermarks,
+      hidden: new Set(),
+      othersHidden: new Set(),
+      others: new Map(),
+    };
+    return headerFooterFacesWanted(this.file, this.#headerFooters(asked), this.faces);
   }
 
-  #headerFooters(
-    sets: readonly ShownHeaderFooter[],
-    hidden: ReadonlySet<string>,
-    others: PageArtifacts = new Map(),
-  ): HeaderFootersShown {
+  #headerFooters(asked: PaginationAsked): HeaderFootersShown {
     const { file } = this;
     return {
-      sets,
-      hidden,
-      others,
+      ...asked,
       numberOf: (index) =>
         Number.isInteger(index) && index >= 0 && index < file.count
           ? { page: index + 1, pages: file.count }

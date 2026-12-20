@@ -26,6 +26,7 @@ import type {
   SignatureCheck,
   HeadingsRead,
   HeaderFootersRead,
+  WatermarksRead,
   PdfFontsRead,
   PdfSecurityRead,
   PdfSizeRead,
@@ -117,6 +118,8 @@ const STOPPED = {
   pageTextBoxes: null,
   showTextEdits: [] as readonly (TextBoxLaidOut | null)[],
   showHeaderFooters: undefined,
+  showWatermarks: undefined,
+  watermarks: null,
   headerFooters: null,
   artifactsFound: null,
   pageObjects: null,
@@ -267,6 +270,9 @@ export function pdfEngineClient(
       ask<readonly (TextBoxLaidOut | null)[]>({ method: 'showTextEdits', args: [edits] }),
     showHeaderFooters: (sets, hidden) =>
       ask<void>({ method: 'showHeaderFooters', args: [sets, hidden] }),
+    showWatermarks: (watermarks, hidden) =>
+      ask<void>({ method: 'showWatermarks', args: [watermarks, hidden] }),
+    watermarks: () => ask<WatermarksRead | null>({ method: 'watermarks', args: [] }),
     headerFooters: () => ask<HeaderFootersRead | null>({ method: 'headerFooters', args: [] }),
     artifactsFound: () => ask<ArtifactsFound | null>({ method: 'artifactsFound', args: [] }),
     layTextBox: (edit) => ask<TextBoxLaidOut | null>({ method: 'layTextBox', args: [edit] }),

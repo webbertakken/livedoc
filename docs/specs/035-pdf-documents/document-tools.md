@@ -139,12 +139,50 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 
 ## Watermarks
 
-- **Insert > Watermark**: text (font, size, colour) or a picture or a PDF page; rotation (none, 45° either way,
-  custom), opacity, scale relative to the page, position (centred, or offsets from an edge), **behind** or **in front
-  of** the page content, the pages it goes on.
+- **Insert > Watermark ▸ Add…; Update…; Remove**: text (font, size, colour) or a picture or a PDF page; rotation
+  (none, 45° either way, custom), opacity, scale relative to the page, position (centred, or offsets from an edge),
+  **behind** or **in front of** the page content, the pages it goes on.
 - "Show when printing" and "Show on screen" are separate ticks, as the format allows.
 - **Update** and **Remove** as headers and footers; several watermarks may be added.
 - A watermark is page content marked as a watermark artifact; one is told from a mark by that.
+- **Built so far**: text watermarks as below, and another program's; pictures, PDF pages, scale and the two ticks
+  join in later slices.
+
+### A watermark
+
+- **A watermark** is what one Add makes: its words, its look, its turn, its opacity, its place, behind or in front,
+  and its pages `(default)`. Several stand on a page at once, drawn in the order added.
+- **Its words** are at most `PDF_WATERMARK_MAX_CHARS` characters, a line break starting a new line, each line centred
+  on the others `(default)`. A watermark holds words: Add and Update are dimmed while it has none.
+- **The look** `(default)`: font from the Font control's document fonts, the person's Default font until chosen; size
+  from `PDF_WATERMARK_MIN_SIZE_PT` to `PDF_WATERMARK_MAX_SIZE_PT`, `PDF_WATERMARK_DEFAULT_SIZE_PT` until chosen;
+  colour from the one colour picker, black until chosen.
+- **The turn** `(default)`: None, 45°, −45°, or Custom, a whole number of degrees from −180 to 180, anticlockwise as
+  the page is read; 45° until chosen.
+- **The opacity** `(default)`: a whole percentage from 0 to 100, `PDF_WATERMARK_DEFAULT_OPACITY` until chosen.
+- **The place** `(default)`: the middle of its words stands at the middle of the page as shown (its frame, as a
+  header's), moved by a horizontal and a vertical offset in millimetres to a tenth, right and up, each at most
+  `PDF_WATERMARK_MAX_OFFSET_PT` either way; 0 and 0 until set.
+- **Behind or in front** `(default)`: **In front of the page** draws it after the page's own content, **Behind the
+  page** before it, so the page's own content covers it; in front until chosen, as Acrobat's.
+- **The pages** are chosen as a header and footer set's ([A set](#a-set)) `(default)`.
+- **At most `PDF_WATERMARKS_MAX` watermarks** stand in a document; Add past it is refused, said "This PDF has as
+  many watermarks as it can hold." `(default)`.
+- **The dialog** `(default)`: Text; Font, Size, Colour; Rotation; Opacity; Position's two offsets; Behind or in front;
+  Pages; and the preview beside, as headers and footers' ([The dialog](#the-dialog)), with Update, Remove, All and
+  the choice among several named by their words ("DRAFT"). Each of Add, Update and Remove is one undo step.
+
+### A watermark in the file
+
+- **Its words are page content** drawn as a text box's, each line in marked content `/Artifact` with
+  `/Type /Pagination`, `/Subtype /Watermark` and `/LiveDocSet`, its id; its opacity is the graphics state's fill
+  opacity `(default)`.
+- **Kept with the header and footer sets** under `/PieceInfo /LiveDoc /Private /Watermarks`, each its id and settings
+  as JSON text `(default)`; writing one is a rewrite of every page it stands on, as a set's
+  ([In the file](#in-the-file)).
+- **Another program's watermarks** are found as its headers and footers are
+  ([Another program's](#another-programs-headers-and-footers)), by `/Subtype /Watermark`: one more entry, "Added by
+  another program", Remove taking them out of every page and Update replacing them with the watermark made.
 
 ## Backgrounds
 
@@ -497,6 +535,13 @@ and three presets, each saying what it does and what it will cost before it runs
 | `PDF_HEADER_PREVIEW_MS`             | 300    | `(default)` The pause after a change before the preview is drawn again            |
 | `PDF_ARTIFACT_SECTIONS_MAX`         | 10,000 | `(default)` Another program's artifact sections read from one page                |
 | `PDF_ARTIFACT_PROPERTIES_MAX_DEPTH` | 32     | `(default)` Nesting read in a section's properties                                |
+| `PDF_WATERMARK_MAX_CHARS`           | 500    | `(default)` One watermark's words                                                 |
+| `PDF_WATERMARKS_MAX`                | 20     | `(default)` Watermarks in a document                                              |
+| `PDF_WATERMARK_MIN_SIZE_PT`         | 4      | `(default)` A watermark's smallest size                                           |
+| `PDF_WATERMARK_MAX_SIZE_PT`         | 144    | `(default)` A watermark's largest size: a text box's largest                      |
+| `PDF_WATERMARK_DEFAULT_SIZE_PT`     | 72     | `(default)` A new watermark's size                                                |
+| `PDF_WATERMARK_DEFAULT_OPACITY`     | 50     | `(default)` A new watermark's opacity, in percent: Acrobat's own                  |
+| `PDF_WATERMARK_MAX_OFFSET_PT`       | 1,440  | `(default)` A watermark's offset either way: 20 inches                            |
 | `PDF_MAX_BOOKMARKS`                 | 20,000 | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
 | `PDF_BOOKMARK_MAX_DEPTH`            | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |
 | `PDF_FONTS_MAX`                     | 1,000  | `(default)` Fonts listed under Properties > Fonts                                 |
@@ -528,16 +573,18 @@ and three presets, each saying what it does and what it will cost before it runs
 ## Telemetry and observability
 
 - `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the same>`,
-  `Pdf · Changed · <HeaderFooter|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
+  `Pdf · Changed · <HeaderFooter|Watermark|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n> pages=<n> ms=<n>`, `[pdf] artifacts-failed`,
   `[pdf] artifacts-unmatched page=<n> sections=<n> drawn=<n>`,
-  `[pdf] header-footer op=<added|updated|removed> sets=<n>`, `[pdf] header-footer-refused reason=<refusal>`,
+  `[pdf] header-footer op=<added|updated|removed> sets=<n>`,
+  `[pdf] watermark op=<added|updated|removed> count=<n>`, `[pdf] watermark-refused reason=<refusal>`,
+  `[pdf] watermarks-read count=<n> unreadable=<n>`, `[pdf] watermarks-read-failed`, `[pdf] watermarks-written count=<n> pages=<n> removed=<n>`, `[pdf] header-footer-refused reason=<refusal>`,
   `[pdf] headers-read sets=<n> unreadable=<n>`, `[pdf] headers-read-failed`, `[pdf] headers-written sets=<n> pages=<n> removed=<n>`,
-  `[pdf] header-footers-shown sets=<n> hidden=<n>`, `[pdf] header-footer-preview-failed`,
+  `[pdf] header-footers-shown sets=<n> watermarks=<n> hidden=<n>`, `[pdf] header-footer-preview-failed`,
   `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts|size|xmp>`,
   `[pdf] xmp-read state=<none|read|unreadable> nodes=<n> cut=<bool> ms=<n>`,
   `[pdf] security-read actions=<n> scripts=<n> ms=<n>`, `[pdf] size-read bytes=<n> other=<n> ms=<n>`, `[pdf] fonts-read count=<n> cut=<bool> ms=<n>`,
@@ -554,6 +601,11 @@ and three presets, each saying what it does and what it will cost before it runs
 | -------------------------------------- | ---------------------------------------------------------------------------- |
 | Reduce file size makes nothing smaller | "This PDF is already as small as this setting makes it."                     |
 | A watermark's picture cannot be read   | "That picture couldn't be read."                                             |
+| A watermark past the limit             | "This PDF has as many watermarks as it can hold."                            |
+| A watermark's size outside its limits  | "Sizes are from 4 to 144 points."                                            |
+| A watermark's rotation that is none    | "Rotation is a whole number of degrees from -180 to 180."                    |
+| A watermark's opacity that is none     | "Opacity is a whole number from 0 to 100."                                   |
+| A watermark's offset that is none      | "Offsets are numbers of millimetres, at most 508 either way."                |
 | A header and footer set past the limit | "This PDF has as many headers and footers as it can hold."                   |
 | A set's margin that is no number       | "Margins are numbers of millimetres, 0 or more."                             |
 | A set's margin past its limit          | "Margins are at most 127 mm."                                                |

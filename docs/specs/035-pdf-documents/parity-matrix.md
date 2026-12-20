@@ -14,13 +14,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 38   |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 26   |
+| `specified`                                        | In, by the spec named                                                            | 37   |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 24   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 92   |
-| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 21   |
-| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 12   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 93   |
+| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 22   |
+| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 13   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
 - **C4, F5 and F14 are ruled** (Webber, 2026-11-21): the reference is this inventory, and Acrobat's far tools are left
@@ -247,14 +247,14 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Backgrounds and watermarks
 
-| Topic                       | Rule                                                                                                | Mode    | Status             | Spec                                            |
-| --------------------------- | --------------------------------------------------------------------------------------------------- | ------- | ------------------ | ----------------------------------------------- |
-| Add watermarks to PDFs      | Text or picture, rotation, opacity, behind or in front, by pages; several files at once is left out | Editing | specified, in part | [Document tools](document-tools.md#watermarks)  |
-| Remove watermarks           | Remove a watermark; several files at once is left out                                               | Editing | specified, in part | [Document tools](document-tools.md#watermarks)  |
-| Update watermarks           | Update a watermark, another program's included                                                      | Editing | specified          | [Document tools](document-tools.md#watermarks)  |
-| Add backgrounds to PDFs     | A colour or picture behind everything; several files at once is left out                            | Editing | specified, in part | [Document tools](document-tools.md#backgrounds) |
-| Remove background from PDFs | Remove the background                                                                               | Editing | specified          | [Document tools](document-tools.md#backgrounds) |
-| Update backgrounds in PDFs  | Update the background                                                                               | Editing | specified          | [Document tools](document-tools.md#backgrounds) |
+| Topic                       | Rule                                                                                                | Mode    | Status                                                                                                                                                                                                                                                                                                 | Spec                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| Add watermarks to PDFs      | Text or picture, rotation, opacity, behind or in front, by pages; several files at once is left out | Editing | built so far: text watermarks, their turn, opacity, place, behind or in front and pages, and another program's (`watermark.test.ts`, `watermarks.test.ts`, `pdf-watermark.test.ts`, `usePdfWatermarks.test.tsx`, `PdfWatermarkDialogs.test.tsx`, `pdf-document-watermark.spec.ts`); the rest: Phase 15 | [Document tools](document-tools.md#watermarks)  |
+| Remove watermarks           | Remove a watermark; several files at once is left out                                               | Editing | built, in part (`watermark.test.ts`, `watermarks.test.ts`, `pdf-watermark.test.ts`, `usePdfWatermarks.test.tsx`, `PdfWatermarkDialogs.test.tsx`, `pdf-document-watermark.spec.ts`)                                                                                                                     | [Document tools](document-tools.md#watermarks)  |
+| Update watermarks           | Update a watermark, another program's included                                                      | Editing | built (`watermark.test.ts`, `watermarks.test.ts`, `pdf-watermark.test.ts`, `usePdfWatermarks.test.tsx`, `PdfWatermarkDialogs.test.tsx`, `pdf-document-watermark.spec.ts`)                                                                                                                              | [Document tools](document-tools.md#watermarks)  |
+| Add backgrounds to PDFs     | A colour or picture behind everything; several files at once is left out                            | Editing | specified, in part                                                                                                                                                                                                                                                                                     | [Document tools](document-tools.md#backgrounds) |
+| Remove background from PDFs | Remove the background                                                                               | Editing | specified                                                                                                                                                                                                                                                                                              | [Document tools](document-tools.md#backgrounds) |
+| Update backgrounds in PDFs  | Update the background                                                                               | Editing | specified                                                                                                                                                                                                                                                                                              | [Document tools](document-tools.md#backgrounds) |
 
 ## Headers and footers
 

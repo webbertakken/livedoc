@@ -45,7 +45,7 @@ import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
-import { readHeaderFooters } from './header-footers-file';
+import { readHeaderFooters, readWatermarks } from './header-footers-file';
 import { ShownHeaderFooters } from './shown-header-footers';
 import { readPageLabels } from './page-labels-file';
 import { readDocumentProperties, readXmpTree } from './document-properties-file';
@@ -539,6 +539,18 @@ export function pdfEngineOver(
     },
     showTextEdits: (edits) => textEdits.show(edits, () => view?.reader),
     showHeaderFooters: (sets, hidden) => headerFooters.show(sets, hidden, () => view?.reader),
+    showWatermarks: (watermarks, hidden) =>
+      headerFooters.showWatermarks(watermarks, hidden, () => view?.reader),
+    watermarks: async () => {
+      const pdf = await writer();
+      if (!pdf) {
+        log('[pdf] watermarks-read-failed');
+        return null;
+      }
+      const read = readWatermarks(pdf);
+      log(`[pdf] watermarks-read count=${read.sets.size} unreadable=${read.unreadable}`);
+      return read;
+    },
     headerFooters: async () => {
       const pdf = await writer();
       if (!pdf) {

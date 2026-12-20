@@ -17,7 +17,7 @@ import {
 } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 import type { ArtifactSection } from './artifact-sections';
-import { otherHeaderObjects } from './drawn-header-footers';
+import { otherArtifactObjects } from './drawn-header-footers';
 import { PdfReader, startReader } from './reader';
 import { ReaderFile } from './reader-file';
 
@@ -280,7 +280,12 @@ describe('otherHeaderObjects', () => {
       expect(file.load(await otherHeadersPdf(1), '')).toBe(true);
       file.count = 1;
       return file.withPage(0, (page) => {
-        const { objects, unmatched } = otherHeaderObjects(file, page, sections);
+        const { objects, unmatched } = otherArtifactObjects(
+          file,
+          page,
+          sections,
+          new Set(['header']),
+        );
         return { count: objects.length, unmatched };
       });
     } finally {

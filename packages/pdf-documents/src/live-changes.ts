@@ -16,6 +16,7 @@ import {
 import { FieldValue } from './field-value';
 import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-view';
 import { HeaderFooter, type HeaderFooterEntry, type HeaderFooterId } from './header-footer';
+import { Watermark, type WatermarkEntry, type WatermarkId } from './watermark';
 import { PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
@@ -342,6 +343,16 @@ export const PdfLiveChanges = {
     }
     return entries;
   },
+  /** The watermarks added, updated or taken out here, by id (document-tools.md "A watermark"). */
+  watermarks: (doc: Y.Doc): ReadonlyMap<WatermarkId, WatermarkEntry> => {
+    const entries = new Map<WatermarkId, WatermarkEntry>();
+    for (const [key, entry] of doc.getMap<unknown>('document').entries()) {
+      const id = Watermark.idOfKey(key);
+      const read = id && entry instanceof Y.Map ? Watermark.parseEntry(id, entry.toJSON()) : null;
+      if (id && read) entries.set(id, read);
+    }
+    return entries;
+  },
   bookmarks: (doc: Y.Doc): ReadonlyMap<BookmarkId, BookmarkEntry> => {
     const entries = new Map<BookmarkId, BookmarkEntry>();
     for (const [key, entry] of doc.getMap<unknown>('document').entries()) {
@@ -392,7 +403,8 @@ export const PdfLiveChanges = {
     PdfLiveChanges.objectEdits(doc).length > 0 ||
     PdfLiveChanges.addedPictures(doc).length > 0 ||
     PdfLiveChanges.addedShapes(doc).length > 0 ||
-    PdfLiveChanges.headerFooters(doc).size > 0,
+    PdfLiveChanges.headerFooters(doc).size > 0 ||
+    PdfLiveChanges.watermarks(doc).size > 0,
   /** What of the stored file was deleted, by id. */
   removed: (doc: Y.Doc): ReadonlyMap<string, RemovedKind> => {
     const removed = new Map<string, RemovedKind>();

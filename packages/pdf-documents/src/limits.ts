@@ -567,3 +567,18 @@ export const PDF_HEADER_DEFAULT_SIDE_PT = 72;
 export const PDF_ARTIFACT_SECTIONS_MAX = 10_000;
 /** (default) Dictionaries and arrays one inside another in a section's properties. Safe range: 8 to 256. */
 export const PDF_ARTIFACT_PROPERTIES_MAX_DEPTH = 32;
+
+/** (default) The most characters one watermark's words hold (document-tools.md "A watermark"). Safe range: 50 to 2,000. */
+export const PDF_WATERMARK_MAX_CHARS = 500;
+/** (default) The watermarks one document holds; past it Add is refused. Safe range: 5 to 50. */
+export const PDF_WATERMARKS_MAX = 20;
+/** (default) A watermark's smallest size, in points. Safe range: 1 to 12. */
+export const PDF_WATERMARK_MIN_SIZE_PT = 4;
+/** (default) A watermark's largest size, in points: a text box's largest. Safe range: 72 to PDF_TEXT_SIZE_MAX_PT. */
+export const PDF_WATERMARK_MAX_SIZE_PT = 144;
+/** (default) A new watermark's size, in points. Safe range: 24 to PDF_WATERMARK_MAX_SIZE_PT. */
+export const PDF_WATERMARK_DEFAULT_SIZE_PT = 72;
+/** (default) A new watermark's opacity, in percent: Acrobat's own. Safe range: 10 to 100. */
+export const PDF_WATERMARK_DEFAULT_OPACITY = 50;
+/** (default) A watermark's offset from the page's middle either way, in points: 20 inches. Safe range: 720 to 14,400. */
+export const PDF_WATERMARK_MAX_OFFSET_PT = 1440;

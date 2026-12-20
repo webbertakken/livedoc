@@ -12,6 +12,7 @@ import {
   type HeaderDateFormat,
   type HeaderFooterBox,
   type HeaderFooterBoxes,
+  type HeaderFooterPages,
   type HeaderNumberStyle,
   type HeaderFooterSet,
   type HeaderFooterToken,
@@ -29,8 +30,17 @@ type Side = (typeof SIDES)[number];
 export type PdfHeaderPagesChoice = 'all' | 'range';
 export type PdfHeaderParity = 'all' | 'odd' | 'even';
 
+/** Which pages a set or a watermark goes on, as the dialog's fields hold them (document-tools.md "A set"). */
+export type PdfArtifactPagesForm = {
+  readonly pages: PdfHeaderPagesChoice;
+  readonly from: string;
+  readonly to: string;
+  readonly parity: PdfHeaderParity;
+  readonly notFirst: boolean;
+};
+
 /** The dialog's fields, each as it was typed. */
-export type PdfHeaderFooterForm = {
+export type PdfHeaderFooterForm = PdfArtifactPagesForm & {
   readonly boxes: Readonly<Record<HeaderFooterBox, string>>;
   /** Whether the even pages take a six of their own, and those six. */
   readonly differs: boolean;
@@ -42,11 +52,6 @@ export type PdfHeaderFooterForm = {
   readonly colour: string;
   readonly underline: boolean;
   readonly margins: Readonly<Record<Side, string>>;
-  readonly pages: PdfHeaderPagesChoice;
-  readonly from: string;
-  readonly to: string;
-  readonly parity: PdfHeaderParity;
-  readonly notFirst: boolean;
   readonly dateFormat: HeaderDateFormat;
 };
 
@@ -139,14 +144,14 @@ export const PdfHeaderFooterCopy = {
 } as const;
 
 /** A number typed, a comma read as a point; null where it is none. */
-const numberOf = (typed: string): number | null => {
+export const numberOf = (typed: string): number | null => {
   const text = typed.trim().replace(',', '.');
   const value = Number(text);
   return text !== '' && Number.isFinite(value) ? value : null;
 };
 
 /** Millimetres to a tenth, as the dialog shows points. */
-const millimetres = (points: number): string =>
+export const millimetres = (points: number): string =>
   String(Math.round((points / PDF_POINTS_PER_MM) * 10) / 10);
 
 /** A box's words, as the dialog's field holds them: empty where the set has none. */
@@ -161,6 +166,34 @@ const withWords = (boxes: Readonly<Record<HeaderFooterBox, string>>): HeaderFoot
   Object.fromEntries(
     HEADER_FOOTER_BOXES.flatMap((box) => (boxes[box].trim() === '' ? [] : [[box, boxes[box]]])),
   );
+
+export const PdfArtifactPages = {
+  /** The fields of the pages chosen. */
+  of: (pages: HeaderFooterPages): PdfArtifactPagesForm => ({
+    pages: pages.from !== undefined || pages.to !== undefined ? 'range' : 'all',
+    from: pages.from === undefined ? '' : String(pages.from),
+    to: pages.to === undefined ? '' : String(pages.to),
+    parity: pages.only ?? 'all',
+    notFirst: pages.notFirst === true,
+  }),
+  /** The pages the fields choose on a document of `pages` pages; null where the range is none. */
+  read: (form: PdfArtifactPagesForm, pages: number): HeaderFooterPages | null => {
+    let range: { from?: number; to?: number } = {};
+    if (form.pages === 'range') {
+      const from = numberOf(form.from);
+      const to = numberOf(form.to);
+      const page = (value: number | null) =>
+        value !== null && Number.isInteger(value) && value >= 1 && value <= pages;
+      if (!page(from) || !page(to) || to! < from!) return null;
+      range = { from: from!, to: to! };
+    }
+    return {
+      ...range,
+      ...(form.parity === 'all' ? {} : { only: form.parity }),
+      ...(form.notFirst ? { notFirst: true } : {}),
+    };
+  },
+} as const;
 
 export const PdfHeaderFooterForm = {
   /** The fields of a set: an update's, or a new one's from the defaults in the person's Default font. */
@@ -186,11 +219,7 @@ export const PdfHeaderFooterForm = {
         left: millimetres(left),
         right: millimetres(right),
       },
-      pages: own.pages.from !== undefined || own.pages.to !== undefined ? 'range' : 'all',
-      from: own.pages.from === undefined ? '' : String(own.pages.from),
-      to: own.pages.to === undefined ? '' : String(own.pages.to),
-      parity: own.pages.only ?? 'all',
-      notFirst: own.pages.notFirst === true,
+      ...PdfArtifactPages.of(own.pages),
       dateFormat: own.dateFormat,
     };
   },
@@ -218,16 +247,8 @@ export const PdfHeaderFooterForm = {
     const size = numberOf(form.size);
     if (size === null || size < PDF_HEADER_MIN_SIZE_PT || size > PDF_HEADER_MAX_SIZE_PT)
       return { ok: false, problem: PdfHeaderFooterCopy.notASize };
-    let range: { from?: number; to?: number } = {};
-    if (form.pages === 'range') {
-      const from = numberOf(form.from);
-      const to = numberOf(form.to);
-      const page = (value: number | null) =>
-        value !== null && Number.isInteger(value) && value >= 1 && value <= pages;
-      if (!page(from) || !page(to) || to! < from!)
-        return { ok: false, problem: PdfHeaderFooterCopy.notARange(pages) };
-      range = { from: from!, to: to! };
-    }
+    const chosen = PdfArtifactPages.read(form, pages);
+    if (!chosen) return { ok: false, problem: PdfHeaderFooterCopy.notARange(pages) };
     const start = numberOf(form.start);
     if (start === null || !Number.isInteger(start) || start < 1 || start > PDF_PAGE_LABEL_MAX_START)
       return { ok: false, problem: PdfHeaderFooterCopy.notAStart };
@@ -240,11 +261,7 @@ export const PdfHeaderFooterForm = {
       colour: form.colour.toLowerCase(),
       ...(form.underline ? { underline: true } : {}),
       margins,
-      pages: {
-        ...range,
-        ...(form.parity === 'all' ? {} : { only: form.parity }),
-        ...(form.notFirst ? { notFirst: true } : {}),
-      },
+      pages: chosen,
       dateFormat: form.dateFormat,
       ...stamp,
     });
