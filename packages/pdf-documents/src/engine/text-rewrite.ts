@@ -35,6 +35,7 @@ import { PageName } from '../page-name';
 import { PageOrder, type PagePlace } from '../page-order';
 import type { PageBoxSet } from '../page-boxes';
 import type { ShownWatermark } from '../watermark';
+import type { ShownBackground } from '../background';
 import type { Box } from '../mark';
 import type { ArtifactKind } from './artifact-sections';
 import type { PageArtifacts } from './artifacts-file';
@@ -87,7 +88,9 @@ export type HeaderFootersWrite = {
   readonly sets: readonly ShownHeaderFooter[];
   /** The watermarks standing (document-tools.md "A watermark in the file"). */
   readonly watermarks?: readonly ShownWatermark[];
-  /** The file's own sets and watermarks updated or taken out, by id. */
+  /** The backgrounds standing (document-tools.md "A background in the file"). */
+  readonly backgrounds?: readonly ShownBackground[];
+  /** The file's own sets, watermarks and backgrounds updated or taken out, by id. */
   readonly hidden: ReadonlySet<HeaderFooterId>;
   /** Which of another program's artifacts are taken out of every page. */
   readonly othersHidden?: ReadonlySet<ArtifactKind>;
@@ -243,6 +246,7 @@ export async function rewriteTextBoxes(
       ? {
           sets: headerFooters.sets,
           watermarks: headerFooters.watermarks ?? [],
+          backgrounds: headerFooters.backgrounds ?? [],
           hidden: headerFooters.hidden,
           othersHidden: headerFooters.othersHidden ?? new Set(),
           others: headerFooters.others ?? new Map(),
@@ -306,7 +310,7 @@ export async function rewriteTextBoxes(
           (index) =>
             framed.hidden.size > 0 ||
             framed.othersHidden.size > 0 ||
-            [...framed.sets, ...framed.watermarks].some(({ set }) =>
+            [...framed.sets, ...framed.watermarks, ...framed.backgrounds].some(({ set }) =>
               HeaderFooter.standsOn(set, numbers.get(index)!),
             ),
         )

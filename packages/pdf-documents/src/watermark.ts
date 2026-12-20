@@ -155,7 +155,7 @@ function scaleOf(value: unknown): WatermarkScale | null {
 
 /** The source a value holds, within its limits; null where it holds none, or more than one. */
 function sourceOf(value: Record<string, unknown>): WatermarkSource | null {
-  const { text, size, colour, picture, file, index, name } = value;
+  const { text, size, colour, picture, file } = value;
   const kinds = [text, picture, file].filter((each) => each !== undefined).length;
   if (kinds !== 1) return null;
   if (text !== undefined) {
@@ -171,6 +171,16 @@ function sourceOf(value: Record<string, unknown>): WatermarkSource | null {
       ? { text, font, size, colour, scale: { ...fitted, relative: true } }
       : null;
   }
+  return sheetSourceOf(value);
+}
+
+/**
+ * The picture or page a value holds, with its name and scale, within their limits; null where it holds neither, or
+ * both. A background's picture or page is read here too (document-tools.md "A background").
+ */
+export function sheetSourceOf(value: Record<string, unknown>): WatermarkSheetSource | null {
+  const { picture, file, index, name } = value;
+  if ((picture === undefined) === (file === undefined)) return null;
   const scale = scaleOf(value.scale);
   if (!scale || !isName(name)) return null;
   if (picture !== undefined) {

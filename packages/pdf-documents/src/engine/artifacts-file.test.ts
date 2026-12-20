@@ -17,7 +17,7 @@ describe('readPageArtifacts', () => {
       { type: 'Pagination', subtype: 'Header', paints: true },
       { type: 'Pagination', subtype: 'Footer', paints: true },
     ]);
-    expect(artifactsFound(read)).toEqual({ headers: 2, watermarks: 2 });
+    expect(artifactsFound(read)).toEqual({ headers: 2, watermarks: 2, backgrounds: 0 });
   });
 
   it('names an inserted page by the name it was given', async () => {
@@ -30,6 +30,6 @@ describe('readPageArtifacts', () => {
   it('leaves out pages without any', async () => {
     const read = readPageArtifacts(await PDF.load(await textPdf(2)));
     expect(read.size).toBe(0);
-    expect(artifactsFound(read)).toEqual({ headers: 0, watermarks: 0 });
+    expect(artifactsFound(read)).toEqual({ headers: 0, watermarks: 0, backgrounds: 0 });
   });
 });

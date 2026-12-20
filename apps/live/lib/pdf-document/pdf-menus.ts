@@ -114,6 +114,9 @@ export const INSERT_PAGE_NUMBERS = 'insert-page-numbers';
 export const INSERT_WATERMARK_ADD = 'insert-watermark-add';
 export const INSERT_WATERMARK_UPDATE = 'insert-watermark-update';
 export const INSERT_WATERMARK_REMOVE = 'insert-watermark-remove';
+export const INSERT_BACKGROUND_ADD = 'insert-background-add';
+export const INSERT_BACKGROUND_UPDATE = 'insert-background-update';
+export const INSERT_BACKGROUND_REMOVE = 'insert-background-remove';
 /** Insert > Bookmarks from headings: the file's headings, ticked, made bookmarks (document-tools.md). */
 export const INSERT_BOOKMARKS_FROM_HEADINGS = 'insert-bookmarks-from-headings';
 /** File > Properties: the document's own (document-tools.md "Properties"). */
@@ -618,7 +621,11 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(INSERT_WATERMARK_UPDATE, 'Update…', 'edit', BUILT),
       item(INSERT_WATERMARK_REMOVE, 'Remove', 'edit', BUILT),
     ]),
-    item('insert-background', 'Background', 'edit'),
+    submenu('background', 'Background', [
+      item(INSERT_BACKGROUND_ADD, 'Add…', 'edit', { ...BUILT, keywords: ['page colour', 'paper'] }),
+      item(INSERT_BACKGROUND_UPDATE, 'Update…', 'edit', BUILT),
+      item(INSERT_BACKGROUND_REMOVE, 'Remove', 'edit', BUILT),
+    ]),
     SEPARATOR,
     item(INSERT_BOOKMARK, 'Bookmark', 'edit', { shortcut: INSERT_BOOKMARK, status: 'built' }),
     item(INSERT_BOOKMARKS_FROM_HEADINGS, 'Bookmarks from headings', 'edit', {

@@ -115,6 +115,11 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   (`false`, else absent: shown);
   `pages` as a set's; and `added`. One of the stored file taken out is `{ removed: true }`, and so is
   `watermark:*`, every watermark another program added taken out. An entry outside its limits is read as none.
+- **A background** is the `document` root's entry `background:<id>`, as a watermark's is
+  ([Document tools](document-tools.md#a-background)) `(default)`: its source, `colour` (`#rrggbb`), or a `picture` or
+  `file` and `index` with `name` and `scale` as a watermark's; `turn`; `opacity`; `offset`; `pages`; and `added`. One of
+  the stored file taken out is `{ removed: true }`, and so is `background:*`, another program's taken out. An entry
+  outside its limits is read as none.
 - **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object
   number or one added by a fresh id ([Document tools](document-tools.md#changing-bookmarks)) `(default)`.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or

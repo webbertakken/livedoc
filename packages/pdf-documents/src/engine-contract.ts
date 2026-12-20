@@ -31,6 +31,7 @@ import type { InitialView } from './initial-view';
 import type { BookmarkId, BookmarkLook } from './bookmarks';
 import type { HeaderFootersRead, ShownHeaderFooter } from './header-footer';
 import type { ShownWatermark, WatermarksRead } from './watermark';
+import type { BackgroundsRead, ShownBackground } from './background';
 import type { InsertedPage } from './page-order';
 import type { PageContent } from './page-content';
 import type { PageText } from './page-text';
@@ -432,8 +433,12 @@ export type PdfFileFacts =
   | { readonly kind: 'locked'; readonly asks: 'open' | 'permissions' }
   | { readonly kind: 'unreadable' };
 
-/** How many pages hold another program's headers and footers, and watermarks (document-tools.md). */
-export type ArtifactsFound = { readonly headers: number; readonly watermarks: number };
+/** How many pages hold another program's headers and footers, watermarks and backgrounds (document-tools.md). */
+export type ArtifactsFound = {
+  readonly headers: number;
+  readonly watermarks: number;
+  readonly backgrounds: number;
+};
 
 export type PdfEngineLog = (fingerprint: string) => void;
 
@@ -572,6 +577,18 @@ export type PdfEngine = {
   ): Promise<void>;
   /** The watermarks the file keeps (document-tools.md "A watermark in the file"); null where it cannot be read. */
   watermarks(): Promise<WatermarksRead | null>;
+  /**
+   * The backgrounds standing (document-tools.md "A background"), drawn behind everything in every page, tile and
+   * thumbnail from now on, as `showWatermarks` draws the watermarks; the file's own `hidden`, and another program's
+   * where `hidden` names theirs, drawn without. The file is never changed.
+   */
+  showBackgrounds(
+    backgrounds: readonly ShownBackground[],
+    hidden: readonly string[],
+    sources?: ReadonlyMap<string, Uint8Array>,
+  ): Promise<void>;
+  /** The backgrounds the file keeps (document-tools.md "A background in the file"); null where it cannot be read. */
+  backgrounds(): Promise<BackgroundsRead | null>;
   /**
    * How many of the stored file's pages hold headers and footers, and watermarks, another program added
    * (document-tools.md "Another program's headers and footers"), read once a file; null where it cannot be read.

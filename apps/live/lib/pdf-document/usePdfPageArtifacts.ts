@@ -1,6 +1,6 @@
 'use client';
 
-// The page artifacts a PDF's Editor adds over its pages, headers and footers and watermarks alike
+// The page artifacts a PDF's Editor adds over its pages, headers and footers, watermarks and backgrounds alike
 // (docs/specs/035-pdf-documents/document-tools.md "The dialog", "A watermark"): an Editor's, in Editing. Those standing
 // are the stored file's, read from it once, with every one added, updated or taken out here over them; the engine
 // draws those of the live changes into the pages and the file's own updated or taken out without, for everyone. Add…
@@ -51,9 +51,11 @@ export type PdfArtifactKind<S extends { readonly added: number }, F, O, A = void
   /** Which count of another program's says theirs stand. */
   readonly found: keyof ArtifactsFound;
   readonly max: number;
+  /** At most one stands: Add is offered only while none does, another program's included. */
+  readonly single?: true;
   readonly menu: { readonly add: string; readonly update: string; readonly remove: string };
   /** The telemetry type, and the fingerprint's name and count word: `[pdf] <log> op=… <count>=<n>`. */
-  readonly track: 'HeaderFooter' | 'Watermark';
+  readonly track: 'HeaderFooter' | 'Watermark' | 'Background';
   readonly log: string;
   readonly count: string;
   readonly copy: {
@@ -434,7 +436,10 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
 
   const actions: OfficeActions = useMemo(() => {
     if (!ready || !editing) return {};
-    const offered: OfficeActions = { [kind.menu.add]: { run: () => add(undefined as A) } };
+    const offered: OfficeActions =
+      kind.single && (sets.length > 0 || others)
+        ? {}
+        : { [kind.menu.add]: { run: () => add(undefined as A) } };
     if (sets.length === 0 && !others) return offered;
     return {
       ...offered,
@@ -465,16 +470,19 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
 /** Counted as one of the closed telemetry pairs, each written whole (telemetry.md). */
 function trackAdded(type: PdfArtifactKind<{ added: number }, unknown, unknown>['track']): void {
   if (type === 'Watermark') track('Pdf', 'Added', 'Watermark');
+  else if (type === 'Background') track('Pdf', 'Added', 'Background');
   else track('Pdf', 'Added', 'HeaderFooter');
 }
 
 function trackChanged(type: PdfArtifactKind<{ added: number }, unknown, unknown>['track']): void {
   if (type === 'Watermark') track('Pdf', 'Changed', 'Watermark');
+  else if (type === 'Background') track('Pdf', 'Changed', 'Background');
   else track('Pdf', 'Changed', 'HeaderFooter');
 }
 
 function trackRemoved(type: PdfArtifactKind<{ added: number }, unknown, unknown>['track']): void {
   if (type === 'Watermark') track('Pdf', 'Removed', 'Watermark');
+  else if (type === 'Background') track('Pdf', 'Removed', 'Background');
   else track('Pdf', 'Removed', 'HeaderFooter');
 }
 

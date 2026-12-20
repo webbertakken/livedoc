@@ -13,6 +13,12 @@ import {
 } from '../header-footer';
 import { PdfDate } from '../pdf-date';
 import {
+  Background,
+  type BackgroundSet,
+  type BackgroundsRead,
+  type ShownBackground,
+} from '../background';
+import {
   Watermark,
   type ShownWatermark,
   type WatermarkSet,
@@ -25,11 +31,13 @@ import { layerWatermarks } from './watermark-layers-file';
 const PIECE = 'LiveDoc';
 const SETS = 'HeaderFooters';
 const WATERMARKS = 'Watermarks';
+const BACKGROUNDS = 'Backgrounds';
 
 /** What a bake wrote: how many sets and watermarks stand, and how many content streams had their artifacts named. */
 export type HeaderFootersWritten = {
   readonly sets: number;
   readonly watermarks: number;
+  readonly backgrounds: number;
   readonly streams: number;
   /** The watermarks drawn in optional content of their own: shown only when printing, or only on screen. */
   readonly layered: number;
@@ -84,8 +92,12 @@ export const readHeaderFooters = (pdf: PDF): HeaderFootersRead =>
 export const readWatermarks = (pdf: PDF): WatermarksRead =>
   readKept<WatermarkSet>(pdf, WATERMARKS, Watermark.parse, Watermark.isId);
 
+/** The backgrounds the file keeps beside its sets (document-tools.md "A background in the file"). */
+export const readBackgrounds = (pdf: PDF): BackgroundsRead =>
+  readKept<BackgroundSet>(pdf, BACKGROUNDS, Background.parse, Background.isId);
+
 // A mark's properties as the reader writes them: `/Type (Pagination)`, `/Subtype (Header)`.
-const TEXT_NAMES = /\/(Type|Subtype)\s*\((Pagination|Header|Footer|Watermark)\)/g;
+const TEXT_NAMES = /\/(Type|Subtype)\s*\((Pagination|Header|Footer|Watermark|Background)\)/g;
 const LATIN1 = new TextDecoder('latin1');
 
 /** The content stream's bytes with each artifact's properties named as names; null where it holds no set. */
@@ -107,13 +119,14 @@ function streamsOf(pdf: PDF, page: PdfDict): PdfStream[] {
 }
 
 /**
- * The sets and watermarks standing written into the catalog's page-piece dictionary, in place of those it kept (none
+ * The sets, watermarks and backgrounds standing written into the catalog's page-piece dictionary, in place of those it kept (none
  * where none stands), and every artifact the pages draw one in named as the format asks.
  */
 export function writeHeaderFooters(
   pdf: PDF,
   shown: readonly ShownHeaderFooter[],
   watermarks: readonly ShownWatermark[] = [],
+  backgrounds: readonly ShownBackground[] = [],
 ): HeaderFootersWritten {
   let streams = 0;
   for (const page of pdf.getPages())
@@ -126,14 +139,14 @@ export function writeHeaderFooters(
   const layered = layerWatermarks(pdf, watermarks);
   const catalog = pdf.getCatalog();
   const pieces = dictAt(pdf, catalog, 'PieceInfo');
-  if (shown.length + watermarks.length === 0) {
+  if (shown.length + watermarks.length + backgrounds.length === 0) {
     if (pieces?.has(PIECE)) {
       pieces.delete(PIECE);
       if (pieces.size === 0) catalog.delete('PieceInfo');
       else pieces.dirty = true;
       catalog.dirty = true;
     }
-    return { sets: 0, watermarks: 0, streams, layered };
+    return { sets: 0, watermarks: 0, backgrounds: 0, streams, layered };
   }
   // The latest day a set or watermark was set down: a watermark's by when it was first added.
   const latest = Math.max(
@@ -142,6 +155,7 @@ export function writeHeaderFooters(
       return Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1);
     }),
     ...watermarks.map(({ set }) => set.added),
+    ...backgrounds.map(({ set }) => set.added),
   );
   const kept = (list: readonly { id: string; set: unknown }[]) =>
     PdfArray.of(...list.map(({ id, set }) => PdfString.fromString(JSON.stringify({ id, set }))));
@@ -150,6 +164,7 @@ export function writeHeaderFooters(
     Private: PdfDict.of({
       ...(shown.length > 0 ? { [SETS]: kept(shown) } : {}),
       ...(watermarks.length > 0 ? { [WATERMARKS]: kept(watermarks) } : {}),
+      ...(backgrounds.length > 0 ? { [BACKGROUNDS]: kept(backgrounds) } : {}),
     }),
   });
   const own = pieces ?? new PdfDict();
@@ -157,5 +172,11 @@ export function writeHeaderFooters(
   own.dirty = true;
   if (!pieces) catalog.set('PieceInfo', own);
   catalog.dirty = true;
-  return { sets: shown.length, watermarks: watermarks.length, streams, layered };
+  return {
+    sets: shown.length,
+    watermarks: watermarks.length,
+    backgrounds: backgrounds.length,
+    streams,
+    layered,
+  };
 }

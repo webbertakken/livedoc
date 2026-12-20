@@ -20,7 +20,7 @@ export type ArtifactSection = {
 };
 
 /** What an artifact section is, as a header and footer set or a watermark is told from the rest. */
-export type ArtifactKind = 'header' | 'watermark' | 'other';
+export type ArtifactKind = 'header' | 'watermark' | 'background' | 'other';
 
 /** The properties a page's `/Properties` names, by name; null where it names none. */
 export type ArtifactProperties = (name: string) => ReadonlyMap<string, ArtifactValue> | null;
@@ -253,4 +253,6 @@ export const artifactKindOf = ({ type, subtype }: Omit<ArtifactSection, 'paints'
       ? 'header'
       : subtype === 'Watermark'
         ? 'watermark'
-        : 'other';
+        : subtype === 'Background'
+          ? 'background'
+          : 'other';

@@ -134,6 +134,8 @@ function show(
     showHeaderFooters: async () => {},
     watermarks: async () => ({ sets: new Map(), unreadable: 0 }),
     showWatermarks: async () => {},
+    backgrounds: async () => ({ sets: new Map(), unreadable: 0 }),
+    showBackgrounds: async () => {},
     fileThreads: async () => [],
     signatures: async () => [],
     places: async () => ({ places: [], cut: false, skipped: 0 }),

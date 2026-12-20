@@ -5,6 +5,7 @@
 import type { PdfEngineLog } from '../engine-contract';
 import { HEADER_FOOTER_OTHERS, type ShownHeaderFooter } from '../header-footer';
 import { WATERMARK_OTHERS, type ShownWatermark } from '../watermark';
+import { BACKGROUND_OTHERS, type ShownBackground } from '../background';
 import type { ArtifactKind } from './artifact-sections';
 import type { PageArtifacts } from './artifacts-file';
 import type { BoxFaceRack } from './box-face-rack';
@@ -21,6 +22,7 @@ const NONE: PaginationAsked = {
   othersHidden: new Set(),
   others: new Map(),
   sources: new Map(),
+  backgrounds: [],
 };
 
 export class ShownHeaderFooters {
@@ -30,6 +32,9 @@ export class ShownHeaderFooters {
   readonly #artifacts: () => Promise<PageArtifacts | null>;
   #sets: Kind<ShownHeaderFooter> = { shown: [], hidden: [] };
   #watermarks: Kind<ShownWatermark> = { shown: [], hidden: [] };
+  #backgrounds: Kind<ShownBackground> = { shown: [], hidden: [] };
+  // The pictures and PDFs the backgrounds draw, as last handed in, kept apart from the watermarks'.
+  #backgroundSources: ReadonlyMap<string, Uint8Array> = new Map();
   #asked: PaginationAsked = NONE;
   // The pictures and PDFs the watermarks draw, as last handed in.
   #sources: ReadonlyMap<string, Uint8Array> = new Map();
@@ -58,6 +63,8 @@ export class ShownHeaderFooters {
     this.#sets = { shown: [], hidden: [] };
     this.#watermarks = { shown: [], hidden: [] };
     this.#sources = new Map();
+    this.#backgrounds = { shown: [], hidden: [] };
+    this.#backgroundSources = new Map();
     this.#asked = NONE;
   }
 
@@ -88,6 +95,19 @@ export class ShownHeaderFooters {
     }, copy);
   }
 
+  /** Shows `backgrounds` and hides the file's own `hidden`, as `showWatermarks` does the watermarks. */
+  showBackgrounds(
+    backgrounds: readonly ShownBackground[],
+    hidden: readonly string[],
+    copy: () => PdfReader | null | undefined,
+    sources?: ReadonlyMap<string, Uint8Array>,
+  ): Promise<void> {
+    return this.#show(() => {
+      this.#backgrounds = { shown: [...backgrounds], hidden: [...hidden] };
+      if (sources) this.#backgroundSources = sources;
+    }, copy);
+  }
+
   #show(take: () => void, copy: () => PdfReader | null | undefined): Promise<void> {
     const shown = this.#settled.then(async () => {
       take();
@@ -101,18 +121,22 @@ export class ShownHeaderFooters {
       const othersHidden = new Set<ArtifactKind>([
         ...(this.#sets.hidden.includes(HEADER_FOOTER_OTHERS) ? (['header'] as const) : []),
         ...(this.#watermarks.hidden.includes(WATERMARK_OTHERS) ? (['watermark'] as const) : []),
+        ...(this.#backgrounds.hidden.includes(BACKGROUND_OTHERS) ? (['background'] as const) : []),
       ]);
       const others = othersHidden.size > 0 ? ((await this.#artifacts()) ?? new Map()) : new Map();
       const hidden = new Set(
-        [...this.#sets.hidden, ...this.#watermarks.hidden].filter(
-          (id) => id !== HEADER_FOOTER_OTHERS && id !== WATERMARK_OTHERS,
+        [...this.#sets.hidden, ...this.#watermarks.hidden, ...this.#backgrounds.hidden].filter(
+          (id) =>
+            id !== HEADER_FOOTER_OTHERS && id !== WATERMARK_OTHERS && id !== BACKGROUND_OTHERS,
         ),
       );
-      this.#asked = { sets, watermarks, hidden, othersHidden, others, sources: this.#sources };
+      const backgrounds = this.#backgrounds.shown;
+      const sources = new Map([...this.#sources, ...this.#backgroundSources]);
+      this.#asked = { sets, watermarks, backgrounds, hidden, othersHidden, others, sources };
       this.#reader.showHeaderFooters(this.#asked);
       copy()?.showHeaderFooters(this.#asked);
       this.#log(
-        `[pdf] header-footers-shown sets=${sets.length} watermarks=${watermarks.length} hidden=${hidden.size + othersHidden.size}`,
+        `[pdf] header-footers-shown sets=${sets.length} watermarks=${watermarks.length} backgrounds=${backgrounds.length} hidden=${hidden.size + othersHidden.size}`,
       );
     });
     this.#settled = shown.catch(() => undefined);

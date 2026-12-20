@@ -13,14 +13,13 @@ import { OfficeDialogColourField } from '@/components/office/OfficeDialogColourF
 import { PDF_DEFAULT_FONT_CHOICES } from '@/lib/pdf-document/pdf-default-font';
 import {
   PDF_WATERMARK_SOURCES,
-  PDF_WATERMARK_TURNS,
   PdfWatermarkCopy,
   type PdfWatermarkForm,
-  type PdfWatermarkTurn,
 } from '@/lib/pdf-document/pdf-watermark';
 import type { PdfWatermarkSourcePicker } from '@/lib/pdf-document/usePdfWatermarkSource';
 import { PdfArtifactPagesFields } from './PdfArtifactPagesFields';
 import { PAGES_OPTION, PAGES_RADIO } from './PdfPagesChoice';
+import { PdfPlacingFields } from './PdfPlacingFields';
 import { PdfWatermarkSourceFields } from './PdfWatermarkSourceFields';
 
 const FIELD =
@@ -131,57 +130,7 @@ export function PdfWatermarkFields({
           </div>
         </>
       ) : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <OfficeDialogSelect<PdfWatermarkTurn>
-          label={PdfWatermarkCopy.rotation}
-          value={form.turn}
-          options={PDF_WATERMARK_TURNS}
-          labelOf={(turn) => PdfWatermarkCopy.turns[turn]}
-          onChange={(turn) => set({ turn })}
-        />
-        {form.turn === 'custom' ? (
-          <label className={LABEL}>
-            {PdfWatermarkCopy.degrees}
-            <input
-              className={FIELD}
-              inputMode="numeric"
-              value={form.degrees}
-              onChange={(event) => set({ degrees: event.target.value })}
-            />
-          </label>
-        ) : null}
-        <label className={LABEL}>
-          {PdfWatermarkCopy.opacity}
-          <input
-            className={FIELD}
-            inputMode="numeric"
-            value={form.opacity}
-            onChange={(event) => set({ opacity: event.target.value })}
-          />
-          <span aria-hidden="true">%</span>
-        </label>
-      </div>
-      <fieldset aria-describedby={`${id}-hint`}>
-        <legend className={LEGEND}>{PdfWatermarkCopy.position}</legend>
-        <p id={`${id}-hint`} className="mb-2 text-supporting text-(--office-muted)">
-          {PdfWatermarkCopy.positionHint}
-        </p>
-        <div className="flex flex-wrap gap-3">
-          {(['right', 'up'] as const).map((side) => (
-            <label key={side} className={LABEL}>
-              {PdfWatermarkCopy[side]}
-              <input
-                className={FIELD}
-                inputMode="decimal"
-                value={form[side]}
-                aria-describedby={`${id}-hint`}
-                onChange={(event) => set({ [side]: event.target.value })}
-              />
-              <span aria-hidden="true">mm</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <PdfPlacingFields form={form} onChange={set} />
       <fieldset>
         <legend className={LEGEND}>{PdfWatermarkCopy.layer}</legend>
         <div className="flex flex-col gap-1">

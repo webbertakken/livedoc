@@ -2242,6 +2242,31 @@ export const PDF_WATERMARKS_REMOVED = chart(
   { types: ['Watermark'], rising: 'neutral' },
 );
 
+// document-tools.md "A background": a background added, updated or removed, in Editing.
+export const PDF_BACKGROUNDS = chart(
+  'Pdf',
+  'Added',
+  'PDF Backgrounds Added',
+  'A background added to a PDF document with Insert > Background, in Editing.',
+  { types: ['Background'], rising: 'good' },
+);
+
+export const PDF_BACKGROUNDS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Backgrounds Updated',
+  'A PDF document’s background updated with Insert > Background > Update, in Editing.',
+  { types: ['Background'], rising: 'neutral' },
+);
+
+export const PDF_BACKGROUNDS_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Backgrounds Removed',
+  'A background taken out of a PDF document with Insert > Background > Remove, in Editing.',
+  { types: ['Background'], rising: 'neutral' },
+);
+
 // document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.
 export const PDF_PROPERTIES_CHANGED = chart(
   'Pdf',
@@ -2619,6 +2644,9 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_WATERMARKS,
     PDF_WATERMARKS_CHANGED,
     PDF_WATERMARKS_REMOVED,
+    PDF_BACKGROUNDS,
+    PDF_BACKGROUNDS_CHANGED,
+    PDF_BACKGROUNDS_REMOVED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
     PDF_INVALIDATE_SIGNATURES_ANSWERED,

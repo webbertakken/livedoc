@@ -34,6 +34,7 @@ import { usePdfBookmarkChanging } from '@/lib/pdf-document/usePdfBookmarkChangin
 import { usePdfBookmarksFromHeadings } from '@/lib/pdf-document/usePdfBookmarksFromHeadings';
 import { usePdfHeaderFooters, withEveryPage } from '@/lib/pdf-document/usePdfHeaderFooters';
 import { usePdfWatermarks } from '@/lib/pdf-document/usePdfWatermarks';
+import { usePdfBackgrounds } from '@/lib/pdf-document/usePdfBackgrounds';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
@@ -154,6 +155,7 @@ import { PdfFlattenDialog } from './PdfFlattenDialog';
 import { PdfHeadingsDialog } from './PdfHeadingsDialog';
 import { PdfHeaderFooterDialogs } from './PdfHeaderFooterDialogs';
 import { PdfWatermarkDialogs } from './PdfWatermarkDialogs';
+import { PdfBackgroundDialogs } from './PdfBackgroundDialogs';
 import { PdfPropertiesDialog } from './PdfPropertiesDialog';
 import { CertificateSignatureDialog } from './CertificateSignatureDialog';
 import { TimeStampDialog } from './TimeStampDialog';
@@ -534,7 +536,12 @@ export function PdfDocumentSurface({
     ...{ ready, editing: organising, readPicture: readStampPicture },
     send: customStamps?.send ?? null,
   });
-  const everyDrawn = headerFooters.drawn + watermarks.drawn;
+  // "Backgrounds": Insert > Background.
+  const backgrounds = usePdfBackgrounds({
+    ...{ ready, editing: organising, readPicture: readStampPicture },
+    send: customStamps?.send ?? null,
+  });
+  const everyDrawn = headerFooters.drawn + watermarks.drawn + backgrounds.drawn;
   const replace = usePdfReplace({ find, source: replaceSource, edits: textEdits });
   // "Making a mark": the tool in hand, and the text marks it makes.
   // "A mark as it is made": this person's Drawing stroke sent as it grows, and the others' drawn.
@@ -860,6 +867,7 @@ export function PdfDocumentSurface({
       ...headings.actions,
       ...headerFooters.actions,
       ...watermarks.actions,
+      ...backgrounds.actions,
     },
     turns: markTurns,
     threads: threads.actions,
@@ -1186,6 +1194,12 @@ export function PdfDocumentSurface({
       />
       <PdfWatermarkDialogs
         watermarks={watermarks}
+        engine={ready?.engine ?? null}
+        pages={pages ?? NO_PAGES}
+        page={viewer.page}
+      />
+      <PdfBackgroundDialogs
+        backgrounds={backgrounds}
         engine={ready?.engine ?? null}
         pages={pages ?? NO_PAGES}
         page={viewer.page}

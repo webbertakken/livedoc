@@ -592,3 +592,5 @@ export const PDF_WATERMARK_DEFAULT_SCALE = 50;
 export const PDF_WATERMARK_MAX_NAME_CHARS = 255;
 /** (default) A text watermark's largest size fitted to the page, in points: 10 inches. Safe range: 144 to 1,440. */
 export const PDF_WATERMARK_MAX_FITTED_SIZE_PT = 720;
+/** (default) A new background's colour: a light grey that shows on white paper (document-tools.md "A background"). */
+export const PDF_BACKGROUND_DEFAULT_COLOUR = '#f2f2f2';

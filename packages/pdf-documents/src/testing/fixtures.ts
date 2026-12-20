@@ -97,6 +97,30 @@ export async function otherHeadersPdf(pages = 2): Promise<Uint8Array<ArrayBuffer
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }
 
+/** The grey another program's background fills each page of `otherBackgroundPdf` with: 0.8 of white, a byte 204. */
+export const OTHER_BACKGROUND_GREY = 204;
+
+/**
+ * `textPdf`'s pages, each with a background another program added (document-tools.md "A background in the file"): a
+ * pagination artifact of `/Subtype /Background` filling the page grey, in a content stream of its own before the page's.
+ */
+export async function otherBackgroundPdf(pages = 2): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDF.load(await textPdf(pages));
+  for (const page of pdf.getPages()) {
+    const content =
+      '/Artifact <</Subtype /Background /Type /Pagination>> BDC 0.8 g 0 0 612 792 re f EMC';
+    const stream = pdf.register(PdfStream.fromDict({}, new TextEncoder().encode(content)));
+    const contents = page.dict.get('Contents');
+    page.dict.set(
+      'Contents',
+      contents instanceof PdfArray
+        ? PdfArray.of(stream, ...contents)
+        : PdfArray.of(stream, contents!),
+    );
+  }
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
 /** The lines `addressesPdf` writes on its first page (objects.md "Links": Create links from addresses). */
 export const ADDRESS_LINES = [
   'Visit www.livedoc.example or write to ada@example.com.',

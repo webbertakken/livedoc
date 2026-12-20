@@ -42,6 +42,19 @@ export type PdfWatermarkFileChosen = {
   readonly pages: number;
 };
 
+/**
+ * A picture's or a PDF page's fields, as a watermark's and a background's dialogs hold them alike: the source chosen,
+ * the file kept for each, the PDF's page, and the scale.
+ */
+export type PdfSheetSourceForm = {
+  readonly source: string;
+  readonly picture: PdfWatermarkPictureChosen | null;
+  readonly file: PdfWatermarkFileChosen | null;
+  readonly page: string;
+  readonly scale: string;
+  readonly relative: boolean;
+};
+
 /** The dialog's fields, each as it was typed. */
 export type PdfWatermarkForm = PdfArtifactPagesForm & {
   readonly source: PdfWatermarkSource;
@@ -184,15 +197,10 @@ export const PdfWatermarkForm = {
       relative: scale.relative === true,
       textRelative: textScale !== undefined,
       textScale: String(textScale?.percent ?? PDF_WATERMARK_DEFAULT_SCALE),
-      turn: turnOf(own.turn),
-      degrees: String(own.turn),
-      opacity: String(own.opacity),
-      right: millimetres(own.offset[0]),
-      up: millimetres(own.offset[1]),
       behind: own.behind === true,
       print: own.print !== false,
       screen: own.screen !== false,
-      ...PdfArtifactPages.of(own.pages),
+      ...placingFieldsOf(own),
     };
   },
   /** Whether the fields hold their source: words, or a file chosen. Add and Update are dimmed until they do. */
@@ -206,37 +214,82 @@ export const PdfWatermarkForm = {
   read: (form: PdfWatermarkForm, pages: number, added: number): PdfWatermarkRead => {
     const source = sourceRead(form);
     if ('problem' in source) return { ok: false, problem: source.problem };
-    const turn = form.turn === 'custom' ? numberOf(form.degrees) : DEGREES[form.turn];
-    if (turn === null || !Number.isInteger(turn) || turn < -180 || turn > 180)
-      return { ok: false, problem: PdfWatermarkCopy.notATurn };
-    const opacity = numberOf(form.opacity);
-    if (opacity === null || !Number.isInteger(opacity) || opacity < 0 || opacity > 100)
-      return { ok: false, problem: PdfWatermarkCopy.notAnOpacity };
-    const offset: number[] = [];
-    for (const typed of [form.right, form.up]) {
-      const value = numberOf(typed);
-      const points = value === null ? null : Math.round(value * PDF_POINTS_PER_MM * 100) / 100;
-      if (points === null || Math.abs(points) > PDF_WATERMARK_MAX_OFFSET_PT)
-        return { ok: false, problem: PdfWatermarkCopy.notAnOffset };
-      offset.push(points);
-    }
-    const chosen = PdfArtifactPages.read(form, pages);
-    if (!chosen) return { ok: false, problem: PdfHeaderFooterCopy.notARange(pages) };
+    const placing = placingRead(form, pages);
+    if ('problem' in placing) return { ok: false, problem: placing.problem };
     const set = Watermark.parse({
       ...source.source,
-      turn,
-      opacity,
-      offset,
+      ...placing.placing,
       ...(form.behind ? { behind: true } : {}),
       ...(form.print ? {} : { print: false }),
       ...(form.screen ? {} : { screen: false }),
-      pages: chosen,
       added,
     });
     // Every field is checked above; a watermark still refused is one with no words or file, which Add is dimmed for.
     return set ? { ok: true, set } : { ok: false, problem: '' };
   },
 } as const;
+
+/** The fields every watermark and background places itself by: its turn, opacity, offsets and pages. */
+export type PdfPlacingForm = PdfArtifactPagesForm & {
+  readonly turn: PdfWatermarkTurn;
+  readonly degrees: string;
+  readonly opacity: string;
+  readonly right: string;
+  readonly up: string;
+};
+
+/**
+ * The turn, opacity, offset in points and pages the fields make on a document of `pages` pages; or the first problem.
+ * A watermark's and a background's alike.
+ */
+export function placingRead(
+  form: PdfPlacingForm,
+  pages: number,
+):
+  | {
+      readonly placing: {
+        turn: number;
+        opacity: number;
+        offset: number[];
+        pages: NonNullable<ReturnType<typeof PdfArtifactPages.read>>;
+      };
+    }
+  | { readonly problem: string } {
+  const turn = form.turn === 'custom' ? numberOf(form.degrees) : DEGREES[form.turn];
+  if (turn === null || !Number.isInteger(turn) || turn < -180 || turn > 180)
+    return { problem: PdfWatermarkCopy.notATurn };
+  const opacity = numberOf(form.opacity);
+  if (opacity === null || !Number.isInteger(opacity) || opacity < 0 || opacity > 100)
+    return { problem: PdfWatermarkCopy.notAnOpacity };
+  const offset: number[] = [];
+  for (const typed of [form.right, form.up]) {
+    const value = numberOf(typed);
+    const points = value === null ? null : Math.round(value * PDF_POINTS_PER_MM * 100) / 100;
+    if (points === null || Math.abs(points) > PDF_WATERMARK_MAX_OFFSET_PT)
+      return { problem: PdfWatermarkCopy.notAnOffset };
+    offset.push(points);
+  }
+  const chosen = PdfArtifactPages.read(form, pages);
+  if (!chosen) return { problem: PdfHeaderFooterCopy.notARange(pages) };
+  return { placing: { turn, opacity, offset, pages: chosen } };
+}
+
+/** The fields of a placing: its turn, opacity, offsets in millimetres and pages, as the dialogs show them. */
+export function placingFieldsOf(own: {
+  readonly turn: number;
+  readonly opacity: number;
+  readonly offset: readonly [number, number];
+  readonly pages: Parameters<typeof PdfArtifactPages.of>[0];
+}): PdfPlacingForm {
+  return {
+    turn: turnOf(own.turn),
+    degrees: String(own.turn),
+    opacity: String(own.opacity),
+    right: millimetres(own.offset[0]),
+    up: millimetres(own.offset[1]),
+    ...PdfArtifactPages.of(own.pages),
+  };
+}
 
 /** A scale as typed, a whole percentage within its limits; null where it is none. */
 function percentOf(typed: string): number | null {
@@ -263,6 +316,13 @@ function sourceRead(
     if (share === null) return { problem: PdfWatermarkCopy.notAScale };
     return { source: { ...words, scale: { percent: share, relative: true } } };
   }
+  return sheetSourceRead(form);
+}
+
+/** The picture or page the fields make, with its name and scale; empty where no file is chosen; or the problem. */
+export function sheetSourceRead(
+  form: PdfSheetSourceForm,
+): { readonly source: Record<string, unknown> } | { readonly problem: string } {
   const percent = percentOf(form.scale);
   if (percent === null) return { problem: PdfWatermarkCopy.notAScale };
   const scale = form.relative ? { percent, relative: true } : { percent };

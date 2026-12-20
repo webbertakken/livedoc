@@ -45,7 +45,7 @@ import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
-import { readHeaderFooters, readWatermarks } from './header-footers-file';
+import { readBackgrounds, readHeaderFooters, readWatermarks } from './header-footers-file';
 import { ShownHeaderFooters } from './shown-header-footers';
 import { readPageLabels } from './page-labels-file';
 import { readDocumentProperties, readXmpTree } from './document-properties-file';
@@ -165,9 +165,9 @@ export function pdfEngineOver(
       const started = Date.now();
       try {
         const read = readPageArtifacts(pdf);
-        const { headers, watermarks } = artifactsFound(read);
+        const { headers, watermarks, backgrounds } = artifactsFound(read);
         log(
-          `[pdf] artifacts-found headers=${headers} watermarks=${watermarks} pages=${pdf.getPageCount()} ms=${Date.now() - started}`,
+          `[pdf] artifacts-found headers=${headers} watermarks=${watermarks} backgrounds=${backgrounds} pages=${pdf.getPageCount()} ms=${Date.now() - started}`,
         );
         return read;
       } catch {
@@ -541,6 +541,18 @@ export function pdfEngineOver(
     showHeaderFooters: (sets, hidden) => headerFooters.show(sets, hidden, () => view?.reader),
     showWatermarks: (watermarks, hidden, sources) =>
       headerFooters.showWatermarks(watermarks, hidden, () => view?.reader, sources),
+    showBackgrounds: (backgrounds, hidden, sources) =>
+      headerFooters.showBackgrounds(backgrounds, hidden, () => view?.reader, sources),
+    backgrounds: async () => {
+      const pdf = await writer();
+      if (!pdf) {
+        log('[pdf] backgrounds-read-failed');
+        return null;
+      }
+      const read = readBackgrounds(pdf);
+      log(`[pdf] backgrounds-read count=${read.sets.size} unreadable=${read.unreadable}`);
+      return read;
+    },
     watermarks: async () => {
       const pdf = await writer();
       if (!pdf) {

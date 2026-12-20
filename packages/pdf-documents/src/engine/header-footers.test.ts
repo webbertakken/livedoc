@@ -214,14 +214,14 @@ describe('a set shown live', () => {
 describe("another program's headers and footers", () => {
   it('finds them once a file, counting the pages holding each kind', async () => {
     expect((await engine.open(await otherHeadersPdf(3))).ok).toBe(true);
-    expect(await engine.artifactsFound()).toEqual({ headers: 3, watermarks: 3 });
+    expect(await engine.artifactsFound()).toEqual({ headers: 3, watermarks: 3, backgrounds: 0 });
     expect(
       logged.some((line) =>
-        /^\[pdf\] artifacts-found headers=3 watermarks=3 pages=3 ms=\d+$/.test(line),
+        /^\[pdf\] artifacts-found headers=3 watermarks=3 backgrounds=0 pages=3 ms=\d+$/.test(line),
       ),
     ).toBe(true);
     expect((await engine.open(await textPdf(1))).ok).toBe(true);
-    expect(await engine.artifactsFound()).toEqual({ headers: 0, watermarks: 0 });
+    expect(await engine.artifactsFound()).toEqual({ headers: 0, watermarks: 0, backgrounds: 0 });
   });
 
   it('draws the pages without them once taken out, the watermark kept', async () => {
@@ -244,7 +244,7 @@ describe("another program's headers and footers", () => {
       expect(text).toContain(FIXTURE_LINE);
     }
     expect((await engine.open(bytes)).ok).toBe(true);
-    expect(await engine.artifactsFound()).toEqual({ headers: 0, watermarks: 2 });
+    expect(await engine.artifactsFound()).toEqual({ headers: 0, watermarks: 2, backgrounds: 0 });
   });
 
   it('replaces them with a set, one change after the other', async () => {

@@ -48,7 +48,7 @@ function readyOf(file: ReadonlyMap<string, HeaderFooterSet> = new Map(), otherPa
   const doc = PdfLiveChanges.load();
   const engine = {
     headerFooters: vi.fn(async () => ({ sets: file, unreadable: 0 })),
-    artifactsFound: vi.fn(async () => ({ headers: otherPages, watermarks: 0 })),
+    artifactsFound: vi.fn(async () => ({ headers: otherPages, watermarks: 0, backgrounds: 0 })),
     showHeaderFooters: vi.fn(async () => {}),
   };
   const ready = {

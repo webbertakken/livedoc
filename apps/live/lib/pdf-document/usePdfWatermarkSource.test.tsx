@@ -33,7 +33,7 @@ function setUp(asks: 'open' | null = null) {
   const doc = PdfLiveChanges.load();
   const engine = {
     watermarks: vi.fn(async () => ({ sets: new Map(), unreadable: 0 })),
-    artifactsFound: vi.fn(async () => ({ headers: 0, watermarks: 0 })),
+    artifactsFound: vi.fn(async () => ({ headers: 0, watermarks: 0, backgrounds: 0 })),
     showWatermarks: vi.fn(async () => {}),
     fileFacts: vi.fn(async (_bytes: Uint8Array, password: string | null) =>
       asks && password !== 'secret'

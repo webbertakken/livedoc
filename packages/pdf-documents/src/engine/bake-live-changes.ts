@@ -15,7 +15,8 @@ import { withPagesWritten } from './pages-written';
 import { PdfThreads } from '../threads';
 import { bakeChanges, type Written } from './bake';
 import { HEADER_FOOTER_OTHERS, HeaderFooter, type ShownHeaderFooter } from '../header-footer';
-import { readHeaderFooters, readWatermarks } from './header-footers-file';
+import { readBackgrounds, readHeaderFooters, readWatermarks } from './header-footers-file';
+import { BACKGROUND_OTHERS, Background, type ShownBackground } from '../background';
 import { WATERMARK_OTHERS, Watermark, type ShownWatermark } from '../watermark';
 import type { ArtifactKind } from './artifact-sections';
 import { readPageArtifacts } from './artifacts-file';
@@ -86,6 +87,9 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     ...[...PdfLiveChanges.watermarks(changes).values()].flatMap((entry) =>
       'picture' in entry ? [entry.picture] : [],
     ),
+    ...[...PdfLiveChanges.backgrounds(changes).values()].flatMap((entry) =>
+      'picture' in entry ? [entry.picture] : [],
+    ),
   ];
   const unfit = named.filter(
     (picture) =>
@@ -150,19 +154,25 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   // "A watermark in the file": the watermarks drawn and kept with them, the same way.
   const headerEntries = PdfLiveChanges.headerFooters(changes);
   const watermarkEntries = PdfLiveChanges.watermarks(changes);
+  // "A background in the file": the background drawn and kept with them too.
+  const backgroundEntries = PdfLiveChanges.backgrounds(changes);
   let headerFooters: HeaderFootersWrite | undefined;
   let headerSets: ShownHeaderFooter[] | undefined;
   let watermarkSets: ShownWatermark[] | undefined;
-  if (headerEntries.size + watermarkEntries.size > 0) {
+  let backgroundSets: ShownBackground[] | undefined;
+  if (headerEntries.size + watermarkEntries.size + backgroundEntries.size > 0) {
     const own = await openWriter(base, inputs.password ?? null);
     if (!own) return { ok: false, refusal: 'unreadable' };
     const fileSets = readHeaderFooters(own).sets;
     const fileWatermarks = readWatermarks(own).sets;
+    const fileBackgrounds = readBackgrounds(own).sets;
     headerSets = HeaderFooter.shown(fileSets, headerEntries);
     watermarkSets = Watermark.shown(fileWatermarks, watermarkEntries);
+    backgroundSets = Background.shown(fileBackgrounds, backgroundEntries);
     const othersHidden = new Set<ArtifactKind>([
       ...(headerEntries.has(HEADER_FOOTER_OTHERS) ? (['header'] as const) : []),
       ...(watermarkEntries.has(WATERMARK_OTHERS) ? (['watermark'] as const) : []),
+      ...(backgroundEntries.has(BACKGROUND_OTHERS) ? (['background'] as const) : []),
     ]);
     // "Another program's headers and footers": theirs on the stored file's pages, an inserted page keeping its own.
     const others =
@@ -176,9 +186,11 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     headerFooters = {
       sets: HeaderFooter.shown(new Map(), headerEntries),
       watermarks: Watermark.shown(new Map(), watermarkEntries),
+      backgrounds: Background.shown(new Map(), backgroundEntries),
       hidden: new Set([
         ...[...headerEntries.keys()].filter((id) => fileSets.has(id)),
         ...[...watermarkEntries.keys()].filter((id) => fileWatermarks.has(id)),
+        ...[...backgroundEntries.keys()].filter((id) => fileBackgrounds.has(id)),
       ]),
       othersHidden,
       ...(others ? { others } : {}),
@@ -228,6 +240,10 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       log(
         `[pdf] watermarks-written count=${headerFooters.watermarks?.length ?? 0} pages=${rewritten.headerFooters?.pages ?? 0} removed=${[...watermarkEntries.values()].filter((entry) => 'removed' in entry).length} layered=${(headerFooters.watermarks ?? []).filter(({ set }) => Watermark.isLayered(set)).length}`,
       );
+    if (headerFooters && backgroundEntries.size > 0)
+      log(
+        `[pdf] backgrounds-written count=${headerFooters.backgrounds?.length ?? 0} pages=${rewritten.headerFooters?.pages ?? 0} removed=${[...backgroundEntries.values()].filter((entry) => 'removed' in entry).length}`,
+      );
     log(
       `[pdf] text-rewrite count=${rewritten.count} lost=${rewritten.lost} ms=${Date.now() - started}`,
     );
@@ -254,7 +270,9 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       properties: PdfLiveChanges.properties(changes),
       initialView: PdfLiveChanges.initialView(changes),
       bookmarks: PdfLiveChanges.bookmarks(changes),
-      ...(headerSets ? { headerFooters: headerSets, watermarks: watermarkSets } : {}),
+      ...(headerSets
+        ? { headerFooters: headerSets, watermarks: watermarkSets, backgrounds: backgroundSets }
+        : {}),
       names,
     },
     inputs.password ?? null,
