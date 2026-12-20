@@ -171,9 +171,9 @@ describe('pictures and marks', () => {
       'mark-added',
     ]);
     expect(
-      (await withObjects(left, right, compared, { ignoreMarks: true, ignoreHeaders: false })).map(
-        (d) => d.kind,
-      ),
+      (
+        await withObjects(left, right, compared, { ...COMPARE_OPTIONS_NONE, ignoreMarks: true })
+      ).map((d) => d.kind),
     ).toEqual(['added', 'replaced', 'picture-changed']);
   });
 
@@ -194,6 +194,12 @@ describe('compareOptionsOf', () => {
     expect(compareOptionsOf('{"ignoreMarks":true}')).toEqual({
       ignoreMarks: true,
       ignoreHeaders: false,
+      textOnly: false,
+    });
+    expect(compareOptionsOf('{"textOnly":true,"ignoreHeaders":"yes"}')).toEqual({
+      ignoreMarks: false,
+      ignoreHeaders: false,
+      textOnly: true,
     });
     expect(compareOptionsOf('not json')).toEqual(COMPARE_OPTIONS_NONE);
     expect(compareOptionsOf(null)).toEqual(COMPARE_OPTIONS_NONE);

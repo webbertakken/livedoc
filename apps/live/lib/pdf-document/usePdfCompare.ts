@@ -4,7 +4,8 @@
 // read both. The item opens the dialog; a PDF file chosen is the left side and this PDF now, its bake, the right; each
 // opens in an engine of its own, a protected one asking its password in the dialog; their texts are read and compared
 // in the right side's worker, and the view opens over the window. Too different, or unreadable, is said in the dialog.
-// Cancel, or closing the view, ends both engines; a comparison cancelled meanwhile is never shown.
+// Two too different to match page by page keep both engines, so Compare text only compares them again as they were
+// read. Cancel, or closing the view, ends both engines; a comparison cancelled meanwhile is never shown.
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PdfEngineClient, PdfEngineStop } from './pdf-engine-client';
 import { chosenOf } from './chosen-file';
@@ -51,9 +52,12 @@ import type { FileSignature } from '@livedoc/pdf-documents';
 
 type Side = 'left' | 'right';
 
-/** Where the dialog is: choosing (with what stopped the last try), comparing, or asking a side's password. */
+/**
+ * Where the dialog is: choosing (with what stopped the last try, and whether the two it read may be compared as text
+ * only), comparing, or asking a side's password.
+ */
 export type CompareAsking =
-  | { readonly step: 'choosing'; readonly problem: string | null }
+  | { readonly step: 'choosing'; readonly problem: string | null; readonly offersTextOnly?: true }
   | { readonly step: 'comparing' }
   | {
       readonly step: 'password';
@@ -74,6 +78,8 @@ export type PdfCompareShown = {
   readonly line: string;
   readonly summary: string;
   readonly cut: boolean;
+  /** Compared as text only: page i beside page i, a page past the other side's last beside none. */
+  readonly textOnly: boolean;
 };
 
 export type PdfComparing = {
@@ -91,6 +97,8 @@ export type PdfComparing = {
   /** Compare with now, from a signature's row; null where the stored file cannot be read. */
   readonly compareSigned: ((signature: FileSignature) => void) | null;
   readonly unlock: (password: string) => void;
+  /** The two read, too different to match page by page, compared again as text only. */
+  readonly compareTextOnly: () => void;
   readonly cancel: () => void;
   /** The view; null while none is open. */
   readonly shown: PdfCompareShown | null;
@@ -116,6 +124,8 @@ type Run = {
   readonly names: Record<Side, string>;
   readonly engines: Record<Side, CompareEngineClient>;
   readonly opened: Partial<Record<Side, SideOpened>>;
+  /** Both sides read, once they are. */
+  read?: readonly [CompareSide, CompareSide];
 };
 
 const SIDES: readonly Side[] = ['left', 'right'];
@@ -172,6 +182,43 @@ export function usePdfCompare({
     [end],
   );
 
+  // Two sides read, compared as `options` ask, and the view opened; too different, the dialog offers text only.
+  const show = useCallback(
+    async (
+      current: Run,
+      [left, right]: readonly [CompareSide, CompareSide],
+      options: CompareOptions,
+    ) => {
+      const compared = await compareSides(left, right, options);
+      if (run.current !== current) return;
+      if (!compared) return stop(PDF_COMPARE_COPY.unreadable);
+      if (!compared.ok)
+        return setAsking({
+          step: 'choosing',
+          problem: PDF_COMPARE_COPY.tooDifferent,
+          offersTextOnly: true,
+        });
+      const differences = options.textOnly
+        ? compared.differences
+        : await withObjects(left, right, compared, options);
+      if (run.current !== current) return;
+      track('Pdf', 'Opened', `Compare.${current.other.kind}`);
+      setAsking(null);
+      const summary = compareSummary(differences);
+      setShown({
+        left,
+        right,
+        rows: compared.rows,
+        differences,
+        line: PDF_COMPARE_COPY.line(left.name),
+        summary: options.textOnly ? PDF_COMPARE_COPY.textOnlySummary(summary) : summary,
+        cut: compareCut(left, right),
+        textOnly: options.textOnly,
+      });
+    },
+    [stop],
+  );
+
   // Once both sides are open: their texts read, compared, and the view opened.
   const finish = useCallback(
     async (current: Run) => {
@@ -188,30 +235,18 @@ export function usePdfCompare({
         pages,
         texts: await readSideTexts(current.engines[side], pages.length),
       });
-      const [left, right] = await Promise.all([
-        sideOf('left', leftPages),
-        sideOf('right', rightPages),
-      ]);
-      const compared = await compareSides(left, right, current.options);
-      if (run.current !== current) return;
-      if (!compared) return stop(PDF_COMPARE_COPY.unreadable);
-      if (!compared.ok) return stop(PDF_COMPARE_COPY.tooDifferent);
-      const differences = await withObjects(left, right, compared, current.options);
-      if (run.current !== current) return;
-      track('Pdf', 'Opened', `Compare.${current.other.kind}`);
-      setAsking(null);
-      setShown({
-        left,
-        right,
-        rows: compared.rows,
-        differences,
-        line: PDF_COMPARE_COPY.line(left.name),
-        summary: compareSummary(differences),
-        cut: compareCut(left, right),
-      });
+      current.read = await Promise.all([sideOf('left', leftPages), sideOf('right', rightPages)]);
+      await show(current, current.read, current.options);
     },
-    [stop],
+    [show],
   );
+
+  const compareTextOnly = useCallback(() => {
+    const current = run.current;
+    if (!current?.read) return;
+    setAsking({ step: 'comparing' });
+    void show(current, current.read, { ...current.options, textOnly: true });
+  }, [show]);
 
   // What follows a side opening: the next password asked, a side unread said, or the comparison made.
   const next = useCallback(
@@ -399,6 +434,7 @@ export function usePdfCompare({
       },
       compareSigned: readStored ? compareSigned : null,
       unlock,
+      compareTextOnly,
       cancel: () => {
         runs.current += 1;
         setChoosingDocument(false);

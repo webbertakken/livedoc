@@ -3,6 +3,7 @@
 // character but spacing is a word of its own, so a change in spacing alone is no difference. Two lists of words are
 // compared by the fewest words inserted and deleted (Myers' difference), which stops past a budget so a page rewritten
 // costs no more than one changed throughout.
+import type { TextSpan } from './text-range';
 
 /** A page's words, each with where it sits in the page's text, in UTF-16 units: `starts[n]` to `ends[n]`. */
 export type PageWords = {
@@ -21,6 +22,14 @@ export type WordRun = {
   readonly right: WordRange;
 };
 
+/** Where a range of words sits in its page's text; null where the range is empty. */
+export const wordSpan = (words: PageWords, range: WordRange): TextSpan | null =>
+  range.to > range.from ? [words.starts[range.from]!, words.ends[range.to - 1]!] : null;
+
+/** The words of a span of a page's text, spacing as one space; empty where there is no span. */
+export const spanWords = (text: string, span: TextSpan | null): string =>
+  span ? text.slice(span[0], span[1]).replace(/\s+/gu, ' ') : '';
+
 const WORD = /[\p{L}\p{M}\p{N}]+|[^\s\p{L}\p{M}\p{N}]/gu;
 
 /** The words of a page's text, in order, spacing dropped. */
@@ -37,7 +46,7 @@ export function pageWordsOf(text: string): PageWords {
 }
 
 /** Each word as a number, the same word the same number on both sides, so comparing is comparing numbers. */
-function numbered(
+export function numberedWords(
   left: readonly string[],
   right: readonly string[],
 ): readonly [Int32Array, Int32Array] {
@@ -126,7 +135,21 @@ export function wordRuns(
   right: readonly string[],
   most: number,
 ): readonly WordRun[] | null {
-  const [a, b] = numbered(left, right);
+  const [a, b] = numberedWords(left, right);
+  return numberRuns(a, b, most, 0, 0);
+}
+
+/**
+ * Where numbered words `b` differ from `a`, as `wordRuns` finds them, each run's word indexes moved on by `fromA`
+ * and `fromB`: the place of `a` and `b` in longer lists they are cut from. Null past `most`.
+ */
+export function numberRuns(
+  a: Int32Array,
+  b: Int32Array,
+  most: number,
+  fromA: number,
+  fromB: number,
+): WordRun[] | null {
   // The words both begin and end with are kept without searching.
   let first = 0;
   while (first < a.length && first < b.length && a[first] === b[first]) first += 1;
@@ -144,8 +167,8 @@ export function wordRuns(
   );
   if (!steps) return null;
   const runs: WordRun[] = [];
-  let x = first;
-  let y = first;
+  let x = fromA + first;
+  let y = fromB + first;
   let at = 0;
   while (at < steps.length) {
     if (steps[at] === KEPT) {

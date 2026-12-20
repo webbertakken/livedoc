@@ -167,6 +167,7 @@ const STOPPED = {
   flatten: null,
   reduceSize: null,
   compareTexts: null,
+  compareWholeTexts: null,
   comparedObjects: null,
   appendPdf: null,
   exportComments: null,
@@ -352,6 +353,11 @@ export function pdfEngineClient(
       ask<ComparedObjects | null>({ method: 'comparedObjects', args: [index] }),
     compareTexts: (left, right) =>
       ask<PdfComparison | null>({ method: 'compareTexts', args: [left, right] }),
+    compareWholeTexts: (left, right) =>
+      ask<Extract<PdfComparison, { ok: true }> | null>({
+        method: 'compareWholeTexts',
+        args: [left, right],
+      }),
     reduceSize: (bytes, preset) =>
       ask<Reduced | null>({ method: 'reduceSize', args: [bytes, preset] }),
     appendPdf: (first, more) =>

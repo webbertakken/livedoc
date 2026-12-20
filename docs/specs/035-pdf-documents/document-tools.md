@@ -6,8 +6,8 @@
 and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced, Smallest and Advanced presets, and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings), and
 [Comparing](#comparing) this PDF now with a PDF file, a PDF document or a signed version, so far: pages matched,
-word differences, pictures and marks, the summary, the list, Next and Previous, Ignore marks and Ignore headers and
-footers.
+word differences, pictures and marks, the summary, the list, Next and Previous, Ignore marks, Ignore headers and
+footers, and Compare text only.
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -812,7 +812,8 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
   are each at least `PDF_COMPARE_PAGE_MATCH` alike and together the most alike; a page matched by none is added or
   removed. A page added on one side and removed from the other that are at least that alike are one page **moved**.
 - **Too different**: where fewer than half the pages of the shorter side match, the view does not open; the dialog
-  says "These PDFs share too little to compare page by page." `(default)`.
+  says "These PDFs share too little to compare page by page." `(default)` and offers **Compare text only**, which
+  compares the two already read as text only, the Options left as they are.
 
 ### Word differences
 
@@ -844,14 +845,24 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 
 ### Options
 
-- **The dialog's Options** `(default)`, under the choices: **Ignore marks** and **Ignore headers and footers**, both
-  unticked until ticked, remembered in this browser for the next compare.
+- **The dialog's Options** `(default)`, under the choices: **Ignore marks**, **Ignore headers and footers** and
+  **Compare text only**, each unticked until ticked, remembered in this browser for the next compare. While Compare
+  text only is ticked, Ignore marks is unpressable: no marks are compared.
 - **Ignore marks** compares no marks.
 - **Ignore headers and footers** leaves out of each page's words what the file marks as an artifact (page numbers,
   running headers), and, on a page the file does not tag, every line lying wholly within `PDF_COMPARE_MARGIN_PT` of
   the page's top or bottom.
 - **Compare text only** compares the two texts as one, pages not matched, and no pictures or marks: for scans, and
-  offered where two PDFs share too little to compare page by page. It comes with the report.
+  offered where two PDFs share too little to compare page by page.
+- **Its words** are each side's pages' words in order, one list a side. Words found exactly once on each side, in the
+  same order on both, are kept as anchors; between two anchors the words are compared as a pair's are, the fewest
+  inserted and deleted; a stretch past `PDF_COMPARE_MAX_EDITS` words inserted and deleted is one replaced
+  `(default)`. Nothing is changed throughout, moved, added or removed.
+- **A run crossing pages** is split at each page it crosses, one difference a page, the pieces of each side paired in
+  order; each is named by its right page, an insertion's left page and a deletion's right page where it sits.
+- **Its rows** are page 1 beside page 1, page 2 beside page 2, and so on; a page past the other side's last is beside
+  an empty place reading "No page" `(default)`.
+- **Its summary** begins "Text only · " `(default)`, so the view says how it was compared.
 
 ## Limits
 
@@ -936,7 +947,7 @@ private=<n> destinations=<n> fonts=<n> ms=<n>`, `[pdf] reduce-failed`,
   `[pdf] reduce-refused name=<refusal>`, `[pdf] reduce-kept before=<n> after=<n>`,
   `[pdf] reduce-not-smaller before=<n> after=<n> preset=<name>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`, `[pdf] compare-failed side=<left|right> reason=<refusal>`,
-  `[pdf] compare-too-different matched=<n> pages=<n>`,
+  `[pdf] compare-too-different matched=<n> pages=<n>`, `[pdf] compare-text words=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n> backgrounds=<n> pages=<n> ms=<n>`, `[pdf] artifacts-failed`,
   `[pdf] artifacts-unmatched page=<n> sections=<n> drawn=<n>`,
   `[pdf] header-footer op=<added|updated|removed> sets=<n>`,

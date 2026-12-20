@@ -4,7 +4,8 @@
 // "Compare", the two named, the summary, Previous, Next and Close; the list of differences at the side; and the pages,
 // rows of matched pairs in one scroll so they scroll together, an added or removed page beside an empty place saying
 // so. Next and Previous step through the list, wrapping round; the difference stepped to is selected, scrolled into
-// view and ringed. A modal, as View signed version is: Tab stays inside, Escape closes it.
+// view and ringed. A modal, as View signed version is: Tab stays inside, Escape closes it. Compared as text only, the
+// rows are page i beside page i, a page past the other side's last beside "No page".
 import {
   useCallback,
   useEffect,
@@ -34,8 +35,14 @@ const MOST_WIDTH = 900;
 
 const kept = (event: SyntheticEvent) => event.stopPropagation();
 
-/** The row a difference sits in: its right page's, or a removed page's own. */
-function rowOf(rows: readonly ComparedPages[], difference: CompareDifference): number {
+/** The row a difference sits in: its right page's, or a removed page's own; as text only, its words' page's. */
+function rowOf(
+  rows: readonly ComparedPages[],
+  difference: CompareDifference,
+  textOnly: boolean,
+): number {
+  if (textOnly && 'left' in difference && 'right' in difference)
+    return difference.kind === 'deleted' ? difference.left : difference.right;
   return rows.findIndex((row) =>
     difference.kind === 'removed'
       ? row.kind === 'removed' && row.left === difference.left
@@ -133,7 +140,7 @@ function Rows({
         drawer={drawers[side]}
         wanted={near.within.has(row)}
         held={held.within.has(row)}
-        outline={kind === (side === 'left' ? 'removed' : 'added')}
+        outline={!shown.textOnly && kind === (side === 'left' ? 'removed' : 'added')}
       />
     );
   };
@@ -170,13 +177,13 @@ function Rows({
                 'left',
                 row.kind === 'added' ? undefined : row.left,
                 at,
-                PDF_COMPARE_COPY.added,
+                shown.textOnly ? PDF_COMPARE_COPY.noPage : PDF_COMPARE_COPY.added,
               )}
               {cell(
                 'right',
                 row.kind === 'removed' ? undefined : row.right,
                 at,
-                PDF_COMPARE_COPY.removed,
+                shown.textOnly ? PDF_COMPARE_COPY.noPage : PDF_COMPARE_COPY.removed,
               )}
             </section>
           ))
@@ -206,10 +213,10 @@ function Layer({ comparing, shown }: { comparing: PdfComparing; shown: PdfCompar
       const difference = differences[to];
       if (!difference) return;
       rowElements.current
-        .get(rowOf(rows, difference))
+        .get(rowOf(rows, difference, shown.textOnly))
         ?.scrollIntoView({ block: 'center', behavior: 'auto' });
     },
-    [differences, rows],
+    [differences, rows, shown.textOnly],
   );
   const count = differences.length;
   const step = (by: 1 | -1) =>

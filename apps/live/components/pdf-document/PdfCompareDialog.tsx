@@ -2,7 +2,8 @@
 
 // Tools > Compare's dialog (docs/specs/035-pdf-documents/document-tools.md "Choosing what to compare"): "Compare this
 // PDF with" and A PDF file…, or a PDF dropped on it; then "Comparing…" while both are read and compared, a protected
-// one's password asked in its row, and what stopped the last try said as an alert. Cancel stops it.
+// one's password asked in its row, and what stopped the last try said as an alert: two too different to match page by
+// page offer Compare text only beside it. Cancel stops it.
 import { useState, type DragEvent } from 'react';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { PDF_COMPARE_COPY } from '@/lib/pdf-document/pdf-compare';
@@ -83,6 +84,7 @@ export function PdfCompareDialog({ comparing }: { comparing: PdfComparing }) {
             <input
               type="checkbox"
               className={PAGES_RADIO}
+              disabled={comparing.options.textOnly}
               checked={comparing.options.ignoreMarks}
               onChange={(event) =>
                 comparing.setOptions({ ...comparing.options, ignoreMarks: event.target.checked })
@@ -100,6 +102,17 @@ export function PdfCompareDialog({ comparing }: { comparing: PdfComparing }) {
               }
             />
             {PDF_COMPARE_COPY.ignoreHeaders}
+          </label>
+          <label className={PAGES_OPTION}>
+            <input
+              type="checkbox"
+              className={PAGES_RADIO}
+              checked={comparing.options.textOnly}
+              onChange={(event) =>
+                comparing.setOptions({ ...comparing.options, textOnly: event.target.checked })
+              }
+            />
+            {PDF_COMPARE_COPY.textOnly}
           </label>
         </fieldset>
         {asking.step === 'comparing' ? (
@@ -121,6 +134,18 @@ export function PdfCompareDialog({ comparing }: { comparing: PdfComparing }) {
           <p role="alert" className="text-supporting text-(--office-error)">
             {asking.problem}
           </p>
+        ) : null}
+        {asking.step === 'choosing' && asking.offersTextOnly ? (
+          <div>
+            <button
+              type="button"
+              data-pdf-compare-text-only=""
+              onClick={comparing.compareTextOnly}
+              className={COMBINE_WORD_BUTTON}
+            >
+              {PDF_COMPARE_COPY.textOnly}
+            </button>
+          </div>
         ) : null}
       </div>
     </OfficeDialog>

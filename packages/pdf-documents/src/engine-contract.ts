@@ -793,6 +793,14 @@ export type PdfEngine = {
    * here so the page's thread stays answerable; null where the worker has stopped.
    */
   compareTexts(left: readonly string[], right: readonly string[]): Promise<PdfComparison | null>;
+  /**
+   * Compare text only (document-tools.md "Options"): the two texts as one, pages not matched, page i beside page i;
+   * null where the worker has stopped.
+   */
+  compareWholeTexts(
+    left: readonly string[],
+    right: readonly string[],
+  ): Promise<Extract<PdfComparison, { ok: true }> | null>;
   /** A page's pictures and marks as Compare weighs them (document-tools.md "Pictures and marks"); null where none is. */
   comparedObjects(index: number): Promise<ComparedObjects | null>;
   /**

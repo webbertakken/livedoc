@@ -62,6 +62,20 @@ describe('compareTexts', () => {
     expect(logged.at(-1)).toBe('[pdf] compare-too-different matched=0 pages=1');
   });
 
+  it('compares two PDFs too different to match page by page as text only, and logs it', async () => {
+    const compared = await engine.compareWholeTexts(['alpha beta gamma'], ['delta beta']);
+    expect(compared).toMatchObject({
+      ok: true,
+      rows: [{ kind: 'matched', left: 0, right: 0 }],
+      differences: [
+        { kind: 'replaced', leftWords: 'alpha', rightWords: 'delta' },
+        { kind: 'deleted', leftWords: 'gamma' },
+      ],
+    });
+    expect(compared).not.toHaveProperty('words');
+    expect(logged.at(-1)).toMatch(/^\[pdf\] compare-text words=5 differences=2 ms=\d+$/u);
+  });
+
   it('reads a page’s pictures with digests of their pixels, and its marks with their kinds and boxes', async () => {
     await textsOf(balancedPdf());
     const pictures = await engine.comparedObjects(0);

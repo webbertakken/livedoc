@@ -9,7 +9,8 @@ import type { TabSummary } from '@livedoc/api-schema';
 import type { CombineDocumentDeps } from './pdf-combine-documents';
 import { track } from '@/lib/telemetry';
 import { bakeForDownload } from './download-pdf';
-import { PDF_COMPARE_COPY } from './pdf-compare';
+import { PDF_COMPARE_COPY, PDF_COMPARE_OPTIONS_KEY } from './pdf-compare';
+import { writeLocalStorageValue } from '@/hooks/ui/useLocalStorageValue';
 import { COMPARE } from './pdf-menus';
 import { usePdfCompare, type CompareEngineClient, type CompareNow } from './usePdfCompare';
 
@@ -28,7 +29,9 @@ const SAME: PdfComparison = {
 };
 
 type FakeEngine = CompareEngineClient & {
-  [K in 'open' | 'unlock' | 'compareTexts' | 'terminate']: ReturnType<typeof vi.fn>;
+  [
+    K in 'open' | 'unlock' | 'compareTexts' | 'compareWholeTexts' | 'comparedObjects' | 'terminate'
+  ]: ReturnType<typeof vi.fn>;
 };
 
 const OPENED = { ok: true, pages: [{ width: 612, height: 792 }], document: {} };
@@ -42,6 +45,7 @@ function fakeEngine(asks: (bytes: Uint8Array) => boolean = () => false): FakeEng
     unlock: vi.fn(async () => ({ ok: true, pages: [{ width: 612, height: 792 }], document: {} })),
     pageText: vi.fn(async () => ({ text: 'words' })),
     compareTexts: vi.fn(async () => SAME),
+    compareWholeTexts: vi.fn(async () => SAME),
     comparedObjects: vi.fn(async () => ({ pictures: [], marks: [] })),
     drawPage: vi.fn(),
     drawTile: vi.fn(),
@@ -71,6 +75,7 @@ function comparing(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  writeLocalStorageValue(PDF_COMPARE_OPTIONS_KEY, '{}');
   vi.mocked(bakeForDownload).mockResolvedValue({
     ok: true,
     kind: 'unchanged',
@@ -132,7 +137,7 @@ describe('usePdfCompare', () => {
     expect(engines[0]!.unlock).toHaveBeenLastCalledWith('right');
   });
 
-  it('says PDFs too different to compare, in the dialog', async () => {
+  it('says PDFs too different to compare, in the dialog, and compares the two read as text only', async () => {
     const { result, engines, open, choose } = comparing();
     open();
     choose();
@@ -141,10 +146,68 @@ describe('usePdfCompare', () => {
       expect(result.current.comparing.asking).toEqual({
         step: 'choosing',
         problem: PDF_COMPARE_COPY.tooDifferent,
+        offersTextOnly: true,
       }),
     );
     expect(result.current.comparing.shown).toBeNull();
-    expect(engines[0]!.terminate).toHaveBeenCalled();
+    // Both engines are kept, so the two are compared again as they were read.
+    expect(engines[0]!.terminate).not.toHaveBeenCalled();
+    act(() => result.current.comparing.compareTextOnly());
+    expect(result.current.comparing.asking).toEqual({ step: 'comparing' });
+    await waitFor(() => expect(result.current.comparing.shown).not.toBeNull());
+    expect(engines[1]!.compareWholeTexts).toHaveBeenCalledWith(['words'], ['words']);
+    expect(engines[0]!.open).toHaveBeenCalledTimes(1);
+    expect(engines[1]!.comparedObjects).not.toHaveBeenCalled();
+    expect(result.current.comparing.shown).toMatchObject({
+      textOnly: true,
+      summary: PDF_COMPARE_COPY.textOnlySummary(PDF_COMPARE_COPY.none),
+    });
+    expect(track).toHaveBeenCalledWith('Pdf', 'Opened', 'Compare.File');
+  });
+
+  it('compares as text only from the first where the option is ticked', async () => {
+    const { result, engines, open, choose } = comparing();
+    open();
+    act(() =>
+      result.current.comparing.setOptions({
+        ignoreMarks: false,
+        ignoreHeaders: false,
+        textOnly: true,
+      }),
+    );
+    expect(result.current.comparing.options.textOnly).toBe(true);
+    choose();
+    await waitFor(() => expect(result.current.comparing.shown).not.toBeNull());
+    expect(engines[1]!.compareTexts).not.toHaveBeenCalled();
+    expect(engines[1]!.compareWholeTexts).toHaveBeenCalled();
+    expect(result.current.comparing.shown?.textOnly).toBe(true);
+  });
+
+  it('compares nothing as text only where no two were read', () => {
+    const { result, engines, open } = comparing();
+    open();
+    act(() => result.current.comparing.compareTextOnly());
+    expect(engines).toEqual([]);
+    expect(result.current.comparing.asking).toEqual({ step: 'choosing', problem: null });
+  });
+
+  it('says the two unreadable where their text-only comparison stopped', async () => {
+    const { result, engines, open, choose } = comparing();
+    open();
+    choose();
+    engines[1]!.compareTexts.mockResolvedValueOnce({ ok: false, matched: 0, pages: 1 });
+    await waitFor(() =>
+      expect(result.current.comparing.asking).toMatchObject({ offersTextOnly: true }),
+    );
+    engines[1]!.compareWholeTexts.mockResolvedValueOnce(null);
+    act(() => result.current.comparing.compareTextOnly());
+    await waitFor(() =>
+      expect(result.current.comparing.asking).toEqual({
+        step: 'choosing',
+        problem: PDF_COMPARE_COPY.unreadable,
+      }),
+    );
+    expect(engines[1]!.terminate).toHaveBeenCalled();
   });
 
   it('says a side that cannot be read, or this PDF that cannot be baked', async () => {

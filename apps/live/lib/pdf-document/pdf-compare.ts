@@ -25,6 +25,9 @@ export const PDF_COMPARE_COPY = {
   options: 'Options',
   ignoreMarks: 'Ignore marks',
   ignoreHeaders: 'Ignore headers and footers',
+  textOnly: 'Compare text only',
+  textOnlySummary: (summary: string) => `Text only · ${summary}`,
+  noPage: 'No page',
   file: 'A PDF file…',
   document: 'A PDF document…',
   documentTitle: 'Compare with a PDF document',
@@ -61,6 +64,7 @@ export type CompareEngine = Pick<
   | 'unlock'
   | 'pageText'
   | 'compareTexts'
+  | 'compareWholeTexts'
   | 'comparedObjects'
   | 'drawPage'
   | 'drawTile'
@@ -99,9 +103,17 @@ export async function readSideTexts(
 }
 
 /** What the dialog's Options ask (document-tools.md "Options"). */
-export type CompareOptions = { readonly ignoreMarks: boolean; readonly ignoreHeaders: boolean };
+export type CompareOptions = {
+  readonly ignoreMarks: boolean;
+  readonly ignoreHeaders: boolean;
+  readonly textOnly: boolean;
+};
 
-export const COMPARE_OPTIONS_NONE: CompareOptions = { ignoreMarks: false, ignoreHeaders: false };
+export const COMPARE_OPTIONS_NONE: CompareOptions = {
+  ignoreMarks: false,
+  ignoreHeaders: false,
+  textOnly: false,
+};
 
 /** Where this browser remembers the Options for the next compare. */
 export const PDF_COMPARE_OPTIONS_KEY = 'livedoc:v2:pdf-compare-options';
@@ -112,7 +124,11 @@ export function compareOptionsOf(stored: string | null): CompareOptions {
     const read: unknown = JSON.parse(stored ?? '{}');
     if (typeof read !== 'object' || read === null) return COMPARE_OPTIONS_NONE;
     const ticked = (name: string) => (read as Record<string, unknown>)[name] === true;
-    return { ignoreMarks: ticked('ignoreMarks'), ignoreHeaders: ticked('ignoreHeaders') };
+    return {
+      ignoreMarks: ticked('ignoreMarks'),
+      ignoreHeaders: ticked('ignoreHeaders'),
+      textOnly: ticked('textOnly'),
+    };
   } catch {
     return COMPARE_OPTIONS_NONE;
   }
@@ -122,7 +138,7 @@ export function compareOptionsOf(stored: string | null): CompareOptions {
 const spaceHeight = ({ width, height, rotation }: PageInfo): number =>
   rotation === 90 || rotation === 270 ? width : height;
 
-/** The comparison of two sides read, made in the right side's worker; null where it stopped. */
+/** The comparison of two sides read, made in the right side's worker, as text only where asked; null where it stopped. */
 export async function compareSides(
   left: CompareSide,
   right: CompareSide,
@@ -132,7 +148,10 @@ export async function compareSides(
     side.texts.map((text, index) =>
       text ? comparedText(text, spaceHeight(side.pages[index]!), options.ignoreHeaders) : '',
     );
-  const compared = await right.engine.compareTexts(textsOf(left), textsOf(right));
+  const [before, after] = [textsOf(left), textsOf(right)];
+  const compared = options.textOnly
+    ? await right.engine.compareWholeTexts(before, after)
+    : await right.engine.compareTexts(before, after);
   if (!compared) debugLog('[pdf] compare-failed side=right reason=stopped');
   return compared;
 }

@@ -39,6 +39,7 @@ import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
 import { compareTexts } from '../compare-texts';
+import { compareWholeTexts } from '../compare-whole';
 import { pictureDigest, type ComparedPicture } from '../compare-objects';
 import type { PagePicture } from '../page-pictures';
 
@@ -951,6 +952,14 @@ export function pdfEngineOver(
         compared.ok
           ? `[pdf] compare pages=${Math.max(left.length, right.length)} differences=${compared.differences.length} ms=${Date.now() - started}`
           : `[pdf] compare-too-different matched=${compared.matched} pages=${compared.pages}`,
+      );
+      return compared;
+    },
+    compareWholeTexts: async (left, right) => {
+      const started = Date.now();
+      const { words, ...compared } = compareWholeTexts(left, right);
+      log(
+        `[pdf] compare-text words=${words} differences=${compared.differences.length} ms=${Date.now() - started}`,
       );
       return compared;
     },

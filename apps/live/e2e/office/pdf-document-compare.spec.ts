@@ -1,4 +1,4 @@
-import { comparePdfs, signedThenMarkedPdf } from '@livedoc/pdf-documents/testing';
+import { comparePdfs, signedThenMarkedPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, mintSignedGuest, test } from '../fixtures';
 import { asGuest } from '../home-seed';
 import { officeMenuItem } from './office-menus';
@@ -160,6 +160,53 @@ test('Compare with now compares a signed version with this PDF now', async ({
     view.getByRole('navigation', { name: 'Differences' }).getByRole('button'),
   ).toHaveText([/^Page 1: \w+ added$/]);
   await page.keyboard.press('Escape');
+  await expect(view).toBeHidden();
+  expectNoPageErrors(pageErrors);
+});
+
+// "Options": two PDFs too different to match page by page are said so, with Compare text only beside it, which
+// compares the two texts as one, page 1 beside page 1, a page past the other side's last beside "No page".
+test('Compare text only compares two PDFs too different to match page by page', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const { after } = await comparePdfs();
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Notes.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await (await officeMenuItem(page, ['Tools', 'Compare'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Compare' });
+  await dialog.getByLabel('A PDF file…').setInputFiles({
+    name: 'Contract.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(after),
+  });
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'These PDFs share too little to compare page by page.',
+    { timeout: 30_000 },
+  );
+  await page.screenshot({ path: test.info().outputPath('pdf-compare-too-different.png') });
+  await dialog.getByRole('button', { name: 'Compare text only' }).click();
+
+  const view = page.locator('[data-pdf-compare]');
+  await expect(view).toBeVisible({ timeout: 30_000 });
+  await expect(view.locator('[data-pdf-compare-summary]')).toHaveText(/^Text only · \d+ replaced/);
+  await expect(view.locator('[data-pdf-compare-row]')).toHaveCount(4);
+  await expect(view.locator('[data-pdf-compare-row="removed"]').first()).toContainText('No page');
+  const list = view.getByRole('navigation', { name: 'Differences' });
+  await expect(list.getByRole('button').first()).toHaveText(/^Page 1: /);
+  await view.getByRole('button', { name: 'Next' }).click();
+  await expect(view.locator('[data-pdf-compare-current]').first()).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-compare-text-only.png') });
+  await view.getByRole('button', { name: 'Close' }).click();
   await expect(view).toBeHidden();
   expectNoPageErrors(pageErrors);
 });

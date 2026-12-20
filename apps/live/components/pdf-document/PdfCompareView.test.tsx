@@ -41,6 +41,7 @@ function opened(differences: readonly CompareDifference[]) {
     line: 'Contract v1.pdf with this PDF now',
     summary: '1 replaced · 1 page added',
     cut: false,
+    textOnly: false,
   };
   const comparing = { shown, close: vi.fn() } as unknown as PdfComparing;
   const behind = vi.fn();

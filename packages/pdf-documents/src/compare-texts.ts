@@ -7,7 +7,7 @@ import {
   PDF_COMPARE_SIGNATURE_HASHES,
 } from './limits';
 import { matchPages, pageSignatures, type ComparedPages } from './compare-pages';
-import { pageWordsOf, wordRuns, type PageWords, type WordRange } from './compare-words';
+import { pageWordsOf, spanWords, wordRuns, wordSpan, type PageWords } from './compare-words';
 import type { TextSpan } from './text-range';
 
 import type { ObjectDifference } from './compare-objects';
@@ -56,12 +56,6 @@ const LIMITS: CompareLimits = {
   maxEdits: PDF_COMPARE_MAX_EDITS,
 };
 
-const spanOf = (words: PageWords, range: WordRange): TextSpan | null =>
-  range.to > range.from ? [words.starts[range.from]!, words.ends[range.to - 1]!] : null;
-
-const wordsIn = (text: string, span: TextSpan | null): string =>
-  span ? text.slice(span[0], span[1]).replace(/\s+/gu, ' ') : '';
-
 /** The differences within one matched pair, in the order its words read. */
 function pairDifferences(
   left: { text: string; words: PageWords; page: number },
@@ -71,16 +65,16 @@ function pairDifferences(
   const runs = wordRuns(left.words.words, right.words.words, maxEdits);
   if (!runs) return [{ kind: 'throughout', left: left.page, right: right.page }];
   return runs.map((run) => {
-    const leftSpan = spanOf(left.words, run.left);
-    const rightSpan = spanOf(right.words, run.right);
+    const leftSpan = wordSpan(left.words, run.left);
+    const rightSpan = wordSpan(right.words, run.right);
     return {
       kind: run.kind,
       left: left.page,
       right: right.page,
       leftSpan,
       rightSpan,
-      leftWords: wordsIn(left.text, leftSpan),
-      rightWords: wordsIn(right.text, rightSpan),
+      leftWords: spanWords(left.text, leftSpan),
+      rightWords: spanWords(right.text, rightSpan),
     };
   });
 }
