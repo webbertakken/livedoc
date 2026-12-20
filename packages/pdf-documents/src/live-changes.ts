@@ -336,7 +336,8 @@ export const PdfLiveChanges = {
     const entries = new Map<HeaderFooterId, HeaderFooterEntry>();
     for (const [key, entry] of doc.getMap<unknown>('document').entries()) {
       const id = HeaderFooter.idOfKey(key);
-      const read = id && entry instanceof Y.Map ? HeaderFooter.parseEntry(entry.toJSON()) : null;
+      const read =
+        id && entry instanceof Y.Map ? HeaderFooter.parseEntry(id, entry.toJSON()) : null;
       if (id && read) entries.set(id, read);
     }
     return entries;

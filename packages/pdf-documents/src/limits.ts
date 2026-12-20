@@ -562,3 +562,8 @@ export const PDF_HEADER_DEFAULT_TOP_PT = 36;
 export const PDF_HEADER_DEFAULT_BOTTOM_PT = 36;
 /** (default) A new set's left and right margins, in points: an inch, Acrobat's own. Safe range: as the top's. */
 export const PDF_HEADER_DEFAULT_SIDE_PT = 72;
+/** (default) Artifact sections another program marked, read from one page's content (document-tools.md "Another
+ *  program's headers and footers"); more are not matched. Safe range: 100 to 100,000. */
+export const PDF_ARTIFACT_SECTIONS_MAX = 10_000;
+/** (default) Dictionaries and arrays one inside another in a section's properties. Safe range: 8 to 256. */
+export const PDF_ARTIFACT_PROPERTIES_MAX_DEPTH = 32;

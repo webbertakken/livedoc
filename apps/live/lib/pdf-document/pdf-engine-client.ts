@@ -10,6 +10,7 @@ import {
   PDF_WORKER_PHONE_MAX_BYTES,
 } from '@livedoc/pdf-documents';
 import type {
+  ArtifactsFound,
   CommentsExported,
   Flattened,
   PdfFileFacts,
@@ -117,6 +118,7 @@ const STOPPED = {
   showTextEdits: [] as readonly (TextBoxLaidOut | null)[],
   showHeaderFooters: undefined,
   headerFooters: null,
+  artifactsFound: null,
   pageObjects: null,
   showObjectEdits: undefined,
   objectPicture: null,
@@ -266,6 +268,7 @@ export function pdfEngineClient(
     showHeaderFooters: (sets, hidden) =>
       ask<void>({ method: 'showHeaderFooters', args: [sets, hidden] }),
     headerFooters: () => ask<HeaderFootersRead | null>({ method: 'headerFooters', args: [] }),
+    artifactsFound: () => ask<ArtifactsFound | null>({ method: 'artifactsFound', args: [] }),
     layTextBox: (edit) => ask<TextBoxLaidOut | null>({ method: 'layTextBox', args: [edit] }),
     pageObjects: (index) => ask<PageObjects | null>({ method: 'pageObjects', args: [index] }),
     showObjectEdits: (edits, added, pictures) =>

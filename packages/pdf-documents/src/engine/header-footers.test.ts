@@ -1,12 +1,25 @@
 import { PDF, PdfArray, PdfRef, PdfStream } from '@libpdf/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PdfEngine } from '../engine-contract';
-import type { HeaderFooterSet } from '../header-footer';
+import { HEADER_FOOTER_OTHERS, type HeaderFooterSet } from '../header-footer';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfChange } from '../pdf-change';
-import { markFaceFiles, pageNamesOf, readerWasm, textPdf } from '../testing/fixtures';
+import {
+  FIXTURE_LINE,
+  OTHER_FOOTER,
+  OTHER_HEADER,
+  OTHER_WATERMARK,
+  markFaceFiles,
+  otherHeadersPdf,
+  pageNamesOf,
+  readerWasm,
+  textPdf,
+} from '../testing/fixtures';
 import { createPdfEngine } from './index';
+import type { ArtifactSection } from './artifact-sections';
+import { otherHeaderObjects } from './drawn-header-footers';
 import { PdfReader, startReader } from './reader';
+import { ReaderFile } from './reader-file';
 
 // document-tools.md "A set", "In the file": a set is drawn into the pages it stands on as pagination artifacts naming
 // it, written whole with the pages, kept in the catalog's page-piece dictionary so it is found again; updated or taken
@@ -195,5 +208,101 @@ describe('a set shown live', () => {
     expect(await footerInk()).toBeGreaterThan(0);
     await engine.showHeaderFooters([], ['s1']);
     expect(await footerInk()).toBe(0);
+  });
+});
+
+describe("another program's headers and footers", () => {
+  it('finds them once a file, counting the pages holding each kind', async () => {
+    expect((await engine.open(await otherHeadersPdf(3))).ok).toBe(true);
+    expect(await engine.artifactsFound()).toEqual({ headers: 3, watermarks: 3 });
+    expect(
+      logged.some((line) =>
+        /^\[pdf\] artifacts-found headers=3 watermarks=3 pages=3 ms=\d+$/.test(line),
+      ),
+    ).toBe(true);
+    expect((await engine.open(await textPdf(1))).ok).toBe(true);
+    expect(await engine.artifactsFound()).toEqual({ headers: 0, watermarks: 0 });
+  });
+
+  it('draws the pages without them once taken out, the watermark kept', async () => {
+    expect((await engine.open(await otherHeadersPdf(1))).ok).toBe(true);
+    expect(await footerInk()).toBeGreaterThan(0);
+    await engine.showHeaderFooters([], [HEADER_FOOTER_OTHERS]);
+    expect(await footerInk()).toBe(0);
+    expect(await watermarkInk()).toBeGreaterThan(0);
+  });
+
+  it('writes the pages without them, the watermark and the page text kept', async () => {
+    const bytes = await baked(
+      await otherHeadersPdf(2),
+      PdfChange.removeHeaderFooter(HEADER_FOOTER_OTHERS, true),
+    );
+    for (const text of textsOf(bytes)) {
+      expect(text).not.toContain(OTHER_HEADER);
+      expect(text).not.toContain(OTHER_FOOTER);
+      expect(text).toContain(OTHER_WATERMARK);
+      expect(text).toContain(FIXTURE_LINE);
+    }
+    expect((await engine.open(bytes)).ok).toBe(true);
+    expect(await engine.artifactsFound()).toEqual({ headers: 0, watermarks: 2 });
+  });
+
+  it('replaces them with a set, one change after the other', async () => {
+    const bytes = await baked(
+      await otherHeadersPdf(1),
+      PdfChange.removeHeaderFooter(HEADER_FOOTER_OTHERS, true),
+      PdfChange.headerFooter('s1', footer()),
+    );
+    const [text] = textsOf(bytes);
+    expect(text).toContain('Folio 1 / 1');
+    expect(text).not.toContain(OTHER_FOOTER);
+  });
+});
+
+/** How many dark pixels the first page's middle band, where the watermark is drawn, holds as the engine draws it. */
+async function watermarkInk(): Promise<number> {
+  const { rgba, width, height } = (await engine.drawPage(0, 1))!;
+  let dark = 0;
+  const middle = Math.round(height / 2);
+  for (let y = middle - 20; y < middle + 20; y += 1)
+    for (let x = 0; x < width; x += 1) if (rgba[(y * width + x) * 4]! < 128) dark += 1;
+  return dark;
+}
+
+describe('otherHeaderObjects', () => {
+  const header = { type: 'Pagination', subtype: 'Header', paints: true } as const;
+  const watermark = { type: 'Pagination', subtype: 'Watermark', paints: true } as const;
+
+  /** The objects matched on the first page of `otherHeadersPdf`, by the sections the scan is said to have read. */
+  async function matched(sections: readonly ArtifactSection[]) {
+    const file = new ReaderFile(await startReader(readerWasm()));
+    try {
+      expect(file.load(await otherHeadersPdf(1), '')).toBe(true);
+      file.count = 1;
+      return file.withPage(0, (page) => {
+        const { objects, unmatched } = otherHeaderObjects(file, page, sections);
+        return { count: objects.length, unmatched };
+      });
+    } finally {
+      file.close();
+    }
+  }
+
+  it('matches the sections drawn in order: the watermark first, then the header and footer', async () => {
+    expect(await matched([watermark, header, { ...header, subtype: 'Footer' }])).toEqual({
+      count: 2,
+      unmatched: undefined,
+    });
+  });
+
+  it('matches by kind where the counts differ but every section is of one kind', async () => {
+    expect(await matched([header])).toEqual({ count: 3, unmatched: undefined });
+  });
+
+  it('matches none where the counts differ and the kinds are mixed, saying how many each found', async () => {
+    expect(await matched([watermark, header])).toEqual({
+      count: 0,
+      unmatched: { sections: 2, drawn: 3 },
+    });
   });
 });

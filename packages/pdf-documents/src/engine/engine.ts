@@ -55,6 +55,7 @@ import { readFonts, readSecurity } from './properties-tabs-file';
 import { readSize } from './size-file';
 import { withPagesWritten } from './pages-written';
 import { namedByDss } from './dss-names';
+import { artifactsFound, readPageArtifacts, type PageArtifacts } from './artifacts-file';
 import { fileReading } from './later-changes-read';
 import { signatureLocks, withLocks, type SignatureLock } from './signature-locks';
 import { fieldOfRange, signedFields } from './signed-fields';
@@ -82,6 +83,7 @@ export function pdfEngineOver(
   // DARK_PAGES_LOG_EVERY; a failed step always.
   let darkSteps = 0;
   const stepped = <T>(drawer: PdfReader, drawn: T): T => {
+    for (const line of drawer.takeArtifactsUnmatched()) log(line);
     const step = drawer.takeDarkStep();
     if (step && 'failed' in step) log('[pdf] dark-pages step-failed');
     else if (step && darkSteps++ % DARK_PAGES_LOG_EVERY === 0)
@@ -142,7 +144,7 @@ export function pdfEngineOver(
   // The text boxes typed in and the faces they are set in, drawn by both readers.
   const textEdits = new ShownTextEdits(reader, faces, log);
   // The header and footer sets, in the text boxes' faces, drawn by both readers.
-  const headerFooters = new ShownHeaderFooters(reader, textEdits.faces, log);
+  const headerFooters = new ShownHeaderFooters(reader, textEdits.faces, log, () => readArtifacts());
   // The values people filled in, drawn into the fields by every reader that draws the pages (fields.md "Filling").
   let fieldValues: readonly FieldValue[] = [];
   // The values of the picture fields, drawn from the copy, and the bytes of each picture they name that was handed in.
@@ -154,6 +156,25 @@ export function pdfEngineOver(
   let pictureBytes: ReadonlyMap<string, Uint8Array> = new Map();
   // fields.md "Picture fields": the file's picture fields, read once a file through the writer.
   let picturing: Promise<ReadonlySet<string>> | null = null;
+  // Another program's artifacts on the stored file's pages, read once a file and only when asked
+  // (document-tools.md "Another program's headers and footers").
+  let artifactsRead: Promise<PageArtifacts | null> | null = null;
+  const readArtifacts = (): Promise<PageArtifacts | null> =>
+    (artifactsRead ??= writer().then((pdf) => {
+      if (!pdf) return null;
+      const started = Date.now();
+      try {
+        const read = readPageArtifacts(pdf);
+        const { headers, watermarks } = artifactsFound(read);
+        log(
+          `[pdf] artifacts-found headers=${headers} watermarks=${watermarks} pages=${pdf.getPageCount()} ms=${Date.now() - started}`,
+        );
+        return read;
+      } catch {
+        log('[pdf] artifacts-failed');
+        return null;
+      }
+    }));
   const picturesRead = () => (picturing ??= writer().then(pictureFieldsOf));
   // The form's calculation order, read once a file through the writer; and whether its form is an XFA form.
   let calculating: Promise<readonly string[] | null> | null = null;
@@ -272,6 +293,7 @@ export function pdfEngineOver(
     pictureValues = [];
     pictureBytes = new Map();
     picturing = null;
+    artifactsRead = null;
     calculating = null;
     tabbing = null;
     locking = null;
@@ -526,6 +548,10 @@ export function pdfEngineOver(
       const read = readHeaderFooters(pdf);
       log(`[pdf] headers-read sets=${read.sets.size} unreadable=${read.unreadable}`);
       return read;
+    },
+    artifactsFound: async () => {
+      const read = await readArtifacts();
+      return read ? artifactsFound(read) : null;
     },
     pageObjects: async (index) => said(reader.pageObjects(index)),
     objectPicture: async (index, object) => said(reader.objectPicture(index, object)),

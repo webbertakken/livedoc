@@ -130,6 +130,10 @@ export const PdfHeaderFooterCopy = {
   tooMany: 'This PDF has as many headers and footers as it can hold.',
   added: 'Header and footer added.',
   updated: 'Header and footer updated.',
+  replaced: 'Header and footer replaced.',
+  others: 'Added by another program',
+  replaceNote: 'This replaces the header and footer another program added.',
+  replace: 'Replace',
   removed: (count: number) =>
     count === 1 ? 'Header and footer removed.' : `${count} headers and footers removed.`,
 } as const;

@@ -99,8 +99,14 @@ export type HeaderFooterSet = {
   readonly added: number;
 };
 
-/** A set's id: the one it was written under in the stored file, or a fresh one. */
+/** A set's id: the one it was written under in the stored file, or a fresh one; or `HEADER_FOOTER_OTHERS`. */
 export type HeaderFooterId = string;
+
+/**
+ * The id under which every header and footer another program added is taken out, together (document-tools.md
+ * "Another program's headers and footers"): no set's id, so no set is ever taken for them.
+ */
+export const HEADER_FOOTER_OTHERS = '*';
 
 /** A set's entry: the set, or a set of the stored file taken out. */
 export type HeaderFooterEntry = HeaderFooterSet | { readonly removed: true };
@@ -261,7 +267,7 @@ export const HeaderFooter = {
   idOfKey: (key: string): HeaderFooterId | null => {
     if (!key.startsWith(PREFIX)) return null;
     const id = key.slice(PREFIX.length);
-    return ID.test(id) ? id : null;
+    return ID.test(id) || id === HEADER_FOOTER_OTHERS ? id : null;
   },
   /** Whether a value is a set's id. */
   isId: (value: unknown): value is HeaderFooterId => typeof value === 'string' && ID.test(value),
@@ -306,11 +312,16 @@ export const HeaderFooter = {
       added,
     };
   },
-  /** A set's entry: the set, a set of the stored file taken out, or null where it is neither. */
-  parseEntry: (value: unknown): HeaderFooterEntry | null =>
+  /**
+   * A set's entry under `id`: the set, a set of the stored file taken out, or null where it is neither; another
+   * program's, under `HEADER_FOOTER_OTHERS`, is only ever taken out.
+   */
+  parseEntry: (id: HeaderFooterId, value: unknown): HeaderFooterEntry | null =>
     isRecord(value) && value.removed === true && Object.keys(value).length === 1
       ? { removed: true }
-      : HeaderFooter.parse(value),
+      : id === HEADER_FOOTER_OTHERS
+        ? null
+        : HeaderFooter.parse(value),
   /** A new set's look, margins and pages, before anything is chosen: the defaults of "A set". */
   defaults: (
     font: string,

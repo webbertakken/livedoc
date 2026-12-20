@@ -6,9 +6,12 @@
 // taken out without, for everyone. Insert > Header and footer ▸ Add… opens the dialog with every box empty, Update…
 // on a set and Remove takes one out, asking which where there are several; while the dialog is open its set is drawn
 // into the pages a pause after each change, for this person alone, until Add or Update writes it, one undo step. On a
-// signed file, Editing's question comes first (signing.md "Changes after a signature").
+// signed file, Editing's question comes first (signing.md "Changes after a signature"). Headers and footers another
+// program added are looked for once a file as Editing is entered, and listed as one more, "Added by another program":
+// Remove takes them out, Update replaces them with the set the dialog makes ("Another program's headers and footers").
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  HEADER_FOOTER_OTHERS,
   HeaderFooter,
   PDF_HEADER_SETS_MAX,
   PdfChange,
@@ -57,6 +60,8 @@ export type PdfHeaderFooterView =
       readonly date: string;
       /** Opened by Page numbers: the caret starts after the footer's page number. */
       readonly numbered: boolean;
+      /** Opened by Update on another program's: the set made replaces theirs. */
+      readonly replacing: boolean;
     };
 
 export type PdfHeaderFooters = {
@@ -64,6 +69,8 @@ export type PdfHeaderFooters = {
   readonly view: PdfHeaderFooterView;
   /** The sets standing, in the order added. */
   readonly sets: readonly ShownHeaderFooter[];
+  /** Whether headers and footers another program added stand on any page. */
+  readonly others: boolean;
   /** How many times the pages were drawn again with the sets; every page's count. */
   readonly drawn: number;
   /** The set the dialog draws while it is open, as its fields stand; null where they make none. */
@@ -108,6 +115,11 @@ export function usePdfHeaderFooters({
     doc ? PdfLiveChanges.headerFooters(doc) : NO_ENTRIES,
   );
   const [draft, setDraft] = useState<{ id: HeaderFooterId; set: HeaderFooterSet } | null>(null);
+  // How many of the file's pages hold another program's, read once a file in Editing.
+  const [found, setFound] = useState<{ engine: Ready['engine'] | null; pages: number }>({
+    engine: null,
+    pages: 0,
+  });
   const [drawn, setDrawn] = useState(0);
   const [held, setHeld] = useState<{ next: () => void; sentence: string } | null>(null);
   const [said, setSaid] = useState('');
@@ -151,6 +163,20 @@ export function usePdfHeaderFooters({
     return () => root.unobserveDeep(read);
   }, [doc]);
 
+  // Another program's, looked for once a file as Editing is entered.
+  const looked = found.engine === engine;
+  useEffect(() => {
+    if (!engine || !editing || looked) return;
+    let live = true;
+    void engine.artifactsFound().then((read) => {
+      if (live) setFound({ engine, pages: read?.headers ?? 0 });
+    });
+    return () => {
+      live = false;
+    };
+  }, [engine, editing, looked]);
+  const others = looked && found.pages > 0 && !entries.has(HEADER_FOOTER_OTHERS);
+
   const sets = useMemo(() => HeaderFooter.shown(own, entries), [own, entries]);
 
   // What the engine draws: the sets of the live changes and the dialog's, the file's own updated or taken out hidden.
@@ -158,9 +184,15 @@ export function usePdfHeaderFooters({
     if (!engine) return;
     const live = HeaderFooter.shown(new Map(), entries).filter(({ id }) => id !== draft?.id);
     const drawnSets = draft ? [...live, draft].sort((a, b) => a.set.added - b.set.added) : live;
-    const hidden = [...new Set([...entries.keys(), ...(draft ? [draft.id] : [])])].filter((id) =>
-      own.has(id),
-    );
+    // The dialog replacing another program's draws the pages without theirs.
+    const replacing = view.phase === 'editing' && view.replacing;
+    const hidden = [
+      ...new Set([
+        ...entries.keys(),
+        ...(draft ? [draft.id] : []),
+        ...(replacing ? [HEADER_FOOTER_OTHERS] : []),
+      ]),
+    ].filter((id) => own.has(id) || id === HEADER_FOOTER_OTHERS);
     const key = JSON.stringify([drawnSets, hidden]);
     if (key === told.current) return;
     const first = told.current === '';
@@ -168,7 +200,7 @@ export function usePdfHeaderFooters({
     // Nothing to draw and nothing drawn before: the pages are as the file has them.
     if (first && drawnSets.length === 0 && hidden.length === 0) return;
     void engine.showHeaderFooters(drawnSets, hidden).then(() => setDrawn((count) => count + 1));
-  }, [engine, entries, own, draft]);
+  }, [engine, entries, own, draft, view]);
   useEffect(() => {
     told.current = '';
   }, [engine]);
@@ -224,9 +256,12 @@ export function usePdfHeaderFooters({
     [ready],
   );
 
-  /** Opens the fields on a set, or empty ones; `numbered`, Page numbers', the footer's centre holding the number. */
+  /**
+   * Opens the fields on a set, or empty ones; `numbered`, Page numbers', the footer's centre holding the number;
+   * `replacing`, Update on another program's, empty ones whose set replaces theirs.
+   */
   const openFields = useCallback(
-    (id: HeaderFooterId | null, numbered = false) => {
+    (id: HeaderFooterId | null, numbered = false, replacing = false) => {
       const set = id ? (sets.find((each) => each.id === id)?.set ?? null) : null;
       const own = PdfHeaderFooterForm.of(set, pdfDefaultFont(readUserPreferences()));
       const form = numbered
@@ -239,6 +274,7 @@ export function usePdfHeaderFooters({
         problem: null,
         date: HeaderFooter.today(new Date()),
         numbered,
+        replacing,
       });
       if (set) setDraft({ id: id!, set });
     },
@@ -251,7 +287,9 @@ export function usePdfHeaderFooters({
       if (!ready || ids.length === 0) return;
       const home = ready.pages[0]?.name;
       if (!home) return;
-      const changes = ids.map((id) => PdfChange.removeHeaderFooter(id, own.has(id)));
+      const changes = ids.map((id) =>
+        PdfChange.removeHeaderFooter(id, own.has(id) || id === HEADER_FOOTER_OTHERS),
+      );
       const refusal = ready.undo.step({ page: home }, () => {
         const result = PdfChangeset.apply(ready.binding.doc, changes, PDF_LOCAL_ORIGIN);
         return result.ok ? null : result.refusal;
@@ -279,30 +317,42 @@ export function usePdfHeaderFooters({
     [sets.length, guarded, openFields],
   );
 
+  /** Opens the fields on what was chosen: a set, or empty ones replacing another program's. */
+  const update = useCallback(
+    (id: HeaderFooterId) =>
+      id === HEADER_FOOTER_OTHERS ? openFields(null, false, true) : openFields(id),
+    [openFields],
+  );
+
   const ask = useCallback(
     (op: 'update' | 'remove') => {
-      const [only] = sets;
+      const ids = [...sets.map(({ id }) => id), ...(others ? [HEADER_FOOTER_OTHERS] : [])];
+      const [only] = ids;
       if (!only) return;
-      if (sets.length > 1) {
+      if (ids.length > 1) {
         guarded(() => setView({ phase: 'choosing', op }));
         return;
       }
-      guarded(() => (op === 'update' ? openFields(only.id) : remove([only.id])));
+      guarded(() => (op === 'update' ? update(only) : remove([only])));
     },
-    [sets, guarded, openFields, remove],
+    [sets, others, guarded, update, remove],
   );
 
   const choose = useCallback(
     (id: HeaderFooterId | null) => {
       if (view.phase !== 'choosing') return;
       if (view.op === 'update' && id !== null) {
-        openFields(id);
+        update(id);
         return;
       }
       setView(CLOSED);
-      remove(id === null ? sets.map((each) => each.id) : [id]);
+      remove(
+        id === null
+          ? [...sets.map((each) => each.id), ...(others ? [HEADER_FOOTER_OTHERS] : [])]
+          : [id],
+      );
     },
-    [view, sets, openFields, remove],
+    [view, sets, others, update, remove],
   );
 
   const change = useCallback(
@@ -324,12 +374,13 @@ export function usePdfHeaderFooters({
     const home = ready.pages[0]?.name;
     if (!home) return;
     const id = view.id ?? HeaderFooter.fresh();
+    // Replacing another program's: theirs taken out and the set added, one step.
+    const changes = [
+      ...(view.replacing ? [PdfChange.removeHeaderFooter(HEADER_FOOTER_OTHERS, true)] : []),
+      PdfChange.headerFooter(id, read.set),
+    ];
     const refusal = ready.undo.step({ page: home }, () => {
-      const result = PdfChangeset.apply(
-        ready.binding.doc,
-        [PdfChange.headerFooter(id, read.set)],
-        PDF_LOCAL_ORIGIN,
-      );
+      const result = PdfChangeset.apply(ready.binding.doc, changes, PDF_LOCAL_ORIGIN);
       return result.ok ? null : result.refusal;
     });
     if (refusal) {
@@ -343,7 +394,13 @@ export function usePdfHeaderFooters({
     );
     if (updated) track('Pdf', 'Changed', 'HeaderFooter');
     else track('Pdf', 'Added', 'HeaderFooter');
-    setSaid(updated ? PdfHeaderFooterCopy.updated : PdfHeaderFooterCopy.added);
+    setSaid(
+      view.replacing
+        ? PdfHeaderFooterCopy.replaced
+        : updated
+          ? PdfHeaderFooterCopy.updated
+          : PdfHeaderFooterCopy.added,
+    );
     close();
   }, [ready, view, stampOf, sets.length, close]);
 
@@ -360,18 +417,19 @@ export function usePdfHeaderFooters({
       [INSERT_HEADER_FOOTER_ADD]: { run: () => add(false) },
       [INSERT_PAGE_NUMBERS]: { run: () => add(true) },
     };
-    if (sets.length === 0) return offered;
+    if (sets.length === 0 && !others) return offered;
     return {
       ...offered,
       [INSERT_HEADER_FOOTER_UPDATE]: { run: () => ask('update') },
       [INSERT_HEADER_FOOTER_REMOVE]: { run: () => ask('remove') },
     };
-  }, [ready, editing, sets.length, add, ask]);
+  }, [ready, editing, sets.length, others, add, ask]);
 
   return {
     actions,
     view: editing ? view : CLOSED,
     sets,
+    others,
     drawn,
     draft: view.phase === 'editing' ? (draft?.set ?? null) : null,
     invalidating: held?.sentence ?? null,

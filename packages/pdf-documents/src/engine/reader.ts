@@ -31,6 +31,7 @@ import type { HeldTextEdit } from './drawn-text-edits';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
 import type { ShownHeaderFooter } from '../header-footer';
 import { headerFooterFacesWanted, type HeaderFootersShown } from './drawn-header-footers';
+import type { PageArtifacts } from './artifacts-file';
 import type { BoxFaceRack } from './box-face-rack';
 import type { EmbeddedFiles } from '../embedded-file';
 import type { PageField } from '../file-field';
@@ -272,12 +273,29 @@ export class PdfReader {
 
   /**
    * The header and footer sets drawn into its pages from now on (document-tools.md "A set"), each page numbered by
-   * its place among the pages shown; the file's own sets `hidden` drawn without. Laid out as each page is drawn.
+   * its place among the pages shown; the file's own sets `hidden` drawn without, and another program's `others` where
+   * `hidden` names theirs. Laid out as each page is drawn.
    */
-  showHeaderFooters(sets: readonly ShownHeaderFooter[], hidden: ReadonlySet<string>): void {
+  showHeaderFooters(
+    sets: readonly ShownHeaderFooter[],
+    hidden: ReadonlySet<string>,
+    others: PageArtifacts = new Map(),
+  ): void {
     this.file.headerFooters =
-      sets.length > 0 || hidden.size > 0 ? this.#headerFooters(sets, hidden) : null;
+      sets.length > 0 || hidden.size > 0 ? this.#headerFooters(sets, hidden, others) : null;
     this.file.headerFooterHeld.clear();
+    this.file.artifactsUnmatched.clear();
+  }
+
+  /** The lines another program's artifacts unmatched since last asked gave, once each: the engine logs them. */
+  takeArtifactsUnmatched(): string[] {
+    const lines: string[] = [];
+    for (const [index, line] of this.file.artifactsUnmatched)
+      if (line !== null) {
+        lines.push(line);
+        this.file.artifactsUnmatched.set(index, null);
+      }
+    return lines;
   }
 
   /** The face files the sets' characters ask for that are not read yet; none without faces. */
@@ -289,11 +307,13 @@ export class PdfReader {
   #headerFooters(
     sets: readonly ShownHeaderFooter[],
     hidden: ReadonlySet<string>,
+    others: PageArtifacts = new Map(),
   ): HeaderFootersShown {
     const { file } = this;
     return {
       sets,
       hidden,
+      others,
       numberOf: (index) =>
         Number.isInteger(index) && index >= 0 && index < file.count
           ? { page: index + 1, pages: file.count }

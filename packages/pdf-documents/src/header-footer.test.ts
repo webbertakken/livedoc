@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ADDED_LOOK } from './added-text-box';
-import { HeaderFooter, type HeaderFooterEntry, type HeaderFooterSet } from './header-footer';
+import {
+  HEADER_FOOTER_OTHERS,
+  HeaderFooter,
+  type HeaderFooterEntry,
+  type HeaderFooterSet,
+} from './header-footer';
 import { PDF_HEADER_MAX_CHARS, PDF_HEADER_MAX_MARGIN_PT, PDF_HEADER_MAX_SIZE_PT } from './limits';
 import { PdfLiveChanges } from './live-changes';
 import { PdfChange } from './pdf-change';
@@ -53,8 +58,15 @@ describe('HeaderFooter.parse', () => {
   });
 
   it('reads a removal of a set of the stored file', () => {
-    expect(HeaderFooter.parseEntry({ removed: true })).toEqual({ removed: true });
-    expect(HeaderFooter.parseEntry({ removed: false })).toBeNull();
+    expect(HeaderFooter.parseEntry('s1', { removed: true })).toEqual({ removed: true });
+    expect(HeaderFooter.parseEntry('s1', { removed: false })).toBeNull();
+  });
+
+  it("reads another program's headers and footers only as taken out (Another program's headers and footers)", () => {
+    expect(HeaderFooter.parseEntry(HEADER_FOOTER_OTHERS, { removed: true })).toEqual({
+      removed: true,
+    });
+    expect(HeaderFooter.parseEntry(HEADER_FOOTER_OTHERS, set())).toBeNull();
   });
 });
 
@@ -63,6 +75,10 @@ describe('HeaderFooter keys', () => {
     expect(HeaderFooter.idOfKey(HeaderFooter.keyOf('abc-1'))).toBe('abc-1');
     expect(HeaderFooter.idOfKey('bookmark:o:3')).toBeNull();
     expect(HeaderFooter.idOfKey('headerFooter:a b')).toBeNull();
+    expect(HeaderFooter.idOfKey(HeaderFooter.keyOf(HEADER_FOOTER_OTHERS))).toBe(
+      HEADER_FOOTER_OTHERS,
+    );
+    expect(HeaderFooter.isId(HEADER_FOOTER_OTHERS)).toBe(false);
   });
 });
 

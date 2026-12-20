@@ -104,7 +104,8 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   `{ style, start }`, where not figures from 1; `evenBoxes`, the even pages' six, where Different on even pages is
   ticked; `date`, the day it was added or last updated as `yyyy-mm-dd`, and `dateFormat`; `name` and `title` as they
   stood then; and `added`, when it was first added in milliseconds, which orders the sets. A set of the stored file
-  taken out is `{ removed: true }`. An entry with words past `PDF_HEADER_MAX_CHARS`, no box with words, a look or margin
+  taken out is `{ removed: true }`, and so is the entry `headerFooter:*`, every header and footer another program
+  added taken out ([Document tools](document-tools.md#another-programs-headers-and-footers)). An entry with words past `PDF_HEADER_MAX_CHARS`, no box with words, a look or margin
   outside its limits, or malformed is read as none.
 - **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object
   number or one added by a fresh id ([Document tools](document-tools.md#changing-bookmarks)) `(default)`.
