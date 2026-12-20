@@ -361,11 +361,54 @@ A file the PDF carries inside it. The Embedded files panel lists them in every m
 - **Add** (Insert > Embedded file, or a drop on the panel): any file under the blob store's cap; shown with its name,
   size, type and an optional description.
 - **Rename**, **edit the description**, **delete**; **Save** and, for a PDF, **Open** are everyone's who may read.
+  ([Changing embedded files](#changing-embedded-files))
 - A file pinned to a place on a page is a [Pinned file mark](marks.md#kinds), Reviewing's; the panel lists those
   too, with their page.
 - An added file is a blob named in the change; the bake embeds it.
 - A portfolio (a PDF that is a collection of files) shows its cover page and lists its files here, each saved or, if
   a PDF, opened as a new PDF document; its layout and navigator are not shown, and are kept untouched.
+
+### Changing embedded files
+
+An Editor in Editing changes the list in the Embedded files panel, each act one step of undo, live for everyone
+`(default)`:
+
+- **Add file…**, a button at the top of the panel, and Insert > Embedded file both open the browser's file picker; a
+  file dropped on the panel is added the same way. Several files chosen or dropped are added together, one step.
+- **An added file** is sent to the blob store as the person's own, as a Pinned file's is
+  ([Marks](marks.md#kinds)), at most `PDF_EMBEDDED_FILE_MAX_BYTES`; it holds the file's key, its name as the browser
+  gives it, cleaned as an embedded file's is ([Security](security.md#embedded-files)), its size, its type, no
+  description, and when it was added. It is listed after the file's own, in the order added, and saved or opened
+  from its blob as any is.
+- **Edit…** on a row opens a dialog titled "Edit embedded file" with **Name** and **Description** and **Save**: the
+  name is cleaned as any is, 1 to `PDF_NAME_MAX_CHARS` characters, and an empty one says "A file needs a name."; the
+  description is at most `PDF_PROPERTY_MAX_CHARS`, empty for none. Saving what was there changes nothing.
+- **Delete** on a row takes the file out at once, one step; undo brings it back. The panel says "Embedded file
+  deleted." `(default)`.
+- Past `PDF_EMBEDDED_FILES_MAX` files standing, an add is refused: "This PDF has as many embedded files as LiveDoc
+  adds (500)."
+- Only an added file's own name is checked for a twin: two files may share a name, as a PDF's may.
+- A certification that forbids changing pages forbids these too ([Signing](signing.md#certified-files)); they are
+  an addition, so a signature stays valid ([Saving](saving.md#addition-or-rewrite)).
+
+### An embedded file in the file
+
+- **A file of the stored file is named by its place** among the file's embedded files, counted as the reader counts
+  them: the pairs of the `EmbeddedFiles` name tree in order, a node's `Names` read before its `Kids`, to a depth of
+  32, each node once (`f:<n>`, from 0) `(default)`. An added file is named by a fresh id (`n:<id>`).
+- **Written as an addition** `(default)`: an added file as a file specification (`/F` and `/UF` its name, `/Desc`
+  where it has one, `/EF /F` its stream with `/Subtype` its type where it has one and `/Params` its `/Size` and its
+  `/CreationDate` and `/ModDate`, when it was added); its key in the tree its name, with " (2)", " (3)" and on before
+  the ending where the tree holds that key already.
+- **A rename** sets the file specification's `/F` and `/UF` and drops its `/DOS`, `/Mac` and `/Unix`; **a
+  description** sets or drops its `/Desc`; the stream is never touched.
+- **A deletion** takes its pair out of the tree; the file's bytes stay in the earlier part of the file until a
+  rewrite or [removing hidden information](redaction-and-protection.md#removing-hidden-information) drops them.
+- Where anything is added or deleted, the tree is written anew as one node of every pair standing, sorted by key, a
+  file specification written directly in a node moved to its own object; renames alone change only the file
+  specifications.
+- A file named that the tree does not hold, or whose place holds no file specification, is passed over and counted
+  lost (`[pdf] embedded-files-written added=<n> renamed=<n> removed=<n> lost=<n>`).
 
 ## Properties
 
@@ -652,7 +695,7 @@ and three presets, each saying what it does and what it will cost before it runs
 ## Telemetry and observability
 
 - `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the same>`,
-  `Pdf · Changed · <HeaderFooter|Watermark|Background|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
+  `Pdf · Changed · <HeaderFooter|Watermark|Background|EmbeddedFile|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
@@ -674,6 +717,8 @@ and three presets, each saying what it does and what it will cost before it runs
   `[pdf] properties-set count=<n>`, `[pdf] initial-view page=<n> zoom=<zoom>`, `[pdf] initial-view-failed`,
   `[pdf] initial-view-written open=<set|removed|kept> layout=<set|removed|kept> mode=<set|kept>`, `[pdf] properties-refused reason=<refusal>`,
   `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`,
+  `[pdf] embedded-file op=<added|edited|deleted> count=<n>`, `[pdf] embedded-file-refused reason=<refusal>`,
+  `[pdf] embedded-files-written added=<n> renamed=<n> removed=<n> lost=<n>`,
   `[pdf] bookmark-changed op=<added|renamed|retargeted|moved|look|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,
   `[pdf] bookmark-ids-unmatched count=<n>`, `[pdf] bookmarks-written count=<n> lost=<n>`,
   `[pdf] headings source=<tags|sizes|none> pages=<n> found=<n> cut=<bool> ms=<n>`, `[pdf] headings-failed`.
@@ -698,6 +743,10 @@ and three presets, each saying what it does and what it will cost before it runs
 | A set's size outside its limits        | "Sizes are from 4 to 72 points."                                                 |
 | A set's page range that is none        | "Pages are numbers from 1 to <n>, the first no later than the last."             |
 | A set's Start at that is none          | "Start at is a whole number from 1 to 99,999."                                   |
-| An embedded file is too large          | The blob store's own refusal                                                     |
+| An embedded file is too large          | "Files of up to 100 MB can be embedded."                                         |
+| Files are full                         | "Your files are full. Free some space, then try again."                          |
+| An embedded file is not sent           | "That file couldn't be added. Check your connection, then try again."            |
+| An embedded file past the limit        | "This PDF has as many embedded files as LiveDoc adds (500)."                     |
+| An embedded file's name left empty     | "A file needs a name."                                                           |
 | Two PDFs are too different to match    | "These PDFs share too little to compare page by page." **Compare text only**     |
 | A tool would break signatures          | The warning of [Signing](signing.md#changes-after-a-signature), first            |

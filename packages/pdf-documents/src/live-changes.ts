@@ -18,6 +18,8 @@ import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-
 import { HeaderFooter, type HeaderFooterEntry, type HeaderFooterId } from './header-footer';
 import { Watermark, type WatermarkEntry, type WatermarkId } from './watermark';
 import { Background, type BackgroundEntry, type BackgroundId } from './background';
+import { EmbeddedFileEntries, type EmbeddedFileEntry } from './embedded-file-entry';
+import type { EmbeddedFileId } from './embedded-file';
 import { PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
@@ -360,6 +362,18 @@ export const PdfLiveChanges = {
     for (const [key, entry] of doc.getMap<unknown>('document').entries()) {
       const id = Background.idOfKey(key);
       const read = id && entry instanceof Y.Map ? Background.parseEntry(id, entry.toJSON()) : null;
+      if (id && read) entries.set(id, read);
+    }
+    return entries;
+  },
+  /** The embedded files added, renamed, described or deleted here, by id (document-tools.md "Changing embedded
+   *  files"). */
+  embeddedFiles: (doc: Y.Doc): ReadonlyMap<EmbeddedFileId, EmbeddedFileEntry> => {
+    const entries = new Map<EmbeddedFileId, EmbeddedFileEntry>();
+    for (const [key, entry] of doc.getMap<unknown>('document').entries()) {
+      const id = EmbeddedFileEntries.idOfKey(key);
+      const read =
+        id && entry instanceof Y.Map ? EmbeddedFileEntries.parseEntry(id, entry.toJSON()) : null;
       if (id && read) entries.set(id, read);
     }
     return entries;

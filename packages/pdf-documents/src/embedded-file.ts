@@ -18,8 +18,15 @@ export type EmbeddedFile = {
   readonly runs: boolean;
 };
 
+/** An embedded file's id (document-tools.md "An embedded file in the file"): `f:<n>`, the stored file's n-th by its
+ *  name tree (from 0); or `n:<id>`, one added here. */
+export type EmbeddedFileId = string;
+
+/** An embedded file of the stored file as the engine lists it, with its id. */
+export type ListedEmbeddedFile = EmbeddedFile & { readonly id: EmbeddedFileId };
+
 export type EmbeddedFiles = {
-  readonly files: readonly EmbeddedFile[];
+  readonly files: readonly ListedEmbeddedFile[];
   /** Whether the PDF carries more files than were listed (`PDF_EMBEDDED_FILES_MAX`). */
   readonly cut: boolean;
 };

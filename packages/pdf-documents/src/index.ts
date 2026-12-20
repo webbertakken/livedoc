@@ -225,7 +225,20 @@ export type {
   FontSubstitute,
   PageFontListed,
 } from './engine-contract';
-export { EmbeddedFile, type EmbeddedFileInput, type EmbeddedFiles } from './embedded-file';
+export {
+  EmbeddedFile,
+  type EmbeddedFileId,
+  type EmbeddedFileInput,
+  type EmbeddedFiles,
+  type ListedEmbeddedFile,
+} from './embedded-file';
+export {
+  EmbeddedFileEntries,
+  type AddedEmbeddedFile,
+  type EmbeddedFileEdit,
+  type EmbeddedFileEntry,
+  type ShownEmbeddedFile,
+} from './embedded-file-entry';
 export type { FieldOption, PageField, PdfFieldType } from './file-field';
 export {
   DOCUMENT_TIME_STAMP,
