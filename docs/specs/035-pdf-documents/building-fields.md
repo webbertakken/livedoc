@@ -440,7 +440,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   moved, resized or arranged, `[pdf] built-fields-duplicated count=<n> page=<n>` for fields duplicated, and
   `[pdf] built-fields-copied across=<n> down=<n> count=<n> page=<n>` for a grid of copies, and
   `[pdf] built-fields-spread pages=<n> count=<n> joined=<yes|no> page=<n>` for copies across pages,
-  `[pdf] built-fields-clipped count=<n> cut=<yes|no>` for fields copied or cut, and
+  `[pdf] built-fields-clipped count=<n> cut=<yes|no>` for fields copied or cut, `[pdf] built-fields-copy-failed` where the clipboard
+  refuses them, and
   `[pdf] built-fields-pasted page=<n> count=<n>` or `[pdf] built-fields-paste-refused reason=<mode|failed>` for a
   paste, `[pdf] tab-order-set by=<rows|columns|structure> page=<n>` and `[pdf] tab-order-shown state=<on|off>`. The
   properties by tab:

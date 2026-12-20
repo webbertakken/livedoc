@@ -14,11 +14,11 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 33   |
+| `specified`                                        | In, by the spec named                                                            | 32   |
 | `specified, in part`                               | In, but for the part its rule names as left out                                  | 21   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 98   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 99   |
 | `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 25   |
 | `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 12   |
 
