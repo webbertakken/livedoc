@@ -4,7 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ObjectPlace, PageObject } from '@livedoc/pdf-documents';
 import { PdfObjectSelection } from './pdf-object-selection';
 import { objectKey } from './usePdfObjectEdits';
-import { ALIGN_ITEMS, DISTRIBUTE_ITEMS, MATCH_ITEMS, usePdfObjectAlign } from './usePdfObjectAlign';
+import {
+  ALIGN_ITEMS,
+  CENTRE_ITEMS,
+  DISTRIBUTE_ITEMS,
+  MATCH_ITEMS,
+  usePdfObjectAlign,
+} from './usePdfObjectAlign';
 import type { PdfObjectPage } from './usePdfObjectPage';
 
 // objects.md "Arranging": Align, Distribute, Match size. Format's items move and size what is selected by their boxes,
@@ -35,6 +41,7 @@ describe('Format > Align objects, Distribute and Match size', () => {
         ...Object.keys(ALIGN_ITEMS),
         ...Object.keys(DISTRIBUTE_ITEMS),
         ...Object.keys(MATCH_ITEMS),
+        ...Object.keys(CENTRE_ITEMS),
       ].toSorted(),
     );
   });
@@ -81,6 +88,18 @@ describe('Format > Align objects, Distribute and Match size', () => {
         { object: C, place: { scaleX: 4 } },
       ],
       'matched',
+    );
+  });
+
+  // objects.md "Arranging": Centre on page.
+  it('centres what is selected on the page as one, dimmed once it stands there', () => {
+    const { edits, view } = setUp();
+    act(() => edits.selection.set({ page: 0, object: A }));
+    act(() => view.result.current['centre-on-page-both']!.run());
+    expect(edits.placeEach).toHaveBeenLastCalledWith(
+      0,
+      [{ object: A, place: { moveX: 196, moveY: 291 } }],
+      'centred',
     );
   });
 

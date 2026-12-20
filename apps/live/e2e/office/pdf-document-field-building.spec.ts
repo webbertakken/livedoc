@@ -407,3 +407,198 @@ test('a text field built takes its Calculate', async ({ page, pageErrors }) => {
   expect(written).toMatch(/\/CO \[/);
   expectNoPageErrors(pageErrors);
 });
+
+// Arranging a field (building-fields.md "Arranging fields": Moving and resizing, The keys): a drag moves Text 1, its
+// right handle widens it, ⇧→ moves it further and ⌥↓ makes it taller; the download carries its new box as its
+// widget's Rect.
+test('a field built is moved and resized', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Arrange.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  const at = (x: number, y: number) => [sheet.x + x * perPoint, sheet.y + y * perPoint] as const;
+  await page.mouse.click(...at(72, 300));
+  await page.keyboard.press('Escape');
+  const built = page.getByRole('button', { name: 'Text field: Text 1' });
+  // Made, it holds the focus: the keys reach it at once.
+  await expect(built).toBeFocused();
+
+  // A drag 50 points right and 40 down: its box from (72, 300) to (122, 340) as the page shows.
+  await page.mouse.move(...at(100, 310));
+  await page.mouse.down();
+  await page.mouse.move(...at(125, 330), { steps: 4 });
+  await page.mouse.move(...at(150, 350), { steps: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.round(((await built.boundingBox())!.x - sheet.x) / perPoint))
+    .toBe(122);
+
+  // The right handle taken 56 points right: 200 wide.
+  const right = page.locator('[data-pdf-built-field-handle="e"]');
+  const handle = (await right.boundingBox())!;
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(...at(300, 351), { steps: 4 });
+  await page.mouse.move(...at(322, 351), { steps: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.round((await built.boundingBox())!.width / perPoint))
+    .toBe(200);
+
+  // ⇧→ moves it 10 points; ⌥↓ twice makes it 2 points taller, its bottom moving.
+  await built.focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Alt+ArrowDown');
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect
+    .poll(async () => Math.round((await built.boundingBox())!.height / perPoint))
+    .toBe(24);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-arranged.png'),
+    animations: 'disabled',
+  });
+
+  // From the top left (132, 340) as the page shows, 200 by 24: in page space [132 428 332 452].
+  const written = (await downloadedPdf(page)).toString('latin1');
+  // The pointer is read in fractions of a point: each side is rounded.
+  const rects = [...written.matchAll(/\/Rect\s*\[([^\]]+)\]/g)].map(([, numbers]) =>
+    numbers!
+      .trim()
+      .split(/\s+/)
+      .map((n) => Math.round(Number(n))),
+  );
+  expect(rects).toContainEqual([132, 428, 332, 452]);
+  expectNoPageErrors(pageErrors);
+});
+
+// Several fields arranged (building-fields.md "Arranging fields": Several selected, Aligning, The align keys,
+// Centring on the page, Duplicate): a rectangle selects Text 1 and Text 2, L aligns them left, Format > Centre on
+// page ▸ Across centres them as one and Edit > Duplicate copies them; the download carries every box.
+test('fields built are selected together and aligned', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Align.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  const at = (x: number, y: number) => [sheet.x + x * perPoint, sheet.y + y * perPoint] as const;
+  // High on the page, clear of the zoom bar at the window's foot.
+  await page.mouse.click(...at(72, 150));
+  await page.mouse.click(...at(200, 200));
+  await page.keyboard.press('Escape');
+  const one = page.getByRole('button', { name: 'Text field: Text 1' });
+  const two = page.getByRole('button', { name: 'Text field: Text 2' });
+
+  // A rectangle from empty space touching both selects both.
+  await page.mouse.move(...at(40, 130));
+  await page.mouse.down();
+  await page.mouse.move(...at(150, 180), { steps: 4 });
+  await page.mouse.move(...at(260, 230), { steps: 4 });
+  await page.mouse.up();
+  await expect(one).toHaveAttribute('aria-pressed', 'true');
+  await expect(two).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-pdf-built-field-handle]')).toHaveCount(0);
+
+  await two.focus();
+  await page.keyboard.press('l');
+  await expect
+    .poll(async () => Math.round(((await two.boundingBox())!.x - sheet.x) / perPoint))
+    .toBe(72);
+  await (await officeMenuItem(page, ['Format', 'Centre on page', 'Across'])).click();
+  await expect
+    .poll(async () => Math.round(((await one.boundingBox())!.x - sheet.x) / perPoint))
+    .toBe(234);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-aligned.png'),
+    animations: 'disabled',
+  });
+
+  // Edit > Duplicate copies both a step on, each its own field, the copies selected.
+  await (await officeMenuItem(page, ['Edit', 'Duplicate'])).click();
+  await expect(page.getByRole('button', { name: 'Text field: Text 3' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: 'Text field: Text 4' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(one).toHaveAttribute('aria-pressed', 'false');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  const rects = [...written.matchAll(/\/Rect\s*\[([^\]]+)\]/g)].map(([, numbers]) =>
+    numbers!
+      .trim()
+      .split(/\s+/)
+      .map((n) => Math.round(Number(n))),
+  );
+  expect(rects).toContainEqual([234, 620, 378, 642]);
+  expect(rects).toContainEqual([234, 570, 378, 592]);
+  expect(rects).toContainEqual([244, 610, 388, 632]);
+  expect(written).toContain('(Text 4)');
+  expectNoPageErrors(pageErrors);
+});
+
+// A grid of copies (building-fields.md "Arranging fields": The copies' grid): Format > Create multiple copies… makes
+// Text 1 a grid of 2 across and 2 down, 2 mm apart, each copy its own field; the download carries the grid's far cell.
+test('a grid of copies is made of a field built', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Grid.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 150 * perPoint);
+  await page.keyboard.press('Escape');
+
+  await (await officeMenuItem(page, ['Format', 'Create multiple copies…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Create multiple copies' });
+  await dialog.getByLabel('Across', { exact: true }).fill('2');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-grid.png'),
+    animations: 'disabled',
+  });
+  await dialog.getByRole('button', { name: 'Make copies' }).click();
+  await expect(dialog).toHaveCount(0);
+  for (const name of ['Text 1', 'Text 2', 'Text 3', 'Text 4'])
+    await expect(page.getByRole('button', { name: `Text field: ${name}` })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+  // Text 1 from (72, 150) as the page shows, 144 by 22; 2 mm is 5.67 points: the far cell from 221.67 across and
+  // 177.67 down, in page space [221.67 592.33 365.67 614.33].
+  const written = (await downloadedPdf(page)).toString('latin1');
+  const rects = [...written.matchAll(/\/Rect\s*\[([^\]]+)\]/g)].map(([, numbers]) =>
+    numbers!
+      .trim()
+      .split(/\s+/)
+      .map((n) => Math.round(Number(n))),
+  );
+  expect(rects).toContainEqual([222, 592, 366, 614]);
+  expect(written).toContain('(Text 4)');
+  expectNoPageErrors(pageErrors);
+});

@@ -178,33 +178,35 @@ colour, weight, alignment, spacing), an object (arrange, align, distribute, flip
 to act on is dimmed. Colours come from the one colour picker
 ([Colour picker](../004-interface-design/colour-picker.md)).
 
-| Item                 | Does                                                                                                                                               | Level       | Mode      |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------- |
-| Colour, Fill colour  | Of the selected mark, text or shape                                                                                                                | participate | Reviewing |
-| Opacity ▸            | 100%; 75%; 50%; 25%; 10%                                                                                                                           | participate | Reviewing |
-| Line width ▸         | 0.5 pt; 1 pt; 2 pt; 4 pt; 8 pt; 12 pt                                                                                                              | participate | Reviewing |
-| Line style ▸         | Solid; Dashed; Dotted; Dash dot; Long dashes                                                                                                       | participate | Reviewing |
-| Line ends ▸          | None; Arrow; Open arrow; Circle; Square; Diamond; Bar                                                                                              | participate | Reviewing |
-| Align text ▸         | Left; Centre; Right; Justified; Comb. A Text or Callout mark's words, or a text box's; Comb a Text's alone                                         | participate | Reviewing |
-| Arrange ▸            | Bring to front; Bring forward; Send backward; Send to back. The selected marks; in Editing, the selected object ([Objects](objects.md#arranging))  | participate | Reviewing |
-| Group, Ungroup, Lock | Marks ([Marks](marks.md#changing-a-mark)); Lock is a check, and locks a selected link in Editing                                                   | participate | Reviewing |
-| Properties           | The selected mark's, in the side panel ([Marks](marks.md#changing-a-mark))                                                                         | participate | Reviewing |
-| Link properties      | The selected link's look and lock, in the side panel ([Objects](objects.md#links))                                                                 | edit        | Editing   |
-| Field properties     | The selected field's properties, in the side panel ([Building fields](building-fields.md#properties))                                              | edit        | Editing   |
-| Text ▸               | Bold; Italic; Underline; Strikethrough; Superscript; Subscript; Increase font size; Decrease font size. [Editing text](editing-text.md#formatting) | edit        | Editing   |
-| Spacing              | Line, paragraph and character spacing and the horizontal scale, in the side panel                                                                  | edit        | Editing   |
-| Split box            | The caret's box parted at the caret ([Editing text](editing-text.md#split-and-join))                                                               | edit        | Editing   |
-| Join boxes           | The boxes chosen to join made one ([Editing text](editing-text.md#split-and-join))                                                                 | edit        | Editing   |
-| List ▸               | Bulleted; Numbered; None                                                                                                                           | edit        | Editing   |
-| Align objects ▸      | Left; Centre; Right; Top; Middle; Bottom. [Objects](objects.md#arranging)                                                                          | edit        | Editing   |
-| Distribute ▸         | Horizontally; Vertically                                                                                                                           | edit        | Editing   |
-| Match size ▸         | Width; Height; Both                                                                                                                                | edit        | Editing   |
-| Flip ▸               | Horizontally; Vertically                                                                                                                           | edit        | Editing   |
-| Rotate ▸             | Clockwise; Counterclockwise. The selected marks that turn a quarter ([Marks](marks.md#changing-a-mark)), or objects                                | participate | Reviewing |
-| Crop                 | A picture ([Objects](objects.md#pictures))                                                                                                         | edit        | Editing   |
-| Replace picture      | The selected picture, by another ([Objects](objects.md#pictures))                                                                                  | edit        | Editing   |
-| Alt text             | The selected picture's description ([Objects](objects.md#pictures))                                                                                | edit        | Editing   |
-| Save picture         | The selected picture, as the file holds it ([Objects](objects.md#pictures))                                                                        | edit        | Editing   |
+| Item                    | Does                                                                                                                                               | Level       | Mode      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------- |
+| Colour, Fill colour     | Of the selected mark, text or shape                                                                                                                | participate | Reviewing |
+| Opacity ▸               | 100%; 75%; 50%; 25%; 10%                                                                                                                           | participate | Reviewing |
+| Line width ▸            | 0.5 pt; 1 pt; 2 pt; 4 pt; 8 pt; 12 pt                                                                                                              | participate | Reviewing |
+| Line style ▸            | Solid; Dashed; Dotted; Dash dot; Long dashes                                                                                                       | participate | Reviewing |
+| Line ends ▸             | None; Arrow; Open arrow; Circle; Square; Diamond; Bar                                                                                              | participate | Reviewing |
+| Align text ▸            | Left; Centre; Right; Justified; Comb. A Text or Callout mark's words, or a text box's; Comb a Text's alone                                         | participate | Reviewing |
+| Arrange ▸               | Bring to front; Bring forward; Send backward; Send to back. The selected marks; in Editing, the selected object ([Objects](objects.md#arranging))  | participate | Reviewing |
+| Group, Ungroup, Lock    | Marks ([Marks](marks.md#changing-a-mark)); Lock is a check, and locks a selected link in Editing                                                   | participate | Reviewing |
+| Properties              | The selected mark's, in the side panel ([Marks](marks.md#changing-a-mark))                                                                         | participate | Reviewing |
+| Link properties         | The selected link's look and lock, in the side panel ([Objects](objects.md#links))                                                                 | edit        | Editing   |
+| Field properties        | The selected field's properties, in the side panel ([Building fields](building-fields.md#properties))                                              | edit        | Editing   |
+| Create multiple copies… | A grid of copies of the fields built selected ([Building fields](building-fields.md#arranging-fields))                                             | edit        | Editing   |
+| Text ▸                  | Bold; Italic; Underline; Strikethrough; Superscript; Subscript; Increase font size; Decrease font size. [Editing text](editing-text.md#formatting) | edit        | Editing   |
+| Spacing                 | Line, paragraph and character spacing and the horizontal scale, in the side panel                                                                  | edit        | Editing   |
+| Split box               | The caret's box parted at the caret ([Editing text](editing-text.md#split-and-join))                                                               | edit        | Editing   |
+| Join boxes              | The boxes chosen to join made one ([Editing text](editing-text.md#split-and-join))                                                                 | edit        | Editing   |
+| List ▸                  | Bulleted; Numbered; None                                                                                                                           | edit        | Editing   |
+| Align objects ▸         | Left; Centre; Right; Top; Middle; Bottom. [Objects](objects.md#arranging)                                                                          | edit        | Editing   |
+| Centre on page ▸        | Across; Up; Both. [Objects](objects.md#arranging), [Building fields](building-fields.md#arranging-fields)                                          | edit        | Editing   |
+| Distribute ▸            | Horizontally; Vertically                                                                                                                           | edit        | Editing   |
+| Match size ▸            | Width; Height; Both                                                                                                                                | edit        | Editing   |
+| Flip ▸                  | Horizontally; Vertically                                                                                                                           | edit        | Editing   |
+| Rotate ▸                | Clockwise; Counterclockwise. The selected marks that turn a quarter ([Marks](marks.md#changing-a-mark)), or objects                                | participate | Reviewing |
+| Crop                    | A picture ([Objects](objects.md#pictures))                                                                                                         | edit        | Editing   |
+| Replace picture         | The selected picture, by another ([Objects](objects.md#pictures))                                                                                  | edit        | Editing   |
+| Alt text                | The selected picture's description ([Objects](objects.md#pictures))                                                                                | edit        | Editing   |
+| Save picture            | The selected picture, as the file holds it ([Objects](objects.md#pictures))                                                                        | edit        | Editing   |
 
 - The table is Format's items `(default)`: every one is a function [Marks](marks.md#changing-a-mark),
   [Editing text](editing-text.md#formatting) or [Objects](objects.md#arranging) names, and none is new here.

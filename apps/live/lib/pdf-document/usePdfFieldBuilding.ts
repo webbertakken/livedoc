@@ -4,16 +4,14 @@
 // on and off, Insert > Field ▸ a type and the toolbar's Field turn it on with that tool in hand, F takes the tool Field
 // shows and ⇧F the next. With a tool in hand a drag or a press on a page makes a field of its type, named by its word
 // and a number, one undo step, and selects it; Escape puts the tool down, building on, selecting. A field built here
-// is selected by a press, and Delete or ⌫ deletes it, one undo step. Only an Editor reaches Editing, and only a
+// is selected by a press, ⇧ adding, or a rectangle, and Delete or ⌫ deletes what is selected, one undo step; a drag,
+// its handles or the arrow keys move or resize it, and the align items and keys arrange what is selected
+// (building-fields.md "Arranging fields"), one undo step each; the writes are usePdfBuiltFieldWrites'. Only an Editor reaches Editing, and only a
 // session that may change page content (`offered`) builds; leaving Editing turns building off. A selected field's
 // properties are composed in from usePdfFieldProperties.
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type * as Y from 'yjs';
 import {
-  BuiltFields,
-  PDF_MAX_FIELDS,
-  PdfChange,
-  PdfChangeset,
   PdfLiveChanges,
   type BuiltField,
   type BuiltFieldId,
@@ -26,11 +24,15 @@ import {
 import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
-import { track } from '@/lib/telemetry';
 import { fileOwnFields } from './pdf-field-naming';
-import { FIELD_CONTROL, FIELD_TOOL_NAMES } from './pdf-field-tools';
+import { FieldPicks } from './pdf-field-picks';
+import { FIELD_CONTROL } from './pdf-field-tools';
 import { PREPARE_FIELDS } from './pdf-menus';
-import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
+import type { PdfUndo } from './pdf-undo';
+import type { PdfBoxPlaced } from './usePdfBoxDrag';
+import { usePdfBuiltFieldWrites } from './usePdfBuiltFieldWrites';
+import { usePdfFieldArrange, type PdfFieldPlacement } from './usePdfFieldArrange';
+import { usePdfFieldCopies, type PdfFieldGrid } from './usePdfFieldCopies';
 import { usePdfFieldProperties, type PdfFieldProperties } from './usePdfFieldProperties';
 import { usePdfToolControl } from './usePdfToolControl';
 
@@ -46,11 +48,24 @@ export type PdfPageBuilding = {
   readonly tool: BuiltFieldType | null;
   /** The fields built here, by the page they stand on, in the order built. */
   readonly built: ReadonlyMap<PageName, readonly PdfBuiltFieldEntry[]>;
+  /** The key field: the one selected first. */
   readonly selected: BuiltFieldId | null;
+  /** Every field selected, the key field first, all on one page. */
+  readonly picked: readonly BuiltFieldId[];
+  /** The field made last here, while it stays selected: it takes the focus. */
+  readonly made: BuiltFieldId | null;
   /** A field of the tool in hand made in `rect`, in page space, on the page at `index`. */
   readonly onMake: (index: number, rect: ObjectBounds) => void;
-  readonly onSelect: (id: BuiltFieldId | null) => void;
+  /** A press on a field, or where none is (null); with ⇧ (`adding`), it is added or taken out. */
+  readonly onSelect: (id: BuiltFieldId | null, adding?: boolean) => void;
+  /** A rectangle drawn touching `ids`; with ⇧, they are added. */
+  readonly onTouch: (ids: readonly BuiltFieldId[], adding: boolean) => void;
+  /** Deletes the field, or every field selected where it is one of them. */
   readonly onRemove: (id: BuiltFieldId) => void;
+  /** Fields moved or resized to new rectangles, in page space. */
+  readonly onPlace: (placements: readonly PdfFieldPlacement[], placed: PdfBoxPlaced) => void;
+  /** A page's box in page space, as it is drawn: what one field aligns and centres to. */
+  readonly onPageBox: (page: PageName, box: ObjectBounds) => void;
   // Opens a field's properties: a double-click on it.
   readonly onOpen: (id: BuiltFieldId) => void;
 };
@@ -63,6 +78,12 @@ export type PdfFieldBuildingLive = {
 };
 
 const NONE_BUILT: ReadonlyMap<BuiltFieldId, BuiltField> = new Map();
+
+/** Where each field built stands: its page, or undefined where it is gone. */
+const pageOf =
+  (built: ReadonlyMap<BuiltFieldId, BuiltField>) =>
+  (id: BuiltFieldId): PageName | undefined =>
+    built.get(id)?.page;
 
 /** Whether a key was pressed in a side panel: a check or a list of the field's properties, never the field's own. */
 const inPanel = (event: KeyboardEvent<HTMLElement>): boolean =>
@@ -99,12 +120,15 @@ export function usePdfFieldBuilding({
 }): {
   building: PdfPageBuilding | null;
   properties: PdfFieldProperties;
+  // Create multiple copies' dialog.
+  grid: PdfFieldGrid;
   actions: OfficeActions;
   choices: OfficeChoices;
   onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
 } {
   const [tool, setTool] = useState<BuiltFieldType | null>(null);
-  const [selected, setSelected] = useState<BuiltFieldId | null>(null);
+  const [picks, setPicks] = useState<FieldPicks>(FieldPicks.none);
+  const [made, setMade] = useState<BuiltFieldId | null>(null);
   const doc = live?.doc ?? null;
   const [read, setRead] = useState<{ doc: Y.Doc | null; built: typeof NONE_BUILT }>({
     doc: null,
@@ -135,18 +159,21 @@ export function usePdfFieldBuilding({
     if (!offered && on) {
       setOn(false);
       setTool(null);
-      setSelected(null);
+      setPicks(FieldPicks.none);
     }
   }
   // A selected field deleted, here or by another person, is selected no more.
-  const chosen = selected !== null && built.has(selected) ? selected : null;
+  const picked = useMemo(() => FieldPicks.standing(picks, pageOf(built)), [picks, built]);
+  const chosen = picked[0] ?? null;
+  // Each page's box as drawn, told by the page as it draws: read when fields are aligned or centred.
+  const [pageBoxes, setPageBoxes] = useState<ReadonlyMap<PageName, ObjectBounds>>(new Map());
 
   const turn = useCallback(
     (next: boolean) => {
       setOn(next);
       if (!next) {
         setTool(null);
-        setSelected(null);
+        setPicks(FieldPicks.none);
       }
       debugLog(`[pdf] field-building state=${next ? 'on' : 'off'}`);
     },
@@ -167,56 +194,83 @@ export function usePdfFieldBuilding({
     [on, turn],
   );
 
-  const write = useCallback(
-    (page: PageName, at: number, changes: readonly PdfChange[]): boolean => {
-      if (!live) return false;
-      const apply = () => {
-        const result = PdfChangeset.apply(live.doc, changes, PDF_LOCAL_ORIGIN);
-        return result.ok ? null : result.refusal;
-      };
-      const refusal = live.undo ? live.undo.step({ page }, apply) : apply();
-      if (refusal) debugLog(`[pdf] built-field-failed page=${at + 1} reason=${refusal}`);
-      return refusal === null;
-    },
-    [live],
-  );
+  const writes = usePdfBuiltFieldWrites({ live, built, fileOwn });
+  const { write } = writes;
 
   const onMake = useCallback(
     (index: number, rect: ObjectBounds) => {
-      const page = live?.pages[index]?.name;
-      if (!page || !tool) return;
-      if (built.size + fileOwn.length >= PDF_MAX_FIELDS) {
-        debugLog('[pdf] field-refused reason=limit');
-        return;
-      }
-      const names = [...fileOwn, ...built.values()].map(({ name }) => name);
-      const id = BuiltFields.fresh();
-      const field = BuiltFields.made(
-        tool,
-        BuiltFields.nameFor(tool, names),
-        page,
-        rect,
-        Date.now(),
-      );
-      if (!write(page, index, [PdfChange.builtField(id, field)])) return;
-      setSelected(id);
-      track('Pdf', 'Added', `Field.${FIELD_TOOL_NAMES[tool]}`);
-      debugLog(`[pdf] built-field-added type=${tool} page=${index + 1}`);
+      const id = tool ? writes.make(tool, index, rect) : null;
+      if (!id) return;
+      setPicks([id]);
+      setMade(id);
     },
-    [live, tool, built, fileOwn, write],
+    [tool, writes],
   );
 
   const onRemove = useCallback(
     (id: BuiltFieldId) => {
-      const field = built.get(id);
-      const at = field ? (live?.pages.findIndex(({ name }) => name === field.page) ?? -1) : -1;
-      if (!field || !write(field.page, at, [PdfChange.removeBuiltField(id)])) return;
-      setSelected(null);
-      track('Pdf', 'Deleted', 'Field');
-      debugLog(`[pdf] built-field-deleted page=${at + 1}`);
+      if (writes.remove(picked.includes(id) ? picked : [id])) setPicks(FieldPicks.none);
     },
-    [built, live, write],
+    [picked, writes],
   );
+
+  const onPlace = useCallback(
+    (placements: readonly PdfFieldPlacement[], placed: PdfBoxPlaced) => {
+      const ids = placements.map(({ id }) => id);
+      if (!writes.place(placements, placed)) return;
+      // A field placed alone is selected; what moved together stays selected.
+      if (!ids.every((id) => picked.includes(id))) setPicks(ids);
+    },
+    [picked, writes],
+  );
+
+  /** A field selected by a press, or none: the one just made takes the focus no more. */
+  const onSelect = useCallback(
+    (id: BuiltFieldId | null, adding = false) => {
+      setPicks(
+        id === null ? FieldPicks.none : FieldPicks.pressed(picked, id, adding, pageOf(built)),
+      );
+      setMade(null);
+    },
+    [picked, built],
+  );
+  const onTouch = useCallback(
+    (ids: readonly BuiltFieldId[], adding: boolean) => {
+      setPicks(FieldPicks.touched(picked, ids, adding, pageOf(built)));
+      setMade(null);
+    },
+    [picked, built],
+  );
+  const onPageBox = useCallback((page: PageName, box: ObjectBounds) => {
+    setPageBoxes((boxes) => {
+      const was = boxes.get(page);
+      if (was && was.every((side, at) => side === box[at])) return boxes;
+      return new Map(boxes).set(page, box);
+    });
+  }, []);
+
+  const keyPage = chosen ? built.get(chosen)?.page : undefined;
+  const keyBox = (keyPage && pageBoxes.get(keyPage)) || null;
+
+  const taken = useMemo(
+    () => [...fileOwn, ...built.values()].map(({ name }) => name),
+    [fileOwn, built],
+  );
+  const copies = usePdfFieldCopies({
+    picked: building ? picked : FieldPicks.none,
+    built,
+    taken,
+    pageBox: keyBox,
+    pageNumber: (livePages ?? []).findIndex(({ name }) => name === keyPage) + 1,
+    copy: writes.copy,
+    onCopied: setPicks,
+  });
+  const arrange = usePdfFieldArrange({
+    picked: building ? picked : FieldPicks.none,
+    built,
+    pageBox: keyBox,
+    place: writes.place,
+  });
 
   const properties = usePdfFieldProperties({
     building,
@@ -224,7 +278,7 @@ export function usePdfFieldBuilding({
     pages: livePages ?? [],
     built,
     selected: chosen,
-    onSelect: setSelected,
+    onSelect: (id) => setPicks(id === null ? FieldPicks.none : [id]),
     fileOwn,
     write,
   });
@@ -238,13 +292,32 @@ export function usePdfFieldBuilding({
             tool,
             built: pages,
             selected: chosen,
+            picked,
+            made: made === chosen ? made : null,
             onMake,
-            onSelect: setSelected,
+            onSelect,
+            onTouch,
             onRemove,
+            onPlace,
+            onPageBox,
             onOpen: openOn,
           }
         : null,
-    [building, tool, pages, chosen, onMake, onRemove, openOn],
+    [
+      building,
+      tool,
+      pages,
+      chosen,
+      picked,
+      made,
+      onMake,
+      onSelect,
+      onTouch,
+      onRemove,
+      onPlace,
+      onPageBox,
+      openOn,
+    ],
   );
 
   const control = usePdfToolControl(FIELD_CONTROL, {
@@ -259,16 +332,28 @@ export function usePdfFieldBuilding({
         ? {
             ...control.actions,
             ...properties.actions,
+            ...arrange.actions,
+            ...copies.actions,
             [PREPARE_FIELDS]: { run: () => turn(!building), checked: building },
           }
         : {},
-    [offered, live, control.actions, properties.actions, building, turn],
+    [
+      offered,
+      live,
+      control.actions,
+      properties.actions,
+      arrange.actions,
+      copies.actions,
+      building,
+      turn,
+    ],
   );
 
   /** F and ⇧F take the field tools; while building, Escape puts the tool down and Delete or ⌫ deletes the selected. */
   const { cycle, pick } = control;
   const onKey = (event: KeyboardEvent<HTMLElement>): boolean => {
     if (!offered || !live || event.ctrlKey || event.metaKey || event.altKey) return false;
+    if (building && arrange.onKey(event)) return true;
     const key = event.key.toLowerCase();
     if (key === FIELD_TOOL_KEY) {
       if (event.shiftKey) cycle();
@@ -281,5 +366,12 @@ export function usePdfFieldBuilding({
     return true;
   };
 
-  return { building: page, properties, actions, choices: control.choices, onKey };
+  return {
+    building: page,
+    properties,
+    grid: copies.grid,
+    actions,
+    choices: control.choices,
+    onKey,
+  };
 }

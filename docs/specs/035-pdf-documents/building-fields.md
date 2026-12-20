@@ -2,7 +2,8 @@
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
-its Format, Validate and Calculate; arranging and orders follow.
+its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others; copies,
+guides and orders follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -205,10 +206,61 @@ A selected field's properties show in the side panel, in tabs:
 ## Arranging fields
 
 - **Move, resize, delete, duplicate, copy and paste** as objects; arrow keys nudge.
+- **Moving and resizing** `(default)`: a field built here, selected, shows four corner and four side handles, as a
+  link's ([Objects](objects.md#links)). A drag of a field built here past `PDF_DRAG_SLOP_PX` moves it and selects it,
+  whatever tool is in hand; a handle's drag moves its side or corner, the opposite one staying. Each is shown as an
+  outline as it goes and written once let go, one step of undo, the box held on its page and no side nearer its
+  opposite than `PDF_OBJECT_MIN_SIZE_PT`. Escape during a drag puts it back.
+- **The keys** `(default)`: a field built here is focused once a press or a drag selects it, or once made. Focused,
+  an arrow moves it `PDF_MARK_NUDGE_PT` the way it points on screen, ⇧ `PDF_MARK_NUDGE_FAR_PT`; ⌥ with an arrow
+  resizes it by as much, the right side and the bottom moving as the page shows (→ and ↓ grow it). Each press is one
+  step of undo.
+- **A locked field** is neither moved nor resized: it shows no handles, and a drag of it only selects it
+  ([Properties](#properties): Locked).
+- A field of the file is not moved or resized yet `(default)`: changing the file's own fields is a later step.
+- A field moved or resized is drawn again in its new box, as when built: its box is its widget's `Rect`.
+- **Several selected** `(default)`: as objects are ([Objects](objects.md#selecting)). ⇧ with a press on a field built
+  here adds it, or takes it out where it is selected; with no tool in hand, a drag from where no field is draws a
+  rectangle, and every field built here it touches is selected, with ⇧ added; a press there selects none. What is
+  selected is on one page: a press or a rectangle on another page selects there alone. The field selected first is
+  the **key field**; the Field panel shows the key field's properties.
+- **With several selected** `(default)`: each shows its outline and none its handles; a drag of any of them moves them
+  all, the arrow keys move them all and Delete deletes them all, each one step of undo; ⌥ with an arrow resizes none.
+  What moves together stops where the box around them meets the page's edge.
 - **Align** (left L, right R, top T, bottom B), **centre** (⇧H, ⇧V), **distribute**, **match size** (width, height,
   both), on a selection.
+- **Aligning** `(default)`: Format > Align objects, Distribute and Match size reach the fields built here selected
+  while building, as they reach objects ([Objects](objects.md#arranging)): **Align** several to the box around theirs
+  and one to the page's box, by Left, Centre, Right, Top, Middle or Bottom; **Distribute** three or more, the two
+  outermost staying; **Match size** two or more to the key field, each about its own middle. A field's box is its
+  rectangle in page space, as the page reads upright.
+- **Centring on the page** `(default)`: Format > Centre on page ▸ **Across**, **Up** or **Both** moves what is selected
+  as one, so the box around it stands at the page's middle across, up, or both. Objects selected with the Object tool
+  are centred the same way.
+- **The align keys** `(default)`: while building, with fields built here selected and no side panel focused, L, R, T
+  and B align them left, right, top and bottom, ⇧H centres them across the page and ⇧V up it; they shadow the
+  single-key tools only then.
+- Each of these is one step of undo, dimmed where nothing would change; a locked field among them is left where it
+  stands.
+- **Duplicate** `(default)`: while building, with fields built here selected, Edit > Duplicate copies them on their
+  page, each `PDF_PASTE_OFFSET_PT` right of its source and as far down in page space, what is copied moved only as far
+  as keeps the box around it on the page. Each copy is its own field, named by its word and the next number, with
+  every other property of its source, a lock too; the copies are selected in place of their sources, one step of undo.
+  Copies past `PDF_MAX_FIELDS` are refused whole: `[pdf] field-refused reason=limit`.
 - **Create multiple copies**: a grid of n by m copies of the selected fields with set gaps, each renamed in sequence;
   for a table of fields.
+- **The copies' grid** `(default)`: while building, with fields built here selected, Format > Create multiple
+  copies… asks **Across** and **Down**, how many the grid holds each way, the selection one of them (1 to 20, Across
+  1 and Down 2 at first), and **Gap across** and **Gap down** between them, in millimetres (0 to 100, 2 at first).
+  The box around the selection is the grid's top left cell; each further cell holds a copy of every field selected,
+  that box's width and the gap across to the right and its height and the gap down lower in page space.
+- Each copy is its own field, named by its word and the next number, the cells taken row by row, every other
+  property its source's; **Make copies** makes them all, one step of undo, the selection and every copy selected.
+  Across and Down both 1 makes none and dims Make copies.
+- A grid any cell of which leaves the page is refused: "The copies don't fit on the page. Use fewer copies or
+  smaller gaps." One past `PDF_FIELD_COPIES_MAX` copies, or past `PDF_MAX_FIELDS` fields, is refused: "That is
+  more copies than a page can hold. Use fewer." A count or a gap that is no number in its range is refused: "Use a
+  whole number from 1 to 20." or "Use a gap from 0 to 100 mm."
 - **Duplicate across pages**: the same field on a page range; each copy the same field (one value everywhere) or its
   own, as chosen.
 - Guides and snapping to the page's own lines and to other fields, as [Marks](marks.md#making-a-mark).
@@ -323,6 +375,7 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 ## Telemetry and observability
 
 - `Pdf · Added · Field.<Type>`, `Pdf · Changed · FieldProperty.<General|Look|Options|Format|Validate|Calculate>`,
+  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · <Fields|FieldGrid>`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
 - Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
@@ -330,7 +383,10 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
 - `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
-  `[pdf] built-field-joined page=<n>` for a name joining another field. The properties by tab:
+  `[pdf] built-field-joined page=<n>` for a name joining another field, and
+  `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields
+  moved, resized or arranged, `[pdf] built-fields-duplicated count=<n> page=<n>` for fields duplicated, and
+  `[pdf] built-fields-copied across=<n> down=<n> count=<n> page=<n>` for a grid of copies. The properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
   - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,

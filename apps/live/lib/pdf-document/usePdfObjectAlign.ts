@@ -1,6 +1,6 @@
 'use client';
 
-// Format > Align objects, Distribute and Match size on what the Object tool selects (docs/specs/035-pdf-documents/
+// Format > Align objects, Distribute, Match size and Centre on page on what the Object tool selects (docs/specs/035-pdf-documents/
 // objects.md "Arranging": Align, Distribute, Match size): each object's place moved or sized by its box as it stands,
 // several to the box around theirs, one to its page's box; distributing three or more, matching two or more to the
 // key object. Each is one step of undo, dimmed where nothing would change. Only in Editing, with the tool in hand.
@@ -8,6 +8,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import {
   ObjectAlign,
   type AlignWay,
+  type CentreWay,
   type DistributeWay,
   type MatchWay,
   type ObjectPlace,
@@ -40,6 +41,13 @@ export const MATCH_ITEMS: Readonly<Record<string, MatchWay>> = {
   'match-size-width': 'width',
   'match-size-height': 'height',
   'match-size-both': 'both',
+};
+
+/** Format > Centre on page's items, by the way each centres. */
+export const CENTRE_ITEMS: Readonly<Record<string, CentreWay>> = {
+  'centre-on-page-across': 'across',
+  'centre-on-page-up': 'up',
+  'centre-on-page-both': 'both',
 };
 
 export function usePdfObjectAlign(
@@ -80,6 +88,11 @@ export function usePdfObjectAlign(
       ...items(ALIGN_ITEMS, (way) => (box ? ObjectAlign.align(placed, way, box) : null), 'aligned'),
       ...items(DISTRIBUTE_ITEMS, (way) => ObjectAlign.distribute(placed, way), 'distributed'),
       ...items(MATCH_ITEMS, (way) => ObjectAlign.match(placed, 0, way), 'matched'),
+      ...items(
+        CENTRE_ITEMS,
+        (way) => (box ? ObjectAlign.centre(placed, way, box) : null),
+        'centred',
+      ),
     ]);
   }, [chosen, read, places, placeEach]);
 }

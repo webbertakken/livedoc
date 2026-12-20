@@ -196,6 +196,8 @@ export const PDF_MAX_COORDINATE = 28_800;
 export const PDF_PAGE_MAX_MARKS = 5_000;
 /** (default) Fields read from one file, and places read on one page (fields.md "Limits"). */
 export const PDF_MAX_FIELDS = 10_000;
+/** (default) Copies one Create multiple copies makes (building-fields.md "Limits"). Safe range: 100 to 10,000. */
+export const PDF_FIELD_COPIES_MAX = 1_000;
 /** (default) A field's full name (building-fields.md "Limits"). */
 export const PDF_FIELD_NAME_MAX_CHARS = 255;
 /** (default) One field value, unless the field's own maximum is smaller (fields.md "Limits"). */

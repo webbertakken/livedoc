@@ -666,7 +666,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: PDF_FILL_MARK_NAMES.map((name) => `FillMark.${name}`),
   },
   // A field built (building-fields.md "Telemetry and observability": `Field.<Type>`), by the tool's own names.
-  'apps/live/lib/pdf-document/usePdfFieldBuilding.ts Pdf·Added': {
+  'apps/live/lib/pdf-document/usePdfBuiltFieldWrites.ts Pdf·Added': {
     values: PDF_FIELD_TOOL_NAMES.map((name) => `Field.${name}`),
   },
   'apps/live/lib/pdf-document/usePdfLinkTool.tsx Pdf·Added': {

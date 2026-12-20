@@ -15,6 +15,10 @@ export type DistributeWay = (typeof DISTRIBUTE_WAYS)[number];
 export const MATCH_WAYS = ['width', 'height', 'both'] as const;
 export type MatchWay = (typeof MATCH_WAYS)[number];
 
+/** Format > Centre on page's ways. */
+export const CENTRE_WAYS = ['across', 'up', 'both'] as const;
+export type CentreWay = (typeof CENTRE_WAYS)[number];
+
 /** An object as aligning reckons it: its bounds as read and its place now. */
 export type PlacedObject = {
   readonly bounds: ObjectBounds;
@@ -89,6 +93,28 @@ export const ObjectAlign = {
       }
     });
     return movedBy(objects, by);
+  },
+
+  /**
+   * Each object's place moved as one, so the box around theirs stands at `page`'s middle across, up or both
+   * (objects.md "Arranging": Centre on page). Null where none moves.
+   */
+  centre: (
+    objects: readonly PlacedObject[],
+    way: CentreWay,
+    page: ObjectBounds,
+  ): (ObjectPlace | null)[] | null => {
+    if (objects.length === 0) return null;
+    const [left, bottom, right, top] = around(objects.map(boxOf));
+    const [pageLeft, pageBottom, pageRight, pageTop] = page;
+    const by = {
+      x: way === 'up' ? 0 : (pageLeft + pageRight) / 2 - (left + right) / 2,
+      y: way === 'across' ? 0 : (pageBottom + pageTop) / 2 - (bottom + top) / 2,
+    };
+    return movedBy(
+      objects,
+      objects.map(() => by),
+    );
   },
 
   /**

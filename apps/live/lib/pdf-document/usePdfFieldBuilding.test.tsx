@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PageName,
   PDF_MAX_FIELDS,
+  PdfChange,
+  PdfChangeset,
   PdfLiveChanges,
   type BuiltFieldType,
 } from '@livedoc/pdf-documents';
@@ -15,6 +17,7 @@ import { debugLog } from '@/lib/debug-log';
 import { pageField } from '@/lib/testing/page-field';
 import { track } from '@/lib/telemetry';
 import { resetFieldPick } from './pdf-field-tools';
+import { PdfFieldGridCopy } from './usePdfFieldCopies';
 import { INSERT_FIELD, PREPARE_FIELDS } from './pdf-menus';
 import { FIELD_TOOLS } from './pdf-toolbar';
 import { usePdfFieldBuilding, type PdfFieldBuildingLive } from './usePdfFieldBuilding';
@@ -188,6 +191,216 @@ describe('field building', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-deleted page=1');
     // Nothing selected: Delete is not building's.
     expect(press('Backspace')).toBe(false);
+  });
+
+  // building-fields.md "Arranging fields": Moving and resizing.
+  it('moves or resizes a field built, one undo step, selecting it and focusing the one just made', () => {
+    const { doc, view, run, make, built, steps } = setUp();
+    run(INSERT_FIELD.text);
+    make();
+    const [id] = [...PdfLiveChanges.builtFields(doc).keys()];
+    expect(view.result.current.building?.made).toBe(id);
+    act(() => view.result.current.building!.onSelect(null));
+    expect(view.result.current.building?.made).toBeNull();
+    act(() =>
+      view.result.current.building!.onPlace([{ id: id!, rect: [80, 690, 224, 712] }], 'moved'),
+    );
+    expect(built()[0]?.rect).toEqual([80, 690, 224, 712]);
+    expect(view.result.current.building?.selected).toBe(id);
+    expect(steps).toHaveLength(2);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Moved');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-placed how=moved count=1 page=1');
+    act(() =>
+      view.result.current.building!.onPlace([{ id: id!, rect: [80, 690, 300, 712] }], 'resized'),
+    );
+    expect(built()[0]?.rect).toEqual([80, 690, 300, 712]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Resized');
+  });
+
+  it('refuses to move a locked field, saying why', () => {
+    const { doc, view, run, make, built } = setUp();
+    run(INSERT_FIELD.text);
+    make();
+    const [id] = [...PdfLiveChanges.builtFields(doc).keys()];
+    PdfChangeset.apply(doc, [
+      PdfChange.changeBuiltField(id!, { set: { locked: true }, unset: [] })!,
+    ]);
+    act(() =>
+      view.result.current.building!.onPlace([{ id: id!, rect: [80, 690, 224, 712] }], 'moved'),
+    );
+    expect(built()[0]?.rect).toEqual(RECT);
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-failed page=1 reason=pdf_field_locked',
+    );
+    expect(track).not.toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Moved');
+  });
+
+  // building-fields.md "Arranging fields": Several selected, With several selected, Aligning, The align keys.
+  /** Two text fields made on the first page, the second at `at`; both selected, the first the key field. */
+  function twoSelected(at: readonly [number, number, number, number] = [300, 600, 444, 622]) {
+    const setup = setUp();
+    setup.run(INSERT_FIELD.text);
+    setup.make();
+    act(() => setup.view.result.current.building!.onMake(0, at));
+    // A live map's keys hold no order: each is found by its rectangle.
+    const fields = [...PdfLiveChanges.builtFields(setup.doc)];
+    const idAt = (rect: readonly number[]) =>
+      fields.find(([, field]) => field.rect.every((side, i) => side === rect[i]))![0];
+    const [first, second] = [idAt(RECT), idAt(at)];
+    act(() => setup.view.result.current.building!.onSelect(first));
+    act(() => setup.view.result.current.building!.onSelect(second, true));
+    act(() => setup.view.result.current.building!.onPageBox(PAGES[0]!.name, [0, 0, 612, 792]));
+    const rectOf = (id: string) => PdfLiveChanges.builtFields(setup.doc).get(id)?.rect;
+    return { ...setup, first, second, rectOf };
+  }
+
+  it('selects several by ⇧ and a press, or a rectangle, the key field first', () => {
+    const { view, first, second } = twoSelected();
+    expect(view.result.current.building?.picked).toEqual([first, second]);
+    expect(view.result.current.building?.selected).toBe(first);
+    act(() => view.result.current.building!.onSelect(first, true));
+    expect(view.result.current.building?.picked).toEqual([second]);
+    act(() => view.result.current.building!.onTouch([first, second], false));
+    expect(view.result.current.building?.picked).toEqual([first, second]);
+  });
+
+  it('deletes every field selected, one undo step', () => {
+    const { view, built, steps, first } = twoSelected();
+    const before = steps.length;
+    act(() => view.result.current.building!.onRemove(first));
+    expect(built()).toEqual([]);
+    expect(steps).toHaveLength(before + 1);
+    expect(view.result.current.building?.picked).toEqual([]);
+  });
+
+  it('aligns, centres and matches what is selected by the items, one undo step each', () => {
+    const { view, run, first, second, rectOf } = twoSelected([300, 650, 400, 672]);
+    run('align-objects-top');
+    expect(rectOf(first)).toEqual([72, 700, 216, 722]);
+    expect(rectOf(second)).toEqual([300, 700, 400, 722]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Aligned');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-placed how=aligned count=1 page=1');
+    // Aligned already: dimmed.
+    expect(view.result.current.actions['align-objects-top']?.disabled).toBe(true);
+    run('match-size-width');
+    expect(rectOf(second)).toEqual([278, 700, 422, 722]);
+    run('centre-on-page-up');
+    expect(rectOf(first)).toEqual([72, 385, 216, 407]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Centred');
+    // Two are not distributed.
+    expect(view.result.current.actions['distribute-horizontally']?.disabled).toBe(true);
+  });
+
+  it('aligns by L, R, T and B and centres by ⇧H and ⇧V while fields are selected', () => {
+    const { press, first, second, rectOf } = twoSelected([300, 650, 400, 672]);
+    expect(press('l')).toBe(true);
+    expect(rectOf(second)).toEqual([72, 650, 172, 672]);
+    expect(press('H', true)).toBe(true);
+    // Around both: 72..216 across, its middle 144; the page's 306.
+    expect(rectOf(first)).toEqual([234, 700, 378, 722]);
+  });
+
+  it('leaves a locked field where it stands as the others are aligned', () => {
+    const { doc, run, first, second, rectOf } = twoSelected([300, 650, 400, 672]);
+    PdfChangeset.apply(doc, [
+      PdfChange.changeBuiltField(second, { set: { locked: true }, unset: [] })!,
+    ]);
+    run('align-objects-bottom');
+    expect(rectOf(first)).toEqual([72, 650, 216, 672]);
+    expect(rectOf(second)).toEqual([300, 650, 400, 672]);
+  });
+
+  // building-fields.md "Arranging fields": Duplicate.
+  it('duplicates what is selected a step on, each its own field, the copies selected, one undo step', () => {
+    const { view, run, built, steps, first, second } = twoSelected();
+    const before = steps.length;
+    run('duplicate');
+    expect(steps).toHaveLength(before + 1);
+    const names = built()
+      .map(({ name }) => name)
+      .toSorted();
+    expect(names).toEqual(['Text 1', 'Text 2', 'Text 3', 'Text 4']);
+    const picked = view.result.current.building!.picked;
+    expect(picked).toHaveLength(2);
+    expect(picked).not.toContain(first);
+    expect(picked).not.toContain(second);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Duplicated', 'Fields');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-fields-duplicated count=2 page=1');
+  });
+
+  // building-fields.md "Arranging fields": The copies' grid.
+  it('fills a grid of copies of what is selected, one undo step, selecting them all', () => {
+    const { view, run, built, steps, first, second } = twoSelected([300, 600, 444, 622]);
+    run('create-field-copies');
+    expect(view.result.current.grid.asking).toBe(true);
+    const before = steps.length;
+    let problem: unknown;
+    act(() => {
+      problem = view.result.current.grid.make({
+        across: '1',
+        down: '3',
+        gapAcross: '0',
+        gapDown: '0',
+      });
+    });
+    expect(problem).toBeNull();
+    expect(view.result.current.grid.asking).toBe(false);
+    expect(steps).toHaveLength(before + 1);
+    expect(built()).toHaveLength(6);
+    const picked = view.result.current.building!.picked;
+    expect(picked.slice(0, 2)).toEqual([first, second]);
+    expect(picked).toHaveLength(6);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Duplicated', 'FieldGrid');
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-fields-copied across=1 down=3 count=4 page=1',
+    );
+  });
+
+  it('refuses a grid that leaves the page, or a form out of range, keeping the dialog', () => {
+    const { view, run, built } = twoSelected();
+    run('create-field-copies');
+    let problem: unknown;
+    act(() => {
+      problem = view.result.current.grid.make({
+        across: '4',
+        down: '1',
+        gapAcross: '2',
+        gapDown: '2',
+      });
+    });
+    expect(problem).toEqual({ field: null, words: PdfFieldGridCopy.refused['off-page'] });
+    expect(debugLog).toHaveBeenCalledWith('[pdf] field-refused reason=off-page');
+    act(() => {
+      problem = view.result.current.grid.make({
+        across: '0',
+        down: '1',
+        gapAcross: '2',
+        gapDown: '2',
+      });
+    });
+    expect(problem).toMatchObject({ field: 'across' });
+    expect(built()).toHaveLength(2);
+    expect(view.result.current.grid.asking).toBe(true);
+    act(() => view.result.current.grid.cancel());
+    expect(view.result.current.grid.asking).toBe(false);
+  });
+
+  it('offers Duplicate only while fields are selected', () => {
+    const { view, run, make } = setUp();
+    run(INSERT_FIELD.text);
+    make();
+    expect(view.result.current.actions['duplicate']).toBeDefined();
+    act(() => view.result.current.building!.onSelect(null));
+    expect(view.result.current.actions['duplicate']).toBeUndefined();
+    expect(view.result.current.actions['create-field-copies']).toBeUndefined();
+  });
+
+  it('hears no align key with nothing selected, leaving L to the tools', () => {
+    const { view, run, make, press } = setUp();
+    run(INSERT_FIELD.text);
+    make();
+    act(() => view.result.current.building!.onSelect(null));
+    expect(press('l')).toBe(false);
   });
 
   it('selects by a press and forgets a selection deleted by another', () => {

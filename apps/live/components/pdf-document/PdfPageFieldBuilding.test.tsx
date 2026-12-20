@@ -12,6 +12,7 @@ import {
   type ObjectBounds,
   type PageField,
   type PageMatrix,
+  type PageName as PageNameType,
 } from '@livedoc/pdf-documents';
 import type { PdfBuiltFieldEntry, PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import { PdfPageFieldBuilding } from './PdfPageFieldBuilding';
@@ -64,23 +65,46 @@ beforeEach(() => {
 });
 afterEach(() => restore());
 
-function draw(tool: BuiltFieldType | null, selected: string | null = null) {
+function draw(
+  tool: BuiltFieldType | null,
+  selected: string | null = null,
+  {
+    entries = [BUILT],
+    made = null,
+    picked = selected ? [selected] : [],
+  }: { entries?: PdfBuiltFieldEntry[]; made?: string | null; picked?: string[] } = {},
+) {
   const onMake = vi.fn<(index: number, rect: ObjectBounds) => void>();
   const onSelect = vi.fn<(id: string | null) => void>();
   const onRemove = vi.fn<(id: string) => void>();
   const onOpen = vi.fn<(id: string) => void>();
+  const onPlace =
+    vi.fn<
+      (
+        placements: readonly { id: string; rect: ObjectBounds }[],
+        placed: 'moved' | 'resized',
+      ) => void
+    >();
+  const onTouch = vi.fn<(ids: readonly string[], adding: boolean) => void>();
+  const onPageBox = vi.fn<(page: PageNameType, box: ObjectBounds) => void>();
   const building: PdfPageBuilding = {
     tool,
-    built: new Map([[PAGE, [BUILT]]]),
+    built: new Map([[PAGE, entries]]),
     selected,
+    picked,
+    made,
     onMake,
     onSelect,
+    onTouch,
     onRemove,
+    onPlace,
+    onPageBox,
     onOpen,
   };
   render(
     <PdfPageFieldBuilding
       index={2}
+      page={PAGE}
       matrix={UPRIGHT}
       width={612}
       height={792}
@@ -89,12 +113,12 @@ function draw(tool: BuiltFieldType | null, selected: string | null = null) {
         fileField('agree', [300, 100, 314, 114]),
         { ...fileField('Text 1', BUILT.field.rect), type: 'text' },
       ]}
-      built={[BUILT]}
+      built={entries}
       building={building}
     />,
   );
   const layer = document.querySelector<HTMLElement>('[data-pdf-field-building]')!;
-  return { onMake, onSelect, onRemove, onOpen, layer };
+  return { onMake, onSelect, onTouch, onRemove, onOpen, onPlace, onPageBox, layer };
 }
 
 describe('field building over a page', () => {
@@ -138,20 +162,20 @@ describe('field building over a page', () => {
     expect(onMake).not.toHaveBeenCalled();
   });
 
-  it('takes no press with no tool in hand', () => {
-    const { onMake, layer } = draw(null);
+  it('makes nothing with no tool in hand: a press there selects none', () => {
+    const { onMake, onSelect, layer } = draw(null, BUILT.id);
     fireEvent.pointerDown(layer, { button: 0, clientX: 100, clientY: 100, pointerId: 1 });
     fireEvent.pointerUp(layer, { clientX: 100, clientY: 100, pointerId: 1 });
     expect(onMake).not.toHaveBeenCalled();
-    expect(layer.className).toContain('pointer-events-none');
+    expect(onSelect).toHaveBeenCalledWith(null);
   });
 
   it('selects a field built by a press, making none, and deletes it with Delete or ⌫', () => {
-    const { onMake, onSelect, onRemove } = draw('text', BUILT.id);
+    const { onMake, onSelect, onRemove } = draw('text');
     const box = screen.getByRole('button', { name: 'Text field: Text 1' });
-    expect(box.getAttribute('aria-pressed')).toBe('true');
+    expect(box.getAttribute('aria-pressed')).toBe('false');
     fireEvent.pointerDown(box, { button: 0 });
-    expect(onSelect).toHaveBeenCalledWith(BUILT.id);
+    expect(onSelect).toHaveBeenCalledWith(BUILT.id, false);
     expect(onMake).not.toHaveBeenCalled();
     fireEvent.keyDown(box, { key: 'Backspace' });
     fireEvent.keyDown(box, { key: 'Delete' });
@@ -166,4 +190,211 @@ describe('field building over a page', () => {
     fireEvent.doubleClick(screen.getByRole('button', { name: 'Text field: Text 1' }));
     expect(onOpen).toHaveBeenCalledWith(BUILT.id);
   });
+
+  // building-fields.md "Arranging fields": Moving and resizing.
+  it('moves a field built by a drag, written once let go, whatever tool is in hand', () => {
+    const { onPlace, onMake } = draw('text');
+    const box = screen.getByRole('button', { name: 'Text field: Text 1' });
+    fireEvent.pointerDown(box, { button: 0, clientX: 100, clientY: 180, pointerId: 1 });
+    fireEvent.pointerMove(box, { clientX: 130, clientY: 160, pointerId: 1 });
+    expect(onPlace).not.toHaveBeenCalled();
+    fireEvent.pointerUp(box, { clientX: 130, clientY: 160, pointerId: 1 });
+    expect(onPlace).toHaveBeenCalledWith([{ id: BUILT.id, rect: [102, 620, 246, 642] }], 'moved');
+    expect(onMake).not.toHaveBeenCalled();
+  });
+
+  it('takes a side to the pointer by its handle, the opposite one staying', () => {
+    const { onPlace } = draw(null, BUILT.id);
+    const handle = document.querySelector<HTMLElement>('[data-pdf-built-field-handle="e"]')!;
+    fireEvent.pointerDown(handle, { button: 0, clientX: 216, clientY: 181, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 300, clientY: 181, pointerId: 1 });
+    fireEvent.pointerUp(handle, { clientX: 300, clientY: 181, pointerId: 1 });
+    expect(onPlace).toHaveBeenCalledWith([{ id: BUILT.id, rect: [72, 600, 300, 622] }], 'resized');
+  });
+
+  it('puts a dragged field back on Escape, writing nothing', () => {
+    const { onPlace } = draw(null, BUILT.id);
+    const box = screen.getByRole('button', { name: 'Text field: Text 1' });
+    fireEvent.pointerDown(box, { button: 0, clientX: 100, clientY: 180, pointerId: 1 });
+    fireEvent.pointerMove(box, { clientX: 160, clientY: 180, pointerId: 1 });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.pointerUp(box, { clientX: 160, clientY: 180, pointerId: 1 });
+    expect(onPlace).not.toHaveBeenCalled();
+  });
+
+  // building-fields.md "Arranging fields": The keys.
+  it('moves a focused field with an arrow, ⇧ further, and resizes it with ⌥', () => {
+    const { onPlace } = draw(null, BUILT.id);
+    const box = screen.getByRole('button', { name: 'Text field: Text 1' });
+    fireEvent.keyDown(box, { key: 'ArrowUp' });
+    expect(onPlace).toHaveBeenLastCalledWith(
+      [{ id: BUILT.id, rect: [72, 601, 216, 623] }],
+      'moved',
+    );
+    fireEvent.keyDown(box, { key: 'ArrowRight', shiftKey: true });
+    expect(onPlace).toHaveBeenLastCalledWith(
+      [{ id: BUILT.id, rect: [82, 600, 226, 622] }],
+      'moved',
+    );
+    fireEvent.keyDown(box, { key: 'ArrowDown', altKey: true });
+    expect(onPlace).toHaveBeenLastCalledWith(
+      [{ id: BUILT.id, rect: [72, 599, 216, 622] }],
+      'resized',
+    );
+  });
+
+  it('never moves a locked field: no handles, a drag and the keys only select it', () => {
+    const locked: PdfBuiltFieldEntry = {
+      ...BUILT,
+      field: { ...BUILT.field, locked: true as const },
+    };
+    const { onPlace, onSelect } = draw(null, null, { entries: [locked] });
+    const box = screen.getByRole('button', { name: 'Text field: Text 1, locked' });
+    expect(document.querySelector('[data-pdf-built-field-handle]')).toBeNull();
+    fireEvent.pointerDown(box, { button: 0, clientX: 100, clientY: 180, pointerId: 1 });
+    fireEvent.pointerMove(box, { clientX: 160, clientY: 180, pointerId: 1 });
+    fireEvent.pointerUp(box, { clientX: 160, clientY: 180, pointerId: 1 });
+    fireEvent.keyDown(box, { key: 'ArrowLeft' });
+    expect(onSelect).toHaveBeenCalledWith(BUILT.id, false);
+    expect(onPlace).not.toHaveBeenCalled();
+  });
+
+  it('focuses a field just made, and one pressed', () => {
+    draw(null, BUILT.id, { made: BUILT.id });
+    expect(document.activeElement?.getAttribute('data-pdf-built-field')).toBe(BUILT.id);
+  });
+
+  // building-fields.md "Arranging fields": Several selected, With several selected.
+  const OTHER: PdfBuiltFieldEntry = {
+    id: 'n:two',
+    field: {
+      type: 'tick-box',
+      name: 'Tick box 1',
+      page: PAGE,
+      rect: [300, 600, 314, 614],
+      added: 2,
+      option: 'Yes',
+    },
+  };
+  const BOTH = { entries: [BUILT, OTHER], picked: [BUILT.id, OTHER.id] };
+
+  it('adds or takes out a field by ⇧ with a press, moving none', () => {
+    const { onSelect, onPlace } = draw(null, BUILT.id, BOTH);
+    const tick = screen.getByRole('button', { name: 'Tick box: Tick box 1' });
+    fireEvent.pointerDown(tick, {
+      button: 0,
+      shiftKey: true,
+      clientX: 305,
+      clientY: 185,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(tick, { clientX: 345, clientY: 185, pointerId: 1 });
+    fireEvent.pointerUp(tick, { clientX: 345, clientY: 185, pointerId: 1 });
+    expect(onSelect).toHaveBeenCalledWith(OTHER.id, true);
+    expect(onPlace).not.toHaveBeenCalled();
+  });
+
+  it('selects what a rectangle touches with no tool in hand, ⇧ adding', () => {
+    const { onTouch, layer } = draw(null, null, { entries: [BUILT, OTHER] });
+    // From (60, 160) to (250, 200) as the page shows: Text 1 at 72..216 by 170..192 is touched, the tick box not.
+    fireEvent.pointerDown(layer, {
+      button: 0,
+      shiftKey: true,
+      clientX: 60,
+      clientY: 160,
+      pointerId: 1,
+    });
+    fireEvent.pointerMove(layer, { clientX: 250, clientY: 200, pointerId: 1 });
+    expect(document.querySelector('[data-pdf-field-drawing]')).not.toBeNull();
+    fireEvent.pointerUp(layer, { clientX: 250, clientY: 200, pointerId: 1 });
+    expect(onTouch).toHaveBeenCalledWith([BUILT.id], true);
+  });
+
+  it('moves several selected as one by a drag, each shown selected and none showing handles', () => {
+    const { onPlace } = draw(null, BUILT.id, BOTH);
+    expect(document.querySelector('[data-pdf-built-field-handle]')).toBeNull();
+    for (const name of ['Text field: Text 1', 'Tick box: Tick box 1'])
+      expect(screen.getByRole('button', { name }).getAttribute('aria-pressed')).toBe('true');
+    const box = screen.getByRole('button', { name: 'Text field: Text 1' });
+    fireEvent.pointerDown(box, { button: 0, clientX: 100, clientY: 180, pointerId: 1 });
+    fireEvent.pointerMove(box, { clientX: 110, clientY: 170, pointerId: 1 });
+    // The other follows as it goes.
+    const tick = screen.getByRole('button', { name: 'Tick box: Tick box 1' }).parentElement!;
+    expect(parseFloat(tick.style.left)).toBeCloseTo((310 / 612) * 100, 3);
+    fireEvent.pointerUp(box, { clientX: 110, clientY: 170, pointerId: 1 });
+    expect(onPlace).toHaveBeenCalledWith(
+      [
+        { id: BUILT.id, rect: [82, 610, 226, 632] },
+        { id: OTHER.id, rect: [310, 610, 324, 624] },
+      ],
+      'moved',
+    );
+  });
+
+  it('moves several by the keys as one, held on the page, and resizes none', () => {
+    const { onPlace } = draw(null, BUILT.id, BOTH);
+    const box = screen.getByRole('button', { name: 'Text field: Text 1' });
+    fireEvent.keyDown(box, { key: 'ArrowLeft', shiftKey: true });
+    expect(onPlace).toHaveBeenLastCalledWith(
+      [
+        { id: BUILT.id, rect: [62, 600, 206, 622] },
+        { id: OTHER.id, rect: [290, 600, 304, 614] },
+      ],
+      'moved',
+    );
+    fireEvent.keyDown(box, { key: 'ArrowRight', altKey: true });
+    expect(onPlace).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a locked field among several where it stands', () => {
+    const locked: PdfBuiltFieldEntry = {
+      ...OTHER,
+      field: { ...OTHER.field, locked: true as const },
+    };
+    const { onPlace } = draw(null, BUILT.id, { entries: [BUILT, locked], picked: BOTH.picked });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Text field: Text 1' }), {
+      key: 'ArrowUp',
+    });
+    expect(onPlace).toHaveBeenCalledWith([{ id: BUILT.id, rect: [72, 601, 216, 623] }], 'moved');
+  });
+
+  it('tells building the page’s box, as drawn', () => {
+    const { onPageBox } = draw(null);
+    expect(onPageBox).toHaveBeenCalledWith(PAGE, [0, 0, 612, 792]);
+  });
+
+  // A field moved, before the file shown is written again: its old widget is never a field of the file.
+  it('shows no field of the file where a field built stood a moment ago', () => {
+    const building = {
+      built: new Map([[PAGE, [BUILT]]]),
+      picked: [],
+      selected: null,
+      made: null,
+      tool: null,
+    };
+    const props = (entry: PdfBuiltFieldEntry) => ({
+      index: 2,
+      page: PAGE,
+      matrix: UPRIGHT,
+      width: 612,
+      height: 792,
+      fields: [{ ...fileField('Text 1', BUILT.field.rect), type: 'text' as const }],
+      built: [entry],
+      building: { ...building, ...HANDLERS } as PdfPageBuilding,
+    });
+    const view = render(<PdfPageFieldBuilding {...props(BUILT)} />);
+    const moved = { ...BUILT, field: { ...BUILT.field, rect: [80, 600, 224, 622] as const } };
+    view.rerender(<PdfPageFieldBuilding {...props(moved)} />);
+    expect(screen.queryByRole('img', { name: 'Text field: Text 1' })).toBeNull();
+  });
 });
+
+const HANDLERS = {
+  onMake: () => {},
+  onSelect: () => {},
+  onTouch: () => {},
+  onRemove: () => {},
+  onPlace: () => {},
+  onPageBox: () => {},
+  onOpen: () => {},
+};

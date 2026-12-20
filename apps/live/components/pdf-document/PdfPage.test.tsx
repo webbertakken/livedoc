@@ -594,9 +594,14 @@ describe('a page’s fields', () => {
       tool: null,
       built: new Map(),
       selected: null,
+      picked: [],
+      made: null,
       onMake: vi.fn(),
       onSelect: vi.fn(),
+      onTouch: vi.fn(),
       onRemove: vi.fn(),
+      onPlace: vi.fn(),
+      onPageBox: vi.fn(),
       onOpen: vi.fn(),
     };
     const { view } = await page('select', [], [], false, null, null, null, null, null, {

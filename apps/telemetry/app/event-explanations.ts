@@ -1181,6 +1181,16 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone aligned pictures or shapes of a PDF page with Format > Align objects, in Editing.',
   'Pdf|Changed|Object.Distributed':
     'Someone spaced three or more pictures or shapes of a PDF page evenly with Format > Distribute, in Editing.',
+  'Pdf|Changed|Object.Centred':
+    'Someone centred pictures or shapes on a PDF page with Format > Centre on page.',
+  'Pdf|Changed|Field.Aligned':
+    'Someone aligned fields built on a PDF page with Format > Align objects or the align keys, in Editing.',
+  'Pdf|Changed|Field.Distributed':
+    'Someone spaced fields built on a PDF page evenly with Format > Distribute, in Editing.',
+  'Pdf|Changed|Field.Matched':
+    'Someone gave fields built on a PDF page the key field’s size with Format > Match size, in Editing.',
+  'Pdf|Changed|Field.Centred':
+    'Someone centred fields built on a PDF page with Format > Centre on page or ⇧H and ⇧V, in Editing.',
   'Pdf|Changed|Object.Matched':
     'Someone sized pictures or shapes of a PDF page alike with Format > Match size, in Editing.',
   'Pdf|Changed|Object.Cropped': 'Someone cropped a picture of a PDF page, in Editing.',
@@ -1202,6 +1212,10 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Added|TextBoxesPasted': 'Someone pasted copied text boxes onto a PDF page, in Editing.',
   'Pdf|Copied|TextBoxes': 'Someone copied, or cut, a text box of a PDF page, in Editing.',
   'Pdf|Duplicated|TextBoxes': 'Someone duplicated a text box of a PDF page, in Editing.',
+  'Pdf|Duplicated|FieldGrid':
+    'Someone made a grid of copies of fields built on a PDF page with Format > Create multiple copies, in Editing.',
+  'Pdf|Duplicated|Fields':
+    'Someone duplicated fields built on a PDF page with Edit > Duplicate, in Editing.',
   'Pdf|Added|Link.Page': 'Someone added a link to another page of a PDF, in Editing.',
   'Pdf|Added|Link.Place': 'Someone added a link to a named place of a PDF, in Editing.',
   'Pdf|Changed|Link.Place':
@@ -1446,6 +1460,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone changed the calculation of a field built on a PDF page (a sum, product, average, minimum, maximum or simple formula), in Editing.',
   'Pdf|Changed|FieldProperty.Options':
     'Someone changed an Option of a field built on a PDF page (such as its alignment, default value, multi-line, character limit, password or comb), in Editing.',
+  'Pdf|Changed|Field.Moved':
+    'Someone moved a field built on a PDF page, by dragging it or with the arrow keys, in Editing.',
+  'Pdf|Changed|Field.Resized':
+    'Someone resized a field built on a PDF page, by a handle or with ⌥ and the arrow keys, in Editing.',
   'Pdf|Changed|FieldProperty.General':
     'Someone changed a General property of a field built on a PDF page (its name, type, lock, tooltip, visibility, read-only or required), in Editing.',
   'Pdf|Removed|EmbeddedFile': 'Someone deleted an embedded file of a PDF document, in Editing.',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PDF_OBJECT_MIN_SIZE_PT, type PageMatrix } from '@livedoc/pdf-documents';
-import { movedBox, pageRectOf, resizedBox, viewBoxOf } from './pdf-link-place';
+import { keyedBox, movedBox, pageRectOf, resizedBox, viewBoxOf } from './pdf-link-place';
 
 // objects.md "Links": Moving and resizing.
 const UPRIGHT: PageMatrix = [1, 0, 0, -1, 0, 792];
@@ -62,5 +62,43 @@ describe('resizedBox', () => {
       top: 120 - PDF_OBJECT_MIN_SIZE_PT,
     });
     expect(resizedBox(BOX, 'w', { x: -40, y: 0 }, SHOWN)).toEqual({ ...BOX, left: 0 });
+  });
+});
+
+// building-fields.md "Arranging fields": The keys.
+describe('keyedBox', () => {
+  const keyed = (key: string, altKey = false, resizes = true) =>
+    keyedBox(BOX, { key, altKey }, 4, { shown: SHOWN, resizes });
+
+  it('moves the box the way the arrow points on screen', () => {
+    expect(keyed('ArrowRight')).toEqual({
+      box: { left: 104, top: 100, right: 204, bottom: 120 },
+      placed: 'moved',
+    });
+    expect(keyed('ArrowUp')?.box).toEqual({ left: 100, top: 96, right: 200, bottom: 116 });
+  });
+
+  it('with ⌥ takes the right side or the bottom, → and ↓ growing it', () => {
+    expect(keyed('ArrowRight', true)).toEqual({
+      box: { left: 100, top: 100, right: 204, bottom: 120 },
+      placed: 'resized',
+    });
+    expect(keyed('ArrowUp', true)?.box).toEqual({ left: 100, top: 100, right: 200, bottom: 116 });
+    expect(keyed('ArrowDown', true)?.box.bottom).toBe(124);
+    expect(keyed('ArrowLeft', true)?.box.right).toBe(196);
+  });
+
+  it('never shrinks a side nearer its opposite than the least size', () => {
+    const thin = { left: 100, top: 100, right: 100 + PDF_OBJECT_MIN_SIZE_PT, bottom: 120 };
+    const sized = keyedBox(thin, { key: 'ArrowLeft', altKey: true }, 4, {
+      shown: SHOWN,
+      resizes: true,
+    });
+    expect(sized?.box.right).toBe(100 + PDF_OBJECT_MIN_SIZE_PT);
+  });
+
+  it('moves with ⌥ where resizing is not offered, and passes over a key that is no arrow', () => {
+    expect(keyed('ArrowRight', true, false)?.placed).toBe('moved');
+    expect(keyed('a')).toBeNull();
   });
 });

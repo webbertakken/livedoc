@@ -80,3 +80,33 @@ export function resizedBox(box: ViewBox, handle: LinkHandle, at: PagePoint, show
   if (handle.includes('s')) bottom = held(at.y, top + least, shown.height);
   return { left, top, right, bottom };
 }
+
+/** Each arrow's way on screen, in view units. */
+const ARROWS: Readonly<Record<string, PagePoint>> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+};
+
+/**
+ * What an arrow does to a box (objects.md "Links": Moving and resizing; building-fields.md "Arranging fields": The
+ * keys): moves it `step` the way it points on screen; with ⌥, where `resizes`, takes its right side or its bottom
+ * that far, → and ↓ growing it. Null where the key is no arrow.
+ */
+export function keyedBox(
+  box: ViewBox,
+  key: { readonly key: string; readonly altKey: boolean },
+  step: number,
+  { shown, resizes }: { shown: Shown; resizes: boolean },
+): { readonly box: ViewBox; readonly placed: 'moved' | 'resized' } | null {
+  const arrow = ARROWS[key.key];
+  if (!arrow) return null;
+  if (!key.altKey || !resizes)
+    return { box: movedBox(box, { x: arrow.x * step, y: arrow.y * step }, shown), placed: 'moved' };
+  const sized =
+    arrow.x === 0
+      ? resizedBox(box, 's', { x: box.right, y: box.bottom + arrow.y * step }, shown)
+      : resizedBox(box, 'e', { x: box.right + arrow.x * step, y: box.bottom }, shown);
+  return { box: sized, placed: 'resized' };
+}

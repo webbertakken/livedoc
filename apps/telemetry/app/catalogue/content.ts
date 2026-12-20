@@ -2024,6 +2024,7 @@ export const PDF_OBJECTS_CHANGED = chart(
       'Object.Aligned',
       'Object.Distributed',
       'Object.Matched',
+      'Object.Centred',
       'AltText',
     ],
     rising: 'good',
@@ -2059,7 +2060,7 @@ export const PDF_OBJECTS_DUPLICATED = chart(
   'Duplicated',
   'PDF Objects Duplicated',
   'Pictures and shapes, a text box, or marks, of a PDF page duplicated with Edit > Duplicate.',
-  { types: ['Objects', 'Marks', 'TextBoxes'], rising: 'good' },
+  { types: ['Objects', 'Marks', 'TextBoxes', 'Fields', 'FieldGrid'], rising: 'good' },
 );
 
 // objects.md "Shapes": Add. A line, rectangle, ellipse or polygon drawn into a PDF page in Editing.
@@ -2336,6 +2337,25 @@ export const PDF_FIELD_PROPERTIES_CHANGED = chart(
       'FieldProperty.Format',
       'FieldProperty.Validate',
       'FieldProperty.Calculate',
+    ],
+    rising: 'good',
+  },
+);
+
+// building-fields.md "Arranging fields": a built field moved or resized, by a drag, a handle or the keys.
+export const PDF_FIELDS_ARRANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Fields Arranged',
+  'Fields built on a PDF page moved, resized, aligned, distributed, matched or centred, in Editing.',
+  {
+    types: [
+      'Field.Moved',
+      'Field.Resized',
+      'Field.Aligned',
+      'Field.Distributed',
+      'Field.Matched',
+      'Field.Centred',
     ],
     rising: 'good',
   },
@@ -2727,6 +2747,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_FIELDS_BUILT,
     PDF_FIELDS_DELETED,
     PDF_FIELD_PROPERTIES_CHANGED,
+    PDF_FIELDS_ARRANGED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
     PDF_INVALIDATE_SIGNATURES_ANSWERED,
