@@ -102,6 +102,14 @@ function markOf(kind: MarkKind, page: PageName, n: number): Mark | null {
         rect: [300, y - 20, 320, y],
         file: { key: PINNED_KEY, name: 'notes.txt', size: 5, type: 'text/plain' },
       });
+    case 'redaction':
+      return Mark.redaction({
+        ...base,
+        quads: [Mark.quadOf([300, y - 20, 400, y])],
+        text: 'quick',
+        fill: '#000000',
+        overlay: { words: 'Exemption 6', size: 10, colour: '#ffffff', repeat: true, align: 'left' },
+      });
   }
 }
 

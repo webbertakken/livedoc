@@ -21,6 +21,7 @@ import type { ToolLine, ToolLook } from './pdf-tool-look';
 import { TYPED_LOOK } from './pdf-typed';
 import { NOTE_LOOK } from './pdf-note';
 import { INSERT_LOOK } from './pdf-insert-text';
+import { REDACTION_LOOK } from './pdf-redaction-mark';
 
 /** The kinds a person chooses a look for: every kind but a stamp. */
 export type LookedKind = Exclude<MarkKind, 'stamp'>;
@@ -65,6 +66,7 @@ export const FIRST_LOOKS: MarkLooks = {
   note: NOTE_LOOK,
   insert: INSERT_LOOK,
   pinned: NOTE_LOOK,
+  redaction: REDACTION_LOOK,
 };
 
 const LOOKS_KEY = 'livedoc:v2:pdf-mark-looks';

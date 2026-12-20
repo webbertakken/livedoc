@@ -99,6 +99,9 @@ import type { PdfPageLinking } from '@/lib/pdf-document/usePdfLinkTool';
 import type { PdfBuiltFieldEntry, PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import type { PdfPageCropping } from '@/lib/pdf-document/usePdfPageCrops';
 import { PdfPageCropTool } from './PdfPageCropTool';
+import { PdfRedactionApplied } from './PdfRedactionApplied';
+import { usePdfRedactionHover } from '@/lib/pdf-document/usePdfRedactionHover';
+import type { RedactionCovered } from '@/lib/pdf-document/pdf-redaction-mark';
 
 // `by`: the drawer that drew it. A replaced stored file comes with another, and the page is then drawn again,
 // its picture staying until the new one arrives (live-editing-and-storage.md "Replacing the stored file").
@@ -129,6 +132,7 @@ export const PdfPage = memo(function PdfPage({
   onFileMarks,
   tool,
   onMark,
+  onMarkArea = null,
   ink,
   shaping,
   typing,
@@ -191,6 +195,8 @@ export const PdfPage = memo(function PdfPage({
   tool: PdfPageTool;
   // A drag across the page's text with a text tool in hand: the text it covered, to mark.
   onMark: (index: number, selection: TextSelection) => void;
+  // A drag begun on no text with Mark for redaction in hand: the area it spans, to mark; null with any other tool.
+  onMarkArea?: ((index: number, covered: RedactionCovered) => void) | null;
   // The Drawing tool's look and where its strokes go; null while another tool is in hand.
   ink: PdfPageInk | null;
   // A shape tool's kind and look and where its lines and shapes go; null while another tool is in hand.
@@ -396,7 +402,9 @@ export const PdfPage = memo(function PdfPage({
     reading,
     box,
   });
-  const textMark = usePdfPageTextMark({ index, engine, onMark });
+  const textMark = usePdfPageTextMark({ index, engine, onMark, texts, onArea: onMarkArea });
+  // redaction-and-protection.md "A redaction mark": the one hovered drawn as it will look applied.
+  const redactionHover = usePdfRedactionHover(marks);
   // A press on a mark with Select in hand: selected, dragged, or a drag from a text mark handed to the text.
   // A press reaches only the marks this session may change; one on another's falls to the text beneath.
   const pressable = useMemo(
@@ -498,6 +506,7 @@ export const PdfPage = memo(function PdfPage({
     textMark.begin(from);
   };
   const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    redactionHover.move(pagePoint(event));
     if (erase.move(event) || inking.move(event) || markPress.move(event) || boxing.move(event))
       return;
     const at = selecting.current ? pagePoint(event) : null;
@@ -557,6 +566,7 @@ export const PdfPage = memo(function PdfPage({
         endDrag(event, false);
       }}
       onClick={onClick}
+      onPointerLeave={() => redactionHover.move(null)}
     >
       <canvas
         ref={canvas}
@@ -676,6 +686,22 @@ export const PdfPage = memo(function PdfPage({
           marks={marks}
           counts={threads.counts}
           selected={threads.selected}
+        />
+      ) : null}
+      {matrix && redactionHover.hovered ? (
+        <PdfRedactionApplied
+          matrix={matrix}
+          width={shown.width}
+          height={shown.height}
+          mark={redactionHover.hovered}
+        />
+      ) : null}
+      {matrix && textMark.areaPreview ? (
+        <div
+          aria-hidden
+          data-pdf-redaction-area
+          className="pointer-events-none absolute border border-dashed border-(--office-focus)"
+          style={percentStyle(linkBox(matrix, textMark.areaPreview, shown.width, shown.height))}
         />
       ) : null}
       {matrix && boxing.box ? (

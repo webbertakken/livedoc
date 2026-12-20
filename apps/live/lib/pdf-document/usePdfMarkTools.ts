@@ -5,7 +5,8 @@
 // what takes it; the Highlight control and the tools behind its chevron (the Shape and Text controls' are
 // usePdfToolControl's, the Stamp control's usePdfStampTool's); the selection's mark items of the context menu and the selection bar; the tools' keys; and the
 // making of a mark, one step of the person's undo. Marks are Reviewing's: while `marking` is off the tool in
-// hand is Select and nothing marks.
+// hand is Select and nothing marks. Mark for redaction is Editing's (usePdfRedactionTool.ts): while `redacting` is off it
+// is never in hand.
 import type { PdfDraftLook } from '@livedoc/api-schema';
 import { useCallback, useMemo, useState, type KeyboardEvent } from 'react';
 import type { IconPrim } from '@livedoc/icons';
@@ -75,6 +76,7 @@ import { usePdfToolLine } from './usePdfToolLine';
 import type { PdfCustomStampsHome } from './usePdfCustomStamps';
 import type { PdfStampIdentity } from './usePdfStampIdentity';
 import { usePdfPinnedFileTool } from './usePdfPinnedFileTool';
+import { usePdfRedactionTool } from './usePdfRedactionTool';
 import { usePdfSignTool } from './usePdfSignTool';
 import { usePdfStampTool } from './usePdfStampTool';
 import { usePdfToolControl } from './usePdfToolControl';
@@ -145,6 +147,7 @@ const toolName = (tool: PdfPageTool): string => {
   if (tool === 'note') return 'Note';
   if (tool === 'insert') return 'Insert';
   if (tool === 'pinned') return 'PinnedFile';
+  if (tool === 'redaction') return 'Redact';
   if (isShapeTool(tool)) return SHAPE_NAMES[tool];
   if (isFillTool(tool)) return FILL_TOOL_NAMES[tool];
   if (isTypedTool(tool)) return TYPED_NAMES[tool];
@@ -160,6 +163,7 @@ const nextHeld = (inHand: PdfPageTool): HeldTextMark =>
 export function usePdfMarkTools({
   ready,
   marking,
+  redacting = false,
   author,
   authorKey,
   selected,
@@ -176,6 +180,8 @@ export function usePdfMarkTools({
   ready: Ready | null;
   // Whether a mark may be made now: Reviewing, for a session that reviews.
   marking: boolean;
+  // Whether a redaction mark may be made now: Editing, for an Editor (redaction-and-protection.md "Share roles").
+  redacting?: boolean;
   // The display name a mark made here carries.
   author: string;
   // The author key this session holds (marks.md "Share roles"): what makes a mark made here its own.
@@ -199,7 +205,7 @@ export function usePdfMarkTools({
   toContent?: ((index: number, shape: ToolShape, look: ToolLook) => boolean) | null;
 }) {
   const [tool, setTool] = useState<PdfPageTool>('select');
-  const inHand: PdfPageTool = marking ? tool : 'select';
+  const inHand: PdfPageTool = marking && (tool !== 'redaction' || redacting) ? tool : 'select';
   const pick = useTextMarkPick();
   const looks = useMarkLooks();
   const fillTool = usePdfFillTool({ ready, engine, author, authorKey, inHand, onProblem });
@@ -332,6 +338,18 @@ export function usePdfMarkTools({
     custom,
     identity,
   });
+  const redaction = usePdfRedactionTool({
+    ready,
+    offered: ready !== null && marking && redacting,
+    author,
+    authorKey,
+    look: looks.redaction,
+    selected,
+    clearSelection,
+    inHand,
+    pickTool,
+    onProblem,
+  });
   const signTool = usePdfSignTool({
     ready,
     author,
@@ -346,8 +364,9 @@ export function usePdfMarkTools({
   const make = useCallback(
     (index: number, selection: TextSelection) => {
       if (isTextTool(inHand)) mark(inHand, index, selection);
+      else if (inHand === 'redaction') redaction.markText(index, selection);
     },
-    [inHand, mark],
+    [inHand, mark, redaction],
   );
 
   const actions = useMemo<OfficeActions>(() => {
@@ -381,6 +400,7 @@ export function usePdfMarkTools({
       ...stampTool.actions,
       ...signTool.actions,
       ...pinnedTool.actions,
+      ...redaction.actions,
       ...drawingTools.actions,
       ...fillTools.actions,
       // The toolbar's Highlight: the held tool last used; pressed again, back to Select.
@@ -405,6 +425,7 @@ export function usePdfMarkTools({
     stampTool.actions,
     signTool.actions,
     pinnedTool.actions,
+    redaction.actions,
   ]);
 
   const choices = useMemo<OfficeChoices>(
@@ -474,7 +495,7 @@ export function usePdfMarkTools({
     [inHand, looks, focusPages, line.colours],
   );
 
-  /** The tools' own keys, outside a field: U, ⇧U, D, ⇧D, Q, X, ⇧X, K, G, V and Escape, and a corner tool's Enter,
+  /** The tools' own keys, outside a field: U, ⇧U, D, ⇧D, Q, X, ⇧X, K, G, ⇧Y, V and Escape, and a corner tool's Enter,
    *  Backspace and Escape while its shape is in the making; true where one was taken. */
   const onKey = (event: KeyboardEvent<HTMLElement>): boolean => {
     if (poly.onKey(event)) return true;
@@ -491,6 +512,8 @@ export function usePdfMarkTools({
     } else if (key === PDF_TOOL_KEYS.stamp && marking && !event.shiftKey) pickTool('stamp');
     else if (key === PDF_TOOL_KEYS.note && marking && !event.shiftKey) pickTool('note');
     else if (key === PDF_TOOL_KEYS.cloud && marking && !event.shiftKey) pickTool('cloud');
+    else if (key === PDF_TOOL_KEYS.redact && event.shiftKey && marking && redacting)
+      redaction.take();
     else if (key === PDF_TOOL_KEYS.sign && marking && !event.shiftKey) {
       if (!signTool.takeByKey()) return false;
     } else if ((key === PDF_TOOL_KEYS.select || key === 'escape') && inHand !== 'select')
@@ -504,6 +527,8 @@ export function usePdfMarkTools({
     inHand,
     pickTool,
     make,
+    // A drag begun on no text with Mark for redaction in hand: the area it spans marked; null with any other tool.
+    markArea: inHand === 'redaction' ? redaction.markArea : null,
     ink,
     shaping,
     typing: typed.typing,

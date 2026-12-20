@@ -636,6 +636,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/lib/pdf-document/usePdfTyping.ts Pdf·Added': {
     values: [...PDF_TYPED_NAMES.map((name) => `Mark.${name}`), 'FillMark.Text'],
   },
+  // A redaction mark made (redaction-and-protection.md "Telemetry and observability": `RedactionMark.<Text|Area>`).
+  'apps/live/lib/pdf-document/usePdfRedactionTool.ts Pdf·Added': {
+    values: ['RedactionMark.Text', 'RedactionMark.Area'],
+  },
   // A stamp placed (marks.md "Telemetry and observability": `Stamp.<Standard|Dynamic>`), its category's name read from
   // the stamps' own.
   'apps/live/lib/pdf-document/usePdfStampTool.ts Pdf·Added': {

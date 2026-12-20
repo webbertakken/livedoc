@@ -443,7 +443,9 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
 - **`removed`**: a Participant's update may add or take back no entry: one that is a `mark`'s is a file's own mark
   changed or deleted, refused with `not_your_mark`; any other with `level_too_low`.
 - **`marks`**: a Participant's update may add, change and delete only their own marks, each carrying their key
-  before and after; any other is refused whole with `not_your_mark` ([Marks](marks.md#share-roles)).
+  before and after; any other is refused whole with `not_your_mark` ([Marks](marks.md#share-roles)); one that adds,
+  changes or deletes a redaction mark, theirs or not, asks an Editor
+  ([Redaction](redaction-and-protection.md#a-redaction-mark)).
 - **`stored`**: a Participant's update may name the stored file once, where the state names none: its `blob` must
   be the tab's own and its `pages` a page count; after that, `stored` must read as it did.
 - **An update that stands on changes the room lacks** (a change sent after one that was refused, before its sender

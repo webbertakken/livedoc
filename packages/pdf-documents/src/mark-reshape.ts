@@ -120,6 +120,8 @@ function reboxedUpright(mark: Mark, box: Box): MarkPlace | null {
     const [x, y] = mark.callout;
     return { rect, callout: TypedLayout.calloutLine({ x, y }, rect) };
   }
+  if (mark.kind === 'redaction')
+    return Mark.isAreaRedaction(mark) ? { quads: [Mark.quadOf(box)] } : null;
   return { rect: box };
 }
 
@@ -127,6 +129,7 @@ export const MarkReshape = {
   /** The handles a mark is resized by. */
   handles: (mark: Mark): readonly MarkHandle[] => {
     if (Mark.isText(mark)) return [];
+    if (mark.kind === 'redaction') return Mark.isAreaRedaction(mark) ? BOX_HANDLES : [];
     if (mark.kind === 'text' && mark.comb) return ['e'];
     if ('line' in mark) return ['start', 'end'];
     if ('corners' in mark)
@@ -143,6 +146,7 @@ export const MarkReshape = {
    */
   box: (mark: Mark): Box | null => {
     if (Mark.isText(mark) || 'line' in mark) return null;
+    if (mark.kind === 'redaction') return Mark.isAreaRedaction(mark) ? Mark.bounds(mark) : null;
     return mark.kind === 'drawing' || 'corners' in mark ? Mark.bounds(mark) : mark.rect;
   },
 

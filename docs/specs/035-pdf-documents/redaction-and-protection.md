@@ -2,7 +2,9 @@
 
 **Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
 but encrypting embedded files only. Removing hidden information is built, every row of its table.
-Redaction is not built.
+Of redaction, the redaction mark is built: marking text and areas with the tool, drawn outlined and
+hovered as applied, in the file as a `Redact`. Mark pages, the Redactions list, the look when applied, finding text,
+codes and applying are not.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -32,6 +34,34 @@ Redaction is two steps, so nothing is destroyed by a slip: content is **marked**
   each code with its paragraph; a person may delete them.
 - Redaction marks are **live for everyone and not yet applied**: others see them outlined; they are in the file as
   the standard's own redaction annotations if it is baked meanwhile, so another reader can apply them too.
+
+### A redaction mark
+
+`(default)` as the model holds it:
+
+- It covers text as the quadrilaterals of the glyphs it covers, as a text mark does; an area, a picture or a page
+  as one upright box, held as one quadrilateral.
+- It holds **the text it will remove**, read where it is made: the text under its glyphs, or under its box; none
+  for an area over no text.
+- Its **outline** is its colour, the colour picker's strong Red for light paper at full opacity, drawn
+  `PDF_REDACTION_OUTLINE_PT` wide along each quadrilateral; nothing inside it is covered until it is applied.
+- Its **look when applied**: a fill, `#000000` until chosen, or none; and overlay text, none until chosen: words of
+  at most `PDF_OVERLAY_TEXT_MAX_CHARS`, in a family of the Font menu (Helvetica until chosen),
+  a size (`PDF_REDACTION_OVERLAY_SIZE_PT` until chosen), a colour (white until chosen), once or repeated (once until
+  chosen), and aligned left, centre (until chosen) or right.
+- **Hovering** a redaction mark draws it as applied: each quadrilateral filled, its overlay words over it.
+- It is moved whole; one over an area or a page is resized by its box's handles, one over text is not.
+- Only an Editor in Editing selects, moves, changes or deletes one; everyone sees it.
+- With the tool in hand, a drag begun on text marks the text it covers, a drag begun on no text marks the area it
+  spans; taken with text selected, the tool marks the selection at once and the tool in hand stays as it was.
+- **In the file** it is a `Redact`: `QuadPoints` its quadrilaterals, `Rect` their bounds, `C` its outline, `IC` its
+  fill (absent for none), `OverlayText`, `Repeat`, `DA` the overlay's font, size and colour, `Q` its alignment, and
+  an appearance of its outline as drawn here.
+- A file's `Redact` reads back as a redaction mark: its `QuadPoints`, or its `Rect` where it has none; its text the
+  file's text under them; no fill where it has no `IC`; overlay words in a font, size or colour its `DA` does not
+  say take the defaults above.
+- A Participant's update that adds, changes or deletes a redaction mark asks an Editor, `level_too_low`
+  ([Live editing](live-editing-and-storage.md#the-rooms-op-kinds)).
 
 ## Applying
 
@@ -249,14 +279,16 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 
 ## Limits
 
-| Constant                     | Value | Why                                                                    |
-| ---------------------------- | ----- | ---------------------------------------------------------------------- |
-| `PDF_PASSWORD_MAX_BYTES`     | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
-| `PDF_HIDDEN_PAGES_LISTED`    | 10    | `(default)` Pages a row of Remove hidden information names             |
-| `PDF_HIDDEN_WHITE_LEVEL`     | 250   | `(default)` 0.98 of white in each channel: text white on white         |
-| `PDF_REDACTION_FIND_MAX`     | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
-| `PDF_REDACTION_CODES_MAX`    | 500   | `(default)` Codes in one set                                           |
-| `PDF_OVERLAY_TEXT_MAX_CHARS` | 200   | `(default)` A redaction's overlay text                                 |
+| Constant                        | Value | Why                                                                    |
+| ------------------------------- | ----- | ---------------------------------------------------------------------- |
+| `PDF_PASSWORD_MAX_BYTES`        | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
+| `PDF_HIDDEN_PAGES_LISTED`       | 10    | `(default)` Pages a row of Remove hidden information names             |
+| `PDF_HIDDEN_WHITE_LEVEL`        | 250   | `(default)` 0.98 of white in each channel: text white on white         |
+| `PDF_REDACTION_FIND_MAX`        | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
+| `PDF_REDACTION_CODES_MAX`       | 500   | `(default)` Codes in one set                                           |
+| `PDF_OVERLAY_TEXT_MAX_CHARS`    | 200   | `(default)` A redaction's overlay text                                 |
+| `PDF_REDACTION_OUTLINE_PT`      | 1.5   | `(default)` A redaction mark's outline, in points                      |
+| `PDF_REDACTION_OVERLAY_SIZE_PT` | 10    | `(default)` A redaction's overlay words until chosen, in points        |
 
 ## Share roles
 

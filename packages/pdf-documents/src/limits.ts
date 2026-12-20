@@ -672,3 +672,9 @@ export const PDF_HIDDEN_PAGES_LISTED = 10;
 /** (default) Text is white where each channel of its colour is at least this: 0.98 of white (redaction-and-protection.md
  *  "What each row reads and removes"). 240 to 255. */
 export const PDF_HIDDEN_WHITE_LEVEL = 250;
+/** (default) A redaction's overlay words, in characters (redaction-and-protection.md "A redaction mark"). 20 to 1000. */
+export const PDF_OVERLAY_TEXT_MAX_CHARS = 200;
+/** (default) A redaction mark's outline, in points (redaction-and-protection.md "A redaction mark"). 0.5 to 4. */
+export const PDF_REDACTION_OUTLINE_PT = 1.5;
+/** (default) A redaction's overlay words until a size is chosen, in points (redaction-and-protection.md). 6 to 24. */
+export const PDF_REDACTION_OVERLAY_SIZE_PT = 10;

@@ -37,6 +37,26 @@ describe('PageText', () => {
     expect(PageText.boxAt(page, 0.5)).toBeNull();
   });
 
+  // redaction-and-protection.md "A redaction mark": the text a redaction over an area will remove.
+  it('reads the text whose characters’ middles lie in a box, a space between runs', () => {
+    // "Ada Lovelace" on a line at y 700 to 712, each character 6 wide; a break; "Paris" below at y 680 to 692.
+    const line = 'Ada Lovelace';
+    const codes = [...line, '\n', ...'Paris'].map((c) => c.codePointAt(0)!);
+    const boxes = [
+      ...Array.from(line).flatMap((_, n) => [100 + n * 6, 700, 106 + n * 6, 712]),
+      0,
+      0,
+      0,
+      0,
+      ...Array.from('Paris').flatMap((_, n) => [100 + n * 6, 680, 106 + n * 6, 692]),
+    ];
+    const page = PageText.of(codes, boxes);
+    expect(PageText.within(page, [99, 699, 173, 713])).toBe('Ada Lovelace');
+    expect(PageText.within(page, [118, 670, 173, 713])).toBe('Lovelace is');
+    expect(PageText.within(page, [99, 670, 173, 713])).toBe('Ada Lovelace Paris');
+    expect(PageText.within(page, [300, 300, 400, 400])).toBe('');
+  });
+
   // accessibility.md "The accessible tree": the file's tags reach its text through marked content.
   it('holds no marked content for an untagged file', () => {
     expect(PageText.of([0x41], [1, 2, 3, 4]).marked).toBeNull();

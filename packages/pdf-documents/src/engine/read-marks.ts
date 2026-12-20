@@ -31,6 +31,7 @@ const SUBTYPES: Readonly<Record<number, string>> = {
   14: 'caret',
   15: 'ink',
   17: 'fileattachment',
+  28: 'redact',
 };
 // EPDFAnnot_GetReplyType's answer for a mark grouped with the one it names, rather than a reply to it.
 const REPLY_GROUPED = 2;

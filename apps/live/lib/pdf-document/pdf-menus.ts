@@ -166,6 +166,8 @@ export const TOOL_INSERT_TEXT = 'tool-insert-text';
 export const REPLACE_TEXT = 'replace-text';
 /** Insert > Pinned file…: a file chosen, then placed by a press (marks.md "Making a mark"). */
 export const TOOL_PINNED_FILE = 'tool-pinned-file';
+/** Tools > Redact > Mark for redaction (redaction-and-protection.md "Marking"): the tool, ⇧Y. */
+export const REDACT_MARK = 'redact-mark-for-redaction';
 export const TOOL_TEXT = 'tool-text';
 export const TOOL_CALLOUT = 'tool-callout';
 export const TOOL_DRAWING = 'tool-drawing';
@@ -934,10 +936,14 @@ export const PDF_MENUS: OfficeCatalogue = [
       ...BUILT,
       keywords: ['form', 'fill'],
     }),
-    choices('redact', 'Redact', 'edit', [
-      'Mark for redaction',
-      'Find text to redact',
-      'Apply redactions',
+    submenu('redact', 'Redact', [
+      item(REDACT_MARK, 'Mark for redaction', 'edit', {
+        ...ONE_OF,
+        ...BUILT,
+        keywords: ['redact', 'black out', 'censor', 'hide text'],
+      }),
+      item('redact-find-text-to-redact', 'Find text to redact', 'edit'),
+      item('redact-apply-redactions', 'Apply redactions', 'edit'),
     ]),
     submenu('protect', 'Protect', [
       item(PROTECT_SET_PASSWORDS, 'Set passwords and permissions', 'edit', {

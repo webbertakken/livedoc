@@ -18,6 +18,7 @@ import type {
   NoteGlyph,
 } from './mark';
 import type { MarkPlace } from './mark-place';
+import type { RedactionOverlay } from './redaction-look';
 import { PageLabels, type PageLabelEntry } from './page-labels';
 import type { PageName } from './page-name';
 import { PageSource } from './page-source';
@@ -99,8 +100,10 @@ export type MarkLook = Partial<
       readonly lineStyle: LineStyle;
       /** A Line's or an Arrow's second end; its kind's own reads as none. */
       readonly lineEnd: LineEnd;
-      /** A Rectangle's or an Ellipse's fill, `#rrggbb`; null takes it away. */
+      /** A Rectangle's, an Ellipse's or a redaction's fill, `#rrggbb`; null takes it away. */
       readonly fill: string | null;
+      /** A redaction's overlay (redaction-and-protection.md "A redaction mark"); null takes it away. */
+      readonly overlay: RedactionOverlay | null;
       /** A Text's comb (fields.md "Comb spacing"); null takes it away. */
       readonly comb: number | null;
       /** A Text's or a Callout's font, a family of the Font menu; null takes it away, Helvetica again. */

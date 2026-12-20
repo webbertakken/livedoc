@@ -2,13 +2,15 @@
 // kind's geometry as the live changes hold it, moved whole by an offset in page space, and that offset held so the
 // marks moved stay on their page. A text mark is not moved: it is the glyphs it covers. Pure geometry.
 import type { PagePoint } from './engine-contract';
-import { Mark, type Box, type CalloutLine, type Segment, type Stroke } from './mark';
+import { Mark, type Box, type CalloutLine, type Quad, type Segment, type Stroke } from './mark';
 
 /** A mark's geometry, the properties that place it: what a move changes. */
 export type MarkPlace =
   | { readonly strokes: readonly Stroke[] }
   | { readonly line: Segment }
   | { readonly corners: Stroke }
+  /** A redaction mark's quadrilaterals (redaction-and-protection.md "A redaction mark"). */
+  | { readonly quads: readonly Quad[] }
   | { readonly rect: Box }
   | { readonly rect: Box; readonly callout: CalloutLine }
   /** A combed Text's box and comb (fields.md "Comb spacing"): what its right handle changes. */
@@ -31,6 +33,7 @@ export const MarkPlace = {
     if (mark.kind === 'drawing') return { strokes: mark.strokes.map((s) => shift(s, by)) };
     if ('line' in mark) return { line: shift(mark.line, by) };
     if ('corners' in mark) return { corners: shift(mark.corners, by) };
+    if (mark.kind === 'redaction') return { quads: mark.quads.map((quad) => shift(quad, by)) };
     if (mark.kind === 'callout')
       return { rect: shift(mark.rect, by), callout: shift(mark.callout, by) };
     return { rect: shift(mark.rect, by) };

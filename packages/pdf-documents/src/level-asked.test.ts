@@ -203,6 +203,32 @@ describe('pdfLevelAsked', () => {
     expect(pdfLevelAsked([], nobody.last(), BLOB, null)).toBe('not_your_mark');
   });
 
+  it('asks an Editor for a redaction mark added, changed or deleted, their own or not (redaction-and-protection.md "A redaction mark")', () => {
+    const redaction = (id: string, key: string | null) =>
+      Mark.redaction({
+        ...Mark.keyed(key),
+        id,
+        page: 'p:4',
+        quads: [QUAD],
+        text: 'words',
+        colour: '#d93025',
+        opacity: 1,
+        author: 'Ada',
+        createdAt: 1_795_000_000_000,
+        fill: '#000000',
+      })!;
+    const added = onState();
+    PdfLiveChanges.addMark(added.doc, redaction('r1', KEY));
+    expect(pdfLevelAsked([], added.last(), BLOB, KEY)).toBe('edit');
+    const stored = stateOf((doc) => PdfLiveChanges.addMark(doc, redaction('r1', KEY)));
+    const changed = onState(stored);
+    PdfChange.apply(changed.doc, PdfChange.changeMark('r1', { fill: '#ffffff' }));
+    expect(pdfLevelAsked(stored, changed.last(), BLOB, KEY)).toBe('edit');
+    const deleted = onState(stored);
+    PdfLiveChanges.removeMark(deleted.doc, 'r1');
+    expect(pdfLevelAsked(stored, deleted.last(), BLOB, KEY)).toBe('edit');
+  });
+
   it('asks an Editor before a mark of another', () => {
     const person = onState();
     person.doc.transact(() => {

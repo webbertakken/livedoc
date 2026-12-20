@@ -638,6 +638,7 @@ export function PdfDocumentSurface({
     identity: stampIdentity,
     ready,
     marking,
+    redacting: organising,
     author,
     authorKey,
     selected: textSelection.selected,
@@ -654,10 +655,12 @@ export function PdfDocumentSurface({
     filling: isFillTool(tools.inHand),
   });
   // "Changing a mark": the marks this person selected, moved and deleted.
-  // "Share roles": an Editor changes any mark, a Participant their own.
+  // "Share roles": an Editor changes any mark, a Participant their own; a redaction mark only an Editor, in Editing
+  // (redaction-and-protection.md "A redaction mark").
   const mayChange = useCallback(
-    (mark: Mark) => level === 'edit' || Mark.isOwn(mark, authorKey),
-    [level, authorKey],
+    (mark: Mark) =>
+      mark.kind === 'redaction' ? organising : level === 'edit' || Mark.isOwn(mark, authorKey),
+    [level, authorKey, organising],
   );
   const markSelection = usePdfMarkSelection({
     ready,
@@ -1209,6 +1212,7 @@ export function PdfDocumentSurface({
                     marks={changeable}
                     tool={pageTool}
                     onMark={tools.make}
+                    onMarkArea={tools.markArea}
                     ink={certificatePlace ? null : tools.ink}
                     shaping={certificatePlace?.shaping ?? tools.shaping}
                     stamping={certificatePlace?.stamping ?? tools.stamping ?? threads.placing}
