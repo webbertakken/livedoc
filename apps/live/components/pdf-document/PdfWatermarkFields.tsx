@@ -1,10 +1,12 @@
 'use client';
 
 // The watermark dialog's fields (docs/specs/035-pdf-documents/document-tools.md "A watermark"): Source, where files
-// are kept; Text with Font, Size and Colour, or a picture's or a PDF page's file and scale (PdfWatermarkSourceFields);
+// are kept; Text with Font, Size and Colour, and Relative to the page with its Scale, or a picture's or a PDF page's
+// file and scale (PdfWatermarkSourceFields);
 // Rotation, Custom taking degrees; Opacity; Position's two offsets in millimetres from the page's middle;
 // behind or in front; and the pages (PdfArtifactPagesFields.tsx).
 import { useId } from 'react';
+import { PANEL_CHECK, PANEL_CHECK_ROW } from '@/components/text-document/TextDocumentPanelFields';
 import { PDF_WATERMARK_MAX_CHARS } from '@livedoc/pdf-documents';
 import { OfficeDialogSelect } from '@/components/office/OfficeDialogFields';
 import { OfficeDialogColourField } from '@/components/office/OfficeDialogColourField';
@@ -91,6 +93,7 @@ export function PdfWatermarkFields({
                 className={FIELD}
                 inputMode="decimal"
                 value={form.size}
+                disabled={form.textRelative}
                 onChange={(event) => set({ size: event.target.value })}
               />
             </label>
@@ -103,6 +106,28 @@ export function PdfWatermarkFields({
                 onPick={(colour) => set({ colour: colour.toLowerCase() })}
               />
             </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className={PANEL_CHECK_ROW}>
+              <input
+                type="checkbox"
+                className={PANEL_CHECK}
+                checked={form.textRelative}
+                onChange={(event) => set({ textRelative: event.target.checked })}
+              />
+              {PdfWatermarkCopy.relative}
+            </label>
+            <label className={LABEL}>
+              {PdfWatermarkCopy.scale}
+              <input
+                className={FIELD}
+                inputMode="numeric"
+                value={form.textScale}
+                disabled={!form.textRelative}
+                onChange={(event) => set({ textScale: event.target.value })}
+              />
+              <span aria-hidden="true">%</span>
+            </label>
           </div>
         </>
       ) : null}

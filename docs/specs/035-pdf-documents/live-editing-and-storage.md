@@ -109,7 +109,7 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   outside its limits, or malformed is read as none.
 - **A watermark** is the `document` root's entry `watermark:<id>`, as a header and footer set's is
   ([Document tools](document-tools.md#a-watermark)) `(default)`: its source, one of `text` with `font`, `size` and
-  `colour`; `picture`, `{ key, type, width, height }` as an added picture names one; or `file`, a PDF's blob key,
+  `colour`, and `scale` where relative to the page; `picture`, `{ key, type, width, height }` as an added picture names one; or `file`, a PDF's blob key,
   with `index`, its page from 0; a picture or a file with `name`, the file's name, and `scale`,
   `{ percent, relative }` (`relative` `true`, else absent); then `turn`, whole degrees; `opacity`, a whole percentage; `offset`, `[right, up]` in points; `behind` (`true`, else absent);
   `pages` as a set's; and `added`. One of the stored file taken out is `{ removed: true }`, and so is

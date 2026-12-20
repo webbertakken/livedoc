@@ -185,6 +185,40 @@ describe('a watermark shown live', () => {
   });
 });
 
+describe('a text watermark relative to the page', () => {
+  /** The leftmost and rightmost inked column of the page's middle band. */
+  async function inkSpan(): Promise<number> {
+    const { rgba, width, height } = (await engine.drawPage(0, 1))!;
+    let left = width;
+    let right = -1;
+    const middle = Math.round(height / 2);
+    for (let y = middle - 40; y < middle + 40; y += 1)
+      for (let x = 0; x < width; x += 1)
+        if (rgba[(y * width + x) * 4]! < 200) {
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+        }
+    return right - left;
+  }
+
+  it('spans its share of the page’s width', async () => {
+    expect((await engine.open(await textPdf(1))).ok).toBe(true);
+    const words = draft({ text: 'DRAFT', size: 12, opacity: 100 });
+    await engine.showWatermarks([{ id: 'w1', set: words }], []);
+    const own = await inkSpan();
+    await engine.showWatermarks(
+      [{ id: 'w1', set: { ...words, scale: { percent: 80, relative: true } } }],
+      [],
+    );
+    const fitted = await inkSpan();
+    // textPdf's page is 612 wide: 80% is about 490 points, far past the words at 12; their ink a little within
+    // their advances.
+    expect(fitted).toBeGreaterThan(own * 5);
+    expect(fitted).toBeGreaterThan(420);
+    expect(fitted).toBeLessThan(500);
+  });
+});
+
 describe('a picture or page watermark', () => {
   // A red picture 200 by 100 pixels: 150 by 75 points at its own size.
   const red = new Uint8Array(pngOf(200, 100, [255, 0, 0, 255]));

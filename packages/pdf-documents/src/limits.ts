@@ -590,3 +590,5 @@ export const PDF_WATERMARK_MAX_SCALE = 1000;
 export const PDF_WATERMARK_DEFAULT_SCALE = 50;
 /** (default) The characters of the file's name a picture or page watermark keeps. Safe range: 64 to 1,024. */
 export const PDF_WATERMARK_MAX_NAME_CHARS = 255;
+/** (default) A text watermark's largest size fitted to the page, in points: 10 inches. Safe range: 144 to 1,440. */
+export const PDF_WATERMARK_MAX_FITTED_SIZE_PT = 720;

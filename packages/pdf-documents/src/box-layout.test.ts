@@ -63,6 +63,15 @@ describe('BoxLayout.lay', () => {
 });
 
 // editing-text.md "Lists": a tab moves to the next stop, PDF_TEXT_TAB_EM (15 at size 10); an item's lines hang.
+// document-tools.md "A watermark": a text watermark fitted to the page by its widest line.
+describe('BoxLayout.widest', () => {
+  it('measures the widest line, the breaks and spaces ending it left out', () => {
+    const text = 'ab \nabcd  \n';
+    expect(BoxLayout.widest(lay(text, { width: 200, align: 'centre' }), text)).toBe(40);
+    expect(BoxLayout.widest(lay(''), '')).toBe(0);
+  });
+});
+
 describe('BoxLayout.lay with lists', () => {
   it('moves a tab to the next stop and hangs an item’s lines after its first under its text', () => {
     const { lines } = lay('\t• ab cd', { width: 80 });

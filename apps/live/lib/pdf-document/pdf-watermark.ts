@@ -4,6 +4,7 @@
 // make, or the problem with them, said under the fields. Pure: the dialog shows what this answers.
 import type { BlobKey } from '@livedoc/document';
 import {
+  PDF_WATERMARK_DEFAULT_SCALE,
   PDF_WATERMARK_MAX_NAME_CHARS,
   PDF_WATERMARK_MAX_OFFSET_PT,
   PDF_WATERMARK_MAX_SCALE,
@@ -55,6 +56,9 @@ export type PdfWatermarkForm = PdfArtifactPagesForm & {
   /** The picture's or the page's scale, in percent. */
   readonly scale: string;
   readonly relative: boolean;
+  /** Whether the words are sized relative to the page, and their share of it, in percent. */
+  readonly textRelative: boolean;
+  readonly textScale: string;
   readonly turn: PdfWatermarkTurn;
   /** Custom's degrees. */
   readonly degrees: string;
@@ -158,7 +162,8 @@ export const PdfWatermarkForm = {
     const defaults = Watermark.defaults(font);
     const own = set ?? { ...defaults, text: '', added: 0 };
     const words = 'text' in own ? own : { ...defaults, text: '' };
-    const scale = 'scale' in own ? own.scale : Watermark.defaultScale();
+    const scale = !('text' in own) ? own.scale : Watermark.defaultScale();
+    const textScale = 'text' in own ? own.scale : undefined;
     return {
       source: sourceOf(own),
       text: words.text,
@@ -170,6 +175,8 @@ export const PdfWatermarkForm = {
       page: 'file' in own ? String(own.index + 1) : '1',
       scale: String(scale.percent),
       relative: scale.relative === true,
+      textRelative: textScale !== undefined,
+      textScale: String(textScale?.percent ?? PDF_WATERMARK_DEFAULT_SCALE),
       turn: turnOf(own.turn),
       degrees: String(own.turn),
       opacity: String(own.opacity),
@@ -220,6 +227,17 @@ export const PdfWatermarkForm = {
   },
 } as const;
 
+/** A scale as typed, a whole percentage within its limits; null where it is none. */
+function percentOf(typed: string): number | null {
+  const percent = numberOf(typed);
+  return percent !== null &&
+    Number.isInteger(percent) &&
+    percent >= PDF_WATERMARK_MIN_SCALE &&
+    percent <= PDF_WATERMARK_MAX_SCALE
+    ? percent
+    : null;
+}
+
 /** The source the fields make, as its entry holds it; or the problem with them. */
 function sourceRead(
   form: PdfWatermarkForm,
@@ -228,18 +246,14 @@ function sourceRead(
     const size = numberOf(form.size);
     if (size === null || size < PDF_WATERMARK_MIN_SIZE_PT || size > PDF_WATERMARK_MAX_SIZE_PT)
       return { problem: PdfWatermarkCopy.notASize };
-    return {
-      source: { text: form.text, font: form.font, size, colour: form.colour.toLowerCase() },
-    };
+    const words = { text: form.text, font: form.font, size, colour: form.colour.toLowerCase() };
+    if (!form.textRelative) return { source: words };
+    const share = percentOf(form.textScale);
+    if (share === null) return { problem: PdfWatermarkCopy.notAScale };
+    return { source: { ...words, scale: { percent: share, relative: true } } };
   }
-  const percent = numberOf(form.scale);
-  if (
-    percent === null ||
-    !Number.isInteger(percent) ||
-    percent < PDF_WATERMARK_MIN_SCALE ||
-    percent > PDF_WATERMARK_MAX_SCALE
-  )
-    return { problem: PdfWatermarkCopy.notAScale };
+  const percent = percentOf(form.scale);
+  if (percent === null) return { problem: PdfWatermarkCopy.notAScale };
   const scale = form.relative ? { percent, relative: true } : { percent };
   if (form.source === 'picture')
     return form.picture

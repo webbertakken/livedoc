@@ -5,6 +5,7 @@ import { PDF_TEXT_ASCENT_EM, PDF_TEXT_DESCENT_EM } from './box-layout';
 import {
   PDF_WATERMARK_DEFAULT_OPACITY,
   PDF_WATERMARK_DEFAULT_SCALE,
+  PDF_WATERMARK_MAX_FITTED_SIZE_PT,
   PDF_WATERMARK_MAX_NAME_CHARS,
   PDF_WATERMARK_MAX_SCALE,
   PDF_WATERMARK_DEFAULT_SIZE_PT,
@@ -106,6 +107,13 @@ describe('Watermark.parse', () => {
     });
   });
 
+  it('reads a text watermark’s scale only relative to the page', () => {
+    const fitted = set({ scale: { percent: 80, relative: true } });
+    expect(Watermark.parse(fitted)).toEqual(fitted);
+    expect(Watermark.parse({ ...set(), scale: { percent: 80 } })).toBeNull();
+    expect(Watermark.parse({ ...set(), scale: { percent: 0, relative: true } })).toBeNull();
+  });
+
   it('starts from the defaults', () => {
     expect(Watermark.defaults('Arimo')).toEqual({
       font: 'Arimo',
@@ -174,6 +182,33 @@ describe('Watermark.shown', () => {
     ]);
     expect(Watermark.shown(file, entries).map(({ id }) => id)).toEqual(['n1', 'f1']);
     expect(Watermark.named(set({ text: 'Not\nfor  release' }))).toBe('Not for release');
+  });
+});
+
+describe('Watermark.fittedSize', () => {
+  const frame = { box: [0, 0, 600, 800] as const, turn: 0 as const };
+  it('keeps its own size, or fits its lines to its share of the page as shown', () => {
+    expect(Watermark.fittedSize(set(), frame, { width: 200, height: 80 })).toBe(72);
+    const fitted = set({ scale: { percent: 50, relative: true } });
+    // 200 wide at 72: half of 600 is 300, so 1.5 times as large.
+    expect(Watermark.fittedSize(fitted, frame, { width: 200, height: 80 })).toBeCloseTo(108);
+    // Sideways, 800 wide and 600 high: the height binds.
+    expect(
+      Watermark.fittedSize(
+        fitted,
+        { box: [0, 0, 600, 800], turn: 90 },
+        { width: 100, height: 200 },
+      ),
+    ).toBeCloseTo(108);
+    expect(Watermark.fittedSize(fitted, frame, { width: 1, height: 1 })).toBe(
+      PDF_WATERMARK_MAX_FITTED_SIZE_PT,
+    );
+    expect(Watermark.fittedSize(fitted, frame, { width: 0, height: 0 })).toBe(72);
+  });
+
+  it('makes the box at least as wide as its widest line', () => {
+    const placed = Watermark.placed(set(), { box: [0, 0, 600, 800], turn: 0 }, 2000);
+    expect(placed.look.width).toBeCloseTo(2100);
   });
 });
 

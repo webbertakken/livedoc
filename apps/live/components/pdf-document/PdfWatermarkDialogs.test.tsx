@@ -73,6 +73,13 @@ describe('the watermark fields', () => {
     expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'DRAFT' }));
     fireEvent.click(screen.getByRole('radio', { name: PdfWatermarkCopy.behind }));
     expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ behind: true }));
+    // Scale waits for Relative to the page; Size is the words' own until then.
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /Scale/ }).disabled).toBe(true);
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: PdfWatermarkCopy.size }).disabled,
+    ).toBe(false);
+    fireEvent.click(screen.getByRole('checkbox', { name: PdfWatermarkCopy.relative }));
+    expect(change).toHaveBeenLastCalledWith(expect.objectContaining({ textRelative: true }));
   });
 
   it('show Custom’s degrees once chosen, and the preview’s words', () => {

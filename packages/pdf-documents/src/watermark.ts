@@ -23,6 +23,7 @@ import {
   PDF_PICTURE_MAX_SIDE_PX,
   PDF_WATERMARK_DEFAULT_OPACITY,
   PDF_WATERMARK_DEFAULT_SCALE,
+  PDF_WATERMARK_MAX_FITTED_SIZE_PT,
   PDF_WATERMARK_DEFAULT_SIZE_PT,
   PDF_WATERMARK_MAX_CHARS,
   PDF_WATERMARK_MAX_NAME_CHARS,
@@ -39,12 +40,14 @@ import { MarkFonts } from './mark-fonts';
 /** A picture's or a page's scale: a whole percentage of the page as shown, or of its own size. */
 export type WatermarkScale = { readonly percent: number; readonly relative?: true };
 
-/** A text watermark's source: its words in a look. */
+/** A text watermark's source: its words in a look, sized relative to the page where its scale says so. */
 export type WatermarkText = {
   readonly text: string;
   readonly font: string;
   readonly size: number;
   readonly colour: string;
+  /** Relative to the page: its size fitted to a share of the page; its own `size` where absent. */
+  readonly scale?: WatermarkScale & { readonly relative: true };
 };
 
 /** A picture watermark's source: the picture, as an added picture names one, its file's name, and its scale. */
@@ -121,6 +124,8 @@ export type PlacedWatermark = {
 export const WATERMARK_OTHERS = '*';
 
 const PREFIX = 'watermark:';
+// How much wider than its widest line a box fitted past the page is made.
+const WIDEST_ROOM = 1.05;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const COLOUR = /^#[0-9a-f]{6}$/;
 
@@ -153,7 +158,11 @@ function sourceOf(value: Record<string, unknown>): WatermarkSource | null {
       return null;
     if (!within(size, PDF_WATERMARK_MIN_SIZE_PT, PDF_WATERMARK_MAX_SIZE_PT)) return null;
     if (typeof colour !== 'string' || !COLOUR.test(colour)) return null;
-    return { text, font, size, colour };
+    if (value.scale === undefined) return { text, font, size, colour };
+    const fitted = scaleOf(value.scale);
+    return fitted?.relative
+      ? { text, font, size, colour, scale: { ...fitted, relative: true } }
+      : null;
   }
   const scale = scaleOf(value.scale);
   if (!scale || !isName(name)) return null;
@@ -256,15 +265,17 @@ export const Watermark = {
         : set.name,
   /**
    * A watermark as it is drawn on a page framed `frame`: an added text box, its lines centred, as wide as the frame's
-   * diagonal so a line breaks only where it could not fit the page however turned; its words' middle at the frame's
-   * middle moved by its offset, turned about that middle, and turned again to read upright as the page is shown.
+   * diagonal so a line breaks only where it could not fit the page however turned, and at least as wide as its
+   * `widest` line, so words fitted past the page break none; its words' middle at the frame's middle moved by its
+   * offset, turned about that middle, and turned again to read upright as the page is shown.
    */
-  placed: (set: WatermarkTextSet, frame: HeaderFooterFrame): PlacedWatermark => {
+  placed: (set: WatermarkTextSet, frame: HeaderFooterFrame, widest = 0): PlacedWatermark => {
     const [left, bottom, right, top] = frame.box;
     const sideways = frame.turn === 90 || frame.turn === 270;
     const width = sideways ? top - bottom : right - left;
     const height = sideways ? right - left : top - bottom;
-    const span = Math.hypot(width, height);
+    // A margin past the widest line: its glyphs' bearings reach past its measure.
+    const span = Math.max(Math.hypot(width, height), widest * WIDEST_ROOM);
     const { size } = set;
     const lines = set.text.split('\n').length;
     // The first line's middle stands half the lines' height above the words' middle, turned with them.
@@ -290,6 +301,24 @@ export const Watermark = {
       opacity: set.opacity / 100,
       behind: set.behind === true,
     };
+  },
+  /**
+   * The size a text watermark's words are drawn at on a page framed `frame`: its own, or, relative to the page, the
+   * size at which its lines, `measured` at its own size, fit its share of the frame as shown, held within its limits.
+   */
+  fittedSize: (
+    set: WatermarkTextSet,
+    frame: HeaderFooterFrame,
+    measured: { readonly width: number; readonly height: number },
+  ): number => {
+    if (!set.scale || measured.width <= 0 || measured.height <= 0) return set.size;
+    const [left, bottom, right, top] = frame.box;
+    const sideways = frame.turn === 90 || frame.turn === 270;
+    const width = sideways ? top - bottom : right - left;
+    const height = sideways ? right - left : top - bottom;
+    const share = set.scale.percent / 100;
+    const fitted = set.size * share * Math.min(width / measured.width, height / measured.height);
+    return Math.min(Math.max(fitted, PDF_WATERMARK_MIN_SIZE_PT), PDF_WATERMARK_MAX_FITTED_SIZE_PT);
   },
   /** Whether a watermark stands on the page numbered `page` of `pages`, as a header and footer set's pages say. */
   standsOn: HeaderFooter.standsOn,
