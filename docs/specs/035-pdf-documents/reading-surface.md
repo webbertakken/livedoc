@@ -341,14 +341,14 @@ or from its View item; the shell's left panel ([Side panels](../004-interface-de
   `(default)`, so a person who keeps the thumbnails open finds them open in the next PDF.
 - ⌘⌥⇧T puts focus in the left panel open, or opens Thumbnails and puts focus there `(default)`.
 
-| Panel              | Shows                                                                                                   | Editing adds                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Thumbnails**     | Every page, small, with its label; the page in view outlined; people's colours on the page they are on  | Drag to reorder, select many, the page menu ([Organising pages](organising-pages.md)) |
-| **Outline**        | Two tabs: Bookmarks, the file's, nested, the one for the place in view marked; Places, its named places | Bookmarks: add, rename, nest, reorder, delete; Places: add, rename, delete            |
-| **Embedded files** | Name, size, type; **Save**; **Open** for an embedded PDF ([Security](security.md#embedded-files))       | Add, rename, delete                                                                   |
-| **Layers**         | The file's PDF layers, each with an eye: shown or hidden for this person only                           | Nothing: authoring PDF layers is left out                                             |
-| **Signatures**     | [The signatures panel](signing.md#the-signatures-panel)                                                 | Nothing                                                                               |
-| **Fields**         | Every field in tab order, with its type and whether it is filled; a press goes to it                    | The field list of [Building fields](building-fields.md)                               |
+| Panel              | Shows                                                                                                   | Editing adds                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Thumbnails**     | Every page, small, with its label; the page in view outlined; people's colours on the page they are on  | Drag to reorder, select many, the page menu ([Organising pages](organising-pages.md))       |
+| **Outline**        | Two tabs: Bookmarks, the file's, nested, the one for the place in view marked; Places, its named places | Bookmarks: add, rename, nest, reorder, delete; Places: add, rename, delete                  |
+| **Embedded files** | Name, size, type; **Save**; **Open** for an embedded PDF ([Security](security.md#embedded-files))       | Add, rename, describe, delete ([Document tools](document-tools.md#changing-embedded-files)) |
+| **Layers**         | The file's PDF layers, each with an eye: shown or hidden for this person only                           | Nothing: authoring PDF layers is left out                                                   |
+| **Signatures**     | [The signatures panel](signing.md#the-signatures-panel)                                                 | Nothing                                                                                     |
+| **Fields**         | Every field in tab order, with its type and whether it is filled; a press goes to it                    | The field list of [Building fields](building-fields.md)                                     |
 
 - **Layers** lists the file's PDF layers by name in the file's order, each shown or hidden as the file sets it; a
   layer the file locks shows its state and takes no change.
@@ -404,6 +404,10 @@ The files the PDF carries inside it, as [Security](security.md#embedded-files) l
 
 - A list in the file's order; each row its name ("Embedded file" where the file gives none `(default)`), its size
   as the pill writes one where the file says it, its type where named, and its description under it.
+- The live changes are shown on it: a file renamed or described as changed, one deleted gone, and those added after
+  the file's own, in the order added, read from their blobs ([Document tools](document-tools.md#changing-embedded-files)).
+- In Editing an Editor's panel has **Add file…** at its top, **Edit…** and **Delete** on each row, and takes a drop.
+- Pinned files are listed below, as [Marks](marks.md#kinds) says.
 - **Save** on a row reads the file out of the PDF and downloads it under its name; nothing is decoded before.
 - A file whose name's ending runs on a computer carries a warning line on its row, before Save: "This file can run
   on a computer. Save it only if you trust where this PDF came from." `(default)`.

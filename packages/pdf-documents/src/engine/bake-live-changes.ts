@@ -270,6 +270,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       properties: PdfLiveChanges.properties(changes),
       initialView: PdfLiveChanges.initialView(changes),
       bookmarks: PdfLiveChanges.bookmarks(changes),
+      embeddedFiles: PdfLiveChanges.embeddedFiles(changes),
       ...(headerSets
         ? { headerFooters: headerSets, watermarks: watermarkSets, backgrounds: backgroundSets }
         : {}),
@@ -290,6 +291,12 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     const { info, xmp } = baked.propertiesWritten;
     if (xmp === 'unwritable') log('[pdf] xmp-unwritable');
     log(`[pdf] properties-written info=${info} xmp=${xmp}`);
+  }
+  if (baked.embeddedFilesWritten) {
+    const { added, renamed, removed, lost } = baked.embeddedFilesWritten;
+    log(
+      `[pdf] embedded-files-written added=${added} renamed=${renamed} removed=${removed} lost=${lost}`,
+    );
   }
   if (baked.initialViewWritten) {
     const { open, layout, mode } = baked.initialViewWritten;

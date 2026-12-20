@@ -1422,6 +1422,11 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone added a background to a PDF document with Insert > Background, in Editing.',
   'Pdf|Changed|Background': 'Someone updated the background of a PDF document, in Editing.',
   'Pdf|Removed|Background': 'Someone took the background out of a PDF document, in Editing.',
+  'Pdf|Added|EmbeddedFile':
+    'Someone embedded files in a PDF document with Add file…, Insert > Embedded file or a drop, in Editing.',
+  'Pdf|Changed|EmbeddedFile':
+    'Someone renamed or described an embedded file of a PDF document, in Editing.',
+  'Pdf|Removed|EmbeddedFile': 'Someone deleted an embedded file of a PDF document, in Editing.',
   'Pdf|Changed|BookmarksFromHeadings':
     'Someone made bookmarks of a PDF document from its headings with Insert > Bookmarks from headings, in Editing.',
   'Pdf|Changed|Bookmark.Look':

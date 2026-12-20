@@ -2267,6 +2267,31 @@ export const PDF_BACKGROUNDS_REMOVED = chart(
   { types: ['Background'], rising: 'neutral' },
 );
 
+// document-tools.md "Changing embedded files": a file added, renamed or described, or deleted, in Editing.
+export const PDF_EMBEDDED_FILES = chart(
+  'Pdf',
+  'Added',
+  'PDF Embedded Files Added',
+  'Files embedded in a PDF document with Add file…, Insert > Embedded file or a drop, in Editing.',
+  { types: ['EmbeddedFile'], rising: 'good' },
+);
+
+export const PDF_EMBEDDED_FILES_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Embedded Files Edited',
+  'An embedded file of a PDF document renamed or described with Edit…, in Editing.',
+  { types: ['EmbeddedFile'], rising: 'neutral' },
+);
+
+export const PDF_EMBEDDED_FILES_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Embedded Files Deleted',
+  'An embedded file deleted from a PDF document in the Embedded files panel, in Editing.',
+  { types: ['EmbeddedFile'], rising: 'neutral' },
+);
+
 // document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.
 export const PDF_PROPERTIES_CHANGED = chart(
   'Pdf',
@@ -2647,6 +2672,9 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_BACKGROUNDS,
     PDF_BACKGROUNDS_CHANGED,
     PDF_BACKGROUNDS_REMOVED,
+    PDF_EMBEDDED_FILES,
+    PDF_EMBEDDED_FILES_CHANGED,
+    PDF_EMBEDDED_FILES_REMOVED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
     PDF_INVALIDATE_SIGNATURES_ANSWERED,

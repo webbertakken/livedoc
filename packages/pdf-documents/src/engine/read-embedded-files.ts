@@ -1,7 +1,7 @@
 // The files a PDF carries inside it (docs/specs/035-pdf-documents/security.md "Embedded files"): listed by what the
 // PDF says of each, none decoded, none opened; one read out only when a person asks to save or open it.
 import type { EmbeddedFileRead } from '../engine-contract';
-import { EmbeddedFile, type EmbeddedFiles } from '../embedded-file';
+import { EmbeddedFile, type EmbeddedFiles, type ListedEmbeddedFile } from '../embedded-file';
 import {
   PDF_EMBEDDED_FILE_MAX_BYTES,
   PDF_EMBEDDED_FILES_MAX,
@@ -13,7 +13,7 @@ import type { ReaderFile } from './reader-file';
 /** The files the PDF carries inside it, at most `most`: listed by what the PDF says of each, none decoded. */
 export function readEmbeddedFiles(file: ReaderFile, most = PDF_EMBEDDED_FILES_MAX): EmbeddedFiles {
   const { p } = file;
-  const files: EmbeddedFile[] = [];
+  const files: ListedEmbeddedFile[] = [];
   if (!file.doc) return { files, cut: false };
   const count = Math.max(p.FPDFDoc_GetAttachmentCount(file.doc), 0);
   if (count > most) file.clamped('list');
@@ -22,8 +22,10 @@ export function readEmbeddedFiles(file: ReaderFile, most = PDF_EMBEDDED_FILES_MA
     const attachment = p.FPDFDoc_GetAttachment(file.doc, n);
     if (!attachment) continue;
     const sized = p.EPDFAttachment_GetIntegerValue(attachment, 'Size', out);
-    files.push(
-      EmbeddedFile.of({
+    files.push({
+      // document-tools.md "An embedded file in the file": named by its place in the name tree, as the reader counts.
+      id: `f:${n}`,
+      ...EmbeddedFile.of({
         name: file.written(PDF_PROPERTY_MAX_CHARS, (buffer, size) =>
           p.FPDFAttachment_GetName(attachment, buffer, size),
         ),
@@ -35,7 +37,7 @@ export function readEmbeddedFiles(file: ReaderFile, most = PDF_EMBEDDED_FILES_MA
           p.EPDFAttachment_GetDescription(attachment, buffer, size),
         ),
       }),
-    );
+    });
   }
   file.free(out);
   return { files, cut: count > most };

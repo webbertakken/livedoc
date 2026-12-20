@@ -40,6 +40,12 @@ import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-
 import { HeaderFooter, type HeaderFooterId, type HeaderFooterSet } from './header-footer';
 import { Watermark, type WatermarkId, type WatermarkSet } from './watermark';
 import { Background, type BackgroundId, type BackgroundSet } from './background';
+import {
+  EmbeddedFileEntries,
+  type AddedEmbeddedFile,
+  type EmbeddedFileEdit,
+} from './embedded-file-entry';
+import type { EmbeddedFileId } from './embedded-file';
 
 /** The roots a change reaches; the others join as what they hold is built. */
 export type PdfChangeRoot =
@@ -686,6 +692,23 @@ export const PdfChange = {
     ofFile
       ? { root: 'document', id: Background.keyOf(id), put: { removed: true } }
       : { root: 'document', id: Background.keyOf(id), remove: true },
+
+  /** A file added, or an added file renamed or described (document-tools.md "Changing embedded files"): put whole. */
+  addedEmbeddedFile: (id: EmbeddedFileId, added: AddedEmbeddedFile): PdfChange => ({
+    root: 'document',
+    id: EmbeddedFileEntries.keyOf(id),
+    put: EmbeddedFileEntries.written(added),
+  }),
+  /** A stored file's embedded file renamed or described: what differs from the file put; nothing, the entry taken. */
+  editedEmbeddedFile: (id: EmbeddedFileId, edit: EmbeddedFileEdit): PdfChange =>
+    Object.keys(edit).length === 0
+      ? { root: 'document', id: EmbeddedFileEntries.keyOf(id), remove: true }
+      : { root: 'document', id: EmbeddedFileEntries.keyOf(id), put: { ...edit } },
+  /** An embedded file deleted: one of the stored file held removed by its place; one added here, its entry taken. */
+  removeEmbeddedFile: (id: EmbeddedFileId): PdfChange =>
+    EmbeddedFileEntries.placeOf(id) === null
+      ? { root: 'document', id: EmbeddedFileEntries.keyOf(id), remove: true }
+      : { root: 'document', id: EmbeddedFileEntries.keyOf(id), put: { removed: true } },
 
   /** A text box grouped by hand (editing-text.md "Split and Join"), put whole under its page and first fragment. */
   groupTextBox: (page: PageName, lines: readonly (readonly number[])[]): PdfChange => {

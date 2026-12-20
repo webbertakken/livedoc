@@ -880,6 +880,7 @@ describe('baking', () => {
       propertiesWritten: null,
       initialViewWritten: null,
       headerFootersWritten: null,
+      embeddedFilesWritten: null,
     }));
     const opened = await wrongPages.open(stored);
     order = opened.ok ? opened.pages.map(({ name }) => name) : [];
@@ -903,6 +904,7 @@ describe('baking', () => {
       propertiesWritten: null,
       initialViewWritten: null,
       headerFootersWritten: null,
+      embeddedFilesWritten: null,
     }));
     await garbage.open(stored);
     expect(await garbage.bake(changes)).toEqual({ ok: false, refusal: 'reopen' });

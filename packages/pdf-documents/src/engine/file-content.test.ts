@@ -442,13 +442,14 @@ describe('embedded files', () => {
     expect(await engine.embeddedFiles()).toEqual({
       files: [
         {
+          id: 'f:0',
           name: 'notes.txt',
           size: 5,
           type: 'text/plain',
           description: 'Meeting notes',
           runs: false,
         },
-        { name: '..run.exe', size: null, type: '', description: '', runs: true },
+        { id: 'f:1', name: '..run.exe', size: null, type: '', description: '', runs: true },
       ],
       cut: false,
     });

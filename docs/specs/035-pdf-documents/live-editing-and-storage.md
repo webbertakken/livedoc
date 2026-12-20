@@ -120,6 +120,13 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   `file` and `index` with `name` and `scale` as a watermark's; `turn`; `opacity`; `offset`; `pages`; and `added`. One of
   the stored file taken out is `{ removed: true }`, and so is `background:*`, another program's taken out. An entry
   outside its limits is read as none.
+- **An embedded file** is the `document` root's entry `embeddedFile:<id>` ([Document tools](document-tools.md#changing-embedded-files))
+  `(default)`: one added, by a fresh id (`n:<id>`), `{ file, name, size, type, description?, added }`, `file` its
+  blob's key, `added` when it was added in milliseconds, which orders them; one of the stored file by its place
+  (`f:<n>`), `{ name?, description? }` where renamed or described, `description` empty where taken away, or
+  `{ removed: true }` where deleted. A name empty or past `PDF_NAME_MAX_CHARS`, a description past
+  `PDF_PROPERTY_MAX_CHARS`, a size that is no whole number to `PDF_EMBEDDED_FILE_MAX_BYTES`, or malformed is read as
+  none.
 - **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object
   number or one added by a fresh id ([Document tools](document-tools.md#changing-bookmarks)) `(default)`.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or

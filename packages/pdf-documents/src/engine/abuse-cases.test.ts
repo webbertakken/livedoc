@@ -207,6 +207,7 @@ describe('abuse cases', () => {
     // Listed by what the PDF says of each: nothing of a file's own bytes crosses.
     expect(Object.keys(files[0]!).toSorted()).toEqual([
       'description',
+      'id',
       'name',
       'runs',
       'size',

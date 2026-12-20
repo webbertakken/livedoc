@@ -39,6 +39,9 @@ import type { InitialViewSet } from '../initial-view';
 import { writeInitialView, type InitialViewWritten } from './initial-view-file';
 import { writeBookmarks, type BookmarksWritten } from './bookmarks-file';
 import { writeHeaderFooters, type HeaderFootersWritten } from './header-footers-file';
+import { writeEmbeddedFiles, type EmbeddedFilesWritten } from './embedded-files-file';
+import type { EmbeddedFileEntry } from '../embedded-file-entry';
+import type { EmbeddedFileId } from '../embedded-file';
 import type { ShownWatermark } from '../watermark';
 import type { ShownBackground } from '../background';
 import type { ShownHeaderFooter } from '../header-footer';
@@ -77,9 +80,12 @@ export type BakeChanges = {
   readonly watermarks?: readonly ShownWatermark[];
   /** The backgrounds standing, kept with the sets (document-tools.md "A background in the file"). */
   readonly backgrounds?: readonly ShownBackground[];
+  /** The embedded files added, renamed, described or deleted (document-tools.md "Changing embedded files"); an added
+   *  one's bytes among `pictures`, by its key. */
+  readonly embeddedFiles?: ReadonlyMap<EmbeddedFileId, EmbeddedFileEntry>;
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
   readonly names?: ReadonlyMap<number, PageName>;
-  /** Each picture the marks and field values name, by key: a custom stamp's, a picture field's. */
+  /** Each blob the changes name, by key: a custom stamp's picture, a picture field's, an embedded file's bytes. */
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
   /** The links added in Editing (objects.md "In the file"); none where there are none. */
   readonly links?: readonly AddedLinkEdited[];
@@ -124,6 +130,8 @@ export type Written =
       readonly initialViewWritten: InitialViewWritten | null;
       /** What keeping the header and footer sets did (document-tools.md "In the file"); null where none changed. */
       readonly headerFootersWritten: HeaderFootersWritten | null;
+      /** What writing the embedded files did (document-tools.md "An embedded file in the file"); null where none. */
+      readonly embeddedFilesWritten: EmbeddedFilesWritten | null;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -546,6 +554,9 @@ export async function bakeChanges(
   const initialViewWritten = changes.initialView
     ? writeInitialView(pdf, changes.initialView, pages)
     : null;
+  const embeddedFilesWritten = changes.embeddedFiles
+    ? writeEmbeddedFiles(pdf, changes.embeddedFiles, changes.pictures ?? new Map())
+    : null;
   const bytes = (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
   if (!startsWith(bytes, base)) return { ok: false, refusal: 'cannot-append' };
   return {
@@ -566,5 +577,6 @@ export async function bakeChanges(
     propertiesWritten,
     initialViewWritten,
     headerFootersWritten,
+    embeddedFilesWritten,
   };
 }

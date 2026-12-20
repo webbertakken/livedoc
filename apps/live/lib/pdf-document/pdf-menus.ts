@@ -117,6 +117,8 @@ export const INSERT_WATERMARK_REMOVE = 'insert-watermark-remove';
 export const INSERT_BACKGROUND_ADD = 'insert-background-add';
 export const INSERT_BACKGROUND_UPDATE = 'insert-background-update';
 export const INSERT_BACKGROUND_REMOVE = 'insert-background-remove';
+/** Insert > Embedded file: files chosen, added to the PDF (document-tools.md "Changing embedded files"). */
+export const INSERT_EMBEDDED_FILE = 'insert-embedded-file';
 /** Insert > Bookmarks from headings: the file's headings, ticked, made bookmarks (document-tools.md). */
 export const INSERT_BOOKMARKS_FROM_HEADINGS = 'insert-bookmarks-from-headings';
 /** File > Properties: the document's own (document-tools.md "Properties"). */
@@ -632,7 +634,10 @@ export const PDF_MENUS: OfficeCatalogue = [
       keywords: ['outline', 'table of contents'],
       status: 'built',
     }),
-    item('insert-embedded-file', 'Embedded file', 'edit', { keywords: ['attachment'] }),
+    item(INSERT_EMBEDDED_FILE, 'Embedded file', 'edit', {
+      keywords: ['attachment'],
+      status: 'built',
+    }),
   ]),
   menu('format', 'Format', [
     // Open the toolbar's Colour and Fill (marks.md "Changing a mark").

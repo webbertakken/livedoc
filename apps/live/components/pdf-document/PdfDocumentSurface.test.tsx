@@ -136,6 +136,7 @@ function show(
     showWatermarks: async () => {},
     backgrounds: async () => ({ sets: new Map(), unreadable: 0 }),
     showBackgrounds: async () => {},
+    embeddedFiles: async () => ({ files: [], cut: false }),
     fileThreads: async () => [],
     signatures: async () => [],
     places: async () => ({ places: [], cut: false, skipped: 0 }),

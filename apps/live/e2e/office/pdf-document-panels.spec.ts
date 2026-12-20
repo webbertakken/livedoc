@@ -138,7 +138,7 @@ test('a PDF’s thumbnails go to their pages, and the page bar takes a page’s 
   const files = page.getByRole('list', { name: 'Embedded files' });
   await expect(files.locator('[data-pdf-embedded-file]')).toHaveCount(2);
   await expect(
-    files.locator('[data-pdf-embedded-file="1"] [data-pdf-embedded-runs]'),
+    files.locator('[data-pdf-embedded-file="f:1"] [data-pdf-embedded-runs]'),
   ).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('pdf-embedded-dark.png') });
   await page.emulateMedia({ colorScheme: 'light' });
@@ -152,7 +152,7 @@ test('a PDF’s thumbnails go to their pages, and the page bar takes a page’s 
   await openPdf(page, 'Holding a PDF.pdf', embeddedPdfPdf());
   const held = page.getByRole('list', { name: 'Embedded files' });
   await held.getByRole('button', { name: 'Open fake.pdf' }).click();
-  await expect(held.locator('[data-pdf-embedded-file="1"]')).toContainText(
+  await expect(held.locator('[data-pdf-embedded-file="f:1"]')).toContainText(
     'This file isn’t a PDF.',
   );
   const before = page.url();
