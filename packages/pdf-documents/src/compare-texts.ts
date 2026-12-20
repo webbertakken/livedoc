@@ -8,11 +8,9 @@ import {
 } from './limits';
 import { matchPages, pageSignatures, type ComparedPages } from './compare-pages';
 import { pageWordsOf, wordRuns, type PageWords, type WordRange } from './compare-words';
+import type { TextSpan } from './text-range';
 
 export type { ComparedPages } from './compare-pages';
-
-/** Where a difference's words sit in its page's text, in UTF-16 units: `from` up to but not including `to`. */
-export type TextSpan = { readonly from: number; readonly to: number };
 
 /** One difference, as the list names it; `left` and `right` are page indexes from 0. */
 export type CompareDifference =
@@ -20,7 +18,7 @@ export type CompareDifference =
       readonly kind: 'replaced' | 'inserted' | 'deleted';
       readonly left: number;
       readonly right: number;
-      /** What was deleted, on the left page; null for an insertion. */
+      /** Where what was deleted sits in the left page's text; null for an insertion. */
       readonly leftSpan: TextSpan | null;
       /** What was inserted, on the right page; null for a deletion. */
       readonly rightSpan: TextSpan | null;
@@ -56,10 +54,10 @@ const LIMITS: CompareLimits = {
 };
 
 const spanOf = (words: PageWords, range: WordRange): TextSpan | null =>
-  range.to > range.from ? { from: words.starts[range.from]!, to: words.ends[range.to - 1]! } : null;
+  range.to > range.from ? [words.starts[range.from]!, words.ends[range.to - 1]!] : null;
 
 const wordsIn = (text: string, span: TextSpan | null): string =>
-  span ? text.slice(span.from, span.to).replace(/\s+/gu, ' ') : '';
+  span ? text.slice(span[0], span[1]).replace(/\s+/gu, ' ') : '';
 
 /** The differences within one matched pair, in the order its words read. */
 function pairDifferences(
