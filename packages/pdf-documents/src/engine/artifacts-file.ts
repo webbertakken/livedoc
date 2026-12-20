@@ -24,7 +24,6 @@ import { inherited } from './inherited';
 /** Each page's artifact sections another program marked, by name; pages with none left out. */
 export type PageArtifacts = ReadonlyMap<PageName, readonly ArtifactSection[]>;
 
-
 const LATIN1 = new TextDecoder('latin1');
 
 const resolved = (pdf: PDF, value: PdfObject | undefined): PdfObject | undefined =>
