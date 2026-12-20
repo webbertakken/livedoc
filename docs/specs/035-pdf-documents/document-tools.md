@@ -53,7 +53,8 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 - **The margins** `(default)`: top, bottom, left and right, each in millimetres to a tenth, as Crop pages' are
   ([Organising pages](organising-pages.md#rotating-cropping-and-resizing)), from 0 to `PDF_HEADER_MAX_MARGIN_PT`;
   `PDF_HEADER_DEFAULT_TOP_PT` and `PDF_HEADER_DEFAULT_BOTTOM_PT` above and below, `PDF_HEADER_DEFAULT_SIDE_PT` either
-  side, until set: Acrobat's own. One that is no number reads "Margins are numbers of millimetres, 0 or more."
+  side, until set: Acrobat's own. One that is no number, or past its limit, is said under the fields
+  ([Errors](#errors)).
 - **The pages** `(default)`: all, or a range from one page number to another; of those all, the odd or the even
   numbers; and "Not on the first page" leaves the first page standing out whatever the range. The pages are judged
   by their numbers as they stand, so a set follows the pages as they move.
@@ -80,8 +81,9 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 ### The dialog
 
 - **Add** opens it with every box empty and the defaults above `(default)`. **Update** opens it on a set;
-  **Remove** takes one out. With several sets, Update and Remove ask which first, each named by its first words ("Footer, centre: Page <<page>> of <<pages>>") in the order added; Remove
-  also offers **All** `(default)`.
+  **Remove** takes one out. With several sets, Update and Remove ask which first, each named by its first words
+  ("Footer, centre: Page <<page>> of <<pages>>") in the order added; Remove also
+  offers **All** `(default)`.
 - **Its parts, top to bottom** `(default)`: the six boxes as two rows of three, Header then Footer, with Insert token
   and Date format beside them; Font, Size, Colour and Underline; Margins; Pages; and the preview.
 - **The preview** is the page in view drawn with the set as it stands in the dialog, beside its text equal
@@ -501,7 +503,8 @@ and three presets, each saying what it does and what it will cost before it runs
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n>`,
   `[pdf] header-footer op=<added|updated|removed> sets=<n>`, `[pdf] header-footer-refused reason=<refusal>`,
-  `[pdf] headers-read sets=<n> unreadable=<n>`, `[pdf] headers-written sets=<n> pages=<n> removed=<n>`,
+  `[pdf] headers-read sets=<n> unreadable=<n>`, `[pdf] headers-read-failed`, `[pdf] headers-written sets=<n> pages=<n> removed=<n>`,
+  `[pdf] header-footers-shown sets=<n> hidden=<n>`, `[pdf] header-footer-preview-failed`,
   `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts|size|xmp>`,
   `[pdf] xmp-read state=<none|read|unreadable> nodes=<n> cut=<bool> ms=<n>`,
   `[pdf] security-read actions=<n> scripts=<n> ms=<n>`, `[pdf] size-read bytes=<n> other=<n> ms=<n>`, `[pdf] fonts-read count=<n> cut=<bool> ms=<n>`,
@@ -519,6 +522,10 @@ and three presets, each saying what it does and what it will cost before it runs
 | Reduce file size makes nothing smaller | "This PDF is already as small as this setting makes it."                     |
 | A watermark's picture cannot be read   | "That picture couldn't be read."                                             |
 | A header and footer set past the limit | "This PDF has as many headers and footers as it can hold."                   |
+| A set's margin that is no number       | "Margins are numbers of millimetres, 0 or more."                             |
+| A set's margin past its limit          | "Margins are at most 127 mm."                                                |
+| A set's size outside its limits        | "Sizes are from 4 to 72 points."                                             |
+| A set's page range that is none        | "Pages are numbers from 1 to <n>, the first no later than the last."         |
 | An embedded file is too large          | The blob store's own refusal                                                 |
 | Two PDFs are too different to match    | "These PDFs share too little to compare page by page." **Compare text only** |
 | A tool would break signatures          | The warning of [Signing](signing.md#changes-after-a-signature), first        |

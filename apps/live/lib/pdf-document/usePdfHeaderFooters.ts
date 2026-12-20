@@ -14,6 +14,7 @@ import {
   PdfChange,
   PdfChangeset,
   PdfLiveChanges,
+  type HeaderFooterEntry,
   type HeaderFooterId,
   type HeaderFooterSet,
   type ShownHeaderFooter,
@@ -50,6 +51,8 @@ export type PdfHeaderFooterView =
       readonly id: HeaderFooterId | null;
       readonly form: PdfHeaderFooterForm;
       readonly problem: string | null;
+      /** The day the set is written for, `yyyy-mm-dd`: what each date format shows. */
+      readonly date: string;
     };
 
 export type PdfHeaderFooters = {
@@ -68,14 +71,15 @@ export type PdfHeaderFooters = {
   readonly change: (form: PdfHeaderFooterForm) => void;
   /** Writes the dialog's set: added, or the set updated. */
   readonly write: () => void;
-  /** Opens the fields on a set chosen, or takes it out; `all` takes every set out. */
-  readonly choose: (id: HeaderFooterId | 'all') => void;
+  /** Opens the fields on a set chosen, or takes it out; null takes every set out. */
+  readonly choose: (id: HeaderFooterId | null) => void;
   readonly editAnyway: () => void;
   readonly close: () => void;
 };
 
 const CLOSED: PdfHeaderFooterView = { phase: 'closed' };
 const NO_SETS: ReadonlyMap<HeaderFooterId, HeaderFooterSet> = new Map();
+const NO_ENTRIES: ReadonlyMap<HeaderFooterId, HeaderFooterEntry> = new Map();
 // The set the dialog draws while it is open, under an id no set takes.
 const DRAFT = 'draft';
 
@@ -96,13 +100,23 @@ export function usePdfHeaderFooters({
     engine: Ready['engine'] | null;
     sets: ReadonlyMap<HeaderFooterId, HeaderFooterSet>;
   }>({ engine: null, sets: new Map() });
-  const [entries, setEntries] = useState(() =>
-    doc ? PdfLiveChanges.headerFooters(doc) : new Map(),
+  const [entries, setEntries] = useState<ReadonlyMap<HeaderFooterId, HeaderFooterEntry>>(() =>
+    doc ? PdfLiveChanges.headerFooters(doc) : NO_ENTRIES,
   );
   const [draft, setDraft] = useState<{ id: HeaderFooterId; set: HeaderFooterSet } | null>(null);
   const [drawn, setDrawn] = useState(0);
   const [held, setHeld] = useState<{ next: () => void; sentence: string } | null>(null);
   const [said, setSaid] = useState('');
+  // Leaving Editing closes the dialogs and drops what they drew.
+  const [wasEditing, setWasEditing] = useState(editing);
+  if (wasEditing !== editing) {
+    setWasEditing(editing);
+    if (!editing) {
+      setView(CLOSED);
+      setDraft(null);
+      setHeld(null);
+    }
+  }
   const told = useRef('');
 
   // The stored file's own sets, read once a file.
@@ -210,7 +224,7 @@ export function usePdfHeaderFooters({
     (id: HeaderFooterId | null) => {
       const set = id ? (sets.find((each) => each.id === id)?.set ?? null) : null;
       const form = PdfHeaderFooterForm.of(set, pdfDefaultFont(readUserPreferences()));
-      setView({ phase: 'editing', id, form, problem: null });
+      setView({ phase: 'editing', id, form, problem: null, date: HeaderFooter.today(new Date()) });
       if (set) setDraft({ id: id!, set });
     },
     [sets],
@@ -261,14 +275,14 @@ export function usePdfHeaderFooters({
   );
 
   const choose = useCallback(
-    (id: HeaderFooterId | 'all') => {
+    (id: HeaderFooterId | null) => {
       if (view.phase !== 'choosing') return;
-      if (view.op === 'update' && id !== 'all') {
+      if (view.op === 'update' && id !== null) {
         openFields(id);
         return;
       }
       setView(CLOSED);
-      remove(id === 'all' ? sets.map((each) => each.id) : [id]);
+      remove(id === null ? sets.map((each) => each.id) : [id]);
     },
     [view, sets, openFields, remove],
   );
@@ -322,11 +336,6 @@ export function usePdfHeaderFooters({
     held.next();
   }, [held, ready]);
 
-  // Leaving Editing, or the file, closes the dialog.
-  useEffect(() => {
-    if (!editing) close();
-  }, [editing, close]);
-
   const actions: OfficeActions = useMemo(() => {
     if (!ready || !editing) return {};
     const offered: OfficeActions = { [INSERT_HEADER_FOOTER_ADD]: { run: add } };
@@ -352,4 +361,16 @@ export function usePdfHeaderFooters({
     editAnyway,
     close,
   };
+}
+
+/** Each page's drawings with `every` more for each of `count` pages: what the sets drew again, on every page. */
+export function withEveryPage(
+  drawings: ReadonlyMap<number, number>,
+  count: number,
+  every: number,
+): ReadonlyMap<number, number> {
+  if (every === 0) return drawings;
+  const sum = new Map(drawings);
+  for (let index = 0; index < count; index += 1) sum.set(index, (sum.get(index) ?? 0) + every);
+  return sum;
 }

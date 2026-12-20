@@ -14,13 +14,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 40   |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 28   |
+| `specified`                                        | In, by the spec named                                                            | 39   |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 26   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 90   |
-| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 20   |
-| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 11   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 91   |
+| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 21   |
+| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 12   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
 - **C4, F5 and F14 are ruled** (Webber, 2026-11-21): the reference is this inventory, and Acrobat's far tools are left
@@ -258,12 +258,12 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Headers and footers
 
-| Topic                              | Rule                                                                                    | Mode    | Status             | Spec                                                    |
-| ---------------------------------- | --------------------------------------------------------------------------------------- | ------- | ------------------ | ------------------------------------------------------- |
-| Add headers and footers to PDFs    | Six boxes of text and tokens, by pages, with presets; several files at once is left out | Editing | specified, in part | [Document tools](document-tools.md#headers-and-footers) |
-| Remove headers and footers         | Remove headers and footers; several files at once is left out                           | Editing | specified, in part | [Document tools](document-tools.md#headers-and-footers) |
-| Add page numbers to PDFs           | Page numbers in a style and pattern                                                     | Editing | specified          | [Document tools](document-tools.md#headers-and-footers) |
-| Modify headers and footers in PDFs | Update headers and footers                                                              | Editing | specified          | [Document tools](document-tools.md#headers-and-footers) |
+| Topic                              | Rule                                                                                    | Mode    | Status                                                                                                                                                                                                                                                                         | Spec                                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| Add headers and footers to PDFs    | Six boxes of text and tokens, by pages, with presets; several files at once is left out | Editing | built so far: six boxes, the tokens, one look, margins and pages (`header-footer.test.ts`, `header-footers.test.ts`, `pdf-header-footer.test.ts`, `usePdfHeaderFooters.test.tsx`, `PdfHeaderFooterDialogs.test.tsx`, `pdf-document-header-footer.spec.ts`); the rest: Phase 15 | [Document tools](document-tools.md#headers-and-footers) |
+| Remove headers and footers         | Remove headers and footers; several files at once is left out                           | Editing | built, in part (`header-footer.test.ts`, `header-footers.test.ts`, `pdf-header-footer.test.ts`, `usePdfHeaderFooters.test.tsx`, `PdfHeaderFooterDialogs.test.tsx`, `pdf-document-header-footer.spec.ts`)                                                                       | [Document tools](document-tools.md#headers-and-footers) |
+| Add page numbers to PDFs           | Page numbers in a style and pattern                                                     | Editing | specified                                                                                                                                                                                                                                                                      | [Document tools](document-tools.md#headers-and-footers) |
+| Modify headers and footers in PDFs | Update headers and footers                                                              | Editing | built (`header-footer.test.ts`, `header-footers.test.ts`, `pdf-header-footer.test.ts`, `usePdfHeaderFooters.test.tsx`, `PdfHeaderFooterDialogs.test.tsx`, `pdf-document-header-footer.spec.ts`)                                                                                | [Document tools](document-tools.md#headers-and-footers) |
 
 ## Bates numbering
 

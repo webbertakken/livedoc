@@ -153,6 +153,7 @@ export const PdfPage = memo(function PdfPage({
   keyPlacing = null,
   editing = false,
   textEdits = null,
+  everyDrawn = 0,
   objectEdits = null,
   addedLinks = NO_ADDED_LINKS,
   removedLinks = NO_REMOVED_LINKS,
@@ -237,6 +238,8 @@ export const PdfPage = memo(function PdfPage({
   // `textEdits` holds, which draw into the page in every mode.
   editing?: boolean;
   textEdits?: PdfTextEdits | null;
+  // How many times every page was drawn again: the header and footer sets changed (document-tools.md "A set").
+  everyDrawn?: number;
   // The pictures and shapes placed and deleted, drawn in every mode; reached with the Object tool in Editing
   // (objects.md "Selecting").
   objectEdits?: PdfObjectEdits | null;
@@ -274,7 +277,8 @@ export const PdfPage = memo(function PdfPage({
   // Its picture, drawn again at once for its text typed in and its objects placed (editing-text.md "Typing").
   const { canvas, drawn, failed } = usePdfPagePicture({
     ...{ index, page, cssPerPoint, turns, wanted, held, drawer, engine, onFileMarks },
-    drawing: (textEdits?.drawings.get(index) ?? 0) + (objectEdits?.drawings.get(index) ?? 0),
+    drawing:
+      (textEdits?.drawings.get(index) ?? 0) + (objectEdits?.drawings.get(index) ?? 0) + everyDrawn,
   });
   const drawnBy = drawn?.by ?? null;
   // A page is drawn: what is fetched ahead may come now (lib/open-path/opened-content.ts).

@@ -4,7 +4,12 @@
 // view as the engine draws it with the dialog's set, small, drawn again each time the pages are, beside its text
 // equal, which says what the set draws on that page.
 import { useEffect, useRef } from 'react';
-import { HeaderFooter, type HeaderFooterSet, type PageInfo, type PdfEngine } from '@livedoc/pdf-documents';
+import {
+  HeaderFooter,
+  type HeaderFooterSet,
+  type PageInfo,
+  type PdfEngine,
+} from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { PdfHeaderFooterCopy } from '@/lib/pdf-document/pdf-header-footer';
 
@@ -49,7 +54,7 @@ export function PdfHeaderFooterPreview({
   }, [engine, page, shown, drawn]);
   if (!shown) return null;
   const at = { page: page + 1, pages: pages.length };
-  const words = set && HeaderFooter.standsOn(set, at) ? HeaderFooter.textEqual(set, at) : "";
+  const words = set && HeaderFooter.standsOn(set, at) ? HeaderFooter.textEqual(set, at) : '';
   return (
     <figure className="flex flex-col items-start gap-2" data-pdf-header-preview="">
       <canvas

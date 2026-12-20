@@ -90,7 +90,10 @@ export function PdfHeaderFooterFields({
             {row.boxes.map((box) => {
               const side = SIDE_OF[box.replace(/^(header|footer)/, '')]!;
               return (
-                <label key={box} className="flex flex-col gap-1 text-supporting text-(--office-muted)">
+                <label
+                  key={box}
+                  className="flex flex-col gap-1 text-supporting text-(--office-muted)"
+                >
                   <span aria-hidden="true">{side}</span>
                   <textarea
                     ref={(element) => {
