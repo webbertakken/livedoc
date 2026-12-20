@@ -476,6 +476,34 @@ describe('a built field’s General properties', () => {
     ).toHaveLength(1);
   });
 
+  it('sets a text field’s Format and a date field’s pattern on every box, as Format', () => {
+    const { select, props, entry } = setUp({
+      'n:a': box('Price'),
+      'n:b': box('Price', 'text', 600),
+      'n:c': box('When', 'date', 500),
+    });
+    select('n:a');
+    act(() => props().setFormat({ kind: 'percent', decimals: 1, separator: 0 }));
+    expect(entry('n:b')).toMatchObject({ format: { kind: 'percent', decimals: 1 } });
+    act(() => props().setFormat({ kind: 'percent', decimals: 1, separator: 0 }));
+    act(() => props().setFormat(null));
+    expect(entry('n:a')).not.toHaveProperty('format');
+    select('n:c');
+    act(() => props().setDatePattern('dd/mm/yyyy'));
+    expect(entry('n:c')).toMatchObject({ datePattern: 'dd/mm/yyyy' });
+    act(() => props().setDatePattern('yyyy-mm-dd'));
+    expect(entry('n:c')).not.toHaveProperty('datePattern');
+    expect(
+      vi
+        .mocked(debugLog)
+        .mock.calls.filter(([line]) => String(line).includes('tab=format property=format')),
+    ).toHaveLength(2);
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=format property=date-pattern page=1',
+    );
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Format');
+  });
+
   it('takes the look of the field a box joins', () => {
     const { select, props, entry } = setUp({
       'n:a': box('Text 1'),

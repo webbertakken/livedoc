@@ -37,7 +37,9 @@ export type FieldFormat =
       readonly percentFirst: boolean;
     }
   | { readonly kind: 'date' | 'time'; readonly format: string }
-  | { readonly kind: 'special'; readonly psf: number };
+  | { readonly kind: 'special'; readonly psf: number }
+  // An input mask, which Acrobat's dialog writes as the format too: the value shows as typed.
+  | { readonly kind: 'mask'; readonly mask: string };
 
 export type FieldCheck =
   | { readonly kind: 'number'; readonly sepStyle: number }
@@ -127,6 +129,8 @@ function formatOf(call: ScriptCall): FieldFormat | null {
     }
     case 'AFSpecial_Format':
       return isNumber(first) && specialMask(first) ? { kind: 'special', psf: first } : null;
+    case 'AFSpecial_KeystrokeEx':
+      return isText(first) && first !== '' ? { kind: 'mask', mask: first } : null;
     default:
       return null;
   }
@@ -227,6 +231,8 @@ export const FieldBehaviour = {
       case 'date':
       case 'time':
         return formatDate(value, format.format);
+      case 'mask':
+        return value;
       default:
         return formatSpecial(value, format.psf) ?? value;
     }

@@ -19,6 +19,8 @@ import {
   type BuiltFieldGeneral,
   type BuiltFieldLook,
   type BuiltButtonAction,
+  type BuiltFieldDatePattern,
+  type BuiltFieldFormat,
   type BuiltFieldChoice,
   type BuiltFieldOptionProperties,
   type BuiltFieldProperties,
@@ -31,8 +33,7 @@ import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { checkName, isShownTwice, type PdfNamedField } from './pdf-field-naming';
-import { choicesChanges, choicesRefusal } from './pdf-field-choices';
-import { onValueChanges } from './pdf-field-on-value';
+import { fieldTypeSettings } from './pdf-field-type-settings';
 import { fieldPropertyChanged, type PdfFieldProperty } from './pdf-field-property-log';
 import { FIELD_PROPERTIES } from './pdf-menus';
 
@@ -76,6 +77,9 @@ export type PdfFieldProperties = {
   readonly setProperties: (next: Partial<BuiltFieldProperties>) => void;
   // The document's pages in order, which a button goes to.
   readonly pages: readonly PageName[];
+  // A text field's Format, null for none, and a date field's pattern: the field's, on every box built with its name.
+  readonly setFormat: (format: BuiltFieldFormat | null) => void;
+  readonly setDatePattern: (pattern: BuiltFieldDatePattern) => void;
   // A button's action: reset the form, or go to a page.
   readonly setAction: (action: BuiltButtonAction) => void;
   // A dropdown's or a list's options and default written whole; why the last were refused, null where they were not.
@@ -286,42 +290,17 @@ export function usePdfFieldProperties({
         if (was[key] !== next[key]) changed(key);
     };
 
-    const setOnValue = (typed: string) => {
-      if (!selected || !field || !('option' in field)) return;
-      const check = onValueChanges(filled, selected, field, typed, built);
-      if (check.kind === 'refused') {
-        debugLog('[pdf] field-refused reason=on-value');
-        return setOnValueRefused({ id: selected, copy: check.copy });
-      }
-      setOnValueRefused(null);
-      if (check.kind === 'changes' && write(field.page, at, check.changes)) changed('option');
-    };
-
-    const setAction = (action: BuiltButtonAction) => {
-      if (!selected || !field || field.type !== 'button') return;
-      const same =
-        action === 'reset'
-          ? field.action === 'reset'
-          : field.action !== 'reset' && field.action.page === action.page;
-      if (same) return;
-      const change = PdfChange.changeBuiltField(selected, {
-        set: { action: action === 'reset' ? action : { ...action } },
-        unset: [],
-      })!;
-      if (write(field.page, at, [change])) changed('action');
-    };
-
-    const setChoices = (choices: readonly BuiltFieldChoice[], defaultOption: string) => {
-      if (!selected || !field || !('options' in field)) return;
-      const copy = choicesRefusal(choices);
-      setChoicesRefused(copy ? { id: selected, copy } : null);
-      if (copy) return debugLog('[pdf] field-refused reason=choices');
-      const changes = choicesChanges(selected, field, choices, defaultOption, built);
-      if (changes.length === 0 || !write(field.page, at, changes)) return;
-      changed('options');
-      if (BuiltFields.optionProperties(field).defaultOption !== defaultOption)
-        changed('defaultOption');
-    };
+    const { setOnValue, setFormat, setDatePattern, setAction, setChoices } = fieldTypeSettings({
+      selected,
+      field,
+      at,
+      built,
+      filled,
+      write,
+      changed,
+      refuseOnValue: setOnValueRefused,
+      refuseChoices: setChoicesRefused,
+    });
 
     const actions: OfficeActions = building
       ? {
@@ -371,6 +350,8 @@ export function usePdfFieldProperties({
       setProperties,
       setOnValue,
       pages: pages.map(({ name }) => name),
+      setFormat,
+      setDatePattern,
       setAction,
       setChoices,
       choicesRefused: choicesRefused && choicesRefused.id === selected ? choicesRefused.copy : null,

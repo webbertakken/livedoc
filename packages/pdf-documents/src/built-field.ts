@@ -18,6 +18,12 @@ import {
   type BuiltFieldOptionProperties,
   type HeldOptionProperties,
 } from './built-field-option-properties';
+import {
+  BUILT_FIELD_DATE_PATTERNS,
+  BuiltFieldFormats,
+  type BuiltFieldDatePattern,
+  type BuiltFieldFormat,
+} from './built-field-format';
 import { isRecord } from './header-footer';
 import {
   PDF_FIELD_NAME_MAX_CHARS,
@@ -110,6 +116,10 @@ type Base<T extends BuiltFieldType> = General &
     readonly page: PageName;
     readonly rect: ObjectBounds;
     readonly added: number;
+    // A text field's Format; absent for none.
+    readonly format?: BuiltFieldFormat;
+    // A date field's pattern; absent for a new one's.
+    readonly datePattern?: BuiltFieldDatePattern;
   };
 
 /** One member a type, so a field narrows by its type. */
@@ -190,8 +200,8 @@ const isName = (value: unknown): value is string =>
   isText(value, PDF_FIELD_NAME_MAX_CHARS) && value.split('.').every((part) => part !== '');
 
 const KEYS: Readonly<Record<BuiltFieldType, readonly string[]>> = {
-  text: [],
-  date: [],
+  text: ['format'],
+  date: ['datePattern'],
   picture: [],
   signature: [],
   'tick-box': ['option'],
@@ -376,10 +386,23 @@ export const BuiltFields = {
         const action = actionOf(value.action);
         return action ? { type: kind, ...base, action } : null;
       }
+      case 'text': {
+        if (value.format === undefined) return { type: kind, ...base };
+        const format = BuiltFieldFormats.parse(value.format);
+        return format ? { type: kind, ...base, format } : null;
+      }
+      case 'date': {
+        if (value.datePattern === undefined) return { type: kind, ...base };
+        const datePattern = BuiltFieldFormats.parseDatePattern(value.datePattern);
+        return datePattern ? { type: kind, ...base, datePattern } : null;
+      }
       default:
         return { type: kind, ...base };
     }
   },
+  /** A date field's pattern; a new one's where none is held. */
+  datePattern: (field: BuiltField): BuiltFieldDatePattern =>
+    field.datePattern ?? BUILT_FIELD_DATE_PATTERNS[0],
   /** A built field's General properties, each read whole. */
   general: (field: BuiltField): BuiltFieldGeneral => ({
     tooltip: field.tooltip ?? '',
@@ -481,5 +504,6 @@ export const BuiltFields = {
       ? { optionValues: [...field.optionValues] }
       : {}),
     ...('action' in field && field.action !== 'reset' ? { action: { ...field.action } } : {}),
+    ...(field.format ? { format: { ...field.format } } : {}),
   }),
 } as const;

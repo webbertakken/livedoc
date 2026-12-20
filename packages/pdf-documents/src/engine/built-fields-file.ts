@@ -18,6 +18,7 @@ import {
   type BuiltFieldId,
   type BuiltFieldVisibility,
 } from '../built-field';
+import { BuiltFieldFormats } from '../built-field-format';
 import type { BuiltFieldGlyph } from '../built-field-option-properties';
 import { makerStyleOf, ownAppearance, ownLookKeys } from './built-field-appearance';
 import { defaultAppearanceOf, fontResource } from './built-field-font';
@@ -33,9 +34,6 @@ import type { PageName } from '../page-name';
 export type BuiltFieldsWritten = { readonly count: number; readonly lost: number };
 
 type Pages = ReadonlyMap<PageName, PDFPage>;
-
-/** The standard date format and keystroke a date field is written with (fields.md "Formats and calculations"). */
-const DATE_FORMAT = 'yyyy-mm-dd';
 
 /** The field flag that makes a button a push button (ISO 32000-2, 12.7.5.2.1). */
 const PUSH_BUTTON = 1 << 16;
@@ -232,16 +230,23 @@ export function writeBuiltFields(
               ...makerTextOptionsOf(field),
             }),
           );
-        if (file === null && !madeHere.has(field.name))
+        if (file === null && !madeHere.has(field.name)) {
           writeOwnTextOptions(made.acroField(), field);
-        if (field.type === 'date' && file === null)
-          made.acroField().set(
-            'AA',
-            PdfDict.of({
-              F: javaScript(`AFDate_FormatEx("${DATE_FORMAT}");`),
-              K: javaScript(`AFDate_KeystrokeEx("${DATE_FORMAT}");`),
-            }),
-          );
+          // A date field's pattern, or a text field's Format, as its format and keystroke actions.
+          const scripts =
+            field.type === 'date'
+              ? BuiltFieldFormats.dateScripts(BuiltFields.datePattern(field))
+              : field.format
+                ? BuiltFieldFormats.scripts(field.format)
+                : null;
+          if (scripts)
+            made
+              .acroField()
+              .set(
+                'AA',
+                PdfDict.of({ F: javaScript(scripts.format), K: javaScript(scripts.keystroke) }),
+              );
+        }
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
         general(field.name, made, file);

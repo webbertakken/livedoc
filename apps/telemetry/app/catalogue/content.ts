@@ -2329,7 +2329,12 @@ export const PDF_FIELD_PROPERTIES_CHANGED = chart(
   'PDF Field Properties Changed',
   'A property of a field built on a PDF page changed in the Field panel, in Editing, by its tab.',
   {
-    types: ['FieldProperty.General', 'FieldProperty.Look', 'FieldProperty.Options'],
+    types: [
+      'FieldProperty.General',
+      'FieldProperty.Look',
+      'FieldProperty.Options',
+      'FieldProperty.Format',
+    ],
     rising: 'good',
   },
 );

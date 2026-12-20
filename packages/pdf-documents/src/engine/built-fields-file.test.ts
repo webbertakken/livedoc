@@ -691,6 +691,71 @@ describe('a button’s Options, in the file', () => {
   });
 });
 
+describe('a field built’s Format, in the file', () => {
+  it('writes a text field’s Format and a date field’s pattern as Acrobat’s calls, read back as understood', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({
+          type: 'text',
+          name: 'Price',
+          page,
+          format: {
+            kind: 'number',
+            decimals: 2,
+            separator: 2,
+            negatives: 2,
+            currency: '€',
+            currencyFirst: true,
+          },
+        }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({
+          type: 'text',
+          name: 'Code',
+          page,
+          rect: [72, 600, 272, 624],
+          format: { kind: 'mask', mask: 'AA-99' },
+        }),
+      ),
+      PdfChange.builtField(
+        'n:c',
+        field({
+          type: 'date',
+          name: 'When',
+          page,
+          rect: [72, 500, 172, 524],
+          datePattern: 'dd/mm/yyyy',
+        }),
+      ),
+      PdfChange.fill(FieldValue.parse({ field: 'Price', value: '1234.5', by: 'Ada', at: 1 })!),
+    );
+    const read = new Map((await fieldsOf(result.bytes)).map((one) => [one.name, one]));
+    for (const name of ['Price', 'Code', 'When'])
+      expect(read.get(name)!.behaviour.scripted).toBe(0);
+    expect(read.get('Price')!.behaviour.format).toEqual({
+      kind: 'number',
+      decimals: 2,
+      sepStyle: 2,
+      negStyle: 2,
+      currency: '€',
+      currencyFirst: true,
+    });
+    expect(read.get('Code')!.behaviour.check).toEqual({ kind: 'mask', mask: 'AA-99' });
+    expect(read.get('When')!.behaviour.format).toEqual({ kind: 'date', format: 'dd/mm/yyyy' });
+    expect(new TextDecoder('latin1').decode(result.bytes)).toContain(
+      '(AFDate_FormatEx\\("dd/mm/yyyy"\\);)',
+    );
+  });
+});
+
 describe('fields built, in the file shown', () => {
   it('shows each field built on its page, fillable, and takes it away once none is asked', async () => {
     const stored = await textPdf(1);

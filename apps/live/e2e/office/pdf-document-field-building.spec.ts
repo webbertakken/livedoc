@@ -316,3 +316,49 @@ test('a button built takes its Options', async ({ page, pageErrors }) => {
   expect(written).toMatch(/\/S \/GoTo/);
   expectNoPageErrors(pageErrors);
 });
+
+// A text field's Format (building-fields.md "Properties": Format): Number in dollars; in Reviewing a value that is no
+// number is refused as any field of a file's is; the download carries Acrobat's format and keystroke calls.
+test('a text field built takes its Format', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Format.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Text field: Text 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Format' }).click();
+  await panel.getByLabel('Category').selectOption('number');
+  await panel.getByLabel('Currency', { exact: true }).selectOption('$');
+  await expect(panel.getByLabel('Currency side')).toHaveValue('before');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-format.png'),
+    animations: 'disabled',
+  });
+
+  await chooseMode(page, 'Reviewing');
+  const control = page.getByRole('textbox', { name: 'Text 1', exact: true });
+  await control.click();
+  await control.fill('abc');
+  await control.press('Enter');
+  await expect(page.getByText('Enter a number.')).toBeVisible();
+  await control.fill('1234.5');
+  await control.press('Enter');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  // A string's brackets are escaped in the file.
+  expect(written).toMatch(/AFNumber_Format\\\(2, 0, 0, 0, "\$", true\\\)/);
+  expect(written).toMatch(/AFNumber_Keystroke\\\(2, 0, 0, 0, "\$", true\\\)/);
+  expectNoPageErrors(pageErrors);
+});

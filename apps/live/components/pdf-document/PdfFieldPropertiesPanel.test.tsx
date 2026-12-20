@@ -15,6 +15,7 @@ import {
 } from '@/lib/pdf-document/pdf-field-naming';
 import { NO_FIELD_COPY, type PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
 import { NO_TOOLTIP_COPY } from './PdfFieldGeneralFields';
+import { MASK_COPY } from './PdfFieldFormatFields';
 import { COMB_COPY, LIMIT_COPY } from './PdfFieldOptionsFields';
 import { PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
 
@@ -69,6 +70,8 @@ function panel(
     choicesRefused: null,
     pages: [PageName.ofObject(4), PageName.ofObject(9)],
     setAction: vi.fn(),
+    setFormat: vi.fn(),
+    setDatePattern: vi.fn(),
     openOn: vi.fn(),
     actions: {},
     ...more,
@@ -376,6 +379,51 @@ describe('PdfFieldPropertiesPanel', () => {
     cleanup();
     panel({ ...FIELD, type: 'signature' });
     expect(screen.queryByRole('tab', { name: 'Options' })).toBeNull();
+  });
+
+  it('offers a text field its Format by category, a number’s choices and an input mask', () => {
+    const props = panel({
+      ...FIELD,
+      type: 'text',
+      format: {
+        kind: 'number',
+        decimals: 2,
+        separator: 0,
+        negatives: 0,
+        currency: '€',
+        currencyFirst: true,
+      },
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Format' }));
+    expect(screen.getByLabelText<HTMLSelectElement>('Category').value).toBe('number');
+    fireEvent.change(screen.getByLabelText('Separator style'), { target: { value: '2' } });
+    expect(props.setFormat).toHaveBeenCalledWith(expect.objectContaining({ separator: 2 }));
+    fireEvent.change(screen.getByLabelText('Currency side'), { target: { value: 'after' } });
+    expect(props.setFormat).toHaveBeenCalledWith(expect.objectContaining({ currencyFirst: false }));
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'none' } });
+    expect(props.setFormat).toHaveBeenCalledWith(null);
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'time' } });
+    expect(props.setFormat).toHaveBeenCalledWith({ kind: 'time', pattern: 'HH:MM' });
+    cleanup();
+    const masked = panel({ ...FIELD, type: 'text', format: { kind: 'mask', mask: '99' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Format' }));
+    expect(screen.getByLabelText<HTMLSelectElement>('Special').value).toBe('mask');
+    expect(screen.getByText(MASK_COPY)).toBeTruthy();
+    const mask = screen.getByLabelText('Input mask');
+    fireEvent.change(mask, { target: { value: 'AA-99' } });
+    fireEvent.keyDown(mask, { key: 'Enter' });
+    expect(masked.setFormat).toHaveBeenCalledWith({ kind: 'mask', mask: 'AA-99' });
+  });
+
+  it('offers a date field its pattern, and a tick box no Format', () => {
+    const props = panel({ ...FIELD, type: 'date' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Format' }));
+    expect(screen.getByLabelText<HTMLSelectElement>('Date pattern').value).toBe('yyyy-mm-dd');
+    fireEvent.change(screen.getByLabelText('Date pattern'), { target: { value: 'dd/mm/yyyy' } });
+    expect(props.setDatePattern).toHaveBeenCalledWith('dd/mm/yyyy');
+    cleanup();
+    panel(FIELD);
+    expect(screen.queryByRole('tab', { name: 'Format' })).toBeNull();
   });
 
   it('dims a locked field’s look', () => {
