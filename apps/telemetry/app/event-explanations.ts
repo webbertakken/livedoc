@@ -1505,6 +1505,12 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone kept a PDF document rewritten as small as Tools > Reduce file size makes it, with Smallest.',
   'Pdf|Changed|Reduced.Advanced':
     'Someone kept a PDF document rewritten smaller with Tools > Reduce file size, on choices of their own (Advanced).',
+  'Pdf|Changed|Protection.Set':
+    'Someone protected a PDF document with passwords and permissions (Tools > Protect), replacing its stored file.',
+  'Pdf|Changed|Protection.Changed':
+    'Someone changed the passwords or permissions of a protected PDF document with Tools > Protect.',
+  'Pdf|Changed|Protection.Removed':
+    'Someone removed the protection of a PDF document with Tools > Protect, rewriting it without passwords.',
   'Pdf|Exported|Flattened':
     'Someone downloaded a PDF document as a flattened copy: its marks and fields written into the page content.',
   'Pdf|Undone|': 'Someone took back their last change to a PDF document.',

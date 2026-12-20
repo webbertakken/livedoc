@@ -7,14 +7,16 @@ import { tabKindOf, type Tab } from '@livedoc/document';
 import { pictureHeader } from '@livedoc/office-packages';
 import { PDF_THUMBNAIL_MAX_BYTES, PDF_THUMBNAIL_MAX_SIDE_PX } from '@livedoc/pdf-documents';
 import { base64OfBytes } from '@livedoc/text-documents';
-import { browserThumbnailKey, markThumbRendered, snapshotKeys } from '../db/documents';
+import { markThumbRendered } from '../db/documents';
+import {
+  BROWSER_THUMBNAIL_SENT_AT as SENT_AT,
+  BROWSER_THUMBNAIL_TAB as OF_TAB,
+  browserThumbnailKey,
+  snapshotKeys,
+} from '../db/snapshot-keys';
 import { getTabBody } from '../db/tabs';
 import { stripJpegMetadata } from '../image-strip';
 import type { DocumentEnv } from '../types';
-
-/** The object's own words for the save it was sent at and the tab it shows. */
-const SENT_AT = 'savedAt';
-const OF_TAB = 'tab';
 
 export type PdfThumbnailRefusal = 'thumbnail_invalid' | 'thumbnail_too_large';
 export type PdfThumbnailChecked =

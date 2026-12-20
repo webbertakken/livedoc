@@ -941,3 +941,44 @@ describe('baking', () => {
     expect(() => execFileSync('qpdf', ['--check', file], { stdio: 'pipe' })).not.toThrow();
   });
 });
+
+// redaction-and-protection.md "Writing it", "Changing and removing it"
+describe('protecting the open file', () => {
+  const SETTINGS = {
+    open: 'new',
+    permissions: null,
+    choices: { printing: 'allowed', changes: 'any', copying: true },
+    encrypts: 'everything',
+  } as const;
+
+  it('reads a plain file as unprotected, and protects its bake', async () => {
+    await engine.open(await textPdf(1));
+    expect(await engine.protection()).toEqual({ protected: false });
+    const written = await engine.protect(await textPdf(1), SETTINGS);
+    if (!written.ok) throw new Error(written.why);
+    expect(await engine.open(written.bytes)).toEqual({ ok: false, needsPassword: true });
+    opened(await engine.unlock('new'));
+    expect(await engine.protection()).toMatchObject({
+      protected: true,
+      open: true,
+      mayChange: true,
+    });
+  });
+
+  it('changes protection only with the password that may: the permissions password first', async () => {
+    const locked = await protectedPdf({
+      userPassword: 'open',
+      ownerPassword: 'owner',
+      permissions: { copy: false },
+    });
+    await engine.open(locked);
+    opened(await engine.unlock('open'));
+    expect(await engine.protection()).toMatchObject({ open: true, limits: true, mayChange: false });
+    expect(await engine.protect(locked, SETTINGS)).toEqual({ ok: false, why: 'owner' });
+    opened(await engine.unlock('owner'));
+    expect(await engine.protection()).toMatchObject({ open: true, mayChange: true });
+    const plain = await engine.protect(locked, { ...SETTINGS, open: null });
+    if (!plain.ok) throw new Error(plain.why);
+    expect(documentOf(await engine.open(plain.bytes)).encrypted).toBe(false);
+  });
+});

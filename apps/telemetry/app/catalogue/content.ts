@@ -2191,6 +2191,18 @@ export const PDF_REDUCED = chart(
   },
 );
 
+// redaction-and-protection.md "Protection": Tools > Protect, a PDF's passwords and permissions set, changed or removed.
+export const PDF_PROTECTION = chart(
+  'Pdf',
+  'Changed',
+  'PDFs Protected',
+  'PDF documents whose passwords and permissions were set, changed or removed with Tools > Protect.',
+  {
+    types: ['Protection.Set', 'Protection.Changed', 'Protection.Removed'],
+    rising: 'neutral',
+  },
+);
+
 // document-tools.md "Changing bookmarks": a PDF's bookmarks added, renamed, retargeted or deleted in Editing.
 export const PDF_BOOKMARKS_ADDED = chart(
   'Pdf',
@@ -2772,6 +2784,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
     PDF_REDUCED,
+    PDF_PROTECTION,
     PDF_PROPERTIES_CHANGED,
     PDF_INITIAL_VIEW_CHANGED,
     PDF_BOOKMARKS_ADDED,

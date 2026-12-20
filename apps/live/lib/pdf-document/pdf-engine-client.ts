@@ -62,6 +62,8 @@ import type {
   PdfLayer,
   PdfOpened,
   TextSelection,
+  PdfProtectionRead,
+  ProtectWritten,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { PdfDevice } from './pdf-device';
@@ -166,6 +168,8 @@ const STOPPED = {
   combinePdfs: { ok: false, file: null } satisfies PdfsCombined,
   flatten: null,
   reduceSize: null,
+  protection: null,
+  protect: { ok: false, why: 'unreadable' } satisfies ProtectWritten,
   compareTexts: null,
   compareWholeTexts: null,
   comparedObjects: null,
@@ -360,6 +364,9 @@ export function pdfEngineClient(
       }),
     reduceSize: (bytes, preset) =>
       ask<Reduced | null>({ method: 'reduceSize', args: [bytes, preset] }),
+    protection: () => ask<PdfProtectionRead | null>({ method: 'protection', args: [] }),
+    protect: (bytes, settings) =>
+      ask<ProtectWritten>({ method: 'protect', args: [bytes, settings] }),
     appendPdf: (first, more) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'appendPdf', args: [first, more] }),
     exportComments: (bytes, format, marks, pdfName) =>

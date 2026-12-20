@@ -30,6 +30,7 @@ import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement'
 import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { usePdfReduce } from '@/lib/pdf-document/usePdfReduce';
+import { usePdfProtect } from '@/lib/pdf-document/usePdfProtect';
 import { usePdfCompare } from '@/lib/pdf-document/usePdfCompare';
 import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
 import { usePdfInitialView } from '@/lib/pdf-document/usePdfInitialView';
@@ -165,6 +166,7 @@ import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
 import { PdfReduceDialog } from './PdfReduceDialog';
+import { PdfProtectDialogs } from './PdfProtectDialogs';
 import { PdfCompareDialog } from './PdfCompareDialog';
 import { PdfCompareView } from './PdfCompareView';
 import { PdfHeadingsDialog } from './PdfHeadingsDialog';
@@ -362,6 +364,11 @@ export function PdfDocumentSurface({
   );
   const flatten = usePdfFlatten({ deps: rewriteDeps, onProblem: setProblem });
   const reduce = usePdfReduce({ deps: rewriteDeps, onProblem: setProblem });
+  const protect = usePdfProtect({
+    deps: rewriteDeps,
+    isProtected: ready?.protected ?? false,
+    onProblem: setProblem,
+  });
 
   usePdfThumbnail(ready, marks, scope, home, level);
 
@@ -969,6 +976,7 @@ export function PdfDocumentSurface({
     documentTools: {
       ...documentProperties.actions,
       ...reduce.actions,
+      ...protect.actions,
       ...compare.actions,
       ...bookmarks.actions,
       ...headings.actions,
@@ -1341,6 +1349,9 @@ export function PdfDocumentSurface({
         warning={home === 'room' ? FLATTEN_WARNING : FLATTEN_WARNING_HERE}
       />
       <PdfReduceDialog reducing={reduce.reducing} readSize={documentProperties.readSize} />
+      {ready ? (
+        <PdfProtectDialogs protecting={protect.protecting} liftLimits={ready.liftLimits} />
+      ) : null}
       <PdfCompareDialog comparing={compare.comparing} />
       <PdfCompareView comparing={compare.comparing} />
       <PdfSignedVersionView shown={signedVersion.shown} onBack={signedVersion.close}>

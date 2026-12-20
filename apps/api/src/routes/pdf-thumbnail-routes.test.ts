@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import { PDF_THUMBNAIL_MAX_BYTES } from '@livedoc/pdf-documents';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
-import { browserThumbnailKey, shareCardKey, thumbnailKey } from '../db/documents';
+import { browserThumbnailKey, shareCardKey, thumbnailKey } from '../db/snapshot-keys';
 import { createShareLink } from '../db/share';
 import { pdfThumbnailSvg } from '../pdf-documents/pdf-browser-thumbnail';
 import { TEST_JPEG_CAMERA, testJpeg } from '../pdf-documents/test-jpeg';

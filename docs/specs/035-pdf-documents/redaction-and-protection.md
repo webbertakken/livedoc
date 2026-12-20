@@ -1,6 +1,7 @@
 # Redaction and protection
 
-**Status: specified.** Nothing is built.
+**Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
+but encrypting embedded files only. Redaction and removing hidden information are not built.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -101,7 +102,7 @@ counts, and removes what is ticked:
 Fork F9 `(default)`. A PDF's protection is its **open password** and its **permissions password**
 ([Opening](opening.md#passwords) says how a protected file is read).
 
-- **Tools > Protect > Set passwords and permissions**:
+- **Tools > Protect > Set passwords and permissions** opens the dialog "Passwords and permissions" `(default)`:
 
 | Setting                       | Choices                                                                                            |
 | ----------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -112,21 +113,81 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 | **Copying text and pictures** | Allowed; not allowed (text for screen readers stays allowed, always)                               |
 | **What is encrypted**         | Everything; everything but the metadata (so search engines read the title); embedded files only    |
 
-- **Encryption is AES-256** always (the standard's revision 6), raising the file's version to what it needs and
-  saying so; older, weaker ciphers are read and never written.
-- **A strength meter** and a second entry guard the password; LiveDoc says plainly: "If you forget this password, the
-  PDF can't be opened. LiveDoc can't recover it."
-- **Passwords are the person's.** They are typed into the engine's worker, used to encrypt there, and never stored,
-  logged or sent to LiveDoc's servers; the protected bytes are what is stored.
-- **The permissions are a request**, and the dialog says so: "Other programs may ignore these limits. To keep people
-  from reading a PDF, use an open password."
-- **Applying protection** replaces the stored file ([Saving](saving.md#when-the-stored-file-is-replaced)): everyone
-  on the document is asked for the open password from then on; LiveDoc's servers no longer draw or search the file
-  ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)); earlier, unprotected stored files
-  are purged `(default)`, said first.
-- **Remove protection** (given the permissions password, or the open password where there is no other) rewrites the
-  file unprotected and replaces the stored file.
-- **Change** opens the dialog with the current settings.
+### The dialog
+
+- Two ticks, **Ask for a password to open** and **Limit printing, changes and copying** `(default)`. Each, ticked,
+  shows its password field and a **Confirm** field below it; the second also shows Printing, Changes and Copying.
+- **What is encrypted** shows once either tick is on; it starts at Everything.
+- On a file with no protection both ticks start off and the permissions start at Allowed, Any and Allowed.
+- On a protected file the dialog is **Change** `(default)`: the first tick starts on where the file asks a
+  password to open it, the second where it limits anything, the permissions as the file asks them, and What is
+  encrypted as the file does. Every password field starts empty: a tick left on asks its password again, since
+  LiveDoc keeps no password to write back.
+- **Protect** (the primary; **Save** on a protected file) is dimmed until a tick is on and every password it shows is
+  typed and confirmed `(default)`.
+- Without a permissions password the open password guards the permissions, as the standard has it: nothing is
+  limited, and the open password changes and removes the protection.
+- Each permission maps to the standard's bits `(default)`, accessibility (bit 10) always set:
+
+| Choice                                    | Bits set       |
+| ----------------------------------------- | -------------- |
+| Printing: Allowed                         | 3 and 12       |
+| Printing: low resolution only             | 3              |
+| Changes: Any                              | 4, 6, 9 and 11 |
+| Changes: marks, filling and signing       | 6 and 9        |
+| Changes: filling and signing              | 9              |
+| Changes: inserting, deleting and rotating | 11             |
+| Copying: Allowed                          | 5              |
+
+- The file's own permissions read back to the dialog's choices by the same table; a set of bits it does not name
+  shows the nearest choice that allows no more `(default)`.
+
+### Passwords
+
+- **A strength meter** and a second entry guard each password. The meter is reckoned in the browser from the
+  password's length and the kinds of characters it uses (lower case, upper case, digits, others), as bits: under 40
+  is **Weak**, under 60 **Fair**, under 80 **Good**, else **Strong** `(default)`. It says its word beside its bar; a
+  weak password is allowed, as Acrobat allows one.
+- LiveDoc says plainly, under the open password: "If you forget this password, the PDF can't be opened. LiveDoc can't
+  recover it."
+- A password longer than `PDF_PASSWORD_MAX_BYTES` in UTF-8 is refused under its field.
+- **Passwords are the person's.** They are typed into the dialog, handed to the engine's worker, used to encrypt
+  there, and never stored, logged or sent to LiveDoc's servers; the protected bytes are what is stored.
+- **The permissions are a request**, and the dialog says so under the second tick: "Other programs may ignore these
+  limits. To keep people from reading a PDF, use an open password."
+
+### Writing it
+
+- **Encryption is AES-256** always (the standard's revision 6); older, weaker ciphers are read and never written.
+- AES-256 asks PDF 1.7 with Adobe's extension level 8, or PDF 2.0: a file below 1.7 is raised to 1.7 with that
+  extension, as Acrobat writes it `(default)`. The dialog says so: "Encrypted with AES-256. Acrobat X and later,
+  and every current browser, open it."
+- **Everything but the metadata** leaves the XMP metadata stream readable (`EncryptMetadata` false).
+- **Embedded files only** is not built: the writer cannot yet encrypt attached files alone. The dialog offers the
+  other two until it is (asked of Webber).
+- **Applying protection** bakes the document, rewrites the bake whole, protected, and replaces the stored file
+  ([Saving](saving.md#when-the-stored-file-is-replaced)), reason `protected`; on a signed file Editing's question
+  comes first ([Signing](signing.md#changes-after-a-signature)), since the rewrite ends its signatures.
+- Everyone on the document is asked for the open password from then on. **The person who set it is not**: their
+  browser hands it to the engine that opens the new file, once, and keeps it nowhere else `(default)`.
+- LiveDoc's servers never draw or search a protected file
+  ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)); a thumbnail a browser sent for
+  the earlier file is dropped when the stored file becomes protected, so a list shows the lock `(default)`.
+- **Earlier, unprotected stored files are purged** `(default)`: the room purges every previous version of the tab
+  with the replacement ([What applying removes](#what-applying-removes)), and the dialog says so first: "Earlier
+  versions of this PDF, which anyone on it could read, are deleted."
+
+### Changing and removing it
+
+- Changing or removing protection asks the permissions password where this person opened the file without it: the
+  dialog "Permissions password" of [Opening](opening.md#passwords) opens first, and the tool's own once it is given.
+  This person may change and remove it with owner access (the permissions password given), or with the open
+  password where the file limits nothing `(default)`: a file that asks nothing has no permissions to guard.
+- **Change** rewrites the file with the settings now chosen and replaces the stored file, reason `protected`.
+- **Remove protection** (Tools > Protect; dimmed with "This PDF isn't protected." on a file that is not) asks
+  "Remove this PDF's protection? Anyone with it can open, print, change and copy it.", **Remove** and **Cancel**
+  (the default), then rewrites the file unprotected and replaces the stored file, reason `unprotected`
+  `(default)`. Its earlier files are kept, as any replacement's are.
 - Certificates as recipients (encrypting to people's certificates), security policies and rights servers are left
   out; a file encrypted that way is refused by name ([Opening](opening.md#refusals); F14, ruled).
 - Sharing in LiveDoc is not protection: who may open a document here is its share roles
@@ -163,16 +224,19 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
   pattern, a code or any removed text.
 - Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`, `[pdf] redaction-verified
 text-left=<0|n>` (a non-zero count fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`,
-  `[pdf] purged files=<n> versions=<n>`, `[pdf] protection set open=<bool> permissions=<bool>`. No log carries
-  what was removed.
+  `[pdf] purged files=<n> versions=<n>`, `[pdf] protection set open=<bool> permissions=<bool>`,
+  `[pdf] protection removed`, `[pdf] protection-failed why=<name>`, `[pdf] protection-refused name=<name>`,
+  `[pdf] password-handed` (the setter's engine opened the new file with the password handed), `[pdf] purge-failed`. No log carries what was removed, nor a password.
 
 ## Errors
 
-| When                                              | A person sees                                                                       |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Verification finds removed text still in the file | "The redactions couldn't be applied safely. Nothing was changed." Nothing is stored |
-| Someone has unconfirmed changes                   | "Wait until everyone's changes are saved, then apply."                              |
-| The two passwords are the same                    | "Use a different password for permissions."                                         |
-| The passwords do not match                        | "The passwords don't match."                                                        |
-| The permissions password is wrong                 | "That password doesn't change this PDF's protection."                               |
-| A branch holds the earlier file                   | "2 branches still hold the content you are removing." **Delete them and apply**     |
+| When                                               | A person sees                                                                       |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Verification finds removed text still in the file  | "The redactions couldn't be applied safely. Nothing was changed." Nothing is stored |
+| Someone has unconfirmed changes                    | "Wait until everyone's changes are saved, then apply."                              |
+| The two passwords are the same                     | "Use a different password for permissions."                                         |
+| The passwords do not match                         | "The passwords don't match."                                                        |
+| The permissions password is wrong                  | "That password doesn't change this PDF's protection."                               |
+| A password is longer than `PDF_PASSWORD_MAX_BYTES` | "This password is too long."                                                        |
+| The document changed while it was being protected  | "This PDF changed while it was being protected. Try again."                         |
+| A branch holds the earlier file                    | "2 branches still hold the content you are removing." **Delete them and apply**     |

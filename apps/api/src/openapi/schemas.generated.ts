@@ -12809,6 +12809,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "budget",
       "flattened",
       "reduced",
+      "protected",
+      "unprotected",
       "signed",
       "sync"
     ],

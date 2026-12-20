@@ -29,6 +29,8 @@ import {
   FLATTEN_FIELDS,
   FLATTEN_MARKS,
   REDUCE_FILE_SIZE,
+  PROTECT_REMOVE_PROTECTION,
+  PROTECT_SET_PASSWORDS,
   COMPARE,
   DOWNLOAD_SUMMARY_PDF,
   DOWNLOAD_SUMMARY_TEXT,
@@ -248,6 +250,9 @@ describe("a PDF document's menus and toolbar", () => {
     FLATTEN_BOTH,
     // usePdfReduce.ts: Tools > Reduce file size (document-tools.md "Reducing file size").
     REDUCE_FILE_SIZE,
+    // usePdfProtect.ts: Tools > Protect (redaction-and-protection.md "Protection").
+    PROTECT_SET_PASSWORDS,
+    PROTECT_REMOVE_PROTECTION,
     // usePdfCompare.ts: Tools > Compare (document-tools.md "Comparing").
     COMPARE,
     // usePdfCommentsSummary.ts: File > Download > Comments summary (comments.md "Summary").

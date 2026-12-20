@@ -19,7 +19,8 @@ import type {
   LiveTabReplacement,
   LiveTabReplacementAsked,
 } from '../live-tabs/live-tab-kind';
-import { previousStoredFileStatement } from './pdf-previous';
+import { previousStoredFiles, previousStoredFileStatement } from './pdf-previous';
+import { purgeEarlierFiles, purgePreviousStatement } from './pdf-purge';
 import { checkParticipantSignature } from './pdf-signature-check';
 
 /** A replacement as a client asks it. */
@@ -39,6 +40,9 @@ const REASON_LEVEL: Record<PdfStoredReason, AccessLevel> = {
   budget: 'edit',
   flattened: 'edit',
   reduced: 'edit',
+  // redaction-and-protection.md "Share roles": setting, changing and removing protection are an Editor's.
+  protected: 'edit',
+  unprotected: 'edit',
   // F7, ruled: a Participant signs with a certificate, by an addition (signing.md "Share roles").
   signed: 'participate',
   // A repository file folded back (files-print-and-sync.md "Repository sync"): an Editor's alone, judged here before
@@ -93,16 +97,26 @@ async function judge(asking: LiveTabReplacementAsked): Promise<LiveTabReplacemen
   // The live changes stand on the new file from here, holding only the comment threads.
   const state = PdfStoredReplacement.stateOn(before, asked);
   const { blob, size, pages, reason, from } = asked;
+  // redaction-and-protection.md "Writing it": a protected file leaves no earlier file anyone on it could read.
+  const earlier =
+    reason === 'protected'
+      ? [...new Set([file.blob, ...(await previousStoredFiles(env, tabId)).map((p) => p.blob)])]
+      : null;
   return {
     tab: { ...tab, blob, size },
     state: PdfLiveChanges.encode(state),
-    statements: [previousStoredFileStatement(env, tabId, file, { at: now, reason })],
+    statements: earlier
+      ? [purgePreviousStatement(env, tabId)]
+      : [previousStoredFileStatement(env, tabId, file, { at: now, reason })],
     told: [
       // Every editor's own copy of the tab's row follows, by the path a rename takes.
       { kind: 'tab-meta', tabId, patch: { blob, size } },
       { kind: 'pdf-stored', tabId, from, blob, size, pages, reason },
     ],
     log: `stored-file-replaced reason=${reason} from=${from.slice(0, 8)} to=${blob.slice(0, 8)}`,
+    ...(earlier
+      ? { after: () => purgeEarlierFiles(env, { documentId, tabId }, earlier, now) }
+      : {}),
   };
 }
 

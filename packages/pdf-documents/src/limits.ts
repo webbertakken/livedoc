@@ -665,3 +665,5 @@ export const PDF_COMPARE_MARGIN_PT = 54;
 export const PDF_COMPARE_REPORT_DPI = 150;
 /** (default) Sheets of tinted pages in one report (document-tools.md "The report"): about 50 MB at most. 50 to 500. */
 export const PDF_COMPARE_REPORT_MAX_SHEETS = 200;
+/** A revision 6 password's most bytes in UTF-8, the standard's own limit (redaction-and-protection.md "Limits"). */
+export const PDF_PASSWORD_MAX_BYTES = 127;

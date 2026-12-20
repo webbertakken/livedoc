@@ -14,12 +14,12 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 30   |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 18   |
+| `specified`                                        | In, by the spec named                                                            | 24   |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 17   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 101  |
-| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 29   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 106  |
+| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 31   |
 | `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 11   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
@@ -503,16 +503,16 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Protect with passwords
 
-| Topic                                        | Rule                                                                            | Mode    | Status             | Spec                                                               |
-| -------------------------------------------- | ------------------------------------------------------------------------------- | ------- | ------------------ | ------------------------------------------------------------------ |
-| Password security overview                   | An open password and a permissions password                                     | Editing | specified          | [Redaction and protection](redaction-and-protection.md#protection) |
-| Add passwords to PDFs                        | Set an open password                                                            | Editing | specified          | [Redaction and protection](redaction-and-protection.md#protection) |
-| Remove passwords from PDFs                   | Remove protection, given its password                                           | Editing | specified          | [Redaction and protection](redaction-and-protection.md#protection) |
-| Encrypt PDFs with passwords                  | AES-256 always; what is encrypted is chosen                                     | Editing | specified          | [Redaction and protection](redaction-and-protection.md#protection) |
-| Restrict PDF editing                         | Permissions for changes                                                         | Editing | specified          | [Redaction and protection](redaction-and-protection.md#protection) |
-| Restrict printing, editing, and copying PDFs | Permissions for printing, changes and copying                                   | Editing | specified          | [Redaction and protection](redaction-and-protection.md#protection) |
-| Regain access to locked PDFs                 | A permissions password lifts the limits; LiveDoc cannot recover a lost password | Viewing | specified, in part | [Opening](opening.md#passwords)                                    |
-| PDF security options                         | One cipher, AES-256; older ciphers are read and never written                   | Editing | specified, in part | [Redaction and protection](redaction-and-protection.md#protection) |
+| Topic                                        | Rule                                                                                            | Mode    | Status                                                                                         | Spec                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Password security overview                   | An open password and a permissions password                                                     | Editing | built (`protection.test.ts`, `protect-file.test.ts`, `pdf-document-protection.spec.ts`)        | [Redaction and protection](redaction-and-protection.md#protection) |
+| Add passwords to PDFs                        | Set an open password                                                                            | Editing | built (`protect-file.test.ts`, `PdfProtectDialog.test.tsx`, `pdf-document-protection.spec.ts`) | [Redaction and protection](redaction-and-protection.md#protection) |
+| Remove passwords from PDFs                   | Remove protection, given its password                                                           | Editing | built (`protect-file.test.ts`, `usePdfProtect.test.tsx`, `pdf-document-protection.spec.ts`)    | [Redaction and protection](redaction-and-protection.md#protection) |
+| Encrypt PDFs with passwords                  | AES-256 always; everything, or all but the metadata; embedded files alone are not built (asked) | Editing | built, in part (`protect-file.test.ts`, `PdfProtectDialog.test.tsx`)                           | [Redaction and protection](redaction-and-protection.md#protection) |
+| Restrict PDF editing                         | Permissions for changes                                                                         | Editing | built (`protection.test.ts`, `protect-file.test.ts`)                                           | [Redaction and protection](redaction-and-protection.md#protection) |
+| Restrict printing, editing, and copying PDFs | Permissions for printing, changes and copying                                                   | Editing | built (`protection.test.ts`, `protect-file.test.ts`, `pdf-document-protection.spec.ts`)        | [Redaction and protection](redaction-and-protection.md#protection) |
+| Regain access to locked PDFs                 | A permissions password lifts the limits; LiveDoc cannot recover a lost password                 | Viewing | specified, in part                                                                             | [Opening](opening.md#passwords)                                    |
+| PDF security options                         | One cipher, AES-256; older ciphers are read and never written                                   | Editing | built, in part (`protect-file.test.ts`, `engine.test.ts`)                                      | [Redaction and protection](redaction-and-protection.md#protection) |
 
 ## Encrypt with certificates
 

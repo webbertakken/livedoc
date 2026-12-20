@@ -279,6 +279,7 @@ shortcuts go quiet behind it as behind any LiveDoc dialog.
   text first ([Escape](escape.md)).
 - Focus starts on the first field (or the primary button); it is trapped inside and returns to the control that
   opened it. The dialog is named by its title.
+- A dialog whose primary cannot be undone (Remove protection) starts focus on **Cancel**, its default (`cancelFirst`).
 - Below 640 px (the app's phone breakpoint, as every LiveDoc dialog) a dialog is a full-screen sheet: a top bar holds
   the ×, the title and the primary button, and there is no bottom row.
 - **Details** (`OfficeDetailsDialog`) is one for every kind: File > Details's rows, a label and its value each, read

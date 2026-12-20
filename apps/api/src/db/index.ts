@@ -8,6 +8,7 @@
 // a new module here) rather than growing one file.
 
 export * from './documents';
+export * from './snapshot-keys';
 export * from './notebook-origin';
 export * from './team-recent';
 export * from './tab-save-document';

@@ -33,6 +33,7 @@ export function OfficeDialog({
   primary,
   secondary,
   helpArticle,
+  cancelFirst = false,
   children,
 }: {
   open: boolean;
@@ -46,6 +47,8 @@ export function OfficeDialog({
   secondary?: { label: string; onPress: () => void; disabled?: boolean };
   // The help centre's article on this dialog, its `?` left of Close (docs/specs/018-help/contextual-help-links.md).
   helpArticle?: HelpArticleKey;
+  // A primary that cannot be undone: focus starts on Cancel, the default, rather than on the body or the primary.
+  cancelFirst?: boolean;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -55,11 +58,12 @@ export function OfficeDialog({
   // the trap keeps it on the panel, so no on-screen keyboard rises for a field nobody tapped.
   useEffect(() => {
     if (!open || window.matchMedia?.('(pointer: coarse)').matches) return;
-    const start =
-      body.current?.querySelector<HTMLElement>(START) ??
-      form.current?.querySelector<HTMLElement>('button[type="submit"]:not([disabled])');
+    const start = cancelFirst
+      ? form.current?.querySelector<HTMLElement>('[data-office-cancel]')
+      : (body.current?.querySelector<HTMLElement>(START) ??
+        form.current?.querySelector<HTMLElement>('button[type="submit"]:not([disabled])'));
     start?.focus({ preventScroll: true });
-  }, [open]);
+  }, [open, cancelFirst]);
   return (
     <Dialog
       open={open}
@@ -110,6 +114,7 @@ export function OfficeDialog({
             <button
               type="button"
               onClick={onClose}
+              data-office-cancel=""
               className={`${PILL} text-(--office-primary) hover:bg-(--office-hover) max-sm:hidden`}
             >
               <span className="text-optical-centre">Cancel</span>

@@ -24,6 +24,7 @@ import { track } from '@/lib/telemetry';
 import type { PdfEngineClient, PdfEngineStop } from './pdf-engine-client';
 import type { PdfDocumentRefusal } from './pdf-document-bus';
 import { unboundPdfLiveChanges, type BindPdfLiveChanges } from './pdf-live-binding';
+import { PdfPasswordHandoff } from './pdf-password-handoff';
 import { usePdfDocument, type PdfDocumentDeps } from './usePdfDocument';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -322,6 +323,24 @@ describe('usePdfDocument', () => {
         storedFile: KEY,
       });
       expect(opens()).toEqual([['Pdf', 'Opened', 'Refused.Damaged']]);
+    });
+
+    // redaction-and-protection.md "Writing it": the person who set the open password is not asked it again.
+    it('opens with a password handed for the file, never asking, and takes it once', async () => {
+      PdfPasswordHandoff.give(KEY, 'set just now');
+      const o = opening({ opens: ASKS, unlocks: [OPENS] });
+      await waitFor(() => expect(phase(o)).toBe('ready'));
+      expect(vi.mocked(o.engine.unlock).mock.calls).toEqual([['set just now']]);
+      expect(logged()).toContain('[pdf] password-handed tab=t1');
+      expect(logged()).not.toContain('[pdf] password-asked tab=t1');
+      expect(PdfPasswordHandoff.take(KEY)).toBeNull();
+    });
+
+    it('asks as ever where the password handed does not open the file', async () => {
+      PdfPasswordHandoff.give(KEY, 'not it');
+      const o = opening({ opens: ASKS, unlocks: [WRONG] });
+      await waitFor(() => expect(phase(o)).toBe('locked'));
+      expect(lockedOf(o).tries).toBe(0);
     });
 
     it('shows nothing more once the surface has gone while a password was checked', async () => {
