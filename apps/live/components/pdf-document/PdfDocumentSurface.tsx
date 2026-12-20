@@ -844,6 +844,7 @@ export function PdfDocumentSurface({
     on: buildingFields,
     setOn: setBuildingFields,
     fileFields: fields.listing.read.fields,
+    pageInView: viewer.page,
   });
   // building-fields.md "Arranging fields": Copy and paste of the fields built selected, in Editing.
   const fieldClipboard = usePdfFieldClipboard({

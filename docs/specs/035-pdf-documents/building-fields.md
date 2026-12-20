@@ -305,6 +305,16 @@ A selected field's properties show in the side panel, in tabs:
 - **Calculation order**: Fields panel > More > Calculation order lists calculated fields; drag to reorder. A formula
   that reads a field calculated later in the order is flagged.
 - Both are the file's own entries, read and written.
+- **Order by** `(default)`: while building, Format > Tab order ▸ **Order by rows**, **Order by columns** or **Order
+  by structure** sets the tab order of the page the selection is on, else of the page in view, one step of undo.
+- The item checked is the order the page was set to here; a page set to none is ordered as the file says
+  ([Fields](fields.md#filling): Tab order), and no item is checked.
+- The order set is the page's entry `tabs`, a live change every reader reads at once: the Fields panel, ⇥ and the
+  numbers follow it. A bake writes it as the page's `Tabs`, `R`, `C` or `S`. Order by structure reads as the page
+  declares its fields, as a page whose `Tabs` says `S` reads.
+- **Show tab order** `(default)`: Format > Tab order ▸ Show tab order, and ⇧N, show each place's number in its page's
+  tab order at its box's top right while building, from 1 on each page; again hides them. They are the eye's: the
+  Fields panel says the order to a screen reader.
 
 ## Together and in the file
 
@@ -408,7 +418,7 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 ## Telemetry and observability
 
 - `Pdf · Added · Field.<Type>`, `Pdf · Changed · FieldProperty.<General|Look|Options|Format|Validate|Calculate>`,
-  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · <Fields|FieldGrid|FieldsAcrossPages>`, `Pdf · Copied · Fields`, `Pdf · Added · FieldsPasted`,
+  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · <Fields|FieldGrid|FieldsAcrossPages>`, `Pdf · Copied · Fields`, `Pdf · Reordered · TabOrder` for an order set, `Pdf · Added · FieldsPasted`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
 - Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
@@ -423,7 +433,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `[pdf] built-fields-spread pages=<n> count=<n> joined=<yes|no> page=<n>` for copies across pages,
   `[pdf] built-fields-clipped count=<n> cut=<yes|no>` for fields copied or cut, and
   `[pdf] built-fields-pasted page=<n> count=<n>` or `[pdf] built-fields-paste-refused reason=<mode|failed>` for a
-  paste. The properties by tab:
+  paste, `[pdf] tab-order-set by=<rows|columns|structure> page=<n>` and `[pdf] tab-order-shown state=<on|off>`. The
+  properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
   - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,

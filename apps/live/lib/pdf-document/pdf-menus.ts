@@ -132,6 +132,8 @@ export const FIELD_PROPERTIES = 'field-properties';
 export const CREATE_FIELD_COPIES = 'create-field-copies';
 /** Format > Duplicate across pages…: copies of the built fields selected on other pages (building-fields.md). */
 export const DUPLICATE_FIELDS_ACROSS = 'duplicate-fields-across';
+/** Format > Tab order ▸ Show tab order: each field's number in its page's order, while building (building-fields.md). */
+export const SHOW_TAB_ORDER = 'show-tab-order';
 export const PRINT = 'print';
 /** Edit > Copy and Select all: the text selected on the pages (reading-surface.md "The pages"). */
 export const COPY = 'copy';
@@ -743,6 +745,20 @@ export const PDF_MENUS: OfficeCatalogue = [
       ...BUILT,
       keywords: ['field on every page', 'copy fields to pages', 'repeat field'],
     }),
+    submenu('tab-order', 'Tab order', [
+      ...['Order by rows', 'Order by columns', 'Order by structure'].map((name) =>
+        item(`tab-order-${slug(name)}`, name, 'edit', {
+          ...ONE_OF,
+          ...BUILT,
+          keywords: ['tabbing', 'field order'],
+        }),
+      ),
+      item(SHOW_TAB_ORDER, 'Show tab order', 'edit', {
+        ...CHECK,
+        ...BUILT,
+        keywords: ['field numbers'],
+      }),
+    ]),
     SEPARATOR,
     // The selection's or the caret's box's (editing-text.md "Formatting"); the keys a text document's.
     submenu('text', 'Text', [

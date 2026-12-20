@@ -308,7 +308,13 @@ export {
   type FieldDataRead,
   type FieldDataRefusal,
 } from './field-data';
-export { FieldTabOrder, type PdfTabOrder } from './field-tab-order';
+export {
+  FieldTabOrder,
+  PageTabOrders,
+  PDF_TAB_ORDERS_SET,
+  type PdfTabOrder,
+  type PdfTabOrderSet,
+} from './field-tab-order';
 export * from './field-scripts';
 export {
   PdfChange,

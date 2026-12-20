@@ -17,6 +17,7 @@ import {
 import { keyedBox, type ViewBox } from '@/lib/pdf-document/pdf-link-place';
 import { shifted, usePdfBoxDrag, type PdfBoxPlaced } from '@/lib/pdf-document/usePdfBoxDrag';
 import { PdfBoxHandles, percentOfBox } from './PdfBoxHandles';
+import { PdfTabNumber } from './PdfTabNumber';
 
 export function PdfBuiltFieldBox({
   id,
@@ -39,6 +40,7 @@ export function PdfBuiltFieldBox({
   onShift,
   snapTo = null,
   onGuides,
+  tabNumber = null,
 }: {
   id: BuiltFieldId;
   // The field's name, shown above its box.
@@ -70,6 +72,8 @@ export function PdfBuiltFieldBox({
   // The boxes a move snaps to, and the guides it meets as it goes (building-fields.md "Arranging fields": Guides).
   snapTo?: readonly GuideBox[] | null;
   onGuides?: (guides: readonly AlignmentGuide[]) => void;
+  // Its number in its page's tab order, shown while Show tab order is on; null while it is off.
+  tabNumber?: number | null;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const movable = !locked;
@@ -160,6 +164,7 @@ export function PdfBuiltFieldBox({
         >
           {name}
         </span>
+        <PdfTabNumber number={tabNumber} />
       </button>
       {selected && movable && !group ? (
         <PdfBoxHandles drag={drag} data="data-pdf-built-field-handle" />

@@ -270,6 +270,7 @@ export function usePdfDocument(
       let contentsShown = '';
       // building-fields.md "The field tools": the fields built the file shown holds, as one text.
       let builtShown = '[]';
+      let tabsShown = '[]';
       // A file with no form has one once a field is built.
       const formWith = (built: number) =>
         built > 0 && opened.document.form === 'none' ? ('fields' as const) : opened.document.form;
@@ -329,9 +330,13 @@ export function usePdfDocument(
           // building-fields.md "In the file": the fields built, written into the file shown after its pages.
           const builtFields = PdfLiveChanges.builtFields(doc);
           const built = JSON.stringify([...builtFields]);
+          // building-fields.md "Tab order and calculation order": each page's tab order set, the fields read in it.
+          const tabs = PdfLiveChanges.pageTabs(doc);
+          const tabbed = JSON.stringify([...tabs]);
           const same =
             contents === contentsShown &&
             built === builtShown &&
+            tabbed === tabsShown &&
             wanted.length === pages.length &&
             wanted.every(
               (name, at) =>
@@ -353,7 +358,7 @@ export function usePdfDocument(
           const now = await client.arrangePages(
             wanted,
             { turns, sheets, crops },
-            { inserted, replaced, builtFields },
+            { inserted, replaced, builtFields, tabs },
             files.size > 0 ? files : undefined,
           );
           for (const key of files.keys()) filesHanded.add(key);
@@ -367,6 +372,7 @@ export function usePdfDocument(
           cropsShown = crops;
           contentsShown = contents;
           builtShown = built;
+          tabsShown = tabbed;
           // Each page is drawn again where it now stands: a draw asked before the move would show another page.
           drawer = pdfPageDrawer(client);
           const form = formWith(builtFields.size);

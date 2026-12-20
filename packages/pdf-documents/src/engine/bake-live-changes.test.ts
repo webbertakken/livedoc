@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PdfChange } from '../pdf-change';
 import { PdfLiveChanges } from '../live-changes';
 import { ObjectName, TextBoxEntry } from '../text-box-entry';
-import { markFaceFiles, objectsPdf, pageNamesOf, textPdf } from '../testing/fixtures';
+import { markFaceFiles, objectsPdf, pageNamesOf, tabbedPdf, textPdf } from '../testing/fixtures';
+import { tabsOf } from './tab-orders';
+import { openWriter } from './writer';
 import { bakeLiveChanges } from './bake-live-changes';
 import type { TextRewrite } from './text-rewrite';
 
@@ -56,5 +58,25 @@ describe('a bake over a placed or deleted object', () => {
     });
     expect(handed).toEqual({ edits: [], objects: [{ page, object: 'o:0', place: null }] });
     expect(baked).toMatchObject({ ok: true, kind: 'rewrite' });
+  });
+});
+
+// building-fields.md "Tab order and calculation order": a page's tab order set is written as its Tabs.
+describe('a bake over a tab order set', () => {
+  it('writes the page’s Tabs, an addition', async () => {
+    const stored = tabbedPdf();
+    const [first, second] = await pageNamesOf(stored);
+    const doc = PdfLiveChanges.load();
+    PdfChange.apply(doc, PdfChange.setPageTabs(first!, null, 'columns')!);
+    PdfChange.apply(doc, PdfChange.setPageTabs(second!, null, 'structure')!);
+    const baked = await bakeLiveChanges({
+      stored,
+      liveChanges: PdfLiveChanges.encode(doc),
+      pictures: new Map(),
+      faces: null,
+    });
+    if (!baked.ok) throw new Error('the bake was refused');
+    expect(baked).toMatchObject({ kind: 'addition' });
+    expect(tabsOf((await openWriter(baked.bytes, null))!)).toEqual(['C', 'S']);
   });
 });

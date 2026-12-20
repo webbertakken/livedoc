@@ -28,6 +28,7 @@ import { guideBoxOfView, shifted } from '@/lib/pdf-document/usePdfBoxDrag';
 import { pageGuideBoxes } from '@/lib/pdf-document/pdf-object-guides';
 import type { PdfBuiltFieldEntry, PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import { PdfBuiltFieldBox } from './PdfBuiltFieldBox';
+import { PdfTabNumber } from './PdfTabNumber';
 import { linkBox, percentStyle } from './PdfPageLinks';
 
 /** The drag so far: where it started on screen, and its corners in view space. */
@@ -132,6 +133,13 @@ export function PdfPageFieldBuilding({
     ...(stood.get(id) ?? []).map((rect) => ({ ...field, rect })),
   ]);
   const fileFields = (fields ?? []).filter((field) => !isBuiltShown(field, builtHere));
+  // Each place's number in the page's tab order, from 1, while Show tab order is on: the fields read are in it.
+  const read = fields ?? [];
+  const numberOf = (field: (typeof built)[number]['field']) => {
+    if (!building.numbered) return null;
+    const at = read.findIndex((each) => isBuiltShown(each, [field]));
+    return at < 0 ? null : at + 1;
+  };
   // What a move snaps to: the page's box and margins, the file's own fields, and every field built here that it
   // does not move.
   const fixed = [
@@ -229,6 +237,7 @@ export function PdfPageFieldBuilding({
           <span aria-hidden="true" className={`${NAME} bg-(--office-chrome) text-(--office-muted)`}>
             {field.name}
           </span>
+          <PdfTabNumber number={building.numbered ? read.indexOf(field) + 1 : null} />
         </div>
       ))}
       {built.map(({ id, field }) => (
@@ -257,6 +266,7 @@ export function PdfPageFieldBuilding({
           onMoving={setFollowing}
           snapTo={snapFor(id)}
           onGuides={setGuides}
+          tabNumber={numberOf(field)}
           onShift={shiftAll}
           onRemove={() => building.onRemove(id)}
         />

@@ -4,6 +4,7 @@
 // to the live changes here, and never holds a reference into them.
 import * as Y from 'yjs';
 import { PdfCertifiedChanges } from './certified-changes';
+import type { PdfTabOrderSet } from './field-tab-order';
 import type { FieldValue } from './field-value';
 import { PDF_MAX_MARKS, PDF_NAME_MAX_CHARS } from './limits';
 import type {
@@ -278,7 +279,7 @@ function objectProperty(
 function pageProperty(
   page: PageName,
   held: object | null,
-  key: 'rotation' | 'rank',
+  key: 'rotation' | 'rank' | 'tabs',
   value: unknown,
 ): PdfChange | null {
   if (!held) return { root: 'pages', id: page, put: { [key]: value } };
@@ -321,6 +322,12 @@ export const PdfChange = {
    */
   turnPage: (page: PageName, held: object | null, rotation: 0 | 90 | 180 | 270): PdfChange | null =>
     pageProperty(page, held, 'rotation', rotation),
+  /**
+   * A page's tab order set (building-fields.md "Tab order and calculation order"), in place of what the file's page
+   * says; `held` its entry now, null where it has none. Null where nothing changes.
+   */
+  setPageTabs: (page: PageName, held: object | null, tabs: PdfTabOrderSet): PdfChange | null =>
+    pageProperty(page, held, 'tabs', tabs),
   /**
    * One of a page's boxes set, in place of the file's own (live-editing-and-storage.md "A page's own changes"); `held`
    * its entry now, null where it has none, so the page's other properties stand. Null where nothing changes.

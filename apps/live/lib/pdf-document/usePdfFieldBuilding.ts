@@ -36,6 +36,7 @@ import { usePdfFieldArrange, type PdfFieldPlacement } from './usePdfFieldArrange
 import { usePdfFieldCopies, type PdfFieldGrid } from './usePdfFieldCopies';
 import { usePdfFieldsAcrossPages, type PdfFieldsAcross } from './usePdfFieldsAcrossPages';
 import { usePdfFieldProperties, type PdfFieldProperties } from './usePdfFieldProperties';
+import { usePdfFieldTabOrder } from './usePdfFieldTabOrder';
 import { usePdfToolControl } from './usePdfToolControl';
 
 /** The single-key tool of the field tools (keyboard-shortcuts.md "Tools"): F, and ⇧F the next. */
@@ -70,6 +71,8 @@ export type PdfPageBuilding = {
   readonly onPageBox: (page: PageName, box: ObjectBounds) => void;
   // Opens a field's properties: a double-click on it.
   readonly onOpen: (id: BuiltFieldId) => void;
+  /** Whether each field's number in its page's tab order shows on its box (building-fields.md: Show tab order). */
+  readonly numbered: boolean;
 };
 
 /** What the clipboard reaches of field building (usePdfFieldClipboard.ts). */
@@ -121,6 +124,7 @@ export function usePdfFieldBuilding({
   on,
   setOn,
   fileFields,
+  pageInView = 0,
 }: {
   live: PdfFieldBuildingLive | null;
   // Whether this session builds now: in Editing, for a session that may change page content.
@@ -130,6 +134,8 @@ export function usePdfFieldBuilding({
   setOn: (on: boolean) => void;
   // Every page's fields as the file shown reads them, those built here among them; null until read.
   fileFields: readonly (readonly PageField[])[] | null;
+  // The page in view, by index: a tab order is set on it where nothing is selected.
+  pageInView?: number;
 }): {
   building: PdfPageBuilding | null;
   properties: PdfFieldProperties;
@@ -320,6 +326,16 @@ export function usePdfFieldBuilding({
     }),
     [selectedFields, picked, writes, livePages, offered, taken, on, turn],
   );
+  const orderAt = keyPage
+    ? (livePages ?? []).findIndex(({ name }) => name === keyPage)
+    : Math.min(pageInView, Math.max(0, (livePages?.length ?? 1) - 1));
+  const tabOrder = usePdfFieldTabOrder({
+    doc,
+    building,
+    page: livePages?.[orderAt]?.name ?? null,
+    index: orderAt,
+    write,
+  });
   const arrange = usePdfFieldArrange({
     picked: building ? picked : FieldPicks.none,
     built,
@@ -356,6 +372,7 @@ export function usePdfFieldBuilding({
             onPlace,
             onPageBox,
             onOpen: openOn,
+            numbered: tabOrder.numbered,
           }
         : null,
     [
@@ -372,6 +389,7 @@ export function usePdfFieldBuilding({
       onPlace,
       onPageBox,
       openOn,
+      tabOrder.numbered,
     ],
   );
 
@@ -390,6 +408,7 @@ export function usePdfFieldBuilding({
             ...arrange.actions,
             ...copies.actions,
             ...spread.actions,
+            ...tabOrder.actions,
             [PREPARE_FIELDS]: { run: () => turn(!building), checked: building },
           }
         : {},
@@ -401,6 +420,7 @@ export function usePdfFieldBuilding({
       arrange.actions,
       copies.actions,
       spread.actions,
+      tabOrder.actions,
       building,
       turn,
     ],
@@ -411,6 +431,7 @@ export function usePdfFieldBuilding({
   const onKey = (event: KeyboardEvent<HTMLElement>): boolean => {
     if (!offered || !live || event.ctrlKey || event.metaKey || event.altKey) return false;
     if (building && arrange.onKey(event)) return true;
+    if (tabOrder.onKey(event)) return true;
     const key = event.key.toLowerCase();
     if (key === FIELD_TOOL_KEY) {
       if (event.shiftKey) cycle();

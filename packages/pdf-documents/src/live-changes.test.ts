@@ -358,3 +358,20 @@ describe('loading the module', () => {
     expect(fresh.PdfLiveChanges.merge([])).toEqual(Y.encodeStateAsUpdate(new Y.Doc()));
   });
 });
+
+// building-fields.md "Tab order and calculation order": each page's tab order set, by name, beside its other
+// properties; an entry that is no order is none.
+describe('a page’s tab order set', () => {
+  it('is read by page, set only where it changes, the page’s turn kept', () => {
+    const doc = PdfLiveChanges.load();
+    PdfChange.apply(doc, PdfChange.turnPage('p:4', null, 90)!);
+    const held = doc.getMap<Y.Map<unknown>>('pages').get('p:4')!.toJSON();
+    PdfChange.apply(doc, PdfChange.setPageTabs('p:4', held, 'rows')!);
+    expect(PdfLiveChanges.pageTabs(doc)).toEqual(new Map([['p:4', 'rows']]));
+    expect(PdfLiveChanges.pageTurns(doc)).toEqual(new Map([['p:4', 90]]));
+    const now = doc.getMap<Y.Map<unknown>>('pages').get('p:4')!.toJSON();
+    expect(PdfChange.setPageTabs('p:4', now, 'rows')).toBeNull();
+    PdfChange.apply(doc, PdfChange.setPageTabs('p:5', null, 'sideways' as 'rows')!);
+    expect(PdfLiveChanges.pageTabs(doc).has('p:5')).toBe(false);
+  });
+});

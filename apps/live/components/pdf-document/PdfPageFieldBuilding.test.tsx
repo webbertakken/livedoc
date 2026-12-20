@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/building-fields.md "The field tools": every field of the page shows as a dashed box
 // named with its type and name; with a tool in hand a drag draws a field and a press places one at its type's size;
-// a field built here is pressed to select it, and Delete or â« deletes it; a field of the file is shown, not changed.
+// a field built here is pressed to select it, and Delete or ⌫ deletes it; a field of the file is shown, not changed.
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -72,7 +72,13 @@ function draw(
     entries = [BUILT],
     made = null,
     picked = selected ? [selected] : [],
-  }: { entries?: PdfBuiltFieldEntry[]; made?: string | null; picked?: string[] } = {},
+    numbered = false,
+  }: {
+    entries?: PdfBuiltFieldEntry[];
+    made?: string | null;
+    picked?: string[];
+    numbered?: boolean;
+  } = {},
 ) {
   const onMake = vi.fn<(index: number, rect: ObjectBounds) => void>();
   const onSelect = vi.fn<(id: string | null) => void>();
@@ -100,6 +106,7 @@ function draw(
     onPlace,
     onPageBox,
     onOpen,
+    numbered,
   };
   render(
     <PdfPageFieldBuilding
@@ -129,7 +136,7 @@ describe('field building over a page', () => {
     expect(screen.queryByRole('img', { name: 'Text field: Text 1' })).toBeNull();
   });
 
-  it('places a field of its typeâs size from a press, its top left at the press', () => {
+  it('places a field of its type’s size from a press, its top left at the press', () => {
     const { onMake, layer } = draw('list');
     fireEvent.pointerDown(layer, { button: 0, clientX: 100, clientY: 100, pointerId: 1 });
     fireEvent.pointerUp(layer, { clientX: 100, clientY: 100, pointerId: 1 });
@@ -170,7 +177,7 @@ describe('field building over a page', () => {
     expect(onSelect).toHaveBeenCalledWith(null);
   });
 
-  it('selects a field built by a press, making none, and deletes it with Delete or â«', () => {
+  it('selects a field built by a press, making none, and deletes it with Delete or ⌫', () => {
     const { onMake, onSelect, onRemove } = draw('text');
     const box = screen.getByRole('button', { name: 'Text field: Text 1' });
     expect(box.getAttribute('aria-pressed')).toBe('false');
@@ -185,7 +192,7 @@ describe('field building over a page', () => {
   });
 
   // building-fields.md "Properties": a double-click on a field built here opens its properties.
-  it('opens a field builtâs properties with a double-click', () => {
+  it('opens a field built’s properties with a double-click', () => {
     const { onOpen } = draw(null);
     fireEvent.doubleClick(screen.getByRole('button', { name: 'Text field: Text 1' }));
     expect(onOpen).toHaveBeenCalledWith(BUILT.id);
@@ -255,7 +262,7 @@ describe('field building over a page', () => {
   });
 
   // building-fields.md "Arranging fields": The keys.
-  it('moves a focused field with an arrow, â§ further, and resizes it with â¥', () => {
+  it('moves a focused field with an arrow, ⇧ further, and resizes it with ⌥', () => {
     const { onPlace } = draw(null, BUILT.id);
     const box = screen.getByRole('button', { name: 'Text field: Text 1' });
     fireEvent.keyDown(box, { key: 'ArrowUp' });
@@ -310,7 +317,7 @@ describe('field building over a page', () => {
   };
   const BOTH = { entries: [BUILT, OTHER], picked: [BUILT.id, OTHER.id] };
 
-  it('adds or takes out a field by â§ with a press, moving none', () => {
+  it('adds or takes out a field by ⇧ with a press, moving none', () => {
     const { onSelect, onPlace } = draw(null, BUILT.id, BOTH);
     const tick = screen.getByRole('button', { name: 'Tick box: Tick box 1' });
     fireEvent.pointerDown(tick, {
@@ -326,7 +333,7 @@ describe('field building over a page', () => {
     expect(onPlace).not.toHaveBeenCalled();
   });
 
-  it('selects what a rectangle touches with no tool in hand, â§ adding', () => {
+  it('selects what a rectangle touches with no tool in hand, ⇧ adding', () => {
     const { onTouch, layer } = draw(null, null, { entries: [BUILT, OTHER] });
     // From (60, 160) to (250, 200) as the page shows: Text 1 at 72..216 by 170..192 is touched, the tick box not.
     fireEvent.pointerDown(layer, {
@@ -390,7 +397,28 @@ describe('field building over a page', () => {
     expect(onPlace).toHaveBeenCalledWith([{ id: BUILT.id, rect: [72, 601, 216, 623] }], 'moved');
   });
 
-  it('tells building the pageâs box, as drawn', () => {
+  // building-fields.md "Tab order and calculation order": Show tab order.
+  it('numbers each place in the page’s tab order while Show tab order is on', () => {
+    draw(null, null, { numbered: true });
+    const numbers = [...document.querySelectorAll('[data-pdf-tab-number]')].map((each) =>
+      each.getAttribute('data-pdf-tab-number'),
+    );
+    // The fields read: agree first, then Text 1, built here.
+    expect(numbers.toSorted()).toEqual(['1', '2']);
+    expect(
+      screen
+        .getByRole('button', { name: 'Text field: Text 1' })
+        .querySelector('[data-pdf-tab-number]')
+        ?.getAttribute('data-pdf-tab-number'),
+    ).toBe('2');
+  });
+
+  it('numbers none while Show tab order is off', () => {
+    draw(null);
+    expect(document.querySelector('[data-pdf-tab-number]')).toBeNull();
+  });
+
+  it('tells building the page’s box, as drawn', () => {
     const { onPageBox } = draw(null);
     expect(onPageBox).toHaveBeenCalledWith(PAGE, [0, 0, 612, 792]);
   });
@@ -403,6 +431,7 @@ describe('field building over a page', () => {
       selected: null,
       made: null,
       tool: null,
+      numbered: false,
     };
     const props = (entry: PdfBuiltFieldEntry) => ({
       index: 2,

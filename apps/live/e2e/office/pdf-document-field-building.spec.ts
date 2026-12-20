@@ -692,3 +692,44 @@ test('a field built is copied and pasted', async ({ page, context, pageErrors })
   expect(written).toContain('(Text 2)');
   expectNoPageErrors(pageErrors);
 });
+
+// Tab order (building-fields.md "Tab order and calculation order"): Text 1 stands right of Text 2 on one row, so by
+// rows Text 2 reads first; Show tab order numbers them; the download says `/Tabs /R`.
+test('a page’s tab order is set and shown', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Tabs.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  await page.mouse.click(sheet.x + 320 * perPoint, sheet.y + 150 * perPoint);
+  await page.keyboard.press('Escape');
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 150 * perPoint);
+  await page.keyboard.press('Escape');
+
+  await (await officeMenuItem(page, ['Format', 'Tab order', 'Order by rows'])).click();
+  await (await officeMenuItem(page, ['Format', 'Tab order', 'Show tab order'])).click();
+  const numberOf = (name: string) =>
+    page
+      .getByRole('button', { name: `Text field: ${name}` })
+      .locator('[data-pdf-tab-number]')
+      .getAttribute('data-pdf-tab-number');
+  await expect.poll(() => numberOf('Text 2')).toBe('1');
+  await expect.poll(() => numberOf('Text 1')).toBe('2');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-tab-order.png'),
+    animations: 'disabled',
+  });
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\/Tabs\s*\/R/);
+  expectNoPageErrors(pageErrors);
+});
