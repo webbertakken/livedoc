@@ -42,7 +42,7 @@ describe('what Smallest takes away', () => {
       .getDict('Dests')!
       .getArray('Names') as PdfArray;
     const listed = names.toArray().filter((each) => each instanceof PdfString);
-    expect(listed.map((each) => new TextDecoder().decode((each as PdfString).bytes))).toEqual([
+    expect(listed.map((each) => new TextDecoder().decode(each.bytes))).toEqual([
       'chapter',
       'link',
     ]);
