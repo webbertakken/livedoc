@@ -341,14 +341,14 @@ or from its View item; the shell's left panel ([Side panels](../004-interface-de
   `(default)`, so a person who keeps the thumbnails open finds them open in the next PDF.
 - ⌘⌥⇧T puts focus in the left panel open, or opens Thumbnails and puts focus there `(default)`.
 
-| Panel              | Shows                                                                                                   | Editing adds                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| **Thumbnails**     | Every page, small, with its label; the page in view outlined; people's colours on the page they are on  | Drag to reorder, select many, the page menu ([Organising pages](organising-pages.md)) |
-| **Outline**        | Two tabs: Bookmarks, the file's, nested, the one for the place in view marked; Places, its named places | Bookmarks: add, rename, nest, reorder, delete; Places: add, rename, delete            |
+| Panel              | Shows                                                                                                   | Editing adds                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Thumbnails**     | Every page, small, with its label; the page in view outlined; people's colours on the page they are on  | Drag to reorder, select many, the page menu ([Organising pages](organising-pages.md))       |
+| **Outline**        | Two tabs: Bookmarks, the file's, nested, the one for the place in view marked; Places, its named places | Bookmarks: add, rename, nest, reorder, delete; Places: add, rename, delete                  |
 | **Embedded files** | Name, size, type; **Save**; **Open** for an embedded PDF ([Security](security.md#embedded-files))       | Add, rename, describe, delete ([Document tools](document-tools.md#changing-embedded-files)) |
-| **Layers**         | The file's PDF layers, each with an eye: shown or hidden for this person only                           | Nothing: authoring PDF layers is left out                                             |
-| **Signatures**     | [The signatures panel](signing.md#the-signatures-panel)                                                 | Nothing                                                                               |
-| **Fields**         | Every field in tab order, with its type and whether it is filled; a press goes to it                    | The field list of [Building fields](building-fields.md)                               |
+| **Layers**         | The file's PDF layers, each with an eye: shown or hidden for this person only                           | Nothing: authoring PDF layers is left out                                                   |
+| **Signatures**     | [The signatures panel](signing.md#the-signatures-panel)                                                 | Nothing                                                                                     |
+| **Fields**         | Every field in tab order, with its type and whether it is filled; a press goes to it                    | The field list of [Building fields](building-fields.md)                                     |
 
 - **Layers** lists the file's PDF layers by name in the file's order, each shown or hidden as the file sets it; a
   layer the file locks shows its state and takes no change.

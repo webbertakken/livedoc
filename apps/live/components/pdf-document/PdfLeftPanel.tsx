@@ -25,6 +25,7 @@ import {
 } from '@/lib/pdf-document/pdf-panels';
 import { PdfEmbeddedFilesPanel } from './PdfEmbeddedFilesPanel';
 import { PdfFieldsPanel } from './PdfFieldsPanel';
+import type { PdfEmbeddedFiles } from '@/lib/pdf-document/usePdfEmbeddedFiles';
 import type { PdfFieldsListing } from '@/lib/pdf-document/usePdfFields';
 import { PdfLayersPanel } from './PdfLayersPanel';
 import { PdfPinnedFilesList } from './PdfPinnedFilesList';
@@ -53,6 +54,7 @@ export function PdfLeftPanel({
   onGoTo,
   onFollow,
   onOpenPdf,
+  embeddedFiles,
   layerView,
   fields,
   signatures,
@@ -70,10 +72,7 @@ export function PdfLeftPanel({
   pages: readonly PageInfo[];
   /** The page in view, by its index. */
   page: number;
-  engine: Pick<
-    PdfEngine,
-    'outline' | 'embeddedFiles' | 'embeddedFile' | 'layers' | 'signatureCertificate'
-  >;
+  engine: Pick<PdfEngine, 'outline' | 'layers' | 'signatureCertificate'>;
   /** This person's layers (reading-surface.md "Layers"). */
   layerView: Pick<PdfLayerView, 'hidden' | 'setLayer'>;
   drawer: PdfPageDrawer;
@@ -85,6 +84,8 @@ export function PdfLeftPanel({
   onFollow: (target: LinkTarget | null) => void;
   /** An embedded PDF opened as a new PDF document; answers what to say where it could not be. */
   onOpenPdf: (file: { name: string; bytes: Uint8Array<ArrayBuffer> }) => Promise<string | null>;
+  /** The embedded files standing, and changing them in Editing (document-tools.md "Changing embedded files"). */
+  embeddedFiles: PdfEmbeddedFiles;
   /** What the Fields panel lists (fields.md "The Fields panel"). */
   fields: PdfFieldsListing;
   /** The file's certificate signatures, read and checked once a stored file (signing.md "The signatures panel"). */
@@ -147,7 +148,7 @@ export function PdfLeftPanel({
           ) : null}
           {open.id === EMBEDDED_FILES_PANEL.id ? (
             <>
-              <PdfEmbeddedFilesPanel engine={engine} onOpenPdf={onOpenPdf} />
+              <PdfEmbeddedFilesPanel files={embeddedFiles} onOpenPdf={onOpenPdf} />
               <PdfPinnedFilesList marks={marks} pages={pages} />
             </>
           ) : null}

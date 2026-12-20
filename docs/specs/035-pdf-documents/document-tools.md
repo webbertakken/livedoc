@@ -374,7 +374,9 @@ An Editor in Editing changes the list in the Embedded files panel, each act one 
 `(default)`:
 
 - **Add file…**, a button at the top of the panel, and Insert > Embedded file both open the browser's file picker; a
-  file dropped on the panel is added the same way. Several files chosen or dropped are added together, one step.
+  file dropped on the panel is added the same way. Several files chosen or dropped are added together, one step, and
+  the panel says "Embedded file added." or "3 embedded files added."; the button reads "Adding…" while they are sent
+  `(default)`.
 - **An added file** is sent to the blob store as the person's own, as a Pinned file's is
   ([Marks](marks.md#kinds)), at most `PDF_EMBEDDED_FILE_MAX_BYTES`; it holds the file's key, its name as the browser
   gives it, cleaned as an embedded file's is ([Security](security.md#embedded-files)), its size, its type, no
@@ -382,12 +384,14 @@ An Editor in Editing changes the list in the Embedded files panel, each act one 
   from its blob as any is.
 - **Edit…** on a row opens a dialog titled "Edit embedded file" with **Name** and **Description** and **Save**: the
   name is cleaned as any is, 1 to `PDF_NAME_MAX_CHARS` characters, and an empty one says "A file needs a name."; the
-  description is at most `PDF_PROPERTY_MAX_CHARS`, empty for none. Saving what was there changes nothing.
+  description is at most `PDF_PROPERTY_MAX_CHARS`, empty for none. Saving what was there changes nothing; a change
+  says "Embedded file changed." `(default)`.
 - **Delete** on a row takes the file out at once, one step; undo brings it back. The panel says "Embedded file
   deleted." `(default)`.
 - Past `PDF_EMBEDDED_FILES_MAX` files standing, an add is refused: "This PDF has as many embedded files as LiveDoc
   adds (500)."
-- Only an added file's own name is checked for a twin: two files may share a name, as a PDF's may.
+- Two files may share a name, as a PDF's may; only the key the tree files them under is kept apart.
+- A file that is not sent stops the add, and nothing of it is added.
 - A certification that forbids changing pages forbids these too ([Signing](signing.md#certified-files)); they are
   an addition, so a signature stays valid ([Saving](saving.md#addition-or-rewrite)).
 

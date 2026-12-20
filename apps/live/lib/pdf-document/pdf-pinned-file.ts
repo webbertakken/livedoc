@@ -3,9 +3,8 @@
 // its paperclip placed by a press, PDF_NOTE_SIZE_PT square, its top left at the press, held on the page, in one change,
 // one step of the person's undo. Saved again by its key, under its name.
 import type * as Y from 'yjs';
-import { blobKeyOf, type BlobKey } from '@livedoc/document';
+import type { BlobKey } from '@livedoc/document';
 import {
-  EmbeddedFile,
   Mark,
   PDF_PINNED_FILE_MAX_BYTES,
   PdfLiveChanges,
@@ -15,9 +14,9 @@ import {
   type PdfLimitRefusal,
   type PinnedFile,
 } from '@livedoc/pdf-documents';
-import { ApiError } from '@/lib/api/core';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
+import { sendChosenFile, type ChosenFile } from './chosen-file';
 import { NOTE_LOOK, placeNote } from './pdf-note';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 
@@ -34,52 +33,21 @@ export type PinnedFileRefusal = Exclude<keyof typeof PINNED_FILE_COPY, 'not_save
 /** (default) A Pinned file's first look: a Note's, the comment colour at full opacity. */
 export const PINNED_FILE_LOOK = NOTE_LOOK;
 
-/** A file as a person chose it: its name, its type as the browser says, and its bytes read when needed. */
-export type ChosenFile = {
-  readonly name: string;
-  readonly type: string;
-  readonly size: number;
-  readonly bytes: () => Promise<Uint8Array<ArrayBuffer>>;
-};
+export type { ChosenFile } from './chosen-file';
 
 export type PinnedFileSent =
   | { readonly ok: true; readonly file: PinnedFile }
   | { readonly ok: false; readonly reason: PinnedFileRefusal };
 
-/** Why sending was refused, as the copy names it. */
-const refusalOf = (error: unknown): PinnedFileRefusal =>
-  error instanceof ApiError && error.code === 'usage_exceeded'
-    ? 'files_full'
-    : error instanceof ApiError && error.code === 'file_too_large'
-      ? 'too_large'
-      : 'failed';
-
 /** The chosen file sent to the blob store by `send`, as the file a Pinned file holds; or why it was not. */
-export async function sendPinnedFile(
+export const sendPinnedFile = (
   chosen: ChosenFile,
   send: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) => Promise<void>,
-): Promise<PinnedFileSent> {
-  if (chosen.size > PDF_PINNED_FILE_MAX_BYTES) return { ok: false, reason: 'too_large' };
-  try {
-    const bytes = await chosen.bytes();
-    if (bytes.byteLength > PDF_PINNED_FILE_MAX_BYTES) return { ok: false, reason: 'too_large' };
-    const key = await blobKeyOf(bytes);
-    await send(key, bytes);
-    const said = EmbeddedFile.of({
-      name: chosen.name,
-      size: bytes.byteLength,
-      type: chosen.type,
-      description: '',
-    });
-    return {
-      ok: true,
-      file: { key, name: said.name || 'file', size: bytes.byteLength, type: said.type },
-    };
-  } catch (error) {
-    debugLog('[pdf] pinned-file-send-failed', String(error));
-    return { ok: false, reason: refusalOf(error) };
-  }
-}
+): Promise<PinnedFileSent> =>
+  sendChosenFile(chosen, send, {
+    most: PDF_PINNED_FILE_MAX_BYTES,
+    failed: '[pdf] pinned-file-send-failed',
+  });
 
 export type PinnedFileMade =
   | { readonly ok: true; readonly mark: Mark }

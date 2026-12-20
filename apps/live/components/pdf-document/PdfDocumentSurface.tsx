@@ -35,6 +35,7 @@ import { usePdfBookmarksFromHeadings } from '@/lib/pdf-document/usePdfBookmarksF
 import { usePdfHeaderFooters, withEveryPage } from '@/lib/pdf-document/usePdfHeaderFooters';
 import { usePdfWatermarks } from '@/lib/pdf-document/usePdfWatermarks';
 import { usePdfBackgrounds } from '@/lib/pdf-document/usePdfBackgrounds';
+import { usePdfEmbeddedFiles } from '@/lib/pdf-document/usePdfEmbeddedFiles';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
@@ -89,6 +90,7 @@ import { usePdfSurfaceActions } from '@/lib/pdf-document/usePdfSurfaceActions';
 import { pdfLimitedLevel } from '@/lib/pdf-document/pdf-limits';
 import { PDF_MODES } from '@/lib/pdf-document/pdf-modes';
 import {
+  EMBEDDED_FILES_PANEL,
   FIELDS_PANEL,
   OUTLINE_PANEL,
   PDF_PANELS,
@@ -520,6 +522,7 @@ export function PdfDocumentSurface({
     [textSelection.selected],
   );
   const revealOutline = useCallback(() => reveal(OUTLINE_PANEL), [reveal]);
+  const revealEmbeddedFiles = useCallback(() => reveal(EMBEDDED_FILES_PANEL), [reveal]);
   const bookmarks = usePdfBookmarkChanging({
     live: ready,
     view: { placeInView: viewer.placeInView, turns: viewer.view.turns, zoom: viewer.view.zoom },
@@ -540,6 +543,14 @@ export function PdfDocumentSurface({
   const backgrounds = usePdfBackgrounds({
     ...{ ready, editing: organising, readPicture: readStampPicture },
     send: customStamps?.send ?? null,
+  });
+  // "Embedded files": the panel's list, and Insert > Embedded file.
+  const embeddedFiles = usePdfEmbeddedFiles({
+    live: ready,
+    offered: organising,
+    readBlob: readStampPicture,
+    send: customStamps?.send ?? null,
+    reveal: revealEmbeddedFiles,
   });
   const everyDrawn = headerFooters.drawn + watermarks.drawn + backgrounds.drawn;
   const replace = usePdfReplace({ find, source: replaceSource, edits: textEdits });
@@ -868,6 +879,7 @@ export function PdfDocumentSurface({
       ...headerFooters.actions,
       ...watermarks.actions,
       ...backgrounds.actions,
+      ...embeddedFiles.actions,
     },
     turns: markTurns,
     threads: threads.actions,
@@ -1011,6 +1023,7 @@ export function PdfDocumentSurface({
                       onGoTo={jump}
                       onFollow={links.follow}
                       onOpenPdf={(file) => openEmbeddedPdf(ownerId, home, file)}
+                      embeddedFiles={embeddedFiles}
                       layerView={layerView}
                       fields={fields.listing}
                       signatures={signatures}
