@@ -352,12 +352,13 @@ export type Flattened = {
 };
 
 /** A preset of Reduce file size (document-tools.md "Reducing file size"): the ones built. */
-export type ReducePreset = 'light';
+export type ReducePreset = 'light' | 'balanced';
 
-/** A file rewritten smaller, with how many duplicate pictures and font files it made one. */
+/** A file rewritten smaller, with how many duplicate pictures and font files it made one, and pictures it rewrote. */
 export type Reduced = {
   readonly bytes: Uint8Array<ArrayBuffer>;
   readonly duplicates: number;
+  readonly pictures: number;
 };
 
 /** A text box typed in (editing-text.md "Typing"): its page, its fragments a line as it was read, and its words now. */

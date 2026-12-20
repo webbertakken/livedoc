@@ -20,7 +20,10 @@ import {
 import { usePdfSignedFirst } from './usePdfSignedFirst';
 
 /** What a kept reduction is counted as, by its preset. */
-const REDUCED: Readonly<Record<ReducePreset, string>> = { light: 'Reduced.Light' };
+const REDUCED: Readonly<Record<ReducePreset, string>> = {
+  light: 'Reduced.Light',
+  balanced: 'Reduced.Balanced',
+};
 
 /** Where the dialog is: choosing a preset, making the rewrite, showing it, or keeping it. */
 export type ReducePhase = 'choosing' | 'reducing' | 'smaller' | 'not-smaller' | 'keeping';

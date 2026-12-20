@@ -1,4 +1,4 @@
-import { duplicatesPdf, pageTextsOf } from '@livedoc/pdf-documents/testing';
+import { balancedPdf, duplicatesPdf, pageTextsOf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -36,7 +36,7 @@ test('Tools > Reduce file size shows the result first, and Keep makes it the sto
   await open();
   const dialog = page.getByRole('dialog', { name: 'Reduce file size' });
   await expect(dialog.getByRole('row', { name: /Pictures/ })).toBeVisible({ timeout: 30_000 });
-  const light = dialog.getByRole('radio', { name: /Light/ });
+  const light = dialog.getByRole('radio', { name: /^Light/ });
   await expect(light).toBeChecked();
   await expect(dialog).toContainText('Nothing you can see changes.');
   await page.waitForTimeout(400);
@@ -77,5 +77,42 @@ test('Tools > Reduce file size shows the result first, and Keep makes it the sto
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
   expect(sha256(Uint8Array.from(await downloadedPdf(page)))).toBe(sha256(reduced));
+  expectNoPageErrors(pageErrors);
+});
+
+// document-tools.md "Balanced, in the file": pictures above the resolution downsampled, photographs as JPEG by the
+// engine worker's own canvas; the page still draws every picture.
+test('Tools > Reduce file size, Balanced, makes the pictures smaller', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = balancedPdf();
+  await dropPdf(page, 'Photos.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Tools', 'Reduce file size'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Reduce file size' });
+  await dialog.getByRole('radio', { name: /^Balanced/ }).check();
+  await expect(dialog).toContainText('Pictures may look softer close up.');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-reduce-balanced.png') });
+  await dialog.getByRole('button', { name: 'Reduce' }).click();
+  await expect(dialog.getByRole('status')).toHaveText(SIZE_TEXT, { timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Keep' }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+  await expect
+    .poll(async () => (await downloadedPdf(page)).length, { timeout: 30_000 })
+    .toBeLessThan(stored.length / 10);
+  const reduced = new TextDecoder('latin1').decode(await downloadedPdf(page));
+  expect(reduced).toContain('/DCTDecode');
+  await pageOneDrawn(page);
+  await page.screenshot({ path: test.info().outputPath('pdf-reduced-balanced-page.png') });
   expectNoPageErrors(pageErrors);
 });

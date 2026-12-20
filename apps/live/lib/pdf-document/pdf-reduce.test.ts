@@ -35,7 +35,7 @@ function reducing(over: Partial<PdfReduceDeps> = {}, reduced: Reduced | null = n
       boxFaces: [],
     })),
     reduceSize: vi.fn(
-      async (): Promise<Reduced | null> => reduced ?? { bytes: SMALL, duplicates: 2 },
+      async (): Promise<Reduced | null> => reduced ?? { bytes: SMALL, duplicates: 2, pictures: 0 },
     ),
   };
   const deps = {

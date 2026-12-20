@@ -32,6 +32,12 @@ export const REDUCE_PRESETS: readonly {
     does: "Compresses what isn't compressed and removes unused and duplicate parts.",
     costs: 'Nothing you can see changes.',
   },
+  {
+    preset: 'balanced',
+    name: 'Balanced',
+    does: 'Light, and makes pictures above 150 dpi 150 dpi, photographs JPEG.',
+    costs: 'Pictures may look softer close up.',
+  },
 ];
 
 /** What the primary says while a rewrite is under way (default). */

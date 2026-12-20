@@ -18,7 +18,13 @@ import { PageContent } from '../page-content';
 import type { InsertedPage } from '../page-order';
 import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder, PageTabOrders, type PageTabs } from '../field-tab-order';
-import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
+import {
+  DARK_PAGES_LOG_EVERY,
+  PDF_MAX_SIGNATURES_CHECKED,
+  PDF_REDUCE_BALANCED_DPI,
+  PDF_REDUCE_DOWNSAMPLE_RATIO,
+  PDF_REDUCE_JPEG_HIGH,
+} from '../limits';
 import type { FileThread } from '../file-threads';
 import type { FieldValue } from '../field-value';
 import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
@@ -38,6 +44,7 @@ import { combinePdfs } from './combine-pdfs';
 import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
+import { picturesToRewrite, type JpegEncode } from './reduce-pictures';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
 import { ShownTextEdits } from './shown-text-edits';
@@ -66,6 +73,13 @@ import { signatureLocks, withLocks, type SignatureLock } from './signature-locks
 import { fieldOfRange, signedFields } from './signed-fields';
 import { LaterChanges } from '../later-changes';
 
+/** What Balanced asks of pictures (document-tools.md "Balanced, in the file"). */
+const BALANCED = {
+  dpi: PDF_REDUCE_BALANCED_DPI,
+  ratio: PDF_REDUCE_DOWNSAMPLE_RATIO,
+  quality: PDF_REDUCE_JPEG_HIGH,
+} as const;
+
 /**
  * The engine over a started reader; `write` is the writer, the engine's own unless a test hands another, and `log`
  * takes what the engine decides: fingerprints of its own words, never a file's. `faces` answers the mark faces' files
@@ -76,6 +90,7 @@ export function pdfEngineOver(
   write: typeof bakeChanges = bakeChanges,
   log: PdfEngineLog = () => {},
   faces: MarkFaceSource | null = null,
+  jpeg: JpegEncode | null = null,
 ): PdfEngine {
   const reader = new PdfReader(pdfium);
   /** An answer on its way out: what was held back in reading it is logged, once a call (security.md "The boundary"). */
@@ -919,10 +934,14 @@ export function pdfEngineOver(
     },
     reduceSize: async (bytes, preset) => {
       const started = Date.now();
-      const reduced = await reduceSize(bytes, preset, password);
+      const rewrites =
+        preset === 'balanced'
+          ? await picturesToRewrite(pdfium, bytes, password, BALANCED, jpeg)
+          : new Map();
+      const reduced = rewrites ? await reduceSize(bytes, preset, password, rewrites) : null;
       log(
         reduced
-          ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${preset} duplicates=${reduced.duplicates} ms=${Date.now() - started}`
+          ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${preset} duplicates=${reduced.duplicates} pictures=${reduced.pictures} ms=${Date.now() - started}`
           : '[pdf] reduce-failed',
       );
       return reduced;

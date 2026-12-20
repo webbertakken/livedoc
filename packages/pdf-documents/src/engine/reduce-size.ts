@@ -16,6 +16,7 @@ import {
 } from '@libpdf/core';
 import type { Reduced, ReducePreset } from '../engine-contract';
 import { PDF_MAX_TREE_DEPTH } from '../limits';
+import { pictureKey, type PictureRewrite } from './reduce-pictures';
 import { openWriter } from './writer';
 
 /** The keys under which a font descriptor holds its embedded font program (ISO 32000-1, 9.8.1). */
@@ -160,6 +161,38 @@ export function joinDuplicates(pdf: PDF, rounds = REDUCE_DUPLICATE_ROUNDS): numb
   return joined;
 }
 
+/** Entries a picture's dictionary holds that its rewrite gives up: its own colours' decoding and filter settings. */
+const GIVEN_UP = ['Decode', 'DecodeParms', 'SMaskInData', 'Length'];
+
+/**
+ * Writes each picture of `rewrites` anew where its rewrite is smaller than what it stores; how many were written. A
+ * picture whose soft mask was blended with a colour of its own colours (`Matte`) is left as it is.
+ */
+export function rewritePictures(pdf: PDF, rewrites: ReadonlyMap<string, PictureRewrite>): number {
+  if (rewrites.size === 0) return 0;
+  let written = 0;
+  for (const { stream } of reach(pdf).candidates.values()) {
+    if (stream.getName('Subtype')?.value !== 'Image') continue;
+    const rewrite = rewrites.get(pictureKey(stream.data));
+    if (!rewrite || rewrite.data.length >= stream.data.length) continue;
+    const mask = stream.get('SMask');
+    const soft = mask instanceof PdfRef ? pdf.getObject(mask) : mask;
+    if (soft instanceof PdfDict && soft.has('Matte')) continue;
+    for (const key of GIVEN_UP) stream.delete(key);
+    // A colour-key mask names colours of the picture's own colour space, which it no longer has.
+    if (stream.get('Mask') instanceof PdfArray) stream.delete('Mask');
+    stream.set('Width', PdfNumber.of(rewrite.width));
+    stream.set('Height', PdfNumber.of(rewrite.height));
+    stream.set('BitsPerComponent', PdfNumber.of(8));
+    stream.set('ColorSpace', PdfName.of(rewrite.grey ? 'DeviceGray' : 'DeviceRGB'));
+    // Setting the bytes takes the filter away, as for bytes not yet packed: these are, so it is named after.
+    stream.setData(rewrite.data);
+    stream.set('Filter', PdfName.of(rewrite.jpeg ? 'DCTDecode' : 'FlateDecode'));
+    written += 1;
+  }
+  return written;
+}
+
 /**
  * `bytes` rewritten as `preset` asks, as a new file; null where the writer cannot read or write it. Always a full
  * rewrite, even where nothing was joined: that is what leaves out what nothing reaches.
@@ -168,11 +201,13 @@ export async function reduceSize(
   bytes: Uint8Array,
   preset: ReducePreset,
   password: string | null,
+  rewrites: ReadonlyMap<string, PictureRewrite> = new Map(),
 ): Promise<Reduced | null> {
   const pdf = await openWriter(bytes, password);
   if (!pdf) return null;
   try {
-    const duplicates = preset === 'light' ? joinDuplicates(pdf) : 0;
+    const duplicates = joinDuplicates(pdf);
+    const pictures = preset === 'light' ? 0 : rewritePictures(pdf, rewrites);
     // The writer hands back the bytes it read where nothing changed: the catalogue set again makes it write anew.
     pdf.getCatalog().set('Type', PdfName.of('Catalog'));
     const saved = await pdf.save({
@@ -181,7 +216,7 @@ export async function reduceSize(
       compressionThreshold: 0,
       useXRefStream: Number.parseFloat(pdf.version) >= XREF_STREAM_VERSION,
     });
-    return { bytes: saved as Uint8Array<ArrayBuffer>, duplicates };
+    return { bytes: saved as Uint8Array<ArrayBuffer>, duplicates, pictures };
   } catch {
     return null;
   }

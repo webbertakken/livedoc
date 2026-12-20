@@ -73,6 +73,16 @@ describe('usePdfReduce', () => {
     expect(result.current.reducing).toMatchObject({ phase: null, result: null });
   });
 
+  it('counts a kept Balanced as Balanced', async () => {
+    vi.mocked(reduceStoredFile).mockResolvedValue({ ...SMALLER, preset: 'balanced' });
+    vi.mocked(keepReduced).mockResolvedValue('kept');
+    const { result, open } = reducing();
+    open();
+    await act(async () => result.current.reducing.reduce('balanced'));
+    await act(async () => result.current.reducing.keep());
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Reduced.Balanced');
+  });
+
   it('throws a smaller rewrite away on Cancel', async () => {
     vi.mocked(reduceStoredFile).mockResolvedValue(SMALLER);
     const { result, open } = reducing();

@@ -33,11 +33,20 @@ describe('PdfReduceDialog', () => {
   it('shows what takes the bytes and the presets, and Reduce hands the one chosen over', async () => {
     const reducing = shown('choosing');
     expect(await screen.findByText('Pictures')).toBeTruthy();
-    const light = screen.getByRole('radio', { name: /Light/ });
+    const light = screen.getByRole('radio', { name: /^Light/ });
     expect((light as HTMLInputElement).checked).toBe(true);
     expect(light.closest('label')!.textContent).toContain('Nothing you can see changes.');
     fireEvent.click(screen.getByRole('button', { name: 'Reduce' }));
     expect(reducing.reduce).toHaveBeenCalledWith('light');
+  });
+
+  it('lists Balanced with what it costs, and hands it over once chosen', async () => {
+    const reducing = shown('choosing');
+    const balanced = screen.getByRole('radio', { name: /Balanced/ });
+    expect(balanced.closest('label')!.textContent).toContain('Pictures may look softer close up.');
+    fireEvent.click(balanced);
+    fireEvent.click(screen.getByRole('button', { name: 'Reduce' }));
+    expect(reducing.reduce).toHaveBeenCalledWith('balanced');
   });
 
   it('says Reducing… and waits while the rewrite is made', () => {

@@ -1758,3 +1758,71 @@ export function duplicatesPdf(version = '1.7'): Uint8Array<ArrayBuffer> {
   pdf.set(header, 0);
   return pdf;
 }
+
+const hexOf = (
+  width: number,
+  height: number,
+  pixel: (x: number, y: number) => number[],
+): string => {
+  const out: string[] = [];
+  for (let y = 0; y < height; y += 1)
+    for (let x = 0; x < width; x += 1)
+      out.push(
+        pixel(x, y)
+          .map((value) => value.toString(16).padStart(2, '0'))
+          .join(''),
+      );
+  return `${out.join('')}>`;
+};
+
+/** The pictures of `balancedPdf`, by their name in the page's resources, and the points each is drawn across. */
+export const BALANCED_PICTURES = {
+  /** A photograph of 300 by 300 pixels drawn an inch across: 300 dpi. */
+  photo: { pixels: 300, drawn: 72 },
+  /** A chart's two colours, 300 by 300 drawn an inch across. */
+  chart: { pixels: 300, drawn: 72 },
+  /** Black and white, 304 by 300 at one bit a pixel, an inch across. */
+  mono: { pixels: 300, drawn: 72 },
+  /** A photograph of 64 by 64 drawn an inch across: 64 dpi. */
+  small: { pixels: 64, drawn: 72 },
+} as const;
+
+/**
+ * Balanced's file (document-tools.md "Balanced, in the file"): one page drawing `BALANCED_PICTURES`, each stored
+ * as hexadecimal so it is far from small, and `photo` drawn a second time, `large` points across where asked.
+ */
+export function balancedPdf(large = 0): Uint8Array<ArrayBuffer> {
+  const rgb =
+    '/Type /XObject /Subtype /Image /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode';
+  const draw = (name: string, size: number, x: number) =>
+    `q ${size} 0 0 ${size} ${x} 600 cm /${name} Do Q`;
+  const content = [
+    draw('Photo', 72, 72),
+    draw('Chart', 72, 172),
+    draw('Mono', 72, 272),
+    draw('Small', 72, 372),
+    large > 0 ? `q ${large} 0 0 ${large} 72 100 cm /Photo Do Q` : '',
+  ].join('\n');
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Photo 5 0 R /Chart 6 0 R /Mono 7 0 R /Small 8 0 R >> >> /Contents 4 0 R >>',
+    stream('', content),
+    stream(
+      `${rgb} /Width 300 /Height 300`,
+      hexOf(300, 300, (x, y) => [(x * 7 + y * 3) % 256, (x * y) % 256, (x * 13 + y * 5) % 256]),
+    ),
+    stream(
+      `${rgb} /Width 300 /Height 300`,
+      hexOf(300, 300, (x) => (x < 150 ? [51, 102, 204] : [255, 255, 255])),
+    ),
+    stream(
+      '/Type /XObject /Subtype /Image /ColorSpace /DeviceGray /BitsPerComponent 1 /Width 304 /Height 300 /Filter /ASCIIHexDecode',
+      hexOf(38, 300, (x, y) => [(x + y) % 2 === 0 ? 0xf0 : 0x0f]),
+    ),
+    stream(
+      `${rgb} /Width 64 /Height 64`,
+      hexOf(64, 64, (x, y) => [x * 4, y * 4, (x * y) % 256]),
+    ),
+  ]);
+}
