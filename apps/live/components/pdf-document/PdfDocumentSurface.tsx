@@ -29,6 +29,7 @@ import { sendBlob } from '@/lib/blob-store/send-blob';
 import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
 import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
+import { usePdfRedactPages } from '@/lib/pdf-document/usePdfRedactPages';
 import { usePdfReduce } from '@/lib/pdf-document/usePdfReduce';
 import { usePdfProtect } from '@/lib/pdf-document/usePdfProtect';
 import { usePdfHiddenInformation } from '@/lib/pdf-document/usePdfHiddenInformation';
@@ -166,6 +167,7 @@ import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
+import { PdfRedactPagesDialog } from './PdfRedactPagesDialog';
 import { PdfReduceDialog } from './PdfReduceDialog';
 import { PdfProtectDialogs } from './PdfProtectDialogs';
 import { PdfHiddenInformationDialog } from './PdfHiddenInformationDialog';
@@ -649,6 +651,15 @@ export function PdfDocumentSurface({
     engine: ready?.engine ?? null,
     toContent: objects.toContent,
   });
+  // redaction-and-protection.md "Marking": Tools > Redact > Mark pages…, an Editor's in Editing.
+  const redactPages = usePdfRedactPages({
+    ready,
+    offered: organising,
+    texts: textSelection.texts,
+    author,
+    authorKey,
+    onProblem: setProblem,
+  });
   const noFields = usePdfNoFieldsNotice({
     documentId,
     noFields: ready?.form === 'none',
@@ -985,6 +996,7 @@ export function PdfDocumentSurface({
       ...protect.actions,
       ...hidden.actions,
       ...compare.actions,
+      ...redactPages.actions,
       ...bookmarks.actions,
       ...headings.actions,
       ...headerFooters.actions,
@@ -1355,6 +1367,12 @@ export function PdfDocumentSurface({
         count={pages?.length ?? 0}
         current={viewer.page}
         warning={home === 'room' ? FLATTEN_WARNING : FLATTEN_WARNING_HERE}
+      />
+      <PdfRedactPagesDialog
+        redacting={redactPages.redactingPages}
+        count={pages?.length ?? 0}
+        current={viewer.page}
+        labels={labels}
       />
       <PdfReduceDialog reducing={reduce.reducing} readSize={documentProperties.readSize} />
       {ready ? (

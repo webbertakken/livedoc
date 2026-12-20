@@ -2,9 +2,9 @@
 
 **Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
 but encrypting embedded files only. Removing hidden information is built, every row of its table.
-Of redaction, the redaction mark is built: marking text and areas with the tool, drawn outlined and
-hovered as applied, in the file as a `Redact`. Mark pages, the Redactions list, the look when applied, finding text,
-codes and applying are not.
+Of redaction, the redaction mark is built: marking text and areas with the tool, and pages by range, drawn outlined
+and hovered as applied, in the file as a `Redact`. The Redactions list, the look when applied, finding text, codes
+and applying are not.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -54,6 +54,12 @@ Redaction is two steps, so nothing is destroyed by a slip: content is **marked**
 - Only an Editor in Editing selects, moves, changes or deletes one; everyone sees it.
 - With the tool in hand, a drag begun on text marks the text it covers, a drag begun on no text marks the area it
   spans; taken with text selected, the tool marks the selection at once and the tool in hand stays as it was.
+- **Mark pages…** (Tools > Redact) opens the dialog "Mark pages for redaction": the pages as Print asks them,
+  starting at Current page, and **Mark**, an Editor's in Editing.
+- Each page chosen takes one redaction mark over the page as shown, its crop box, holding the text under it; all of
+  them are one step of undo.
+- Marks that would take the document past its limit of marks are refused whole, said as any mark past it is; a
+  range that is none is said under its field.
 - **In the file** it is a `Redact`: `QuadPoints` its quadrilaterals, `Rect` their bounds, `C` its outline, `IC` its
   fill (absent for none), `OverlayText`, `Repeat`, `DA` the overlay's font, size and colour, `Q` its alignment, and
   an appearance of its outline as drawn here.

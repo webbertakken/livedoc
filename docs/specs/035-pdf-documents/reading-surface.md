@@ -246,7 +246,7 @@ Each is Editing's but Extract…, Split… and Combine files…, which a Partici
 | Recognise text   | [Scans](scans.md)                                                                     | participate | Reviewing |
 | Prepare fields   | [Building fields](building-fields.md)                                                 | edit        | Editing   |
 | Preview fields   | [Building fields](building-fields.md#the-field-tools): the fields as they fill        | edit        | Editing   |
-| Redact ▸         | Mark for redaction; Find text to redact; Apply redactions                             | edit        | Editing   |
+| Redact ▸         | Mark for redaction; Mark pages…; Find text to redact; Apply redactions                | edit        | Editing   |
 | Protect ▸        | Set passwords and permissions; Remove protection; Remove hidden information           | edit        | Editing   |
 | Flatten ▸        | Marks; Fields; Both                                                                   | edit        | Editing   |
 | Reduce file size | [Document tools](document-tools.md#reducing-file-size)                                | edit        | Editing   |

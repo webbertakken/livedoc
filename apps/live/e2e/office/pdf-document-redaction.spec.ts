@@ -64,3 +64,36 @@ test('Mark for redaction marks text and an area, outlined, hovered as applied, a
   await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'select');
   expectNoPageErrors(pageErrors);
 });
+
+// Mark pages… ("A redaction mark"): the pages chosen, each marked as shown with the text under it, in one step of undo.
+test('Mark pages marks each page chosen whole, one step of undo', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Minutes.pdf', await textPdf(3));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  const on = (n: number) => page.locator(`[data-pdf-page="${n}"] [data-pdf-mark-kind="redaction"]`);
+
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Redact', 'Mark pages…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Mark pages for redaction' });
+  await expect(dialog.getByRole('radio', { name: 'Current page' })).toBeChecked();
+  await dialog.getByRole('textbox', { name: 'Pages to mark' }).fill('1, 3');
+  await page.screenshot({ path: test.info().outputPath('pdf-redaction-mark-pages-dark.png') });
+  await dialog.getByRole('button', { name: 'Mark' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(on(1)).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath('pdf-redaction-pages-marked-dark.png') });
+  // A page's marks are drawn once it is near the view.
+  await page.locator('[data-pdf-page="3"]').scrollIntoViewIfNeeded();
+  await expect(on(3)).toHaveCount(1);
+  await expect(on(2)).toHaveCount(0);
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(on(1)).toHaveCount(0);
+  await expect(on(3)).toHaveCount(0);
+  expectNoPageErrors(pageErrors);
+});

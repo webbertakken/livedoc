@@ -6,7 +6,8 @@
 import { useId, useState } from 'react';
 import { pageRangeProblem, parsePageRange } from '@/lib/pdf-document/pdf-page-range';
 
-type Pages = 'all' | 'current' | 'range';
+/** Which pages are chosen: all, the current page, or the range typed. */
+export type Pages = 'all' | 'current' | 'range';
 
 export const PAGES_RADIO = 'size-icon-row shrink-0 accent-(--office-primary)';
 export const PAGES_OPTION = 'flex min-h-row items-center gap-3 text-body pointer-coarse:min-h-11';
@@ -16,14 +17,15 @@ export type PagesChosen = () => readonly number[] | null | undefined;
 
 /**
  * The choice's state, and what it chose: kept by the dialog that asks, so it lasts while it is open. `labels`: each
- * page's label, which a range may name pages by (organising-pages.md "Page labels").
+ * page's label, which a range may name pages by (organising-pages.md "Page labels"); `starting`, the choice it opens at.
  */
 export function usePagesChoice(
   count: number,
   current: number,
   labels: readonly (string | null)[] = [],
+  starting: Pages = 'all',
 ) {
-  const [pages, setPages] = useState<Pages>('all');
+  const [pages, setPages] = useState<Pages>(starting);
   const [range, setRange] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const chosen: PagesChosen = () => {
