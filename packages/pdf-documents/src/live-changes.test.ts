@@ -173,12 +173,20 @@ describe('PdfLiveChanges', () => {
     expect(PdfLiveChanges.marks(doc).map((m) => m.id)).toEqual(['a']);
   });
 
+  it('counts the marks the document still takes', () => {
+    const doc = PdfLiveChanges.load();
+    expect(PdfLiveChanges.marksRoom(doc)).toBe(PDF_MAX_MARKS);
+    PdfLiveChanges.addMark(doc, highlight('a'));
+    expect(PdfLiveChanges.marksRoom(doc)).toBe(PDF_MAX_MARKS - 1);
+  });
+
   it('refuses a mark past the limit whole, and still takes a change to one it holds', () => {
     const doc = PdfLiveChanges.load();
     const marks = doc.getMap('marks');
     doc.transact(() => {
       for (let n = 0; n < PDF_MAX_MARKS; n += 1) marks.set(`m${n}`, new Y.Map());
     });
+    expect(PdfLiveChanges.marksRoom(doc)).toBe(0);
     expect(PdfLiveChanges.addMark(doc, highlight('one-more'))).toBe('pdf_too_many_marks');
     expect(marks.has('one-more')).toBe(false);
     expect(PdfLiveChanges.addMark(doc, highlight('m0'))).toBeNull();

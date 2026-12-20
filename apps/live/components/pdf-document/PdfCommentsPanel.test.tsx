@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/comments.md "The comments panel": every thread by its anchor's label, a press going to
 // it, a resolved one reopened by whoever may comment, how to add one when there are none, and the search, filters and
-// Clear all (⌘8) the PDF turns on.
+// Clear all (⌘8) the PDF turns on; redaction-and-protection.md "A redaction mark": the Redactions list heads it.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { OfficePanelsState } from '@/lib/office/useOfficePanels';
-import { PageName, PdfLiveChanges, PdfThreads, type PageInfo } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  PageName,
+  PdfLiveChanges,
+  PdfThreads,
+  RedactionLook,
+  type PageInfo,
+} from '@livedoc/pdf-documents';
 import { ReviewFilters, type ReviewThreadRow } from '@/lib/office/review/comment-filters';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import type { PdfReadingState } from '@/lib/pdf-document/usePdfReading';
@@ -32,9 +39,10 @@ const row = (id: string, resolved: boolean) => ({
   assignee: null,
 });
 
-const threads = (rows: ReturnType<typeof row>[]) =>
+const threads = (rows: ReturnType<typeof row>[], marks: ReadonlyMap<string, Mark> = new Map()) =>
   ({
     rows,
+    marks,
     go: vi.fn(),
     reopen: vi.fn(),
   }) as unknown as PdfThreadsState;
@@ -83,6 +91,38 @@ describe('PdfCommentsPanel', () => {
     expect(state.go).toHaveBeenCalledWith('m1');
     fireEvent.click(screen.getByRole('button', { name: 'Reopen comment by Ada' }));
     expect(state.reopen).toHaveBeenCalledWith('m2');
+  });
+
+  it('heads the list with the Redactions, a row going to its mark and choosing it', () => {
+    const redaction = Mark.redaction({
+      id: 'r1',
+      page: PAGES[1]!.name,
+      quads: [Mark.quadOf([72, 700, 200, 720])],
+      text: 'Ada',
+      colour: '#c0392b',
+      opacity: 1,
+      ...RedactionLook.first(),
+      author: 'Ada',
+      createdAt: 1,
+    })!;
+    const state = threads([], new Map([[redaction.id, redaction]]));
+    const choosing = { choose: vi.fn() } as unknown as PdfPageChoosing;
+    render(
+      <PdfCommentsPanel
+        panels={panels}
+        threads={state}
+        filters={filters()}
+        reading={reading}
+        choosing={choosing}
+        pages={PAGES}
+        doc={null}
+        commenter={ADA}
+        selfUserId={null}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2: ‘Ada’', hidden: true }));
+    expect(state.go).toHaveBeenCalledWith('r1');
+    expect(choosing.choose).toHaveBeenCalledWith(1, 'r1', false);
   });
 
   it('says how to add one when there are none, and nothing of it to a reader', () => {

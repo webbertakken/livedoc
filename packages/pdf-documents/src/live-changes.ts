@@ -23,7 +23,7 @@ import { Background, type BackgroundEntry, type BackgroundId } from './backgroun
 import { EmbeddedFileEntries, type EmbeddedFileEntry } from './embedded-file-entry';
 import { BuiltFields, type BuiltField, type BuiltFieldId } from './built-field';
 import type { EmbeddedFileId } from './embedded-file';
-import { PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
+import { PDF_MAX_MARKS, PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
 import { PageOrder, isBookmarkTitle, type InsertedPage, type PagePlace } from './page-order';
@@ -195,6 +195,8 @@ export const PdfLiveChanges = {
     const entry = marksOf(doc).get(id);
     return entry instanceof Y.Map ? Mark.parse(entry.toJSON()) : null;
   },
+  /** How many more marks the document takes before PDF_MAX_MARKS ("Limits"): a change of several asks it first. */
+  marksRoom: (doc: Y.Doc): number => Math.max(0, PDF_MAX_MARKS - marksOf(doc).size),
   /** Adds a mark as one change, each property a whole value; refused whole past the limit, or where certified. */
   addMark: (doc: Y.Doc, mark: Mark, origin?: unknown): PdfLimitRefusal | null => {
     const refusal = PdfChange.apply(doc, PdfChange.addMark(mark), origin);

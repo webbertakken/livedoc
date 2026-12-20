@@ -36,6 +36,21 @@ describe('PdfRedactionApplied', () => {
     expect(words.parentElement!.getAttribute('fill')).toBe('#ffffff');
   });
 
+  it('sets the overlay words in their font', () => {
+    const overlay = { ...RedactionLook.overlay('Exemption 6')!, font: 'Roboto' };
+    const { container } = render(
+      <PdfRedactionApplied
+        matrix={IDENTITY}
+        width={612}
+        height={792}
+        mark={redaction({ overlay })}
+      />,
+    );
+    expect(container.querySelector('g')!.getAttribute('font-family')).toBe(
+      '"Roboto", Helvetica, Arial, sans-serif',
+    );
+  });
+
   it('draws nothing over a mark of no fill and no overlay', () => {
     const { fill: _none, ...bare } = redaction();
     const { container } = render(

@@ -1,7 +1,8 @@
 'use client';
 
 // A mark's Properties (docs/specs/035-pdf-documents/marks.md "Changing a mark": Properties): Format > Properties opens
-// the side panel on the right, following the selection; its subject changed is one step of the person's undo on its
+// the side panel on the right, following the selection; a redaction's look when applied (redaction-and-protection.md
+// "A redaction mark") changed there too; its subject changed is one step of the person's undo on its
 // page, and so is its Angle (Rotate); "Make this look the default" gives its kind's tool its look. Marks are Reviewing's: outside it the panel is
 // closed and Format > Properties is not offered. Find's results opening on the right closes it, as it closes them.
 import { useMemo, useState } from 'react';
@@ -20,6 +21,7 @@ import {
   mayDefaultLook,
 } from './pdf-mark-properties';
 import { MARK_PROPERTIES } from './pdf-menus';
+import { changeRedactionLook, lookPart, type RedactionLookAsked } from './pdf-redaction-look';
 import { savePinnedFile } from './pdf-pinned-file';
 import { turnMarksOn } from './pdf-mark-turn-step';
 import type { PdfDocumentOpen } from './usePdfDocument';
@@ -40,6 +42,8 @@ export type PdfMarkProperties = {
   readonly mark: Mark | null;
   // The subject typed, made the mark's.
   readonly setSubject: (typed: string) => void;
+  // A redaction's look when applied changed (redaction-and-protection.md "A redaction mark"); null for any other mark.
+  readonly setRedactionLook: ((asked: RedactionLookAsked) => void) | null;
   // A Note's glyph chosen; null where the mark is no Note.
   readonly setGlyph: ((glyph: NoteGlyph) => void) | null;
   // How far the file turns the selected mark's page: its Angle is read and given as the page reads.
@@ -121,6 +125,24 @@ export function usePdfMarkProperties({
             track('Pdf', 'Changed', 'Mark.Restyled');
           }
         : null;
+    const setRedactionLook =
+      mark?.kind === 'redaction'
+        ? (asked: RedactionLookAsked) => {
+            if (!ready || !page) return;
+            const changed = ready.undo.step({ page: page.name }, () =>
+              changeRedactionLook(
+                ready.binding.doc,
+                mark.id,
+                asked,
+                Date.now(),
+                fileOwnOf(byPage, page.name),
+              ),
+            );
+            if (!changed) return;
+            debugLog(`[pdf] marks-restyled count=1 look=redaction-${lookPart(asked)}`);
+            track('Pdf', 'Changed', 'Mark.Restyled');
+          }
+        : null;
     const setAngle = (to: number) => {
       if (!ready || !page || !mark || !chosen) return;
       void pageBoxAt(ready.engine, chosen.page, page).then((box) =>
@@ -172,6 +194,7 @@ export function usePdfMarkProperties({
       mark,
       setSubject,
       setGlyph,
+      setRedactionLook,
       pageTurn: page?.rotation ?? 0,
       setAngle,
       makeDefault,

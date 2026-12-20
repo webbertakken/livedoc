@@ -2,9 +2,9 @@
 
 **Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
 but encrypting embedded files only. Removing hidden information is built, every row of its table.
-Of redaction, the redaction mark is built: marking text and areas with the tool, drawn outlined and
-hovered as applied, in the file as a `Redact`. Mark pages, the Redactions list, the look when applied, finding text,
-codes and applying are not.
+Of redaction, the redaction mark is built: marking text and areas with the tool, and pages by range, drawn outlined
+and hovered as applied, listed under Redactions, its look when applied chosen, in the file as a `Redact`. Finding
+text, codes and applying are not.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -50,10 +50,25 @@ Redaction is two steps, so nothing is destroyed by a slip: content is **marked**
   a size (`PDF_REDACTION_OVERLAY_SIZE_PT` until chosen), a colour (white until chosen), once or repeated (once until
   chosen), and aligned left, centre (until chosen) or right.
 - **Hovering** a redaction mark draws it as applied: each quadrilateral filled, its overlay words over it.
+- Its look when applied is changed in its Properties ([Marks](marks.md#changing-a-mark)), under **When applied**:
+  **Fill**, the one colour picker with None first; **Overlay text**, taken by Enter or leaving it, its words emptied
+  taking the overlay away; and, while it has words, **Font**, **Size** (points, whole, within a Text's sizes),
+  **Text colour**, **Repeat to fill** and **Align**. Each change is one step of undo; a file's own mark changed
+  becomes LiveDoc's, as any mark does.
 - It is moved whole; one over an area or a page is resized by its box's handles, one over text is not.
 - Only an Editor in Editing selects, moves, changes or deletes one; everyone sees it.
 - With the tool in hand, a drag begun on text marks the text it covers, a drag begun on no text marks the area it
   spans; taken with text selected, the tool marks the selection at once and the tool in hand stays as it was.
+- **Mark pages…** (Tools > Redact) opens the dialog "Mark pages for redaction": the pages as Print asks them,
+  starting at Current page, and **Mark**, an Editor's in Editing.
+- Each page chosen takes one redaction mark over the page as shown, its crop box, holding the text under it; all of
+  them are one step of undo.
+- Marks that would take the document past its limit of marks are refused whole, said as any mark past it is; a
+  range that is none is said under its field.
+- **The Redactions list** heads the comments panel while the document has a redaction mark: "Redactions" and how
+  many, folded until opened. A row per mark, in page order and down each page: "Page 3" and the text it will remove
+  quoted, or "An area" where it removes no text; a press goes to the mark and, for an Editor in Editing, selects it.
+  A file's own redaction marks join the list as their pages are read.
 - **In the file** it is a `Redact`: `QuadPoints` its quadrilaterals, `Rect` their bounds, `C` its outline, `IC` its
   fill (absent for none), `OverlayText`, `Repeat`, `DA` the overlay's font, size and colour, `Q` its alignment, and
   an appearance of its outline as drawn here.

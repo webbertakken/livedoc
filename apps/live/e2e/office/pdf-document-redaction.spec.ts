@@ -54,13 +54,81 @@ test('Mark for redaction marks text and an area, outlined, hovered as applied, a
   await expect(page.locator(`${PAGE_ONE} [data-pdf-redaction-applied]`)).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('pdf-redaction-marked-dark.png') });
 
+  // Selected, its look when applied changes in Properties: overlay words, and their alignment.
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('v');
+  await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.35);
+  await (await officeMenuItem(page, ['Format', 'Properties'])).click();
+  const look = page.locator('[data-pdf-redaction-look]');
+  await expect(look.getByRole('heading', { name: 'When applied' })).toBeVisible();
+  await look.getByLabel('Overlay text').fill('Exemption 6');
+  await look.getByLabel('Overlay text').press('Enter');
+  await look.getByLabel('Align').selectOption('left');
+  await expect(look.getByLabel('Font')).toHaveValue('Helvetica');
+  // The panel moves the page: hovered where the area is now.
+  const moved = (await first.boundingBox())!;
+  await page.mouse.move(moved.x + moved.width * 0.45, moved.y + moved.height * 0.35);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-redaction-applied]`)).toContainText(
+    'Exemption 6',
+  );
+  await page.screenshot({ path: test.info().outputPath('pdf-redaction-look-dark.png') });
+
   const baked = (await downloadedPdf(page)).toString('latin1');
   expect(baked.match(/\/Subtype\s*\/Redact/g)).toHaveLength(2);
   expect(baked).toContain('/QuadPoints');
+  expect(baked).toContain('/OverlayText (Exemption 6)');
+  expect(baked).toMatch(/\/Q\s*0/);
 
   // Back in Reviewing the marks still show, and the tool is put down.
   await chooseMode(page, 'Reviewing');
   await expect(redactions).toHaveCount(2);
   await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'select');
+  expectNoPageErrors(pageErrors);
+});
+
+// Mark pages… ("A redaction mark"): the pages chosen, each marked as shown with the text under it, in one step of undo;
+// listed under Redactions in the comments panel.
+test('Mark pages marks each page chosen whole, one step of undo', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Minutes.pdf', await textPdf(3));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  const on = (n: number) => page.locator(`[data-pdf-page="${n}"] [data-pdf-mark-kind="redaction"]`);
+
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Redact', 'Mark pages…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Mark pages for redaction' });
+  await expect(dialog.getByRole('radio', { name: 'Current page' })).toBeChecked();
+  await dialog.getByRole('textbox', { name: 'Pages to mark' }).fill('1, 3');
+  await page.screenshot({ path: test.info().outputPath('pdf-redaction-mark-pages-dark.png') });
+  await dialog.getByRole('button', { name: 'Mark' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(on(1)).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath('pdf-redaction-pages-marked-dark.png') });
+  // A page's marks are drawn once it is near the view.
+  await page.locator('[data-pdf-page="3"]').scrollIntoViewIfNeeded();
+  await expect(on(3)).toHaveCount(1);
+  await expect(on(2)).toHaveCount(0);
+
+  // The Redactions list heads the comments panel: folded with its count, a row per page, going to its mark.
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('Control+Alt+Shift+KeyA');
+  const panel = page.getByRole('complementary', { name: 'Comments' });
+  const list = panel.locator('[data-pdf-redactions]');
+  await expect(list.locator('summary')).toHaveText(/Redactions\s*2/);
+  await list.locator('summary').click();
+  await expect(list.getByRole('button', { name: /^Page 3: / })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pdf-redactions-list-dark.png') });
+  await list.getByRole('button', { name: /^Page 1: / }).click();
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-outline]`)).toHaveCount(1);
+  await page.locator('[data-pdf-pages]').first().focus();
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(on(1)).toHaveCount(0);
+  await expect(on(3)).toHaveCount(0);
   expectNoPageErrors(pageErrors);
 });

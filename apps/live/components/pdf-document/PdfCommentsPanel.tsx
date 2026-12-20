@@ -2,7 +2,8 @@
 
 // A PDF's comments panel (docs/specs/035-pdf-documents/comments.md "The comments panel"): the shell's right panel
 // holding every thread by page and place, each labelled by its anchor, whose and which, the search, Author, Kind, Colour
-// and Pages, the sorts and Expand all; a press goes to the thread.
+// and Pages, the sorts and Expand all; a press goes to the thread. The Redactions list heads it
+// (redaction-and-protection.md "A redaction mark").
 import { OfficePanel } from '@/components/office/OfficePanel';
 import { OfficeCommentsPanel } from '@/components/office/review/OfficeCommentsPanel';
 import { currentOfficePlatform } from '@/lib/office/office-platform';
@@ -32,6 +33,7 @@ import {
 } from '@/lib/pdf-document/usePdfCommentActions';
 import type { SummaryFormat } from '@/lib/pdf-document/usePdfCommentsSummary';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { PdfRedactionsList } from './PdfRedactionsList';
 import { useRef, useState } from 'react';
 import type * as Y from 'yjs';
 import type { CommentsFileFormat, PageInfo } from '@livedoc/pdf-documents';
@@ -135,6 +137,14 @@ export function PdfCommentsPanel({
       onClose={() => panels.close('right')}
       focusNonce={panels.focusNonce}
     >
+      <PdfRedactionsList
+        marks={threads.marks}
+        pages={pages}
+        onGo={(row) => {
+          threads.go(row.id);
+          choosing?.choose(row.index, row.id, false);
+        }}
+      />
       <OfficeCommentsPanel
         rows={rows}
         states={PDF_COMMENT_STATES}

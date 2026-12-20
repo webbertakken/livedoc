@@ -27,7 +27,8 @@ export const ON_FLATTENED_CONTENT = 'On flattened content';
 /** (default) How much of a stretch's text a label quotes before an ellipsis. */
 export const QUOTE_SHOWN = 40;
 
-const quoted = (text: string): string => {
+/** A stretch of text as a label quotes it: its spaces made one, cut at QUOTE_SHOWN with an ellipsis. */
+export const quoted = (text: string): string => {
   const words = text.replace(/\s+/g, ' ').trim();
   return words.length > QUOTE_SHOWN ? `${words.slice(0, QUOTE_SHOWN)}…` : words;
 };

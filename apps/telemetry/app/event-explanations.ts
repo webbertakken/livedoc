@@ -1375,6 +1375,7 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Selected|Tool.PinnedFile': 'Someone took the Pinned file tool in hand on a PDF document.',
   'Pdf|Added|RedactionMark.Text': 'Someone marked text on a PDF page for redaction.',
   'Pdf|Added|RedactionMark.Area': 'Someone marked an area of a PDF page for redaction.',
+  'Pdf|Added|RedactionMark.Page': 'Someone marked whole PDF pages for redaction with Mark pages.',
   'Pdf|Deleted|Mark.Redaction': 'Someone deleted a redaction mark from a PDF page.',
   'Pdf|Selected|Tool.Redact': 'Someone took the Mark for redaction tool in hand on a PDF document.',
   'Pdf|Exported|PinnedFile': 'Someone saved the file a Pinned file holds from a PDF document.',
