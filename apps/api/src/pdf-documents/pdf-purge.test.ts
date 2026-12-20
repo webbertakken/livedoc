@@ -134,7 +134,10 @@ describe.each(['hidden-removed', 'redacted'])('a replacement for %s', (reason) =
   it('purges every earlier stored file of the tab, an Editor’s alone', async () => {
     const { tabs } = pdfRoom(db.env);
     expect(
-      await tabs.replace(inRoom('participate'), await asking(second, third, THIRD.byteLength, reason)),
+      await tabs.replace(
+        inRoom('participate'),
+        await asking(second, third, THIRD.byteLength, reason),
+      ),
     ).toBe(false);
     expect(await tabs.replace(editor, await asking(second, third, THIRD.byteLength, reason))).toBe(
       true,

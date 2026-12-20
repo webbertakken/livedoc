@@ -70,7 +70,12 @@ export const PDF_REDACT_ORIGIN = Symbol('pdf-redactions-applied');
 
 /** What applying will do, read before the person chooses; or what is said instead. */
 export type RedactionsChecked =
-  | { readonly ok: true; readonly applied: number; readonly pages: number; readonly widened: number }
+  | {
+      readonly ok: true;
+      readonly applied: number;
+      readonly pages: number;
+      readonly widened: number;
+    }
   | { readonly ok: false; readonly problem: string };
 
 /** The two ways of applying (fork F15). */
