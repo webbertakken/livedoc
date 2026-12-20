@@ -86,6 +86,11 @@ export class ReaderFile {
   headerFooters: HeaderFootersShown | null = null;
   /** Each page's sets laid out, by page index, as the page is first drawn with them. */
   readonly headerFooterHeld = new Map<number, readonly HeldTextEdit[]>();
+  /**
+   * The pages whose artifacts of another program's could not be matched to what they draw, by page index, each with
+   * its line to log, until the sets shown change; null once its line was taken ("Another program's headers and footers").
+   */
+  readonly artifactsUnmatched = new Map<number, string | null>();
   /** The values people filled in, as the form shows them (fields.md "Filling"); null until any is shown. */
   shownFields: ShownFields | null = null;
   /** The named places, walked once for the open file (read-places.ts). */
@@ -258,6 +263,7 @@ export class ReaderFile {
     this.objectEdits = new Map();
     this.addedObjects = new Map();
     this.headerFooterHeld.clear();
+    this.artifactsUnmatched.clear();
   }
 
   close(): void {
@@ -281,6 +287,7 @@ export class ReaderFile {
     this.pageFonts.clear();
     this.headerFooters = null;
     this.headerFooterHeld.clear();
+    this.artifactsUnmatched.clear();
     this.shownFields = null;
     this.places = null;
     this.names = new Map();

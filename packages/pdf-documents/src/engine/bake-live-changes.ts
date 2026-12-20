@@ -9,13 +9,14 @@ import { pdfDigest } from '../digest';
 import type { FieldBehaviour } from '../field-scripts';
 import type { FieldValue } from '../field-value';
 import { PdfLiveChanges } from '../live-changes';
-import type { PageName } from '../page-name';
+import { PageName } from '../page-name';
 import { PageOrder } from '../page-order';
 import { withPagesWritten } from './pages-written';
 import { PdfThreads } from '../threads';
 import { bakeChanges, type Written } from './bake';
-import { HeaderFooter, type ShownHeaderFooter } from '../header-footer';
+import { HEADER_FOOTER_OTHERS, HeaderFooter, type ShownHeaderFooter } from '../header-footer';
 import { readHeaderFooters } from './header-footers-file';
+import { readPageArtifacts } from './artifacts-file';
 import { openWriter } from './writer';
 import type { HeaderFootersWrite, TextRewrite } from './text-rewrite';
 import {
@@ -149,9 +150,20 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     if (!own) return { ok: false, refusal: 'unreadable' };
     const fileSets = readHeaderFooters(own).sets;
     headerSets = HeaderFooter.shown(fileSets, headerEntries);
+    // "Another program's headers and footers": theirs on the stored file's pages, an inserted page keeping its own.
+    const others = headerEntries.has(HEADER_FOOTER_OTHERS)
+      ? new Map(
+          [...readPageArtifacts(own, names)].filter(
+            ([name]) => PageName.objectNumber(name) !== null,
+          ),
+        )
+      : undefined;
     headerFooters = {
       sets: HeaderFooter.shown(new Map(), headerEntries),
-      hidden: new Set([...headerEntries.keys()].filter((id) => fileSets.has(id))),
+      hidden: new Set(
+        [...headerEntries.keys()].filter((id) => fileSets.has(id) || id === HEADER_FOOTER_OTHERS),
+      ),
+      ...(others ? { others } : {}),
       places,
       turns,
       boxes: PdfLiveChanges.pageBoxes(changes),

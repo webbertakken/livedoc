@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/document-tools.md "The dialog", "Keyboard and accessibility": the six boxes named by
 // their place, Insert token at the caret of the box last in focus, Add dimmed while every box is empty, a problem said
-// as an alert, the preview's text equal; which set to update or remove, Remove offering All.
+// as an alert, the preview's text equal; which set to update or remove, Remove offering All; another program's
+// ("Another program's headers and footers") listed after LiveDoc's, and replaced by a set made in the fields.
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { HeaderFooter, PageName, type HeaderFooterSet } from '@livedoc/pdf-documents';
+import {
+  HEADER_FOOTER_OTHERS,
+  HeaderFooter,
+  PageName,
+  type HeaderFooterSet,
+} from '@livedoc/pdf-documents';
 import { PdfHeaderFooterCopy, PdfHeaderFooterForm } from '@/lib/pdf-document/pdf-header-footer';
 import type { PdfHeaderFooters } from '@/lib/pdf-document/usePdfHeaderFooters';
 import { PdfHeaderFooterDialogs } from './PdfHeaderFooterDialogs';
@@ -32,6 +38,7 @@ function headerFootersOf(patch: Partial<PdfHeaderFooters>): PdfHeaderFooters {
     actions: {},
     view: { phase: 'closed' },
     sets: [],
+    others: false,
     drawn: 0,
     draft: null,
     invalidating: null,
@@ -65,6 +72,7 @@ describe('the header and footer fields', () => {
           problem: null,
           date: '2026-12-20',
           numbered: false,
+          replacing: false,
         },
         change,
       }),
@@ -96,6 +104,7 @@ describe('the header and footer fields', () => {
           problem: PdfHeaderFooterCopy.notASize,
           date: '2026-12-20',
           numbered: false,
+          replacing: false,
         },
         draft: set(),
       }),
@@ -121,6 +130,7 @@ describe('page numbers and even pages in the fields', () => {
           problem: null,
           date: '2026-12-20',
           numbered: false,
+          replacing: false,
         },
         change,
       }),
@@ -163,5 +173,52 @@ describe('choosing a set', () => {
     fireEvent.click(screen.getByRole('radio', { name: PdfHeaderFooterCopy.all }));
     fireEvent.click(screen.getByRole('button', { name: PdfHeaderFooterCopy.remove }));
     expect(choose).toHaveBeenCalledWith(null);
+  });
+});
+
+describe("another program's headers and footers", () => {
+  it('are one more choice, after the sets', () => {
+    const choose = vi.fn();
+    shown(
+      headerFootersOf({
+        view: { phase: 'choosing', op: 'update' },
+        sets: [{ id: 'f1', set: set() }],
+        others: true,
+        choose,
+      }),
+    );
+    const radios = screen.getAllByRole('radio');
+    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual([
+      'Footer, centre: Page <<page>> of <<pages>>',
+      PdfHeaderFooterCopy.others,
+    ]);
+    fireEvent.click(screen.getByRole('radio', { name: PdfHeaderFooterCopy.others }));
+    fireEvent.click(screen.getByRole('button', { name: PdfHeaderFooterCopy.update }));
+    expect(choose).toHaveBeenCalledWith(HEADER_FOOTER_OTHERS);
+  });
+
+  it('are replaced by the fields, said so, the button Replace', () => {
+    const write = vi.fn();
+    shown(
+      headerFootersOf({
+        view: {
+          phase: 'editing',
+          id: null,
+          form: {
+            ...PdfHeaderFooterForm.of(null, 'Arimo'),
+            boxes: { ...PdfHeaderFooterForm.of(null, 'Arimo').boxes, headerLeft: 'Draft' },
+          },
+          problem: null,
+          date: '2026-12-20',
+          numbered: false,
+          replacing: true,
+        },
+        write,
+      }),
+    );
+    expect(screen.getByRole('dialog', { name: PdfHeaderFooterCopy.updateTitle })).toBeTruthy();
+    expect(screen.getByText(PdfHeaderFooterCopy.replaceNote)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: PdfHeaderFooterCopy.replace }));
+    expect(write).toHaveBeenCalled();
   });
 });

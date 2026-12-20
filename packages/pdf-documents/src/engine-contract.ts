@@ -428,6 +428,9 @@ export type PdfFileFacts =
   | { readonly kind: 'locked'; readonly asks: 'open' | 'permissions' }
   | { readonly kind: 'unreadable' };
 
+/** How many pages hold another program's headers and footers, and watermarks (document-tools.md). */
+export type ArtifactsFound = { readonly headers: number; readonly watermarks: number };
+
 export type PdfEngineLog = (fingerprint: string) => void;
 
 export type PdfEngine = {
@@ -551,6 +554,11 @@ export type PdfEngine = {
   showHeaderFooters(sets: readonly ShownHeaderFooter[], hidden: readonly string[]): Promise<void>;
   /** The header and footer sets the file keeps (document-tools.md "In the file"); null where it cannot be read. */
   headerFooters(): Promise<HeaderFootersRead | null>;
+  /**
+   * How many of the stored file's pages hold headers and footers, and watermarks, another program added
+   * (document-tools.md "Another program's headers and footers"), read once a file; null where it cannot be read.
+   */
+  artifactsFound(): Promise<ArtifactsFound | null>;
   /**
    * The page's pictures and shapes as Editing reaches them (objects.md "Selecting"), in the order its content draws
    * them; null where there is no such page.

@@ -27,7 +27,8 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
   after another.
 - A header or footer LiveDoc adds is page content marked as such in the file (as a pagination artifact), so it is
   found again here and by other software, and is not read aloud as body text. One another program added is found by
-  the same marking and updated or removed the same way; text that only looks like a header is page text.
+  the same marking and updated or removed as [Another program's](#another-programs-headers-and-footers) says; text
+  that only looks like a header is page text.
 
 - Each of these tools acts on the PDF document that is open. Applying a header, a watermark or a background to
   several files at once, as Acrobat's dialogs offer, is left out: an agent does it, one changeset a document
@@ -67,8 +68,10 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
   1 until chosen. `<<pages>>` stays how many pages stand.
 - **Different on even pages** `(default)`: a tick; ticked, the set holds a second six boxes, which the pages with even
   numbers take, and the first six the odd. A box empty in the even six draws nothing on an even page.
-- **Built so far**: everything above; "Shrink the page to make room", presets, and sets another program added join in
-  later slices.
+- **Built so far**: everything above, and [Another program's](#another-programs-headers-and-footers); presets join in a
+  later slice. "Shrink the page to make room" is asked of Webber with Resize's Scale to fit, the same scaling of the
+  page's content, marks, fields and links `(default)`
+  ([Organising pages](organising-pages.md#rotating-cropping-and-resizing)).
 
 ### Where a set stands on a page
 
@@ -100,6 +103,24 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
   (`PDF_HEADER_PREVIEW_MS`) `(default)`. Nothing is written until Add or Update; Cancel and Escape leave the document
   as it was.
 - **Add and Update are one step each** of the person's undo, live for everyone; Remove too.
+
+### Another program's headers and footers
+
+- **Found by their marking** `(default)`: page content in marked content `/Artifact` of `/Type /Pagination` and
+  `/Subtype /Header` or `/Footer` with no `/LiveDocSet`, as Acrobat and other programs write them, its properties
+  written in place or named from the page's `/Properties`. Only a page's own content streams are read, not the forms
+  they draw. Unmarked text that looks like a header is page text.
+- **One entry for all of them** `(default)`: their words and settings are not read, so wherever sets are listed they
+  are one more, "Added by another program", after LiveDoc's own. They count toward no limit.
+- **Looked for once a file**, when an Editor first enters Editing, and never in Reviewing or Viewing `(default)`.
+- **Remove** takes them out of every page, as a set of the file is taken out: the pages are drawn without them at
+  once, for everyone, and written without. Remove's **All** takes them out with LiveDoc's own.
+- **Update** opens Add's dialog with every box empty, saying "This replaces the header and footer another program
+  added." under the title; its button, **Replace**, takes theirs out and adds the set made, one undo step
+  `(default)`.
+- **Matched by order** `(default)`: the reader draws a page's objects and the scan reads its marked content, so the
+  sections of theirs on a page are matched to the objects drawn in them in order; where the two counts differ, a page
+  whose sections are all of one kind is still matched by kind, and any other is left as it is, logged.
 
 ### In the file
 
@@ -462,28 +483,30 @@ and three presets, each saying what it does and what it will cost before it runs
 
 ## Limits
 
-| Constant                       | Value  | Why                                                                               |
-| ------------------------------ | ------ | --------------------------------------------------------------------------------- |
-| `PDF_HEADER_MAX_CHARS`         | 500    | `(default)` One header or footer box                                              |
-| `PDF_HEADER_SETS_MAX`          | 20     | `(default)` Header and footer sets in a document                                  |
-| `PDF_HEADER_MIN_SIZE_PT`       | 4      | `(default)` A set's smallest size                                                 |
-| `PDF_HEADER_MAX_SIZE_PT`       | 72     | `(default)` A set's largest size                                                  |
-| `PDF_HEADER_DEFAULT_SIZE_PT`   | 8      | `(default)` A new set's size, Acrobat's own                                       |
-| `PDF_HEADER_MAX_MARGIN_PT`     | 360    | `(default)` A set's largest margin: 5 inches                                      |
-| `PDF_HEADER_DEFAULT_TOP_PT`    | 36     | `(default)` A new set's top margin: half an inch, Acrobat's own                   |
-| `PDF_HEADER_DEFAULT_BOTTOM_PT` | 36     | `(default)` A new set's bottom margin: half an inch, Acrobat's own                |
-| `PDF_HEADER_DEFAULT_SIDE_PT`   | 72     | `(default)` A new set's left and right margins: an inch, Acrobat's own            |
-| `PDF_HEADER_PREVIEW_MS`        | 300    | `(default)` The pause after a change before the preview is drawn again            |
-| `PDF_MAX_BOOKMARKS`            | 20,000 | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
-| `PDF_BOOKMARK_MAX_DEPTH`       | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |
-| `PDF_FONTS_MAX`                | 1,000  | `(default)` Fonts listed under Properties > Fonts                                 |
-| `PDF_ACTIONS_READ_MAX`         | 10,000 | `(default)` Actions read for Properties > Security                                |
-| `PDF_XMP_TREE_NODES_MAX`       | 5,000  | `(default)` Entries shown in Additional metadata's tree                           |
-| `PDF_HEADINGS_MAX`             | 2,000  | `(default)` Headings listed by Bookmarks from headings                            |
-| `PDF_HEADING_SIZE_RATIO`       | 1.15   | `(default)` How much larger than the body an untagged heading is set              |
-| `PDF_EMBEDDED_FILES_MAX`       | 500    | `(default)` Embedded files listed and added here; a file with more keeps them all |
-| `PDF_CUSTOM_PROPERTIES_MAX`    | 100    | `(default)` Custom properties                                                     |
-| `PDF_COMPARE_MAX_PAGES`        | 2,000  | `(default)` Pages a side in one compare; more asks for a page range               |
+| Constant                            | Value  | Why                                                                               |
+| ----------------------------------- | ------ | --------------------------------------------------------------------------------- |
+| `PDF_HEADER_MAX_CHARS`              | 500    | `(default)` One header or footer box                                              |
+| `PDF_HEADER_SETS_MAX`               | 20     | `(default)` Header and footer sets in a document                                  |
+| `PDF_HEADER_MIN_SIZE_PT`            | 4      | `(default)` A set's smallest size                                                 |
+| `PDF_HEADER_MAX_SIZE_PT`            | 72     | `(default)` A set's largest size                                                  |
+| `PDF_HEADER_DEFAULT_SIZE_PT`        | 8      | `(default)` A new set's size, Acrobat's own                                       |
+| `PDF_HEADER_MAX_MARGIN_PT`          | 360    | `(default)` A set's largest margin: 5 inches                                      |
+| `PDF_HEADER_DEFAULT_TOP_PT`         | 36     | `(default)` A new set's top margin: half an inch, Acrobat's own                   |
+| `PDF_HEADER_DEFAULT_BOTTOM_PT`      | 36     | `(default)` A new set's bottom margin: half an inch, Acrobat's own                |
+| `PDF_HEADER_DEFAULT_SIDE_PT`        | 72     | `(default)` A new set's left and right margins: an inch, Acrobat's own            |
+| `PDF_HEADER_PREVIEW_MS`             | 300    | `(default)` The pause after a change before the preview is drawn again            |
+| `PDF_ARTIFACT_SECTIONS_MAX`         | 10,000 | `(default)` Another program's artifact sections read from one page                |
+| `PDF_ARTIFACT_PROPERTIES_MAX_DEPTH` | 32     | `(default)` Nesting read in a section's properties                                |
+| `PDF_MAX_BOOKMARKS`                 | 20,000 | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
+| `PDF_BOOKMARK_MAX_DEPTH`            | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |
+| `PDF_FONTS_MAX`                     | 1,000  | `(default)` Fonts listed under Properties > Fonts                                 |
+| `PDF_ACTIONS_READ_MAX`              | 10,000 | `(default)` Actions read for Properties > Security                                |
+| `PDF_XMP_TREE_NODES_MAX`            | 5,000  | `(default)` Entries shown in Additional metadata's tree                           |
+| `PDF_HEADINGS_MAX`                  | 2,000  | `(default)` Headings listed by Bookmarks from headings                            |
+| `PDF_HEADING_SIZE_RATIO`            | 1.15   | `(default)` How much larger than the body an untagged heading is set              |
+| `PDF_EMBEDDED_FILES_MAX`            | 500    | `(default)` Embedded files listed and added here; a file with more keeps them all |
+| `PDF_CUSTOM_PROPERTIES_MAX`         | 100    | `(default)` Custom properties                                                     |
+| `PDF_COMPARE_MAX_PAGES`             | 2,000  | `(default)` Pages a side in one compare; more asks for a page range               |
 
 ## Share roles
 
@@ -510,7 +533,8 @@ and three presets, each saying what it does and what it will cost before it runs
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
-  `[pdf] artifacts-found headers=<n> watermarks=<n>`,
+  `[pdf] artifacts-found headers=<n> watermarks=<n> pages=<n> ms=<n>`, `[pdf] artifacts-failed`,
+  `[pdf] artifacts-unmatched page=<n> sections=<n> drawn=<n>`,
   `[pdf] header-footer op=<added|updated|removed> sets=<n>`, `[pdf] header-footer-refused reason=<refusal>`,
   `[pdf] headers-read sets=<n> unreadable=<n>`, `[pdf] headers-read-failed`, `[pdf] headers-written sets=<n> pages=<n> removed=<n>`,
   `[pdf] header-footers-shown sets=<n> hidden=<n>`, `[pdf] header-footer-preview-failed`,

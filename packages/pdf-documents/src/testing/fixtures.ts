@@ -12,6 +12,7 @@ import {
   PdfDict,
   PdfName,
   PdfNumber,
+  PdfStream,
   PdfString,
   type PdfObject,
   type PdfRef,
@@ -48,6 +49,50 @@ export async function textPdf(pages = 2): Promise<Uint8Array<ArrayBuffer>> {
     const page = pdf.addPage({ width: 612, height: 792 });
     page.drawText(FIXTURE_LINE, { x: 72, y: 720, size: 12 });
     page.drawText(`Page ${n}`, { x: 72, y: 690, size: 12 });
+  }
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/** The words another program's header, footer and watermark draw on each page of `otherHeadersPdf`. */
+export const OTHER_HEADER = 'Acme header';
+export const OTHER_FOOTER = 'Acme footer';
+export const OTHER_WATERMARK = 'DRAFT';
+
+/**
+ * `textPdf`'s pages, each with a header, a footer and a watermark another program added (document-tools.md "Another
+ * program's headers and footers"): pagination artifacts without LiveDoc's set, the footer's properties named from the
+ * page's `/Properties`, in a content stream of their own after the page's.
+ */
+export async function otherHeadersPdf(pages = 2): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDF.load(await textPdf(pages));
+  for (const page of pdf.getPages()) {
+    const resources = page.dict.get('Resources');
+    const own =
+      resources instanceof PdfDict ? resources : (pdf.getObject(resources as PdfRef) as PdfDict);
+    const fonts = own.get('Font');
+    const fontDict = fonts instanceof PdfDict ? fonts : (pdf.getObject(fonts as PdfRef) as PdfDict);
+    const [font] = [...fontDict.keys()];
+    own.set(
+      'Properties',
+      PdfDict.of({
+        Acme0: PdfDict.of({ Type: PdfName.of('Pagination'), Subtype: PdfName.of('Footer') }),
+      }),
+    );
+    const text = (words: string, x: number, y: number) =>
+      `BT /${font!.value} 10 Tf ${x} ${y} Td (${words}) Tj ET`;
+    const content = [
+      `/Artifact <</Subtype /Watermark /Type /Pagination>> BDC ${text(OTHER_WATERMARK, 250, 400)} EMC`,
+      `/Artifact <</Subtype /Header /Type /Pagination>> BDC ${text(OTHER_HEADER, 72, 760)} EMC`,
+      `/Artifact /Acme0 BDC ${text(OTHER_FOOTER, 72, 30)} EMC`,
+    ].join('\n');
+    const stream = pdf.register(PdfStream.fromDict({}, new TextEncoder().encode(content)));
+    const contents = page.dict.get('Contents');
+    page.dict.set(
+      'Contents',
+      contents instanceof PdfArray
+        ? PdfArray.of(...contents, stream)
+        : PdfArray.of(contents!, stream),
+    );
   }
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }

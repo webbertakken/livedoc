@@ -1,4 +1,11 @@
-import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
+import {
+  OTHER_FOOTER,
+  OTHER_HEADER,
+  OTHER_WATERMARK,
+  otherHeadersPdf,
+  pageTextsOf,
+  textPdf,
+} from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -120,5 +127,53 @@ test('page numbers in a style from a start, the even pages their own', async ({
     'iii verso',
     'iv folio',
   ]);
+  expectNoPageErrors(pageErrors);
+});
+
+test("another program's header and footer are replaced, then removed", async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Acme.pdf', await otherHeadersPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  // Update replaces theirs with a set made in empty fields.
+  await (await officeMenuItem(page, ['Insert', 'Header and footer', 'Update…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Update header and footer' });
+  await expect(
+    dialog.getByText('This replaces the header and footer another program added.'),
+  ).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Footer, centre' })).toHaveValue('');
+  await dialog.getByRole('textbox', { name: 'Footer, centre' }).fill('Ours <<page>>');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-header-footer-replacing.png'),
+    animations: 'disabled',
+  });
+  await dialog.getByRole('button', { name: 'Replace', exact: true }).click();
+  await expect(page.locator('[data-pdf-header-said]')).toHaveText('Header and footer replaced.');
+  const replaced = await pageTextsOf(new Uint8Array(await downloadedPdf(page)));
+  expect(replaced.map((text) => /Ours \d/.exec(text)?.[0])).toEqual(['Ours 1', 'Ours 2']);
+  for (const text of replaced) {
+    expect(text).not.toContain(OTHER_HEADER);
+    expect(text).not.toContain(OTHER_FOOTER);
+    expect(text).toContain(OTHER_WATERMARK);
+  }
+
+  // Undo brings theirs back, all there is: Remove takes them out at once.
+  await (await officeMenuItem(page, ['Edit', 'Undo'])).click();
+  await (await officeMenuItem(page, ['Insert', 'Header and footer', 'Remove'])).click();
+  await expect(page.locator('[data-pdf-header-said]')).toHaveText('Header and footer removed.');
+  const removed = await pageTextsOf(new Uint8Array(await downloadedPdf(page)));
+  for (const text of removed) {
+    expect(text).not.toContain(OTHER_HEADER);
+    expect(text).toContain(OTHER_WATERMARK);
+  }
   expectNoPageErrors(pageErrors);
 });

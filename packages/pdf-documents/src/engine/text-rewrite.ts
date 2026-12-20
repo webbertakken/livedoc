@@ -34,6 +34,7 @@ import {
 import { PageName } from '../page-name';
 import { PageOrder, type PagePlace } from '../page-order';
 import type { PageBoxSet } from '../page-boxes';
+import type { PageArtifacts } from './artifacts-file';
 import { layHeaderFootersOn, probesOf, type HeaderFootersShown } from './drawn-header-footers';
 
 /** A text box's edit as the live changes hold it, on its page. */
@@ -82,6 +83,8 @@ export type TextRewriteOptions = {
 export type HeaderFootersWrite = {
   readonly sets: readonly ShownHeaderFooter[];
   readonly hidden: ReadonlySet<HeaderFooterId>;
+  /** Another program's artifact sections on the stored file's pages, by name, where `hidden` names theirs. */
+  readonly others?: PageArtifacts;
   readonly places: ReadonlyMap<PageName, PagePlace>;
   readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
   readonly boxes: ReadonlyMap<PageName, PageBoxSet>;
@@ -227,6 +230,7 @@ export async function rewriteTextBoxes(
       ? {
           sets: headerFooters.sets,
           hidden: headerFooters.hidden,
+          others: headerFooters.others ?? new Map(),
           numberOf: (index) => numbers.get(index) ?? null,
           supply: null,
         }
@@ -327,6 +331,7 @@ export async function rewriteTextBoxes(
         if (!pdfium.FPDFPage_GenerateContent(page))
           throw new Error('the reader did not regenerate the page');
       });
+    for (const line of file.artifactsUnmatched.values()) if (line) log?.(line);
     const used = [...file.boxFonts].flatMap(([face, font]) => (font ? [face] : [])).sort();
     const bytes = written(file);
     const guard = guardWritten(pdfium, bytes, password, before, guarded, log);

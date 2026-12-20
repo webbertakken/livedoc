@@ -3,9 +3,16 @@
 // Headers and footers' dialogs (docs/specs/035-pdf-documents/document-tools.md "The dialog"): Editing's question on a
 // signed file first; which set to update or remove where there are several, each named by its first words, Remove
 // also offering All; and the set's fields beside the preview of the page in view, Add or Update dimmed while every box
-// is empty, a problem with the fields said under them. What was done is said politely.
+// is empty, a problem with the fields said under them. Another program's are one more choice, "Added by another
+// program"; Update on them opens empty fields whose set replaces theirs ("Another program's headers and footers").
+// What was done is said politely.
 import { useId, useState } from 'react';
-import { HeaderFooter, type PageInfo, type PdfEngine } from '@livedoc/pdf-documents';
+import {
+  HEADER_FOOTER_OTHERS,
+  HeaderFooter,
+  type PageInfo,
+  type PdfEngine,
+} from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { PdfHeaderFooterCopy, PdfHeaderFooterForm } from '@/lib/pdf-document/pdf-header-footer';
 import type { PdfHeaderFooters } from '@/lib/pdf-document/usePdfHeaderFooters';
@@ -44,9 +51,17 @@ export function PdfHeaderFooterDialogs({
           open
           wide
           onClose={headerFooters.close}
-          title={view.id ? PdfHeaderFooterCopy.updateTitle : PdfHeaderFooterCopy.addTitle}
+          title={
+            view.id || view.replacing
+              ? PdfHeaderFooterCopy.updateTitle
+              : PdfHeaderFooterCopy.addTitle
+          }
           primary={{
-            label: view.id ? PdfHeaderFooterCopy.update : PdfHeaderFooterCopy.add,
+            label: view.replacing
+              ? PdfHeaderFooterCopy.replace
+              : view.id
+                ? PdfHeaderFooterCopy.update
+                : PdfHeaderFooterCopy.add,
             onPress: headerFooters.write,
             disabled: !PdfHeaderFooterForm.hasWords(view.form),
           }}
@@ -56,6 +71,11 @@ export function PdfHeaderFooterDialogs({
             data-pdf-header-dialog=""
           >
             <div className="flex min-w-0 flex-1 flex-col gap-3">
+              {view.replacing ? (
+                <p className="text-body" data-pdf-header-replacing="">
+                  {PdfHeaderFooterCopy.replaceNote}
+                </p>
+              ) : null}
               <PdfHeaderFooterFields
                 form={view.form}
                 date={view.date}
@@ -93,11 +113,14 @@ function ChooseDialog({
   op: 'update' | 'remove';
 }) {
   const name = useId();
-  const [chosen, setChosen] = useState<string>(headerFooters.sets[0]?.id ?? '');
   const options = [
     ...headerFooters.sets.map(({ id, set }) => ({ id, label: HeaderFooter.named(set) })),
+    ...(headerFooters.others
+      ? [{ id: HEADER_FOOTER_OTHERS, label: PdfHeaderFooterCopy.others }]
+      : []),
     ...(op === 'remove' ? [{ id: ALL, label: PdfHeaderFooterCopy.all }] : []),
   ];
+  const [chosen, setChosen] = useState<string>(options[0]?.id ?? '');
   return (
     <OfficeDialog
       open

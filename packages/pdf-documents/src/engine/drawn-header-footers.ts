@@ -2,9 +2,12 @@
 // page", "In the file"): each box a set has on the page laid out as an added text box is, in its frame, and drawn in
 // its artifact's marked content; and the file's own sets that were updated or taken out drawn without, their marked
 // content taken out of the page. A page's sets are laid out once, before it is first drawn, and kept until the sets or
-// the pages' places change. The page's content is never regenerated here: closing the page drops every change.
+// the pages' places change. Another program's headers and footers taken out are matched to the objects drawn in them
+// ("Another program's headers and footers"). The page's content is never regenerated here: closing the page drops
+// every change.
 import type { TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
 import {
+  HEADER_FOOTER_OTHERS,
   HeaderFooter,
   type HeaderFooterFrame,
   type HeaderFooterId,
@@ -12,6 +15,8 @@ import {
   type ShownHeaderFooter,
 } from '../header-footer';
 import type { Box } from '../mark';
+import { artifactKindOf, type ArtifactSection } from './artifact-sections';
+import type { PageArtifacts } from './artifacts-file';
 import type { BoxFaceRack } from './box-face-rack';
 import { HEADER_ARTIFACT, HEADER_SET_KEY } from './header-artifacts';
 import { drawHeldEdits, type HeldArtifact, type HeldTextEdit } from './drawn-text-edits';
@@ -23,6 +28,8 @@ export type HeaderFootersShown = {
   readonly sets: readonly ShownHeaderFooter[];
   /** The file's own sets updated or taken out: their marked content is taken out of every page. */
   readonly hidden: ReadonlySet<HeaderFooterId>;
+  /** Another program's artifact sections on each page, by name: read where `hidden` names theirs. */
+  readonly others: PageArtifacts;
   /** A page's number and how many pages stand, by its index in the open file; null for a page standing nowhere. */
   readonly numberOf: (index: number) => HeaderFooterPage | null;
   /** The faces the sets' characters their fonts lack are set in. */
@@ -32,8 +39,10 @@ export type HeaderFootersShown = {
 /** A set's box on a page, as a text box added there, and the marked content it is drawn in. */
 type BoxEdit = { readonly edit: TextBoxEdit; readonly artifact: HeldArtifact };
 
-// The reader's FPDF_OBJECT_STRING.
+// The reader's FPDF_OBJECT_STRING, FPDF_OBJECT_NAME and FPDF_OBJECT_UNKNOWN.
 const PARAM_STRING = 3;
+const PARAM_NAME = 4;
+const PARAM_NONE = 0;
 // Every figure a page number may be written in, so a face is read for each before any page is drawn.
 const FIGURES = '0123456789';
 // And every letter a page number written in roman numerals or letters may take.
@@ -191,6 +200,57 @@ function isArtifact(file: ReaderFile, mark: number): boolean {
 }
 
 /**
+ * The section another program marked that a page object is drawn in, as the reader holds it: an artifact whose type
+ * and subtype are names and that names no set of LiveDoc's; null for any other object.
+ */
+function otherSectionOf(file: ReaderFile, object: number): number | null {
+  const { p } = file;
+  const count = p.FPDFPageObj_CountMarks(object);
+  for (let at = 0; at < count; at += 1) {
+    const mark = p.FPDFPageObj_GetMark(object, at);
+    if (!mark || !isArtifact(file, mark)) continue;
+    if (p.FPDFPageObjMark_GetParamValueType(mark, 'Type') !== PARAM_NAME) continue;
+    if (p.FPDFPageObjMark_GetParamValueType(mark, 'Subtype') !== PARAM_NAME) continue;
+    if (p.FPDFPageObjMark_GetParamValueType(mark, HEADER_SET_KEY) !== PARAM_NONE) continue;
+    return mark;
+  }
+  return null;
+}
+
+/**
+ * The objects of the page loaded as `page` drawn in another program's headers and footers: the reader's sections in
+ * the order first drawn, matched to the scan's sections that draw, in order; where the counts differ, matched by kind
+ * when every section the scan read is of one kind; else none, with how many each found.
+ */
+export function otherHeaderObjects(
+  file: ReaderFile,
+  page: number,
+  sections: readonly ArtifactSection[],
+): { readonly objects: number[]; readonly unmatched?: { sections: number; drawn: number } } {
+  const { p } = file;
+  const objects: { object: number; section: number }[] = [];
+  const order = new Map<number, number>();
+  for (let at = 0; at < p.FPDFPage_CountObjects(page); at += 1) {
+    const object = p.FPDFPage_GetObject(page, at);
+    const mark = object ? otherSectionOf(file, object) : null;
+    if (mark === null) continue;
+    if (!order.has(mark)) order.set(mark, order.size);
+    objects.push({ object, section: order.get(mark)! });
+  }
+  const drawing = sections.filter(({ paints }) => paints).map(artifactKindOf);
+  const kinds = new Set(sections.map(artifactKindOf));
+  let kindOf: (section: number) => string | undefined;
+  if (drawing.length === order.size) kindOf = (section) => drawing[section];
+  else if (kinds.size === 1) kindOf = () => [...kinds][0];
+  else return { objects: [], unmatched: { sections: drawing.length, drawn: order.size } };
+  return {
+    objects: objects
+      .filter(({ section }) => kindOf(section) === 'header')
+      .map(({ object }) => object),
+  };
+}
+
+/**
  * The page loaded as `page` changed for drawing by the sets: the file's own sets updated or taken out drawn without,
  * then each set's boxes laid out for it drawn above the rest; answers how many objects were taken out. Laid out
  * already: a page whose sets were not laid out draws none.
@@ -210,6 +270,23 @@ export function applyHeaderFooters(file: ReaderFile, index: number, page: number
         taken += 1;
       }
     }
+  const others = shown.hidden.has(HEADER_FOOTER_OTHERS)
+    ? shown.others.get(file.pageName(index))
+    : undefined;
+  if (others) {
+    const { objects, unmatched } = otherHeaderObjects(file, page, others);
+    // Said once a page while the same sets are shown.
+    if (unmatched && !file.artifactsUnmatched.has(index))
+      file.artifactsUnmatched.set(
+        index,
+        `[pdf] artifacts-unmatched page=${index + 1} sections=${unmatched.sections} drawn=${unmatched.drawn}`,
+      );
+    for (const object of objects)
+      if (p.FPDFPage_RemoveObject(page, object)) {
+        p.FPDFPageObj_Destroy(object);
+        taken += 1;
+      }
+  }
   drawHeldEdits(file, page, file.headerFooterHeld.get(index) ?? []);
   return taken;
 }

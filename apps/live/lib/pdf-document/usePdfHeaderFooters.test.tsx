@@ -2,10 +2,12 @@
 // docs/specs/035-pdf-documents/document-tools.md "Headers and footers", "The dialog": an Editor's in Editing; the sets
 // standing are the file's with the live changes over them, drawn by the engine; Add opens empty fields, Update and
 // Remove ask which where there are several, each one undo step, said politely and counted; the dialog's set drawn a
-// pause after each change, Cancel leaving the document as it was.
+// pause after each change, Cancel leaving the document as it was. Another program's, looked for in Editing, are one
+// more to update, replaced by the set made, or to remove ("Another program's headers and footers").
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  HEADER_FOOTER_OTHERS,
   HeaderFooter,
   PDF_HEADER_SETS_MAX,
   PageName,
@@ -42,10 +44,11 @@ const set = (over: Partial<HeaderFooterSet> = {}): HeaderFooterSet => ({
   ...over,
 });
 
-function readyOf(file: ReadonlyMap<string, HeaderFooterSet> = new Map()) {
+function readyOf(file: ReadonlyMap<string, HeaderFooterSet> = new Map(), otherPages = 0) {
   const doc = PdfLiveChanges.load();
   const engine = {
     headerFooters: vi.fn(async () => ({ sets: file, unreadable: 0 })),
+    artifactsFound: vi.fn(async () => ({ headers: otherPages, watermarks: 0 })),
     showHeaderFooters: vi.fn(async () => {}),
   };
   const ready = {
@@ -217,6 +220,85 @@ describe('Update and Remove', () => {
     // The file's set held removed by its id; the one added here taken away whole.
     expect([...PdfLiveChanges.headerFooters(doc)]).toEqual([['f1', { removed: true }]]);
     expect(result.current.said).toBe(PdfHeaderFooterCopy.removed(2));
+  });
+});
+
+describe("another program's headers and footers", () => {
+  it('are looked for once a file, only in Editing', async () => {
+    const { engine, ready } = readyOf(new Map(), 2);
+    opened(ready, false);
+    await waitFor(() => expect(engine.headerFooters).toHaveBeenCalled());
+    expect(engine.artifactsFound).not.toHaveBeenCalled();
+    const { result, rerender } = opened(ready);
+    await waitFor(() => expect(result.current.others).toBe(true));
+    rerender();
+    expect(engine.artifactsFound).toHaveBeenCalledTimes(1);
+    expect(Object.keys(result.current.actions)).toContain(INSERT_HEADER_FOOTER_REMOVE);
+  });
+
+  it('are taken out by Remove as one step, drawn without at once', async () => {
+    const { doc, engine, ready } = readyOf(new Map(), 2);
+    const { result } = opened(ready);
+    await waitFor(() => expect(result.current.others).toBe(true));
+    act(() => result.current.actions[INSERT_HEADER_FOOTER_REMOVE]!.run());
+    expect([...PdfLiveChanges.headerFooters(doc)]).toEqual([
+      [HEADER_FOOTER_OTHERS, { removed: true }],
+    ]);
+    expect(result.current.others).toBe(false);
+    await waitFor(() =>
+      expect(engine.showHeaderFooters).toHaveBeenLastCalledWith([], [HEADER_FOOTER_OTHERS]),
+    );
+    expect(Object.keys(result.current.actions)).not.toContain(INSERT_HEADER_FOOTER_REMOVE);
+  });
+
+  it('are replaced by the set Update makes, one step, drawn without while the dialog is open', async () => {
+    const { doc, engine, ready } = readyOf(new Map([['f1', set()]]), 1);
+    const { result } = opened(ready);
+    await waitFor(() => expect(result.current.others).toBe(true));
+    await waitFor(() => expect(result.current.sets).toHaveLength(1));
+    act(() => result.current.actions[INSERT_HEADER_FOOTER_UPDATE]!.run());
+    expect(result.current.view).toEqual({ phase: 'choosing', op: 'update' });
+    act(() => result.current.choose(HEADER_FOOTER_OTHERS));
+    const view = result.current.view;
+    if (view.phase !== 'editing') throw new Error('not editing');
+    expect(view).toMatchObject({ id: null, replacing: true });
+    await waitFor(() =>
+      expect(engine.showHeaderFooters).toHaveBeenLastCalledWith([], [HEADER_FOOTER_OTHERS]),
+    );
+    act(() =>
+      result.current.change({ ...view.form, boxes: { ...view.form.boxes, headerLeft: 'Draft' } }),
+    );
+    act(() => result.current.write());
+    const entries = [...PdfLiveChanges.headerFooters(doc)];
+    expect(entries).toHaveLength(2);
+    expect(entries).toContainEqual([HEADER_FOOTER_OTHERS, { removed: true }]);
+    expect(result.current.said).toBe(PdfHeaderFooterCopy.replaced);
+    act(() => {
+      (ready as { undo: { undo: () => void } }).undo.undo();
+    });
+    expect(PdfLiveChanges.headerFooters(doc).size).toBe(0);
+  });
+
+  it('are taken out with the sets by Remove all', async () => {
+    const { doc, ready } = readyOf(new Map([['f1', set()]]), 1);
+    const { result } = opened(ready);
+    await waitFor(() => expect(result.current.others).toBe(true));
+    await waitFor(() => expect(result.current.sets).toHaveLength(1));
+    act(() => result.current.actions[INSERT_HEADER_FOOTER_REMOVE]!.run());
+    act(() => result.current.choose(null));
+    expect([...PdfLiveChanges.headerFooters(doc)]).toEqual([
+      ['f1', { removed: true }],
+      [HEADER_FOOTER_OTHERS, { removed: true }],
+    ]);
+    expect(result.current.said).toBe(PdfHeaderFooterCopy.removed(2));
+  });
+
+  it('open the fields at once where they are all there is', async () => {
+    const { ready } = readyOf(new Map(), 1);
+    const { result } = opened(ready);
+    await waitFor(() => expect(result.current.others).toBe(true));
+    act(() => result.current.actions[INSERT_HEADER_FOOTER_UPDATE]!.run());
+    expect(result.current.view).toMatchObject({ phase: 'editing', replacing: true });
   });
 });
 
