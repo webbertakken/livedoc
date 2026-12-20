@@ -40,15 +40,26 @@ type General = {
   readonly visibility?: Exclude<BuiltFieldVisibility, 'visible'>;
   readonly readOnly?: true;
   readonly required?: true;
+  readonly locked?: true;
 };
 
-/** A built field's General properties, each read whole: no tooltip, visible, neither read-only nor required. */
+/** A built field's General properties, each read whole: no tooltip, visible, neither read-only, required nor locked. */
 export type BuiltFieldGeneral = {
   readonly tooltip: string;
   readonly visibility: BuiltFieldVisibility;
   readonly readOnly: boolean;
   readonly required: boolean;
+  readonly locked: boolean;
 };
+
+/**
+ * The families a built field changes type within (building-fields.md "Properties": Type); a type of none keeps its
+ * own.
+ */
+const FAMILIES: readonly (readonly BuiltFieldType[])[] = [
+  ['text', 'date', 'dropdown', 'list'],
+  ['tick-box', 'radio'],
+];
 
 /** The General properties that are the field's, shared by every box built with its name; visibility is each box's. */
 export const BUILT_FIELD_SHARED = ['tooltip', 'readOnly', 'required'] as const;
@@ -149,11 +160,12 @@ const BASE_KEYS = [
   'visibility',
   'readOnly',
   'required',
+  'locked',
 ];
 
 /** The General properties an entry holds, within their limits; null where one is malformed. */
 function generalOf(value: Readonly<Record<string, unknown>>): General | null {
-  const { tooltip, visibility, readOnly, required } = value;
+  const { tooltip, visibility, readOnly, required, locked } = value;
   if (tooltip !== undefined && !isText(tooltip, PDF_NAME_MAX_CHARS)) return null;
   if (
     visibility !== undefined &&
@@ -163,6 +175,7 @@ function generalOf(value: Readonly<Record<string, unknown>>): General | null {
     return null;
   if (readOnly !== undefined && readOnly !== true) return null;
   if (required !== undefined && required !== true) return null;
+  if (locked !== undefined && locked !== true) return null;
   return {
     ...(tooltip === undefined ? {} : { tooltip }),
     ...(visibility === undefined
@@ -170,7 +183,19 @@ function generalOf(value: Readonly<Record<string, unknown>>): General | null {
       : { visibility: visibility as Exclude<BuiltFieldVisibility, 'visible'> }),
     ...(readOnly ? { readOnly } : {}),
     ...(required ? { required } : {}),
+    ...(locked ? { locked } : {}),
   };
+}
+
+/** Whether a field of `type` holds `value` once changed from `field` (building-fields.md "Properties": Type). */
+function holds(
+  field: BuiltField,
+  type: BuiltFieldType,
+  value: string | readonly string[],
+): boolean {
+  if (typeof value !== 'string') return type === 'list' && field.type === 'list';
+  if (type === 'text' || type === 'date' || type === 'tick-box' || type === 'radio') return true;
+  return 'options' in field && field.options.includes(value);
 }
 
 /** One General property as its entry holds it: the value set, or undefined where it is the default, unset. */
@@ -281,7 +306,45 @@ export const BuiltFields = {
     visibility: field.visibility ?? 'visible',
     readOnly: field.readOnly === true,
     required: field.required === true,
+    locked: field.locked === true,
   }),
+  /**
+   * The types a field may change to, its own first: those of its family that hold the value filled, where one is;
+   * its own alone for a type of no family (building-fields.md "Properties": Type).
+   */
+  typesFor: (
+    field: BuiltField,
+    value: string | readonly string[] | null,
+  ): readonly BuiltFieldType[] => {
+    const family = FAMILIES.find((types) => types.includes(field.type)) ?? [field.type];
+    return [
+      field.type,
+      ...family.filter(
+        (type) => type !== field.type && (value === null || holds(field, type, value)),
+      ),
+    ];
+  },
+  /**
+   * A field changed to `type`: its name, page, box, time built and General properties kept; a dropdown's and a list's
+   * options carried between them, a tick box's and a radio button's option; any other type's own defaults.
+   */
+  retyped: (field: BuiltField, type: BuiltFieldType): BuiltField => {
+    const base = {
+      name: field.name,
+      page: field.page,
+      rect: field.rect,
+      added: field.added,
+      ...generalOf(field)!,
+    };
+    const made = BuiltFields.made(type, base.name, base.page, base.rect, base.added);
+    const carried =
+      (type === 'tick-box' || type === 'radio') && 'option' in field
+        ? { option: field.option }
+        : (type === 'dropdown' || type === 'list') && 'options' in field
+          ? { options: field.options }
+          : {};
+    return { ...made, ...base, ...carried };
+  },
   /**
    * The keys set and unset to give a field these General properties, as its entry holds them: only those that differ
    * from what it holds, so a change touches what it changes alone.

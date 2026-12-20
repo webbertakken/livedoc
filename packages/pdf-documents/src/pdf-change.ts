@@ -82,6 +82,7 @@ export type PdfChangeRefusal =
   /** A change to a locked mark other than its lock (marks.md "Changing a mark": Lock). */
   | 'pdf_mark_locked'
   | 'pdf_link_locked'
+  | 'pdf_field_locked'
   /** A change the file's certification forbids (signing.md "Certified files"). */
   | 'pdf_certified';
 
@@ -194,6 +195,16 @@ function touchesLockedLink(entry: Y.Map<unknown> | undefined, change: PdfChange)
   return [...Object.keys(change.set), ...change.unset].some((key) => key !== 'locked');
 }
 
+/**
+ * Whether a change touches a locked built field past its lock (building-fields.md "Properties": Locked): a property
+ * other than the lock, or the entry put whole (a type changed). Its deletion is not refused.
+ */
+function touchesLockedField(entry: Y.Map<unknown> | undefined, change: PdfChange): boolean {
+  if (entry?.get('locked') !== true || 'remove' in change) return false;
+  if ('put' in change) return true;
+  return [...Object.keys(change.set), ...change.unset].some((key) => key !== 'locked');
+}
+
 function refusalOf(doc: Y.Doc, change: PdfChange): PdfChangeRefusal | null {
   const entries = entriesOf(doc, change.root);
   const there = entries.has(change.id);
@@ -203,6 +214,8 @@ function refusalOf(doc: Y.Doc, change: PdfChange): PdfChangeRefusal | null {
     return 'pdf_mark_locked';
   if (change.root === 'objects' && touchesLockedLink(entries.get(change.id), change))
     return 'pdf_link_locked';
+  if (change.root === 'fields' && touchesLockedField(entries.get(change.id), change))
+    return 'pdf_field_locked';
   if ('set' in change && !there) return 'pdf_change_target_missing';
   if ('put' in change && change.root === 'marks' && !there && entries.size >= PDF_MAX_MARKS)
     return 'pdf_too_many_marks';

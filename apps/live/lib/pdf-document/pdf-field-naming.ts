@@ -27,6 +27,9 @@ export type PdfNameCheck =
 
 export const NAME_MALFORMED_COPY = 'Use up to 255 characters, with no empty part between dots.';
 export const JOIN_QUESTION = 'Use the same field in both places?';
+export const CHANGE_TYPE_COPY = 'Change type';
+export const KEEP_TYPE_COPY = 'Keep';
+export const TYPE_KEPT_COPY = 'A field shown in two places keeps its type.';
 export const JOIN_COPY = 'Use the same field';
 export const KEEP_APART_COPY = 'Keep apart';
 
@@ -46,6 +49,23 @@ const A_TYPE: Readonly<Record<PdfFieldType | BuiltFieldType, string>> = {
 /** "‘Total’ is already a tick box. Choose another name." */
 export const takenCopy = (name: string, type: PdfFieldType | BuiltFieldType): string =>
   `‘${name}’ is already ${A_TYPE[type]}. Choose another name.`;
+
+/** "Make ‘Name’ a date field?" (building-fields.md "Properties": Type). */
+export const typeQuestion = (name: string, type: BuiltFieldType): string =>
+  `Make ‘${name}’ ${A_TYPE[type]}?`;
+
+/** Whether a built field is shown in two places: another box built with its name, or the file's field of it. */
+export const isShownTwice = (
+  id: BuiltFieldId,
+  built: ReadonlyMap<BuiltFieldId, BuiltField>,
+  fileOwn: readonly PdfNamedField[],
+): boolean => {
+  const name = built.get(id)?.name;
+  return (
+    [...built].some(([other, field]) => other !== id && field.name === name) ||
+    fileOwn.some((field) => field.name === name)
+  );
+};
 
 /** The types written one box a field, whose name joins none (building-fields.md "In the file"). */
 const ONE_BOX: ReadonlySet<BuiltFieldType> = new Set(['picture', 'button', 'signature']);

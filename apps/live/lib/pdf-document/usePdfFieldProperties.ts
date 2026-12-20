@@ -6,7 +6,7 @@
 // field of its type), tooltip, visibility, read-only and required, each one undo step. The tooltip, read-only and
 // required are the field's: a change reaches every box built with its name; a box joining takes them. A field renamed
 // keeps its value, moved to its new name where nothing else holds the old one and the new one holds none.
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import {
   BUILT_FIELD_SHARED,
@@ -16,20 +16,26 @@ import {
   type BuiltField,
   type BuiltFieldGeneral,
   type BuiltFieldId,
+  type BuiltFieldType,
+  type FieldValue,
   type PageName,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
-import { checkName, type PdfNamedField } from './pdf-field-naming';
+import { checkName, isShownTwice, type PdfNamedField } from './pdf-field-naming';
 import { FIELD_PROPERTIES } from './pdf-menus';
+
+const NONE_FILLED: readonly FieldValue[] = [];
 
 /** The copy with no built field selected. */
 export const NO_FIELD_COPY = 'Select a field you built to see its properties.';
 
 /** A General property as `[pdf] built-field-changed` names it. */
-const PROPERTY_LOGS: Readonly<Record<keyof BuiltFieldGeneral | 'name', string>> = {
+const PROPERTY_LOGS: Readonly<Record<keyof BuiltFieldGeneral | 'name' | 'type', string>> = {
   name: 'name',
+  type: 'type',
+  locked: 'locked',
   tooltip: 'tooltip',
   visibility: 'visibility',
   readOnly: 'read-only',
@@ -46,7 +52,16 @@ export type PdfFieldProperties = {
     readonly id: BuiltFieldId;
     readonly field: BuiltField;
     readonly general: BuiltFieldGeneral;
+    // The types it may change to, its own first.
+    readonly types: readonly BuiltFieldType[];
+    // Shown in two places, so it keeps its type.
+    readonly shownTwice: boolean;
   } | null;
+  // A type chosen, waiting on Change type or Keep.
+  readonly askingType: BuiltFieldType | null;
+  readonly setType: (type: BuiltFieldType) => void;
+  readonly changeType: () => void;
+  readonly keepType: () => void;
   // Why the name typed last was refused; null where it was not.
   readonly refused: string | null;
   // A name of another field of its type typed, waiting on join or keep apart.
@@ -80,10 +95,7 @@ function renameChanges(
   const { set, unset } = BuiltFields.generalDelta(field, shared);
   const changes = [PdfChange.changeBuiltField(id, { set: { ...set, name: to }, unset })!];
   const was = values.find((value) => value.field === field.name);
-  const oldHeld =
-    [...built].some(([other, { name }]) => other !== id && name === field.name) ||
-    fileOwn.some(({ name }) => name === field.name);
-  if (was && !oldHeld && !values.some((value) => value.field === to))
+  if (was && !isShownTwice(id, built, fileOwn) && !values.some((value) => value.field === to))
     changes.push(PdfChange.fill({ ...was, field: to }), PdfChange.clearField(field.name));
   return changes;
 }
@@ -119,8 +131,27 @@ export function usePdfFieldProperties({
     refused: string | null;
     asking: string | null;
   } | null>(null);
+  const [askedType, setAskedType] = useState<{
+    id: BuiltFieldId;
+    type: BuiltFieldType;
+  } | null>(null);
   const open = opened && building;
   const close = useCallback(() => setOpened(false), []);
+
+  // The values filled, as they change, whoever filled them: a type is offered where it holds the field's.
+  const [values, setValues] = useState<{ doc: Y.Doc | null; values: readonly FieldValue[] }>({
+    doc: null,
+    values: [],
+  });
+  useEffect(() => {
+    if (!doc) return;
+    const reread = () => setValues({ doc, values: PdfLiveChanges.fieldValues(doc) });
+    reread();
+    const root = doc.getMap('fieldValues');
+    root.observeDeep(reread);
+    return () => root.unobserveDeep(reread);
+  }, [doc]);
+  const filled = values.doc === doc ? values.values : NONE_FILLED;
 
   const openOn = useCallback(
     (id: BuiltFieldId) => {
@@ -136,6 +167,23 @@ export function usePdfFieldProperties({
     const field = selected ? (built.get(selected) ?? null) : null;
     const at = field ? pages.findIndex(({ name }) => name === field.page) : -1;
     const mine = typed && typed.id === selected ? typed : null;
+    const askingType = askedType && askedType.id === selected ? askedType.type : null;
+    const value = field
+      ? (filled.find(({ field: name }) => name === field.name)?.value ?? null)
+      : null;
+    const shownTwice = selected ? isShownTwice(selected, built, fileOwn) : false;
+    const types = field ? BuiltFields.typesFor(field, value) : [];
+
+    const setType = (type: BuiltFieldType) => {
+      if (!selected || !field || type === field.type || shownTwice || !types.includes(type)) return;
+      setAskedType({ id: selected, type });
+    };
+    const changeType = () => {
+      if (!selected || !field || !askingType) return;
+      setAskedType(null);
+      const changes = [PdfChange.builtField(selected, BuiltFields.retyped(field, askingType))];
+      if (write(field.page, at, changes)) changed('type');
+    };
 
     const changed = (property: keyof typeof PROPERTY_LOGS) => {
       debugLog(
@@ -220,7 +268,13 @@ export function usePdfFieldProperties({
       close,
       focusNonce,
       field:
-        selected && field ? { id: selected, field, general: BuiltFields.general(field) } : null,
+        selected && field
+          ? { id: selected, field, general: BuiltFields.general(field), types, shownTwice }
+          : null,
+      askingType,
+      setType,
+      changeType,
+      keepType: () => setAskedType(null),
       refused: mine?.refused ?? null,
       asking: mine?.asking ?? null,
       setName,
@@ -241,6 +295,8 @@ export function usePdfFieldProperties({
     built,
     pages,
     typed,
+    askedType,
+    filled,
     doc,
     fileOwn,
     write,

@@ -88,6 +88,8 @@ describe('the Field panel', () => {
     expect(props().field).toMatchObject({
       id: 'n:b',
       general: { tooltip: '', visibility: 'visible', readOnly: false, required: false },
+      types: ['tick-box', 'radio'],
+      shownTwice: false,
     });
     select('n:a');
     expect(props().field?.field.name).toBe('Text 1');
@@ -183,6 +185,74 @@ describe('a built field’s name', () => {
     expect(props().nameNonce).toBe(nonce + 1);
     act(() => props().join());
     expect(entry('n:a')?.name).toBe('Text 1');
+  });
+});
+
+describe('a built field’s type and lock', () => {
+  it('changes type within its family once asked, keeping what it carries, one undo step', () => {
+    const { select, props, entry, steps } = setUp({
+      'n:a': { ...box('Colour', 'list'), options: ['Red', 'Blue'], tooltip: 'Pick' } as BuiltField,
+    });
+    select('n:a');
+    act(() => props().setType('dropdown'));
+    expect(props().askingType).toBe('dropdown');
+    expect(entry('n:a')?.type).toBe('list');
+    act(() => props().keepType());
+    expect(props().askingType).toBeNull();
+    act(() => props().setType('dropdown'));
+    act(() => props().changeType());
+    expect(entry('n:a')).toMatchObject({
+      type: 'dropdown',
+      options: ['Red', 'Blue'],
+      tooltip: 'Pick',
+    });
+    expect(steps).toEqual([PAGE]);
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=general property=type page=1',
+    );
+    act(() => props().changeType());
+    expect(steps).toHaveLength(1);
+  });
+
+  it('offers only the types that hold the value filled, as values change', () => {
+    const { doc, select, props } = setUp({ 'n:a': box('Name') });
+    select('n:a');
+    expect(props().field?.types).toEqual(['text', 'date', 'dropdown', 'list']);
+    act(() => {
+      PdfChange.apply(
+        doc,
+        PdfChange.fill(FieldValue.parse({ field: 'Name', value: 'Ada', by: 'Ada', at: 1 })!),
+      );
+    });
+    expect(props().field?.types).toEqual(['text', 'date']);
+    act(() => props().setType('list'));
+    expect(props().askingType).toBeNull();
+  });
+
+  it('keeps the type of a field shown in two places', () => {
+    const { select, props } = setUp({ 'n:a': box('Name'), 'n:b': box('Name', 'text', 600) });
+    select('n:a');
+    expect(props().field?.shownTwice).toBe(true);
+    act(() => props().setType('date'));
+    expect(props().askingType).toBeNull();
+  });
+
+  it('locks a field, refusing its other properties until unlocked', () => {
+    const { select, props, entry } = setUp({ 'n:a': box('Name') });
+    select('n:a');
+    act(() => props().setGeneral({ locked: true }));
+    expect(entry('n:a')?.locked).toBe(true);
+    act(() => props().setGeneral({ required: true }));
+    act(() => props().setName('Other'));
+    expect(entry('n:a')).toEqual({ ...box('Name'), locked: true });
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-failed page=1 reason=pdf_field_locked',
+    );
+    act(() => props().setGeneral({ locked: false }));
+    expect(entry('n:a')?.locked).toBeUndefined();
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=general property=locked page=1',
+    );
   });
 });
 

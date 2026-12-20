@@ -63,7 +63,8 @@ test('a field is built, filled, written, and deleted', async ({ page, pageErrors
 });
 
 // A field's General properties (building-fields.md "Properties"): a double-click opens the Field panel; the name, the
-// tooltip and Required are taken, shown live (the tooltip names the field in Reviewing) and written into the file.
+// tooltip, Required, a type and the lock are taken, shown live (the tooltip names the field in Reviewing) and the
+// field written into the file as a date field.
 test('a field built takes its General properties', async ({ page, pageErrors }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -94,6 +95,13 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
   await tooltip.press('Enter');
   await panel.getByLabel('Required').check();
   await expect(panel.getByText('Add a tooltip.', { exact: false })).toHaveCount(0);
+
+  // A type within its family, asked first; then locked, its other properties dimmed.
+  await panel.getByLabel('Type').selectOption('date');
+  await panel.getByRole('button', { name: 'Change type' }).click();
+  await expect(page.getByRole('button', { name: 'Date field: applicant' })).toBeVisible();
+  await panel.getByLabel('Locked').check();
+  await expect(panel.getByLabel('Name')).toBeDisabled();
   await page.screenshot({
     path: test.info().outputPath('pdf-field-properties.png'),
     animations: 'disabled',
@@ -101,13 +109,14 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
 
   // In Reviewing the tooltip names the field, as any field of a file.
   await chooseMode(page, 'Reviewing');
-  const control = page.getByRole('textbox', { name: 'Your full name' });
+  const control = page.getByRole('textbox', { name: 'Your full name', exact: true });
   await control.click();
-  await control.fill('Ada');
+  await control.fill('2026-12-20');
   await control.press('Enter');
 
   const written = (await downloadedPdf(page)).toString('latin1');
   expect(written).toContain('(applicant)');
+  expect(written).toContain('AFDate_FormatEx');
   expect(written).toContain('(Your full name)');
   expect(written).toMatch(/\/Ff 2\b/);
   expect(written).not.toContain('(Text 1)');
