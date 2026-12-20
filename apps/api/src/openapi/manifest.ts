@@ -3761,7 +3761,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
 
   // ---- Google Drive mirror (docs/specs/022-drive-mirror/drive-mirror.md) ----
   // Every route needs a SESSION: the guest header and API tokens are both
-  // refused, and each answers 503 drive_not_configured when the deployment has
+  // refused, and each answers 404 drive_not_configured when the deployment has
   // no GOOGLE_CLIENT_ID. First-party only; the mirror runs in the user's browser.
   {
     method: 'POST',
@@ -3780,7 +3780,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       properties: { state: { type: 'string' } },
       required: ['state'],
     },
-    statuses: [200, 400, 401, 503],
+    statuses: [200, 400, 401, 404],
   },
   {
     method: 'POST',
@@ -3796,7 +3796,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       required: ['code', 'state'],
     },
     responseSchema: wrap('connection', 'DriveConnection'),
-    statuses: [200, 400, 401, 502, 503],
+    statuses: [200, 400, 401, 404, 502],
   },
   {
     method: 'POST',
@@ -3807,7 +3807,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       'Confirm a pending switch to another Google account: the mirror state is cleared and the new account takes over. 409 drive_account_switch_expired when none is pending. Session only.',
     auth: 'session',
     responseSchema: wrap('connection', 'DriveConnection'),
-    statuses: [200, 401, 409, 503],
+    statuses: [200, 401, 404, 409],
   },
   {
     method: 'DELETE',
@@ -3817,7 +3817,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     summary:
       'Cancel a pending switch to another Google account: its grant is revoked and the connection stays as it was. Session only.',
     auth: 'session',
-    statuses: [204, 401, 503],
+    statuses: [204, 401, 404],
   },
   {
     method: 'POST',
@@ -3828,7 +3828,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       'Mint a one-hour Google access token from the stored refresh token. 409 drive_needs_reconnect when Google revoked the grant; 429 drive_token_rate_limited past 10 a minute.',
     auth: 'session',
     responseSchema: 'DriveAccessToken',
-    statuses: [200, 401, 404, 409, 429, 502, 503],
+    statuses: [200, 401, 404, 409, 429, 502],
   },
   {
     method: 'GET',
@@ -3842,7 +3842,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       properties: { connection: { oneOf: [ref('DriveConnection'), { type: 'null' }] } },
       required: ['connection'],
     },
-    statuses: [200, 401, 503],
+    statuses: [200, 401, 404],
   },
   {
     method: 'PUT',
@@ -3860,7 +3860,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       },
     },
     responseSchema: wrap('connection', 'DriveConnection'),
-    statuses: [200, 400, 401, 404, 503],
+    statuses: [200, 400, 401, 404],
   },
   {
     method: 'DELETE',
@@ -3870,7 +3870,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     summary:
       'Disconnect: revoke the grant at Google and delete the stored token and mirror rows. Drive files stay.',
     auth: 'session',
-    statuses: [204, 401, 503],
+    statuses: [204, 401, 404],
   },
   {
     method: 'GET',
@@ -3880,7 +3880,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     summary: "The caller's mirrored documents and folders with the Drive state last written.",
     auth: 'session',
     responseSchema: listOf('items', 'DriveItem'),
-    statuses: [200, 401, 503],
+    statuses: [200, 401, 404],
   },
   {
     method: 'PUT',
@@ -3892,7 +3892,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     auth: 'session',
     requestSchema: listOf('items', 'DriveItem'),
     responseSchema: listOf('items', 'DriveItem'),
-    statuses: [200, 400, 401, 404, 409, 503],
+    statuses: [200, 400, 401, 404, 409],
   },
   {
     method: 'DELETE',
@@ -3901,7 +3901,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     tag: 'Google Drive',
     summary: 'Forget one mirrored item (`kind` is `document` or `folder`).',
     auth: 'session',
-    statuses: [204, 400, 401, 503],
+    statuses: [204, 400, 401, 404],
   },
   {
     method: 'POST',
@@ -3916,7 +3916,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       required: ['holder'],
     },
     responseSchema: 'DriveLease',
-    statuses: [200, 400, 401, 404, 503],
+    statuses: [200, 400, 401, 404],
   },
   {
     method: 'DELETE',
@@ -3926,7 +3926,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     summary: 'Release the write lease, if this holder has it.',
     auth: 'session',
     query: [{ name: 'holder', required: true, description: 'The device id holding the lease.' }],
-    statuses: [204, 400, 401, 503],
+    statuses: [204, 400, 401, 404],
   },
 
   // ---- Telemetry ----

@@ -272,7 +272,7 @@ export type Env = {
   // GOOGLE_CLIENT_ID (plain var) switches the feature on at all; with
   // GOOGLE_CLIENT_SECRET and DRIVE_TOKEN_KEY (both secrets) the worker brokers
   // refresh tokens, otherwise the browser holds its own short-lived tokens.
-  // Unset = every /api/drive route answers 503 drive_not_configured.
+  // Unset = every /api/drive route answers 404 drive_not_configured.
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   // base64 of 32 random bytes (`openssl rand -base64 32`): seals refresh
