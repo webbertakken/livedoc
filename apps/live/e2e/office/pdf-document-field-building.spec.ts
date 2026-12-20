@@ -481,8 +481,8 @@ test('a field built is moved and resized', async ({ page, pageErrors }) => {
 });
 
 // Several fields arranged (building-fields.md "Arranging fields": Several selected, Aligning, The align keys,
-// Centring on the page): a rectangle selects Text 1 and Text 2, L aligns them left and Format > Centre on page ▸
-// Across centres them as one; the download carries both boxes.
+// Centring on the page, Duplicate): a rectangle selects Text 1 and Text 2, L aligns them left, Format > Centre on
+// page ▸ Across centres them as one and Edit > Duplicate copies them; the download carries every box.
 test('fields built are selected together and aligned', async ({ page, pageErrors }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -529,6 +529,18 @@ test('fields built are selected together and aligned', async ({ page, pageErrors
     animations: 'disabled',
   });
 
+  // Edit > Duplicate copies both a step on, each its own field, the copies selected.
+  await (await officeMenuItem(page, ['Edit', 'Duplicate'])).click();
+  await expect(page.getByRole('button', { name: 'Text field: Text 3' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('button', { name: 'Text field: Text 4' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(one).toHaveAttribute('aria-pressed', 'false');
+
   const written = (await downloadedPdf(page)).toString('latin1');
   const rects = [...written.matchAll(/\/Rect\s*\[([^\]]+)\]/g)].map(([, numbers]) =>
     numbers!
@@ -538,5 +550,7 @@ test('fields built are selected together and aligned', async ({ page, pageErrors
   );
   expect(rects).toContainEqual([234, 620, 378, 642]);
   expect(rects).toContainEqual([234, 570, 378, 592]);
+  expect(rects).toContainEqual([244, 610, 388, 632]);
+  expect(written).toContain('(Text 4)');
   expectNoPageErrors(pageErrors);
 });

@@ -309,6 +309,33 @@ describe('field building', () => {
     expect(rectOf(second)).toEqual([300, 650, 400, 672]);
   });
 
+  // building-fields.md "Arranging fields": Duplicate.
+  it('duplicates what is selected a step on, each its own field, the copies selected, one undo step', () => {
+    const { view, run, built, steps, first, second } = twoSelected();
+    const before = steps.length;
+    run('duplicate');
+    expect(steps).toHaveLength(before + 1);
+    const names = built()
+      .map(({ name }) => name)
+      .toSorted();
+    expect(names).toEqual(['Text 1', 'Text 2', 'Text 3', 'Text 4']);
+    const picked = view.result.current.building!.picked;
+    expect(picked).toHaveLength(2);
+    expect(picked).not.toContain(first);
+    expect(picked).not.toContain(second);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Duplicated', 'Fields');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-fields-duplicated count=2 page=1');
+  });
+
+  it('offers Duplicate only while fields are selected', () => {
+    const { view, run, make } = setUp();
+    run(INSERT_FIELD.text);
+    make();
+    expect(view.result.current.actions['duplicate']).toBeDefined();
+    act(() => view.result.current.building!.onSelect(null));
+    expect(view.result.current.actions['duplicate']).toBeUndefined();
+  });
+
   it('hears no align key with nothing selected, leaving L to the tools', () => {
     const { view, run, make, press } = setUp();
     run(INSERT_FIELD.text);

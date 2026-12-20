@@ -25,9 +25,10 @@ import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { fileOwnFields } from './pdf-field-naming';
+import { fieldCopies } from './pdf-field-copies';
 import { FieldPicks } from './pdf-field-picks';
 import { FIELD_CONTROL } from './pdf-field-tools';
-import { PREPARE_FIELDS } from './pdf-menus';
+import { DUPLICATE, PREPARE_FIELDS } from './pdf-menus';
 import type { PdfUndo } from './pdf-undo';
 import type { PdfBoxPlaced } from './usePdfBoxDrag';
 import { usePdfBuiltFieldWrites } from './usePdfBuiltFieldWrites';
@@ -247,10 +248,19 @@ export function usePdfFieldBuilding({
   }, []);
 
   const keyPage = chosen ? built.get(chosen)?.page : undefined;
+  const keyBox = (keyPage && pageBoxes.get(keyPage)) || null;
+
+  /** Edit > Duplicate: the fields selected copied a step on, the copies selected in their place. */
+  const duplicate = useCallback(() => {
+    const sources = picked.flatMap((id) => built.get(id) ?? []);
+    const taken = [...fileOwn, ...built.values()].map(({ name }) => name);
+    const ids = writes.duplicate(fieldCopies(sources, { page: keyBox, taken, now: Date.now() }));
+    if (ids) setPicks(ids);
+  }, [picked, built, fileOwn, keyBox, writes]);
   const arrange = usePdfFieldArrange({
     picked: building ? picked : FieldPicks.none,
     built,
-    pageBox: (keyPage && pageBoxes.get(keyPage)) || null,
+    pageBox: keyBox,
     place: writes.place,
   });
 
@@ -315,10 +325,21 @@ export function usePdfFieldBuilding({
             ...control.actions,
             ...properties.actions,
             ...arrange.actions,
+            ...(building && picked.length > 0 ? { [DUPLICATE]: { run: duplicate } } : {}),
             [PREPARE_FIELDS]: { run: () => turn(!building), checked: building },
           }
         : {},
-    [offered, live, control.actions, properties.actions, arrange.actions, building, turn],
+    [
+      offered,
+      live,
+      control.actions,
+      properties.actions,
+      arrange.actions,
+      building,
+      picked.length,
+      duplicate,
+      turn,
+    ],
   );
 
   /** F and ⇧F take the field tools; while building, Escape puts the tool down and Delete or ⌫ deletes the selected. */

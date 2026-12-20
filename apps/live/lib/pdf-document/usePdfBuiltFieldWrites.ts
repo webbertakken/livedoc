@@ -1,7 +1,7 @@
 'use client';
 
 // The writes of field building (docs/specs/035-pdf-documents/building-fields.md "The field tools", "Arranging
-// fields"): a field made, fields deleted, fields given new rectangles; each one step of the person's undo on its page,
+// fields"): a field made, fields deleted, fields given new rectangles, fields duplicated; each one step of the person's undo on its page,
 // logged and counted. A refusal (a lock, a certification) is logged with its name and changes nothing.
 import { useCallback } from 'react';
 import {
@@ -44,6 +44,8 @@ export type PdfBuiltFieldWrites = {
   readonly make: (type: BuiltFieldType, index: number, rect: ObjectBounds) => BuiltFieldId | null;
   /** The fields `ids` deleted, one step; whether they were. */
   readonly remove: (ids: readonly BuiltFieldId[]) => boolean;
+  /** Copies made, each its own field, one step; their ids, or null where refused. */
+  readonly duplicate: (copies: readonly BuiltField[]) => readonly BuiltFieldId[] | null;
   /** Fields given new rectangles, one step; whether they were. */
   readonly place: (placements: readonly PdfFieldPlacement[], how: PdfFieldPlaced) => boolean;
 };
@@ -139,5 +141,24 @@ export function usePdfBuiltFieldWrites({
     [standing, write],
   );
 
-  return { write, make, remove, place };
+  const duplicate = useCallback(
+    (copies: readonly BuiltField[]): readonly BuiltFieldId[] | null => {
+      const page = copies[0]?.page;
+      const at = live?.pages.findIndex(({ name }) => name === page) ?? -1;
+      if (!page || at < 0) return null;
+      if (built.size + fileOwn.length + copies.length > PDF_MAX_FIELDS) {
+        debugLog('[pdf] field-refused reason=limit');
+        return null;
+      }
+      const ids = copies.map(() => BuiltFields.fresh());
+      const changes = copies.map((copy, each) => PdfChange.builtField(ids[each]!, copy));
+      if (!write(page, at, changes)) return null;
+      track('Pdf', 'Duplicated', 'Fields');
+      debugLog(`[pdf] built-fields-duplicated count=${copies.length} page=${at + 1}`);
+      return ids;
+    },
+    [live, built, fileOwn, write],
+  );
+
+  return { write, make, remove, place, duplicate };
 }

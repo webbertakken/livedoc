@@ -242,6 +242,11 @@ A selected field's properties show in the side panel, in tabs:
   single-key tools only then.
 - Each of these is one step of undo, dimmed where nothing would change; a locked field among them is left where it
   stands.
+- **Duplicate** `(default)`: while building, with fields built here selected, Edit > Duplicate copies them on their
+  page, each `PDF_PASTE_OFFSET_PT` right of its source and as far down in page space, what is copied moved only as far
+  as keeps the box around it on the page. Each copy is its own field, named by its word and the next number, with
+  every other property of its source, a lock too; the copies are selected in place of their sources, one step of undo.
+  Copies past `PDF_MAX_FIELDS` are refused whole: `[pdf] field-refused reason=limit`.
 - **Create multiple copies**: a grid of n by m copies of the selected fields with set gaps, each renamed in sequence;
   for a table of fields.
 - **Duplicate across pages**: the same field on a page range; each copy the same field (one value everywhere) or its
@@ -358,7 +363,7 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 ## Telemetry and observability
 
 - `Pdf · Added · Field.<Type>`, `Pdf · Changed · FieldProperty.<General|Look|Options|Format|Validate|Calculate>`,
-  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`,
+  `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · Fields`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
 - Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
@@ -368,7 +373,7 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 - `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
   `[pdf] built-field-joined page=<n>` for a name joining another field, and
   `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields
-  moved, resized or arranged. The properties by tab:
+  moved, resized or arranged, and `[pdf] built-fields-duplicated count=<n> page=<n>` for fields duplicated. The properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
   - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,
