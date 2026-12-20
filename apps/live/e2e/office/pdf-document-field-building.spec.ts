@@ -765,11 +765,13 @@ test('the calculation order is listed and set', async ({ page, pageErrors }) => 
 
   const sheet = (await first.boundingBox())!;
   const perPoint = sheet.width / 612;
-  for (const top of [300, 360, 420]) {
+  // Side by side on one row, clear of the page and zoom bar.
+  for (const [at, left] of [72, 250, 430].entries()) {
     await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
-    await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + top * perPoint);
+    await page.mouse.click(sheet.x + left * perPoint, sheet.y + 300 * perPoint);
+    await expect(page.getByRole('button', { name: `Text field: Text ${at + 1}` })).toBeVisible();
+    await page.keyboard.press('Escape');
   }
-  await page.keyboard.press('Escape');
   const panel = page.getByRole('complementary', { name: 'Field' });
   const sums = async (field: string, of: string) => {
     await page.getByRole('button', { name: `Text field: ${field}` }).dblclick();
