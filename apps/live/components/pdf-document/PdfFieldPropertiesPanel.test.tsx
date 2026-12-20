@@ -15,6 +15,7 @@ import {
 } from '@/lib/pdf-document/pdf-field-naming';
 import { NO_FIELD_COPY, type PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
 import { NO_TOOLTIP_COPY } from './PdfFieldGeneralFields';
+import { BOUNDS_COPY, BOUND_COPY, FORMULA_COPY, NO_FIELDS_COPY } from './PdfFieldCalculateFields';
 import { MASK_COPY } from './PdfFieldFormatFields';
 import { COMB_COPY, LIMIT_COPY } from './PdfFieldOptionsFields';
 import { PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
@@ -33,7 +34,7 @@ function panel(
   more: Partial<
     Pick<
       PdfFieldProperties,
-      'refused' | 'asking' | 'askingType' | 'onValueRefused' | 'choicesRefused'
+      'refused' | 'asking' | 'askingType' | 'onValueRefused' | 'choicesRefused' | 'formulaRefused'
     >
   > = {},
   shownTwice = false,
@@ -72,6 +73,11 @@ function panel(
     setAction: vi.fn(),
     setFormat: vi.fn(),
     setDatePattern: vi.fn(),
+    setRange: vi.fn(),
+    setCalculation: vi.fn(),
+    setFormula: vi.fn(),
+    formulaRefused: null,
+    textFields: ['Price', 'Qty'],
     openOn: vi.fn(),
     actions: {},
     ...more,
@@ -424,6 +430,81 @@ describe('PdfFieldPropertiesPanel', () => {
     cleanup();
     panel(FIELD);
     expect(screen.queryByRole('tab', { name: 'Format' })).toBeNull();
+  });
+
+  it('offers Validate only to a number, takes bounds and refuses them reversed or no number', () => {
+    panel({ ...FIELD, type: 'text' });
+    expect(screen.queryByRole('tab', { name: 'Validate' })).toBeNull();
+    cleanup();
+    const props = panel({
+      ...FIELD,
+      type: 'text',
+      format: { kind: 'percent', decimals: 0, separator: 0 },
+      range: { least: 1, most: null },
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Validate' }));
+    expect(screen.getByLabelText<HTMLInputElement>('At least').value).toBe('1');
+    const most = screen.getByLabelText('At most');
+    fireEvent.change(most, { target: { value: 'ten' } });
+    fireEvent.keyDown(most, { key: 'Enter' });
+    expect(screen.getByRole('alert').textContent).toBe(BOUND_COPY);
+    fireEvent.change(most, { target: { value: '0' } });
+    fireEvent.keyDown(most, { key: 'Enter' });
+    expect(screen.getByRole('alert').textContent).toBe(BOUNDS_COPY);
+    fireEvent.change(most, { target: { value: '100' } });
+    fireEvent.keyDown(most, { key: 'Enter' });
+    expect(props.setRange).toHaveBeenCalledWith({ least: 1, most: 100 });
+    const least = screen.getByLabelText('At least');
+    fireEvent.change(least, { target: { value: '' } });
+    fireEvent.blur(least);
+    expect(props.setRange).toHaveBeenCalledWith(null);
+  });
+
+  it('calculates the sum of the fields ticked, or a formula taken, its refusal said', () => {
+    const props = panel({ ...FIELD, type: 'text', name: 'Total' }, { formulaRefused: 'No.' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Calculate' }));
+    fireEvent.change(screen.getByLabelText('Calculation'), { target: { value: 'SUM' } });
+    expect(props.setCalculation).not.toHaveBeenCalled();
+    expect(screen.getByText(NO_FIELDS_COPY)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Qty'));
+    expect(props.setCalculation).toHaveBeenCalledWith({
+      kind: 'simple',
+      fn: 'SUM',
+      fields: ['Qty'],
+    });
+    fireEvent.change(screen.getByLabelText('Calculation'), { target: { value: 'formula' } });
+    expect(screen.getByRole('alert').textContent).toBe('No.');
+    const formula = screen.getByLabelText('Formula');
+    fireEvent.change(formula, { target: { value: 'Price * Qty' } });
+    fireEvent.keyDown(formula, { key: 'Enter' });
+    expect(props.setFormula).toHaveBeenCalledWith('Price * Qty');
+    fireEvent.change(screen.getByLabelText('Calculation'), { target: { value: 'none' } });
+    expect(props.setCalculation).toHaveBeenLastCalledWith(null);
+  });
+
+  it('shows a simple calculation held with its fields ticked', () => {
+    const props = panel({
+      ...FIELD,
+      type: 'text',
+      calculation: { kind: 'simple', fn: 'MAX', fields: ['Price', 'Qty'] },
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Calculate' }));
+    expect(screen.getByLabelText<HTMLSelectElement>('Calculation').value).toBe('MAX');
+    fireEvent.change(screen.getByLabelText('Calculation'), { target: { value: 'formula' } });
+    expect(screen.getByText(FORMULA_COPY)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Calculation'), { target: { value: 'MAX' } });
+    fireEvent.click(screen.getByLabelText('Price'));
+    expect(props.setCalculation).toHaveBeenCalledWith({
+      kind: 'simple',
+      fn: 'MAX',
+      fields: ['Qty'],
+    });
+    fireEvent.change(screen.getByLabelText('Calculation'), { target: { value: 'AVG' } });
+    expect(props.setCalculation).toHaveBeenLastCalledWith({
+      kind: 'simple',
+      fn: 'AVG',
+      fields: ['Price', 'Qty'],
+    });
   });
 
   it('dims a locked field’s look', () => {

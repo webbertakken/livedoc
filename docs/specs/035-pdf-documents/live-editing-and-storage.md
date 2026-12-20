@@ -150,7 +150,10 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   one of `{ kind: 'number', decimals, separator, negatives, currency, currencyFirst }`,
   `{ kind: 'percent', decimals, separator }`, `{ kind: 'time', pattern }`, `{ kind: 'special', special }` (`zip`,
   `zip4`, `phone`, `ssn`) and `{ kind: 'mask', mask }`, each within the choices offered; a date field's
-  `datePattern`, one of the patterns offered but `yyyy-mm-dd`. Options that do not go
+  `datePattern`, one of the patterns offered but `yyyy-mm-dd`; and a text field's Validate and Calculate where set,
+  `range`, `{ least, most }`, each a finite number or `null`, not both `null`, `least` no more than `most`, and
+  `calculation`, `{ kind: 'simple', fn, fields }` (`fn` one of `SUM`, `PRD`, `AVG`, `MIN`, `MAX`; `fields` 1 to
+  `PDF_FIELD_OPTIONS_MAX` full names) or `{ kind: 'formula', formula }`, a formula that reads. Options that do not go
   together are read as the panel shows them ([Building fields](building-fields.md#properties)), never as malformed.
   A property changed is set or unset alone, so two people changing two properties keep both; a type changed puts the entry whole. A change to a locked entry's other
   properties is refused whole with `pdf_field_locked`. Deleting it removes its entry. A rectangle of no area or past

@@ -2334,6 +2334,8 @@ export const PDF_FIELD_PROPERTIES_CHANGED = chart(
       'FieldProperty.Look',
       'FieldProperty.Options',
       'FieldProperty.Format',
+      'FieldProperty.Validate',
+      'FieldProperty.Calculate',
     ],
     rising: 'good',
   },

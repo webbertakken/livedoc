@@ -21,7 +21,9 @@ import {
   type BuiltButtonAction,
   type BuiltFieldDatePattern,
   type BuiltFieldFormat,
+  type BuiltFieldCalculation,
   type BuiltFieldChoice,
+  type BuiltFieldRange,
   type BuiltFieldOptionProperties,
   type BuiltFieldProperties,
   type BuiltFieldId,
@@ -33,7 +35,7 @@ import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { checkName, isShownTwice, type PdfNamedField } from './pdf-field-naming';
-import { fieldTypeSettings } from './pdf-field-type-settings';
+import { fieldTypeSettings, refusedFor, type FieldRefusal } from './pdf-field-type-settings';
 import { fieldPropertyChanged, type PdfFieldProperty } from './pdf-field-property-log';
 import { FIELD_PROPERTIES } from './pdf-menus';
 
@@ -80,6 +82,13 @@ export type PdfFieldProperties = {
   // A text field's Format, null for none, and a date field's pattern: the field's, on every box built with its name.
   readonly setFormat: (format: BuiltFieldFormat | null) => void;
   readonly setDatePattern: (pattern: BuiltFieldDatePattern) => void;
+  // A text field's Validate and Calculate, null for none; a formula typed, checked first. The field's own.
+  readonly setRange: (range: BuiltFieldRange | null) => void;
+  readonly setCalculation: (calculation: BuiltFieldCalculation | null) => void;
+  readonly setFormula: (typed: string) => void;
+  readonly formulaRefused: string | null;
+  // The document's other text fields by full name, in order, which a calculation reads.
+  readonly textFields: readonly string[];
   // A button's action: reset the form, or go to a page.
   readonly setAction: (action: BuiltButtonAction) => void;
   // A dropdown's or a list's options and default written whole; why the last were refused, null where they were not.
@@ -152,14 +161,10 @@ export function usePdfFieldProperties({
     refused: string | null;
     asking: string | null;
   } | null>(null);
-  const [choicesRefused, setChoicesRefused] = useState<{
-    id: BuiltFieldId;
-    copy: string;
-  } | null>(null);
-  const [onValueRefused, setOnValueRefused] = useState<{
-    id: BuiltFieldId;
-    copy: string;
-  } | null>(null);
+  // Each refusal is the field's it was typed for: another field selected shows none.
+  const [formulaRefused, setFormulaRefused] = useState<FieldRefusal | null>(null);
+  const [choicesRefused, setChoicesRefused] = useState<FieldRefusal | null>(null);
+  const [onValueRefused, setOnValueRefused] = useState<FieldRefusal | null>(null);
   const [askedType, setAskedType] = useState<{
     id: BuiltFieldId;
     type: BuiltFieldType;
@@ -181,6 +186,17 @@ export function usePdfFieldProperties({
     return () => root.unobserveDeep(reread);
   }, [doc]);
   const filled = values.doc === doc ? values.values : NONE_FILLED;
+
+  // The document's fields by full name, the file's and those built, and which of them are text fields.
+  const { fieldNames, textNames } = useMemo(() => {
+    const all = [...fileOwn, ...[...built.values()].map(({ name, type }) => ({ name, type }))];
+    return {
+      fieldNames: new Set(all.map(({ name }) => name)),
+      textNames: new Set(
+        all.filter(({ type }) => type === 'text' || type === 'date').map(({ name }) => name),
+      ),
+    };
+  }, [fileOwn, built]);
 
   const openOn = useCallback(
     (id: BuiltFieldId) => {
@@ -290,7 +306,7 @@ export function usePdfFieldProperties({
         if (was[key] !== next[key]) changed(key);
     };
 
-    const { setOnValue, setFormat, setDatePattern, setAction, setChoices } = fieldTypeSettings({
+    const settings = fieldTypeSettings({
       selected,
       field,
       at,
@@ -300,7 +316,13 @@ export function usePdfFieldProperties({
       changed,
       refuseOnValue: setOnValueRefused,
       refuseChoices: setChoicesRefused,
+      refuseFormula: setFormulaRefused,
+      known: fieldNames,
     });
+    // The document's other text fields, which a calculation reads.
+    const textFields = field
+      ? [...fieldNames].filter((name) => name !== field.name && textNames.has(name)).sort()
+      : [];
 
     const actions: OfficeActions = building
       ? {
@@ -348,14 +370,12 @@ export function usePdfFieldProperties({
         setNameNonce((n) => n + 1);
       },
       setProperties,
-      setOnValue,
+      ...settings,
       pages: pages.map(({ name }) => name),
-      setFormat,
-      setDatePattern,
-      setAction,
-      setChoices,
-      choicesRefused: choicesRefused && choicesRefused.id === selected ? choicesRefused.copy : null,
-      onValueRefused: onValueRefused && onValueRefused.id === selected ? onValueRefused.copy : null,
+      textFields,
+      formulaRefused: refusedFor(formulaRefused, selected),
+      choicesRefused: refusedFor(choicesRefused, selected),
+      onValueRefused: refusedFor(onValueRefused, selected),
       openOn,
       actions,
     };
@@ -367,6 +387,9 @@ export function usePdfFieldProperties({
     askedType,
     onValueRefused,
     choicesRefused,
+    formulaRefused,
+    fieldNames,
+    textNames,
     filled,
     doc,
     fileOwn,

@@ -756,6 +756,101 @@ describe('a field built’s Format, in the file', () => {
   });
 });
 
+describe('a field built’s Validate and Calculate, in the file', () => {
+  it('writes the range and the calculation, the field calculated joining the form’s order', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    const { result } = await baked(
+      stored,
+      PdfChange.builtField(
+        'n:a',
+        field({ type: 'text', name: 'A', page, range: { least: 0, most: 10 } }),
+      ),
+      PdfChange.builtField(
+        'n:b',
+        field({ type: 'text', name: 'B', page, rect: [72, 600, 272, 624] }),
+      ),
+      PdfChange.builtField(
+        'n:c',
+        field({
+          type: 'text',
+          name: 'Total',
+          page,
+          rect: [72, 500, 272, 524],
+          calculation: { kind: 'formula', formula: 'A + B * 2' },
+        }),
+      ),
+      PdfChange.fill(FieldValue.parse({ field: 'A', value: '2', by: 'Ada', at: 1 })!),
+      PdfChange.fill(FieldValue.parse({ field: 'B', value: '3', by: 'Ada', at: 1 })!),
+    );
+    const read = new Map((await fieldsOf(result.bytes)).map((one) => [one.name, one]));
+    expect(read.get('A')!.behaviour.range).toEqual({ least: 0, most: 10 });
+    expect(read.get('Total')!.behaviour).toMatchObject({
+      scripted: 0,
+      calculation: { kind: 'notation' },
+    });
+    const pdf = await PDF.load(result.bytes);
+    const acro = pdf.getCatalog().getDict('AcroForm', (ref) => pdf.getObject(ref))!;
+    const order = acro.getArray('CO')!;
+    expect(order.length).toBe(1);
+    expect(order.at(0)).toEqual(pdf.getForm()!.getField('Total')!.getRef());
+
+    // Opened again, a field built calculates after the file's own order.
+    const again = await engine.open(result.bytes);
+    if (!again.ok) throw new Error('not opened');
+    const pages = again.pages.map(({ name }) => name);
+    const builtFields = new Map([
+      [
+        'n:d',
+        field({
+          type: 'text',
+          name: 'Double',
+          page: pages[0]!,
+          rect: [300, 500, 500, 524],
+          calculation: { kind: 'formula', formula: 'Total * 2' },
+        }),
+      ],
+    ]);
+    expect(await engine.arrangePages(pages, {}, { builtFields })).not.toBeNull();
+    const values = ['A', 'B'].map((name, at) =>
+      FieldValue.parse({ field: name, value: String(at + 2), by: 'Ada', at: 1 })!,
+    );
+    expect(await engine.showFieldValues(values)).toBe(0);
+    const shown = new Map((await engine.fields(0)).map((one) => [one.name, one.value]));
+    expect([shown.get('Total'), shown.get('Double')]).toEqual(['8', '16']);
+  });
+
+  it('calculates a field built in the pages shown, after the file’s own order', async () => {
+    const opened = await engine.open(await textPdf(1));
+    if (!opened.ok) throw new Error('not opened');
+    const order = opened.pages.map(({ name }) => name);
+    const page = order[0]!;
+    const builtFields = new Map([
+      ['n:a', field({ type: 'text', name: 'A', page })],
+      ['n:b', field({ type: 'text', name: 'B', page, rect: [72, 600, 272, 624] })],
+      [
+        'n:c',
+        field({
+          type: 'text',
+          name: 'Total',
+          page,
+          rect: [72, 500, 272, 524],
+          calculation: { kind: 'simple', fn: 'SUM', fields: ['A', 'B'] },
+        }),
+      ],
+    ]);
+    expect(await engine.arrangePages(order, {}, { builtFields })).not.toBeNull();
+    const values = ['A', 'B'].map((name, at) =>
+      FieldValue.parse({ field: name, value: String(at + 2), by: 'Ada', at: 1 })!,
+    );
+    expect(await engine.showFieldValues(values)).toBe(0);
+    const shown = new Map((await engine.fields(0)).map((one) => [one.name, one.value]));
+    expect(shown.get('Total')).toBe('5');
+  });
+});
+
 describe('fields built, in the file shown', () => {
   it('shows each field built on its page, fillable, and takes it away once none is asked', async () => {
     const stored = await textPdf(1);

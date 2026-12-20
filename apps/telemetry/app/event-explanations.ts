@@ -1440,6 +1440,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone changed the look of a field built on a PDF page (its border, line width, border style, fill, font, font size, text colour or rotation), in Editing.',
   'Pdf|Changed|FieldProperty.Format':
     'Someone changed the Format of a field built on a PDF page (a number, percentage, time, special or input mask format, or a date pattern), in Editing.',
+  'Pdf|Changed|FieldProperty.Validate':
+    'Someone changed the range a field built on a PDF page takes (at least, at most), in Editing.',
+  'Pdf|Changed|FieldProperty.Calculate':
+    'Someone changed the calculation of a field built on a PDF page (a sum, product, average, minimum, maximum or simple formula), in Editing.',
   'Pdf|Changed|FieldProperty.Options':
     'Someone changed an Option of a field built on a PDF page (such as its alignment, default value, multi-line, character limit, password or comb), in Editing.',
   'Pdf|Changed|FieldProperty.General':

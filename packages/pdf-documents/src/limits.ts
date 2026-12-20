@@ -202,6 +202,8 @@ export const PDF_FIELD_NAME_MAX_CHARS = 255;
 export const PDF_FIELD_VALUE_MAX_CHARS = 100_000;
 /** (default) Options of one dropdown or list (building-fields.md "Limits"). */
 export const PDF_FIELD_OPTIONS_MAX = 5_000;
+/** (default) A simple formula, in characters (building-fields.md "Limits"). Safe range: 200 to PDF_FIELD_SCRIPT_MAX_CHARS. */
+export const PDF_FORMULA_MAX_CHARS = 2_000;
 /** (default) Typing rests this long before a field's value is sent; safe range 300 to 3,000 (fields.md "Limits"). */
 export const PDF_FIELD_IDLE_MS = 1_000;
 /** (default) Places whose tops lie this close, in points, are one row of a page's tab order; safe range 0 to 6 (fields.md

@@ -14,8 +14,10 @@ export const PROPERTY_LOGS: Readonly<
     | 'options'
     | 'action'
     | 'format'
-    | 'datePattern',
-    readonly ['general' | 'look' | 'options' | 'format', string]
+    | 'datePattern'
+    | 'range'
+    | 'calculation',
+    readonly ['general' | 'look' | 'options' | 'format' | 'validate' | 'calculate', string]
   >
 > = {
   name: ['general', 'name'],
@@ -52,6 +54,8 @@ export const PROPERTY_LOGS: Readonly<
   action: ['options', 'action'],
   format: ['format', 'format'],
   datePattern: ['format', 'date-pattern'],
+  range: ['validate', 'range'],
+  calculation: ['calculate', 'calculation'],
 };
 
 /** A property the Field panel changes. */
@@ -64,5 +68,7 @@ export function fieldPropertyChanged(property: PdfFieldProperty, at: number): vo
   if (tab === 'look') track('Pdf', 'Changed', 'FieldProperty.Look');
   else if (tab === 'options') track('Pdf', 'Changed', 'FieldProperty.Options');
   else if (tab === 'format') track('Pdf', 'Changed', 'FieldProperty.Format');
+  else if (tab === 'validate') track('Pdf', 'Changed', 'FieldProperty.Validate');
+  else if (tab === 'calculate') track('Pdf', 'Changed', 'FieldProperty.Calculate');
   else track('Pdf', 'Changed', 'FieldProperty.General');
 }

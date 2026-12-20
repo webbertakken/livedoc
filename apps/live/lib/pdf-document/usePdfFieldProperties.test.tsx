@@ -7,6 +7,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   FieldValue,
+  formulaAbsentCopy,
   PageName,
   PdfCertifiedChanges,
   PdfChange,
@@ -502,6 +503,35 @@ describe('a built field’s General properties', () => {
       '[pdf] built-field-changed tab=format property=date-pattern page=1',
     );
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Format');
+  });
+
+  it('takes a formula naming the document’s fields, refusing an absent one, and a range', () => {
+    const { select, props, entry } = setUp(
+      { 'n:a': box('Total'), 'n:b': box('Qty', 'text', 600), 'n:c': box('Agree', 'tick-box', 500) },
+      ['Price'],
+    );
+    select('n:a');
+    expect(props().textFields).toEqual(['Price', 'Qty']);
+    act(() => props().setFormula('Price * Qtty'));
+    expect(props().formulaRefused).toBe(formulaAbsentCopy('Qtty'));
+    expect(debugLog).toHaveBeenCalledWith('[pdf] field-refused reason=formula');
+    act(() => props().setFormula(' Price * Qty '));
+    expect(props().formulaRefused).toBeNull();
+    expect(entry('n:a')).toMatchObject({
+      calculation: { kind: 'formula', formula: 'Price * Qty' },
+    });
+    act(() => props().setRange({ least: 0, most: null }));
+    expect(entry('n:a')).toMatchObject({ range: { least: 0, most: null } });
+    act(() => props().setCalculation(null));
+    expect(entry('n:a')).not.toHaveProperty('calculation');
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=calculate property=calculation page=1',
+    );
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=validate property=range page=1',
+    );
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Calculate');
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'FieldProperty.Validate');
   });
 
   it('takes the look of the field a box joins', () => {

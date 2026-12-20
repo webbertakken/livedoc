@@ -1,13 +1,17 @@
 // A built field's settings by its type (docs/specs/035-pdf-documents/building-fields.md "Properties": Options and
 // Format): a tick box's on value or a radio button's option, a dropdown's or a list's options, a button's action, a
-// text field's Format and a date field's pattern; each one undo step, a refusal said beside its control.
+// text field's Format, Validate and Calculate and a date field's pattern; each one undo step, a refusal said beside
+// its control.
 import {
   BUILT_FIELD_DATE_PATTERNS,
+  BuiltFieldCalculations,
   BuiltFields,
   PdfChange,
   type BuiltButtonAction,
   type BuiltField,
+  type BuiltFieldCalculation,
   type BuiltFieldChoice,
+  type BuiltFieldRange,
   type BuiltFieldDatePattern,
   type BuiltFieldFormat,
   type BuiltFieldId,
@@ -19,8 +23,15 @@ import { choicesChanges, choicesRefusal } from './pdf-field-choices';
 import { onValueChanges } from './pdf-field-on-value';
 import type { PdfFieldProperty } from './pdf-field-property-log';
 
+/** A refusal, with the field it was typed for. */
+export type FieldRefusal = { readonly id: BuiltFieldId; readonly copy: string };
+
 /** A refusal said for the field it was typed for; null for none. */
-type Refuse = (refusal: { id: BuiltFieldId; copy: string } | null) => void;
+type Refuse = (refusal: FieldRefusal | null) => void;
+
+/** What a refusal says beside the selected field: nothing where it was another's. */
+export const refusedFor = (refusal: FieldRefusal | null, selected: BuiltFieldId | null) =>
+  refusal && refusal.id === selected ? refusal.copy : null;
 
 export function fieldTypeSettings({
   selected,
@@ -32,6 +43,8 @@ export function fieldTypeSettings({
   changed,
   refuseOnValue,
   refuseChoices,
+  refuseFormula,
+  known,
 }: {
   selected: BuiltFieldId | null;
   field: BuiltField | null;
@@ -43,6 +56,9 @@ export function fieldTypeSettings({
   changed: (property: PdfFieldProperty) => void;
   refuseOnValue: Refuse;
   refuseChoices: Refuse;
+  refuseFormula: Refuse;
+  // The full names of the document's fields, which a formula may read.
+  known: ReadonlySet<string>;
 }) {
   const setOnValue = (typed: string) => {
     if (!selected || !field || !('option' in field)) return;
@@ -56,7 +72,7 @@ export function fieldTypeSettings({
   };
 
   // A key of the field's own, set or unset on every box built with its name.
-  const setShared = (key: 'format' | 'datePattern', value: unknown) => {
+  const setShared = (key: 'format' | 'datePattern' | 'range' | 'calculation', value: unknown) => {
     if (!selected || !field) return;
     const changes = [...built].flatMap(([other, box]) =>
       other === selected || (box.name === field.name && box.type === field.type)
@@ -106,5 +122,39 @@ export function fieldTypeSettings({
       changed('defaultOption');
   };
 
-  return { setOnValue, setFormat, setDatePattern, setAction, setChoices };
+  const setRange = (range: BuiltFieldRange | null) => {
+    if (field?.type !== 'text' || JSON.stringify(field.range ?? null) === JSON.stringify(range))
+      return;
+    setShared('range', range && { ...range });
+  };
+  const setCalculation = (calculation: BuiltFieldCalculation | null) => {
+    if (
+      field?.type !== 'text' ||
+      JSON.stringify(field.calculation ?? null) === JSON.stringify(calculation)
+    )
+      return;
+    setShared('calculation', calculation && JSON.parse(JSON.stringify(calculation)));
+  };
+  // A formula typed: checked against the document's fields, written where it reads.
+  const setFormula = (typed: string) => {
+    if (!selected || field?.type !== 'text') return;
+    const formula = typed.trim();
+    const check = BuiltFieldCalculations.checkFormula(formula, field.name, known);
+    if (!check.ok) {
+      debugLog('[pdf] field-refused reason=formula');
+      return refuseFormula({ id: selected, copy: check.copy });
+    }
+    refuseFormula(null);
+    setCalculation({ kind: 'formula', formula });
+  };
+  return {
+    setOnValue,
+    setFormat,
+    setDatePattern,
+    setAction,
+    setChoices,
+    setRange,
+    setCalculation,
+    setFormula,
+  };
 }

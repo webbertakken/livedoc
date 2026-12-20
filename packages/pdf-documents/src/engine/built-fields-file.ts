@@ -7,6 +7,7 @@ import {
   PdfDict,
   PdfName,
   PdfNumber,
+  PdfRef,
   PdfString,
   type PDF,
   type PDFForm,
@@ -18,6 +19,7 @@ import {
   type BuiltFieldId,
   type BuiltFieldVisibility,
 } from '../built-field';
+import { BuiltFieldCalculations } from '../built-field-calculation';
 import { BuiltFieldFormats } from '../built-field-format';
 import type { BuiltFieldGlyph } from '../built-field-option-properties';
 import { makerStyleOf, ownAppearance, ownLookKeys } from './built-field-appearance';
@@ -114,6 +116,17 @@ function madeWithFont<T extends { acroField(): PdfDict }>(
         PdfString.fromString(GLYPH_CHARACTERS[BuiltFields.optionProperties(field).glyph]),
       );
   return made;
+}
+
+/** A field calculated, added at the end of the form's calculation order (ISO 32000-2, 12.7.3 `CO`). */
+function calculatedLast(pdf: PDF, ref: PdfRef): void {
+  const held = pdf.getCatalog().get('AcroForm');
+  const form = held instanceof PdfRef ? pdf.getObject(held) : held;
+  if (!(form instanceof PdfDict)) return;
+  const listed = form.get('CO');
+  const order = listed instanceof PdfRef ? pdf.getObject(listed) : listed;
+  if (order instanceof PdfArray) order.push(ref);
+  else form.set('CO', PdfArray.of(ref));
 }
 
 /** A push button's layout that shows its icon alone (ISO 32000-2, 12.5.6.19 `TP`). */
@@ -239,13 +252,19 @@ export function writeBuiltFields(
               : field.format
                 ? BuiltFieldFormats.scripts(field.format)
                 : null;
-          if (scripts)
-            made
-              .acroField()
-              .set(
-                'AA',
-                PdfDict.of({ F: javaScript(scripts.format), K: javaScript(scripts.keystroke) }),
-              );
+          // A text field's Validate and Calculate beside its Format; a field calculated joins the form's order.
+          const actions = {
+            ...(scripts ? { F: javaScript(scripts.format), K: javaScript(scripts.keystroke) } : {}),
+            ...(field.range
+              ? { V: javaScript(BuiltFieldCalculations.rangeScript(field.range)) }
+              : {}),
+            ...(field.calculation
+              ? { C: javaScript(BuiltFieldCalculations.calculationScript(field.calculation)) }
+              : {}),
+          };
+          if (Object.keys(actions).length > 0) made.acroField().set('AA', PdfDict.of(actions));
+          const ref = made.getRef();
+          if (field.calculation && ref) calculatedLast(pdf, ref);
         }
         page.drawField(made, box);
         setLastWidgetFlags(made, field);

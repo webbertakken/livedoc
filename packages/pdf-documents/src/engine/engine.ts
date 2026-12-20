@@ -192,8 +192,18 @@ export function pdfEngineOver(
   // The form's calculation order, read once a file through the writer; and whether its form is an XFA form.
   let calculating: Promise<readonly string[] | null> | null = null;
   let xfa = false;
-  const orderOf = () =>
-    (calculating ??= writer().then((pdf) => (pdf ? calculationOrder(pdf) : null)));
+  // The order the pages shown calculate in: the stored file's, the fields calculated built here at its end
+  // (building-fields.md "Properties": Calculate); none where the file gives none, every field then in its order.
+  const orderOf = async (): Promise<readonly string[] | null> => {
+    const read = await (calculating ??= writer().then((pdf) =>
+      pdf ? calculationOrder(pdf) : null,
+    ));
+    if (!read) return null;
+    const built = [...builtShown.values()].flatMap((field) =>
+      field.calculation && !read.includes(field.name) ? [field.name] : [],
+    );
+    return built.length === 0 ? read : [...read, ...new Set(built)];
+  };
   // fields.md "Filling": what each page says of its tab order, read once a file through the writer, and only once a
   // page has two fields to order.
   let tabbing: Promise<readonly (string | null)[]> | null = null;

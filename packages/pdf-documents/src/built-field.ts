@@ -24,6 +24,11 @@ import {
   type BuiltFieldDatePattern,
   type BuiltFieldFormat,
 } from './built-field-format';
+import {
+  BuiltFieldCalculations,
+  type BuiltFieldCalculation,
+  type BuiltFieldRange,
+} from './built-field-calculation';
 import { isRecord } from './header-footer';
 import {
   PDF_FIELD_NAME_MAX_CHARS,
@@ -120,6 +125,9 @@ type Base<T extends BuiltFieldType> = General &
     readonly format?: BuiltFieldFormat;
     // A date field's pattern; absent for a new one's.
     readonly datePattern?: BuiltFieldDatePattern;
+    // A text field's Validate and Calculate; absent for none.
+    readonly range?: BuiltFieldRange;
+    readonly calculation?: BuiltFieldCalculation;
   };
 
 /** One member a type, so a field narrows by its type. */
@@ -200,7 +208,7 @@ const isName = (value: unknown): value is string =>
   isText(value, PDF_FIELD_NAME_MAX_CHARS) && value.split('.').every((part) => part !== '');
 
 const KEYS: Readonly<Record<BuiltFieldType, readonly string[]>> = {
-  text: ['format'],
+  text: ['format', 'range', 'calculation'],
   date: ['datePattern'],
   picture: [],
   signature: [],
@@ -387,9 +395,22 @@ export const BuiltFields = {
         return action ? { type: kind, ...base, action } : null;
       }
       case 'text': {
-        if (value.format === undefined) return { type: kind, ...base };
-        const format = BuiltFieldFormats.parse(value.format);
-        return format ? { type: kind, ...base, format } : null;
+        const format =
+          value.format === undefined ? undefined : BuiltFieldFormats.parse(value.format);
+        const range =
+          value.range === undefined ? undefined : BuiltFieldCalculations.parseRange(value.range);
+        const calculation =
+          value.calculation === undefined
+            ? undefined
+            : BuiltFieldCalculations.parse(value.calculation);
+        if (format === null || range === null || calculation === null) return null;
+        return {
+          type: kind,
+          ...base,
+          ...(format ? { format } : {}),
+          ...(range ? { range } : {}),
+          ...(calculation ? { calculation } : {}),
+        };
       }
       case 'date': {
         if (value.datePattern === undefined) return { type: kind, ...base };
@@ -505,5 +526,14 @@ export const BuiltFields = {
       : {}),
     ...('action' in field && field.action !== 'reset' ? { action: { ...field.action } } : {}),
     ...(field.format ? { format: { ...field.format } } : {}),
+    ...(field.range ? { range: { ...field.range } } : {}),
+    ...(field.calculation
+      ? {
+          calculation:
+            field.calculation.kind === 'simple'
+              ? { ...field.calculation, fields: [...field.calculation.fields] }
+              : { ...field.calculation },
+        }
+      : {}),
   }),
 } as const;

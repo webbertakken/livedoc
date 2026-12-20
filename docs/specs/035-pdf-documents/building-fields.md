@@ -2,7 +2,7 @@
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
-its Format; the Validate and Calculate tabs, arranging and orders follow.
+its Format, Validate and Calculate; arranging and orders follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -181,6 +181,17 @@ A selected field's properties show in the side panel, in tabs:
   `mmmm d, yyyy`, `dd-mmm-yyyy` or `dd.mm.yyyy`; `yyyy-mm-dd` for a new one.
 - The Format is the field's, as the look is; a value filled is kept as it was typed, and shown in the format, as
   [Fields](fields.md#formats-and-calculations) says. A Format tab shows for a text and a date field alone.
+- **Validate** of a text field formatted as a Number or a Percentage `(default)`: None, or a value at least n, at most
+  m, or both, n no more than m; refused as [Fields](fields.md#formats-and-calculations) says. Other fields show no
+  Validate tab.
+- **Calculate** of a text field `(default)`: None; the **sum**, **product**, **average**, **minimum** or **maximum** of
+  the fields ticked among the document's other text fields; or a **simple formula** of up to `PDF_FORMULA_MAX_CHARS`
+  characters over field names and numbers, `+ - * /` and brackets, a name holding a space or an operator written
+  with `\` before it, as Acrobat's simplified field notation. A formula is checked when Enter is pressed or it is
+  left, and refused with the reasons of [Errors](#errors); a sum of no field is not offered.
+- Validate and Calculate are the field's, as the look is. A field calculated is computed in every reader as a file's
+  is ([Fields](fields.md#formats-and-calculations)), in the form's calculation order, a field calculated here joining
+  its end `(default)`.
 - Each choice is written into the file as the standard function call Acrobat's own dialogs write, so Acrobat and
   other readers run it as theirs, and LiveDoc recognises it again
   ([Fields](fields.md#formats-and-calculations)).
@@ -260,6 +271,11 @@ A selected field's properties show in the side panel, in tabs:
   `AFTime_KeystrokeEx`; `AFSpecial_Format(<0 to 3>)` and `AFSpecial_Keystroke`; an input mask
   `AFSpecial_KeystrokeEx("<mask>")` for both. The separators are Acrobat's 0 to 4 in the order above, the negatives
   0 and 2.
+- Validate is the additional actions' validation `AFRange_Validate(<true or false>, <n>, <true or false>, <m>)`, a
+  bound absent written `false, 0`; Calculate their calculation, `AFSimple_Calculate("<SUM, PRD, AVG, MIN or MAX>",
+new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <formula> EVCALC **/` and the script that
+  computes it, `event.value = ` with each name read as `AFMakeNumber(getField("<name>").value)`. A field calculated
+  is added at the end of the form's `CO` (ISO 32000-2, 12.7.3).
 - **Radio buttons** sharing a name are one field, made with every button's option, each button a widget; a **tick
   box** stands for its option, "Yes" where it gives none `(default)`; a **dropdown** and a **list** hold their
   options in the order given.
@@ -317,7 +333,8 @@ A selected field's properties show in the side panel, in tabs:
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
   - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,
     `on-value`, `ticked`, `choices`, `sorted`, `default-option`, `typing`, `several`, `label`, `action`;
-  - `format`: `format`, `date-pattern`.
+  - `format`: `format`, `date-pattern`;
+  - `validate`: `range`; `calculate`: `calculation`.
 
 ## Errors
 

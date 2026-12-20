@@ -640,3 +640,13 @@ export {
   type BuiltFieldSeparator,
   type BuiltFieldSpecial,
 } from './built-field-format';
+export {
+  BUILT_FIELD_SIMPLE_FUNCTIONS,
+  BuiltFieldCalculations,
+  FORMULA_SELF_COPY,
+  FORMULA_UNREAD_COPY,
+  formulaAbsentCopy,
+  type BuiltFieldCalculation,
+  type BuiltFieldRange,
+  type FormulaCheck,
+} from './built-field-calculation';
