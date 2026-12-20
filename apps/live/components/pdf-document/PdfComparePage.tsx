@@ -31,16 +31,19 @@ const RING = '#1a73e8';
 
 type Side = 'left' | 'right';
 
-/** A box as a quad: upper left, upper right, lower left, lower right. */
+// How far a picture's or mark's outline stands out from its box, in points: clear of what it outlines.
+const OUTSET = 3;
+
+/** A box as a quad, `OUTSET` out from it: upper left, upper right, lower left, lower right. */
 const quadOf = ([left, bottom, right, top]: CompareBox): Quad => [
-  left,
-  top,
-  right,
-  top,
-  left,
-  bottom,
-  right,
-  bottom,
+  left - OUTSET,
+  top + OUTSET,
+  right + OUTSET,
+  top + OUTSET,
+  left - OUTSET,
+  bottom - OUTSET,
+  right + OUTSET,
+  bottom - OUTSET,
 ];
 
 const middle = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
