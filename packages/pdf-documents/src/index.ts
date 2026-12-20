@@ -495,3 +495,4 @@ export {
   type FontKind,
   type PdfFontsRead,
 } from './file-fonts';
+export { FileSize, SIZE_PARTS_CLAIMED, type PdfSizeRead, type SizePart } from './file-size';

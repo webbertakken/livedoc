@@ -40,6 +40,11 @@ test('File > Properties shows the file, and an Editor’s changes leave in the f
   await expect(
     dialog.getByRole('tabpanel', { name: 'Fonts' }).getByRole('row', { name: /Helvetica/ }),
   ).toContainText('Not embedded');
+  // "Size": the file's bytes by part; Page content holds the two pages.
+  await dialog.getByRole('tab', { name: 'Size' }).click();
+  await expect(
+    dialog.getByRole('tabpanel', { name: 'Size' }).getByRole('row', { name: /Page content/ }),
+  ).toContainText('%');
   await dialog.getByRole('tab', { name: 'Description' }).click();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);

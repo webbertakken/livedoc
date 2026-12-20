@@ -5,7 +5,12 @@
 // changes over them. An Editor in Editing changes the four and the custom ones, Apply making what changed one undo
 // step; everyone else reads them.
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { PdfFontsRead, PdfPropertiesRead, PropertiesShown } from '@livedoc/pdf-documents';
+import type {
+  PdfFontsRead,
+  PdfPropertiesRead,
+  PdfSizeRead,
+  PropertiesShown,
+} from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { DOCUMENT_PROPERTIES } from './pdf-menus';
@@ -47,6 +52,8 @@ export type PdfDocumentProperties = {
   readonly readSecurity: () => Promise<PdfSecurityShown | null>;
   /** Fonts, as its tab is first chosen. */
   readonly readFonts: () => Promise<PdfFontsRead | null>;
+  /** Size, as its tab is first chosen. */
+  readonly readSize: () => Promise<PdfSizeRead | null>;
 };
 
 export function usePdfDocumentProperties({
@@ -131,6 +138,7 @@ export function usePdfDocumentProperties({
     return read ? { ...read, permissions: ready.permissions, signatures: signatures.length } : null;
   }, [ready]);
   const readFonts = useCallback(async () => (ready ? ready.engine.documentFonts() : null), [ready]);
+  const readSize = useCallback(async () => (ready ? ready.engine.documentSize() : null), [ready]);
 
   return {
     actions,
@@ -142,5 +150,6 @@ export function usePdfDocumentProperties({
     close,
     readSecurity,
     readFonts,
+    readSize,
   };
 }

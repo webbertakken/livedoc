@@ -1,7 +1,7 @@
 # Document tools
 
-**Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description), [Security](#security) and
-[Fonts](#fonts), and
+**Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description), [Security](#security),
+[Fonts](#fonts) and [Size](#size), and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
@@ -204,9 +204,9 @@ File > Properties, a dialog with four tabs, readable by everyone who reads the d
 ### Tabs
 
 - The dialog's tabs `(default)`: Description, Security, Fonts and Size, in that order, Description chosen as it
-  opens; Size is dimmed until it is built. Apply, an Editor's, applies Description whichever tab is chosen.
-- Security and Fonts are read when their tab is first chosen, each saying "Reading…" meanwhile, and "This couldn't be
-  read." with `[pdf] properties-failed part=<security|fonts>` where it cannot be.
+  opens. Apply, an Editor's, applies Description whichever tab is chosen.
+- Security, Fonts and Size are read when their tab is first chosen, each saying "Reading…" meanwhile, and "This
+  couldn't be read." with `[pdf] properties-failed part=<security|fonts|size>` where it cannot be.
 
 ### Security
 
@@ -225,6 +225,19 @@ Read only, for everyone who reads the document `(default)`:
   hide fields, run a reader's command, and do something else. Found on opening the document, on a page, in a mark or
   a link, in a field and in a bookmark, each action's next ones too; none found says "Nothing.".
 - **Limits**: at most `PDF_ACTIONS_READ_MAX` actions are read; past it the count reads "at least".
+
+### Size
+
+Read only, for everyone who reads the document `(default)`:
+
+- **What takes the stored file's bytes**, a row a part, largest first, each with its size (as the title row's pill
+  gives sizes) and its share of the file ("42%"), a part of none left out: Pictures, Fonts, Page content (the pages,
+  their drawing and its forms), Marks (and their drawings), Fields (and theirs), Embedded files, Structure (the tags),
+  and Other (bookmarks, metadata, and what the file's own layout takes), Other being what is left of the file.
+- **Counted** from the file's catalogue: each object once, in the first part to reach it, in that order but Pictures
+  and Fonts first: a stream by the bytes it stores, anything else by the bytes it takes written out, so a part reads
+  near, not exact; a walk that does not reach an object leaves its bytes to Other.
+- It says what the bytes are, and changes nothing; [Reducing file size](#reducing-file-size) acts on it.
 
 ### Fonts
 
@@ -348,8 +361,8 @@ and three presets, each saying what it does and what it will cost before it runs
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n>`,
-  `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts>`,
-  `[pdf] security-read actions=<n> scripts=<n> ms=<n>`, `[pdf] fonts-read count=<n> cut=<bool> ms=<n>`,
+  `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts|size>`,
+  `[pdf] security-read actions=<n> scripts=<n> ms=<n>`, `[pdf] size-read bytes=<n> other=<n> ms=<n>`, `[pdf] fonts-read count=<n> cut=<bool> ms=<n>`,
   `[pdf] properties-set count=<n>`, `[pdf] properties-refused reason=<refusal>`,
   `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`,
   `[pdf] bookmark-changed op=<added|renamed|retargeted|moved|look|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,

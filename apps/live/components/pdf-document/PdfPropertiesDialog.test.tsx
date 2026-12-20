@@ -30,7 +30,7 @@ const READY: PdfPropertiesView = {
 function shown(
   view: PdfPropertiesView,
   editable = true,
-  parts: Partial<Pick<PdfDocumentProperties, 'readSecurity' | 'readFonts'>> = {},
+  parts: Partial<Pick<PdfDocumentProperties, 'readSecurity' | 'readFonts' | 'readSize'>> = {},
 ) {
   const properties: PdfDocumentProperties = {
     actions: {},
@@ -42,6 +42,7 @@ function shown(
     close: vi.fn(),
     readSecurity: vi.fn(async () => null),
     readFonts: vi.fn(async () => null),
+    readSize: vi.fn(async () => null),
     ...parts,
   };
   render(<PdfPropertiesDialog properties={properties} />);

@@ -49,6 +49,7 @@ import { readPageLabels } from './page-labels-file';
 import { readDocumentProperties } from './document-properties-file';
 import { heldBookmarks, withBookmarkIds } from './bookmarks-file';
 import { readFonts, readSecurity } from './properties-tabs-file';
+import { readSize } from './size-file';
 import { withPagesWritten } from './pages-written';
 import { namedByDss } from './dss-names';
 import { fileReading } from './later-changes-read';
@@ -701,6 +702,19 @@ export function pdfEngineOver(
       }
       const read = readFonts(pdf);
       log(`[pdf] fonts-read count=${read.fonts.length} cut=${read.cut} ms=${Date.now() - started}`);
+      return read;
+    },
+    documentSize: async () => {
+      const started = Date.now();
+      const pdf = await writer();
+      if (!pdf || !stored) {
+        log('[pdf] properties-failed part=size');
+        return null;
+      }
+      const read = readSize(pdf, stored.length);
+      log(
+        `[pdf] size-read bytes=${read.bytes} other=${read.parts.get('other') ?? 0} ms=${Date.now() - started}`,
+      );
       return read;
     },
     bake,

@@ -1,7 +1,7 @@
 'use client';
 
 // File > Properties (docs/specs/035-pdf-documents/document-tools.md "Properties", "Tabs", "Description"): its tabs,
-// Description first, Security and Fonts read when chosen. Description: Title, Author,
+// Description first, Security, Fonts and Size read when chosen. Description: Title, Author,
 // Subject and Keywords as fields, what the file is as text, and its custom properties, each a name and a value. An
 // Editor in Editing changes the four and the custom ones and applies them; everyone else reads them, the × closing it.
 import { useId, useState, type KeyboardEvent } from 'react';
@@ -14,12 +14,8 @@ import {
 } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { OfficeDialogTabs, officeTabPanel } from '@/components/office/OfficeDialogTabs';
-import {
-  PDF_PROPERTIES_TABS,
-  PDF_PROPERTIES_TABS_DIMMED,
-  type PdfPropertiesTab,
-} from '@/lib/pdf-document/pdf-properties-tabs';
-import { PdfFontsTab, PdfSecurityTab } from './PdfPropertiesTabs';
+import { PDF_PROPERTIES_TABS, type PdfPropertiesTab } from '@/lib/pdf-document/pdf-properties-tabs';
+import { PdfFontsTab, PdfSecurityTab, PdfSizeTab } from './PdfPropertiesTabs';
 import {
   PDF_PROPERTIES_COPY as COPY,
   PDF_STANDARD_FIELDS,
@@ -102,7 +98,6 @@ function ReadyDialog({
         tabs={PDF_PROPERTIES_TABS}
         value={tab}
         onChange={choose}
-        disabled={PDF_PROPERTIES_TABS_DIMMED}
       />
       <div {...officeTabPanel(id, 'description')} hidden={tab !== 'description'}>
         <div className="grid gap-2" data-pdf-properties-description="">
@@ -198,6 +193,11 @@ function ReadyDialog({
       {chosen.has('fonts') ? (
         <div {...officeTabPanel(id, 'fonts')} hidden={tab !== 'fonts'}>
           <PdfFontsTab read={properties.readFonts} />
+        </div>
+      ) : null}
+      {chosen.has('size') ? (
+        <div {...officeTabPanel(id, 'size')} hidden={tab !== 'size'}>
+          <PdfSizeTab read={properties.readSize} />
         </div>
       ) : null}
     </OfficeDialog>

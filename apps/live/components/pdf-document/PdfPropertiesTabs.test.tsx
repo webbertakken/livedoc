@@ -4,7 +4,12 @@
 // a tab; Security's protection, permissions, signatures, scripts and what the file wanted; Fonts' table.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { PdfFontsRead, PdfPropertiesRead, PropertiesShown } from '@livedoc/pdf-documents';
+import type {
+  PdfFontsRead,
+  PdfPropertiesRead,
+  PdfSizeRead,
+  PropertiesShown,
+} from '@livedoc/pdf-documents';
 import {
   PDF_PROPERTIES_TABS_COPY as COPY,
   type PdfSecurityShown,
@@ -38,6 +43,15 @@ const SECURITY: PdfSecurityShown = {
   permissions: { ...ALLOWED, print: false, copy: false },
   signatures: 2,
 };
+const SIZE: PdfSizeRead = {
+  bytes: 2_000_000,
+  parts: new Map([
+    ['pictures', 1_500_000],
+    ['fonts', 0],
+    ['content', 300_000],
+    ['other', 200_000],
+  ]),
+};
 const FONTS: PdfFontsRead = {
   fonts: [
     { name: 'Arial-BoldMT', kind: 'truetype', embedding: 'subset', encoding: 'WinAnsiEncoding' },
@@ -57,6 +71,7 @@ function shown(parts: Partial<PdfDocumentProperties> = {}) {
     close: vi.fn(),
     readSecurity: vi.fn(async () => SECURITY),
     readFonts: vi.fn(async () => FONTS),
+    readSize: vi.fn(async () => SIZE),
     ...parts,
   };
   render(<PdfPropertiesDialog properties={properties} />);
@@ -66,7 +81,7 @@ function shown(parts: Partial<PdfDocumentProperties> = {}) {
 const tab = (name: string) => screen.getByRole('tab', { name });
 
 describe('the Properties tabs', () => {
-  it('lists Description, Security, Fonts and Size, Size dimmed, reading none until chosen', () => {
+  it('lists Description, Security, Fonts and Size, reading none until chosen', () => {
     const properties = shown();
     expect(screen.getAllByRole('tab').map((each) => each.textContent)).toEqual([
       'Description',
@@ -74,9 +89,9 @@ describe('the Properties tabs', () => {
       'Fonts',
       'Size',
     ]);
-    expect(tab('Size').getAttribute('aria-disabled')).toBe('true');
     expect(properties.readSecurity).not.toHaveBeenCalled();
     expect(properties.readFonts).not.toHaveBeenCalled();
+    expect(properties.readSize).not.toHaveBeenCalled();
   });
 
   it('keeps Description as typed across another tab, and applies it from there', async () => {
@@ -127,6 +142,20 @@ describe('the Properties tabs', () => {
       'HelveticaType 1Not embeddedBuilt-in',
     ]);
     expect(panel.textContent).toContain(COPY.notEmbeddedNote);
+  });
+
+  it('shows Size: each part of any bytes, largest first, with its size and share', async () => {
+    shown();
+    await act(async () => fireEvent.click(tab('Size')));
+    const rows = within(screen.getByRole('tabpanel', { name: 'Size' }))
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent));
+    expect(rows.map(([part, , share]) => [part, share])).toEqual([
+      ['Pictures', '75%'],
+      ['Page content', '15%'],
+      ['Other', '10%'],
+    ]);
   });
 
   it('says what cannot be read, and a file with no fonts', async () => {

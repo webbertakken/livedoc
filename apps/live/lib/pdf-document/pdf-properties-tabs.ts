@@ -1,6 +1,6 @@
 // Properties' Security and Fonts tabs as words (docs/specs/035-pdf-documents/document-tools.md "Tabs", "Security",
-// "Fonts"): the file's protection, what its permissions ask, its signatures and scripts, and what it wanted that
-// LiveDoc never performs; and each font's type, embedding and encoding. Pure: the tabs show what this answers.
+// "Fonts", "Size"): the file's protection, what its permissions ask, its signatures and scripts, and what it wanted that
+// LiveDoc never performs; each font's type, embedding and encoding; and each part of the file's bytes. Pure: the tabs show what this answers.
 import {
   ACTIONS_WANTED,
   type ActionWanted,
@@ -9,6 +9,7 @@ import {
   type FontKind,
   type PdfPermissions,
   type PdfSecurityRead,
+  type SizePart,
 } from '@livedoc/pdf-documents';
 
 /** The dialog's tabs, in order. */
@@ -20,9 +21,6 @@ export const PDF_PROPERTIES_TABS: readonly (readonly [PdfPropertiesTab, string])
   ['fonts', 'Fonts'],
   ['size', 'Size'],
 ];
-
-/** The tabs not yet built: shown dimmed. */
-export const PDF_PROPERTIES_TABS_DIMMED: readonly PdfPropertiesTab[] = ['size'];
 
 /** What Security shows: the engine's read, with the permissions and the signatures the surface holds. */
 export type PdfSecurityShown = PdfSecurityRead & {
@@ -40,6 +38,8 @@ export const PDF_PROPERTIES_TABS_COPY = {
   fontsCut: 'This PDF uses more fonts than LiveDoc lists (1,000).',
   notEmbeddedNote: 'Not embedded: shown with a font like it.',
   fontColumns: ['Font', 'Type', 'Embedded', 'Encoding'] as const,
+  sizeColumns: ['Part', 'Size', 'Share'] as const,
+  sizeNote: 'Counted from the file: each part reads near, not exact.',
 } as const;
 
 const WANTED_WORDS: Readonly<Record<ActionWanted, string>> = {
@@ -52,6 +52,17 @@ const WANTED_WORDS: Readonly<Record<ActionWanted, string>> = {
   hide: 'show or hide fields',
   command: 'run a reader’s command',
   other: 'do something else',
+};
+
+export const SIZE_PART_WORDS: Readonly<Record<SizePart, string>> = {
+  pictures: 'Pictures',
+  fonts: 'Fonts',
+  embedded: 'Embedded files',
+  content: 'Page content',
+  marks: 'Marks',
+  fields: 'Fields',
+  structure: 'Structure',
+  other: 'Other',
 };
 
 export const FONT_KIND_WORDS: Readonly<Record<FontKind, string>> = {

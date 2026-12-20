@@ -1,10 +1,11 @@
 'use client';
 
-// Properties' Security and Fonts tabs (docs/specs/035-pdf-documents/document-tools.md "Security", "Fonts"): each read
-// once as it is first chosen, saying so meanwhile, and saying so where it cannot be; then Security's lines and what
-// the file wanted, and Fonts' table. Read only, for everyone who reads the document.
+// Properties' Security, Fonts and Size tabs (docs/specs/035-pdf-documents/document-tools.md "Security", "Fonts",
+// "Size"): each read once as it is first chosen, saying so meanwhile, and saying so where it cannot be; then Security's
+// lines and what the file wanted, Fonts' table, and the parts of the file's bytes. Read only, for everyone who reads the document.
 import { useEffect, useState } from 'react';
-import type { PdfFontsRead } from '@livedoc/pdf-documents';
+import { FileSize, type PdfFontsRead, type PdfSizeRead } from '@livedoc/pdf-documents';
+import { pdfSizeText } from '@/lib/pdf-document/pdf-pill';
 import { debugLog } from '@/lib/debug-log';
 import {
   FONT_EMBEDDING_WORDS,
@@ -13,6 +14,7 @@ import {
   pdfPermissionsLimit,
   pdfSecurityLines,
   pdfWantedLines,
+  SIZE_PART_WORDS,
   type PdfSecurityShown,
 } from '@/lib/pdf-document/pdf-properties-tabs';
 
@@ -120,6 +122,39 @@ export function PdfFontsTab({ read }: { read: () => Promise<PdfFontsRead | null>
         <p className="text-supporting text-(--office-muted)">{COPY.notEmbeddedNote}</p>
       ) : null}
       {cut ? <p className="text-supporting text-(--office-muted)">{COPY.fontsCut}</p> : null}
+    </div>
+  );
+}
+
+export function PdfSizeTab({ read }: { read: () => Promise<PdfSizeRead | null> }) {
+  const state = useReadOnce(read, 'size');
+  if (state.phase !== 'ready') return <Waiting state={state} />;
+  const rows = FileSize.shown(state.read);
+  return (
+    <div className="grid gap-2" data-pdf-properties-size="">
+      <table className="w-full text-left text-body">
+        <thead className="text-(--office-muted)">
+          <tr>
+            {COPY.sizeColumns.map((column) => (
+              <th key={column} scope="col" className="py-1 pr-3 font-normal">
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ part, bytes, share }) => (
+            <tr key={part}>
+              <th scope="row" className="py-1 pr-3 font-normal">
+                {SIZE_PART_WORDS[part]}
+              </th>
+              <td className="py-1 pr-3 tabular-nums">{pdfSizeText(bytes)}</td>
+              <td className="py-1 tabular-nums">{share}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-supporting text-(--office-muted)">{COPY.sizeNote}</p>
     </div>
   );
 }
