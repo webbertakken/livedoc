@@ -2060,7 +2060,7 @@ export const PDF_OBJECTS_DUPLICATED = chart(
   'Duplicated',
   'PDF Objects Duplicated',
   'Pictures and shapes, a text box, or marks, of a PDF page duplicated with Edit > Duplicate.',
-  { types: ['Objects', 'Marks', 'TextBoxes', 'Fields'], rising: 'good' },
+  { types: ['Objects', 'Marks', 'TextBoxes', 'Fields', 'FieldGrid'], rising: 'good' },
 );
 
 // objects.md "Shapes": Add. A line, rectangle, ellipse or polygon drawn into a PDF page in Editing.

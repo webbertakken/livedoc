@@ -17,6 +17,7 @@ import { debugLog } from '@/lib/debug-log';
 import { pageField } from '@/lib/testing/page-field';
 import { track } from '@/lib/telemetry';
 import { resetFieldPick } from './pdf-field-tools';
+import { PdfFieldGridCopy } from './usePdfFieldCopies';
 import { INSERT_FIELD, PREPARE_FIELDS } from './pdf-menus';
 import { FIELD_TOOLS } from './pdf-toolbar';
 import { usePdfFieldBuilding, type PdfFieldBuildingLive } from './usePdfFieldBuilding';
@@ -327,6 +328,63 @@ describe('field building', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] built-fields-duplicated count=2 page=1');
   });
 
+  // building-fields.md "Arranging fields": The copies' grid.
+  it('fills a grid of copies of what is selected, one undo step, selecting them all', () => {
+    const { view, run, built, steps, first, second } = twoSelected([300, 600, 444, 622]);
+    run('create-field-copies');
+    expect(view.result.current.grid.asking).toBe(true);
+    const before = steps.length;
+    let problem: unknown;
+    act(() => {
+      problem = view.result.current.grid.make({
+        across: '1',
+        down: '3',
+        gapAcross: '0',
+        gapDown: '0',
+      });
+    });
+    expect(problem).toBeNull();
+    expect(view.result.current.grid.asking).toBe(false);
+    expect(steps).toHaveLength(before + 1);
+    expect(built()).toHaveLength(6);
+    const picked = view.result.current.building!.picked;
+    expect(picked.slice(0, 2)).toEqual([first, second]);
+    expect(picked).toHaveLength(6);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Duplicated', 'FieldGrid');
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-fields-copied across=1 down=3 count=4 page=1',
+    );
+  });
+
+  it('refuses a grid that leaves the page, or a form out of range, keeping the dialog', () => {
+    const { view, run, built } = twoSelected();
+    run('create-field-copies');
+    let problem: unknown;
+    act(() => {
+      problem = view.result.current.grid.make({
+        across: '4',
+        down: '1',
+        gapAcross: '2',
+        gapDown: '2',
+      });
+    });
+    expect(problem).toEqual({ field: null, words: PdfFieldGridCopy.refused['off-page'] });
+    expect(debugLog).toHaveBeenCalledWith('[pdf] field-refused reason=off-page');
+    act(() => {
+      problem = view.result.current.grid.make({
+        across: '0',
+        down: '1',
+        gapAcross: '2',
+        gapDown: '2',
+      });
+    });
+    expect(problem).toMatchObject({ field: 'across' });
+    expect(built()).toHaveLength(2);
+    expect(view.result.current.grid.asking).toBe(true);
+    act(() => view.result.current.grid.cancel());
+    expect(view.result.current.grid.asking).toBe(false);
+  });
+
   it('offers Duplicate only while fields are selected', () => {
     const { view, run, make } = setUp();
     run(INSERT_FIELD.text);
@@ -334,6 +392,7 @@ describe('field building', () => {
     expect(view.result.current.actions['duplicate']).toBeDefined();
     act(() => view.result.current.building!.onSelect(null));
     expect(view.result.current.actions['duplicate']).toBeUndefined();
+    expect(view.result.current.actions['create-field-copies']).toBeUndefined();
   });
 
   it('hears no align key with nothing selected, leaving L to the tools', () => {

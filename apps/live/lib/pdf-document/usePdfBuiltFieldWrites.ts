@@ -44,8 +44,8 @@ export type PdfBuiltFieldWrites = {
   readonly make: (type: BuiltFieldType, index: number, rect: ObjectBounds) => BuiltFieldId | null;
   /** The fields `ids` deleted, one step; whether they were. */
   readonly remove: (ids: readonly BuiltFieldId[]) => boolean;
-  /** Copies made, each its own field, one step; their ids, or null where refused. */
-  readonly duplicate: (copies: readonly BuiltField[]) => readonly BuiltFieldId[] | null;
+  /** Copies made, each its own field, one step; their ids, or null where refused. The caller counts them. */
+  readonly copy: (copies: readonly BuiltField[]) => readonly BuiltFieldId[] | null;
   /** Fields given new rectangles, one step; whether they were. */
   readonly place: (placements: readonly PdfFieldPlacement[], how: PdfFieldPlaced) => boolean;
 };
@@ -141,7 +141,7 @@ export function usePdfBuiltFieldWrites({
     [standing, write],
   );
 
-  const duplicate = useCallback(
+  const copy = useCallback(
     (copies: readonly BuiltField[]): readonly BuiltFieldId[] | null => {
       const page = copies[0]?.page;
       const at = live?.pages.findIndex(({ name }) => name === page) ?? -1;
@@ -152,13 +152,10 @@ export function usePdfBuiltFieldWrites({
       }
       const ids = copies.map(() => BuiltFields.fresh());
       const changes = copies.map((copy, each) => PdfChange.builtField(ids[each]!, copy));
-      if (!write(page, at, changes)) return null;
-      track('Pdf', 'Duplicated', 'Fields');
-      debugLog(`[pdf] built-fields-duplicated count=${copies.length} page=${at + 1}`);
-      return ids;
+      return write(page, at, changes) ? ids : null;
     },
     [live, built, fileOwn, write],
   );
 
-  return { write, make, remove, place, duplicate };
+  return { write, make, remove, place, copy };
 }

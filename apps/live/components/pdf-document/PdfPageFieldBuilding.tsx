@@ -44,6 +44,10 @@ const TYPE_WORDS: Readonly<Record<PdfFieldType | BuiltFieldType, string>> = {
   text: 'Text field',
 };
 
+/** Whether two rectangles are the same, side by side. */
+const sameRect = (a: ObjectBounds, b: ObjectBounds): boolean =>
+  a.every((side, at) => side === b[at]);
+
 /** The box around boxes, in view space. */
 const aroundOf = (boxes: readonly ViewBox[]): ViewBox => ({
   left: Math.min(...boxes.map(({ left }) => left)),
@@ -109,12 +113,16 @@ export function PdfPageFieldBuilding({
   // Every box a field built here has stood in: the file shown is written again a moment after a move, and until it
   // is, its widget there is the built field's, never a field of the file's own. Kept as it renders.
   const [stood, setStood] = useState<ReadonlyMap<string, readonly ObjectBounds[]>>(new Map());
-  const unseen = built.filter(({ id, field }) => !(stood.get(id) ?? []).includes(field.rect));
-  if (unseen.length > 0) {
-    const next = new Map(stood);
-    for (const { id, field } of unseen) next.set(id, [...(next.get(id) ?? []), field.rect]);
-    setStood(next);
-  }
+  const unseen = built.filter(
+    ({ id, field }) => !(stood.get(id) ?? []).some((rect) => sameRect(rect, field.rect)),
+  );
+  if (unseen.length > 0)
+    setStood(
+      new Map([
+        ...stood,
+        ...unseen.map(({ id, field }) => [id, (stood.get(id) ?? []).concat([field.rect])] as const),
+      ]),
+    );
   const builtHere = built.flatMap(({ id, field }) => [
     field,
     ...(stood.get(id) ?? []).map((rect) => ({ ...field, rect })),

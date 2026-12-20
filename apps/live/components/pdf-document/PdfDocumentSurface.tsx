@@ -142,6 +142,7 @@ import { PdfClearFieldsDialog } from './PdfClearFieldsDialog';
 import { PdfPageMoveDialogs } from './PdfPageMoveDialogs';
 import { PdfPageDeleteDialogs } from './PdfPageDeleteDialogs';
 import { PdfPageTurnDialogs } from './PdfPageTurnDialogs';
+import { PdfFieldGridDialog } from './PdfFieldGridDialog';
 import { PdfPageCropDialogs } from './PdfPageCropDialogs';
 import { PdfPageResizeDialogs } from './PdfPageResizeDialogs';
 import { PdfReplacePagesDialogs } from './PdfReplacePagesDialogs';
@@ -1194,6 +1195,7 @@ export function PdfDocumentSurface({
       <PdfPageMoveDialogs moves={pageOrganising.moves} />
       <PdfPageDeleteDialogs deletes={pageOrganising.deletes} />
       <PdfPageTurnDialogs turns={pageOrganising.turns} />
+      <PdfFieldGridDialog grid={fieldBuilding.grid} />
       <PdfPageCropDialogs crops={pageOrganising.crops} />
       <PdfPageResizeDialogs resizes={pageOrganising.resizes} />
       <PdfReplacePagesDialogs replace={pageOrganising.replace} />

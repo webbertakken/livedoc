@@ -554,3 +554,51 @@ test('fields built are selected together and aligned', async ({ page, pageErrors
   expect(written).toContain('(Text 4)');
   expectNoPageErrors(pageErrors);
 });
+
+// A grid of copies (building-fields.md "Arranging fields": The copies' grid): Format > Create multiple copies… makes
+// Text 1 a grid of 2 across and 2 down, 2 mm apart, each copy its own field; the download carries the grid's far cell.
+test('a grid of copies is made of a field built', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Grid.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 150 * perPoint);
+  await page.keyboard.press('Escape');
+
+  await (await officeMenuItem(page, ['Format', 'Create multiple copies…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Create multiple copies' });
+  await dialog.getByLabel('Across', { exact: true }).fill('2');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-grid.png'),
+    animations: 'disabled',
+  });
+  await dialog.getByRole('button', { name: 'Make copies' }).click();
+  await expect(dialog).toHaveCount(0);
+  for (const name of ['Text 1', 'Text 2', 'Text 3', 'Text 4'])
+    await expect(page.getByRole('button', { name: `Text field: ${name}` })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+  // Text 1 from (72, 150) as the page shows, 144 by 22; 2 mm is 5.67 points: the far cell from 221.67 across and
+  // 177.67 down, in page space [221.67 592.33 365.67 614.33].
+  const written = (await downloadedPdf(page)).toString('latin1');
+  const rects = [...written.matchAll(/\/Rect\s*\[([^\]]+)\]/g)].map(([, numbers]) =>
+    numbers!
+      .trim()
+      .split(/\s+/)
+      .map((n) => Math.round(Number(n))),
+  );
+  expect(rects).toContainEqual([222, 592, 366, 614]);
+  expect(written).toContain('(Text 4)');
+  expectNoPageErrors(pageErrors);
+});

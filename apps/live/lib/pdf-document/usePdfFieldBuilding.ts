@@ -25,14 +25,14 @@ import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { fileOwnFields } from './pdf-field-naming';
-import { fieldCopies } from './pdf-field-copies';
 import { FieldPicks } from './pdf-field-picks';
 import { FIELD_CONTROL } from './pdf-field-tools';
-import { DUPLICATE, PREPARE_FIELDS } from './pdf-menus';
+import { PREPARE_FIELDS } from './pdf-menus';
 import type { PdfUndo } from './pdf-undo';
 import type { PdfBoxPlaced } from './usePdfBoxDrag';
 import { usePdfBuiltFieldWrites } from './usePdfBuiltFieldWrites';
 import { usePdfFieldArrange, type PdfFieldPlacement } from './usePdfFieldArrange';
+import { usePdfFieldCopies, type PdfFieldGrid } from './usePdfFieldCopies';
 import { usePdfFieldProperties, type PdfFieldProperties } from './usePdfFieldProperties';
 import { usePdfToolControl } from './usePdfToolControl';
 
@@ -120,6 +120,8 @@ export function usePdfFieldBuilding({
 }): {
   building: PdfPageBuilding | null;
   properties: PdfFieldProperties;
+  // Create multiple copies' dialog.
+  grid: PdfFieldGrid;
   actions: OfficeActions;
   choices: OfficeChoices;
   onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
@@ -250,13 +252,19 @@ export function usePdfFieldBuilding({
   const keyPage = chosen ? built.get(chosen)?.page : undefined;
   const keyBox = (keyPage && pageBoxes.get(keyPage)) || null;
 
-  /** Edit > Duplicate: the fields selected copied a step on, the copies selected in their place. */
-  const duplicate = useCallback(() => {
-    const sources = picked.flatMap((id) => built.get(id) ?? []);
-    const taken = [...fileOwn, ...built.values()].map(({ name }) => name);
-    const ids = writes.duplicate(fieldCopies(sources, { page: keyBox, taken, now: Date.now() }));
-    if (ids) setPicks(ids);
-  }, [picked, built, fileOwn, keyBox, writes]);
+  const taken = useMemo(
+    () => [...fileOwn, ...built.values()].map(({ name }) => name),
+    [fileOwn, built],
+  );
+  const copies = usePdfFieldCopies({
+    picked: building ? picked : FieldPicks.none,
+    built,
+    taken,
+    pageBox: keyBox,
+    pageNumber: (livePages ?? []).findIndex(({ name }) => name === keyPage) + 1,
+    copy: writes.copy,
+    onCopied: setPicks,
+  });
   const arrange = usePdfFieldArrange({
     picked: building ? picked : FieldPicks.none,
     built,
@@ -325,7 +333,7 @@ export function usePdfFieldBuilding({
             ...control.actions,
             ...properties.actions,
             ...arrange.actions,
-            ...(building && picked.length > 0 ? { [DUPLICATE]: { run: duplicate } } : {}),
+            ...copies.actions,
             [PREPARE_FIELDS]: { run: () => turn(!building), checked: building },
           }
         : {},
@@ -335,9 +343,8 @@ export function usePdfFieldBuilding({
       control.actions,
       properties.actions,
       arrange.actions,
+      copies.actions,
       building,
-      picked.length,
-      duplicate,
       turn,
     ],
   );
@@ -359,5 +366,12 @@ export function usePdfFieldBuilding({
     return true;
   };
 
-  return { building: page, properties, actions, choices: control.choices, onKey };
+  return {
+    building: page,
+    properties,
+    grid: copies.grid,
+    actions,
+    choices: control.choices,
+    onKey,
+  };
 }
