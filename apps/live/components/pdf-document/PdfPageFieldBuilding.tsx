@@ -248,7 +248,9 @@ export function PdfPageFieldBuilding({
           className={`${BOX} pointer-events-none border-(--office-focus) ${proposal.ticked ? '' : 'opacity-40'}`}
           style={percentStyle(linkBox(matrix, proposal.rect, width, height))}
         >
-          <span className={`${NAME} bg-(--office-chrome) text-(--office-ink)`}>{proposal.name}</span>
+          <span className={`${NAME} bg-(--office-chrome) text-(--office-ink)`}>
+            {proposal.name}
+          </span>
         </div>
       ))}
       {built.map(({ id, field }) => (

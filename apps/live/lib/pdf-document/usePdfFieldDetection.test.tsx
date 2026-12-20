@@ -58,7 +58,9 @@ describe('Detect fields', () => {
     const { view } = setUp();
     await read(view);
     const now = view.result.current!;
-    expect(now.proposals.map(({ type, name, page, ticked }) => ({ type, name, page, ticked }))).toEqual([
+    expect(
+      now.proposals.map(({ type, name, page, ticked }) => ({ type, name, page, ticked })),
+    ).toEqual([
       { type: 'tick-box', name: 'Tick box 1', page: 0, ticked: true },
       { type: 'text', name: 'Text 2', page: 0, ticked: true },
     ]);

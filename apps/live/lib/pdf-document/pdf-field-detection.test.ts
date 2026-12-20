@@ -16,7 +16,10 @@ const blank = (over: Partial<DetectedBlank> = {}): DetectedBlank => ({
 describe('proposalsOf', () => {
   it('names each by its label, or by its type, a name taken numbered on', () => {
     const { proposals, cut } = proposalsOf(
-      [[blank({ label: 'Name' }), blank({ label: 'Name' })], [blank(), blank({ type: 'tick-box' })]],
+      [
+        [blank({ label: 'Name' }), blank({ label: 'Name' })],
+        [blank(), blank({ type: 'tick-box' })],
+      ],
       [
         { name: 'Name', type: 'text' },
         { name: 'Text 1', type: 'text' },
@@ -53,8 +56,9 @@ describe('proposalProblem', () => {
     expect(
       proposalProblem({ ...text!, name: 'Tick box 1' }, [text!, { ...tick!, ticked: false }], []),
     ).toBeNull();
-    expect(proposalProblem({ ...text!, name: 'Agree' }, [text!], [{ name: 'Agree', type: 'tick-box' }]))
-      .toBe(takenCopy('Agree', 'tick-box'));
+    expect(
+      proposalProblem({ ...text!, name: 'Agree' }, [text!], [{ name: 'Agree', type: 'tick-box' }]),
+    ).toBe(takenCopy('Agree', 'tick-box'));
     expect(proposalProblem(text!, [text!, tick!], [])).toBeNull();
   });
 });

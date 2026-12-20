@@ -146,7 +146,9 @@ export function PdfFieldDetectionList({
             </ul>
           )}
           {detection.cut ? (
-            <p className="px-2 pb-2 text-supporting text-(--office-muted)">{DETECT_LIST_COPY.cut}</p>
+            <p className="px-2 pb-2 text-supporting text-(--office-muted)">
+              {DETECT_LIST_COPY.cut}
+            </p>
           ) : null}
         </>
       )}

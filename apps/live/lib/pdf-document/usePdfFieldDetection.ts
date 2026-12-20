@@ -78,7 +78,11 @@ async function readPage(
       return { blanks: [], named, note: DETECT_COPY.scan(index + 1) };
   }
   const taken = fields.map(({ rect }) => rect);
-  return { blanks: FieldDetection.blanks(rules ?? PageRules.none(), text, taken), named, note: null };
+  return {
+    blanks: FieldDetection.blanks(rules ?? PageRules.none(), text, taken),
+    named,
+    note: null,
+  };
 }
 
 export function usePdfFieldDetection({
@@ -142,16 +146,19 @@ export function usePdfFieldDetection({
   }, [state]);
 
   const change = useCallback((key: string, next: PdfProposalChange) => {
-    setState((was) =>
-      was && {
-        ...was,
-        proposals: was.proposals.map((each) => (each.key === key ? { ...each, ...next } : each)),
-      },
+    setState(
+      (was) =>
+        was && {
+          ...was,
+          proposals: was.proposals.map((each) => (each.key === key ? { ...each, ...next } : each)),
+        },
     );
   }, []);
 
   const dismiss = useCallback((key: string) => {
-    setState((was) => was && { ...was, proposals: was.proposals.filter((each) => each.key !== key) });
+    setState(
+      (was) => was && { ...was, proposals: was.proposals.filter((each) => each.key !== key) },
+    );
   }, []);
 
   const problems = useMemo(() => {
@@ -207,6 +214,19 @@ export function usePdfFieldDetection({
             onPage,
           }
         : null,
-    [building, open, state, start, cancel, proposals, problems, change, dismiss, adding, add, onPage],
+    [
+      building,
+      open,
+      state,
+      start,
+      cancel,
+      proposals,
+      problems,
+      change,
+      dismiss,
+      adding,
+      add,
+      onPage,
+    ],
   );
 }

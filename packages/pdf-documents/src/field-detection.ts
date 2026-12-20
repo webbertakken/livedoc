@@ -43,12 +43,7 @@ const heightOf = (box: Box) => box[3] - box[1];
 const middleOf = (box: Box) => (box[1] + box[3]) / 2;
 const areaOf = (box: Box) => Math.max(0, widthOf(box)) * Math.max(0, heightOf(box));
 const overlapOf = (a: Box, b: Box): number =>
-  areaOf([
-    Math.max(a[0], b[0]),
-    Math.max(a[1], b[1]),
-    Math.min(a[2], b[2]),
-    Math.min(a[3], b[3]),
-  ]);
+  areaOf([Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
 const around = (boxes: readonly Box[]): Box => [
   Math.min(...boxes.map((box) => box[0])),
   Math.min(...boxes.map((box) => box[1])),
@@ -70,7 +65,7 @@ function wordsOf(text: PageText): TextRun[] {
     const char = text.text[at]!;
     const [left, bottom, right, top] = text.boxes.subarray(at * 4, at * 4 + 4);
     const box: Box = [left!, bottom!, right!, top!];
-    if (/\s/.test(char) || areaOf(box) === 0 && right === left) {
+    if (/\s/.test(char) || (areaOf(box) === 0 && right === left)) {
       close();
       continue;
     }
@@ -94,7 +89,10 @@ function runsOf(words: readonly TextRun[]): TextRun[] {
     const sameLine = last && Math.abs(middleOf(last.box) - middleOf(word.box)) <= height / 2;
     const gap = last ? word.box[0] - last.box[2] : Infinity;
     if (last && sameLine && gap >= -TOUCH_PT && gap <= height * 1.5)
-      runs[runs.length - 1] = { text: `${last.text} ${word.text}`, box: around([last.box, word.box]) };
+      runs[runs.length - 1] = {
+        text: `${last.text} ${word.text}`,
+        box: around([last.box, word.box]),
+      };
     else runs.push(word);
   }
   return runs;
@@ -111,7 +109,10 @@ const nameOf = (label: string): string =>
     .trim();
 
 const isTickSized = (box: Box): boolean => {
-  const [short, long] = [Math.min(widthOf(box), heightOf(box)), Math.max(widthOf(box), heightOf(box))];
+  const [short, long] = [
+    Math.min(widthOf(box), heightOf(box)),
+    Math.max(widthOf(box), heightOf(box)),
+  ];
   return (
     short >= PDF_DETECT_TICK_MIN_PT &&
     long <= PDF_DETECT_TICK_MAX_PT &&
@@ -183,7 +184,12 @@ const aboveOf = (runs: readonly TextRun[], box: Box): TextRun | undefined =>
     .toSorted((a, b) => a.box[1] - b.box[1])[0];
 
 /** A blank standing on a line from `left` to `right` at `y`, its label read; null where words underline it. */
-function onLine(runs: readonly TextRun[], left: number, right: number, y: number): DetectedBlank | null {
+function onLine(
+  runs: readonly TextRun[],
+  left: number,
+  right: number,
+  y: number,
+): DetectedBlank | null {
   const standing = runs.filter(
     ({ box }) =>
       box[1] >= y - TOUCH_PT * 2 &&
@@ -217,14 +223,23 @@ export const FieldDetection = {
    * The blanks of one page, in reading order (top to bottom, then left to right); a blank mostly covered by a field
    * already there (`taken`), or by a blank found before it, is passed over.
    */
-  blanks: (rules: PageRules, text: PageText | null, taken: readonly Box[] = []): DetectedBlank[] => {
+  blanks: (
+    rules: PageRules,
+    text: PageText | null,
+    taken: readonly Box[] = [],
+  ): DetectedBlank[] => {
     const words = text ? wordsOf(text) : [];
     const runs = runsOf(words.filter((word) => !isUnderscores(word)));
     const found: DetectedBlank[] = [];
     // Underscores typed in a row.
     for (const word of words) {
       if (!isUnderscores(word) || word.text.length < PDF_DETECT_UNDERSCORES_MIN) continue;
-      const rect: Box = [word.box[0], word.box[1], word.box[2], word.box[1] + PDF_DETECT_TEXT_HEIGHT_PT];
+      const rect: Box = [
+        word.box[0],
+        word.box[1],
+        word.box[2],
+        word.box[1] + PDF_DETECT_TEXT_HEIGHT_PT,
+      ];
       const label = leftOf(runs, rect) ?? aboveOf(runs, rect);
       found.push({ type: 'text', rect, label: nameOf(label?.text ?? ''), comb: null });
     }
