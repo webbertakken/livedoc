@@ -3,7 +3,7 @@
 **Status: specified, in part built.** Built: [Headers and footers](#headers-and-footers) so far as
 [A set](#a-set) says, [Flattening](#flattening), Properties' [Description](#description) with its
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
-and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced and Smallest presets (but subsetting fonts), and
+and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced and Smallest presets, and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
@@ -633,9 +633,9 @@ and three presets, each saying what it does and what it will cost before it runs
   then **Reduce**, and **Cancel** `(default)`.
 - **What each says** `(default)`: Light "Compresses what isn't compressed and removes unused and duplicate parts."
   and "Nothing you can see changes."; Balanced "Light, and makes pictures above 150 dpi 150 dpi, photographs JPEG."
-  and "Pictures may look softer close up."; Smallest "Balanced at 96 dpi and lower quality, and removes thumbnails,
-  other programs' private data and unused named destinations." and "Pictures may look soft. Links from other files to a
-  place in this one may stop working."; a preset not yet built is not listed.
+  and "Pictures may look softer close up."; Smallest "Balanced at 96 dpi and lower quality; cuts fonts to the
+  letters used, and removes thumbnails, other programs' private data and unused named destinations." and "Pictures
+  may look soft. Links from other files to a place in this one may stop working."
 - **Reduce** saves everything not yet saved, bakes the file with its live changes, and rewrites the bake with the
   preset; the primary says "Reducing…" and waits meanwhile `(default)`.
 - **The result** replaces the dialog's body: "4.2 MB becomes 1.1 MB.", the stored file's size first (as the title
@@ -698,7 +698,15 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
   that no link, bookmark, open action or go-to action of the file names is taken away; the tree is written anew as
   one node of those left, sorted, or taken away where none is. A link from another file to a place in this one by
   name stops working, which the preset says.
-- **The count**: `[pdf] reduce` adds `thumbnails=<n> private=<n> destinations=<n>`, each taken away.
+- **Fonts embedded whole**: a TrueType face under a Type 0 font of identity encoding (`Identity-H` or `Identity-V`),
+  its name carrying no subset tag, is cut to the glyphs the file's text shows in it, each glyph kept at its id so no
+  code changes, and its name tagged as a subset's (`ABCDEF+Name`). The text read is every page's content and what its
+  resources reach (forms, patterns, Type 3 glyphs) and every mark's drawing. Left whole: a font a field may type in
+  (the form's `/DR`), a face another font draws from that cannot be cut, a font named where no text read could set
+  it, a CID to glyph map that cannot be read, and any other kind of font (simple TrueType, Type 1, CFF), whose cut
+  would change how codes reach glyphs.
+- **The count**: `[pdf] reduce` adds `thumbnails=<n> private=<n> destinations=<n> fonts=<n>`, each taken away or
+  cut.
 
 ## Comparing
 
@@ -783,7 +791,8 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
   `Pdf · Changed · <HeaderFooter|Watermark|Background|EmbeddedFile|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
   `Pdf · Opened · Compare.<Version|Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
-- Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> duplicates=<n> pictures=<n> thumbnails=<n> private=<n> destinations=<n> ms=<n>`, `[pdf] reduce-failed`,
+- Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> duplicates=<n> pictures=<n> thumbnails=<n>
+private=<n> destinations=<n> fonts=<n> ms=<n>`, `[pdf] reduce-failed`,
   `[pdf] reduce-refused name=<refusal>`, `[pdf] reduce-kept before=<n> after=<n>`,
   `[pdf] reduce-not-smaller before=<n> after=<n> preset=<name>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,

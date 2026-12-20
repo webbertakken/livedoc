@@ -41,7 +41,7 @@ export const REDUCE_PRESETS: readonly {
   {
     preset: 'smallest',
     name: 'Smallest',
-    does: "Balanced at 96 dpi and lower quality, and removes thumbnails, other programs' private data and unused named destinations.",
+    does: "Balanced at 96 dpi and lower quality; cuts fonts to the letters used, and removes thumbnails, other programs' private data and unused named destinations.",
     costs:
       'Pictures may look soft. Links from other files to a place in this one may stop working.',
   },

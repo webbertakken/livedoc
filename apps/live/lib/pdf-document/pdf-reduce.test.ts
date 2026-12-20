@@ -43,6 +43,7 @@ function reducing(over: Partial<PdfReduceDeps> = {}, reduced: Reduced | null = n
           thumbnails: 0,
           private: 0,
           destinations: 0,
+          fonts: 0,
         },
     ),
   };

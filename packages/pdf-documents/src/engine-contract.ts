@@ -363,6 +363,8 @@ export type Reduced = {
   readonly thumbnails: number;
   readonly private: number;
   readonly destinations: number;
+  /** Fonts embedded whole that Smallest cut to the glyphs shown. */
+  readonly fonts: number;
 };
 
 /** A text box typed in (editing-text.md "Typing"): its page, its fragments a line as it was read, and its words now. */

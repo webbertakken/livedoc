@@ -955,7 +955,7 @@ export function pdfEngineOver(
       const reduced = rewrites ? await reduceSize(bytes, preset, password, rewrites) : null;
       log(
         reduced
-          ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${preset} duplicates=${reduced.duplicates} pictures=${reduced.pictures} thumbnails=${reduced.thumbnails} private=${reduced.private} destinations=${reduced.destinations} ms=${Date.now() - started}`
+          ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${preset} duplicates=${reduced.duplicates} pictures=${reduced.pictures} thumbnails=${reduced.thumbnails} private=${reduced.private} destinations=${reduced.destinations} fonts=${reduced.fonts} ms=${Date.now() - started}`
           : '[pdf] reduce-failed',
       );
       return reduced;

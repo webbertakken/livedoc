@@ -1849,3 +1849,21 @@ export function smallestPdf(): Uint8Array<ArrayBuffer> {
     '<< /Type /Outlines /First 8 0 R /Last 8 0 R /Count 1 >>',
   ]);
 }
+
+/** The words `wholeFontPdf` sets in Lora. */
+export const WHOLE_FONT_TEXT = 'Set in Lora, embedded whole';
+
+/**
+ * One page with `WHOLE_FONT_TEXT` in Lora, its whole face embedded as the writer embeds a font (document-tools.md
+ * "Smallest, in the file": a font embedded whole is subset).
+ */
+export async function wholeFontPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  const page = pdf.addPage({ width: 612, height: 792 });
+  const face = Sfnt.build(
+    await woffTables(await markFaceFiles('lora/files/lora-latin-400-normal.woff')),
+  );
+  const lora = pdf.embedFont(face);
+  page.drawText(WHOLE_FONT_TEXT, { x: 72, y: 700, size: 14, font: lora });
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
