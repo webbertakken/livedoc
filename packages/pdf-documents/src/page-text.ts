@@ -107,6 +107,14 @@ export const PageText = {
     }
     return text;
   },
+  /** Whether `point` lies in the box of any character of the page (redaction-and-protection.md "Marking"). */
+  covers: (page: PageText, { x, y }: { readonly x: number; readonly y: number }): boolean => {
+    for (let at = 0; at < page.text.length; at += 1) {
+      const [l, b, r, t] = page.boxes.subarray(at * 4, at * 4 + 4) as unknown as number[];
+      if (x >= l! && x <= r! && y >= b! && y <= t! && (l !== r || b !== t)) return true;
+    }
+    return false;
+  },
   /** The box of the unit at `index` of the text, or null past its end. */
   boxAt: (page: PageText, index: number): CharacterBox | null => {
     if (!Number.isInteger(index) || index < 0 || index >= page.text.length) return null;

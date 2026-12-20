@@ -8,7 +8,6 @@
 import { useRef, useState } from 'react';
 import {
   PageText,
-  TextRange,
   type Box,
   type PagePoint,
   type PdfEngine,
@@ -22,6 +21,8 @@ type Drag = {
   from: PagePoint;
   asking: boolean;
   next: PagePoint | null;
+  // Where the pointer last was: an area's box shown there once the page's text says it is one.
+  last: PagePoint;
   // Whether the drag spans an area: null until the page's text says whether it began on any.
   area: Promise<boolean> | boolean;
 };
@@ -50,6 +51,7 @@ export function usePdfPageTextMark({
   const previewTo = (to: PagePoint) => {
     const dragging = drag.current;
     if (!dragging) return;
+    dragging.last = to;
     if (dragging.area === true) {
       setAreaPreview(redactionArea(dragging.from, to));
       return;
@@ -84,12 +86,15 @@ export function usePdfPageTextMark({
     // Whether a drag is under way.
     dragging: () => drag.current !== null,
     begin: (from: PagePoint) => {
-      const dragging: Drag = { from, asking: false, next: null, area: false };
+      const dragging: Drag = { from, asking: false, next: null, last: from, area: false };
       if (onArea)
         dragging.area = (texts ? texts.read(index) : Promise.resolve(null)).then((text) => {
-          const area = !text || TextRange.columnAt(text, from) === null;
+          const area = !text || !PageText.covers(text, from);
           dragging.area = area;
-          if (area && drag.current === dragging) setPreview([]);
+          if (area && drag.current === dragging) {
+            setPreview([]);
+            setAreaPreview(redactionArea(from, dragging.last));
+          }
           return area;
         });
       drag.current = dragging;

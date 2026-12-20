@@ -55,6 +55,9 @@ describe('PageText', () => {
     expect(PageText.within(page, [118, 670, 173, 713])).toBe('Lovelace is');
     expect(PageText.within(page, [99, 670, 173, 713])).toBe('Ada Lovelace Paris');
     expect(PageText.within(page, [300, 300, 400, 400])).toBe('');
+    expect(PageText.covers(page, { x: 103, y: 706 })).toBe(true);
+    expect(PageText.covers(page, { x: 103, y: 695 })).toBe(false);
+    expect(PageText.covers(page, { x: 0, y: 0 })).toBe(false);
   });
 
   // accessibility.md "The accessible tree": the file's tags reach its text through marked content.

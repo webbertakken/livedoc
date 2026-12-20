@@ -38,19 +38,19 @@ test('Mark for redaction marks text and an area, outlined, hovered as applied, a
   await expect(redactions).toHaveCount(1);
 
   const box = (await first.boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.6);
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.65, { steps: 6 });
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.35, { steps: 6 });
   await expect(page.locator(`${PAGE_ONE} [data-pdf-redaction-area]`)).toBeVisible();
-  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.7, { steps: 6 });
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.4, { steps: 6 });
   await page.mouse.up();
   await expect(redactions).toHaveCount(2);
 
   // Hovered, the area shows as it will look applied.
-  await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.65);
+  await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.35);
   await expect(page.locator(`${PAGE_ONE} [data-pdf-redaction-applied]`)).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('pdf-redaction-hovered-dark.png') });
-  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.9);
+  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.2);
   await expect(page.locator(`${PAGE_ONE} [data-pdf-redaction-applied]`)).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('pdf-redaction-marked-dark.png') });
 

@@ -594,7 +594,9 @@ export const PdfPage = memo(function PdfPage({
       ) : null}
       {matrix && textEdits ? (
         <PdfPageTextEditing
-          {...{ engine, index, editing, matrix }}
+          {...{ engine, index, matrix }}
+          // Mark for redaction in hand, a drag across text marks it: the text boxes stand aside.
+          editing={editing && tool !== 'redaction'}
           drawn={drawnBy !== null}
           edits={textEdits}
           width={shown.width}
