@@ -221,12 +221,11 @@ describe('at sign-up', () => {
       body: { name: 'FOIA' },
     });
     await migrateOwnerId(db.env, 'guest', 'acct');
-    expect(sets('acct').map((row) => row.name).sort()).toEqual([
-      'FOIA',
-      'Mine',
-      'U.S. FOIA',
-      'U.S. Privacy Act',
-    ]);
+    expect(
+      sets('acct')
+        .map((row) => row.name)
+        .sort(),
+    ).toEqual(['FOIA', 'Mine', 'U.S. FOIA', 'U.S. Privacy Act']);
     expect(sets('guest')).toEqual([]);
   });
 });
