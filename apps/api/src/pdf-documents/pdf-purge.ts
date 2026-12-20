@@ -38,11 +38,12 @@ export function purgePreviousStatement(env: DocumentEnv, tabId: string): D1Prepa
 }
 
 /**
- * Deletes the blobs of `earlier` (the tab's earlier stored files) that nothing else of the owner holds, and the
+ * Deletes from `files` the blobs of `earlier` (the tab's earlier stored files) that nothing else of the owner holds, and the
  * tab's holds of them; then the browser's thumbnail of the tab, drawn from a file anyone could read. Logs what went.
  */
 export async function purgeEarlierFiles(
   env: DocumentEnv,
+  files: R2Bucket,
   { documentId, tabId }: { documentId: string; tabId: string },
   earlier: readonly BlobKey[],
   now: number,
@@ -63,12 +64,11 @@ export async function purgeEarlierFiles(
     )
       .bind(documentId, tabId, keys)
       .run();
-    if (env.FILES)
-      await deleteUnnamedObjects(
-        env,
-        env.FILES,
-        gone.results.map((row) => row.object),
-      );
+    await deleteUnnamedObjects(
+      env,
+      files,
+      gone.results.map((row) => row.object),
+    );
     if (env.IMAGES) await dropPdfBrowserThumbnail(env.IMAGES, documentId, tabId);
     console.info(
       `[pdf] purged files=${gone.results.length} versions=${earlier.length} document=${documentId} tab=${tabId}`,

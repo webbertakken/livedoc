@@ -13,6 +13,7 @@ import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { testImagesBucket } from '../test-images-bucket';
 import { PDF_LIVE_TAB } from './pdf-live-tab';
 import { previousStoredFiles } from './pdf-previous';
+import { dropPdfBrowserThumbnail, purgeEarlierFiles } from './pdf-purge';
 import { inRoom, makePdfDocument, pdfRoom, storeBlob } from './pdf-room-test-kit';
 
 const bytesOf = (text: string) => Uint8Array.from(new TextEncoder().encode(text));
@@ -113,6 +114,30 @@ describe('protecting the stored file', () => {
       await tabs.replace(editor, await asking(second, third, THIRD.byteLength, 'protected')),
     ).toBe(true);
     expect(await images.head(browserThumbnailKey('D'))).toBeNull();
+  });
+
+  it('keeps a picture of another tab, and minds no picture at all', async () => {
+    const images = testImagesBucket();
+    db.env.IMAGES = images;
+    await dropPdfBrowserThumbnail(images, 'D', 't1');
+    await images.put(browserThumbnailKey('D'), new Uint8Array([1]), {
+      customMetadata: { tab: 't2' },
+    });
+    await dropPdfBrowserThumbnail(images, 'D', 't1');
+    expect(await images.head(browserThumbnailKey('D'))).not.toBeNull();
+  });
+});
+
+describe('a purge that fails', () => {
+  it('logs its failure, and the replacement stands', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failing = {
+      ...db.env,
+      DB: { prepare: () => ({ bind: () => ({ all: () => Promise.reject(new Error('down')) }) }) },
+    } as unknown as typeof db.env;
+    await purgeEarlierFiles(failing, files, { documentId: 'D', tabId: 't1' }, [first], 1);
+    expect(error).toHaveBeenCalledWith('[pdf] purge-failed document=D tab=t1', expect.any(Error));
+    expect(files.blob('ada', first)).toEqual(FIRST);
   });
 });
 

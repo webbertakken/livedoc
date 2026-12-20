@@ -76,17 +76,18 @@ async function judge(asking: LiveTabReplacementAsked): Promise<LiveTabReplacemen
   // Nothing the room holds may be missing from the new file: a change stored since the bake is not in it.
   const before = PdfLiveChanges.load(asking.stored);
   if ((await PdfLiveChanges.fingerprint(before)) !== asked.at) return refused('live_changes_moved');
-  if (!env.FILES) return refused('files_unavailable');
+  const files = env.FILES;
+  if (!files) return refused('files_unavailable');
   const held = await documentOwnerBlob(env, documentId, asked.blob);
   if (held?.size !== asked.size) return refused('blob_missing');
   // An Editor replaces by any trigger; anyone else's new file must be an addition to the stored file, where the live
   // changes rewrite nothing, and begin with the room's own bake of the live changes, a signature and nothing else
   // after it (signing.md "The signed file is checked by the room").
   if (!levelAtLeast(asking.level, 'edit')) {
-    if (!PdfLiveChanges.rewrites(before) && !(await isAdditionTo(env.FILES, held, file)))
+    if (!PdfLiveChanges.rewrites(before) && !(await isAdditionTo(files, held, file)))
       return refused('not_an_addition');
     const checked = await checkParticipantSignature({
-      env: { ...env, FILES: env.FILES },
+      env: { ...env, FILES: files },
       documentId,
       stored: file,
       signed: held,
@@ -115,7 +116,7 @@ async function judge(asking: LiveTabReplacementAsked): Promise<LiveTabReplacemen
     ],
     log: `stored-file-replaced reason=${reason} from=${from.slice(0, 8)} to=${blob.slice(0, 8)}`,
     ...(earlier
-      ? { after: () => purgeEarlierFiles(env, { documentId, tabId }, earlier, now) }
+      ? { after: () => purgeEarlierFiles(env, files, { documentId, tabId }, earlier, now) }
       : {}),
   };
 }
