@@ -130,6 +130,8 @@ export const LINK_PROPERTIES = 'link-properties';
 /** Format > Field properties: the selected built field's, in the side panel (building-fields.md "Properties"). */
 export const FIELD_PROPERTIES = 'field-properties';
 export const CREATE_FIELD_COPIES = 'create-field-copies';
+/** Format > Duplicate across pages…: copies of the built fields selected on other pages (building-fields.md). */
+export const DUPLICATE_FIELDS_ACROSS = 'duplicate-fields-across';
 export const PRINT = 'print';
 /** Edit > Copy and Select all: the text selected on the pages (reading-surface.md "The pages"). */
 export const COPY = 'copy';
@@ -736,6 +738,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(CREATE_FIELD_COPIES, 'Create multiple copies…', 'edit', {
       ...BUILT,
       keywords: ['grid of fields', 'table of fields', 'copy fields'],
+    }),
+    item(DUPLICATE_FIELDS_ACROSS, 'Duplicate across pages…', 'edit', {
+      ...BUILT,
+      keywords: ['field on every page', 'copy fields to pages', 'repeat field'],
     }),
     SEPARATOR,
     // The selection's or the caret's box's (editing-text.md "Formatting"); the keys a text document's.

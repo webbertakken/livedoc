@@ -33,6 +33,7 @@ import type { PdfBoxPlaced } from './usePdfBoxDrag';
 import { usePdfBuiltFieldWrites } from './usePdfBuiltFieldWrites';
 import { usePdfFieldArrange, type PdfFieldPlacement } from './usePdfFieldArrange';
 import { usePdfFieldCopies, type PdfFieldGrid } from './usePdfFieldCopies';
+import { usePdfFieldsAcrossPages, type PdfFieldsAcross } from './usePdfFieldsAcrossPages';
 import { usePdfFieldProperties, type PdfFieldProperties } from './usePdfFieldProperties';
 import { usePdfToolControl } from './usePdfToolControl';
 
@@ -73,11 +74,12 @@ export type PdfPageBuilding = {
 /** What the fields are built in: the live changes, the pages and the person's undo. */
 export type PdfFieldBuildingLive = {
   readonly doc: Y.Doc;
-  readonly pages: readonly Pick<PageInfo, 'name'>[];
+  readonly pages: readonly (Pick<PageInfo, 'name'> & { readonly label?: string | null })[];
   readonly undo: Pick<PdfUndo, 'step'> | null;
 };
 
 const NONE_BUILT: ReadonlyMap<BuiltFieldId, BuiltField> = new Map();
+const NO_PAGES: PdfFieldBuildingLive['pages'] = [];
 
 /** Where each field built stands: its page, or undefined where it is gone. */
 const pageOf =
@@ -120,8 +122,9 @@ export function usePdfFieldBuilding({
 }): {
   building: PdfPageBuilding | null;
   properties: PdfFieldProperties;
-  // Create multiple copies' dialog.
+  // Create multiple copies' dialog, and Duplicate across pages'.
   grid: PdfFieldGrid;
+  across: PdfFieldsAcross;
   actions: OfficeActions;
   choices: OfficeChoices;
   onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
@@ -265,6 +268,14 @@ export function usePdfFieldBuilding({
     copy: writes.copy,
     onCopied: setPicks,
   });
+  const spread = usePdfFieldsAcrossPages({
+    picked: building ? picked : FieldPicks.none,
+    built,
+    taken,
+    pages: livePages ?? NO_PAGES,
+    pageBoxes,
+    copy: writes.copy,
+  });
   const arrange = usePdfFieldArrange({
     picked: building ? picked : FieldPicks.none,
     built,
@@ -334,6 +345,7 @@ export function usePdfFieldBuilding({
             ...properties.actions,
             ...arrange.actions,
             ...copies.actions,
+            ...spread.actions,
             [PREPARE_FIELDS]: { run: () => turn(!building), checked: building },
           }
         : {},
@@ -344,6 +356,7 @@ export function usePdfFieldBuilding({
       properties.actions,
       arrange.actions,
       copies.actions,
+      spread.actions,
       building,
       turn,
     ],
@@ -370,6 +383,7 @@ export function usePdfFieldBuilding({
     building: page,
     properties,
     grid: copies.grid,
+    across: spread.across,
     actions,
     choices: control.choices,
     onKey,

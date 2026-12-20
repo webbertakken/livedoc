@@ -58,6 +58,7 @@ import {
   PREPARE_FIELDS,
   FIELD_PROPERTIES,
   CREATE_FIELD_COPIES,
+  DUPLICATE_FIELDS_ACROSS,
   INSERT_BACKGROUND_REMOVE,
   INSERT_BACKGROUND_UPDATE,
   PAGES_EXTRACT,
@@ -455,6 +456,8 @@ describe("a PDF document's menus and toolbar", () => {
     ...Object.keys(CENTRE_ITEMS),
     // usePdfFieldCopies.ts: Format > Create multiple copies… (building-fields.md "The copies' grid").
     CREATE_FIELD_COPIES,
+    // usePdfFieldsAcrossPages.ts: Format > Duplicate across pages… (building-fields.md "Across pages").
+    DUPLICATE_FIELDS_ACROSS,
     ...Object.keys(DISTRIBUTE_ITEMS),
     ...Object.keys(MATCH_ITEMS),
     // Format > Crop puts the picture selected into cropping (objects.md "Pictures": Crop).

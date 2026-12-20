@@ -1214,6 +1214,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Duplicated|TextBoxes': 'Someone duplicated a text box of a PDF page, in Editing.',
   'Pdf|Duplicated|FieldGrid':
     'Someone made a grid of copies of fields built on a PDF page with Format > Create multiple copies, in Editing.',
+  'Pdf|Duplicated|FieldsAcrossPages':
+    'Someone copied fields built on a PDF page onto other pages with Format > Duplicate across pages, in Editing.',
   'Pdf|Duplicated|Fields':
     'Someone duplicated fields built on a PDF page with Edit > Duplicate, in Editing.',
   'Pdf|Added|Link.Page': 'Someone added a link to another page of a PDF, in Editing.',

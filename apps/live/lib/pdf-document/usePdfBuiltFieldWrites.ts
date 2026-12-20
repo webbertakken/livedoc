@@ -44,8 +44,11 @@ export type PdfBuiltFieldWrites = {
   readonly make: (type: BuiltFieldType, index: number, rect: ObjectBounds) => BuiltFieldId | null;
   /** The fields `ids` deleted, one step; whether they were. */
   readonly remove: (ids: readonly BuiltFieldId[]) => boolean;
-  /** Copies made, each its own field, one step; their ids, or null where refused. The caller counts them. */
-  readonly copy: (copies: readonly BuiltField[]) => readonly BuiltFieldId[] | null;
+  /**
+   * Copies made, each an entry of its own, one step made on `from`, the first copy's page where none is said; their
+   * ids, or null where refused. The caller counts them.
+   */
+  readonly copy: (copies: readonly BuiltField[], from?: PageName) => readonly BuiltFieldId[] | null;
   /** Fields given new rectangles, one step; whether they were. */
   readonly place: (placements: readonly PdfFieldPlacement[], how: PdfFieldPlaced) => boolean;
 };
@@ -142,8 +145,8 @@ export function usePdfBuiltFieldWrites({
   );
 
   const copy = useCallback(
-    (copies: readonly BuiltField[]): readonly BuiltFieldId[] | null => {
-      const page = copies[0]?.page;
+    (copies: readonly BuiltField[], from?: PageName): readonly BuiltFieldId[] | null => {
+      const page = from ?? copies[0]?.page;
       const at = live?.pages.findIndex(({ name }) => name === page) ?? -1;
       if (!page || at < 0) return null;
       if (built.size + fileOwn.length + copies.length > PDF_MAX_FIELDS) {

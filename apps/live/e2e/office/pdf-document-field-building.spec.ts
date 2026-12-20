@@ -602,3 +602,46 @@ test('a grid of copies is made of a field built', async ({ page, pageErrors }) =
   expect(written).toContain('(Text 4)');
   expectNoPageErrors(pageErrors);
 });
+
+// Across pages (building-fields.md "Arranging fields": Across pages): Format > Duplicate across pages… copies Text 1
+// onto every other page of three, the same field; the download carries one field shown in three boxes.
+test('a field built is duplicated across pages', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Across.pdf', await textPdf(3));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Text field'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 150 * perPoint);
+  await page.keyboard.press('Escape');
+
+  await (await officeMenuItem(page, ['Format', 'Duplicate across pages…'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Duplicate across pages' });
+  await expect(dialog.getByRole('checkbox', { name: 'Same field on every page' })).toBeChecked();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-across-pages.png'),
+    animations: 'disabled',
+  });
+  await dialog.getByRole('button', { name: 'Duplicate' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // Text 1 from (72, 150) as the page shows, 144 by 22: [72 620 216 642] in page space, on each of the three pages.
+  const written = (await downloadedPdf(page)).toString('latin1');
+  const rects = [...written.matchAll(/\/Rect\s*\[([^\]]+)\]/g)].map(([, numbers]) =>
+    numbers!
+      .trim()
+      .split(/\s+/)
+      .map((n) => Math.round(Number(n)))
+      .join(' '),
+  );
+  expect(rects.filter((rect) => rect === '72 620 216 642')).toHaveLength(3);
+  expect(written.match(/\/T\s*\(Text 1\)/g)).toHaveLength(1);
+  expectNoPageErrors(pageErrors);
+});
