@@ -1,13 +1,18 @@
 // A built field's Options tab (docs/specs/035-pdf-documents/building-fields.md "Properties": Options;
 // live-editing-and-storage.md "The layout"): by type, a text field's alignment, default value, multi-line, scrolling,
-// character limit, password and comb; a date field's alignment and default value. Its entry holds each only where it
-// is not a new field's; options that do not go together are read as the panel shows them, never as malformed. Pure.
+// character limit, password and comb; a date field's alignment and default value; a tick box's and a radio button's
+// glyph and whether it is on by default. Its entry holds each only where it is not a new field's of its type; options
+// that do not go together are read as the panel shows them, never as malformed. Pure.
 import type { BuiltFieldType } from './built-field';
 import { PDF_FIELD_VALUE_MAX_CHARS } from './limits';
 
 /** Where a field's words stand in its box (ISO 32000-2, 12.7.4.3 `Q`). */
 export const BUILT_FIELD_ALIGNMENTS = ['left', 'centre', 'right'] as const;
 export type BuiltFieldAlignment = (typeof BUILT_FIELD_ALIGNMENTS)[number];
+
+/** The mark a tick box or a radio button shows when on. */
+export const BUILT_FIELD_GLYPHS = ['tick', 'cross', 'circle', 'square', 'diamond', 'star'] as const;
+export type BuiltFieldGlyph = (typeof BUILT_FIELD_GLYPHS)[number];
 
 /** A built field's Options, each read whole; `limit` 0 where there is none. */
 export type BuiltFieldOptionProperties = {
@@ -18,9 +23,14 @@ export type BuiltFieldOptionProperties = {
   readonly limit: number;
   readonly password: boolean;
   readonly comb: boolean;
+  readonly glyph: BuiltFieldGlyph;
+  readonly ticked: boolean;
 };
 
-/** (default) A new field's Options: left, no default value, one line, scrolling, no limit, no password, no comb. */
+/**
+ * (default) A new field's Options: left, no default value, one line, scrolling, no limit, no password, no comb; a
+ * tick, off. A radio button's glyph is a circle (optionDefaultsOf).
+ */
 export const BUILT_FIELD_OPTION_DEFAULTS: BuiltFieldOptionProperties = {
   alignment: 'left',
   defaultValue: '',
@@ -29,7 +39,15 @@ export const BUILT_FIELD_OPTION_DEFAULTS: BuiltFieldOptionProperties = {
   limit: 0,
   password: false,
   comb: false,
+  glyph: 'tick',
+  ticked: false,
 };
+
+/** (default) A new field's Options by its type: a radio button's glyph a circle, as Acrobat's. */
+export const optionDefaultsOf = (type: BuiltFieldType): BuiltFieldOptionProperties =>
+  type === 'radio'
+    ? { ...BUILT_FIELD_OPTION_DEFAULTS, glyph: 'circle' }
+    : BUILT_FIELD_OPTION_DEFAULTS;
 
 /** A built field's Options as its entry holds them: each absent where it is a new field's. */
 export type HeldOptionProperties = Partial<BuiltFieldOptionProperties>;
@@ -42,10 +60,10 @@ export const BUILT_FIELD_OPTION_KEYS = Object.keys(
 const KEYS_BY_TYPE: Readonly<
   Record<BuiltFieldType, readonly (keyof BuiltFieldOptionProperties)[]>
 > = {
-  text: BUILT_FIELD_OPTION_KEYS,
+  text: ['alignment', 'defaultValue', 'multiLine', 'scrolls', 'limit', 'password', 'comb'],
   date: ['alignment', 'defaultValue'],
-  'tick-box': [],
-  radio: [],
+  'tick-box': ['glyph', 'ticked'],
+  radio: ['glyph', 'ticked'],
   dropdown: [],
   list: [],
   picture: [],
@@ -62,16 +80,19 @@ const isLimit = (value: unknown): boolean =>
   (value as number) >= 1 &&
   (value as number) <= PDF_FIELD_VALUE_MAX_CHARS;
 
-/** Whether each Options key an entry holds is one it may hold, never the new field's own value. */
+const isFlag = (value: unknown): boolean => typeof value === 'boolean';
+
+/** Whether each Options key an entry holds is one it may hold; a new field's own value is refused apart. */
 const VALID: Readonly<Record<keyof BuiltFieldOptionProperties, (value: unknown) => boolean>> = {
-  alignment: (value) => value === 'centre' || value === 'right',
-  defaultValue: (value) =>
-    typeof value === 'string' && value.length > 0 && value.length <= PDF_FIELD_VALUE_MAX_CHARS,
-  multiLine: (value) => value === true,
-  scrolls: (value) => value === false,
+  alignment: (value) => (BUILT_FIELD_ALIGNMENTS as readonly unknown[]).includes(value),
+  defaultValue: (value) => typeof value === 'string' && value.length <= PDF_FIELD_VALUE_MAX_CHARS,
+  multiLine: isFlag,
+  scrolls: isFlag,
   limit: isLimit,
-  password: (value) => value === true,
-  comb: (value) => value === true,
+  password: isFlag,
+  comb: isFlag,
+  glyph: (value) => (BUILT_FIELD_GLYPHS as readonly unknown[]).includes(value),
+  ticked: isFlag,
 };
 
 export const BuiltFieldOptions = {
@@ -81,10 +102,11 @@ export const BuiltFieldOptions = {
     value: Readonly<Record<string, unknown>>,
   ): HeldOptionProperties | null => {
     const held: Record<string, unknown> = {};
+    const defaults = optionDefaultsOf(type);
     for (const key of optionKeysOf(type)) {
       const one = value[key];
       if (one === undefined) continue;
-      if (!VALID[key](one)) return null;
+      if (one === defaults[key] || !VALID[key](one)) return null;
       held[key] = one;
     }
     return held;
@@ -94,9 +116,10 @@ export const BuiltFieldOptions = {
    * Password; no default value for a password field; a default value one line unless multi-line, and no longer than
    * the limit.
    */
-  of: (held: HeldOptionProperties): BuiltFieldOptionProperties => {
+  of: (type: BuiltFieldType, held: HeldOptionProperties): BuiltFieldOptionProperties => {
+    const defaults = optionDefaultsOf(type);
     const whole = Object.fromEntries(
-      BUILT_FIELD_OPTION_KEYS.map((key) => [key, held[key] ?? BUILT_FIELD_OPTION_DEFAULTS[key]]),
+      BUILT_FIELD_OPTION_KEYS.map((key) => [key, held[key] ?? defaults[key]]),
     ) as BuiltFieldOptionProperties;
     const comb = whole.comb && whole.limit > 0 && !whole.multiLine && !whole.password;
     const oneLine = whole.multiLine

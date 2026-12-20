@@ -142,9 +142,10 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   `#rrggbb`; `rotation`, `90`, `180` or `270`; and its Options where set, a text field's: `alignment`, `centre` or
   `right`; `defaultValue`, 1 to `PDF_FIELD_VALUE_MAX_CHARS` characters; `multiLine`, `password` and `comb`, `true`
   where on; `scrolls`, `false` where off; `limit`, a whole number from 1 to `PDF_FIELD_VALUE_MAX_CHARS`; a date
-  field's `alignment` and `defaultValue`. Options that do not go together are read as the panel shows them
-  ([Building fields](building-fields.md#properties)), never as malformed. A property changed is set or unset alone, so two people
-  changing two properties keep both; a type changed puts the entry whole. A change to a locked entry's other
+  field's `alignment` and `defaultValue`; a tick box's and a radio button's `glyph`, `tick`, `cross`, `circle`,
+  `square`, `diamond` or `star` but the type's own, and `ticked`, `true` where on by default. Options that do not go
+  together are read as the panel shows them ([Building fields](building-fields.md#properties)), never as malformed.
+  A property changed is set or unset alone, so two people changing two properties keep both; a type changed puts the entry whole. A change to a locked entry's other
   properties is refused whole with `pdf_field_locked`. Deleting it removes its entry. A rectangle of no area or past
   `PDF_MAX_COORDINATE`, a name, page or option malformed, or a property of another type is read as none.
 - **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object

@@ -18,6 +18,7 @@ import {
   type BuiltFieldId,
   type BuiltFieldVisibility,
 } from '../built-field';
+import type { BuiltFieldGlyph } from '../built-field-option-properties';
 import { makerStyleOf, ownAppearance, ownLookKeys } from './built-field-appearance';
 import { defaultAppearanceOf, fontResource } from './built-field-font';
 import { makerTextOptionsOf, writeOwnTextOptions } from './built-field-text-options';
@@ -76,7 +77,17 @@ function setLastWidgetFlags(
     ?.dict.set('F', PdfNumber.of(widgetFlagsOf(field)));
 }
 /** The writer's working keys of a field it made, which the file never keeps (building-fields.md "In the file"). */
-const WORKING_KEYS = ['_BG', '_BC', '_BW', '_BS', '_R'] as const;
+const WORKING_KEYS = ['_BG', '_BC', '_BW', '_BS', '_R', '_CA', '_Symbol', '_OnValue'] as const;
+
+/** Each glyph's ZapfDingbats character, as Acrobat writes it in `MK` `CA`. */
+const GLYPH_CHARACTERS: Readonly<Record<BuiltFieldGlyph, string>> = {
+  tick: '4',
+  cross: '8',
+  circle: 'l',
+  square: 'n',
+  diamond: 'u',
+  star: 'H',
+};
 
 /**
  * A field the writer made: its words' font in the form's `DR` and its `DA` naming it, before any box is drawn, so
@@ -91,6 +102,14 @@ function madeWithFont<T extends { acroField(): PdfDict }>(
   const look = BuiltFields.look(field);
   fontResource(pdf, form, look.font);
   made.acroField().set('DA', PdfString.fromString(defaultAppearanceOf(look)));
+  // A tick box's and a radio button's glyph, which the writer puts in each box's `MK` `CA` and draws.
+  if (field.type === 'tick-box' || field.type === 'radio')
+    made
+      .acroField()
+      .set(
+        '_CA',
+        PdfString.fromString(GLYPH_CHARACTERS[BuiltFields.optionProperties(field).glyph]),
+      );
   return made;
 }
 
@@ -227,7 +246,11 @@ export function writeBuiltFields(
             pdf,
             form,
             field,
-            form.createCheckbox(field.name, { ...makerStyleOf(field), onValue: field.option }),
+            form.createCheckbox(field.name, {
+              ...makerStyleOf(field),
+              onValue: field.option,
+              defaultChecked: BuiltFields.optionProperties(field).ticked,
+            }),
           );
         page.drawField(made, box);
         setLastWidgetFlags(made, field);
@@ -310,6 +333,8 @@ export function writeBuiltFields(
   }
   for (const [name, buttons] of radios) {
     const options = [...new Set(buttons.map(({ option }) => option))];
+    // The button chosen by default is the group's one: the last built, where more than one says so.
+    const chosen = buttons.findLast((button) => BuiltFields.optionProperties(button).ticked);
     const held = form.getRadioGroup(name);
     const group =
       held ??
@@ -317,7 +342,11 @@ export function writeBuiltFields(
         pdf,
         form,
         buttons[0]!,
-        form.createRadioGroup(name, { ...makerStyleOf(buttons[0]!), options }),
+        form.createRadioGroup(name, {
+          ...makerStyleOf(buttons[0]!),
+          options,
+          ...(chosen ? { defaultValue: chosen.option } : {}),
+        }),
       );
     if (!held) general(name, group, null);
     for (const button of buttons) {

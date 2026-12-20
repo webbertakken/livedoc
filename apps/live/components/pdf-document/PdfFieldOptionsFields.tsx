@@ -2,15 +2,20 @@
 
 // A built field's Options tab (docs/specs/035-pdf-documents/building-fields.md "Properties": Options): a text field's
 // alignment, default value, multi-line, scrolling, character limit, password and comb; a date field's alignment and
-// default value. Each applies at once; the default value and the limit when Enter is pressed or the field is left.
+// default value; a tick box's glyph, on value and ticked by default, a radio button's glyph, option and chosen by
+// default. Each applies at once; the default value, the limit and the on value when Enter is pressed or the field is
+// left.
 // Comb is offered only with a limit and neither multi-line nor password, and ticking either takes it off; a password
 // field holds no default value. A locked field's options are dimmed.
 import { useState } from 'react';
 import {
   BUILT_FIELD_ALIGNMENTS,
+  BUILT_FIELD_GLYPHS,
+  PDF_FIELD_NAME_MAX_CHARS,
   PDF_FIELD_VALUE_MAX_CHARS,
   optionKeysOf,
   type BuiltFieldAlignment,
+  type BuiltFieldGlyph,
 } from '@livedoc/pdf-documents';
 import { PanelListField } from '@/components/text-document/TextDocumentPanelFields';
 import type { PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
@@ -24,6 +29,58 @@ const ALIGNMENT_NAMES: Readonly<Record<BuiltFieldAlignment, string>> = {
 const ALIGNMENTS = BUILT_FIELD_ALIGNMENTS.map(
   (alignment) => [alignment, ALIGNMENT_NAMES[alignment]] as const,
 );
+
+const GLYPH_NAMES: Readonly<Record<BuiltFieldGlyph, string>> = {
+  tick: 'Tick',
+  cross: 'Cross',
+  circle: 'Circle',
+  square: 'Square',
+  diamond: 'Diamond',
+  star: 'Star',
+};
+const GLYPHS = BUILT_FIELD_GLYPHS.map((glyph) => [glyph, GLYPH_NAMES[glyph]] as const);
+
+/** A tick box's or a radio button's Options: its glyph, what it stands for when on, and whether it is by default. */
+function PressedOptions({
+  properties,
+  selected,
+}: {
+  properties: PdfFieldProperties;
+  selected: NonNullable<PdfFieldProperties['field']>;
+}) {
+  const { field, options, id } = selected;
+  const locked = selected.general.locked;
+  const radio = field.type === 'radio';
+  return (
+    <>
+      <PanelListField
+        label="Glyph"
+        value={options.glyph}
+        options={GLYPHS}
+        disabled={locked}
+        onChoose={(glyph) => properties.setProperties({ glyph })}
+      />
+      {'option' in field ? (
+        <PanelTextField
+          key={`on ${id} ${field.option}`}
+          label={radio ? 'Option' : 'On value'}
+          shown={field.option}
+          most={PDF_FIELD_NAME_MAX_CHARS}
+          disabled={locked}
+          problem={properties.onValueRefused}
+          onTake={properties.setOnValue}
+        />
+      ) : null}
+      <PanelCheck
+        checked={options.ticked}
+        disabled={locked}
+        onCheck={(ticked) => properties.setProperties({ ticked })}
+      >
+        {radio ? 'Chosen by default' : 'Ticked by default'}
+      </PanelCheck>
+    </>
+  );
+}
 
 /** Why a limit typed was refused. */
 export const LIMIT_COPY = `Use a whole number from 1 to ${PDF_FIELD_VALUE_MAX_CHARS.toLocaleString('en-GB')}, or leave it empty.`;
@@ -54,6 +111,7 @@ export function PdfFieldOptionsFields({
   // A limit refused is the field's it was typed for.
   const [refused, setRefused] = useState<string | null>(null);
   const combOffered = options.limit > 0 && !options.multiLine && !options.password;
+  if (keys.includes('glyph')) return <PressedOptions properties={properties} selected={selected} />;
   return (
     <>
       <PanelListField

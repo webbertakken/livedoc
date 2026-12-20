@@ -25,6 +25,8 @@ describe('a built field’s Options', () => {
       limit: 0,
       password: false,
       comb: false,
+      glyph: 'tick',
+      ticked: false,
     });
   });
 
@@ -54,6 +56,7 @@ describe('a built field’s Options', () => {
       },
     );
     expect(BuiltFields.parse({ ...date, multiLine: true })).toBeNull();
+    expect(BuiltFields.parse({ ...text, glyph: 'star' })).toBeNull();
     expect(
       BuiltFields.parse({ ...text, type: 'tick-box', option: 'Yes', alignment: 'right' }),
     ).toBeNull();
@@ -79,7 +82,7 @@ describe('a built field’s Options', () => {
   });
 
   it('reads options that do not go together as the panel shows them', () => {
-    const of = (held: object) => BuiltFieldOptions.of(held);
+    const of = (held: object) => BuiltFieldOptions.of('text', held);
     expect(of({ comb: true }).comb).toBe(false);
     expect(of({ comb: true, limit: 5, multiLine: true }).comb).toBe(false);
     expect(of({ comb: true, limit: 5, password: true }).comb).toBe(false);
@@ -88,6 +91,39 @@ describe('a built field’s Options', () => {
     expect(of({ defaultValue: 'one\ntwo' }).defaultValue).toBe('one two');
     expect(of({ defaultValue: 'one\ntwo', multiLine: true }).defaultValue).toBe('one\ntwo');
     expect(of({ defaultValue: 'Ada Lovelace', limit: 3 }).defaultValue).toBe('Ada');
+  });
+
+  it('holds a tick box’s and a radio button’s glyph and default, a radio button a circle where none is held', () => {
+    const tick = { ...text, type: 'tick-box', option: 'Yes' } as const;
+    const radio = { ...text, type: 'radio', option: 'Card' } as const;
+    expect(BuiltFields.optionProperties(tick)).toMatchObject({ glyph: 'tick', ticked: false });
+    expect(BuiltFields.optionProperties(radio)).toMatchObject({ glyph: 'circle', ticked: false });
+    const starred = { ...tick, glyph: 'star', ticked: true } as const;
+    expect(BuiltFields.parse(BuiltFields.written(starred))).toEqual(starred);
+    for (const wrong of [{ glyph: 'tick' }, { glyph: 'heart' }, { ticked: false }])
+      expect(BuiltFields.parse({ ...tick, ...wrong })).toBeNull();
+    expect(BuiltFields.parse({ ...radio, glyph: 'circle' })).toBeNull();
+    expect(BuiltFields.parse({ ...radio, glyph: 'tick' })).toEqual({ ...radio, glyph: 'tick' });
+  });
+
+  it('drops an option a new type holds as its own default', () => {
+    const tick = {
+      ...text,
+      type: 'tick-box',
+      option: 'Yes',
+      glyph: 'circle',
+      ticked: true,
+    } as const;
+    expect(BuiltFields.retyped(tick, 'radio')).toEqual({
+      ...text,
+      type: 'radio',
+      option: 'Yes',
+      ticked: true,
+    });
+    expect(BuiltFields.delta(BuiltFields.retyped(tick, 'radio'), { glyph: 'circle' })).toEqual({
+      set: {},
+      unset: [],
+    });
   });
 
   it('carries the Options a new type has too, and drops the rest', () => {

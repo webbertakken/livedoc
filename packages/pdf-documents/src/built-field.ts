@@ -11,8 +11,8 @@ import {
   type HeldLook,
 } from './built-field-look';
 import {
-  BUILT_FIELD_OPTION_DEFAULTS,
   BUILT_FIELD_OPTION_KEYS,
+  optionDefaultsOf,
   BuiltFieldOptions,
   optionKeysOf,
   type BuiltFieldOptionProperties,
@@ -78,29 +78,29 @@ const FAMILIES: readonly (readonly BuiltFieldType[])[] = [
 
 /**
  * The properties that are the field's, shared by every box built with its name: its tooltip, read-only, required,
- * look and options; visibility and the lock are each box's.
+ * look and options; visibility, the lock and whether a tick box or radio button is on by default are each box's.
  */
 export const BUILT_FIELD_SHARED = [
   'tooltip',
   'readOnly',
   'required',
   ...BUILT_FIELD_LOOK_KEYS,
-  ...BUILT_FIELD_OPTION_KEYS,
+  ...BUILT_FIELD_OPTION_KEYS.filter((key) => key !== 'ticked'),
 ] as const;
 
 /** A built field's properties set in its panel, each read whole: its General, its Look and its Options. */
 export type BuiltFieldProperties = BuiltFieldGeneral & BuiltFieldLook & BuiltFieldOptionProperties;
 
-/** A field's properties as a new field has them: each held only where it differs. */
-const DEFAULTS: BuiltFieldProperties = {
+/** A field's properties as a new field of its type has them: each held only where it differs. */
+const defaultsOf = (type: BuiltFieldType): BuiltFieldProperties => ({
   tooltip: '',
   visibility: 'visible',
   readOnly: false,
   required: false,
   locked: false,
   ...BUILT_FIELD_LOOK,
-  ...BUILT_FIELD_OPTION_DEFAULTS,
-};
+  ...optionDefaultsOf(type),
+});
 
 type Base<T extends BuiltFieldType> = General &
   HeldLook &
@@ -239,6 +239,16 @@ function holds(
   return 'options' in field && field.options.includes(value);
 }
 
+/** A field's keys but those holding a new field's own value of `type`, as a field changed to it holds them. */
+const withoutDefaultsOf = (field: BuiltField, type: BuiltFieldType) => {
+  const defaults = defaultsOf(type);
+  return Object.fromEntries(
+    Object.entries(field).filter(
+      ([key, value]) => !(key in defaults) || defaults[key as keyof BuiltFieldProperties] !== value,
+    ),
+  );
+};
+
 /** A field's General, Look and the Options its type holds as its entry holds them; null where one is malformed. */
 const heldOf = (
   value: Readonly<Record<string, unknown>>,
@@ -356,7 +366,8 @@ export const BuiltFields = {
   /** A built field's Look, each read whole. */
   look: (field: BuiltField): BuiltFieldLook => BuiltFieldLooks.of(field),
   /** A built field's Options, each read whole as the panel shows them; a new field's where its type has none. */
-  optionProperties: (field: BuiltField): BuiltFieldOptionProperties => BuiltFieldOptions.of(field),
+  optionProperties: (field: BuiltField): BuiltFieldOptionProperties =>
+    BuiltFieldOptions.of(field.type, field),
   /**
    * The types a field may change to, its own first: those of its family that hold the value filled, where one is;
    * its own alone for a type of no family (building-fields.md "Properties": Type).
@@ -384,7 +395,7 @@ export const BuiltFields = {
       page: field.page,
       rect: field.rect,
       added: field.added,
-      ...heldOf(field, type)!,
+      ...heldOf(withoutDefaultsOf(field, type), type)!,
     };
     const made = BuiltFields.made(type, base.name, base.page, base.rect, base.added);
     const carried =
@@ -405,8 +416,9 @@ export const BuiltFields = {
   ): { readonly set: Readonly<Record<string, unknown>>; readonly unset: readonly string[] } => {
     const set: Record<string, unknown> = {};
     const unset: string[] = [];
+    const defaults = defaultsOf(field.type);
     for (const key of Object.keys(next) as (keyof BuiltFieldProperties)[]) {
-      const now = next[key] === DEFAULTS[key] ? undefined : next[key];
+      const now = next[key] === defaults[key] ? undefined : next[key];
       if (now === (field as Partial<BuiltFieldProperties>)[key]) continue;
       if (now === undefined) unset.push(key);
       else set[key] = now;

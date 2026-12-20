@@ -186,3 +186,47 @@ test('a text field built takes its Options', async ({ page, pageErrors }) => {
   expect(written).toContain('/DV (AB12)');
   expectNoPageErrors(pageErrors);
 });
+
+// A tick box's Options (building-fields.md "Properties": Options): a star, its on value and ticked by default; in
+// Reviewing it is ticked before anyone ticks it; the download carries the glyph as `MK` `CA` and the default as `DV`.
+test('a tick box built takes its Options', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Ticks.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Field', 'Tick box'])).click();
+  const sheet = (await first.boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 72 * perPoint, sheet.y + 300 * perPoint);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Tick box: Tick box 1' }).dblclick();
+
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Options' }).click();
+  await panel.getByLabel('Glyph').selectOption('star');
+  const on = panel.getByLabel('On value');
+  await on.fill('Off');
+  await on.press('Enter');
+  await expect(panel.getByRole('alert')).toHaveText('Use 1 to 255 characters, other than Off.');
+  await on.fill('Sure');
+  await on.press('Enter');
+  await panel.getByLabel('Ticked by default').check();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-field-tick-options.png'),
+    animations: 'disabled',
+  });
+
+  await chooseMode(page, 'Reviewing');
+  await expect(page.getByRole('checkbox', { name: 'Tick box 1' })).toBeChecked();
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\/DV \/Sure\b/);
+  expect(written).toMatch(/\/CA \(H\)/);
+  expectNoPageErrors(pageErrors);
+});

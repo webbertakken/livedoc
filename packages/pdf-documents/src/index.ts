@@ -252,6 +252,9 @@ export {
 } from './built-field';
 export {
   BUILT_FIELD_ALIGNMENTS,
+  BUILT_FIELD_GLYPHS,
+  optionDefaultsOf,
+  type BuiltFieldGlyph,
   BUILT_FIELD_OPTION_DEFAULTS,
   optionKeysOf,
   type BuiltFieldAlignment,

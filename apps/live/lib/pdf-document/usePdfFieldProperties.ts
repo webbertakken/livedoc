@@ -29,6 +29,7 @@ import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { checkName, isShownTwice, type PdfNamedField } from './pdf-field-naming';
+import { onValueChanges } from './pdf-field-on-value';
 import { FIELD_PROPERTIES } from './pdf-menus';
 
 const NONE_FILLED: readonly FieldValue[] = [];
@@ -39,7 +40,7 @@ export const NO_FIELD_COPY = 'Select a field you built to see its properties.';
 /** A property as `[pdf] built-field-changed` names it, with its tab. */
 const PROPERTY_LOGS: Readonly<
   Record<
-    keyof BuiltFieldProperties | 'name' | 'type',
+    keyof BuiltFieldProperties | 'name' | 'type' | 'option',
     readonly ['general' | 'look' | 'options', string]
   >
 > = {
@@ -65,6 +66,9 @@ const PROPERTY_LOGS: Readonly<
   limit: ['options', 'limit'],
   password: ['options', 'password'],
   comb: ['options', 'comb'],
+  glyph: ['options', 'glyph'],
+  ticked: ['options', 'ticked'],
+  option: ['options', 'on-value'],
 };
 
 export type PdfFieldProperties = {
@@ -100,6 +104,9 @@ export type PdfFieldProperties = {
   readonly join: () => void;
   readonly keepApart: () => void;
   readonly setProperties: (next: Partial<BuiltFieldProperties>) => void;
+  // A tick box's on value or a radio button's option typed; why the last was refused, null where it was not.
+  readonly setOnValue: (typed: string) => void;
+  readonly onValueRefused: string | null;
   // Opens the panel on a field built here, selecting it.
   readonly openOn: (id: BuiltFieldId) => void;
   readonly actions: OfficeActions;
@@ -163,6 +170,10 @@ export function usePdfFieldProperties({
     id: BuiltFieldId;
     refused: string | null;
     asking: string | null;
+  } | null>(null);
+  const [onValueRefused, setOnValueRefused] = useState<{
+    id: BuiltFieldId;
+    copy: string;
   } | null>(null);
   const [askedType, setAskedType] = useState<{
     id: BuiltFieldId;
@@ -275,7 +286,19 @@ export function usePdfFieldProperties({
       );
       for (const [other, box] of built) {
         if (other === selected || box.name !== field.name || box.type !== field.type) continue;
-        const change = PdfChange.changeBuiltField(other, BuiltFields.delta(box, shared));
+        // A tick box is on by default in every place it shows; one radio button of a group at most.
+        const ticked =
+          next.ticked === undefined
+            ? {}
+            : field.type === 'tick-box'
+              ? { ticked: next.ticked }
+              : next.ticked
+                ? { ticked: false }
+                : {};
+        const change = PdfChange.changeBuiltField(
+          other,
+          BuiltFields.delta(box, { ...shared, ...ticked }),
+        );
         if (change) changes.push(change);
       }
       if (changes.length === 0 || !write(field.page, at, changes)) return;
@@ -286,6 +309,17 @@ export function usePdfFieldProperties({
       };
       for (const key of Object.keys(next) as (keyof BuiltFieldProperties)[])
         if (was[key] !== next[key]) changed(key);
+    };
+
+    const setOnValue = (typed: string) => {
+      if (!selected || !field || !('option' in field)) return;
+      const check = onValueChanges(filled, selected, field, typed, built);
+      if (check.kind === 'refused') {
+        debugLog('[pdf] field-refused reason=on-value');
+        return setOnValueRefused({ id: selected, copy: check.copy });
+      }
+      setOnValueRefused(null);
+      if (check.kind === 'changes' && write(field.page, at, check.changes)) changed('option');
     };
 
     const actions: OfficeActions = building
@@ -334,6 +368,8 @@ export function usePdfFieldProperties({
         setNameNonce((n) => n + 1);
       },
       setProperties,
+      setOnValue,
+      onValueRefused: onValueRefused && onValueRefused.id === selected ? onValueRefused.copy : null,
       openOn,
       actions,
     };
@@ -343,6 +379,7 @@ export function usePdfFieldProperties({
     pages,
     typed,
     askedType,
+    onValueRefused,
     filled,
     doc,
     fileOwn,

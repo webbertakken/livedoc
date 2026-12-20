@@ -29,7 +29,9 @@ const FIELD: BuiltField = {
 
 function panel(
   field: BuiltField | null,
-  more: Partial<Pick<PdfFieldProperties, 'refused' | 'asking' | 'askingType'>> = {},
+  more: Partial<
+    Pick<PdfFieldProperties, 'refused' | 'asking' | 'askingType' | 'onValueRefused'>
+  > = {},
   shownTwice = false,
 ) {
   const props: PdfFieldProperties = {
@@ -58,6 +60,8 @@ function panel(
     join: vi.fn(),
     keepApart: vi.fn(),
     setProperties: vi.fn(),
+    setOnValue: vi.fn(),
+    onValueRefused: null,
     openOn: vi.fn(),
     actions: {},
     ...more,
@@ -188,8 +192,8 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(screen.queryByLabelText('Font')).toBeNull();
   });
 
-  it('shows Options for a text field, none for a tick box', () => {
-    panel(FIELD);
+  it('shows Options for a text field, none for a picture field', () => {
+    panel({ ...FIELD, type: 'picture' });
     expect(screen.queryByRole('tab', { name: 'Options' })).toBeNull();
     cleanup();
     panel({ ...FIELD, type: 'text' });
@@ -247,6 +251,37 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(screen.getByLabelText('Default value')).toBeTruthy();
     expect(screen.queryByLabelText('Multi-line')).toBeNull();
     expect(screen.queryByLabelText('Character limit')).toBeNull();
+  });
+
+  it('offers a tick box its glyph, on value and ticked by default; a radio button its option', () => {
+    const props = panel(FIELD);
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    const glyph = screen.getByLabelText<HTMLSelectElement>('Glyph');
+    expect(glyph.value).toBe('tick');
+    expect([...glyph.options].map(({ text }) => text)).toEqual([
+      'Tick',
+      'Cross',
+      'Circle',
+      'Square',
+      'Diamond',
+      'Star',
+    ]);
+    fireEvent.change(glyph, { target: { value: 'star' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ glyph: 'star' });
+    fireEvent.click(screen.getByLabelText('Ticked by default'));
+    expect(props.setProperties).toHaveBeenCalledWith({ ticked: true });
+    const on = screen.getByLabelText<HTMLInputElement>('On value');
+    expect(on.value).toBe('Yes');
+    fireEvent.change(on, { target: { value: 'Sure' } });
+    fireEvent.keyDown(on, { key: 'Enter' });
+    expect(props.setOnValue).toHaveBeenCalledWith('Sure');
+    cleanup();
+    panel({ ...FIELD, type: 'radio', option: 'Card' }, { onValueRefused: 'Use 1 to 255.' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    expect(screen.getByLabelText<HTMLSelectElement>('Glyph').value).toBe('circle');
+    expect(screen.getByLabelText<HTMLInputElement>('Option').value).toBe('Card');
+    expect(screen.getByLabelText('Chosen by default')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('Use 1 to 255.');
   });
 
   it('dims a locked field’s look', () => {

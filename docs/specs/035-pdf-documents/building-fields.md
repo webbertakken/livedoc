@@ -2,7 +2,8 @@
 
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look, and a text or date
-field its Options; the other types' Options, the other tabs, arranging and orders follow.
+field, a tick box and a radio button its Options; the other types' Options, the other tabs, arranging and orders
+follow.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -149,6 +150,14 @@ A selected field's properties show in the side panel, in tabs:
   `(default)`.
 - A **default value** is what the field holds while no value is filled, and what Reset fields brings back: shown in
   Editing and Reviewing, and filled over as any value.
+- **Options of a tick box** `(default)`: Glyph, Tick, Cross, Circle, Square, Diamond or Star, Tick for a new one; On
+  value, what it stands for when ticked, "Yes" for a new one; Ticked by default, off. A **radio button**'s: Glyph,
+  Circle for a new one; Option, what it stands for when chosen; Chosen by default, off.
+- The glyph is the field's, as the look is; the on value, the option and the default are each box's. A tick box
+  shown in two places is ticked by default in both, or in neither. A radio button chosen by default is the group's
+  one: choosing it so takes the others' off in the same step `(default)`.
+- An on value or an option is 1 to `PDF_FIELD_NAME_MAX_CHARS` characters and never "Off", the state of a box not on:
+  "Use 1 to 255 characters, other than Off." It is taken by Enter or by leaving it, as the name is.
 - Each choice is written into the file as the standard function call Acrobat's own dialogs write, so Acrobat and
   other readers run it as theirs, and LiveDoc recognises it again
   ([Fields](fields.md#formats-and-calculations)).
@@ -214,6 +223,9 @@ A selected field's properties show in the side panel, in tabs:
   `DV` and its `V` (a value filled replaces the `V`), the limit its `MaxLen`; Multi-line, Password, Scroll long text
   off and Comb its field flags 13, 14, 24 and 25 (ISO 32000-2, 12.7.5.3); every appearance drawn with them. Only where
   the field is made here, as General.
+- A tick box's and a radio button's glyph is its widget's `MK` `CA`, the ZapfDingbats character Acrobat writes for it
+  (Tick `4`, Cross `8`, Circle `l`, Square `n`, Diamond `u`, Star `H`), and its on appearance is drawn with it; ticked
+  or chosen by default is the field's `DV` and, while no value is filled, its `V` and the box's `AS`.
 - A **date field** is a text field whose format is the standard `AFDate_FormatEx("yyyy-mm-dd")` and its keystroke
   `AFDate_KeystrokeEx("yyyy-mm-dd")` `(default)`, as [Fields](fields.md#formats-and-calculations) recognises them.
 - **Radio buttons** sharing a name are one field, made with every button's option, each button a widget; a **tick
@@ -261,7 +273,7 @@ A selected field's properties show in the side panel, in tabs:
 - `Pdf · Added · Field.<Type>`, `Pdf · Changed · FieldProperty.<General|Look|Options|Format|Validate|Calculate>`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
-- Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|limit|formula>`.
+- Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|limit|formula>`.
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
@@ -269,7 +281,8 @@ A selected field's properties show in the side panel, in tabs:
   `[pdf] built-field-joined page=<n>` for a name joining another field. The properties by tab:
   - `general`: `name`, `type`, `locked`, `tooltip`, `visibility`, `read-only`, `required`;
   - `look`: `border`, `line-width`, `border-style`, `fill`, `font`, `font-size`, `text-colour`, `rotation`;
-  - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`.
+  - `options`: `alignment`, `default-value`, `multi-line`, `scrolling`, `limit`, `password`, `comb`, `glyph`,
+    `on-value`, `ticked`.
 
 ## Errors
 
@@ -280,4 +293,5 @@ A selected field's properties show in the side panel, in tabs:
 | A calculation reads itself             | "This calculation uses its own field."                                  |
 | A name is already used by another type | "'Total' is already a tick box. Choose another name."                   |
 | A name is empty, too long or malformed | "Use up to 255 characters, with no empty part between dots."            |
+| An on value or option is empty or Off  | "Use 1 to 255 characters, other than Off."                              |
 | Detect fields finds nothing            | "No blanks were found on these pages. Add fields with the tools above." |
