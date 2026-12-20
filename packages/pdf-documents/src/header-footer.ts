@@ -1,0 +1,431 @@
+// Header and footer sets (docs/specs/035-pdf-documents/document-tools.md "A set", "Where a set stands on a page"):
+// what one Add makes, its six boxes' words with their tokens, one look, its margins and its pages, kept as a
+// `document` entry by its id; and where each box stands on a page, as an added text box's look and format. Pure: the
+// surface, the engine and the bake each read a set through here, so every one of them draws it alike.
+import { ADDED_LOOK, type AddedTextBoxLook } from './added-text-box';
+import { PDF_TEXT_ASCENT_EM, PDF_TEXT_DESCENT_EM } from './box-layout';
+import type { BoxText } from './box-text';
+import type { Box } from './mark';
+import {
+  PDF_HEADER_DEFAULT_BOTTOM_PT,
+  PDF_HEADER_DEFAULT_SIDE_PT,
+  PDF_HEADER_DEFAULT_SIZE_PT,
+  PDF_HEADER_DEFAULT_TOP_PT,
+  PDF_HEADER_MAX_CHARS,
+  PDF_HEADER_MAX_MARGIN_PT,
+  PDF_HEADER_MAX_SIZE_PT,
+  PDF_HEADER_MIN_SIZE_PT,
+  PDF_MAX_PAGES,
+  PDF_NAME_MAX_CHARS,
+  PDF_PROPERTY_MAX_CHARS,
+} from './limits';
+import { MarkFonts } from './mark-fonts';
+import { PDF_TEXT_SINGLE_LEADING } from './text-box-shape';
+import { PDF_TEXT_BOX_MIN_WIDTH_PT, PDF_TEXT_DEFAULT_FAMILY, type BoxFormat } from './text-format';
+
+/** The six boxes of a set, in the order they are read: the header's left to right, then the footer's. */
+export const HEADER_FOOTER_BOXES = [
+  'headerLeft',
+  'headerCentre',
+  'headerRight',
+  'footerLeft',
+  'footerCentre',
+  'footerRight',
+] as const;
+export type HeaderFooterBox = (typeof HEADER_FOOTER_BOXES)[number];
+
+/** The tokens a box's words may hold, each written `<<token>>`. */
+export const HEADER_FOOTER_TOKENS = ['page', 'pages', 'date', 'name', 'title'] as const;
+export type HeaderFooterToken = (typeof HEADER_FOOTER_TOKENS)[number];
+
+/** The formats a set's date is written in, each named by its pattern. */
+export const HEADER_DATE_FORMATS = [
+  'dd/mm/yyyy',
+  'd mmmm yyyy',
+  'yyyy-mm-dd',
+  'mm/dd/yyyy',
+  'mmmm d, yyyy',
+] as const;
+export type HeaderDateFormat = (typeof HEADER_DATE_FORMATS)[number];
+
+/** Which of a set's pages it stands on: a range by page number, odd or even only, and the first page left out. */
+export type HeaderFooterPages = {
+  readonly from?: number;
+  readonly to?: number;
+  readonly only?: 'odd' | 'even';
+  readonly notFirst?: true;
+};
+
+/** Top, bottom, left and right, in points. */
+export type HeaderFooterMargins = readonly [
+  top: number,
+  bottom: number,
+  left: number,
+  right: number,
+];
+
+/** A header and footer set, as its entry holds it. */
+export type HeaderFooterSet = {
+  readonly boxes: Readonly<Partial<Record<HeaderFooterBox, string>>>;
+  readonly font: string;
+  readonly size: number;
+  readonly colour: string;
+  readonly underline?: true;
+  readonly margins: HeaderFooterMargins;
+  readonly pages: HeaderFooterPages;
+  /** The day it was added or last updated, `yyyy-mm-dd`. */
+  readonly date: string;
+  readonly dateFormat: HeaderDateFormat;
+  /** The document's name and the file's title as they stood then. */
+  readonly name: string;
+  readonly title: string;
+  /** When it was first added, in milliseconds: the sets stand in this order. */
+  readonly added: number;
+};
+
+/** A set's id: the one it was written under in the stored file, or a fresh one. */
+export type HeaderFooterId = string;
+
+/** A set's entry: the set, or a set of the stored file taken out. */
+export type HeaderFooterEntry = HeaderFooterSet | { readonly removed: true };
+
+/** The sets the stored file keeps, by id, and how many of its entries were no set. */
+export type HeaderFootersRead = {
+  readonly sets: ReadonlyMap<HeaderFooterId, HeaderFooterSet>;
+  readonly unreadable: number;
+};
+
+/** A set standing in the document, by its id. */
+export type ShownHeaderFooter = { readonly id: HeaderFooterId; readonly set: HeaderFooterSet };
+
+/** The page as shown: its crop box in its own space, and its turn clockwise. */
+export type HeaderFooterFrame = { readonly box: Box; readonly turn: 0 | 90 | 180 | 270 };
+
+/** What a page's number words stand for: its number among the pages standing, and how many stand. */
+export type HeaderFooterPage = { readonly page: number; readonly pages: number };
+
+/** One box of a set as it is drawn on a page: an added box's look, words and format, and which artifact it is. */
+export type PlacedHeaderFooter = {
+  readonly box: HeaderFooterBox;
+  readonly subtype: 'Header' | 'Footer';
+  readonly look: AddedTextBoxLook;
+  readonly text: BoxText;
+  readonly format: BoxFormat;
+};
+
+const PREFIX = 'headerFooter:';
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+const COLOUR = /^#[0-9a-f]{6}$/;
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TOKEN = /<<(page|pages|date|name|title)>>/g;
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+const NAMES: Readonly<Record<HeaderFooterBox, string>> = {
+  headerLeft: 'Header, left',
+  headerCentre: 'Header, centre',
+  headerRight: 'Header, right',
+  footerLeft: 'Footer, left',
+  footerCentre: 'Footer, centre',
+  footerRight: 'Footer, right',
+};
+const ALIGNS = { Left: 'left', Centre: 'centre', Right: 'right' } as const;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const within = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+
+const isPageNumber = (value: unknown): value is number =>
+  Number.isInteger(value) && within(value, 1, PDF_MAX_PAGES);
+
+const isText = (value: unknown, most: number): value is string =>
+  typeof value === 'string' && value.length <= most;
+
+/** A real day of the calendar, written `yyyy-mm-dd`. */
+const isDay = (value: unknown): value is string => {
+  if (typeof value !== 'string') return false;
+  const match = DAY.exec(value);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+};
+
+/** A family a set may be set in: Arimo, or a served family of the Font control's. */
+const familyOf = (value: unknown): string | null =>
+  value === PDF_TEXT_DEFAULT_FAMILY ? value : MarkFonts.of(value);
+
+function boxesOf(value: unknown): Partial<Record<HeaderFooterBox, string>> | null {
+  if (!isRecord(value)) return null;
+  const boxes: Partial<Record<HeaderFooterBox, string>> = {};
+  for (const [key, words] of Object.entries(value)) {
+    if (!(HEADER_FOOTER_BOXES as readonly string[]).includes(key)) return null;
+    if (!isText(words, PDF_HEADER_MAX_CHARS)) return null;
+    if (words.trim() !== '') boxes[key as HeaderFooterBox] = words;
+  }
+  return Object.keys(boxes).length > 0 ? boxes : null;
+}
+
+function marginsOf(value: unknown): HeaderFooterMargins | null {
+  if (!Array.isArray(value) || value.length !== 4) return null;
+  if (!value.every((each) => within(each, 0, PDF_HEADER_MAX_MARGIN_PT))) return null;
+  const [top, bottom, left, right] = value as [number, number, number, number];
+  return [top, bottom, left, right];
+}
+
+function pagesOf(value: unknown): HeaderFooterPages | null {
+  if (!isRecord(value)) return null;
+  const { from, to, only, notFirst } = value;
+  if (from !== undefined && !isPageNumber(from)) return null;
+  if (to !== undefined && !isPageNumber(to)) return null;
+  if (from !== undefined && to !== undefined && to < from) return null;
+  if (only !== undefined && only !== 'odd' && only !== 'even') return null;
+  if (notFirst !== undefined && notFirst !== true) return null;
+  return {
+    ...(from === undefined ? {} : { from }),
+    ...(to === undefined ? {} : { to }),
+    ...(only === undefined ? {} : { only }),
+    ...(notFirst ? { notFirst } : {}),
+  };
+}
+
+/** Two digits. */
+const two = (value: number): string => String(value).padStart(2, '0');
+
+/** Where a point of the page as shown, from its bottom left, stands in the page's own space. */
+function ownPoint(
+  { box, turn }: HeaderFooterFrame,
+  x: number,
+  y: number,
+): { x: number; y: number } {
+  const [left, bottom, right, top] = box;
+  switch (turn) {
+    case 90:
+      return { x: right - y, y: bottom + x };
+    case 180:
+      return { x: right - x, y: top - y };
+    case 270:
+      return { x: left + y, y: top - x };
+    default:
+      return { x: left + x, y: bottom + y };
+  }
+}
+
+/** The turn a box takes, anticlockwise, to read upright on a page turned `turn` clockwise; none where upright. */
+const turnOf = (turn: HeaderFooterFrame['turn']): number | undefined =>
+  turn === 0 ? undefined : turn === 270 ? -90 : turn;
+
+export const HeaderFooter = {
+  /** The `document` entry's key of a set. */
+  keyOf: (id: HeaderFooterId): string => `${PREFIX}${id}`,
+  /** The set's id an entry's key names; null for any other key. */
+  idOfKey: (key: string): HeaderFooterId | null => {
+    if (!key.startsWith(PREFIX)) return null;
+    const id = key.slice(PREFIX.length);
+    return ID.test(id) ? id : null;
+  },
+  /** Whether a value is a set's id. */
+  isId: (value: unknown): value is HeaderFooterId => typeof value === 'string' && ID.test(value),
+  /** A fresh id for a set added now. */
+  fresh: (): HeaderFooterId => crypto.randomUUID(),
+  /** The set a value holds, within its limits; null where it is none. */
+  parse: (value: unknown): HeaderFooterSet | null => {
+    if (!isRecord(value)) return null;
+    const boxes = boxesOf(value.boxes);
+    const font = familyOf(value.font);
+    const margins = marginsOf(value.margins);
+    const pages = pagesOf(value.pages);
+    const { size, colour, underline, date, dateFormat, name, title, added } = value;
+    if (!boxes || !font || !margins || !pages) return null;
+    if (!within(size, PDF_HEADER_MIN_SIZE_PT, PDF_HEADER_MAX_SIZE_PT)) return null;
+    if (typeof colour !== 'string' || !COLOUR.test(colour)) return null;
+    if (underline !== undefined && underline !== true) return null;
+    if (!isDay(date)) return null;
+    if (!(HEADER_DATE_FORMATS as readonly unknown[]).includes(dateFormat)) return null;
+    if (!isText(name, PDF_NAME_MAX_CHARS) || !isText(title, PDF_PROPERTY_MAX_CHARS)) return null;
+    if (!within(added, 0, Number.MAX_SAFE_INTEGER)) return null;
+    return {
+      boxes,
+      font,
+      size,
+      colour,
+      ...(underline ? { underline } : {}),
+      margins,
+      pages,
+      date,
+      dateFormat: dateFormat as HeaderDateFormat,
+      name,
+      title,
+      added,
+    };
+  },
+  /** A set's entry: the set, a set of the stored file taken out, or null where it is neither. */
+  parseEntry: (value: unknown): HeaderFooterEntry | null =>
+    isRecord(value) && value.removed === true && Object.keys(value).length === 1
+      ? { removed: true }
+      : HeaderFooter.parse(value),
+  /** A new set's look, margins and pages, before anything is chosen: the defaults of "A set". */
+  defaults: (
+    font: string,
+  ): Pick<HeaderFooterSet, 'font' | 'size' | 'colour' | 'margins' | 'pages' | 'dateFormat'> => ({
+    font,
+    size: PDF_HEADER_DEFAULT_SIZE_PT,
+    colour: '#000000',
+    margins: [
+      PDF_HEADER_DEFAULT_TOP_PT,
+      PDF_HEADER_DEFAULT_BOTTOM_PT,
+      PDF_HEADER_DEFAULT_SIDE_PT,
+      PDF_HEADER_DEFAULT_SIDE_PT,
+    ],
+    pages: {},
+    dateFormat: HEADER_DATE_FORMATS[0],
+  }),
+  /**
+   * The sets standing: the stored file's, by its ids, each in place of its entry where one changed or removed it, and
+   * those added; in the order they were first added, then by id.
+   */
+  shown: (
+    file: ReadonlyMap<HeaderFooterId, HeaderFooterSet>,
+    entries: ReadonlyMap<HeaderFooterId, HeaderFooterEntry>,
+  ): ShownHeaderFooter[] => {
+    const ids = new Set([...file.keys(), ...entries.keys()]);
+    const shown: ShownHeaderFooter[] = [];
+    for (const id of ids) {
+      const entry = entries.get(id) ?? file.get(id);
+      if (entry && !('removed' in entry)) shown.push({ id, set: entry });
+    }
+    return shown.sort((a, b) => a.set.added - b.set.added || (a.id < b.id ? -1 : 1));
+  },
+  /** Whether a set stands on the page numbered `page` of `pages`. */
+  standsOn: ({ pages: chosen }: HeaderFooterSet, { page, pages }: HeaderFooterPage): boolean => {
+    if (page < 1 || page > pages) return false;
+    if (chosen.notFirst && page === 1) return false;
+    if (chosen.from !== undefined && page < chosen.from) return false;
+    if (chosen.to !== undefined && page > chosen.to) return false;
+    if (chosen.only === 'odd' && page % 2 === 0) return false;
+    if (chosen.only === 'even' && page % 2 === 1) return false;
+    return true;
+  },
+  /** A day, `yyyy-mm-dd`, in a date format; month names are English. */
+  dateText: (date: string, format: HeaderDateFormat): string => {
+    const [year = '', month = '1', day = '1'] = date.split('-');
+    const m = Number(month);
+    const d = Number(day);
+    const monthName = MONTHS[m - 1] ?? '';
+    switch (format) {
+      case 'd mmmm yyyy':
+        return `${d} ${monthName} ${year}`;
+      case 'yyyy-mm-dd':
+        return `${year}-${two(m)}-${two(d)}`;
+      case 'mm/dd/yyyy':
+        return `${two(m)}/${two(d)}/${year}`;
+      case 'mmmm d, yyyy':
+        return `${monthName} ${d}, ${year}`;
+      default:
+        return `${two(d)}/${two(m)}/${year}`;
+    }
+  },
+  /** Today, as a set's date: the day in the person's own time zone. */
+  today: (now: Date): string =>
+    `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
+  /** A box's words with each token standing for what it names on a page. */
+  words: (set: HeaderFooterSet, words: string, { page, pages }: HeaderFooterPage): string =>
+    words.replace(TOKEN, (_, token: HeaderFooterToken) => {
+      switch (token) {
+        case 'page':
+          return String(page);
+        case 'pages':
+          return String(pages);
+        case 'date':
+          return HeaderFooter.dateText(set.date, set.dateFormat);
+        case 'name':
+          return set.name;
+        default:
+          return set.title || set.name;
+      }
+    }),
+  /** A box's name as people read it ("Footer, centre"). */
+  boxName: (box: HeaderFooterBox): string => NAMES[box],
+  /** A set named by its first box with words: "Footer, centre: Page <<page>> of <<pages>>". */
+  named: (set: HeaderFooterSet): string => {
+    const box = HEADER_FOOTER_BOXES.find((each) => set.boxes[each]);
+    return box ? `${NAMES[box]}: ${set.boxes[box]!.replace(/\s+/g, ' ').trim()}` : '';
+  },
+  /** What a set draws on a page, as words: "Header, left: Annual report; Footer, centre: Page 3 of 14". */
+  textEqual: (set: HeaderFooterSet, at: HeaderFooterPage): string =>
+    HEADER_FOOTER_BOXES.flatMap((box) => {
+      const words = set.boxes[box];
+      return words
+        ? [`${NAMES[box]}: ${HeaderFooter.words(set, words, at).replace(/\s+/g, ' ').trim()}`]
+        : [];
+    }).join('; '),
+  /**
+   * Each box of a set with words, as it is drawn on a page framed `frame`: an added text box spanning the frame between
+   * the side margins, the header's first line's top the top margin below the frame's top, the footer's last line's
+   * bottom the bottom margin above its bottom, by its own line breaks; turned to read upright as the page is shown.
+   * A box the side margins leave too narrow for stands nowhere.
+   */
+  placed: (
+    set: HeaderFooterSet,
+    frame: HeaderFooterFrame,
+    at: HeaderFooterPage,
+  ): PlacedHeaderFooter[] => {
+    const [left, bottom, right, top] = frame.box;
+    const sideways = frame.turn === 90 || frame.turn === 270;
+    const width = sideways ? top - bottom : right - left;
+    const height = sideways ? right - left : top - bottom;
+    const [marginTop, marginBottom, marginLeft, marginRight] = set.margins;
+    const span = width - marginLeft - marginRight;
+    if (span < PDF_TEXT_BOX_MIN_WIDTH_PT) return [];
+    const { size } = set;
+    const leading = size * PDF_TEXT_SINGLE_LEADING;
+    const turn = turnOf(frame.turn);
+    const placed: PlacedHeaderFooter[] = [];
+    for (const box of HEADER_FOOTER_BOXES) {
+      const own = set.boxes[box];
+      if (!own) continue;
+      const words = HeaderFooter.words(set, own, at);
+      const footer = box.startsWith('footer');
+      const lines = words.split('\n').length;
+      const baseline = footer
+        ? marginBottom + PDF_TEXT_DESCENT_EM * size + (lines - 1) * leading
+        : height - marginTop - PDF_TEXT_ASCENT_EM * size;
+      // An added box turns about the middle of its first line: that middle is carried onto the page, the box with it.
+      const rise = ((PDF_TEXT_ASCENT_EM - PDF_TEXT_DESCENT_EM) * size) / 2;
+      const middle = ownPoint(frame, marginLeft + span / 2, baseline + rise);
+      const align = ALIGNS[box.replace(/^(header|footer)/, '') as keyof typeof ALIGNS];
+      placed.push({
+        box,
+        subtype: footer ? 'Footer' : 'Header',
+        look: {
+          at: { x: middle.x - span / 2, y: middle.y - rise },
+          width: span,
+          size,
+          font: set.font,
+        },
+        text: [
+          {
+            text: words,
+            look: ADDED_LOOK,
+            format: { colour: set.colour, ...(set.underline ? { underline: true } : {}) },
+          },
+        ],
+        format: { align, ...(turn === undefined ? {} : { turn }) },
+      });
+    }
+    return placed;
+  },
+} as const;

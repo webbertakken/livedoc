@@ -15,6 +15,7 @@ import {
 } from './document-properties';
 import { FieldValue } from './field-value';
 import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-view';
+import { HeaderFooter, type HeaderFooterEntry, type HeaderFooterId } from './header-footer';
 import { PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
@@ -330,6 +331,16 @@ export const PdfLiveChanges = {
     return entries;
   },
   /** The bookmarks changed or added (document-tools.md "Changing bookmarks"), by id; a malformed entry left out. */
+  /** The header and footer sets added, updated or taken out here, by id (document-tools.md "A set"). */
+  headerFooters: (doc: Y.Doc): ReadonlyMap<HeaderFooterId, HeaderFooterEntry> => {
+    const entries = new Map<HeaderFooterId, HeaderFooterEntry>();
+    for (const [key, entry] of doc.getMap<unknown>('document').entries()) {
+      const id = HeaderFooter.idOfKey(key);
+      const read = id && entry instanceof Y.Map ? HeaderFooter.parseEntry(entry.toJSON()) : null;
+      if (id && read) entries.set(id, read);
+    }
+    return entries;
+  },
   bookmarks: (doc: Y.Doc): ReadonlyMap<BookmarkId, BookmarkEntry> => {
     const entries = new Map<BookmarkId, BookmarkEntry>();
     for (const [key, entry] of doc.getMap<unknown>('document').entries()) {
@@ -368,8 +379,8 @@ export const PdfLiveChanges = {
   },
   /**
    * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, moved or
-   * deleted, a text box edited, a picture or shape placed or deleted, or a picture added. Such a bake does not begin
-   * with the stored file.
+   * deleted, a text box edited, a picture or shape placed or deleted, a picture added, or a header and footer set
+   * added, updated or taken out. Such a bake does not begin with the stored file.
    */
   rewrites: (doc: Y.Doc): boolean =>
     PdfLiveChanges.pageTurns(doc).size > 0 ||
@@ -379,7 +390,8 @@ export const PdfLiveChanges = {
     PdfLiveChanges.textBoxEdits(doc).length > 0 ||
     PdfLiveChanges.objectEdits(doc).length > 0 ||
     PdfLiveChanges.addedPictures(doc).length > 0 ||
-    PdfLiveChanges.addedShapes(doc).length > 0,
+    PdfLiveChanges.addedShapes(doc).length > 0 ||
+    PdfLiveChanges.headerFooters(doc).size > 0,
   /** What of the stored file was deleted, by id. */
   removed: (doc: Y.Doc): ReadonlyMap<string, RemovedKind> => {
     const removed = new Map<string, RemovedKind>();

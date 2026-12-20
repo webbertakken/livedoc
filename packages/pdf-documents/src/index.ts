@@ -465,6 +465,25 @@ export {
   type ShownBookmark,
 } from './bookmarks';
 export {
+  HEADER_DATE_FORMATS,
+  HEADER_FOOTER_BOXES,
+  HEADER_FOOTER_TOKENS,
+  HeaderFooter,
+  type HeaderDateFormat,
+  type HeaderFooterBox,
+  type HeaderFooterEntry,
+  type HeaderFooterFrame,
+  type HeaderFooterId,
+  type HeaderFooterMargins,
+  type HeaderFooterPage,
+  type HeaderFooterPages,
+  type HeaderFooterSet,
+  type HeaderFootersRead,
+  type HeaderFooterToken,
+  type PlacedHeaderFooter,
+  type ShownHeaderFooter,
+} from './header-footer';
+export {
   BookmarkMoves,
   type BookmarkDropSide,
   type BookmarkMove,

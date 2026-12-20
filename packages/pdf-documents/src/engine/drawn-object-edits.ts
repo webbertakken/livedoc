@@ -18,6 +18,7 @@ import type {
 } from '../page-objects';
 import { ObjectName } from '../text-box-entry';
 import { applyTextEdits } from './drawn-text-edits';
+import { applyHeaderFooters } from './drawn-header-footers';
 import { altOf, describe, newPicture, pictureBytesOf, putPicture } from './object-pictures';
 import { clipBoxOf, clipped } from './object-crop';
 import { readPageTags } from './read-tags';
@@ -291,6 +292,8 @@ export function applyPageEdits(file: ReaderFile, index: number, page: number): G
   }
   guarded.push(...addObjects(file, page, added, { ranks, count }));
   if (ordering) drawInOrder(file, page, ranks, ObjectOrder.textRank(count));
+  // document-tools.md "In the file": the sets drawn last, above the page's own content.
+  applyHeaderFooters(file, index, page);
   return guarded;
 }
 

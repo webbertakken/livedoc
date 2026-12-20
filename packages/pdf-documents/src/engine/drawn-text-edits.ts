@@ -9,6 +9,7 @@ import { ADDED_LOOK } from '../added-text-box';
 import { cosSinOf } from '../turn-geometry';
 import { matrixOf } from './object-matrix';
 import type { ReaderFile } from './reader-file';
+import { HEADER_ARTIFACT, HEADER_SET_KEY } from './header-artifacts';
 
 // FPDF_PAGEOBJ_TEXT.
 const OBJECT_TEXT = 1;
@@ -48,7 +49,12 @@ export type HeldTextEdit = {
   readonly runs: readonly DrawnRun[];
   readonly rules: readonly DrawnRule[];
   readonly own?: number;
+  /** The marked content each object it draws is put in: a header's or a footer's (document-tools.md "In the file"). */
+  readonly artifact?: HeldArtifact;
 };
+
+/** A header's or a footer's marked content: an `/Artifact` of pagination, naming its set. */
+export type HeldArtifact = { readonly subtype: 'Header' | 'Footer'; readonly set: string };
 
 /** The look a run is drawn in, read from its fragment's object before anything of the page changes. */
 type Look = {
@@ -107,14 +113,33 @@ function lookOf(file: ReaderFile, object: number, matrix: number): Look | null {
   }
 }
 
+/** Puts an object the edit draws in its artifact's marked content, where it is a header's or a footer's. */
+function marked(file: ReaderFile, object: number, artifact: HeldArtifact | undefined): void {
+  if (!artifact) return;
+  const { p } = file;
+  const mark = p.FPDFPageObj_AddMark(object, HEADER_ARTIFACT);
+  if (!mark) return;
+  p.FPDFPageObjMark_SetStringParam(file.doc, object, mark, 'Type', 'Pagination');
+  p.FPDFPageObjMark_SetStringParam(file.doc, object, mark, 'Subtype', artifact.subtype);
+  p.FPDFPageObjMark_SetStringParam(file.doc, object, mark, HEADER_SET_KEY, artifact.set);
+}
+
 /**
  * The page loaded as `page` changed for drawing by the edits held for it: every new run put in first, so the fonts it
  * shares with the fragments it replaces stay held, then those fragments taken out. Nothing is written to the page's
  * content: closing the page drops it all.
  */
 export function applyTextEdits(file: ReaderFile, index: number, page: number): void {
-  const edits = file.textEdits.get(index);
-  if (!edits || edits.length === 0) return;
+  drawHeldEdits(file, page, file.textEdits.get(index) ?? []);
+}
+
+/** The page loaded as `page` changed for drawing by `edits`, as `applyTextEdits` changes it. */
+export function drawHeldEdits(
+  file: ReaderFile,
+  page: number,
+  edits: readonly HeldTextEdit[],
+): void {
+  if (edits.length === 0) return;
   const { p } = file;
   const matrix = file.alloc(24);
   const looks = new Map<number, Look | null>();
@@ -175,6 +200,7 @@ export function applyTextEdits(file: ReaderFile, index: number, page: number): v
         const stroke = look.stroke ? colourOf(run.colour, look.stroke) : null;
         if (stroke) p.FPDFPageObj_SetStrokeColor(object, ...stroke);
         p.FPDFTextObj_SetTextRenderMode(object, look.mode);
+        marked(file, object, edit.artifact);
         p.FPDFPage_InsertObject(page, object);
       }
     for (const edit of edits)
@@ -187,6 +213,7 @@ export function applyTextEdits(file: ReaderFile, index: number, page: number): v
         p.FPDFPath_Close(path);
         p.FPDFPageObj_SetFillColor(path, ...fill);
         p.FPDFPath_SetDrawMode(path, FILL_WINDING, false);
+        marked(file, path, edit.artifact);
         p.FPDFPage_InsertObject(page, path);
       }
     for (const object of removed) {

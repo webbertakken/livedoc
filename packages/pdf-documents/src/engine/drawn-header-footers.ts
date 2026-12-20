@@ -1,0 +1,207 @@
+// Header and footer sets drawn into a page (docs/specs/035-pdf-documents/document-tools.md "Where a set stands on a
+// page", "In the file"): each box a set has on the page laid out as an added text box is, in its frame, and drawn in
+// its artifact's marked content; and the file's own sets that were updated or taken out drawn without, their marked
+// content taken out of the page. A page's sets are laid out once, before it is first drawn, and kept until the sets or
+// the pages' places change. The page's content is never regenerated here: closing the page drops every change.
+import type { TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
+import {
+  HeaderFooter,
+  type HeaderFooterFrame,
+  type HeaderFooterId,
+  type HeaderFooterPage,
+  type ShownHeaderFooter,
+} from '../header-footer';
+import type { Box } from '../mark';
+import type { BoxFaceRack } from './box-face-rack';
+import { HEADER_ARTIFACT, HEADER_SET_KEY } from './header-artifacts';
+import { drawHeldEdits, type HeldArtifact, type HeldTextEdit } from './drawn-text-edits';
+import type { ReaderFile } from './reader-file';
+import { boxFaceNeeds, layTextEdit, type BoxFaceSupply } from './text-edits';
+
+/** The sets drawn into the pages, the file's own drawn without, and each page's number among those standing. */
+export type HeaderFootersShown = {
+  readonly sets: readonly ShownHeaderFooter[];
+  /** The file's own sets updated or taken out: their marked content is taken out of every page. */
+  readonly hidden: ReadonlySet<HeaderFooterId>;
+  /** A page's number and how many pages stand, by its index in the open file; null for a page standing nowhere. */
+  readonly numberOf: (index: number) => HeaderFooterPage | null;
+  /** The faces the sets' characters their fonts lack are set in. */
+  readonly supply: BoxFaceSupply | null;
+};
+
+/** A set's box on a page, as a text box added there, and the marked content it is drawn in. */
+type BoxEdit = { readonly edit: TextBoxEdit; readonly artifact: HeldArtifact };
+
+// The reader's FPDF_OBJECT_STRING.
+const PARAM_STRING = 3;
+// Every figure a page number may be written in, so a face is read for each before any page is drawn.
+const FIGURES = '0123456789';
+
+/** A box of the page's own dictionary, read by `get`; null where it names none. */
+function boxOf(
+  file: ReaderFile,
+  page: number,
+  get: (page: number, l: number, b: number, r: number, t: number) => boolean,
+): Box | null {
+  const sides = file.alloc(16);
+  try {
+    if (!get(page, sides, sides + 4, sides + 8, sides + 12)) return null;
+    const at = (n: number) => file.runtime.getValue(sides + n * 4, 'float');
+    const [l, b, r, t] = [at(0), at(1), at(2), at(3)];
+    return [Math.min(l, r), Math.min(b, t), Math.max(l, r), Math.max(b, t)];
+  } finally {
+    file.free(sides);
+  }
+}
+
+/** The page as shown: its crop box (its sheet where it names none) and its turn. */
+export function frameOf(file: ReaderFile, page: number): HeaderFooterFrame | null {
+  const { p } = file;
+  const box = boxOf(file, page, p.FPDFPage_GetCropBox) ?? boxOf(file, page, p.FPDFPage_GetMediaBox);
+  if (!box) return null;
+  const turn = (((p.FPDFPage_GetRotation(page) % 4) + 4) % 4) * 90;
+  return { box, turn: turn as HeaderFooterFrame['turn'] };
+}
+
+/** Each box the sets have on the page at `index`, as a text box added there; none where no set stands on it. */
+function boxEditsOn(file: ReaderFile, shown: HeaderFootersShown, index: number): BoxEdit[] {
+  const at = shown.numberOf(index);
+  if (!at) return [];
+  const standing = shown.sets.filter(({ set }) => HeaderFooter.standsOn(set, at));
+  if (standing.length === 0) return [];
+  const frame = file.withPage(index, (page) => frameOf(file, page));
+  if (!frame) return [];
+  return standing.flatMap(({ id, set }) =>
+    HeaderFooter.placed(set, frame, at).map(({ subtype, look, text, format }) => ({
+      edit: { page: index, lines: [], text, format, added: look },
+      artifact: { subtype, set: id },
+    })),
+  );
+}
+
+/**
+ * Each set's boxes on the first page standing, with every figure a page number may take: what is asked of the faces
+ * before any page is drawn, so a page drawn later finds every face its sets need read.
+ */
+export function probesOf(file: ReaderFile, shown: HeaderFootersShown): TextBoxEdit[] {
+  for (let index = 0; index < file.count; index += 1) {
+    if (!shown.numberOf(index)) continue;
+    const frame = file.withPage(index, (page) => frameOf(file, page));
+    if (!frame) return [];
+    const at = shown.numberOf(index)!;
+    return shown.sets.flatMap(({ set }) =>
+      HeaderFooter.placed({ ...set, pages: {} }, frame, at).map(({ text, look, format }) => ({
+        page: index,
+        lines: [],
+        text: text.map((run) => ({ ...run, text: `${run.text}${FIGURES}` })),
+        format,
+        added: look,
+      })),
+    );
+  }
+  return [];
+}
+
+/** The face files the sets' characters ask for that are not read yet. */
+export function headerFooterFacesWanted(
+  file: ReaderFile,
+  shown: HeaderFootersShown,
+  rack: BoxFaceRack,
+): ReadonlySet<string> {
+  return boxFaceNeeds(file, probesOf(file, shown), rack).wanted;
+}
+
+/** The sets' boxes on the page at `index` laid out: what drawing takes, each in its artifact, and how it stands. */
+export function layHeaderFootersOn(
+  file: ReaderFile,
+  shown: HeaderFootersShown,
+  index: number,
+): { readonly held: HeldTextEdit; readonly laidOut: TextBoxLaidOut }[] {
+  return boxEditsOn(file, shown, index).flatMap(({ edit, artifact }) => {
+    const laid = layTextEdit(file, edit, shown.supply);
+    return laid ? [{ held: { ...laid.held, artifact }, laidOut: laid.laidOut }] : [];
+  });
+}
+
+/**
+ * The sets' boxes on the page at `index` laid out, as drawing takes them, each in its artifact; laid out once and kept
+ * on the file until the sets or the pages' places change. Laid out before the page is loaded to be drawn.
+ */
+export function layHeaderFooters(file: ReaderFile, index: number): readonly HeldTextEdit[] {
+  const shown = file.headerFooters;
+  if (!shown || shown.sets.length === 0) return [];
+  const kept = file.headerFooterHeld.get(index);
+  if (kept) return kept;
+  const held = layHeaderFootersOn(file, shown, index).map((laid) => laid.held);
+  file.headerFooterHeld.set(index, held);
+  return held;
+}
+
+/** The set a page object is drawn for, as its artifact names it; null for any other object. */
+function setOf(file: ReaderFile, object: number): string | null {
+  const { p } = file;
+  const length = file.alloc(4);
+  try {
+    for (let at = p.FPDFPageObj_CountMarks(object) - 1; at >= 0; at -= 1) {
+      const mark = p.FPDFPageObj_GetMark(object, at);
+      if (!mark || p.FPDFPageObjMark_GetParamValueType(mark, HEADER_SET_KEY) !== PARAM_STRING)
+        continue;
+      if (!isArtifact(file, mark)) continue;
+      if (!p.FPDFPageObjMark_GetParamBlobValue(mark, HEADER_SET_KEY, 0, 0, length)) continue;
+      const size = file.runtime.getValue(length, 'i32');
+      if (size <= 0 || size > 256) continue;
+      const buffer = file.alloc(size);
+      try {
+        if (!p.FPDFPageObjMark_GetParamBlobValue(mark, HEADER_SET_KEY, buffer, size, length))
+          continue;
+        return file.latin1(buffer, size);
+      } finally {
+        file.free(buffer);
+      }
+    }
+    return null;
+  } finally {
+    file.free(length);
+  }
+}
+
+/** Whether a mark is an artifact's. */
+function isArtifact(file: ReaderFile, mark: number): boolean {
+  const bytes = HEADER_ARTIFACT.length * 2 + 2;
+  const size = file.alloc(4);
+  const buffer = file.alloc(bytes);
+  try {
+    return (
+      file.p.FPDFPageObjMark_GetName(mark, buffer, bytes, size) &&
+      file.runtime.getValue(size, 'i32') === bytes &&
+      file.runtime.UTF16ToString(buffer) === HEADER_ARTIFACT
+    );
+  } finally {
+    file.free(buffer);
+    file.free(size);
+  }
+}
+
+/**
+ * The page loaded as `page` changed for drawing by the sets: the file's own sets updated or taken out drawn without,
+ * then each set's boxes laid out for it drawn above the rest; answers how many objects were taken out. Laid out
+ * already: a page whose sets were not laid out draws none.
+ */
+export function applyHeaderFooters(file: ReaderFile, index: number, page: number): number {
+  const shown = file.headerFooters;
+  if (!shown) return 0;
+  const { p } = file;
+  let taken = 0;
+  if (shown.hidden.size > 0)
+    for (let at = p.FPDFPage_CountObjects(page) - 1; at >= 0; at -= 1) {
+      const object = p.FPDFPage_GetObject(page, at);
+      const set = object ? setOf(file, object) : null;
+      if (!set || !shown.hidden.has(set)) continue;
+      if (p.FPDFPage_RemoveObject(page, object)) {
+        p.FPDFPageObj_Destroy(object);
+        taken += 1;
+      }
+    }
+  drawHeldEdits(file, page, file.headerFooterHeld.get(index) ?? []);
+  return taken;
+}

@@ -20,6 +20,11 @@ export class ShownTextEdits {
     reader.useFaces(this.#faces);
   }
 
+  /** The faces the boxes are set in: the sets of headers and footers are set in the same. */
+  get faces(): BoxFaceRack {
+    return this.#faces;
+  }
+
   /** Has another reader of the file, a drawing copy's, draw the same edits in the same faces. */
   drawnBy(drawer: PdfReader): void {
     drawer.useFaces(this.#faces);

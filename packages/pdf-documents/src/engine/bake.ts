@@ -38,6 +38,8 @@ import type { PropertiesSet } from '../document-properties';
 import type { InitialViewSet } from '../initial-view';
 import { writeInitialView, type InitialViewWritten } from './initial-view-file';
 import { writeBookmarks, type BookmarksWritten } from './bookmarks-file';
+import { writeHeaderFooters, type HeaderFootersWritten } from './header-footers-file';
+import type { ShownHeaderFooter } from '../header-footer';
 import type { BookmarkEntry, BookmarkId } from '../bookmarks';
 import type { PlaceEntry, PlaceId } from '../named-place';
 import type { AddedLinkEdited } from '../live-changes';
@@ -64,6 +66,11 @@ export type BakeChanges = {
   readonly properties?: PropertiesSet;
   /** The initial view's parts set (document-tools.md "Initial view"); none where none is set. */
   readonly initialView?: InitialViewSet;
+  /**
+   * The header and footer sets standing, kept in the file (document-tools.md "In the file"); none where none was added,
+   * updated or taken out. Their words were drawn into the pages before.
+   */
+  readonly headerFooters?: readonly ShownHeaderFooter[];
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
   readonly names?: ReadonlyMap<number, PageName>;
   /** Each picture the marks and field values name, by key: a custom stamp's, a picture field's. */
@@ -109,6 +116,8 @@ export type Written =
       readonly propertiesWritten: PropertiesWritten | null;
       /** What writing the initial view did (document-tools.md "Initial view"); null where none was set. */
       readonly initialViewWritten: InitialViewWritten | null;
+      /** What keeping the header and footer sets did (document-tools.md "In the file"); null where none changed. */
+      readonly headerFootersWritten: HeaderFootersWritten | null;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -427,6 +436,7 @@ export async function bakeChanges(
   const labelsWritten = pageLabelsFor(first, own, order, changes.labels ?? new Map());
   // A silent fall back to a rewrite is a defect: the writer says whether it can append before anything is written.
   const rewrites =
+    changes.headerFooters !== undefined ||
     changes.turns.size > 0 ||
     (changes.boxes?.size ?? 0) > 0 ||
     moved ||
@@ -439,6 +449,10 @@ export async function bakeChanges(
   // document-tools.md "Changing bookmarks": written where the stored file's objects still bear their numbers, which a
   // rewrite renumbers; before the pages go, so a bookmark to one removed goes nowhere as the file's own do.
   let bookmarksWritten: BookmarksWritten | null = null;
+  // document-tools.md "In the file": the pages' artifacts named and the sets kept, written whole with the pages.
+  const headerFootersWritten = changes.headerFooters
+    ? writeHeaderFooters(first, changes.headerFooters)
+    : null;
   if (rewrites) {
     anchorsLost += turn(pagesOf(first, own), changes.turns);
     if (changes.boxes) anchorsLost += setBoxes(pagesOf(first, own), changes.boxes);
@@ -545,5 +559,6 @@ export async function bakeChanges(
     bookmarksWritten,
     propertiesWritten,
     initialViewWritten,
+    headerFootersWritten,
   };
 }
