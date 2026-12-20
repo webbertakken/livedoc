@@ -689,3 +689,12 @@ export {
   type BuiltFieldRange,
   type FormulaCheck,
 } from './built-field-calculation';
+export {
+  joinedSpans,
+  passesElevenTest,
+  passesLuhn,
+  REDACTION_PATTERNS,
+  RedactionPatterns,
+  type RedactionPattern,
+} from './redaction-patterns';
+export { RedactionFind, type RedactionSearch } from './redaction-find';

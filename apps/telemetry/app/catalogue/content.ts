@@ -1788,6 +1788,7 @@ export const PDF_MARKS_ADDED = chart(
       'RedactionMark.Text',
       'RedactionMark.Area',
       'RedactionMark.Page',
+      'RedactionMark.Found',
       'Stamp.Standard',
       'Stamp.Dynamic',
       'Stamp.Custom',

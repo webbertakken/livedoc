@@ -678,3 +678,8 @@ export const PDF_OVERLAY_TEXT_MAX_CHARS = 200;
 export const PDF_REDACTION_OUTLINE_PT = 1.5;
 /** (default) A redaction's overlay words until a size is chosen, in points (redaction-and-protection.md). 6 to 24. */
 export const PDF_REDACTION_OVERLAY_SIZE_PT = 10;
+/**
+ * (default) Results Find text to redact lists (redaction-and-protection.md "Finding text to redact"); more asks to
+ * narrow the search. Safe from 500 to 20,000, PDF_MAX_MARKS: each listed result may become a mark.
+ */
+export const PDF_REDACTION_FIND_MAX = 5_000;

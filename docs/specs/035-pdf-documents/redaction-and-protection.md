@@ -35,6 +35,41 @@ Redaction is two steps, so nothing is destroyed by a slip: content is **marked**
 - Redaction marks are **live for everyone and not yet applied**: others see them outlined; they are in the file as
   the standard's own redaction annotations if it is baked meanwhile, so another reader can apply them too.
 
+### Finding text to redact
+
+`(default)` as it is built:
+
+- **Find text to redact** (Tools > Redact) opens the panel "Find text to redact" on the right, where Find's results
+  and Properties open; an Editor's in Editing. It asks for one of: **Words** (a word or phrase), **A list** (one a
+  line, each searched) or **Patterns** (any of the five below, each a tick), with **Match case** and **Whole words**
+  for words and lists, as Find has them.
+- **Search** reads every page's text in turn, saying "Searching page 3 of 12…", and lists the results by page: each
+  a tick and its line of text, the match marked. Every result starts ticked; **Tick all** and **Tick none** sit above
+  them. A search past `PDF_REDACTION_FIND_MAX` results lists that many and says "More than 5,000 found. Narrow the
+  search to see the rest."
+- **Mark** (the primary, "Mark 14", dimmed while nothing is ticked) makes a redaction mark of each ticked result,
+  its glyphs and its text, all one step of undo, refused whole past the limit of marks; the marked results then read
+  "Marked" without a tick. A result whose text a redaction mark covers already reads "Marked" from the start.
+- A press on a result's line goes to it as Find goes to a match: its page in view, the match two lines below the top.
+- Matches overlapping on a page are one result; a list's lines that are only spaces are passed over.
+- The patterns, each matched over the page's text, spaces and line breaks between parts allowed where a part may be
+  spaced:
+  - **Email addresses**: a local part of letters, digits and `.!#$%&'*+/=?^_`{|}~-`, `@`, then a domain of labels
+    of letters, digits and hyphens joined by dots, its last of two or more letters.
+  - **Phone numbers**: `+` then 8 to 15 digits, as an international number has; or 9 to 11 digits starting with
+    `0`; or a North American `(212) 555-0187` or `212-555-0187`, its area code from 2. Parts may be split by one
+    space, dot or hyphen, and an area code bracketed; digits past the most are left out of the match.
+  - **Dates**: ISO `2026-12-20`; numbers `20/12/2026`, `12.20.26`, `20-12-2026` (day, month and year in either
+    order, a two- or four-digit year); and English written dates, `20 December 2026`, `December 20, 2026`,
+    `Dec 20 2026`, `20 Dec 2026`. A date of an impossible day or month is no match.
+  - **Credit card numbers**: 13 to 19 digits, in groups split by spaces or hyphens or none, passing the Luhn check.
+  - **National identity numbers**: a U.S. Social Security number `123-45-6789` (not an area of 000, 666 or 900 to
+    999, a group of 00 or a serial of 0000); a U.K. National Insurance number `AB 12 34 56 C`; a Dutch BSN of nine
+    digits passing the eleven test.
+- A match is whole: a pattern's match never starts or ends inside a longer run of letters or digits.
+- `UI · Opened · PdfDocumentPanelFindToRedact` counts the panel opened, `Pdf · Added · RedactionMark.Found` a Mark; the log is `[pdf] redaction-found results=<n> pages=<n>
+by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<n>`, never the words or patterns.
+
 ### A redaction mark
 
 `(default)` as the model holds it:

@@ -132,3 +132,39 @@ test('Mark pages marks each page chosen whole, one step of undo', async ({ page,
   await expect(on(3)).toHaveCount(0);
   expectNoPageErrors(pageErrors);
 });
+
+// Find text to redact ("Finding text to redact"): words searched on every page, the results ticked and marked at once,
+// read as Marked when searched again, baked as the standard's Redact.
+test('Find text to redact marks every result ticked', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Report.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Redact', 'Find text to redact'])).click();
+  const panel = page.getByRole('complementary', { name: 'Find text to redact' });
+  await panel.getByLabel('Words to redact').fill('fox');
+  await panel.getByRole('checkbox', { name: 'Whole words' }).check();
+  await panel.getByRole('button', { name: 'Search' }).click();
+  await expect(panel.getByRole('status')).toHaveText('2 results');
+  await expect(panel.getByRole('region', { name: 'Page 2' })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pdf-redact-find-dark.png') });
+
+  await panel.getByRole('button', { name: 'Mark 2' }).click();
+  await expect(panel.getByText('Marked')).toHaveCount(2);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-kind="redaction"]`)).toHaveCount(1);
+
+  // Searched again, what a redaction mark covers reads Marked, and nothing is ticked.
+  await panel.getByRole('button', { name: 'Search' }).click();
+  await expect(panel.getByText('Marked')).toHaveCount(2);
+  await expect(panel.getByRole('button', { name: 'Mark' })).toBeDisabled();
+
+  const baked = (await downloadedPdf(page)).toString('latin1');
+  expect(baked.match(/\/Subtype\s*\/Redact/g)).toHaveLength(2);
+  expectNoPageErrors(pageErrors);
+});

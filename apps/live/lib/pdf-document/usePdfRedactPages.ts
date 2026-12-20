@@ -12,7 +12,7 @@ import { track } from '@/lib/telemetry';
 import { REDACT_MARK_PAGES } from './pdf-menus';
 import type { PdfPageTexts } from './pdf-page-texts';
 import { useMarkLooks } from './pdf-mark-looks';
-import { addPageRedactions, areaCovered, pageShown } from './pdf-redaction-mark';
+import { addRedactions, areaCovered, pageShown } from './pdf-redaction-mark';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
@@ -86,7 +86,7 @@ export function usePdfRedactPages({
           const first = pages[0];
           if (!first) return;
           const made = ready.undo.step({ page: first.page }, () =>
-            addPageRedactions(
+            addRedactions(
               ready.binding.doc,
               { blob: ready.storedFile, pages: ready.storedPages.length },
               pages,
