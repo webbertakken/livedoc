@@ -1425,6 +1425,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone exported the comments of a PDF document as an XFDF or FDF file, for another PDF reader.',
   'Pdf|Exported|CommentsSummary':
     'Someone downloaded the comments summary of a PDF document: its threads by page, as a PDF or as text.',
+  'Pdf|Exported|CompareReport':
+    'Someone downloaded a compare report: what differs between two PDFs, listed and drawn on their pages, as a PDF.',
   'Pdf|Exported|Pdf':
     'Someone downloaded a PDF document as a PDF, with every change made in LiveDoc written into the file.',
   'Pdf|Added|Bookmark':

@@ -2504,6 +2504,7 @@ export const PDFS_EXPORTED = chart(
       'Print',
       'EmbeddedFile',
       'CommentsSummary',
+      'CompareReport',
       'Comments',
       'PinnedFile',
       'FieldData',

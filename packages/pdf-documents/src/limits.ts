@@ -661,3 +661,7 @@ export const PDF_COMPARE_QUOTE_MAX_CHARS = 40;
 export const PDF_COMPARE_MARK_TOLERANCE_PT = 2;
 /** (default) The band at a page's top and bottom where headers and footers are, in points: 3/4 inch. 18 to 108. */
 export const PDF_COMPARE_MARGIN_PT = 54;
+/** (default) How finely the report's pages are drawn, in dots an inch (document-tools.md "The report"). 96 to 300. */
+export const PDF_COMPARE_REPORT_DPI = 150;
+/** (default) Sheets of tinted pages in one report (document-tools.md "The report"): about 50 MB at most. 50 to 500. */
+export const PDF_COMPARE_REPORT_MAX_SHEETS = 200;

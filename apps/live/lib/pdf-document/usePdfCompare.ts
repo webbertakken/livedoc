@@ -80,6 +80,8 @@ export type PdfCompareShown = {
   readonly cut: boolean;
   /** Compared as text only: page i beside page i, a page past the other side's last beside none. */
   readonly textOnly: boolean;
+  /** This document's name, which the report's file is named after. */
+  readonly documentName: string;
 };
 
 export type PdfComparing = {
@@ -124,6 +126,7 @@ type Run = {
   readonly names: Record<Side, string>;
   readonly engines: Record<Side, CompareEngineClient>;
   readonly opened: Partial<Record<Side, SideOpened>>;
+  readonly documentName: string;
   /** Both sides read, once they are. */
   read?: readonly [CompareSide, CompareSide];
 };
@@ -214,6 +217,7 @@ export function usePdfCompare({
         summary: options.textOnly ? PDF_COMPARE_COPY.textOnlySummary(summary) : summary,
         cut: compareCut(left, right),
         textOnly: options.textOnly,
+        documentName: current.documentName,
       });
     },
     [stop],
@@ -293,19 +297,20 @@ export function usePdfCompare({
           ),
         },
         opened: {},
+        documentName: now?.documentName ?? '',
       };
       run.current = current;
       setAsking({ step: 'comparing' });
       try {
-        const now = await readNow();
-        if (!now.ok) {
-          debugLog(`[pdf] compare-failed side=right reason=${now.refusal}`);
+        const baked = await readNow();
+        if (!baked.ok) {
+          debugLog(`[pdf] compare-failed side=right reason=${baked.refusal}`);
           if (run.current === current) stop(PDF_COMPARE_COPY.unreadable);
           return;
         }
         const left = await other.bytes;
         if (!left) throw new Error('no bytes');
-        const sides = { left, right: now.bytes };
+        const sides = { left, right: baked.bytes };
         await Promise.all(
           SIDES.map(async (side) => {
             current.opened[side] = await openSide(current.engines[side], sides[side]);
@@ -318,7 +323,7 @@ export function usePdfCompare({
       }
       next(current);
     },
-    [readNow, startEngine, end, stop, next, options],
+    [readNow, now, startEngine, end, stop, next, options],
   );
 
   const chooseFile = useCallback(

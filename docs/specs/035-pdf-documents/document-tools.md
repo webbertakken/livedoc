@@ -7,7 +7,7 @@ and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Bal
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings), and
 [Comparing](#comparing) this PDF now with a PDF file, a PDF document or a signed version, so far: pages matched,
 word differences, pictures and marks, the summary, the list, Next and Previous, Ignore marks, Ignore headers and
-footers, and Compare text only.
+footers, Compare text only, and the report.
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -755,7 +755,7 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 - **Options**: compare text only (for scans, their recognised text); ignore marks; ignore headers and footers.
 - Pages are matched by their text, so an inserted page shifts the match and is not reported as every later page
   changed.
-- **Download a report** writes the summary and the tinted pages as a new PDF.
+- **Download a report** writes the summary and the tinted pages as a new PDF ([The report](#the-report)).
 
 ### Choosing what to compare
 
@@ -864,6 +864,27 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
   an empty place reading "No page" `(default)`.
 - **Its summary** begins "Text only · " `(default)`, so the view says how it was compared.
 
+### The report
+
+- **Download report** `(default)` is in the compare view's bar, before Close; it writes the report and downloads it as
+  "<this document's name> compared.pdf". While it writes, the button reads "Writing report…" and is unpressable; one
+  that cannot be written says "The report couldn't be written." in the bar.
+- **Its first pages** `(default)`, A4 portrait in the comments summary's look ([Comments](comments.md#summary)):
+  "Compare report", the line naming the two, "Compared <date and time>", the summary as the view shows it, then
+  "Differences" and every difference named as the list names it, or "No differences in the text.".
+- **Then a sheet a row** `(default)`, A4 landscape, for each row of the view that holds a difference, in order: its
+  heading names the right page ("Page 4"; a removed page's "Page 7 removed"), each side's name and page above its
+  column, the two pages drawn side by side at `PDF_COMPARE_REPORT_DPI`, fitted to their columns, tinted as the view
+  tints them: deleted words red, filled and struck through, inserted words green, filled and underlined, pictures
+  and marks outlined dashed, a page added or removed outlined, its empty place reading as the view's does.
+- **Rows past `PDF_COMPARE_REPORT_MAX_SHEETS`** are left out of the sheets, and the first page says "The first 200
+  pages with differences are drawn; the list names them all." `(default)`.
+- **It is tagged** `(default)`: headings as headings and bookmarks, each sheet's heading a bookmark, each page drawn a
+  figure named "<side's name>, page <n>"; the tints are artifacts, the list names what they show.
+- **It is written in this browser**, the writer loaded only once a report is asked for; it changes neither PDF.
+  `[pdf] compare-report sheets=<n> bytes=<n> ms=<n>` logs it, `[pdf] compare-report-failed reason=<refusal>` a failure;
+  `Pdf · Exported · CompareReport` counts it.
+
 ## Limits
 
 | Constant                            | Value   | Why                                                                                     |
@@ -909,6 +930,8 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 | `PDF_COMPARE_QUOTE_MAX_CHARS`       | 40      | `(default)` Characters of a difference's words quoted in the list                       |
 | `PDF_COMPARE_MARK_TOLERANCE_PT`     | 2       | `(default)` How far a mark's box may move and be the same mark, in points               |
 | `PDF_COMPARE_MARGIN_PT`             | 54      | `(default)` The band at a page's top and bottom where headers and footers are: 3/4 inch |
+| `PDF_COMPARE_REPORT_DPI`            | 150     | `(default)` How finely the report's pages are drawn: clear on paper, a sheet ~250 KB    |
+| `PDF_COMPARE_REPORT_MAX_SHEETS`     | 200     | `(default)` Sheets of tinted pages in one report: about 50 MB at most                   |
 | `PDF_REDUCE_BALANCED_DPI`           | 150     | `(default)` Balanced's picture resolution, as the preset names it                       |
 | `PDF_REDUCE_DOWNSAMPLE_RATIO`       | 1.5     | `(default)` How far above the resolution a picture is downsampled, Acrobat's own        |
 | `PDF_REDUCE_JPEG_HIGH`              | 85      | `(default)` JPEG quality, of 100, for high quality                                      |
@@ -941,7 +964,7 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 - `Pdf · Added · <HeaderFooter|PageNumbers|Watermark|Background|Bookmark|EmbeddedFile>`, `Pdf · Removed · <the same>`,
   `Pdf · Changed · <HeaderFooter|Watermark|Background|EmbeddedFile|Properties|InitialView|BookmarksFromHeadings|Bookmark.Renamed|Bookmark.Retargeted|Bookmark.Moved|Bookmark.Look>`,
   `Pdf · Changed · Flattened.<Marks|Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`,
-  `Pdf · Opened · Compare.<Version|Signed|Document|File>`. Never a title, a keyword, a bookmark's words or a file's name.
+  `Pdf · Opened · Compare.<Version|Signed|Document|File>`, `Pdf · Exported · CompareReport`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> duplicates=<n> pictures=<n> thumbnails=<n>
 private=<n> destinations=<n> fonts=<n> ms=<n>`, `[pdf] reduce-failed`,
   `[pdf] reduce-refused name=<refusal>`, `[pdf] reduce-kept before=<n> after=<n>`,

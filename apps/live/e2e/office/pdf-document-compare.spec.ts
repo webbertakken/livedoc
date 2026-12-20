@@ -1,4 +1,11 @@
-import { comparePdfs, signedThenMarkedPdf, textPdf } from '@livedoc/pdf-documents/testing';
+import { readFileSync } from 'node:fs';
+import { createPdfEngine } from '@livedoc/pdf-documents/engine';
+import {
+  comparePdfs,
+  readerWasm,
+  signedThenMarkedPdf,
+  textPdf,
+} from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, mintSignedGuest, test } from '../fixtures';
 import { asGuest } from '../home-seed';
 import { officeMenuItem } from './office-menus';
@@ -70,6 +77,27 @@ test('Tools > Compare shows what differs between a PDF file and this PDF now', a
   await expect(objects('left')).toHaveCount(1);
   await page.waitForTimeout(400);
   await page.screenshot({ path: test.info().outputPath('pdf-compare-objects.png') });
+
+  // "The report": the summary and the list first, then a sheet for each row holding a difference.
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 60_000 }),
+    view.getByRole('button', { name: 'Download report' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('Contract compared.pdf');
+  const engine = await createPdfEngine({ wasm: readerWasm() });
+  const report = await engine.open(new Uint8Array(readFileSync(await download.path())));
+  if (!report.ok) throw new Error('the report did not open');
+  expect(report.pages).toHaveLength(4);
+  const first = (await engine.pageText(0))!.text.replace(/\s+/g, ' ');
+  expect(first).toContain('Compare report');
+  expect(first).toContain('Page 1: ‘thirty’ replaced by ‘sixty’');
+  expect((await engine.outline()).items.map((item) => item.title)).toEqual([
+    'Differences',
+    'Page 1',
+    'Page 2',
+    'Page 4',
+  ]);
+  await engine.close();
   await view.getByRole('button', { name: 'Close' }).click();
   await expect(view).toBeHidden();
 

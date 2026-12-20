@@ -4,7 +4,8 @@
 // "Compare", the two named, the summary, Previous, Next and Close; the list of differences at the side; and the pages,
 // rows of matched pairs in one scroll so they scroll together, an added or removed page beside an empty place saying
 // so. Next and Previous step through the list, wrapping round; the difference stepped to is selected, scrolled into
-// view and ringed. A modal, as View signed version is: Tab stays inside, Escape closes it. Compared as text only, the
+// view and ringed. Download report writes the summary and the tinted pages as a PDF ("The report"). A modal, as View
+// signed version is: Tab stays inside, Escape closes it. Compared as text only, the
 // rows are page i beside page i, a page past the other side's last beside "No page".
 import {
   useCallback,
@@ -16,7 +17,7 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from 'react';
-import type { CompareDifference, ComparedPages } from '@livedoc/pdf-documents';
+import type { CompareDifference } from '@livedoc/pdf-documents';
 import { lucideDiff } from '@livedoc/icons/lucide';
 import { Glyph, Portal, Prims, useFocusTrap } from '@livedoc/ui';
 import { useModalGuard } from '@/hooks/ui/useModalGuard';
@@ -24,7 +25,10 @@ import { differenceName, PDF_COMPARE_COPY } from '@/lib/pdf-document/pdf-compare
 import { pdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import type { PdfCompareShown, PdfComparing } from '@/lib/pdf-document/usePdfCompare';
 import { HELD_MARGIN, NEAR_MARGIN, useWithin } from '@/lib/pdf-document/useWithin';
-import { PdfComparePage, type CompareTint } from './PdfComparePage';
+import { rowOf, tintsOf } from '@/lib/pdf-document/pdf-compare-tints';
+import { COMPARE_REPORT_COPY } from '@/lib/pdf-document/pdf-compare-report';
+import { usePdfCompareReport } from '@/lib/pdf-document/usePdfCompareReport';
+import { PdfComparePage } from './PdfComparePage';
 
 const BUTTON =
   'touch-target relative inline-flex h-row shrink-0 items-center rounded-full border border-(--office-line) px-4 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 disabled:hover:bg-transparent';
@@ -34,52 +38,6 @@ const GAP = 16;
 const MOST_WIDTH = 900;
 
 const kept = (event: SyntheticEvent) => event.stopPropagation();
-
-/** The row a difference sits in: its right page's, or a removed page's own; as text only, its words' page's. */
-function rowOf(
-  rows: readonly ComparedPages[],
-  difference: CompareDifference,
-  textOnly: boolean,
-): number {
-  if (textOnly && 'left' in difference && 'right' in difference)
-    return difference.kind === 'deleted' ? difference.left : difference.right;
-  return rows.findIndex((row) =>
-    difference.kind === 'removed'
-      ? row.kind === 'removed' && row.left === difference.left
-      : row.kind !== 'removed' && row.right === difference.right,
-  );
-}
-
-/** The tints of one side of a row: each difference's words or box on that side, the one stepped to marked. */
-function tintsOf(
-  differences: readonly CompareDifference[],
-  side: 'left' | 'right',
-  page: number,
-  current: CompareDifference | null,
-): CompareTint[] {
-  return differences.flatMap((difference): CompareTint[] => {
-    if (!('left' in difference) || !('right' in difference)) return [];
-    if ((side === 'left' ? difference.left : difference.right) !== page) return [];
-    const now = difference === current;
-    if (
-      difference.kind === 'replaced' ||
-      difference.kind === 'inserted' ||
-      difference.kind === 'deleted'
-    ) {
-      const span = side === 'left' ? difference.leftSpan : difference.rightSpan;
-      return span ? [{ span, current: now }] : [];
-    }
-    const box =
-      side === 'left'
-        ? 'leftBox' in difference
-          ? difference.leftBox
-          : null
-        : 'rightBox' in difference
-          ? difference.rightBox
-          : null;
-    return box ? [{ box, current: now }] : [];
-  });
-}
 
 /** The scroller's width, read as it changes. */
 function useWidth(element: HTMLElement | null): number {
@@ -206,6 +164,7 @@ function Layer({ comparing, shown }: { comparing: PdfComparing; shown: PdfCompar
   const rowElements = useRef(new Map<number, HTMLElement>());
   const { differences, rows } = shown;
   const current = at === null ? null : (differences[at] ?? null);
+  const report = usePdfCompareReport(shown);
 
   const go = useCallback(
     (to: number) => {
@@ -260,6 +219,11 @@ function Layer({ comparing, shown }: { comparing: PdfComparing; shown: PdfCompar
             {shown.summary}
             {shown.cut ? ` ${PDF_COMPARE_COPY.cut}` : ''}
           </p>
+          {report.state === 'failed' ? (
+            <p role="alert" className="text-supporting text-(--office-error)">
+              {COMPARE_REPORT_COPY.failed}
+            </p>
+          ) : null}
         </div>
         <button
           type="button"
@@ -275,6 +239,15 @@ function Layer({ comparing, shown }: { comparing: PdfComparing; shown: PdfCompar
         </button>
         <button type="button" className={BUTTON} disabled={count === 0} onClick={() => step(1)}>
           {PDF_COMPARE_COPY.next}
+        </button>
+        <button
+          type="button"
+          data-pdf-compare-report=""
+          className={BUTTON}
+          disabled={report.state === 'writing'}
+          onClick={() => void report.download()}
+        >
+          {report.state === 'writing' ? COMPARE_REPORT_COPY.writing : COMPARE_REPORT_COPY.download}
         </button>
         <button ref={close} type="button" className={BUTTON} onClick={comparing.close}>
           {PDF_COMPARE_COPY.close}

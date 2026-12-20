@@ -35,6 +35,12 @@ export type CompareDifference =
 
 export type CompareDifferenceKind = CompareDifference['kind'];
 
+/**
+ * How differences are tinted, in the view and the report alike (document-tools.md "The compare view"): a deletion's
+ * red and an insertion's green, each strong enough for its line on paper, and how much a tint's fill shows.
+ */
+export const COMPARE_TINT = { deleted: '#c5221f', inserted: '#137333', opacity: 0.22 } as const;
+
 export type PdfComparison =
   | {
       readonly ok: true;

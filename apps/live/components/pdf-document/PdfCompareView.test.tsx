@@ -42,6 +42,7 @@ function opened(differences: readonly CompareDifference[]) {
     summary: '1 replaced · 1 page added',
     cut: false,
     textOnly: false,
+    documentName: 'Contract',
   };
   const comparing = { shown, close: vi.fn() } as unknown as PdfComparing;
   const behind = vi.fn();
@@ -81,6 +82,17 @@ describe('the compare view', () => {
     expect(current()).toBe('added');
     fireEvent.click(screen.getByRole('button', { name: 'Page 1: ‘thirty’ replaced by ‘sixty’' }));
     expect(current()).toBe('replaced');
+  });
+
+  it('offers Download report in its bar, before Close', () => {
+    opened([REPLACED]);
+    const buttons = [...screen.getByRole('dialog').querySelectorAll('button')].map(
+      (button) => button.textContent,
+    );
+    expect(buttons.slice(buttons.indexOf('Next') + 1, buttons.indexOf('Close') + 1)).toEqual([
+      'Download report',
+      'Close',
+    ]);
   });
 
   it('says nothing differs, with Next and Previous unpressable', () => {
