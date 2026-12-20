@@ -45,6 +45,7 @@ export function usePdfFields({
   onProblem,
   sendPicture,
   listed,
+  building = false,
   pages,
   page,
   goToPage,
@@ -66,6 +67,8 @@ export function usePdfFields({
   sendPicture: FieldPictureSend | null;
   // Whether the Fields panel is open.
   listed: boolean;
+  // Whether fields are being built, which names a new field past the file's (building-fields.md "The field tools").
+  building?: boolean;
   // The pages' scroller, and the page in view by its index.
   pages: HTMLElement | null;
   page: number;
@@ -86,8 +89,9 @@ export function usePdfFields({
   const form = usePdfFormFields({
     engine: ready?.engine ?? null,
     pages: ready?.pages.length ?? 0,
+    shown: ready?.pages ?? null,
     form: ready?.form ?? null,
-    wanted: filling || listed,
+    wanted: filling || listed || building,
   });
   const read = useMemo(
     () => (sendPicture || !form.fields ? form : { ...form, fields: picturesFixed(form.fields) }),

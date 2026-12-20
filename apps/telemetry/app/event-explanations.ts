@@ -1426,6 +1426,16 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone embedded files in a PDF document with Add file…, Insert > Embedded file or a drop, in Editing.',
   'Pdf|Changed|EmbeddedFile':
     'Someone renamed or described an embedded file of a PDF document, in Editing.',
+  'Pdf|Added|Field.Text': 'Someone built a text field on a PDF page, in Editing.',
+  'Pdf|Added|Field.Date': 'Someone built a date field on a PDF page, in Editing.',
+  'Pdf|Added|Field.TickBox': 'Someone built a tick box on a PDF page, in Editing.',
+  'Pdf|Added|Field.Radio': 'Someone built a radio button on a PDF page, in Editing.',
+  'Pdf|Added|Field.Dropdown': 'Someone built a dropdown on a PDF page, in Editing.',
+  'Pdf|Added|Field.List': 'Someone built a list on a PDF page, in Editing.',
+  'Pdf|Added|Field.Picture': 'Someone built a picture field on a PDF page, in Editing.',
+  'Pdf|Added|Field.Button': 'Someone built a button on a PDF page, in Editing.',
+  'Pdf|Added|Field.Signature': 'Someone built a signature field on a PDF page, in Editing.',
+  'Pdf|Deleted|Field': 'Someone deleted a field built on a PDF page, in Editing.',
   'Pdf|Removed|EmbeddedFile': 'Someone deleted an embedded file of a PDF document, in Editing.',
   'Pdf|Changed|BookmarksFromHeadings':
     'Someone made bookmarks of a PDF document from its headings with Insert > Bookmarks from headings, in Editing.',

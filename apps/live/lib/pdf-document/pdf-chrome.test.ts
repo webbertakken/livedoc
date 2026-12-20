@@ -53,6 +53,8 @@ import {
   INSERT_WATERMARK_UPDATE,
   INSERT_BACKGROUND_ADD,
   INSERT_EMBEDDED_FILE,
+  INSERT_FIELD,
+  PREPARE_FIELDS,
   INSERT_BACKGROUND_REMOVE,
   INSERT_BACKGROUND_UPDATE,
   PAGES_EXTRACT,
@@ -355,6 +357,9 @@ describe("a PDF document's menus and toolbar", () => {
     INSERT_BACKGROUND_REMOVE,
     // usePdfEmbeddedFiles.ts: Insert > Embedded file (document-tools.md "Changing embedded files").
     INSERT_EMBEDDED_FILE,
+    // usePdfFieldBuilding.ts: Insert > Field ▸ and Tools > Prepare fields (building-fields.md "The field tools").
+    ...Object.values(INSERT_FIELD),
+    PREPARE_FIELDS,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").

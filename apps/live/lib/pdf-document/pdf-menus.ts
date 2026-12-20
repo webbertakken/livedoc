@@ -190,6 +190,20 @@ export const INSERT_COMMENT = 'insert-comment';
 export const INSERT_TEXT_BOX = 'insert-text-box';
 export const INSERT_PICTURE = 'insert-picture';
 export const INSERT_LINK = 'insert-link';
+/** Insert > Field ▸'s tools, by the field type each makes (building-fields.md "The field tools"). */
+export const INSERT_FIELD = {
+  text: 'field-text-field',
+  date: 'field-date-field',
+  'tick-box': 'field-tick-box',
+  radio: 'field-radio-button',
+  dropdown: 'field-dropdown',
+  list: 'field-list',
+  picture: 'field-picture-field',
+  button: 'field-button',
+  signature: 'field-signature-field',
+} as const;
+/** Tools > Prepare fields: field building on or off (building-fields.md "The field tools"). */
+export const PREPARE_FIELDS = 'prepare-fields';
 /** Edit > Remove all links (objects.md "Links"). */
 export const REMOVE_ALL_LINKS = 'remove-all-links';
 /** Edit > Create links from addresses (objects.md "Links"). */
@@ -597,16 +611,24 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(INSERT_TEXT_BOX, 'Text box', 'edit', { ...BUILT, ...CHECK }),
     item(INSERT_PICTURE, 'Picture', 'edit', { ...BUILT, keywords: ['image'] }),
     item(INSERT_LINK, 'Link', 'edit', { ...BUILT, ...CHECK }),
-    choices('field', 'Field', 'edit', [
-      'Text field',
-      'Date field',
-      'Tick box',
-      'Radio button',
-      'Dropdown',
-      'List',
-      'Picture field',
-      'Button',
-      'Signature field',
+    submenu('field', 'Field', [
+      item(INSERT_FIELD.text, 'Text field', 'edit', { ...ONE_OF, ...BUILT, keywords: ['form'] }),
+      item(INSERT_FIELD.date, 'Date field', 'edit', { ...ONE_OF, ...BUILT }),
+      item(INSERT_FIELD['tick-box'], 'Tick box', 'edit', {
+        ...ONE_OF,
+        ...BUILT,
+        keywords: ['check box'],
+      }),
+      item(INSERT_FIELD.radio, 'Radio button', 'edit', { ...ONE_OF, ...BUILT }),
+      item(INSERT_FIELD.dropdown, 'Dropdown', 'edit', {
+        ...ONE_OF,
+        ...BUILT,
+        keywords: ['combo box'],
+      }),
+      item(INSERT_FIELD.list, 'List', 'edit', { ...ONE_OF, ...BUILT }),
+      item(INSERT_FIELD.picture, 'Picture field', 'edit', { ...ONE_OF, ...BUILT }),
+      item(INSERT_FIELD.button, 'Button', 'edit', { ...ONE_OF, ...BUILT }),
+      item(INSERT_FIELD.signature, 'Signature field', 'edit', { ...ONE_OF, ...BUILT }),
     ]),
     SEPARATOR,
     submenu('header-and-footer', 'Header and footer', [
@@ -860,7 +882,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     ]),
     item('recognise-text', 'Recognise text', 'participate', { keywords: ['ocr', 'scan'] }),
     SEPARATOR,
-    item('prepare-fields', 'Prepare fields', 'edit', { keywords: ['form'] }),
+    item(PREPARE_FIELDS, 'Prepare fields', 'edit', { ...CHECK, ...BUILT, keywords: ['form'] }),
     choices('redact', 'Redact', 'edit', [
       'Mark for redaction',
       'Find text to redact',

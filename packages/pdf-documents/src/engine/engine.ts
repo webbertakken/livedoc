@@ -10,6 +10,7 @@ import type {
   PdfEngineLog,
   PdfOpened,
 } from '../engine-contract';
+import type { BuiltField, BuiltFieldId } from '../built-field';
 import type { LinkTarget } from '../link-target';
 import type { PageName } from '../page-name';
 import { PageContent } from '../page-content';
@@ -107,7 +108,11 @@ export function pdfEngineOver(
     readonly replaced: string;
     /** The inserted pages that ask for their file's bookmarks, with their titles, as one text. */
     readonly bookmarks: string;
+    /** The fields built written in, as one text (building-fields.md "In the file"). */
+    readonly built: string;
   } | null = null;
+  // The fields built the file shown holds: a push button of them that is a picture field is said to be one.
+  let builtShown: ReadonlyMap<BuiltFieldId, BuiltField> = new Map();
   // The PDFs and pictures inserted and replaced pages take, by blob key, as handed in (organising-pages.md "Inserting").
   let insertFiles = new Map<string, Uint8Array>();
   // The order the pages were put in, where they were moved; the readers made later are put in it too.
@@ -176,6 +181,12 @@ export function pdfEngineOver(
       }
     }));
   const picturesRead = () => (picturing ??= writer().then(pictureFieldsOf));
+  // The file's picture fields and those built (building-fields.md "The field tools": a built field fills as any).
+  const picturedNames = async (): Promise<ReadonlySet<string>> => {
+    const built = [...builtShown.values()].filter(({ type }) => type === 'picture');
+    const read = await picturesRead();
+    return built.length === 0 ? read : new Set([...read, ...built.map(({ name }) => name)]);
+  };
   // The form's calculation order, read once a file through the writer; and whether its form is an XFA form.
   let calculating: Promise<readonly string[] | null> | null = null;
   let xfa = false;
@@ -203,7 +214,7 @@ export function pdfEngineOver(
     const signed = unlocked.length > 0 && said(reader.signatures(undefined, 0)).length > 0;
     const read = signed ? withLocks(unlocked, await locksRead()) : unlocked;
     // A push button is a picture field where it asks for its icon, which only the writer reads.
-    const named = read.some((field) => field.type === 'button') ? await picturesRead() : null;
+    const named = read.some((field) => field.type === 'button') ? await picturedNames() : null;
     const fields = named
       ? read.map((field) =>
           field.type === 'button' && named.has(field.name)
@@ -293,6 +304,7 @@ export function pdfEngineOver(
     pictureValues = [];
     pictureBytes = new Map();
     picturing = null;
+    builtShown = new Map();
     artifactsRead = null;
     calculating = null;
     tabbing = null;
@@ -319,6 +331,7 @@ export function pdfEngineOver(
   async function showWritten({
     inserted = [],
     replaced = new Map(),
+    builtFields = new Map(),
   }: PagesToWrite): Promise<boolean> {
     if (!stored) return false;
     // A page held is one written into the file shown; one whose file was not to hand is asked again.
@@ -330,10 +343,12 @@ export function pdfEngineOver(
       inserted.flatMap(({ name, bookmark }) => (bookmark ? [[name, bookmark] as const] : [])),
     );
     const bookmarks = JSON.stringify([...asked].sort(([a], [b]) => (a < b ? -1 : 1)));
+    const built = JSON.stringify([...builtFields]);
     if (
       fresh.length === 0 &&
       drawn === (shown?.replaced ?? '') &&
-      bookmarks === (shown?.bookmarks ?? '[]')
+      bookmarks === (shown?.bookmarks ?? '[]') &&
+      built === (shown?.built ?? '[]')
     )
       return true;
     const all = [
@@ -348,7 +363,7 @@ export function pdfEngineOver(
     const written = await withPagesWritten(
       stored,
       password,
-      () => ({ inserted: all, replaced }),
+      () => ({ inserted: all, replaced, builtFields }),
       log,
       insertFiles,
     );
@@ -360,7 +375,9 @@ export function pdfEngineOver(
         inserted: all,
         replaced: drawn,
         bookmarks,
+        built,
       };
+      builtShown = builtFields;
       pages = opened.pages;
       arranged = null;
     } else {

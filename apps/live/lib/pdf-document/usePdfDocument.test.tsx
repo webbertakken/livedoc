@@ -61,6 +61,7 @@ function engineThat(opens: PdfOpened, unlocks: PdfOpened[] = []) {
     selectText: vi.fn(async () => null),
     fileMarks: vi.fn(async () => []),
     fileThreads: vi.fn(async () => []),
+    arrangePages: vi.fn(async () => (opens.ok ? opens.pages : null)),
     bake: vi.fn(),
     close: vi.fn(),
     terminate: vi.fn(),
@@ -180,6 +181,37 @@ describe('usePdfDocument', () => {
     );
     o.hook.unmount();
     expect(o.engine.terminate).toHaveBeenCalled();
+  });
+
+  // building-fields.md "The field tools": the fields built are written into the file shown, which has a form then.
+  it('shows the fields built in the file the pages show, and the form they make', async () => {
+    const o = opening();
+    await waitFor(() => expect(phase(o)).toBe('ready'));
+    expect(readyOf(o).form).toBe('none');
+    const { doc } = readyOf(o).binding;
+    const field = {
+      type: 'text',
+      name: 'Text 1',
+      page: PAGES[0]!.name,
+      rect: [72, 700, 216, 722],
+      added: 1,
+    } as const;
+    act(() => {
+      PdfChangeset.apply(doc, [PdfChange.builtField('n:one', field)]);
+    });
+    await waitFor(() => expect(readyOf(o).form).toBe('fields'));
+    expect(vi.mocked(o.engine.arrangePages).mock.calls.at(-1)![2]).toEqual({
+      inserted: [],
+      replaced: new Map(),
+      builtFields: new Map([['n:one', field]]),
+    });
+    const drawer = readyOf(o).drawer;
+    act(() => {
+      PdfChangeset.apply(doc, [PdfChange.removeBuiltField('n:one')]);
+    });
+    await waitFor(() => expect(readyOf(o).form).toBe('none'));
+    expect(readyOf(o).drawer).not.toBe(drawer);
+    expect(o.engine.arrangePages).toHaveBeenCalledTimes(2);
   });
 
   it.each([

@@ -57,6 +57,20 @@ describe('every page’s fields', () => {
     await waitFor(() => expect(result.current.fields?.[0]?.[0]?.name).toBe('b'));
   });
 
+  // building-fields.md "The field tools": a field built is shown by showing the pages anew.
+  it('reads again when the pages are shown anew, keeping the last read meanwhile', async () => {
+    const pages: (readonly PageField[])[] = [[named('a')]];
+    const engine = engineOf(pages);
+    const shown = {};
+    const { result, rerender } = render({ engine, pages: 1, shown, form: 'fields', wanted: true });
+    await waitFor(() => expect(result.current.fields?.[0]?.[0]?.name).toBe('a'));
+    pages[0] = [named('a'), named('Text 1')];
+    rerender({ engine, pages: 1, shown: {}, form: 'fields', wanted: true });
+    expect(result.current.fields?.[0]?.map(({ name }) => name)).toEqual(['a']);
+    await waitFor(() => expect(result.current.fields?.[0]).toHaveLength(2));
+    expect(engine.fields).toHaveBeenCalledTimes(2);
+  });
+
   it('logs a failure, and says so', async () => {
     const engine = { fields: vi.fn(async () => Promise.reject(new Error('gone'))) };
     const { result } = render({ engine, pages: 2, form: 'fields', wanted: true });

@@ -34,6 +34,7 @@ import type { ShownWatermark, WatermarksRead } from './watermark';
 import type { BackgroundsRead, ShownBackground } from './background';
 import type { InsertedPage } from './page-order';
 import type { PageContent } from './page-content';
+import type { BuiltField, BuiltFieldId } from './built-field';
 import type { PageText } from './page-text';
 import type { PageTags } from './page-tags';
 import type { PagePictureBytes, PagePictures } from './page-pictures';
@@ -172,18 +173,23 @@ export type Outline = {
 };
 
 /**
- * How the pages shown stand where the live changes say (organising-pages.md "Rotating, cropping and resizing"): each
- * page's turn, sheet and crop box, by name; a page neither names stands as the file has it.
- */
-/**
  * What a file is shown and written with besides its own pages (organising-pages.md "In the file"): every inserted page,
  * each after the page it copies, and the content each replaced page takes, by page name.
  */
 export type PagesToWrite = {
   readonly inserted?: readonly InsertedPage[];
   readonly replaced?: ReadonlyMap<PageName, PageContent>;
+  /**
+   * The fields built in Editing, by id, written after the pages: only the file shown takes them here, a bake writing
+   * them in a stage of its own (building-fields.md "In the file").
+   */
+  readonly builtFields?: ReadonlyMap<BuiltFieldId, BuiltField>;
 };
 
+/**
+ * How the pages shown stand where the live changes say (organising-pages.md "Rotating, cropping and resizing"): each
+ * page's turn, sheet and crop box, by name; a page neither names stands as the file has it.
+ */
 export type PagesStanding = {
   readonly turns?: ReadonlyMap<PageName, PageInfo['rotation']>;
   /** Each page's sheet, its media box, set by a resize. */

@@ -47,6 +47,46 @@ export type BuiltFieldId = string;
 /** (default) What a tick box stands for when on where it gives nothing else. */
 export const BUILT_TICK_BOX_OPTION = 'Yes';
 
+/** (default) What a new radio button stands for, its own group (building-fields.md "The field tools"). */
+export const BUILT_RADIO_OPTION = 'Choice 1';
+
+/** (default) A new dropdown's and list's options. */
+export const BUILT_FIELD_OPTIONS: readonly string[] = ['Option 1', 'Option 2', 'Option 3'];
+
+/**
+ * (default) A field's size placed by a press, in points as the page shows: wide enough for a line of Helvetica 12 in
+ * a text field, a tick box a tick's square, a list three lines (building-fields.md "The field tools"). Safe range: from
+ * PDF_OBJECT_MIN_SIZE_PT to a page's side.
+ */
+export const BUILT_FIELD_SIZES_PT: Readonly<
+  Record<BuiltFieldType, { readonly width: number; readonly height: number }>
+> = {
+  text: { width: 144, height: 22 },
+  date: { width: 96, height: 22 },
+  'tick-box': { width: 14, height: 14 },
+  radio: { width: 14, height: 14 },
+  dropdown: { width: 144, height: 22 },
+  list: { width: 144, height: 66 },
+  picture: { width: 96, height: 96 },
+  button: { width: 96, height: 24 },
+  signature: { width: 180, height: 48 },
+};
+
+/** (default) The word a new field of each type is named with, before its number ("Text 3"). */
+export const BUILT_FIELD_WORDS: Readonly<Record<BuiltFieldType, string>> = {
+  text: 'Text',
+  date: 'Date',
+  'tick-box': 'Tick box',
+  radio: 'Radio',
+  dropdown: 'Dropdown',
+  list: 'List',
+  picture: 'Picture',
+  button: 'Button',
+  signature: 'Signature',
+};
+
+const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const ID = /^n:[A-Za-z0-9_-]{1,64}$/;
 
 const isCoordinate = (value: unknown): value is number =>
@@ -82,6 +122,43 @@ function actionOf(value: unknown): BuiltButtonAction | null {
 export const BuiltFields = {
   /** A fresh id for a field built now. */
   fresh: (): BuiltFieldId => `n:${crypto.randomUUID()}`,
+  /**
+   * A new field's name: its type's word and one past the highest number any name of `taken` holds after that word,
+   * from 1 (building-fields.md "The field tools").
+   */
+  nameFor: (type: BuiltFieldType, taken: Iterable<string>): string => {
+    const word = BUILT_FIELD_WORDS[type];
+    const numbered = new RegExp(`^${escaped(word)} (\\d{1,9})$`);
+    let highest = 0;
+    for (const name of taken) {
+      const found = numbered.exec(name);
+      if (found) highest = Math.max(highest, Number(found[1]));
+    }
+    return `${word} ${highest + 1}`;
+  },
+  /** A new field of `type`, named, on its page in its box, with what its type holds by default. */
+  made: (
+    type: BuiltFieldType,
+    name: string,
+    page: PageName,
+    rect: ObjectBounds,
+    added: number,
+  ): BuiltField => {
+    const base = { name, page, rect, added };
+    switch (type) {
+      case 'tick-box':
+        return { type, ...base, option: BUILT_TICK_BOX_OPTION };
+      case 'radio':
+        return { type, ...base, option: BUILT_RADIO_OPTION };
+      case 'dropdown':
+      case 'list':
+        return { type, ...base, options: BUILT_FIELD_OPTIONS };
+      case 'button':
+        return { type, ...base, action: 'reset' };
+      default:
+        return { type, ...base };
+    }
+  },
   isId: (value: unknown): value is BuiltFieldId => typeof value === 'string' && ID.test(value),
   isName,
   /** A built field as its entry holds it, within its limits; null where it is none. */

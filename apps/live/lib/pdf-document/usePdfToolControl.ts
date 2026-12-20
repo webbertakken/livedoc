@@ -2,17 +2,17 @@
 
 // A split toolbar control and the tools it holds (docs/specs/035-pdf-documents/reading-surface.md "The toolbar";
 // marks.md "Making a mark"): each tool's menu item, the control holding them behind its chevron as the last one taken,
-// and a key stepping through them. Shape holds Line, Arrow, Rectangle and Ellipse; Text holds Text and Callout. The
-// tool in hand is usePdfMarkTools'; this names what takes one of the control's tools.
+// and a key stepping through them. Shape holds Line, Arrow, Rectangle and Ellipse; Text holds Text and Callout; Field
+// the field tools (building-fields.md "The field tools"). The tool in hand is its owner's (usePdfMarkTools',
+// usePdfFieldBuilding's); this names what takes one of the control's tools.
 import { useMemo } from 'react';
 import type { IconPrim } from '@livedoc/icons';
 import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { ToolPick } from './pdf-tool-pick';
-import type { PdfPageTool } from './usePdfMarkTools';
 
 /** A split control's tools: its id, its tools in its order, and each tool's menu item, words and glyph. */
-export type PdfToolControl<T extends PdfPageTool> = {
+export type PdfToolControl<T extends string> = {
   readonly control: string;
   readonly tools: readonly [T, ...T[]];
   readonly items: Readonly<Record<T, string>>;
@@ -25,17 +25,18 @@ export type PdfToolControl<T extends PdfPageTool> = {
   readonly usePick: () => T;
 };
 
-export function usePdfToolControl<T extends PdfPageTool>(
+export function usePdfToolControl<T extends string>(
   { control, tools, items, labels, icons, pick: picked, usePick, named }: PdfToolControl<T>,
   {
     offered,
     inHand,
     pickTool,
   }: {
-    // Whether the control's tools may be taken now: an open PDF, in Reviewing, for a session that reviews.
+    // Whether the control's tools may be taken now: an open PDF, in the control's mode, for a session that may.
     offered: boolean;
-    inHand: PdfPageTool;
-    pickTool: (tool: PdfPageTool) => void;
+    // The tool in hand, 'select' for none of the owner's.
+    inHand: string;
+    pickTool: (tool: T | 'select') => void;
   },
 ) {
   const pick = usePick();

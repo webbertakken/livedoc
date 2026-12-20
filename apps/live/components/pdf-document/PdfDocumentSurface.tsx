@@ -56,6 +56,7 @@ import { usePdfTextFormat } from '@/lib/pdf-document/usePdfTextFormat';
 import { usePdfTextGrouping } from '@/lib/pdf-document/usePdfTextGrouping';
 import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
+import { usePdfFieldBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
 import { usePdfPagesOut } from '@/lib/pdf-document/usePdfPagesOut';
@@ -822,6 +823,8 @@ export function PdfDocumentSurface({
   );
   // fields.md "Filling": the fields as controls, for a session that reviews, in Reviewing and Editing; their tab
   // order, Highlight fields and Next field.
+  // building-fields.md "The field tools": field building on, which reads the form for its names.
+  const [buildingFields, setBuildingFields] = useState(false);
   const fields = usePdfFields({
     ready,
     marking,
@@ -832,6 +835,7 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
     sendPicture: customStamps?.send ?? null,
     listed: leftOpen === FIELDS_PANEL.id,
+    building: buildingFields && mode === 'editing',
     pages: pagesElement,
     page: viewer.page,
     goToPage,
@@ -839,6 +843,17 @@ export function PdfDocumentSurface({
     documentName,
   });
   const { filling } = fields;
+  const fileFieldNames = useMemo(
+    () => fields.listing.read.fields?.flatMap((page) => page.map(({ name }) => name)) ?? null,
+    [fields.listing.read.fields],
+  );
+  const fieldBuilding = usePdfFieldBuilding({
+    live: ready ? { doc: ready.binding.doc, pages: ready.pages, undo: ready.undo } : null,
+    offered: mode === 'editing' && drawnLevel === 'edit',
+    on: buildingFields,
+    setOn: setBuildingFields,
+    fileNames: fileFieldNames,
+  });
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.
   const readMode = usePdfReadMode();
@@ -880,6 +895,7 @@ export function PdfDocumentSurface({
       ...watermarks.actions,
       ...backgrounds.actions,
       ...embeddedFiles.actions,
+      ...fieldBuilding.actions,
     },
     turns: markTurns,
     threads: threads.actions,
@@ -924,6 +940,7 @@ export function PdfDocumentSurface({
     if (markClipboard.onKey(event)) return;
     if (reading.onKey(event)) return;
     if (fields.onKey(event)) return;
+    if (fieldBuilding.onKey(event)) return;
     if (keyPlacing.onKey(event)) return;
     if (pageOrganising.crops.onKey(event)) return;
     tools.onKey(event);
@@ -965,7 +982,13 @@ export function PdfDocumentSurface({
         toolbar={pdfToolbar(mode)}
         choices={
           ready
-            ? { ...viewChrome.choices, ...tools.choices, ...looked?.choices, ...textFormat.choices }
+            ? {
+                ...viewChrome.choices,
+                ...tools.choices,
+                ...fieldBuilding.choices,
+                ...looked?.choices,
+                ...textFormat.choices,
+              }
             : null
         }
         colours={textFormat.colours ?? lookColours}
@@ -1110,6 +1133,7 @@ export function PdfDocumentSurface({
                     everyDrawn={everyDrawn}
                     linkEdits={objects.linkEdits}
                     linking={objects.linking}
+                    building={fieldBuilding.building}
                     cropping={pageOrganising.crops.cropping}
                   />
                   {pageOrganising.organise.open ? (

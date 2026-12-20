@@ -171,3 +171,43 @@ describe('fields built, in the file', () => {
     ]);
   });
 });
+
+describe('fields built, in the file shown', () => {
+  it('shows each field built on its page, fillable, and takes it away once none is asked', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const order = opened.pages.map(({ name }) => name);
+    const page = order[0]!;
+    const builtFields = new Map([
+      ['n:a', field({ type: 'text', name: 'Name', page })],
+      ['n:b', field({ type: 'picture', name: 'Photo', page, rect: [72, 500, 168, 596] })],
+    ]);
+    logged.length = 0;
+    expect(await engine.arrangePages(order, {}, { builtFields })).not.toBeNull();
+    expect(logged).toContain('[pdf] built-fields-shown count=2 lost=0');
+    const shown = await engine.fields(0);
+    expect(shown.map(({ name, type }) => [name, type])).toEqual([
+      ['Name', 'text'],
+      ['Photo', 'picture'],
+    ]);
+    const value = FieldValue.parse({ field: 'Name', value: 'Ada', by: 'Ada', at: 1 })!;
+    expect(await engine.showFieldValues([value])).toBe(0);
+    expect((await engine.fields(0))[0]!.value).toBe('Ada');
+
+    expect(await engine.arrangePages(order, {}, {})).not.toBeNull();
+    expect(await engine.fields(0)).toEqual([]);
+  });
+
+  it('writes the file shown again only when the fields built change', async () => {
+    const stored = await textPdf(1);
+    const opened = await engine.open(stored);
+    if (!opened.ok) throw new Error('not opened');
+    const order = opened.pages.map(({ name }) => name);
+    const builtFields = new Map([['n:a', field({ type: 'text', name: 'Name', page: order[0]! })]]);
+    await engine.arrangePages(order, {}, { builtFields });
+    logged.length = 0;
+    await engine.arrangePages(order, {}, { builtFields: new Map(builtFields) });
+    expect(logged.filter((line) => line.startsWith('[pdf] built-fields-shown'))).toEqual([]);
+  });
+});

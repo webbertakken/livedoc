@@ -235,6 +235,10 @@ export {
 export {
   BUILT_FIELD_TYPES,
   BUILT_TICK_BOX_OPTION,
+  BUILT_RADIO_OPTION,
+  BUILT_FIELD_OPTIONS,
+  BUILT_FIELD_SIZES_PT,
+  BUILT_FIELD_WORDS,
   BuiltFields,
   type BuiltButtonAction,
   type BuiltField,

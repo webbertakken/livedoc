@@ -22,6 +22,7 @@ import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
 import type { PdfLinkEdits } from '@/lib/pdf-document/usePdfLinkEdits';
 import type { PdfPageLinking } from '@/lib/pdf-document/usePdfLinkTool';
+import type { PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import type { PdfPageCropping } from '@/lib/pdf-document/usePdfPageCrops';
 import { PdfDevice } from '@/lib/pdf-document/pdf-device';
 import { pdfTileCache } from '@/lib/pdf-document/pdf-tile-cache';
@@ -102,6 +103,7 @@ export function PdfPages({
   everyDrawn = 0,
   linkEdits = NO_LINK_EDITS,
   linking = null,
+  building = null,
   cropping = null,
 }: {
   // Hands the scroller to the view that lays the pages out and scrolls them.
@@ -172,6 +174,8 @@ export function PdfPages({
   linkEdits?: PdfLinkEdits;
   // The Link tool, and where its rectangles and presses go; null where it is not offered.
   linking?: PdfPageLinking | null;
+  // Field building, and where its fields go; null while it is off (building-fields.md "The field tools").
+  building?: PdfPageBuilding | null;
   // The Crop tool, and where its boxes go; null where it is not offered.
   cropping?: PdfPageCropping | null;
 }) {
@@ -322,6 +326,7 @@ export function PdfPages({
                   addedLinks={linkEdits.added.get(box.index)}
                   removedLinks={linkEdits.removed}
                   linking={linking}
+                  building={building}
                   cropping={cropping}
                 />
               );

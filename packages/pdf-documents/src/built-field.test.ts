@@ -1,11 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { BUILT_TICK_BOX_OPTION, BuiltFields, type BuiltField } from './built-field';
+import {
+  BUILT_FIELD_OPTIONS,
+  BUILT_FIELD_SIZES_PT,
+  BUILT_FIELD_TYPES,
+  BUILT_FIELD_WORDS,
+  BUILT_RADIO_OPTION,
+  BUILT_TICK_BOX_OPTION,
+  BuiltFields,
+  type BuiltField,
+  type BuiltFieldType,
+} from './built-field';
 import { PdfCertifiedChanges } from './certified-changes';
 import { PdfLiveChanges } from './live-changes';
 import { PdfChange, PdfChangeset } from './pdf-change';
 import { PageName } from './page-name';
-import { PDF_FIELD_NAME_MAX_CHARS, PDF_FIELD_OPTIONS_MAX, PDF_MAX_COORDINATE } from './limits';
+import {
+  PDF_FIELD_NAME_MAX_CHARS,
+  PDF_FIELD_OPTIONS_MAX,
+  PDF_MAX_COORDINATE,
+  PDF_OBJECT_MIN_SIZE_PT,
+} from './limits';
 
 const page = PageName.ofObject(3);
 const text: BuiltField = {
@@ -101,5 +116,35 @@ describe('fields built in the live changes', () => {
       ok: false,
       refusal: 'pdf_certified',
     });
+  });
+});
+
+// building-fields.md "The field tools": a new field named by its type's word and a number, holding its defaults.
+describe('a new field', () => {
+  it('is named one past the highest number its word holds, from 1', () => {
+    expect(BuiltFields.nameFor('text', [])).toBe('Text 1');
+    expect(BuiltFields.nameFor('text', ['Text 1', 'Text 7', 'Texts 9', 'Date 12', 'Text 2b'])).toBe(
+      'Text 8',
+    );
+    expect(BuiltFields.nameFor('tick-box', ['Tick box 2', 'Tick 5'])).toBe('Tick box 3');
+  });
+
+  it('holds what its type holds by default', () => {
+    const made = (type: BuiltFieldType) => BuiltFields.made(type, 'A', page, [0, 0, 10, 10], 5);
+    expect(made('text')).toEqual({ type: 'text', name: 'A', page, rect: [0, 0, 10, 10], added: 5 });
+    expect(made('tick-box')).toMatchObject({ option: BUILT_TICK_BOX_OPTION });
+    expect(made('radio')).toMatchObject({ option: BUILT_RADIO_OPTION });
+    expect(made('list')).toMatchObject({ options: BUILT_FIELD_OPTIONS });
+    expect(made('button')).toMatchObject({ action: 'reset' });
+    for (const type of BUILT_FIELD_TYPES)
+      expect(BuiltFields.parse(BuiltFields.written(made(type)))).toEqual(made(type));
+  });
+
+  it('has a size by a press and a word for every type', () => {
+    for (const type of BUILT_FIELD_TYPES) {
+      expect(BUILT_FIELD_SIZES_PT[type].width).toBeGreaterThanOrEqual(PDF_OBJECT_MIN_SIZE_PT);
+      expect(BUILT_FIELD_SIZES_PT[type].height).toBeGreaterThanOrEqual(PDF_OBJECT_MIN_SIZE_PT);
+      expect(BUILT_FIELD_WORDS[type]).not.toBe('');
+    }
   });
 });
