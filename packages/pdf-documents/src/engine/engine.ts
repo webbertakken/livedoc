@@ -18,15 +18,7 @@ import { PageContent } from '../page-content';
 import type { InsertedPage } from '../page-order';
 import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder, PageTabOrders, type PageTabs } from '../field-tab-order';
-import {
-  DARK_PAGES_LOG_EVERY,
-  PDF_MAX_SIGNATURES_CHECKED,
-  PDF_REDUCE_BALANCED_DPI,
-  PDF_REDUCE_DOWNSAMPLE_RATIO,
-  PDF_REDUCE_JPEG_HIGH,
-  PDF_REDUCE_JPEG_MEDIUM,
-  PDF_REDUCE_SMALLEST_DPI,
-} from '../limits';
+import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
 import type { FileThread } from '../file-threads';
 import type { FieldValue } from '../field-value';
 import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
@@ -46,7 +38,7 @@ import { combinePdfs } from './combine-pdfs';
 import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
-import { picturesToRewrite, type JpegEncode } from './reduce-pictures';
+import { picturesToRewrite, targetsOf, type JpegEncode } from './reduce-pictures';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
 import { ShownTextEdits } from './shown-text-edits';
@@ -74,19 +66,6 @@ import { fileReading } from './later-changes-read';
 import { signatureLocks, withLocks, type SignatureLock } from './signature-locks';
 import { fieldOfRange, signedFields } from './signed-fields';
 import { LaterChanges } from '../later-changes';
-
-/** What Balanced asks of pictures (document-tools.md "Balanced, in the file"). */
-const BALANCED = {
-  dpi: PDF_REDUCE_BALANCED_DPI,
-  ratio: PDF_REDUCE_DOWNSAMPLE_RATIO,
-  quality: PDF_REDUCE_JPEG_HIGH,
-} as const;
-/** What Smallest asks of pictures (document-tools.md "Smallest, in the file"). */
-const SMALLEST = {
-  dpi: PDF_REDUCE_SMALLEST_DPI,
-  ratio: PDF_REDUCE_DOWNSAMPLE_RATIO,
-  quality: PDF_REDUCE_JPEG_MEDIUM,
-} as const;
 
 /**
  * The engine over a started reader; `write` is the writer, the engine's own unless a test hands another, and `log`
@@ -940,22 +919,17 @@ export function pdfEngineOver(
       );
       return flattened;
     },
-    reduceSize: async (bytes, preset) => {
+    reduceSize: async (bytes, settings) => {
       const started = Date.now();
+      const targets = targetsOf(settings);
       const rewrites =
-        preset === 'light'
-          ? new Map()
-          : await picturesToRewrite(
-              pdfium,
-              bytes,
-              password,
-              preset === 'balanced' ? BALANCED : SMALLEST,
-              jpeg,
-            );
-      const reduced = rewrites ? await reduceSize(bytes, preset, password, rewrites) : null;
+        targets.colour || targets.grey || targets.mono !== null
+          ? await picturesToRewrite(pdfium, bytes, password, targets, jpeg)
+          : new Map();
+      const reduced = rewrites ? await reduceSize(bytes, settings, password, rewrites) : null;
       log(
         reduced
-          ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${preset} duplicates=${reduced.duplicates} pictures=${reduced.pictures} thumbnails=${reduced.thumbnails} private=${reduced.private} destinations=${reduced.destinations} fonts=${reduced.fonts} ms=${Date.now() - started}`
+          ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${settings.preset} duplicates=${reduced.duplicates} pictures=${reduced.pictures} thumbnails=${reduced.thumbnails} private=${reduced.private} destinations=${reduced.destinations} fonts=${reduced.fonts} unembedded=${reduced.unembedded} removed=${reduced.removed.join('+') || 'none'} ms=${Date.now() - started}`
           : '[pdf] reduce-failed',
       );
       return reduced;

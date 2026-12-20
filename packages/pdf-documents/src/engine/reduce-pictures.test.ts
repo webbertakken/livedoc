@@ -3,11 +3,12 @@
 // where it is smaller; the page still drawing every picture.
 import { PdfDict, PdfRef, PdfStream, type PDF } from '@libpdf/core';
 import { encode } from 'jpeg-js';
+import { REDUCE_PRESET_SETTINGS } from '../reduce-settings';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PdfEngine } from '../engine-contract';
 import { balancedPdf, readerWasm } from '../testing/fixtures';
 import { pdfEngineOver } from './engine';
-import { picturesToRewrite, type JpegEncode, type PictureTarget } from './reduce-pictures';
+import { picturesToRewrite, targetsOf, type JpegEncode } from './reduce-pictures';
 import { startReader, type Pdfium } from './reader';
 import { openWriter } from './writer';
 
@@ -16,7 +17,7 @@ beforeAll(async () => {
   pdfium = await startReader(readerWasm());
 });
 
-const BALANCED: PictureTarget = { dpi: 150, ratio: 1.5, quality: 85 };
+const BALANCED = targetsOf(REDUCE_PRESET_SETTINGS.balanced);
 const jpeg: JpegEncode = async (rgba, width, height, quality) =>
   new Uint8Array(encode({ data: rgba, width, height }, quality).data);
 
@@ -90,7 +91,7 @@ describe('reducing a file, Balanced', () => {
 
   it('writes the pictures smaller, each where the page draws it', async () => {
     const before = balancedPdf();
-    const reduced = (await engine(jpeg).reduceSize(before, 'balanced'))!;
+    const reduced = (await engine(jpeg).reduceSize(before, REDUCE_PRESET_SETTINGS.balanced))!;
     expect(reduced.pictures).toBe(3);
     expect(reduced.bytes.length).toBeLessThan(before.length / 10);
     expect(await picturesOf(reduced.bytes)).toEqual({
@@ -118,15 +119,35 @@ describe('reducing a file, Balanced', () => {
 
   // document-tools.md "Smallest, in the file": the same at 96 dpi.
   it('downsamples to 96 dpi for Smallest', async () => {
-    const reduced = (await engine(jpeg).reduceSize(balancedPdf(), 'smallest'))!;
+    const reduced = (await engine(jpeg).reduceSize(
+      balancedPdf(),
+      REDUCE_PRESET_SETTINGS.smallest,
+    ))!;
     const pictures = await picturesOf(reduced.bytes);
     expect([pictures.Photo!.width, pictures.Chart!.width, pictures.Small!.width]).toEqual([
       96, 96, 64,
     ]);
   });
 
+  // document-tools.md "Advanced": black and white downsampled where asked, at one bit a pixel; colour left alone.
+  it('downsamples black and white where Advanced asks, leaving colour as it is', async () => {
+    const settings = {
+      ...REDUCE_PRESET_SETTINGS.advanced,
+      colour: { dpi: null, quality: 'high' as const },
+      mono: 150,
+    };
+    const reduced = (await engine(jpeg).reduceSize(balancedPdf(), settings))!;
+    const pictures = await picturesOf(reduced.bytes);
+    expect(pictures.Mono).toEqual({ width: 152, filter: 'FlateDecode', space: 'DeviceGray' });
+    expect(pictures.Photo).toEqual({ width: 300, filter: 'ASCIIHexDecode', space: 'DeviceRGB' });
+    const reopened = engine(jpeg);
+    expect((await reopened.open(reduced.bytes)).ok).toBe(true);
+    const mono = (await reopened.pagePictures(0))!.pictures[2]!;
+    expect([mono.width, mono.height, mono.picture !== null]).toEqual([152, 150, true]);
+  });
+
   it('leaves every picture as it is for Light', async () => {
-    const reduced = (await engine(jpeg).reduceSize(balancedPdf(), 'light'))!;
+    const reduced = (await engine(jpeg).reduceSize(balancedPdf(), REDUCE_PRESET_SETTINGS.light))!;
     expect(reduced.pictures).toBe(0);
     expect((await picturesOf(reduced.bytes)).Photo).toEqual({
       width: 300,

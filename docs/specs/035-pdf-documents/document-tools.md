@@ -3,7 +3,7 @@
 **Status: specified, in part built.** Built: [Headers and footers](#headers-and-footers) so far as
 [A set](#a-set) says, [Flattening](#flattening), Properties' [Description](#description) with its
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
-and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced and Smallest presets, and
+and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced, Smallest and Advanced presets, and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
@@ -652,6 +652,36 @@ and three presets, each saying what it does and what it will cost before it runs
 - **A rewrite that cannot be made or stored** says "This PDF couldn't be written. Your changes are safe." and changes
   nothing `(default)`.
 
+### Advanced
+
+The fourth preset, **Advanced** ("Choose what is made smaller and what is removed." and "What it costs depends on
+what you choose."), opens its choices under it when chosen, set as Balanced's until changed `(default)`:
+
+- **Colour pictures** and **Grey pictures**, each: **Downsample** (ticked) to a resolution in dpi, from
+  `PDF_REDUCE_MIN_DPI` to `PDF_REDUCE_MAX_DPI`, for pictures above `PDF_REDUCE_DOWNSAMPLE_RATIO` times it; and
+  **Quality** for photographs written as JPEG: High (`PDF_REDUCE_JPEG_HIGH`), Medium (`PDF_REDUCE_JPEG_MEDIUM`) or
+  Low (`PDF_REDUCE_JPEG_LOW`). Unticked, those pictures are left as they are, photographs too.
+- **Black and white pictures**: **Downsample** (unticked) to a resolution, `PDF_REDUCE_MONO_DPI` until changed; each
+  new pixel black where the pixels it covers average darker than half, written with Flate at one bit a pixel.
+- **Fonts**: **Cut fonts embedded whole to the letters used** (as Smallest does), and **Stop embedding fonts every
+  reader has**: a simple font named as one of the standard 14 (Times, Helvetica and Courier in their four styles,
+  Symbol and ZapfDingbats), its subset tag aside, keeps its name, widths and encoding and loses its embedded face;
+  readers draw their own. Both unticked until ticked.
+- **Remove**, each a tick with what it loses on a line under it, unticked until ticked:
+  - **Thumbnails**: "Readers draw their own."; **Other programs' private data**: "Other programs lose what they kept to
+    edit this PDF again."; **Unused named destinations**: "Links from other files to a place in this one may stop
+    working."; each taken away as Smallest takes it.
+  - **Bookmarks**: "Readers show no bookmarks."; the outline is taken away.
+  - **Embedded files**: "Files carried inside the PDF are gone. Pinned files stay with their marks."; the
+    `EmbeddedFiles` tree is taken away.
+  - **Form scripts**: "Fields stop calculating, formatting and checking what is typed."; every field's and widget's
+    `/AA`, the form's calculation order (`/CO`), and the document's `/JavaScript` names are taken away.
+  - **Tags**: "Screen readers lose the reading order, headings and descriptions. Keep them for anyone who reads by
+    ear."; ticked, the line shows as a warning. The structure tree, `/MarkInfo` and every page's and object's
+    `/StructParents` and `/StructParent` are taken away.
+- **Reduce** runs the choices as one preset would; a resolution outside its bounds is said under its field ("Between
+  72 and 600 dpi.") and stops Reduce.
+
 ### Light, in the file
 
 - **Duplicate pictures and font files** `(default)`: two image streams, or two embedded font programs, whose
@@ -767,6 +797,10 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 | `PDF_REDUCE_JPEG_HIGH`              | 85      | `(default)` JPEG quality, of 100, for high quality                                |
 | `PDF_REDUCE_SMALLEST_DPI`           | 96      | `(default)` Smallest's picture resolution, as the preset names it                 |
 | `PDF_REDUCE_JPEG_MEDIUM`            | 60      | `(default)` JPEG quality, of 100, for medium quality                              |
+| `PDF_REDUCE_JPEG_LOW`               | 40      | `(default)` JPEG quality, of 100, for low quality                                 |
+| `PDF_REDUCE_MONO_DPI`               | 300     | `(default)` Advanced's black and white resolution until changed, Acrobat's own    |
+| `PDF_REDUCE_MIN_DPI`                | 72      | `(default)` The least resolution Advanced takes: a page's own                     |
+| `PDF_REDUCE_MAX_DPI`                | 600     | `(default)` The most resolution Advanced takes                                    |
 
 ## Share roles
 

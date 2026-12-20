@@ -10,6 +10,7 @@ import {
   type PdfEngine,
   type PdfStoredRoom,
   type ReducePreset,
+  type ReduceSettings,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { pdfSizeText } from './pdf-pill';
@@ -44,6 +45,12 @@ export const REDUCE_PRESETS: readonly {
     does: "Balanced at 96 dpi and lower quality; cuts fonts to the letters used, and removes thumbnails, other programs' private data and unused named destinations.",
     costs:
       'Pictures may look soft. Links from other files to a place in this one may stop working.',
+  },
+  {
+    preset: 'advanced',
+    name: 'Advanced',
+    does: 'Choose what is made smaller and what is removed.',
+    costs: 'What it costs depends on what you choose.',
   },
 ];
 
@@ -97,11 +104,12 @@ const failed = (why: string): { readonly outcome: 'failed' } => {
   return { outcome: 'failed' };
 };
 
-/** The stored file with every change made here, rewritten as `preset` asks; nothing is replaced yet. */
+/** The stored file with every change made here, rewritten as `settings` ask; nothing is replaced yet. */
 export async function reduceStoredFile(
   deps: PdfReduceDeps,
-  preset: ReducePreset,
+  settings: ReduceSettings,
 ): Promise<ReduceAttempt> {
+  const { preset } = settings;
   const waitMs = deps.saveWaitMs ?? FLATTEN_SAVE_WAIT_MS;
   const stepMs = deps.saveStepMs ?? FLATTEN_SAVE_STEP_MS;
   if (!(await untilSaved(deps.isSaved, waitMs, stepMs))) return failed('unsaved');
@@ -110,7 +118,7 @@ export async function reduceStoredFile(
   const at = await PdfLiveChanges.fingerprint(deps.doc);
   const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
   if (!baked.ok) return failed(`bake ${baked.refusal}`);
-  const reduced = await deps.engine.reduceSize(baked.bytes, preset);
+  const reduced = await deps.engine.reduceSize(baked.bytes, settings);
   if (!reduced) return failed('engine');
   const before = deps.storedBytes;
   const after = reduced.bytes.length;

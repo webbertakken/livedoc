@@ -14,10 +14,19 @@ import {
   type PDF,
   type PdfObject,
 } from '@libpdf/core';
-import type { Reduced, ReducePreset } from '../engine-contract';
+import type { Reduced } from '../engine-contract';
+import type { ReduceSettings } from '../reduce-settings';
 import { PDF_MAX_TREE_DEPTH } from '../limits';
-import { subsetFonts } from './reduce-fonts';
-import { dropPrivateData, dropThumbnails, dropUnusedDestinations } from './reduce-discards';
+import { subsetFonts, unembedStandardFonts } from './reduce-fonts';
+import {
+  dropBookmarks,
+  dropEmbeddedFiles,
+  dropPrivateData,
+  dropScripts,
+  dropTags,
+  dropThumbnails,
+  dropUnusedDestinations,
+} from './reduce-discards';
 import { pictureKey, type PictureRewrite } from './reduce-pictures';
 import { openWriter } from './writer';
 
@@ -180,12 +189,14 @@ export function rewritePictures(pdf: PDF, rewrites: ReadonlyMap<string, PictureR
     const mask = stream.get('SMask');
     const soft = mask instanceof PdfRef ? pdf.getObject(mask) : mask;
     if (soft instanceof PdfDict && soft.has('Matte')) continue;
+    // A stencil mask paints with the colour set where it draws: it has no colours of its own to rewrite.
+    if (stream.getBool('ImageMask')?.value === true) continue;
     for (const key of GIVEN_UP) stream.delete(key);
     // A colour-key mask names colours of the picture's own colour space, which it no longer has.
     if (stream.get('Mask') instanceof PdfArray) stream.delete('Mask');
     stream.set('Width', PdfNumber.of(rewrite.width));
     stream.set('Height', PdfNumber.of(rewrite.height));
-    stream.set('BitsPerComponent', PdfNumber.of(8));
+    stream.set('BitsPerComponent', PdfNumber.of(rewrite.bits));
     stream.set('ColorSpace', PdfName.of(rewrite.grey ? 'DeviceGray' : 'DeviceRGB'));
     // Setting the bytes takes the filter away, as for bytes not yet packed: these are, so it is named after.
     stream.setData(rewrite.data);
@@ -196,25 +207,33 @@ export function rewritePictures(pdf: PDF, rewrites: ReadonlyMap<string, PictureR
 }
 
 /**
- * `bytes` rewritten as `preset` asks, as a new file; null where the writer cannot read or write it. Always a full
- * rewrite, even where nothing was joined: that is what leaves out what nothing reaches.
+ * `bytes` rewritten as `settings` ask, its pictures as `rewrites` hold them, as a new file; null where the writer
+ * cannot read or write it. Always a full rewrite, even where nothing changed: that is what leaves out what nothing
+ * reaches.
  */
 export async function reduceSize(
   bytes: Uint8Array,
-  preset: ReducePreset,
+  settings: ReduceSettings,
   password: string | null,
   rewrites: ReadonlyMap<string, PictureRewrite> = new Map(),
 ): Promise<Reduced | null> {
   const pdf = await openWriter(bytes, password);
   if (!pdf) return null;
   try {
+    const { discard } = settings;
     const duplicates = joinDuplicates(pdf);
-    const pictures = preset === 'light' ? 0 : rewritePictures(pdf, rewrites);
-    const smallest = preset === 'smallest';
-    const thumbnails = smallest ? dropThumbnails(pdf) : 0;
-    const privateData = smallest ? dropPrivateData(pdf) : 0;
-    const destinations = smallest ? dropUnusedDestinations(pdf) : 0;
-    const fonts = smallest ? subsetFonts(pdf) : 0;
+    const pictures = rewritePictures(pdf, rewrites);
+    const thumbnails = discard.thumbnails ? dropThumbnails(pdf) : 0;
+    const privateData = discard.privateData ? dropPrivateData(pdf) : 0;
+    const destinations = discard.destinations ? dropUnusedDestinations(pdf) : 0;
+    const removed = [
+      discard.bookmarks && dropBookmarks(pdf) ? ('bookmarks' as const) : null,
+      discard.embeddedFiles && dropEmbeddedFiles(pdf) ? ('embeddedFiles' as const) : null,
+      discard.scripts && dropScripts(pdf) ? ('scripts' as const) : null,
+      discard.tags && dropTags(pdf) ? ('tags' as const) : null,
+    ].filter((each) => each !== null);
+    const fonts = settings.subsetFonts ? subsetFonts(pdf) : 0;
+    const unembedded = settings.unembedStandardFonts ? unembedStandardFonts(pdf) : 0;
     // The writer hands back the bytes it read where nothing changed: the catalogue set again makes it write anew.
     pdf.getCatalog().set('Type', PdfName.of('Catalog'));
     const saved = await pdf.save({
@@ -231,6 +250,8 @@ export async function reduceSize(
       private: privateData,
       destinations,
       fonts,
+      unembedded,
+      removed,
     };
   } catch {
     return null;

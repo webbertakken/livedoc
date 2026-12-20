@@ -635,3 +635,11 @@ export const PDF_REDUCE_JPEG_HIGH = 85;
 export const PDF_REDUCE_SMALLEST_DPI = 96;
 /** (default) JPEG quality, of 100, for medium quality. 40 to 75. */
 export const PDF_REDUCE_JPEG_MEDIUM = 60;
+/** (default) JPEG quality, of 100, for low quality. 20 to 50. */
+export const PDF_REDUCE_JPEG_LOW = 40;
+/** (default) Advanced's black and white resolution until changed: Acrobat's own. 150 to 600. */
+export const PDF_REDUCE_MONO_DPI = 300;
+/** (default) The least resolution Advanced takes: a page's own. */
+export const PDF_REDUCE_MIN_DPI = 72;
+/** (default) The most resolution Advanced takes. */
+export const PDF_REDUCE_MAX_DPI = 600;

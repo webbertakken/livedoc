@@ -2,6 +2,7 @@
 // duplicate compared after it; what nothing reaches left out; uncompressed streams compressed; a protected file kept
 // protected; the bytes handed in never touched; a file that cannot be read none.
 import { PdfDict, PdfRef, PdfStream, type PDF } from '@libpdf/core';
+import { REDUCE_PRESET_SETTINGS } from '../reduce-settings';
 import { describe, expect, it } from 'vitest';
 import { duplicatesPdf, protectedPdf, textPdf } from '../testing/fixtures';
 import { joinDuplicates, reduceSize } from './reduce-size';
@@ -31,7 +32,7 @@ describe('reducing a file, Light', () => {
 
   it('writes the file smaller: the duplicates and what nothing reaches left out, its drawing compressed', async () => {
     const before = duplicatesPdf();
-    const reduced = (await reduceSize(before, 'light', null))!;
+    const reduced = (await reduceSize(before, REDUCE_PRESET_SETTINGS.light, null))!;
     expect(reduced.duplicates).toBe(3);
     expect(reduced.bytes.length).toBeLessThan(before.length / 2);
     const text = new TextDecoder('latin1').decode(reduced.bytes);
@@ -48,27 +49,27 @@ describe('reducing a file, Light', () => {
   it('never touches the bytes handed in', async () => {
     const before = duplicatesPdf();
     const copy = before.slice();
-    await reduceSize(before, 'light', null);
+    await reduceSize(before, REDUCE_PRESET_SETTINGS.light, null);
     expect(before).toEqual(copy);
   });
 
   it('makes a file it wrote no smaller a second time', async () => {
-    const once = (await reduceSize(duplicatesPdf(), 'light', null))!;
-    const twice = (await reduceSize(once.bytes, 'light', null))!;
+    const once = (await reduceSize(duplicatesPdf(), REDUCE_PRESET_SETTINGS.light, null))!;
+    const twice = (await reduceSize(once.bytes, REDUCE_PRESET_SETTINGS.light, null))!;
     expect(twice.duplicates).toBe(0);
     expect(twice.bytes.length).toBeGreaterThanOrEqual(once.bytes.length);
   });
 
   it('rewrites a file with nothing to join, as a cross-reference stream from version 1.5', async () => {
     const before = await textPdf(2);
-    const reduced = (await reduceSize(before, 'light', null))!;
+    const reduced = (await reduceSize(before, REDUCE_PRESET_SETTINGS.light, null))!;
     expect(reduced.duplicates).toBe(0);
     expect(reduced.bytes).not.toEqual(before);
     expect(new TextDecoder('latin1').decode(reduced.bytes)).toContain('/XRef');
   });
 
   it('writes a cross-reference table below version 1.5', async () => {
-    const reduced = (await reduceSize(duplicatesPdf('1.4'), 'light', null))!;
+    const reduced = (await reduceSize(duplicatesPdf('1.4'), REDUCE_PRESET_SETTINGS.light, null))!;
     const text = new TextDecoder('latin1').decode(reduced.bytes);
     expect(text).toContain('\nxref\n');
     expect(text).not.toContain('/Type /XRef');
@@ -76,12 +77,14 @@ describe('reducing a file, Light', () => {
 
   it('keeps a protected file protected', async () => {
     const before = await protectedPdf({ userPassword: 'open', ownerPassword: 'owner' });
-    const reduced = (await reduceSize(before, 'light', 'open'))!;
+    const reduced = (await reduceSize(before, REDUCE_PRESET_SETTINGS.light, 'open'))!;
     expect(await openWriter(reduced.bytes, null)).toBeNull();
     expect((await openWriter(reduced.bytes, 'open'))?.getPages()).toHaveLength(2);
   });
 
   it('answers none for a file it cannot read', async () => {
-    expect(await reduceSize(new TextEncoder().encode('not a pdf'), 'light', null)).toBeNull();
+    expect(
+      await reduceSize(new TextEncoder().encode('not a pdf'), REDUCE_PRESET_SETTINGS.light, null),
+    ).toBeNull();
   });
 });

@@ -2185,7 +2185,10 @@ export const PDF_REDUCED = chart(
   'Changed',
   'PDFs Reduced',
   'PDF documents rewritten smaller with Tools > Reduce file size and kept, replacing their stored file, by preset.',
-  { types: ['Reduced.Light', 'Reduced.Balanced', 'Reduced.Smallest'], rising: 'neutral' },
+  {
+    types: ['Reduced.Light', 'Reduced.Balanced', 'Reduced.Smallest', 'Reduced.Advanced'],
+    rising: 'neutral',
+  },
 );
 
 // document-tools.md "Changing bookmarks": a PDF's bookmarks added, renamed, retargeted or deleted in Editing.

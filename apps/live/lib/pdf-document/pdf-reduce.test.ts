@@ -7,6 +7,7 @@ import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import {
   PdfLiveChanges,
   PdfThreads,
+  REDUCE_PRESET_SETTINGS,
   type BakeResult,
   type PdfStoredAsking,
   type Reduced,
@@ -16,6 +17,7 @@ import { debugLog } from '@/lib/debug-log';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
+const LIGHT = REDUCE_PRESET_SETTINGS.light;
 const STORED = 'a'.repeat(64) as BlobKey;
 const BAKED = Uint8Array.from([37, 80, 68, 70, 1]);
 const SMALL = Uint8Array.from([37, 80, 68]);
@@ -44,6 +46,8 @@ function reducing(over: Partial<PdfReduceDeps> = {}, reduced: Reduced | null = n
           private: 0,
           destinations: 0,
           fonts: 0,
+          unembedded: 0,
+          removed: [],
         },
     ),
   };
@@ -72,7 +76,7 @@ function reducing(over: Partial<PdfReduceDeps> = {}, reduced: Reduced | null = n
 }
 
 const smaller = async (deps: PdfReduceDeps) => {
-  const attempt = await reduceStoredFile(deps, 'light');
+  const attempt = await reduceStoredFile(deps, LIGHT);
   if (attempt.outcome !== 'smaller') throw new Error(attempt.outcome);
   return attempt;
 };
@@ -81,7 +85,7 @@ describe('reduceStoredFile', () => {
   it('rewrites the bake by the preset, the stored file’s size before and the rewrite’s after, storing nothing', async () => {
     const { deps, engine } = reducing();
     const attempt = await smaller(deps);
-    expect(engine.reduceSize).toHaveBeenCalledWith(BAKED, 'light');
+    expect(engine.reduceSize).toHaveBeenCalledWith(BAKED, LIGHT);
     expect(attempt).toMatchObject({ preset: 'light', before: 4, after: 3, bytes: SMALL });
     expect(attempt.at).toBe(await PdfLiveChanges.fingerprint(deps.doc));
     expect(deps.store).not.toHaveBeenCalled();
@@ -90,7 +94,7 @@ describe('reduceStoredFile', () => {
 
   it('says a rewrite of at least the stored file’s bytes is no smaller', async () => {
     const { deps } = reducing({ storedBytes: 3 });
-    expect(await reduceStoredFile(deps, 'light')).toEqual({
+    expect(await reduceStoredFile(deps, LIGHT)).toEqual({
       outcome: 'not-smaller',
       before: 3,
       after: 3,
@@ -101,19 +105,19 @@ describe('reduceStoredFile', () => {
     let saved = false;
     const waiting = reducing({ isSaved: () => saved });
     setTimeout(() => (saved = true), 15);
-    expect((await reduceStoredFile(waiting.deps, 'light')).outcome).toBe('smaller');
+    expect((await reduceStoredFile(waiting.deps, LIGHT)).outcome).toBe('smaller');
     const never = reducing({ isSaved: () => false });
-    expect(await reduceStoredFile(never.deps, 'light')).toEqual({ outcome: 'failed' });
+    expect(await reduceStoredFile(never.deps, LIGHT)).toEqual({ outcome: 'failed' });
     expect(never.engine.bake).not.toHaveBeenCalled();
   });
 
   it('fails where the bake or the rewrite cannot be made', async () => {
     const unbaked = reducing();
     unbaked.engine.bake.mockResolvedValueOnce({ ok: false, refusal: 'reopen' });
-    expect(await reduceStoredFile(unbaked.deps, 'light')).toEqual({ outcome: 'failed' });
+    expect(await reduceStoredFile(unbaked.deps, LIGHT)).toEqual({ outcome: 'failed' });
     const unwritten = reducing();
     unwritten.engine.reduceSize.mockResolvedValueOnce(null);
-    expect(await reduceStoredFile(unwritten.deps, 'light')).toEqual({ outcome: 'failed' });
+    expect(await reduceStoredFile(unwritten.deps, LIGHT)).toEqual({ outcome: 'failed' });
     expect(debugLog).toHaveBeenCalledWith('[pdf] reduce-failed', 'engine');
   });
 });

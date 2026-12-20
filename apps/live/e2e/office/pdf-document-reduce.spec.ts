@@ -1,4 +1,4 @@
-import { balancedPdf, duplicatesPdf, pageTextsOf } from '@livedoc/pdf-documents/testing';
+import { balancedPdf, duplicatesPdf, pageTextsOf, taggedPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -114,5 +114,35 @@ test('Tools > Reduce file size, Balanced, makes the pictures smaller', async ({
   expect(reduced).toContain('/DCTDecode');
   await pageOneDrawn(page);
   await page.screenshot({ path: test.info().outputPath('pdf-reduced-balanced-page.png') });
+  expectNoPageErrors(pageErrors);
+});
+
+// document-tools.md "Advanced": the choices open under it; Tags ticked warns, and the rewrite holds no structure tree.
+test('Tools > Reduce file size, Advanced, removes what is ticked', async ({ page, pageErrors }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Annual report.pdf', taggedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Tools', 'Reduce file size'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Reduce file size' });
+  await dialog.getByRole('radio', { name: /^Advanced/ }).check();
+  await expect(dialog.getByRole('group', { name: 'Colour pictures' })).toBeVisible();
+  await dialog.getByRole('checkbox', { name: /^Tags/ }).check();
+  await expect(dialog.getByRole('alert')).toContainText('Screen readers lose the reading order');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-reduce-advanced.png') });
+  await dialog.getByRole('button', { name: 'Reduce' }).click();
+  await expect(dialog.getByRole('status')).toHaveText(SIZE_TEXT, { timeout: 30_000 });
+  await dialog.getByRole('button', { name: 'Keep' }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+  const untagged = async () =>
+    !new TextDecoder('latin1').decode(await downloadedPdf(page)).includes('/StructTreeRoot');
+  await expect.poll(untagged, { timeout: 30_000 }).toBe(true);
   expectNoPageErrors(pageErrors);
 });

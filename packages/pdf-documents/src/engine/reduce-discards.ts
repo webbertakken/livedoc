@@ -174,3 +174,89 @@ function compareBytes(a: Uint8Array, b: Uint8Array): number {
     if (a[at] !== b[at]) return a[at]! - b[at]!;
   return a.length - b.length;
 }
+
+/** Takes the outline away; whether there was one. */
+export function dropBookmarks(pdf: PDF): boolean {
+  return pdf.getCatalog().delete('Outlines');
+}
+
+/** Takes the embedded files' tree away; whether there was one. Pinned files stay with their marks. */
+export function dropEmbeddedFiles(pdf: PDF): boolean {
+  const catalog = pdf.getCatalog();
+  const names = dictOf(pdf, catalog.get('Names'));
+  const had = names?.delete('EmbeddedFiles') ?? false;
+  if (names && names.size === 0) catalog.delete('Names');
+  return had;
+}
+
+/** Every field and its kids, each once. */
+function fieldsOf(pdf: PDF): PdfDict[] {
+  const fields: PdfDict[] = [];
+  const seen = new Set<PdfDict>();
+  const walk = (list: PdfObject | undefined, depth: number) => {
+    const read = resolved(pdf, list);
+    if (!(read instanceof PdfArray) || depth >= PDF_MAX_TREE_DEPTH) return;
+    for (const each of read.toArray()) {
+      const field = dictOf(pdf, each);
+      if (!field || seen.has(field)) continue;
+      seen.add(field);
+      fields.push(field);
+      walk(field.get('Kids'), depth + 1);
+    }
+  };
+  walk(dictOf(pdf, pdf.getCatalog().get('AcroForm'))?.get('Fields'), 0);
+  return fields;
+}
+
+/**
+ * Takes the form's scripts away: every field's and widget's `/AA`, the calculation order and the document's
+ * `/JavaScript` names; whether there were any.
+ */
+export function dropScripts(pdf: PDF): boolean {
+  let had = false;
+  const widgets = pdf
+    .getPages()
+    .flatMap((page) => {
+      const marks = resolved(pdf, page.dict.get('Annots'));
+      return marks instanceof PdfArray ? marks.toArray() : [];
+    })
+    .flatMap((mark) => {
+      const dict = dictOf(pdf, mark);
+      return dict?.getName('Subtype')?.value === 'Widget' ? [dict] : [];
+    });
+  for (const owner of [...fieldsOf(pdf), ...widgets]) had = owner.delete('AA') || had;
+  had = dictOf(pdf, pdf.getCatalog().get('AcroForm'))?.delete('CO') || had;
+  const names = dictOf(pdf, pdf.getCatalog().get('Names'));
+  had = names?.delete('JavaScript') || had;
+  if (names && names.size === 0) pdf.getCatalog().delete('Names');
+  return had;
+}
+
+/**
+ * Takes the tags away: the structure tree, `/MarkInfo`, and every `/StructParents` and `/StructParent` the catalogue
+ * reaches; whether there was a structure tree.
+ */
+export function dropTags(pdf: PDF): boolean {
+  const catalog = pdf.getCatalog();
+  const had = catalog.delete('StructTreeRoot');
+  catalog.delete('MarkInfo');
+  const seen = new Set<string>();
+  const stack: { value: PdfObject; depth: number }[] = [{ value: catalog, depth: 0 }];
+  while (stack.length > 0) {
+    const { value, depth } = stack.pop()!;
+    if (depth >= PDF_MAX_TREE_DEPTH) continue;
+    if (value instanceof PdfRef) {
+      const key = `${value.objectNumber} ${value.generation}`;
+      const body = seen.has(key) ? null : pdf.getObject(value);
+      seen.add(key);
+      if (body) stack.push({ value: body, depth: 0 });
+    } else if (value instanceof PdfArray)
+      for (const each of value.toArray()) stack.push({ value: each, depth: depth + 1 });
+    else if (value instanceof PdfDict) {
+      value.delete('StructParents');
+      value.delete('StructParent');
+      for (const [, each] of value) stack.push({ value: each, depth: depth + 1 });
+    }
+  }
+  return had;
+}

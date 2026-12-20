@@ -257,3 +257,43 @@ export function subsetFonts(pdf: PDF): number {
   }
   return cut;
 }
+
+/** The standard 14 fonts every reader has (ISO 32000-1, 9.6.2.2). */
+const STANDARD_14 = new Set([
+  'Times-Roman',
+  'Times-Bold',
+  'Times-Italic',
+  'Times-BoldItalic',
+  'Helvetica',
+  'Helvetica-Bold',
+  'Helvetica-Oblique',
+  'Helvetica-BoldOblique',
+  'Courier',
+  'Courier-Bold',
+  'Courier-Oblique',
+  'Courier-BoldOblique',
+  'Symbol',
+  'ZapfDingbats',
+]);
+const FACE_KEYS = ['FontFile', 'FontFile2', 'FontFile3'];
+
+/**
+ * Stops embedding each simple font named as one of the standard 14, its subset tag aside: its name loses the tag, its
+ * widths and encoding stay, its face goes; how many it stopped embedding.
+ */
+export function unembedStandardFonts(pdf: PDF): number {
+  let done = 0;
+  for (const font of new Set([...fontListsOf(pdf).values()].flat())) {
+    const kind = font.getName('Subtype')?.value;
+    if (kind !== 'Type1' && kind !== 'TrueType' && kind !== 'MMType1') continue;
+    const name = (font.getName('BaseFont')?.value ?? '').replace(/^[A-Z]{6}\+/, '');
+    const descriptor = dictOf(pdf, font.get('FontDescriptor'));
+    if (!STANDARD_14.has(name) || !descriptor || !FACE_KEYS.some((key) => descriptor.has(key)))
+      continue;
+    for (const key of FACE_KEYS) descriptor.delete(key);
+    font.set('BaseFont', PdfName.of(name));
+    descriptor.set('FontName', PdfName.of(name));
+    done += 1;
+  }
+  return done;
+}

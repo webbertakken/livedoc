@@ -5,7 +5,7 @@
 // makes the rewrite (pdf-reduce.ts) and shows it: smaller, with Keep and Cancel, or no smaller, to close. Keep asks for
 // it to be the stored file, which every surface then opens as any other; a failure or refusal is said and closes.
 import { useCallback, useMemo, useState } from 'react';
-import type { ReducePreset } from '@livedoc/pdf-documents';
+import type { ReducePreset, ReduceSettings } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { BAKE_FAILED_COPY } from './download-pdf';
@@ -24,6 +24,7 @@ const REDUCED: Readonly<Record<ReducePreset, string>> = {
   light: 'Reduced.Light',
   balanced: 'Reduced.Balanced',
   smallest: 'Reduced.Smallest',
+  advanced: 'Reduced.Advanced',
 };
 
 /** Where the dialog is: choosing a preset, making the rewrite, showing it, or keeping it. */
@@ -37,7 +38,7 @@ export type PdfReducing = {
   readonly invalidating: string | null;
   readonly editAnyway: () => void;
   readonly keepSigned: () => void;
-  readonly reduce: (preset: ReducePreset) => void;
+  readonly reduce: (settings: ReduceSettings) => void;
   readonly keep: () => void;
   /** Cancel or close: nothing changes; not while a rewrite is made or kept. */
   readonly cancel: () => void;
@@ -67,11 +68,11 @@ export function usePdfReduce({
   }, []);
 
   const reduce = useCallback(
-    (preset: ReducePreset) => {
+    (settings: ReduceSettings) => {
       if (!deps || phase !== 'choosing') return;
       setPhase('reducing');
       onProblem(null);
-      void reduceStoredFile(deps, preset).then((attempt) => {
+      void reduceStoredFile(deps, settings).then((attempt) => {
         if (attempt.outcome === 'failed') {
           onProblem(BAKE_FAILED_COPY);
           close();

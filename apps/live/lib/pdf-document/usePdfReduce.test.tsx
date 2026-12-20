@@ -4,7 +4,11 @@
 // change nothing, never while a rewrite is made or kept. On a signed file, Editing's question first.
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PdfCertifiedChanges, PdfLiveChanges } from '@livedoc/pdf-documents';
+import {
+  PdfCertifiedChanges,
+  PdfLiveChanges,
+  REDUCE_PRESET_SETTINGS,
+} from '@livedoc/pdf-documents';
 import { track } from '@/lib/telemetry';
 import { BAKE_FAILED_COPY } from './download-pdf';
 import { REDUCE_FILE_SIZE } from './pdf-menus';
@@ -59,8 +63,8 @@ describe('usePdfReduce', () => {
     const { result, open, onProblem } = reducing();
     open();
     expect(result.current.reducing.phase).toBe('choosing');
-    await act(async () => result.current.reducing.reduce('light'));
-    expect(reduceStoredFile).toHaveBeenCalledWith(DEPS, 'light');
+    await act(async () => result.current.reducing.reduce(REDUCE_PRESET_SETTINGS.light));
+    expect(reduceStoredFile).toHaveBeenCalledWith(DEPS, REDUCE_PRESET_SETTINGS.light);
     expect(result.current.reducing).toMatchObject({
       phase: 'smaller',
       result: { before: 4_000, after: 1_000 },
@@ -78,7 +82,7 @@ describe('usePdfReduce', () => {
     vi.mocked(keepReduced).mockResolvedValue('kept');
     const { result, open } = reducing();
     open();
-    await act(async () => result.current.reducing.reduce('balanced'));
+    await act(async () => result.current.reducing.reduce(REDUCE_PRESET_SETTINGS.balanced));
     await act(async () => result.current.reducing.keep());
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Reduced.Balanced');
   });
@@ -87,7 +91,7 @@ describe('usePdfReduce', () => {
     vi.mocked(reduceStoredFile).mockResolvedValue(SMALLER);
     const { result, open } = reducing();
     open();
-    await act(async () => result.current.reducing.reduce('light'));
+    await act(async () => result.current.reducing.reduce(REDUCE_PRESET_SETTINGS.light));
     act(() => result.current.reducing.cancel());
     expect(result.current.reducing.phase).toBeNull();
     expect(keepReduced).not.toHaveBeenCalled();
@@ -102,7 +106,7 @@ describe('usePdfReduce', () => {
     });
     const { result, open } = reducing();
     open();
-    await act(async () => result.current.reducing.reduce('light'));
+    await act(async () => result.current.reducing.reduce(REDUCE_PRESET_SETTINGS.light));
     expect(result.current.reducing.phase).toBe('not-smaller');
     await act(async () => result.current.reducing.keep());
     expect(keepReduced).not.toHaveBeenCalled();
@@ -112,7 +116,7 @@ describe('usePdfReduce', () => {
     vi.mocked(reduceStoredFile).mockResolvedValue({ outcome: 'failed' });
     const { result, open, onProblem } = reducing();
     open();
-    await act(async () => result.current.reducing.reduce('light'));
+    await act(async () => result.current.reducing.reduce(REDUCE_PRESET_SETTINGS.light));
     expect(onProblem).toHaveBeenLastCalledWith(BAKE_FAILED_COPY);
     expect(result.current.reducing.phase).toBeNull();
   });
@@ -125,7 +129,7 @@ describe('usePdfReduce', () => {
     vi.mocked(keepReduced).mockResolvedValue(outcome);
     const { result, open, onProblem } = reducing();
     open();
-    await act(async () => result.current.reducing.reduce('light'));
+    await act(async () => result.current.reducing.reduce(REDUCE_PRESET_SETTINGS.light));
     await act(async () => result.current.reducing.keep());
     expect(onProblem).toHaveBeenLastCalledWith(copy);
     expect(track).not.toHaveBeenCalled();
@@ -137,9 +141,9 @@ describe('usePdfReduce', () => {
     vi.mocked(reduceStoredFile).mockReturnValue(new Promise((resolve) => (finish = resolve)));
     const { result, open } = reducing();
     open();
-    act(() => result.current.reducing.reduce('light'));
+    act(() => result.current.reducing.reduce(REDUCE_PRESET_SETTINGS.light));
     expect(result.current.reducing.phase).toBe('reducing');
-    act(() => result.current.reducing.reduce('light'));
+    act(() => result.current.reducing.reduce(REDUCE_PRESET_SETTINGS.light));
     act(() => result.current.reducing.cancel());
     expect(result.current.reducing.phase).toBe('reducing');
     expect(reduceStoredFile).toHaveBeenCalledTimes(1);

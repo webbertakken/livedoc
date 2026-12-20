@@ -2,9 +2,9 @@
 // docs/specs/035-pdf-documents/document-tools.md "Reducing's dialog": what takes the bytes, then the presets with what each
 // does and costs, the first chosen; Reduce hands the preset over and waits; the result with Keep, or no smaller and
 // nothing to keep; Editing's question first on a signed file.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FileSize } from '@livedoc/pdf-documents';
+import { FileSize, REDUCE_PRESET_SETTINGS } from '@livedoc/pdf-documents';
 import { NOT_SMALLER } from '@/lib/pdf-document/pdf-reduce';
 import type { PdfReducing, ReducePhase } from '@/lib/pdf-document/usePdfReduce';
 import { PdfReduceDialog } from './PdfReduceDialog';
@@ -37,7 +37,7 @@ describe('PdfReduceDialog', () => {
     expect((light as HTMLInputElement).checked).toBe(true);
     expect(light.closest('label')!.textContent).toContain('Nothing you can see changes.');
     fireEvent.click(screen.getByRole('button', { name: 'Reduce' }));
-    expect(reducing.reduce).toHaveBeenCalledWith('light');
+    expect(reducing.reduce).toHaveBeenCalledWith(REDUCE_PRESET_SETTINGS.light);
   });
 
   it('lists Balanced with what it costs, and hands it over once chosen', async () => {
@@ -46,13 +46,54 @@ describe('PdfReduceDialog', () => {
     expect(balanced.closest('label')!.textContent).toContain('Pictures may look softer close up.');
     fireEvent.click(balanced);
     fireEvent.click(screen.getByRole('button', { name: 'Reduce' }));
-    expect(reducing.reduce).toHaveBeenCalledWith('balanced');
+    expect(reducing.reduce).toHaveBeenCalledWith(REDUCE_PRESET_SETTINGS.balanced);
   });
 
   it('lists Smallest with what it costs', () => {
     shown('choosing');
     const smallest = screen.getByRole('radio', { name: /^Smallest/ });
     expect(smallest.closest('label')!.textContent).toContain('may stop working.');
+  });
+
+  // document-tools.md "Advanced": its choices open under it, set as Balanced's; Reduce hands them over.
+  it('opens Advanced’s choices and hands them over', () => {
+    const reducing = shown('choosing');
+    expect(screen.queryByText('Colour pictures')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: /^Advanced/ }));
+    const colour = screen.getByRole('group', { name: 'Colour pictures' });
+    fireEvent.change(within(colour).getByRole('spinbutton'), { target: { value: '200' } });
+    fireEvent.change(within(colour).getByRole('combobox', { name: 'Quality' }), {
+      target: { value: 'low' },
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Bookmarks/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reduce' }));
+    expect(reducing.reduce).toHaveBeenCalledWith({
+      ...REDUCE_PRESET_SETTINGS.advanced,
+      colour: { dpi: 200, quality: 'low' },
+      discard: { ...REDUCE_PRESET_SETTINGS.advanced.discard, bookmarks: true },
+    });
+  });
+
+  it('says a resolution out of bounds and stops Reduce', () => {
+    const reducing = shown('choosing');
+    fireEvent.click(screen.getByRole('radio', { name: /^Advanced/ }));
+    const grey = screen.getByRole('group', { name: 'Grey pictures' });
+    fireEvent.change(within(grey).getByRole('spinbutton'), { target: { value: '10' } });
+    expect(within(grey).getByText('Between 72 and 600 dpi.')).toBeTruthy();
+    const reduce = screen.getByRole<HTMLButtonElement>('button', { name: 'Reduce' });
+    expect(reduce.disabled).toBe(true);
+    fireEvent.click(reduce);
+    expect(reducing.reduce).not.toHaveBeenCalled();
+  });
+
+  it('warns once Tags is ticked', () => {
+    shown('choosing');
+    fireEvent.click(screen.getByRole('radio', { name: /^Advanced/ }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Tags/ }));
+    expect(screen.getByRole('alert').textContent).toContain(
+      'Screen readers lose the reading order',
+    );
   });
 
   it('says Reducing… and waits while the rewrite is made', () => {
