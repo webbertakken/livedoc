@@ -11,6 +11,7 @@ import {
   Mark,
   type FileSignature,
   type PageInfo,
+  type PageName,
   type PdfStoredRoom,
 } from '@livedoc/pdf-documents';
 import type { OfficeChrome } from '@/components/office/office-chrome';
@@ -58,6 +59,7 @@ import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { usePdfFieldBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import { usePdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrder';
+import { usePdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
 import { usePdfPagesOut } from '@/lib/pdf-document/usePdfPagesOut';
@@ -857,10 +859,29 @@ export function PdfDocumentSurface({
     fields: fields.listing.read.fields,
     write: fieldBuilding.write,
   });
+  // building-fields.md "Detecting fields": More ▸ Detect fields, its proposals shown on their pages.
+  const detection = usePdfFieldDetection({
+    engine: ready?.engine ?? null,
+    building: fieldBuilding.building !== null,
+    pages: ready?.pages ?? NO_PAGES,
+    copy: fieldBuilding.copy,
+  });
   const fieldsListing = useMemo(
-    () => ({ ...fields.listing, reorder: fieldBuilding.reorder, calculation }),
-    [fields.listing, fieldBuilding.reorder, calculation],
+    () => ({
+      ...fields.listing,
+      reorder: fieldBuilding.reorder,
+      calculation,
+      detection,
+      onGoToPage: goToPage,
+    }),
+    [fields.listing, fieldBuilding.reorder, calculation, detection, goToPage],
   );
+  const pageBuilding = useMemo(() => {
+    const building = fieldBuilding.building;
+    if (!building || !detection?.open) return building;
+    const at = new Map((ready?.pages ?? NO_PAGES).map(({ name }, index) => [name, index]));
+    return { ...building, proposed: (page: PageName) => detection.onPage(at.get(page) ?? -1) };
+  }, [fieldBuilding.building, detection, ready?.pages]);
   // building-fields.md "Arranging fields": Copy and paste of the fields built selected, in Editing.
   const fieldClipboard = usePdfFieldClipboard({
     live: ready,
@@ -1166,7 +1187,7 @@ export function PdfDocumentSurface({
                     everyDrawn={everyDrawn}
                     linkEdits={objects.linkEdits}
                     linking={objects.linking}
-                    building={fieldBuilding.building}
+                    building={pageBuilding}
                     cropping={pageOrganising.crops.cropping}
                   />
                   {pageOrganising.organise.open ? (

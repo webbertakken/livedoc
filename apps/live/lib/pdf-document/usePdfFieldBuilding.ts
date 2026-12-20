@@ -26,6 +26,7 @@ import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { pastedFields } from './pdf-field-copies';
+import type { PdfFieldProposal } from './pdf-field-detection';
 import { fileOwnFields } from './pdf-field-naming';
 import { FieldPicks } from './pdf-field-picks';
 import { FIELD_CONTROL } from './pdf-field-tools';
@@ -74,6 +75,8 @@ export type PdfPageBuilding = {
   readonly onOpen: (id: BuiltFieldId) => void;
   /** Whether each field's number in its page's tab order shows on its box (building-fields.md: Show tab order). */
   readonly numbered: boolean;
+  /** While Detect fields' list shows, the fields proposed on a page (building-fields.md "Detecting fields"). */
+  readonly proposed?: (page: PageName) => readonly PdfFieldProposal[];
 };
 
 /** What the clipboard reaches of field building (usePdfFieldClipboard.ts). */
@@ -148,6 +151,8 @@ export function usePdfFieldBuilding({
   reorder: PdfFieldsReorder | null;
   // A change written as one step on a page: the calculation order moved (usePdfCalculationOrder.ts).
   write: (page: PageName, at: number, changes: readonly PdfChange[]) => boolean;
+  // Fields made as one step from a page: Detect fields' (usePdfFieldDetection.ts).
+  copy: (fields: readonly BuiltField[], from?: PageName) => readonly BuiltFieldId[] | null;
   actions: OfficeActions;
   choices: OfficeChoices;
   onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
@@ -459,6 +464,7 @@ export function usePdfFieldBuilding({
     clip,
     reorder: tabOrder.reorder,
     write,
+    copy: writes.copy,
     actions,
     choices: control.choices,
     onKey,

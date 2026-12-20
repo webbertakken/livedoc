@@ -8,6 +8,10 @@ import { FieldBehaviour, type FieldValue, type PageField } from '@livedoc/pdf-do
 import type { PdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrder';
 import { CALCULATION_ORDER_COPY } from './PdfCalculationOrderList';
 import { FIELDS_COPY, PdfFieldsPanel } from './PdfFieldsPanel';
+import { FIELDS_MORE_LABEL } from './PdfFieldsMore';
+import { DETECT_LIST_COPY } from './PdfFieldDetectionList';
+import type { PdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
+import type { PdfFieldProposal } from '@/lib/pdf-document/pdf-field-detection';
 
 const field = (name: string, rest: Partial<PageField> = {}): PageField => ({
   name,
@@ -164,7 +168,7 @@ describe('the Fields panel’s calculation order', () => {
   it('opens from More ▸ Calculation order while fields are built', () => {
     const calculation = order();
     const view = draw(calculation);
-    fireEvent.click(view.getByRole('button', { name: FIELDS_COPY.more }));
+    fireEvent.click(view.getByRole('button', { name: FIELDS_MORE_LABEL }));
     fireEvent.click(view.getByRole('menuitem', { name: /Calculation order/ }));
     expect(calculation.setOpen).toHaveBeenCalledWith(true);
   });
@@ -173,7 +177,7 @@ describe('the Fields panel’s calculation order', () => {
     const view = render(
       <PdfFieldsPanel read={{ fields: PAGES, failed: false }} filled={new Map()} onGo={vi.fn()} />,
     );
-    expect(view.queryByRole('button', { name: FIELDS_COPY.more })).toBeNull();
+    expect(view.queryByRole('button', { name: FIELDS_MORE_LABEL })).toBeNull();
   });
 
   it('lists the order, flags a field read later, moves rows and goes to a field', () => {
@@ -208,5 +212,116 @@ describe('the Fields panel’s calculation order', () => {
     reading.unmount();
     const none = draw(order({ open: true, rows: [] }));
     expect(none.getByText(CALCULATION_ORDER_COPY.none)).toBeTruthy();
+  });
+});
+
+// building-fields.md "Detecting fields": More ▸ Detect fields, on a form with fields or none; the proposals listed with
+// their tick, name, type and Dismiss; a name that cannot be made said; Add fields (n) and Cancel.
+describe('the Fields panel’s Detect fields', () => {
+  const proposal = (key: string, name: string, over: Partial<PdfFieldProposal> = {}) => ({
+    key,
+    page: 0,
+    type: 'text' as const,
+    rect: [72, 500, 272, 518] as const,
+    name,
+    comb: null,
+    ticked: true,
+    ...over,
+  });
+  const detecting = (over: Partial<PdfFieldDetection> = {}): PdfFieldDetection => ({
+    open: false,
+    reading: false,
+    start: vi.fn(),
+    cancel: vi.fn(),
+    proposals: [],
+    problems: new Map(),
+    notes: [],
+    cut: false,
+    change: vi.fn(),
+    dismiss: vi.fn(),
+    adding: 0,
+    add: vi.fn(),
+    onPage: () => [],
+    ...over,
+  });
+
+  it('starts from More on a form with no fields', () => {
+    const detection = detecting();
+    const view = render(
+      <PdfFieldsPanel
+        read={{ fields: [[]], failed: false }}
+        filled={new Map()}
+        onGo={vi.fn()}
+        detection={detection}
+      />,
+    );
+    expect(view.getByText(FIELDS_COPY.none)).toBeTruthy();
+    fireEvent.click(view.getByRole('button', { name: FIELDS_MORE_LABEL }));
+    fireEvent.click(view.getByRole('menuitem', { name: /Detect fields/ }));
+    expect(detection.start).toHaveBeenCalled();
+  });
+
+  it('lists the proposals, each changed, dismissed or gone to, and adds or cancels', () => {
+    const onGoToPage = vi.fn();
+    const detection = detecting({
+      open: true,
+      proposals: [proposal('d0', 'Name'), proposal('d1', 'Tick box 1', { type: 'tick-box' })],
+      problems: new Map([['d0', 'Taken.']]),
+      notes: ['Page 2 is a scan, so no blanks were read on it.'],
+      adding: 0,
+    });
+    const view = render(
+      <PdfFieldsPanel
+        read={{ fields: PAGES, failed: false }}
+        filled={new Map()}
+        onGo={vi.fn()}
+        onGoToPage={onGoToPage}
+        detection={detection}
+      />,
+    );
+    expect(view.getByText('Page 2 is a scan, so no blanks were read on it.')).toBeTruthy();
+    expect(view.getByText('Taken.')).toBeTruthy();
+    fireEvent.click(view.getByRole('checkbox', { name: DETECT_LIST_COPY.tick('Name') }));
+    expect(detection.change).toHaveBeenCalledWith('d0', { ticked: false });
+    fireEvent.change(view.getAllByRole('textbox', { name: DETECT_LIST_COPY.name(1) })[0]!, {
+      target: { value: 'Surname' },
+    });
+    expect(detection.change).toHaveBeenCalledWith('d0', { name: 'Surname' });
+    fireEvent.change(view.getByRole('combobox', { name: DETECT_LIST_COPY.type('Name') }), {
+      target: { value: 'tick-box' },
+    });
+    expect(detection.change).toHaveBeenCalledWith('d0', { type: 'tick-box' });
+    fireEvent.click(view.getByRole('button', { name: DETECT_LIST_COPY.dismiss('Tick box 1') }));
+    expect(detection.dismiss).toHaveBeenCalledWith('d1');
+    fireEvent.click(view.getAllByRole('button', { name: DETECT_LIST_COPY.go(1) })[0]!);
+    expect(onGoToPage).toHaveBeenCalledWith(0);
+    expect(view.getByRole('button', { name: DETECT_LIST_COPY.add(0) })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    fireEvent.click(view.getByRole('button', { name: DETECT_LIST_COPY.cancel }));
+    expect(detection.cancel).toHaveBeenCalled();
+  });
+
+  it('says while it reads, and where nothing was found', () => {
+    const reading = render(
+      <PdfFieldsPanel
+        read={{ fields: PAGES, failed: false }}
+        filled={new Map()}
+        onGo={vi.fn()}
+        detection={detecting({ open: true, reading: true })}
+      />,
+    );
+    expect(reading.getByRole('status').textContent).toBe(DETECT_LIST_COPY.reading);
+    reading.unmount();
+    const none = render(
+      <PdfFieldsPanel
+        read={{ fields: PAGES, failed: false }}
+        filled={new Map()}
+        onGo={vi.fn()}
+        detection={detecting({ open: true })}
+      />,
+    );
+    expect(none.getByText(DETECT_LIST_COPY.none)).toBeTruthy();
   });
 });

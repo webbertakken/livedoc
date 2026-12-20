@@ -2055,6 +2055,14 @@ export const PDF_OBJECTS_PASTED = chart(
   'Copied pictures, shapes, text boxes and fields pasted onto a PDF page in Editing, or copied marks pasted.',
   { types: ['ObjectsPasted', 'MarksPasted', 'TextBoxesPasted', 'FieldsPasted'], rising: 'good' },
 );
+// building-fields.md "Detecting fields": Detect fields run while fields are built.
+export const PDF_FIELDS_DETECTED = chart(
+  'Pdf',
+  'Used',
+  'PDF Fields Detected',
+  'Detect fields run on a PDF while fields are built, in Editing: the blanks of a flat form proposed as fields.',
+  { types: ['DetectFields'], rising: 'good' },
+);
 // building-fields.md "Tab order and calculation order": a page's tab order, or the calculation order, set while
 // fields are built.
 export const PDF_FIELDS_REORDERED = chart(
@@ -2731,6 +2739,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_OBJECTS_PASTED,
     PDF_OBJECTS_DUPLICATED,
     PDF_FIELDS_REORDERED,
+    PDF_FIELDS_DETECTED,
     PDF_LINKS_ADDED,
     PDF_LINKS_CHANGED,
     PDF_PLACES_ADDED,

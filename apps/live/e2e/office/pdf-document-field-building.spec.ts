@@ -1,4 +1,4 @@
-import { textPdf } from '@livedoc/pdf-documents/testing';
+import { flatFormPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -812,5 +812,46 @@ test('the calculation order is listed and set', async ({ page, pageErrors }) => 
 
   const written = (await downloadedPdf(page)).toString('latin1');
   expect(written).toMatch(/\/CO \[/);
+  expectNoPageErrors(pageErrors);
+});
+
+// Detect fields (building-fields.md "Detecting fields"): a flat form's blanks proposed in the Fields panel and shown on
+// the page; one unticked, one renamed; Add fields makes the rest, and the download carries them.
+test('fields are detected on a flat form and added', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Flat.pdf', flatFormPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Prepare fields'])).click();
+
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Fields' })
+    .click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Detect fields/ }).click();
+  const list = page.getByRole('list', { name: 'Detected fields' });
+  await expect(list.getByRole('listitem')).toHaveCount(5);
+  await expect(page.locator('[data-pdf-proposed-box="Ref"]')).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-fields-detected.png'),
+    animations: 'disabled',
+  });
+  await page.getByRole('checkbox', { name: 'Make Tick box 2' }).uncheck();
+  await page.locator('[data-pdf-proposal] input[type="text"][value="Name"]').fill('Full name');
+  await page.getByRole('button', { name: 'Add fields (4)' }).click();
+
+  await expect(page.getByRole('button', { name: 'Text field: Full name' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tick box: Ref' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'All fields' })).toBeVisible();
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toContain('(Full name)');
+  expect(written).toContain('(Ref)');
+  expect(written).not.toContain('(Tick box 2)');
   expectNoPageErrors(pageErrors);
 });

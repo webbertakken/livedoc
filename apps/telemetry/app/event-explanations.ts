@@ -1220,6 +1220,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone copied fields built on a PDF page onto other pages with Format > Duplicate across pages, in Editing.',
   'Pdf|Reordered|TabOrder':
     'Someone set a PDF page’s tab order by rows, columns or structure while building fields, in Editing.',
+  'Pdf|Used|DetectFields':
+    'Someone ran Detect fields on a PDF while building fields, in Editing: its blanks proposed as fields.',
   'Pdf|Reordered|CalculationOrder':
     'Someone moved a field up or down a PDF form’s calculation order while building fields, in Editing.',
   'Pdf|Duplicated|Fields':
@@ -3587,6 +3589,7 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Pdf|Copied': 'Someone copied something from a PDF document (the value says what).',
   'Pdf|Duplicated': 'Someone duplicated something on a PDF page (the value says what).',
   'Pdf|Reordered': 'Someone reordered something on a PDF page (the value says what).',
+  'Pdf|Used': 'Someone used a tool on a PDF document in Editing (the value says which).',
   'Pdf|Searched': 'Someone searched a PDF document (the value says how).',
   'Pdf|Toggled':
     'Someone turned something of their own view of a PDF document on or off (the value says what).',

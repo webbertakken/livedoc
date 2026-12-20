@@ -178,6 +178,8 @@ export function PdfLeftPanel({
               onGo={fields.onGo}
               reorder={fields.reorder}
               calculation={fields.calculation}
+              detection={fields.detection}
+              onGoToPage={fields.onGoToPage}
             />
           ) : null}
         </OfficePanel>

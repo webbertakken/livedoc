@@ -3,7 +3,8 @@
 **Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
 its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others, copied and
-pasted, with smart guides; the tab order and the calculation order are set. Detecting fields follows.
+pasted, with smart guides; the tab order and the calculation order are set; Detect fields proposes a flat form's
+blanks, radio groups from circles following.
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -81,6 +82,35 @@ box, a row of small circles a radio group.
 - It reads the page's own lines and text ([Fields](fields.md#the-pages-lines-and-boxes)); a scanned page needs
   [text recognition](scans.md) first, and says so.
 - Nothing is sent anywhere: detection runs in the browser.
+- **Where** `(default)`: while building, the Fields panel's **More** ▸ **Detect fields** reads every page, at most
+  `PDF_DETECT_PAGES_MAX` of them, and turns the panel to its proposals; **Cancel** turns it back, making nothing.
+- **A blank** `(default)`, read from a page's lines and boxes and its text:
+  - a level line at least `PDF_DETECT_LINE_MIN_PT` long that is no side of a box, or a run of at least
+    `PDF_DETECT_UNDERSCORES_MIN` underscores typed, is a text field standing on it, `PDF_DETECT_TEXT_HEIGHT_PT` high;
+  - a box whose sides are each from `PDF_DETECT_TICK_MIN_PT` to `PDF_DETECT_TICK_MAX_PT`, the longer at most
+    `PDF_DETECT_SQUARE_SLACK` longer than the shorter, is a tick box filling it;
+  - at least `PDF_DETECT_COMB_MIN` such boxes alike side by side, each starting where the last ends, are one text
+    field over them, comb, its limit their count;
+  - a box from `PDF_DETECT_TEXT_MIN_HEIGHT_PT` to `PDF_DETECT_TEXT_MAX_HEIGHT_PT` high and at least
+    `PDF_DETECT_LINE_MIN_PT` wide is a text field filling it;
+  - a line words stand on along most of its length underlines them, and a box holding words frames them: neither is
+    a blank; nor is one mostly covered by a field already there, built here or the file's own, or by a blank before
+    it.
+- **The label** `(default)` is the line of words nearest the blank: words standing on a line at its left end, which
+  the field then starts after; else words on its line to its left, at most `PDF_DETECT_LABEL_GAP_PT` away; else words
+  just above it, at most `PDF_DETECT_LABEL_ABOVE_PT` above and over it. A tick box looks to its right first, as close.
+  Its name is the label's words without a closing colon or underscores, a dot made a space, at most
+  `PDF_FIELD_NAME_MAX_CHARS` characters; with no label it is named by its type as a field made with the tools is.
+  A name taken, by a field there or another proposal, takes the next number ("Name 2").
+- **The proposals** list, in page order, each with a tick, its name in a box, its type (Text field or Tick box) and
+  **Dismiss**; every proposal starts ticked. Each shows on its page as a dashed box with its name while the list
+  shows; pressing a row goes to it.
+- **Add fields (n)** makes the ticked proposals, as the tools make fields, one step of undo, and turns the panel back.
+  It is dimmed with none ticked; at most `PDF_DETECT_PROPOSALS_MAX` proposals are read, and the list says when more
+  were found.
+- A page with no text and no lines or boxes, holding a picture, is a scan: the list says "Page 3 is a scan, so no
+  blanks were read on it."; a page that cannot be read, "Page 3 couldn’t be read, so no blanks were read on it.";
+  a document past `PDF_DETECT_PAGES_MAX` pages, "Only the first 200 pages were read." Radio groups from a row of small circles follow: a page's circles are not read yet.
 
 ## Properties
 
@@ -416,13 +446,26 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 
 ## Limits
 
-| Constant                   | Value  | Why                                                        |
-| -------------------------- | ------ | ---------------------------------------------------------- |
-| `PDF_MAX_FIELDS`           | 10,000 | `(default)` Fields in one PDF ([Fields](fields.md#limits)) |
-| `PDF_FIELD_NAME_MAX_CHARS` | 255    | `(default)` A field's full name                            |
-| `PDF_FIELD_OPTIONS_MAX`    | 5,000  | `(default)` Options of one dropdown or list                |
-| `PDF_FORMULA_MAX_CHARS`    | 2,000  | `(default)` A simple formula                               |
-| `PDF_FIELD_COPIES_MAX`     | 1,000  | `(default)` Copies one Create multiple copies makes        |
+| Constant                        | Value  | Why                                                        |
+| ------------------------------- | ------ | ---------------------------------------------------------- |
+| `PDF_MAX_FIELDS`                | 10,000 | `(default)` Fields in one PDF ([Fields](fields.md#limits)) |
+| `PDF_FIELD_NAME_MAX_CHARS`      | 255    | `(default)` A field's full name                            |
+| `PDF_FIELD_OPTIONS_MAX`         | 5,000  | `(default)` Options of one dropdown or list                |
+| `PDF_FORMULA_MAX_CHARS`         | 2,000  | `(default)` A simple formula                               |
+| `PDF_FIELD_COPIES_MAX`          | 1,000  | `(default)` Copies one Create multiple copies makes        |
+| `PDF_DETECT_PAGES_MAX`          | 200    | `(default)` Pages one Detect fields reads                  |
+| `PDF_DETECT_PROPOSALS_MAX`      | 500    | `(default)` Proposals one Detect fields lists              |
+| `PDF_DETECT_LINE_MIN_PT`        | 36     | `(default)` A line or box wide enough to write on          |
+| `PDF_DETECT_UNDERSCORES_MIN`    | 4      | `(default)` Underscores typed that make a blank            |
+| `PDF_DETECT_TEXT_HEIGHT_PT`     | 18     | `(default)` A text field standing on a line                |
+| `PDF_DETECT_TICK_MIN_PT`        | 6      | `(default)` A tick box's shortest side                     |
+| `PDF_DETECT_TICK_MAX_PT`        | 20     | `(default)` A tick box's longest side                      |
+| `PDF_DETECT_SQUARE_SLACK`       | 25%    | `(default)` How far from square a tick box may be          |
+| `PDF_DETECT_COMB_MIN`           | 3      | `(default)` Boxes side by side that make a comb            |
+| `PDF_DETECT_TEXT_MIN_HEIGHT_PT` | 10     | `(default)` A text box's lowest height                     |
+| `PDF_DETECT_TEXT_MAX_HEIGHT_PT` | 40     | `(default)` A text box's highest height                    |
+| `PDF_DETECT_LABEL_GAP_PT`       | 72     | `(default)` How far beside a blank its label may stand     |
+| `PDF_DETECT_LABEL_ABOVE_PT`     | 24     | `(default)` How far above a blank its label may stand      |
 
 ## Share roles
 
@@ -447,7 +490,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `Pdf · Changed · Field.<Moved|Resized|Aligned|Distributed|Matched|Centred>`, `Pdf · Duplicated · <Fields|FieldGrid|FieldsAcrossPages>`, `Pdf · Copied · Fields`, `Pdf · Reordered · TabOrder` for an order set, `Pdf · Added · FieldsPasted`,
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
-- Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>`, `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
+- Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>` once Add fields or Cancel ends a Detect fields
+  (`[pdf] built-field-failed page=<n> reason=detect` where the fields could not be made, the list kept), `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
@@ -485,3 +529,5 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 | An on value or option is empty or Off  | "Use 1 to 255 characters, other than Off."                              |
 | An option's name is empty or twice     | "Give each option its own name of 1 to 255 characters."                 |
 | Detect fields finds nothing            | "No blanks were found on these pages. Add fields with the tools above." |
+| A page is a scan                       | "Page 3 is a scan, so no blanks were read on it."                       |
+| A page cannot be read                  | "Page 3 couldn’t be read, so no blanks were read on it."                |

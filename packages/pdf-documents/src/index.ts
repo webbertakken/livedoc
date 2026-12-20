@@ -324,6 +324,7 @@ export {
   type CalculationMove,
   type CalculationOrderAsked,
 } from './field-calculation-order';
+export { FieldDetection, type DetectedBlank } from './field-detection';
 export * from './field-scripts';
 export {
   PdfChange,
