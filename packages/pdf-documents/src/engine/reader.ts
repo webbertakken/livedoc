@@ -300,8 +300,10 @@ export class PdfReader {
   takePaginationLines(): string[] {
     const { file } = this;
     const lines: string[] = [];
-    if (file.sourcesMissing > 0) lines.push(`[pdf] watermark-sources-missing count=${file.sourcesMissing}`);
-    for (const reason of file.sheetsRefused) lines.push(`[pdf] watermark-source-refused reason=${reason}`);
+    if (file.sourcesMissing > 0)
+      lines.push(`[pdf] watermark-sources-missing count=${file.sourcesMissing}`);
+    for (const reason of file.sheetsRefused)
+      lines.push(`[pdf] watermark-source-refused reason=${reason}`);
     file.sourcesMissing = 0;
     file.sheetsRefused = [];
     for (const [index, line] of this.file.artifactsUnmatched)
