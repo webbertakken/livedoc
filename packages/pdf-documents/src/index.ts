@@ -471,3 +471,12 @@ export {
   type BookmarkMoved,
   type BookmarkPlace,
 } from './bookmark-moves';
+export {
+  BookmarkHeadings,
+  type HeadingBookmark,
+  type HeadingFound,
+  type HeadingLevel,
+  type HeadingsRead,
+  type HeadingsSource,
+  type SizedBlock,
+} from './bookmark-headings';

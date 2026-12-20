@@ -22,6 +22,7 @@ import type { Box, Mark, Quad } from './mark';
 import type { PageName } from './page-name';
 import type { PageLabelPlace } from './page-labels';
 import type { PropertiesRead } from './document-properties';
+import type { HeadingsRead } from './bookmark-headings';
 import type { BookmarkId, BookmarkLook } from './bookmarks';
 import type { InsertedPage } from './page-order';
 import type { PageContent } from './page-content';
@@ -498,6 +499,8 @@ export type PdfEngine = {
   pageMatrix(index: number, turns?: PageTurns): Promise<PageMatrix | null>;
   /** The file's bookmarks, in reading order; none where it has no outline. */
   outline(): Promise<Outline>;
+  /** The file's headings, for Bookmarks from headings (document-tools.md "Making bookmarks from headings"). */
+  headings(): Promise<HeadingsRead>;
   /** The file's named places, each name once (objects.md "Named places"); none where it has none. */
   places(): Promise<PlacesRead>;
   /** The links on a page, none of them followed. */

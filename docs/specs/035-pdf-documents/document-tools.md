@@ -1,7 +1,7 @@
 # Document tools
 
 **Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description), and
-[Changing bookmarks](#changing-bookmarks) but Make bookmarks from headings.
+[Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
 footers, page numbers, watermarks, backgrounds, bookmarks, embedded files, properties, flattening, reducing file size
@@ -114,6 +114,25 @@ every mode; Editing changes them.
   flags `/F`, bold 2 and italic 1, other bits kept; its colour `/C` as RGB, taken away for Automatic); one added is a new
   object leading by an explicit destination (`/XYZ`); one deleted leaves the outline. A bookmark that leads to a page
   no longer in the document is written with no destination.
+
+### Making bookmarks from headings
+
+- **Where** `(default)`: Insert > Bookmarks from headings, in Editing, opens a dialog titled "Bookmarks from
+  headings" that says "Looking for headings…" while every page is read; headings that cannot be read say "The
+  headings couldn't be read." and log `[pdf] headings-failed`.
+- **The headings found**: in a tagged file, each heading element (`H1` to `H6`, and `H` as level 1), its words those
+  of the text it holds, in the tags' order; in an untagged file, or one whose tags name no heading, each block of
+  text whose size stands out: set at least `PDF_HEADING_SIZE_RATIO` times the body size (the size most of the
+  document's characters are set at), of at most two lines and `PDF_NAME_MAX_CHARS` characters, its level by its size
+  among those found, the largest 1, at most 6 `(default)`. At most `PDF_HEADINGS_MAX` are listed, and the dialog says so where there are more.
+- **The list** shows each heading indented by its level with its page ("Page 3"), each with a tick, all ticked; the
+  line above it says where they came from: "From this PDF's tags." or "From text set larger than the body. Untick any
+  that is not a heading." **Make bookmarks** adds those ticked; none found says "This PDF has no headings LiveDoc can
+  find." and offers only Close `(default)`.
+- **What is made**: one bookmark a heading ticked, after every bookmark there is, at the top level, nested by level (a
+  heading under the last ticked one before it of a smaller level), titled by its words and leading to its page at its
+  top; all of them one undo step, live for everyone `(default)`.
+- **On the live change**: each an added bookmark's entry, as Add makes one.
 
 ## Embedded files
 
@@ -258,6 +277,8 @@ and three presets, each saying what it does and what it will cost before it runs
 | `PDF_HEADER_MAX_CHARS`      | 500    | `(default)` One header or footer box                                              |
 | `PDF_MAX_BOOKMARKS`         | 20,000 | `(default)` Bookmarks shown and written; a file arriving with more keeps them all |
 | `PDF_BOOKMARK_MAX_DEPTH`    | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |
+| `PDF_HEADINGS_MAX`          | 2,000  | `(default)` Headings listed by Bookmarks from headings                            |
+| `PDF_HEADING_SIZE_RATIO`    | 1.15   | `(default)` How much larger than the body an untagged heading is set              |
 | `PDF_EMBEDDED_FILES_MAX`    | 500    | `(default)` Embedded files listed and added here; a file with more keeps them all |
 | `PDF_CUSTOM_PROPERTIES_MAX` | 100    | `(default)` Custom properties                                                     |
 | `PDF_COMPARE_MAX_PAGES`     | 2,000  | `(default)` Pages a side in one compare; more asks for a page range               |
@@ -292,7 +313,8 @@ and three presets, each saying what it does and what it will cost before it runs
   `[pdf] properties-set count=<n>`, `[pdf] properties-refused reason=<refusal>`,
   `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`,
   `[pdf] bookmark-changed op=<added|renamed|retargeted|moved|look|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,
-  `[pdf] bookmark-ids-unmatched count=<n>`, `[pdf] bookmarks-written count=<n> lost=<n>`.
+  `[pdf] bookmark-ids-unmatched count=<n>`, `[pdf] bookmarks-written count=<n> lost=<n>`,
+  `[pdf] headings source=<tags|sizes|none> pages=<n> found=<n> cut=<bool> ms=<n>`, `[pdf] headings-failed`.
 
 ## Errors
 

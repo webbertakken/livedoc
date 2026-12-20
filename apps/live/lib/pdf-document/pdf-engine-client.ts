@@ -23,6 +23,7 @@ import type {
   FileSignature,
   LaterChanges,
   SignatureCheck,
+  HeadingsRead,
   Outline,
   PlacesRead,
   PageBitmap,
@@ -99,6 +100,7 @@ const STOPPED = {
   drawTile: null,
   pageMatrix: null,
   outline: { items: [], cut: false } satisfies Outline,
+  headings: { source: 'none', headings: [], cut: false } satisfies HeadingsRead,
   places: { places: [], cut: false, skipped: 0 } satisfies PlacesRead,
   links: [] as readonly PageLink[],
   pageText: null,
@@ -235,6 +237,7 @@ export function pdfEngineClient(
         args: [index, scale, turns, rect, hidden, look],
       }),
     outline: () => ask<Outline>({ method: 'outline', args: [] }),
+    headings: () => ask<HeadingsRead>({ method: 'headings', args: [] }),
     places: () => ask<PlacesRead>({ method: 'places', args: [] }),
     pageMatrix: (index, turns) =>
       ask<PageMatrix | null>({ method: 'pageMatrix', args: [index, turns] }),

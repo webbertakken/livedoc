@@ -2,6 +2,7 @@
 // security.md "The boundary"). With the files it calls, the only code that drives the reader's C interface;
 // everything it answers is typed and bounded on the way out. No script runtime is built into the engine, so no
 // script of a file can run.
+import type { HeadingsRead } from '../bookmark-headings';
 import type {
   EmbeddedFileRead,
   FileMark,
@@ -49,6 +50,7 @@ import { readFields } from './read-fields';
 import { reckonFieldValues, showFieldValues, type FieldsShown } from './show-fields';
 import type { FieldValue } from '../field-value';
 import { readMarks } from './read-marks';
+import { readHeadings } from './read-headings';
 import { readLinks, readOutline } from './read-outline';
 import { readSignatures, type SignatureHeld } from './read-signatures';
 import { readPageTags, type TagLimits } from './read-tags';
@@ -351,6 +353,11 @@ export class PdfReader {
 
   outline(most?: number): Outline {
     return readOutline(this.file, most);
+  }
+
+  /** The file's headings, by its tags or the sizes of its text (document-tools.md "Making bookmarks from headings"). */
+  headings(): HeadingsRead {
+    return readHeadings(this.file);
   }
 
   /** The file's named places (objects.md "Named places"), at most `most`. */

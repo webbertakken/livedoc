@@ -43,6 +43,7 @@ import {
   PAGES_LABELS,
   DOCUMENT_PROPERTIES,
   INSERT_BOOKMARK,
+  INSERT_BOOKMARKS_FROM_HEADINGS,
   PAGES_EXTRACT,
   PAGES_SPLIT,
   COMBINE_FILES,
@@ -326,6 +327,8 @@ describe("a PDF document's menus and toolbar", () => {
     DOCUMENT_PROPERTIES,
     // usePdfBookmarkChanging.ts: Insert > Bookmark (document-tools.md "Changing bookmarks").
     INSERT_BOOKMARK,
+    // usePdfBookmarksFromHeadings.ts: Insert > Bookmarks from headings (document-tools.md).
+    INSERT_BOOKMARKS_FROM_HEADINGS,
     // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
     PAGES_EXTRACT,
     // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").
