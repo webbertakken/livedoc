@@ -22,7 +22,7 @@ import type { Box, Mark, Quad } from './mark';
 import type { PageName } from './page-name';
 import type { PageLabelPlace } from './page-labels';
 import type { PropertiesRead } from './document-properties';
-import type { BookmarkId } from './bookmarks';
+import type { BookmarkId, BookmarkLook } from './bookmarks';
 import type { InsertedPage } from './page-order';
 import type { PageContent } from './page-content';
 import type { PageText } from './page-text';
@@ -147,6 +147,8 @@ export type OutlineItem = {
   readonly target: LinkTarget | null;
   /** The stored file's bookmark it is, by its object number; none where it is not changed here (document-tools.md). */
   readonly id?: BookmarkId | null;
+  /** Its look, as the stored file's bookmark of that id gives it; plain where none is read. */
+  readonly look?: BookmarkLook;
 };
 
 export type Outline = {

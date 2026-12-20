@@ -3,8 +3,9 @@
 // Changing bookmarks in Editing (docs/specs/035-pdf-documents/document-tools.md "Changing bookmarks"): Add puts one
 // last under the bookmark focused, or at the top level, titled by the text selected or the page in view, leading to
 // the view's page, top and zoom; Rename keeps a title of 1 to PDF_NAME_MAX_CHARS characters; Set destination leads one
-// to the view; Delete takes one and what is under it; a move puts one, with what is under it, at a place. Each one
-// step of undo, live for everyone; only a session that may change the document in Editing (`offered`) is handed these.
+// to the view; Look sets bold, italic and a colour; Delete takes one and what is under it; a move puts one, with
+// what is under it, at a place. Each one step of undo, live for everyone; only a session that may change the document
+// in Editing (`offered`) is handed these.
 import { useMemo } from 'react';
 import type * as Y from 'yjs';
 import {
@@ -15,6 +16,7 @@ import {
   PdfLiveChanges,
   PDF_NAME_MAX_CHARS,
   type BookmarkId,
+  type BookmarkLook,
   type BookmarkPlace,
   type BookmarkTo,
   type FileBookmark,
@@ -42,6 +44,8 @@ export type PdfBookmarkEditing = {
   readonly setDestination: (id: BookmarkId) => Promise<string | null>;
   /** Deletes a bookmark, and every bookmark under it. */
   readonly remove: (id: BookmarkId) => void;
+  /** Sets a bookmark's look, writing only what differs from the look it has; answers whether it changed. */
+  readonly setLook: (id: BookmarkId, look: BookmarkLook) => boolean;
   /** Moves a bookmark, and those under it, to `place`; answers whether it moved. */
   readonly move: (id: BookmarkId, place: BookmarkPlace) => boolean;
 };
@@ -141,6 +145,21 @@ export function usePdfBookmarkEditing({
       remove: (id) => {
         if (write(pageOf(id), [PdfChange.bookmark(id, held(id), { deleted: true })], 'deleted'))
           track('Pdf', 'Removed', 'Bookmark');
+      },
+      setLook: (id, look) => {
+        const now = Bookmarks.shown(file, PdfLiveChanges.bookmarks(doc)).find(
+          (bookmark) => bookmark.id === id,
+        );
+        if (!now) return false;
+        const change = {
+          ...(look.bold !== now.look.bold ? { bold: look.bold } : {}),
+          ...(look.italic !== now.look.italic ? { italic: look.italic } : {}),
+          ...(look.colour !== now.look.colour ? { colour: look.colour } : {}),
+        };
+        if (Object.keys(change).length === 0) return false;
+        if (!write(pageOf(id), [PdfChange.bookmark(id, held(id), change)], 'look')) return false;
+        track('Pdf', 'Changed', 'Bookmark.Look');
+        return true;
       },
       move: (id, place) => {
         const entries = PdfLiveChanges.bookmarks(doc);

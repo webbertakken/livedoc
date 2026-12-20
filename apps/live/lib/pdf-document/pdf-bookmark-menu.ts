@@ -1,5 +1,5 @@
 // A bookmark's row menu in the Bookmarks tab (docs/specs/035-pdf-documents/document-tools.md "Changing bookmarks":
-// Rename, Set destination, Move up, Move down, Indent, Outdent, Delete), as the office shell's context entries, offered
+// Rename, Set destination, Look…, Move up, Move down, Indent, Outdent, Delete), as the office shell's context entries, offered
 // in Editing. Set destination is left out for a bookmark that runs another action; a move with nowhere to go is dimmed.
 import type { BookmarkMove } from '@livedoc/pdf-documents';
 import type { OfficeEntry } from '@/lib/office/office-catalogue';
@@ -7,6 +7,7 @@ import type { OfficeEntry } from '@/lib/office/office-catalogue';
 export const BOOKMARK_RENAME = 'pdf-bookmark-rename';
 export const BOOKMARK_SET_DESTINATION = 'pdf-bookmark-set-destination';
 export const BOOKMARK_DELETE = 'pdf-bookmark-delete';
+export const BOOKMARK_LOOK = 'pdf-bookmark-look';
 export const BOOKMARK_MOVE_UP = 'pdf-bookmark-move-up';
 export const BOOKMARK_MOVE_DOWN = 'pdf-bookmark-move-down';
 export const BOOKMARK_INDENT = 'pdf-bookmark-indent';
@@ -37,6 +38,7 @@ const item = (id: string, label: string): OfficeEntry => ({
 export const pdfBookmarkMenu = (takesDestination: boolean): readonly OfficeEntry[] => [
   item(BOOKMARK_RENAME, 'Rename'),
   ...(takesDestination ? [item(BOOKMARK_SET_DESTINATION, 'Set destination')] : []),
+  item(BOOKMARK_LOOK, 'Look…'),
   { kind: 'separator' },
   ...BOOKMARK_MOVES.map(({ id, label }) => item(id, label)),
   { kind: 'separator' },
@@ -51,6 +53,13 @@ export const PDF_BOOKMARK_COPY = {
   more: 'More actions for',
   title: 'Bookmark title',
   set: (page: string) => `Bookmark set to ${page.charAt(0).toLowerCase()}${page.slice(1)}.`,
+  lookTitle: 'Bookmark look',
+  bold: 'Bold',
+  italic: 'Italic',
+  colour: 'Colour',
+  automatic: 'Automatic',
+  apply: 'Apply',
+  colourOf: (word: string) => `Colour: ${word}`,
   deleteTitle: 'Delete bookmark',
   deleteAsk: (title: string, under: number) =>
     `Delete “${title}” and the ${under === 1 ? 'bookmark' : `${under} bookmarks`} under it?`,

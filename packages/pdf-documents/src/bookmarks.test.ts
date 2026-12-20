@@ -69,6 +69,16 @@ describe('a bookmark’s id and entry', () => {
     });
   });
 
+  it('reads a look: bold and italic as true or false, a colour as #rrggbb or null', () => {
+    expect(Bookmarks.parseEntry({ bold: true, italic: false, colour: '#ff0000' })).toEqual({
+      bold: true,
+      italic: false,
+      colour: '#ff0000',
+    });
+    expect(Bookmarks.parseEntry({ colour: null })).toEqual({ colour: null });
+    expect(Bookmarks.parseEntry({ bold: 'yes', italic: 1, colour: 'red' })).toEqual({});
+  });
+
   it('takes a title of 1 to 255 characters, not all spaces', () => {
     expect(Bookmarks.isTitle('x'.repeat(255))).toBe(true);
     expect(Bookmarks.isTitle('x'.repeat(256))).toBe(false);
@@ -102,6 +112,18 @@ describe('the outline shown', () => {
       title: 'Site',
       target: { kind: 'place', page: p(4), x: null, y: 300 },
     });
+  });
+
+  it('shows a look changed over the file’s, and an added one plain until set', () => {
+    const outline = Bookmarks.shown(
+      [{ ...FILE[0]!, look: { bold: true, italic: false, colour: '#cc0000' } }, ...FILE.slice(1)],
+      new Map<BookmarkId, BookmarkEntry>([
+        ['o:6', { colour: null, italic: true }],
+        ['n:a', { title: 'New', parent: null, rank: PageOrder.ownRank(9) }],
+      ]),
+    );
+    expect(outline[0]!.look).toEqual({ bold: true, italic: true, colour: null });
+    expect(outline.at(-1)!.look).toEqual({ bold: false, italic: false, colour: null });
   });
 
   it('leaves out a bookmark deleted, and those under it', () => {

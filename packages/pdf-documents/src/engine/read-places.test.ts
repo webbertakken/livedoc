@@ -67,6 +67,7 @@ describe('the file’s named places', () => {
         title: 'Intro',
         depth: 0,
         target: { kind: 'place', page: one!.name, x: 72, y: 720, place: 'f:intro' },
+        look: { bold: false, italic: false, colour: null },
       },
     ]);
   });
