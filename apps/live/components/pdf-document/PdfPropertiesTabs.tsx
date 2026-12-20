@@ -21,7 +21,7 @@ import {
 type Read<T> = { phase: 'reading' } | { phase: 'failed' } | { phase: 'ready'; read: T };
 
 /** A part of the file read once, as its tab first shows. */
-function useReadOnce<T>(read: () => Promise<T | null>, part: string): Read<T> {
+export function useReadOnce<T>(read: () => Promise<T | null>, part: string): Read<T> {
   const [state, setState] = useState<Read<T>>({ phase: 'reading' });
   useEffect(() => {
     let gone = false;
@@ -41,7 +41,7 @@ function useReadOnce<T>(read: () => Promise<T | null>, part: string): Read<T> {
   return state;
 }
 
-function Waiting({ state }: { state: Read<unknown> }) {
+export function Waiting({ state }: { state: Read<unknown> }) {
   return state.phase === 'reading' ? (
     <p role="status" className="text-body text-(--office-muted)">
       {COPY.reading}

@@ -46,7 +46,8 @@ import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
 import { readPageLabels } from './page-labels-file';
-import { readDocumentProperties } from './document-properties-file';
+import { readDocumentProperties, readXmpTree } from './document-properties-file';
+import { readInitialView } from './initial-view-file';
 import { heldBookmarks, withBookmarkIds } from './bookmarks-file';
 import { readFonts, readSecurity } from './properties-tabs-file';
 import { readSize } from './size-file';
@@ -716,6 +717,29 @@ export function pdfEngineOver(
         `[pdf] size-read bytes=${read.bytes} other=${read.parts.get('other') ?? 0} ms=${Date.now() - started}`,
       );
       return read;
+    },
+    documentXmp: async () => {
+      const started = Date.now();
+      const pdf = await writer();
+      if (!pdf) {
+        log('[pdf] properties-failed part=xmp');
+        return null;
+      }
+      const read = readXmpTree(pdf);
+      const tree = read.state === 'read' ? read.tree : { nodes: 0, cut: false };
+      log(
+        `[pdf] xmp-read state=${read.state} nodes=${tree.nodes} cut=${tree.cut} ms=${Date.now() - started}`,
+      );
+      return read;
+    },
+    documentInitialView: async () => {
+      const pdf = await writer();
+      if (!pdf) {
+        log('[pdf] initial-view-failed');
+        return null;
+      }
+      const { pageIndex: _, ...view } = readInitialView(pdf);
+      return view;
     },
     bake,
     cutPages: async (bytes, indexes) => cutPages(bytes, indexes, password),

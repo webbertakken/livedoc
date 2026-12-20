@@ -35,6 +35,8 @@ import { pageNamesOf } from './insert-pages';
 import { pageLabelsFor, writePageLabels } from './page-labels-file';
 import { writeDocumentProperties, type PropertiesWritten } from './document-properties-file';
 import type { PropertiesSet } from '../document-properties';
+import type { InitialViewSet } from '../initial-view';
+import { writeInitialView, type InitialViewWritten } from './initial-view-file';
 import { writeBookmarks, type BookmarksWritten } from './bookmarks-file';
 import type { BookmarkEntry, BookmarkId } from '../bookmarks';
 import type { PlaceEntry, PlaceId } from '../named-place';
@@ -60,6 +62,8 @@ export type BakeChanges = {
   readonly bookmarks?: ReadonlyMap<BookmarkId, BookmarkEntry>;
   /** The properties set (document-tools.md "Description"); none where none is set. */
   readonly properties?: PropertiesSet;
+  /** The initial view's parts set (document-tools.md "Initial view"); none where none is set. */
+  readonly initialView?: InitialViewSet;
   /** The inserted pages' names by their object numbers, written into the file before (organising-pages.md). */
   readonly names?: ReadonlyMap<number, PageName>;
   /** Each picture the marks and field values name, by key: a custom stamp's, a picture field's. */
@@ -103,6 +107,8 @@ export type Written =
       readonly bookmarksWritten: BookmarksWritten | null;
       /** What writing the properties did (document-tools.md "Description"); null where none was set. */
       readonly propertiesWritten: PropertiesWritten | null;
+      /** What writing the initial view did (document-tools.md "Initial view"); null where none was set. */
+      readonly initialViewWritten: InitialViewWritten | null;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -517,6 +523,9 @@ export async function bakeChanges(
   const propertiesWritten = changes.properties
     ? writeDocumentProperties(pdf, changes.properties)
     : null;
+  const initialViewWritten = changes.initialView
+    ? writeInitialView(pdf, changes.initialView, pages)
+    : null;
   const bytes = (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
   if (!startsWith(bytes, base)) return { ok: false, refusal: 'cannot-append' };
   return {
@@ -535,5 +544,6 @@ export async function bakeChanges(
     labelsWritten: labelsWritten?.length ?? null,
     bookmarksWritten,
     propertiesWritten,
+    initialViewWritten,
   };
 }

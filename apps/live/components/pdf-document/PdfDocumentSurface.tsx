@@ -29,6 +29,7 @@ import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement'
 import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
+import { usePdfInitialView } from '@/lib/pdf-document/usePdfInitialView';
 import { usePdfBookmarkChanging } from '@/lib/pdf-document/usePdfBookmarkChanging';
 import { usePdfBookmarksFromHeadings } from '@/lib/pdf-document/usePdfBookmarksFromHeadings';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
@@ -350,6 +351,7 @@ export function PdfDocumentSurface({
   // "The pages", "The page bar": the person's own view of the pages, and what moves it.
   const viewer = usePdfView(pages ?? NO_PAGES, tabId);
   const pagesInput = usePdfPagesInput(viewer);
+  usePdfInitialView(ready, viewer);
   const pageField = useRef<HTMLInputElement | null>(null);
   const labels = useMemo(() => (pages ?? NO_PAGES).map((page) => page.label), [pages]);
   // Go to > Page… puts the caret in the page bar's page field.
@@ -1150,7 +1152,7 @@ export function PdfDocumentSurface({
       />
       <CertificateSignatureDialog signing={certificateSigning.signing} />
       <TimeStampDialog stamping={timeStamping.stamping} />
-      <PdfPropertiesDialog properties={documentProperties} />
+      <PdfPropertiesDialog properties={documentProperties} pages={pages ?? NO_PAGES} />
       <PdfHeadingsDialog headings={headings} pages={pages ?? NO_PAGES} />
       <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-bookmark-said="">
         {bookmarks.said}

@@ -6,9 +6,12 @@
 // step; everyone else reads them.
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type {
+  InitialView,
+  InitialViewSet,
   PdfFontsRead,
   PdfPropertiesRead,
   PdfSizeRead,
+  PdfXmpRead,
   PropertiesShown,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -18,6 +21,7 @@ import {
   applyPdfProperties,
   PDF_PROPERTIES_COPY,
   pdfPropertiesFacts,
+  pdfInitialViewShown,
   pdfPropertiesShown,
 } from './pdf-document-properties';
 import type { PdfSecurityShown } from './pdf-properties-tabs';
@@ -35,6 +39,8 @@ export type PdfPropertiesView =
       readonly read: PdfPropertiesRead;
       /** The properties as shown when it opened: what Apply compares with. */
       readonly shown: PropertiesShown;
+      /** The initial view as shown when it opened. */
+      readonly initialView: InitialView;
       readonly facts: readonly (readonly [string, string])[];
     };
 
@@ -46,7 +52,7 @@ export type PdfDocumentProperties = {
   /** What the last Apply said, for the polite announcement. */
   readonly said: string;
   readonly open: () => void;
-  readonly apply: (after: PropertiesShown) => void;
+  readonly apply: (after: PropertiesShown, view?: InitialViewSet) => void;
   readonly close: () => void;
   /** Security, as its tab is first chosen: the engine's read, with the permissions and how many signatures. */
   readonly readSecurity: () => Promise<PdfSecurityShown | null>;
@@ -54,6 +60,8 @@ export type PdfDocumentProperties = {
   readonly readFonts: () => Promise<PdfFontsRead | null>;
   /** Size, as its tab is first chosen. */
   readonly readSize: () => Promise<PdfSizeRead | null>;
+  /** Additional metadata, as it is first opened: the stored file's XMP as a tree. */
+  readonly readXmp: () => Promise<PdfXmpRead | null>;
 };
 
 export function usePdfDocumentProperties({
@@ -88,6 +96,7 @@ export function usePdfDocumentProperties({
           phase: 'ready',
           read,
           shown: pdfPropertiesShown(ready.binding.doc, read),
+          initialView: pdfInitialViewShown(ready.binding.doc, read),
           facts: pdfPropertiesFacts(read, {
             name,
             firstPage: first ?? null,
@@ -110,13 +119,14 @@ export function usePdfDocumentProperties({
   }, []);
 
   const apply = useCallback(
-    (after: PropertiesShown) => {
+    (after: PropertiesShown, initialView?: InitialViewSet) => {
       if (!ready || !editing || view.phase !== 'ready' || !ready.pages[0]) return;
       const changed = applyPdfProperties(
         { doc: ready.binding.doc, undo: ready.undo, page: ready.pages[0].name },
         view.read,
         view.shown,
         after,
+        initialView,
       );
       if (changed) setSaid(PDF_PROPERTIES_COPY.applied);
       close();
@@ -139,6 +149,7 @@ export function usePdfDocumentProperties({
   }, [ready]);
   const readFonts = useCallback(async () => (ready ? ready.engine.documentFonts() : null), [ready]);
   const readSize = useCallback(async () => (ready ? ready.engine.documentSize() : null), [ready]);
+  const readXmp = useCallback(async () => (ready ? ready.engine.documentXmp() : null), [ready]);
 
   return {
     actions,
@@ -151,5 +162,6 @@ export function usePdfDocumentProperties({
     readSecurity,
     readFonts,
     readSize,
+    readXmp,
   };
 }

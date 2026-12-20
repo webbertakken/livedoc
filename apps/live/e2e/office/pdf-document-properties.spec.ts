@@ -1,4 +1,4 @@
-import { propertiesOf, textPdf, wantingPdf } from '@livedoc/pdf-documents/testing';
+import { propertiesOf, textPdf, wantingPdf, xmpPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -35,6 +35,9 @@ test('File > Properties shows the file, and an Editor’s changes leave in the f
   );
   await expect(dialog.getByText('215.9 × 279.4 mm (Letter)')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Apply' })).toHaveCount(0);
+  // "Additional metadata": read as it is opened; this file holds no XMP.
+  await dialog.getByText('Additional metadata').click();
+  await expect(dialog.getByText('This PDF has no XMP metadata.')).toBeVisible();
   // "Fonts": read as its tab is chosen; the file's one font, not embedded.
   await dialog.getByRole('tab', { name: 'Fonts' }).click();
   await expect(
@@ -116,5 +119,76 @@ test('File > Properties > Security lists what a file wanted, none of it run', as
     path: test.info().outputPath('pdf-properties-security.png'),
     animations: 'disabled',
   });
+  expectNoPageErrors(pageErrors);
+});
+
+// Properties > Description > Additional metadata ("Additional metadata"): the file's XMP as a read-only tree, a branch
+// a schema, an Alt's items by language, a history's events as structures; read by everyone.
+test('File > Properties shows the file’s XMP metadata as a tree', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Lease.pdf', xmpPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await (await officeMenuItem(page, ['File', 'Properties'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Properties' });
+  await dialog.getByText('Additional metadata').click();
+  const tree = dialog.locator('[data-pdf-properties-xmp-tree]');
+  await tree.getByText('dc (http://purl.org/dc/elements/1.1/)').click();
+  await tree.getByText('dc:title', { exact: true }).click();
+  await expect(tree.getByText('[fr] Bail')).toBeVisible();
+  await tree.getByText(/^xmpMM \(/).click();
+  await tree.getByText('xmpMM:History').click();
+  await tree.locator('summary', { hasText: '[2]' }).click();
+  await expect(tree.getByText('stEvt:when 2026-02-03')).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-properties-xmp.png'),
+    animations: 'disabled',
+  });
+  expectNoPageErrors(pageErrors);
+});
+
+// Properties > Description > Initial view ("Initial view"): an Editor in Editing sets the page, zoom and bookmarks
+// panel, written into the downloaded file; LiveDoc honours the page and zoom as the PDF opens afresh.
+test('File > Properties sets the initial view, which LiveDoc opens at', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Pages.pdf', await textPdf(3));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['File', 'Properties'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Properties' });
+  const initial = dialog.getByRole('region', { name: 'Initial view' });
+  await initial.getByRole('spinbutton', { name: 'Page' }).fill('2');
+  await initial.getByRole('combobox', { name: 'Zoom' }).selectOption({ label: '50%' });
+  await initial.getByRole('checkbox', { name: 'Show the bookmarks panel' }).check();
+  await initial.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-properties-initial-view.png'),
+    animations: 'disabled',
+  });
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const written = await propertiesOf(new Uint8Array(await downloadedPdf(page)));
+  expect(written.initialView).toMatchObject({ zoom: 0.5, display: 'default', panel: true });
+
+  // A reload opens afresh: at page 2's top, at 50%.
+  await page.reload();
+  await pageOneDrawn(page);
+  const bar = page.getByRole('group', { name: 'Page and zoom' });
+  await expect(bar.getByRole('textbox', { name: 'Page' })).toHaveValue('2');
+  await expect(bar.getByRole('combobox', { name: 'Zoom' })).toHaveValue('50%');
   expectNoPageErrors(pageErrors);
 });

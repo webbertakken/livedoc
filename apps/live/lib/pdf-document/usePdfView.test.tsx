@@ -401,3 +401,39 @@ describe('a view kept across tab switches', () => {
     expect(KeptPdfViews.of(`tab${PDF_KEPT_VIEWS_MAX}`)).toBeDefined();
   });
 });
+
+// document-tools.md "Initial view": a PDF opening afresh opens at its initial page's top and zoom, told to no
+// telemetry; a tab shown again does not open afresh.
+describe('the initial view honoured', () => {
+  it('opens at the page’s top and zoom once laid out, telling nothing', () => {
+    const at = viewing('tab1');
+    expect(at.now().opensAfresh).toBe(true);
+    act(() => at.now().openAt(3, 'fit-page'));
+    expect(at.now().view.zoom).toBe('fit-page');
+    expect(at.now().page).toBe(3);
+    expect(at.scroller.scrollTop).toBeCloseTo(at.now().layout.boxes[3]!.top - 24, 6);
+    act(() => at.now().openAt(4, 'fit-page'));
+    expect(at.now().page).toBe(4);
+    expect(track).not.toHaveBeenCalled();
+    at.hook.unmount();
+    expect(viewing('tab1').now().opensAfresh).toBe(false);
+  });
+
+  it('puts the page back as it is first laid out, where it is asked before', () => {
+    const scroller = document.createElement('div');
+    Object.defineProperty(scroller, 'clientWidth', { value: VIEW.width });
+    Object.defineProperty(scroller, 'clientHeight', { value: VIEW.height });
+    const hook = renderHook(() => usePdfView(PAGES));
+    act(() => hook.result.current.openAt(2, 1.5));
+    act(() => hook.result.current.attach(scroller));
+    expect(hook.result.current.view.zoom).toBe(1.5);
+    expect(hook.result.current.page).toBe(2);
+    expect(scroller.scrollTop).toBeCloseTo(hook.result.current.layout.boxes[2]!.top - 24, 6);
+  });
+
+  it('asks nothing of a page the PDF does not hold', () => {
+    const at = viewing();
+    act(() => at.now().openAt(9, 2));
+    expect(at.now().view.zoom).toBe('fit-width');
+  });
+});

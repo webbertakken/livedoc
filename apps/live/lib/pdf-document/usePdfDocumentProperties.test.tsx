@@ -5,6 +5,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  InitialView,
   PageName,
   PdfCertifiedChanges,
   PdfChangeset,
@@ -16,6 +17,7 @@ import {
   applyPdfProperties,
   PDF_PROPERTIES_COPY,
   pdfDateShown,
+  pdfInitialViewShown,
   pdfPageSizeText,
   pdfPropertiesFacts,
 } from './pdf-document-properties';
@@ -39,6 +41,7 @@ const READ: PdfPropertiesRead = {
   conformance: ['PDF/A-2b', 'PDF/UA-1'],
   linearised: false,
   xmp: 'read',
+  initialView: InitialView.none(),
 };
 
 const NAMES = [3, 5].map(PageName.ofObject);
@@ -141,6 +144,35 @@ describe('Apply', () => {
       standard: { ...before.standard, title: 'Lease' },
     });
     expect(PdfLiveChanges.properties(doc).standard).toEqual({ title: 'Lease', subject: 'Rent' });
+  });
+
+  it('makes the initial view one undo step with the properties, another person’s part standing', () => {
+    const { doc, ready } = readyOf();
+    const { undo } = ready as unknown as { undo: ReturnType<typeof pdfUndo> };
+    PdfChangeset.apply(doc, [{ root: 'document', id: 'initialView', put: { display: 'two' } }]);
+    const count = applyPdfProperties(
+      { doc, undo, page: NAMES[0]! },
+      READ,
+      before,
+      { ...before, standard: { ...before.standard, title: 'Lease' } },
+      { page: NAMES[1]!, zoom: 'fit-page' },
+    );
+    expect(count).toBe(3);
+    expect(PdfLiveChanges.initialView(doc)).toEqual({
+      page: NAMES[1],
+      zoom: 'fit-page',
+      display: 'two',
+    });
+    expect(pdfInitialViewShown(doc, READ)).toEqual({
+      page: NAMES[1],
+      zoom: 'fit-page',
+      display: 'two',
+      panel: false,
+    });
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'InitialView');
+    undo.undo();
+    expect(PdfLiveChanges.initialView(doc)).toEqual({ display: 'two' });
+    expect(PdfLiveChanges.properties(doc).standard).toEqual({});
   });
 
   it('changes nothing where nothing changed', () => {

@@ -2,11 +2,14 @@
 // file, each value as a person reads it, its copy, and Apply: what changed made one undo step, live for everyone.
 import {
   DocumentProperties,
+  INITIAL_VIEW_ENTRY,
+  InitialView,
   PdfChange,
   PdfChangeset,
   PdfDate,
   PdfLiveChanges,
   type CustomNameRefusal,
+  type InitialViewSet,
   type PageInfo,
   type PageName,
   type PdfPropertiesRead,
@@ -104,19 +107,27 @@ export function pdfPropertiesFacts(
 export const pdfPropertiesShown = (doc: Y.Doc, read: PdfPropertiesRead): PropertiesShown =>
   DocumentProperties.shown(read, PdfLiveChanges.properties(doc));
 
+/** The initial view shown now: the file's, the live changes over it (document-tools.md "Initial view"). */
+export const pdfInitialViewShown = (doc: Y.Doc, read: PdfPropertiesRead): InitialView =>
+  InitialView.shown(read.initialView, PdfLiveChanges.initialView(doc));
+
 /**
- * Apply (document-tools.md "Description"): what changed from `before` to `after`, as one step made at `page`; answers
- * how many properties changed, 0 where none did; null where it was refused.
+ * Apply (document-tools.md "Description", "Initial view"): what changed from `before` to `after`, and the initial
+ * view's parts `view` sets, as one step made at `page`; answers how many changed, 0 where none did; null where it was
+ * refused.
  */
 export function applyPdfProperties(
   { doc, undo, page }: { doc: Y.Doc; undo: PdfUndo | null; page: PageName },
   read: PdfPropertiesRead,
   before: PropertiesShown,
   after: PropertiesShown,
+  view: InitialViewSet = {},
 ): number | null {
   const delta = DocumentProperties.delta(read, before, after);
-  const held = doc.getMap<unknown>('document').has('properties');
-  const changes = PdfChange.setProperties(held, delta);
+  const entries = doc.getMap<unknown>('document');
+  const properties = PdfChange.setProperties(entries.has('properties'), delta);
+  const initialView = PdfChange.setInitialView(entries.has(INITIAL_VIEW_ENTRY), view);
+  const changes = initialView ? [...properties, initialView] : properties;
   if (changes.length === 0) return 0;
   const apply = () => PdfChangeset.apply(doc, changes, PDF_LOCAL_ORIGIN);
   const result = undo ? undo.step({ page }, apply) : apply();
@@ -125,6 +136,12 @@ export function applyPdfProperties(
     return null;
   }
   debugLog(`[pdf] properties-set count=${changes.length}`);
-  track('Pdf', 'Changed', 'Properties');
-  return Object.keys(delta.standard).length + delta.custom.size + delta.drop.length;
+  if (properties.length > 0) track('Pdf', 'Changed', 'Properties');
+  if (initialView) track('Pdf', 'Changed', 'InitialView');
+  return (
+    Object.keys(delta.standard).length +
+    delta.custom.size +
+    delta.drop.length +
+    Object.keys(view).length
+  );
 }

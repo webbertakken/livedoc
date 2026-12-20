@@ -1,8 +1,10 @@
 // Properties' Security and Fonts tabs as words (docs/specs/035-pdf-documents/document-tools.md "Tabs", "Security",
 // "Fonts", "Size"): the file's protection, what its permissions ask, its signatures and scripts, and what it wanted that
-// LiveDoc never performs; each font's type, embedding and encoding; and each part of the file's bytes. Pure: the tabs show what this answers.
+// LiveDoc never performs; each font's type, embedding and encoding; each part of the file's bytes; and Description's
+// Additional metadata. Pure: the tabs show what this answers.
 import {
   ACTIONS_WANTED,
+  PDF_XMP_TREE_NODES_MAX,
   type ActionWanted,
   type FileEncryption,
   type FontEmbedding,
@@ -40,6 +42,11 @@ export const PDF_PROPERTIES_TABS_COPY = {
   fontColumns: ['Font', 'Type', 'Embedded', 'Encoding'] as const,
   sizeColumns: ['Part', 'Size', 'Share'] as const,
   sizeNote: 'Counted from the file: each part reads near, not exact.',
+  xmp: 'Additional metadata',
+  xmpNone: 'This PDF has no XMP metadata.',
+  xmpUnreadable: 'Its XMP metadata couldn’t be read.',
+  xmpCut: `Only the first ${PDF_XMP_TREE_NODES_MAX.toLocaleString('en-GB')} entries are shown.`,
+  xmpEmpty: '(empty)',
 } as const;
 
 const WANTED_WORDS: Readonly<Record<ActionWanted, string>> = {

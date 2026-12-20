@@ -36,6 +36,7 @@ import { ObjectKey, ObjectName, TextBoxEntry, TextBoxGroupEntry } from './text-b
 import { wordsDiff } from './words-diff';
 import { DocumentProperties, PROPERTIES_ENTRY } from './document-properties';
 import { Bookmarks, type BookmarkEntry, type BookmarkId } from './bookmarks';
+import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-view';
 
 /** The roots a change reaches; the others join as what they hold is built. */
 export type PdfChangeRoot =
@@ -610,6 +611,18 @@ export const PdfChange = {
       remove: true as const,
     })),
   ],
+
+  /**
+   * The initial view's parts set (document-tools.md "Initial view"): set on the `initialView` entry where it has one
+   * (`held`), so another person's change to another part stands; else the entry put with them. Null where none is set.
+   */
+  setInitialView: (held: boolean, set: InitialViewSet): PdfChange | null => {
+    if (InitialView.isNone(set)) return null;
+    const values: PdfEntry = { ...set };
+    return held
+      ? { root: 'document', id: INITIAL_VIEW_ENTRY, set: values, unset: [] }
+      : { root: 'document', id: INITIAL_VIEW_ENTRY, put: values };
+  },
 
   /**
    * A bookmark changed (document-tools.md "Changing bookmarks"): `change` set on its entry where it has one

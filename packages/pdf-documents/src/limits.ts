@@ -63,6 +63,8 @@ export const PDF_HEADINGS_MAX = 2_000;
 export const PDF_FONTS_MAX = 1_000;
 /** (default) Actions read for Properties > Security; past it the counts are at least. Safe range: 1,000 to 100,000. */
 export const PDF_ACTIONS_READ_MAX = 10_000;
+/** (default) Entries shown in Properties' Additional metadata tree. Safe range: 1,000 to 50,000. */
+export const PDF_XMP_TREE_NODES_MAX = 5_000;
 /** (default) How many times the body size an untagged heading is set at, at least. Safe range: 1.05 to 2. */
 export const PDF_HEADING_SIZE_RATIO = 1.15;
 /** (default) Links read on one page. Safe range: 500 to 50,000. */

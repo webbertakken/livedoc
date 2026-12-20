@@ -14,6 +14,7 @@ import {
   type PropertiesSet,
 } from './document-properties';
 import { FieldValue } from './field-value';
+import { INITIAL_VIEW_ENTRY, InitialView, type InitialViewSet } from './initial-view';
 import { PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
@@ -337,6 +338,11 @@ export const PdfLiveChanges = {
       if (id && read) entries.set(id, read);
     }
     return entries;
+  },
+  /** The initial view's parts set (document-tools.md "Initial view"); each one not its part's value read as unset. */
+  initialView: (doc: Y.Doc): InitialViewSet => {
+    const entry: unknown = doc.getMap<unknown>('document').get(INITIAL_VIEW_ENTRY);
+    return entry instanceof Y.Map ? InitialView.parseSet(entry.toJSON()) : {};
   },
   /**
    * The properties set (document-tools.md "Description"): each standard one whose value is text within its limit, and

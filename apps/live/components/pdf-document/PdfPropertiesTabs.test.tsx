@@ -4,11 +4,13 @@
 // a tab; Security's protection, permissions, signatures, scripts and what the file wanted; Fonts' table.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  PdfFontsRead,
-  PdfPropertiesRead,
-  PdfSizeRead,
-  PropertiesShown,
+import {
+  InitialView,
+  PageName,
+  type PdfFontsRead,
+  type PdfPropertiesRead,
+  type PdfSizeRead,
+  type PropertiesShown,
 } from '@livedoc/pdf-documents';
 import {
   PDF_PROPERTIES_TABS_COPY as COPY,
@@ -63,7 +65,13 @@ const FONTS: PdfFontsRead = {
 function shown(parts: Partial<PdfDocumentProperties> = {}) {
   const properties: PdfDocumentProperties = {
     actions: {},
-    view: { phase: 'ready', read: SHOWN as unknown as PdfPropertiesRead, shown: SHOWN, facts: [] },
+    view: {
+      phase: 'ready',
+      read: SHOWN as unknown as PdfPropertiesRead,
+      shown: SHOWN,
+      initialView: InitialView.none(),
+      facts: [],
+    },
     editable: true,
     said: '',
     open: vi.fn(),
@@ -72,9 +80,10 @@ function shown(parts: Partial<PdfDocumentProperties> = {}) {
     readSecurity: vi.fn(async () => SECURITY),
     readFonts: vi.fn(async () => FONTS),
     readSize: vi.fn(async () => SIZE),
+    readXmp: vi.fn(async () => null),
     ...parts,
   };
-  render(<PdfPropertiesDialog properties={properties} />);
+  render(<PdfPropertiesDialog properties={properties} pages={[{ name: PageName.ofObject(3) }]} />);
   return properties;
 }
 
@@ -105,6 +114,7 @@ describe('the Properties tabs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(properties.apply).toHaveBeenCalledWith(
       expect.objectContaining({ standard: expect.objectContaining({ title: 'Signed' }) }),
+      {},
     );
   });
 

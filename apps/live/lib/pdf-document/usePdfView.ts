@@ -70,6 +70,7 @@ const firstOf = (row: PdfRow | undefined): number | null =>
 export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
   // The view this tab was left on, read once: the surface opens on it.
   const [left] = useState(() => (tabId ? KeptPdfViews.of(tabId) : undefined));
+  const opensAfresh = left === undefined;
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [view, setView] = useState<PdfView>(() => left?.view ?? PdfView.initial());
   const [viewport, setViewport] = useState<PdfViewport>({ width: 0, height: 0 });
@@ -334,6 +335,28 @@ export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
     [pages.length, goToRow, scrollTo, readPage],
   );
 
+  /**
+   * The initial view a PDF opening afresh asks (document-tools.md "Initial view"): the page's top at the zoom, told
+   * to no telemetry. Before the pages are first laid out at a size, the place is put back as a kept one is.
+   */
+  const openAt = useCallback(
+    (index: number, zoom: PdfZoom) => {
+      const now = latest.current;
+      if (index < 0 || index >= pages.length) return;
+      const next = PdfView.withZoom(now.view, zoom);
+      if (!laid.current) {
+        restore.current = { index, across: TOP.across, down: TOP.down };
+        setPage(index);
+        setView(next);
+        return;
+      }
+      if (next.zoom === now.view.zoom) return goToPage(index);
+      anchor.current = { kind: 'page', index };
+      setView(next);
+    },
+    [pages.length, goToPage],
+  );
+
   /** The row before or after the one in view; a row turned back to from its start shows its end. */
   const turn = useCallback(
     (by: -1 | 1, end = false) => {
@@ -458,6 +481,9 @@ export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
       setCover,
       rotate,
       viewStore,
+      /** Whether the surface opened afresh, on no view kept for its tab: where the initial view is honoured. */
+      opensAfresh,
+      openAt,
     }),
     [
       view,
@@ -481,6 +507,8 @@ export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
       setCover,
       rotate,
       viewStore,
+      opensAfresh,
+      openAt,
     ],
   );
 }
