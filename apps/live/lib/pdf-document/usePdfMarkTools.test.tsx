@@ -116,6 +116,9 @@ const SELECTED: PdfTextSelected = {
   touch: false,
 };
 
+/** What a test changes of the tools between renders. */
+type ToolsProps = { selected: PdfTextSelected | null; marking: boolean; redacting?: boolean };
+
 function tools({
   marking = true,
   redacting = false,
@@ -127,8 +130,8 @@ function tools({
   const focusPages = vi.fn();
   const onProblem = vi.fn();
   const onStroke = vi.fn();
-  const hook = renderHook(
-    (props: { selected: PdfTextSelected | null; marking: boolean; redacting?: boolean }) =>
+  const hook = renderHook<ReturnType<typeof usePdfMarkTools>, ToolsProps>(
+    (props) =>
       usePdfMarkTools({
         ready: isOpen ? open.ready : null,
         marking: props.marking,
@@ -143,11 +146,7 @@ function tools({
         identity: { identity: {}, keep: () => null },
       }),
     {
-      initialProps: { selected, marking, redacting } as {
-        selected: PdfTextSelected | null;
-        marking: boolean;
-        redacting?: boolean;
-      },
+      initialProps: { selected, marking, redacting },
     },
   );
   const run = (id: string) => act(() => hook.result.current.actions[id]!.run());
