@@ -3,8 +3,8 @@
 **Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
 but encrypting embedded files only. Removing hidden information is built, every row of its table.
 Of redaction, the redaction mark is built: marking text and areas with the tool, and pages by range, drawn outlined
-and hovered as applied, in the file as a `Redact`. The Redactions list, the look when applied, finding text, codes
-and applying are not.
+and hovered as applied, listed under Redactions, in the file as a `Redact`. The look when applied, finding text,
+codes and applying are not.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -60,6 +60,10 @@ Redaction is two steps, so nothing is destroyed by a slip: content is **marked**
   them are one step of undo.
 - Marks that would take the document past its limit of marks are refused whole, said as any mark past it is; a
   range that is none is said under its field.
+- **The Redactions list** heads the comments panel while the document has a redaction mark: "Redactions" and how
+  many, folded until opened. A row per mark, in page order and down each page: "Page 3" and the text it will remove
+  quoted, or "An area" where it removes no text; a press goes to the mark and, for an Editor in Editing, selects it.
+  A file's own redaction marks join the list as their pages are read.
 - **In the file** it is a `Redact`: `QuadPoints` its quadrilaterals, `Rect` their bounds, `C` its outline, `IC` its
   fill (absent for none), `OverlayText`, `Repeat`, `DA` the overlay's font, size and colour, `Q` its alignment, and
   an appearance of its outline as drawn here.

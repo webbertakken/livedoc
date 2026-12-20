@@ -65,7 +65,8 @@ test('Mark for redaction marks text and an area, outlined, hovered as applied, a
   expectNoPageErrors(pageErrors);
 });
 
-// Mark pages… ("A redaction mark"): the pages chosen, each marked as shown with the text under it, in one step of undo.
+// Mark pages… ("A redaction mark"): the pages chosen, each marked as shown with the text under it, in one step of undo;
+// listed under Redactions in the comments panel.
 test('Mark pages marks each page chosen whole, one step of undo', async ({ page, pageErrors }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -91,6 +92,19 @@ test('Mark pages marks each page chosen whole, one step of undo', async ({ page,
   await page.locator('[data-pdf-page="3"]').scrollIntoViewIfNeeded();
   await expect(on(3)).toHaveCount(1);
   await expect(on(2)).toHaveCount(0);
+
+  // The Redactions list heads the comments panel: folded with its count, a row per page, going to its mark.
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('Control+Alt+Shift+KeyA');
+  const panel = page.getByRole('complementary', { name: 'Comments' });
+  const list = panel.locator('[data-pdf-redactions]');
+  await expect(list.locator('summary')).toHaveText(/Redactions\s*2/);
+  await list.locator('summary').click();
+  await expect(list.getByRole('button', { name: /^Page 3: / })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pdf-redactions-list-dark.png') });
+  await list.getByRole('button', { name: /^Page 1: / }).click();
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-outline]`)).toHaveCount(1);
+  await page.locator('[data-pdf-pages]').first().focus();
 
   await page.keyboard.press('ControlOrMeta+z');
   await expect(on(1)).toHaveCount(0);
