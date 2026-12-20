@@ -127,11 +127,13 @@ function show(
   home: 'room' | 'this-browser' = 'room',
   chrome: OfficeChrome | null = null,
 ) {
-  // Every engine here reads no thread, no signature and no named place of its file's own unless a test says so.
+  // Every engine here reads no thread, no signature, no named place and no initial view of its file's own unless a
+  // test says so.
   const unread = {
     fileThreads: async () => [],
     signatures: async () => [],
     places: async () => ({ places: [], cut: false, skipped: 0 }),
+    documentInitialView: async () => null,
   };
   open.now =
     now.phase === 'ready'

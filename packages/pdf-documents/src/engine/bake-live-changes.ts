@@ -192,6 +192,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       places,
       labels: PdfLiveChanges.pageLabels(changes),
       properties: PdfLiveChanges.properties(changes),
+      initialView: PdfLiveChanges.initialView(changes),
       bookmarks: PdfLiveChanges.bookmarks(changes),
       names,
     },
@@ -210,6 +211,10 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     const { info, xmp } = baked.propertiesWritten;
     if (xmp === 'unwritable') log('[pdf] xmp-unwritable');
     log(`[pdf] properties-written info=${info} xmp=${xmp}`);
+  }
+  if (baked.initialViewWritten) {
+    const { open, layout, mode } = baked.initialViewWritten;
+    log(`[pdf] initial-view-written open=${open} layout=${layout} mode=${mode}`);
   }
   if (baked.linksWritten.count + baked.linksWritten.lost > 0)
     log(`[pdf] links-written count=${baked.linksWritten.count} lost=${baked.linksWritten.lost}`);

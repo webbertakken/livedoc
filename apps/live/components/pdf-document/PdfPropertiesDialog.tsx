@@ -1,21 +1,26 @@
 'use client';
 
 // File > Properties (docs/specs/035-pdf-documents/document-tools.md "Properties", "Tabs", "Description"): its tabs,
-// Description first, Security, Fonts and Size read when chosen. Description: Title, Author,
-// Subject and Keywords as fields, what the file is as text, and its custom properties, each a name and a value. An
+// Description first, Security, Fonts and Size read when chosen. Description: Title, Author, Subject and Keywords as
+// fields, what the file is as text, its custom properties, each a name and a value, and its Additional metadata. An
 // Editor in Editing changes the four and the custom ones and applies them; everyone else reads them, the × closing it.
 import { useId, useState, type KeyboardEvent } from 'react';
 import {
   DocumentProperties,
+  InitialView,
   PDF_CUSTOM_PROPERTY_NAME_MAX_CHARS,
   PDF_PROPERTY_MAX_CHARS,
   type CustomNameRefusal,
+  type PageName,
   type PropertiesShown,
 } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { OfficeDialogTabs, officeTabPanel } from '@/components/office/OfficeDialogTabs';
 import { PDF_PROPERTIES_TABS, type PdfPropertiesTab } from '@/lib/pdf-document/pdf-properties-tabs';
 import { PdfFontsTab, PdfSecurityTab, PdfSizeTab } from './PdfPropertiesTabs';
+import { PdfXmpDisclosure } from './PdfXmpTree';
+import { PdfInitialViewFields, type PdfInitialViewFieldsValue } from './PdfInitialViewFields';
+import { initialPageNumber } from '@/lib/pdf-document/pdf-initial-view';
 import {
   PDF_PROPERTIES_COPY as COPY,
   PDF_STANDARD_FIELDS,
@@ -31,12 +36,19 @@ const FIELD =
 const BUTTON =
   'h-field shrink-0 rounded-control px-2 text-body text-(--office-ink) outline-none hover:bg-(--office-menu-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) pointer-coarse:h-11';
 
-export function PdfPropertiesDialog({ properties }: { properties: PdfDocumentProperties }) {
+export function PdfPropertiesDialog({
+  properties,
+  pages,
+}: {
+  properties: PdfDocumentProperties;
+  // The document's pages in their order now, by name: the initial view's page is a number among them.
+  pages: readonly { name: PageName }[];
+}) {
   const { view } = properties;
   return (
     <>
       {view.phase === 'ready' ? (
-        <ReadyDialog properties={properties} view={view} />
+        <ReadyDialog properties={properties} view={view} pages={pages} />
       ) : (
         <OfficeDialog open={view.phase !== 'closed'} onClose={properties.close} title={COPY.title}>
           {view.phase === 'failed' ? (
@@ -60,13 +72,28 @@ export function PdfPropertiesDialog({ properties }: { properties: PdfDocumentPro
 function ReadyDialog({
   properties,
   view,
+  pages,
 }: {
   properties: PdfDocumentProperties;
   view: Extract<PdfPropertiesView, { phase: 'ready' }>;
+  pages: readonly { name: PageName }[];
 }) {
   const id = useId();
   const { editable } = properties;
   const [shown, setShown] = useState<PropertiesShown>(view.shown);
+  // document-tools.md "Initial view": the page as a number among the pages now; a part set only where it changed.
+  const [opened] = useState<PdfInitialViewFieldsValue>(() => ({
+    ...view.initialView,
+    page: initialPageNumber(view.initialView.page, pages),
+  }));
+  const [initial, setInitial] = useState(opened);
+  const initialSet = () => {
+    const name = pages[initial.page - 1]?.name;
+    return InitialView.delta(
+      { ...opened, page: null },
+      { ...initial, page: initial.page !== opened.page && name ? name : null },
+    );
+  };
   const setValue = (at: number, value: string) =>
     setShown((was) => ({
       ...was,
@@ -89,7 +116,7 @@ function ReadyDialog({
       onClose={properties.close}
       title={COPY.title}
       {...(editable
-        ? { primary: { label: COPY.apply, onPress: () => properties.apply(shown) } }
+        ? { primary: { label: COPY.apply, onPress: () => properties.apply(shown, initialSet()) } }
         : {})}
     >
       <OfficeDialogTabs
@@ -99,7 +126,12 @@ function ReadyDialog({
         value={tab}
         onChange={choose}
       />
-      <div {...officeTabPanel(id, 'description')} hidden={tab !== 'description'}>
+      {/* Description outgrows a short window: it scrolls under the dialog's title and buttons. */}
+      <div
+        {...officeTabPanel(id, 'description')}
+        hidden={tab !== 'description'}
+        className="-mx-1 min-h-0 overflow-y-auto px-1"
+      >
         <div className="grid gap-2" data-pdf-properties-description="">
           {PDF_STANDARD_FIELDS.map(([key, label]) => (
             <div key={key} className="flex items-center gap-3">
@@ -184,6 +216,14 @@ function ReadyDialog({
             />
           ) : null}
         </section>
+        <PdfInitialViewFields
+          value={initial}
+          held={view.initialView.zoom}
+          pages={pages.length}
+          editable={editable}
+          onChange={setInitial}
+        />
+        <PdfXmpDisclosure read={properties.readXmp} />
       </div>
       {chosen.has('security') ? (
         <div {...officeTabPanel(id, 'security')} hidden={tab !== 'security'}>

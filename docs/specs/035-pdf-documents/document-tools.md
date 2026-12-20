@@ -1,7 +1,7 @@
 # Document tools
 
-**Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description), [Security](#security),
-[Fonts](#fonts) and [Size](#size), and
+**Status: specified, in part built.** Built: [Flattening](#flattening), Properties' [Description](#description) with its
+[Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts) and [Size](#size), and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings).
 
 Editing's tools that act on a [PDF document](pdf-document.md) as a whole rather than on one object: headers and
@@ -161,10 +161,11 @@ File > Properties, a dialog with four tabs, readable by everyone who reads the d
 | **Size**        | What takes the file's bytes: pictures, fonts, page content, marks, fields, embedded files, structure, and the rest                                                                     | [Reducing file size](#reducing-file-size)                                               |
 
 - **Additional metadata** (under Description): the file's XMP metadata as a read-only tree, for whoever needs to see
-  exactly what the file says. Importing and exporting XMP files is left out.
+  exactly what the file says ([Additional metadata](#additional-metadata)). Importing and exporting XMP files is
+  left out.
 - **Initial view** (under Description, an Editor's): the page, zoom and page display a reader opens the file with,
   and whether its bookmarks panel shows; LiveDoc honours a file's initial page and zoom on first open and nothing
-  more.
+  more ([Initial view](#initial-view)).
 - The file's two metadata homes (its information dictionary and its XMP metadata) are kept in step: a changed value
   is written to both.
 - The document's **name** in LiveDoc is the file's name, never its Title property; changing one does not change the
@@ -200,6 +201,59 @@ File > Properties, a dialog with four tabs, readable by everyone who reads the d
   kept as it was. A file with no XMP metadata is given one holding them; one whose XMP cannot be read keeps it as it
   is, and logs `[pdf] xmp-unwritable` `(default)`. The dates and the producer are never changed by it.
 - On a certified file, Apply is refused as a change to its pages is ([Signing](signing.md#certified-files)).
+
+### Additional metadata
+
+Read only, for everyone who reads the document `(default)`:
+
+- **Where**: a closed disclosure, "Additional metadata", last on Description; the stored file's XMP metadata is read
+  as it is first opened, saying "Reading…" meanwhile, and "This couldn't be read." with
+  `[pdf] properties-failed part=xmp` where it cannot be.
+- **The tree**: a branch a schema, in the order the metadata first uses it, named by its prefix and namespace
+  ("dc (http://purl.org/dc/elements/1.1/)"), holding its properties in the order written, each by its prefixed name
+  ("dc:title"); every description's properties are read, attributes and elements alike.
+- **A property's value**: text reads as written, trimmed; a reference (`rdf:resource`) as its address; an array
+  (`rdf:Seq`, `rdf:Bag`, `rdf:Alt`) is a branch of its items, numbered "[1]", "[2]", an `rdf:Alt`'s named by
+  language where they have one ("[x-default]"); a structure (`rdf:parseType="Resource"`, or a nested description)
+  is a branch of its fields, by prefixed name. A branch with nothing in it reads "(empty)".
+- **None**: a file with no XMP metadata says "This PDF has no XMP metadata."; one this cannot read (no XML, no RDF,
+  or past `PDF_XMP_MAX_BYTES`) says "Its XMP metadata couldn't be read.".
+- **Limits**: at most `PDF_XMP_TREE_NODES_MAX` entries are shown, a schema, a property and an item each one; past it
+  the tree says "Only the first 5,000 entries are shown.".
+- It is the stored file's: the live changes' properties are Description's fields, and show in the tree once saved.
+
+### Initial view
+
+The page, zoom and page display a reader opens the file with, and whether its bookmarks panel shows:
+
+- **Where** `(default)`: a group "Initial view" on Description, under Custom properties and above Additional
+  metadata: **Page** (a number from 1 to the pages), **Zoom** (Default, Fit width, Fit page, then View > Zoom's
+  percentages), **Page display** (Default, Single page, Continuous, Two pages, Two pages, continuous, Two pages with
+  cover page, Two pages, continuous, with cover page), and **Show the bookmarks panel** (a checkbox). Read only but
+  for an Editor in Editing; Apply applies it with the rest of Description, as one undo step.
+- **Read from the file**: the page and zoom from its open action where it is a destination, or goes to one
+  (`/GoTo`, a named destination looked up): `/XYZ` with a zoom above 0 reads as that percentage, with none or 0 as
+  Default; `/Fit`, `/FitB`, `/FitV`, `/FitBV` and `/FitR` as Fit page; `/FitH` and `/FitBH` as Fit width. A file with
+  no open action, or another kind, reads as page 1 at Default. A zoom outside 10% to 6400% reads as the nearer end,
+  and one that is none of View > Zoom's percentages is listed with them as the file gives it.
+- **Page display** reads from `/PageLayout`: `SinglePage`, `OneColumn`, `TwoPageLeft`, `TwoColumnLeft`,
+  `TwoPageRight` and `TwoColumnRight` in the list's order; none, or another, as Default.
+- **The bookmarks panel** reads ticked where `/PageMode` is `UseOutlines`; any other mode reads unticked and is kept
+  as the file wrote it until the box is changed.
+- **The live change**: the `document` root's entry `initialView`, a key each part set: `page` (a page's name),
+  `zoom` (`default`, `fit-width`, `fit-page`, or a scale from 0.1 to 64), `display` (`default`, `single`,
+  `continuous`, `two`, `two-continuous`, `two-cover`, `two-continuous-cover`) and `panel` (true or false). Two
+  people setting two parts both stand; a part set twice, the later wins `(default)`. A page no longer in the
+  document reads as page 1.
+- **In the file**, as an addition: a page or zoom set writes the open action anew as a destination, replacing what was
+  there (a script included): `[page /XYZ null null z]` for a percentage and Default (z 0), `[page /Fit]` for Fit
+  page, `[page /FitH null]` for Fit width; page 1 at Default takes the open action away. A display set writes
+  `/PageLayout`, Default taking it away; the panel ticked writes `/PageMode /UseOutlines`, unticked `/UseNone`.
+- **LiveDoc honours** the initial page and zoom, the live changes over the file's, where a PDF opens afresh
+  ([The view is the person's](reading-surface.md#the-pages)): it opens at the page's top, at the zoom (Default as Fit
+  width); never a tab shown again on its kept view. Page
+  display and the panel are the file's for other readers, never applied here.
+- On a certified file, Apply is refused as a change to its pages is.
 
 ### Tabs
 
@@ -329,6 +383,7 @@ and three presets, each saying what it does and what it will cost before it runs
 | `PDF_BOOKMARK_MAX_DEPTH`    | 32     | `(default)` Nesting made here; deeper ones a file brings are shown                |
 | `PDF_FONTS_MAX`             | 1,000  | `(default)` Fonts listed under Properties > Fonts                                 |
 | `PDF_ACTIONS_READ_MAX`      | 10,000 | `(default)` Actions read for Properties > Security                                |
+| `PDF_XMP_TREE_NODES_MAX`    | 5,000  | `(default)` Entries shown in Additional metadata's tree                           |
 | `PDF_HEADINGS_MAX`          | 2,000  | `(default)` Headings listed by Bookmarks from headings                            |
 | `PDF_HEADING_SIZE_RATIO`    | 1.15   | `(default)` How much larger than the body an untagged heading is set              |
 | `PDF_EMBEDDED_FILES_MAX`    | 500    | `(default)` Embedded files listed and added here; a file with more keeps them all |
@@ -361,9 +416,11 @@ and three presets, each saying what it does and what it will cost before it runs
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
   `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
   `[pdf] artifacts-found headers=<n> watermarks=<n>`,
-  `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts|size>`,
+  `[pdf] properties custom=<n> xmp=<none|read|unreadable> ms=<n>`, `[pdf] properties-failed`, `[pdf] properties-failed part=<security|fonts|size|xmp>`,
+  `[pdf] xmp-read state=<none|read|unreadable> nodes=<n> cut=<bool> ms=<n>`,
   `[pdf] security-read actions=<n> scripts=<n> ms=<n>`, `[pdf] size-read bytes=<n> other=<n> ms=<n>`, `[pdf] fonts-read count=<n> cut=<bool> ms=<n>`,
-  `[pdf] properties-set count=<n>`, `[pdf] properties-refused reason=<refusal>`,
+  `[pdf] properties-set count=<n>`, `[pdf] initial-view page=<n> zoom=<zoom>`, `[pdf] initial-view-failed`,
+  `[pdf] initial-view-written open=<set|removed|kept> layout=<set|removed|kept> mode=<set|kept>`, `[pdf] properties-refused reason=<refusal>`,
   `[pdf] properties-written info=<n> xmp=<written|made|unwritable>`, `[pdf] xmp-unwritable`,
   `[pdf] bookmark-changed op=<added|renamed|retargeted|moved|look|deleted>`, `[pdf] bookmark-refused op=<op> reason=<refusal>`,
   `[pdf] bookmark-ids-unmatched count=<n>`, `[pdf] bookmarks-written count=<n> lost=<n>`,

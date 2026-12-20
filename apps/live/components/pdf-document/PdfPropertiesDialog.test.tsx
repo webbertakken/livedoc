@@ -4,13 +4,20 @@
 // everyone else reads them, with no Apply; reading and failure said.
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { PdfPropertiesRead, PropertiesShown } from '@livedoc/pdf-documents';
+import {
+  InitialView,
+  PageName,
+  type PdfPropertiesRead,
+  type PropertiesShown,
+} from '@livedoc/pdf-documents';
 import { PDF_PROPERTIES_COPY as COPY } from '@/lib/pdf-document/pdf-document-properties';
 import type {
   PdfDocumentProperties,
   PdfPropertiesView,
 } from '@/lib/pdf-document/usePdfDocumentProperties';
 import { PdfPropertiesDialog } from './PdfPropertiesDialog';
+
+const PAGES = [3, 4, 5].map((n) => ({ name: PageName.ofObject(n) }));
 
 const SHOWN: PropertiesShown = {
   standard: { title: 'Contract', author: 'Ada', subject: '', keywords: '' },
@@ -21,6 +28,7 @@ const READY: PdfPropertiesView = {
   phase: 'ready',
   read: { ...SHOWN } as unknown as PdfPropertiesRead,
   shown: SHOWN,
+  initialView: InitialView.none(),
   facts: [
     ['File name', 'Contract.pdf'],
     ['Tagged PDF', 'No'],
@@ -43,9 +51,10 @@ function shown(
     readSecurity: vi.fn(async () => null),
     readFonts: vi.fn(async () => null),
     readSize: vi.fn(async () => null),
+    readXmp: vi.fn(async () => null),
     ...parts,
   };
-  render(<PdfPropertiesDialog properties={properties} />);
+  render(<PdfPropertiesDialog properties={properties} pages={PAGES} />);
   return properties;
 }
 
@@ -80,10 +89,13 @@ describe('PdfPropertiesDialog', () => {
     fireEvent.keyDown(field('Name'), { key: 'Enter' });
     expect(properties.apply).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: COPY.apply }));
-    expect(properties.apply).toHaveBeenCalledWith({
-      standard: { ...SHOWN.standard, title: 'Lease' },
-      custom: [{ name: 'Office', value: 'Leeds' }],
-    });
+    expect(properties.apply).toHaveBeenCalledWith(
+      {
+        standard: { ...SHOWN.standard, title: 'Lease' },
+        custom: [{ name: 'Office', value: 'Leeds' }],
+      },
+      {},
+    );
   });
 
   it('says why a custom property’s name is refused, and adds none', () => {

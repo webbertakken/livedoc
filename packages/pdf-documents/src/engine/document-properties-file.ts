@@ -23,7 +23,9 @@ import {
 import type { PdfPropertiesRead } from '../engine-contract';
 import { PDF_CUSTOM_PROPERTIES_MAX, PDF_PROPERTY_MAX_CHARS, PDF_XMP_MAX_BYTES } from '../limits';
 import { Xmp, type XmpFacts } from '../xmp-metadata';
+import { XmpTree, type PdfXmpRead } from '../xmp-tree';
 import { infoDictOf } from './info-entries';
+import { readInitialView } from './initial-view-file';
 
 /** What writing the properties did: the information dictionary's entries set or taken away, and the XMP's fate. */
 export type PropertiesWritten = {
@@ -65,6 +67,14 @@ function xmpTextOf(pdf: PDF): string | null | undefined {
   }
 }
 
+/** Properties' Additional metadata: the stored file's XMP as a tree, or why there is none (document-tools.md). */
+export function readXmpTree(pdf: PDF): PdfXmpRead {
+  const text = xmpTextOf(pdf);
+  if (text === null) return { state: 'none' };
+  const tree = text === undefined ? null : XmpTree.read(text);
+  return tree ? { state: 'read', tree } : { state: 'unreadable' };
+}
+
 /** The file's properties: the information dictionary's, else the XMP metadata's, with its claims. */
 export function readDocumentProperties(pdf: PDF, bytes: Uint8Array): PdfPropertiesRead {
   const info = infoDictOf(pdf);
@@ -91,6 +101,7 @@ export function readDocumentProperties(pdf: PDF, bytes: Uint8Array): PdfProperti
   const catalog = pdf.getCatalog();
   const markInfo = resolved(pdf, catalog.get('MarkInfo'));
   const marked = markInfo instanceof PdfDict ? resolved(pdf, markInfo.get('Marked')) : null;
+  const { pageIndex: _, ...initialView } = readInitialView(pdf);
   return {
     standard,
     custom: custom.slice(0, PDF_CUSTOM_PROPERTIES_MAX),
@@ -102,6 +113,7 @@ export function readDocumentProperties(pdf: PDF, bytes: Uint8Array): PdfProperti
     conformance: xmp?.conformance ?? [],
     linearised: isLinearised(bytes),
     xmp: text === null ? 'none' : xmp ? 'read' : 'unreadable',
+    initialView,
   };
 }
 

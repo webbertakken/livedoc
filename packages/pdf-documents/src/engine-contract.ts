@@ -26,6 +26,8 @@ import type { HeadingsRead } from './bookmark-headings';
 import type { PdfFontsRead } from './file-fonts';
 import type { PdfSizeRead } from './file-size';
 import type { PdfSecurityRead } from './file-security';
+import type { PdfXmpRead } from './xmp-tree';
+import type { InitialView } from './initial-view';
 import type { BookmarkId, BookmarkLook } from './bookmarks';
 import type { InsertedPage } from './page-order';
 import type { PageContent } from './page-content';
@@ -91,6 +93,8 @@ export type PdfPropertiesRead = PropertiesRead & {
   readonly linearised: boolean;
   /** Its XMP metadata: none, read, or there but not read (too large, not UTF-8, no XMP). */
   readonly xmp: 'none' | 'read' | 'unreadable';
+  /** The initial view it opens with (document-tools.md "Initial view"). */
+  readonly initialView: InitialView;
 };
 
 /** What a file says of itself, read before any page is drawn. */
@@ -646,6 +650,10 @@ export type PdfEngine = {
   documentFonts(): Promise<PdfFontsRead | null>;
   /** Properties > Size: what takes the stored file's bytes (document-tools.md "Size"); null where it cannot be read. */
   documentSize(): Promise<PdfSizeRead | null>;
+  /** Properties' Additional metadata: the stored file's XMP as a tree (document-tools.md); null where unread. */
+  documentXmp(): Promise<PdfXmpRead | null>;
+  /** The stored file's initial view, as a PDF opens afresh (document-tools.md "Initial view"); null where unread. */
+  documentInitialView(): Promise<InitialView | null>;
   /**
    * The open stored file with the live changes (one Yjs update) written in; `pictures` the bytes of each picture its
    * marks name, by key (a custom stamp's, custom-stamps.md "Placing one"): one missing refuses the bake by name.

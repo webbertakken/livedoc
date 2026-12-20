@@ -496,3 +496,18 @@ export {
   type PdfFontsRead,
 } from './file-fonts';
 export { FileSize, SIZE_PARTS_CLAIMED, type PdfSizeRead, type SizePart } from './file-size';
+export {
+  INITIAL_DISPLAYS,
+  INITIAL_VIEW_ENTRY,
+  InitialView,
+  type InitialDisplay,
+  type InitialViewSet,
+  type InitialZoom,
+} from './initial-view';
+export {
+  XmpTree,
+  type PdfXmpRead,
+  type XmpNode,
+  type XmpSchema,
+  type XmpTreeRead,
+} from './xmp-tree';

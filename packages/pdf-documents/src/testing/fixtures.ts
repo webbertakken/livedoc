@@ -898,6 +898,7 @@ export async function visiblySignedPdf(): Promise<Uint8Array<ArrayBuffer>> {
   return made.bytes;
 }
 export { taggedPdf } from './tagged';
+export { xmpPdf } from './metadata';
 export {
   testPki,
   TEST_PKI_CRL,

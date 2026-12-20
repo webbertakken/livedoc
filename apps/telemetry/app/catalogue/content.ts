@@ -2201,6 +2201,15 @@ export const PDF_PROPERTIES_CHANGED = chart(
   { types: ['Properties'], rising: 'neutral' },
 );
 
+// document-tools.md "Initial view": File > Properties applied with the page, zoom, display or panel a reader opens at.
+export const PDF_INITIAL_VIEW_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Initial Views Changed',
+  'A PDF document’s initial view (the page, zoom, page display or bookmarks panel it opens with) changed with File > Properties.',
+  { types: ['InitialView'], rising: 'neutral' },
+);
+
 // signing.md "Certificate signatures": a PDF signed with a person's certificate, by the level signed at.
 export const PDF_CERTIFICATE_SIGNATURES_ADDED = chart(
   'Pdf',
@@ -2550,6 +2559,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
     PDF_PROPERTIES_CHANGED,
+    PDF_INITIAL_VIEW_CHANGED,
     PDF_BOOKMARKS_ADDED,
     PDF_BOOKMARKS_CHANGED,
     PDF_BOOKMARKS_REMOVED,

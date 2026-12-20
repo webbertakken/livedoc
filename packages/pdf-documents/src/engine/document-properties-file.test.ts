@@ -5,9 +5,9 @@ import type { PdfEngine } from '../engine-contract';
 import { DocumentProperties } from '../document-properties';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfChange, PdfChangeset } from '../pdf-change';
-import { rawPdf, readerWasm, textPdf } from '../testing/fixtures';
+import { rawPdf, readerWasm, textPdf, xmpPdf } from '../testing/fixtures';
 import { Xmp } from '../xmp-metadata';
-import { isLinearised, readDocumentProperties } from './document-properties-file';
+import { isLinearised, readDocumentProperties, readXmpTree } from './document-properties-file';
 import { createPdfEngine } from './index';
 import { openWriter } from './writer';
 
@@ -77,6 +77,27 @@ describe('reading a file’s properties', () => {
   it('says a file without XMP has none, and one whose XMP is no text unreadable', async () => {
     expect((await readBack(describedPdf(null))).xmp).toBe('none');
     expect((await readBack(describedPdf('<not xmp'))).xmp).toBe('unreadable');
+  });
+
+  it('reads the XMP as Additional metadata’s tree, or says it has none or cannot be read', async () => {
+    expect(readXmpTree((await openWriter(describedPdf(null), null))!)).toEqual({ state: 'none' });
+    expect(readXmpTree((await openWriter(describedPdf('<not xmp'), null))!)).toEqual({
+      state: 'unreadable',
+    });
+    const opened = await engine.open(describedPdf());
+    expect(opened.ok).toBe(true);
+    const read = await engine.documentXmp();
+    expect(read?.state).toBe('read');
+    const schemas = read?.state === 'read' ? read.tree.schemas : [];
+    expect(schemas.map(({ prefix }) => prefix)).toEqual(['pdfaid', 'dc', 'xmp']);
+    expect(schemas[1]?.properties[0]).toEqual({
+      name: 'dc:title',
+      children: [{ name: '[x-default]', value: 'Old title' }],
+    });
+    expect(readXmpTree((await openWriter(xmpPdf(), null))!)).toMatchObject({
+      state: 'read',
+      tree: { schemas: [{ prefix: 'dc' }, { prefix: 'pdfaid' }, { prefix: 'xmpMM' }], cut: false },
+    });
   });
 
   it('tells a linearised file by its first object', () => {
