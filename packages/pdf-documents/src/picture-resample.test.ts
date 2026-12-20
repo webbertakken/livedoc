@@ -43,6 +43,13 @@ describe('downsample', () => {
     expect(downsample(picture, 4, 4)).toBe(picture);
   });
 
+  it('downsamples one way only where the other is as it is, and never below one pixel', () => {
+    const picture = grey(4, 2, () => 9);
+    expect([downsample(picture, 2, 2).width, downsample(picture, 2, 2).height]).toEqual([2, 2]);
+    expect([downsample(picture, 4, 1).width, downsample(picture, 4, 1).height]).toEqual([4, 1]);
+    expect([downsample(picture, 0, 0).width, downsample(picture, 0, 0).height]).toEqual([1, 1]);
+  });
+
   it('keeps a picture’s average whatever the sizes', () => {
     const picture = grey(17, 13, (x, y) => (x * 7 + y * 11) % 256);
     const mean = (data: Uint8Array) => data.reduce((sum, each) => sum + each, 0) / data.length;

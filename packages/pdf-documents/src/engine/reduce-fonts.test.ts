@@ -1,7 +1,7 @@
 // document-tools.md "Smallest, in the file": a TrueType face embedded whole under a Type 0 font cut to the glyphs the
 // text shows, each at its id, its name tagged as a subset; the words read and draw as before; a font a field may type
 // in left whole.
-import { PdfArray, PdfDict, PdfRef, PdfStream, type PDF } from '@libpdf/core';
+import { PdfArray, PdfDict, PdfName, PdfRef, PdfStream, type PDF } from '@libpdf/core';
 import { REDUCE_PRESET_SETTINGS } from '../reduce-settings';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -85,6 +85,82 @@ describe('subsetting fonts embedded whole', () => {
   it('leaves a subset as it is', async () => {
     const pdf = (await openWriter(await wholeFontPdf(), null))!;
     subsetFonts(pdf);
+    expect(subsetFonts(pdf)).toBe(0);
+  });
+});
+
+// The cases a font may be left whole for, and the places text is read from beyond the page's own content.
+describe('fonts left whole, and text read from everywhere', () => {
+  const whole = async () => (await openWriter(await wholeFontPdf(), null))!;
+  const descendantOf = (pdf: PDF) =>
+    dictOf(pdf, fontOf(pdf).font.getArray('DescendantFonts')!.at(0));
+
+  it('leaves a font of another encoding, another descendant, or a CID map it cannot read whole', async () => {
+    const encoded = await whole();
+    fontOf(encoded).font.set('Encoding', PdfName.of('UniGB-UCS2-H'));
+    expect(subsetFonts(encoded)).toBe(0);
+    const type0 = await whole();
+    descendantOf(type0).set('Subtype', PdfName.of('CIDFontType0'));
+    expect(subsetFonts(type0)).toBe(0);
+    const mapped = await whole();
+    descendantOf(mapped).set('CIDToGIDMap', PdfName.of('Other'));
+    expect(subsetFonts(mapped)).toBe(0);
+  });
+
+  it('reads glyphs through a CID map of its own', async () => {
+    const pdf = await whole();
+    // An identity table: each CID its own glyph, two bytes each.
+    const table = new Uint8Array(2 * 1024);
+    for (let cid = 0; cid < 1024; cid += 1)
+      [table[cid * 2], table[cid * 2 + 1]] = [cid >> 8, cid & 255];
+    descendantOf(pdf).set('CIDToGIDMap', pdf.register(PdfStream.fromDict({}, table)));
+    expect(subsetFonts(pdf)).toBe(1);
+  });
+
+  it('reads the page’s contents as several streams, and a mark’s appearances by state', async () => {
+    const pdf = await whole();
+    const page = pdf.getPages()[0]!;
+    const contents = page.dict.get('Contents')!;
+    const empty = pdf.register(PdfStream.fromDict({}, new Uint8Array()));
+    page.dict.set('Contents', PdfArray.of(contents, empty, PdfName.of('NotAStream')));
+    const appearance = pdf.register(
+      PdfStream.fromDict(
+        { Resources: page.dict.get('Resources')! },
+        new TextEncoder().encode('BT ET'),
+      ),
+    );
+    page.dict.set(
+      'Annots',
+      PdfArray.of(
+        PdfDict.of({
+          Subtype: PdfName.of('Widget'),
+          AP: PdfDict.of({ N: PdfDict.of({ On: appearance, Off: appearance }) }),
+        }),
+      ),
+    );
+    expect(subsetFonts(pdf)).toBe(1);
+  });
+
+  it('reads the glyphs of a Type 3 font drawing in the font', async () => {
+    const pdf = await whole();
+    const resources = dictOf(pdf, pdf.getPages()[0]!.dict.get('Resources'));
+    const fonts = dictOf(pdf, resources.get('Font'));
+    const glyph = pdf.register(PdfStream.fromDict({}, new TextEncoder().encode('0 0 d0')));
+    fonts.set(
+      'T3',
+      PdfDict.of({ Subtype: PdfName.of('Type3'), CharProcs: PdfDict.of({ a: glyph }) }),
+    );
+    expect(subsetFonts(pdf)).toBe(1);
+  });
+
+  it('leaves a face whole that another font draws from as a simple font', async () => {
+    const pdf = await whole();
+    const descriptor = descendantOf(pdf).get('FontDescriptor')!;
+    const resources = dictOf(pdf, pdf.getPages()[0]!.dict.get('Resources'));
+    dictOf(pdf, resources.get('Font')).set(
+      'Simple',
+      PdfDict.of({ Subtype: PdfName.of('TrueType'), FontDescriptor: descriptor }),
+    );
     expect(subsetFonts(pdf)).toBe(0);
   });
 });

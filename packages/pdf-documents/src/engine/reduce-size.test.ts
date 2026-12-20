@@ -4,8 +4,9 @@
 import { PdfDict, PdfRef, PdfStream, type PDF } from '@libpdf/core';
 import { REDUCE_PRESET_SETTINGS } from '../reduce-settings';
 import { describe, expect, it } from 'vitest';
-import { duplicatesPdf, protectedPdf, textPdf } from '../testing/fixtures';
-import { joinDuplicates, reduceSize } from './reduce-size';
+import { duplicatesPdf, protectedPdf, rawPdf, textPdf } from '../testing/fixtures';
+import { pictureKey } from './reduce-pictures';
+import { joinDuplicates, reduceSize, rewritePictures } from './reduce-size';
 import { openWriter } from './writer';
 
 const dictOf = (pdf: PDF, value: unknown): PdfDict =>
@@ -28,6 +29,57 @@ describe('reducing a file, Light', () => {
     expect(joinDuplicates(pdf)).toBe(3);
     const [first, second] = usedOf(pdf);
     expect(second).toEqual(first);
+  });
+
+  it('joins pictures whose dictionaries hold every kind of value alike, and keeps those that differ apart', async () => {
+    const deep = (depth: number): string => (depth === 0 ? '0' : `[${deep(depth - 1)}]`);
+    const picture = (name: string, nested: number) => {
+      const dict = `/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Decode [0 1] /Name (${name}) /Interpolate true /Extra null /Deep ${deep(nested)}`;
+      return `<< ${dict} /Length 1 >>\nstream\nx\nendstream`;
+    };
+    const pdf = (await openWriter(
+      rawPdf([
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /A 4 0 R /B 5 0 R /C 6 0 R /D 7 0 R >> >> >>',
+        picture('same', 40),
+        picture('same', 40),
+        picture('other', 1),
+        picture('same', 2),
+      ]),
+      null,
+    ))!;
+    expect(joinDuplicates(pdf)).toBe(1);
+  });
+
+  it('rewrites a picture smaller, but leaves a matted one, a stencil and one no smaller as they are', async () => {
+    const body = 'x'.repeat(64);
+    const picture = (extra: string) =>
+      `<< /Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceGray /BitsPerComponent 8 ${extra} /Length 64 >>\nstream\n${body}\nendstream`;
+    const bytes = rawPdf([
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /A 4 0 R /B 5 0 R /C 6 0 R >> >> >>',
+      picture('/Mask [0 0] /Decode [1 0]'),
+      picture('/SMask 7 0 R /Name /b'),
+      picture('/ImageMask true /Name /c'),
+      `<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Matte [0] /Length 1 >>\nstream\nm\nendstream`,
+    ]);
+    const pdf = (await openWriter(bytes, null))!;
+    const key = pictureKey(new TextEncoder().encode(body));
+    const smaller = {
+      data: new Uint8Array(4),
+      width: 2,
+      height: 2,
+      grey: true,
+      jpeg: false,
+      bits: 8 as const,
+    };
+    expect(rewritePictures(pdf, new Map())).toBe(0);
+    expect(rewritePictures(pdf, new Map([[key, { ...smaller, data: new Uint8Array(64) }]]))).toBe(
+      0,
+    );
+    expect(rewritePictures(pdf, new Map([[key, smaller]]))).toBe(1);
   });
 
   it('writes the file smaller: the duplicates and what nothing reaches left out, its drawing compressed', async () => {

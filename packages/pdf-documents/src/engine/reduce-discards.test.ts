@@ -8,11 +8,14 @@ import {
   outlinePdf,
   scriptedPdf,
   smallestPdf,
+  rawPdf,
   textPdf,
 } from '../testing/fixtures';
 import { taggedPdf } from '../testing/tagged';
 import {
   dropBookmarks,
+  dropScripts,
+  dropTags,
   dropEmbeddedFiles,
   dropPrivateData,
   dropThumbnails,
@@ -128,5 +131,71 @@ describe('what Advanced takes away', () => {
       ))!.removed,
     ).toEqual([]);
     expect((await reduceSize(taggedPdf(), advanced({}), null))!.removed).toEqual([]);
+  });
+});
+
+// A file of the cases the presets meet only rarely: a form drawn twice and drawing itself, a picture beside it, a
+// name tree read through repeated kids with a key that is no string, named destinations named by a name, a string
+// and an open action, a field with kids and scripts on both it and its widget, and the document's own scripts.
+function edgesPdf(): Uint8Array<ArrayBuffer> {
+  const stream = (dict: string, body: string) =>
+    `<< ${dict} /Length ${body.length} >>\nstream\n${body}\nendstream`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /Names 4 0 R /Dests 5 0 R /OpenAction (start) /AcroForm 6 0 R /PieceInfo << /Other << /Data 1 >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /F 7 0 R /G 7 0 R /I 8 0 R >> >> /Annots [11 0 R 12 0 R 10 0 R 13 0 R] /PieceInfo << /LiveDoc << /Data 1 >> >> >>',
+    '<< /Dests 9 0 R /JavaScript << /Names [] >> >>',
+    '<< /start [3 0 R /Fit] /unused [3 0 R /Fit] >>',
+    '<< /Fields [14 0 R] /CO [14 0 R] >>',
+    stream(
+      '/Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /H 7 0 R >> >> /PieceInfo << /Other << /Data 1 >> >>',
+      '',
+    ),
+    stream(
+      '/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8',
+      'x',
+    ),
+    '<< /Kids [15 0 R 15 0 R] >>',
+    '<< /Type /Annot /Subtype /Widget /Parent 14 0 R /Rect [0 0 10 10] /AA << /K 16 0 R >> >>',
+    '<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /Dest /a >>',
+    '<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /A << /S /GoTo /D (b) >> >>',
+    '<< /Type /Annot /Subtype /Text /Rect [0 0 10 10] >>',
+    '<< /T (f) /FT /Tx /AA << /K 16 0 R >> /Kids [10 0 R] >>',
+    '<< /Names [(a) [3 0 R /Fit] (b) [3 0 R /Fit] (c) [3 0 R /Fit] 42 [3 0 R /Fit]] >>',
+    '<< /S /JavaScript /JS (1) >>',
+  ]);
+}
+
+// An entry of `owner`, its reference followed.
+const entryOf = (pdf: PDF, owner: PdfDict, key: string) =>
+  owner.get(key, (ref) => pdf.getObject(ref)) as PdfDict | undefined;
+
+describe('the rare cases', () => {
+  it('takes private data from a form drawn twice once, and the catalogue’s emptied entry away', async () => {
+    const pdf = await opened(edgesPdf());
+    expect(dropPrivateData(pdf)).toBe(2);
+    expect(pdf.getCatalog().has('PieceInfo')).toBe(false);
+    expect(keysOf(pieceOf(pdf, pdf.getPages()[0]!.dict))).toEqual(['LiveDoc']);
+  });
+
+  it('keeps the names a name, a string and an open action go to, and rewrites the tree of the rest', async () => {
+    const pdf = await opened(edgesPdf());
+    expect(dropUnusedDestinations(pdf)).toBe(2);
+    const tree = entryOf(pdf, entryOf(pdf, pdf.getCatalog(), 'Names')!, 'Dests')!.getArray(
+      'Names',
+    )!;
+    const listed = tree.toArray().filter((each) => each instanceof PdfString);
+    expect(listed.map((each) => new TextDecoder().decode(each.bytes))).toEqual(['a', 'b']);
+    expect(keysOf(entryOf(pdf, pdf.getCatalog(), 'Dests'))).toEqual(['start']);
+  });
+
+  it('takes a field’s, its widget’s and the document’s scripts away, keeping the other names', async () => {
+    const pdf = await opened(edgesPdf());
+    expect(dropScripts(pdf)).toBe(true);
+    expect(dropScripts(pdf)).toBe(false);
+    expect(keysOf(entryOf(pdf, pdf.getCatalog(), 'Names'))).toEqual(['Dests']);
+    expect(dropEmbeddedFiles(pdf)).toBe(false);
+    expect(pdf.getCatalog().has('Names')).toBe(true);
+    expect(dropTags(pdf)).toBe(false);
   });
 });
