@@ -20,6 +20,7 @@ import { SECTION_TAB, type SectionKey, type ViewKey } from './view-keys';
 import type { SectionFocus } from './SectionedView';
 import { dropRetiredEvents } from './retired-events';
 import { requestSummary, SUMMARY_BOOT_SCRIPT } from './summary-request';
+import { ExplainContext, loadExplain, type Explain } from './explanation-context';
 
 // Ways to read the same summary payload (docs/specs/017-telemetry/telemetry.md). The timeframe
 // window is global (the WindowPanel above the tabs), so it lives here
@@ -38,6 +39,8 @@ const VIEWS: { key: ViewKey; label: string; icon: ReactNode }[] = [
 
 export default function TelemetryDashboard() {
   const [summary, setSummary] = useState<TelemetrySummary | null>(null);
+  // Each metric's sentence: loaded beside the summary, so the cards draw once with their words.
+  const [explain, setExplain] = useState<Explain | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [view, setView] = useState<ViewKey>('dashboard');
   // A link into a section of another tab (a stack's See also): switch to its
@@ -62,13 +65,20 @@ export default function TelemetryDashboard() {
 
   useEffect(() => {
     let cancelled = false;
+    // A failed catalogue leaves the cards without sentences, never without numbers.
+    const explained = loadExplain().catch((error: unknown) => {
+      console.warn('[telemetry] explanations-failed', error);
+      return null;
+    });
     requestSummary()
       .then((r) => {
         if (!r.ok) throw new Error(`telemetry summary: HTTP ${r.status}`);
         return r.json() as Promise<TelemetrySummary>;
       })
-      .then((data) => {
+      .then(async (data) => {
+        const lookup = await explained;
         if (cancelled) return;
+        setExplain(() => lookup);
         // Retired features never render (see retired-events.ts).
         setSummary(dropRetiredEvents(data));
         setStatus('ready');
@@ -162,13 +172,15 @@ export default function TelemetryDashboard() {
                 'transition-opacity duration-short ' + (shownWindow !== active ? 'opacity-60' : '')
               }
             >
-              <ActiveView
-                view={view}
-                summary={summary}
-                active={shownWindow}
-                focus={focus}
-                onOpenSection={openSection}
-              />
+              <ExplainContext value={explain}>
+                <ActiveView
+                  view={view}
+                  summary={summary}
+                  active={shownWindow}
+                  focus={focus}
+                  onOpenSection={openSection}
+                />
+              </ExplainContext>
             </div>
 
             {summary.generatedAt ? (
