@@ -139,7 +139,8 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
 
 // A field of the file (building-fields.md "A field of the file"): a double-click on its place opens Field on it, its
 // name and type kept; its tooltip and Read-only are taken, read back from the file shown, and written onto its own
-// keys, never as a new field; a place moved by the keys is written as its widget's Rect.
+// keys, never as a new field; a place moved by the keys is written as its widget's Rect; a place deleted leaves the
+// file with its field.
 test('a field of the file takes its General properties and is moved', async ({
   page,
   pageErrors,
@@ -183,10 +184,17 @@ test('a field of the file takes its General properties and is moved', async ({
   await agree.press('Shift+ArrowRight');
   await agree.press('ArrowRight');
 
+  // The notes field deleted by Delete: gone from the page and from the file.
+  const notes = page.getByRole('button', { name: 'Text field: notes' });
+  await notes.click();
+  await notes.press('Delete');
+  await expect(notes).toHaveCount(0);
+
   const written = (await downloadedPdf(page)).toString('latin1');
   expect(written).toContain('(Full name)');
   expect(written).toMatch(/\/Ff 1\b/);
   expect(written).toMatch(/\/Rect\s*\[\s*191 515 207 531\s*\]/);
+  expect(written).toMatch(/\/Fields\s*\[(?![^\]]*\b5 0 R)[^\]]*\]\s*[^]*$/);
   expectNoPageErrors(pageErrors);
 });
 
