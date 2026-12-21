@@ -115,7 +115,10 @@ describe("a file's fields changed, in the file", () => {
     expect(numbers).not.toContain(9);
     expect(numbers).not.toContain(4);
     expect(numbers).toContain(10);
-    const names = pdf.getForm()!.getFields().map((field) => field.name);
+    const names = pdf
+      .getForm()!
+      .getFields()
+      .map((field) => field.name);
     expect(names).not.toContain('name');
     expect(names).toContain('size');
     expect(result.fieldsLost).toBe(0);
