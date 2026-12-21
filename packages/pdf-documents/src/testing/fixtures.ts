@@ -1509,6 +1509,52 @@ export const combFormPdf = (): Uint8Array<ArrayBuffer> =>
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ]);
 
+/** A circle of radius `r` about `x`, `y`, drawn as four curves and closed, as programs draw one. */
+const circlePath = (x: number, y: number, r: number): string => {
+  const k = r * 0.5523;
+  return [
+    `${x + r} ${y} m`,
+    `${x + r} ${y + k} ${x + k} ${y + r} ${x} ${y + r} c`,
+    `${x - k} ${y + r} ${x - r} ${y + k} ${x - r} ${y} c`,
+    `${x - r} ${y - k} ${x - k} ${y - r} ${x} ${y - r} c`,
+    `${x + k} ${y - r} ${x + r} ${y - k} ${x + r} ${y} c h S`,
+  ].join(' ');
+};
+
+/**
+ * A flat form with radio buttons (building-fields.md "Detecting fields"): "Size:" in Helvetica 10 at 72,600, then a
+ * row of three circles 10 across centred at 120, 170 and 220 on 604, each with "S", "M" or "L" on its right; "Pay by"
+ * at 72,520, under it a column of two circles centred at 77 on 505 and 489, "Card" and "Cash" on their right; and a
+ * circle alone at 300,400, "I agree" on its right; and an oval 30 across and 10 high, which is no circle.
+ */
+export const radioFormPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /H 5 0 R >> >> /Contents 4 0 R >>',
+    stream(
+      '',
+      [
+        'BT /H 10 Tf 72 600 Td (Size:) Tj ET',
+        'BT /H 10 Tf 128 600 Td (S) Tj ET BT /H 10 Tf 178 600 Td (M) Tj ET BT /H 10 Tf 228 600 Td (L) Tj ET',
+        'BT /H 10 Tf 72 520 Td (Pay by) Tj ET',
+        'BT /H 10 Tf 86 501 Td (Card) Tj ET BT /H 10 Tf 86 485 Td (Cash) Tj ET',
+        'BT /H 10 Tf 308 396 Td (I agree) Tj ET',
+        '0 0 0 RG 1 w',
+        circlePath(120, 604, 5),
+        circlePath(170, 604, 5),
+        circlePath(220, 604, 5),
+        circlePath(77, 505, 5),
+        circlePath(77, 489, 5),
+        circlePath(300, 400, 5),
+        'q 3 0 0 1 400 300 cm',
+        circlePath(0, 0, 5),
+        'Q',
+      ].join(' '),
+    ),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]);
+
 /** Each page's name in `bytes`, in order, as the engine names them, read by the writer alone. */
 export async function pageNamesOf(bytes: Uint8Array): Promise<PageName[]> {
   const pdf = await PDF.load(bytes.slice());

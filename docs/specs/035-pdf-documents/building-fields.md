@@ -4,7 +4,7 @@
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
 its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others, copied and
 pasted, with smart guides; the tab order and the calculation order are set; Detect fields proposes a flat form's
-blanks, radio groups from circles following. A field the file arrived with takes its General properties, its Look and
+blanks, radio groups from circles too. A field the file arrived with takes its General properties, its Look and
 its Options, its Format, Validate and Calculate, and its custom scripts removed; it is moved, resized, arranged,
 deleted and copied ([A field of the file](#a-field-of-the-file)).
 
@@ -100,6 +100,10 @@ box, a row of small circles a radio group.
     field over them, comb, its limit their count;
   - a box from `PDF_DETECT_TEXT_MIN_HEIGHT_PT` to `PDF_DETECT_TEXT_MAX_HEIGHT_PT` high and at least
     `PDF_DETECT_LINE_MIN_PT` wide is a text field filling it;
+  - a circle as large as a tick box may be is a radio button filling the box around it; circles alike side by side on
+    one line, each at most `PDF_DETECT_RADIO_GAP_PT` from the last, are one radio group, and the circles left alike
+    one under another, each at most `PDF_DETECT_RADIO_STEP_PT` below the last, are one too; a circle left alone is a
+    group of its own;
   - a line words stand on along most of its length underlines them, and a box holding words frames them: neither is
     a blank; nor is one mostly covered by a field already there, built here or the file's own, or by a blank before
     it.
@@ -108,16 +112,21 @@ box, a row of small circles a radio group.
   just above it, at most `PDF_DETECT_LABEL_ABOVE_PT` above and over it. A tick box looks to its right first, as close.
   Its name is the label's words without a closing colon or underscores, a dot made a space, at most
   `PDF_FIELD_NAME_MAX_CHARS` characters; with no label it is named by its type as a field made with the tools is.
+  A radio group is named by the words to the left of its first button, else just above the group; each button stands
+  for the words to its right, else "Choice 1", "Choice 2" in turn. Words never run across a circle or a tick box.
   A name taken, by a field there or another proposal, takes the next number ("Name 2").
-- **The proposals** list, in page order, each with a tick, its name in a box, its type (Text field or Tick box) and
-  **Dismiss**; every proposal starts ticked. Each shows on its page as a dashed box with its name while the list
+- **The proposals** list, in page order, each with a tick, its name in a box, its type (Text field, Tick box or Radio
+  button) and **Dismiss**; a radio button's row says what it stands for under its name ("Stands for Yes"). Its name
+  is its group's: a radio button renamed joins the group of that name, or is a group of its own; every proposal starts ticked. Each shows on its page as a dashed box with its name while the list
   shows; pressing a row goes to it.
 - **Add fields**, how many it adds a count badge beside it ("Add 4 fields" to a screen reader), makes the ticked proposals, as the tools make fields, one step of undo, and turns the panel back.
   It is dimmed with none ticked; at most `PDF_DETECT_PROPOSALS_MAX` proposals are read, and the list says when more
   were found.
 - A page with no text and no lines or boxes, holding a picture, is a scan: the list says "Page 3 is a scan, so no
   blanks were read on it."; a page that cannot be read, "Page 3 couldn’t be read, so no blanks were read on it.";
-  a document past `PDF_DETECT_PAGES_MAX` pages, "Only the first 200 pages were read." Radio groups from a row of small circles follow: a page's circles are not read yet.
+  a document past `PDF_DETECT_PAGES_MAX` pages, "Only the first 200 pages were read."
+- Radio buttons of one group made standing for the same option take the next number ("Yes 2"); one made a radio
+  button from another type stands for the next free "Choice <n>" of its group `(default)`.
 
 ## Properties
 
@@ -548,26 +557,28 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 
 ## Limits
 
-| Constant                        | Value  | Why                                                        |
-| ------------------------------- | ------ | ---------------------------------------------------------- |
-| `PDF_MAX_FIELDS`                | 10,000 | `(default)` Fields in one PDF ([Fields](fields.md#limits)) |
-| `PDF_FIELD_NAME_MAX_CHARS`      | 255    | `(default)` A field's full name                            |
-| `PDF_FIELD_OPTIONS_MAX`         | 5,000  | `(default)` Options of one dropdown or list                |
-| `PDF_FORMULA_MAX_CHARS`         | 2,000  | `(default)` A simple formula                               |
-| `PDF_FIELD_COPIES_MAX`          | 1,000  | `(default)` Copies one Create multiple copies makes        |
-| `PDF_DETECT_PAGES_MAX`          | 200    | `(default)` Pages one Detect fields reads                  |
-| `PDF_DETECT_PROPOSALS_MAX`      | 500    | `(default)` Proposals one Detect fields lists              |
-| `PDF_DETECT_LINE_MIN_PT`        | 36     | `(default)` A line or box wide enough to write on          |
-| `PDF_DETECT_UNDERSCORES_MIN`    | 4      | `(default)` Underscores typed that make a blank            |
-| `PDF_DETECT_TEXT_HEIGHT_PT`     | 18     | `(default)` A text field standing on a line                |
-| `PDF_DETECT_TICK_MIN_PT`        | 6      | `(default)` A tick box's shortest side                     |
-| `PDF_DETECT_TICK_MAX_PT`        | 20     | `(default)` A tick box's longest side                      |
-| `PDF_DETECT_SQUARE_SLACK`       | 25%    | `(default)` How far from square a tick box may be          |
-| `PDF_DETECT_COMB_MIN`           | 3      | `(default)` Boxes side by side that make a comb            |
-| `PDF_DETECT_TEXT_MIN_HEIGHT_PT` | 10     | `(default)` A text box's lowest height                     |
-| `PDF_DETECT_TEXT_MAX_HEIGHT_PT` | 40     | `(default)` A text box's highest height                    |
-| `PDF_DETECT_LABEL_GAP_PT`       | 72     | `(default)` How far beside a blank its label may stand     |
-| `PDF_DETECT_LABEL_ABOVE_PT`     | 24     | `(default)` How far above a blank its label may stand      |
+| Constant                        | Value  | Why                                                                     |
+| ------------------------------- | ------ | ----------------------------------------------------------------------- |
+| `PDF_MAX_FIELDS`                | 10,000 | `(default)` Fields in one PDF ([Fields](fields.md#limits))              |
+| `PDF_FIELD_NAME_MAX_CHARS`      | 255    | `(default)` A field's full name                                         |
+| `PDF_FIELD_OPTIONS_MAX`         | 5,000  | `(default)` Options of one dropdown or list                             |
+| `PDF_FORMULA_MAX_CHARS`         | 2,000  | `(default)` A simple formula                                            |
+| `PDF_FIELD_COPIES_MAX`          | 1,000  | `(default)` Copies one Create multiple copies makes                     |
+| `PDF_DETECT_PAGES_MAX`          | 200    | `(default)` Pages one Detect fields reads                               |
+| `PDF_DETECT_PROPOSALS_MAX`      | 500    | `(default)` Proposals one Detect fields lists                           |
+| `PDF_DETECT_LINE_MIN_PT`        | 36     | `(default)` A line or box wide enough to write on                       |
+| `PDF_DETECT_UNDERSCORES_MIN`    | 4      | `(default)` Underscores typed that make a blank                         |
+| `PDF_DETECT_TEXT_HEIGHT_PT`     | 18     | `(default)` A text field standing on a line                             |
+| `PDF_DETECT_TICK_MIN_PT`        | 6      | `(default)` A tick box's shortest side                                  |
+| `PDF_DETECT_TICK_MAX_PT`        | 20     | `(default)` A tick box's longest side                                   |
+| `PDF_DETECT_SQUARE_SLACK`       | 25%    | `(default)` How far from square a tick box may be                       |
+| `PDF_DETECT_COMB_MIN`           | 3      | `(default)` Boxes side by side that make a comb                         |
+| `PDF_DETECT_TEXT_MIN_HEIGHT_PT` | 10     | `(default)` A text box's lowest height                                  |
+| `PDF_DETECT_TEXT_MAX_HEIGHT_PT` | 40     | `(default)` A text box's highest height                                 |
+| `PDF_DETECT_LABEL_GAP_PT`       | 72     | `(default)` How far beside a blank its label may stand                  |
+| `PDF_DETECT_LABEL_ABOVE_PT`     | 24     | `(default)` How far above a blank its label may stand                   |
+| `PDF_DETECT_RADIO_GAP_PT`       | 144    | `(default)` How far from the last a radio button of a row may stand     |
+| `PDF_DETECT_RADIO_STEP_PT`      | 24     | `(default)` How far below the last a radio button of a column may stand |
 
 ## Share roles
 

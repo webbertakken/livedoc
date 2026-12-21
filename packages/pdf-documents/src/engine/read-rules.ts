@@ -1,11 +1,13 @@
 // A page's lines and boxes (docs/specs/035-pdf-documents/fields.md "The page's lines and boxes"): every path the
 // page's content draws, its forms' too, read as straight segments carried onto the page. A rectangle drawn as one is a
 // box, or a line along its middle where it is a thin filled rule; any other level or upright segment long enough is a
-// line. Curves, slanted segments and clipping paths are none of them; nothing of the page is drawn to read them.
+// line; a closed run of curves alone, round within PDF_RULE_CIRCLE_SLACK, a circle. Other curves, slanted segments and
+// clipping paths are none of them; nothing of the page is drawn to read them.
 import type { PageMatrix } from '../engine-contract';
 import {
   PDF_MAX_TREE_DEPTH,
   PDF_PAGE_RULES_MAX,
+  PDF_RULE_CIRCLE_SLACK,
   PDF_RULE_MIN_PT,
   PDF_RULE_THICK_PT,
 } from '../limits';
@@ -59,20 +61,47 @@ function rectangleOf(run: Subpath): Box | null {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
-/** What one run of a path adds: a box, a thin filled rule's line, or its own lines. */
-function rulesOf(run: Subpath, filled: boolean): { lines: Segment[]; boxes: Box[] } {
+/**
+ * The box around the circle a closed run of curves alone draws, else null: the ends of its curves as far apart across
+ * as up, and each as far from their middle as half that, within PDF_RULE_CIRCLE_SLACK of it (fields.md "The page's
+ * lines and boxes").
+ */
+function circleOf(run: Subpath): Box | null {
+  const steps = run.points.length - 1;
+  if (steps < 3 || steps % 3 !== 0 || !run.curved.slice(1).every(Boolean)) return null;
+  if (!run.closed && !same(run.points[0]!, run.points[steps]!)) return null;
+  const ends = run.points.filter((_, at) => at % 3 === 0);
+  const xs = ends.map((point) => point[0]);
+  const ys = ends.map((point) => point[1]);
+  const box: Box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  const half = (box[2] - box[0]) / 2;
+  const slack = half * PDF_RULE_CIRCLE_SLACK;
+  if (half <= 0 || Math.abs((box[3] - box[1]) / 2 - half) > slack) return null;
+  const [x, y] = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+  return ends.every((point) => Math.abs(Math.hypot(point[0] - x, point[1] - y) - half) <= slack)
+    ? box
+    : null;
+}
+
+type Found = { lines: Segment[]; boxes: Box[]; circles: Box[] };
+
+/** What one run of a path adds: a box, a thin filled rule's line, a circle, or its own lines. */
+function rulesOf(run: Subpath, filled: boolean): Found {
+  const circle = circleOf(run);
+  if (circle) return { lines: [], boxes: [], circles: [circle] };
   const rect = rectangleOf(run);
   if (rect) {
     const [left, bottom, right, top] = rect;
     const wide = right - left;
     const high = top - bottom;
-    if (wide > PDF_RULE_THICK_PT && high > PDF_RULE_THICK_PT) return { lines: [], boxes: [rect] };
+    if (wide > PDF_RULE_THICK_PT && high > PDF_RULE_THICK_PT)
+      return { lines: [], boxes: [rect], circles: [] };
     if (filled && Math.max(wide, high) >= PDF_RULE_MIN_PT) {
       const middle: Segment =
         wide >= high
           ? [left, (bottom + top) / 2, right, (bottom + top) / 2]
           : [(left + right) / 2, bottom, (left + right) / 2, top];
-      return { lines: [middle], boxes: [] };
+      return { lines: [middle], boxes: [], circles: [] };
     }
   }
   const lines: Segment[] = [];
@@ -81,7 +110,7 @@ function rulesOf(run: Subpath, filled: boolean): { lines: Segment[]; boxes: Box[
     const line = run.curved[at] ? null : lineOf(steps[at - 1]!, steps[at]!);
     if (line) lines.push(line);
   }
-  return { lines, boxes: [] };
+  return { lines, boxes: [], circles: [] };
 }
 
 /** A path's runs, each point carried onto the page by `placed`; none where the reader gives no segment. */
@@ -111,7 +140,7 @@ function runsOf(file: ReaderFile, path: number, placed: PageMatrix, point: numbe
 }
 
 /**
- * The page's lines and boxes in the order drawn, at most `most` of them all, the rest cut and counted. Null where
+ * The page's lines, boxes and circles in the order drawn, at most `most` of them all, the rest cut and counted. Null where
  * there is no such page.
  */
 export function readPageRules(
@@ -123,19 +152,22 @@ export function readPageRules(
   return file.withPage(index, (page) => {
     const lines: Segment[] = [];
     const boxes: Box[] = [];
+    const circles: Box[] = [];
     let cut = false;
     const matrix = file.alloc(24);
     const point = file.alloc(8);
     const mode = file.alloc(8);
-    const keep = (found: { lines: Segment[]; boxes: Box[] }) => {
-      for (const box of found.boxes) {
-        if (lines.length + boxes.length === most) return void (cut = true);
-        boxes.push(box);
-      }
-      for (const line of found.lines) {
-        if (lines.length + boxes.length === most) return void (cut = true);
-        lines.push(line);
-      }
+    const keep = (found: Found) => {
+      const into: readonly (readonly [readonly unknown[], unknown[]])[] = [
+        [found.boxes, boxes],
+        [found.circles, circles],
+        [found.lines, lines],
+      ];
+      for (const [each, list] of into)
+        for (const one of each) {
+          if (lines.length + boxes.length + circles.length === most) return void (cut = true);
+          list.push(one);
+        }
     };
     const visit = (object: number, outer: PageMatrix, depth: number): void => {
       if (cut) return;
@@ -167,6 +199,6 @@ export function readPageRules(
       file.free(mode);
     }
     if (cut) file.clamped('list');
-    return { lines, boxes, cut };
+    return { lines, boxes, circles, cut };
   });
 }

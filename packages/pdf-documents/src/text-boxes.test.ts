@@ -147,6 +147,7 @@ describe('text boxes by geometry', () => {
         [81, 670, 81, 690],
       ],
       boxes: [],
+      circles: [],
       cut: false,
     };
     const boxes = TextBoxes.group(
@@ -168,6 +169,7 @@ describe('text boxes by geometry', () => {
         [70, 696, 200, 712],
         [70, 680, 200, 696],
       ],
+      circles: [],
       cut: false,
     };
     const boxes = TextBoxes.group([upright('Apple', 72, 700), upright('Pear', 72, 686)], {

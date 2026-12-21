@@ -2,7 +2,7 @@
 // docs/specs/035-pdf-documents/fields.md "The Fields panel": every field once in tab order, its type and state; Still
 // to fill while a required field is empty; the count of scripts not run; a press goes to the field; reading, none and
 // failed said.
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FieldBehaviour, type FieldValue, type PageField } from '@livedoc/pdf-documents';
 import type { PdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrder';
@@ -227,6 +227,7 @@ describe('the Fields panel’s Detect fields', () => {
     rect: [72, 500, 272, 518] as const,
     name,
     comb: null,
+    option: '',
     ticked: true,
     ...over,
   });
@@ -261,6 +262,34 @@ describe('the Fields panel’s Detect fields', () => {
     fireEvent.click(view.getByRole('button', { name: FIELDS_MORE_LABEL }));
     fireEvent.click(view.getByRole('menuitem', { name: /Detect fields/ }));
     expect(detection.start).toHaveBeenCalled();
+  });
+
+  it('lists a radio button proposed with what it stands for, its type among three', () => {
+    // building-fields.md "Detecting fields": "a radio button's row says what it stands for under its name".
+    const detection = detecting({
+      open: true,
+      proposals: [proposal('d0', 'Size', { type: 'radio', option: 'M' })],
+      adding: 1,
+    });
+    const view = render(
+      <PdfFieldsPanel
+        read={{ fields: PAGES, failed: false }}
+        filled={new Map()}
+        onGo={vi.fn()}
+        detection={detection}
+      />,
+    );
+    expect(view.getByText(DETECT_LIST_COPY.option('M'))).toBeTruthy();
+    const type = view.getByRole('combobox', {
+      name: DETECT_LIST_COPY.type('Size'),
+    });
+    expect(
+      within(type)
+        .getAllByRole('option')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Text field', 'Tick box', 'Radio button']);
+    fireEvent.change(type, { target: { value: 'text' } });
+    expect(detection.change).toHaveBeenCalledWith('d0', { type: 'text' });
   });
 
   it('lists the proposals, each changed, dismissed or gone to, and adds or cancels', () => {
