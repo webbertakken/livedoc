@@ -124,6 +124,8 @@ const LIVE_DOC = {
     { id: 'f_1', name: 'RSVP', orderIndex: 1 },
     // A text document tab, so the text document tools have one to read and change.
     { id: 'w_1', name: 'Words', orderIndex: 2, kind: 'text-document' },
+    // A PDF tab, so the PDF tools have one to read.
+    { id: 'p_1', name: 'Contract', orderIndex: 3, kind: 'pdf' },
   ],
 };
 // One blank sheet on the tab, so the sheet tools have a sheet to name.
@@ -285,7 +287,7 @@ const AUTHED = { authInfo: { token: 'tok_test' } };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('registerTools', () => {
-  it('registers the thirty-five documented tools, each with a description', () => {
+  it('registers the thirty-six documented tools, each with a description', () => {
     const { registered } = harness();
     const current = registered.filter((r) => !isDeprecated(r));
     expect(current.map((r) => r.name).sort()).toEqual([
@@ -314,6 +316,7 @@ describe('registerTools', () => {
       'read_document',
       'read_event_storming',
       'read_form',
+      'read_pdf',
       'read_sheet',
       'read_text_document',
       'rename_document',
@@ -345,13 +348,17 @@ describe('registerTools', () => {
       const spreadsheetOnly = tool.name === 'add_sheet';
       // A text document tool reads and changes the text document tab, with operations as text.
       const textOnly = tool.name.endsWith('_text_document');
-      const args = planOnly
-        ? { ...ARGS, tabId: 'f_1' }
-        : spreadsheetOnly
-          ? { ...ARGS, documentId: 'sp_1', tabId: undefined }
-          : textOnly
-            ? { ...ARGS, tabId: 'w_1', ops: 'append "x"' }
-            : ARGS;
+      // A PDF tool reads the PDF tab.
+      const pdfOnly = tool.name.endsWith('_pdf');
+      const args = pdfOnly
+        ? { ...ARGS, tabId: 'p_1' }
+        : planOnly
+          ? { ...ARGS, tabId: 'f_1' }
+          : spreadsheetOnly
+            ? { ...ARGS, documentId: 'sp_1', tabId: undefined }
+            : textOnly
+              ? { ...ARGS, tabId: 'w_1', ops: 'append "x"' }
+              : ARGS;
       const result = (await tool.handler(args, AUTHED)) as { isError?: boolean };
       // Guards the harness itself: a tool that failed here would pass the
       // "no emit" half vacuously.
@@ -457,6 +464,8 @@ describe('tool annotations', () => {
     // docs/specs/034-text-documents/agents-and-sync.md "Writing": an edit deletes text and replace the whole body.
     read_text_document: 'read',
     edit_text_document: 'destructive',
+    // docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands": a view reads.
+    read_pdf: 'read',
     // docs/specs/030-forms/forms.md "Agents": change_form deletes questions and sections; share_form publishes.
     read_form: 'read',
     add_form: 'write',
@@ -518,6 +527,7 @@ describe('tool annotations', () => {
       'read_document',
       'read_event_storming',
       'read_form',
+      'read_pdf',
       'read_sheet',
       'read_text_document',
       'search_icons',

@@ -420,6 +420,25 @@ Files: livedoc text download <doc> [--format odt|fodt|docx|txt|md|html|epub|rtf]
 livedoc text import <file> [--name <n>] opens one as File › Open does.
 Over MCP: read_text_document, edit_text_document; create_document {kind: "text-document", markdown}.`,
   },
+  pdf: {
+    summary: 'read a PDF document: its overview, text by page, fields, marks, comments, signatures',
+    text: `PDF documents
+
+Read one through its views; each is the file as a download holds it, every change made in LiveDoc in it.
+
+  livedoc pdf view <doc>                        overview: pages, signatures, scans, marks, threads, fields
+  livedoc pdf view <doc> outline                bookmarks, each with its page
+  livedoc pdf view <doc> text --pages 3-7       "## Page n", then its lines; recognised text says so
+  livedoc pdf view <doc> fields                 name · type · value · page, required, read-only, options
+  livedoc pdf view <doc> marks                  ref kind · page · "text" · author · thread
+  livedoc pdf view <doc> comments               threads in page order, each comment indented
+  livedoc pdf view <doc> signatures             signer · time · what it covers · intact or changed
+  livedoc pdf view <doc> find --q "late fee"    page n: the line, then the count
+
+A long view keeps whole lines and names how to read the rest; ask by page range.
+pdf_protected: it needs a password LiveDoc never holds. pdf_too_large_for_server: past 32 MiB.
+Over MCP: read_pdf {documentId, view, pages, q}.`,
+  },
 } as const;
 
 type GuideTopic = keyof typeof GUIDE_TOPICS;

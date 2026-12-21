@@ -137,6 +137,7 @@ const LIVE_DOC = {
     { id: 't1', name: 'Tab 1', orderIndex: 0 },
     { id: 'f1', name: 'Bug Report', orderIndex: 1 },
     { id: 'w1', name: 'Words', orderIndex: 2, kind: 'text-document' },
+    { id: 'p1', name: 'Contract', orderIndex: 3, kind: 'pdf' },
   ],
 };
 // What a text document changeset answers (docs/specs/024-agents/agent-changesets.md "A text document's changesets").
@@ -531,6 +532,11 @@ const CALLS: { tool: string; output: keyof typeof outputs; args: Record<string, 
     tool: 'create_document',
     output: 'createDocumentOutput',
     args: { name: 'Plan', kind: 'text-document', markdown: '# Plan' },
+  },
+  {
+    tool: 'read_pdf',
+    output: 'readPdfOutput',
+    args: { documentId: 'd1', view: 'text', pages: '1' },
   },
 ];
 

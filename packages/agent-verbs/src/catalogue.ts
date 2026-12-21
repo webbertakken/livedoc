@@ -50,6 +50,7 @@ import { boardVerbs } from './verbs/board';
 import { cardTypeVerbs } from './verbs/card-type';
 import { sheetVerbs } from './verbs/sheet';
 import { spreadsheetVerbs } from './verbs/spreadsheet';
+import { pdfVerbs } from './verbs/pdf';
 import { textDocumentVerbs } from './verbs/text-document';
 import { formVerbs } from './verbs/form';
 import { stormVerbs } from './verbs/storm';
@@ -91,6 +92,7 @@ export const VERBS: readonly Verb[] = [
   ...sheetVerbs,
   ...spreadsheetVerbs,
   ...textDocumentVerbs,
+  ...pdfVerbs,
   ...formVerbs,
   ...stormVerbs,
   changesetApply,
@@ -165,6 +167,7 @@ export const RESOURCES: readonly { name: string; alias?: string; summary: string
     alias: 'text',
     summary: 'Text documents: read, change, download and open one',
   },
+  { name: 'pdf', summary: 'PDF documents: read one through its views' },
   { name: 'form', summary: 'Forms: build, read and publish one' },
   { name: 'storm', summary: 'Event Storming boards: read one, suggest notes, export it' },
   { name: 'changeset', summary: 'Changesets: what changed, by whom, and undoing one' },

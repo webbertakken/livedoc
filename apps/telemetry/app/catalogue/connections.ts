@@ -154,6 +154,11 @@ export const MCP_TOOL_METRICS: readonly Metric[] = [
     'Reading a text document by paragraph number: its outline, text or structure.',
   ),
   mcpTool(
+    'ReadPdf',
+    'Read PDF',
+    'Reading a PDF document through a view: its overview, outline, text by page, fields, marks, comments, signatures or a find.',
+  ),
+  mcpTool(
     'EditTextDocument',
     'Edit Text Document',
     'Changing a text document with text operations, as one changeset.',

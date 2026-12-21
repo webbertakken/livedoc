@@ -30,6 +30,7 @@ export const COMMAND_OF_TOOL: Readonly<Record<string, string>> = {
   convert_spreadsheet: 'spreadsheet convert',
   read_text_document: 'text-document view',
   edit_text_document: 'text-document edit',
+  read_pdf: 'pdf view',
   read_form: 'form get',
   add_form: 'form add',
   change_form: 'form change',

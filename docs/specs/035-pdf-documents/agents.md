@@ -3,7 +3,9 @@
 **Status: specified; a first slice is built.** Built: the views, read in the api Worker at the PDF tab's own door
 (`packages/pdf-documents/src/agent-reading.ts`, `packages/document-views/src/pdf/pdf-views.ts`,
 `apps/api/src/routes/pdf-view-route.ts`).
-Not built yet: the CLI reading a file past the server's cap, previews, changesets, and the verbs, tools and commands.
+Built: `pdf.view` (`livedoc pdf view`, `packages/agent-verbs/src/verbs/pdf.ts`), `read_pdf` (`apps/mcp/src/pdf-tools.ts`) and
+the `pdf` guide.
+Not built yet: the CLI reading a file past the server's cap, previews, changesets, and the other verbs.
 
 How agents read and change a [PDF document](pdf-document.md) through the MCP server and the CLI. People with the
 document open see an agent's change arrive at once, as anyone's. An agent never receives a PDF's bytes to work out
@@ -147,7 +149,7 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 
 ## Telemetry and observability
 
-- `Cli · Used · Pdf<Verb>`, `Mcp · Used · Pdf<Tool>`, `Agent · Viewed · Pdf<View>`, and the changeset events agents
+- `Cli · Used · Pdf<Verb>` (`PdfView`), `Mcp · Used · <Tool>` (`ReadPdf`), `Agent · Viewed · Pdf<View>`, and the changeset events agents
   already have (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
 - Fingerprints: `[pdf] changeset applied operations=<n>`, `[pdf] changeset refused name=<name>`,
   `[pdf] view name=<view> pages=<n> chars=<n> ms=<n>`, `[pdf] view-refused name=<refusal> found=<what>`.
