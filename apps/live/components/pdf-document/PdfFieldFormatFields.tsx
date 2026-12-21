@@ -4,7 +4,8 @@
 // None, Number (decimals, separator style, negatives, currency and its side), Percentage (decimals, separator style),
 // Time (its pattern) or Special (zip code, zip + 4, phone number, social security number, or an input mask); a date
 // field's pattern. Each applies at once, the mask when Enter is pressed or the field is left. A locked field's format
-// is dimmed.
+// is dimmed. A field of the file's format the panel cannot show is one more choice, "Number (the file's)", kept until
+// another is chosen (building-fields.md "A field of the file").
 import {
   BUILT_FIELD_CURRENCIES,
   BUILT_FIELD_DATE_PATTERNS,
@@ -14,6 +15,7 @@ import {
   BUILT_FIELD_SPECIALS,
   BUILT_FIELD_TIME_PATTERNS,
   PDF_FIELD_NAME_MAX_CHARS,
+  type BuiltFieldDatePattern,
   type BuiltFieldFormat,
   type BuiltFieldSeparator,
   type BuiltFieldSpecial,
@@ -22,7 +24,7 @@ import { PanelListField } from '@/components/text-document/TextDocumentPanelFiel
 import type { PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
 import { PanelTextField } from './PdfFieldPanelControls';
 
-type Category = 'none' | 'number' | 'percent' | 'time' | 'special';
+type Category = 'none' | 'number' | 'percent' | 'time' | 'special' | 'theFiles';
 const CATEGORIES: readonly (readonly [Category, string])[] = [
   ['none', 'None'],
   ['number', 'Number'],
@@ -66,6 +68,9 @@ const SPECIALS = [...BUILT_FIELD_SPECIALS, 'mask' as const].map(
 const TIMES = BUILT_FIELD_TIME_PATTERNS.map((each) => [each, each] as const);
 const DATES = BUILT_FIELD_DATE_PATTERNS.map((each) => [each, each] as const);
 
+/** A choice the panel does not offer, as the file has it. */
+export const theFilesChoice = (shown: string) => `${shown} (the file's)`;
+
 /** What the input mask's characters mean, said under it. */
 export const MASK_COPY = '9 a digit, A a letter, O a letter or digit, X any character.';
 
@@ -79,30 +84,36 @@ export function PdfFieldFormatFields({
   properties: PdfFieldProperties;
   selected: NonNullable<PdfFieldProperties['field']>;
 }) {
-  const { field, id } = selected;
+  const { field, id, theFiles } = selected;
   const locked = selected.general.locked;
-  if (field.type === 'date')
+  if (field.type === 'date') {
+    const kept = theFiles.datePattern;
     return (
       <PanelListField
         label="Date pattern"
-        value={field.datePattern ?? BUILT_FIELD_DATE_PATTERNS[0]}
-        options={DATES}
+        value={kept ?? field.datePattern ?? BUILT_FIELD_DATE_PATTERNS[0]}
+        options={kept ? [...DATES, [kept, theFilesChoice(kept)] as const] : DATES}
         disabled={locked}
-        onChoose={properties.setDatePattern}
+        onChoose={(pattern) => {
+          if (pattern !== kept) properties.setDatePattern(pattern as BuiltFieldDatePattern);
+        }}
       />
     );
-  const format = field.format ?? null;
+  }
+  const kept = theFiles.format;
+  const format = kept ? null : (field.format ?? null);
   const set = properties.setFormat;
   return (
     <>
       <PanelListField
         label="Category"
-        value={categoryOf(format)}
-        options={CATEGORIES}
+        value={kept ? 'theFiles' : categoryOf(format)}
+        options={kept ? [...CATEGORIES, ['theFiles', theFilesChoice(kept)] as const] : CATEGORIES}
         disabled={locked}
-        onChoose={(category) =>
-          set(category === 'none' ? null : BUILT_FIELD_FORMAT_STARTS[category])
-        }
+        onChoose={(category) => {
+          if (category === 'theFiles') return;
+          set(category === 'none' ? null : BUILT_FIELD_FORMAT_STARTS[category]);
+        }}
       />
       {format && (format.kind === 'number' || format.kind === 'percent') ? (
         <>

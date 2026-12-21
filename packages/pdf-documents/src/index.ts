@@ -269,7 +269,19 @@ export {
   type BuiltFieldProperties,
   type BuiltFieldChoice,
 } from './built-field';
-export { FileFieldChanges, type FileFieldChange, type FileFieldPlaceId } from './file-field-change';
+export {
+  FileFieldChanges,
+  type FileFieldChange,
+  type FileFieldPlaceId,
+  type FileFieldScriptsHeld,
+} from './file-field-change';
+export {
+  FILE_FIELD_SCRIPT_TABS,
+  FileFieldBehaviours,
+  NO_FILE_FIELD_SCRIPTS,
+  type FileFieldScriptTab,
+  type FileFieldScriptsRead,
+} from './file-field-behaviour';
 export {
   FileFieldLooks,
   type FileFieldLook,

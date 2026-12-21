@@ -21,7 +21,19 @@ import {
   optionDefaultsOf,
   type BuiltFieldOptionProperties,
 } from './built-field-option-properties';
+import {
+  BuiltFieldCalculations,
+  type BuiltFieldCalculation,
+  type BuiltFieldRange,
+} from './built-field-calculation';
+import {
+  BUILT_FIELD_DATE_PATTERNS,
+  BuiltFieldFormats,
+  type BuiltFieldDatePattern,
+  type BuiltFieldFormat,
+} from './built-field-format';
 import type { PageField } from './file-field';
+import { NO_FILE_FIELD_SCRIPTS, type FileFieldScriptsRead } from './file-field-behaviour';
 import type { FileFieldLook } from './file-field-look';
 import type { FileFieldProperties } from './file-field-options';
 import {
@@ -46,6 +58,12 @@ export type FileFieldChange = Partial<BuiltFieldLook> &
     readonly readOnly?: boolean;
     readonly required?: boolean;
     readonly locked?: boolean;
+    /** A text field's Format, Validate and Calculate, null for None: the field's scripts of each taken away. */
+    readonly format?: BuiltFieldFormat | null;
+    /** A date field's pattern; `format` stands over it where both are held. */
+    readonly datePattern?: BuiltFieldDatePattern;
+    readonly range?: BuiltFieldRange | null;
+    readonly calculation?: BuiltFieldCalculation | null;
     /** The place's box moved or resized, `[left, bottom, right, top]` in page space: its widget's `Rect`. */
     readonly rect?: ObjectBounds;
   };
@@ -58,7 +76,21 @@ const SHARED: readonly string[] = [
   ...BUILT_FIELD_LOOK_KEYS,
   ...BUILT_FIELD_OPTION_KEYS.filter((key) => key !== 'ticked'),
   'choices',
+  'format',
+  'datePattern',
+  'range',
+  'calculation',
 ];
+
+/** A place's Format, Validate and Calculate as they now stand: the file's, its changes over them. */
+export type FileFieldScriptsHeld = Pick<
+  FileFieldScriptsRead,
+  'format' | 'date' | 'datePattern' | 'range' | 'calculation'
+>;
+
+/** A held value, or null for None; undefined where it is malformed. */
+const orNone = <T>(value: unknown, parse: (value: unknown) => T | null): T | null | undefined =>
+  value === null ? null : (parse(value) ?? undefined);
 
 /** A dropdown's or a list's options: 1 to PDF_FIELD_OPTIONS_MAX, each shown name its own; undefined where malformed. */
 function choicesOf(value: unknown): readonly BuiltFieldChoice[] | undefined {
@@ -134,6 +166,12 @@ export const FileFieldChanges = {
         ]),
       ),
       choices: choicesOf(value.choices),
+      format: orNone(value.format, BuiltFieldFormats.parse),
+      datePattern: (BUILT_FIELD_DATE_PATTERNS as readonly unknown[]).includes(value.datePattern)
+        ? (value.datePattern as BuiltFieldDatePattern)
+        : undefined,
+      range: orNone(value.range, BuiltFieldCalculations.parseRange),
+      calculation: orNone(value.calculation, BuiltFieldCalculations.parse),
     };
     return Object.fromEntries(Object.entries(read).filter(([, held]) => held !== undefined));
   },
@@ -178,6 +216,28 @@ export const FileFieldChanges = {
     (read && read.choices.length > 0
       ? read.choices
       : place.options.map(({ label }) => ({ text: label, value: label }))),
+
+  /**
+   * A place's Format, Validate and Calculate as the file says, its changes over them: a format held, None too, stands
+   * over a date's pattern, so a field whose date format was taken away is a text field.
+   */
+  scripts: (
+    read: FileFieldScriptsRead | undefined,
+    change: FileFieldChange,
+  ): FileFieldScriptsHeld => {
+    const own = read ?? NO_FILE_FIELD_SCRIPTS;
+    const shape =
+      change.format !== undefined
+        ? { format: change.format, date: false, datePattern: null }
+        : change.datePattern !== undefined
+          ? { format: null, date: true, datePattern: change.datePattern }
+          : { format: own.format, date: own.date, datePattern: own.datePattern };
+    return {
+      ...shape,
+      range: change.range === undefined ? own.range : change.range,
+      calculation: change.calculation === undefined ? own.calculation : change.calculation,
+    };
+  },
 
   /** The properties of `next` that differ from those shown, each set as a whole value; none is ever unset. */
   delta: (
@@ -249,6 +309,22 @@ export const FileFieldChanges = {
       }
       case 'button':
         return { ...base, type: 'button', action: 'reset' };
+      case 'text': {
+        // A text field formatted as a date is a date field (building-fields.md "A field of the file": Format).
+        const held = FileFieldChanges.scripts(read?.scripts, change);
+        const checks = {
+          ...(held.range ? { range: held.range } : {}),
+          ...(held.calculation ? { calculation: held.calculation } : {}),
+        };
+        return held.date
+          ? {
+              ...base,
+              type: 'date',
+              ...(held.datePattern ? { datePattern: held.datePattern } : {}),
+              ...checks,
+            }
+          : { ...base, type: 'text', ...(held.format ? { format: held.format } : {}), ...checks };
+      }
       default:
         return { ...base, type: place.type };
     }

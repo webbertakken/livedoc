@@ -105,6 +105,8 @@ export function PdfFieldCalculateFields({ properties, selected, text }: Props) {
       : calculation.fn
     : (pending ?? 'none');
   const ticked = calculation?.kind === 'simple' ? calculation.fields : [];
+  // A field of the file's calculation may read a field by a name no text field has: shown ticked, as the file names it.
+  const readable = [...new Set([...properties.textFields, ...ticked])];
   const [formulaShown, setFormulaShown] = useState(kind === 'formula');
   const choose = (next: Kind) => {
     setFormulaShown(next === 'formula');
@@ -153,7 +155,7 @@ export function PdfFieldCalculateFields({ properties, selected, text }: Props) {
           <span id={`${selected.id}-reads`} className={PANEL_LABEL}>
             Fields it reads
           </span>
-          {properties.textFields.length === 0 ? (
+          {readable.length === 0 ? (
             <CompactEmptyState
               size="small"
               icon={<TextFieldIcon />}
@@ -161,7 +163,7 @@ export function PdfFieldCalculateFields({ properties, selected, text }: Props) {
               description="Add a text field; a calculation reads it here."
             />
           ) : (
-            properties.textFields.map((name) => (
+            readable.map((name) => (
               <PanelCheck
                 key={name}
                 checked={ticked.includes(name)}

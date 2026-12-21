@@ -2390,6 +2390,15 @@ export const PDF_FIELDS_DELETED = chart(
   { types: ['Field'], rising: 'neutral' },
 );
 
+// building-fields.md "A field of the file": a custom script of a field the file arrived with removed, in Editing.
+export const PDF_FIELD_SCRIPTS_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Field Scripts Removed',
+  "A field's custom script, which LiveDoc doesn't run, removed with Remove script in the Field panel, in Editing.",
+  { types: ['FieldScript'], rising: 'neutral' },
+);
+
 // building-fields.md "Properties": a built field's property changed in the Field panel, by its tab.
 export const PDF_FIELD_PROPERTIES_CHANGED = chart(
   'Pdf',
@@ -2831,6 +2840,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_EMBEDDED_FILES_REMOVED,
     PDF_FIELDS_BUILT,
     PDF_FIELDS_DELETED,
+    PDF_FIELD_SCRIPTS_REMOVED,
     PDF_FIELD_PROPERTIES_CHANGED,
     PDF_FIELDS_ARRANGED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,

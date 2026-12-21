@@ -6,6 +6,7 @@ import { PdfArray, PdfDict, PdfNumber, PdfRef, PdfString, type PDF } from '@libp
 import { fullNameOf } from './calculation-order';
 import { drawAgain, writeLook } from './file-field-look-file';
 import { writeOptions } from './file-field-options-file';
+import { writeScripts } from './file-field-scripts-file';
 import { fieldOf, flagsOf, formDictOf } from './form-fields';
 import { widgetLeaves, without } from './widget-leaves';
 import type { BuiltFieldVisibility } from '../built-field';
@@ -98,7 +99,7 @@ export function writeFileFieldChanges(
   if (changes.size === 0 && removed.size === 0) return null;
   let count = 0;
   let lost = 0;
-  // building-fields.md "A field of the file": a place whose look or Options changed is drawn again in it.
+  // building-fields.md "A field of the file": a place whose look, Options or Format changed is drawn again in it.
   const looked = new Set<number>();
   for (const [id, change] of changes) {
     // A place deleted takes no change.
@@ -111,7 +112,9 @@ export function writeFileFieldChanges(
     writeChange(pdf, widget, change);
     const lookWritten = writeLook(pdf, widget, change);
     const optionsWritten = writeOptions(pdf, widget, change);
-    if (lookWritten || optionsWritten) looked.add(FileFieldChanges.objectNumber(id)!);
+    const object = FileFieldChanges.objectNumber(id)!;
+    const { formatted } = writeScripts(pdf, widget, object, change);
+    if (lookWritten || optionsWritten || formatted) looked.add(object);
     count += 1;
   }
   const gone: string[] = [];

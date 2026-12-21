@@ -12,6 +12,7 @@ import {
   type BuiltFieldOptionProperties,
 } from './built-field-option-properties';
 import type { BuiltFieldLook } from './built-field-look';
+import type { FileFieldScriptsRead } from './file-field-behaviour';
 import type { FileFieldTheFiles } from './file-field-look';
 import type { PdfFieldType } from './file-field';
 import { PDF_FIELD_VALUE_MAX_CHARS } from './limits';
@@ -37,9 +38,13 @@ export type FileFieldOptionsRead = {
   readonly theFiles: FileFieldTheFiles;
 };
 
-/** A place of a file's field as read: its look and Options, its options if a choice, and what the panel lacks. */
+/**
+ * A place of a file's field as read: its look and Options, its options if a choice, its scripts, and what the panel
+ * lacks.
+ */
 export type FileFieldProperties = {
   readonly look: BuiltFieldLook;
+  readonly scripts: FileFieldScriptsRead;
   readonly options: BuiltFieldOptionProperties;
   readonly choices: readonly BuiltFieldChoice[];
   readonly theFiles: FileFieldTheFiles;

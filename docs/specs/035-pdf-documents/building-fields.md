@@ -4,9 +4,9 @@
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
 its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others, copied and
 pasted, with smart guides; the tab order and the calculation order are set; Detect fields proposes a flat form's
-blanks, radio groups from circles following. A field the file arrived with takes its General properties and is moved,
-resized, arranged and deleted; its Look, Options and the rest, its custom script and copying it follow
-([A field of the file](#a-field-of-the-file)).
+blanks, radio groups from circles following. A field the file arrived with takes its General properties, its Look and
+its Options, its Format, Validate and Calculate, and its custom scripts removed; it is moved, resized, arranged and
+deleted; copying it follows ([A field of the file](#a-field-of-the-file)).
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -235,7 +235,7 @@ A selected field's properties show in the side panel, in tabs:
   other readers run it as theirs, and LiveDoc recognises it again
   ([Fields](fields.md#formats-and-calculations)).
 - **A field that arrived with a custom script** shows its script as read-only text under "Custom script (not run by
-  LiveDoc)" with **Remove script**; it is never edited as code here.
+  LiveDoc)" with **Remove script**; it is never edited as code here ([A field of the file](#a-field-of-the-file)).
 - Several fields selected share the properties they have in common.
 - Colours come from the one [colour picker](../004-interface-design/colour-picker.md).
 
@@ -248,8 +248,6 @@ A selected field's properties show in the side panel, in tabs:
 - **General**: Locked, Tooltip, Visibility, Read-only and Required, as a field built here's, read from the file first.
   The tooltip, read-only and required are the field's, reaching every place it shows; visibility and the lock are each
   place's.
-- The other tabs show for a field of the file as each is built for it; until then General, Look and Options show
-  `(default)`.
 - **Look** of a text field, a dropdown, a list, a tick box and a radio button of the file, as a field built here's,
   read from the file first: its border colour, fill and rotation from its widget's `MK` `BC`, `BG` and `R`; its line
   width and border style from its `BS` (or its `Border`); its font, size and text colour from its `DA`, its own or its
@@ -301,6 +299,31 @@ A selected field's properties show in the side panel, in tabs:
 - **A place deleted** is named in `removed` by its place's name, kind `field`, its own entry kept, so taking the
   deletion back shows it as it was `(default)`. The file shown and a bake take its widget off its page and out of its
   field; a field with no place left leaves the form, and a value filled in it is not written.
+- **Format**, **Validate** and **Calculate** of a text field of the file, as a field built here's, read from its own
+  scripts, its field's `AA` `F` and `K`, `V` and `C`, as [Fields](fields.md#formats-and-calculations) recognises them.
+- A text field of the file whose format is a date is a date field: its Format is its pattern, and offers no other
+  kind. Any other text field of the file offers no Date, as a field built here. Its type stays the file's `(default)`.
+- A format the panel's choices cannot show, a currency or pattern not offered, more than 10 decimals, a percentage sign
+  before the number, or a keystroke check with no format, shows as one more choice, "Number (the file's)" or
+  "mmm d, yyyy (the file's)", kept as the file has it until another is chosen. A red negative style shows as its
+  minus or brackets, as LiveDoc draws it `(default)`.
+- A formula shows as the file wrote it between its markers; a sum's fields as the file names them, each ticked.
+- Validate and Calculate show as a field built here's do; Validate also for a text field of the file holding a range,
+  or a number or percentage format kept as the file's `(default)`.
+- **A custom script**, one of the field's that is not understood, shows on its tab, read-only, under "Custom script (not
+  run by LiveDoc)", with **Remove script**: the format and keystroke scripts on Format, the validation on Validate, the
+  calculation on Calculate. The tab's choices show once it is removed. A field of the file of another type shows a
+  tab only where it holds a custom script of that tab `(default)`.
+- **Remove script** takes the tab's scripts away in one step of undo, the tab then None: Format's format and keystroke
+  scripts together, Validate's validation, Calculate's calculation. A script is the field's, so every place of it
+  loses it `(default)`.
+- Format, Validate and Calculate are the field's, as the look is, written to every place's entry.
+- **Written onto its own keys** `(default)`: a Format, Validate or Calculate chosen goes into the field's `AA` `F` and
+  `K`, `V` or `C`, as a field built here's calls are written, in place of the file's; None takes those keys away,
+  and `AA` where nothing is left in it; its other actions are kept. A field calculated now joins the end of the form's
+  `CO`; one calculated no more leaves it.
+- A place whose Format changed is drawn again, as one whose look changed is, its value shown in the new format and
+  held as typed; every text field of the file drawn again shows its value in its format `(default)`.
 - A place whose object the file written no longer holds as a widget is passed over and counted lost
   (`[pdf] file-fields-written count=<n> removed=<n> lost=<n> drawn=<n>`, `drawn` the places drawn again).
 
@@ -564,7 +587,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `Pdf · Deleted · Field`, `Pdf · Reordered · <TabOrder|CalculationOrder>`, `Pdf · Used · DetectFields`,
   `Pdf · Removed · FieldScript`. Never a field's name, an option or a formula.
 - Fingerprints: `[pdf] fields-detected proposed=<n> added=<n>` once Add fields or Cancel ends a Detect fields
-  (`[pdf] built-field-failed page=<n> reason=detect` where the fields could not be made, the list kept), `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
+  (`[pdf] built-field-failed page=<n> reason=detect` where the fields could not be made, the list kept), `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`,
+  `[pdf] field-script-removed tab=<format|validate|calculate> page=<n>` for a custom script removed.
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them;

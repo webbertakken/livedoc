@@ -141,12 +141,22 @@ export function parseCall(script: string): ScriptCall | null {
   return at === tokens.length ? { name: head.text, args } : null;
 }
 
+/**
+ * The text a script keeps between Acrobat's first BVCALC and the EVCALC after it; null where it holds no such pair.
+ * Found by position, never by a pattern, so a long script reads in linear time.
+ */
+export function notationText(script: string): string | null {
+  const begin = script.indexOf('BVCALC');
+  if (begin < 0) return null;
+  const end = script.indexOf('EVCALC', begin + 'BVCALC'.length);
+  return end < 0 ? null : script.slice(begin + 'BVCALC'.length, end);
+}
+
 /** The simplified field notation a calculation script carries, parsed; null where it carries none it understands. */
 export function parseNotation(script: string): Notation | null {
   if (script.length > PDF_FIELD_SCRIPT_MAX_CHARS) return null;
-  const marked = /BVCALC([\s\S]*?)EVCALC/.exec(script);
-  if (!marked) return null;
-  const text = marked[1]!;
+  const text = notationText(script);
+  if (text === null) return null;
   let at = 0;
   const space = () => {
     while (at < text.length && /\s/.test(text[at]!)) at += 1;

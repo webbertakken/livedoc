@@ -8,12 +8,12 @@ import {
   PdfNumber,
   PdfRef,
   PdfStream,
-  PdfString,
   type PDF,
   type PdfObject,
 } from '@libpdf/core';
 import type { FieldPicture } from '../field-value';
-import { PDF_FIELD_SCRIPT_MAX_CHARS, PDF_MAX_FIELDS } from '../limits';
+import { scriptTextOf } from './form-fields';
+import { PDF_MAX_FIELDS } from '../limits';
 
 // The layouts of a button's `MK` `TP` that show its icon: alone, or with its caption beside, above or over it.
 const ICON_SHOWN_MIN = 1;
@@ -27,20 +27,6 @@ const IMAGE = 'Image';
 const resolved = (pdf: PDF, value: PdfObject | undefined): PdfObject | undefined =>
   value instanceof PdfRef ? (pdf.getObject(value) ?? undefined) : value;
 
-/** A script's text, a string or a stream, read to one past the longest LiveDoc reads. */
-function scriptOf(pdf: PDF, action: PdfObject | undefined): string {
-  const dict = resolved(pdf, action);
-  if (!(dict instanceof PdfDict) || dict.getName('S')?.value !== 'JavaScript') return '';
-  const script = resolved(pdf, dict.get('JS'));
-  const text =
-    script instanceof PdfString
-      ? script.asString()
-      : script instanceof PdfStream
-        ? new TextDecoder().decode(script.getDecodedData())
-        : '';
-  return text.slice(0, PDF_FIELD_SCRIPT_MAX_CHARS + 1);
-}
-
 /** Whether a widget asks for a picture: its layout shows the icon, and its action or mouse-up action asks for one. */
 function asksForPicture(pdf: PDF, widget: PdfDict, field: PdfDict): boolean {
   const layout = resolved(pdf, widget.getDict('MK')?.get('TP'));
@@ -50,7 +36,7 @@ function asksForPicture(pdf: PDF, widget: PdfDict, field: PdfDict): boolean {
   return [widget, field].some((dict) => {
     const mouseUp = resolved(pdf, dict.get('AA'));
     return [dict.get('A'), mouseUp instanceof PdfDict ? mouseUp.get('U') : undefined].some(
-      (action) => ASKS_FOR_PICTURE.test(scriptOf(pdf, action)),
+      (action) => ASKS_FOR_PICTURE.test(scriptTextOf(pdf, action)),
     );
   });
 }

@@ -13,8 +13,10 @@ import {
   PdfChange,
   PdfChangeset,
   PdfLiveChanges,
+  FileFieldBehaviours,
   FileFieldLooks,
   FileFieldOptions,
+  type FieldScripts,
   type FileFieldLookKeys,
   type FileFieldOptionKeys,
   type BuiltField,
@@ -567,15 +569,29 @@ describe('a field of the file', () => {
     type: Parameters<typeof FileFieldOptions.read>[0],
     look: FileFieldLookKeys,
     keys: FileFieldOptionKeys = {},
+    held: Partial<FieldScripts> = {},
   ) => {
     const { look: drawn, theFiles } = FileFieldLooks.read(look);
     const options = FileFieldOptions.read(type, keys);
+    const scripts = FileFieldBehaviours.read({
+      keystroke: '',
+      format: '',
+      validate: '',
+      calculate: '',
+      ...held,
+    });
     return {
       look: drawn,
       options: options.options,
       choices: options.choices,
-      theFiles: { ...theFiles, ...options.theFiles },
+      scripts,
+      theFiles: { ...theFiles, ...options.theFiles, ...scripts.theFiles },
     };
+  };
+  const PRICE = {
+    format: 'AFNumber_Format(2, 0, 0, 0, "", true);',
+    keystroke: 'if (event.willCommit) app.alert(1);',
+    calculate: 'AFSimple_Calculate("SUM", new Array("Qty", "Gone"));',
   };
   const LOOKS = new Map([
     ['o:7', read('radio', { bc: [0], da: '/Helv 10 Tf 0 g' }, { onState: 'S' })],
@@ -583,6 +599,10 @@ describe('a field of the file', () => {
     ['o:9', read('text', { bc: [1, 0, 0], da: '/F1 10.5 Tf 0 g', baseFont: 'Calibri' }, { q: 1 })],
     ['o:13', read('dropdown', {}, { opt: [['nl', 'Netherlands']] })],
     ['o:14', read('button', {})],
+    ['o:15', read('text', {}, {}, PRICE)],
+    ['o:16', read('text', {}, {}, PRICE)],
+    ['o:17', read('text', {}, {}, { format: 'AFDate_FormatEx("mmm d, yyyy");' })],
+    ['o:18', read('text', {}, {}, { format: 'AFPercent_Format(2, 0, true);' })],
   ]);
 
   function withFile() {
@@ -600,6 +620,11 @@ describe('a field of the file', () => {
         pageField({ id: 'o:13', name: 'Country', type: 'dropdown', rect: [0, 120, 100, 140] }),
         pageField({ id: 'o:14', name: 'Reset', type: 'button', rect: [0, 160, 100, 180] }),
         pageField({ id: null, name: 'Unnamed', rect: [0, 80, 100, 100] }),
+        pageField({ id: 'o:15', name: 'Price', rect: [0, 200, 100, 220] }),
+        pageField({ id: 'o:16', name: 'Price', rect: [0, 240, 100, 260] }),
+        pageField({ id: 'o:17', name: 'When', rect: [0, 280, 100, 300] }),
+        pageField({ id: 'o:18', name: 'Share', rect: [0, 320, 100, 340] }),
+        pageField({ id: 'o:19', name: 'Qty', rect: [0, 360, 100, 380] }),
       ],
     ];
     const view = renderHook(() => {
@@ -716,6 +741,86 @@ describe('a field of the file', () => {
     expect(PdfLiveChanges.fileFieldChanges(doc).get('o:8')).toEqual({ glyph: 'star' });
   });
 
+  // building-fields.md "A field of the file": Format, Validate and Calculate, and its custom scripts.
+  it('reads its Format and Calculate from its scripts, a custom script kept by its tab', () => {
+    const { view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:15'));
+    expect(props().field?.field).toMatchObject({
+      type: 'text',
+      format: { kind: 'number', decimals: 2 },
+      calculation: { kind: 'simple', fn: 'SUM', fields: ['Qty', 'Gone'] },
+    });
+    expect(props().field?.custom).toEqual({ format: [PRICE.keystroke] });
+    act(() => view.result.current.building!.onSelect('o:17'));
+    expect(props().field?.field.type).toBe('date');
+    expect(props().field?.theFiles).toEqual({ datePattern: 'mmm d, yyyy' });
+    expect(props().field?.custom).toEqual({});
+  });
+
+  it('removes a custom script from every place, the tab then None, logged and counted', () => {
+    // "Remove script takes the tab's scripts away in one step of undo ... every place of it loses it".
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:15'));
+    act(() => props().removeScript('format'));
+    expect(PdfLiveChanges.fileFieldChanges(doc)).toEqual(
+      new Map([
+        ['o:15', { format: null }],
+        ['o:16', { format: null }],
+      ]),
+    );
+    expect(props().field?.custom).toEqual({});
+    expect(props().field?.field).not.toHaveProperty('format');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] field-script-removed tab=format page=1');
+    expect(track).toHaveBeenCalledWith('Pdf', 'Removed', 'FieldScript');
+  });
+
+  it('writes a Format, Validate and Calculate on every place, refusing a formula that does not read', () => {
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:15'));
+    // What it shows already writes nothing.
+    act(() =>
+      props().setFormat({
+        kind: 'number',
+        decimals: 2,
+        separator: 0,
+        negatives: 0,
+        currency: '',
+        currencyFirst: true,
+      }),
+    );
+    expect(PdfLiveChanges.fileFieldChanges(doc).size).toBe(0);
+    act(() => props().setRange({ least: 0, most: 10 }));
+    act(() => props().setFormula('Qty +'));
+    expect(props().formulaRefused).not.toBeNull();
+    act(() => props().setFormula('Qty * 2'));
+    expect(props().formulaRefused).toBeNull();
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:16')).toEqual({
+      range: { least: 0, most: 10 },
+      calculation: { kind: 'formula', formula: 'Qty * 2' },
+    });
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=calculate property=calculation page=1',
+    );
+    act(() => props().setCalculation(null));
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:15')?.calculation).toBeNull();
+  });
+
+  it('writes over a format kept as the file’s, even None, and a date’s pattern offered alone', () => {
+    // "kept as the file has it until another is chosen".
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:18'));
+    expect(props().field?.theFiles).toEqual({ format: 'Percentage' });
+    act(() => props().setFormat(null));
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:18')).toEqual({ format: null });
+    expect(props().field?.theFiles).toEqual({});
+    act(() => view.result.current.building!.onSelect('o:17'));
+    act(() => props().setDatePattern('mmm d, yyyy' as never));
+    expect(PdfLiveChanges.fileFieldChanges(doc).has('o:17')).toBe(false);
+    act(() => props().setDatePattern('dd/mm/yyyy'));
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:17')).toEqual({ datePattern: 'dd/mm/yyyy' });
+    expect(props().field?.theFiles).toEqual({});
+  });
+
   it('chooses one radio button of its group by default, taking the other off', () => {
     // "a radio button chosen so taking the others of its group off in the same step".
     const { doc, view, props } = withFile();
@@ -811,7 +916,17 @@ describe('a field of the file', () => {
     act(() => view.result.current.building!.onRemove('o:9'));
     expect(PdfLiveChanges.removed(doc)).toEqual(new Map([['o:9', 'field']]));
     const entries = view.result.current.building!.built.get(PAGE) ?? [];
-    expect(entries.map(({ id }) => id)).toEqual(['o:7', 'o:8', 'o:13', 'o:14']);
+    expect(entries.map(({ id }) => id)).toEqual([
+      'o:7',
+      'o:8',
+      'o:13',
+      'o:14',
+      'o:15',
+      'o:16',
+      'o:17',
+      'o:18',
+      'o:19',
+    ]);
     expect(view.result.current.building!.picked).toEqual([]);
   });
 
