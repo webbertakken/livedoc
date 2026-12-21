@@ -1351,6 +1351,9 @@ importers:
       '@livedoc/document':
         specifier: workspace:*
         version: link:../document
+      '@livedoc/pdf-documents':
+        specifier: workspace:*
+        version: link:../pdf-documents
       '@livedoc/sheets':
         specifier: workspace:*
         version: link:../sheets

@@ -1,0 +1,13 @@
+// The engine as the api and the CLI start it for an agent's view (docs/specs/035-pdf-documents/agents.md "What a view
+// reads"): over the reader their runtime starts (`worker-reader` in a Worker, `node-reader` under Node), then the
+// reading of the file as Download writes it. Loaded only on an agent's path.
+import type { PdfEngine } from '../engine-contract';
+import { pdfEngineOver } from './engine';
+import type { ReaderLoad } from './text-rewrite';
+
+export { readPdfForAgents, type PdfAgentRead, type PdfAgentReadInput } from '../agent-reading';
+
+/** An engine over the reader `load` starts; the caller closes it. */
+export async function agentEngine(load: ReaderLoad): Promise<PdfEngine> {
+  return pdfEngineOver(await load());
+}

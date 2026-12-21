@@ -97,7 +97,7 @@ export async function exportComments(
   const resolve = pdf.getObject.bind(pdf);
   const written =
     format === 'xfdf'
-      ? new TextEncoder().encode(writeXfdf(annotations, pdfName, resolve))
+      ? new Uint8Array(new TextEncoder().encode(writeXfdf(annotations, pdfName, resolve)))
       : writeFdf(annotations, pdfName, resolve);
   return { bytes: written, count: annotations.length };
 }

@@ -283,6 +283,14 @@ export function type3Pdf(): Uint8Array<ArrayBuffer> {
   ]);
 }
 
+/** One blank page with no text, held in object 3: its name is `p:3`. */
+export const blankPagePdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>',
+  ]);
+
 /** A well-formed PDF whose page tree holds no page. */
 export const noPagesPdf = (): Uint8Array<ArrayBuffer> =>
   rawPdf(['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [] /Count 0 >>']);

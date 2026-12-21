@@ -7,13 +7,12 @@ import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import {
   PDF_PARTICIPANT_SIGNING_MAX_BYTES,
   PDF_SIGNATURE_ADDITION_MAX_BYTES,
-  pdfDigest,
-  PdfLiveChanges,
+  type PdfLiveChanges,
 } from '@livedoc/pdf-documents';
 import { readBlob } from '../blob-store/blob-store';
-import { documentOwnerBlob } from '../db/blobs';
 import type { DocumentEnv } from '../types';
 import { isAdditionTo } from './pdf-addition';
+import { bakeInRoom, documentBlobBytes } from './pdf-room-bake';
 
 /** Why the room refused a Participant's signed file (live-editing-and-storage.md "Replacing the stored file"). */
 export type SignatureCheckRefusal =
@@ -38,16 +37,6 @@ export type SignatureCheckAsked = {
   readonly liveChanges: ReturnType<typeof PdfLiveChanges.load>;
 };
 
-async function bytesOf(
-  env: SignatureCheckAsked['env'],
-  documentId: string,
-  key: string,
-): Promise<Uint8Array<ArrayBuffer> | null> {
-  const held = await documentOwnerBlob(env, documentId, key as BlobKey);
-  const body = held ? await readBlob(env.FILES, held.object, null) : null;
-  return body ? new Uint8Array(await new Response(body).arrayBuffer()) : null;
-}
-
 /** Checks a Participant's signed file against the room's own bake; says why not, and what was found, by name. */
 export async function checkParticipantSignature(
   asked: SignatureCheckAsked,
@@ -60,30 +49,10 @@ export async function checkParticipantSignature(
   };
   if (stored.size > PDF_PARTICIPANT_SIGNING_MAX_BYTES)
     return refused('cannot_check_size', `bytes-${stored.size}`);
-  const storedBytes = await bytesOf(env, documentId, stored.blob);
+  const storedBytes = await documentBlobBytes(env, documentId, stored.blob);
   if (!storedBytes) return refused('not_the_bake', 'stored-file-missing');
-  const pictures = new Map<string, Uint8Array>();
-  for (const key of pdfDigest(asked.liveChanges).blobKeys) {
-    const bytes = await bytesOf(env, documentId, key);
-    if (bytes) pictures.set(key, bytes);
-  }
-  const { roomBake, judgeSignatureTail, roomFaces } = await import('@livedoc/pdf-documents/room');
-  // A face is taken only where LiveDoc ships it: its key is its SHA-256, which the blob store holds it to.
-  const faces = roomFaces((key) => bytesOf(env, documentId, key));
-  // The shaper as a Worker loads it, its binary handed to it; where it is none (Node), its own way.
-  const { workerHarfBuzz: harfbuzz } = await import('@livedoc/pdf-documents/worker-harfbuzz');
-  // The reader as a Worker starts it, started only by a bake that holds an edited text box (editing-text.md "In the
-  // file"); under Node's tests, the reader from the dependency (src/test-worker-reader.ts).
-  const { workerReader: reader } = await import('@livedoc/pdf-documents/worker-reader');
-  const baked = await roomBake({
-    stored: storedBytes,
-    liveChanges: PdfLiveChanges.encode(asked.liveChanges),
-    pictures,
-    faces,
-    harfbuzz,
-    reader,
-    log: (line) => console.log(line),
-  });
+  const baked = await bakeInRoom(env, documentId, storedBytes, asked.liveChanges);
+  const { judgeSignatureTail } = await import('@livedoc/pdf-documents/room');
   if (!baked.ok) {
     if (baked.refusal === 'protected') return refused('cannot_check_protected', 'encrypt');
     if (baked.refusal === 'calculated') return refused('cannot_check_calculated', 'reckons');

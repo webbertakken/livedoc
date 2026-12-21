@@ -37,7 +37,7 @@ export type ImportPage = {
 function readFile(bytes: Uint8Array, format: CommentsFileFormat): CommentsFileRead {
   if (format === 'fdf') return readFdf(bytes);
   try {
-    return readXfdf(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    return readXfdf(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes));
   } catch {
     return { ok: false, refusal: 'format' };
   }
