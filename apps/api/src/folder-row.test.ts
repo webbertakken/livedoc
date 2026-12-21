@@ -20,6 +20,7 @@ const baseRow = (override: Partial<FolderRow> = {}): FolderRow => ({
   name: 'Roadmap',
   created_at: 1_700_000_000_000,
   updated_at: 1_700_000_100_000,
+  remarkable_sync: 0,
   ...override,
 });
 
@@ -33,6 +34,7 @@ describe('rowToFolder', () => {
       name: 'Roadmap',
       createdAt: 1_700_000_000_000,
       updatedAt: 1_700_000_100_000,
+      remarkableSync: false,
     });
   });
 
@@ -70,5 +72,10 @@ describe('rowToFolder', () => {
     const snapshot = { ...row };
     rowToFolder(row);
     expect(row).toEqual(snapshot);
+  });
+
+  it('reads the reMarkable sync column as a boolean (R38)', () => {
+    expect(rowToFolder(baseRow({ remarkable_sync: 1 })).remarkableSync).toBe(true);
+    expect(rowToFolder(baseRow({ remarkable_sync: 0 })).remarkableSync).toBe(false);
   });
 });

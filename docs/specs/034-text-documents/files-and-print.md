@@ -46,7 +46,8 @@ Both ODF and OOXML are native (fork C1, ruled): a file keeps the format it arriv
   this dialog's Upload with "Import as a text document" ticked.
 - **A PDF imported** is read in this browser, by the PDF engine, the one place a PDF is parsed ([The
   boundary](../035-pdf-documents/security.md#the-boundary)); the new document rides the create as a state with its
-  import report in it, as a copy does (default). A text document's File > Open takes a `.pdf` and imports it (default).
+  import report in it, as a copy does (default).
+  A text document's File > Open takes a `.pdf` and imports it (Webber, 2026-12-21).
   A tagged page reads by its tags: headings, paragraphs, lists, tables with their header rows, a figure as its alt text
   in brackets, artifacts (running headers, page numbers) left out. Any other page reads by its geometry (reading order
   guessed): the engine's lines in the file's order, a line joining the paragraph above when it starts in the same column

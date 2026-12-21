@@ -60,6 +60,7 @@ function exporting(source: Partial<PdfCommentsExportSource['engine']> = {}, doc 
       bytes: BAKED,
       anchorsLost: 0,
       fieldsLost: 0,
+      boxFaces: [],
     })),
     exportComments: vi.fn<PdfCommentsExportSource['engine']['exportComments']>(async () => ({
       bytes: FILE,

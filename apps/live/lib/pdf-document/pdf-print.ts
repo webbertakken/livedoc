@@ -8,6 +8,7 @@ import type * as Y from 'yjs';
 import {
   CommentsSummary,
   PDF_PRINT_DPI,
+  type BakeGuard,
   type Mark,
   type PageInfo,
   type PdfEngine,
@@ -44,7 +45,12 @@ export type PdfPrintMade =
       /** The comments summary as text, after the pictures. */
       readonly summary?: string;
     }
-  | { readonly ok: false; readonly step: 'bake' | 'cut' | 'summary' | 'draw' };
+  | {
+      readonly ok: false;
+      readonly step: 'bake' | 'cut' | 'summary' | 'draw';
+      /** The page a guard refused the bake for (editing-text.md "Guards"). */
+      readonly guard?: BakeGuard;
+    };
 
 // A printed picture's JPEG quality: past what a print shows.
 const PRINT_QUALITY = 0.92;
@@ -117,7 +123,7 @@ async function filed(
     readStored: deps.readStored,
     ...(deps.readPicture ? { readPicture: deps.readPicture } : {}),
   });
-  if (!baked.ok) return { ok: false, step: 'bake' };
+  if (!baked.ok) return { ok: false, step: 'bake', ...(baked.guard ? { guard: baked.guard } : {}) };
   if (choice.pages === null) return { ok: true, way: 'pdf', bytes: baked.bytes };
   const cut = await deps.engine.cutPages(baked.bytes, chosen);
   return cut ? { ok: true, way: 'pdf', bytes: cut } : { ok: false, step: 'cut' };
@@ -131,7 +137,14 @@ async function drawn(
   const pictures: PdfPrintPicture[] = [];
   for (const index of chosen) {
     const page = deps.pages[index]!;
-    const bitmap = await deps.engine.drawPage(index, PDF_PRINT_DPI / POINTS_AN_INCH);
+    // Drawn as it prints: what shows only when printing with it (document-tools.md "A watermark").
+    const bitmap = await deps.engine.drawPage(
+      index,
+      PDF_PRINT_DPI / POINTS_AN_INCH,
+      0,
+      [],
+      'print',
+    );
     const jpeg = bitmap
       ? await deps.encode(
           { bitmap, marks: choice.marks ? deps.marksOn(page) : [], page },

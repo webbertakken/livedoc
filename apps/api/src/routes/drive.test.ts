@@ -128,17 +128,26 @@ function item(over: Partial<DriveItem> = {}): DriveItem {
 }
 
 describe('gates', () => {
-  it('answers 503 drive_not_configured on every route when Drive is off', async () => {
+  // "Self-hosting": a deployment without Drive answers like any route it does not offer, never a 5xx.
+  it('answers 404 drive_not_configured on every route when Drive is off, signed in or not', async () => {
     const db = sqliteD1();
-    for (const [method, path] of [
-      ['GET', '/connection'],
-      ['POST', '/token'],
-      ['GET', '/items'],
-    ] as const) {
-      const res = await call(db, method, path);
-      expect(res.status).toBe(503);
-      expect(await body(res)).toEqual({ error: 'drive_not_configured' });
+    for (const sessionAccountId of ['user_a', null]) {
+      for (const [method, path] of [
+        ['GET', '/connection'],
+        ['POST', '/token'],
+        ['GET', '/items'],
+      ] as const) {
+        const res = await call(db, method, path, { sessionAccountId });
+        expect(res.status).toBe(404);
+        expect(await body(res)).toEqual({ error: 'drive_not_configured' });
+      }
     }
+  });
+
+  it('logs each refusal while Drive is off with the route it named', async () => {
+    const db = sqliteD1();
+    await call(db, 'GET', '/items');
+    expect(console.log).toHaveBeenCalledWith('drive: items not_configured');
   });
 
   it('refuses a guest (X-Owner-Id) with 401', async () => {
@@ -183,10 +192,14 @@ describe('POST /drive/state and /drive/connect (broker)', () => {
     expect(await body(res)).toEqual({ error: 'invalid_redirect_uri' });
   });
 
-  it('answers 503 drive_broker_unavailable in browser mode', async () => {
+  // "Self-hosting": browser-only tokens are configuration, so the broker routes answer 404, never a 5xx.
+  it('answers 404 drive_broker_unavailable in browser mode', async () => {
     const db = sqliteD1(BROWSER);
-    expect((await call(db, 'POST', '/state', { body: { redirectUri: URI } })).status).toBe(503);
-    expect((await call(db, 'POST', '/token')).status).toBe(503);
+    const state = await call(db, 'POST', '/state', { body: { redirectUri: URI } });
+    expect(state.status).toBe(404);
+    expect(await body(state)).toEqual({ error: 'drive_broker_unavailable' });
+    expect((await call(db, 'POST', '/token')).status).toBe(404);
+    expect(console.log).toHaveBeenCalledWith('drive: token broker_unavailable');
   });
 
   it('exchanges the code, seals the refresh token and returns the summary', async () => {
@@ -453,10 +466,10 @@ describe('account switch', () => {
     expect(revoked()).toEqual(['rt-1', 'rt-2']);
   });
 
-  it('answers 503 drive_broker_unavailable in browser mode', async () => {
+  it('answers 404 drive_broker_unavailable in browser mode', async () => {
     const db = sqliteD1(BROWSER);
-    expect((await call(db, 'POST', '/account-switch')).status).toBe(503);
-    expect((await call(db, 'DELETE', '/account-switch')).status).toBe(503);
+    expect((await call(db, 'POST', '/account-switch')).status).toBe(404);
+    expect((await call(db, 'DELETE', '/account-switch')).status).toBe(404);
   });
 });
 

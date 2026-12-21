@@ -81,18 +81,17 @@ describe('pdfLevelAsked', () => {
     );
   });
 
-  it.each(['pageOrder', 'pages', 'objects', 'fields', 'document'] as const)(
+  it.each(['pages', 'objects', 'boxes', 'fields', 'document'] as const)(
     'asks an Editor for a change to %s',
     (root) => {
       const person = onState();
-      if (root === 'pageOrder') person.doc.getArray(root).push(['p:4']);
-      else person.doc.getMap(root).set('p:4', new Y.Map([['rotation', 90]]));
+      person.doc.getMap(root).set('p:4', new Y.Map([['rotation', 90]]));
       expect(pdfLevelAsked([], person.last(), BLOB, KEY)).toBe('edit');
     },
   );
 
   it('asks an Editor for a change deep inside an Editing root, and for a deletion in one', () => {
-    const stored = stateOf((doc) => PdfChange.apply(doc, PdfChange.turnPage('p:4', 90)));
+    const stored = stateOf((doc) => PdfChange.apply(doc, PdfChange.turnPage('p:4', null, 90)!));
     const deep = onState(stored);
     deep.doc.getMap<Y.Map<unknown>>('pages').get('p:4')!.set('rotation', 180);
     expect(pdfLevelAsked(stored, deep.last(), BLOB, KEY)).toBe('edit');
@@ -105,7 +104,7 @@ describe('pdfLevelAsked', () => {
     const person = onState();
     person.doc.transact(() => {
       PdfLiveChanges.addMark(person.doc, highlight('m1'));
-      PdfChange.apply(person.doc, PdfChange.turnPage('p:4', 90));
+      PdfChange.apply(person.doc, PdfChange.turnPage('p:4', null, 90)!);
     });
     expect(pdfLevelAsked([], person.last(), BLOB, KEY)).toBe('edit');
   });
@@ -204,11 +203,37 @@ describe('pdfLevelAsked', () => {
     expect(pdfLevelAsked([], nobody.last(), BLOB, null)).toBe('not_your_mark');
   });
 
+  it('asks an Editor for a redaction mark added, changed or deleted, their own or not (redaction-and-protection.md "A redaction mark")', () => {
+    const redaction = (id: string, key: string | null) =>
+      Mark.redaction({
+        ...Mark.keyed(key),
+        id,
+        page: 'p:4',
+        quads: [QUAD],
+        text: 'words',
+        colour: '#d93025',
+        opacity: 1,
+        author: 'Ada',
+        createdAt: 1_795_000_000_000,
+        fill: '#000000',
+      })!;
+    const added = onState();
+    PdfLiveChanges.addMark(added.doc, redaction('r1', KEY));
+    expect(pdfLevelAsked([], added.last(), BLOB, KEY)).toBe('edit');
+    const stored = stateOf((doc) => PdfLiveChanges.addMark(doc, redaction('r1', KEY)));
+    const changed = onState(stored);
+    PdfChange.apply(changed.doc, PdfChange.changeMark('r1', { fill: '#ffffff' }));
+    expect(pdfLevelAsked(stored, changed.last(), BLOB, KEY)).toBe('edit');
+    const deleted = onState(stored);
+    PdfLiveChanges.removeMark(deleted.doc, 'r1');
+    expect(pdfLevelAsked(stored, deleted.last(), BLOB, KEY)).toBe('edit');
+  });
+
   it('asks an Editor before a mark of another', () => {
     const person = onState();
     person.doc.transact(() => {
       PdfLiveChanges.addMark(person.doc, highlight('m1', ANOTHER));
-      PdfChange.apply(person.doc, PdfChange.turnPage('p:4', 90));
+      PdfChange.apply(person.doc, PdfChange.turnPage('p:4', null, 90)!);
     });
     expect(pdfLevelAsked([], person.last(), BLOB, KEY)).toBe('edit');
   });

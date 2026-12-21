@@ -9,7 +9,9 @@ import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import {
   Mark,
   PageName,
+  PdfChange,
   PdfLiveChanges,
+  TextBoxEntry,
   type BakeResult,
   type PdfStoredAsking,
 } from '@livedoc/pdf-documents';
@@ -29,7 +31,14 @@ function signing(over: Partial<PdfSigningDeps> = {}, bake?: BakeResult) {
   const engine = {
     bake: vi.fn(
       async (): Promise<BakeResult> =>
-        bake ?? { ok: true, bytes: BAKED, kind: 'addition', anchorsLost: 0, fieldsLost: 0 },
+        bake ?? {
+          ok: true,
+          bytes: BAKED,
+          kind: 'addition',
+          anchorsLost: 0,
+          fieldsLost: 0,
+          boxFaces: [],
+        },
     ),
   };
   const deps: PdfSigningDeps = {
@@ -156,16 +165,35 @@ describe('signStoredFile', () => {
     expect(await signStoredFile(refusedBySigner.deps, refusedBySigner.sign)).toBe('damaged');
     const rewrite = signing(
       { participant: true },
-      { ok: true, bytes: BAKED, kind: 'rewrite', anchorsLost: 0, fieldsLost: 0 },
+      { ok: true, bytes: BAKED, kind: 'rewrite', anchorsLost: 0, fieldsLost: 0, boxFaces: [] },
     );
     expect(await signStoredFile(rewrite.deps, rewrite.sign)).toBe('not_an_addition');
     expect(rewrite.sign).not.toHaveBeenCalled();
     // An Editor's rewrite is signed.
     const editors = signing(
       {},
-      { ok: true, bytes: BAKED, kind: 'rewrite', anchorsLost: 0, fieldsLost: 0 },
+      { ok: true, bytes: BAKED, kind: 'rewrite', anchorsLost: 0, fieldsLost: 0, boxFaces: [] },
     );
     expect(await signStoredFile(editors.deps, editors.sign)).toBe('signed');
+  });
+
+  // signing.md "The signed file is checked by the room": a rewrite the live changes ask for is the room's bake too.
+  // editing-text.md "Missing glyphs": the faces its text boxes were set in are stored for the room too.
+  it('signs a Participant’s rewrite where the live changes edit a text box, its faces stored', async () => {
+    const arimo = 'arimo/files/arimo-latin-ext-400-normal.woff';
+    const face = Uint8Array.from([4, 5, 6]);
+    const edited = signing(
+      { participant: true, readFace: vi.fn(async () => face) },
+      { ok: true, bytes: BAKED, kind: 'rewrite', anchorsLost: 0, fieldsLost: 0, boxFaces: [arimo] },
+    );
+    PdfChange.apply(
+      edited.deps.doc,
+      PdfChange.editTextBox('p:4', TextBoxEntry.of([[0]], [{ text: 'Hi', look: 0 }])),
+    );
+    expect(await signStoredFile(edited.deps, edited.sign)).toBe('signed');
+    expect(edited.sign).toHaveBeenCalled();
+    expect(edited.deps.store).toHaveBeenCalledWith(MARK_FACE_HASHES[arimo], face);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] sign-faces-stored count=1');
   });
 
   it('stores, for a Participant, each mark face the bake reads under its key, before signing', async () => {

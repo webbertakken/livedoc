@@ -15,6 +15,7 @@ import {
   sendPinnedFile,
   type ChosenFile,
 } from './pdf-pinned-file';
+import { chooseFiles } from './chosen-file';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import type { PdfPageTool } from './usePdfMarkTools';
 import type { PdfCustomStampsHome } from './usePdfCustomStamps';
@@ -23,31 +24,11 @@ import type { PdfPageStamping } from './usePdfStampTool';
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
-  'binding' | 'pages' | 'storedFile' | 'undo'
+  'binding' | 'pages' | 'storedFile' | 'undo' | 'storedPages'
 >;
 
 /** Asks the person for one file of any type; null where they chose none. */
-export function chooseFile(): Promise<ChosenFile | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.addEventListener('change', () => {
-      const file = input.files?.[0];
-      resolve(
-        file
-          ? {
-              name: file.name,
-              type: file.type,
-              size: file.size,
-              bytes: async () => new Uint8Array(await file.arrayBuffer()),
-            }
-          : null,
-      );
-    });
-    input.addEventListener('cancel', () => resolve(null));
-    input.click();
-  });
-}
+export const chooseFile = async (): Promise<ChosenFile | null> => (await chooseFiles())[0] ?? null;
 
 export function usePdfPinnedFileTool({
   ready,
@@ -104,7 +85,7 @@ export function usePdfPinnedFileTool({
           ready.binding.doc,
           {
             page: page.name,
-            stored: { blob: ready.storedFile, pages: ready.pages.length },
+            stored: { blob: ready.storedFile, pages: ready.storedPages.length },
             reading,
           },
           at,

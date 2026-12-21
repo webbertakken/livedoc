@@ -13,6 +13,12 @@
   --pdf-field: #dbeafe;
   --pdf-field-edge: #2563eb;
   --pdf-field-required: #dc2626;
+  /* Text boxes in Editing (editing-text.md "Text boxes"): a faint edge, and the one under the pointer at 3:1. */
+  --pdf-text-box: #94a3b8;
+  --pdf-text-box-hover: #2563eb;
+  /* The caret at 3:1 against the page, and the selection a tint the words read through (editing-text.md "Typing"). */
+  --pdf-text-caret: #2563eb;
+  --pdf-text-selection: #bfdbfe;
 }
 
 /*
@@ -29,4 +35,8 @@
   --pdf-field: #313d4d;
   --pdf-field-edge: #4283ff;
   --pdf-field-required: #ee3c36;
+  --pdf-text-box: #627084;
+  --pdf-text-box-hover: #4283ff;
+  --pdf-text-caret: #4283ff;
+  --pdf-text-selection: #344b68;
 }

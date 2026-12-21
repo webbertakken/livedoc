@@ -33,7 +33,7 @@ const BORDERS = ['bt', 'br', 'bb', 'bl'] as const;
 const NOTE_MODES: ReadonlySet<PasteMode> = new Set(['all', 'transposed', 'noBorders']);
 
 // A pasted format in place of the cell's own, as a patch: every key the copy lacks is cleared (null for none).
-function replacing(format: CellFormat | FormatPatch | undefined): FormatPatch | null {
+export function replacingFormat(format: CellFormat | FormatPatch | undefined): FormatPatch | null {
   if (!format || Object.keys(format).length === 0) return null;
   const patch: FormatPatch = Object.fromEntries(FORMAT_KEYS.map((k) => [k, null]));
   return { ...patch, ...format };
@@ -49,7 +49,7 @@ function withoutBorders(
     delete out[side];
     if (own?.[side]) out[side] = own[side];
   }
-  return replacing(out);
+  return replacingFormat(out);
 }
 
 export type PasteResult = { edits: Edit[]; range: GridRange; truncated: boolean };
@@ -157,7 +157,7 @@ export function pasteClip(
       }
       if (mode === 'noBorders')
         ch.f = withoutBorders(src?.format, sheet.cells.get(cellKey(rowId, colId))?.format);
-      else if (mode !== 'values' && mode !== 'formulas') ch.f = replacing(src?.format);
+      else if (mode !== 'values' && mode !== 'formulas') ch.f = replacingFormat(src?.format);
       // A note comes with the whole cell (review.md "Notes"), never with its value, format or formula alone.
       if (NOTE_MODES.has(mode)) ch.n = src?.note ?? null;
       cells.push(ch);
@@ -341,10 +341,10 @@ export function pasteExternal(
         // Formula Only takes no formats; everything else from elsewhere pastes as everything.
         const all = mode !== 'values' && mode !== 'formulas';
         if (read.kind === 'value' && read.hint && all && !(read.hint.ifAutomatic && own))
-          ch.f = replacing(hintFormat(cell.format, read.hint));
-        else if (all) ch.f = replacing(cell.format);
+          ch.f = replacingFormat(hintFormat(cell.format, read.hint));
+        else if (all) ch.f = replacingFormat(cell.format);
       } else {
-        ch.f = replacing(cell.format);
+        ch.f = replacingFormat(cell.format);
       }
       cells.push(ch);
     }

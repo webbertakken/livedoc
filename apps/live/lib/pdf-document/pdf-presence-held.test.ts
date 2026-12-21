@@ -1,7 +1,7 @@
 // What a person holds in a PDF (docs/specs/035-pdf-documents/live-editing-and-storage.md "Presence").
 import { describe, expect, it } from 'vitest';
 import { Mark, PageName } from '@livedoc/pdf-documents';
-import { heldOf, peerHoldsOn, peerFieldsOn, peerTextsOn } from './pdf-presence-held';
+import { heldOf, peerHoldsOn, peerFieldsOn, peerTextsOn, peerTypingOn } from './pdf-presence-held';
 import type { PdfPresencePeer } from './pdf-presence-store';
 
 const mark = (id: string): Mark =>
@@ -33,7 +33,15 @@ const text = {
 
 describe('heldOf', () => {
   const held = (over: Partial<Parameters<typeof heldOf>[0]>) =>
-    heldOf({ chosen: null, text: null, field: null, focused: true, reviews: true, ...over });
+    heldOf({
+      box: null,
+      chosen: null,
+      text: null,
+      field: null,
+      focused: true,
+      reviews: true,
+      ...over,
+    });
 
   it('holds the first mark selected, the one given the keys', () => {
     expect(held({ chosen: { page: 0, ids: ['m2', 'm1'] } })).toEqual({ what: 'mark', name: 'm2' });
@@ -56,6 +64,16 @@ describe('heldOf', () => {
       at: 3,
     });
     expect(held({ field, reviews: false })).toBeNull();
+  });
+
+  // editing-text.md "Together": a box typed in is held before a field, a mark or text selected.
+  it('holds the text box typed in, before a field, a mark or text', () => {
+    const box = { page: 'p:2', name: 'o:12' };
+    expect(
+      held({ box, field: { page: 'p:2', at: 3 }, chosen: { page: 0, ids: ['m1'] }, text }),
+    ).toEqual({ what: 'typing', page: 'p:2', name: 'o:12' });
+    expect(held({ box, focused: false })).toBeNull();
+    expect(held({ box, reviews: false })).toBeNull();
   });
 
   it('holds nothing with nothing selected', () => {
@@ -129,5 +147,21 @@ describe('peerHoldsOn', () => {
     );
     expect(holds).toEqual([]);
     expect(peerHoldsOn([], [mark('m1')])).toBe(peerHoldsOn([], []));
+  });
+});
+
+describe('peerTypingOn', () => {
+  it('finds each collaborator typing in a box of the page, by the box’s name there', () => {
+    const typing = peerTypingOn(
+      [
+        peer('a', { what: 'typing', page: 'p:1', name: 'o:12' }),
+        peer('b', { what: 'typing', page: 'p:9', name: 'o:3' }),
+        peer('c', { what: 'text', page: 'p:1', first: 0, last: 3 }),
+        peer('d', null),
+      ],
+      'p:1',
+    );
+    expect(typing).toEqual([{ id: 'a', name: 'Person a', color: '#2563eb', box: 'o:12' }]);
+    expect(peerTypingOn([], 'p:1')).toBe(peerTypingOn([peer('d', null)], 'p:1'));
   });
 });

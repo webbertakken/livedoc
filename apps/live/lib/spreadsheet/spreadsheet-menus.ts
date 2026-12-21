@@ -172,7 +172,7 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
     ]),
     built('open', 'Open', 'view', { shortcut: 'open' }),
     built('import', 'Import', 'edit'),
-    // Copying out (docs/specs/013-workspace/copy-out.md): Make a Copy, Download, Print, Copy.
+    // Copying out (docs/specs/013-workspace/copy-out.md): Make a Copy, Download, Keep a PDF copy, Print, Copy.
     copiesOut(built('make-a-copy', 'Make a Copy', 'view')),
     SEPARATOR,
     submenu('share', 'Share', [
@@ -187,6 +187,8 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
         ...SHEET_DOWNLOAD_ITEMS.map(({ id, label }) => built(id, label, 'view')),
       ]),
     ),
+    // Keep a PDF copy in LiveDoc: beside Download, so a download gains no step (files-and-print.md "Download").
+    copiesOut(built('keep-pdf-copy', 'Keep a PDF copy in LiveDoc', 'view', { keywords: ['pdf'] })),
     built(CONVERT_ITEM_ID, CONVERT_LABEL[convertedFormat(format)], 'edit', {
       keywords: ['format', 'xlsx', 'ods'],
     }),

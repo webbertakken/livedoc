@@ -12,14 +12,13 @@ import {
   type SheetJson,
   type WorkbookRecord,
 } from '@livedoc/sheets';
+import { NO_CHANGES_SHOWN } from '@/lib/office/office-version-changes';
 import { sheetPicture, sheetPictureSrc, type SheetPictureMark } from '../sheet-picture';
 
 /** What a sheet deleted for good says (default copy, D552). */
 export const VERSION_SHEET_GONE = 'This sheet was deleted for good and can’t be shown';
 /** What a sheet tab holding a change adds to its name, said for its dot (default copy, D553). */
 export const VERSION_SHEET_CHANGED = ', changed';
-/** Said when the keys find no change drawn (default copy, D553). */
-export const NO_CHANGES_SHOWN = 'No changes shown';
 /** Said as the keys go to a change: "Change 2 of 5, B4" (default copy, D553). */
 export const changeSaid = (index: number, count: number, address: string): string =>
   `Change ${index + 1} of ${count}, ${address}`;

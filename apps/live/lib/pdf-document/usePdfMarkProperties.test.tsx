@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/marks.md "Changing a mark": Properties opens from Format > Properties in Reviewing,
 // follows the selection, changes a subject and an Angle (Rotate) as one step on its page, makes a look the default; Find's results taking the
-// right close it; "Telemetry and observability".
+// right close it; redaction-and-protection.md "A redaction mark": its look when applied; "Telemetry and observability".
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Mark, PageName, PdfLiveChanges, type PageInfo } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  PageName,
+  PdfLiveChanges,
+  RedactionLook,
+  type PageInfo,
+} from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { pdfChangeableStore } from './pdf-changeable-marks';
@@ -33,6 +39,16 @@ function properties({ marking = true, rotation = 0 } = {}) {
     Mark.stamp({ ...BASE, id: 's', stamp: 'approved', rect: [0, 0, 90, 30], lines: ['APPROVED'] })!,
   );
   PdfLiveChanges.addMark(doc, Mark.note({ ...BASE, id: 'n', rect: [0, 0, 20, 20] })!);
+  PdfLiveChanges.addMark(
+    doc,
+    Mark.redaction({
+      ...BASE,
+      id: 'r',
+      quads: [Mark.quadOf([0, 0, 50, 20])],
+      text: '',
+      ...RedactionLook.first(),
+    })!,
+  );
   const steps: unknown[] = [];
   const onOpen = vi.fn();
   const ready = {
@@ -106,6 +122,21 @@ describe('a mark’s Properties', () => {
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Mark.Restyled');
     vi.mocked(track).mockClear();
     act(() => hook.result.current.setGlyph!('help'));
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  // redaction-and-protection.md "A redaction mark": its look when applied changed in Properties, one step.
+  it('changes a redaction’s look when applied as one step, and offers none for another kind', () => {
+    const { hook, doc, steps } = properties();
+    expect(hook.result.current.setRedactionLook).toBeNull();
+    hook.rerender({ chosen: { page: 0, ids: ['r'] }, covered: false });
+    act(() => hook.result.current.setRedactionLook!({ fill: null }));
+    expect(PdfLiveChanges.mark(doc, 'r')).not.toHaveProperty('fill');
+    expect(steps).toEqual([{ page: PAGES[0]!.name }]);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] marks-restyled count=1 look=redaction-fill');
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Mark.Restyled');
+    vi.mocked(track).mockClear();
+    act(() => hook.result.current.setRedactionLook!({ fill: null }));
     expect(track).not.toHaveBeenCalled();
   });
 

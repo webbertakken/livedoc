@@ -2,6 +2,15 @@
 // toolbar"; keyboard-shortcuts.md: a PDF document's modes, menus, toolbar and shortcuts as the office shell's data.
 import { describe, expect, it } from 'vitest';
 import { TURN_ITEMS } from './pdf-mark-turns';
+import { FLIP_ITEMS } from './usePdfObjectActions';
+import { ARRANGE_ITEMS } from './usePdfObjectOrder';
+import {
+  ALIGN_ITEMS as ALIGN_OBJECT_ITEMS,
+  CENTRE_ITEMS,
+  DISTRIBUTE_ITEMS,
+  MATCH_ITEMS,
+} from './usePdfObjectAlign';
+import { TAB_ORDER_ITEMS } from './usePdfFieldTabOrder';
 import { catalogueFaults, catalogueItems, visibleMenus } from '@/lib/office/office-catalogue';
 import { levelInMode, modesFor, startingMode } from '@/lib/office/office-mode';
 import { visibleToolbar } from '@/lib/office/office-toolbar';
@@ -9,13 +18,32 @@ import { SHELL_BOUND_ITEMS } from '@/lib/office/office-catalogue';
 import { OFFICE_HELP_ITEMS, OFFICE_REPORT_ABUSE_ITEM } from '@/lib/office/office-help-pages';
 import {
   COPY,
+  CUT,
+  PASTE,
+  DUPLICATE,
   DARK_PAGES,
   DELETE_MARKS,
   DOWNLOAD_PDF,
   DOWNLOAD_PDF_FLATTENED,
+  DOWNLOAD_PDF_PAGES,
+  DOWNLOAD_PDF_WITHOUT_COMMENTS,
+  DOWNLOAD_PICTURES,
+  DOWNLOAD_TEXT,
+  OPEN_AS_TEXT_DOCUMENT,
+  NAME_CURRENT_VERSION,
+  SEE_VERSION_HISTORY,
+  PREVIOUS_VERSIONS,
   FLATTEN_BOTH,
   FLATTEN_FIELDS,
   FLATTEN_MARKS,
+  REDUCE_FILE_SIZE,
+  INCLUDE_RECOGNISED_TEXT,
+  REVIEW_RECOGNISED_TEXT,
+  PROTECT_REMOVE_HIDDEN,
+  PROTECT_REMOVE_PROTECTION,
+  PROTECT_SET_PASSWORDS,
+  COMPARE,
+  RECOGNISE_TEXT,
   DOWNLOAD_SUMMARY_PDF,
   DOWNLOAD_SUMMARY_TEXT,
   GROUP_MARKS,
@@ -26,10 +54,48 @@ import {
   FILL_IN_HIGHLIGHT_FIELDS,
   FILL_IN_NEXT_FIELD,
   FILL_IN_CLEAR_ALL_FIELDS,
+  PAGES_CROP,
+  PAGES_DELETE,
+  PAGES_REPLACE,
+  PAGES_RESIZE,
+  PAGES_LABELS,
+  DOCUMENT_PROPERTIES,
+  INSERT_BOOKMARK,
+  INSERT_BOOKMARKS_FROM_HEADINGS,
+  INSERT_HEADER_FOOTER_ADD,
+  INSERT_HEADER_FOOTER_REMOVE,
+  INSERT_HEADER_FOOTER_UPDATE,
+  INSERT_PAGE_NUMBERS,
+  INSERT_WATERMARK_ADD,
+  INSERT_WATERMARK_REMOVE,
+  INSERT_WATERMARK_UPDATE,
+  INSERT_BACKGROUND_ADD,
+  INSERT_EMBEDDED_FILE,
+  INSERT_FIELD,
+  PREPARE_FIELDS,
+  PREVIEW_FIELDS,
+  FIELD_PROPERTIES,
+  CREATE_FIELD_COPIES,
+  DUPLICATE_FIELDS_ACROSS,
+  SHOW_TAB_ORDER,
+  INSERT_BACKGROUND_REMOVE,
+  INSERT_BACKGROUND_UPDATE,
+  PAGES_EXTRACT,
+  PAGES_SPLIT,
+  COMBINE_FILES,
+  PAGES_DUPLICATE,
+  PAGES_INSERT_BLANK,
+  PAGES_INSERT_PDF,
+  PAGES_INSERT_DOCUMENT,
+  PAGES_INSERT_CLIPBOARD,
+  PAGES_REVERSE,
+  ORGANISE_PAGES,
+  PAGES_MOVE,
   FILL_IN_IMPORT_FIELD_DATA,
   FILL_IN_EXPORT_FIELD_DATA,
   DOWNLOAD_FIELD_DATA,
   FIND,
+  FIND_AND_REPLACE,
   GO_TO_FIRST_PAGE,
   GO_TO_LAST_PAGE,
   GO_TO_NEXT_PAGE,
@@ -43,6 +109,17 @@ import {
   PAGE_DISPLAY_TWO,
   PAGE_DISPLAY_TWO_CONTINUOUS,
   INSERT_COMMENT,
+  INSERT_TEXT_BOX,
+  INSERT_LINK,
+  REMOVE_ALL_LINKS,
+  CREATE_ADDRESS_LINKS,
+  LINK_PROPERTIES,
+  EDIT_OBJECTS,
+  INSERT_PICTURE,
+  REPLACE_PICTURE,
+  CROP_PICTURE,
+  PICTURE_ALT_TEXT,
+  SAVE_PICTURE,
   PANEL_COMMENTS,
   PANEL_EMBEDDED_FILES,
   PANEL_LAYERS,
@@ -73,6 +150,10 @@ import {
   TOOL_INSERT_TEXT,
   REPLACE_TEXT,
   TOOL_PINNED_FILE,
+  REDACT_MARK,
+  REDACT_MARK_PAGES,
+  REDACT_FIND,
+  REDACT_APPLY,
   LOCK_MARKS,
   TOOL_DRAWING,
   TOOL_ERASE,
@@ -103,7 +184,22 @@ import {
   zoomPercentId,
 } from './pdf-menus';
 import { PDF_MODES, type PdfMode } from './pdf-modes';
+import { PDF_PAGE_TURN_ITEMS } from './pdf-page-turn';
 import { PDF_SHORTCUTS, PDF_TOOL_KEYS } from './pdf-shortcuts';
+import {
+  TEXT_BOLD,
+  TEXT_ITALIC,
+  TEXT_SIZE_DOWN,
+  TEXT_SPACING,
+  TEXT_SPLIT_BOX,
+  TEXT_JOIN_BOXES,
+  TEXT_LIST_ITEMS,
+  TEXT_SIZE_UP,
+  TEXT_STRIKETHROUGH,
+  TEXT_SUBSCRIPT,
+  TEXT_SUPERSCRIPT,
+  TEXT_UNDERLINE,
+} from './pdf-menus';
 import {
   ALIGN_ITEMS,
   COMB_ITEM,
@@ -162,12 +258,37 @@ describe("a PDF document's editing modes", () => {
 describe("a PDF document's menus and toolbar", () => {
   const BOUND = [
     ...SHELL_BOUND_ITEMS,
+    // usePdfDownloads.ts: File > Download (files-print-and-sync.md "Downloading").
     DOWNLOAD_PDF,
     DOWNLOAD_PDF_FLATTENED,
+    DOWNLOAD_PDF_WITHOUT_COMMENTS,
+    DOWNLOAD_PDF_PAGES,
+    DOWNLOAD_PICTURES,
+    DOWNLOAD_TEXT,
+    OPEN_AS_TEXT_DOCUMENT,
+    // usePdfVersionHistory.tsx: File > Version history (version-history.md "The mode").
+    NAME_CURRENT_VERSION,
+    SEE_VERSION_HISTORY,
+    PREVIOUS_VERSIONS,
     // usePdfFlatten.ts: Tools > Flatten (document-tools.md "Flattening").
     FLATTEN_MARKS,
     FLATTEN_FIELDS,
     FLATTEN_BOTH,
+    // usePdfReduce.ts: Tools > Reduce file size (document-tools.md "Reducing file size").
+    REDUCE_FILE_SIZE,
+    // usePdfIncludeRecognised.ts: Tools > Include recognised text (scans.md "Writing it into the file").
+    INCLUDE_RECOGNISED_TEXT,
+    // usePdfProtect.ts: Tools > Protect (redaction-and-protection.md "Protection").
+    PROTECT_SET_PASSWORDS,
+    PROTECT_REMOVE_PROTECTION,
+    // usePdfHiddenInformation.ts: Tools > Protect > Remove hidden information.
+    PROTECT_REMOVE_HIDDEN,
+    // usePdfCompare.ts: Tools > Compare (document-tools.md "Comparing").
+    COMPARE,
+    // usePdfRecognition.ts: Tools > Recognise text (scans.md "Recognising").
+    RECOGNISE_TEXT,
+    // usePdfRecognisedReview.ts: Tools > Review recognised text (scans.md "Reviewing recognised text").
+    REVIEW_RECOGNISED_TEXT,
     // usePdfCommentsSummary.ts: File > Download > Comments summary (comments.md "Summary").
     DOWNLOAD_SUMMARY_PDF,
     DOWNLOAD_SUMMARY_TEXT,
@@ -206,6 +327,13 @@ describe("a PDF document's menus and toolbar", () => {
     TOOL_INSERT_TEXT,
     REPLACE_TEXT,
     TOOL_PINNED_FILE,
+    // usePdfRedactionTool.ts: Tools > Redact > Mark for redaction (redaction-and-protection.md "Marking").
+    REDACT_MARK,
+    // usePdfRedactPages.ts: Tools > Redact > Mark pages… (redaction-and-protection.md "A redaction mark").
+    REDACT_MARK_PAGES,
+    // usePdfRedactFind.ts: Tools > Redact > Find text to redact ("Finding text to redact").
+    REDACT_FIND,
+    REDACT_APPLY,
     LOCK_MARKS,
     // usePdfToolControl.ts: the shape tools.
     TOOL_LINE,
@@ -242,9 +370,72 @@ describe("a PDF document's menus and toolbar", () => {
     FILL_IN_IMPORT_FIELD_DATA,
     FILL_IN_EXPORT_FIELD_DATA,
     DOWNLOAD_FIELD_DATA,
+    // usePdfPageMoves.ts: Pages > Move to… (organising-pages.md "Keyboard and accessibility").
+    PAGES_MOVE,
+    // usePdfPageDeletes.ts: Pages > Delete and ⌘⇧D (organising-pages.md "Deleting, extracting and replacing").
+    PAGES_DELETE,
+    // usePdfPageTurns.ts: Pages > Rotate (organising-pages.md "Rotating, cropping and resizing").
+    ...Object.keys(PDF_PAGE_TURN_ITEMS),
+    // usePdfPageInserts.ts: Pages > Duplicate, Insert > Blank page and Reverse order (organising-pages.md "Moving and
+    // duplicating", "Inserting").
+    PAGES_DUPLICATE,
+    PAGES_INSERT_BLANK,
+    PAGES_REVERSE,
+    // usePdfInsertFromPdf.ts: Pages > Insert > From a PDF… and From a LiveDoc document… (organising-pages.md
+    // "Inserting").
+    PAGES_INSERT_PDF,
+    PAGES_INSERT_DOCUMENT,
+    // usePdfInsertFromClipboard.ts: Pages > Insert > From the clipboard (organising-pages.md "Inserting").
+    PAGES_INSERT_CLIPBOARD,
+    // usePdfPageCrops.ts: Pages > Crop… (organising-pages.md "Rotating, cropping and resizing").
+    PAGES_CROP,
+    // usePdfPageResizes.ts: Pages > Resize… (organising-pages.md "Rotating, cropping and resizing").
+    PAGES_RESIZE,
+    // usePdfPageReplace.ts: Pages > Replace… (organising-pages.md "Deleting, extracting and replacing").
+    PAGES_REPLACE,
+    // usePdfPageLabels.ts: Pages > Page labels… (organising-pages.md "Page labels").
+    PAGES_LABELS,
+    // usePdfDocumentProperties.ts: File > Properties (document-tools.md "Properties").
+    DOCUMENT_PROPERTIES,
+    // usePdfBookmarkChanging.ts: Insert > Bookmark (document-tools.md "Changing bookmarks").
+    INSERT_BOOKMARK,
+    // usePdfBookmarksFromHeadings.ts: Insert > Bookmarks from headings (document-tools.md).
+    INSERT_BOOKMARKS_FROM_HEADINGS,
+    // usePdfHeaderFooters.ts: Insert > Header and footer (document-tools.md "Headers and footers").
+    INSERT_HEADER_FOOTER_ADD,
+    INSERT_HEADER_FOOTER_UPDATE,
+    INSERT_HEADER_FOOTER_REMOVE,
+    INSERT_PAGE_NUMBERS,
+    // usePdfWatermarks.ts: Insert > Watermark (document-tools.md "Watermarks").
+    INSERT_WATERMARK_ADD,
+    INSERT_WATERMARK_UPDATE,
+    INSERT_WATERMARK_REMOVE,
+    // usePdfBackgrounds.ts: Insert > Background (document-tools.md "Backgrounds").
+    INSERT_BACKGROUND_ADD,
+    INSERT_BACKGROUND_UPDATE,
+    INSERT_BACKGROUND_REMOVE,
+    // usePdfEmbeddedFiles.ts: Insert > Embedded file (document-tools.md "Changing embedded files").
+    INSERT_EMBEDDED_FILE,
+    // usePdfFieldBuilding.ts: Insert > Field ▸ and Tools > Prepare fields (building-fields.md "The field tools").
+    ...Object.values(INSERT_FIELD),
+    PREPARE_FIELDS,
+    // usePdfFieldPreview.ts: Tools > Preview fields (building-fields.md "The field tools": Preview).
+    PREVIEW_FIELDS,
+    // usePdfFieldProperties.ts: Format > Field properties (building-fields.md "Properties").
+    FIELD_PROPERTIES,
+    // usePdfPageExtracts.ts: Pages > Extract… (organising-pages.md "Deleting, extracting and replacing").
+    PAGES_EXTRACT,
+    // usePdfPageSplits.ts: Pages > Split… (organising-pages.md "Splitting").
+    PAGES_SPLIT,
+    // usePdfCombineFiles.ts: Pages > Combine files… (organising-pages.md "Combining files").
+    COMBINE_FILES,
+    // usePdfOrganiseView.ts: Pages > Organise pages and its toolbar button (organising-pages.md "The organise view").
+    ORGANISE_PAGES,
     COPY,
     SELECT_ALL,
     FIND,
+    // usePdfFind.ts: Edit > Find and replace, in Editing (editing-text.md "Find and replace").
+    FIND_AND_REPLACE,
     'mode-reviewing',
     'mode-viewing',
     // pdf-view-actions.ts: View > Page display, Zoom and Go to.
@@ -284,6 +475,59 @@ describe("a PDF document's menus and toolbar", () => {
     FULL_SCREEN,
     // usePdfDarkPages.ts: bound in the dark scheme.
     DARK_PAGES,
+    // usePdfTextFormat.ts: the caret's text box's formats (editing-text.md "Formatting").
+    TEXT_BOLD,
+    TEXT_ITALIC,
+    TEXT_UNDERLINE,
+    TEXT_STRIKETHROUGH,
+    TEXT_SUPERSCRIPT,
+    TEXT_SUBSCRIPT,
+    TEXT_SIZE_UP,
+    TEXT_SIZE_DOWN,
+    // usePdfTextSpacing.ts: Format > Spacing, the caret's box's spacing in the side panel.
+    TEXT_SPACING,
+    TEXT_SPLIT_BOX,
+    TEXT_JOIN_BOXES,
+    ...Object.values(TEXT_LIST_ITEMS),
+    // usePdfTextBoxToolAction.ts: the Text box tool (editing-text.md "Boxes as objects").
+    INSERT_TEXT_BOX,
+    // usePdfLinkTool.tsx: the Link tool (objects.md "Links").
+    INSERT_LINK,
+    // usePdfRemoveAllLinks.tsx: Edit > Remove all links (objects.md "Links").
+    REMOVE_ALL_LINKS,
+    // usePdfAddressLinks.tsx: Edit > Create links from addresses (objects.md "Links").
+    CREATE_ADDRESS_LINKS,
+    // usePdfLinkProperties.ts: Format > Link properties (objects.md "Links": Link properties).
+    LINK_PROPERTIES,
+    // usePdfObjectActions.ts: the Object tool and Format > Flip (objects.md "Selecting", "Placing").
+    EDIT_OBJECTS,
+    ...Object.keys(FLIP_ITEMS),
+    // usePdfObjectClipboard.ts: Edit > Cut, Paste and Duplicate of the objects selected (objects.md "Arranging").
+    CUT,
+    PASTE,
+    DUPLICATE,
+    // usePdfObjectOrder.ts: Format > Arrange on the object selected (objects.md "Arranging").
+    ...Object.keys(ARRANGE_ITEMS),
+    // usePdfObjectAlign.ts and usePdfFieldArrange.ts: Format > Align objects, Distribute, Match size, Centre on page.
+    ...Object.keys(ALIGN_OBJECT_ITEMS),
+    ...Object.keys(CENTRE_ITEMS),
+    // usePdfFieldCopies.ts: Format > Create multiple copies… (building-fields.md "The copies' grid").
+    CREATE_FIELD_COPIES,
+    // usePdfFieldsAcrossPages.ts: Format > Duplicate across pages… (building-fields.md "Across pages").
+    DUPLICATE_FIELDS_ACROSS,
+    // usePdfFieldTabOrder.ts: Format > Tab order ▸ (building-fields.md "Tab order and calculation order").
+    ...Object.keys(TAB_ORDER_ITEMS),
+    SHOW_TAB_ORDER,
+    ...Object.keys(DISTRIBUTE_ITEMS),
+    ...Object.keys(MATCH_ITEMS),
+    // Format > Crop puts the picture selected into cropping (objects.md "Pictures": Crop).
+    CROP_PICTURE,
+    // usePdfPictures.ts: Insert > Picture and Format's Replace picture, Alt text and Save picture (objects.md
+    // "Pictures").
+    INSERT_PICTURE,
+    REPLACE_PICTURE,
+    PICTURE_ALT_TEXT,
+    SAVE_PICTURE,
   ];
 
   it('has no built item nothing runs, no shortcut its registry lacks, no id twice', () => {
@@ -297,14 +541,12 @@ describe("a PDF document's menus and toolbar", () => {
     const built = catalogueItems(PDF_MENUS)
       .filter(({ item }) => item.status === 'built')
       .map(({ item }) => item.id);
-    // File > Open is the shell's where a kind hands it a file picker; a PDF's waits on how one is started.
-    // File > Move to trash is the shell's for every kind (files-and-print.md "Trash"); a PDF's stays coming soon
+    // File > Open is the shell's, handed a PDF's opening (usePdfOpening.ts). File > Move to trash is the shell's for every kind (files-and-print.md "Trash"); a PDF's stays coming soon
     // until its lane builds it. File > Make a copy is the shell's where a kind asks before copying (files-and-print.md
     // "Make a copy"); a PDF's waits on its lane too. Help's pages are the shell's for every kind (office-shell.md
     // "Help's pages"); a PDF's wait on its lane as well, but Report abuse, the shell's in every kind's Help
     // (abuse-reports.md "Where").
     const waiting = new Set([
-      'open',
       'move-to-trash',
       'make-a-copy',
       ...OFFICE_HELP_ITEMS.filter((id) => id !== OFFICE_REPORT_ABUSE_ITEM),
@@ -406,7 +648,7 @@ describe("a PDF document's menus and toolbar", () => {
     expect(labels('editing')).not.toContain('Highlight');
   });
 
-  // keyboard-shortcuts.md "Tools": Select V, Highlight U, Drawing D, Text X, Stamp K, Sign G, Cloud Q, Note S; "Fields": Highlight fields ⇧L; the modes' keys are a text document's.
+  // keyboard-shortcuts.md "Tools": Select V, Highlight U, Drawing D, Text X, Stamp K, Sign G, Cloud Q, Note S; "Fields": Highlight fields ⇧L; Mark for redaction ⇧Y; the modes' keys are a text document's.
   it('keeps the tools’ own keys and the modes’ shared ones', () => {
     expect(PDF_TOOL_KEYS).toEqual({
       select: 'v',
@@ -418,13 +660,20 @@ describe("a PDF document's menus and toolbar", () => {
       cloud: 'q',
       note: 's',
       highlightFields: 'l',
+      redact: 'y',
     });
     const keys = Object.fromEntries(PDF_SHORTCUTS.map((row) => [row.id, row.keys.pc]));
     expect(keys['switch-to-reviewing']).toBe('Ctrl+Alt+Shift+X');
     expect(keys['switch-to-editing']).toBe('Ctrl+Alt+Shift+Z');
     expect(keys['switch-to-viewing']).toBe('Ctrl+Alt+Shift+C');
+    // keyboard-shortcuts.md "Panels": See version history, a text document's ⌘⌥⇧H (version-history.md).
+    expect(keys['open-revision-history']).toBe('Ctrl+Alt+Shift+H');
     // keyboard-shortcuts.md "Marks and comments": Undo and redo, a text document's keys.
     expect([keys['undo'], keys['redo']]).toEqual(['Ctrl+Z', 'Ctrl+Shift+Z']);
+    // keyboard-shortcuts.md "Tools": Delete pages ⌘⇧D.
+    expect(keys[PAGES_DELETE]).toBe('Ctrl+Shift+D');
+    // keyboard-shortcuts.md "Tools": Insert blank page ⌘⌥B, the browser keeping ⌘⇧T.
+    expect(keys[PAGES_INSERT_BLANK]).toBe('Ctrl+Alt+B');
     expect(new Set(PDF_SHORTCUTS.map((row) => row.id)).size).toBe(PDF_SHORTCUTS.length);
   });
 });

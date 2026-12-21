@@ -175,3 +175,34 @@ test.describe('on a phone', () => {
     expectNoPageErrors(pageErrors);
   });
 });
+
+// docs/specs/009-elements/mind-node.md "Converting a flow" (D851): mind-node-shaped boxes that never became a map join
+// one when Mind Node is picked again, their arrows drawn as the map's connectors.
+test('lone mind nodes join a map when Mind Node is picked again', async ({ page, pageErrors }) => {
+  await openStartBlank(page);
+  await seedTab(
+    page,
+    flow(400).map((e) =>
+      e.type === 'shape' ? { ...e, shape: 'mind-node' } : { ...e, arrowStyle: 'angled' },
+    ),
+  );
+  await element(page, 'start').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await element(page, 'start').click({ button: 'right' });
+  await pickMindNode(page);
+
+  const els = await savedTabElements<Saved & { arrowStyle?: string; arrowEnds?: string }>(
+    page,
+    isMap,
+  );
+  expect(els.find((e) => e.id === 'check')?.mindParentId).toBe('start');
+  expect(els.find((e) => e.id === 'check-ship')).toMatchObject({
+    arrowStyle: 'curved',
+    arrowEnds: 'none',
+    label: 'in stock',
+  });
+  await closeMenu(page);
+  await page.keyboard.press('Escape');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/convert-again.png` });
+  expectNoPageErrors(pageErrors);
+});

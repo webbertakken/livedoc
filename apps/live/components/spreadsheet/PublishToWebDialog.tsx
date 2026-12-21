@@ -56,6 +56,7 @@ export function PublishToWebDialog({
   const address = code ? publishedAddress(origin, code, sheet?.id ?? null, form) : null;
   return (
     <OfficeDialog
+      helpArticle="spreadsheetFiles"
       open
       onClose={onClose}
       title="Publish to the web"

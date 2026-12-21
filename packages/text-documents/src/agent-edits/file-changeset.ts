@@ -9,7 +9,7 @@ import { writeLiveImportRecord } from '../live/live-report';
 import type { TextDocument } from '../model/text-document';
 import type { ImportRecord } from '../report-record';
 import { TextDocumentState } from '../text-document-state';
-import { UndoSteps, type UndoStep } from '../versions/undo-step';
+import { UndoSteps, type UndoStep } from '@livedoc/live-updates';
 import { readLiveDocument } from '../live/live-read';
 import type { TextDocumentFormat } from '../model/text-document';
 import { AGENT_TEXT_ORIGIN, type TextChangesetApplied } from './apply';

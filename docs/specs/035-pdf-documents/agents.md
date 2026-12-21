@@ -1,12 +1,16 @@
 # Agents
 
-**Status: specified.** Nothing is built.
+**Status: specified; a first slice is built.** Built: the views, read in the api Worker at the PDF tab's own door
+(`packages/pdf-documents/src/agent-reading.ts`, `packages/document-views/src/pdf/pdf-views.ts`,
+`apps/api/src/routes/pdf-view-route.ts`).
+Not built yet: the CLI reading a file past the server's cap, previews, changesets, and the verbs, tools and commands.
 
 How agents read and change a [PDF document](pdf-document.md) through the MCP server and the CLI. People with the
 document open see an agent's change arrive at once, as anyone's. An agent never receives a PDF's bytes to work out
 for itself what a page says: it reads cheap text views, asks for a page's picture when it needs eyes, and writes
-through operations the room sequences. The research is
-[What the servers need](../../research/pdf-documents/servers.md).
+through operations the room sequences. The research is [What the servers need][servers].
+
+[servers]: ../../research/pdf-documents/servers.md
 
 ## Reading
 
@@ -22,6 +26,50 @@ Views of the kind in `@livedoc/document-views` ([Document views](../024-agents/d
 | `comments`   | Threads in page order: the anchor's text, each comment with author and time, resolved or open                  |
 | `signatures` | Each certificate signature: signer, time, what it covers, intact or not, what changed after it                 |
 | `find`       | Every occurrence of a query, with its page and a line of context                                               |
+
+### What a view reads
+
+- **The file as Download writes it** `(default)`: the room's bake of the live changes over the stored file, the bake
+  the room makes to check a Participant's signature ([Signing](signing.md#the-signed-file-is-checked-by-the-room)).
+  Text edits, the page order, inserted and deleted pages, bookmarks and properties stand as the file has them.
+- **LiveDoc's own** `(default)`: marks, threads, field values and recognised words are read from the live changes, so
+  a mark keeps its ref, its author and its thread's state, and a recognised page says so.
+  A mark the bake wrote is told from the file's own by its `NM`, the mark's id, and listed once, as LiveDoc's.
+- **Where the room cannot bake** (a form whose fields calculate or format, or marks needing a face or a picture the
+  document's blobs do not hold), the view reads the stored file, and its header says
+  `live changes not in the text: <reason>`; marks, threads and field values still come from the live changes.
+- A file the room cannot open, or one protected with a password, answers `pdf_protected` or `pdf_unreadable`.
+- A stored file past `PDF_SERVER_READ_MAX_BYTES` answers `pdf_too_large_for_server`, before anything is read.
+- Views are served at `GET /api/documents/:id/pdf-documents/:tabId/view?view=<name>` `(default)`, with `pages`
+  (`3-7`, `text` and `find`), `q` (`find`), `budget`, `door` and `json`, as every view takes them
+  ([Document views](../024-agents/document-views.md)).
+  The tab's own views (`?view=`) refuse a PDF tab with `invalid_value`, naming this one.
+- Each view opens with one header line: `pdf "<name>" · <n> pages · PDF <version> · <size> · rev <rev>`.
+
+### How each view reads `(default)`
+
+- `overview`: the header, then `signed <n> · scanned <n> (<n> recognised)`, then
+  `marks <n> · threads <open> open of <n> · fields <filled> filled of <n>`, then the file's title, author and subject
+  where it names them.
+- `outline`: one bookmark a line, two spaces a level, `"<title>" → page <n>`; `→ nowhere` where it leads nowhere a
+  reader goes; `no bookmarks` where the file has none.
+- `text`: each page under `## Page <n>`, with `(<label>)` where its label is not its number, then its lines;
+  `(No text)` for a page with none.
+  A page whose text is recognised words reads `## Page <n> · recognised text` and its words; a scan not recognised
+  reads `(No text: a scan, not recognised)`.
+- `fields`: one field a line in page order, `<name> · <type> · <value> · page <n>`, then `required`, `read-only` and
+  `options <a> | <b>` where they hold; a signature field's value reads `signed` or `not signed`, a password field's
+  never its value.
+- `marks`: one mark a line in page order, top first, `<ref> <kind> · page <n> · "<text>" · <author>`, then
+  `thread open` or `thread resolved` where it has one, and `the file's` for a mark only the file holds.
+  The text is what a text mark covers, a typed mark's words, or nothing.
+  A ref is the shortest start of the mark's id, four characters at least, that no other mark's id shares.
+- `comments`: each thread in page order, `<ref> page <n> · "<anchor text>" · open|resolved`, then each comment
+  indented, `<author> · <time>: <words>`; `no comments` where there are none.
+- `signatures`: one signature a line, `<n>. <signer> · <time> · covers <the whole file|an earlier state> · <intact|
+changed|unchecked>`, then `certifies <what it allows>` where it does; the certificate itself is never printed.
+- `find`: `page <n>: <a line of context>` for each occurrence of `q`, case and accents ignored, then `<n> matches`.
+- A budget keeps whole lines and says what it left out, as every view's ([Document views](../024-agents/document-views.md)).
 
 - A page's text is labelled `## Page 3` (with its label where the file has one), so an agent quotes a page it read.
 - A view never prints a password, a certificate, or the text of a protected PDF the server cannot read: such a view
@@ -90,18 +138,19 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 
 ## Limits
 
-| Constant                       | Value  | Why                                                            |
-| ------------------------------ | ------ | -------------------------------------------------------------- |
-| `PDF_VIEW_MAX_CHARS`           | 60,000 | `(default)` One view's answer; more is asked for by page range |
-| `PDF_PREVIEW_MAX_PX`           | 2,000  | `(default)` A preview's longer side                            |
-| `PDF_CHANGESET_MAX_OPERATIONS` | 500    | `(default)` One changeset; a larger job is several             |
+| Constant                       | Value  | Why                                                                                         |
+| ------------------------------ | ------ | ------------------------------------------------------------------------------------------- |
+| `PDF_VIEW_MAX_CHARS`           | 60,000 | `(default)` One view's answer; more is asked for by page range                              |
+| `PDF_SERVER_READ_MAX_BYTES`    | 32 MiB | `(default)` A stored file the api reads whole within a Worker's 128 MB ([Servers][servers]) |
+| `PDF_PREVIEW_MAX_PX`           | 2,000  | `(default)` A preview's longer side                                                         |
+| `PDF_CHANGESET_MAX_OPERATIONS` | 500    | `(default)` One changeset; a larger job is several                                          |
 
 ## Telemetry and observability
 
 - `Cli · Used · Pdf<Verb>`, `Mcp · Used · Pdf<Tool>`, `Agent · Viewed · Pdf<View>`, and the changeset events agents
   already have (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
 - Fingerprints: `[pdf] changeset applied operations=<n>`, `[pdf] changeset refused name=<name>`,
-  `[pdf] view name=<view> pages=<n> chars=<n>`.
+  `[pdf] view name=<view> pages=<n> chars=<n> ms=<n>`, `[pdf] view-refused name=<refusal> found=<what>`.
 
 ## Tests
 

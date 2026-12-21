@@ -100,6 +100,20 @@ const PDF_STAMP_KINDS = tokensAfter(
   '=>',
 );
 
+// Where a PDF's link added in Editing goes, each as telemetry names it (objects.md "Telemetry and observability").
+const PDF_LINK_TYPES = tokensAfter(
+  read('live/lib/pdf-document/pdf-link-editing.ts'),
+  'export const PDF_LINK_TYPES',
+  '}',
+).filter((token) => /^[A-Z]/.test(token));
+
+// The field tools, each field type's name in telemetry (building-fields.md "Telemetry and observability").
+const PDF_FIELD_TOOL_NAMES = tokensAfter(
+  read('live/lib/pdf-document/pdf-field-tools.ts'),
+  'export const FIELD_TOOL_NAMES',
+  '}',
+).filter((token) => /^[A-Z]/.test(token));
+
 // A PDF's fill marks and their tools, each one's name in telemetry (fields.md "Telemetry and observability").
 const PDF_FILL_MARK_NAMES = tokensAfter(
   read('../packages/pdf-documents/src/fill-mark.ts'),
@@ -622,6 +636,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/lib/pdf-document/usePdfTyping.ts Pdf·Added': {
     values: [...PDF_TYPED_NAMES.map((name) => `Mark.${name}`), 'FillMark.Text'],
   },
+  // A redaction mark made (redaction-and-protection.md "Telemetry and observability": `RedactionMark.<Text|Area>`).
+  'apps/live/lib/pdf-document/usePdfRedactionTool.ts Pdf·Added': {
+    values: ['RedactionMark.Text', 'RedactionMark.Area'],
+  },
   // A stamp placed (marks.md "Telemetry and observability": `Stamp.<Standard|Dynamic>`), its category's name read from
   // the stamps' own.
   'apps/live/lib/pdf-document/usePdfStampTool.ts Pdf·Added': {
@@ -640,12 +658,30 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/lib/pdf-document/usePdfMarkSelection.ts Pdf·Deleted': {
     values: PDF_MARK_KIND_NAMES.map((name) => `Mark.${name}`),
   },
+  // A mark cut (marks.md "Changing a mark": Copy, cut, paste, duplicate), counted as each deleted.
+  'apps/live/lib/pdf-document/usePdfMarkClipboard.ts Pdf·Deleted': {
+    values: PDF_MARK_KIND_NAMES.map((name) => `Mark.${name}`),
+  },
   // A fill mark placed (fields.md "Telemetry and observability": `FillMark.<Name>`), each name read from the marks' own.
   'apps/live/lib/pdf-document/usePdfCertificateSigning.ts Pdf·Added': {
     values: PDF_CERTIFIED_NAMES.map((name) => `Certification.${name}`),
   },
+  // Tools > Compare's view opened (document-tools.md "Comparing"), by what this PDF was compared with.
+  'apps/live/lib/pdf-document/usePdfCompare.ts Pdf·Opened': {
+    values: ['Compare.File', 'Compare.Document', 'Compare.Signed'],
+  },
   'apps/live/lib/pdf-document/usePdfFillTool.ts Pdf·Added': {
     values: PDF_FILL_MARK_NAMES.map((name) => `FillMark.${name}`),
+  },
+  // A field built (building-fields.md "Telemetry and observability": `Field.<Type>`), by the tool's own names.
+  'apps/live/lib/pdf-document/usePdfBuiltFieldWrites.ts Pdf·Added': {
+    values: PDF_FIELD_TOOL_NAMES.map((name) => `Field.${name}`),
+  },
+  'apps/live/lib/pdf-document/usePdfLinkTool.tsx Pdf·Added': {
+    values: PDF_LINK_TYPES.map((name) => `Link.${name}`),
+  },
+  'apps/live/lib/pdf-document/usePdfLinkTool.tsx Pdf·Changed': {
+    values: [...PDF_LINK_TYPES, 'Moved', 'Resized'].map((name) => `Link.${name}`),
   },
   'apps/live/lib/pdf-document/usePdfShapes.ts Pdf·Added': {
     values: PDF_SHAPE_NAMES.map((name) => `Mark.${name}`),

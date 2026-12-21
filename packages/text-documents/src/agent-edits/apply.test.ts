@@ -11,7 +11,7 @@ import { TextDocumentState } from '../text-document-state';
 import { applyTextChangeset, type TextChangesetInput } from './apply';
 import { parseTextOps } from './parse';
 import { revertTextChangeset } from './revert';
-import { UndoSteps } from '../versions/undo-step';
+import { UndoSteps } from '@livedoc/live-updates';
 
 const AUTHOR = { key: 'owner-1', name: 'Webber', colour: '#3366cc' };
 

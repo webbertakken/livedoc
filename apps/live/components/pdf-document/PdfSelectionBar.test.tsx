@@ -11,7 +11,7 @@ import {
   STRIKETHROUGH_SELECTION,
   UNDERLINE_SELECTION,
 } from '@/lib/pdf-document/pdf-context-menu';
-import { COPY } from '@/lib/pdf-document/pdf-menus';
+import { COPY, INSERT_COMMENT, INSERT_LINK } from '@/lib/pdf-document/pdf-menus';
 import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
 import type { PdfTextSelected } from '@/lib/pdf-document/usePdfTextSelection';
 import { PdfSelectionBar } from './PdfSelectionBar';
@@ -119,6 +119,20 @@ describe('PdfSelectionBar', () => {
     frame();
     expect(toolbar()!.style.top).toBe('448px');
     expect(toolbar()!.style.left).toBe('8px');
+  });
+
+  // objects.md "Links": Linking text; the Link tool is offered in Editing alone.
+  it('offers Link after Comment where the Link tool is offered', () => {
+    const run = vi.fn();
+    const { sized } = bar({
+      actions: { [INSERT_COMMENT]: { run: vi.fn() }, [INSERT_LINK]: { run } },
+    });
+    sized();
+    frame();
+    const buttons = screen.getAllByRole('button').map((button) => button.textContent);
+    expect(buttons).toEqual(['Comment', 'Link']);
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }));
+    expect(run).toHaveBeenCalledOnce();
   });
 
   it('dims a button that cannot act now, saying why, and runs nothing', () => {

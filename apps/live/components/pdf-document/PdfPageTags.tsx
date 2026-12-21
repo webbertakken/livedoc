@@ -4,9 +4,9 @@
 // their level, lists, tables with their header cells, figures with their alternative text. Every element is a `div` or
 // a `span` with its role, so a file's malformed tree (a row outside a table) never breaks the page's own markup.
 import { Fragment, type ReactNode } from 'react';
-import type { TagNode } from '@livedoc/pdf-documents';
+import { INLINE_TAG_TYPES, type TagNode } from '@livedoc/pdf-documents';
 
-type Role = { role?: string; level?: number; inline?: boolean };
+type Role = { role?: string; level?: number };
 
 const HEADING = /^H([1-6])$/;
 
@@ -26,17 +26,7 @@ const ROLES: Readonly<Record<string, Role>> = {
   TD: { role: 'cell' },
   BlockQuote: { role: 'blockquote' },
   Note: { role: 'note' },
-  Code: { role: 'code', inline: true },
-  Span: { inline: true },
-  Quote: { inline: true },
-  Link: { inline: true },
-  Reference: { inline: true },
-  BibEntry: { inline: true },
-  Lbl: { inline: true },
-  Annot: { inline: true },
-  Em: { inline: true },
-  Strong: { inline: true },
-  Sub: { inline: true },
+  Code: { role: 'code' },
 };
 
 // What a figure or a formula without alternative text is announced as: its kind, never a guess.
@@ -59,8 +49,8 @@ function TagElement({ node, inHeaderRow }: { node: TagNode; inHeaderRow: boolean
   const lang = node.lang || undefined;
   const picture = PICTURES[node.type];
   if (picture) return <span role="img" aria-label={node.alt || picture} lang={lang} />;
-  const { role, level, inline } = roleOf(node.type, inHeaderRow);
-  const Element = inline ? 'span' : 'div';
+  const { role, level } = roleOf(node.type, inHeaderRow);
+  const Element = INLINE_TAG_TYPES.has(node.type) ? 'span' : 'div';
   return (
     <Element role={role} aria-level={level} lang={lang}>
       <TagKids kids={node.kids} inHeaderRow={isHeaderRow(node)} />

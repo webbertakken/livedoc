@@ -7,6 +7,7 @@ import {
   signaturesPdf,
   signedPdf,
   signedThenMarkedPdf,
+  signedThenRewrittenPdf,
   twiceSignedPdf,
   visiblySignedPdf,
 } from '../testing/fixtures';
@@ -194,13 +195,19 @@ describe('the engine’s signatures', () => {
     expect(await engine.laterChanges(0)).toMatchObject({ marksAdded: [1], signatures: 0 });
   });
 
-  it('reads none for a whole-file signature or none, and refuses a signed version that doesn’t open', async () => {
-    const engine = await createPdfEngine({ wasm: readerWasm() });
+  it('reads none for a whole-file signature or none, and says a signed version that doesn’t open is unreadable', async () => {
+    const logged: string[] = [];
+    const engine = await createPdfEngine({ wasm: readerWasm(), log: (line) => logged.push(line) });
     await engine.open(signed);
     expect(await engine.laterChanges(0)).toBeNull();
     expect(await engine.laterChanges(5)).toBeNull();
     await engine.open(signaturesPdf());
-    await expect(engine.laterChanges(0)).rejects.toThrow('not_opened');
+    expect(await engine.laterChanges(0)).toBe('unreadable');
+    // A rewrite after signing: the range ends inside the file, on bytes that are no longer the signed file.
+    await engine.open(await signedThenRewrittenPdf());
+    expect((await engine.signatures())[0]?.covers).toBe('earlier-state');
+    expect(await engine.laterChanges(0)).toBe('unreadable');
+    expect(logged.filter((line) => line.startsWith('[pdf] later-changes-unread'))).toHaveLength(2);
   });
 
   // signing.md "The page button": a field is its signature's where its signature names the same byte range.

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PageName } from '@livedoc/pdf-documents';
 import type { PdfFindResult } from '@/lib/pdf-document/pdf-find';
 import { PDF_FIND_OPTIONS_OFF, type PdfFind } from '@/lib/pdf-document/usePdfFind';
+import type { PdfReplace } from '@/lib/pdf-document/usePdfReplace';
 import { PdfFindBar } from './PdfFindBar';
 import { findGroups, PdfFindResults } from './PdfFindResults';
 
@@ -20,6 +21,7 @@ const RESULTS: PdfFindResult[] = [
 function fakeFind(over: Partial<PdfFind> = {}): PdfFind {
   return {
     open: true,
+    replacing: false,
     focusNonce: 1,
     query: 'fox',
     options: PDF_FIND_OPTIONS_OFF,
@@ -35,6 +37,7 @@ function fakeFind(over: Partial<PdfFind> = {}): PdfFind {
     choose: vi.fn(),
     close: vi.fn(),
     setListOpen: vi.fn(),
+    resume: vi.fn(),
     ...over,
   };
 }
@@ -94,6 +97,118 @@ describe('the find field', () => {
   });
 });
 
+// editing-text.md "Find and replace": the second row, Replace with, Replace and Replace all; Match case and Whole
+// words alone among the options.
+// reading-surface.md "Find": scanned pages waiting to be recognised are said once a query is asked, with Recognise
+// text where this person may recognise.
+describe('the scans Find could not search', () => {
+  it('says how many, with Recognise text, once a query is asked', () => {
+    const recognise = vi.fn();
+    const { rerender } = render(
+      <PdfFindBar find={fakeFind()} scans={{ waiting: 12, recognise }} onClosed={vi.fn()} />,
+    );
+    expect(screen.getByText("12 pages are scans and weren't searched.")).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Recognise text' }));
+    expect(recognise).toHaveBeenCalled();
+    rerender(
+      <PdfFindBar find={fakeFind()} scans={{ waiting: 1, recognise: null }} onClosed={vi.fn()} />,
+    );
+    expect(screen.getByText("1 page is a scan and wasn't searched.")).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Recognise text' })).toBeNull();
+    rerender(
+      <PdfFindBar
+        find={fakeFind({ query: ' ' })}
+        scans={{ waiting: 1, recognise }}
+        onClosed={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/wasn't searched/)).toBeNull();
+    rerender(<PdfFindBar find={fakeFind()} scans={{ waiting: 0, recognise }} onClosed={vi.fn()} />);
+    expect(screen.queryByText(/searched/)).toBeNull();
+  });
+});
+
+describe('the Replace row', () => {
+  const BOX_RESULT = {
+    kind: 'box',
+    page: 0,
+    box: {} as never,
+    span: [0, 3],
+    quads: [],
+    snippet,
+  } as PdfFindResult;
+  const replaceOf = (over: Partial<PdfReplace> = {}): PdfReplace => ({
+    replacement: 'cat',
+    setReplacement: vi.fn(),
+    busy: false,
+    replace: vi.fn(async () => {}),
+    replaceAll: vi.fn(async () => {}),
+    ...over,
+  });
+
+  it('takes what replaces, and replaces by Enter, Replace and Replace all', () => {
+    const replace = replaceOf();
+    const find = fakeFind({
+      replacing: true,
+      progress: { results: [BOX_RESULT], total: 1, searched: 3 },
+      current: 0,
+      // Options as Find and replace keeps them: those it never set read as off.
+      options: { matchCase: true } as PdfFind['options'],
+    });
+    render(<PdfFindBar find={find} replace={replace} onClosed={vi.fn()} />);
+    expect(screen.getByRole('search', { name: 'Find and replace in this PDF' })).toBeTruthy();
+    const field = screen.getByRole('textbox', { name: 'Replace with' });
+    fireEvent.change(field, { target: { value: 'dog' } });
+    expect(replace.setReplacement).toHaveBeenCalledWith('dog');
+    fireEvent.keyDown(field, { key: 'Enter' });
+    fireEvent.keyDown(field, { key: 'a' });
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    expect(replace.replace).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Replace all' }));
+    expect(replace.replaceAll).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    expect(screen.getAllByRole('checkbox').map((box) => box.parentElement!.textContent)).toEqual([
+      'Match case',
+      'Whole words',
+    ]);
+  });
+
+  it('offers Replace only on a box’s match, and neither while one runs or with no query', () => {
+    const { rerender } = render(
+      <PdfFindBar find={fakeFind({ replacing: true })} replace={replaceOf()} onClosed={vi.fn()} />,
+    );
+    const button = (name: string) =>
+      screen.getByRole<HTMLButtonElement>('button', { name }).disabled;
+    expect([button('Replace'), button('Replace all')]).toEqual([true, false]);
+    rerender(
+      <PdfFindBar
+        find={fakeFind({ replacing: true, query: ' ', progress: null })}
+        replace={replaceOf({ busy: true })}
+        onClosed={vi.fn()}
+      />,
+    );
+    expect([button('Replace'), button('Replace all')]).toEqual([true, true]);
+    // No match current yet: Replace takes the first.
+    rerender(
+      <PdfFindBar
+        find={fakeFind({
+          replacing: true,
+          current: null,
+          progress: { results: [BOX_RESULT], total: 1, searched: 3 },
+        })}
+        replace={replaceOf()}
+        onClosed={vi.fn()}
+      />,
+    );
+    expect(button('Replace')).toBe(false);
+  });
+
+  it('shows no Replace row without one to show', () => {
+    render(<PdfFindBar find={fakeFind({ replacing: true })} onClosed={vi.fn()} />);
+    expect(screen.queryByRole('textbox', { name: 'Replace with' })).toBeNull();
+  });
+});
+
 describe('All results', () => {
   const pages = [
     { name: PageName.ofObject(3), width: 1, height: 1, rotation: 0 as const, label: null },
@@ -110,6 +225,15 @@ describe('All results', () => {
     expect(findGroups([{ ...RESULTS[1]!, page: 9 } as PdfFindResult], pages)[0]!.heading).toBe(
       'Page 10',
     );
+  });
+
+  // scans.md "What recognition gives": a page read from its recognised words is headed so.
+  it('heads a page read from its recognised words so', () => {
+    expect(findGroups(RESULTS, pages, new Set([2])).map((group) => group.heading)).toEqual([
+      'Bookmarks',
+      'Page 1',
+      'Page iii, recognised text',
+    ]);
   });
 
   it('lists each result in its line, the current one marked, a press going to it', () => {

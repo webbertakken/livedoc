@@ -1,7 +1,6 @@
 // What a file says of itself, read before any page is drawn (docs/specs/035-pdf-documents/opening.md "What is read":
 // pages with their labels, metadata, protection, the form, the structure tree).
 import { type PageInfo, type PdfDocumentInfo } from '../engine-contract';
-import { PageName } from '../page-name';
 import { PdfPermissions } from '../permissions';
 import { PDF_NAME_MAX_CHARS, PDF_PROPERTY_MAX_CHARS } from '../limits';
 import { FORM_FIELDS, FORM_NONE, type ReaderFile } from './reader-file';
@@ -18,7 +17,7 @@ export function readPages(file: ReaderFile): PageInfo[] {
   for (let index = 0; index < file.count; index += 1) {
     const sized = p.FPDF_GetPageSizeByIndexF(file.doc, index, size);
     pages.push({
-      name: PageName.ofObject(p.EPDFDoc_GetPageObjectNumberByIndex(file.doc, index)),
+      name: file.pageName(index),
       width: file.side(sized ? file.runtime.getValue(size, 'float') : 0),
       height: file.side(sized ? file.runtime.getValue(size + 4, 'float') : 0),
       rotation: QUARTER_TURNS[p.EPDF_GetPageRotationByIndex(file.doc, index)] ?? 0,

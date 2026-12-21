@@ -87,6 +87,8 @@ async function ready(): Promise<PdfDocumentOpen & { phase: 'ready' }> {
       { name: PageName.ofObject(3), width: 612, height: 792, rotation: 0, label: null },
       { name: PageName.ofObject(5), width: 612, height: 792, rotation: 0, label: null },
     ],
+    storedPages: [PageName.ofObject(3), PageName.ofObject(5)],
+    storedTurns: new Map(),
     storedFile: KEY,
     bytes: 1_250_000,
     version: '1.7',
@@ -125,8 +127,23 @@ function show(
   home: 'room' | 'this-browser' = 'room',
   chrome: OfficeChrome | null = null,
 ) {
-  // Every engine here reads no thread and no signature of its file's own unless a test says so.
-  const unread = { fileThreads: async () => [], signatures: async () => [] };
+  // Every engine here reads no thread, no signature, no named place, no initial view, no header and footer set and
+  // no watermark of its file’s own unless a test says so.
+  const unread = {
+    pageScans: async (indexes: readonly number[]) =>
+      indexes.map(() => ({ scan: false, text: true, dpi: 0 })),
+    headerFooters: async () => ({ sets: new Map(), unreadable: 0 }),
+    showHeaderFooters: async () => {},
+    watermarks: async () => ({ sets: new Map(), unreadable: 0 }),
+    showWatermarks: async () => {},
+    backgrounds: async () => ({ sets: new Map(), unreadable: 0 }),
+    showBackgrounds: async () => {},
+    embeddedFiles: async () => ({ files: [], cut: false }),
+    fileThreads: async () => [],
+    signatures: async () => [],
+    places: async () => ({ places: [], cut: false, skipped: 0 }),
+    documentInitialView: async () => null,
+  };
   open.now =
     now.phase === 'ready'
       ? { ...now, engine: { ...unread, ...(now.engine as object) } as never }
@@ -410,7 +427,7 @@ describe('a PDF document’s surface', () => {
       now.undo.step({ page: now.pages[0]!.name }, () =>
         PdfChange.apply(
           now.binding.doc,
-          PdfChange.turnPage(now.pages[0]!.name, 90),
+          PdfChange.turnPage(now.pages[0]!.name, null, 90)!,
           PDF_LOCAL_ORIGIN,
         ),
       );

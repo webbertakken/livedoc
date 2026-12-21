@@ -12,16 +12,25 @@ import {
   PdfDict,
   PdfName,
   PdfNumber,
+  PdfStream,
   PdfString,
   type PdfObject,
-  type PdfRef,
+  PdfRef,
 } from '@libpdf/core';
 import { COMMENT_TEXT_MAX } from '@livedoc/live-updates';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
-import type { PdfDocumentInfo } from '../engine-contract';
+import type { PdfDocumentInfo, PdfPropertiesRead } from '../engine-contract';
+import { readDocumentProperties } from '../engine/document-properties-file';
+import { heldBookmarks } from '../engine/bookmarks-file';
+import type { BookmarkLook } from '../bookmarks';
+import { readPageLabels } from '../engine/page-labels-file';
+import { PageLabels } from '../page-labels';
 import { loadTypesetter } from '../engine/typesetter';
 import { readCertificateFile, signWithCertificate } from '../engine/certificate-signing';
+import { Sfnt } from '../engine/sfnt';
+import { subsetFace } from '../engine/subset-face';
+import { woffTables } from '../engine/woff';
 import { PageName } from '../page-name';
 import { PdfPermissions } from '../permissions';
 
@@ -41,6 +50,148 @@ export async function textPdf(pages = 2): Promise<Uint8Array<ArrayBuffer>> {
     page.drawText(FIXTURE_LINE, { x: 72, y: 720, size: 12 });
     page.drawText(`Page ${n}`, { x: 72, y: 690, size: 12 });
   }
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/** The words another program's header, footer and watermark draw on each page of `otherHeadersPdf`. */
+export const OTHER_HEADER = 'Acme header';
+export const OTHER_FOOTER = 'Acme footer';
+export const OTHER_WATERMARK = 'DRAFT';
+
+/**
+ * `textPdf`'s pages, each with a header, a footer and a watermark another program added (document-tools.md "Another
+ * program's headers and footers"): pagination artifacts without LiveDoc's set, the footer's properties named from the
+ * page's `/Properties`, in a content stream of their own after the page's.
+ */
+export async function otherHeadersPdf(pages = 2): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDF.load(await textPdf(pages));
+  for (const page of pdf.getPages()) {
+    const resources = page.dict.get('Resources');
+    const own =
+      resources instanceof PdfDict ? resources : (pdf.getObject(resources as PdfRef) as PdfDict);
+    const fonts = own.get('Font');
+    const fontDict = fonts instanceof PdfDict ? fonts : (pdf.getObject(fonts as PdfRef) as PdfDict);
+    const [font] = [...fontDict.keys()];
+    own.set(
+      'Properties',
+      PdfDict.of({
+        Acme0: PdfDict.of({ Type: PdfName.of('Pagination'), Subtype: PdfName.of('Footer') }),
+      }),
+    );
+    const text = (words: string, x: number, y: number) =>
+      `BT /${font!.value} 10 Tf ${x} ${y} Td (${words}) Tj ET`;
+    const content = [
+      `/Artifact <</Subtype /Watermark /Type /Pagination>> BDC ${text(OTHER_WATERMARK, 250, 400)} EMC`,
+      `/Artifact <</Subtype /Header /Type /Pagination>> BDC ${text(OTHER_HEADER, 72, 760)} EMC`,
+      `/Artifact /Acme0 BDC ${text(OTHER_FOOTER, 72, 30)} EMC`,
+    ].join('\n');
+    const stream = pdf.register(PdfStream.fromDict({}, new TextEncoder().encode(content)));
+    const contents = page.dict.get('Contents');
+    page.dict.set(
+      'Contents',
+      contents instanceof PdfArray
+        ? PdfArray.of(...contents, stream)
+        : PdfArray.of(contents!, stream),
+    );
+  }
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/** The grey another program's background fills each page of `otherBackgroundPdf` with: 0.8 of white, a byte 204. */
+export const OTHER_BACKGROUND_GREY = 204;
+
+/**
+ * `textPdf`'s pages, each with a background another program added (document-tools.md "A background in the file"): a
+ * pagination artifact of `/Subtype /Background` filling the page grey, in a content stream of its own before the page's.
+ */
+export async function otherBackgroundPdf(pages = 2): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDF.load(await textPdf(pages));
+  for (const page of pdf.getPages()) {
+    const content =
+      '/Artifact <</Subtype /Background /Type /Pagination>> BDC 0.8 g 0 0 612 792 re f EMC';
+    const stream = pdf.register(PdfStream.fromDict({}, new TextEncoder().encode(content)));
+    const contents = page.dict.get('Contents');
+    page.dict.set(
+      'Contents',
+      contents instanceof PdfArray
+        ? PdfArray.of(stream, ...contents)
+        : PdfArray.of(stream, contents!),
+    );
+  }
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/** The lines `addressesPdf` writes on its first page (objects.md "Links": Create links from addresses). */
+export const ADDRESS_LINES = [
+  'Visit www.livedoc.example or write to ada@example.com.',
+  'The guide (https://example.org/guide) has more.',
+] as const;
+
+/** A PDF of two US Letter pages: `ADDRESS_LINES` on the first, 72 points in from 720 down, and `Page 2` on the second. */
+export async function addressesPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  const first = pdf.addPage({ width: 612, height: 792 });
+  ADDRESS_LINES.forEach((line, at) => first.drawText(line, { x: 72, y: 720 - 30 * at, size: 12 }));
+  pdf.addPage({ width: 612, height: 792 }).drawText('Page 2', { x: 72, y: 720, size: 12 });
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/** A face of the Fontsource packages cut to the characters of `text`, glyph ids kept, with a character map of them. */
+/** A face's subset holding `text`'s glyphs; its OS/2 licence flags set to `fsType` where given. */
+async function subsetOf(file: string, text: string, fsType?: number): Promise<Uint8Array> {
+  const read = await woffTables(await markFaceFiles(file));
+  const tables = new Map(read);
+  if (fsType !== undefined) {
+    const os2 = read.get('OS/2')!.slice();
+    new DataView(os2.buffer).setUint16(8, fsType);
+    tables.set('OS/2', os2);
+  }
+  const characters = Sfnt.characters(tables);
+  const kept = new Map(
+    [...new Set(text)].flatMap((character) => {
+      const code = character.codePointAt(0)!;
+      const glyph = characters.get(code);
+      return glyph === undefined ? [] : [[code, glyph] as const];
+    }),
+  );
+  return subsetFace(tables, kept.values(), kept);
+}
+
+/**
+ * One US Letter page with a heading in Helvetica, which the file does not embed, then a line in Lora and a line in
+ * Lora Bold, each embedded as a subset (editing-text.md "Formatting": Font, the page's own fonts).
+ */
+export async function pageFontsPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  const page = pdf.addPage({ width: 612, height: 792 });
+  const line = 'A heading in Helvetica, set in Lora';
+  const boldLine = 'Lora Bold sets this one';
+  const lora = pdf.embedFont(await subsetOf('lora/files/lora-latin-400-normal.woff', line));
+  const bold = pdf.embedFont(await subsetOf('lora/files/lora-latin-700-normal.woff', boldLine));
+  page.drawText('A heading in Helvetica', { x: 72, y: 730, size: 14 });
+  page.drawText(line, { x: 72, y: 690, size: 12, font: lora });
+  page.drawText(boldLine, { x: 72, y: 600, size: 12, font: bold });
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/** OS/2's fsType of a face its licence restricts: no embedding, so no editing (editing-text.md "Missing glyphs"). */
+export const FS_TYPE_RESTRICTED = 0x0002;
+
+/**
+ * One US Letter page with a line in a Lora subset whose licence flags forbid editing, and a line in a Lora Bold one
+ * whose flags allow it (editing-text.md "Missing glyphs": a font whose licence flags forbid editing).
+ */
+export async function lockedFontPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  const page = pdf.addPage({ width: 612, height: 792 });
+  const line = 'A line its licence locks';
+  const boldLine = 'Lora Bold sets this one';
+  const locked = pdf.embedFont(
+    await subsetOf('lora/files/lora-latin-400-normal.woff', line, FS_TYPE_RESTRICTED),
+  );
+  const bold = pdf.embedFont(await subsetOf('lora/files/lora-latin-700-normal.woff', boldLine));
+  page.drawText(line, { x: 72, y: 690, size: 12, font: locked });
+  page.drawText(boldLine, { x: 72, y: 600, size: 12, font: bold });
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }
 
@@ -95,6 +246,50 @@ export function rawPdf(
     ? Uint8Array.from(body, (c) => c.charCodeAt(0) & 0xff)
     : new Uint8Array(new TextEncoder().encode(body));
 }
+
+/** The text of `type3Pdf`'s line set in its Type 3 font, and of its line in Helvetica. */
+export const TYPE3_TEXT = 'abba';
+export const TYPE3_PLAIN_TEXT = 'Plain words in Helvetica';
+
+/**
+ * One US Letter page with a line in a Type 3 font, its glyphs drawn as squares and mapped to the letters a and b, and a
+ * line in Helvetica (editing-text.md "Missing glyphs": a Type 3 font has no characters to type with).
+ */
+export function type3Pdf(): Uint8Array<ArrayBuffer> {
+  const square = '800 0 0 0 750 750 d1 0 0 750 750 re f';
+  const cmap = [
+    '/CIDInit /ProcSet findresource begin 12 dict begin begincmap',
+    '/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def',
+    '/CMapName /Adobe-Identity-UCS def /CMapType 2 def',
+    '1 begincodespacerange <00> <FF> endcodespacerange',
+    '2 beginbfchar <61> <0061> <62> <0062> endbfchar',
+    'endcmap CMapName currentdict /CMapResource defineresource pop end end',
+  ].join('\n');
+  const content = [
+    `BT /T3 24 Tf 72 700 Td (${TYPE3_TEXT}) Tj ET`,
+    `BT /F1 12 Tf 72 600 Td (${TYPE3_PLAIN_TEXT}) Tj ET`,
+  ].join('\n');
+  const stream = (body: string, dict = '') =>
+    `<< ${dict} /Length ${body.length} >>\nstream\n${body}\nendstream`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /T3 5 0 R /F1 6 0 R >> >> /Contents 4 0 R >>',
+    stream(content),
+    '<< /Type /Font /Subtype /Type3 /FontBBox [0 0 750 750] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /a 7 0 R /b 7 0 R >> /Encoding << /Type /Encoding /Differences [97 /a /b] >> /FirstChar 97 /LastChar 98 /Widths [800 800] /ToUnicode 8 0 R /Resources << >> >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    stream(square),
+    stream(cmap),
+  ]);
+}
+
+/** One blank page with no text, held in object 3: its name is `p:3`. */
+export const blankPagePdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>',
+  ]);
 
 /** A well-formed PDF whose page tree holds no page. */
 export const noPagesPdf = (): Uint8Array<ArrayBuffer> =>
@@ -343,7 +538,8 @@ export async function protectedPdf(
 
 /**
  * Two pages and an outline: "Chapter 1" (to a point on page one) holding "Section 1.1" (to page two), then
- * "Website" (an address), "Run it" (a launch) and "Elsewhere" (another file).
+ * "Website" (an address), "Run it" (a launch) and "Elsewhere" (another file). Section 1.1 is bold and red; Website is
+ * italic, with a flag the standard does not name.
  */
 export const outlinePdf = (): Uint8Array<ArrayBuffer> =>
   rawPdf([
@@ -353,8 +549,8 @@ export const outlinePdf = (): Uint8Array<ArrayBuffer> =>
     PAGE,
     '<< /Type /Outlines /First 6 0 R /Last 10 0 R /Count 5 >>',
     '<< /Title (Chapter 1) /Parent 5 0 R /Next 8 0 R /First 7 0 R /Last 7 0 R /Count 1 /Dest [3 0 R /XYZ 72 720 0] >>',
-    '<< /Title (Section 1.1) /Parent 6 0 R /Dest [4 0 R /Fit] >>',
-    '<< /Title (Website) /Parent 5 0 R /Prev 6 0 R /Next 9 0 R /A << /S /URI /URI (https://example.com/a) >> >>',
+    '<< /Title (Section 1.1) /Parent 6 0 R /F 2 /C [0.8 0 0] /Dest [4 0 R /Fit] >>',
+    '<< /Title (Website) /Parent 5 0 R /Prev 6 0 R /Next 9 0 R /F 5 /A << /S /URI /URI (https://example.com/a) >> >>',
     '<< /Title (Run it) /Parent 5 0 R /Prev 8 0 R /Next 10 0 R /A << /S /Launch /F (calc.exe) >> >>',
     '<< /Title (Elsewhere) /Parent 5 0 R /Prev 9 0 R /A << /S /GoToR /F (other.pdf) /D [0 /Fit] >> >>',
   ]);
@@ -404,6 +600,32 @@ export const linksPdf = (): Uint8Array<ArrayBuffer> =>
     link(620, '/A << /S /URI /URI (javascript:alert\\(1\\)) >>'),
     link(580, '/A << /S /GoToR /F (other.pdf) /D [0 /Fit] >>'),
     link(540, '/A << /S /Launch /F (calc.exe) >>'),
+  ]);
+
+/**
+ * Two pages and named places (objects.md "Named places"): in a tree of two leaves "appendix" (page two, its top),
+ * "bad" (no destination), "intro" (a point on page one, an object of its own), "gone" (a page not in the file) and
+ * "shared" (page one, a dictionary's `D`); in the older `Dests` "old" (a point on page two) and "shared" again (page
+ * two, which the tree's wins over). On page one four links: by `Dest` to "intro", by a name to "old", by a go-to
+ * action to "appendix", and to "missing", which no place is; a bookmark to "intro".
+ */
+export const placesPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /Names << /Dests 5 0 R >> /Dests 8 0 R /Outlines 9 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [11 0 R 12 0 R 13 0 R 14 0 R] >>',
+    PAGE,
+    '<< /Kids [6 0 R 7 0 R] >>',
+    '<< /Limits [(appendix) (intro)] /Names [(appendix) [4 0 R /Fit] (bad) 42 (intro) 10 0 R] >>',
+    '<< /Limits [(gone) (shared)] /Names [(gone) [99 0 R /Fit] (shared) << /D [3 0 R /XYZ 0 500 0] >>] >>',
+    '<< /old [4 0 R /XYZ 10 300 0] /shared [4 0 R /Fit] >>',
+    '<< /Type /Outlines /First 15 0 R /Last 15 0 R /Count 1 >>',
+    '[3 0 R /XYZ 72 720 0]',
+    link(700, '/Dest (intro)'),
+    link(660, '/Dest /old'),
+    link(620, '/A << /S /GoTo /D (appendix) >>'),
+    link(580, '/Dest (missing)'),
+    '<< /Title (Intro) /Parent 9 0 R /Dest (intro) >>',
   ]);
 
 /**
@@ -521,6 +743,21 @@ export function marksPdf(longWords = 0, listApart = false): Uint8Array<ArrayBuff
  * arrived with): a blue Rectangle by Grace named `their-box`, 150 by 100 points at 100 in and 600 up; and a red
  * Drawing of one stroke from 100 to 300 at 550 up, which the file names by its object only.
  */
+/**
+ * One page with a comment as a file holds it (files-print-and-sync.md "PDF without comments"): a square whose words are
+ * a comment, a reply to it, and a note of its own.
+ */
+export function commentedPdf(): Uint8Array<ArrayBuffer> {
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Annots [4 0 R 5 0 R 6 0 R] >>',
+    '<< /Type /Annot /Subtype /Square /NM (box) /Rect [100 600 250 700] /C [0 0 1] /T (Grace) /F 4 /Contents (Check the totals) >>',
+    '<< /Type /Annot /Subtype /Text /NM (reply) /Rect [100 600 250 700] /IRT 4 0 R /RT /R /T (Ada) /F 28 /Contents (Done) >>',
+    '<< /Type /Annot /Subtype /Text /NM (note) /Rect [300 300 320 320] /T (Ada) /F 4 /Contents (A note) >>',
+  ]);
+}
+
 export function fileMarksPdf(): Uint8Array<ArrayBuffer> {
   return rawPdf([
     '<< /Type /Catalog /Pages 2 0 R >>',
@@ -731,6 +968,19 @@ export async function signedThenMarkedPdf(): Promise<Uint8Array<ArrayBuffer>> {
   return (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
 }
 /**
+ * The signed page written again whole with a long note added (signing.md "Changes after a signature": a rewrite): its
+ * signature's range still ends inside the file, but the bytes there are no longer the file it signed, which opens as
+ * no PDF.
+ */
+export async function signedThenRewrittenPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDF.load(await signedPdf());
+  pdf.getPages()[0]!.addSquareAnnotation({
+    rect: { x: 72, y: 600, width: 120, height: 60 },
+    contents: 'Rewritten. '.repeat(2000),
+  });
+  return (await pdf.save({ incremental: false })) as Uint8Array<ArrayBuffer>;
+}
+/**
  * One page signed visibly by the test signer's certificate file (Ada Lovelace, password `livedoc`) in a box at
  * 72, 600 to 252, 654, its field `Signature_1`, at 17:20 UTC on 4 December 2026.
  */
@@ -753,6 +1003,7 @@ export async function visiblySignedPdf(): Promise<Uint8Array<ArrayBuffer>> {
   return made.bytes;
 }
 export { taggedPdf } from './tagged';
+export { xmpPdf } from './metadata';
 export {
   testPki,
   TEST_PKI_CRL,
@@ -912,6 +1163,12 @@ export type FileAnnotation = {
 
 /** Every annotation of the file's pages, page by page: what a test checks a baked file holds (comments.md "In the
  *  file"). */
+/** Each page's turn as a file says it, in its order: what a reader turns it by. */
+export async function pageTurnsOf(bytes: Uint8Array): Promise<number[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getPages().map((page) => page.rotation);
+}
+
 export async function fileAnnotationsOf(bytes: Uint8Array): Promise<FileAnnotation[]> {
   const pdf = await PDF.load(bytes.slice());
   return pdf.getPages().flatMap((page) => {
@@ -929,6 +1186,36 @@ export async function fileAnnotationsOf(bytes: Uint8Array): Promise<FileAnnotati
       };
     });
   });
+}
+
+/** A link of a file as a test reads it: its border's width and style, its colour and whether it is locked. */
+export type FileLinkLook = {
+  readonly width: number | undefined;
+  readonly style: string | undefined;
+  readonly colour: readonly number[] | undefined;
+  readonly locked: boolean;
+};
+
+/** Every link of the file's pages, page by page: what a test checks a baked file holds (objects.md "In the file"). */
+export async function fileLinksOf(bytes: Uint8Array): Promise<FileLinkLook[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getPages().flatMap((page) =>
+    page
+      .getAnnotations()
+      .filter((annotation) => annotation.dict.getName('Subtype')?.value === 'Link')
+      .map(({ dict }) => {
+        const border = dict.getDict('BS');
+        const colour = dict.getArray('C');
+        return {
+          width: border?.getNumber('W')?.value,
+          style: border?.getName('S')?.value,
+          colour: colour
+            ?.toArray()
+            .flatMap((n) => (n instanceof PdfNumber ? [Math.floor(n.value * 255)] : [])),
+          locked: ((dict.getNumber('F')?.value ?? 0) & 128) !== 0,
+        };
+      }),
+  );
 }
 
 /**
@@ -995,6 +1282,58 @@ export async function fieldValueOf(bytes: Uint8Array, name: string): Promise<unk
 export async function pageTextsOf(bytes: Uint8Array): Promise<string[]> {
   const pdf = await PDF.load(bytes);
   return pdf.getPages().map((page) => page.extractText().text);
+}
+
+/** Each page's content streams, decoded and joined, as Latin-1 text: what a test checks a written page draws. */
+export async function pageContentsOf(bytes: Uint8Array): Promise<string[]> {
+  const pdf = await PDF.load(bytes.slice());
+  const resolve = (value: unknown) => (value instanceof PdfRef ? pdf.getObject(value) : value);
+  return pdf.getPages().map((page) => {
+    const contents = resolve(page.dict.get('Contents'));
+    const list = contents instanceof PdfArray ? [...contents] : [contents];
+    return list
+      .map((each) => resolve(each))
+      .filter((each): each is PdfStream => each instanceof PdfStream)
+      .map((stream) => new TextDecoder('latin1').decode(stream.getDecodedData()))
+      .join('\n');
+  });
+}
+
+/**
+ * Each page's label as the file's page labels give it, null where they give none (organising-pages.md "Page labels"):
+ * what a test checks a written file labels.
+ */
+export async function pageLabelsOf(bytes: Uint8Array): Promise<(string | null)[]> {
+  const pdf = await PDF.load(bytes.slice());
+  const names = pdf.getPages().map((_, at): PageName => `p:${at + 1}`);
+  return PageLabels.labels(names, PageLabels.fileStarts(names, readPageLabels(pdf, names.length)));
+}
+
+/**
+ * The file's properties as Properties reads them (document-tools.md "Description"): what a test checks a written file
+ * says of itself, in its information dictionary and its XMP metadata alike.
+ */
+export async function propertiesOf(bytes: Uint8Array): Promise<PdfPropertiesRead> {
+  const pdf = await PDF.load(bytes.slice());
+  return readDocumentProperties(pdf, bytes);
+}
+
+/** The file's bookmarks as the writer walks them, each its title and depth (document-tools.md "Changing bookmarks"). */
+export async function bookmarksOf(bytes: Uint8Array): Promise<[string, number][]> {
+  const pdf = await PDF.load(bytes.slice());
+  return heldBookmarks(pdf).map(({ title, depth }) => [title, depth]);
+}
+
+/** A written file's bookmarks, each its title and look: bold, italic, colour, and its style flags as written. */
+export async function bookmarkLooksOf(
+  bytes: Uint8Array,
+): Promise<[string, BookmarkLook, number][]> {
+  const pdf = await PDF.load(bytes.slice());
+  return heldBookmarks(pdf).map(({ title, look, ref }) => {
+    const dict = ref ? pdf.getObject(ref) : null;
+    const flags = dict instanceof PdfDict ? (dict.getNumber('F')?.value ?? 0) : 0;
+    return [title, look, flags];
+  });
 }
 
 /** Where `darkPagesPdf`'s first page draws its parts, in page points: left, bottom, width, height. */
@@ -1206,6 +1545,52 @@ export const combFormPdf = (): Uint8Array<ArrayBuffer> =>
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ]);
 
+/** A circle of radius `r` about `x`, `y`, drawn as four curves and closed, as programs draw one. */
+const circlePath = (x: number, y: number, r: number): string => {
+  const k = r * 0.5523;
+  return [
+    `${x + r} ${y} m`,
+    `${x + r} ${y + k} ${x + k} ${y + r} ${x} ${y + r} c`,
+    `${x - k} ${y + r} ${x - r} ${y + k} ${x - r} ${y} c`,
+    `${x - r} ${y - k} ${x - k} ${y - r} ${x} ${y - r} c`,
+    `${x + k} ${y - r} ${x + r} ${y - k} ${x + r} ${y} c h S`,
+  ].join(' ');
+};
+
+/**
+ * A flat form with radio buttons (building-fields.md "Detecting fields"): "Size:" in Helvetica 10 at 72,600, then a
+ * row of three circles 10 across centred at 120, 170 and 220 on 604, each with "S", "M" or "L" on its right; "Pay by"
+ * at 72,520, under it a column of two circles centred at 77 on 505 and 489, "Card" and "Cash" on their right; and a
+ * circle alone at 300,400, "I agree" on its right; and an oval 30 across and 10 high, which is no circle.
+ */
+export const radioFormPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /H 5 0 R >> >> /Contents 4 0 R >>',
+    stream(
+      '',
+      [
+        'BT /H 10 Tf 72 600 Td (Size:) Tj ET',
+        'BT /H 10 Tf 128 600 Td (S) Tj ET BT /H 10 Tf 178 600 Td (M) Tj ET BT /H 10 Tf 228 600 Td (L) Tj ET',
+        'BT /H 10 Tf 72 520 Td (Pay by) Tj ET',
+        'BT /H 10 Tf 86 501 Td (Card) Tj ET BT /H 10 Tf 86 485 Td (Cash) Tj ET',
+        'BT /H 10 Tf 308 396 Td (I agree) Tj ET',
+        '0 0 0 RG 1 w',
+        circlePath(120, 604, 5),
+        circlePath(170, 604, 5),
+        circlePath(220, 604, 5),
+        circlePath(77, 505, 5),
+        circlePath(77, 489, 5),
+        circlePath(300, 400, 5),
+        'q 3 0 0 1 400 300 cm',
+        circlePath(0, 0, 5),
+        'Q',
+      ].join(' '),
+    ),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]);
+
 /** Each page's name in `bytes`, in order, as the engine names them, read by the writer alone. */
 export async function pageNamesOf(bytes: Uint8Array): Promise<PageName[]> {
   const pdf = await PDF.load(bytes.slice());
@@ -1254,4 +1639,554 @@ export function annotationAppended(bake: Uint8Array): Uint8Array<ArrayBuffer> {
   out.set(bake);
   out.set(new TextEncoder().encode(tail), bake.byteLength);
   return out;
+}
+
+/** `objectsPdf`'s line of text, which no edit of its pictures and shapes may touch. */
+export const OBJECTS_LINE = 'Fixed words';
+
+/**
+ * One US Letter page of pictures and shapes (objects.md "Selecting"): a red rectangle (object 0) at 72, 600, 100 by
+ * 50; a blue picture (object 1), 2 by 2 pixels drawn 120 by 80 at 300, 600 inside a clip of its own size, or of
+ * `clip`'s (`[x, y, width, height]`); then a line of text (object 2). A clip with nothing painted draws no object.
+ */
+export function objectsPdf(clip: readonly number[] = [300, 600, 120, 80]): Uint8Array<ArrayBuffer> {
+  const content = [
+    '1 0 0 rg 72 600 100 50 re f',
+    `q ${clip.join(' ')} re W n 120 0 0 80 300 600 cm /Im1 Do Q`,
+    `BT /F1 12 Tf 72 720 Td (${OBJECTS_LINE}) Tj ET`,
+  ].join('\n');
+  const pixels = '0000FF'.repeat(4);
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << /Im1 5 0 R >> /Font << /F1 6 0 R >> >> >>',
+    stream('', content),
+    `<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length ${pixels.length + 1} >>\nstream\n${pixels}>\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]);
+}
+
+/**
+ * `objectsPdf`'s blue picture alone, tagged (objects.md "Pictures": Read back): drawn as the marked content of a
+ * `Figure` whose alternative text is "A blue square", at 300, 600, 120 by 80.
+ */
+export function taggedPicturePdf(): Uint8Array<ArrayBuffer> {
+  const pixels = '0000FF'.repeat(4);
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /XObject << /Im1 5 0 R >> >> /StructParents 0 >>',
+    stream('', '/Figure <</MCID 0>> BDC q 120 0 0 80 300 600 cm /Im1 Do Q EMC'),
+    `<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length ${pixels.length + 1} >>\nstream\n${pixels}>\nendstream`,
+    '<< /Type /StructTreeRoot /K 7 0 R /ParentTree << /Nums [0 [8 0 R]] >> /ParentTreeNextKey 1 >>',
+    '<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R] >>',
+    '<< /Type /StructElem /S /Figure /P 7 0 R /Pg 3 0 R /K 0 /Alt (A blue square) >>',
+  ]);
+}
+
+/**
+ * One US Letter page of two overlapping rectangles (objects.md "Arranging"): a red one (object 0) at 72, 600, 100 by
+ * 50, and a blue one (object 1) above it at 122, 625, 100 by 50; in one content stream, or each in its own (`apart`).
+ */
+export function overlappingObjectsPdf(apart = false): Uint8Array<ArrayBuffer> {
+  const red = '1 0 0 rg 72 600 100 50 re f';
+  const blue = '0 0 1 rg 122 625 100 50 re f';
+  const page = (contents: string) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contents} /Resources << >> >>`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    ...(apart
+      ? [page('[4 0 R 5 0 R]'), stream('', red), stream('', blue)]
+      : [page('4 0 R'), stream('', `${red}\n${blue}`)]),
+  ]);
+}
+
+/**
+ * Three pages of a 600 by 800 point sheet each inherits from the page tree (organising-pages.md "Rotating, cropping
+ * and resizing"): the first with its own trim box; the second cropped by the file to 50 points in, a black square
+ * drawn from 100, 200 to 300, 400, and turned a quarter; the third blank.
+ */
+export const boxedPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 /MediaBox [0 0 600 800] >>',
+    '<< /Type /Page /Parent 2 0 R /TrimBox [10 10 590 790] /Resources << >> >>',
+    '<< /Type /Page /Parent 2 0 R /CropBox [50 50 550 750] /Rotate 90 /Resources << >> /Contents 6 0 R >>',
+    '<< /Type /Page /Parent 2 0 R /Resources << >> >>',
+    stream('', '0 0 0 rg 100 200 200 200 re f'),
+  ]);
+
+/** Each page's own crop box as a file writes it, `[left, bottom, right, top]`; null where the page names none. */
+export async function pageCropBoxesOf(bytes: Uint8Array): Promise<(number[] | null)[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getPages().map((page) => {
+    const box = page.dict.getArray('CropBox')?.toArray();
+    return box ? box.map((n) => (n instanceof PdfNumber ? n.value : Number.NaN)) : null;
+  });
+}
+
+/** Each page's sheet as a file writes it on the page, `[left, bottom, right, top]`; null where the page names none. */
+export async function pageMediaBoxesOf(bytes: Uint8Array): Promise<(number[] | null)[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getPages().map((page) => {
+    const box = page.dict.getArray('MediaBox')?.toArray();
+    return box ? box.map((n) => (n instanceof PdfNumber ? n.value : Number.NaN)) : null;
+  });
+}
+
+/** A line of Helvetica at `size` points, its baseline starting at `x`, `y`. */
+const helveticaLine = (size: number, x: number, y: number, words: string): string =>
+  `BT /F1 ${size} Tf ${x} ${y} Td (${words}) Tj ET`;
+
+/** Body text: `count` lines of 12 point Helvetica from `y` down, 16 points apart. */
+const bodyLines = (y: number, count: number): string[] =>
+  Array.from({ length: count }, (_, at) =>
+    helveticaLine(12, 72, y - at * 16, 'Plain words set at the size of the body of the text.'),
+  );
+
+/**
+ * Two untagged pages of headings set larger than their body (document-tools.md "Making bookmarks from headings"):
+ * "Introduction" at 20 points over "Background" at 14 on page one, "Method" at 20 over "Sample" at 14 on page two,
+ * each heading over body text at 12; and the page number, at 12, at the foot of each.
+ */
+export function headingsPdf(): Uint8Array<ArrayBuffer> {
+  const pageOne = [
+    helveticaLine(20, 72, 720, 'Introduction'),
+    ...bodyLines(680, 4),
+    helveticaLine(14, 72, 580, 'Background'),
+    ...bodyLines(550, 4),
+    helveticaLine(12, 300, 40, '1'),
+  ].join('\n');
+  const pageTwo = [
+    helveticaLine(20, 72, 720, 'Method'),
+    ...bodyLines(680, 4),
+    helveticaLine(14, 72, 580, 'Sample'),
+    ...bodyLines(550, 4),
+    helveticaLine(12, 300, 40, '2'),
+  ].join('\n');
+  const page = (contents: number) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contents} 0 R >>`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    page(5),
+    stream('', pageOne),
+    page(7),
+    stream('', pageTwo),
+  ]);
+}
+
+/**
+ * One page holding an action of every kind LiveDoc never performs, and some it follows (security.md "Links and
+ * actions"): a script on opening; two scripts in the document's name tree; a page that runs a reader's print command
+ * as it opens; a link that starts a program; a field that sends its data, then hides a field, then sends again (the
+ * same action, a loop); a bookmark that sets a layer's state and one that goes to the page; a link that plays media.
+ */
+export function wantingPdf(): Uint8Array<ArrayBuffer> {
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /OpenAction << /S /JavaScript /JS (app.alert\\(1\\)) >> /Names << /JavaScript 4 0 R >> /AcroForm << /Fields [6 0 R] >> /Outlines 9 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /AA << /O << /S /Named /N /Print >> >> /Annots [5 0 R 6 0 R 12 0 R] >>',
+    '<< /Names [(one) << /S /JavaScript /JS (1) >> (two) << /S /JavaScript /JS (2) >>] >>',
+    '<< /Type /Annot /Subtype /Link /Rect [72 700 172 720] /A << /S /Launch /F (calc.exe) >> >>',
+    '<< /Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /T (send) /Rect [72 600 172 620] /P 3 0 R /A 7 0 R >>',
+    '<< /S /SubmitForm /F (https://example.com/send) /Next 8 0 R >>',
+    '<< /S /Hide /T (send) /Next 7 0 R >>',
+    '<< /Type /Outlines /First 10 0 R /Last 11 0 R /Count 2 >>',
+    '<< /Title (Layers) /Parent 9 0 R /Next 11 0 R /A << /S /SetOCGState /State [/OFF] >> >>',
+    '<< /Title (Top) /Parent 9 0 R /Prev 10 0 R /A << /S /GoTo /D [3 0 R /Fit] >> >>',
+    '<< /Type /Annot /Subtype /Link /Rect [72 500 172 520] /A << /S /Rendition /OP 0 >> >>',
+  ]);
+}
+
+const DUPLICATE_MASK =
+  '/Type /XObject /Subtype /Image /Width 64 /Height 64 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode';
+const DUPLICATE_FONT_PROGRAM = 'not a real font program, the same bytes twice '.repeat(30);
+
+/**
+ * Reduce file size's file (document-tools.md "Light, in the file"): two pages, each with its own copy of one picture,
+ * each copy with its own copy of one soft mask, and its own copy of one font program; an object nothing reaches; and
+ * a long page drawing stored uncompressed. Light makes it well under half its size.
+ */
+export function duplicatesPdf(version = '1.7'): Uint8Array<ArrayBuffer> {
+  const mask = (n: number) => `${PICTURE} /SMask ${n} 0 R`;
+  const pageOf = (picture: number, descriptor: number) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 13 0 R /Resources << /XObject << /P ${picture} 0 R >> /Font << /F << /Type /Font /Subtype /TrueType /BaseFont /Same /FontDescriptor ${descriptor} 0 R >> >> >> >>`;
+  const descriptor = (file: number) =>
+    `<< /Type /FontDescriptor /FontName /Same /Flags 32 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 /FontFile2 ${file} 0 R >>`;
+  const photo = pictureHex((x, y) => [x * 4, y * 4, (x * y) % 256]);
+  let grey = '';
+  for (let at = 0; at < 64 * 64; at += 1) grey += (at % 256).toString(16).padStart(2, '0');
+  const pdf = rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    pageOf(5, 9),
+    pageOf(6, 10),
+    stream(mask(7), photo),
+    stream(mask(8), photo),
+    stream(DUPLICATE_MASK, `${grey}>`),
+    stream(DUPLICATE_MASK, `${grey}>`),
+    descriptor(11),
+    descriptor(12),
+    stream(`/Length1 ${DUPLICATE_FONT_PROGRAM.length}`, DUPLICATE_FONT_PROGRAM),
+    stream(`/Length1 ${DUPLICATE_FONT_PROGRAM.length}`, DUPLICATE_FONT_PROGRAM),
+    stream('', 'q 64 0 0 64 72 600 cm /P Do Q '.repeat(200)),
+    stream('', 'an object nothing reaches '.repeat(100)),
+  ]);
+  if (version === '1.7') return pdf;
+  const header = new TextEncoder().encode(`%PDF-${version}`);
+  pdf.set(header, 0);
+  return pdf;
+}
+
+const hexOf = (
+  width: number,
+  height: number,
+  pixel: (x: number, y: number) => number[],
+): string => {
+  const out: string[] = [];
+  for (let y = 0; y < height; y += 1)
+    for (let x = 0; x < width; x += 1)
+      out.push(
+        pixel(x, y)
+          .map((value) => value.toString(16).padStart(2, '0'))
+          .join(''),
+      );
+  return `${out.join('')}>`;
+};
+
+/** The pictures of `balancedPdf`, by their name in the page's resources, and the points each is drawn across. */
+export const BALANCED_PICTURES = {
+  /** A photograph of 300 by 300 pixels drawn an inch across: 300 dpi. */
+  photo: { pixels: 300, drawn: 72 },
+  /** A chart's two colours, 300 by 300 drawn an inch across. */
+  chart: { pixels: 300, drawn: 72 },
+  /** Black and white, 304 by 300 at one bit a pixel, an inch across. */
+  mono: { pixels: 300, drawn: 72 },
+  /** A photograph of 64 by 64 drawn an inch across: 64 dpi. */
+  small: { pixels: 64, drawn: 72 },
+} as const;
+
+/**
+ * Balanced's file (document-tools.md "Balanced, in the file"): one page drawing `BALANCED_PICTURES`, each stored
+ * as hexadecimal so it is far from small, and `photo` drawn a second time, `large` points across where asked.
+ */
+export function balancedPdf(large = 0): Uint8Array<ArrayBuffer> {
+  const rgb =
+    '/Type /XObject /Subtype /Image /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode';
+  const draw = (name: string, size: number, x: number) =>
+    `q ${size} 0 0 ${size} ${x} 600 cm /${name} Do Q`;
+  const content = [
+    draw('Photo', 72, 72),
+    draw('Chart', 72, 172),
+    draw('Mono', 72, 272),
+    draw('Small', 72, 372),
+    large > 0 ? `q ${large} 0 0 ${large} 72 100 cm /Photo Do Q` : '',
+  ].join('\n');
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Photo 5 0 R /Chart 6 0 R /Mono 7 0 R /Small 8 0 R >> >> /Contents 4 0 R >>',
+    stream('', content),
+    stream(
+      `${rgb} /Width 300 /Height 300`,
+      hexOf(300, 300, (x, y) => [(x * 7 + y * 3) % 256, (x * y) % 256, (x * 13 + y * 5) % 256]),
+    ),
+    stream(
+      `${rgb} /Width 300 /Height 300`,
+      hexOf(300, 300, (x) => (x < 150 ? [51, 102, 204] : [255, 255, 255])),
+    ),
+    stream(
+      '/Type /XObject /Subtype /Image /ColorSpace /DeviceGray /BitsPerComponent 1 /Width 304 /Height 300 /Filter /ASCIIHexDecode',
+      hexOf(38, 300, (x, y) => [(x + y) % 2 === 0 ? 0xf0 : 0x0f]),
+    ),
+    stream(
+      `${rgb} /Width 64 /Height 64`,
+      hexOf(64, 64, (x, y) => [x * 4, y * 4, (x * y) % 256]),
+    ),
+  ]);
+}
+
+/**
+ * Smallest's file (document-tools.md "Smallest, in the file"): one page with a thumbnail; private data of another
+ * program and LiveDoc's own on the catalogue, the page and a form it draws; named destinations in the tree (`link`,
+ * named by a link; `chapter`, by a bookmark's go-to action; `stale`, by nothing) and in the catalogue's old `/Dests`
+ * (`opening`, named by the open action; `old`, by nothing).
+ */
+export function smallestPdf(): Uint8Array<ArrayBuffer> {
+  const piece = (who: string) =>
+    `/PieceInfo << /${who} << /LastModified (D:20260101) /Private << /Blob (${'x'.repeat(400)}) >> >> /LiveDoc << /LastModified (D:20260101) /Private << /Sets (kept) >> >> >>`;
+  const place = '[3 0 R /XYZ 0 792 0]';
+  return rawPdf([
+    `<< /Type /Catalog /Pages 2 0 R /Outlines 9 0 R /OpenAction (opening) /Names << /Dests << /Names [(chapter) ${place} (link) ${place} (stale) ${place}] >> >> /Dests << /opening ${place} /old ${place} >> ${piece('Illustrator')} >>`,
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Thumb 5 0 R /Contents 4 0 R /Resources << /XObject << /F 6 0 R >> >> /Annots [7 0 R] ${piece('Photoshop')} >>`,
+    stream('', 'q /F Do Q'),
+    stream('/Width 8 /Height 8 /ColorSpace /DeviceRGB /BitsPerComponent 8', 'y'.repeat(192)),
+    stream(`/Type /XObject /Subtype /Form /BBox [0 0 10 10] ${piece('Other')}`, '0 0 m 10 10 l S'),
+    '<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] /Dest (link) >>',
+    '<< /Title (Chapter) /Parent 9 0 R /A << /S /GoTo /D (chapter) >> >>',
+    '<< /Type /Outlines /First 8 0 R /Last 8 0 R /Count 1 >>',
+  ]);
+}
+
+/** The words `wholeFontPdf` sets in Lora. */
+export const WHOLE_FONT_TEXT = 'Set in Lora, embedded whole';
+
+/**
+ * One page with `WHOLE_FONT_TEXT` in Lora, its whole face embedded as the writer embeds a font (document-tools.md
+ * "Smallest, in the file": a font embedded whole is subset).
+ */
+export async function wholeFontPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  const page = pdf.addPage({ width: 612, height: 792 });
+  const face = Sfnt.build(
+    await woffTables(await markFaceFiles('lora/files/lora-latin-400-normal.woff')),
+  );
+  const lora = pdf.embedFont(face);
+  page.drawText(WHOLE_FONT_TEXT, { x: 72, y: 700, size: 14, font: lora });
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+// A contract's pages, as Compare's fixtures write them: a few lines each, alike enough to read as one document.
+const CONTRACT_PAGES: readonly (readonly string[])[] = [
+  [
+    'Supply agreement between Acme Ltd and Globex plc.',
+    'The buyer pays within thirty days of delivery.',
+  ],
+  [
+    'Deliveries arrive at the buyer\u2019s warehouse in Leeds.',
+    'Each delivery carries a signed note.',
+  ],
+  ['Either party may end this agreement with notice.', 'Notices are written and sent by post.'],
+];
+
+// The last page's picture, a 2 by 2 square of one colour, and its Square mark, as Compare's fixtures draw them.
+type ContractLast = { readonly picture: readonly [number, number, number]; readonly mark: boolean };
+
+async function contractPdf(
+  pages: readonly (readonly string[])[],
+  last: ContractLast,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  for (const lines of pages) {
+    const page = pdf.addPage({ width: 612, height: 792 });
+    lines.forEach((line, at) => page.drawText(line, { x: 72, y: 720 - at * 24, size: 12 }));
+  }
+  const page = pdf.getPages().at(-1)!;
+  const picture = pdf.register(
+    PdfStream.fromDict(
+      {
+        Type: PdfName.of('XObject'),
+        Subtype: PdfName.of('Image'),
+        Width: PdfNumber.of(2),
+        Height: PdfNumber.of(2),
+        ColorSpace: PdfName.of('DeviceRGB'),
+        BitsPerComponent: PdfNumber.of(8),
+      },
+      Uint8Array.from({ length: 12 }, (_, at) => last.picture[at % 3]!),
+    ),
+  );
+  const resources = page.dict.get('Resources');
+  const own =
+    resources instanceof PdfDict ? resources : (pdf.getObject(resources as PdfRef) as PdfDict);
+  own.set('XObject', PdfDict.of({ Pic0: picture }));
+  const drawn = pdf.register(
+    PdfStream.fromDict({}, new TextEncoder().encode('q 144 0 0 144 72 360 cm /Pic0 Do Q')),
+  );
+  const contents = page.dict.get('Contents');
+  page.dict.set(
+    'Contents',
+    contents instanceof PdfArray ? PdfArray.of(...contents, drawn) : PdfArray.of(contents!, drawn),
+  );
+  if (last.mark)
+    page.dict.set(
+      'Annots',
+      PdfArray.of(
+        pdf.register(
+          PdfDict.of({
+            Type: PdfName.of('Annot'),
+            Subtype: PdfName.of('Square'),
+            Rect: PdfArray.of(...[300, 360, 400, 460].map((n) => PdfNumber.of(n))),
+            C: PdfArray.of(PdfNumber.of(1), PdfNumber.of(0), PdfNumber.of(0)),
+          }),
+        ),
+      ),
+    );
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * Two versions of a contract for Compare (document-tools.md "Comparing"): `before` of three pages, and `after` with
+ * "thirty" replaced by "sixty" on its first page, a page inserted after it, and on its last page the picture's
+ * colour changed and a Square mark added.
+ */
+export async function comparePdfs(): Promise<{
+  before: Uint8Array<ArrayBuffer>;
+  after: Uint8Array<ArrayBuffer>;
+}> {
+  const [first, ...rest] = CONTRACT_PAGES;
+  return {
+    before: await contractPdf(CONTRACT_PAGES, { picture: [200, 0, 0], mark: false }),
+    after: await contractPdf(
+      [
+        [first![0]!, first![1]!.replace('thirty', 'sixty')],
+        ['Prices are fixed for the first year.', 'They rise with inflation after it.'],
+        ...rest,
+      ],
+      { picture: [0, 0, 200], mark: true },
+    ),
+  };
+}
+
+const hiddenStream = (dict: string, body: string) =>
+  `<< ${dict} /Length ${body.length} >>\nstream\n${body}\nendstream`;
+const HIDDEN_RECT = '/Rect [10 10 50 20]';
+
+/**
+ * One page holding a bit of every row of Remove hidden information the writer reads (redaction-and-protection.md
+ * "What each row reads and removes"), and a line of text.
+ */
+export const hiddenInformationPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf(
+    [
+      '<< /Type /Catalog /Pages 2 0 R /Metadata 10 0 R /AcroForm << /Fields [8 0 R] /XFA 12 0 R >> ' +
+        '/Names << /EmbeddedFiles << /Names [(a.txt) 11 0 R] >> /JavaScript << /Names [(js) << /S /JavaScript /JS (app.alert(1)) >>] >> >> ' +
+        '/OpenAction << /S /JavaScript /JS (x) >> /PieceInfo << /Other << /LastModified (D:2020) >> /LiveDoc << /A 1 >> >> >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R] /Thumb 13 0 R ' +
+        '/Contents 16 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> ' +
+        '/AA << /O << /S /JavaScript /JS (y) >> >> >>',
+      `<< /Type /Annot /Subtype /Highlight ${HIDDEN_RECT} /QuadPoints [10 20 50 20 10 10 50 10] /Popup 5 0 R /T (Ada) >>`,
+      `<< /Type /Annot /Subtype /Popup ${HIDDEN_RECT} /Parent 4 0 R >>`,
+      `<< /Type /Annot /Subtype /Link ${HIDDEN_RECT} /A << /S /URI /URI (https://example.com) >> >>`,
+      `<< /Type /Annot /Subtype /Link ${HIDDEN_RECT} /A << /S /Launch /F (calc.exe) >> >>`,
+      `<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Secret) /DV (Default) ${HIDDEN_RECT} /P 3 0 R >>`,
+      `<< /Type /Annot /Subtype /FileAttachment ${HIDDEN_RECT} /FS << /Type /Filespec /F (b.txt) >> >>`,
+      hiddenStream('/Type /Metadata /Subtype /XML', '<x:xmpmeta/>'),
+      '<< /Type /Filespec /F (a.txt) /EF << /F 14 0 R >> >>',
+      hiddenStream('', '<xdp/>'),
+      hiddenStream('/Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8', 'x'),
+      hiddenStream('/Type /EmbeddedFile', 'hello'),
+      '<< /Title (Lease) /Author (Ada) /Producer (Thing) /Creator () >>',
+      hiddenStream('', 'BT /F1 24 Tf 20 100 Td (Lease) Tj ET'),
+    ],
+    '/Info 15 0 R',
+  );
+
+/** The words `hiddenPagesPdf` draws, by what each is. */
+export const HIDDEN_PAGE_WORDS = {
+  shown: 'Lease',
+  invisible: 'Ghost',
+  white: 'Snow',
+  offPage: 'Faraway',
+  covered: 'Covered',
+  overlapped: 'Partly',
+  recognised: 'Scanned',
+} as const;
+
+const HIDDEN_PICTURE = hiddenStream(
+  '/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8',
+  'x',
+);
+
+/**
+ * Two pages holding every row of Remove hidden information drawn on pages (redaction-and-protection.md "What each row
+ * reads and removes"). Page one, shown within 0 to 150 points across: a shown line; invisible, white, off-page and
+ * covered text; text a later square overlaps; three squares off the shown page, one wholly, one its clip leaves
+ * nothing of, one its clip leaves wholly off; a square in the shown layer "Plan" and one in "Notes", which is off, as
+ * are a picture and a mark naming "Notes" themselves, beside a mark in none; and a membership that is off, "not Plan",
+ * drawing a square. Page two is a scan: one picture, and its recognised text invisible.
+ */
+export function hiddenPagesPdf(): Uint8Array<ArrayBuffer> {
+  const w = HIDDEN_PAGE_WORDS;
+  const font = '/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>';
+  const one = [
+    `BT /F1 12 Tf 20 100 Td (${w.shown}) Tj ET`,
+    `BT /F1 12 Tf 3 Tr 20 150 Td (${w.invisible}) Tj ET`,
+    `BT /F1 12 Tf 1 1 1 rg 20 50 Td (${w.white}) Tj ET`,
+    `BT /F1 12 Tf 160 100 Td (${w.offPage}) Tj ET`,
+    `BT /F1 8 Tf 20 20 Td (${w.covered}) Tj ET`,
+    'q 100 0 0 30 10 10 cm /Im1 Do Q',
+    `BT /F1 12 Tf 80 60 Td (${w.overlapped}) Tj ET`,
+    '0 0 0 rg 100 55 70 20 re f',
+    '160 160 20 20 re f',
+    '0 0 10 10 re W n 50 120 20 20 re f',
+    '0 0 200 200 re W n 155 150 10 10 re f',
+    '/OC /Plan BDC 0 1 0 rg 20 180 10 10 re f EMC',
+    '/OC /Notes BDC 0 0 1 rg 40 180 10 10 re f EMC',
+    '/OC /NotPlan BDC 1 0 0 rg 60 180 10 10 re f EMC',
+    'q 10 0 0 10 80 180 cm /Im2 Do Q',
+  ]
+    .map((line) => `q ${line} Q`)
+    .join('\n');
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [5 0 R 6 0 R] /D << /Order [5 0 R 6 0 R] /OFF [6 0 R] >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R 9 0 R] /Count 2 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /CropBox [0 0 150 200] /Contents 4 0 R /Annots [11 0 R 12 0 R] ` +
+      `/Resources << ${font} /XObject << /Im1 7 0 R /Im2 8 0 R >> ` +
+      '/Properties << /Plan 5 0 R /Notes 6 0 R /NotPlan << /Type /OCMD /VE [/Not 5 0 R] >> >> >> >>',
+    hiddenStream('', one),
+    '<< /Type /OCG /Name (Plan) >>',
+    '<< /Type /OCG /Name (Notes) >>',
+    HIDDEN_PICTURE,
+    hiddenStream(
+      '/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /OC 6 0 R',
+      'y',
+    ),
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 10 0 R /Resources << ${font} /XObject << /Im1 7 0 R >> >> >>`,
+    hiddenStream(
+      '',
+      `q 200 0 0 200 0 0 cm /Im1 Do Q BT /F1 12 Tf 3 Tr 20 100 Td (${w.recognised}) Tj ET`,
+    ),
+    '<< /Type /Annot /Subtype /Square /Rect [20 20 40 40] /OC 6 0 R >>',
+    '<< /Type /Annot /Subtype /Circle /Rect [20 20 40 40] >>',
+  ]);
+}
+
+/**
+ * Scans (scans.md "Knowing a scanned page"): page one a picture of a bit a pixel, 1,275 by 1,650, covering the Letter
+ * page through a form, so 150 dpi; page two words drawn; page three a scan carrying invisible words; page four a
+ * picture covering half the page.
+ */
+export function scansPdf(): Uint8Array<ArrayBuffer> {
+  const page = (contents: number) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Scan 8 0 R /Form 9 0 R >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents ${contents} 0 R >>`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R 6 0 R] /Count 4 >>',
+    page(7),
+    page(10),
+    page(11),
+    page(12),
+    stream('', 'q 612 0 0 792 0 0 cm /Form Do Q'),
+    stream(
+      '/Type /XObject /Subtype /Image /Width 1275 /Height 1650 /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /ASCIIHexDecode',
+      `${'f0'.repeat(160)}>`,
+    ),
+    stream(
+      '/Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Scan 8 0 R >> >>',
+      '/Scan Do',
+    ),
+    stream('', 'BT /F1 12 Tf 72 700 Td (Typed words) Tj ET'),
+    stream('', 'q 612 0 0 792 0 0 cm /Scan Do Q BT /F1 12 Tf 3 Tr 72 700 Td (Hidden words) Tj ET'),
+    stream('', 'q 612 0 0 396 0 0 cm /Scan Do Q'),
+  ]);
+}
+
+/**
+ * A scan as a phone or a scanner makes it (scans.md "Knowing a scanned page"): each picture given, a PNG, drawn over
+ * a whole Letter page of its own, with no text.
+ */
+export async function scannedPdf(
+  pictures: readonly Uint8Array[],
+): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  for (const picture of pictures) {
+    const page = pdf.addPage({ width: 612, height: 792 });
+    page.drawImage(pdf.embedPng(picture), { x: 0, y: 0, width: 612, height: 792 });
+  }
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }

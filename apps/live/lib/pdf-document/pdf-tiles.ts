@@ -39,6 +39,8 @@ export type PdfTiledPage = {
   readonly turns: number;
   /** Device pixels a CSS pixel. */
   readonly pixelRatio: number;
+  /** How many times the page was drawn again for its text typed in: another count, other tiles. */
+  readonly drawing?: number;
 };
 
 // A scale this much over the picture's is sharper than it: under it, the picture already serves.
@@ -84,7 +86,7 @@ export const PdfTiles = {
         const width = Math.min(side, whole.width - x);
         const height = Math.min(side, whole.height - y);
         tiles.push({
-          key: `${page.index}:${page.scale}:${page.turns}:${column}:${row}`,
+          key: `${page.index}:${page.scale}:${page.turns}:${column}:${row}${page.drawing ? `:${page.drawing}` : ''}`,
           rect: { x, y, width, height },
           share: {
             left: x / whole.width,

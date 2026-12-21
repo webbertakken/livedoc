@@ -27,6 +27,7 @@ import {
   lucideSearch,
   lucideShapes,
   lucideSignature,
+  lucideSquareCheck,
   lucideSquareDashedMousePointer,
   lucideStamp,
   lucideTextAlignStart,
@@ -50,6 +51,9 @@ import {
   PRINT,
   REDO,
   ROTATE_VIEW_CLOCKWISE,
+  TEXT_BOLD,
+  TEXT_ITALIC,
+  TEXT_UNDERLINE,
   TOOL_HAND,
   TOOL_SELECT,
   UNDO,
@@ -143,6 +147,8 @@ export const STAMP_TOOLS = 'stamp-tools';
 export const SIGN_TOOLS = 'sign-control';
 /** The toolbar's Fill mark: the fill marks' tool last taken, the rest behind its chevron (fields.md "Placing a fill mark"). */
 export const FILL_TOOLS = 'fill-tools';
+/** Field, holding the nine field tools behind its chevron: the last of them taken (building-fields.md "The field tools"). */
+export const FIELD_TOOLS = 'field-tools';
 /** The tool in hand's colour ("The toolbar"): the one colour picker's swatch button, while a mark tool is in hand. */
 export const TOOL_COLOUR = 'colour-control';
 /** The selected Rectangles' and Ellipses' fill (marks.md "Changing a mark"): the one colour picker, led by None. */
@@ -153,6 +159,12 @@ export const LINE_WIDTH = 'line-width-control';
 export const MARK_FONT = 'mark-font-control';
 /** The selected Texts' and Callouts' size (marks.md "Changing a mark"): the shell's size field, while one is selected. */
 export const MARK_FONT_SIZE = 'mark-font-size-control';
+/** The Editing toolbar's controls for the caret's box (editing-text.md "Formatting"). */
+export const TEXT_SIZE_CONTROL = 'font-size-control';
+/** The caret's box's font (editing-text.md "Formatting"): the shell's font menu, a fixed list. */
+export const TEXT_FONT_CONTROL = 'font-control';
+export const TEXT_COLOUR_CONTROL = 'text-colour-control';
+export const TEXT_ALIGN_CONTROL = 'alignment-control';
 
 // The mode's own, each control at the level its mode is drawn for.
 const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
@@ -238,32 +250,61 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
   editing: [
     group('content', 'Content', [
       toggle(EDIT_TEXT, 'Edit text', 'edit', lucideTextCursorInput),
-      toggle(INSERT_TEXT_BOX, 'Text box', 'edit', lucideType),
-      button(INSERT_PICTURE, 'Picture', 'edit', lucideImage),
-      toggle(INSERT_LINK, 'Link', 'edit', lucideLink),
-      toggle(EDIT_OBJECTS, 'Object tool', 'edit', lucideSquareDashedMousePointer),
-      button(ORGANISE_PAGES, 'Organise pages', 'edit', lucideLayoutGrid),
+      toggle(INSERT_TEXT_BOX, 'Text box', 'edit', lucideType, BUILT),
+      button(INSERT_PICTURE, 'Picture', 'edit', lucideImage, BUILT),
+      toggle(INSERT_LINK, 'Link', 'edit', lucideLink, BUILT),
+      {
+        ...toggle(FIELD_TOOLS, 'Field', 'edit', lucideSquareCheck, BUILT),
+        look: { kind: 'icon', icon: lucideSquareCheck, toggle: true, split: true },
+      },
+      toggle(EDIT_OBJECTS, 'Object tool', 'edit', lucideSquareDashedMousePointer, BUILT),
+      toggle(ORGANISE_PAGES, 'Organise pages', 'edit', lucideLayoutGrid, BUILT),
     ]),
     group('text', 'Text', [
+      // The caret's box's (editing-text.md "Formatting"): usePdfTextFormat.ts.
       {
-        id: 'font-control',
+        id: TEXT_FONT_CONTROL,
         label: 'Font',
         level: 'edit',
-        status: 'comingSoon',
-        look: { kind: 'text', text: 'Font', width: 96, list: true },
+        status: 'built',
+        look: { kind: 'font' },
       },
       {
-        id: 'font-size-control',
+        id: TEXT_SIZE_CONTROL,
         label: 'Font size',
         level: 'edit',
-        status: 'comingSoon',
-        look: { kind: 'text', text: '12', width: 36 },
+        status: 'built',
+        look: { kind: 'fontSize' },
       },
-      toggle('text-bold', 'Bold', 'edit', lucideBold),
-      toggle('text-italic', 'Italic', 'edit', lucideItalic),
-      toggle('text-underline', 'Underline', 'edit', lucideUnderline),
-      list('text-colour-control', 'Text colour', 'edit', lucideBaseline),
-      list('alignment-control', 'Alignment', 'edit', lucideTextAlignStart),
+      toggle(TEXT_BOLD, 'Bold', 'edit', lucideBold, BUILT),
+      toggle(TEXT_ITALIC, 'Italic', 'edit', lucideItalic, BUILT),
+      toggle(TEXT_UNDERLINE, 'Underline', 'edit', lucideUnderline, BUILT),
+      {
+        id: TEXT_COLOUR_CONTROL,
+        label: 'Text colour',
+        level: 'edit',
+        status: 'built',
+        look: { kind: 'colour', icon: lucideBaseline },
+      },
+      { ...list(TEXT_ALIGN_CONTROL, 'Alignment', 'edit', lucideTextAlignStart), status: 'built' },
+    ]),
+    // The selected shape's (objects.md "Shapes": What restyles it): usePdfShapeRestyle.ts.
+    group('shape', 'Shape', [
+      {
+        id: TOOL_COLOUR,
+        label: 'Colour',
+        level: 'edit',
+        status: 'built',
+        look: { kind: 'colour', icon: lucidePalette },
+      },
+      {
+        id: FILL_COLOUR,
+        label: 'Fill',
+        level: 'edit',
+        status: 'built',
+        look: { kind: 'colour', icon: lucidePaintBucket },
+      },
+      { ...list(LINE_WIDTH, 'Line width', 'edit', lucideMinus), status: 'built' },
     ]),
   ],
 };

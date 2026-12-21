@@ -9,7 +9,6 @@ import {
   PDF_NAME_MAX_CHARS,
   PDF_PAGE_MAX_MARKS,
 } from '../limits';
-import { PageName } from '../page-name';
 import { withFileGroups } from '../mark-groups';
 import { readAsMark } from './read-as-mark';
 import type { ReaderFile } from './reader-file';
@@ -32,6 +31,7 @@ const SUBTYPES: Readonly<Record<number, string>> = {
   14: 'caret',
   15: 'ink',
   17: 'fileattachment',
+  28: 'redact',
 };
 // EPDFAnnot_GetReplyType's answer for a mark grouped with the one it names, rather than a reply to it.
 const REPLY_GROUPED = 2;
@@ -52,7 +52,7 @@ export function readMarks(
   return (
     file.withPage(index, (page) => {
       const marks: FileMark[] = [];
-      const name = PageName.ofObject(p.EPDFDoc_GetPageObjectNumberByIndex(file.doc, index));
+      const name = file.pageName(index);
       const count = p.FPDFPage_GetAnnotCount(page);
       let n = 0;
       for (; n < count && marks.length < most; n += 1) {
@@ -125,7 +125,8 @@ export function rectOf(
   return rect;
 }
 
-function colourOf(file: ReaderFile, annotation: number): string | null {
+/** An annotation's `C` as `#rrggbb`; null where it names none. */
+export function colourOf(file: ReaderFile, annotation: number): string | null {
   const { p } = file;
   if (!p.FPDFAnnot_HasKey(annotation, 'C')) return null;
   const out = file.alloc(12);

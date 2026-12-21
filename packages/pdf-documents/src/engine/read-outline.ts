@@ -2,7 +2,6 @@
 // read and named; nothing is followed or performed here.
 import { type Outline, type OutlineItem, type PageLink } from '../engine-contract';
 import { LinkTarget, type PdfActionKind } from '../link-target';
-import { PageName } from '../page-name';
 import {
   PDF_LINK_MAX_CHARS,
   PDF_MAX_TREE_DEPTH,
@@ -11,44 +10,18 @@ import {
   PDF_PAGE_MAX_LINKS,
 } from '../limits';
 import type { ReaderFile } from './reader-file';
+import { idOf } from './read-marks';
+import { readLinkLook, type LinkLookRead } from './read-link-look';
+import { placeOf } from './read-places';
+
+/** A link the reader reaches no annotation for: followed, never changed or drawn. */
+const UNREACHED: LinkLookRead = { look: null, locked: false, drawn: false };
 
 // FPDFAction_GetType's answers: a place here, another file, an address; the rest are named and never performed.
 const ACTION_GO_TO = 1;
 const ACTION_OTHER_FILE = 2;
 const ACTION_ADDRESS = 3;
 const ACTIONS: Readonly<Record<number, PdfActionKind>> = { 4: 'launch', 5: 'embedded-file' };
-
-/** The place in this document a destination names, or null where it names none that is here. */
-function placeOf(file: ReaderFile, destination: number): LinkTarget | null {
-  const { p } = file;
-  const index = p.FPDFDest_GetDestPageIndex(file.doc, destination);
-  if (index < 0 || index >= file.count) return null;
-  // Three flags (whether x, y and zoom are named), then the three numbers.
-  const out = file.alloc(24);
-  const located = p.FPDFDest_GetLocationInPage(
-    destination,
-    out,
-    out + 4,
-    out + 8,
-    out + 12,
-    out + 16,
-    out + 20,
-  );
-  const named = (flag: number, value: number): number | null => {
-    const read = file.runtime.getValue(value, 'float');
-    return located && file.runtime.getValue(flag, 'i32') !== 0 && Number.isFinite(read)
-      ? file.held(read)
-      : null;
-  };
-  const place: LinkTarget = {
-    kind: 'place',
-    page: PageName.ofObject(p.EPDFDoc_GetPageObjectNumberByIndex(file.doc, index)),
-    x: named(out, out + 12),
-    y: named(out + 4, out + 16),
-  };
-  file.free(out);
-  return place;
-}
 
 /**
  * What an action of the file asks: read and named, never performed (security.md "Links and actions"). An action is
@@ -138,7 +111,13 @@ export function readLinks(
         : action
           ? targetOf(file, action)
           : null;
-      if (target) links.push({ rect: [side(0), side(3), side(2), side(1)], target });
+      if (!target) continue;
+      // Named as a mark is, so a change to it names the annotation the bake takes out.
+      const annotation = p.FPDFLink_GetAnnot(page, link);
+      const id = annotation ? idOf(file, annotation) : null;
+      const read = annotation ? readLinkLook(file, annotation) : UNREACHED;
+      if (annotation) p.FPDFPage_CloseAnnot(annotation);
+      links.push({ id, rect: [side(0), side(3), side(2), side(1)], target, ...read });
     }
     if (links.length >= most && p.FPDFLink_Enumerate(page, out, out + 4)) file.clamped('list');
     file.free(out);

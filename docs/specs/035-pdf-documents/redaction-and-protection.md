@@ -1,6 +1,10 @@
 # Redaction and protection
 
-**Status: specified.** Nothing is built.
+**Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
+but encrypting embedded files only. Removing hidden information is built, every row of its table.
+Of redaction, the redaction mark is built: marking text and areas with the tool, and pages by range, drawn outlined
+and hovered as applied, listed under Redactions, its look when applied chosen, in the file as a `Redact`; Find text
+to redact; redaction codes, kept with their owner and picked for a mark. Applying is not.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -31,6 +35,134 @@ Redaction is two steps, so nothing is destroyed by a slip: content is **marked**
 - Redaction marks are **live for everyone and not yet applied**: others see them outlined; they are in the file as
   the standard's own redaction annotations if it is baked meanwhile, so another reader can apply them too.
 
+### Finding text to redact
+
+`(default)` as it is built:
+
+- **Find text to redact** (Tools > Redact) opens the panel "Find text to redact" on the right, where Find's results
+  and Properties open; an Editor's in Editing. It asks for one of: **Words** (a word or phrase), **A list** (one a
+  line, each searched) or **Patterns** (any of the five below, each a tick), with **Match case** and **Whole words**
+  for words and lists, as Find has them.
+- **Search** reads every page's text in turn, saying "Searching page 3 of 12…", and lists the results by page: each
+  a tick and its line of text, the match marked. Every result starts ticked; **Tick all** and **Tick none** sit above
+  them. A search past `PDF_REDACTION_FIND_MAX` results lists that many and says "More than 5,000 found. Narrow the
+  search to see the rest."
+- **Mark** (the primary, "Mark 14", dimmed while nothing is ticked) makes a redaction mark of each ticked result,
+  its glyphs and its text, all one step of undo, refused whole past the limit of marks; the marked results then read
+  "Marked" without a tick. A result whose text a redaction mark covers already reads "Marked" from the start.
+- A press on a result's line goes to it as Find goes to a match: its page in view, the match two lines below the top.
+- Matches overlapping on a page are one result; a list's lines that are only spaces are passed over.
+- The patterns, each matched over the page's text, spaces and line breaks between parts allowed where a part may be
+  spaced:
+  - **Email addresses**: a local part of letters, digits and `.!#$%&'*+/=?^_`{|}~-`, `@`, then a domain of labels
+    of letters, digits and hyphens joined by dots, its last of two or more letters.
+  - **Phone numbers**: `+` then 8 to 15 digits, as an international number has; or 9 to 11 digits starting with
+    `0`; or a North American `(212) 555-0187` or `212-555-0187`, its area code from 2. Parts may be split by one
+    space, dot or hyphen, and an area code bracketed; digits past the most are left out of the match.
+  - **Dates**: ISO `2026-12-20`; numbers `20/12/2026`, `12.20.26`, `20-12-2026` (day, month and year in either
+    order, a two- or four-digit year); and English written dates, `20 December 2026`, `December 20, 2026`,
+    `Dec 20 2026`, `20 Dec 2026`. A date of an impossible day or month is no match.
+  - **Credit card numbers**: 13 to 19 digits, in groups split by spaces or hyphens or none, passing the Luhn check.
+  - **National identity numbers**: a U.S. Social Security number `123-45-6789` (not an area of 000, 666 or 900 to
+    999, a group of 00 or a serial of 0000); a U.K. National Insurance number `AB 12 34 56 C`; a Dutch BSN of nine
+    digits passing the eleven test.
+- A match is whole: a pattern's match never starts or ends inside a longer run of letters or digits.
+- `UI · Opened · PdfDocumentPanelFindToRedact` counts the panel opened, `Pdf · Added · RedactionMark.Found` a Mark; the log is `[pdf] redaction-found results=<n> pages=<n>
+by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<n>`, never the words or patterns.
+
+### A redaction mark
+
+`(default)` as the model holds it:
+
+- It covers text as the quadrilaterals of the glyphs it covers, as a text mark does; an area, a picture or a page
+  as one upright box, held as one quadrilateral.
+- It holds **the text it will remove**, read where it is made: the text under its glyphs, or under its box; none
+  for an area over no text.
+- Its **outline** is its colour, the colour picker's strong Red for light paper at full opacity, drawn
+  `PDF_REDACTION_OUTLINE_PT` wide along each quadrilateral; nothing inside it is covered until it is applied.
+- Its **look when applied**: a fill, `#000000` until chosen, or none; and overlay text, none until chosen: words of
+  at most `PDF_OVERLAY_TEXT_MAX_CHARS`, in a family of the Font menu (Helvetica until chosen),
+  a size (`PDF_REDACTION_OVERLAY_SIZE_PT` until chosen), a colour (white until chosen), once or repeated (once until
+  chosen), and aligned left, centre (until chosen) or right.
+- **Hovering** a redaction mark draws it as applied: each quadrilateral filled, its overlay words over it.
+- Its look when applied is changed in its Properties ([Marks](marks.md#changing-a-mark)), under **When applied**:
+  **Fill**, the one colour picker with None first; **Overlay text**, taken by Enter or leaving it, its words emptied
+  taking the overlay away; and, while it has words, **Font**, **Size** (points, whole, within a Text's sizes),
+  **Text colour**, **Repeat to fill** and **Align**. Each change is one step of undo; a file's own mark changed
+  becomes LiveDoc's, as any mark does.
+- It is moved whole; one over an area or a page is resized by its box's handles, one over text is not.
+- Only an Editor in Editing selects, moves, changes or deletes one; everyone sees it.
+- With the tool in hand, a drag begun on text marks the text it covers, a drag begun on no text marks the area it
+  spans; taken with text selected, the tool marks the selection at once and the tool in hand stays as it was.
+- **Mark pages…** (Tools > Redact) opens the dialog "Mark pages for redaction": the pages as Print asks them,
+  starting at Current page, and **Mark**, an Editor's in Editing.
+- Each page chosen takes one redaction mark over the page as shown, its crop box, holding the text under it; all of
+  them are one step of undo.
+- Marks that would take the document past its limit of marks are refused whole, said as any mark past it is; a
+  range that is none is said under its field.
+- **The Redactions list** heads the comments panel while the document has a redaction mark: "Redactions" and how
+  many, folded until opened. A row per mark, in page order and down each page: "Page 3" and the text it will remove
+  quoted, or "An area" where it removes no text; a press goes to the mark and, for an Editor in Editing, selects it.
+  A file's own redaction marks join the list as their pages are read.
+- **In the file** it is a `Redact`: `QuadPoints` its quadrilaterals, `Rect` their bounds, `C` its outline, `IC` its
+  fill (absent for none), `OverlayText`, `Repeat`, `DA` the overlay's font, size and colour, `Q` its alignment,
+  an appearance of its outline as drawn here, and `RO` its look when applied (its fill, then its overlay words in
+  their font), which a reader applying it draws where it stood.
+- A file's `Redact` reads back as a redaction mark: its `QuadPoints`, or its `Rect` where it has none; its text the
+  file's text under them; no fill where it has no `IC`; overlay words in a font, size or colour its `DA` does not
+  say take the defaults above.
+- A Participant's update that adds, changes or deletes a redaction mark asks an Editor, `level_too_low`
+  ([Live editing](live-editing-and-storage.md#the-rooms-op-kinds)).
+
+### Redaction codes
+
+`(default)` as it is built:
+
+- A **set** has a name and its codes, in the order made; a **code** is its words ("(b)(6)") and its meaning
+  ("Personnel, medical and similar files…"), the meaning optional. A set holds a code's words once; letter case tells words apart.
+- Sets are a person's, kept by LiveDoc for their owner as custom stamps are, guests included; a guest's go to their
+  account at sign-up, and go with the account deleted. Codes are a picker's aid: a mark holds only its overlay words.
+- The two shipped sets, **U.S. FOIA** (5 U.S.C. § 552(b), the nine exemptions and the six of (b)(7)) and **U.S.
+  Privacy Act** (5 U.S.C. § 552a, (d)(5), (j)(1), (j)(2) and (k)(1) to (k)(7)), each code with its meaning, are
+  given to an owner the first time their sets are read; deleted, they stay deleted. At sign-up a guest's shipped
+  sets as given are left behind where the account was given its own.
+- **Redaction codes…**, a button under a redaction mark's Overlay text in its Properties, opens the dialog
+  "Redaction codes": the sets on the left, the chosen set's codes on the right, each a tick, its words and its
+  meaning. **Use codes** ("Use 2 codes", dimmed while none is ticked) makes the ticked codes, in their set's order
+  joined by ", ", the mark's overlay words, one step of undo; past `PDF_OVERLAY_TEXT_MAX_CHARS` it is refused, said
+  under the codes: "Too long for overlay text. Tick fewer codes." Ticks are of one set at a time.
+- In the dialog: **New set**, **Rename set** and **Delete set** under the sets, for the chosen set; **New code**
+  under the codes, and **Edit** and **Delete** on each code's row. New, Rename and Edit open a form in place, the
+  set's name or the code's words and meaning, **Save** (or Enter) and **Cancel** (or Escape); Delete asks "Delete
+  the set <name> and its codes?" or "Delete the code <words>?", **Delete** and **Cancel**. A refused change is said
+  under the dialog, the form left open, nothing kept: "Give the set a name.", "Give the code its words.", "This set
+  has that code already.", "A set holds at most 500 codes.", "You can keep at most 100 code sets."
+- While the sets are read the dialog says "Reading your redaction codes…"; a read that fails says "Couldn't read
+  your redaction codes." with **Try again**; a change that fails says "Couldn't save that change. Try again." and the
+  sets are read again. A person with no sets left sees "No code sets. Make one with New set."
+- `/api/redaction-codes`, owner-scoped (`requireOwner`), guests included, the sets oldest first:
+
+| Request                           | Body                                           | Answer         |
+| --------------------------------- | ---------------------------------------------- | -------------- |
+| `GET /api/redaction-codes`        |                                                | `200 { sets }` |
+| `POST /api/redaction-codes`       | `{ id, name, codes }`                          | `201 { set }`  |
+| `PATCH /api/redaction-codes/:id`  | `{ name?, codes? }`, one at least, codes whole | `200 { set }`  |
+| `DELETE /api/redaction-codes/:id` |                                                | `204`          |
+
+| Refusal                        | Status | When                                                                                                                                        |
+| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `redaction_codes_invalid`      | 400    | An id not `codes-<uuid>`, a name or a code's words empty or too long, a meaning too long, words twice, codes past `PDF_REDACTION_CODES_MAX` |
+| `redaction_code_set_exists`    | 409    | The id is taken (a create sent again)                                                                                                       |
+| `too_many_redaction_code_sets` | 409    | The owner keeps `PDF_REDACTION_CODE_SETS_MAX` sets already                                                                                  |
+| `redaction_code_set_not_found` | 404    | No set of that id is the owner's (another's reads as none)                                                                                  |
+
+- The api logs `[redaction-codes] shipped sets=2`, `created`, `changed` and `deleted` with the set's id and its count
+  of codes, `refused reason=<name>`, and `codes-unreadable id=<id>` for a set kept in no set's form, read as empty;
+  never a set's name nor a code. The browser logs `[pdf] redaction-codes-read sets=<n>`,
+  `[pdf] redaction-codes-changed how=<made|renamed|deleted|code-made|code-changed|code-deleted>` and
+  `[pdf] redaction-codes-failed reason=<list, or the change's how>`. The dialog's opening counts
+  `UI · Opened · PdfDocumentRedactionCodesDialog`, Use codes `Pdf · Changed · RedactionMark.Codes`.
+
 ## Applying
 
 - **Apply redactions** (Tools > Redact) opens a dialog that says exactly what will happen, and nothing proceeds
@@ -41,17 +173,30 @@ Redaction is two steps, so nothing is destroyed by a slip: content is **marked**
     redacted. Share the copy."
   - **Redact this PDF**: "Apply 14 redactions on 6 pages? The marked text and pictures are removed from this PDF for
     good. The earlier file, its versions and its history are deleted, for everyone. This can't be undone."
-- A tick, on by default: **Also remove hidden information** ([below](#removing-hidden-information)).
-- **What applying does to the content**: the text under a mark is removed from the page's content, not covered;
-  the part of a picture under a mark is replaced by the fill in the picture's own pixels; shapes are cut; marks,
-  links and field values under it are removed; the same words are removed from bookmarks, the structure tree's
-  alternative text and recognised text where they fall under the mark. The fill and overlay text are then drawn.
+- A tick, on by default: **Also remove hidden information** ([below](#removing-hidden-information)). It removes
+  the rows Remove hidden information ticks first, marks removed, the title kept.
+- The dialog `(default)`: "Checking the redactions…" while every redaction is applied to the bake to count them; then
+  the question, each way and its consequences, any widened count, the tick and the copies it never reaches, read
+  before the buttons **Cancel** (where focus starts), **Redact this PDF** (outlined in the error colour) and **Make a
+  redacted copy** (the primary). A redacted copy made is opened; this PDF redacted stays open, its marks gone.
+- Nothing to apply says "This PDF has no redactions to apply." and opens no dialog.
+- **What applying does to the content**: the text under a mark is removed from the page's content, not covered; the part
+  of a picture under a mark is replaced by the fill in the picture's own pixels; shapes are cut: a path the page draws
+  keeps only its outline's runs and its inside's area outside every mark, in its colours, width and dashes, a curve a
+  mark meets followed in short straight runs; a path within a form the page draws is left to the fill `(default)`;
+  marks, links and field values under it are removed: an annotation whose box meets a mark's goes, with its replies and
+  pop-up, and a widget's field loses its value, the field itself going where no widget of it is left `(default)`; the
+  text under each mark, `PDF_REDACTION_PHRASE_MIN_CHARS` characters or more, is taken out of every bookmark's title and
+  every structure element's alternative text, actual text and expansion `(default)`; recognised text under a mark goes
+  as any text does. The fill and overlay text are then drawn.
 - **The test of a redaction** is the file, not the page: text extracted from a redacted area of the baked file is
   empty, a search of the file's bytes for the removed text finds nothing, and the picture's removed pixels are gone
   from its stream.
-- A mark that cannot be applied cleanly (text in a font with no character map, where LiveDoc cannot tell which
-  glyphs fall under the mark) removes the whole text object it touches, and says so in the dialog before applying:
-  "2 redactions remove more than was marked, to be safe."
+- Glyphs are removed by their boxes, whatever their font's character map: a glyph a mark only touches is removed
+  whole, so a mark can remove more than it covers. A page that loses text outside every mark counts its marks as
+  widened, and the dialog says so before applying: "2 redactions remove more than was marked, to be safe."
+- The check after applying reads the written file again: a character whose middle falls under a mark, the overlay
+  words aside, is text left.
 - Applying is refused while anyone else has unconfirmed changes to the document, and while a bake is being made.
 
 ## What applying removes
@@ -65,7 +210,7 @@ starts clean instead: it never held the content):
 - **The live changes' history is cut**: version history starts again from the redacted file; undo before it is gone
   for everyone.
 - Branches of the document that hold the earlier file are listed in the dialog and are purged with it, or the
-  redaction is not applied `(default)`.
+  redaction is not applied `(default)`. Branches of a PDF document are not built yet.
 - Copies made earlier (Make a copy, a download, a repository's git history, a Drive revision) are **not** reached,
   and the dialog says so: "Copies made before now, and files already downloaded or synced, still hold the removed
   content."
@@ -91,17 +236,70 @@ counts, and removes what is ticked:
 | Unreferenced data, thumbnails, private data of other software, embedded search indexes | Removed                                                                  |
 | Links                                                                                  | Listed; removed where ticked                                             |
 
-- Each row says how many it found and shows them where they can be shown.
 - Removing follows the rules of [What applying removes](#what-applying-removes): a rewrite, the stored file
   replaced, earlier files purged, said first.
-- Accessibility content (the structure tree, alternative text) is never ticked by default.
+- Accessibility content (the structure tree, alternative text) is never a row, and never removed `(default)`.
+
+### Its dialog
+
+- The item bakes everything made here and the engine searches the bake; the dialog "Remove hidden information"
+  says "Looking for hidden information…" meanwhile `(default)`.
+- A row a kind of the table, in its order: a tick, the kind, how many were found ("3 found"), and what removing does
+  under it. A row that found nothing says "None found", its tick off and dimmed `(default)`.
+- Rows bound to pages say where, "On pages 1, 3 and 4", at most `PDF_HIDDEN_PAGES_LISTED` pages and then "and 6
+  more" `(default)`.
+- Every row that found something starts ticked, but Links, and recognised text, which start off; Overlapping objects
+  has no tick; Content of earlier saves is always removed, its tick on and dimmed `(default)`.
+- Marks and comments has a choice under it, **Remove** (the default) or **Flatten**; Metadata has **Keep the title**,
+  ticked `(default)`.
+- Before the buttons, the consequences: "What is ticked is removed from this PDF for good. The earlier file, its
+  versions and its history are deleted, for everyone. This can't be undone." and "Copies made before now, and files
+  already downloaded or synced, still hold the removed content." The primary is **Remove**, dimmed while nothing is
+  ticked; focus starts on **Cancel** `(default)`.
+- Done, the stored file is replaced, reason `hidden-removed`; Marks and comments removed takes this document's
+  comment threads with them, flattened keeps them, as Flattening does.
+
+### What each row reads and removes
+
+`(default)` as the engine counts and removes them:
+
+- **Metadata**: each entry of the information dictionary that holds something, and the XMP stream. Removed: the
+  information dictionary emptied but its title where kept, the XMP stream taken away.
+- **Marks and comments**: every annotation but fields, links and the pop-ups of the marks counted. Removed, or drawn
+  into the page as Flattening draws them.
+- **Field values**: each field holding a value, and the form's XFA data. Removed: every value emptied, its
+  appearance drawn again empty, and the XFA taken away.
+- **Embedded files**: each file of the embedded files' tree, and each pinned file. Removed, pinned files with their
+  marks.
+- **Scripts and actions**: every script (the document's, on opening, on a page, in a mark, a link or a field) and
+  every action LiveDoc never performs ([Security](security.md#links-and-actions)). Removed; a link or bookmark whose
+  only action goes is left with none.
+- **Hidden PDF layers**: each layer off in the file's default view, and each membership of layers (by its policy, or
+  its visibility expression where it has one) that leaves what it marks off. Removed: what each draws, then every
+  layer's marking, so the shown layers' content is the page's own. A picture or form whose own dictionary names a
+  layer off is drawn empty where the page draws it; a mark in one is removed, before marks are flattened.
+- **Hidden text**: text drawn invisible (render mode 3), white on white (filled at 0.98 or more of white, over
+  nothing drawn but the white page), wholly off the crop box, or wholly under a picture drawn after it. Invisible
+  text on a page that is one picture is recognised text, its own row. Removed: the text objects.
+- **Cropped-off content**: page objects wholly outside the crop box, or that their clip leaves nothing of. Removed.
+  A picture partly outside keeps its hidden part: cutting a picture to what shows is not built.
+- **Content of earlier saves**: each incremental update after the first save. Always removed by the whole rewrite,
+  with every object nothing reaches.
+- **Overlapping objects**: text objects under a picture or a filled shape drawn after them, but text wholly under a
+  picture, which is hidden text. Listed only.
+- **Unreferenced data and private data**: page thumbnails, and other programs' private entries (page-piece
+  dictionaries, the catalogue's). Removed.
+- **Links**: each link annotation. Removed where ticked.
+- The rows drawn on pages read the objects of a page's own content: a form's objects are judged as the form, one
+  object. Each object is counted under the first row of the table it is, so no object is counted twice.
+- White is each channel at `PDF_HIDDEN_WHITE_LEVEL` or above; text stroked only is judged by its stroke's colour.
 
 ## Protection
 
 Fork F9 `(default)`. A PDF's protection is its **open password** and its **permissions password**
 ([Opening](opening.md#passwords) says how a protected file is read).
 
-- **Tools > Protect > Set passwords and permissions**:
+- **Tools > Protect > Set passwords and permissions** opens the dialog "Passwords and permissions" `(default)`:
 
 | Setting                       | Choices                                                                                            |
 | ----------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -112,21 +310,81 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 | **Copying text and pictures** | Allowed; not allowed (text for screen readers stays allowed, always)                               |
 | **What is encrypted**         | Everything; everything but the metadata (so search engines read the title); embedded files only    |
 
-- **Encryption is AES-256** always (the standard's revision 6), raising the file's version to what it needs and
-  saying so; older, weaker ciphers are read and never written.
-- **A strength meter** and a second entry guard the password; LiveDoc says plainly: "If you forget this password, the
-  PDF can't be opened. LiveDoc can't recover it."
-- **Passwords are the person's.** They are typed into the engine's worker, used to encrypt there, and never stored,
-  logged or sent to LiveDoc's servers; the protected bytes are what is stored.
-- **The permissions are a request**, and the dialog says so: "Other programs may ignore these limits. To keep people
-  from reading a PDF, use an open password."
-- **Applying protection** replaces the stored file ([Saving](saving.md#when-the-stored-file-is-replaced)): everyone
-  on the document is asked for the open password from then on; LiveDoc's servers no longer draw or search the file
-  ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)); earlier, unprotected stored files
-  are purged `(default)`, said first.
-- **Remove protection** (given the permissions password, or the open password where there is no other) rewrites the
-  file unprotected and replaces the stored file.
-- **Change** opens the dialog with the current settings.
+### The dialog
+
+- Two ticks, **Ask for a password to open** and **Limit printing, changes and copying** `(default)`. Each, ticked,
+  shows its password field and a **Confirm** field below it; the second also shows Printing, Changes and Copying.
+- **What is encrypted** shows once either tick is on; it starts at Everything.
+- On a file with no protection both ticks start off and the permissions start at Allowed, Any and Allowed.
+- On a protected file the dialog is **Change** `(default)`: the first tick starts on where the file asks a
+  password to open it, the second where it limits anything, the permissions as the file asks them, and What is
+  encrypted as the file does. Every password field starts empty: a tick left on asks its password again, since
+  LiveDoc keeps no password to write back.
+- **Protect** (the primary; **Save** on a protected file) is dimmed until a tick is on and every password it shows is
+  typed and confirmed `(default)`.
+- Without a permissions password the open password guards the permissions, as the standard has it: nothing is
+  limited, and the open password changes and removes the protection.
+- Each permission maps to the standard's bits `(default)`, accessibility (bit 10) always set:
+
+| Choice                                    | Bits set       |
+| ----------------------------------------- | -------------- |
+| Printing: Allowed                         | 3 and 12       |
+| Printing: low resolution only             | 3              |
+| Changes: Any                              | 4, 6, 9 and 11 |
+| Changes: marks, filling and signing       | 6 and 9        |
+| Changes: filling and signing              | 9              |
+| Changes: inserting, deleting and rotating | 11             |
+| Copying: Allowed                          | 5              |
+
+- The file's own permissions read back to the dialog's choices by the same table; a set of bits it does not name
+  shows the nearest choice that allows no more `(default)`.
+
+### Passwords
+
+- **A strength meter** and a second entry guard each password. The meter is reckoned in the browser from the
+  password's length and the kinds of characters it uses (lower case, upper case, digits, others), as bits: under 40
+  is **Weak**, under 60 **Fair**, under 80 **Good**, else **Strong** `(default)`. It says its word beside its bar; a
+  weak password is allowed, as Acrobat allows one.
+- LiveDoc says plainly, under the open password: "If you forget this password, the PDF can't be opened. LiveDoc can't
+  recover it."
+- A password longer than `PDF_PASSWORD_MAX_BYTES` in UTF-8 is refused under its field.
+- **Passwords are the person's.** They are typed into the dialog, handed to the engine's worker, used to encrypt
+  there, and never stored, logged or sent to LiveDoc's servers; the protected bytes are what is stored.
+- **The permissions are a request**, and the dialog says so under the second tick: "Other programs may ignore these
+  limits. To keep people from reading a PDF, use an open password."
+
+### Writing it
+
+- **Encryption is AES-256** always (the standard's revision 6); older, weaker ciphers are read and never written.
+- AES-256 asks PDF 1.7 with Adobe's extension level 8, or PDF 2.0: a file below 1.7 is raised to 1.7 with that
+  extension, as Acrobat writes it `(default)`. The dialog says so: "Encrypted with AES-256. Acrobat X and later,
+  and every current browser, open it."
+- **Everything but the metadata** leaves the XMP metadata stream readable (`EncryptMetadata` false).
+- **Embedded files only** is not built: the writer cannot yet encrypt attached files alone. The dialog offers the
+  other two until it is (asked of Webber).
+- **Applying protection** bakes the document, rewrites the bake whole, protected, and replaces the stored file
+  ([Saving](saving.md#when-the-stored-file-is-replaced)), reason `protected`; on a signed file Editing's question
+  comes first ([Signing](signing.md#changes-after-a-signature)), since the rewrite ends its signatures.
+- Everyone on the document is asked for the open password from then on. **The person who set it is not**: their
+  browser hands it to the engine that opens the new file, once, and keeps it nowhere else `(default)`.
+- LiveDoc's servers never draw or search a protected file
+  ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)); a thumbnail a browser sent for
+  the earlier file is dropped when the stored file becomes protected, so a list shows the lock `(default)`.
+- **Earlier, unprotected stored files are purged** `(default)`: the room purges every previous version of the tab
+  with the replacement ([What applying removes](#what-applying-removes)), and the dialog says so first: "Earlier
+  versions of this PDF, which anyone on it could read, are deleted."
+
+### Changing and removing it
+
+- Changing or removing protection asks the permissions password where this person opened the file without it: the
+  dialog "Permissions password" of [Opening](opening.md#passwords) opens first, and the tool's own once it is given.
+  This person may change and remove it with owner access (the permissions password given), or with the open
+  password where the file limits nothing `(default)`: a file that asks nothing has no permissions to guard.
+- **Change** rewrites the file with the settings now chosen and replaces the stored file, reason `protected`.
+- **Remove protection** (Tools > Protect; dimmed with "This PDF isn't protected." on a file that is not) asks
+  "Remove this PDF's protection? Anyone with it can open, print, change and copy it.", **Remove** and **Cancel**
+  (the default), then rewrites the file unprotected and replaces the stored file, reason `unprotected`
+  `(default)`. Its earlier files are kept, as any replacement's are.
 - Certificates as recipients (encrypting to people's certificates), security policies and rights servers are left
   out; a file encrypted that way is refused by name ([Opening](opening.md#refusals); F14, ruled).
 - Sharing in LiveDoc is not protection: who may open a document here is its share roles
@@ -134,12 +392,21 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 
 ## Limits
 
-| Constant                     | Value | Why                                                                    |
-| ---------------------------- | ----- | ---------------------------------------------------------------------- |
-| `PDF_PASSWORD_MAX_BYTES`     | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
-| `PDF_REDACTION_FIND_MAX`     | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
-| `PDF_REDACTION_CODES_MAX`    | 500   | `(default)` Codes in one set                                           |
-| `PDF_OVERLAY_TEXT_MAX_CHARS` | 200   | `(default)` A redaction's overlay text                                 |
+| Constant                                | Value | Why                                                                    |
+| --------------------------------------- | ----- | ---------------------------------------------------------------------- |
+| `PDF_PASSWORD_MAX_BYTES`                | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
+| `PDF_HIDDEN_PAGES_LISTED`               | 10    | `(default)` Pages a row of Remove hidden information names             |
+| `PDF_HIDDEN_WHITE_LEVEL`                | 250   | `(default)` 0.98 of white in each channel: text white on white         |
+| `PDF_REDACTION_FIND_MAX`                | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
+| `PDF_REDACTION_CODES_MAX`               | 500   | `(default)` Codes in one set                                           |
+| `PDF_REDACTION_CODE_SETS_MAX`           | 100   | `(default)` Sets one owner keeps                                       |
+| `PDF_REDACTION_CODE_SET_NAME_MAX_CHARS` | 80    | `(default)` A set's name                                               |
+| `PDF_REDACTION_CODE_MAX_CHARS`          | 60    | `(default)` A code's words                                             |
+| `PDF_REDACTION_CODE_MEANING_MAX_CHARS`  | 500   | `(default)` A code's meaning                                           |
+| `PDF_OVERLAY_TEXT_MAX_CHARS`            | 200   | `(default)` A redaction's overlay text                                 |
+| `PDF_REDACTION_OUTLINE_PT`              | 1.5   | `(default)` A redaction mark's outline, in points                      |
+| `PDF_REDACTION_OVERLAY_SIZE_PT`         | 10    | `(default)` A redaction's overlay words until chosen, in points        |
+| `PDF_REDACTION_PHRASE_MIN_CHARS`        | 3     | `(default)` The shortest text under a mark taken out of titles too     |
 
 ## Share roles
 
@@ -161,18 +428,25 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 - `Pdf · Added · RedactionMark.<Text|Area|Page|Found>`, `Pdf · Changed · RedactionsApplied`,
   `Pdf · Changed · HiddenInformationRemoved`, `Pdf · Changed · Protection.<Set|Changed|Removed>`. Never a password, a
   pattern, a code or any removed text.
-- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`, `[pdf] redaction-verified
-text-left=<0|n>` (a non-zero count fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`,
-  `[pdf] purged files=<n> versions=<n>`, `[pdf] protection set open=<bool> permissions=<bool>`. No log carries
-  what was removed.
+- Fingerprints: `[pdf] redactions applied=<n> widened=<n> pages=<n>`,
+  `[pdf] redactions-failed why=<none|unreadable|unwritten>`, `[pdf] redactions-refused why=<name>`,
+  `[pdf] redactions-copied applied=<n> hidden=<bool>`, `[pdf] redaction-verified text-left=<0|n>` (a non-zero count
+  fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`, `[pdf] hidden-removed kinds=<n>`,
+  `[pdf] hidden-failed why=<name>`, `[pdf] hidden-refused name=<name>`, `[pdf] purged files=<n> versions=<n>`,
+  `[pdf] protection set open=<bool> permissions=<bool>`, `[pdf] protection removed`,
+  `[pdf] protection-failed why=<name>`, `[pdf] protection-refused name=<name>`, `[pdf] password-handed` (the setter's
+  engine opened the new file with the password handed), `[pdf] purge-failed`. No log carries what was removed, nor a
+  password.
 
 ## Errors
 
-| When                                              | A person sees                                                                       |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Verification finds removed text still in the file | "The redactions couldn't be applied safely. Nothing was changed." Nothing is stored |
-| Someone has unconfirmed changes                   | "Wait until everyone's changes are saved, then apply."                              |
-| The two passwords are the same                    | "Use a different password for permissions."                                         |
-| The passwords do not match                        | "The passwords don't match."                                                        |
-| The permissions password is wrong                 | "That password doesn't change this PDF's protection."                               |
-| A branch holds the earlier file                   | "2 branches still hold the content you are removing." **Delete them and apply**     |
+| When                                               | A person sees                                                                       |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Verification finds removed text still in the file  | "The redactions couldn't be applied safely. Nothing was changed." Nothing is stored |
+| Someone has unconfirmed changes                    | "Wait until everyone's changes are saved, then apply."                              |
+| The two passwords are the same                     | "Use a different password for permissions."                                         |
+| The passwords do not match                         | "The passwords don't match."                                                        |
+| The permissions password is wrong                  | "That password doesn't change this PDF's protection."                               |
+| A password is longer than `PDF_PASSWORD_MAX_BYTES` | "This password is too long."                                                        |
+| The document changed while it was being protected  | "This PDF changed while it was being protected. Try again."                         |
+| A branch holds the earlier file                    | "2 branches still hold the content you are removing." **Delete them and apply**     |

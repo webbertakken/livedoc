@@ -29,6 +29,16 @@ export {
   type FileDropPlace,
 } from './file-drop-words';
 
+/** Where files came in: dropped on the pane or anywhere else on the page, on a folder target, or pasted. */
+export type FileDropOn = 'pane' | 'folder' | 'paste';
+
+/** Each way's telemetry type (explorer-file-drop.md "Telemetry"). */
+const FILE_DROP_TYPES: Readonly<Record<FileDropOn, 'Pane' | 'Folder' | 'Paste'>> = {
+  pane: 'Pane',
+  folder: 'Folder',
+  paste: 'Paste',
+};
+
 export type FileDropController = {
   queue: UploadQueue;
   arrivals: FileDropArrivals | null;
@@ -40,7 +50,7 @@ export type FileDropController = {
    */
   claimArrivals: (seq: number, act: 'select' | 'follow') => boolean;
   /** Lists the files to send; answers why a drop was refused whole, else null. */
-  drop: (files: readonly File[], place: FileDropPlace, on: 'pane' | 'folder') => string | null;
+  drop: (files: readonly File[], place: FileDropPlace, on: FileDropOn) => string | null;
   retry: (id: string) => void;
   retryAll: () => void;
   close: () => void;
@@ -94,9 +104,9 @@ export function useFileDropController(deps: FileDropDeps): FileDropController {
         debugLog(`[explorer-file-drop] refused files=${dropped.length} reason=too_many`);
         return tooManyFiles(dropped.length);
       }
-      track('Explorer', 'Imported', on === 'folder' ? 'Folder' : 'Pane');
+      track('Explorer', 'Imported', FILE_DROP_TYPES[on]);
       debugLog(
-        `[explorer-file-drop] dropped files=${dropped.length} place=${place.folderId ? 'folder' : 'root'}`,
+        `[explorer-file-drop] dropped files=${dropped.length} place=${place.folderId ? 'folder' : 'root'} on=${on}`,
       );
       void storeNow().then((s) => s.add(dropped, place));
       return null;

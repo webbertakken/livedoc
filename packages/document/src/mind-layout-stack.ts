@@ -51,7 +51,7 @@ const shifted = (b: Box, by: MindPoint): Box => ({
   y1: b.y1 + by.y,
 });
 
-type Branch = {
+export type Branch = {
   /** Every node of the branch, relative to its node's top-left. */
   pos: Map<ElementId, MindPoint>;
   box: Box;
@@ -66,7 +66,7 @@ export type StackContext = {
   sideOf: (parent: ShapeElement, parentFlow: MindFlow, child: ShapeElement) => MindSide;
 };
 
-function layoutBranch(
+export function layoutBranch(
   ctx: StackContext,
   node: ShapeElement,
   flow: MindFlow,

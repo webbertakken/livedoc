@@ -16,8 +16,9 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 - A key of a tool the person's level does not allow does nothing and is not listed for them.
 - A tool key works in the editing mode that lists its tool; in another mode it does nothing
   ([Editing modes](editing-modes.md#switching)).
-- **Left out, because the browser owns them**: ⌘W, ⌘T, ⌘N, ⌘⇧N, ⌘Tab, ⌘Page Up, ⌘Page Down and F5 keep the
-  browser's meaning, so Go to page has a key of LiveDoc's and a page is turned by ← and → alone. Acrobat's
+- **Left out, because the browser owns them**: ⌘W, ⌘T, ⌘⇧T, ⌘⇧I, ⌘N, ⌘⇧N, ⌘Tab, ⌘Page Up, ⌘Page Down and F5 keep
+  the browser's meaning, so Go to page and inserting pages have keys of LiveDoc's and a page is turned by ← and →
+  alone. Acrobat's
   window, portfolio, Help window and tools pane keys have nothing to act on here.
 - The shell's own keys (menus by access key, the tool finder, the shortcuts dialog, F6 between regions) are the
   shell's ([Office shell](../004-interface-design/office-shell.md)).
@@ -80,12 +81,13 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Edit text                                            | T                | The same                 | Editing   | specified |
 | Object tool                                          | O                | R, O                     | Editing   | specified |
 | Link                                                 | L                | The same                 | Editing   | specified |
-| Crop                                                 | C                | The same                 | Editing   | specified |
-| Text field; cycle the field types                    | F; ⇧F            | The same                 | Editing   | specified |
-| Mark for redaction                                   | ⇧Y               | The same                 | Editing   | specified |
-| Insert blank page                                    | ⌘⇧T              | The same                 | Editing   | specified |
-| Insert pages from a file                             | ⌘⇧I              | The same                 | Editing   | specified |
-| Delete pages                                         | ⌘⇧D              | The same                 | Editing   | specified |
+| Crop                                                 | C                | The same                 | Editing   | built     |
+| Text field; cycle the field types                    | F; ⇧F            | The same                 | Editing   | built     |
+| Mark for redaction                                   | ⇧Y               | The same                 | Editing   | built     |
+| Insert blank page                                    | ⌘⌥B `(default)`  | ⌘⇧T                      | Editing   | built     |
+| Insert pages from a file                             | ⌘⌥I `(default)`  | ⌘⇧I                      | Editing   | specified |
+| Delete pages                                         | ⌘⇧D              | The same                 | Editing   | built     |
+| Add a bookmark                                       | ⌘⇧B `(default)`  | ⌘B                       | Editing   | built     |
 | Editing mode: Viewing, Reviewing, Editing            | ⌘⌥⇧C, ⌘⌥⇧X, ⌘⌥⇧Z | None (a text document's) | Every     | specified |
 
 ## Selections, marks and comments
@@ -112,6 +114,19 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Undo, redo                                           | ⌘Z, ⌘⇧Z                          | The same †               | built     |
 | The comments panel                                   | ⌘⌥⇧A                             | None (a text document's) | built     |
 
+## Editing text
+
+A text document's keys, while the caret is in a text box ([Editing text](editing-text.md#formatting)).
+
+| Action                          | Keys                                   | Acrobat's | Status |
+| ------------------------------- | -------------------------------------- | --------- | ------ |
+| Underline                       | ⌘U                                     | None      | built  |
+| Strikethrough                   | ⌘⇧X (Alt+Shift+5 on Windows and Linux) | None      | built  |
+| Superscript, subscript          | ⌘., ⌘,                                 | None      | built  |
+| A point bigger, a point smaller | ⌘⇧., ⌘⇧,                               | None      | built  |
+| Left, centred, right, justified | ⌘⇧L, ⌘⇧E, ⌘⇧R, ⌘⇧J                     | None      | built  |
+| Bold, italic                    | ⌘B, ⌘I                                 | The same  | built  |
+
 ## Fields
 
 | Action                                  | Keys               | Acrobat's | Status |
@@ -133,14 +148,18 @@ horizontally ⇧H, vertically ⇧V; show tab order ⇧N; preview P. They apply o
 
 ## Panels
 
-| Action                                  | Keys              | Acrobat's | Status    |
-| --------------------------------------- | ----------------- | --------- | --------- |
-| Move between the regions of the surface | F6, ⇧F6           | The same  | built     |
-| Open the left panel and focus it        | ⌘⌥⇧T `(default)`  | ⌘⇧F5      | built     |
-| Next, previous item of a panel          | ↓, ↑              | The same  | built     |
-| Expand, collapse a bookmark             | →, ←              | The same  | built     |
-| Expand every bookmark                   | ⇧\*               | The same  | built     |
-| Select a range of thumbnails            | ⇧ with arrow keys | The same  | specified |
+| Action                                  | Keys                    | Acrobat's | Status |
+| --------------------------------------- | ----------------------- | --------- | ------ |
+| Move between the regions of the surface | F6, ⇧F6                 | The same  | built  |
+| Open the left panel and focus it        | ⌘⌥⇧T `(default)`        | ⌘⇧F5      | built  |
+| See version history                     | ⌘⌥⇧H, a text document's | None      | built  |
+| Next, previous item of a panel          | ↓, ↑                    | The same  | built  |
+| Expand, collapse a bookmark             | →, ←                    | The same  | built  |
+| Expand every bookmark                   | ⇧\*                     | The same  | built  |
+| Move a bookmark up, down (Editing)      | ⌥↑, ⌥↓ `(default)`      | None      | built  |
+| Indent, outdent a bookmark (Editing)    | ⌥→, ⌥← `(default)`      | None      | built  |
+| Select a range of thumbnails            | ⇧ with arrow keys       | The same  | built  |
+| Cut, copy, paste a thumbnail's page     | ⌘X, ⌘C, ⌘V              | The same  | built  |
 
 ## Left out
 

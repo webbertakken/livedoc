@@ -7,10 +7,20 @@
 // the live changes are read and bound again, the pages staying as drawn. A stored file replaced is opened in place,
 // and what the room had not confirmed is made again on it ("A change carried across a replacement").
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
 import {
+  CALCULATION_ORDER_ENTRY,
+  PageBoxes,
+  PageContent,
+  FileFieldChanges,
+  PdfLiveChanges,
   PdfPermissions,
+  type Box,
+  type InsertedPage,
   type PageInfo,
+  type PageLabelPlace,
+  type PageName,
   type PdfOpened,
   type UnconfirmedChange,
 } from '@livedoc/pdf-documents';
@@ -28,6 +38,7 @@ import {
 import type { PdfDocumentRefusal } from './pdf-document-bus';
 import type { BindPdfLiveChanges, PdfLiveBinding } from './pdf-live-binding';
 import { pdfPageDrawer, type PdfPageDrawer } from './pdf-page-drawer';
+import { PdfFileLabels, pdfLabelsShown, relabelled } from './pdf-page-labels';
 import {
   pdfOpenedFormType,
   pdfOpenedType,
@@ -35,12 +46,18 @@ import {
   type PdfSurfaceRefusal,
 } from './pdf-refusals';
 import { pdfUndo, type PdfUndo } from './pdf-undo';
+import { PdfPasswordHandoff } from './pdf-password-handoff';
 
 export type PdfDocumentOpen =
   | { phase: 'opening' }
   | {
       phase: 'ready';
+      /** The pages in the live order (organising-pages.md "Together"). */
       pages: readonly PageInfo[];
+      /** The stored file's pages by name, in its own order: where each page stands until it is moved. */
+      storedPages: readonly PageName[];
+      /** Each stored page's own turn, as the file holds it (organising-pages.md "Rotating, cropping and resizing"). */
+      storedTurns: ReadonlyMap<PageName, PageInfo['rotation']>;
       storedFile: BlobKey;
       bytes: number;
       /** The PDF version the file names, as "1.7"; null where it names none. */
@@ -182,6 +199,16 @@ export function usePdfDocument(
         debugLog(`[pdf] password-asked tab=${tabId}`);
         ask(0);
       });
+    // The open password this person set on the file a moment ago, handed to its engine once
+    // (redaction-and-protection.md "Writing it"); null where none was, or it does not open the file.
+    const passwordHanded = async (client: PdfEngineClient, storedFile: BlobKey) => {
+      const password = PdfPasswordHandoff.take(storedFile);
+      if (password === null) return null;
+      const answer = await client.unlock(password);
+      if (!answer.ok && answer.needsPassword) return null;
+      debugLog(`[pdf] password-handed tab=${tabId}`);
+      return answer;
+    };
     const readState = async (): Promise<PdfStateRead | null> => {
       try {
         return await from.loadState(where);
@@ -231,7 +258,9 @@ export function usePdfDocument(
       const first = await client.open(bytes);
       if (cancelled) return ending(client.terminate());
       engine = client;
-      const opened = asksPassword(first) ? await passwordGiven(client, storedFile) : first;
+      const opened = asksPassword(first)
+        ? ((await passwordHanded(client, storedFile)) ?? (await passwordGiven(client, storedFile)))
+        : first;
       const asked = opened !== first;
       if (!opened.ok) {
         counted(opened.refusal);
@@ -243,7 +272,148 @@ export function usePdfDocument(
       debugLog(
         `[pdf] opened pages=${opened.pages.length} bytes=${size} ranged=false ms=${Date.now() - started} read=${fetched - started} engine=${Date.now() - fetched}`,
       );
-      const drawer = pdfPageDrawer(client);
+      let drawer = pdfPageDrawer(client);
+      // organising-pages.md "Together": the pages as the engine holds them, in the live order. The stored file's own
+      // order names them; each change to where a page stands, whether it is deleted, how it is turned or cropped or
+      // which pages are inserted, puts them in order again, whoever made it, one at a time.
+      const storedNames: readonly PageName[] = opened.pages.map(({ name }) => name);
+      const storedTurns = new Map(opened.pages.map(({ name, rotation }) => [name, rotation]));
+      let pages: readonly PageInfo[] = opened.pages;
+      // The sheets and crop boxes the engine was last handed, by page name.
+      let sheetsShown: ReadonlyMap<PageName, Box> = new Map();
+      let cropsShown: ReadonlyMap<PageName, Box> = new Map();
+      // The replaced pages' content the engine was last handed, as one key.
+      let contentsShown = '';
+      // building-fields.md "The field tools": the fields built the file shown holds, as one text.
+      let builtShown = '[]';
+      let tabsShown = '[]';
+      let calculationShown = 'null';
+      // A file with no form has one once a field is built.
+      const formWith = (built: number) =>
+        built > 0 && opened.document.form === 'none' ? ('fields' as const) : opened.document.form;
+      const sameBoxes = (a: ReadonlyMap<PageName, Box>, b: ReadonlyMap<PageName, Box>) =>
+        a.size === b.size && [...a].every(([name, box]) => PageBoxes.same(b.get(name), box));
+      const boxesOf = (doc: PdfLiveBinding['doc'], kind: 'media' | 'crop') =>
+        new Map(
+          [...PdfLiveChanges.pageBoxes(doc)].flatMap(([name, set]) =>
+            set[kind] ? [[name, set[kind]] as const] : [],
+          ),
+        );
+      // organising-pages.md "Page labels": the file's own ranges, known at once where it labels no page, else read
+      // once the first page shows; until then the labels shown are the file's by place.
+      let fileLabels: readonly PageLabelPlace[] | null = opened.pages.some(({ label }) => label)
+        ? null
+        : [];
+      let arranging: Promise<void> = Promise.resolve();
+      // organising-pages.md "In the file": the PDFs pages were inserted from, and the PDFs and pictures replaced
+      // pages take, handed to the engine once each.
+      const filesHanded = new Set<string>();
+      const filesOf = async (
+        inserted: readonly InsertedPage[],
+        replaced: ReadonlyMap<PageName, PageContent>,
+      ) => {
+        const files = new Map<string, Uint8Array>();
+        const keys = [
+          ...inserted.flatMap(({ from: source }) => ('file' in source ? [source.file] : [])),
+          ...[...replaced.values()].map(PageContent.key),
+        ];
+        let unread = 0;
+        for (const key of keys) {
+          if (filesHanded.has(key) || files.has(key)) continue;
+          try {
+            files.set(key, await from.readBlob(where, key));
+          } catch {
+            unread += 1;
+          }
+        }
+        // Asked again on the next arrangement: the pages stay as they were shown meanwhile.
+        if (unread > 0) debugLog(`[pdf] pages-file-unread count=${unread}`);
+        return files;
+      };
+      const arrangeFor = (doc: PdfLiveBinding['doc']): Promise<void> =>
+        (arranging = arranging.then(async () => {
+          if (fileLabels && !PdfFileLabels.held(doc))
+            PdfFileLabels.hold(doc, storedNames, fileLabels);
+          const wanted = PdfLiveChanges.pageOrder(doc, storedNames);
+          const labels = pdfLabelsShown(doc, wanted);
+          const turns = PdfLiveChanges.pageTurns(doc);
+          const sheets = boxesOf(doc, 'media');
+          const crops = boxesOf(doc, 'crop');
+          // organising-pages.md "In the file": the inserted pages the engine writes into the file it shows.
+          const inserted = PdfLiveChanges.insertedPages(doc, storedNames);
+          // organising-pages.md "Deleting, extracting and replacing": the content each replaced page takes.
+          const replaced = PdfLiveChanges.pageContents(doc);
+          const contents = PageContent.keyOf(replaced);
+          // building-fields.md "In the file": the fields built, written into the file shown after its pages.
+          const builtFields = PdfLiveChanges.builtFields(doc);
+          // building-fields.md "A field of the file": the file's own fields changed, written onto them.
+          const fileFields = PdfLiveChanges.fileFieldChanges(doc);
+          const fileFieldsRemoved = new Set(
+            [...PdfLiveChanges.removed(doc)].flatMap(([id, kind]) =>
+              kind === 'field' && FileFieldChanges.isId(id) ? [id] : [],
+            ),
+          );
+          const built = JSON.stringify([...builtFields, ...fileFields, ...fileFieldsRemoved]);
+          // building-fields.md "Tab order and calculation order": each page's tab order set, the fields read in it.
+          const tabs = PdfLiveChanges.pageTabs(doc);
+          const tabbed = JSON.stringify([...tabs]);
+          const calculationOrder = PdfLiveChanges.calculationOrder(doc);
+          const calculated = JSON.stringify(calculationOrder);
+          const same =
+            contents === contentsShown &&
+            built === builtShown &&
+            tabbed === tabsShown &&
+            calculated === calculationShown &&
+            wanted.length === pages.length &&
+            wanted.every(
+              (name, at) =>
+                pages[at]?.name === name &&
+                pages[at].rotation === (turns.get(name) ?? storedTurns.get(name) ?? 0),
+            ) &&
+            sameBoxes(sheets, sheetsShown) &&
+            sameBoxes(crops, cropsShown);
+          if (cancelled) return;
+          if (same) {
+            // The labels alone may have changed: nothing is drawn again.
+            const labelled = relabelled(pages, labels);
+            if (labelled !== pages && current?.binding.doc === doc)
+              show((current = { ...current, pages: (pages = labelled) }));
+            return;
+          }
+          const files = await filesOf(inserted, replaced);
+          if (cancelled) return;
+          const now = await client.arrangePages(
+            wanted,
+            { turns, sheets, crops },
+            {
+              inserted,
+              replaced,
+              builtFields,
+              fileFields,
+              fileFieldsRemoved,
+              tabs,
+              calculationOrder,
+            },
+            files.size > 0 ? files : undefined,
+          );
+          for (const key of files.keys()) filesHanded.add(key);
+          if (cancelled) return;
+          if (!now) {
+            debugLog(`[pdf] pages-refused reason=arrange count=${wanted.length}`);
+            return;
+          }
+          pages = relabelled(now, labels);
+          sheetsShown = sheets;
+          cropsShown = crops;
+          contentsShown = contents;
+          builtShown = built;
+          tabsShown = tabbed;
+          calculationShown = calculated;
+          // Each page is drawn again where it now stands: a draw asked before the move would show another page.
+          drawer = pdfPageDrawer(client);
+          const form = formWith(builtFields.size);
+          if (current?.binding.doc === doc) show((current = { ...current, pages, drawer, form }));
+        }));
       // What the file asks, lifted by its permissions password; and the pages as last shown, to show again lifted.
       let permissions = opened.document.permissions;
       let current: Extract<PdfDocumentOpen, { phase: 'ready' }> | null = null;
@@ -264,6 +434,17 @@ export function usePdfDocument(
       // the stored file replaced opens the new one in place.
       const showBound = (bound: PdfLiveBinding) => {
         binding = bound;
+        const pagesRoot = bound.doc.getMap('pages');
+        const fieldsRoot = bound.doc.getMap('fields');
+        const documentRoot = bound.doc.getMap('document');
+        const rearrange = () => void arrangeFor(bound.doc);
+        // building-fields.md "Tab order and calculation order": the calculation order set, of the document root.
+        const reordered = (event: Y.YMapEvent<unknown>) => {
+          if (event.keysChanged.has(CALCULATION_ORDER_ENTRY)) rearrange();
+        };
+        pagesRoot.observeDeep(rearrange);
+        fieldsRoot.observeDeep(rearrange);
+        documentRoot.observe(reordered);
         const steps = pdfUndo(bound.doc);
         undo = steps;
         const offRefused = bound.onRefused((refusal) => {
@@ -277,15 +458,20 @@ export function usePdfDocument(
         const stopHearing = () => {
           offRefused();
           offMoved();
+          pagesRoot.unobserveDeep(rearrange);
+          fieldsRoot.unobserveDeep(rearrange);
+          documentRoot.unobserve(reordered);
         };
         current = {
           phase: 'ready',
-          pages: opened.pages,
+          pages,
+          storedPages: storedNames,
+          storedTurns,
           storedFile,
           bytes: size,
           version: opened.document.version,
           protected: opened.document.encrypted,
-          form: opened.document.form,
+          form: formWith(PdfLiveChanges.builtFields(bound.doc).size),
           permissions,
           liftLimits,
           repaired,
@@ -301,7 +487,7 @@ export function usePdfDocument(
       // What was not confirmed, here or in a local copy left behind on another stored file, made again on these.
       const carry = (bound: PdfLiveBinding, unconfirmed: readonly UnconfirmedChange[]) =>
         carryPdfChanges(bound.doc, [...unconfirmed, ...bound.left], {
-          pages: opened.pages,
+          pages,
           fileMarks: (index) => client.fileMarks(index),
         });
       // The binding's changes no longer stand: one was refused (`refusal`), or the stored file was replaced. The
@@ -331,6 +517,7 @@ export function usePdfDocument(
           return show({ phase: 'failed' });
         }
         const lost = await carry(next, unconfirmed);
+        await arrangeFor(next.doc);
         if (cancelled) return next.close();
         showBound(next);
         told();
@@ -344,12 +531,18 @@ export function usePdfDocument(
         return ending(show({ phase: 'failed' }));
       }
       const lost = await carry(bound, carrying);
+      await arrangeFor(bound.doc);
       if (cancelled) return ending(bound.close());
       shown?.terminate();
       showBound(bound);
       tellLost(lost);
       // Asked once the first page shows: asking reads the whole file a second time (opening.md "Damaged files").
       await drawer.firstDrawn();
+      if (!fileLabels) {
+        fileLabels = (await client.pageLabels()) ?? null;
+        if (cancelled || engine !== client) return;
+        if (binding) void arrangeFor(binding.doc);
+      }
       if (!(await client.repaired()) || cancelled || engine !== client) return;
       debugLog(`[pdf] repaired tab=${tabId}`);
       counted('repaired');

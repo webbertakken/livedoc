@@ -123,3 +123,82 @@ test('Tidy Branches lays out two selected parents\u2019 branches, nothing else m
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/mind-several-tidied.png` });
   expectNoPageErrors(pageErrors);
 });
+
+// docs/specs/009-elements/mind-node.md "Several nodes selected": anything else in the selection is passed over, and a
+// group's frame stands for its members.
+const square = {
+  id: 'sq',
+  type: 'shape',
+  shape: 'square',
+  x: 1200,
+  y: 700,
+  width: 120,
+  height: 80,
+};
+const groupFrame = {
+  id: 'grp',
+  type: 'shape',
+  shape: 'frame',
+  x: 620,
+  y: 0,
+  width: 600,
+  height: 400,
+  mindGroup: 'grp',
+};
+const GROUPED = [
+  ...SEED.map((e) => (e.id === 'a1' || e.id === 'a2' ? { ...e, mindGroup: 'grp' } : e)),
+  groupFrame,
+  square,
+];
+type Flowed = Node & { mindFlow?: string };
+
+async function pickBranching(page: Page, row: string) {
+  await page.getByRole('button', { name: /Mind Map/ }).click();
+  await page.getByRole('button', { name: 'Branching', exact: true }).click();
+  await page
+    .getByRole('radiogroup', { name: 'Branching' })
+    .getByRole('radio', { name: row })
+    .click();
+}
+
+test('a whole board selected gets the Mind Map row, acting on its mind nodes only', async ({
+  page,
+  pageErrors,
+}) => {
+  await openStartBlank(page);
+  await seedTab(page, GROUPED);
+  await element(page, 'root').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  // A node clear of the quick style panel, which opens over the left of the canvas.
+  await element(page, 'b1').click({ button: 'right' });
+  await expect(selectionMenu(page)).toBeVisible();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/mind-mixed-menu.png` });
+  await pickBranching(page, 'Downward');
+  const els = await savedTabElements<Flowed>(
+    page,
+    (e) => e.find((x) => x.id === 'root')?.mindFlow === 'downward',
+  );
+  const sq = els.find((e) => e.id === 'sq')!;
+  expect({ x: sq.x, y: sq.y }).toEqual({ x: square.x, y: square.y });
+  expectNoPageErrors(pageErrors);
+});
+
+test("a group's frame alone gets the Mind Map row, acting on its members", async ({
+  page,
+  pageErrors,
+}) => {
+  await openStartBlank(page);
+  await seedTab(page, GROUPED);
+  // The frame's title band: the part of it no node covers.
+  const frame = element(page, 'grp');
+  await frame.click({ button: 'right', position: { x: 300, y: 8 } });
+  await pickBranching(page, 'Upward');
+  const els = await savedTabElements<Flowed>(
+    page,
+    (e) => e.find((x) => x.id === 'a1')?.mindFlow === 'upward',
+  );
+  expect(els.find((e) => e.id === 'a2')?.mindFlow).toBe('upward');
+  expect(els.find((e) => e.id === 'b1')?.mindFlow).toBeUndefined();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/mind-group-frame.png` });
+  expectNoPageErrors(pageErrors);
+});

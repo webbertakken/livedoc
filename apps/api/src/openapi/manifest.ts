@@ -17,6 +17,8 @@ import {
   LINT_VIEW_NAME,
   TAB_VIEW_NAMES,
   NOTEBOOK_QUERY,
+  REMARKABLE_QUERY,
+  REMARKABLE_SYNCED,
   NOTEBOOKS_ALL,
   NOTEBOOKS_QUERY,
   TEAM_RECENT_INCLUDE,
@@ -208,6 +210,28 @@ const CUSTOM_STAMP = {
   required: ['id', 'name', 'category', 'picture', 'natural', 'createdAt', 'updatedAt'],
 } as const;
 
+/** A redaction code set as kept (redaction-and-protection.md "Redaction codes"); the record is the package's. */
+const REDACTION_CODE_SET = {
+  type: 'object',
+  properties: {
+    id: { type: 'string' },
+    name: { type: 'string' },
+    codes: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { code: { type: 'string' }, meaning: { type: 'string' } },
+        required: ['code'],
+      },
+    },
+    // The shipped set it was given as, while unchanged; absent, the person's own.
+    shipped: { type: 'string', enum: ['foia', 'privacy-act'] },
+    createdAt: { type: 'integer' },
+    updatedAt: { type: 'integer' },
+  },
+  required: ['id', 'name', 'codes', 'createdAt', 'updatedAt'],
+} as const;
+
 export const ROUTE_MANIFEST: RouteSpec[] = [
   // ---- Meta ----
   {
@@ -321,12 +345,19 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
         required: false,
         description: `${NOTEBOOKS_ALL}: answers \`notebooks\`, every document the caller owns made from a notebook, the Trash included.`,
       },
+      {
+        name: REMARKABLE_QUERY,
+        required: false,
+        description: `${REMARKABLE_SYNCED}: answers \`synced\` and \`truncated\`, the caller's own documents of the folders set to sync to a reMarkable tablet, newest saved first, from D1 alone. Any other value: invalid_remarkable_query (400).`,
+      },
     ],
     responseSchema: {
       type: 'object',
       properties: {
         documents: { type: 'array', items: ref('DocumentSummary') },
         notebooks: { type: 'array', items: ref('NotebookDocument') },
+        synced: { type: 'array', items: ref('RemarkableSyncedDocument') },
+        truncated: { type: 'boolean' },
         teamRecent: {
           type: 'array',
           items: {
@@ -1154,6 +1185,48 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     responseMediaType: 'application/octet-stream',
     statuses: [200, 400, 401, 403, 404, 410],
   },
+  // An agent's view of a PDF document (docs/specs/035-pdf-documents/agents.md "Reading").
+  {
+    method: 'GET',
+    path: '/documents/{id}/pdf-documents/{tabId}/view',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      "A view of a PDF document for agents, read from the file as Download writes it, LiveDoc's marks, threads and field values from its live changes: overview, outline, text, fields, marks, comments, signatures or find. The tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found; 413 pdf_too_large_for_server; 422 pdf_protected or pdf_unreadable; 503 files_unavailable. Read access; a tab-scoped link on its own tab.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    query: [
+      {
+        name: 'view',
+        required: true,
+        description: 'overview, outline, text, fields, marks, comments, signatures or find.',
+      },
+      {
+        name: 'pages',
+        required: false,
+        description: 'text and find: a page or a range, like 3 or 3-7.',
+      },
+      {
+        name: 'q',
+        required: false,
+        description: 'find: what to look for, case and accents ignored.',
+      },
+      {
+        name: 'budget',
+        required: false,
+        description: 'Tokens to fit the view in; whole lines are kept.',
+      },
+      {
+        name: 'door',
+        required: false,
+        description: 'cli or mcp: the syntax of the line naming what was left out.',
+      },
+      { name: 'json', required: false, description: '1 for the reading as JSON.' },
+    ],
+    responseMediaType: 'text/plain',
+    responseSchema: { type: 'string' },
+    statuses: [200, 400, 401, 403, 404, 410, 413, 422, 503],
+  },
   {
     method: 'POST',
     path: '/documents/{id}/pdf-documents/{tabId}/updates',
@@ -1174,12 +1247,75 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "Make a new file the PDF document's stored file, as the room's pdf-stored op does: from (the stored file it replaces), blob (stored for the document first, PUT /files/{key}?document=), size, pages, reason and at (the fingerprint of the live changes the file holds). Judged by the room: each reason asks a least level (sync, budget and flattened an Editor's; signed a Participant's, whose file is checked as an addition and a signature). 400 replacement_invalid; 403 level_too_low; 404 pdf_not_found; 409 stored_file_changed, live_changes_moved or blob_missing; 422 not_an_addition, not_the_bake, not_a_signature or cannot_check_*; 503 files_unavailable or room_unavailable. A tab-scoped link on its own tab.",
+      "Make a new file the PDF document's stored file, as the room's pdf-stored op does: from (the stored file it replaces), blob (stored for the document first, PUT /files/{key}?document=), size, pages, reason and at (the fingerprint of the live changes the file holds). Judged by the room: each reason asks a least level (sync, budget, flattened and reduced an Editor's; signed a Participant's, whose file is checked as an addition and a signature). 400 replacement_invalid; 403 level_too_low; 404 pdf_not_found; 409 stored_file_changed, live_changes_moved or blob_missing; 422 not_an_addition, not_the_bake, not_a_signature or cannot_check_*; 503 files_unavailable or room_unavailable. A tab-scoped link on its own tab.",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: 'PdfStoredRequest',
     responseSchema: 'PdfStoredResponse',
     statuses: [200, 400, 401, 403, 404, 409, 410, 422, 503],
+  },
+  // A PDF document's versions (docs/specs/035-pdf-documents/version-history.md "The api").
+  {
+    method: 'GET',
+    path: '/documents/{id}/pdf-documents/{tabId}/versions',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      "A PDF tab's versions, newest first, each with its term, the stored file it stood on, the reason a replacement opened it and whether it is kept for good; the last edit; and the term now. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'PdfVersionListDto',
+    statuses: [200, 401, 403, 404, 410],
+  },
+  {
+    method: 'POST',
+    path: '/documents/{id}/pdf-documents/{tabId}/versions',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      'Names the current version: the newest version when nothing changed since it, else a version of now. 400 version_name_invalid or version_name_too_long; 409 named_versions_full; 503 room_unavailable. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: 'TextDocumentVersionNameBody',
+    responseSchema: 'PdfVersionWriteDto',
+    statuses: [200, 400, 401, 403, 404, 409, 410, 503],
+  },
+  {
+    method: 'GET',
+    path: '/documents/{id}/pdf-documents/{tabId}/versions/{versionId}',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      "One version read whole: its Yjs snapshot and the one before it in its term (base64), each Yjs client id's author, the deletions each editor made, and, for a version of an earlier term, that term's kept live changes. 404 version_not_found. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'PdfVersionReadDto',
+    statuses: [200, 401, 403, 404, 410],
+  },
+  {
+    method: 'PUT',
+    path: '/documents/{id}/pdf-documents/{tabId}/versions/{versionId}',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      'Names, renames or (an empty name) unnames one version. 400 version_name_invalid or version_name_too_long; 404 version_not_found; 409 named_versions_full or version_signed (a signed version keeps a name); 503 room_unavailable. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: 'TextDocumentVersionNameBody',
+    responseSchema: 'PdfVersionWriteDto',
+    statuses: [200, 400, 401, 403, 404, 409, 410, 503],
+  },
+  {
+    method: 'POST',
+    path: '/documents/{id}/pdf-documents/{tabId}/versions/{versionId}',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      "Restores a version: in the current term, one change by the restorer makes the live changes read as it (comment threads untouched); in an earlier term, the room replaces the stored file with the version's (reason restored). The version of the result is answered. 404 version_not_found; 409 blob_missing; 503 room_unavailable. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'PdfVersionWriteDto',
+    statuses: [200, 401, 403, 404, 409, 410, 503],
   },
   // A browser's thumbnail of a PDF document (docs/specs/035-pdf-documents/live-editing-and-storage.md "A browser's
   // thumbnail").
@@ -2158,12 +2294,17 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/folders/{id}',
     segment: 'folders',
     tag: 'Folders',
-    summary: 'Rename or reparent a folder.',
+    summary:
+      'Rename or reparent a folder, or set it to sync to a reMarkable tablet (a personal folder only: remarkable_sync_team_folder, invalid_remarkable_sync).',
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: {
       type: 'object',
-      properties: { name: { type: 'string' }, parentId: { type: ['string', 'null'] } },
+      properties: {
+        name: { type: 'string' },
+        parentId: { type: ['string', 'null'] },
+        remarkableSync: { type: 'boolean' },
+      },
     },
     responseSchema: wrap('folder', 'Folder'),
     statuses: [200, 400, 401, 403, 404, 409],
@@ -2595,6 +2736,60 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     tokenUsable: true,
     responseMediaType: 'application/octet-stream',
     statuses: [200, 401, 404, 503],
+  },
+
+  // ---- Redaction codes (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes") ----
+  {
+    method: 'GET',
+    path: '/redaction-codes',
+    segment: 'redaction-codes',
+    tag: 'Redaction codes',
+    summary:
+      "List the caller's redaction code sets, oldest first; the shipped sets given on the first read.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: {
+      type: 'object',
+      properties: { sets: { type: 'array', items: REDACTION_CODE_SET } },
+    },
+    statuses: [200, 400, 401],
+  },
+  {
+    method: 'POST',
+    path: '/redaction-codes',
+    segment: 'redaction-codes',
+    tag: 'Redaction codes',
+    summary: 'Make a redaction code set.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: REDACTION_CODE_SET,
+    responseSchema: { type: 'object', properties: { set: REDACTION_CODE_SET } },
+    statuses: [201, 400, 401, 409],
+  },
+  {
+    method: 'PATCH',
+    path: '/redaction-codes/{id}',
+    segment: 'redaction-codes',
+    tag: 'Redaction codes',
+    summary: 'Rename a redaction code set, or replace its codes whole.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: {
+      type: 'object',
+      properties: { name: { type: 'string' }, codes: REDACTION_CODE_SET.properties.codes },
+    },
+    responseSchema: { type: 'object', properties: { set: REDACTION_CODE_SET } },
+    statuses: [200, 400, 401, 404],
+  },
+  {
+    method: 'DELETE',
+    path: '/redaction-codes/{id}',
+    segment: 'redaction-codes',
+    tag: 'Redaction codes',
+    summary: 'Delete a redaction code set.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    statuses: [204, 400, 401, 404],
   },
 
   // ---- Shape libraries ----
@@ -3747,7 +3942,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
 
   // ---- Google Drive mirror (docs/specs/022-drive-mirror/drive-mirror.md) ----
   // Every route needs a SESSION: the guest header and API tokens are both
-  // refused, and each answers 503 drive_not_configured when the deployment has
+  // refused, and each answers 404 drive_not_configured when the deployment has
   // no GOOGLE_CLIENT_ID. First-party only; the mirror runs in the user's browser.
   {
     method: 'POST',
@@ -3766,7 +3961,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       properties: { state: { type: 'string' } },
       required: ['state'],
     },
-    statuses: [200, 400, 401, 503],
+    statuses: [200, 400, 401, 404],
   },
   {
     method: 'POST',
@@ -3782,7 +3977,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       required: ['code', 'state'],
     },
     responseSchema: wrap('connection', 'DriveConnection'),
-    statuses: [200, 400, 401, 502, 503],
+    statuses: [200, 400, 401, 404, 502],
   },
   {
     method: 'POST',
@@ -3793,7 +3988,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       'Confirm a pending switch to another Google account: the mirror state is cleared and the new account takes over. 409 drive_account_switch_expired when none is pending. Session only.',
     auth: 'session',
     responseSchema: wrap('connection', 'DriveConnection'),
-    statuses: [200, 401, 409, 503],
+    statuses: [200, 401, 404, 409],
   },
   {
     method: 'DELETE',
@@ -3803,7 +3998,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     summary:
       'Cancel a pending switch to another Google account: its grant is revoked and the connection stays as it was. Session only.',
     auth: 'session',
-    statuses: [204, 401, 503],
+    statuses: [204, 401, 404],
   },
   {
     method: 'POST',
@@ -3814,7 +4009,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       'Mint a one-hour Google access token from the stored refresh token. 409 drive_needs_reconnect when Google revoked the grant; 429 drive_token_rate_limited past 10 a minute.',
     auth: 'session',
     responseSchema: 'DriveAccessToken',
-    statuses: [200, 401, 404, 409, 429, 502, 503],
+    statuses: [200, 401, 404, 409, 429, 502],
   },
   {
     method: 'GET',
@@ -3828,7 +4023,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       properties: { connection: { oneOf: [ref('DriveConnection'), { type: 'null' }] } },
       required: ['connection'],
     },
-    statuses: [200, 401, 503],
+    statuses: [200, 401, 404],
   },
   {
     method: 'PUT',
@@ -3846,7 +4041,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       },
     },
     responseSchema: wrap('connection', 'DriveConnection'),
-    statuses: [200, 400, 401, 404, 503],
+    statuses: [200, 400, 401, 404],
   },
   {
     method: 'DELETE',
@@ -3856,7 +4051,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     summary:
       'Disconnect: revoke the grant at Google and delete the stored token and mirror rows. Drive files stay.',
     auth: 'session',
-    statuses: [204, 401, 503],
+    statuses: [204, 401, 404],
   },
   {
     method: 'GET',
@@ -3866,7 +4061,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     summary: "The caller's mirrored documents and folders with the Drive state last written.",
     auth: 'session',
     responseSchema: listOf('items', 'DriveItem'),
-    statuses: [200, 401, 503],
+    statuses: [200, 401, 404],
   },
   {
     method: 'PUT',
@@ -3878,7 +4073,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     auth: 'session',
     requestSchema: listOf('items', 'DriveItem'),
     responseSchema: listOf('items', 'DriveItem'),
-    statuses: [200, 400, 401, 404, 409, 503],
+    statuses: [200, 400, 401, 404, 409],
   },
   {
     method: 'DELETE',
@@ -3887,7 +4082,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     tag: 'Google Drive',
     summary: 'Forget one mirrored item (`kind` is `document` or `folder`).',
     auth: 'session',
-    statuses: [204, 400, 401, 503],
+    statuses: [204, 400, 401, 404],
   },
   {
     method: 'POST',
@@ -3902,7 +4097,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       required: ['holder'],
     },
     responseSchema: 'DriveLease',
-    statuses: [200, 400, 401, 404, 503],
+    statuses: [200, 400, 401, 404],
   },
   {
     method: 'DELETE',
@@ -3912,7 +4107,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     summary: 'Release the write lease, if this holder has it.',
     auth: 'session',
     query: [{ name: 'holder', required: true, description: 'The device id holding the lease.' }],
-    statuses: [204, 400, 401, 503],
+    statuses: [204, 400, 401, 404],
   },
 
   // ---- Telemetry ----

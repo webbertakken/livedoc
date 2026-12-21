@@ -273,6 +273,9 @@ Fontsource packages, as Liberation is not (default).
 - **In a PDF**: the same faces' WOFF files (the same subsets), assets of the editor too, are fetched only when a text
   document's PDF is written and embedded in it as subsets ([Files and print](../034-text-documents/files-and-print.md#downloading));
   `pnpm fonts:document` writes their list beside the stylesheet.
+- **In a PDF document's text box**: every served face's WOFF files stand in for a file's font that lacks a character
+  ([Missing glyphs](../035-pdf-documents/editing-text.md#missing-glyphs)), listed with the mark faces so the room and
+  the command line hold them too.
 - The maths font: STIX Two Math (OFL-1.1, `@fontsource/stix-two-math`, its OpenType MATH table kept), the one face
   equations draw in ([Objects](../034-text-documents/objects.md#equations-in-the-editor)); never in the font menu.
 

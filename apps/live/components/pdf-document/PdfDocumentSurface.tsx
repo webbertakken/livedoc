@@ -5,21 +5,13 @@
 // none to show. The pages are the engine's pictures, drawn in a worker; the chrome is the shell's tokens in both
 // schemes, and a page is as its file says.
 import type { BlobKey } from '@livedoc/document';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type KeyboardEvent,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
 import {
   Mark,
   type FileSignature,
   type PageInfo,
+  type PageName,
   type PdfStoredRoom,
 } from '@livedoc/pdf-documents';
 import type { OfficeChrome } from '@/components/office/office-chrome';
@@ -34,30 +26,75 @@ import { useOfficePanels } from '@/lib/office/useOfficePanels';
 import { openEmbeddedPdf } from '@/lib/pdf-document/open-embedded-pdf';
 import { UNTITLED_PDF } from '@/lib/pdf-document/open-pdf-file';
 import { sendBlob } from '@/lib/blob-store/send-blob';
-import { watchPdfBudget, type PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
+import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
+import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
+import { usePdfRedactPages } from '@/lib/pdf-document/usePdfRedactPages';
+import { usePdfRedactFind } from '@/lib/pdf-document/usePdfRedactFind';
+import { usePdfReduce } from '@/lib/pdf-document/usePdfReduce';
+import { usePdfProtect } from '@/lib/pdf-document/usePdfProtect';
+import { usePdfHiddenInformation } from '@/lib/pdf-document/usePdfHiddenInformation';
+import { usePdfRedactionsApply } from '@/lib/pdf-document/usePdfRedactionsApply';
+import { pdfPagesStore } from '@/lib/pdf-document/pdf-pages-documents';
+import { usePdfCompare } from '@/lib/pdf-document/usePdfCompare';
+import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
+import { usePdfInitialView } from '@/lib/pdf-document/usePdfInitialView';
+import { usePdfBookmarkChanging } from '@/lib/pdf-document/usePdfBookmarkChanging';
+import { usePdfBookmarksFromHeadings } from '@/lib/pdf-document/usePdfBookmarksFromHeadings';
+import { usePdfHeaderFooters, withEveryPage } from '@/lib/pdf-document/usePdfHeaderFooters';
+import { usePdfWatermarks } from '@/lib/pdf-document/usePdfWatermarks';
+import { usePdfBackgrounds } from '@/lib/pdf-document/usePdfBackgrounds';
+import { usePdfEmbeddedFiles } from '@/lib/pdf-document/usePdfEmbeddedFiles';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
 import { pdfLocalStoredRoom } from '@/lib/pdf-document/pdf-local-stored-room';
 import { PdfStoredFiles } from '@/lib/pdf-document/pdf-document-bus';
-import { startPdfEngineWorker } from '@/lib/pdf-document/pdf-engine-client';
-import { pdfBlobSendOf, pdfReadsOf, type PdfHome } from '@/lib/pdf-document/pdf-home';
+import { pdfBlobSendOf, type PdfHome } from '@/lib/pdf-document/pdf-home';
 import { useCapabilities } from '@/hooks/persistence/useCapabilities';
-import type { BindPdfLiveChanges } from '@/lib/pdf-document/pdf-live-binding';
-import { pdfLocalBinding } from '@/lib/pdf-document/pdf-local-binding';
 import { lookControls } from '@/lib/pdf-document/pdf-look-controls';
 import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
 import { pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
 import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden';
 import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
+import { usePdfPageFollow } from '@/lib/pdf-document/usePdfPageFollow';
+import { usePdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import { usePdfPageOrganising } from '@/lib/pdf-document/usePdfPageOrganising';
+import { usePdfDeletedHere } from '@/lib/pdf-document/usePdfDeletedHere';
+import { usePdfTextFormat } from '@/lib/pdf-document/usePdfTextFormat';
+import { usePdfTextGrouping } from '@/lib/pdf-document/usePdfTextGrouping';
+import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
-import { droppedChangeCopy, lostChangesCopy } from '@/lib/pdf-document/pdf-surface-copy';
-import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
+import { usePdfFieldBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
+import { usePdfFileFieldProperties } from '@/lib/pdf-document/usePdfFileFieldProperties';
+import { usePdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrder';
+import { usePdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
+import { usePdfFieldPreview } from '@/lib/pdf-document/usePdfFieldPreview';
+import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
+import { usePdfDownloads } from '@/lib/pdf-document/usePdfDownloads';
+import { usePdfOpenAsText } from '@/lib/pdf-document/usePdfOpenAsText';
+import { usePdfOpening } from '@/lib/pdf-document/usePdfOpening';
+import { PdfPagesDropDialog } from './PdfPagesDropDialog';
+import { PdfDownloadDialogs } from './PdfDownloadDialogs';
+import { usePdfIncludeRecognised } from '@/lib/pdf-document/usePdfIncludeRecognised';
+import { PdfIncludeRecognisedDialog } from './PdfIncludeRecognisedDialog';
+import { usePdfRecognisedReview } from '@/lib/pdf-document/usePdfRecognisedReview';
+import { PdfRecognisedReviewDialog } from './PdfRecognisedReviewDialog';
+import {
+  PdfScanReadingContext,
+  recognisedPlaces,
+  scanReadingOf,
+} from '@/lib/pdf-document/pdf-scan-reading';
+import { usePdfPagesOut } from '@/lib/pdf-document/usePdfPagesOut';
 import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
 import { usePdfMarkRestyle } from '@/lib/pdf-document/usePdfMarkRestyle';
 import { usePdfKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
+import { usePdfMarkClipboard } from '@/lib/pdf-document/usePdfMarkClipboard';
+import { usePdfMarkOrder } from '@/lib/pdf-document/usePdfMarkOrder';
+import { usePdfPaste } from '@/lib/pdf-document/usePdfPaste';
+import { usePdfFieldClipboard } from '@/lib/pdf-document/usePdfFieldClipboard';
+import { usePdfTextBoxClipboard } from '@/lib/pdf-document/usePdfTextBoxClipboard';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfMarkTools } from '@/lib/pdf-document/usePdfMarkTools';
 import { isFillTool } from '@/lib/pdf-document/pdf-fill-pick';
@@ -65,20 +102,25 @@ import { usePdfNoFieldsNotice } from '@/lib/pdf-document/usePdfNoFieldsNotice';
 import { pdfXfaNotice } from '@/lib/pdf-document/pdf-notices';
 import { usePdfMarkProperties } from '@/lib/pdf-document/usePdfMarkProperties';
 import { usePdfMarkTurns } from '@/lib/pdf-document/usePdfMarkTurns';
+import { usePdfTextBoxToolAction } from '@/lib/pdf-document/usePdfTextBoxToolAction';
+import { usePdfObjects } from '@/lib/pdf-document/usePdfObjects';
 import { usePdfFullScreen } from '@/lib/pdf-document/usePdfFullScreen';
 import { PdfLookContext } from '@/lib/pdf-document/pdf-look';
 import { PdfStampPicturesContext } from '@/lib/pdf-document/pdf-stamp-pictures';
 import { usePdfReadMode } from '@/lib/pdf-document/usePdfReadMode';
 import { pdfPresencePeersOf, usePdfPresencePeers } from '@/lib/pdf-document/pdf-presence-store';
 import { usePdfPresencePlace } from '@/lib/pdf-document/usePdfPresencePlace';
+import { usePdfTextBoxHold } from '@/lib/pdf-document/usePdfTextBoxHold';
 import { settlePdfDrafts, usePdfDraftPeers } from '@/lib/pdf-document/pdf-draft-store';
 import { usePdfDraftSend } from '@/lib/pdf-document/usePdfDraftSend';
-import { PDF_MENUS } from '@/lib/pdf-document/pdf-menus';
+import { ORGANISE_PAGES, PDF_MENUS } from '@/lib/pdf-document/pdf-menus';
 import { usePdfSurfaceActions } from '@/lib/pdf-document/usePdfSurfaceActions';
 import { pdfLimitedLevel } from '@/lib/pdf-document/pdf-limits';
 import { PDF_MODES } from '@/lib/pdf-document/pdf-modes';
 import {
+  EMBEDDED_FILES_PANEL,
   FIELDS_PANEL,
+  OUTLINE_PANEL,
   PDF_PANELS,
   SIGNATURES_PANEL,
   THUMBNAILS_PANEL,
@@ -89,8 +131,17 @@ import { usePdfSignedVersion } from '@/lib/pdf-document/usePdfSignedVersion';
 import { PdfSignedFieldsContext, usePdfSignedFields } from '@/lib/pdf-document/pdf-signed-fields';
 import type { PdfVersion } from '@/lib/pdf-document/pdf-version';
 import { PdfSignedVersionView } from './PdfSignedVersionView';
+import { usePdfVersionHistory } from './usePdfVersionHistory';
+import type { PdfEarlierSignedSource } from './PdfEarlierSignedVersions';
+import { earlierSignedRows } from '@/lib/pdf-document/pdf-earlier-signed';
+import { apiListPdfVersions } from '@/lib/api/pdf-versions';
+import { PdfVersionChangesContext } from '@/lib/pdf-document/pdf-version-changes';
+import {
+  usePdfVersionChangeSteps,
+  type PdfVersionChangesDrawing,
+} from '@/lib/pdf-document/usePdfVersionChangeSteps';
 import { PdfSignatureChip } from './PdfSignatureChip';
-import { pdfRoomBinding, type PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
+import type { PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
 import { PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
 import { pdfPillTitle } from '@/lib/pdf-document/pdf-pill';
 import { pdfToolbar } from '@/lib/pdf-document/pdf-toolbar';
@@ -99,16 +150,22 @@ import { usePdfPagesInput } from '@/lib/pdf-document/usePdfPagesInput';
 import { usePdfColumnZoom } from '@/lib/pdf-document/usePdfColumnZoom';
 import { usePdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
 import { usePdfLinks } from '@/lib/pdf-document/usePdfLinks';
+import { usePdfNamedPlaces } from '@/lib/pdf-document/usePdfNamedPlaces';
 import { usePdfView } from '@/lib/pdf-document/usePdfView';
 import { usePdfViewHistory } from '@/lib/pdf-document/usePdfViewHistory';
 import { usePdfReadingText } from '@/lib/pdf-document/usePdfReadingText';
-import type { PdfUndoState } from '@/lib/pdf-document/pdf-undo';
+import { usePdfScans } from '@/lib/pdf-document/usePdfScans';
+import { usePdfRecognition } from '@/lib/pdf-document/usePdfRecognition';
+import { withRecognisedText } from '@/lib/pdf-document/pdf-recognised-text';
 import { usePdfThumbnail } from '@/lib/pdf-document/usePdfThumbnail';
-import { usePdfDocument, type PdfDocumentDeps } from '@/lib/pdf-document/usePdfDocument';
+import { usePdfDocument } from '@/lib/pdf-document/usePdfDocument';
+import { usePdfSurfaceBinding } from '@/lib/pdf-document/usePdfSurfaceBinding';
 import { useZoomablePage } from '@/lib/zoomable-page';
 import { track } from '@/lib/telemetry';
 import { PdfFileNotices } from './PdfFileNotices';
 import { PdfNoticeBar } from './PdfNoticeBar';
+import { PdfRecognitionProgress } from './PdfRecognitionProgress';
+import { PdfRecogniseDialog } from './PdfRecogniseDialog';
 import { PdfFieldDataDialog } from './PdfFieldDataDialog';
 import { PdfOpenNotices } from './PdfOpenNotices';
 import { PdfOpeningPage } from './PdfOpeningPage';
@@ -116,39 +173,73 @@ import { PdfViewerPageBar } from './PdfPageBar';
 import { PdfPages } from './PdfPages';
 import { PdfSelectionBar } from './PdfSelectionBar';
 import { PdfLeftPanel } from './PdfLeftPanel';
+import { PdfOrganiseView } from './PdfOrganiseView';
 import { CustomStampDialog } from './CustomStampDialog';
 import { ManageSignaturesDialog } from './ManageSignaturesDialog';
 import { SignatureDialog } from './SignatureDialog';
 import { ManageStampsDialog } from './ManageStampsDialog';
 import { usePdfStampIdentity } from '@/lib/pdf-document/usePdfStampIdentity';
 import { PdfClearFieldsDialog } from './PdfClearFieldsDialog';
+import { PdfPageMoveDialogs } from './PdfPageMoveDialogs';
+import { PdfPageDeleteDialogs } from './PdfPageDeleteDialogs';
+import { PdfPageTurnDialogs } from './PdfPageTurnDialogs';
+import { PdfFieldGridDialog } from './PdfFieldGridDialog';
+import { PdfFieldsAcrossDialog } from './PdfFieldsAcrossDialog';
+import { PdfPageCropDialogs } from './PdfPageCropDialogs';
+import { PdfPageResizeDialogs } from './PdfPageResizeDialogs';
+import { PdfReplacePagesDialogs } from './PdfReplacePagesDialogs';
+import { PdfPageLabelsDialogs } from './PdfPageLabelsDialogs';
+import { PdfPageExtractDialogs } from './PdfPageExtractDialogs';
+import { PdfPageSplitDialogs } from './PdfPageSplitDialogs';
+import { PdfCombineFilesDialogs } from './PdfCombineFilesDialogs';
+import { PdfPageInsertDialogs } from './PdfPageInsertDialogs';
+import { PdfInsertFromPdfDialog } from './PdfInsertFromPdfDialog';
+import { PdfPictureDialogs } from './PdfPictureDialogs';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
+import { PdfRedactPagesDialog } from './PdfRedactPagesDialog';
+import { PdfRedactFindPanel } from './PdfRedactFindPanel';
+import { PdfReduceDialog } from './PdfReduceDialog';
+import { PdfProtectDialogs } from './PdfProtectDialogs';
+import { PdfHiddenInformationDialog } from './PdfHiddenInformationDialog';
+import { PdfRedactionsApplyDialog } from './PdfRedactionsApplyDialog';
+import { PdfCompareDialog } from './PdfCompareDialog';
+import { PdfCompareView } from './PdfCompareView';
+import { PdfHeadingsDialog } from './PdfHeadingsDialog';
+import { PdfHeaderFooterDialogs } from './PdfHeaderFooterDialogs';
+import { PdfWatermarkDialogs } from './PdfWatermarkDialogs';
+import { PdfBackgroundDialogs } from './PdfBackgroundDialogs';
+import { PdfPropertiesDialog } from './PdfPropertiesDialog';
 import { CertificateSignatureDialog } from './CertificateSignatureDialog';
 import { TimeStampDialog } from './TimeStampDialog';
 import { PdfFindBar } from './PdfFindBar';
 import { PdfFindResults } from './PdfFindResults';
 import { PdfMarkPropertiesPanel } from './PdfMarkPropertiesPanel';
+import { PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
+import { PdfLinkPropertiesPanel } from './PdfLinkPropertiesPanel';
+import { PdfTextSpacingPanel } from './PdfTextSpacingPanel';
 import { PdfCommentsPanel } from './PdfCommentsPanel';
 import { PdfThreadMargin } from './PdfThreadMargin';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { ArrivingThread } from '@/lib/office/review/useArrivingThread';
 import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
+import type { LinkDocument } from '@/lib/text-document/text-document-links';
 import { usePdfCommentFilters } from '@/lib/pdf-document/usePdfCommentFilters';
 import { usePdfReading } from '@/lib/pdf-document/usePdfReading';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
 import { usePdfThreadArrival } from '@/lib/pdf-document/usePdfThreadArrival';
 import { openThreadCounts, placedDraftOf } from '@/lib/pdf-document/pdf-page-threads';
 import { usePdfChangeRefusals } from '@/lib/pdf-document/pdf-certified-refusals';
+import { usePdfUndoSteps } from '@/lib/pdf-document/usePdfUndoSteps';
+import { usePdfReplace, usePdfReplaceSource } from '@/lib/pdf-document/usePdfReplace';
 import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 
-const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false };
 const NO_PAGES: readonly PageInfo[] = [];
 const NO_IDS: readonly string[] = [];
-const neverChanges = () => () => {};
 // A version shown read-only sends nothing to a room.
 const NO_ROOM = () => Promise.resolve(false);
+const NO_DOCUMENTS: readonly LinkDocument[] = [];
 
 const typesText = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
@@ -171,6 +262,9 @@ export function PdfDocumentSurface({
   sequence,
   home = 'room',
   version = null,
+  titleRow = true,
+  versionChanges = null,
+  documents = NO_DOCUMENTS,
 }: {
   scope: PdfDocumentScope;
   documentName: string;
@@ -202,36 +296,23 @@ export function PdfDocumentSurface({
   home?: PdfHome;
   // A version read in place of the tab's state and stored file, shown read-only (signing.md "View signed version").
   version?: PdfVersion | null;
+  // Whether the title row is drawn: none inside version history's own frame (version-history.md "The mode").
+  titleRow?: boolean;
+  // What the version drawn changed, and where its keys' step goes (version-history.md "Show changes"); none elsewhere.
+  versionChanges?: PdfVersionChangesDrawing | null;
+  // The person's LiveDoc documents, which the Link tool offers to link to (objects.md "Links").
+  documents?: readonly LinkDocument[];
 }) {
   const root = useRef<HTMLDivElement | null>(null);
   const [attempt, setAttempt] = useState(0);
   const { ownerId, documentId, tabId, shareCode } = scope;
   // Help > Report abuse: a hosted PDF's tab; none in This Browser.
   const abusePlace = useOfficeAbusePlace(home === 'this-browser' ? null : scope, () => tabName);
-  // Read as the binding sends: a level that changes, or a room that reconnects, never binds again.
-  const live = useRef({ canReview, sequence, level });
-  useLayoutEffect(() => {
-    live.current = { canReview, sequence, level };
+  // Where its live changes and stored file come from, and what reads them.
+  const { bind, deps, live } = usePdfSurfaceBinding({
+    ...{ scope, home, version },
+    ...{ canReview, sequence, level },
   });
-  const bind = useCallback<BindPdfLiveChanges>(
-    (read) =>
-      version
-        ? version.bind(read)
-        : home === 'this-browser'
-          ? pdfLocalBinding({ documentId, tabId })(read)
-          : pdfRoomBinding({
-              scope: { ownerId, documentId, tabId, shareCode },
-              get canChange() {
-                return live.current.canReview;
-              },
-              sequence: (op) => live.current.sequence(op),
-            })(read),
-    [version, home, ownerId, documentId, tabId, shareCode],
-  );
-  const deps = useMemo<PdfDocumentDeps>(
-    () => version?.deps ?? { ...pdfReadsOf(home), startEngine: startPdfEngineWorker },
-    [version, home],
-  );
   useZoomablePage('pdf');
   const open = usePdfDocument(scope, bind, attempt, deps);
   // A file that forbids changes is drawn for Viewing until its permissions password is given (opening.md).
@@ -264,6 +345,22 @@ export function PdfDocumentSurface({
     ready?.binding.doc ?? null,
     readStampPicture,
   );
+  // editing-text.md "Typing", "Together": the boxes edited, drawn in every mode; written where page text may change.
+  const textEdits = usePdfTextEdits(ready, drawnLevel === 'edit');
+  const textFormat = usePdfTextFormat(textEdits, mode === 'editing');
+  const textBoxTool = usePdfTextBoxToolAction(textEdits, mode === 'editing');
+  // editing-text.md "Split and Join": the caret's box split, the boxes chosen joined, shared at once.
+  const textGrouping = usePdfTextGrouping(
+    ready,
+    textEdits,
+    mode === 'editing' && drawnLevel === 'edit',
+  );
+  // editing-text.md "Find and replace": the boxes' words, while this person may replace them.
+  const replaceSource = usePdfReplaceSource(
+    ready,
+    textEdits,
+    mode === 'editing' && drawnLevel === 'edit',
+  );
   // "Dark pages": this person's look; "Layers": theirs too, and the drawer their pages are drawn with.
   const darkPages = usePdfDarkPages({ ownerId: scope.ownerId, onProblem: setProblem });
   const layerView = usePdfLayerView(
@@ -282,68 +379,62 @@ export function PdfDocumentSurface({
       onRefused: (listener) => PdfStoredFiles.onRefused(tabId, listener),
       log: debugLog,
     }),
-    [ownerId, documentId, shareCode, tabId],
+    [ownerId, documentId, shareCode, tabId, live],
   );
-  useEffect(() => {
-    if (!ready || home !== 'room') return undefined;
-    const watch = watchPdfBudget({
-      ...storedRoom,
-      tabId,
-      doc: ready.binding.doc,
-      storedFile: ready.storedFile,
-      pages: ready.pages.length,
-      engine: ready.engine,
-      readPicture: readStampPicture,
-      canReplace: () => live.current.level === 'edit',
-      isSaved: ready.binding.isSaved,
-    });
-    return watch.stop;
-  }, [ready, home, storedRoom, readStampPicture, tabId]);
+  usePdfBudgetWatch(ready, home === 'room' ? storedRoom : null, {
+    ...{ tabId, readPicture: readStampPicture, live },
+  });
   // document-tools.md "Flattening": Tools > Flatten, an Editor's; in This Browser the stored file is replaced here
   // (live-editing-and-storage.md "Flattening here replaces the stored file").
   const localStoredRoom = useMemo(() => pdfLocalStoredRoom({ documentId }), [documentId]);
-  const flatten = usePdfFlatten({
-    deps: useMemo(
-      () =>
-        ready && level === 'edit'
-          ? {
-              ...(home === 'room' ? storedRoom : localStoredRoom),
-              tabId,
-              doc: ready.binding.doc,
-              storedFile: ready.storedFile,
-              pages: ready.pages.length,
-              engine: ready.engine,
-              readPicture: readStampPicture,
-              isSaved: ready.binding.isSaved,
-            }
-          : null,
-      [ready, home, level, storedRoom, localStoredRoom, readStampPicture, tabId],
-    ),
+  // document-tools.md "Reducing file size": Tools > Reduce file size, an Editor's rewrite as Flattening is.
+  const rewriteDeps = useMemo(
+    () =>
+      ready && level === 'edit'
+        ? {
+            ...(home === 'room' ? storedRoom : localStoredRoom),
+            tabId,
+            doc: ready.binding.doc,
+            storedFile: ready.storedFile,
+            storedBytes: ready.bytes,
+            pages: ready.pages.length,
+            engine: ready.engine,
+            readPicture: readStampPicture,
+            isSaved: ready.binding.isSaved,
+          }
+        : null,
+    [ready, home, level, storedRoom, localStoredRoom, readStampPicture, tabId],
+  );
+  const flatten = usePdfFlatten({ deps: rewriteDeps, onProblem: setProblem });
+  const reduce = usePdfReduce({ deps: rewriteDeps, onProblem: setProblem });
+  const protect = usePdfProtect({
+    deps: rewriteDeps,
+    isProtected: ready?.protected ?? false,
     onProblem: setProblem,
   });
+  const hidden = usePdfHiddenInformation({ deps: rewriteDeps, onProblem: setProblem });
+  // redaction-and-protection.md "Applying": a redacted copy filed beside this one, or this PDF redacted.
+  const redactDeps = useMemo(
+    () =>
+      rewriteDeps
+        ? { ...rewriteDeps, documentName, storeCopy: pdfPagesStore(ownerId, home, documentId) }
+        : null,
+    [rewriteDeps, documentName, ownerId, home, documentId],
+  );
+  const redact = usePdfRedactionsApply({ deps: redactDeps, onProblem: setProblem });
 
   usePdfThumbnail(ready, marks, scope, home, level);
 
-  const onDropped = ready?.onDropped ?? null;
-  useEffect(
-    () => onDropped?.((refusal) => setProblem(droppedChangeCopy(refusal, live.current.level))),
-    [onDropped],
-  );
-
-  const onLost = ready?.onLost ?? null;
-  useEffect(() => onLost?.((count) => setProblem(lostChangesCopy(count))), [onLost]);
+  usePdfChangeProblems(ready, live, setProblem);
 
   // "Undo": the person's own steps on these live changes; a step returning shows the page it was made on.
   const undo = ready?.undo ?? null;
-  const steps = useSyncExternalStore(
-    undo?.subscribe ?? neverChanges,
-    () => undo?.get() ?? NO_STEPS,
-    () => NO_STEPS,
-  );
+  const steps = usePdfUndoSteps(undo);
   const pages = ready?.pages ?? null;
   // "The pages", "The page bar": the person's own view of the pages, and what moves it.
   const viewer = usePdfView(pages ?? NO_PAGES, tabId);
   const pagesInput = usePdfPagesInput(viewer);
+  usePdfInitialView(ready, viewer);
   const pageField = useRef<HTMLInputElement | null>(null);
   const labels = useMemo(() => (pages ?? NO_PAGES).map((page) => page.label), [pages]);
   // Go to > Page… puts the caret in the page bar's page field.
@@ -354,16 +445,29 @@ export function PdfDocumentSurface({
   const viewChrome = useMemo(() => pdfViewActions({ ...viewer, goToPage: jump }), [viewer, jump]);
   const { showPage, goToPage, element: pagesElement } = viewer;
   const focusPagesElement = useCallback(() => pagesElement?.focus(), [pagesElement]);
+  const changesShown = usePdfVersionChangeSteps({
+    drawing: versionChanges,
+    engine: ready?.engine ?? null,
+    pages,
+    goToPage,
+  });
   // "The left panel": the shell's, one open at a time, remembered for every PDF; closing it gives the pages the keys.
   const panels = useOfficePanels({
     kind: 'PdfDocument',
     panels: PDF_PANELS,
     onFocusDocument: () => pagesElement?.focus(),
   });
+  // objects.md "Named places": listed for the Places tab, the link editor and following; changed in Editing.
+  const namedPlaces = usePdfNamedPlaces(
+    ready,
+    { placeInView: viewer.placeInView, turns: viewer.view.turns },
+    mode === 'editing' && drawnLevel === 'edit',
+  );
   const links = usePdfLinks({
     pages: pages ?? NO_PAGES,
     turns: viewer.view.turns,
     engine: ready?.engine ?? null,
+    places: namedPlaces.places.listed,
     goTo: jump,
   });
   const { reveal } = panels;
@@ -380,14 +484,58 @@ export function PdfDocumentSurface({
     () => reveal(PDF_PANELS.find((panel) => panel.id === leftOpen) ?? THUMBNAILS_PANEL),
     [reveal, leftOpen],
   );
-  useEffect(
+  // organising-pages.md "Together": the view kept on its page, and moved on, said so, when another deletes it.
+  const deletedHere = usePdfDeletedHere(ready?.binding.doc ?? null);
+  const followPage = usePdfPageFollow({ undo, pages, view: viewer, ...deletedHere });
+
+  // custom-stamps.md "Where they are kept": a person's own stamps, where the deployment stores
+  // files; and a PDF inserted (organising-pages.md "Inserting"), kept as the stamps' pictures are.
+  const { filesEnabled } = useCapabilities();
+  const customStamps = useMemo(
     () =>
-      undo?.onReturn((place) => {
-        const at = (pages ?? []).findIndex((page) => page.name === place.page);
-        if (at >= 0) showPage(at);
-      }),
-    [undo, pages, showPage],
+      filesEnabled
+        ? {
+            ownerId,
+            send: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) =>
+              pdfBlobSendOf(home)({ ownerId, documentId, tabId, shareCode }, key, bytes),
+          }
+        : null,
+    [filesEnabled, home, ownerId, documentId, tabId, shareCode],
   );
+  const organising = mode === 'editing' && drawnLevel === 'edit';
+  // document-tools.md "Properties": everyone reads them; an Editor in Editing changes them.
+  const documentProperties = usePdfDocumentProperties({
+    ready,
+    editing: organising,
+    name: documentName,
+  });
+  const insertPlace = useMemo(() => ({ ownerId, documentId }), [ownerId, documentId]);
+  const copyOut = chrome?.copyOut ?? true;
+  const pagesHere = useMemo(
+    () => ({ ownerId, documentId, tabId, shareCode, name: documentName, copyOut }),
+    [ownerId, documentId, tabId, shareCode, documentName, copyOut],
+  );
+  const pageOrganising = usePdfPageOrganising({
+    ready,
+    editing: organising,
+    page: viewer.page,
+    author,
+    places: namedPlaces.places.listed,
+    onLanded: followPage,
+    onOpenPage: jump,
+    sendFile: customStamps?.send ?? null,
+    place: insertPlace,
+    here: pagesHere,
+  });
+  // files-print-and-sync.md "From an open PDF document": File > Open, and a PDF dropped on the pages.
+  const pdfOpening = usePdfOpening({
+    ownerId,
+    documentId,
+    home,
+    pagesElement,
+    insert: pageOrganising.fromPdf,
+    onProblem: setProblem,
+  });
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.
   const goToPerson = useCallback(
@@ -418,7 +566,70 @@ export function PdfDocumentSurface({
     (signature: FileSignature) => void openSignedVersion(signature),
     [openSignedVersion],
   );
-  const download = usePdfDownload({
+  // document-tools.md "Comparing": this PDF now, its bake, with another, over the whole window.
+  const compareNow = useMemo(
+    () =>
+      ready && readStored
+        ? {
+            engine: ready.engine,
+            doc: ready.binding.doc,
+            documentName,
+            readStored,
+            readPicture: readStampPicture,
+          }
+        : null,
+    [ready, readStored, documentName, readStampPicture],
+  );
+  const compare = usePdfCompare({
+    now: compareNow,
+    startEngine: deps.startEngine,
+    readStored,
+    place: insertPlace,
+  });
+
+  // organising-pages.md "Deleting, extracting and replacing", "Splitting", "Combining files": new PDF documents.
+  const {
+    extracts,
+    splits,
+    combines,
+    actions: pageActions,
+  } = usePdfPagesOut({
+    ready,
+    mayCopyOut: canReview && (chrome?.copyOut ?? true) && version === null,
+    organising: pageOrganising,
+    page: viewer.page,
+    ...{ documentName, readStored, readPicture: readStampPicture },
+    place: { ownerId, home, documentId },
+    onProblem: setProblem,
+  });
+
+  // "Selecting text", "Copy", "Find", "The context menu": the person's own reading of the pages' text.
+  // scans.md: which pages are scans, and the words recognised on them, which are such a page's text.
+  const scans = usePdfScans(ready?.engine ?? null, pages, ready?.binding.doc ?? null);
+  const readingEngine = useMemo(
+    () => (ready ? withRecognisedText(ready.engine, ready.pages, scans.recognised) : null),
+    [ready, scans.recognised],
+  );
+  const pageNames = useMemo(() => ready?.pages.map((page) => page.name) ?? [], [ready]);
+  // files-print-and-sync.md "Downloading": File > Download's every item, the pages read as they stand.
+  const shownPages = useMemo(
+    () => (ready && readingEngine ? { pages: ready.pages, reading: readingEngine } : null),
+    [ready, readingEngine],
+  );
+  const downloads = usePdfDownloads({
+    engine: ready?.engine ?? null,
+    doc: ready?.binding.doc ?? null,
+    shown: shownPages,
+    marks,
+    documentName,
+    readStored,
+    readPicture: readStampPicture,
+    onProblem: setProblem,
+  });
+  // files-print-and-sync.md "Other kinds meeting a PDF": File > Open as a text document, a copy.
+  const openAsText = usePdfOpenAsText({
+    ownerId,
+    home,
     engine: ready?.engine ?? null,
     doc: ready?.binding.doc ?? null,
     documentName,
@@ -426,10 +637,105 @@ export function PdfDocumentSurface({
     readPicture: readStampPicture,
     onProblem: setProblem,
   });
-
-  // "Selecting text", "Copy", "Find", "The context menu": the person's own reading of the pages' text.
-  const reading = usePdfReadingText({
+  // version-history.md "The mode": File > Version history, each version drawn read-only as any PDF is drawn.
+  const renderVersion = useCallback(
+    (shown: PdfVersion, key: string, changes: PdfVersionChangesDrawing | null) => (
+      <PdfDocumentSurface
+        key={key}
+        // Under a name of its own: nothing of the tab's live session (presence, drafts, its kept view) reaches it.
+        scope={{ ...scope, tabId: `${tabId}:version` }}
+        documentName={documentName}
+        level="view"
+        canReview={false}
+        author={author}
+        authorKey={null}
+        chrome={null}
+        present={false}
+        sequence={NO_ROOM}
+        home={home}
+        version={shown}
+        titleRow={false}
+        versionChanges={changes}
+      />
+    ),
+    [scope, tabId, documentName, author, home],
+  );
+  const versionHistory = usePdfVersionHistory({
+    scope,
+    local: home === 'this-browser',
+    level,
+    author: { name: author },
+    renderVersion,
+    onClosed: focusPagesElement,
+  });
+  // signing.md "Changes after a signature": the signed versions a rewrite left behind, read as the signatures panel
+  // opens, each opening version history on itself; none in This Browser, which keeps no versions, nor in a version.
+  const { openVersion } = versionHistory;
+  const earlierSigned = useMemo<PdfEarlierSignedSource | null>(
+    () =>
+      home === 'this-browser' || version !== null || !storedFile || !readStored
+        ? null
+        : {
+            read: async () => {
+              const list = await apiListPdfVersions(scope);
+              const read = await earlierSignedRows({
+                versions: list.versions,
+                stored: storedFile,
+                readStored,
+                readBlob: (key) => deps.readBlob(scope, key),
+              });
+              if (read.unread > 0) debugLog(`[pdf] earlier-signed-unread count=${read.unread}`);
+              return read.rows;
+            },
+            onView: openVersion,
+          },
+    [home, version, storedFile, readStored, scope, deps, openVersion],
+  );
+  // The save status's details say the last edit, which opens version history (version-history.md "The mode").
+  const { saveDetails } = versionHistory;
+  const saveStatus = ready?.binding.saveStatus ?? null;
+  const shownSaveStatus = useMemo(
+    () => (saveDetails && saveStatus ? { ...saveStatus, details: saveDetails } : saveStatus),
+    [saveStatus, saveDetails],
+  );
+  const copyingOut = useMemo(
+    () => ({ ...downloads.actions, ...openAsText, ...versionHistory.actions }),
+    [downloads.actions, openAsText, versionHistory.actions],
+  );
+  // scans.md "What recognition gives": the pages waiting, and those read from recognised words, for the tree and Find.
+  const { scans: judged, recognised: recognisedWords, waiting: scansWaiting } = scans;
+  const scanReading = useMemo(
+    () => scanReadingOf({ scans: judged, recognised: recognisedWords, waiting: scansWaiting }),
+    [judged, recognisedWords, scansWaiting],
+  );
+  const recognisedFound = useMemo(
+    () => recognisedPlaces(scanReading, pageNames),
+    [scanReading, pageNames],
+  );
+  // scans.md "Reviewing recognised text": Tools > Review recognised text, a reviewer's.
+  const recognisedReview = usePdfRecognisedReview({
+    doc: ready?.binding.doc ?? null,
+    recognised: recognisedWords,
+    pages: pageNames,
+    canReview,
+  });
+  // scans.md "Writing it into the file": Tools > Include recognised text, an Editor's rewrite as Reducing is.
+  const includeRecognised = usePdfIncludeRecognised({
+    deps: rewriteDeps,
+    holdsRecognised: scans.recognised.size > 0,
+    onProblem: setProblem,
+  });
+  const recognition = usePdfRecognition({
     engine: ready?.engine ?? null,
+    doc: ready?.binding.doc ?? null,
+    pages,
+    scans,
+    page: viewer.page,
+    may: canReview && version === null,
+    onProblem: setProblem,
+  });
+  const reading = usePdfReadingText({
+    engine: readingEngine,
     pages,
     page: viewer.page,
     turns: viewer.view.turns,
@@ -439,23 +745,78 @@ export function PdfDocumentSurface({
     follow: links.follow,
     step: history.step,
     onProblem: setProblem,
+    boxes: replaceSource,
   });
   const { selection: textSelection, find } = reading;
+  // document-tools.md "Changing bookmarks": the Bookmarks tab's changes in Editing, and Insert > Bookmark.
+  const selectedText = useCallback(
+    () => textSelection.selected?.text ?? '',
+    [textSelection.selected],
+  );
+  const revealOutline = useCallback(() => reveal(OUTLINE_PANEL), [reveal]);
+  const revealEmbeddedFiles = useCallback(() => reveal(EMBEDDED_FILES_PANEL), [reveal]);
+  const bookmarks = usePdfBookmarkChanging({
+    live: ready,
+    view: { placeInView: viewer.placeInView, turns: viewer.view.turns, zoom: viewer.view.zoom },
+    offered: organising,
+    selectedText,
+    revealOutline,
+  });
+  // "Making bookmarks from headings": Insert > Bookmarks from headings.
+  const headings = usePdfBookmarksFromHeadings({ ready, editing: organising, revealOutline });
+  // "Headers and footers": Insert > Header and footer.
+  const headerFooters = usePdfHeaderFooters({ ready, editing: organising, documentName });
+  // "Watermarks": Insert > Watermark.
+  const watermarks = usePdfWatermarks({
+    ...{ ready, editing: organising, readPicture: readStampPicture },
+    send: customStamps?.send ?? null,
+  });
+  // "Backgrounds": Insert > Background.
+  const backgrounds = usePdfBackgrounds({
+    ...{ ready, editing: organising, readPicture: readStampPicture },
+    send: customStamps?.send ?? null,
+  });
+  // "Embedded files": the panel's list, and Insert > Embedded file.
+  const embeddedFiles = usePdfEmbeddedFiles({
+    live: ready,
+    offered: organising,
+    readBlob: readStampPicture,
+    send: customStamps?.send ?? null,
+    reveal: revealEmbeddedFiles,
+  });
+  const everyDrawn = headerFooters.drawn + watermarks.drawn + backgrounds.drawn;
+  const replace = usePdfReplace({ find, source: replaceSource, edits: textEdits });
   // "Making a mark": the tool in hand, and the text marks it makes.
   // "A mark as it is made": this person's Drawing stroke sent as it grows, and the others' drawn.
   const sendStroke = usePdfDraftSend({ tabId, pages });
-  // custom-stamps.md "Where they are kept": a person's own stamps, where the deployment stores files.
-  const { filesEnabled } = useCapabilities();
-  const customStamps = useMemo(
-    () =>
-      filesEnabled
-        ? {
-            ownerId,
-            send: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) =>
-              pdfBlobSendOf(home)({ ownerId, documentId, tabId, shareCode }, key, bytes),
-          }
-        : null,
-    [filesEnabled, home, ownerId, documentId, tabId, shareCode],
+  // objects.md: the pictures and shapes placed, deleted and added, drawn in every mode; changed with the Object tool.
+  const objects = usePdfObjects(
+    ready,
+    textEdits,
+    {
+      writable: drawnLevel === 'edit',
+      editing: mode === 'editing',
+      documents,
+      places: namedPlaces.places.listed,
+      selection: textSelection,
+      tab: tabId,
+      mayCopy: ready?.permissions.copy ?? false,
+    },
+    {
+      ...{
+        page: viewer.page,
+        turns: viewer.view.turns,
+        pagesElement,
+        send: customStamps?.send ?? null,
+        copyOut: chrome?.copyOut ?? true,
+      },
+      ...{ readPicture: readStampPicture, documentName, onProblem: setProblem },
+    },
+  );
+  // What each page was drawn again for: its objects and text, and every set of headers and footers and watermark.
+  const drawings = useMemo(
+    () => withEveryPage(objects.drawings, pages?.length ?? 0, everyDrawn),
+    [objects.drawings, pages, everyDrawn],
   );
   // marks.md "Stamps": the person's stamp identity, kept in their preferences.
   const stampIdentity = usePdfStampIdentity({ ownerId });
@@ -464,6 +825,7 @@ export function PdfDocumentSurface({
     identity: stampIdentity,
     ready,
     marking,
+    redacting: organising,
     author,
     authorKey,
     selected: textSelection.selected,
@@ -472,6 +834,16 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
     onStroke: sendStroke,
     engine: ready?.engine ?? null,
+    toContent: objects.toContent,
+  });
+  // redaction-and-protection.md "Marking": Tools > Redact > Mark pages…, an Editor's in Editing.
+  const redactPages = usePdfRedactPages({
+    ready,
+    offered: organising,
+    texts: textSelection.texts,
+    author,
+    authorKey,
+    onProblem: setProblem,
   });
   const noFields = usePdfNoFieldsNotice({
     documentId,
@@ -479,10 +851,12 @@ export function PdfDocumentSurface({
     filling: isFillTool(tools.inHand),
   });
   // "Changing a mark": the marks this person selected, moved and deleted.
-  // "Share roles": an Editor changes any mark, a Participant their own.
+  // "Share roles": an Editor changes any mark, a Participant their own; a redaction mark only an Editor, in Editing
+  // (redaction-and-protection.md "A redaction mark").
   const mayChange = useCallback(
-    (mark: Mark) => level === 'edit' || Mark.isOwn(mark, authorKey),
-    [level, authorKey],
+    (mark: Mark) =>
+      mark.kind === 'redaction' ? organising : level === 'edit' || Mark.isOwn(mark, authorKey),
+    [level, authorKey, organising],
   );
   const markSelection = usePdfMarkSelection({
     ready,
@@ -492,6 +866,37 @@ export function PdfDocumentSurface({
     textSelected: textSelection.selected,
     clearText: textSelection.clear,
     focusPages: focusPagesElement,
+  });
+  // "Changing a mark": Arrange, the selected marks among their page's.
+  const markOrder = usePdfMarkOrder({
+    ready,
+    marks: changeable,
+    chosen: markSelection.chosen,
+    marking,
+    takesFileMarks: level === 'edit',
+    focusPages: focusPagesElement,
+  });
+  const { pickTool: pickMarkTool } = tools;
+  const selectTool = useCallback(() => pickMarkTool('select'), [pickMarkTool]);
+  // "Changing a mark": Copy, cut, paste, duplicate; objects.md "Arranging": Paste, for marks and objects alike.
+  const markClipboard = usePdfMarkClipboard({
+    ready,
+    marks: changeable,
+    chosen: markSelection.chosen,
+    marking,
+    ...{ tab: tabId, page: viewer.page, turns: viewer.view.turns, pagesElement },
+    ...{ author, authorKey, readPicture: readStampPicture, send: customStamps?.send ?? null },
+    select: markSelection.select,
+    takeSelect: selectTool,
+    onProblem: setProblem,
+  });
+  // editing-text.md "Boxes as objects": Copy, cut, paste, duplicate of the box selected, in Editing.
+  const textBoxClipboard = usePdfTextBoxClipboard({
+    live: ready,
+    edits: textEdits,
+    ...{ tab: tabId, page: viewer.page },
+    editing: mode === 'editing' && drawnLevel === 'edit',
+    onProblem: setProblem,
   });
   // signing.md "Certificate signatures", "A time stamp alone": signing with a certificate, a time stamp alone, and a
   // visible signature's place.
@@ -517,6 +922,8 @@ export function PdfDocumentSurface({
   });
   // "Changing a mark": the selected marks' colour, fill, size and Format menu looks.
   // "Presence": the page in view, the mode and the mark held, said for the tab this person is on; the others' held marks.
+  // editing-text.md "Together": the box typed in is this person's while they type.
+  const boxHeld = usePdfTextBoxHold(textEdits.caret, pages);
   const presenceFocus = usePdfPresencePlace({
     tabId,
     present,
@@ -526,6 +933,7 @@ export function PdfDocumentSurface({
     chosen: markSelection.chosen,
     text: textSelection.selected,
     reviews: canReview,
+    box: boxHeld,
   });
   const peers = usePdfPresencePeers(tabId);
   const drafts = usePdfDraftPeers(tabId);
@@ -541,15 +949,61 @@ export function PdfDocumentSurface({
   // "Changing a mark": a mark's Properties, on the right, Find's results giving it up and taking it back.
   const findListShown = find.open && find.listOpen;
   const { setListOpen } = find;
+  const closeFindList = useCallback(() => setListOpen(false), [setListOpen]);
+  // redaction-and-protection.md "Finding text to redact": its panel on the right, Find's results giving it up,
+  // and Properties opening closing it.
+  const redactFind = usePdfRedactFind({
+    ready,
+    offered: organising,
+    texts: textSelection.texts,
+    marks: changeable,
+    author,
+    authorKey,
+    jump: { engine: ready?.engine ?? null, turns: viewer.view.turns, jump },
+    covered: findListShown,
+    onOpen: closeFindList,
+    onProblem: setProblem,
+  });
+  const { close: closeRedactFind } = redactFind.finding;
+  const closeFindAndRedactFind = useCallback(() => {
+    closeFindList();
+    closeRedactFind();
+  }, [closeFindList, closeRedactFind]);
   const markProperties = usePdfMarkProperties({
     ready,
     marks: changeable,
     marking,
     chosen: markSelection.chosen,
-    covered: findListShown,
-    onOpen: useCallback(() => setListOpen(false), [setListOpen]),
+    covered: findListShown || redactFind.finding.open,
+    onOpen: closeFindAndRedactFind,
     readFile: readStampPicture,
   });
+  // editing-text.md "The Spacing panel": the caret's box's spacing, on the right above the comments panel; Find's
+  // results or the comments panel opening close it.
+  const textSpacing = usePdfTextSpacing({
+    edits: textEdits,
+    editing: mode === 'editing',
+    covered: findListShown || panels.open.right === COMMENTS_PANEL.id,
+    onOpen: closeFindList,
+  });
+  const textActions = useMemo(
+    () => ({
+      ...textFormat.actions,
+      ...textSpacing.actions,
+      ...textBoxTool,
+      ...textGrouping,
+      ...objects.actions,
+      ...textBoxClipboard.actions,
+    }),
+    [
+      textFormat.actions,
+      textSpacing.actions,
+      textBoxTool,
+      textGrouping,
+      objects.actions,
+      textBoxClipboard.actions,
+    ],
+  );
   const markTurns = usePdfMarkTurns({
     ready,
     marks: changeable,
@@ -622,6 +1076,8 @@ export function PdfDocumentSurface({
   );
   // fields.md "Filling": the fields as controls, for a session that reviews, in Reviewing and Editing; their tab
   // order, Highlight fields and Next field.
+  // building-fields.md "The field tools": field building on, which reads the form for its names.
+  const [buildingFields, setBuildingFields] = useState(false);
   const fields = usePdfFields({
     ready,
     marking,
@@ -632,6 +1088,7 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
     sendPicture: customStamps?.send ?? null,
     listed: leftOpen === FIELDS_PANEL.id,
+    building: buildingFields && mode === 'editing',
     pages: pagesElement,
     page: viewer.page,
     goToPage,
@@ -639,6 +1096,77 @@ export function PdfDocumentSurface({
     documentName,
   });
   const { filling } = fields;
+  // building-fields.md "A field of the file": its Look, read from the stored file while fields are built.
+  const fileProperties = usePdfFileFieldProperties({
+    engine: ready?.engine ?? null,
+    building: buildingFields && mode === 'editing' && drawnLevel === 'edit',
+  });
+  const fieldBuilding = usePdfFieldBuilding({
+    live: ready ? { doc: ready.binding.doc, pages: ready.pages, undo: ready.undo } : null,
+    offered: mode === 'editing' && drawnLevel === 'edit',
+    on: buildingFields,
+    setOn: setBuildingFields,
+    fileFields: fields.listing.read.fields,
+    fileProperties,
+    pageInView: viewer.page,
+  });
+  // building-fields.md "Tab order and calculation order": By hand and the calculation order, from the Fields panel
+  // while building.
+  const calculation = usePdfCalculationOrder({
+    engine: ready?.engine ?? null,
+    doc: ready?.binding.doc ?? null,
+    building: fieldBuilding.building !== null,
+    pages: ready?.pages ?? NO_PAGES,
+    fields: fields.listing.read.fields,
+    write: fieldBuilding.write,
+  });
+  // building-fields.md "Detecting fields": More ▸ Detect fields, its proposals shown on their pages.
+  const detection = usePdfFieldDetection({
+    engine: ready?.engine ?? null,
+    building: fieldBuilding.building !== null,
+    pages: ready?.pages ?? NO_PAGES,
+    copy: fieldBuilding.copy,
+  });
+  const fieldsListing = useMemo(
+    () => ({
+      ...fields.listing,
+      reorder: fieldBuilding.reorder,
+      calculation,
+      detection,
+      onGoToPage: goToPage,
+    }),
+    [fields.listing, fieldBuilding.reorder, calculation, detection, goToPage],
+  );
+  // building-fields.md "The field tools": Preview shows the pages as they fill, building drawn over none of them.
+  const fieldPreview = usePdfFieldPreview(fieldBuilding.building !== null);
+  const pageBuilding = useMemo(() => {
+    const building = fieldPreview.previewing ? null : fieldBuilding.building;
+    if (!building || !detection?.open) return building;
+    const at = new Map((ready?.pages ?? NO_PAGES).map(({ name }, index) => [name, index]));
+    return { ...building, proposed: (page: PageName) => detection.onPage(at.get(page) ?? -1) };
+  }, [fieldBuilding.building, fieldPreview.previewing, detection, ready?.pages]);
+  // building-fields.md "Arranging fields": Copy and paste of the fields built selected, in Editing.
+  const fieldClipboard = usePdfFieldClipboard({
+    live: ready,
+    target: fieldBuilding.clip,
+    ...{ tab: tabId, page: viewer.page },
+    editing: mode === 'editing' && drawnLevel === 'edit',
+    onProblem: setProblem,
+  });
+  const paste = usePdfPaste({
+    landing: {
+      objects: objects.land,
+      marks: markClipboard.land,
+      boxes: textBoxClipboard.land,
+      fields: fieldClipboard.land,
+    },
+    pagesElement,
+    onProblem: setProblem,
+  });
+  const markSelectionActions = useMemo(
+    () => ({ ...markSelection.actions, ...markOrder, ...markClipboard.actions, ...paste }),
+    [markSelection.actions, markOrder, markClipboard.actions, paste],
+  );
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.
   const readMode = usePdfReadMode();
@@ -651,7 +1179,7 @@ export function PdfDocumentSurface({
 
   const actions = usePdfSurfaceActions({
     mode: modeActions,
-    download: storedFile ? download : null,
+    downloads: copyingOut,
     ready: ready !== null,
     summary: summaryActions,
     flatten: flatten.actions,
@@ -667,24 +1195,51 @@ export function PdfDocumentSurface({
     darkPages: darkPages.actions,
     fullScreen: fullScreen.actions,
     tools: tools.actions,
-    selection: markSelection.actions,
+    selection: markSelectionActions,
     restyle: markRestyle.actions,
+    text: textActions,
     lines: tools.lineActions,
     properties: markProperties.actions,
+    documentTools: {
+      ...documentProperties.actions,
+      ...reduce.actions,
+      ...includeRecognised.actions,
+      ...recognisedReview.actions,
+      ...protect.actions,
+      ...hidden.actions,
+      ...redact.actions,
+      ...compare.actions,
+      ...recognition.actions,
+      ...redactPages.actions,
+      ...redactFind.actions,
+      ...bookmarks.actions,
+      ...headings.actions,
+      ...headerFooters.actions,
+      ...watermarks.actions,
+      ...backgrounds.actions,
+      ...embeddedFiles.actions,
+      ...fieldBuilding.actions,
+      ...fieldPreview.actions,
+      ...fieldClipboard.actions,
+    },
     turns: markTurns,
     threads: threads.actions,
     filters: commentFilters.actions,
     fields: fields.actions,
+    pages: pageActions,
     focusPageField,
     undo: marking ? undo : null,
     steps,
   });
 
-  // The colours the toolbar offers now: the tool in hand's, or the selected marks' with Select in hand; and the look
-  // controls Format opens or repeats (marks.md "Changing a mark").
+  // The colours the toolbar offers now: the selected shape's, the tool in hand's, or the selected marks' with Select in
+  // hand; and the look controls Format opens or repeats (marks.md "Changing a mark").
   const lookColours = useMemo(
-    () => (ready ? (tools.inHand === 'select' ? markRestyle.colours : tools.colours) : null),
-    [ready, tools.inHand, markRestyle.colours, tools.colours],
+    () =>
+      ready
+        ? (objects.colours ?? (tools.inHand === 'select' ? markRestyle.colours : tools.colours))
+        : null,
+    [ready, objects.colours, tools.inHand, markRestyle.colours, tools.colours],
   );
   const looked = useMemo(
     () => (ready && marking ? lookControls(actions, lookColours ?? {}) : null),
@@ -705,9 +1260,16 @@ export function PdfDocumentSurface({
     if (printing.onKey(event)) return;
     if (typesText(event.target)) return;
     if (readMode.onKey(event)) return;
+    if (textBoxClipboard.onKey(event)) return;
+    if (objects.onKey(event)) return;
+    if (markClipboard.onKey(event)) return;
     if (reading.onKey(event)) return;
     if (fields.onKey(event)) return;
+    if (fieldClipboard.onKey(event)) return;
+    if (fieldPreview.onKey(event)) return;
+    if (!fieldPreview.previewing && fieldBuilding.onKey(event)) return;
     if (keyPlacing.onKey(event)) return;
+    if (pageOrganising.crops.onKey(event)) return;
     tools.onKey(event);
   };
 
@@ -723,38 +1285,57 @@ export function PdfDocumentSurface({
       onFocus={presenceFocus.onFocus}
       onBlur={presenceFocus.onBlur}
     >
-      <OfficeTitleRow
-        name={documentName || UNTITLED_PDF}
-        format="PDF"
-        formatTitle={pdfPillTitle(
-          ready && {
-            version: ready.version,
-            pages: ready.pages.length,
-            bytes: ready.bytes,
-            protected: ready.protected,
-          },
-        )}
-        problem={problem}
-        catalogue={PDF_MENUS}
-        level={levelInMode(PDF_MODES, drawnLevel, mode)}
-        actions={titleActions}
-        shortcuts={PDF_SHORTCUTS}
-        keyScope={root}
-        chrome={chrome}
-        tabId={scope.tabId}
-        onFollow={goToPerson}
-        saveStatus={ready?.binding.saveStatus ?? null}
-        toolbar={pdfToolbar(mode)}
-        choices={ready ? { ...viewChrome.choices, ...tools.choices, ...looked?.choices } : null}
-        colours={lookColours}
-        fontSize={ready && tools.inHand === 'select' ? markRestyle.fontSize : null}
-        fontFamily={ready && tools.inHand === 'select' ? markRestyle.fontFamily : null}
-        mode={open.phase === 'ready' ? choice : null}
-        contextMenu={ready ? reading.contextMenu : null}
-        bare={readMode.on ? { leave: 'Leave read mode', onLeave: readMode.leave } : null}
-        abusePlace={abusePlace}
-        chip={chipWords ? <PdfSignatureChip words={chipWords} onOpen={revealSignatures} /> : null}
-      />
+      {titleRow ? (
+        <OfficeTitleRow
+          name={documentName || UNTITLED_PDF}
+          format="PDF"
+          formatTitle={pdfPillTitle(
+            ready && {
+              version: ready.version,
+              pages: ready.pages.length,
+              bytes: ready.bytes,
+              protected: ready.protected,
+            },
+          )}
+          problem={problem}
+          catalogue={PDF_MENUS}
+          opening={pdfOpening.opening}
+          level={levelInMode(PDF_MODES, drawnLevel, mode)}
+          actions={titleActions}
+          shortcuts={PDF_SHORTCUTS}
+          keyScope={root}
+          chrome={chrome}
+          tabId={scope.tabId}
+          onFollow={goToPerson}
+          saveStatus={shownSaveStatus}
+          toolbar={pdfToolbar(mode)}
+          choices={
+            ready
+              ? {
+                  ...viewChrome.choices,
+                  ...tools.choices,
+                  ...fieldBuilding.choices,
+                  ...looked?.choices,
+                  ...textFormat.choices,
+                }
+              : null
+          }
+          colours={textFormat.colours ?? lookColours}
+          fontSize={
+            textFormat.fontSize ??
+            (ready && tools.inHand === 'select' ? markRestyle.fontSize : null)
+          }
+          fontFamily={
+            textFormat.fontFamily ??
+            (ready && tools.inHand === 'select' ? markRestyle.fontFamily : null)
+          }
+          mode={open.phase === 'ready' ? choice : null}
+          contextMenu={ready ? reading.contextMenu : null}
+          bare={readMode.on ? { leave: 'Leave read mode', onLeave: readMode.leave } : null}
+          abusePlace={abusePlace}
+          chip={chipWords ? <PdfSignatureChip words={chipWords} onOpen={revealSignatures} /> : null}
+        />
+      ) : null}
       {ready ? (
         <PdfFileNotices
           permissions={ready.permissions}
@@ -766,8 +1347,16 @@ export function PdfDocumentSurface({
           onTakeText={() => tools.pickTool('fill-text')}
           signed={version ? null : signedNotice(signed, mode)}
           onSignatures={revealSignatures}
+          scans={
+            canReview &&
+            version === null &&
+            scans.waiting.length > 0 &&
+            !recognition.recognising.progress
+          }
+          onRecognise={recognition.recognising.open}
         />
       ) : null}
+      <PdfRecognitionProgress recognising={recognition.recognising} />
       {certificatePlace ? (
         <PdfNoticeBar
           sentence={CHOOSE_PLACE_COPY}
@@ -779,142 +1368,281 @@ export function PdfDocumentSurface({
       {open.phase === 'opening' ? <PdfOpeningPage /> : null}
       {ready && marks && changeable ? (
         <PdfLookContext.Provider value={darkPages.look}>
-          <PdfStampPicturesContext.Provider value={readStampPicture}>
-            <PdfSignedFieldsContext.Provider value={signedFields}>
-              <OfficePanelLayout
-                left={
-                  readMode.on ? null : (
-                    <PdfLeftPanel
-                      panels={panels}
-                      tabId={tabId}
-                      pages={ready.pages}
-                      page={viewer.page}
-                      engine={ready.engine}
-                      drawer={layerView.drawer ?? ready.drawer}
-                      marks={marks}
-                      onGoTo={jump}
-                      onFollow={links.follow}
-                      onOpenPdf={(file) => openEmbeddedPdf(ownerId, home, file)}
-                      layerView={layerView}
-                      fields={fields.listing}
-                      signatures={signatures}
-                      verificationAdding={verificationAdding}
-                      onViewVersion={version ? null : viewVersion}
-                    />
-                  )
-                }
-                right={
-                  readMode.on ? null : panels.open.right === COMMENTS_PANEL.id ? (
-                    <PdfCommentsPanel
-                      panels={panels}
-                      threads={threads}
-                      filters={commentFilters}
-                      reading={threadReading}
-                      choosing={markSelection.choosing}
-                      doc={ready.binding.doc}
-                      pages={ready.pages}
-                      commenter={marking ? commenter : null}
-                      selfUserId={selfUserId}
-                      summary={panelSummary}
-                      onImport={panelImport}
-                    />
-                  ) : findListShown ? (
-                    <PdfFindResults find={find} pages={ready.pages} focusNonce={0} />
-                  ) : markProperties.open ? (
-                    <PdfMarkPropertiesPanel properties={markProperties} threads={threads.threads} />
-                  ) : null
-                }
-              >
-                <div
-                  ref={setColumn}
-                  className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-(--office-ground)"
-                >
-                  <PdfPages
-                    attach={viewer.attach}
-                    layout={viewer.layout}
-                    scale={viewer.scale}
-                    turns={viewer.view.turns}
-                    viewStore={viewer.viewStore}
-                    sized={viewer.viewport.width > 0}
-                    onKeyDown={pagesInput.onKeyDown}
-                    pages={ready.pages}
-                    engine={ready.engine}
-                    drawer={layerView.drawer ?? ready.drawer}
-                    marks={changeable}
-                    tool={pageTool}
-                    onMark={tools.make}
-                    ink={certificatePlace ? null : tools.ink}
-                    shaping={certificatePlace?.shaping ?? tools.shaping}
-                    stamping={certificatePlace?.stamping ?? tools.stamping ?? threads.placing}
-                    erasing={certificatePlace ? null : tools.erasing}
-                    typing={certificatePlace ? null : tools.typing}
-                    selection={textSelection.selected}
-                    chosen={markSelection.chosen}
-                    choosing={markSelection.choosing}
-                    onText={textSelection.gesture}
-                    texts={textSelection.texts}
-                    onFollow={links.follow}
-                    found={find.tints}
-                    onDoubleTap={zoomToColumn}
-                    peers={peers}
-                    drafts={drafts}
-                    threads={pageThreads}
-                    filling={filling}
-                    keyPlacing={keyPlacing.keys}
-                  />
-                  <PdfThreadMargin
-                    threads={threads}
-                    reading={threadReading}
-                    commenter={marking ? commenter : null}
-                    selfUserId={selfUserId}
-                    pages={pagesElement}
-                    view={viewer.viewStore}
-                    onExit={focusPagesElement}
-                  />
-                  <PdfSelectionBar
-                    selected={textSelection.selected}
-                    actions={actions}
-                    pages={pagesElement}
-                    view={viewer.viewStore}
-                  />
-                  {find.open ? (
-                    <PdfFindBar find={find} onClosed={() => pagesElement?.focus()} />
-                  ) : null}
-                  {fullScreen.on ? null : (
-                    <PdfViewerPageBar
-                      viewer={viewer}
-                      labels={labels}
-                      onGoTo={jump}
-                      pageField={pageField}
-                    />
-                  )}
-                </div>
-              </OfficePanelLayout>
-            </PdfSignedFieldsContext.Provider>
-          </PdfStampPicturesContext.Provider>
+          <PdfVersionChangesContext.Provider value={changesShown}>
+            <PdfScanReadingContext.Provider value={scanReading}>
+              <PdfStampPicturesContext.Provider value={readStampPicture}>
+                <PdfSignedFieldsContext.Provider value={signedFields}>
+                  <OfficePanelLayout
+                    left={
+                      readMode.on ? null : (
+                        <PdfLeftPanel
+                          panels={panels}
+                          tabId={tabId}
+                          pages={ready.pages}
+                          page={viewer.page}
+                          engine={ready.engine}
+                          drawer={layerView.drawer ?? ready.drawer}
+                          drawings={drawings}
+                          marks={marks}
+                          onGoTo={jump}
+                          onFollow={links.follow}
+                          onOpenPdf={(file) => openEmbeddedPdf(ownerId, home, file)}
+                          embeddedFiles={embeddedFiles}
+                          layerView={layerView}
+                          fields={fieldsListing}
+                          signatures={signatures}
+                          verificationAdding={verificationAdding}
+                          onViewVersion={version ? null : viewVersion}
+                          onCompareVersion={version ? null : compare.comparing.compareSigned}
+                          earlierSigned={earlierSigned}
+                          places={namedPlaces.places}
+                          placeEditing={namedPlaces.editing}
+                          liveChanges={ready.binding.doc}
+                          bookmarkChanging={bookmarks.changing}
+                          pageActions={pageOrganising.thumbnails}
+                          onWiden={
+                            pageOrganising.organise.open
+                              ? null
+                              : (pageOrganising.organise.actions[ORGANISE_PAGES]?.run ?? null)
+                          }
+                        />
+                      )
+                    }
+                    right={
+                      readMode.on ? null : textSpacing.open ? (
+                        <PdfTextSpacingPanel spacing={textSpacing} />
+                      ) : panels.open.right === COMMENTS_PANEL.id ? (
+                        <PdfCommentsPanel
+                          panels={panels}
+                          threads={threads}
+                          filters={commentFilters}
+                          reading={threadReading}
+                          choosing={markSelection.choosing}
+                          doc={ready.binding.doc}
+                          pages={ready.pages}
+                          commenter={marking ? commenter : null}
+                          selfUserId={selfUserId}
+                          summary={panelSummary}
+                          onImport={panelImport}
+                        />
+                      ) : findListShown ? (
+                        <PdfFindResults
+                          find={find}
+                          pages={ready.pages}
+                          recognised={recognisedFound}
+                          focusNonce={0}
+                        />
+                      ) : redactFind.finding.open ? (
+                        <PdfRedactFindPanel finding={redactFind.finding} pages={ready.pages} />
+                      ) : markProperties.open ? (
+                        <PdfMarkPropertiesPanel
+                          properties={markProperties}
+                          threads={threads.threads}
+                          ownerId={ownerId}
+                        />
+                      ) : objects.linkProperties.open ? (
+                        <PdfLinkPropertiesPanel properties={objects.linkProperties} />
+                      ) : fieldBuilding.properties.open ? (
+                        <PdfFieldPropertiesPanel properties={fieldBuilding.properties} />
+                      ) : null
+                    }
+                  >
+                    <div
+                      ref={setColumn}
+                      className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-(--office-ground)"
+                    >
+                      <PdfPages
+                        attach={viewer.attach}
+                        layout={viewer.layout}
+                        scale={viewer.scale}
+                        turns={viewer.view.turns}
+                        viewStore={viewer.viewStore}
+                        sized={viewer.viewport.width > 0}
+                        onKeyDown={pagesInput.onKeyDown}
+                        pages={ready.pages}
+                        engine={ready.engine}
+                        drawer={layerView.drawer ?? ready.drawer}
+                        marks={changeable}
+                        tool={pageTool}
+                        onMark={tools.make}
+                        onMarkArea={tools.markArea}
+                        ink={certificatePlace ? null : tools.ink}
+                        shaping={certificatePlace?.shaping ?? tools.shaping}
+                        stamping={certificatePlace?.stamping ?? tools.stamping ?? threads.placing}
+                        erasing={certificatePlace ? null : tools.erasing}
+                        typing={certificatePlace ? null : tools.typing}
+                        selection={textSelection.selected}
+                        chosen={markSelection.chosen}
+                        choosing={markSelection.choosing}
+                        onText={textSelection.gesture}
+                        texts={textSelection.texts}
+                        onFollow={links.follow}
+                        found={find.tints}
+                        onDoubleTap={zoomToColumn}
+                        peers={peers}
+                        drafts={drafts}
+                        threads={pageThreads}
+                        filling={filling}
+                        keyPlacing={keyPlacing.keys}
+                        editing={mode === 'editing'}
+                        textEdits={textEdits}
+                        objectEdits={objects.edits}
+                        everyDrawn={everyDrawn}
+                        linkEdits={objects.linkEdits}
+                        linking={objects.linking}
+                        building={pageBuilding}
+                        cropping={pageOrganising.crops.cropping}
+                      />
+                      {pageOrganising.organise.open ? (
+                        <PdfOrganiseView
+                          tabId={tabId}
+                          pages={ready.pages}
+                          drawer={layerView.drawer ?? ready.drawer}
+                          drawings={drawings}
+                          marks={marks}
+                          organise={pageOrganising.organise}
+                          actions={pageActions}
+                          pageActions={pageOrganising.thumbnails}
+                        />
+                      ) : null}
+                      <PdfThreadMargin
+                        threads={threads}
+                        reading={threadReading}
+                        commenter={marking ? commenter : null}
+                        selfUserId={selfUserId}
+                        pages={pagesElement}
+                        view={viewer.viewStore}
+                        onExit={focusPagesElement}
+                      />
+                      <PdfSelectionBar
+                        selected={textSelection.selected}
+                        actions={actions}
+                        pages={pagesElement}
+                        view={viewer.viewStore}
+                      />
+                      {find.open ? (
+                        <PdfFindBar
+                          find={find}
+                          replace={replaceSource ? replace : null}
+                          scans={{
+                            waiting: scans.waiting.length,
+                            recognise: canReview ? recognition.recognising.open : null,
+                          }}
+                          onClosed={() => pagesElement?.focus()}
+                        />
+                      ) : null}
+                      {fullScreen.on ? null : (
+                        <PdfViewerPageBar
+                          viewer={viewer}
+                          labels={labels}
+                          onGoTo={jump}
+                          pageField={pageField}
+                        />
+                      )}
+                    </div>
+                  </OfficePanelLayout>
+                </PdfSignedFieldsContext.Provider>
+              </PdfStampPicturesContext.Provider>
+            </PdfScanReadingContext.Provider>
+          </PdfVersionChangesContext.Provider>
         </PdfLookContext.Provider>
       ) : null}
       <PdfOpenNotices
         open={open}
         onTryAgain={() => setAttempt((n) => n + 1)}
-        onDownload={() => void download()}
+        onDownload={() => void downloads.download()}
       />
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
+      <PdfDownloadDialogs downloads={downloads} current={viewer.page} labels={labels} />
+      <PdfIncludeRecognisedDialog including={includeRecognised.including} />
+      <PdfRecognisedReviewDialog
+        reviewing={recognisedReview.reviewing}
+        engine={ready?.engine ?? null}
+      />
+      {objects.linkEditor}
       <PdfClearFieldsDialog clearing={fields.clearing} />
+      <PdfPageMoveDialogs moves={pageOrganising.moves} />
+      <PdfPageDeleteDialogs deletes={pageOrganising.deletes} />
+      <PdfPageTurnDialogs turns={pageOrganising.turns} />
+      <PdfFieldGridDialog grid={fieldBuilding.grid} />
+      <PdfFieldsAcrossDialog across={fieldBuilding.across} />
+      <PdfPageCropDialogs crops={pageOrganising.crops} />
+      <PdfPageResizeDialogs resizes={pageOrganising.resizes} />
+      <PdfReplacePagesDialogs replace={pageOrganising.replace} />
+      <PdfPageLabelsDialogs labels={pageOrganising.labels} />
+      <PdfPageExtractDialogs extracts={extracts} />
+      <PdfPageSplitDialogs splits={splits} />
+      <PdfCombineFilesDialogs combines={combines} />
+      <PdfPageInsertDialogs
+        inserts={pageOrganising.inserts}
+        fromClipboard={pageOrganising.fromClipboard}
+      />
+      <PdfInsertFromPdfDialog fromPdf={pageOrganising.fromPdf} />
+      <PdfPagesDropDialog drop={pdfOpening.drop} />
+      <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />
       <CustomStampDialog {...tools.customStampDialog} />
       <ManageStampsDialog {...tools.manageStampsDialog} />
       <SignatureDialog {...tools.signatureDialog} />
       <ManageSignaturesDialog {...tools.manageSignaturesDialog} />
-      <PdfPrintDialog {...printing.dialog} count={pages?.length ?? 0} current={viewer.page} />
+      <PdfPrintDialog
+        {...printing.dialog}
+        count={pages?.length ?? 0}
+        current={viewer.page}
+        labels={pages?.map(({ label }) => label)}
+      />
       <CertificateSignatureDialog signing={certificateSigning.signing} />
       <TimeStampDialog stamping={timeStamping.stamping} />
+      <PdfPropertiesDialog properties={documentProperties} pages={pages ?? NO_PAGES} />
+      <PdfHeadingsDialog headings={headings} pages={pages ?? NO_PAGES} />
+      <PdfHeaderFooterDialogs
+        headerFooters={headerFooters}
+        engine={ready?.engine ?? null}
+        pages={pages ?? NO_PAGES}
+        page={viewer.page}
+      />
+      <PdfWatermarkDialogs
+        watermarks={watermarks}
+        engine={ready?.engine ?? null}
+        pages={pages ?? NO_PAGES}
+        page={viewer.page}
+      />
+      <PdfBackgroundDialogs
+        backgrounds={backgrounds}
+        engine={ready?.engine ?? null}
+        pages={pages ?? NO_PAGES}
+        page={viewer.page}
+      />
+      <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-bookmark-said="">
+        {bookmarks.said}
+      </p>
       <PdfFlattenDialog
         flattening={flatten.flattening}
         count={pages?.length ?? 0}
         current={viewer.page}
         warning={home === 'room' ? FLATTEN_WARNING : FLATTEN_WARNING_HERE}
       />
+      <PdfRedactPagesDialog
+        redacting={redactPages.redactingPages}
+        count={pages?.length ?? 0}
+        current={viewer.page}
+        labels={labels}
+      />
+      <PdfRecogniseDialog
+        recognising={recognition.recognising}
+        count={pages?.length ?? 0}
+        current={viewer.page}
+        labels={labels}
+      />
+      <PdfReduceDialog reducing={reduce.reducing} readSize={documentProperties.readSize} />
+      {ready ? (
+        <PdfProtectDialogs protecting={protect.protecting} liftLimits={ready.liftLimits} />
+      ) : null}
+      <PdfHiddenInformationDialog removing={hidden.removing} />
+      <PdfRedactionsApplyDialog applying={redact.applying} />
+      <PdfCompareDialog comparing={compare.comparing} />
+      <PdfCompareView comparing={compare.comparing} />
+      {versionHistory.mode}
       <PdfSignedVersionView shown={signedVersion.shown} onBack={signedVersion.close}>
         {(shown) => (
           <PdfDocumentSurface

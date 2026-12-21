@@ -9,6 +9,7 @@ import {
   type LinkTarget,
   type PdfEngine,
   type Quad,
+  type TextBox,
   type TextFindOptions,
   type TextSpan,
 } from '@livedoc/pdf-documents';
@@ -39,6 +40,16 @@ export type PdfFindResult =
       readonly kind: 'mark';
       readonly page: number;
       readonly mark: string;
+      readonly quads: readonly Quad[];
+      readonly snippet: PdfFindSnippet;
+    }
+  | {
+      /** A match in a text box's words as they stand (editing-text.md "Find and replace"). */
+      readonly kind: 'box';
+      readonly page: number;
+      readonly box: TextBox;
+      /** Where in the box's words it lies. */
+      readonly span: TextSpan;
       readonly quads: readonly Quad[];
       readonly snippet: PdfFindSnippet;
     }

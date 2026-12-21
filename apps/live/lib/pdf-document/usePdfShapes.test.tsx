@@ -17,11 +17,16 @@ vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 const PAGES = [PageName.ofObject(3)].map((name) => ({ name }) as PageInfo);
 const LOOKS = { ...FIRST_LOOKS, ellipse: { colour: '#1a73e8', opacity: 1 } };
 
-function shaping(doc = PdfLiveChanges.load(), isOpen = true) {
+function shaping(
+  doc = PdfLiveChanges.load(),
+  isOpen = true,
+  toContent: Parameters<typeof usePdfShapes>[0]['toContent'] = null,
+) {
   const steps: unknown[] = [];
   const onProblem = vi.fn();
   const ready = {
     pages: PAGES,
+    storedPages: PAGES.map(({ name }) => name),
     storedFile: 'ab'.repeat(32) as BlobKey,
     binding: { doc } as never,
     undo: {
@@ -38,6 +43,7 @@ function shaping(doc = PdfLiveChanges.load(), isOpen = true) {
       authorKey: 'k-ada',
       looks: LOOKS,
       onProblem,
+      toContent,
     }),
   );
   return { shape: hook.result.current, doc, steps, onProblem };
@@ -89,5 +95,18 @@ describe('the shape tools’ marks', () => {
     act(() => shape(0, { kind: 'arrow', line: [1, 1, 50, 50], width: 2 }));
     expect(onProblem).toHaveBeenLastCalledWith(TOO_MANY_MARKS_COPY);
     expect(debugLog).toHaveBeenCalledWith('[pdf] limit-refused name=pdf_too_many_marks');
+  });
+
+  // objects.md "Shapes": How it is drawn. In Editing a line or shape is handed over as page content, in its look.
+  it('hands a shape to page content where that takes it, making no mark', () => {
+    const toContent = vi.fn(() => true);
+    const { shape, doc } = shaping(undefined, true, toContent);
+    const ellipse = { kind: 'ellipse' as const, rect: [10, 10, 60, 40] as const, width: 2 };
+    act(() => shape(0, ellipse));
+    expect(toContent).toHaveBeenCalledWith(0, ellipse, LOOKS.ellipse);
+    expect(PdfLiveChanges.marks(doc)).toEqual([]);
+    const declined = shaping(undefined, true, () => false);
+    act(() => declined.shape(0, ellipse));
+    expect(PdfLiveChanges.marks(declined.doc)).toHaveLength(1);
   });
 });

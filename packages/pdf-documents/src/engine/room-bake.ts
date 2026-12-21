@@ -3,14 +3,16 @@
 // it. The room bakes no protected file, nor a form whose fields calculate or format the values filled, since those
 // need the reader the room has not; an Editor signs those. The entry the api loads only on the signing path.
 import { PDF } from '@libpdf/core';
-import type { BakeRefusal } from '../engine-contract';
+import type { BakeGuard, BakeRefusal } from '../engine-contract';
 import { PdfLiveChanges } from '../live-changes';
 import { MARK_FACE_HASHES } from '../mark-face-hashes';
 import { bakeLiveChanges, type LiveBakeInputs } from './bake-live-changes';
+import { textRewriteBy, type ReaderLoad } from './text-rewrite';
 import type { MarkFaceSource } from './typesetter';
 
 export { judgeSignatureTail, type TailFinding, type TailJudged } from './signature-tail';
 export type { HarfBuzzLoad, MarkFaceSource } from './typesetter';
+export type { ReaderLoad } from './text-rewrite';
 export { MARK_FACE_HASHES } from '../mark-face-hashes';
 
 /**
@@ -31,7 +33,7 @@ export type RoomBakeRefusal = 'protected' | 'calculated' | BakeRefusal;
 
 export type RoomBake =
   | { readonly ok: true; readonly bytes: Uint8Array<ArrayBuffer> }
-  | { readonly ok: false; readonly refusal: RoomBakeRefusal };
+  | { readonly ok: false; readonly refusal: RoomBakeRefusal; readonly guard?: BakeGuard };
 
 /** The keys of a field's additional actions that change its value or how it is shown (ISO 32000-2, 12.6.3). */
 const RECKONING_ACTIONS = ['K', 'F', 'V', 'C'] as const;
@@ -63,13 +65,20 @@ async function cannotBake(
 
 /** The room's own bake of the live changes over the stored file; refused by name where the room cannot make it. */
 export async function roomBake(
-  inputs: Omit<LiveBakeInputs, 'reckon' | 'password' | 'write'>,
+  inputs: Omit<LiveBakeInputs, 'reckon' | 'password' | 'write' | 'rewrite'> & {
+    /** How the runtime starts the reader, for a bake holding an edited text box (editing-text.md "In the file"). */
+    readonly reader?: ReaderLoad;
+  },
 ): Promise<RoomBake> {
   if (!PdfLiveChanges.decodes(inputs.liveChanges)) return { ok: false, refusal: 'unreadable' };
   const fills = PdfLiveChanges.fieldValues(PdfLiveChanges.load([inputs.liveChanges])).length > 0;
   const cannot = await cannotBake(inputs.stored, fills);
   if (cannot) return { ok: false, refusal: cannot };
-  const baked = await bakeLiveChanges(inputs);
+  const { reader, ...rest } = inputs;
+  const baked = await bakeLiveChanges({
+    ...rest,
+    ...(reader ? { rewrite: textRewriteBy(reader) } : {}),
+  });
   return baked.ok ? { ok: true, bytes: baked.bytes } : baked;
 }
 

@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { DOCUMENT_FONT_TEXT_SOURCES } from './document-font-works.ts';
 import { MARK_FACE_TEXT_SOURCES } from './mark-face-works.ts';
+import { RECOGNITION_TEXT_SOURCES } from './recognition-works.ts';
 
 // A licence text a work publishes: a committed file in packages/licences/texts,
 // or a file inside a package the same bundle ships.
@@ -269,4 +270,6 @@ export const TEXT_SOURCES: readonly TextSource[] = [
   },
   // The mark faces of a PDF's marks (mark-face-works.ts).
   ...MARK_FACE_TEXT_SOURCES,
+  // Text recognition's engine and trained data (recognition-works.ts).
+  ...RECOGNITION_TEXT_SOURCES,
 ];

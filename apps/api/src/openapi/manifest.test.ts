@@ -232,8 +232,8 @@ describe('generated component schemas are up to date', () => {
     ).toEqual(COMPONENT_SCHEMAS);
     // Generous timeout: this dynamically imports the heavy schema generator
     // (kept out of the worker bundle) and builds a TypeScript program of
-    // @livedoc/api-schema. About 3 s alone, it takes 30 s on a CI runner
-    // under coverage beside another suite, which overran a 30 s limit.
+    // @livedoc/api-schema: about 4 s alone, several times that under coverage on
+    // a busy CI runner.
   }, 120_000);
 });
 

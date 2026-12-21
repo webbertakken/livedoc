@@ -2,7 +2,8 @@
 
 // The link card (docs/specs/034-text-documents/links-and-navigation.md "Links", Show link details; a spreadsheet's,
 // docs/specs/029-sheets/inserted-objects.md "The link card"): under a link, its title, a press on which opens it, then
-// Copy, Edit and Remove; a session that may not edit has Copy alone. It never takes the focus from the writing or grid.
+// Copy, Edit and Remove; a session that may not edit has Copy alone. It takes the focus from the writing or grid only
+// by Move focus to popup (office-shell.md "Shortcut layer", popup-focus.ts).
 import {
   lucideBookmark,
   lucideCopy,
@@ -90,6 +91,7 @@ export function OfficeLinkCard({
         role="group"
         aria-label="Link details"
         data-office-link-card
+        data-office-card
         className="flex max-w-[min(28rem,calc(100vw-1rem))] items-center gap-1 rounded-menu border border-(--office-line) bg-(--office-menu) py-1 pr-1 pl-3 text-body text-(--office-ink) shadow-lg"
       >
         <span aria-hidden="true" className="shrink-0 text-(--office-muted)">

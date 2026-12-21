@@ -44,13 +44,21 @@ const shellWord = (value: string | number | boolean) => {
   return SHELL_SAFE.test(text) ? text : `'${text.replace(/'/g, `'\\''`)}'`;
 };
 
+/** The command a view is read again by, at each door: a kind with views of its own names its own. */
+export type ViewCommand = { readonly cli: string; readonly mcp: string };
+const DOCUMENT_VIEW_COMMAND: ViewCommand = { cli: 'view', mcp: 'read_document' };
+
 // `view --only c991` for the CLI, `read_document {"only":"c991"}` for the MCP.
-export function elisionCommand(args: ElisionArguments, door: ViewDoor): string {
-  if (door === 'mcp') return `read_document ${JSON.stringify(args)}`;
+export function elisionCommand(
+  args: ElisionArguments,
+  door: ViewDoor,
+  command: ViewCommand = DOCUMENT_VIEW_COMMAND,
+): string {
+  if (door === 'mcp') return `${command.mcp} ${JSON.stringify(args)}`;
   const flags = Object.entries(args).map(([key, value]) =>
     value === true ? ` --${key}` : ` --${key} ${shellWord(value)}`,
   );
-  return `view${flags.join('')}`;
+  return `${command.cli}${flags.join('')}`;
 }
 
 export function buildElision(
@@ -61,13 +69,14 @@ export function buildElision(
   },
   args: ElisionArguments,
   door: ViewDoor,
+  command?: ViewCommand,
 ): NonNullable<Elision> {
   return {
     dropped: parts.dropped ?? [],
     collapsed: parts.collapsed ?? [],
     omitted: parts.omitted,
     arguments: args,
-    command: elisionCommand(args, door),
+    command: elisionCommand(args, door, command),
   };
 }
 

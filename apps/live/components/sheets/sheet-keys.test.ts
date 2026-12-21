@@ -234,6 +234,17 @@ describe('Alt+Shift and the arrows', () => {
     });
   });
 
+  // surface.md "Sheet bar" (D818): the Sheet menu, Alt+Shift+S, Option+Shift+S on a Mac, Ctrl+Shift+S on ChromeOS.
+  it('opens the open sheet’s tab menu by each platform’s keys, and no other', () => {
+    const alt = k('S', { altKey: true, shiftKey: true, code: 'KeyS' });
+    const ctrl = k('S', { ctrlKey: true, shiftKey: true, code: 'KeyS' });
+    expect(sheetKey(alt, 'pc')).toEqual({ kind: 'sheetMenu' });
+    expect(sheetKey(alt, 'mac')).toEqual({ kind: 'sheetMenu' });
+    expect(sheetKey(ctrl, 'chromeos')).toEqual({ kind: 'sheetMenu' });
+    expect(sheetKey(ctrl, 'pc')).not.toEqual({ kind: 'sheetMenu' });
+    expect(sheetKey(alt, 'chromeos')).not.toEqual({ kind: 'sheetMenu' });
+  });
+
   it.each(['pc', 'mac'] as const)('group, ungroup, collapse and expand on %s', (platform) => {
     expect(sheetKey(k('ArrowRight', as), platform)).toEqual({ kind: 'group', op: 'group' });
     expect(sheetKey(k('ArrowLeft', as), platform)).toEqual({ kind: 'group', op: 'ungroup' });
@@ -280,5 +291,28 @@ describe('isClipboardChord', () => {
     expect(isClipboardChord(k('c', { ctrlKey: true, altKey: true }))).toBe(false);
     expect(isClipboardChord(k('c'))).toBe(false);
     expect(isClipboardChord(k('b', { ctrlKey: true }))).toBe(false);
+  });
+});
+
+// keyboard-shortcuts.md "Common actions", "Format cells", "Navigate"; grid-and-editing.md "Moving around" (D810, D811).
+describe('the date and time, the current region and Go to range', () => {
+  it('inserts the date and time on Ctrl+Alt+Shift+;, ⌘+Option+Shift+; on a Mac', () => {
+    const at = (mods: Partial<KeyLike>) =>
+      k(';', { code: 'Semicolon', shiftKey: true, altKey: true, ...mods });
+    expect(sheetKey(at({ ctrlKey: true }), 'pc')).toEqual({ kind: 'now', what: 'datetime' });
+    expect(sheetKey(at({ metaKey: true }), 'mac')).toEqual({ kind: 'now', what: 'datetime' });
+  });
+
+  it('selects the current region on a Mac’s ⌘+Shift+8 or Ctrl+Shift+8, and nowhere else', () => {
+    const eight = (mods: Partial<KeyLike>) => k('*', { code: 'Digit8', shiftKey: true, ...mods });
+    expect(sheetKey(eight({ metaKey: true }), 'mac')).toEqual({ kind: 'selectRegion' });
+    expect(sheetKey(eight({ ctrlKey: true }), 'mac')).toEqual({ kind: 'selectRegion' });
+    expect(sheetKey(eight({ ctrlKey: true }), 'pc')).toBeNull();
+  });
+
+  it('shows Go to range on a Mac’s Ctrl+G, and nowhere else', () => {
+    expect(sheetKey(k('g', { code: 'KeyG', ctrlKey: true }), 'mac')).toEqual({ kind: 'goToRange' });
+    expect(sheetKey(k('g', { code: 'KeyG', metaKey: true }), 'mac')).toBeNull();
+    expect(sheetKey(k('g', { code: 'KeyG', ctrlKey: true }), 'pc')).toBeNull();
   });
 });

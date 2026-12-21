@@ -115,12 +115,18 @@ Left to right, a hairline between the groups:
 - **fx** then the **input**: the active cell's input as typed; editing there is editing the cell. It grows to show
   a long input, up to three lines, then scrolls; its foot is a handle (a `separator`, moved by a drag or Up and
   Down) that sets its height in lines, from one to as many as a third of the grid holds, kept for the page; a
-  double-click on the handle gives the height back to the input (default, D130).
+  double-click on the handle gives the height back to the input (default, D130). Ctrl+Up and Ctrl+Down (Ctrl+Option
+  on a Mac, Ctrl+Shift on ChromeOS) in the bar's input step its height a line, as Up and Down on the handle do; heard
+  only there, as Ctrl+Up in the grid goes to the data's edge (default, D815).
 - While a formula is typed, the bar and the cell colour each reference and its range alike, show the function help
   card (its syntax, the argument being typed in bold, a summary and an example) and offer autocomplete of
   function and named range names ([Grid and editing](grid-and-editing.md#formulas)).
-- **F1** while a formula is typed hides the help card, and shows it again; the choice is the person's, kept in their
-  browser, as Google's collapsed card stays collapsed (default, D131).
+- **Shift+F1** while a formula is typed hides the help card, and shows it again; the choice is the person's, kept in
+  their browser, as Google's hidden card stays hidden (default, D131).
+- **F1** while a formula is typed makes the help card compact, its syntax alone, and full again; so does the chevron
+  at its top right (a button, "Full help", pressed while full, taken by the pointer without ending the edit). The
+  choice is the person's, kept in their browser apart from Shift+F1's, as Google's collapsed card stays collapsed
+  (default, D813).
 - **View › Show › Formula Bar** hides the bar and shows it again, ticked while it shows; the choice is the person's,
   kept in their browser, as Google keeps it. Hidden, a cell is still edited in place, the name box and the bar are
   out of the keyboard's way (F6 skips them), and anyone may hide it (default, D801).
@@ -148,8 +154,9 @@ Left to right:
   Picking a sheet opens it; picking a hidden one shows it first, for an Editor (D180).
 - **Sheet tabs**: each the sheet's name on its colour's underline; the active one raised. A click opens it; a
   double-click renames it in place; a drag reorders; its arrow (and a right-click, and Shift+F10 or the context menu
-  key on a focused tab) opens its menu ([Spreadsheet](spreadsheet.md#sheets-in-the-sheet-bar)). Tabs past the bar's
-  width scroll with arrows at its end.
+  key on a focused tab) opens its menu ([Spreadsheet](spreadsheet.md#sheets-in-the-sheet-bar)). Alt+Shift+S
+  (Option+Shift+S on a Mac, Ctrl+Shift+S on ChromeOS) in the grid opens the open sheet's, at its tab, its first item
+  focused, as Alt+Shift+K opens All Sheets (default, D818). Tabs past the bar's width scroll with arrows at its end.
   - The arrow shows on the open tab, and on any tab while the pointer is over it, as Google's does; it is a menu
     button named "<name> menu" (default, D175).
 - **Summary**, at the right, for a selection of more than one cell: **Sum: 1,234** (numbers only), its arrow a menu
@@ -239,7 +246,12 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   prefixed with its name (default).
 - **D130** The formula bar's height: Up to three lines by its input; a drag on its foot from one line to a third of
   the grid, kept for the page (default).
-- **D131** The function help card hidden by F1: Kept hidden for the person in their browser until F1 again (default).
+- **D131** The function help card hidden by Shift+F1: Kept hidden for the person in their browser until Shift+F1 again
+  (default).
+- **D813** The function help card made compact by F1: The syntax alone, kept for the person in their browser until F1
+  or the chevron again, apart from whether it shows (default).
+- **D815** Resize formula bar's keys: Heard in the bar's input only, a line a press within D130's range, held for the
+  page as a drag is (default).
 - **D808** Hide the Menus: the text document's compact mode, the person's own in their browser, off at first; both
   of Google's rows (Compact controls, Show or hide the menus) run it (default).
 - **D801** View › Show › Formula Bar: The person's own, kept in their browser; hidden, cells are edited in place and F6
@@ -260,6 +272,10 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   any other draft is saved as Ctrl+Enter saves it (default).
 - **D141** Show › Formulas: The person's own view, across the sheets while the page is open, never saved; formula
   cells only, left-aligned (default).
+- **D814** Range selection in a formula's edit: On when begun by typing, off otherwise; F2 or Ctrl+E switches it for the
+  edit, a formula's only; on in the formula bar too, pointing from the active cell (default).
+- **D816** The formula result preview: Shown at first, F9 hides it for the person in their browser; the cell's format;
+  an array's top-left value; a draft tried with its open quote and brackets closed (default).
 - **D142** Paste Special › Transposed: Once, never repeated over a larger selection; formulas shift by where each
   cell lands (default).
 - **D143** Pasting rules: Those over the copied cells, cut to them, as new rules; a custom formula shifts, a
@@ -293,10 +309,17 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   merge there (default).
 - **D155** Rules in a plain paste: Set again over the pasted cells as D143 sets them; a cut takes the rules wholly over
   its cells from their old place; an Editor's paste only (default).
+- **D822** The Paste formatting chip: Keep Source Formatting, Paste Values Only and Paste Format Only, each worked out
+  at the paste over the cells as they were; a paste changing cells alone; gone with any change to its cells, a move
+  away or Escape (default; Google's chip not captured, capture pending).
 - **D156** One date dragged by the fill handle: Continues by the day, as Google's and Excel's do; Ctrl copies it
   (default).
 - **D820** Collapse an expanded array formula (Ctrl+E): Selects the whole spill, its formula's cell active; capture
   pending (default).
+- **D819** Move focus to popup in a spreadsheet: The link card, the one popup of a link, bookmark or image a sheet
+  draws today; Escape gives focus back to the grid, the card staying (default).
+- **D817** A shortcut row with no keys of its own: Built by its menu item, reached by the menu's Alt key and the
+  arrows; Google's letters inside a menu are not kept (default).
 - **D821** Google's Form menu: Tools › Manage Form (Edit Form, Go to Live Form, Send Form copying the link, Unlink
   Form) for the open sheet's form, the first connected of several; no Alt+M menu; capture pending (default).
 - **D157** Ctrl+Alt+= and Ctrl+Alt+- over cells: A menu at the active cell with the four inserts or deletes; over
@@ -337,6 +360,7 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   View › Hidden Sheets is an Editor's (default).
 - **D179** Hiding the open sheet: The next sheet shown after it opens, else the one before; one hidden by someone else
   while open stays open with its tab until another sheet opens (default).
+- **D818** The Sheet menu's keys: Heard in the grid, as Alt+Shift+K; the open sheet's tab menu at its tab (default).
 - **D180** Showing a hidden sheet: All Sheets or View › Hidden Sheets ("Hidden Sheets (n)", dimmed at none, opening
   All Sheets); picking it shows it and opens it, one undo step (default).
 - **D181** Stepping over hidden sheets: Move Right, Move Left, Alt+Up and Alt+Down step to the next sheet shown

@@ -3,7 +3,8 @@
 // A mark's Properties (docs/specs/035-pdf-documents/marks.md "Changing a mark": Properties): the side panel on the
 // right, reading the one selected mark's kind, author, subject, dates and look; its subject a field, changed by Enter or
 // by leaving it and put back by Escape; a boxed mark's Angle a field the same way, snapped to 15° (Rotate); and "Make
-// this look the default" for its kind's tool.
+// this look the default" for its kind's tool; a redaction's look when applied (redaction-and-protection.md "A redaction
+// mark").
 import { useState } from 'react';
 import {
   EmbeddedFile,
@@ -28,6 +29,7 @@ import {
 import { MARK_PROPERTIES } from '@/lib/pdf-document/pdf-menus';
 import { PINNED_FILE_COPY } from '@/lib/pdf-document/pdf-pinned-file';
 import { EMBEDDED_COPY } from './PdfEmbeddedFilesPanel';
+import { PdfRedactionLookFields } from './PdfRedactionLookFields';
 import {
   angleShown,
   angleTyped,
@@ -226,10 +228,13 @@ function SaveFileField({ mark, onSave }: { mark: PinnedFileMark; onSave: () => P
 export function PdfMarkPropertiesPanel({
   properties,
   threads,
+  ownerId,
 }: {
   properties: PdfMarkProperties;
   /** The document's threads: the selected mark's gives its History. */
   threads: readonly PdfThread[];
+  /** The person: whose redaction codes a redaction's look offers. */
+  ownerId: string;
 }) {
   const [width, setWidth] = useState<number>(OFFICE_PANEL_WIDTH.initial);
   const { mark, makeDefault } = properties;
@@ -271,6 +276,14 @@ export function PdfMarkPropertiesPanel({
               lines={historyLines(threads.find((thread) => thread.mark === mark.id)?.states ?? [])}
             />
           </dl>
+          {mark.kind === 'redaction' && properties.setRedactionLook ? (
+            <PdfRedactionLookFields
+              key={mark.id}
+              mark={mark}
+              ownerId={ownerId}
+              onLook={properties.setRedactionLook}
+            />
+          ) : null}
           {mark.kind === 'pinned' && properties.saveFile ? (
             <SaveFileField key={mark.id} mark={mark} onSave={properties.saveFile} />
           ) : null}

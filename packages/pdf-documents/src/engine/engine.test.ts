@@ -9,6 +9,7 @@ import { PDF_MAX_TREE_DEPTH, PDF_PROPERTY_MAX_CHARS } from '../limits';
 import { PdfLiveChanges } from '../live-changes';
 import { Mark } from '../mark';
 import { PageView } from '../page-view';
+import type { PageName } from '../page-name';
 import { PdfPermissions } from '../permissions';
 import {
   FIXTURE_LINE,
@@ -321,6 +322,38 @@ describe("drawing with a person's layers", () => {
     await logged.close();
   });
 
+  // organising-pages.md "Deleting, extracting and replacing": an extracted document's pages, and its fingerprint.
+  it('keeps the pages asked for of a bake as a new PDF, and logs how many of how many', async () => {
+    const lines: string[] = [];
+    const logged = pdfEngineOver(await startReader(readerWasm()), undefined, (line) =>
+      lines.push(line),
+    );
+    await logged.open(stored);
+    const kept = await logged.keepPages(stored, [1]);
+    expect(new TextDecoder().decode(kept!.subarray(0, 5))).toBe('%PDF-');
+    expect(await logged.keepPages(stored, [2])).toBeNull();
+    expect(lines.filter((line) => line.startsWith('[pdf] pages-kept'))).toEqual([
+      '[pdf] pages-kept count=1 of=2',
+    ]);
+    await logged.close();
+  });
+
+  // files-print-and-sync.md "PDF without comments": a copy of a bake with its comments taken out, and its fingerprint.
+  it('takes the comments out of a bake as a new PDF, and logs what it took', async () => {
+    const lines: string[] = [];
+    const logged = pdfEngineOver(await startReader(readerWasm()), undefined, (line) =>
+      lines.push(line),
+    );
+    await logged.open(stored);
+    const left = await logged.withoutComments(stored);
+    expect(new TextDecoder().decode(left!.subarray(0, 5))).toBe('%PDF-');
+    expect(await logged.withoutComments(Uint8Array.of(0))).toBeNull();
+    expect(lines.filter((line) => line.startsWith('[pdf] comments-left-out'))).toEqual([
+      '[pdf] comments-left-out notes=0 replies=0 words=0',
+    ]);
+    await logged.close();
+  });
+
   it('draws a file with no layers as it is, whatever is asked', async () => {
     await engine.open(stored);
     expect((await engine.drawPage(0, 0.5, 0, ['o:4']))?.width).toBe(306);
@@ -456,23 +489,43 @@ describe('the outline', () => {
     expect(await engine.outline()).toEqual({
       cut: false,
       items: [
+        // Each with its id, the stored file's bookmark by its object, and its look (document-tools.md "Changing
+        // bookmarks").
         {
+          id: 'o:6',
           title: 'Chapter 1',
           depth: 0,
           target: { kind: 'place', page: pages[0]!.name, x: 72, y: 720 },
+          look: { bold: false, italic: false, colour: null },
         },
         {
+          id: 'o:7',
           title: 'Section 1.1',
           depth: 1,
           target: { kind: 'place', page: pages[1]!.name, x: null, y: null },
+          look: { bold: true, italic: false, colour: '#cc0000' },
         },
         {
+          id: 'o:8',
           title: 'Website',
           depth: 0,
           target: { kind: 'address', address: 'https://example.com/a' },
+          look: { bold: false, italic: true, colour: null },
         },
-        { title: 'Run it', depth: 0, target: { kind: 'action', action: 'launch' } },
-        { title: 'Elsewhere', depth: 0, target: { kind: 'file', path: 'other.pdf' } },
+        {
+          id: 'o:9',
+          title: 'Run it',
+          depth: 0,
+          target: { kind: 'action', action: 'launch' },
+          look: { bold: false, italic: false, colour: null },
+        },
+        {
+          id: 'o:10',
+          title: 'Elsewhere',
+          depth: 0,
+          target: { kind: 'file', path: 'other.pdf' },
+          look: { bold: false, italic: false, colour: null },
+        },
       ],
     });
   });
@@ -537,18 +590,35 @@ describe('the outline', () => {
 });
 
 describe("a page's links", () => {
-  it('reads each link with its box and where it leads, following none', async () => {
+  it('reads each link with its name, its box and where it leads, following none', async () => {
     const pages = opened(await engine.open(linksPdf()));
-    expect(await engine.links(0)).toEqual([
-      { rect: [72, 700, 172, 720], target: { kind: 'place', page: pages[1]!.name, x: 10, y: 20 } },
-      { rect: [72, 660, 172, 680], target: { kind: 'address', address: 'https://example.com/a' } },
-      {
-        rect: [72, 620, 172, 640],
-        target: { kind: 'refused', reason: 'link_scheme_refused', address: 'javascript:alert(1)' },
-      },
-      { rect: [72, 580, 172, 600], target: { kind: 'file', path: 'other.pdf' } },
-      { rect: [72, 540, 172, 560], target: { kind: 'action', action: 'launch' } },
-    ]);
+    // None names a border: each is read invisible, unlocked, with no appearance (objects.md "Links": Its look as read).
+    const plain = { look: null, locked: false, drawn: false };
+    expect(await engine.links(0)).toEqual(
+      [
+        {
+          id: 'o:5',
+          rect: [72, 700, 172, 720],
+          target: { kind: 'place', page: pages[1]!.name, x: 10, y: 20 },
+        },
+        {
+          id: 'o:6',
+          rect: [72, 660, 172, 680],
+          target: { kind: 'address', address: 'https://example.com/a' },
+        },
+        {
+          id: 'o:7',
+          rect: [72, 620, 172, 640],
+          target: {
+            kind: 'refused',
+            reason: 'link_scheme_refused',
+            address: 'javascript:alert(1)',
+          },
+        },
+        { id: 'o:8', rect: [72, 580, 172, 600], target: { kind: 'file', path: 'other.pdf' } },
+        { id: 'o:9', rect: [72, 540, 172, 560], target: { kind: 'action', action: 'launch' } },
+      ].map((link) => ({ ...link, ...plain })),
+    );
   });
 
   it('answers no links for a page with none, or a page that is not there', async () => {
@@ -806,27 +876,59 @@ describe('baking', () => {
     const pdfium = await startReader(readerWasm());
     const changes = await changesWithHighlight(0);
     const onePage = await textPdf(1);
+    // The order the bake says it wrote: the stored file's, read as it opens.
+    let order: readonly PageName[] = [];
     const wrongPages = pdfEngineOver(pdfium, async () => ({
       ok: true,
       bytes: onePage,
       kind: 'addition',
+      order,
       anchorsLost: 0,
       fieldsLost: 0,
       xfaRemoved: false,
       glyphsMissing: 0,
       threadsWritten: { count: 0, replies: 0, lost: 0 },
+      linksWritten: { count: 0, lost: 0 },
+      placesWritten: { written: false, count: 0, lost: 0 },
+      pagesRemoved: null,
+      labelsWritten: null,
+      bookmarksWritten: null,
+      propertiesWritten: null,
+      initialViewWritten: null,
+      headerFootersWritten: null,
+      embeddedFilesWritten: null,
+      builtFieldsWritten: null,
+      calculationOrderWritten: null,
+      fileFieldsWritten: null,
+      recognisedWritten: null,
     }));
-    await wrongPages.open(stored);
+    const opened = await wrongPages.open(stored);
+    order = opened.ok ? opened.pages.map(({ name }) => name) : [];
+    expect(order.length).toBeGreaterThan(1);
     expect(await wrongPages.bake(changes)).toEqual({ ok: false, refusal: 'reopen' });
     const garbage = pdfEngineOver(pdfium, async () => ({
       ok: true,
       bytes: new Uint8Array([1, 2, 3]),
       kind: 'addition',
+      order,
       anchorsLost: 0,
       fieldsLost: 0,
       xfaRemoved: false,
       glyphsMissing: 0,
       threadsWritten: { count: 0, replies: 0, lost: 0 },
+      linksWritten: { count: 0, lost: 0 },
+      placesWritten: { written: false, count: 0, lost: 0 },
+      pagesRemoved: null,
+      labelsWritten: null,
+      bookmarksWritten: null,
+      propertiesWritten: null,
+      initialViewWritten: null,
+      headerFootersWritten: null,
+      embeddedFilesWritten: null,
+      builtFieldsWritten: null,
+      calculationOrderWritten: null,
+      fileFieldsWritten: null,
+      recognisedWritten: null,
     }));
     await garbage.open(stored);
     expect(await garbage.bake(changes)).toEqual({ ok: false, refusal: 'reopen' });
@@ -857,5 +959,72 @@ describe('baking', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'pdf-bake-')), 'baked.pdf');
     writeFileSync(file, result.bytes);
     expect(() => execFileSync('qpdf', ['--check', file], { stdio: 'pipe' })).not.toThrow();
+  });
+});
+
+// redaction-and-protection.md "Writing it", "Changing and removing it"
+describe('protecting the open file', () => {
+  const SETTINGS = {
+    open: 'new',
+    permissions: null,
+    choices: { printing: 'allowed', changes: 'any', copying: true },
+    encrypts: 'everything',
+  } as const;
+
+  it('reads a plain file as unprotected, and protects its bake', async () => {
+    await engine.open(await textPdf(1));
+    expect(await engine.protection()).toEqual({ protected: false });
+    const written = await engine.protect(await textPdf(1), SETTINGS);
+    if (!written.ok) throw new Error(written.why);
+    expect(await engine.open(written.bytes)).toEqual({ ok: false, needsPassword: true });
+    opened(await engine.unlock('new'));
+    expect(await engine.protection()).toMatchObject({
+      protected: true,
+      open: true,
+      mayChange: true,
+    });
+  });
+
+  it('changes protection only with the password that may: the permissions password first', async () => {
+    const locked = await protectedPdf({
+      userPassword: 'open',
+      ownerPassword: 'owner',
+      permissions: { copy: false },
+    });
+    await engine.open(locked);
+    opened(await engine.unlock('open'));
+    expect(await engine.protection()).toMatchObject({ open: true, limits: true, mayChange: false });
+    expect(await engine.protect(locked, SETTINGS)).toEqual({ ok: false, why: 'owner' });
+    opened(await engine.unlock('owner'));
+    expect(await engine.protection()).toMatchObject({ open: true, mayChange: true });
+    const plain = await engine.protect(locked, { ...SETTINGS, open: null });
+    if (!plain.ok) throw new Error(plain.why);
+    expect(documentOf(await engine.open(plain.bytes)).encrypted).toBe(false);
+  });
+});
+
+// redaction-and-protection.md "Removing hidden information"
+describe('removing hidden information from the open file', () => {
+  it('finds what a bake holds and takes the rows ticked away, a protected file kept protected', async () => {
+    const locked = await protectedPdf({ userPassword: 'open', ownerPassword: 'owner' });
+    await engine.open(locked);
+    opened(await engine.unlock('owner'));
+    const found = await engine.findHidden(locked);
+    expect(found?.metadata.count).toBeGreaterThan(0);
+    const removed = await engine.removeHidden(locked, {
+      kinds: new Set(['metadata']),
+      marks: 'remove',
+      keepTitle: false,
+    });
+    if (!removed) throw new Error('not removed');
+    expect(await engine.open(removed.bytes)).toEqual({ ok: false, needsPassword: true });
+    expect(await engine.findHidden(new Uint8Array([1]))).toBeNull();
+    expect(
+      await engine.removeHidden(new Uint8Array([1]), {
+        kinds: new Set(),
+        marks: 'remove',
+        keepTitle: true,
+      }),
+    ).toBeNull();
   });
 });

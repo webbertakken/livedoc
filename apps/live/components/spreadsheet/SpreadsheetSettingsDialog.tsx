@@ -138,6 +138,7 @@ export function SpreadsheetSettingsDialog({
   };
   return (
     <OfficeDialog
+      helpArticle="spreadsheetSettings"
       open
       onClose={onClose}
       title="Settings for This Spreadsheet"

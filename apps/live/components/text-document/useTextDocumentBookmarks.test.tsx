@@ -3,6 +3,7 @@
 // Editor's, one undo step, counted; the card beside a caret at a bookmark copies the document's address with
 // `#bookmark=<name>` and, for an Editor, removes it; Escape hides it until the caret moves; a `#name` link and the
 // address's hash go to the bookmark; a link to one that is gone opens nothing.
+import { moveFocusToCard } from '@/lib/office/popup-focus';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
@@ -81,6 +82,9 @@ describe('useTextDocumentBookmarks', () => {
     expect(hook.result.current.card).toBeNull();
     moveTo(9);
     render(<>{hook.result.current.card}</>);
+    // Move focus to popup takes it (office-shell.md "Shortcut layer").
+    expect(moveFocusToCard()).toBe(true);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Copy link' }));
     fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
     expect(writeText).toHaveBeenCalledWith(
       `${window.location.origin}/document/doc1#bookmark=chap1`,

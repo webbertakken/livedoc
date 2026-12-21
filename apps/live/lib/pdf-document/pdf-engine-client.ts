@@ -10,8 +10,17 @@ import {
   PDF_WORKER_PHONE_MAX_BYTES,
 } from '@livedoc/pdf-documents';
 import type {
+  FileFieldProperties,
+  FileFieldPlaceId,
+  CalculatedField,
+  ArtifactsFound,
   CommentsExported,
   Flattened,
+  Reduced,
+  PdfComparison,
+  ComparedObjects,
+  PdfFileFacts,
+  PdfsCombined,
   CommentsImported,
   BakeResult,
   EmbeddedFileRead,
@@ -21,20 +30,46 @@ import type {
   FileSignature,
   LaterChanges,
   SignatureCheck,
+  HeadingsRead,
+  HeaderFootersRead,
+  WatermarksRead,
+  BackgroundsRead,
+  PdfFontsRead,
+  PdfSecurityRead,
+  PdfSizeRead,
+  PdfXmpRead,
+  InitialView,
   Outline,
+  PlacesRead,
   PageBitmap,
+  PageInfo,
+  PageLabelPlace,
+  PdfPropertiesRead,
+  PagesPointedAt,
+  PageBoxesRead,
+  PageScan,
+  Box,
   PageField,
   PageLink,
   PageMatrix,
   PageTags,
+  PageObjects,
   PagePictures,
+  PagePictureBytes,
   PageRules,
+  PageTextBoxes,
+  TextBoxLaidOut,
   TextLook,
   PageText,
   PdfEngine,
   PdfLayer,
   PdfOpened,
   TextSelection,
+  PdfProtectionRead,
+  ProtectWritten,
+  HiddenFound,
+  HiddenRemoved,
+  RedactionsApplied,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { PdfDevice } from './pdf-device';
@@ -78,15 +113,35 @@ export function pdfWorkerCeiling(device: PdfDevice): number {
 const STOPPED = {
   open: { ok: false, refusal: 'pdf_stopped' } satisfies PdfOpened,
   unlock: { ok: false, refusal: 'pdf_stopped' } satisfies PdfOpened,
+  arrangePages: null,
+  pageScans: [] as readonly (PageScan | null)[],
+  pageBoxes: [] as readonly (PageBoxesRead | null)[],
+  whiteMargins: [] as readonly (Box | null)[],
+  pointingAt: { bookmarks: 0, links: [] } satisfies PagesPointedAt,
   drawPage: null,
   drawTile: null,
   pageMatrix: null,
   outline: { items: [], cut: false } satisfies Outline,
+  headings: { source: 'none', headings: [], cut: false } satisfies HeadingsRead,
+  places: { places: [], cut: false, skipped: 0 } satisfies PlacesRead,
   links: [] as readonly PageLink[],
   pageText: null,
   pageTags: null,
   pagePictures: null,
   pageRules: null,
+  pageTextBoxes: null,
+  showTextEdits: [] as readonly (TextBoxLaidOut | null)[],
+  showHeaderFooters: undefined,
+  showWatermarks: undefined,
+  showBackgrounds: undefined,
+  backgrounds: null,
+  watermarks: null,
+  headerFooters: null,
+  artifactsFound: null,
+  pageObjects: null,
+  showObjectEdits: undefined,
+  objectPicture: null,
+  layTextBox: null,
   textLookAt: null,
   selectText: null,
   fileMarks: [] as readonly FileMark[],
@@ -103,10 +158,33 @@ const STOPPED = {
   hideMarks: undefined,
   showFieldValues: 0,
   canAppend: false,
+  calculationOrder: [] as readonly CalculatedField[],
+  fileFieldProperties: new Map() as ReadonlyMap<FileFieldPlaceId, FileFieldProperties>,
   repaired: false,
+  pageLabels: null,
+  documentProperties: null,
+  documentSecurity: null,
+  documentFonts: null,
+  documentSize: null,
+  documentXmp: null,
+  documentInitialView: null,
   bake: { ok: false, refusal: 'unreadable' } satisfies BakeResult,
   cutPages: null,
+  keepPages: null,
+  withoutComments: null,
+  fileFacts: { kind: 'unreadable' } satisfies PdfFileFacts,
+  plainFile: null,
+  combinePdfs: { ok: false, file: null } satisfies PdfsCombined,
   flatten: null,
+  reduceSize: null,
+  protection: null,
+  protect: { ok: false, why: 'unreadable' } satisfies ProtectWritten,
+  findHidden: null,
+  removeHidden: null,
+  applyRedactions: { ok: false, why: 'unreadable' } satisfies RedactionsApplied,
+  compareTexts: null,
+  compareWholeTexts: null,
+  comparedObjects: null,
   appendPdf: null,
   exportComments: null,
   importComments: { ok: false, refusal: 'format' } satisfies CommentsImported,
@@ -186,6 +264,19 @@ export function pdfEngineClient(
     open: (bytes) => ask<PdfOpened>({ method: 'open', args: [bytes] }, [bytes.buffer]),
     // The password crosses once, to the worker that holds the file, and is kept nowhere on this side.
     unlock: (password) => ask<PdfOpened>({ method: 'unlock', args: [password] }),
+    // The inserted and replaced pages' files are copied across: the surface keeps its own for the next file opened.
+    arrangePages: (order, standing, written, files) =>
+      ask<readonly PageInfo[] | null>({
+        method: 'arrangePages',
+        args: [order, standing, written, files],
+      }),
+    pageScans: (indexes) =>
+      ask<readonly (PageScan | null)[]>({ method: 'pageScans', args: [indexes] }),
+    pageBoxes: (indexes) =>
+      ask<readonly (PageBoxesRead | null)[]>({ method: 'pageBoxes', args: [indexes] }),
+    whiteMargins: (indexes) =>
+      ask<readonly (Box | null)[]>({ method: 'whiteMargins', args: [indexes] }),
+    pointingAt: (pages) => ask<PagesPointedAt>({ method: 'pointingAt', args: [pages] }),
     drawPage: (index, scale, turns, hidden, look) =>
       ask<PageBitmap | null>({ method: 'drawPage', args: [index, scale, turns, hidden, look] }),
     drawTile: (index, scale, turns, rect, hidden, look) =>
@@ -194,6 +285,8 @@ export function pdfEngineClient(
         args: [index, scale, turns, rect, hidden, look],
       }),
     outline: () => ask<Outline>({ method: 'outline', args: [] }),
+    headings: () => ask<HeadingsRead>({ method: 'headings', args: [] }),
+    places: () => ask<PlacesRead>({ method: 'places', args: [] }),
     pageMatrix: (index, turns) =>
       ask<PageMatrix | null>({ method: 'pageMatrix', args: [index, turns] }),
     links: (index) => ask<readonly PageLink[]>({ method: 'links', args: [index] }),
@@ -201,6 +294,26 @@ export function pdfEngineClient(
     pageTags: (index) => ask<PageTags | null>({ method: 'pageTags', args: [index] }),
     pagePictures: (index) => ask<PagePictures | null>({ method: 'pagePictures', args: [index] }),
     pageRules: (index) => ask<PageRules | null>({ method: 'pageRules', args: [index] }),
+    pageTextBoxes: (index, claims) =>
+      ask<PageTextBoxes | null>({ method: 'pageTextBoxes', args: [index, claims] }),
+    showTextEdits: (edits) =>
+      ask<readonly (TextBoxLaidOut | null)[]>({ method: 'showTextEdits', args: [edits] }),
+    showHeaderFooters: (sets, hidden) =>
+      ask<void>({ method: 'showHeaderFooters', args: [sets, hidden] }),
+    showWatermarks: (watermarks, hidden, sources) =>
+      ask<void>({ method: 'showWatermarks', args: [watermarks, hidden, sources] }),
+    showBackgrounds: (backgrounds, hidden, sources) =>
+      ask<void>({ method: 'showBackgrounds', args: [backgrounds, hidden, sources] }),
+    backgrounds: () => ask<BackgroundsRead | null>({ method: 'backgrounds', args: [] }),
+    watermarks: () => ask<WatermarksRead | null>({ method: 'watermarks', args: [] }),
+    headerFooters: () => ask<HeaderFootersRead | null>({ method: 'headerFooters', args: [] }),
+    artifactsFound: () => ask<ArtifactsFound | null>({ method: 'artifactsFound', args: [] }),
+    layTextBox: (edit) => ask<TextBoxLaidOut | null>({ method: 'layTextBox', args: [edit] }),
+    pageObjects: (index) => ask<PageObjects | null>({ method: 'pageObjects', args: [index] }),
+    showObjectEdits: (edits, added, pictures) =>
+      ask<void>({ method: 'showObjectEdits', args: [edits, added, pictures] }),
+    objectPicture: (index, object) =>
+      ask<PagePictureBytes | null>({ method: 'objectPicture', args: [index, object] }),
     textLookAt: (index, at) => ask<TextLook | null>({ method: 'textLookAt', args: [index, at] }),
     selectText: (index, from, to) =>
       ask<TextSelection | null>({ method: 'selectText', args: [index, from, to] }),
@@ -209,7 +322,8 @@ export function pdfEngineClient(
     fields: (index) => ask<readonly PageField[]>({ method: 'fields', args: [index] }),
     signatures: () => ask<readonly FileSignature[]>({ method: 'signatures', args: [] }),
     checkSignature: (at) => ask<SignatureCheck>({ method: 'checkSignature', args: [at] }),
-    laterChanges: (at) => ask<LaterChanges | null>({ method: 'laterChanges', args: [at] }),
+    laterChanges: (at) =>
+      ask<LaterChanges | 'unreadable' | null>({ method: 'laterChanges', args: [at] }),
     signatureCertificate: (at) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'signatureCertificate', args: [at] }),
     embeddedFiles: () => ask<EmbeddedFiles>({ method: 'embeddedFiles', args: [] }),
@@ -223,16 +337,70 @@ export function pdfEngineClient(
         args: pictures ? [values, pictures] : [values],
       }),
     canAppend: () => ask<boolean>({ method: 'canAppend', args: [] }),
+    calculationOrder: () =>
+      ask<readonly CalculatedField[]>({ method: 'calculationOrder', args: [] }),
+    fileFieldProperties: () =>
+      ask<ReadonlyMap<FileFieldPlaceId, FileFieldProperties>>({
+        method: 'fileFieldProperties',
+        args: [],
+      }),
     repaired: () => ask<boolean>({ method: 'repaired', args: [] }),
-    bake: (liveChanges, pictures) =>
-      ask<BakeResult>({ method: 'bake', args: pictures ? [liveChanges, pictures] : [liveChanges] }),
+    pageLabels: () => ask<readonly PageLabelPlace[] | null>({ method: 'pageLabels', args: [] }),
+    documentProperties: () =>
+      ask<PdfPropertiesRead | null>({ method: 'documentProperties', args: [] }),
+    documentSecurity: () => ask<PdfSecurityRead | null>({ method: 'documentSecurity', args: [] }),
+    documentFonts: () => ask<PdfFontsRead | null>({ method: 'documentFonts', args: [] }),
+    documentSize: () => ask<PdfSizeRead | null>({ method: 'documentSize', args: [] }),
+    documentXmp: () => ask<PdfXmpRead | null>({ method: 'documentXmp', args: [] }),
+    documentInitialView: () => ask<InitialView | null>({ method: 'documentInitialView', args: [] }),
+    bake: (liveChanges, pictures, options) =>
+      ask<BakeResult>({
+        method: 'bake',
+        args: options
+          ? [liveChanges, pictures ?? new Map(), options]
+          : pictures
+            ? [liveChanges, pictures]
+            : [liveChanges],
+      }),
     cutPages: (bytes, indexes) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'cutPages', args: [bytes, indexes] }),
+    keepPages: (bytes, indexes) =>
+      ask<Uint8Array<ArrayBuffer> | null>({ method: 'keepPages', args: [bytes, indexes] }),
+    withoutComments: (bytes) =>
+      ask<Uint8Array<ArrayBuffer> | null>({ method: 'withoutComments', args: [bytes] }),
+    fileFacts: (bytes, password) =>
+      ask<PdfFileFacts>({ method: 'fileFacts', args: [bytes, password] }),
+    plainFile: (bytes, password) =>
+      ask<{ readonly bytes: Uint8Array<ArrayBuffer>; readonly pages: number } | null>({
+        method: 'plainFile',
+        args: [bytes, password],
+      }),
+    combinePdfs: (sources, name) =>
+      ask<PdfsCombined>({ method: 'combinePdfs', args: [sources, name] }),
     flatten: (bytes, target, options) =>
       ask<Flattened | null>({
         method: 'flatten',
         args: options ? [bytes, target, options] : [bytes, target],
       }),
+    comparedObjects: (index) =>
+      ask<ComparedObjects | null>({ method: 'comparedObjects', args: [index] }),
+    compareTexts: (left, right) =>
+      ask<PdfComparison | null>({ method: 'compareTexts', args: [left, right] }),
+    compareWholeTexts: (left, right) =>
+      ask<Extract<PdfComparison, { ok: true }> | null>({
+        method: 'compareWholeTexts',
+        args: [left, right],
+      }),
+    reduceSize: (bytes, preset) =>
+      ask<Reduced | null>({ method: 'reduceSize', args: [bytes, preset] }),
+    protection: () => ask<PdfProtectionRead | null>({ method: 'protection', args: [] }),
+    protect: (bytes, settings) =>
+      ask<ProtectWritten>({ method: 'protect', args: [bytes, settings] }),
+    findHidden: (bytes) => ask<HiddenFound | null>({ method: 'findHidden', args: [bytes] }),
+    removeHidden: (bytes, removal) =>
+      ask<HiddenRemoved | null>({ method: 'removeHidden', args: [bytes, removal] }),
+    applyRedactions: (bytes) =>
+      ask<RedactionsApplied>({ method: 'applyRedactions', args: [bytes] }),
     appendPdf: (first, more) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'appendPdf', args: [first, more] }),
     exportComments: (bytes, format, marks, pdfName) =>

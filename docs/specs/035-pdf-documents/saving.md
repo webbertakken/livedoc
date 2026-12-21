@@ -3,7 +3,8 @@
 **Status: specified; a first slice is built.** Built: a bake in the browser for Download: the stored file itself when
 nothing was changed, else the stored file with one addition holding the highlights, the field values and the removal
 of the file's own marks that were deleted, deterministic, reopened before it is handed out, and proven a prefix; and
-a rewrite, for a page turned and for a file that cannot take an addition, with what Reviewing added appended to it.
+a rewrite, for a page turned, for an edited text box (written by the reader, the same bytes in the browser, the room
+and the command line) and for a file that cannot take an addition, with what Reviewing added appended to it.
 The guard on a rewrite's untouched pages, replacing the stored file, previous versions and versions are not built.
 
 LiveDoc has no Save button. A [PDF document](pdf-document.md) is saved as it is worked on, live, for everyone on it.
@@ -44,15 +45,19 @@ holding every change, and a PDF nobody changed leaves byte for byte as it came. 
 
 A change is written one of two ways, by its kind, never by the engine's convenience:
 
-| Change                                                                         | Written as                                               | Why                                                                                |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Marks, comments, field values, drawn signatures                                | An **addition**: an incremental update                   | They sit on top of the page; the stored file stays a prefix; signatures stay valid |
-| A certificate signature                                                        | An addition, and the result becomes the stored file      | It signs the bytes it is appended to                                               |
-| Page content: text, pictures, shapes                                           | A **rewrite**                                            | The page's content stream is regenerated                                           |
-| Pages: order, rotation, deletion, insertion, crop                              | A rewrite                                                | The page tree changes                                                              |
-| Headers, footers, watermarks, backgrounds, bookmarks, properties, built fields | A rewrite                                                | They change the pages or the document's own structure                              |
-| Flattening, recognised text written into the file, reduce file size            | A rewrite                                                | Their purpose                                                                      |
-| Redaction, removing hidden information, protection                             | A rewrite, and the stored file replaced with its history | What was removed must survive nowhere                                              |
+| Change                                                  | Written as                                               | Why                                                                                |
+| ------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Marks, comments, field values, drawn signatures         | An **addition**: an incremental update                   | They sit on top of the page; the stored file stays a prefix; signatures stay valid |
+| A certificate signature                                 | An addition, and the result becomes the stored file      | It signs the bytes it is appended to                                               |
+| Page content: text, pictures, shapes                    | A **rewrite**                                            | The page's content stream is regenerated                                           |
+| Pages: order, rotation, deletion, insertion, crop       | A rewrite                                                | The page tree changes                                                              |
+| Page labels alone                                       | An addition                                              | Only the catalogue changes; the pages are as they were `(default)`                 |
+| Properties alone                                        | An addition                                              | Only the metadata changes; the pages are as they were `(default)`                  |
+| Bookmarks alone                                         | An addition                                              | Only the outline changes; the pages are as they were `(default)`                   |
+| Headers, footers, watermarks, backgrounds, built fields | A rewrite                                                | They change the pages or the document's own structure                              |
+| Recognised text written into the file                   | An addition: a content stream appended to each page      | Invisible words over the picture; the page's own content is kept as it was         |
+| Flattening, reduce file size                            | A rewrite                                                | Their purpose                                                                      |
+| Redaction, removing hidden information, protection      | A rewrite, and the stored file replaced with its history | What was removed must survive nowhere                                              |
 
 - **A bake has at most two stages.** Where the live changes hold a rewriting change, the stored file is rewritten with
   those changes applied; then what Reviewing added is appended to the result as one addition. One writer appends in
@@ -99,15 +104,17 @@ kept and written back.
 
 ## When the stored file is replaced
 
-Replacing bakes the file, stores the result as the new stored file and empties the live changes but for the comment
-threads, which stay by their marks' ids, in one step for everyone on the document; every client reloads the pages it
-shows, keeping its place ([Live editing and storage](live-editing-and-storage.md#replacing-the-stored-file)).
+Replacing bakes the file, recognised words included ([Scans](scans.md#writing-it-into-the-file)), stores the result as
+the new stored file and empties the live changes but for the comment threads, which stay by their marks' ids, in one
+step for everyone on the document; every client reloads the pages it shows, keeping its place
+([Live editing and storage](live-editing-and-storage.md#replacing-the-stored-file)).
 
 | Trigger                                                         | Why it cannot wait                                                          |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | A certificate signature is placed                               | The signature covers bytes, which must exist                                |
 | Redaction, removing hidden information or protection is applied | The removed content must leave the stored file, not only the handed-out one |
 | Marks or fields are flattened                                   | Flattened content is the page's own, which only the stored file holds       |
+| File size is reduced, and the result kept                       | The smaller file is the rewrite itself, which only the stored file can be   |
 | Bytes arrive from outside: a sync, a Drive change, **Replace**  | The file changed elsewhere; the new bytes are the stored file               |
 | The live changes pass `PDF_LIVE_CHANGES_MAX_BYTES`              | Opening replays them; long ones make every open slower                      |
 
@@ -128,7 +135,8 @@ shows, keeping its place ([Live editing and storage](live-editing-and-storage.md
   long as a named version points at it.
 - **Version history within one stored file** is the live changes' own history, read as a text document's versions are
   ([Review surfaces](../012-collaboration/review-surfaces.md#version-history)): a version is a stored file's key and a
-  point in its live changes, shown by applying the changes up to that point.
+  point in its live changes, shown by applying the changes up to that point
+  ([Version history](version-history.md)).
 - **Restoring a version** makes its file the stored file and its changes the live changes, as a new replacement;
   nothing is lost, and the state restored over becomes a previous version.
 - **Redaction and removing hidden information are the exception**: applying one removes every earlier stored file and
@@ -161,6 +169,10 @@ shows, keeping its place ([Live editing and storage](live-editing-and-storage.md
   share and what differs (hairlines, a Type 3 glyph's colour, a page a few pixels high); the tolerance is never
   raised for one, and a named file that comes to draw alike fails until it is named no more. The second renderer
   is a tool of the validation, as qpdf is, and ships nowhere.
+- **Edited text against the second renderer**: a page whose text boxes are typed in, formatted, set partly in a
+  document font and made a list is baked as a rewrite and drawn by the engine and by PDF.js, within the same
+  tolerance, adding under half of it to what the two differ on for the file as stored
+  ([Editing text](editing-text.md#in-the-file)). Measured: 0.12% before the edit and after it.
 - A bake LiveDoc's servers make is the same code as a browser's; a file past `PDF_SERVER_BAKE_MAX_BYTES`, or a
   protected one, is baked only where a person or the CLI is
   ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)).
@@ -186,7 +198,7 @@ Every role downloads the same bake: the file holds every live change, whoever ma
 
 ## Telemetry and observability
 
-- `Pdf · Changed · StoredFile.<Signed|Redacted|Protected|Flattened|Arrived|Budget|Restored>` when the stored file is
+- `Pdf · Changed · StoredFile.<Signed|Redacted|Protected|Flattened|Reduced|Arrived|Budget|Restored>` when the stored file is
   replaced; `Pdf · Exported · <As>` carries no size.
 - Fingerprints with the document and tab ids: `[pdf] baked kind=<unchanged|addition|rewrite> bytes=<n> ms=<n>
 where=<browser|api|cli>`, `[pdf] bake-refused reason=<reopen|timeout|cannot-append>`,

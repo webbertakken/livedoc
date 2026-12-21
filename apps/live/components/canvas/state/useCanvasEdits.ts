@@ -9,6 +9,7 @@ import { useSwatchOverrides } from '@/hooks/canvas/useSwatchOverrides';
 import { useTagColourSetter } from '@/hooks/editor/useTagColourSetter';
 import { usePlanTabActions } from '@/hooks/plan/usePlanTabActions';
 import { useSheetCsvDrop } from '@/hooks/sheets/useSheetCsvDrop';
+import { isPdfFile } from '@/lib/pdf-document/open-pdf-as-document';
 import { writeUserPreferences } from '@/lib/user-preferences';
 import type { DrawingEditor } from './useCanvasDrawing';
 
@@ -20,6 +21,7 @@ export function useCanvasEdits(core: DrawingEditor) {
     activeId,
     activeTab,
     activeTheme,
+    addArrivedPdf,
     canEdit,
     clipboardFileDrop: dropBoardFile,
     commitElements: commit,
@@ -112,12 +114,15 @@ export function useCanvasEdits(core: DrawingEditor) {
     highlighter,
     toolIntent: pendingDraw,
   };
-  // A CSV file dropped in Plan makes a spreadsheet of it (docs/specs/029-sheets/plan-links.md "Starts and tours").
+  // A CSV file dropped in Plan makes a spreadsheet of it (docs/specs/029-sheets/plan-links.md "Starts and tours"); a
+  // PDF joins the document as a PDF tab (docs/specs/035-pdf-documents/files-print-and-sync.md "On an open canvas
+  // document").
   const dropFileOnCanvas = useSheetCsvDrop({
     planMode: editorMode.mode === 'plan',
     blocked: structureCreateBlocked,
     makeSpreadsheet: (file) => planSpreadsheets.make({ file }),
-    dropOther: dropBoardFile,
+    dropOther: (file, at) =>
+      isPdfFile(file) ? addArrivedPdf(file, 'drop') : dropBoardFile(file, at),
   });
   // Shapes placed from the palette's My shapes (docs/specs/013-workspace/shape-libraries.md): like a
   // paste, one commit, selected.

@@ -30,6 +30,7 @@ const PAGE_BOX: Box = [0, 0, 612, 792];
 const RULES: PageRules = {
   lines: [[72, 500, 272, 500]],
   boxes: [[300, 600, 320, 620]],
+  circles: [],
   cut: false,
 };
 const LOOK: TextLook = { size: 14, face: 'serif' };
@@ -43,6 +44,7 @@ function filling({
   const onProblem = vi.fn();
   const ready = {
     pages: PAGES,
+    storedPages: PAGES.map(({ name }) => name),
     storedFile: 'ab'.repeat(32) as BlobKey,
     binding: { doc } as never,
     undo: {

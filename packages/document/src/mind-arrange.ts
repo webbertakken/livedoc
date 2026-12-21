@@ -9,7 +9,7 @@
 // Pure: every function returns the whole element list, for the editor to land as one change.
 
 import { applyMindMoves, relayoutMindMap } from './mind-grow';
-import { isVerticalMindFlow } from './mind-flow';
+import { isRadialMindFlow, isVerticalMindFlow } from './mind-flow';
 import { isMindTreeTidy, layoutMindTree } from './mind-layout';
 import { isMindNode, mindFlowOf, mindRootOf } from './mind-map';
 import { mindSideOf } from './mind-direction';
@@ -201,7 +201,7 @@ function decideMindDrop(
   const wholeGroup = members.length > 0 && members.every((m) => unit.has(m.id));
   const group = wholeGroup
     ? was.mindGroup
-    : flow === 'bubble'
+    : isRadialMindFlow(flow)
       ? was.mindGroup
       : groupAfterDrop(
           siblings.filter((s) => !unit.has(s.id)),

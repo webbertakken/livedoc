@@ -10,21 +10,20 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
+  chooseEditing,
   dragAcrossFirstLine,
   downloadedPdf,
   dropPdf,
   PAGE_ONE,
   pageOneDrawn,
   sha256,
+  withEditing,
 } from './pdf-document-pages';
 import { keptFiles, rowMenu, savedStates } from './pdf-this-browser';
 
 // Download > PDF, flattened (docs/specs/035-pdf-documents/document-tools.md "Flattening"; files-print-and-sync.md
 // "Downloading"): a copy of the bake with marks and fields written into the page content, every page, without asking;
 // the document itself is unchanged.
-
-/** editing-modes.md's test-only switch (pdf-modes.ts `PDF_EDITING_TEST_SWITCH`). */
-const PDF_EDITING_TEST_SWITCH = 'livedoc:test:pdf-editing';
 
 const field = (name: string) => `${PAGE_ONE} [data-pdf-field="${name}"]`;
 
@@ -90,20 +89,6 @@ test('PDF, flattened downloads a copy with no marks or fields left, the document
   await page.screenshot({ path: test.info().outputPath('pdf-flattened-opened.png') });
   expectNoPageErrors(pageErrors);
 });
-
-/**
- * Opens Editing, which holds Tools > Flatten, through the test-only switch (editing-modes.md): set before the page
- * loads, it makes Editing choosable on the mode switch.
- */
-async function withEditing(page: Page): Promise<void> {
-  await page.addInitScript((key) => sessionStorage.setItem(key, '1'), PDF_EDITING_TEST_SWITCH);
-}
-
-async function chooseEditing(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /^Mode: / }).click();
-  await page.getByRole('menuitemradio', { name: /Editing/ }).click();
-  await expect(page.getByRole('button', { name: 'Mode: Editing' })).toBeVisible();
-}
 
 // Tools > Flatten (document-tools.md "Flattening"): asked first, then the stored file replaced for everyone; a
 // flattened mark's thread stays, "On flattened content", and a flattened field is filled no more.

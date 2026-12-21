@@ -88,8 +88,8 @@ export const tabsOfA = {
       id: DOC_A,
       name: 'Auth flow',
       tabs: [
-        { id: 'tab-two-0000', name: 'Details', orderIndex: 1 },
-        { id: 'tab-one-0000', name: 'Overview', orderIndex: 0 },
+        { id: 'tab-two-0000', name: 'Details', orderIndex: 1, rev: 7, kind: 'sheet' },
+        { id: 'tab-one-0000', name: 'Overview', orderIndex: 0, rev: 3 },
       ],
     },
   },

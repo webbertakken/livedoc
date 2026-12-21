@@ -71,7 +71,7 @@ test('the spreadsheet tour walks round a spreadsheet and changes nothing', async
   await expectStep(page, 'Spreadsheet tour: That Is Your Spreadsheet');
   await expect(card(page).getByRole('link', { name: 'Learn More' })).toHaveAttribute(
     'href',
-    '/help/canvas/plan-tabs/sheets/',
+    '/help/tabs/spreadsheets/',
   );
   await settled(page);
   await page.screenshot({ path: testInfo.outputPath('spreadsheet-tour-outro.png') });

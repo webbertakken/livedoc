@@ -662,6 +662,10 @@ export const EXACT: Readonly<Record<string, string>> = {
   'UI|Changed|LogoMirrorCopies5': "Someone set a logo page's radial mirror to 5 copies.",
   'UI|Changed|LogoMirrorCopies6': "Someone set a logo page's radial mirror to 6 copies.",
   'UI|Changed|LogoMirrorCopies8': "Someone set a logo page's radial mirror to 8 copies.",
+  'Document|Exported|TabPdfCopy':
+    'Someone kept a PDF copy of a tab in LiveDoc from its export, as a PDF document beside it.',
+  'Document|Exported|TextDocumentPdfCopy':
+    'Someone kept a PDF copy of a text document in LiveDoc, as a PDF document beside it.',
   'Document|Exported|DomainModel':
     "Someone exported an Event Storming board as a domain model zip: a spec and types written by the deployment's model.",
   'Document|Exported|DomainModelBundle':
@@ -1016,6 +1020,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Spreadsheet|Exported|Fods':
     'Someone downloaded a spreadsheet as a flat ODF file, all in one XML.',
   'Spreadsheet|Exported|Xlsx': 'Someone downloaded a spreadsheet as an Excel file.',
+  'Spreadsheet|Exported|PdfCopy':
+    'Someone kept a PDF copy of a spreadsheet in LiveDoc, as a PDF document beside it.',
   'Spreadsheet|Imported|Ods':
     'Someone opened an ODF file (the open standard) as a new spreadsheet.',
   'Spreadsheet|Imported|Fods':
@@ -1041,6 +1047,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone dropped files from their computer on the Explorer, landing in the folder in view or My Documents.',
   'Explorer|Imported|Folder':
     'Someone dropped files from their computer on a folder in the Explorer, landing in that folder.',
+  'Explorer|Imported|Paste':
+    'Someone pasted files copied on their computer on the Explorer, landing in the folder in view or My Documents.',
   'Explorer|Selected|Selection.Drop':
     'A drop of files on the Explorer made two or more documents, which became its selection together.',
   'Explorer|Selected|Selection.Pointer':
@@ -1049,6 +1057,14 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone selected two or more documents in the Explorer from the keyboard: Space, Shift+arrows or Ctrl+A.',
   'Pdf|Imported|NewDocument':
     'Someone chose Open a PDF file in New Document, which opened the chosen PDF as a new PDF document.',
+  'Pdf|Imported|Open':
+    'Someone opened a PDF from the computer with File > Open in a PDF document or a spreadsheet, as a new PDF document.',
+  'Pdf|Imported|PagesDrop':
+    'Someone dropped a PDF on the pages of a PDF document and opened it as a new PDF document.',
+  'Pdf|Imported|Drop':
+    'Someone dropped a PDF from their computer on a canvas, which added it to the document as a PDF tab.',
+  'Pdf|Imported|Paste':
+    'Someone pasted a PDF on a canvas, which added it to the document as a PDF tab.',
   'Pdf|Imported|Tab':
     'Someone chose a PDF from their computer in the + menu, which added it to the document as a PDF tab.',
   'Pdf|Imported|Comments':
@@ -1119,6 +1135,154 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Selected|Tool.Sign': 'Someone took the Sign tool in hand on a PDF document.',
   'Pdf|Created|CustomStamp':
     'Someone made a custom stamp of their own from a picture or a page of a PDF.',
+  'Pdf|Created|Split':
+    'Someone split a PDF document into several new PDF documents, by pages or by bookmarks.',
+  'Pdf|Created|Extract':
+    'Someone extracted pages of a PDF document as new PDF documents, as one or one a page.',
+  'Pdf|Created|Combine':
+    'Someone combined a PDF document with other PDF files into one new PDF document, bookmarked by file.',
+  'Pdf|Changed|Text.Typed': 'Someone typed in a text box of a PDF page’s own text, in Editing.',
+  'Pdf|Changed|Text.Formatted':
+    'Someone changed the format of a text box of a PDF page’s own text (size, colour, a line, a script or alignment), in Editing.',
+  'Pdf|Changed|Text.Moved': 'Someone moved a text box of a PDF page’s own text, in Editing.',
+  'Pdf|Changed|Text.Resized':
+    'Someone made a text box of a PDF page’s own text wider or narrower, its lines broken again, in Editing.',
+  'Pdf|Changed|Text.Rotated': 'Someone turned a text box of a PDF page’s own text, in Editing.',
+  'Pdf|Changed|Pages.Moved':
+    'Someone moved pages of a PDF document to another place in it, in Editing.',
+  'Pdf|Changed|Pages.Rotated':
+    'Someone turned pages of a PDF document in the file, for everyone, in Editing.',
+  'Pdf|Changed|Pages.Duplicated':
+    'Someone duplicated pages of a PDF document, by Pages > Duplicate, a drag with Option held, or copy and paste, in Editing.',
+  'Pdf|Changed|Pages.Labelled':
+    'Someone set the labels of a range of pages of a PDF document, by Pages > Page labels, in Editing.',
+  'Pdf|Changed|Pages.Reversed':
+    'Someone put the pages of a PDF document in reverse order, in Editing.',
+  'Pdf|Changed|Pages.Cropped':
+    'Someone cropped pages of a PDF document by margins, hiding what lies outside, in Editing.',
+  'Pdf|Changed|Pages.WhiteMarginsRemoved':
+    'Someone cropped pages of a PDF document to what is drawn on them, by Remove white margins, in Editing.',
+  'Pdf|Changed|Pages.Resized':
+    'Someone gave pages of a PDF document another size, the content kept at its size and centred, in Editing.',
+  'Pdf|Changed|Pages.Replaced':
+    'Someone replaced the content of pages of a PDF document by pages of a PDF or a picture, in Editing.',
+  'Pdf|Changed|Pages.CropReset':
+    'Someone gave pages of a PDF document their own crop box back, by Reset in Crop pages, in Editing.',
+  'Pdf|Changed|Pages.BoxSet':
+    'Someone set the trim, bleed or art box of pages of a PDF document, under Advanced in Crop pages, in Editing.',
+  'Pdf|Added|Pages.Blank': 'Someone inserted a blank page into a PDF document, in Editing.',
+  'Pdf|Added|Pages.Pdf':
+    'Someone inserted pages of a PDF file into a PDF document, by Insert from a PDF, in Editing.',
+  'Pdf|Added|Pages.LiveDoc':
+    'Someone inserted pages of another LiveDoc document, written as PDF, into a PDF document, in Editing.',
+  'Pdf|Added|Pages.Clipboard':
+    'Someone inserted a copied picture or copied text as pages of a PDF document, by Insert from the clipboard, in Editing.',
+  'Pdf|Changed|Text.Split':
+    'Someone split a text box of a PDF page’s own text in two at the caret, in Editing.',
+  'Pdf|Changed|Text.Joined':
+    'Someone joined two or more text boxes of a PDF page’s own text into one, in Editing.',
+  'Pdf|Changed|Text.Listed':
+    'Someone made paragraphs of a PDF text box bulleted, numbered or plain with Format > List, in Editing.',
+  'Pdf|Added|TextBox': 'Someone added a text box to a PDF page and typed in it, in Editing.',
+  'Pdf|Deleted|TextBox': 'Someone deleted a text box of a PDF page’s own text, in Editing.',
+  'Pdf|Changed|Object.Moved': 'Someone moved a picture or a shape of a PDF page, in Editing.',
+  'Pdf|Changed|Object.Resized': 'Someone resized a picture or a shape of a PDF page, in Editing.',
+  'Pdf|Changed|Object.Rotated': 'Someone turned a picture or a shape of a PDF page, in Editing.',
+  'Pdf|Changed|Object.Flipped': 'Someone flipped a picture or a shape of a PDF page, in Editing.',
+  'Pdf|Changed|Object.Restyled':
+    'Someone changed the colours, line or opacity of a shape of a PDF page, in Editing.',
+  'Pdf|Changed|Object.Arranged':
+    'Someone brought a picture or a shape of a PDF page forward or sent it back, in Editing.',
+  'Pdf|Changed|Object.Aligned':
+    'Someone aligned pictures or shapes of a PDF page with Format > Align objects, in Editing.',
+  'Pdf|Changed|Object.Distributed':
+    'Someone spaced three or more pictures or shapes of a PDF page evenly with Format > Distribute, in Editing.',
+  'Pdf|Changed|Object.Centred':
+    'Someone centred pictures or shapes on a PDF page with Format > Centre on page.',
+  'Pdf|Changed|Field.Aligned':
+    'Someone aligned fields built on a PDF page with Format > Align objects or the align keys, in Editing.',
+  'Pdf|Changed|Field.Distributed':
+    'Someone spaced fields built on a PDF page evenly with Format > Distribute, in Editing.',
+  'Pdf|Changed|Field.Matched':
+    'Someone gave fields built on a PDF page the key field’s size with Format > Match size, in Editing.',
+  'Pdf|Changed|Field.Centred':
+    'Someone centred fields built on a PDF page with Format > Centre on page or ⇧H and ⇧V, in Editing.',
+  'Pdf|Changed|Object.Matched':
+    'Someone sized pictures or shapes of a PDF page alike with Format > Match size, in Editing.',
+  'Pdf|Changed|Object.Cropped': 'Someone cropped a picture of a PDF page, in Editing.',
+  'Pdf|Deleted|Pages': 'Someone deleted pages of a PDF document, in Editing.',
+  'Pdf|Deleted|Picture': 'Someone deleted a picture from a PDF page, in Editing.',
+  'Pdf|Deleted|Shape': 'Someone deleted a shape from a PDF page, in Editing.',
+  'Pdf|Added|Picture': 'Someone added a picture to a PDF page with Insert > Picture, in Editing.',
+  'Pdf|Added|Shape':
+    'Someone drew a line, rectangle, ellipse or polygon into a PDF page, in Editing.',
+  'Pdf|Added|PictureDropped': 'Someone dropped a picture file on a PDF page, in Editing.',
+  'Pdf|Added|PicturePasted': 'Someone pasted a picture onto a PDF page, in Editing.',
+  'Pdf|Added|ObjectsPasted':
+    'Someone pasted copied pictures and shapes onto a PDF page, in Editing.',
+  'Pdf|Copied|Objects': 'Someone copied, or cut, pictures and shapes of a PDF page, in Editing.',
+  'Pdf|Duplicated|Objects': 'Someone duplicated pictures and shapes of a PDF page, in Editing.',
+  'Pdf|Added|MarksPasted': 'Someone pasted copied marks onto a PDF page.',
+  'Pdf|Copied|Marks': 'Someone copied, or cut, marks of a PDF page.',
+  'Pdf|Duplicated|Marks': 'Someone duplicated marks of a PDF page.',
+  'Pdf|Added|TextBoxesPasted': 'Someone pasted copied text boxes onto a PDF page, in Editing.',
+  'Pdf|Copied|TextBoxes': 'Someone copied, or cut, a text box of a PDF page, in Editing.',
+  'Pdf|Added|FieldsPasted': 'Someone pasted copied fields onto a PDF page, in Editing.',
+  'Pdf|Copied|Fields': 'Someone copied, or cut, fields built on a PDF page, in Editing.',
+  'Pdf|Duplicated|TextBoxes': 'Someone duplicated a text box of a PDF page, in Editing.',
+  'Pdf|Duplicated|FieldGrid':
+    'Someone made a grid of copies of fields built on a PDF page with Format > Create multiple copies, in Editing.',
+  'Pdf|Duplicated|FieldsAcrossPages':
+    'Someone copied fields built on a PDF page onto other pages with Format > Duplicate across pages, in Editing.',
+  'Pdf|Reordered|TabOrder':
+    'Someone set a PDF page’s tab order by rows, columns or structure while building fields, in Editing.',
+  'Pdf|Used|DetectFields':
+    'Someone ran Detect fields on a PDF while building fields, in Editing: its blanks proposed as fields.',
+  'Pdf|Reordered|CalculationOrder':
+    'Someone moved a field up or down a PDF form’s calculation order while building fields, in Editing.',
+  'Pdf|Duplicated|Fields':
+    'Someone duplicated fields built on a PDF page with Edit > Duplicate, in Editing.',
+  'Pdf|Added|Link.Page': 'Someone added a link to another page of a PDF, in Editing.',
+  'Pdf|Added|Link.Place': 'Someone added a link to a named place of a PDF, in Editing.',
+  'Pdf|Changed|Link.Place':
+    'Someone changed a link of a PDF page to go to a named place, in Editing.',
+  'Pdf|Added|AddressLinks':
+    'Someone linked the addresses written on a PDF’s pages with Create links from addresses, in Editing.',
+  'Pdf|Added|Place': 'Someone added a named place to a PDF with Add place, in Editing.',
+  'Pdf|Changed|Place.Renamed': 'Someone renamed a named place of a PDF, in Editing.',
+  'Pdf|Deleted|Place': 'Someone deleted a named place of a PDF, in Editing.',
+  'Pdf|Added|Link.Address':
+    'Someone added a link to a web or email address on a PDF page, in Editing.',
+  'Pdf|Added|Link.Document':
+    'Someone added a link to another LiveDoc document on a PDF page, in Editing.',
+  'Pdf|Changed|Link.Page':
+    'Someone changed a link of a PDF page to go to another page, in Editing.',
+  'Pdf|Changed|Link.Address':
+    'Someone changed a link of a PDF page to go to a web or email address, in Editing.',
+  'Pdf|Changed|Link.Document':
+    'Someone changed a link of a PDF page to go to another LiveDoc document, in Editing.',
+  'Pdf|Changed|Link.Moved': 'Someone moved a link of a PDF page with the Link tool, in Editing.',
+  'Pdf|Changed|Link.Resized':
+    'Someone resized a link of a PDF page with the Link tool, in Editing.',
+  'Pdf|Changed|Link.Restyled':
+    'Someone made a link of a PDF page visible or invisible, or changed its line, in Link properties.',
+  'Pdf|Changed|Link.Locked': 'Someone locked a link of a PDF page, in Editing.',
+  'Pdf|Changed|Link.Unlocked': 'Someone unlocked a link of a PDF page, in Editing.',
+  'Pdf|Deleted|Link': 'Someone removed a link from a PDF page, in Editing.',
+  'Pdf|Deleted|AllLinks':
+    'Someone removed every link of a PDF with Edit > Remove all links, in Editing.',
+  'Pdf|Changed|Object.Replaced':
+    'Someone put another picture in the place of a picture of a PDF page, in Editing.',
+  'Pdf|Changed|AltText': 'Someone described a picture of a PDF page with its alt text, in Editing.',
+  'Pdf|Exported|Picture': 'Someone saved a picture of a PDF page, as the file holds it.',
+  'Pdf|Changed|Text.Replaced':
+    'Someone set a PDF text box drawn in a Type 3 font (letters as pictures) in a font of LiveDoc’s, to edit it.',
+  'Pdf|Changed|Text.ReplacedOne':
+    'Someone replaced one match of Find and replace in a PDF page’s text, in Editing.',
+  'Pdf|Changed|ReplaceAll':
+    'Someone replaced every match of Find and replace across a PDF’s pages at once, in Editing.',
+  'Pdf|Changed|FontSubstituted':
+    'Someone typed a character a PDF text box’s own font has no glyph for, and it was set in a font of LiveDoc’s.',
   'Pdf|Changed|Field.Text': 'Someone filled a text field of a PDF.',
   'Pdf|Changed|Field.MultiLine': 'Someone filled a multi-line text field of a PDF.',
   'Pdf|Changed|Field.Comb': 'Someone filled a comb field, one character a box of a PDF.',
@@ -1147,6 +1311,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone deleted one of their own custom stamps in Manage stamps.',
   'Pdf|Deleted|CustomStamp.Category':
     'Someone deleted a category of their own custom stamps, with every stamp in it, in Manage stamps.',
+  'UI|Opened|PdfDocumentRedactionCodesDialog':
+    "Someone opened Redaction codes from a redaction mark's Properties on a PDF document.",
   'UI|Opened|PdfDocumentManageStampsDialog':
     'Someone opened Manage stamps on a PDF document, to rename, move or delete their own stamps.',
   'UI|Opened|PdfDocumentCustomStampDialog':
@@ -1186,6 +1352,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|LookDefault.Callout':
     "Someone made a mark's look the Callout tool's own from its Properties on a PDF document.",
   'Pdf|Changed|Mark.Turned': 'Someone turned stamps on a PDF page a quarter with Format > Rotate.',
+  'Pdf|Changed|RedactionMark.Codes':
+    "Someone made redaction codes a redaction mark's overlay words in its Properties on a PDF document.",
   'Pdf|Changed|Mark.Subject': "Someone changed a mark's subject in its Properties on a PDF page.",
   'Pdf|Changed|Mark.Resized':
     'Someone resized a mark on a PDF page, by a handle or with ⌥ and the arrow keys.',
@@ -1196,6 +1364,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Mark.Grouped':
     'Someone grouped marks on a PDF page, so they move and are answered as one.',
   'Pdf|Changed|Mark.Ungrouped': 'Someone ungrouped marks on a PDF page.',
+  'Pdf|Changed|Mark.Arranged':
+    'Someone brought marks forward or sent them back among the marks of a PDF page.',
   'Pdf|Changed|Mark.Locked':
     'Someone locked marks on a PDF page, so they are not moved, changed or deleted.',
   'Pdf|Changed|Mark.Unlocked': 'Someone unlocked marks on a PDF page.',
@@ -1223,6 +1393,13 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Added|Mark.PinnedFile': 'Someone pinned a file to a place on a PDF page.',
   'Pdf|Deleted|Mark.PinnedFile': 'Someone deleted a Pinned file from a PDF page.',
   'Pdf|Selected|Tool.PinnedFile': 'Someone took the Pinned file tool in hand on a PDF document.',
+  'Pdf|Added|RedactionMark.Text': 'Someone marked text on a PDF page for redaction.',
+  'Pdf|Added|RedactionMark.Area': 'Someone marked an area of a PDF page for redaction.',
+  'Pdf|Added|RedactionMark.Page': 'Someone marked whole PDF pages for redaction with Mark pages.',
+  'Pdf|Added|RedactionMark.Found':
+    'Someone marked results of Find text to redact (words, a list or patterns) for redaction.',
+  'Pdf|Deleted|Mark.Redaction': 'Someone deleted a redaction mark from a PDF page.',
+  'Pdf|Selected|Tool.Redact': 'Someone took the Mark for redaction tool in hand on a PDF document.',
   'Pdf|Exported|PinnedFile': 'Someone saved the file a Pinned file holds from a PDF document.',
   'Pdf|Selected|Tool.Insert': 'Someone took the Insert text tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Select': 'Someone took the Select tool in hand on a PDF document.',
@@ -1275,14 +1452,120 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone exported the comments of a PDF document as an XFDF or FDF file, for another PDF reader.',
   'Pdf|Exported|CommentsSummary':
     'Someone downloaded the comments summary of a PDF document: its threads by page, as a PDF or as text.',
+  'Pdf|Exported|CompareReport':
+    'Someone downloaded a compare report: what differs between two PDFs, listed and drawn on their pages, as a PDF.',
   'Pdf|Exported|Pdf':
     'Someone downloaded a PDF document as a PDF, with every change made in LiveDoc written into the file.',
+  'Pdf|Exported|WithoutComments':
+    'Someone downloaded a PDF document without its comments: notes, replies and comment words taken out of a copy.',
+  'Pdf|Exported|Pages':
+    'Someone downloaded some pages of a PDF document as a new PDF, with File > Download > PDF, pages.',
+  'Pdf|Exported|Pictures':
+    'Someone downloaded pages of a PDF document as PNG or JPEG pictures, zipped when more than one.',
+  'Pdf|Exported|Text':
+    'Someone downloaded the text of a PDF document, page by page, as a plain text file.',
+  'Pdf|Exported|TextDocument':
+    'Someone opened a PDF document as a text document, a copy made through the text document import.',
+  'Pdf|Added|Bookmark':
+    'Someone added a bookmark to a PDF document with Add bookmark or Insert > Bookmark, in Editing.',
+  'Pdf|Changed|Bookmark.Renamed': 'Someone renamed a bookmark of a PDF document, in Editing.',
+  'Pdf|Changed|Bookmark.Retargeted':
+    'Someone led a bookmark of a PDF document to the view with Set destination, in Editing.',
+  'Pdf|Added|HeaderFooter':
+    'Someone added a set of headers and footers to a PDF document with Insert > Header and footer, in Editing.',
+  'Pdf|Changed|HeaderFooter':
+    'Someone updated a set of headers and footers of a PDF document, in Editing.',
+  'Pdf|Removed|HeaderFooter':
+    'Someone took a set of headers and footers out of a PDF document, in Editing.',
+  'Pdf|Added|Watermark':
+    'Someone added a watermark to a PDF document with Insert > Watermark, in Editing.',
+  'Pdf|Changed|Watermark': 'Someone updated a watermark of a PDF document, in Editing.',
+  'Pdf|Removed|Watermark': 'Someone took a watermark out of a PDF document, in Editing.',
+  'Pdf|Added|Background':
+    'Someone added a background to a PDF document with Insert > Background, in Editing.',
+  'Pdf|Changed|Background': 'Someone updated the background of a PDF document, in Editing.',
+  'Pdf|Removed|Background': 'Someone took the background out of a PDF document, in Editing.',
+  'Pdf|Added|EmbeddedFile':
+    'Someone embedded files in a PDF document with Add file…, Insert > Embedded file or a drop, in Editing.',
+  'Pdf|Changed|EmbeddedFile':
+    'Someone renamed or described an embedded file of a PDF document, in Editing.',
+  'Pdf|Added|Field.Text': 'Someone built a text field on a PDF page, in Editing.',
+  'Pdf|Added|Field.Date': 'Someone built a date field on a PDF page, in Editing.',
+  'Pdf|Added|Field.TickBox': 'Someone built a tick box on a PDF page, in Editing.',
+  'Pdf|Added|Field.Radio': 'Someone built a radio button on a PDF page, in Editing.',
+  'Pdf|Added|Field.Dropdown': 'Someone built a dropdown on a PDF page, in Editing.',
+  'Pdf|Added|Field.List': 'Someone built a list on a PDF page, in Editing.',
+  'Pdf|Added|Field.Picture': 'Someone built a picture field on a PDF page, in Editing.',
+  'Pdf|Added|Field.Button': 'Someone built a button on a PDF page, in Editing.',
+  'Pdf|Added|Field.Signature': 'Someone built a signature field on a PDF page, in Editing.',
+  'Pdf|Deleted|Field': 'Someone deleted a field built on a PDF page, in Editing.',
+  'Pdf|Removed|FieldScript':
+    "Someone removed a field's custom script, which LiveDoc doesn't run, from a PDF's field, in Editing.",
+  'Pdf|Changed|FieldProperty.Look':
+    'Someone changed the look of a field built on a PDF page (its border, line width, border style, fill, font, font size, text colour or rotation), in Editing.',
+  'Pdf|Changed|FieldProperty.Format':
+    'Someone changed the Format of a field built on a PDF page (a number, percentage, time, special or input mask format, or a date pattern), in Editing.',
+  'Pdf|Changed|FieldProperty.Validate':
+    'Someone changed the range a field built on a PDF page takes (at least, at most), in Editing.',
+  'Pdf|Changed|FieldProperty.Calculate':
+    'Someone changed the calculation of a field built on a PDF page (a sum, product, average, minimum, maximum or simple formula), in Editing.',
+  'Pdf|Changed|FieldProperty.Options':
+    'Someone changed an Option of a field built on a PDF page (such as its alignment, default value, multi-line, character limit, password or comb), in Editing.',
+  'Pdf|Changed|Field.Moved':
+    'Someone moved a field built on a PDF page, by dragging it or with the arrow keys, in Editing.',
+  'Pdf|Changed|Field.Resized':
+    'Someone resized a field built on a PDF page, by a handle or with ⌥ and the arrow keys, in Editing.',
+  'Pdf|Changed|FieldProperty.General':
+    'Someone changed a General property of a field built on a PDF page (its name, type, lock, tooltip, visibility, read-only or required), in Editing.',
+  'Pdf|Removed|EmbeddedFile': 'Someone deleted an embedded file of a PDF document, in Editing.',
+  'Pdf|Changed|BookmarksFromHeadings':
+    'Someone made bookmarks of a PDF document from its headings with Insert > Bookmarks from headings, in Editing.',
+  'Pdf|Changed|Bookmark.Look':
+    'Someone made a bookmark of a PDF document bold, italic or coloured with Look, in Editing.',
+  'Pdf|Changed|Bookmark.Moved':
+    'Someone moved a bookmark of a PDF document by dragging it, or with Move up, Move down, Indent or Outdent, in Editing.',
+  'Pdf|Removed|Bookmark':
+    'Someone deleted a bookmark of a PDF document, with the bookmarks under it, in Editing.',
+  'Pdf|Changed|Properties':
+    'Someone changed the title, author, subject, keywords or custom properties of a PDF document with File > Properties.',
+  'Pdf|Changed|InitialView':
+    'Someone changed the page, zoom, page display or bookmarks panel a PDF document opens with, in File > Properties.',
   'Pdf|Changed|Flattened.Marks':
     'Someone flattened the marks of a PDF document into its pages with Tools > Flatten, replacing its stored file.',
   'Pdf|Changed|Flattened.Fields':
     'Someone flattened the fields of a PDF document into its pages with Tools > Flatten, replacing its stored file.',
   'Pdf|Changed|Flattened.Both':
     'Someone flattened the marks and fields of a PDF document into its pages with Tools > Flatten.',
+  'Pdf|Changed|Reduced.Light':
+    'Someone kept a PDF document rewritten smaller with Tools > Reduce file size, Light, replacing its stored file.',
+  'Pdf|Changed|Reduced.Balanced':
+    'Someone kept a PDF document rewritten smaller with Tools > Reduce file size, Balanced, its pictures downsampled.',
+  'Pdf|Changed|Reduced.Smallest':
+    'Someone kept a PDF document rewritten as small as Tools > Reduce file size makes it, with Smallest.',
+  'Pdf|Changed|Reduced.Advanced':
+    'Someone kept a PDF document rewritten smaller with Tools > Reduce file size, on choices of their own (Advanced).',
+  'Pdf|Started|Recognition':
+    'Someone started recognising the text of a PDF document’s scanned pages with Tools > Recognise text.',
+  'Pdf|Ended|Recognition.Done':
+    'A run of Tools > Recognise text read every page it was asked to read in a PDF document.',
+  'Pdf|Ended|Recognition.Cancelled':
+    'Someone cancelled a run of Tools > Recognise text; the pages already read kept their words.',
+  'Pdf|Ended|Recognition.Failed':
+    'A run of Tools > Recognise text stopped: its language data did not load, or the device ran out of memory.',
+  'Pdf|Changed|RecognisedWordCorrected':
+    'Someone corrected a low-confidence word of a scan in Tools > Review recognised text.',
+  'Pdf|Changed|RecognisedTextIncluded':
+    "Someone wrote a PDF document's recognised words into its file with Tools > Include recognised text, replacing its stored file.",
+  'Pdf|Changed|Protection.Set':
+    'Someone protected a PDF document with passwords and permissions (Tools > Protect), replacing its stored file.',
+  'Pdf|Changed|Protection.Changed':
+    'Someone changed the passwords or permissions of a protected PDF document with Tools > Protect.',
+  'Pdf|Changed|Protection.Removed':
+    'Someone removed the protection of a PDF document with Tools > Protect, rewriting it without passwords.',
+  'Pdf|Changed|HiddenInformationRemoved':
+    'Someone removed hidden information from a PDF document (Tools > Protect), its earlier files purged.',
+  'Pdf|Changed|RedactionsApplied':
+    'Someone applied the redactions of a PDF document (Tools > Redact), as a redacted copy or in place.',
   'Pdf|Exported|Flattened':
     'Someone downloaded a PDF document as a flattened copy: its marks and fields written into the page content.',
   'Pdf|Undone|': 'Someone took back their last change to a PDF document.',
@@ -1323,6 +1606,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone turned on screen reader support in a text document, from Tools > Accessibility or its shortcut: the Accessibility menu shows.',
   'UI|Toggled|TextDocumentScreenReaderOff':
     'Someone turned off screen reader support in a text document: the Accessibility menu goes.',
+  'Pdf|Changed|DefaultFont':
+    'Someone chose their Default font for PDF text boxes in Settings: the font for characters a PDF’s own font can’t draw.',
   'Pdf|Toggled|DarkPagesOn':
     'Someone turned on Dark pages: PDF pages shown dark for them alone, in the dark colour scheme.',
   'Pdf|Toggled|DarkPagesOff': 'Someone turned off Dark pages: PDF pages shown as the file says.',
@@ -1350,8 +1635,23 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Toggled|Layer.Hidden':
     'Someone hid a PDF layer for themselves, in a PDF document’s Layers panel.',
   'Pdf|Opened|Read': 'A PDF document opened, its pages read as they came.',
+  'Pdf|Opened|VersionHistory':
+    'Someone opened a PDF document’s version history from File > Version history, its versions drawn read only.',
+  'Pdf|Changed|VersionNamed': 'Someone named a version of a PDF document.',
+  'Pdf|Changed|VersionRestored.Same':
+    'Someone restored a version of a PDF document made on its current file, as one change.',
+  'Pdf|Changed|VersionRestored.Earlier':
+    'Someone restored a version of a PDF document made on an earlier file, bringing that file back.',
   'Pdf|Opened|SignedVersion':
     'Someone viewed a PDF’s signed version from its signature’s row: the file as it stood when it was signed, read only.',
+  'Pdf|Opened|Compare.File':
+    'Someone compared a PDF document now with a PDF file from their computer, with Tools > Compare, side by side.',
+  'Pdf|Opened|Compare.Document':
+    'Someone compared a PDF document now with another of their PDF documents, with Tools > Compare, side by side.',
+  'Pdf|Opened|Compare.Signed':
+    'Someone compared a signed PDF’s signed version with the PDF now, with Compare with now on its signature’s row.',
+  'Pdf|Opened|OrganiseView':
+    'Someone opened the organise view of a PDF document in Editing: its pages as a grid of thumbnails, to select and organise.',
   'Pdf|Opened|PasswordGiven': 'A protected PDF document opened with the password someone gave it.',
   'Pdf|Opened|Repaired':
     'A PDF document opened only by rebuilding its damaged file, found once its first page showed.',
@@ -3308,6 +3608,10 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
     'Someone chose a default folder: where new documents of one kind (diagrams, whiteboards, Event Storming boards, retrospectives or Kanban boards) land when they pick no place.',
   'Folder|Cleared':
     'Someone cleared a default folder, so new documents of that kind land in My Documents again.',
+  'Folder|Changed|RemarkableSync':
+    'Someone set a folder to sync its documents to a reMarkable tablet, from its menu in the Explorer.',
+  'Folder|Cleared|RemarkableSync':
+    'Someone set a folder not to sync to a reMarkable tablet any more.',
   'Trash|Opened': 'Someone opened the Trash, where deleted documents wait for 30 days.',
   'Explorer|Opened': "Someone opened one of the Explorer's own tools, such as its find.",
   'Explorer|Created': 'Someone made something in the Explorer (a tag).',
@@ -3362,6 +3666,7 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Pdf|Created': 'Someone made something of their own for PDF documents (the value says what).',
   'Pdf|Added': 'Someone made a mark on a PDF page (the value says which kind).',
   'Pdf|Deleted': 'Someone deleted a mark from a PDF page (the value says which kind).',
+  'Pdf|Removed': 'Someone took something out of a PDF document in Editing (the value says what).',
   'Pdf|Selected': 'Someone took a tool in hand on a PDF document (the value says which).',
   'Pdf|Exported': 'Someone downloaded a PDF document (the value says as what).',
   'Pdf|Undone': 'Someone took back their last change to a PDF document.',
@@ -3370,8 +3675,13 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Pdf|Changed':
     'Someone changed how a PDF document’s pages are laid out for them (the value says how).',
   'Pdf|Zoomed': 'Someone zoomed a PDF document (the value says how).',
+  'Pdf|Started': 'Someone started a long task on a PDF document (the value says which).',
+  'Pdf|Ended': 'A long task on a PDF document ended (the value says which, and how).',
   'Pdf|Opened': 'A PDF document was opened or refused (the value says how it came out).',
   'Pdf|Copied': 'Someone copied something from a PDF document (the value says what).',
+  'Pdf|Duplicated': 'Someone duplicated something on a PDF page (the value says what).',
+  'Pdf|Reordered': 'Someone reordered something on a PDF page (the value says what).',
+  'Pdf|Used': 'Someone used a tool on a PDF document in Editing (the value says which).',
   'Pdf|Searched': 'Someone searched a PDF document (the value says how).',
   'Pdf|Toggled':
     'Someone turned something of their own view of a PDF document on or off (the value says what).',

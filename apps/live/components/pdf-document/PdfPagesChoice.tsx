@@ -6,7 +6,8 @@
 import { useId, useState } from 'react';
 import { pageRangeProblem, parsePageRange } from '@/lib/pdf-document/pdf-page-range';
 
-type Pages = 'all' | 'current' | 'range';
+/** Which pages are chosen: all, the current page, or the range typed. */
+export type Pages = 'all' | 'current' | 'range';
 
 export const PAGES_RADIO = 'size-icon-row shrink-0 accent-(--office-primary)';
 export const PAGES_OPTION = 'flex min-h-row items-center gap-3 text-body pointer-coarse:min-h-11';
@@ -14,15 +15,23 @@ export const PAGES_OPTION = 'flex min-h-row items-center gap-3 text-body pointer
 /** The pages chosen, by index: null for all; `undefined` where the range is none, said under its field. */
 export type PagesChosen = () => readonly number[] | null | undefined;
 
-/** The choice's state, and what it chose: kept by the dialog that asks, so it lasts while it is open. */
-export function usePagesChoice(count: number, current: number) {
-  const [pages, setPages] = useState<Pages>('all');
+/**
+ * The choice's state, and what it chose: kept by the dialog that asks, so it lasts while it is open. `labels`: each
+ * page's label, which a range may name pages by (organising-pages.md "Page labels"); `starting`, the choice it opens at.
+ */
+export function usePagesChoice(
+  count: number,
+  current: number,
+  labels: readonly (string | null)[] = [],
+  starting: Pages = 'all',
+) {
+  const [pages, setPages] = useState<Pages>(starting);
   const [range, setRange] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const chosen: PagesChosen = () => {
     if (pages === 'all') return null;
     if (pages === 'current') return [current];
-    const parsed = parsePageRange(range, count);
+    const parsed = parsePageRange(range, count, labels);
     if (!parsed) setProblem(pageRangeProblem(count));
     return parsed ?? undefined;
   };
@@ -32,10 +41,13 @@ export function usePagesChoice(count: number, current: number) {
 export function PdfPagesChoice({
   choice,
   rangeLabel,
+  withCurrent = true,
 }: {
   choice: ReturnType<typeof usePagesChoice>;
   /** The range field's name, "Pages to print". */
   rangeLabel: string;
+  /** Whether "Current page" is offered: not where the current page is the one acted from. */
+  withCurrent?: boolean;
 }) {
   const name = useId();
   const problemId = useId();
@@ -56,7 +68,7 @@ export function PdfPagesChoice({
     <fieldset className="grid gap-1">
       <legend className="mb-1 text-body">Pages</legend>
       {option('all', 'All')}
-      {option('current', 'Current page')}
+      {withCurrent ? option('current', 'Current page') : null}
       <div className={PAGES_OPTION}>
         <label className="flex items-center gap-3">
           <input

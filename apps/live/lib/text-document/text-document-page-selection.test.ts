@@ -110,6 +110,20 @@ describe('keepUnreadSelection', () => {
     expect(view.state.selection.head).not.toBe(1);
   });
 
+  it('keeps a click made from outside through the browser placing the caret as the writing takes the focus', () => {
+    const view = editor();
+    const outside = document.body.appendChild(document.createElement('button'));
+    outside.focus();
+    // The press on the second line selects there before the browser gives the writing the focus.
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, 15)));
+    view.dom.focus();
+    // The browser puts the page’s caret at the start as the writing takes the focus, not yet read back.
+    movePageCaret(view);
+    view.dispatch(view.state.tr.insertText('!', view.state.doc.content.size - 1));
+    expect(view.state.selection.head).toBe(15);
+    outside.remove();
+  });
+
   it('leaves a change that sets its own selection as it is', () => {
     const view = editor();
     movePageCaret(view);

@@ -2,29 +2,14 @@
 // on a board"): a sent board names the board it came from under `LiveDocBoard`, which the tablet keeps with the PDF and
 // a notebook import reads back. The writer checks a name and value here; the reader finds one by name in any PDF.
 import { PDF, PdfDict, PdfString } from '@libpdf/core';
+import { DocumentProperties } from '../document-properties';
 import { PDF_PROPERTY_MAX_CHARS } from '../limits';
-
-/** A name of LiveDoc's own: a letter, then letters or digits, at most 64 in all (a plain PDF name, nothing to escape). */
-const ENTRY_NAME = /^[A-Za-z][A-Za-z0-9]{0,63}$/;
-
-/** The entries the PDF standard names, which the writer sets itself. */
-const STANDARD_NAMES: ReadonlySet<string> = new Set([
-  'Title',
-  'Author',
-  'Subject',
-  'Keywords',
-  'Creator',
-  'Producer',
-  'CreationDate',
-  'ModDate',
-  'Trapped',
-]);
 
 /** Whether entries may be written: plain names the standard does not own, values within the property cap. */
 export function infoEntriesWritable(info: Readonly<Record<string, string>>): boolean {
   return Object.entries(info).every(
     ([name, value]) =>
-      ENTRY_NAME.test(name) && !STANDARD_NAMES.has(name) && value.length <= PDF_PROPERTY_MAX_CHARS,
+      DocumentProperties.isCustomName(name) && value.length <= PDF_PROPERTY_MAX_CHARS,
   );
 }
 

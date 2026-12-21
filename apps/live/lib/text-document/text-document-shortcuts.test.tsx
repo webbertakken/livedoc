@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MOVE_FOCUS_TO_POPUP } from '@/lib/office/popup-focus';
 import { textDocumentBreakActions } from './text-document-breaks';
 import { horizontalLineActions } from './text-document-horizontal-line';
 import { TAB_ITEM, TAB_STEP_KEYS } from './text-document-tabs';
@@ -105,10 +106,8 @@ import {
   SPELLING_SUGGESTION_ITEMS,
 } from '@/components/text-document/useTextDocumentSpelling';
 import { NOTIFICATION_SETTINGS_ITEM } from '@/components/text-document/useTextDocumentNotifications';
-import {
-  SEE_VERSION_HISTORY,
-  VERSION_CHANGE_KEY_ROWS,
-} from '@/components/text-document/useTextDocumentVersionHistory';
+import { SEE_VERSION_HISTORY } from '@/components/text-document/useTextDocumentVersionHistory';
+import { VERSION_CHANGE_KEY_ROWS } from '@/lib/office/office-version-changes';
 import { NAME_CURRENT_VERSION } from '@/components/text-document/useTextDocumentVersionWrites';
 import { textDocumentUndoPlugins } from './text-document-undo';
 import { LINK_ITEM, OPEN_LINK } from './text-document-links';
@@ -346,6 +345,8 @@ describe('the text document menus', () => {
       ...Object.keys(PICTURE_TURN_KEYS),
       // Open link at the caret (useTextDocumentLinks).
       OPEN_LINK,
+      // Move focus to popup: the link's or bookmark's card (office-shell.md "Shortcut layer", popup-focus).
+      MOVE_FOCUS_TO_POPUP,
       // Stepping between document tabs (the surface's keymap, text-document-tabs).
       ...Object.keys(TAB_STEP_KEYS),
       // Between comment threads (useTextDocumentThreadKeys), and the comments panel (useOfficePanels).

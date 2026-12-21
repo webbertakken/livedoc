@@ -6,9 +6,10 @@ the engine names the libraries beneath it; and what the engine answers of links,
 the document, an address of an opened scheme, or a named refusal, with circular and over-deep outlines stopped; and
 embedded files listed by a cleaned name, never opened, with the ones that run on a computer told apart; the engine's
 time limit and memory ceiling, held by the page that started it; values clamped on the way out and logged; and every
-abuse case the engine and its worker meet, each a test. The surface's handling of links and embedded files, what
-File > Properties > Security lists, and the abuse cases of signing, redaction, comments and the servers are not
-built: each is a test of the phase that builds it.
+abuse case the engine and its worker meet, each a test; and the surface's handling of links (an address asked
+before it opens, every other action said and never performed) and of embedded files (listed, saved, an embedded PDF
+opened as a new PDF document). What File > Properties > Security lists, and the abuse cases of signing, redaction,
+comments and the servers are not built: each is a test of the phase that builds it.
 
 A PDF is untrusted input: it can carry code, ask for the network, hide content, lie about its authors and exhaust a
 parser. This spec is the trust boundary of a [PDF document](pdf-document.md) and the rule for every abuse case; each
@@ -18,7 +19,8 @@ rule is a test with a named rejection. The research is [Security](../../research
 
 - **A PDF's bytes are parsed only inside WebAssembly, in a worker thread.** A parser fault is a trap in a sandbox,
   never memory corruption in the page, and a slow file blocks no frame. The api Worker is the same boundary on the
-  server; the room never parses a PDF.
+  server; the room parses one only to check a Participant's signed file, and rewrites an edited text box in the
+  reader's WebAssembly there too ([Signing](signing.md#the-signed-file-is-checked-by-the-room)).
 - **Nothing from a file reaches the DOM as markup.** Text is set as text, a picture is pixels the engine decoded, a
   link is a filtered address, a name is shown as a string. No file's string is ever a selector, a URL to fetch, a
   file path or a format string.

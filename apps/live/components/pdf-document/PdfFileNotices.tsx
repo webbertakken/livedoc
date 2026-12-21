@@ -24,6 +24,8 @@ export function PdfFileNotices({
   signed = null,
   onTakeText,
   onSignatures,
+  scans = false,
+  onRecognise,
 }: {
   permissions: PdfPermissions;
   liftLimits: (password: string) => Promise<boolean>;
@@ -40,16 +42,27 @@ export function PdfFileNotices({
   signed?: PdfSignedNotice | null;
   /** Opens the Signatures panel: the signed notice's action. */
   onSignatures?: () => void;
+  /** Whether to say pages are scans waiting to be recognised (scans.md "Knowing a scanned page"). */
+  scans?: boolean;
+  /** Opens Recognise text: the scans notice's action. */
+  onRecognise?: () => void;
 }) {
   const [dismissed, setDismissed] = useState<ReadonlySet<PdfFileNoticeId>>(new Set());
   const [asking, setAsking] = useState<PdfFileNoticeId | null>(null);
-  const shown = pdfFileNotices({ repaired, permissions, canChange, noFields, xfa, signed }).find(
-    (notice) => !dismissed.has(notice.id),
-  );
+  const shown = pdfFileNotices({
+    repaired,
+    permissions,
+    canChange,
+    noFields,
+    xfa,
+    signed,
+    scans,
+  }).find((notice) => !dismissed.has(notice.id));
   const close = () => setAsking(null);
   const dismiss = (id: PdfFileNoticeId) => setDismissed((was) => new Set(was).add(id));
   const act = (id: PdfFileNoticeId) => {
     if (id === 'signed') return onSignatures?.();
+    if (id === 'scans') return onRecognise?.();
     if (id !== 'no-fields') return setAsking(id);
     dismiss(id);
     onTakeText?.();

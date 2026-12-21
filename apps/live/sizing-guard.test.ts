@@ -135,6 +135,8 @@ const SIZING_EXCEPTIONS = [
   'components/office/OfficeChoicePictures.tsx',
   // The sign-in stage's pitch is display type (D243).
   'components/chrome/AuthStage.tsx',
+  // A PDF bookmark's title in the look its file gives it: bold where the file says so.
+  'components/pdf-document/PdfBookmarkTitle.tsx',
 ];
 
 // The guard parses every source file of the app with TypeScript: under a second alone, several under coverage beside

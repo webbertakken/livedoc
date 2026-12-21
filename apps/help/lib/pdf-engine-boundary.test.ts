@@ -23,6 +23,8 @@ const ALLOWED = [
   // The CLI's build leaves the signing libraries out of its bundle by name, and its test checks they stay out (cli.md
   // CLI54).
   'apps/cli/scripts/',
+  // The reader is the CLI package's one dependency, pinned to the editor's (cli.md CLI54).
+  'apps/cli/package.json',
   'apps/help/lib/pdf-engine-boundary.test.ts',
 ];
 

@@ -8,6 +8,7 @@ import type { LinkTarget, PageInfo, PageTurns, PdfEngine } from '@livedoc/pdf-do
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { FIND } from './pdf-menus';
 import { usePdfContextMenu } from './usePdfContextMenu';
+import type { PdfReplaceSource } from './pdf-replace';
 import { usePdfFind } from './usePdfFind';
 import { usePdfTextActions } from './usePdfTextActions';
 import { usePdfTextSelection } from './usePdfTextSelection';
@@ -26,6 +27,7 @@ export function usePdfReadingText({
   follow,
   step,
   onProblem,
+  boxes = null,
 }: {
   engine: Engine | null;
   // The pages read; null before the PDF is open.
@@ -41,6 +43,8 @@ export function usePdfReadingText({
   // Previous view and Next view; false with nowhere to go.
   step: (way: 'back' | 'forward') => boolean;
   onProblem: (problem: string) => void;
+  // The text boxes' words, where this person may replace them (editing-text.md "Find and replace").
+  boxes?: PdfReplaceSource | null;
 }) {
   const selection = usePdfTextSelection(engine, pages);
   const text = usePdfTextActions({
@@ -50,7 +54,7 @@ export function usePdfReadingText({
     mayCopy,
     onProblem,
   });
-  const find = usePdfFind({ engine, pages: pages ?? [], turns, jump, follow });
+  const find = usePdfFind({ engine, pages: pages ?? [], turns, jump, follow, boxes });
   const { ask, actions: findActions } = find;
   const findSelection = useCallback(
     (query: string) => {

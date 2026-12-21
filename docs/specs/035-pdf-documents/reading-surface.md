@@ -86,35 +86,38 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 
 ### File
 
-| Item                        | Does                                                                                                                                                                                  | Level       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| Open                        | A LiveDoc document, or a PDF from the computer as a new PDF document                                                                                                                  | view        |
-| Make a copy                 | [Copies](live-editing-and-storage.md#copies-the-trash-and-versions)                                                                                                                   | view        |
-| Share ▸                     | Share with others; Copy link. Drawn for who may share the document                                                                                                                    | edit        |
-| Email ▸                     | Email this file. Where the host has email ([Files, print and sync](files-print-and-sync.md#email))                                                                                    | view        |
-| Download ▸                  | PDF; PDF, flattened; PDF without comments; Pages as pictures; Text; Field data; Comments summary as PDF; Comments summary as text. [Downloading](files-print-and-sync.md#downloading) | view        |
-| Replace file                | Another PDF's bytes become the stored file ([Files, print and sync](files-print-and-sync.md#replacing))                                                                               | edit        |
-| Open as a text document     | A copy, through the text document's import                                                                                                                                            | view        |
-| Rename, Move, Move to trash | The document's own                                                                                                                                                                    | edit        |
-| Version history ▸           | Name current version; See version history; Previous versions                                                                                                                          | participate |
-| Make available offline      | Keeps the stored file in this browser                                                                                                                                                 | view        |
-| Properties                  | Description, Security, Fonts, Size ([Document tools](document-tools.md#properties))                                                                                                   | view        |
-| Print                       | [Printing](files-print-and-sync.md#printing)                                                                                                                                          | view        |
+| Item                        | Does                                                                                                                                                                                                | Level       |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Open                        | A LiveDoc document, or a PDF from the computer as a new PDF document                                                                                                                                | view        |
+| Make a copy                 | [Copies](live-editing-and-storage.md#copies-the-trash-and-versions)                                                                                                                                 | view        |
+| Share ▸                     | Share with others; Copy link. Drawn for who may share the document                                                                                                                                  | edit        |
+| Email ▸                     | Email this file. Where the host has email ([Files, print and sync](files-print-and-sync.md#email))                                                                                                  | view        |
+| Download ▸                  | PDF; PDF, flattened; PDF without comments; PDF, pages…; Pages as pictures…; Text; Field data; Comments summary as PDF; Comments summary as text. [Downloading](files-print-and-sync.md#downloading) | view        |
+| Replace file                | Another PDF's bytes become the stored file ([Files, print and sync](files-print-and-sync.md#replacing))                                                                                             | edit        |
+| Open as a text document     | A copy, through the text document's import                                                                                                                                                          | view        |
+| Rename, Move, Move to trash | The document's own                                                                                                                                                                                  | edit        |
+| Version history ▸           | Name current version (an Editor's); See version history; Previous versions                                                                                                                          | participate |
+| Make available offline      | Keeps the stored file in this browser                                                                                                                                                               | view        |
+| Properties                  | Description, Security, Fonts, Size ([Document tools](document-tools.md#properties))                                                                                                                 | view        |
+| Print                       | [Printing](files-print-and-sync.md#printing)                                                                                                                                                        | view        |
 
 ### Edit
 
-| Item             | Does                                                                               | Level       |
-| ---------------- | ---------------------------------------------------------------------------------- | ----------- |
-| Undo, Redo       | The person's own changes ([Undo](live-editing-and-storage.md#undo))                | participate |
-| Cut              | The selected marks, objects, or pages in the thumbnails, onto the clipboard        | participate |
-| Copy             | The selection: text, marks, objects, pages in the thumbnails                       | view        |
-| Paste, Delete    | What Cut takes: marks, objects, pages in the thumbnails; never the file's own text | participate |
-| Select all       | The page's text, or every mark or object of the tool in hand                       | view        |
-| Find             | [Find](#find)                                                                      | view        |
-| Find and replace | [Editing text](editing-text.md#find-and-replace)                                   | edit        |
-| Edit text        | The text tool ([Editing text](editing-text.md))                                    | edit        |
-| Edit objects     | The object tool ([Objects](objects.md))                                            | edit        |
-| Take a snapshot  | Copies a dragged area of the page as a picture                                     | view        |
+| Item                         | Does                                                                                  | Level       |
+| ---------------------------- | ------------------------------------------------------------------------------------- | ----------- |
+| Undo, Redo                   | The person's own changes ([Undo](live-editing-and-storage.md#undo))                   | participate |
+| Cut                          | The selected marks, objects, or pages in the thumbnails, onto the clipboard           | participate |
+| Copy                         | The selection: text, marks, objects, pages in the thumbnails                          | view        |
+| Paste, Delete                | What Cut takes: marks, objects, pages in the thumbnails; never the file's own text    | participate |
+| Duplicate                    | The selected marks or objects, a copy beside them ([Marks](marks.md#changing-a-mark)) | participate |
+| Select all                   | The page's text, or every mark or object of the tool in hand                          | view        |
+| Find                         | [Find](#find)                                                                         | view        |
+| Find and replace             | [Editing text](editing-text.md#find-and-replace)                                      | edit        |
+| Edit text                    | The text tool ([Editing text](editing-text.md))                                       | edit        |
+| Edit objects                 | The object tool ([Objects](objects.md))                                               | edit        |
+| Create links from addresses… | The addresses written on the pages, listed, then linked ([Objects](objects.md#links)) | edit        |
+| Remove all links             | Every link of the pages, asked first ([Objects](objects.md#links))                    | edit        |
+| Take a snapshot              | Copies a dragged area of the page as a picture                                        | view        |
 
 ### View
 
@@ -157,8 +160,12 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 | Picture                                                 | [Objects](objects.md#pictures)                                                                                                                | edit        | Editing   |
 | Link                                                    | [Objects](objects.md#links)                                                                                                                   | edit        | Editing   |
 | Field ▸                                                 | Text field; Date field; Tick box; Radio button; Dropdown; List; Picture field; Button; Signature field. [Building fields](building-fields.md) | edit        | Editing   |
-| Header and footer, Page numbers, Watermark, Background  | [Document tools](document-tools.md)                                                                                                           | edit        | Editing   |
+| Header and footer ▸                                     | Add…; Update…; Remove. [Document tools](document-tools.md#headers-and-footers)                                                                | edit        | Editing   |
+| Page numbers                                            | Insert page numbers. [Document tools](document-tools.md#headers-and-footers)                                                                  | edit        | Editing   |
+| Watermark ▸                                             | Add…; Update…; Remove. [Document tools](document-tools.md#watermarks)                                                                         | edit        | Editing   |
+| Background ▸                                            | Add…; Update…; Remove. [Document tools](document-tools.md#backgrounds)                                                                        | edit        | Editing   |
 | Bookmark                                                | A bookmark to the place in view                                                                                                               | edit        | Editing   |
+| Bookmarks from headings                                 | [Making bookmarks from headings](document-tools.md#making-bookmarks-from-headings)                                                            | edit        | Editing   |
 | Embedded file                                           | [Document tools](document-tools.md#embedded-files)                                                                                            | edit        | Editing   |
 
 - Stamp's four entries are its categories and their keeper `(default)`: the stamps themselves are a person's own, so
@@ -171,26 +178,37 @@ colour, weight, alignment, spacing), an object (arrange, align, distribute, flip
 to act on is dimmed. Colours come from the one colour picker
 ([Colour picker](../004-interface-design/colour-picker.md)).
 
-| Item                 | Does                                                                                                                | Level       | Mode      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------- | --------- |
-| Colour, Fill colour  | Of the selected mark, text or shape                                                                                 | participate | Reviewing |
-| Opacity ▸            | 100%; 75%; 50%; 25%; 10%                                                                                            | participate | Reviewing |
-| Line width ▸         | 0.5 pt; 1 pt; 2 pt; 4 pt; 8 pt; 12 pt                                                                               | participate | Reviewing |
-| Line style ▸         | Solid; Dashed; Dotted; Dash dot; Long dashes                                                                        | participate | Reviewing |
-| Line ends ▸          | None; Arrow; Open arrow; Circle; Square; Diamond; Bar                                                               | participate | Reviewing |
-| Align text ▸         | Left; Centre; Right; Justified; Comb. A Text or Callout mark's words, or a text box's; Comb a Text's alone          | participate | Reviewing |
-| Arrange ▸            | Bring to front; Bring forward; Send backward; Send to back                                                          | participate | Reviewing |
-| Group, Ungroup, Lock | Marks ([Marks](marks.md#changing-a-mark)); Lock is a check                                                          | participate | Reviewing |
-| Properties           | The selected mark's, in the side panel ([Marks](marks.md#changing-a-mark))                                          | participate | Reviewing |
-| Text ▸               | Bold; Italic; Underline; Strikethrough; Superscript; Subscript. [Editing text](editing-text.md#formatting)          | edit        | Editing   |
-| Spacing              | Line, paragraph and character spacing and the horizontal scale, in the side panel                                   | edit        | Editing   |
-| List ▸               | Bulleted; Numbered; None                                                                                            | edit        | Editing   |
-| Align objects ▸      | Left; Centre; Right; Top; Middle; Bottom. [Objects](objects.md#arranging)                                           | edit        | Editing   |
-| Distribute ▸         | Horizontally; Vertically                                                                                            | edit        | Editing   |
-| Match size ▸         | Width; Height; Both                                                                                                 | edit        | Editing   |
-| Flip ▸               | Horizontally; Vertically                                                                                            | edit        | Editing   |
-| Rotate ▸             | Clockwise; Counterclockwise. The selected marks that turn a quarter ([Marks](marks.md#changing-a-mark)), or objects | participate | Reviewing |
-| Crop                 | A picture ([Objects](objects.md#pictures))                                                                          | edit        | Editing   |
+| Item                    | Does                                                                                                                                               | Level       | Mode      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------- |
+| Colour, Fill colour     | Of the selected mark, text or shape                                                                                                                | participate | Reviewing |
+| Opacity ▸               | 100%; 75%; 50%; 25%; 10%                                                                                                                           | participate | Reviewing |
+| Line width ▸            | 0.5 pt; 1 pt; 2 pt; 4 pt; 8 pt; 12 pt                                                                                                              | participate | Reviewing |
+| Line style ▸            | Solid; Dashed; Dotted; Dash dot; Long dashes                                                                                                       | participate | Reviewing |
+| Line ends ▸             | None; Arrow; Open arrow; Circle; Square; Diamond; Bar                                                                                              | participate | Reviewing |
+| Align text ▸            | Left; Centre; Right; Justified; Comb. A Text or Callout mark's words, or a text box's; Comb a Text's alone                                         | participate | Reviewing |
+| Arrange ▸               | Bring to front; Bring forward; Send backward; Send to back. The selected marks; in Editing, the selected object ([Objects](objects.md#arranging))  | participate | Reviewing |
+| Group, Ungroup, Lock    | Marks ([Marks](marks.md#changing-a-mark)); Lock is a check, and locks a selected link in Editing                                                   | participate | Reviewing |
+| Properties              | The selected mark's, in the side panel ([Marks](marks.md#changing-a-mark))                                                                         | participate | Reviewing |
+| Link properties         | The selected link's look and lock, in the side panel ([Objects](objects.md#links))                                                                 | edit        | Editing   |
+| Field properties        | The selected field's properties, in the side panel ([Building fields](building-fields.md#properties))                                              | edit        | Editing   |
+| Create multiple copies… | A grid of copies of the fields built selected ([Building fields](building-fields.md#arranging-fields))                                             | edit        | Editing   |
+| Duplicate across pages… | Copies of the fields built selected on other pages, joined or their own ([Building fields](building-fields.md#arranging-fields))                   | edit        | Editing   |
+| Tab order ▸             | Order by rows; Order by columns; Order by structure; Show tab order. [Building fields](building-fields.md#tab-order-and-calculation-order)         | edit        | Editing   |
+| Text ▸                  | Bold; Italic; Underline; Strikethrough; Superscript; Subscript; Increase font size; Decrease font size. [Editing text](editing-text.md#formatting) | edit        | Editing   |
+| Spacing                 | Line, paragraph and character spacing and the horizontal scale, in the side panel                                                                  | edit        | Editing   |
+| Split box               | The caret's box parted at the caret ([Editing text](editing-text.md#split-and-join))                                                               | edit        | Editing   |
+| Join boxes              | The boxes chosen to join made one ([Editing text](editing-text.md#split-and-join))                                                                 | edit        | Editing   |
+| List ▸                  | Bulleted; Numbered; None                                                                                                                           | edit        | Editing   |
+| Align objects ▸         | Left; Centre; Right; Top; Middle; Bottom. [Objects](objects.md#arranging)                                                                          | edit        | Editing   |
+| Centre on page ▸        | Across; Up; Both. [Objects](objects.md#arranging), [Building fields](building-fields.md#arranging-fields)                                          | edit        | Editing   |
+| Distribute ▸            | Horizontally; Vertically                                                                                                                           | edit        | Editing   |
+| Match size ▸            | Width; Height; Both                                                                                                                                | edit        | Editing   |
+| Flip ▸                  | Horizontally; Vertically                                                                                                                           | edit        | Editing   |
+| Rotate ▸                | Clockwise; Counterclockwise. The selected marks that turn a quarter ([Marks](marks.md#changing-a-mark)), or objects                                | participate | Reviewing |
+| Crop                    | A picture ([Objects](objects.md#pictures))                                                                                                         | edit        | Editing   |
+| Replace picture         | The selected picture, by another ([Objects](objects.md#pictures))                                                                                  | edit        | Editing   |
+| Alt text                | The selected picture's description ([Objects](objects.md#pictures))                                                                                | edit        | Editing   |
+| Save picture            | The selected picture, as the file holds it ([Objects](objects.md#pictures))                                                                        | edit        | Editing   |
 
 - The table is Format's items `(default)`: every one is a function [Marks](marks.md#changing-a-mark),
   [Editing text](editing-text.md#formatting) or [Objects](objects.md#arranging) names, and none is new here.
@@ -199,29 +217,42 @@ to act on is dimmed. Colours come from the one colour picker
 
 ### Pages
 
-Each is Editing's ([Organising pages](organising-pages.md)).
+Each is Editing's but Extract…, Split… and Combine files…, which a Participant has too
+([Organising pages](organising-pages.md)).
 
-| Item                                     | Does                                                                   | Level | Mode    |
-| ---------------------------------------- | ---------------------------------------------------------------------- | ----- | ------- |
-| Organise pages                           | [The organise view](organising-pages.md#the-organise-view)             | edit  | Editing |
-| Insert ▸                                 | Blank page; From a PDF; From a LiveDoc document                        | edit  | Editing |
-| Delete, Extract, Split, Replace          | The selected pages                                                     | edit  | Editing |
-| Rotate ▸                                 | Clockwise; Counterclockwise; Half turn. In the file, for everyone      | edit  | Editing |
-| Crop, Resize, Page labels, Combine files | [Organising pages](organising-pages.md#rotating-cropping-and-resizing) | edit  | Editing |
+| Item           | Does                                                                                                                                                                                                                                                          | Level       | Mode      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------- |
+| Organise pages | [The organise view](organising-pages.md#the-organise-view)                                                                                                                                                                                                    | edit        | Editing   |
+| Insert ▸       | Blank page; From a PDF…; From a LiveDoc document…; From the clipboard. Blank page and From the clipboard ask where; From a PDF… asks a file, From a LiveDoc document… a document's tab, then its pages and where ([Inserting](organising-pages.md#inserting)) | edit        | Editing   |
+| Duplicate      | [The selected pages, or the page in view, copied after them](organising-pages.md#moving-and-duplicating)                                                                                                                                                      | edit        | Editing   |
+| Move to…       | [The page in view moved to a page number](organising-pages.md#keyboard-and-accessibility)                                                                                                                                                                     | edit        | Editing   |
+| Reverse order  | [The selected pages, or every page, in reverse order](organising-pages.md#moving-and-duplicating)                                                                                                                                                             | edit        | Editing   |
+| Delete         | [The selected pages, or the page in view](organising-pages.md#deleting-extracting-and-replacing)                                                                                                                                                              | edit        | Editing   |
+| Extract…       | [Extract pages](organising-pages.md#deleting-extracting-and-replacing): the selected pages, or the page in view                                                                                                                                               | participate | Reviewing |
+| Split…         | [Split pages](organising-pages.md#splitting): every page, as several PDF documents                                                                                                                                                                            | participate | Reviewing |
+| Replace…       | [Replace pages](organising-pages.md#deleting-extracting-and-replacing): the selected pages, or the page in view, by pages of a PDF or a picture                                                                                                               | edit        | Editing   |
+| Rotate ▸       | Clockwise; Counterclockwise; Half turn. The selected pages, or the page in view, in the file, for everyone                                                                                                                                                    | edit        | Editing   |
+| Crop…          | [Crop pages](organising-pages.md#rotating-cropping-and-resizing): the selected pages, or the page in view                                                                                                                                                     | edit        | Editing   |
+| Resize…        | [Resize pages](organising-pages.md#rotating-cropping-and-resizing): the selected pages, or the page in view                                                                                                                                                   | edit        | Editing   |
+| Page labels…   | [Page labels](organising-pages.md#page-labels): the selected pages, or the page in view, from a style and a start                                                                                                                                             | edit        | Editing   |
+| Combine files… | [Combine files](organising-pages.md#combining-files): this PDF and other files, as a new PDF document                                                                                                                                                         | participate | Reviewing |
 
 ### Tools
 
-| Item             | Does                                                                                  | Level       | Mode      |
-| ---------------- | ------------------------------------------------------------------------------------- | ----------- | --------- |
-| Select, Hand     | The pointer's tool, one of a set ([The toolbar](#the-toolbar))                        | view        | Viewing   |
-| Fill in ▸        | Highlight fields; Next field; Clear all fields; Import field data; Export field data  | participate | Reviewing |
-| Recognise text   | [Scans](scans.md)                                                                     | participate | Reviewing |
-| Prepare fields   | [Building fields](building-fields.md)                                                 | edit        | Editing   |
-| Redact ▸         | Mark for redaction; Find text to redact; Apply redactions                             | edit        | Editing   |
-| Protect ▸        | Set passwords and permissions; Remove protection; Remove hidden information           | edit        | Editing   |
-| Flatten ▸        | Marks; Fields; Both                                                                   | edit        | Editing   |
-| Reduce file size | [Document tools](document-tools.md#reducing-file-size)                                | edit        | Editing   |
-| Compare          | Two versions, or this PDF and another ([Document tools](document-tools.md#comparing)) | view        | Viewing   |
+| Item                    | Does                                                                                   | Level       | Mode      |
+| ----------------------- | -------------------------------------------------------------------------------------- | ----------- | --------- |
+| Select, Hand            | The pointer's tool, one of a set ([The toolbar](#the-toolbar))                         | view        | Viewing   |
+| Fill in ▸               | Highlight fields; Next field; Clear all fields; Import field data; Export field data   | participate | Reviewing |
+| Recognise text          | [Scans](scans.md)                                                                      | participate | Reviewing |
+| Review recognised text  | [Scans](scans.md#reviewing-recognised-text): low-confidence words, corrected           | participate | Reviewing |
+| Prepare fields          | [Building fields](building-fields.md)                                                  | edit        | Editing   |
+| Preview fields          | [Building fields](building-fields.md#the-field-tools): the fields as they fill         | edit        | Editing   |
+| Redact ▸                | Mark for redaction; Mark pages…; Find text to redact; Apply redactions                 | edit        | Editing   |
+| Protect ▸               | Set passwords and permissions; Remove protection; Remove hidden information            | edit        | Editing   |
+| Flatten ▸               | Marks; Fields; Both                                                                    | edit        | Editing   |
+| Reduce file size        | [Document tools](document-tools.md#reducing-file-size)                                 | edit        | Editing   |
+| Include recognised text | [Scans](scans.md#writing-it-into-the-file): the recognised words written into the file | edit        | Editing   |
+| Compare                 | Two versions, or this PDF and another ([Document tools](document-tools.md#comparing))  | view        | Viewing   |
 
 - Select and Hand are in a menu so the keyboard and the tool finder reach them `(default)`.
 
@@ -242,17 +273,18 @@ The shell's own.
 Declared as data ([Toolbar](../004-interface-design/office-shell.md#toolbar)). The first groups are every mode's; the
 rest are the mode's own. A control past the width goes into the shell's overflow row.
 
-| Editing mode  | Group        | Controls                                                         |
-| ------------- | ------------ | ---------------------------------------------------------------- |
-| Every mode    | History      | Undo; Redo                                                       |
-| Every mode    | File         | Print; Find                                                      |
-| Every mode    | Pointer      | Select; Hand                                                     |
-| **Viewing**   | View         | Page display; Rotate view; Dark pages                            |
-| **Reviewing** | Comment      | Comment                                                          |
-| **Reviewing** | Marks        | Highlight; Text; Drawing; Shape; Stamp; Fill mark; Sign          |
-| **Reviewing** | Tool in hand | Colour; Fill; Line width; Font; Font size                        |
-| **Editing**   | Content      | Edit text; Text box; Picture; Link; Object tool; Organise pages  |
-| **Editing**   | Text         | Font; Font size; Bold; Italic; Underline; Text colour; Alignment |
+| Editing mode  | Group        | Controls                                                               |
+| ------------- | ------------ | ---------------------------------------------------------------------- |
+| Every mode    | History      | Undo; Redo                                                             |
+| Every mode    | File         | Print; Find                                                            |
+| Every mode    | Pointer      | Select; Hand                                                           |
+| **Viewing**   | View         | Page display; Rotate view; Dark pages                                  |
+| **Reviewing** | Comment      | Comment                                                                |
+| **Reviewing** | Marks        | Highlight; Text; Drawing; Shape; Stamp; Fill mark; Sign                |
+| **Reviewing** | Tool in hand | Colour; Fill; Line width; Font; Font size                              |
+| **Editing**   | Content      | Edit text; Text box; Picture; Link; Field; Object tool; Organise pages |
+| **Editing**   | Text         | Font; Font size; Bold; Italic; Underline; Text colour; Alignment       |
+| **Editing**   | Shape        | Colour; Fill; Line width                                               |
 
 - **The table is the toolbar's source**: a row is one group, its controls separated by semicolons, and the toolbar's
   test reads it. A mode's own controls are at the level the mode is drawn for.
@@ -266,14 +298,16 @@ rest are the mode's own. A control past the width goes into the shell's overflow
   taken; D takes the Drawing `(default)`.
 - **Text** holds Text and Callout behind its chevron the same way, remembered apart, Text until another is taken
   `(default)`.
+- **Field** holds the nine field tools behind its chevron the same way, remembered apart, Text field until another
+  is taken ([Building fields](building-fields.md#the-field-tools)) `(default)`.
 - **Stamp** holds the stamps behind its chevron, in grids by category, each drawn as it looks; Approved until another
   is taken ([Marks](marks.md#stamps)).
 - **Fill mark** holds Tick, Cross, Dot, Circle, Line and Text behind its chevron the same way, remembered apart, Tick until
   another is taken; it is named for the one it shows, as "Fill mark: Tick", so its Line is never Shape's ([Fields](fields.md#placing-a-fill-mark)) `(default)`.
 - **Colour** is the tool in hand's, or the selected marks' with Select in hand; **Line width** the same, of a tool
   or marks with a line; **Fill** the Rectangle's, Ellipse's, Polygon's or Cloud's tool in hand, or the selected marks of those kinds' ([Marks](marks.md#changing-a-mark)); **Font** and **Font size** the selected
-  Texts' and Callouts', shown while one is selected `(default)`; Editing's **Text** group shows while a text box holds
-  the caret. **Dark pages** is offered in the dark scheme only.
+  Texts' and Callouts', shown while one is selected `(default)`; Editing's **Text** group acts on the text box that holds
+  the caret, its controls dimmed while none does, so the toolbar keeps its height `(default)`. **Dark pages** is offered in the dark scheme only.
 - **Select** selects text and whatever the mode may change; **Hand** drags the view. Holding Space is the hand for as
   long as it is held.
 - A mark or page content tool **stays in hand** until Escape or another tool is chosen; pressing V returns to Select.
@@ -317,14 +351,14 @@ or from its View item; the shell's left panel ([Side panels](../004-interface-de
   `(default)`, so a person who keeps the thumbnails open finds them open in the next PDF.
 - ⌘⌥⇧T puts focus in the left panel open, or opens Thumbnails and puts focus there `(default)`.
 
-| Panel              | Shows                                                                                                  | Editing adds                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| **Thumbnails**     | Every page, small, with its label; the page in view outlined; people's colours on the page they are on | Drag to reorder, select many, the page menu ([Organising pages](organising-pages.md)) |
-| **Outline**        | The file's bookmarks, nested; a press goes to its place; the one for the place in view is marked       | Add, rename, nest, reorder, delete                                                    |
-| **Embedded files** | Name, size, type; **Save**; **Open** for an embedded PDF ([Security](security.md#embedded-files))      | Add, rename, delete                                                                   |
-| **Layers**         | The file's PDF layers, each with an eye: shown or hidden for this person only                          | Nothing: authoring PDF layers is left out                                             |
-| **Signatures**     | [The signatures panel](signing.md#the-signatures-panel)                                                | Nothing                                                                               |
-| **Fields**         | Every field in tab order, with its type and whether it is filled; a press goes to it                   | The field list of [Building fields](building-fields.md)                               |
+| Panel              | Shows                                                                                                   | Editing adds                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Thumbnails**     | Every page, small, with its label; the page in view outlined; people's colours on the page they are on  | Drag to reorder, select many, the page menu ([Organising pages](organising-pages.md))       |
+| **Outline**        | Two tabs: Bookmarks, the file's, nested, the one for the place in view marked; Places, its named places | Bookmarks: add, rename, nest, reorder, delete; Places: add, rename, delete                  |
+| **Embedded files** | Name, size, type; **Save**; **Open** for an embedded PDF ([Security](security.md#embedded-files))       | Add, rename, describe, delete ([Document tools](document-tools.md#changing-embedded-files)) |
+| **Layers**         | The file's PDF layers, each with an eye: shown or hidden for this person only                           | Nothing: authoring PDF layers is left out                                                   |
+| **Signatures**     | [The signatures panel](signing.md#the-signatures-panel)                                                 | Nothing                                                                                     |
+| **Fields**         | Every field in tab order, with its type and whether it is filled; a press goes to it                    | The field list of [Building fields](building-fields.md)                                     |
 
 - **Layers** lists the file's PDF layers by name in the file's order, each shown or hidden as the file sets it; a
   layer the file locks shows its state and takes no change.
@@ -341,7 +375,9 @@ or from its View item; the shell's left panel ([Side panels](../004-interface-de
   the page, as the page bar's field does. The thumbnail of the page in view is outlined in the shell's focus colour,
   marked as the current page, and scrolled into the panel's view whenever the page in view changes.
 - **Keys**: the list takes one Tab stop, on the thumbnail of the page in view; ↓ and ↑ move to the next and the one
-  before, Home and End to the first and the last, and Enter or Space goes to the page.
+  before, Home and End to the first and the last, and Enter or Space goes to the page. In Editing, an Editor's Delete
+  deletes the page, ⌘X and ⌘C hold it, and ⌘V puts what is held after it
+  ([Organising pages](organising-pages.md#moving-and-duplicating)).
 - **Drawn on the engine's one line**, behind every page and tile: a thumbnail waits while a page or a tile is asked
   for `(default)`. Only thumbnails within one panel height of view are drawn; a picture three panel heights away is
   let go, as a page's is `(default)`.
@@ -352,6 +388,8 @@ or from its View item; the shell's left panel ([Side panels](../004-interface-de
 
 ### Outline
 
+- Two tabs `(default)`: **Bookmarks**, chosen first, and **Places**, the document's named places
+  ([Objects](objects.md#named-places)).
 - The file's bookmarks as a tree, in the file's order, each with its title; the top level shows and every nested
   level starts folded `(default)`.
 - **A press goes** where the bookmark leads, as a link of the file does ([Following a link](#following-a-link)).
@@ -365,6 +403,10 @@ or from its View item; the shell's left panel ([Side panels](../004-interface-de
   than LiveDoc lists (20,000)." under them.
 - While the outline is read the panel says "Reading bookmarks…"; one that cannot be read says "The bookmarks
   couldn't be read." and logs `[pdf] outline-failed`.
+- **In Editing** an Editor adds, renames, retargets and deletes bookmarks there
+  ([Document tools](document-tools.md#changing-bookmarks)).
+- **Read again as the pages shown change** (pages inserted, deleted or arranged, by anyone, or undone): the tree
+  shown stays, what is unfolded with it, until the new outline arrives `(default)`.
 
 ### Embedded files
 
@@ -372,6 +414,10 @@ The files the PDF carries inside it, as [Security](security.md#embedded-files) l
 
 - A list in the file's order; each row its name ("Embedded file" where the file gives none `(default)`), its size
   as the pill writes one where the file says it, its type where named, and its description under it.
+- The live changes are shown on it: a file renamed or described as changed, one deleted gone, and those added after
+  the file's own, in the order added, read from their blobs ([Document tools](document-tools.md#changing-embedded-files)).
+- In Editing an Editor's panel has **Add file…** at its top, **Edit…** and **Delete** on each row, and takes a drop.
+- Pinned files are listed below, as [Marks](marks.md#kinds) says.
 - **Save** on a row reads the file out of the PDF and downloads it under its name; nothing is decoded before.
 - A file whose name's ending runs on a computer carries a warning line on its row, before Save: "This file can run
   on a computer. Save it only if you trust where this PDF came from." `(default)`.
@@ -445,6 +491,8 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
     from there, not drawn again.
   - During a zoom the tiles already there grow and shrink with the page at once; tiles at the new zoom are drawn once
     it has rested `REDRAW_SETTLE_MS` and take their place `(default)`.
+  - Pages and tiles are drawn one at a time, the latest asked first; a draw the engine refuses shows nothing there,
+    is logged `[pdf] draw-failed key=<page or tile>`, and the next is drawn, so one refusal never stalls the rest.
 - **Virtualised**: only pages near the viewport have canvases; the rest are boxes of their true size, read before
   anything is drawn.
 - **Page display**: continuous (default) or one row at a time; one or two pages across, with or without a cover
@@ -466,8 +514,12 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
     that was.
   - A zoom from the menus, the keys or the page bar keeps the middle of the view where it is; the wheel and a pinch
     keep what is under the pointer.
+  - A change of the view's size keeps the middle of the view where it is too. Where a size cannot hold that place
+    (the pages for a moment no taller than the view, as a panel or a mode's toolbar comes in), the place is kept for
+    the next size until the person scrolls, so a passing size never moves the view to whatever lay in its middle.
 - **The view is the person's** `(default)`: page display, zoom and the turn of Rotate view are kept while the surface
-  is open, per tab, never stored and never another person's. A PDF opens in Continuous at Fit width.
+  is open, per tab, never stored and never another person's. A PDF opens in Continuous at Fit width, at the page and
+  zoom its [initial view](document-tools.md#initial-view) gives where it gives them.
   - A tab shown again in the same page (another tab of its document shown in between) opens on the view it was left
     on: its page display, zoom, turn and the place at the view's top left, the page in view with it. A place on a page
     the PDF no longer holds goes to its last page.
@@ -533,6 +585,7 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
     its first 30 characters in its label `(default)`, drawn only while text is selected.
   - **Add comment** comments on the selected text ([Comments](comments.md#anchors)); with nothing selected it is
     dimmed until the Note is built.
+  - **Save picture** saves the picture under the pointer ([Objects](objects.md#pictures)).
   - From the keyboard it opens at the selection's first rectangle, or the middle of the pages with none `(default)`.
 - Memory is bounded: pages left behind are closed in the engine and tiles kept to `PDF_TILE_CACHE_BYTES`.
 
@@ -584,9 +637,14 @@ Bottom centre, floating over the pages, in the shell's tokens: a group named "Pa
 - **All results** opens the side panel with every match in its line of text, grouped by page; a press goes to it.
 - Find searches the file's text, recognised text and, where asked, comments and marks. It searches a page as soon as
   the page's text is read, so results for a large file arrive page by page, with "Searching 120 of 400 pages…".
-- A PDF with scanned pages and no recognised text says "12 pages are scans and weren't searched." with **Recognise
-  text**.
+- A PDF with scanned pages waiting to be recognised says, under the field once a query is asked, "12 pages are scans
+  and weren't searched." ("1 page is a scan and wasn't searched.") with **Recognise text** for a person who may
+  review `(default)`.
+- **All results** heads a page read from its recognised words "Page 3, recognised text" `(default)`
+  ([Scans](scans.md#what-recognition-gives)).
 - Nothing is found by a regular expression `(default)`.
+- **Edit > Find and replace** opens the field with a Replace row, in Editing
+  ([Editing text](editing-text.md#find-and-replace)).
 - **Any script** is read, found and copied as the file maps it to Unicode: Arabic, Japanese, any other.
 - A font with no map to Unicode reads as the codes it holds, as in any reader; recognising it waits on [Scans](scans.md).
 - **What matches** `(default)`: the query and the text are read alike: a run of spaces or a line break is one space, a
@@ -728,6 +786,8 @@ Never a query, a page's text or a name.
 
 Fingerprints: `[pdf] view-display display=<name>`, `[pdf] view-zoomed zoom=<zoom> way=<way>`,
 `[pdf] view-went-to page=<n>`, `[pdf] view-kept page=<n> zoom=<zoom>`, `[pdf] view-turned turns=<0-3>`,
+`[pdf] view-place-kept page=<n> top=<px>`, `[pdf] view-place-dropped by=scroll`,
+`[pdf] page-painted page=<n> drawing=<n>`, `[pdf] page-let-go page=<n>`,
 `[pdf] tile-failed page=<n> again=<yes|no>`, `[pdf] thumbnail-failed page=<n>`,
 `[pdf] outline-failed`, `[pdf] link-opened scheme=<scheme>`,
 `[pdf] link-refused kind=<kind>`, `[pdf] text-copied chars=<n>`, `[pdf] text-copy-refused`, `[pdf] text-copy-failed`,

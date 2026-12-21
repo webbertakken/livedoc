@@ -61,7 +61,7 @@ export type PdfSigningDeps = PdfStoredRoom & {
   readPicture?: ReadPicture;
   /** Whether the room holds every change made here. */
   isSaved: () => boolean;
-  /** Whether the signer is a Participant, whose signed file must be an addition the room checks. */
+  /** Whether the signer is a Participant, whose signed file must begin with the bake the room makes too. */
   participant: boolean;
   /** A mark face's file, for the room; the app's own asset unless a test hands another. */
   readFace?: MarkFaceSource;
@@ -85,11 +85,15 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
     );
   if (!(await saved())) return refused('failed', 'unsaved');
   const update = PdfLiveChanges.encode(doc);
-  const baked = await deps.engine.bake(update, await bakePictures(doc, deps.readPicture));
+  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
   if (!baked.ok)
     return refused(baked.refusal === 'cannot-append' ? 'damaged' : 'failed', baked.refusal);
-  if (deps.participant && baked.kind !== 'addition') return refused('not_an_addition');
-  if (deps.participant && !(await storeFaces(deps, update))) return refused('failed', 'faces');
+  // A rewrite the live changes ask for (a page turned, a text box edited) the room bakes too, and compares; any other
+  // is a file only an Editor may write anew (signing.md "The signed file is checked by the room").
+  if (deps.participant && baked.kind !== 'addition' && !PdfLiveChanges.rewrites(doc))
+    return refused('not_an_addition');
+  if (deps.participant && !(await storeFaces(deps, update, baked.boxFaces)))
+    return refused('failed', 'faces');
   const signed = await sign(baked.bytes);
   if (!signed.ok) {
     // Verification information after signing with none to add: nothing is replaced, and it is said as missing.
@@ -136,13 +140,19 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
 }
 
 /**
- * Stores, for the document, each mark face file a bake of the live changes reads, under the key the room takes it
- * by (signing.md "The signed file is checked by the room"); false where one could not be.
+ * Stores, for the document, each face file a bake of the live changes reads (its marks', and those its text boxes
+ * were set in, `boxFaces`), under the key the room takes it by (signing.md "The signed file is checked by the room");
+ * false where one could not be.
  */
-async function storeFaces(deps: PdfSigningDeps, update: Uint8Array): Promise<boolean> {
+async function storeFaces(
+  deps: PdfSigningDeps,
+  update: Uint8Array,
+  boxFaces: readonly string[],
+): Promise<boolean> {
   const { MARK_FACE_HASHES, fetchMarkFace, markFaceFilesOfMarks } = await loadFaceFiles();
-  const files = await markFaceFilesOfMarks(PdfLiveChanges.marks(PdfLiveChanges.load([update])));
-  if (!files) return false;
+  const marked = await markFaceFilesOfMarks(PdfLiveChanges.marks(PdfLiveChanges.load([update])));
+  if (!marked) return false;
+  const files = [...new Set([...marked, ...boxFaces])];
   const read = deps.readFace ?? fetchMarkFace;
   try {
     for (const file of files) {

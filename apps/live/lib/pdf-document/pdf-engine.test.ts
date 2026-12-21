@@ -119,12 +119,13 @@ describe('the engine over a worker thread', () => {
     expect(await engine.fields(0)).toEqual([]);
     // A page's lines and boxes cross as plain arrays, never handed over as pixels are (fields.md "The page's lines
     // and boxes").
-    expect(await engine.pageRules(0)).toEqual({ lines: [], boxes: [], cut: false });
+    expect(await engine.pageRules(0)).toEqual({ lines: [], boxes: [], circles: [], cut: false });
     // The look of the nearest text crosses as plain values: this page's Helvetica.
     expect(await engine.textLookAt(0, { x: 72, y: 700 })).toEqual({ size: 12, face: 'sans' });
     expect(await engine.signatures()).toEqual([]);
     expect(await engine.embeddedFiles()).toEqual({ files: [], cut: false });
     expect(await engine.layers()).toEqual([]);
+    expect(await engine.calculationOrder()).toEqual([]);
     expect(await engine.canAppend()).toBe(true);
     expect(await engine.repaired()).toBe(false);
     // No changes: the stored file itself, and still there to bake again.
@@ -137,6 +138,12 @@ describe('the engine over a worker thread', () => {
     // Printing: a page cut from the file, as a PDF of its own.
     const cut = await engine.cutPages(stored, [1]);
     expect(new TextDecoder().decode(cut!.subarray(0, 5))).toBe('%PDF-');
+    // Extracting: a bake's pages kept as a PDF of their own (organising-pages.md).
+    const kept = await engine.keepPages(stored, [1]);
+    expect(new TextDecoder().decode(kept!.subarray(0, 5))).toBe('%PDF-');
+    // Downloading without comments: a copy of a bake with its comments taken out (files-print-and-sync.md).
+    const left = await engine.withoutComments(stored);
+    expect(new TextDecoder().decode(left!.subarray(0, 5))).toBe('%PDF-');
     // Printing with a comments summary: another file's pages after the cut's.
     const appended = await engine.appendPdf(cut!, stored);
     expect(new TextDecoder().decode(appended!.subarray(0, 5))).toBe('%PDF-');
@@ -218,10 +225,13 @@ describe('the engine over a worker thread', () => {
     expect(await engine.signatures()).toEqual([]);
     expect(await engine.embeddedFiles()).toEqual({ files: [], cut: false });
     expect(await engine.layers()).toEqual([]);
+    expect(await engine.calculationOrder()).toEqual([]);
     expect(await engine.canAppend()).toBe(false);
     expect(await engine.repaired()).toBe(false);
     expect(await engine.bake(Uint8Array.of(0, 0))).toEqual({ ok: false, refusal: 'unreadable' });
     expect(await engine.cutPages(Uint8Array.of(0), [0])).toBeNull();
+    expect(await engine.keepPages(Uint8Array.of(0), [0])).toBeNull();
+    expect(await engine.withoutComments(Uint8Array.of(0))).toBeNull();
     expect(await engine.flatten(Uint8Array.of(0), 'both')).toBeNull();
     expect(await engine.appendPdf(Uint8Array.of(0), Uint8Array.of(0))).toBeNull();
     expect(await engine.exportComments(Uint8Array.of(0), 'xfdf', null, 'a.pdf')).toBeNull();

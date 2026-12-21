@@ -1,6 +1,6 @@
 # Signing
 
-**Status: specified; checking and drawn signatures are built, in part.** Built: the engine reads the certificate
+**Status: built.** Built: the engine reads the certificate
 signatures a file arrives with (how each is encoded, its time by the signer's clock, its reason, what it covers, what
 a certifying one allows, whom its certificate names, its trusted time stamp) and checks each; the signatures panel,
 the title row's signature chip and the two signed notices; drawn signatures and initials (the dialog's three ways,
@@ -9,11 +9,11 @@ drawn rows); signing with a certificate at B-B, or B-T through the host's time s
 visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, the list of
 what a signature will cover, a time stamp alone with its row, and verification information (B-LT) when signing and
 in a time stamp alone's dialog through the revocation relay, and after signing on a signature's row; View signed
-version; the changes listed under what a signature covers; the visible signature's page button; a certified
-file's certification honoured, the fields a signature locked read-only, Certify, and Editing's warning before a
-rewrite. Not built: the signed version kept for the document's life and named in version history, and the
-"Signed an earlier version" rows, which come with version history. Compare with now comes with Compare
-([Document tools](document-tools.md#comparing)).
+version and Compare with now ([Document tools](document-tools.md#comparing)); the changes listed under what a
+signature covers; the visible signature's page button; a certified file's certification honoured, the fields a
+signature locked read-only, Certify, and Editing's warning before a rewrite; the signed version kept for the
+document's life and named in version history, and the "Signed an earlier version" rows
+([Version history](version-history.md#the-signed-versions-on-the-signatures-panel)).
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -220,7 +220,10 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   - **The room bakes the live changes itself**, as the browser does (the same deterministic bake: the stored file, the
     live changes, their pictures and the mark faces they need), and the signed file must begin with the room's bake
     byte for byte. So every mark, field value and removal, and each one's appearance, is the room's own; a held
-    mark's id with another appearance is no match.
+    mark's id with another appearance is no match. An edited text box is written by the reader's own binary, the one
+    the browser runs, loaded by the room only for a bake that holds one ([Editing text](editing-text.md#in-the-file)).
+    Where the live changes ask a rewrite (a page turned, a text box edited), the bake is a rewrite: the signed file
+    begins with it, not with the stored file, and is signed by a Participant as any other.
   - **What follows the bake is a signature and nothing else**, at most `PDF_SIGNATURE_ADDITION_MAX_REVISIONS`
     revisions (a signature, then its verification information), each judged against the file before it as PDF
     readers judge the changes allowed after signing: new objects, and old objects changed only where a signature
@@ -265,7 +268,8 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
 - **They are listed under "The file before later changes"** `(default)`, each a line, in this order: "2 marks added
   on pages 1, 3", "1 mark changed on page 2", "1 mark removed on page 2", "3 fields filled", "1 more signature",
   "Pages changed". Where none of these is found: "Other changes LiveDoc can't list". While read: "Reading what
-  changed…"; where the signed version cannot be read: "What changed couldn't be read."
+  changed…"; where the signed version cannot be read: "What changed couldn't be read." A signed version that no
+  longer opens, as after a rewrite, is an answer of the engine, never an error, so the file stays open.
 - **They are read when the Signatures panel shows the row** `(default)`, one signature at a time, the first
   `PDF_MAX_LATER_CHANGES_READ`; a row past those reads "Open Details to read what changed" and reads them when its
   Details open.
@@ -356,13 +360,14 @@ those and marks.
 
 ## Changes after a signature
 
-| Change after a signature                                                        | The earlier signature                               |
-| ------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Marks, comments, field values, a drawn signature, another certificate signature | Stays valid; it then covers the earlier state       |
-| A change its certification forbids                                              | Refused in Reviewing; in Editing it reads as broken |
-| A field it locked                                                               | Refused                                             |
-| Page content, pages, document tools: any rewrite                                | Broken: the file is rewritten                       |
-| Redaction, protection, reduce file size, flattening                             | Broken                                              |
+| Change after a signature                                                           | The earlier signature                                                 |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Marks, comments, field values, a drawn signature, another certificate signature    | Stays valid; it then covers the earlier state                         |
+| A change its certification forbids                                                 | Refused in Reviewing; in Editing it reads as broken                   |
+| A field it locked                                                                  | Refused                                                               |
+| Recognised text written into the file ([Scans](scans.md#writing-it-into-the-file)) | Its bytes stay covered; the page's added content is a change after it |
+| Page content, pages, document tools: any rewrite                                   | Broken: the file is rewritten                                         |
+| Redaction, protection, reduce file size, flattening                                | Broken                                                                |
 
 - **Reviewing never breaks a signature.** The notice bar says so on a signed file: "This PDF is signed. Reviewing
   keeps its signatures valid."
@@ -480,30 +485,31 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `[pdf] signatures-failed reason=<error>` where the list could not be read,
   `[pdf] signed-version-opened bytes=<n>` and `[pdf] signed-version-failed reason=<error>` for View signed version,
   `[pdf] later-changes-read marks=<n> fields=<n> signatures=<n> pages=<bool> ms=<n>` and
-  `[pdf] later-changes-failed reason=<error>` for the changes listed under what a signature covers,
+  `[pdf] later-changes-failed reason=<error>` and `[pdf] later-changes-unread reason=<refusal> bytes=<n>` for the
+  changes listed under what a signature covers,
   `[pdf] certificate-missing at=<n>` and
   `[pdf] certificate-failed reason=<error>` where Download certificate found none. No log ever carries a key, a
   password, a certificate or a name.
 
 ## Errors
 
-| When                                            | A person sees                                                                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| The certificate file's password is wrong        | "That password didn't open this certificate file."                                                            |
-| The file is not a certificate file              | "Choose a .p12 or .pfx file."                                                                                 |
-| The certificate has expired                     | "This certificate expired on 3 May 2026." **Sign anyway** is not offered                                      |
-| The certificate is not valid yet                | "This certificate is valid from 3 May 2026." `(default)`                                                      |
-| The file is larger than a certificate file is   | "Choose a .p12 or .pfx file." `(default)`                                                                     |
-| A file that cannot take an addition             | "This PDF was damaged when it arrived. Download a repaired copy and sign that."                               |
-| The signature could not be made or stored       | "This PDF couldn't be signed. Try again." `(default)`                                                         |
-| The certificate may not be used for signing     | "This certificate isn't meant for signing documents."                                                         |
-| The time stamp authority does not answer        | "The time stamp service didn't answer. Sign with this computer's time instead?"                               |
-| Someone else replaced the stored file meanwhile | "This PDF changed while you were signing. Review it and sign again."                                          |
-| A Participant's signing would rewrite the file  | "Signing this PDF rewrites it, which only an Editor can do." `(default)`                                      |
-| A Participant signs a file too large to check   | "This PDF is too large for the room to check your signature. An Editor can sign it." `(default)`              |
-| A Participant signs a protected file            | "This PDF is protected, so the room can't check your signature. An Editor can sign it." `(default)`           |
-| A Participant signs a form that calculates      | "This form calculates its values, so the room can't check your signature. An Editor can sign it." `(default)` |
-| A Participant's signed file holds more          | "This PDF couldn't be signed. Try again." `(default)`, logged with what the room found                        |
-| A change on a file certified for no changes     | "The person who certified this PDF doesn't allow changes." `(default)`                                        |
-| A mark on a file certified for filling in       | "The person who certified this PDF doesn't allow marks."                                                      |
-| A signed version could not be read              | "The signed version couldn't be opened. Try again." `(default)`                                               |
+| When                                                                                   | A person sees                                                                                                 |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| The certificate file's password is wrong                                               | "That password didn't open this certificate file."                                                            |
+| The file is not a certificate file                                                     | "Choose a .p12 or .pfx file."                                                                                 |
+| The certificate has expired                                                            | "This certificate expired on 3 May 2026." **Sign anyway** is not offered                                      |
+| The certificate is not valid yet                                                       | "This certificate is valid from 3 May 2026." `(default)`                                                      |
+| The file is larger than a certificate file is                                          | "Choose a .p12 or .pfx file." `(default)`                                                                     |
+| A file that cannot take an addition                                                    | "This PDF was damaged when it arrived. Download a repaired copy and sign that."                               |
+| The signature could not be made or stored                                              | "This PDF couldn't be signed. Try again." `(default)`                                                         |
+| The certificate may not be used for signing                                            | "This certificate isn't meant for signing documents."                                                         |
+| The time stamp authority does not answer                                               | "The time stamp service didn't answer. Sign with this computer's time instead?"                               |
+| Someone else replaced the stored file meanwhile                                        | "This PDF changed while you were signing. Review it and sign again."                                          |
+| A Participant's signing would rewrite the file, though its live changes ask no rewrite | "Signing this PDF rewrites it, which only an Editor can do." `(default)`                                      |
+| A Participant signs a file too large to check                                          | "This PDF is too large for the room to check your signature. An Editor can sign it." `(default)`              |
+| A Participant signs a protected file                                                   | "This PDF is protected, so the room can't check your signature. An Editor can sign it." `(default)`           |
+| A Participant signs a form that calculates                                             | "This form calculates its values, so the room can't check your signature. An Editor can sign it." `(default)` |
+| A Participant's signed file holds more                                                 | "This PDF couldn't be signed. Try again." `(default)`, logged with what the room found                        |
+| A change on a file certified for no changes                                            | "The person who certified this PDF doesn't allow changes." `(default)`                                        |
+| A mark on a file certified for filling in                                              | "The person who certified this PDF doesn't allow marks."                                                      |
+| A signed version could not be read                                                     | "The signed version couldn't be opened. Try again." `(default)`                                               |

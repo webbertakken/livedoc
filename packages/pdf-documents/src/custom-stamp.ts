@@ -74,8 +74,8 @@ const invalid = { ok: false, refusal: 'custom_stamp_invalid' } as const;
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-const isSide = (n: unknown): n is number =>
-  Number.isInteger(n) && (n as number) > 0 && (n as number) <= PDF_CUSTOM_STAMP_MAX_SIDE_PX;
+const isSide = (n: unknown, most: number): n is number =>
+  Number.isInteger(n) && (n as number) > 0 && (n as number) <= most;
 
 const isPoints = (n: unknown): n is number =>
   typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= PDF_MAX_PAGE_POINTS;
@@ -87,10 +87,10 @@ function labelOf(v: unknown, max: number): string | null {
   return label !== '' && label.length <= max ? label : null;
 }
 
-function pictureOf(v: unknown): StampPicture | null {
+function pictureOf(v: unknown, most = PDF_CUSTOM_STAMP_MAX_SIDE_PX): StampPicture | null {
   if (!isRecord(v) || !isBlobKey(v.key)) return null;
   if (!STAMP_PICTURE_TYPES.includes(v.type as StampPictureType)) return null;
-  if (!isSide(v.width) || !isSide(v.height)) return null;
+  if (!isSide(v.width, most) || !isSide(v.height, most)) return null;
   return { key: v.key, type: v.type as StampPictureType, width: v.width, height: v.height };
 }
 
@@ -98,7 +98,7 @@ export const CustomStamp = {
   /** Whether an id is a custom stamp's: `custom-` and a uuid, as the browser mints it. */
   isId: (id: string): boolean => ID.test(id),
 
-  /** A picture where it is one, else null. */
+  /** A picture where it is one, each side at most `most` pixels (a stamp's by default), else null. */
   picture: pictureOf,
 
   /** A custom stamp to make, read from what was sent; trimmed. */

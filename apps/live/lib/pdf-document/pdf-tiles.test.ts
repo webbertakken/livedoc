@@ -46,6 +46,13 @@ describe('the tiles in view', () => {
     expect(corner.share.top + corner.share.height).toBeCloseTo(1, 9);
   });
 
+  // editing-text.md "Typing": a page drawn again for its text typed in has other tiles.
+  it('names a page’s tiles anew each time it is drawn again for its text typed in', () => {
+    const view = { left: 24, top: 1000, width: 100, height: 100 };
+    expect(PdfTiles.inView({ ...PAGE, drawing: 3 }, BOX, view)[0]!.key).toBe('2:8:0:0:0:3');
+    expect(PdfTiles.inView({ ...PAGE, drawing: 0 }, BOX, view)[0]!.key).toBe('2:8:0:0:0');
+  });
+
   it('places each tile as a share of the page, so it grows and shrinks with it', () => {
     const [first] = PdfTiles.inView(PAGE, BOX, { left: 0, top: 900, width: 500, height: 400 });
     expect(first!.share).toEqual({ left: 0, top: 0, width: 1024 / 4896, height: 1024 / 6336 });

@@ -131,6 +131,13 @@ import report draw the same `?` beside their title; default)
 
 - Help > Help opens the kind's landing, `spreadsheet` (`tabs/spreadsheets`), as a text document's does (default)
 - Help > Function List opens `spreadsheetFunctions` (`spreadsheet-functions`), the function reference
+- The tour's last card (Learn More) -> `spreadsheet`
+- Custom number format, currency, date and time, angle; Merge cells -> `spreadsheetCells` (`cells-and-formatting`)
+- Sort range, Remove duplicates, Find and replace -> `spreadsheetDataTools` (`spreadsheet-data-tools`)
+- Create pivot table, a value's rows, a group rule -> `spreadsheetPivots` (`pivot-tables-and-pictures`)
+- Settings -> `spreadsheetSettings` (`sheets-and-settings`)
+- Import, Publish to the web -> `spreadsheetFiles` (`spreadsheet-files`)
+- Activity dashboard, Notification rules -> `spreadsheetReview` (`spreadsheet-review`)
 
 **Onboarding / empty states**
 

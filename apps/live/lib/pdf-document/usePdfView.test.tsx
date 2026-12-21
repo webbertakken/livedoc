@@ -210,6 +210,91 @@ describe("a person's view of the pages", () => {
   });
 });
 
+// "A change that lays the pages out again keeps a place where it was", through a layout too short to scroll to it.
+describe('a place kept through a passing layout', () => {
+  /**
+   * A scroller whose width a test sets and tells, and which scrolls no further than `room` allows: as a browser's,
+   * whose pages may for a moment reach less far than the layout last told says.
+   */
+  function resizable() {
+    const size = { ...VIEW };
+    let room = Infinity;
+    const told: (() => void)[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(report: () => void) {
+          told.push(report);
+        }
+        observe() {
+          told.at(-1)!();
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const scroller = document.createElement('div');
+    let top = 0;
+    Object.defineProperties(scroller, {
+      clientWidth: { get: () => size.width },
+      clientHeight: { get: () => size.height },
+      scrollLeft: { get: () => 0, set: () => {} },
+      scrollTop: {
+        get: () => top,
+        set: (value: number) => (top = Math.max(0, Math.min(value, room))),
+      },
+    });
+    const hook = renderHook(() => usePdfView(PAGES));
+    act(() => hook.result.current.attach(scroller));
+    const at = { hook, scroller, scrollTo: () => {}, now: () => hook.result.current };
+    const scrolled = () =>
+      act(() => {
+        scroller.dispatchEvent(new Event('scroll'));
+      });
+    /** The scroller laid out at another width; `reach`: how far it can then scroll, told by a scroll as a browser does. */
+    const resize = (width: number, reach = Infinity) => {
+      size.width = width;
+      room = reach;
+      act(() => told.forEach((report) => report()));
+      top = Math.min(top, room);
+      scrolled();
+    };
+    /** The pages scrolled as a person scrolls them. */
+    const scrollTo = (to: number) => {
+      scroller.scrollTop = to;
+      scrolled();
+    };
+    return { at, resize, scrollTo };
+  }
+
+  it('keeps the middle of the view where it was once the pages are wide again', () => {
+    const { at, resize, scrollTo } = resizable();
+    scrollTo(300);
+    const middle = { x: 500, y: 400 };
+    const before = under(at, middle)!;
+    expect(before.index).toBe(0);
+    // So narrow for a moment that the pages reach no further than the view: nothing scrolls, and the browser says so.
+    resize(40, 0);
+    expect(at.scroller.scrollTop).toBe(0);
+    resize(VIEW.width);
+    const after = under(at, middle)!;
+    expect(after.index).toBe(0);
+    expect(after.down).toBeCloseTo(before.down, 3);
+    expect(at.now().page).toBe(0);
+  });
+
+  it('lets a person’s own scroll in the short layout take the place', () => {
+    const { at, resize, scrollTo } = resizable();
+    scrollTo(300);
+    resize(300, 1300);
+    const short = at.now().layout;
+    scrollTo(short.boxes[4]!.top);
+    expect(at.now().page).toBe(4);
+    resize(VIEW.width);
+    expect(at.now().page).toBe(4);
+  });
+});
+
 // "Rotate view": every page a quarter, drawn turned; a turn keeps the page in view, its top at the view's top.
 describe('Rotate view', () => {
   it('lays every page on its side for a quarter turn, and keeps the page in view', () => {
@@ -314,5 +399,41 @@ describe('a view kept across tab switches', () => {
     for (let n = 0; n <= PDF_KEPT_VIEWS_MAX; n++) viewing(`tab${n}`).hook.unmount();
     expect(KeptPdfViews.of('tab0')).toBeUndefined();
     expect(KeptPdfViews.of(`tab${PDF_KEPT_VIEWS_MAX}`)).toBeDefined();
+  });
+});
+
+// document-tools.md "Initial view": a PDF opening afresh opens at its initial page's top and zoom, told to no
+// telemetry; a tab shown again does not open afresh.
+describe('the initial view honoured', () => {
+  it('opens at the page’s top and zoom once laid out, telling nothing', () => {
+    const at = viewing('tab1');
+    expect(at.now().opensAfresh).toBe(true);
+    act(() => at.now().openAt(3, 'fit-page'));
+    expect(at.now().view.zoom).toBe('fit-page');
+    expect(at.now().page).toBe(3);
+    expect(at.scroller.scrollTop).toBeCloseTo(at.now().layout.boxes[3]!.top - 24, 6);
+    act(() => at.now().openAt(4, 'fit-page'));
+    expect(at.now().page).toBe(4);
+    expect(track).not.toHaveBeenCalled();
+    at.hook.unmount();
+    expect(viewing('tab1').now().opensAfresh).toBe(false);
+  });
+
+  it('puts the page back as it is first laid out, where it is asked before', () => {
+    const scroller = document.createElement('div');
+    Object.defineProperty(scroller, 'clientWidth', { value: VIEW.width });
+    Object.defineProperty(scroller, 'clientHeight', { value: VIEW.height });
+    const hook = renderHook(() => usePdfView(PAGES));
+    act(() => hook.result.current.openAt(2, 1.5));
+    act(() => hook.result.current.attach(scroller));
+    expect(hook.result.current.view.zoom).toBe(1.5);
+    expect(hook.result.current.page).toBe(2);
+    expect(scroller.scrollTop).toBeCloseTo(hook.result.current.layout.boxes[2]!.top - 24, 6);
+  });
+
+  it('asks nothing of a page the PDF does not hold', () => {
+    const at = viewing();
+    act(() => at.now().openAt(9, 2));
+    expect(at.now().view.zoom).toBe('fit-width');
   });
 });

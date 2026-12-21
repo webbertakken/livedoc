@@ -73,6 +73,8 @@ const LICENCE_ALLOWLIST: ReadonlySet<string> = new Set([
   'IJG',
   'ISC',
   'libpng-2.0',
+  // LibTIFF's own (Webber, 2026-12-21): permissive, notice kept; compiled into text recognition's engine.
+  'libtiff',
   // The English dictionaries' two licences, which SPDX does not list (Webber, 2026-11-30): SCOWL's word lists, a
   // permission notice with no fee, and Ispell's affix file, BSD-style; both texts pinned and on the licences page.
   'LicenseRef-Ispell',
@@ -82,6 +84,10 @@ const LICENCE_ALLOWLIST: ReadonlySet<string> = new Set([
   'MPL-2.0',
   'OFL-1.1',
   'Python-2.0',
+  // FDLIBM's notice (SunPro; Webber, 2026-12-21): free use, the notice kept; in OpenLibm, inside text recognition's
+  // engine.
+  // Awaits Webber's ruling.
+  'SunPro',
   // ICU's since version 74: permissive, notice kept.
   'Unicode-3.0',
   'Unlicense',

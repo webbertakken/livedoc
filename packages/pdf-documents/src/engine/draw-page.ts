@@ -10,10 +10,14 @@ import {
 import { PDF_MAX_PAGE_PIXELS } from '../limits';
 import { idOf } from './read-marks';
 import { clampSide, type ReaderFile } from './reader-file';
+import { applyPageEdits } from './drawn-object-edits';
+import { layHeaderFooters } from './drawn-header-footers';
 
 // FPDFBitmap_BGRA; FPDF_ANNOT draws the file's own marks, FPDF_REVERSE_BYTE_ORDER answers RGBA.
 const BITMAP_BGRA = 4;
 const RENDER_FLAGS = 0x01 | 0x10;
+// FPDF_PRINTING: drawn as it prints, the file's own print-only content and marks with it.
+const PRINTING = 0x800;
 const WHITE = 0xffffffff;
 // The annotation flag that keeps a mark from being drawn.
 const HIDDEN = 2;
@@ -163,7 +167,8 @@ export function pageMatrix(
 
 /**
  * Draws a page, turned `turns` quarters clockwise by the reader itself, so the matrix places a mark on the turned
- * picture; `ceiling` is the most pixels its picture may hold, the limit's own unless a test hands a smaller.
+ * picture; `ceiling` is the most pixels its picture may hold, the limit's own unless a test hands a smaller;
+ * `printing`, drawn as it prints.
  */
 export function drawPage(
   file: ReaderFile,
@@ -171,8 +176,11 @@ export function drawPage(
   scale: number,
   ceiling?: number,
   turns: PageTurns = 0,
+  printing = false,
 ): PageBitmap | null {
   const { p } = file;
+  const flags = printing ? RENDER_FLAGS | PRINTING : RENDER_FLAGS;
+  layHeaderFooters(file, index);
   return file.withFormPage(index, (page, form) => {
     const pageWidth = clampSide(p.FPDF_GetPageWidthF(page));
     const pageHeight = clampSide(p.FPDF_GetPageHeightF(page));
@@ -181,10 +189,11 @@ export function drawPage(
     const bitmap = p.FPDFBitmap_CreateEx(width, height, BITMAP_BGRA, 0, 0);
     if (!bitmap) return null;
     p.FPDFBitmap_FillRect(bitmap, 0, 0, width, height, WHITE);
+    applyPageEdits(file, index, page);
     withMarksHidden(file, page, () => {
-      p.FPDF_RenderPageBitmap(bitmap, page, 0, 0, width, height, turns, RENDER_FLAGS);
+      p.FPDF_RenderPageBitmap(bitmap, page, 0, 0, width, height, turns, flags);
       // The reader leaves a file's fields to its form: without this a filled form shows empty boxes.
-      if (form) p.FPDF_FFLDraw(form, bitmap, page, 0, 0, width, height, turns, RENDER_FLAGS);
+      if (form) p.FPDF_FFLDraw(form, bitmap, page, 0, 0, width, height, turns, flags);
     });
     const rgba = pictureOf(file, bitmap, width, height);
     return { width, height, rgba, toView: matrixOf(file, page, view) };
@@ -204,6 +213,7 @@ export function drawTile(
   rect: TileRect,
 ): PageBitmap | null {
   const { p } = file;
+  layHeaderFooters(file, index);
   return file.withFormPage(index, (page, form) => {
     const view = turnedView(
       clampSide(p.FPDF_GetPageWidthF(page)),
@@ -224,6 +234,7 @@ export function drawTile(
     const bitmap = p.FPDFBitmap_CreateEx(width, height, BITMAP_BGRA, 0, 0);
     if (!bitmap) return null;
     p.FPDFBitmap_FillRect(bitmap, 0, 0, width, height, WHITE);
+    applyPageEdits(file, index, page);
     withMarksHidden(file, page, () => {
       p.FPDF_RenderPageBitmap(bitmap, page, -x, -y, whole.width, whole.height, turns, RENDER_FLAGS);
       if (form)

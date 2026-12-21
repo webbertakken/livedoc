@@ -77,7 +77,7 @@ reached from Home's Recent Activity (**See Timeline**). The retired `/explorer/a
   `/explorer/dynamic` open the My Documents root, `/explorer/generated` opens Search results filtered by
   `made-by:ai`.
 - A folder row opens its folder, expands to its subfolders, and carries the folder menu (Rename, New subfolder,
-  Change folder, Use as Default for, Delete). A team folder row opens the team page at that folder and carries no menu.
+  Change folder, Use as Default for, Sync to reMarkable, Delete). A team folder row opens the team page at that folder and carries no menu.
 - **My Documents** carries a menu of its own (its `⋯` button, a right-click, Shift+F10) holding only **Use as
   Default for** ([Default folders](default-folders.md#use-as-default-for)).
 - **The `⋯` shows on hover.** A folder row's and My Documents' `⋯` stays hidden until the row is hovered or has

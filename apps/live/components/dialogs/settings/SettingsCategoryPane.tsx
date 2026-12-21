@@ -20,6 +20,7 @@ import {
 import { SettingsShortcutsRow } from './SettingsShortcutsRow';
 import { SettingsHideCursorsRow } from './SettingsHideCursorsRow';
 import { SettingsShortcutListRow } from './SettingsShortcutListRow';
+import { SettingsSelectRow } from './SettingsSelectRow';
 import { SettingsSliderRow } from './SettingsSliderRow';
 import { SettingsNoteRow } from './SettingsNoteRow';
 import { SettingsLinkRow } from './SettingsLinkRow';
@@ -226,6 +227,19 @@ export function SettingsCategoryPane({
             value={row.read(settings)}
             onChange={(next) => {
               track(row.event.category, 'Changed', choiceTelemetryType(row.event.changed, next));
+              onChange(row.write(settings, next));
+            }}
+          />
+        );
+      case 'select':
+        return (
+          <SettingsSelectRow
+            row={row}
+            disabled={inert}
+            notice={inert ? row.desktopOnly : undefined}
+            value={row.read(settings)}
+            onChange={(next) => {
+              track(row.event.category, 'Changed', row.event.changed);
               onChange(row.write(settings, next));
             }}
           />

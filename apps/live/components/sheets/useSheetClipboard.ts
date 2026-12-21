@@ -28,6 +28,7 @@ import {
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { useSheetController, type SheetController } from './sheet-controller';
+import { offerPasteChip, pasteChipChoices } from './sheet-paste-chip';
 import {
   drawnRect,
   rowsDrawn,
@@ -61,10 +62,19 @@ export function lastSheetClip(): SheetClip | null {
 }
 
 // `drawn`: the result's range is in drawn rows, a paste landing down the rows a view draws (D494).
-function apply(c: SheetController, result: PasteResult | null, cut = false, drawn = false): void {
+// `pasteAs`: the same paste in another mode, for the Paste formatting chip (D822); any other paste puts it away.
+function apply(
+  c: SheetController,
+  result: PasteResult | null,
+  cut = false,
+  drawn = false,
+  pasteAs?: (mode: PasteMode) => PasteResult | null,
+): void {
   if (!result) return;
+  const choices = pasteChipChoices(c, result, pasteAs);
   // One change, one undo step, however many sheets it reaches (a cut whose cells other sheets' formulas read).
   if (!c.writeAll(result.edits, 'Paste')) return;
+  offerPasteChip(c, choices);
   const r = result.range;
   if (drawn) c.setSelection(selectDrawn(c.geometry, r));
   else c.setSelection({ ranges: [r], active: { r: r.r1, c: r.c1 }, anchor: { r: r.r1, c: r.c1 } });
@@ -160,7 +170,10 @@ export function useSheetClipboard() {
         // A table the paste could not set down (data-tools.md "Tables", D454): the cells still land.
         for (const reason of pasted?.tablesRefused ?? [])
           debugLog('[sheet] table refused', { reason, by: 'paste' });
-        apply(c, pasted);
+        const pasteAs = clip.cut
+          ? undefined
+          : (m: PasteMode) => pasteClip(c.workbook, c.sheet.id, at, clip, m);
+        apply(c, pasted, false, false, pasteAs);
         if (clip.cut) {
           lastClip = null;
           c.setMarquee(null);
@@ -197,17 +210,15 @@ export function useSheetClipboard() {
       // Down the rows a view draws, when they are apart in the sheet (D494); no merges there.
       const { drawn, at } = target(rows.length);
       const order = drawn ? c.geometry.order : null;
+      // Google's and Excel's spanning cells merge for an Editor (D154).
+      const fromHtmlAs = (m: PasteMode) =>
+        fromHtml &&
+        pasteExternal(c.workbook, c.sheet.id, at, fromHtml, m, {
+          merges: c.canShape && !drawn,
+          drawn: order,
+        });
       if (fromHtml)
-        return apply(
-          c,
-          // Google's and Excel's spanning cells merge for an Editor (D154).
-          pasteExternal(c.workbook, c.sheet.id, at, fromHtml, mode, {
-            merges: c.canShape && !drawn,
-            drawn: order,
-          }),
-          false,
-          !!drawn,
-        );
+        return apply(c, fromHtmlAs(mode), false, !!drawn, drawn ? undefined : fromHtmlAs);
       if (!text) return;
       const parsed = parsePastedText(text);
       apply(

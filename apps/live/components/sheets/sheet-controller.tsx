@@ -8,6 +8,7 @@ import { slicedPivotsOf, type DrawnPivots } from '@/lib/spreadsheet/pivot-sliced
 import type { ChartPick, PlaceChartOpts } from './sheet-charts';
 import type { ChartType, SheetAnchor } from '@livedoc/document';
 import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
+import type { PasteChip } from './sheet-paste-chip';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import {
   filteredOutRows,
@@ -118,6 +119,9 @@ export type SheetController = {
   // Smart Fill's offer after a typed text (grid-and-editing.md "Fill and move", D150), until a key, a press or an edit.
   smartFill: SmartFillOffer | null;
   setSmartFill: (offer: SmartFillOffer | null) => void;
+  // The Paste formatting chip after a paste carrying formats (grid-and-editing.md "Clipboard", D822).
+  pasteChip: PasteChip | null;
+  setPasteChip: (chip: PasteChip | null) => void;
   menu: OpenMenu;
   setMenu: (m: OpenMenu) => void;
   findOpen: 'find' | 'replace' | null;
@@ -252,6 +256,7 @@ export function useSheetControllerState(opts: {
     runs?: GridRange[];
   } | null>(null);
   const [smartFill, setSmartFill] = useState<SmartFillOffer | null>(null);
+  const [pasteChip, setPasteChip] = useState<PasteChip | null>(null);
   const [menu, setMenu] = useState<OpenMenu>(null);
   const [findOpen, setFindOpen] = useState<'find' | 'replace' | null>(null);
   const [findHits, setFindHits] = useState<readonly { r: number; c: number }[]>([]);
@@ -430,6 +435,8 @@ export function useSheetControllerState(opts: {
     setMarquee,
     smartFill,
     setSmartFill,
+    pasteChip,
+    setPasteChip,
     menu,
     setMenu,
     findOpen,

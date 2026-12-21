@@ -5,6 +5,7 @@
 //   POST /api/documents/<id>/pdf-documents/<tabId>/stored   the stored file replaced without a socket ("Replacing the
 //                                                           stored file"): the room's own judge, its refusal by name
 //   GET, PUT /api/documents/<id>/pdf-documents/<tabId>/thumbnail  a browser's thumbnail (pdf-thumbnail-routes.ts)
+//   GET  /api/documents/<id>/pdf-documents/<tabId>/view     an agent's view (agents.md "Reading"; pdf-view-route.ts)
 // The read is gated as the tab is (a tab-scoped link on its own tab only); it names the tab's revision as its ETag,
 // read with the state. The update is an Editor's as it is, a Participant's when the room finds it changes only what
 // Reviewing changes ("The room's op kinds"); a replacement asks the level its reason asks, judged in the room.
@@ -28,6 +29,7 @@ import { parsePdfStored } from '../pdf-documents/pdf-replacement';
 import { CORS_HEADERS, forbidden, json } from '../responses';
 import { postLiveTabReplacement, postLiveTabUpdate } from '../room-client';
 import { handlePdfThumbnailRoutes } from './pdf-thumbnail-routes';
+import { answerPdfView } from './pdf-view-route';
 import {
   deniedOnTab,
   gateEdit,
@@ -52,6 +54,7 @@ export async function handlePdfDocumentRoutes(ctx: DocumentRouteContext): Promis
   const { segments, request } = ctx;
   if (segments.length !== 6 || segments[3] !== 'pdf-documents') return null;
   if (segments[5] === 'thumbnail') return handlePdfThumbnailRoutes(ctx);
+  if (request.method === 'GET' && segments[5] === 'view') return answerPdfView(ctx);
   if (request.method === 'POST' && segments[5] === 'updates') return postUpdate(ctx);
   if (request.method === 'POST' && segments[5] === 'stored') return askStored(ctx);
   if (request.method === 'GET' && segments[5] === 'state') return readState(ctx);
@@ -165,6 +168,7 @@ const REFUSAL_STATUS: Readonly<Record<PdfReplacementRefusalName, number>> = {
   cannot_check_protected: 422,
   cannot_check_calculated: 422,
   files_unavailable: 503,
+  version_not_found: 404,
 };
 
 // The stored file replaced without a socket (the command line's repository sync): the asking the socket op carries,
@@ -194,7 +198,8 @@ async function askStored(ctx: DocumentRouteContext): Promise<Response> {
   const body: unknown = await request.json().catch(() => null);
   const op = { ...(body && typeof body === 'object' ? body : {}), kind: 'pdf-stored', tabId };
   const asked = parsePdfStored(op);
-  if (!asked) return refused('replacement_invalid', 400);
+  // A version is restored by its own route (version-history.md "The api"), never asked here.
+  if (!asked || asked.reason === 'restored') return refused('replacement_invalid', 400);
   console.info(`[pdf] stored-asked ${where} reason=${asked.reason}`);
   const { status, refusal } = await postLiveTabReplacement(env, documentId, op, level);
   if (status === 200) {

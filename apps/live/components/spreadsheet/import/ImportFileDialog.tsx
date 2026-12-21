@@ -64,6 +64,7 @@ export function ImportFileDialog({
   };
   return (
     <OfficeDialog
+      helpArticle="spreadsheetFiles"
       open
       onClose={onClose}
       title="Import File"

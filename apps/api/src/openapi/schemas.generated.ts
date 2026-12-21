@@ -7669,6 +7669,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
           "null"
         ]
       },
+      "remarkableSync": {
+        "type": "boolean"
+      },
       "teamId": {
         "type": [
           "string",
@@ -7686,7 +7689,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "teamId",
       "name",
       "createdAt",
-      "updatedAt"
+      "updatedAt",
+      "remarkableSync"
     ],
     "type": "object"
   },
@@ -11456,6 +11460,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "downward",
       "upward",
       "bubble",
+      "round",
       "any"
     ],
     "type": "string"
@@ -12803,6 +12808,12 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     "enum": [
       "budget",
       "flattened",
+      "reduced",
+      "protected",
+      "unprotected",
+      "hidden-removed",
+      "redacted",
+      "recognised",
       "signed",
       "sync"
     ],
@@ -12875,6 +12886,194 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     },
     "required": [
       "stored"
+    ],
+    "type": "object"
+  },
+  "PdfStoredToldReason": {
+    "anyOf": [
+      {
+        "$ref": "#/components/schemas/PdfStoredReason"
+      },
+      {
+        "const": "restored",
+        "type": "string"
+      }
+    ],
+    "description": "Why the room replaced a PDF document's stored file, as it tells everyone: a reason a client asks, or a version of an earlier term restored, which only the room's own restore makes (version-history.md \"Restoring a version\")."
+  },
+  "PdfVersionDto": {
+    "additionalProperties": false,
+    "properties": {
+      "blob": {
+        "description": "The stored file it stood on; null before the room named one.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "editors": {
+        "items": {
+          "$ref": "#/components/schemas/VersionEditorDto"
+        },
+        "type": "array"
+      },
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "automatic",
+          "named"
+        ],
+        "type": "string"
+      },
+      "name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "pinned": {
+        "description": "Kept for good with a name the reader says (\"Signed by <name>, <date>\"), which can't be removed.",
+        "type": "boolean"
+      },
+      "reason": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/PdfStoredToldReason"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "Why the stored file was replaced, for the version a replacement opened."
+      },
+      "restoredFrom": {
+        "description": "The version a restore brought back, for one taken after a restore.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "takenAt": {
+        "type": "number"
+      },
+      "takenBy": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/VersionEditorDto"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The namer or restorer; null for an automatic version."
+      },
+      "term": {
+        "description": "Its term: a stored file's time as the tab's stored file.",
+        "type": "number"
+      }
+    },
+    "required": [
+      "blob",
+      "editors",
+      "id",
+      "kind",
+      "name",
+      "pinned",
+      "reason",
+      "restoredFrom",
+      "takenAt",
+      "takenBy",
+      "term"
+    ],
+    "type": "object"
+  },
+  "PdfVersionListDto": {
+    "additionalProperties": false,
+    "description": "The versions, newest first, the tab's last edit, and the term it is in now.",
+    "properties": {
+      "lastEdit": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/TextDocumentLastEditDto"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "term": {
+        "type": "number"
+      },
+      "versions": {
+        "items": {
+          "$ref": "#/components/schemas/PdfVersionDto"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "versions",
+      "lastEdit",
+      "term"
+    ],
+    "type": "object"
+  },
+  "PdfVersionReadDto": {
+    "additionalProperties": false,
+    "description": "One version read whole: a text document's parts (its snapshot and the one before it in its term), and, for a version of an earlier term, that term's kept live changes (a Yjs update, base64); null for the current term's.",
+    "properties": {
+      "changes": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "clients": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/VersionEditorDto"
+        },
+        "description": "Each Yjs client id's author.",
+        "type": "object"
+      },
+      "deletedBy": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "description": "The deletions each editor made in it, by key (a Yjs snapshot holding them, base64).",
+        "type": "object"
+      },
+      "previous": {
+        "type": "string"
+      },
+      "snapshot": {
+        "type": "string"
+      },
+      "version": {
+        "$ref": "#/components/schemas/PdfVersionDto"
+      }
+    },
+    "required": [
+      "changes",
+      "clients",
+      "deletedBy",
+      "previous",
+      "snapshot",
+      "version"
+    ],
+    "type": "object"
+  },
+  "PdfVersionWriteDto": {
+    "additionalProperties": false,
+    "description": "What a name or restore answers: the version as it now stands.",
+    "properties": {
+      "version": {
+        "$ref": "#/components/schemas/PdfVersionDto"
+      }
+    },
+    "required": [
+      "version"
     ],
     "type": "object"
   },
@@ -14253,6 +14452,38 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "input",
       "candidates",
       "stale"
+    ],
+    "type": "object"
+  },
+  "RemarkableSyncedDocument": {
+    "additionalProperties": false,
+    "description": "One document of a synced folder, as D1's listing knows it: `savedAt` trails a write by up to a minute, `tabCount` is null until its room's summary has landed.",
+    "properties": {
+      "documentId": {
+        "type": "string"
+      },
+      "folderId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "savedAt": {
+        "type": "number"
+      },
+      "tabCount": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "documentId",
+      "name",
+      "folderId",
+      "savedAt",
+      "tabCount"
     ],
     "type": "object"
   },
@@ -19354,6 +19585,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "outOfScope": {
         "const": true,
         "type": "boolean"
+      },
+      "rev": {
+        "type": "number"
       },
       "updatedAt": {
         "type": "number"

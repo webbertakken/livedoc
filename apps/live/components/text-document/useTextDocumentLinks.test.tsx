@@ -3,6 +3,7 @@
 // the selection or the link at the caret, applies Text and Link as one change, refuses what is no address, offers the
 // person's documents as Link is typed in; the link card under a link at the caret (Show link details) names a LiveDoc
 // document, copies, edits and removes; Alt+Enter opens the link; a session that may not edit only opens and copies.
+import { moveFocusToCard } from '@/lib/office/popup-focus';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
@@ -194,6 +195,9 @@ describe('useTextDocumentLinks', () => {
       drawn();
       const card = screen.getByRole('group', { name: 'Link details' });
       expect(card.querySelector('a')?.textContent).toBe('Team plan');
+      // Move focus to popup takes it, on its title (office-shell.md "Shortcut layer").
+      expect(moveFocusToCard()).toBe(true);
+      expect(document.activeElement).toBe(card.querySelector('a'));
       for (const name of ['Copy link', 'Edit link', 'Remove link'])
         expect(screen.getByRole('button', { name })).toBeTruthy();
       hook.rerender({ showCard: false });

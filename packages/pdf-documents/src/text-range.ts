@@ -7,7 +7,7 @@
 import type { PagePoint } from './engine-contract';
 import type { Quad } from './mark';
 import { PDF_TREE_MAX_NODES_A_PAGE } from './limits';
-import { PageText, type TextBox } from './page-text';
+import { PageText, type CharacterBox } from './page-text';
 
 /** A run of the text, `[start, end)` in units of `PageText.text`. */
 export type TextSpan = readonly [start: number, end: number];
@@ -29,9 +29,9 @@ const COLUMN_LINE_HEIGHTS = 2;
 const FULL_LINE_HEIGHTS = 2;
 
 /** Whether a character's box has a size: the reader's own characters have none. */
-const drawn = (box: TextBox): boolean => box.right > box.left || box.top > box.bottom;
+const drawn = (box: CharacterBox): boolean => box.right > box.left || box.top > box.bottom;
 
-const boxOf = (page: PageText, index: number): TextBox | null => {
+const boxOf = (page: PageText, index: number): CharacterBox | null => {
   const box = PageText.boxAt(page, index);
   return box && drawn(box) ? box : null;
 };
@@ -39,7 +39,7 @@ const boxOf = (page: PageText, index: number): TextBox | null => {
 const outside = (value: number, low: number, high: number): number =>
   value < low ? low - value : value > high ? value - high : 0;
 
-const union = (a: TextBox | null, b: TextBox): TextBox =>
+const union = (a: CharacterBox | null, b: CharacterBox): CharacterBox =>
   a
     ? {
         left: Math.min(a.left, b.left),
@@ -49,10 +49,10 @@ const union = (a: TextBox | null, b: TextBox): TextBox =>
       }
     : b;
 
-const overlapsVertically = (a: TextBox, b: TextBox): boolean =>
+const overlapsVertically = (a: CharacterBox, b: CharacterBox): boolean =>
   a.bottom < b.top && b.bottom < a.top;
 
-const quadOf = ({ left, bottom, right, top }: TextBox): Quad => [
+const quadOf = ({ left, bottom, right, top }: CharacterBox): Quad => [
   left,
   top,
   right,
@@ -64,7 +64,7 @@ const quadOf = ({ left, bottom, right, top }: TextBox): Quad => [
 ];
 
 /** One line of a span: its text and the box of its drawn characters (null where it has none). */
-type SpanLine = { text: string; box: TextBox | null };
+type SpanLine = { text: string; box: CharacterBox | null };
 
 function linesOf(page: PageText, [start, end]: TextSpan): SpanLine[] {
   const lines: SpanLine[] = [{ text: '', box: null }];
@@ -96,10 +96,10 @@ function joint(before: SpanLine, after: SpanLine, rightEnd: number): string {
   return near && full ? ' ' : '\n';
 }
 
-const heightOf = (box: TextBox): number => box.top - box.bottom;
+const heightOf = (box: CharacterBox): number => box.top - box.bottom;
 
 /** A run of drawn characters on one line, none further from the one before than a line height. */
-type LinePiece = { start: number; box: TextBox };
+type LinePiece = { start: number; box: CharacterBox };
 
 // The page's lines in pieces: a reader often writes a row of two columns as one line, a gutter wide apart in it.
 function piecesOf(page: PageText): LinePiece[] {
@@ -121,12 +121,12 @@ function piecesOf(page: PageText): LinePiece[] {
 }
 
 // How far apart two lines are down the page: nothing where they overlap.
-const gapBetween = (a: TextBox, b: TextBox): number =>
+const gapBetween = (a: CharacterBox, b: CharacterBox): number =>
   Math.max(0, a.bottom - b.top, b.bottom - a.top);
 
 // The column around a line (reading-surface.md "Phone and tablet"): the lines that start within two line heights of
 // its left and lie within two line heights of a line of it; its left the least, its right the larger middle right.
-function columnFrom(seed: TextBox, lines: readonly TextBox[]): TextBox {
+function columnFrom(seed: CharacterBox, lines: readonly CharacterBox[]): CharacterBox {
   const joined = [seed];
   let edge = seed.left;
   let waiting = lines.filter((line) => line !== seed);
@@ -233,7 +233,7 @@ export const TextRange = {
    * nearest it, the point within a line height of that line, and the lines that run on from it. A line is split where
    * its characters lie more than a line height apart. Null where none is.
    */
-  columnAt: (page: PageText, point: PagePoint): TextBox | null => {
+  columnAt: (page: PageText, point: PagePoint): CharacterBox | null => {
     const nearest = TextRange.nearest(page, point);
     if (nearest === null) return null;
     const pieces = piecesOf(page);
@@ -253,7 +253,7 @@ export const TextRange = {
   quads: (page: PageText, spans: readonly TextSpan[]): Quad[] => {
     const quads: Quad[] = [];
     for (const [start, end] of spans) {
-      let rect: TextBox | null = null;
+      let rect: CharacterBox | null = null;
       for (let at = start; at < end; at += 1) {
         const box = boxOf(page, at);
         if (isBreak(page.text[at]) || (box && rect && !overlapsVertically(rect, box))) {

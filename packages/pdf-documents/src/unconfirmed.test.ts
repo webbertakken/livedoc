@@ -5,6 +5,7 @@ import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
 import { PageName } from './page-name';
 import { PdfChange } from './pdf-change';
+import { TextBoxEntry } from './text-box-entry';
 import { PdfUnconfirmed, type PdfAnchors, type UnconfirmedChange } from './unconfirmed';
 
 // docs/specs/035-pdf-documents/live-editing-and-storage.md "A change carried across a replacement".
@@ -83,7 +84,7 @@ describe('reading the unconfirmed changes', () => {
       [],
       [
         PdfChange.removeFromFile('o:41', 'mark'),
-        PdfChange.turnPage(page, 90),
+        PdfChange.turnPage(page, null, 90)!,
         PdfChange.fill(filled('Arlington')),
         PdfChange.addMark(highlight('m')),
       ],
@@ -276,7 +277,7 @@ describe('carrying the unconfirmed changes onto a new stored file', () => {
   });
 
   it('turns a page turned here, and loses the turn of a page the new file does not have', () => {
-    const changes = unconfirmed([], [PdfChange.turnPage(page, 90)]);
+    const changes = unconfirmed([], [PdfChange.turnPage(page, null, 90)!]);
     const doc = replaced();
     expect(PdfUnconfirmed.carry(doc, changes, anchors()).carried).toBe(1);
     expect([...PdfLiveChanges.pageTurns(doc)]).toEqual([[page, 90]]);
@@ -286,13 +287,36 @@ describe('carrying the unconfirmed changes onto a new stored file', () => {
     ).toEqual(changes);
   });
 
+  // objects.md "Named places": a place added stands on its page; a rename stands on the file's name.
+  it('adds a place added here on its page, loses it without the page, and renames a place of the file', () => {
+    const id = 'n:carried-place' as const;
+    const changes = unconfirmed(
+      [],
+      [
+        PdfChange.addPlace(id, { name: 'Start', page, at: [1, 2] }),
+        PdfChange.renamePlace('f:intro', 'Introduction'),
+      ],
+    );
+    expect(changes.map((change) => [change.root, change.id])).toEqual([
+      ['places', 'f:intro'],
+      ['places', id],
+    ]);
+    const doc = replaced();
+    expect(PdfUnconfirmed.carry(doc, changes, anchors()).carried).toBe(2);
+    expect([...PdfLiveChanges.placeEntries(doc).keys()]).toEqual(['f:intro', id]);
+    const other = replaced();
+    expect(
+      PdfUnconfirmed.carry(other, changes, anchors({ pages: [PageName.ofObject(9)] })).lost,
+    ).toEqual([changes[1]]);
+  });
+
   it('loses a turn taken back here once the turn is in the file', () => {
     const changes = unconfirmed(
-      [PdfChange.turnPage(page, 90)],
+      [PdfChange.turnPage(page, null, 90)!],
       [{ root: 'pages', id: page, remove: true }],
     );
     const live = replaced();
-    made(live, PdfChange.turnPage(page, 90));
+    made(live, PdfChange.turnPage(page, null, 90)!);
     expect(PdfUnconfirmed.carry(live, changes, anchors()).carried).toBe(1);
     expect(shown(live)).toEqual(NOTHING);
     expect(PdfUnconfirmed.carry(replaced(), changes, anchors()).lost).toEqual(changes);
@@ -315,6 +339,32 @@ describe('carrying the unconfirmed changes onto a new stored file', () => {
     expect(PdfUnconfirmed.carry(live, changes, anchors()).carried).toBe(1);
     expect(shown(live)).toEqual(NOTHING);
     expect(PdfUnconfirmed.carry(replaced(), changes, anchors()).lost).toEqual(changes);
+  });
+
+  // live-editing-and-storage.md "A change carried across a replacement": an object's name is its place in the old
+  // file's page, so a text box's edit is never carried; it is said lost.
+  it('reads a text box edited here, and loses it on a new stored file', () => {
+    const edit = PdfChange.editTextBox(page, TextBoxEntry.of([[2]], [{ text: 'Hi', look: 2 }]));
+    const read = unconfirmed([], [edit]);
+    expect(read.map((change) => [change.root, change.id])).toEqual([['objects', `${page}/o:2`]]);
+    expect(PdfUnconfirmed.parse(JSON.parse(JSON.stringify(read)))).toEqual(read);
+    const doc = replaced();
+    const carried = PdfUnconfirmed.carry(doc, read, anchors());
+    expect(carried).toEqual({ carried: 0, already: 0, lost: read });
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
+  });
+
+  it('reads a text box grouped here, and loses it on a new stored file', () => {
+    const read = unconfirmed([], [PdfChange.groupTextBox(page, [[2], [3]])]);
+    expect(read.map((change) => [change.root, change.id])).toEqual([['boxes', `${page}/o:2`]]);
+    expect(PdfUnconfirmed.parse(JSON.parse(JSON.stringify(read)))).toEqual(read);
+    const doc = replaced();
+    expect(PdfUnconfirmed.carry(doc, read, anchors())).toEqual({
+      carried: 0,
+      already: 0,
+      lost: read,
+    });
+    expect(PdfLiveChanges.textBoxGroups(doc)).toEqual([]);
   });
 
   it('writes nothing where there is nothing to carry', () => {

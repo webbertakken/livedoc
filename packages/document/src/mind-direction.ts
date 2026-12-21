@@ -10,7 +10,7 @@
 //
 // Pure. Walks `mindParentId` with a seen-set, like every other mind-map walk: it is stored data.
 
-import { DEFAULT_MIND_FLOW, isMindFlow, type MindFlow } from './mind-flow';
+import { DEFAULT_MIND_FLOW, isMindFlow, isRadialMindFlow, type MindFlow } from './mind-flow';
 import type { Element, ElementId, ShapeElement } from './index';
 
 /** A side of a parent a child sits on, named by the flow that grows that way. */
@@ -32,7 +32,10 @@ export function isMindSide(value: string | undefined): value is MindSide {
 }
 
 /** Whether a flow may be held only by a root. */
-export const isRootOnlyMindFlow = (flow: MindFlow) => flow === 'balanced' || flow === 'bubble';
+export const isRootOnlyMindFlow = (flow: MindFlow) => flow === 'balanced' || isRadialMindFlow(flow);
+
+/** The flows a stacked layout is asked for: every one but those that fan the root's branches round it. */
+export type StackedMindFlow = Exclude<MindFlow, 'bubble' | 'round'>;
 
 /**
  * The direction `node` holds itself: a root's map flow (Tree when it holds none); a deeper node's own, or null for
@@ -59,19 +62,20 @@ export function mindSideByPosition(parent: ShapeElement, child: ShapeElement): M
 /**
  * The side `child` sits on under a parent growing `parentFlow`: that direction, or, under a balanced root, the side
  * it is drawn on across, or, under an any-direction parent, its own direction when that is a side, else where it is
- * drawn. Null in a bubble map.
+ * drawn. Null in a bubble map, and for the root's own branches in a round map.
  */
 export function mindSideUnder(
   parentFlow: MindFlow,
   parent: ShapeElement,
   child: ShapeElement,
 ): MindSide | null {
-  return parentFlow === 'bubble' ? null : mindStackedSideUnder(parentFlow, parent, child);
+  if (parentFlow === 'bubble' || parentFlow === 'round') return null;
+  return mindStackedSideUnder(parentFlow, parent, child);
 }
 
-/** `mindSideUnder` for a parent outside a bubble map, where every child has a side. */
+/** `mindSideUnder` for a parent outside a bubble map and not a round map's root, where every child has a side. */
 export function mindStackedSideUnder(
-  parentFlow: Exclude<MindFlow, 'bubble'>,
+  parentFlow: StackedMindFlow,
   parent: ShapeElement,
   child: ShapeElement,
 ): MindSide {
@@ -119,6 +123,8 @@ function resolve(
   const path = pathToRoot(elements, node);
   const root = path[path.length - 1]!;
   let flow = mindOwnFlow(root, true)!;
+  // A round map fans every level round its parent (no side), and reads no direction of its own.
+  if (flow === 'round') return { side: null, flow };
   let side: MindSide | null = null;
   for (let i = path.length - 2; i >= 0; i--) {
     side = mindSideUnder(flow, path[i + 1]!, path[i]!);
@@ -131,7 +137,7 @@ function resolve(
 export const mindBranchFlowOf = (elements: Element[], node: ShapeElement): MindFlow =>
   resolve(elements, node).flow;
 
-/** The side of its parent `node` sits on; null for a root and throughout a bubble map. */
+/** The side of its parent `node` sits on; null for a root, throughout a bubble map and for a round map's branches. */
 export const mindSideOf = (elements: Element[], node: ShapeElement): MindSide | null =>
   resolve(elements, node).side;
 

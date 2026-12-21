@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { BackBar } from '@/components/primitives/BackBar';
 import { Button, trustedHtml, Switch } from '@livedoc/ui';
 import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
+import { IMAGE_EXPORT_FIRST } from '@/lib/export-tab';
 import { track } from '@/lib/telemetry';
+import { KEEP_PDF_COPY_LABEL } from '@/lib/pdf-document/keep-pdf-copy';
 
 // The options-and-download second screen for an image export format
 // (PNG / SVG / PDF). The isometric + background-pattern toggles used to sit
@@ -18,6 +20,7 @@ export function ImageExportPanel({
   renderPreview,
   previewReady,
   onExport,
+  onKeep,
   onBack,
   pageExport = false,
 }: {
@@ -37,6 +40,9 @@ export function ImageExportPanel({
   // Render + download the image with the chosen options. The parent owns the
   // rasteriser + telemetry; this panel just collects the options.
   onExport: (opts: { isometric: boolean; pattern: boolean; hiddenLayers: boolean }) => void;
+  // Keep a PDF copy in LiveDoc with the same options (docs/specs/007-editor/live-app.md): offered for a whole tab's
+  // PDF only; absent, no button.
+  onKeep?: (opts: { isometric: boolean; pattern: boolean; hiddenLayers: boolean }) => void;
   onBack: () => void;
   // A Plan tab as laid out (docs/specs/026-plan/plan-tabs.md "Export"): never tilted and with no backdrop, so neither
   // the isometric nor the pattern toggle shows.
@@ -44,13 +50,13 @@ export function ImageExportPanel({
 }) {
   // Isometric export (docs/specs/008-canvas/isometric-view.md / 48): tilt the rendered image into the editor's
   // isometric projection. Off by default — the standard export is flat top-down.
-  const [isometric, setIsometric] = useState(false);
+  const [isometric, setIsometric] = useState<boolean>(IMAGE_EXPORT_FIRST.isometric);
   // Backdrop pattern (docs/specs/010-palette/style-presets.md): paint the tab's grid / dots / … pattern. On by
   // default so the export matches the canvas; switch off for a clean backdrop.
-  const [pattern, setPattern] = useState(true);
+  const [pattern, setPattern] = useState<boolean>(IMAGE_EXPORT_FIRST.pattern);
   // Hidden layers (docs/specs/006-document/layers.md): include layers the user has hidden. Off by
   // default — what you see is what you export.
-  const [hiddenLayers, setHiddenLayers] = useState(false);
+  const [hiddenLayers, setHiddenLayers] = useState<boolean>(IMAGE_EXPORT_FIRST.hiddenLayers);
 
   // Rebuild the preview only when an option or the loaded assets change.
   const previewSvg = useMemo(
@@ -171,6 +177,16 @@ export function ImageExportPanel({
         </p>
       ) : null}
       <div className="mt-4 flex items-center justify-end gap-3">
+        {onKeep ? (
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => onKeep({ isometric, pattern, hiddenLayers })}
+            disabled={busy}
+          >
+            {KEEP_PDF_COPY_LABEL}
+          </Button>
+        ) : null}
         <Button
           variant="primary"
           size="md"

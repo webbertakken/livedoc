@@ -233,6 +233,18 @@ test('colours and hides sheets, shown again from All Sheets and View', async ({
   await expect(page.getByRole('dialog', { name: 'All Sheets' })).toBeVisible();
   await page.keyboard.press('Escape');
 
+  // Alt+Shift+S in the grid: the open sheet's tab menu, at its tab (surface.md "Sheet bar", D818).
+  await page.locator('[data-sheet-grid]').click({ position: { x: 120, y: 60 } });
+  await page.keyboard.press('Alt+Shift+KeyS');
+  const sheetMenu = page.getByRole('dialog', { name: 'Sheet1 menu' });
+  await expect(sheetMenu.getByRole('button', { name: 'Duplicate' })).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('sheet-menu-key.png'),
+    animations: 'disabled',
+  });
+  await page.keyboard.press('Escape');
+  await expect(sheetMenu).toHaveCount(0);
+
   // The colour and the hiding are the server's: a reload keeps both, once the hiding is stored.
   const id = new URL(page.url()).pathname.split('/')[2]!;
   const headers = await pageOwnerHeaders(page, { Origin: new URL(page.url()).origin });

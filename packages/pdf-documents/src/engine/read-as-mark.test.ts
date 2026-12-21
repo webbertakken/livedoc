@@ -559,3 +559,77 @@ describe('a mark another program wrote', () => {
     expect(marks.map((mark) => mark.mark)).toEqual([null, null, null, null, null, null]);
   });
 });
+
+// redaction-and-protection.md "A redaction mark": a `Redact`, not yet applied, read back as the redaction mark it was.
+describe('a redaction mark saved here, opened again', () => {
+  it('is read back as the mark it was, over text and over an area, with its look', async () => {
+    const stored = await textPdf(1);
+    const page = opened(await engine.open(stored))[0]!.name;
+    const selection = await engine.selectText(0, { x: 74, y: 724 }, { x: 180, y: 724 });
+    const base = { page, opacity: 1, author: 'Ada Lovelace', createdAt: at, modifiedAt: later };
+    const marks = [
+      {
+        ...base,
+        id: 'rt',
+        kind: 'redaction',
+        colour: '#d93025',
+        quads: selection!.quads,
+        text: selection!.text,
+        fill: '#000000',
+        overlay: {
+          words: 'Exemption 6',
+          size: 9,
+          colour: '#ffffff',
+          repeat: true,
+          align: 'left',
+          font: 'Lora',
+        },
+      },
+      {
+        ...base,
+        id: 'ra',
+        kind: 'redaction',
+        colour: '#1a73e8',
+        quads: [Mark.quadOf([300, 400, 420, 460])],
+        text: '',
+      },
+    ].map((value) => Mark.parse(value)!);
+    expect(marks.every(Boolean)).toBe(true);
+    const doc = PdfLiveChanges.load();
+    const made = PdfChangeset.apply(doc, marks.map(PdfChange.addMark));
+    if (!made.ok) throw new Error(made.refusal);
+    const baked = await engine.bake(PdfLiveChanges.encode(doc));
+    if (!baked.ok) throw new Error(baked.refusal);
+
+    opened(await engine.open(baked.bytes));
+    const read = new Map((await engine.fileMarks(0)).map((mark) => [mark.id, mark]));
+    for (const mark of marks) near(read.get(mark.id)!.mark, mark, mark.id);
+    expect(read.get('rt')!.subtype).toBe('redact');
+  });
+
+  it('reads a file’s Redact by its QuadPoints, or its Rect where it has none, a look DA leaves unsaid the default', async () => {
+    opened(
+      await engine.open(
+        pageWith([
+          '<< /Type /Annot /Subtype /Redact /Rect [10 10 110 40] /QuadPoints [10 40 110 40 10 10 110 10] /C [1 0 0] /IC [0 0 1] /OverlayText (Withheld) /DA (/Helv 0 Tf) >>',
+          '<< /Type /Annot /Subtype /Redact /Rect [200 200 300 260] >>',
+        ]),
+      ),
+    );
+    const [quadded, boxed] = await engine.fileMarks(0);
+    expect(quadded!.mark).toMatchObject({
+      kind: 'redaction',
+      colour: '#ff0000',
+      fill: '#0000ff',
+      quads: [[10, 40, 110, 40, 10, 10, 110, 10]],
+      overlay: { words: 'Withheld', size: 10, colour: '#ffffff' },
+    });
+    expect(boxed!.mark).toMatchObject({
+      kind: 'redaction',
+      quads: [[200, 260, 300, 260, 200, 200, 300, 200]],
+      text: '',
+    });
+    expect(boxed!.mark).not.toHaveProperty('fill');
+    expect(boxed!.mark).not.toHaveProperty('overlay');
+  });
+});

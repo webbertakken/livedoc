@@ -3,7 +3,8 @@
 // file as one annotation by the bake. The kinds join as they are built: the four that mark text, named by the file's
 // own word for each (`Highlight`, `Underline`, `StrikeOut`, `Squiggly`); the Drawing (`Ink`); the Line and the Arrow
 // (`Line`); the Rectangle and the Ellipse (`Square`, `Circle`); the Text and the Callout (`FreeText`); the stamp
-// (`Stamp`); the Note (`Text`); the Insert text (`Caret`); the Pinned file (`FileAttachment`).
+// (`Stamp`); the Note (`Text`); the Insert text (`Caret`); the Pinned file (`FileAttachment`); and the redaction mark
+// (`Redact`, redaction-and-protection.md "A redaction mark"), Editing's.
 import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { CustomStamp, isSigningKind, type SigningKind, type StampPicture } from './custom-stamp';
 import { EmbeddedFile } from './embedded-file';
@@ -23,6 +24,7 @@ import {
   PDF_TEXT_SIZE_MIN_PT,
 } from './limits';
 import { PageName } from './page-name';
+import { RedactionLook } from './redaction-look';
 import { MarkFonts } from './mark-fonts';
 import { turnedBounds } from './turn-geometry';
 
@@ -59,6 +61,7 @@ export const MARK_KINDS = [
   'note',
   'insert',
   'pinned',
+  'redaction',
 ] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 
@@ -128,6 +131,7 @@ export const MARK_KIND_LABELS = {
   note: 'Note',
   insert: 'Insert text',
   pinned: 'Pinned file',
+  redaction: 'Redaction',
 } as const satisfies Readonly<Record<MarkKind, string>>;
 
 /** What a mark drawn as a line holds of its line's look past its width. */
@@ -156,6 +160,9 @@ type MarkBase = {
   readonly subject?: string;
   /** Locked (marks.md "Changing a mark": Lock): not moved, changed or deleted until unlocked; absent unlocked. */
   readonly locked?: true;
+  /** Its rank among its page's marks (marks.md "Changing a mark": Arrange), kept in the live changes alone; absent
+   *  where it stands at its own. */
+  readonly order?: number;
   /** Milliseconds since the epoch: the file's `CreationDate` and `M`. */
   readonly createdAt: number;
   readonly modifiedAt: number;
@@ -315,6 +322,19 @@ export type PinnedFileMark = MarkBase & {
   readonly turn?: number;
 };
 
+/**
+ * A redaction mark (redaction-and-protection.md "A redaction mark"): what it covers, the text it will remove, and how it
+ * looks once applied; its colour is its outline's. Text is covered by its glyphs' quadrilaterals, an area or a page by
+ * one upright quadrilateral.
+ */
+export type RedactionMark = MarkBase &
+  RedactionLook & {
+    readonly kind: 'redaction';
+    readonly quads: readonly Quad[];
+    /** The text it will remove, read where it was made; '' for an area over no text. */
+    readonly text: string;
+  };
+
 export type Mark =
   | TextMark
   | DrawingMark
@@ -325,7 +345,8 @@ export type Mark =
   | StampMark
   | NoteMark
   | InsertMark
-  | PinnedFileMark;
+  | PinnedFileMark
+  | RedactionMark;
 
 // A LiveDoc id, or a file mark's own: its `NM` as files name marks (a GUID in braces, dotted names) or `o:<object>`.
 const ID = /^[A-Za-z0-9_.:{}-]{1,64}$/;
@@ -390,6 +411,7 @@ export type StampInput = Omit<StampMark, 'kind' | 'modifiedAt'>;
 export type NoteInput = Omit<NoteMark, 'kind' | 'modifiedAt'>;
 export type InsertInput = Omit<InsertMark, 'kind' | 'modifiedAt'>;
 export type PinnedFileInput = Omit<PinnedFileMark, 'kind' | 'modifiedAt'>;
+export type RedactionInput = Omit<RedactionMark, 'kind' | 'modifiedAt'>;
 
 /** What every kind holds, checked and bounded; null where any of it is not what a mark holds. */
 /** A subject as a mark holds it: trimmed, cut to its most; nothing for none, or a blank one. */
@@ -418,21 +440,32 @@ function baseOf(v: Record<string, unknown>): MarkBase | null {
     ...(typeof v.group === 'string' && ID.test(v.group) ? { group: v.group } : {}),
     ...subjectOf(v.subject),
     ...(v.locked === true ? { locked: true as const } : {}),
+    ...(typeof v.order === 'number' && Number.isFinite(v.order) ? { order: v.order } : {}),
     createdAt: v.createdAt,
     modifiedAt: v.modifiedAt,
   };
 }
 
-function textMarkOf(base: MarkBase, v: Record<string, unknown>): TextMark | null {
+/** What a mark over quads holds: the quads, copied, and the text under them, cut; null where they are no such. */
+function coveredOf(v: Record<string, unknown>): { quads: Quad[]; text: string } | null {
   if (!Array.isArray(v.quads) || v.quads.length === 0 || v.quads.length > PDF_MARK_MAX_QUADS)
     return null;
   if (!v.quads.every(isQuad) || typeof v.text !== 'string') return null;
   return {
-    ...base,
-    kind: v.kind as TextMarkKind,
     quads: v.quads.map((quad) => [...quad] as unknown as Quad),
     text: v.text.slice(0, PDF_MARK_TEXT_MAX_CHARS),
   };
+}
+
+function textMarkOf(base: MarkBase, v: Record<string, unknown>): TextMark | null {
+  const covered = coveredOf(v);
+  return covered ? { ...base, kind: v.kind as TextMarkKind, ...covered } : null;
+}
+
+function redactionOf(base: MarkBase, v: Record<string, unknown>): RedactionMark | null {
+  const covered = coveredOf(v);
+  const look = RedactionLook.parse(v);
+  return covered && look ? { ...base, kind: 'redaction', ...covered, ...look } : null;
 }
 
 function drawingOf(base: MarkBase, v: Record<string, unknown>): DrawingMark | null {
@@ -670,11 +703,12 @@ const KIND_OF: Readonly<
   note: noteOf,
   insert: insertOf,
   pinned: pinnedOf,
+  redaction: redactionOf,
 };
 
 /** Every x, y of a mark's geometry, flat. */
 function pointsAll(mark: Mark): readonly number[] {
-  if (Mark.isText(mark)) return mark.quads.flat();
+  if (Mark.isText(mark) || mark.kind === 'redaction') return mark.quads.flat();
   if (mark.kind === 'drawing') return mark.strokes.flat();
   if ('line' in mark) return mark.line;
   if ('corners' in mark) return mark.corners;
@@ -762,6 +796,40 @@ export const Mark = {
   /** A Pinned file in its paperclip's box, or null when what is given is no Pinned file. */
   pinned: (input: PinnedFileInput): PinnedFileMark | null =>
     Mark.parse({ ...input, kind: 'pinned', modifiedAt: input.createdAt }) as PinnedFileMark | null,
+
+  /** A redaction mark over the quads given, or null when what is given is no redaction mark. */
+  redaction: (input: RedactionInput): RedactionMark | null =>
+    Mark.parse({
+      ...input,
+      kind: 'redaction',
+      modifiedAt: input.createdAt,
+    }) as RedactionMark | null,
+
+  /** An upright box as the one quadrilateral a redaction mark over an area holds. */
+  quadOf: ([left, bottom, right, top]: Box): Quad => [
+    left,
+    top,
+    right,
+    top,
+    left,
+    bottom,
+    right,
+    bottom,
+  ],
+
+  /** A quadrilateral's upright bounds: the box a redaction's overlay words are set in. */
+  quadBounds: (quad: Quad): Box => {
+    const xs = [quad[0], quad[2], quad[4], quad[6]];
+    const ys = [quad[1], quad[3], quad[5], quad[7]];
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  },
+
+  /** Whether a redaction mark covers an area (one quadrilateral, upright), so it is resized by its box. */
+  isAreaRedaction: (mark: Mark): mark is RedactionMark => {
+    if (mark.kind !== 'redaction' || mark.quads.length !== 1) return false;
+    const [x1, y1, x2, y2, x3, y3, x4, y4] = mark.quads[0]!;
+    return y1 === y2 && y3 === y4 && x1 === x3 && x2 === x4 && x1 < x2 && y3 < y1;
+  },
 
   /** A Line's or an Arrow's second end until changed. */
   firstEnd: (kind: LineMarkKind): LineEnd => FIRST_ENDS[kind],

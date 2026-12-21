@@ -85,10 +85,11 @@ export function answerDocumentRequest(
 export const RETRY_AFTER_S = 5;
 
 // What a document request answers when its room throws or cannot be reached: 503 `room_unavailable`, logged with
-// the path (D16).
-export function roomUnavailable(request: Request, error: unknown): Response {
+// the document's id, the path and the error (D16). A create names the id it was making (`documentId`): its path,
+// `POST /api/documents`, holds none.
+export function roomUnavailable(request: Request, error: unknown, documentId?: string): Response {
   const url = new URL(request.url);
-  const id = url.pathname.split('/')[3] ?? '';
+  const id = documentId ?? url.pathname.split('/')[3] ?? '';
   const name = error instanceof Error ? error.name : typeof error;
   const { retryable, overloaded } = roomFailureMarks(error);
   console.error(

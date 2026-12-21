@@ -145,6 +145,17 @@ describe('usePdfPrint', () => {
     expect(printInFrame).not.toHaveBeenCalled();
   });
 
+  // editing-text.md "Guards": a page that would not be written as drawn is named, the edit kept.
+  it('names the page a guard refused the print’s bake for', async () => {
+    const guard = { page: 3, reason: 'pixels' as const };
+    vi.mocked(makePrint).mockResolvedValueOnce({ ok: false, step: 'bake', guard });
+    const { hook, onProblem } = printing();
+    await act(async () => hook.result.current.dialog.onPrint({ pages: null, marks: true }));
+    expect(onProblem).toHaveBeenCalledWith(
+      "Page 3 couldn't be written without changing other parts of it. Other parts of the page would look different. Your changes are safe.",
+    );
+  });
+
   it('says a print the browser would not take', async () => {
     vi.mocked(makePrint).mockResolvedValue({ ok: true, way: 'pdf', bytes: Uint8Array.of(7) });
     vi.mocked(printInFrame).mockRejectedValueOnce(new Error('refused'));

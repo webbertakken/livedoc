@@ -6,7 +6,7 @@
 import * as Y from 'yjs';
 import { EQUATION, INSERTION_MARK, PICTURE, THREADS_MAP } from '../live/live-names';
 import { BODY_FRAGMENT } from '../live/live-root';
-import { VersionSnapshots, type DeleteSet } from '../versions/version-snapshots';
+import { VersionSnapshots, type DeleteSet } from '@livedoc/live-updates';
 
 /** Writing added or removed in the window, and whose it is: an author's key, null when no one was recorded. */
 export type NoticeChange = {

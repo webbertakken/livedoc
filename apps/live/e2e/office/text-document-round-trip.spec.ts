@@ -56,7 +56,23 @@ test('a text document typed together leaves as ODF, survives LibreOffice and com
   // Both type into the one paragraph at once, the peer at its start and the owner at its end: every character of
   // both stays, on both screens.
   await peer.locator(BODY).click();
-  await peer.keyboard.press('Home');
+  await expect(peer.locator(BODY)).toBeFocused();
+  // ProseMirror settles the clicked caret just after the body takes the focus, which can undo a Home pressed at once:
+  // the caret is sent to the start until the page says it stands there.
+  await expect
+    .poll(async () => {
+      await peer.keyboard.press('Control+Home');
+      return peer.evaluate((selector) => {
+        const body = document.querySelector(selector);
+        const at = getSelection();
+        if (!body || !at?.anchorNode || !body.contains(at.anchorNode)) return false;
+        const before = document.createRange();
+        before.selectNodeContents(body);
+        before.setEnd(at.anchorNode, at.anchorOffset);
+        return at.isCollapsed && before.toString() === '';
+      }, BODY);
+    })
+    .toBe(true);
   await Promise.all([page.keyboard.type(' Owner here.'), peer.keyboard.type('Peer here. ')]);
   const typed = 'Peer here. Minutes of the meeting. Owner here.';
   await expect(page.locator(BODY)).toHaveText(typed);

@@ -12,7 +12,7 @@ import { liveTabList } from '../live/live-tabs';
 import type { TextDocumentCommentAuthor } from '../live/live-threads';
 import type { TextDocument, TextDocumentFormat } from '../model/text-document';
 import { TextDocumentState } from '../text-document-state';
-import { UndoSteps } from '../versions/undo-step';
+import { UndoSteps } from '@livedoc/live-updates';
 import { AGENT_TEXT_ORIGIN, type TextChangesetApplied } from './apply';
 import { elementCarrier, type MergeCarrier } from './carry-element';
 import { formatCarrier } from './format-carrier';

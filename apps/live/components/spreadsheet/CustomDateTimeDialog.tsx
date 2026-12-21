@@ -49,6 +49,7 @@ export function CustomDateTimeDialog({
     );
   return (
     <OfficeDialog
+      helpArticle="spreadsheetCells"
       open
       onClose={onClose}
       title="Custom Date and Time Formats"

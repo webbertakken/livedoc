@@ -35,6 +35,13 @@ export type LiveTabTables = {
   readonly digest: string;
 };
 
+/** The version a replacement opens: why it was made, the version it restored, and whether it is kept for good. */
+export type LiveTabOpening = {
+  readonly reason: string;
+  readonly restoredFrom?: string;
+  readonly pinned?: boolean;
+};
+
 /** A replacement as its kind is asked to judge it ("Replacing a state with its row"). */
 export type LiveTabReplacementAsked = {
   readonly env: DocumentEnv;
@@ -65,6 +72,13 @@ export type LiveTabReplacement =
       readonly told: readonly Readonly<Record<string, unknown>>[];
       /** The log's fingerprint, its name first. */
       readonly log: string;
+      /** What the kind does once it is written and told, outside the transaction; it logs its own failures. */
+      readonly after?: () => Promise<void>;
+      /**
+       * The version the replacement opens, for a versioned kind (docs/specs/035-pdf-documents/version-history.md
+       * "Across a replacement"): why, the version restored, and whether it is kept for good.
+       */
+      readonly opening: LiveTabOpening;
     };
 
 export type LiveTabReplace = {

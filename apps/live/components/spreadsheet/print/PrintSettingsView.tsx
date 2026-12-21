@@ -1,13 +1,15 @@
 'use client';
 
 // The print settings view (docs/specs/029-sheets/files-and-print.md "Print"): over the whole window, the pages on the
-// left as they print and the settings on the right, on the page itself, a bar above with Cancel and Next (Export from Download › PDF).
+// left as they print and the settings on the right, on the page itself, a bar above with Cancel and Next (Export from
+// Download › PDF, Keep from Keep a PDF copy in LiveDoc).
 // What it says (making the PDF, a failure, a blocked print, a print too long, a sheet still loading) is in the bar,
 // and holds Next back where it cannot run. Escape is Cancel; focus stays inside while it is open.
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Button, Portal, useFocusTrap } from '@livedoc/ui';
 import { pageGeometry, type ResolvedPrint } from '@livedoc/sheets';
 import type { PrintDocument } from '@/lib/spreadsheet/print/print-document';
+import { KEEP_PDF_FAILED_COPY } from '@/lib/pdf-document/keep-pdf-copy';
 import { PrintPagePreview } from './PrintPagePreview';
 
 export const PRINT_SETTINGS_TITLE = 'Print settings';
@@ -19,8 +21,17 @@ export const PRINT_TOO_LONG =
   'This print is longer than 1,000 pages. Print fewer cells, or scale them down.';
 export const PRINT_LOADING = 'The sheet is still loading. Try again in a moment.';
 
-/** What the bar says, if anything: one of the words above. */
-export type PrintSaid = 'making' | 'failed' | 'blocked' | null;
+/** What the bar says, if anything: one of the words above, or a PDF copy not kept. */
+export type PrintSaid = 'making' | 'failed' | 'blocked' | 'not-kept' | null;
+
+/** Why the view is open: to print, to download the PDF, or to keep it as a PDF document. */
+export type PrintPurpose = 'print' | 'export' | 'keep';
+
+const CONFIRM_LABEL: Record<PrintPurpose, string> = {
+  print: 'Next',
+  export: 'Export',
+  keep: 'Keep',
+};
 
 export function PrintSettingsView({
   purpose,
@@ -34,7 +45,7 @@ export function PrintSettingsView({
   onConfirm,
   onExport,
 }: {
-  readonly purpose: 'print' | 'export';
+  readonly purpose: PrintPurpose;
   readonly draft: ResolvedPrint;
   readonly document: PrintDocument;
   readonly said: PrintSaid;
@@ -44,7 +55,7 @@ export function PrintSettingsView({
   /** The break view, shown in place of the pages and the settings while open. */
   readonly breaking?: ReactNode;
   readonly onCancel: () => void;
-  /** Next, or Export. */
+  /** Next, Export or Keep. */
   readonly onConfirm: () => void;
   /** Export from a blocked print. */
   readonly onExport: () => void;
@@ -62,7 +73,9 @@ export function PrintSettingsView({
           ? PRINT_FAILED
           : said === 'blocked'
             ? PRINT_BLOCKED
-            : null;
+            : said === 'not-kept'
+              ? KEEP_PDF_FAILED_COPY
+              : null;
   const held = !printed.ok || loading || said === 'making';
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -102,7 +115,7 @@ export function PrintSettingsView({
                 Cancel
               </Button>
               <Button size="sm" variant="primary" disabled={held} onClick={onConfirm}>
-                {purpose === 'export' ? 'Export' : 'Next'}
+                {CONFIRM_LABEL[purpose]}
               </Button>
             </div>
             <div className="flex min-h-0 flex-1 flex-row phone:flex-col">

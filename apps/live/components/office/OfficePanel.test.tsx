@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { OfficePanelSpec } from '@/lib/office/office-panels';
+import { OFFICE_PANEL_WIDEN_PX, type OfficePanelSpec } from '@/lib/office/office-panels';
 import { OFFICE_PANEL_START, OfficePanel } from './OfficePanel';
 
 const COMMENTS: OfficePanelSpec = {
@@ -122,5 +122,53 @@ describe('OfficePanel', () => {
     expect(panel.style.width).toBe('260px');
     expect(screen.queryByRole('separator')).toBeNull();
     expect(panel.className).toContain('phone:absolute');
+  });
+});
+
+// docs/specs/004-interface-design/office-shell.md "Side panels": a left panel's widening edge.
+describe('OfficePanel widening edge', () => {
+  const widened = (spec: OfficePanelSpec = OUTLINE) => {
+    const onWiden = vi.fn();
+    render(
+      <OfficePanel
+        spec={spec}
+        onClose={vi.fn()}
+        focusNonce={0}
+        widen={{ label: 'Widen Outline into Pages', onWiden }}
+      >
+        <p>Body</p>
+      </OfficePanel>,
+    );
+    return { onWiden, edge: screen.queryByRole('button', { name: 'Widen Outline into Pages' }) };
+  };
+
+  it('opens what it names once dragged right past the threshold, once a drag', () => {
+    const { onWiden, edge } = widened();
+    fireEvent.pointerDown(edge!, { button: 0, clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(edge!, { clientX: 100 + OFFICE_PANEL_WIDEN_PX - 1, pointerId: 1 });
+    expect(onWiden).not.toHaveBeenCalled();
+    fireEvent.pointerMove(edge!, { clientX: 100 + OFFICE_PANEL_WIDEN_PX, pointerId: 1 });
+    fireEvent.pointerMove(edge!, { clientX: 400, pointerId: 1 });
+    expect(onWiden).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing for a press that drags less, a right button or a let-go drag, and opens on a key', () => {
+    const { onWiden, edge } = widened();
+    fireEvent.pointerDown(edge!, { button: 2, clientX: 0 });
+    fireEvent.pointerMove(edge!, { clientX: 300 });
+    fireEvent.pointerDown(edge!, { button: 0, clientX: 0 });
+    fireEvent.pointerUp(edge!);
+    fireEvent.pointerMove(edge!, { clientX: 300 });
+    fireEvent.pointerDown(edge!, { button: 0, clientX: 0 });
+    fireEvent.pointerCancel(edge!);
+    fireEvent.pointerMove(edge!, { clientX: 300 });
+    fireEvent.click(edge!, { detail: 1 });
+    expect(onWiden).not.toHaveBeenCalled();
+    fireEvent.click(edge!, { detail: 0 });
+    expect(onWiden).toHaveBeenCalledTimes(1);
+  });
+
+  it('is a left panel’s only', () => {
+    expect(widened(COMMENTS).edge).toBeNull();
   });
 });

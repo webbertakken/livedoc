@@ -3,7 +3,7 @@
 // says what it left out (VW40).
 import type { Elision, ViewDoor } from '@livedoc/api-schema';
 import { CHARS_PER_TOKEN } from './constants';
-import { buildElision, elisionLine, type ElisionArguments } from './elision';
+import { buildElision, elisionLine, type ElisionArguments, type ViewCommand } from './elision';
 
 // Tokens are UTF-16 length over CHARS_PER_TOKEN, rounded up (VW38).
 export function estimateTokens(text: string | number): number {
@@ -54,15 +54,17 @@ export function fitLines(input: {
   door: ViewDoor;
   fixed?: FixedOmission | null;
   closing?: string;
+  /** The command the view is read again by; the document views' own by default. */
+  command?: ViewCommand;
 }): FittedLines {
-  const { header, lines, budget, door, fixed = null, closing } = input;
+  const { header, lines, budget, door, fixed = null, closing, command } = input;
   const closingLength = closing === undefined ? 0 : closing.length + 1;
   const elisionFor = (left: ReadonlyMap<Noun, number>, fullTokens: number): Elision => {
     const dropped = omissionsOf(left);
     const omitted = [...dropped, ...(fixed?.omitted ?? [])];
     if (omitted.length === 0) return null;
     const args = dropped.length > 0 || fixed === null ? { budget: fullTokens } : fixed.args;
-    return buildElision({ omitted }, args, door);
+    return buildElision({ omitted }, args, door, command);
   };
   const elisionLength = (elision: Elision) =>
     elision === null ? 0 : elisionLine(elision).length + 1;

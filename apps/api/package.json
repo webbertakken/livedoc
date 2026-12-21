@@ -27,6 +27,7 @@
     "@livedoc/forms": "workspace:*",
     "@livedoc/icons": "workspace:*",
     "@livedoc/items": "workspace:*",
+    "@livedoc/live-updates": "workspace:*",
     "@livedoc/office-packages": "workspace:*",
     "@livedoc/pdf-documents": "workspace:*",
     "@livedoc/plan-art": "workspace:*",
@@ -35,7 +36,7 @@
     "@livedoc/storm-reading": "workspace:*",
     "@livedoc/templates": "workspace:*",
     "@livedoc/text-documents": "workspace:*",
-    "better-auth": "1.7.29",
+    "better-auth": "1.7.31",
     "jose": "^6.2.12"
   },
   "devDependencies": {
@@ -45,7 +46,7 @@
     "@types/node": "^26.6.4",
     "@vitest/coverage-v8": "^5.0.5",
     "oxlint": "^1.88.0",
-    "ts-json-schema-generator": "^2.9.0",
+    "ts-json-schema-generator": "^3.0.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5",
     "wrangler": "^4.148.0"

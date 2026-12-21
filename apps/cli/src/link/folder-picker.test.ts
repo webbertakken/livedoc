@@ -17,6 +17,7 @@ const folder = (id: string, name: string, parentId: string | null = null) => ({
   ownerId: 'u',
   createdAt: 1,
   updatedAt: 1,
+  remarkableSync: false,
 });
 
 const libraries: Libraries = {
@@ -121,6 +122,8 @@ describe('pickFolder', () => {
       name: `Folder ${String(i).padStart(2, '0')}`,
       parentId: null,
       createdAt: i,
+      remarkableSync: false,
+      remarkableSyncVia: null,
     }));
     const io = fakeIo({ lines: ['21'] });
     await failureOf(() => pickFolder(io, many, HOST, () => {})).catch(() => {});
@@ -154,6 +157,8 @@ describe('folderNeededError', () => {
       name: `Folder ${String(i).padStart(2, '0')}`,
       parentId: null,
       createdAt: i,
+      remarkableSync: false,
+      remarkableSyncVia: null,
     }));
     const { lines } = folderNeededError(many).failure;
     expect(lines).toHaveLength(PICKER_PAGE + 1);

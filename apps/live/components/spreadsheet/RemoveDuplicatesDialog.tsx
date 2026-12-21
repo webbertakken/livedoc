@@ -34,6 +34,7 @@ export function RemoveDuplicatesDialog({
   if (result !== null)
     return (
       <OfficeDialog
+        helpArticle="spreadsheetDataTools"
         open
         onClose={onClose}
         title="Remove Duplicates"
@@ -53,6 +54,7 @@ export function RemoveDuplicatesDialog({
   };
   return (
     <OfficeDialog
+      helpArticle="spreadsheetDataTools"
       open
       onClose={onClose}
       title="Remove Duplicates"

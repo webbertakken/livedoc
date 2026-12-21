@@ -17,6 +17,9 @@ import { usePdfRememberedEntries } from './usePdfRememberedEntries';
 import { usePdfFieldTabbing } from './usePdfFieldTabbing';
 import { usePdfFormFields, type PdfFormFields, type PdfFormFieldsRead } from './usePdfFormFields';
 import type { PdfDocumentOpen } from './usePdfDocument';
+import type { PdfCalculationOrder } from './usePdfCalculationOrder';
+import type { PdfFieldDetection } from './usePdfFieldDetection';
+import type { PdfFieldsReorder } from './usePdfFieldTabOrder';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
 
@@ -25,6 +28,13 @@ export type PdfFieldsListing = {
   readonly read: PdfFormFieldsRead;
   readonly filled: ReadonlyMap<string, FieldValue>;
   readonly onGo: (row: PdfFieldsPanelRow) => void;
+  /** While fields are built, a field moved in its page's tab order by hand (usePdfFieldTabOrder.ts). */
+  readonly reorder?: PdfFieldsReorder | null;
+  /** While fields are built, the calculation order (usePdfCalculationOrder.ts). */
+  readonly calculation?: PdfCalculationOrder | null;
+  /** While fields are built, Detect fields (usePdfFieldDetection.ts), and where a proposal's page is gone to. */
+  readonly detection?: PdfFieldDetection | null;
+  readonly onGoToPage?: (index: number) => void;
 };
 
 const NONE_FILLED: ReadonlyMap<string, FieldValue> = new Map();
@@ -45,6 +55,7 @@ export function usePdfFields({
   onProblem,
   sendPicture,
   listed,
+  building = false,
   pages,
   page,
   goToPage,
@@ -66,6 +77,8 @@ export function usePdfFields({
   sendPicture: FieldPictureSend | null;
   // Whether the Fields panel is open.
   listed: boolean;
+  // Whether fields are being built, which names a new field past the file's (building-fields.md "The field tools").
+  building?: boolean;
   // The pages' scroller, and the page in view by its index.
   pages: HTMLElement | null;
   page: number;
@@ -86,8 +99,9 @@ export function usePdfFields({
   const form = usePdfFormFields({
     engine: ready?.engine ?? null,
     pages: ready?.pages.length ?? 0,
+    shown: ready?.pages ?? null,
     form: ready?.form ?? null,
-    wanted: filling || listed,
+    wanted: filling || listed || building,
   });
   const read = useMemo(
     () => (sendPicture || !form.fields ? form : { ...form, fields: picturesFixed(form.fields) }),

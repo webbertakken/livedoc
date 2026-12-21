@@ -47,6 +47,7 @@ import {
 import { apiSaveTab } from '@/lib/api/tabs';
 import { noteTextDocumentMade } from '@/lib/text-document/text-document-made';
 import { addPdfTabFromChooser } from '@/lib/pdf-document/pdf-tab-from-file';
+import { usePdfTabArrival } from './usePdfTabArrival';
 import { PLAN_START_LANDING, setPlanStartLanding } from '@/lib/plan-start-landing';
 import { track } from '@/lib/telemetry';
 import { debugLog } from '@/lib/debug-log';
@@ -165,6 +166,20 @@ export function useTabActions(deps: TabActionsDeps) {
     setEditingId(null);
     setFormatSourceId(null);
   };
+
+  // A PDF dropped or pasted on the canvas: a PDF tab joins, unselected, with a toast to open it.
+  const addArrivedPdf = usePdfTabArrival({
+    tabs,
+    ownerId,
+    documentId,
+    shareCode: deps.shareCode ?? null,
+    mayAddTabs: deps.canEditStructure,
+    createTab,
+    commitTabs,
+    markTabLoaded,
+    land: landSurfaceTab,
+    toast,
+  });
 
   // The add menu's choice (docs/specs/007-editor/editor-modes.md "+ adds a tab or a Plan tab"): a Tab in the active
   // tab's mode, so a Sketch tab's + makes a Sketch tab, or a Board, Sheet or Dashboard, a Plan start landing on that
@@ -576,6 +591,7 @@ export function useTabActions(deps: TabActionsDeps) {
 
   return {
     addTab,
+    addArrivedPdf,
     addDrawingTab,
     copyDrawingTab,
     removeDrawingTabs,

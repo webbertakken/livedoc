@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FieldTabOrder } from './field-tab-order';
+import { FieldTabOrder, PageTabOrders } from './field-tab-order';
 
 // A place by its name and its box: left, bottom, right, top.
 const at = (name: string, left: number, top: number) => ({
@@ -46,5 +46,28 @@ describe('FieldTabOrder.sort', () => {
     expect(names(FieldTabOrder.sort(twins, 'rows'))).toEqual(['first', 'second']);
     expect(names(FieldTabOrder.sort(twins, 'columns'))).toEqual(['first', 'second']);
     expect(names(page)).toEqual(['c', 'a', 'd', 'b']);
+  });
+});
+
+// building-fields.md "Tab order and calculation order": By hand.
+describe('an order by hand', () => {
+  const places = [{ name: 'a' }, { name: 'r' }, { name: 'r' }, { name: 'b' }];
+
+  it('keys each place by its name and its number among that name’s', () => {
+    expect(FieldTabOrder.keys(places)).toEqual(['a#0', 'r#0', 'r#1', 'b#0']);
+  });
+
+  it('puts the places it names first, in it, the rest after as declared', () => {
+    const ordered = FieldTabOrder.byHand(places, ['b#0', 'r#1', 'gone#0']);
+    expect(ordered).toEqual([places[3], places[2], places[0], places[1]]);
+  });
+
+  it('is read from a page’s entry, and nothing else is', () => {
+    expect(PageTabOrders.parse('hand', ['a#0'])).toEqual({ hand: ['a#0'] });
+    expect(PageTabOrders.parse('rows', ['a#0'])).toBe('rows');
+    expect(PageTabOrders.parse('hand', ['a'])).toBeNull();
+    expect(PageTabOrders.parse('hand', 'a#0')).toBeNull();
+    expect(PageTabOrders.entry({ hand: ['a#0'] })).toEqual({ tabs: 'hand', order: ['a#0'] });
+    expect(PageTabOrders.entry('columns')).toEqual({ tabs: 'columns' });
   });
 });

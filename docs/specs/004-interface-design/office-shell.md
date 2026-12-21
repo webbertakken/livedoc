@@ -197,6 +197,10 @@ binding serves both; a control of its own (the zoom) is bound by its id the same
   unbound for the session, its keys pass on.
 - A **sequence** ("holding Ctrl+Alt, press N then H") starts on its first key with its modifiers held and runs on its
   second; releasing the modifiers, or any other key, ends it.
+- **Move focus to popup** (Ctrl+Alt+E, then P; Ctrl+⌘+E, then P on a Mac) moves focus to the first control of the
+  card showing beside the caret or the active cell (a link's or a bookmark's), the one popup Google's row names that
+  a kind draws; Tab steps through the card, and Escape gives focus back where it was, the card staying. With no card
+  showing it does nothing. Every kind binds it the same way (`moveFocusToCard`) `(default)`.
 - The platform is read once from the browser (`navigator.userAgentData.platform`, else `navigator.platform`): Mac,
   ChromeOS, or PC for every other.
 - Menus and tooltips show an item's first shortcut for the platform, in its notation (⌘ on a Mac).
@@ -230,6 +234,10 @@ panel's frame; the kind fills its body.
   its value; Left and Right move it 16 px, Home and End to the narrowest and widest. The width is per person, remembered
   in this browser (`livedoc:v2:office-panel-width`) `(default)`.
 - **The left panel** sits at the left of the pages, 260 px wide, not resizable.
+- A kind may give a left panel **a widening edge** `(default)`: its right edge, a button named for what it opens
+  ("Widen Thumbnails into Organise pages"), drawn as the right panel's edge is. Dragged right past
+  `OFFICE_PANEL_WIDEN_PX` it opens what it names; Enter or Space on it does the same. A press that drags less does
+  nothing, so a stray press on the panel's border changes nothing. It is not drawn on a phone.
 - A kind with several left panels may give them a **rail**: a vertical toolbar of glyph toggles at the far left, one a
   panel, each named and with its name as tooltip, pressed while its panel is open; the rail is a part of its own in
   the F6 cycle, before the left panel, and is not drawn on a phone
@@ -237,6 +245,8 @@ panel's frame; the kind fills its body.
 - A panel's telemetry name is its title's words joined, each capitalised (`Line numbers` is `LineNumbers`).
 - One panel at a time on each side: opening a right panel closes the right panel open before it.
 - A panel's header holds its title and a × ("Close <title>"); the body under it scrolls on its own.
+- A panel whose fields format what the caret is in (a PDF's [Spacing panel](../035-pdf-documents/editing-text.md#the-spacing-panel))
+  is chrome to the caret: focus in it keeps the caret's place, as the toolbar's does.
 - Each panel is a `complementary` landmark named by its title. Opening it from a menu item or a shortcut puts focus in
   it; Escape inside it closes it and gives focus back to the document ([Escape](escape.md)); its × closes it too.
 - Whether a panel is open is per person, remembered in this browser per kind (`livedoc:v2:office-panels`)
@@ -269,6 +279,7 @@ shortcuts go quiet behind it as behind any LiveDoc dialog.
   text first ([Escape](escape.md)).
 - Focus starts on the first field (or the primary button); it is trapped inside and returns to the control that
   opened it. The dialog is named by its title.
+- A dialog whose primary cannot be undone (Remove protection) starts focus on **Cancel**, its default (`cancelFirst`).
 - Below 640 px (the app's phone breakpoint, as every LiveDoc dialog) a dialog is a full-screen sheet: a top bar holds
   the ×, the title and the primary button, and there is no bottom row.
 - **Details** (`OfficeDetailsDialog`) is one for every kind: File > Details's rows, a label and its value each, read

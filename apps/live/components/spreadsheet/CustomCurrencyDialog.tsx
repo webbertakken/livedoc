@@ -41,6 +41,7 @@ export function CustomCurrencyDialog({
   };
   return (
     <OfficeDialog
+      helpArticle="spreadsheetCells"
       open
       onClose={onClose}
       title="Custom Currencies"

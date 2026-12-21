@@ -493,14 +493,20 @@ export function useSheetActions() {
         c.write(freeze(most(rows, 'r'), most(cols, 'c')), 'Freeze');
       },
       // ---- Dates ----
-      typeNow: (what: 'date' | 'time') => {
+      typeNow: (what: 'date' | 'time' | 'datetime') => {
         // Today on the spreadsheet's wall clock, or this person's (formulas.md "Locale").
         const zone = c.workbook.timeZone;
         const serial = serialFromMs(zone ? zonedMs(Date.now(), zone) : localMs(Date.now()));
         const { r, c: col } = sel().active;
         const rowId = c.sheet.layout.rows[r]!;
         const colId = c.sheet.layout.cols[col]!;
-        const n = what === 'date' ? Math.floor(serial) : serial - Math.floor(serial);
+        // The date alone, the time alone, or both (D810).
+        const n =
+          what === 'date'
+            ? Math.floor(serial)
+            : what === 'time'
+              ? serial - Math.floor(serial)
+              : serial;
         c.write(
           { kind: 'cells', cells: [{ r: rowId, c: colId, i: { n }, f: { nf: what } }] },
           'Cell',

@@ -43,6 +43,7 @@ export function PivotGroupRuleDialog({
   };
   return (
     <OfficeDialog
+      helpArticle="spreadsheetPivots"
       open
       onClose={onClose}
       title="Pivot Group Rule"

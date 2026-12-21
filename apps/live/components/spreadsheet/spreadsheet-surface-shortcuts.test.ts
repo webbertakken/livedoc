@@ -84,6 +84,11 @@ const HEARD: Record<string, (press: Press, platform: OfficePlatform) => unknown>
   redo: (press, platform) => historyOf(press) ?? sheetKey(press, platform),
   'insert-array-formula': formulaKey,
   'absolute-relative-references': formulaKey,
+  'show-or-hide-formula-help': formulaKey,
+  'full-or-compact-formula-help': formulaKey,
+  'resize-formula-bar': formulaKey,
+  'formula-range-selection': formulaKey,
+  'formula-result-previews': formulaKey,
   'cycle-focus': (press, platform) => regionStep(keyEvent(press), platform),
   // A selected comment's card hears its own keys (review.md "In the grid").
   'reply-to-current-comment': threadCardKey,
@@ -101,6 +106,14 @@ const EXPECTED: Record<string, unknown[]> = {
   redo: ['redo', { kind: 'redo' }],
   'insert-array-formula': ['arrayEntry'],
   'absolute-relative-references': ['anchors'],
+  // surface.md "Formula bar" (D131, D813).
+  'show-or-hide-formula-help': ['helpShown'],
+  'full-or-compact-formula-help': ['helpSize'],
+  // surface.md "Formula bar" (D815); grid-and-editing.md "Formulas" (D814).
+  'resize-formula-bar': ['barTaller', 'barShorter'],
+  'formula-range-selection': ['rangeSelection'],
+  // grid-and-editing.md "Formulas" (D816).
+  'formula-result-previews': ['previews'],
   find: [{ kind: 'find', replace: false }],
   'find-and-replace': [{ kind: 'find', replace: true }],
   'fill-range': [{ kind: 'fillRange' }],
@@ -109,6 +122,10 @@ const EXPECTED: Record<string, unknown[]> = {
   'paste-values-only': [{ kind: 'pasteValues' }],
   'insert-time': [{ kind: 'now', what: 'time' }],
   'insert-date': [{ kind: 'now', what: 'date' }],
+  // keyboard-shortcuts.md: the date and time together (D810), a Mac's region and Go to range (D811).
+  'insert-date-and-time': [{ kind: 'now', what: 'datetime' }],
+  'select-current-region': [{ kind: 'selectRegion' }],
+  'go-to-range': [{ kind: 'goToRange' }],
   'move-to-beginning-of-row': [{ kind: 'home', toSheet: false, extend: false }],
   'move-to-beginning-of-sheet': [{ kind: 'home', toSheet: true, extend: false }],
   'move-to-end-of-row': [{ kind: 'end', toSheet: false, extend: false }],
@@ -130,6 +147,9 @@ const EXPECTED: Record<string, unknown[]> = {
   'insert-columns-left': [{ kind: 'lines', op: 'insert' }],
   'delete-rows': [{ kind: 'lines', op: 'delete' }],
   'delete-columns': [{ kind: 'lines', op: 'delete' }],
+  // With cells selected, the same keys open the insert or delete menu (D157).
+  'open-insert-menu': [{ kind: 'lines', op: 'insert' }],
+  'open-delete-menu': [{ kind: 'lines', op: 'delete' }],
   'hide-row': [{ kind: 'hide', axis: 'r', hidden: true }],
   'unhide-row': [{ kind: 'hide', axis: 'r', hidden: false }],
   'hide-column': [{ kind: 'hide', axis: 'c', hidden: true }],
@@ -145,6 +165,8 @@ const EXPECTED: Record<string, unknown[]> = {
   'display-list-of-sheets': [{ kind: 'listSheets' }],
   // grid-and-editing.md "Formulas" (D820): the whole spill selected.
   'collapse-array-formula': [{ kind: 'selectSpill' }],
+  // surface.md "Sheet bar": the open sheet's tab menu (D818).
+  'sheet-menu': [{ kind: 'sheetMenu' }],
   'reply-to-current-comment': ['reply'],
   'next-selected-comment': ['next'],
   'previous-selected-comment': ['previous'],

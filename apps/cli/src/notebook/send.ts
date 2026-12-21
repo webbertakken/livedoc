@@ -4,13 +4,14 @@
 // the notes written on it import back onto this tab.
 import { posix } from 'node:path';
 import {
+  isDrawableTabKind,
   tabOf,
   tabPath,
   VerbRefusal,
   type NotebookSendAnswer,
   type VerbContext,
 } from '@livedoc/agent-verbs';
-import { tabKindOf, type TabKind } from '@livedoc/document';
+import { tabKindOf } from '@livedoc/document';
 import { rgbOverWhite, writePicturePages } from '@livedoc/pdf-documents/pictures';
 import {
   boardKeyText,
@@ -24,9 +25,6 @@ import { drawingRect, pageSvg } from './send-page';
 
 export type NotebookSendInput = { doc: string; tab?: string; to: string };
 
-/** The kinds of tab with a canvas to write on (R31). */
-const DRAWABLE: ReadonlySet<TabKind> = new Set(['diagram', 'event-storming']);
-
 export async function notebookSend(
   io: CliIo,
   ctx: VerbContext,
@@ -34,7 +32,7 @@ export async function notebookSend(
 ): Promise<NotebookSendAnswer> {
   const { document, tab } = await tabOf(ctx, input.doc, input.tab);
   const kind = tabKindOf(tab);
-  if (!DRAWABLE.has(kind)) {
+  if (!isDrawableTabKind(kind)) {
     ctx.log(`notebook send refused ${document.id} ${tab.id} kind ${kind}`);
     throw new VerbRefusal({
       status: 400,

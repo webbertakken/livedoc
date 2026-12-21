@@ -316,6 +316,9 @@ const WORKBENCH_ROUTES: readonly RouteShape[] = [
   shape('GET,PUT', 'documents/:doc/notification-rules'),
   shape('GET', 'documents/:doc/pdf-documents/:p/state'),
   shape('POST', 'documents/:doc/pdf-documents/:p/updates'),
+  // Its versions: the editor's version history (docs/specs/035-pdf-documents/version-history.md).
+  shape('GET,POST', 'documents/:doc/pdf-documents/:p/versions'),
+  shape('GET,PUT,POST', 'documents/:doc/pdf-documents/:p/versions/:p'),
   shape('GET', 'documents/:doc/files/:p'),
   shape(ALL_METHODS, 'documents/:doc/tabs/:p/form-link'),
   shape('POST', 'documents/:doc/tabs/:p/form-seen'),
@@ -356,6 +359,7 @@ const WORKSPACE_ROUTES: readonly RouteShape[] = [
     'files',
     'custom-themes',
     'custom-stamps',
+    'redaction-codes',
     'shape-libraries',
   ].map((resource) => shape(ALL_METHODS, `${resource}/**`)),
   shape('GET', 'teams'),

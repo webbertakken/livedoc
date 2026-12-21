@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PDF_THUMBNAIL_MAX_BYTES, PDF_THUMBNAIL_MAX_SIDE_PX } from '@livedoc/pdf-documents';
 import { base64OfBytes } from '@livedoc/text-documents';
-import { browserThumbnailKey, snapshotKeys } from '../db/documents';
+import { browserThumbnailKey, snapshotKeys } from '../db/snapshot-keys';
 import { testImagesBucket } from '../test-images-bucket';
 import type { DocumentEnv } from '../types';
 import {

@@ -10,9 +10,12 @@ import { PDF_LIMITS_COPY } from '@/lib/pdf-document/pdf-limits';
 export function PdfLimitsDialog({
   liftLimits,
   onClose,
+  onLifted = onClose,
 }: {
   liftLimits: (password: string) => Promise<boolean>;
   onClose: () => void;
+  // What follows a password that lifted the limits: closing, unless a tool waited on it.
+  onLifted?: () => void;
 }) {
   const [password, setPassword] = useState('');
   const [checking, setChecking] = useState(false);
@@ -30,7 +33,7 @@ export function PdfLimitsDialog({
     setChecking(true);
     const lifted = await liftLimits(password);
     setChecking(false);
-    if (lifted) onClose();
+    if (lifted) onLifted();
     else setWrong((n) => n + 1);
   };
 

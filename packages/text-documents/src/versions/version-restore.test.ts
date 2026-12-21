@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { THREADS_MAP } from '../live/live-names';
 import { TextDocumentState } from '../text-document-state';
 import { restoreUpdate, versionDocument } from './version-restore';
-import { STACK_ITEM_FIELDS } from './undo-step';
+import { STACK_ITEM_FIELDS } from '@livedoc/live-updates';
 
 const textOf = (doc: Y.Doc) => TextDocumentState.paragraphs(doc).map((p) => p.text);
 

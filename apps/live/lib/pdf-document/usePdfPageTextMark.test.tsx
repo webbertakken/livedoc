@@ -3,7 +3,13 @@
 // text under it as it goes, the latest place always following, and hands the text it covered over once let go.
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { PagePoint, Quad, TextSelection } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  PageText,
+  type PagePoint,
+  type Quad,
+  type TextSelection,
+} from '@livedoc/pdf-documents';
 import { usePdfPageTextMark } from './usePdfPageTextMark';
 
 const quadAt = (x: number): Quad => [x, 10, x + 5, 10, x, 0, x + 5, 0];
@@ -73,5 +79,75 @@ describe('usePdfPageTextMark', () => {
     asked[0]!.answer(null);
     await settle();
     expect(onMark).not.toHaveBeenCalled();
+  });
+
+  // redaction-and-protection.md "Marking": with Mark for redaction in hand, a drag begun on no text marks an area.
+  describe('with an area tool in hand', () => {
+    // "Ada" at x 100 to 118, y 700 to 712.
+    const page = PageText.of(
+      [...'Ada'].map((c) => c.codePointAt(0)!),
+      [100, 700, 106, 712, 106, 700, 112, 712, 112, 700, 118, 712],
+    );
+    const texts = { read: vi.fn(async () => page), tags: vi.fn(async () => null) };
+
+    it('marks the area a drag begun on no text spans, with the text under it, its box shown as it goes', async () => {
+      const { engine } = slowEngine();
+      const onMark = vi.fn();
+      const onArea = vi.fn();
+      const hook = renderHook(() =>
+        usePdfPageTextMark({ index: 1, engine, onMark, texts, onArea }),
+      );
+      act(() => hook.result.current.begin({ x: 300, y: 300 }));
+      await settle();
+      act(() => hook.result.current.move({ x: 90, y: 720 }));
+      expect(hook.result.current.areaPreview).toEqual([90, 300, 300, 720]);
+      expect(engine.selectText).not.toHaveBeenCalled();
+      act(() => hook.result.current.end({ x: 90, y: 720 }));
+      await settle();
+      expect(hook.result.current.areaPreview).toBeNull();
+      expect(onArea).toHaveBeenCalledExactlyOnceWith(1, {
+        quads: [Mark.quadOf([90, 300, 300, 720])],
+        text: 'Ada',
+      });
+      expect(onMark).not.toHaveBeenCalled();
+    });
+
+    it('shows the area where the pointer is once the page’s text, read late, says the drag began on none', async () => {
+      const { engine } = slowEngine();
+      let answer: (text: typeof page) => void = () => {};
+      const late = {
+        read: vi.fn(() => new Promise<typeof page>((done) => (answer = done))),
+        tags: vi.fn(async () => null),
+      };
+      const hook = renderHook(() =>
+        usePdfPageTextMark({ index: 1, engine, onMark: vi.fn(), texts: late, onArea: vi.fn() }),
+      );
+      act(() => hook.result.current.begin({ x: 300, y: 300 }));
+      act(() => hook.result.current.move({ x: 340, y: 360 }));
+      expect(hook.result.current.areaPreview).toBeNull();
+      act(() => answer(page));
+      await settle();
+      expect(hook.result.current.areaPreview).toEqual([300, 300, 340, 360]);
+    });
+
+    it('marks the text a drag begun on text covers, and nothing for an area too small', async () => {
+      const { engine, asked } = slowEngine();
+      const onMark = vi.fn();
+      const onArea = vi.fn();
+      const hook = renderHook(() =>
+        usePdfPageTextMark({ index: 1, engine, onMark, texts, onArea }),
+      );
+      act(() => hook.result.current.begin({ x: 103, y: 706 }));
+      act(() => hook.result.current.end({ x: 117, y: 706 }));
+      await settle();
+      const selection = { text: 'Ada', quads: [quadAt(100)] };
+      asked.at(-1)!.answer(selection);
+      await settle();
+      expect(onMark).toHaveBeenCalledExactlyOnceWith(1, selection);
+      act(() => hook.result.current.begin({ x: 300, y: 300 }));
+      act(() => hook.result.current.end({ x: 301, y: 340 }));
+      await settle();
+      expect(onArea).not.toHaveBeenCalled();
+    });
   });
 });

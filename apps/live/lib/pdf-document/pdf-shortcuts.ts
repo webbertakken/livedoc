@@ -4,10 +4,14 @@
 // (editing-modes.md "Switching"). The tools' single keys are the surface's own: they must not fire in a text field.
 import type { ShortcutRow } from '@/lib/office/shortcut-registry';
 import { TEXT_DOCUMENT_SHORTCUTS } from '@/lib/text-document/text-document-shortcuts';
+import { BOOKMARK_MOVES } from './pdf-bookmark-menu';
 import {
   COPY,
   DARK_PAGES,
   INSERT_COMMENT,
+  PAGES_DELETE,
+  INSERT_BOOKMARK,
+  PAGES_INSERT_BLANK,
   PANEL_COMMENTS,
   FIND,
   FULL_SCREEN,
@@ -39,6 +43,21 @@ const SHARED = new Set([
   'help-menu',
   'switch-to-editing',
   'switch-to-viewing',
+  // See version history (version-history.md "The mode"): a text document's ⌘⌥⇧H.
+  'open-revision-history',
+  // A text box's formats (editing-text.md "Formatting"): a text document's keys, so one habit serves both.
+  'bold',
+  'italicize',
+  'underline',
+  'strikethrough',
+  'superscript',
+  'subscript',
+  'increase-font-size',
+  'decrease-font-size',
+  'left-align',
+  'center-align',
+  'right-align',
+  'justify',
 ]);
 
 const MODES = 'Editing modes';
@@ -113,6 +132,17 @@ const PANELS: readonly ShortcutRow[] = [
     keys: { pc: 'Ctrl+Alt+Shift+A', mac: '⌘+Option+Shift+A', chromeos: 'Ctrl+Alt+Shift+A' },
     status: 'built',
   },
+  // A bookmark's moves (document-tools.md "Changing bookmarks"): heard by the Bookmarks tree itself, in Editing.
+  ...BOOKMARK_MOVES.map(({ id, label, key }): ShortcutRow => {
+    const arrow = key.replace('Arrow', '');
+    return {
+      id,
+      group: 'Panels',
+      action: `${label} a bookmark`,
+      keys: { pc: `Alt+${arrow}`, mac: `Option+${arrow}`, chromeos: `Alt+${arrow}` },
+      status: 'surface',
+    };
+  }),
 ];
 
 /** Copy and Select all (keyboard-shortcuts.md "Selections, marks and comments"): the surface hears them itself, ⌘C
@@ -144,6 +174,31 @@ const SELECTIONS: readonly ShortcutRow[] = [
     group: 'Selections, marks and comments',
     action: "Clear the comments panel's filters",
     keys: { pc: 'Ctrl+8', mac: '⌘+8', chromeos: 'Ctrl+8' },
+    status: 'built',
+  },
+];
+
+/** The pages' keys (keyboard-shortcuts.md "Tools"): Editing's, bound to the Pages menu's items. */
+const PAGES: readonly ShortcutRow[] = [
+  {
+    id: PAGES_DELETE,
+    group: 'Pages',
+    action: 'Delete pages',
+    keys: { pc: 'Ctrl+Shift+D', mac: '⌘+Shift+D', chromeos: 'Ctrl+Shift+D' },
+    status: 'built',
+  },
+  {
+    id: PAGES_INSERT_BLANK,
+    group: 'Pages',
+    action: 'Insert blank page',
+    keys: { pc: 'Ctrl+Alt+B', mac: '⌘+Option+B', chromeos: 'Ctrl+Alt+B' },
+    status: 'built',
+  },
+  {
+    id: INSERT_BOOKMARK,
+    group: 'Pages',
+    action: 'Add a bookmark',
+    keys: { pc: 'Ctrl+Shift+B', mac: '⌘+Shift+B', chromeos: 'Ctrl+Shift+B' },
     status: 'built',
   },
 ];
@@ -189,6 +244,7 @@ export const PDF_SHORTCUTS: readonly ShortcutRow[] = [
   PRINTING,
   ...PANELS,
   ...SELECTIONS,
+  ...PAGES,
 ];
 
 /** The tools' own keys, heard on the pages and never in a text field ("Tools"). */
@@ -204,6 +260,8 @@ export const PDF_TOOL_KEYS = {
   note: 's',
   // With ⇧: Highlight fields (keyboard-shortcuts.md "Fields").
   highlightFields: 'l',
+  // With ⇧: Mark for redaction (keyboard-shortcuts.md "Tools"), Editing's.
+  redact: 'y',
 } as const;
 
 /** The pages' own plain keys (keyboard-shortcuts.md "Reading"), by `KeyboardEvent.key`. */

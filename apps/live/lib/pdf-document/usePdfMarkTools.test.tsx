@@ -34,6 +34,7 @@ import {
   TOOL_LINE,
   TOOL_RECTANGLE,
   TOOL_SELECT,
+  REDACT_MARK,
   TOOL_SQUIGGLY,
   TOOL_STRIKETHROUGH,
   TOOL_TEXT,
@@ -87,6 +88,7 @@ function opened() {
     ended,
     ready: {
       pages: PAGES,
+      storedPages: PAGES.map(({ name }) => name),
       storedFile: 'ab'.repeat(32) as BlobKey,
       binding: { doc } as never,
       undo: {
@@ -114,8 +116,12 @@ const SELECTED: PdfTextSelected = {
   touch: false,
 };
 
+/** What a test changes of the tools between renders. */
+type ToolsProps = { selected: PdfTextSelected | null; marking: boolean; redacting?: boolean };
+
 function tools({
   marking = true,
+  redacting = false,
   selected = null as PdfTextSelected | null,
   open = opened(),
   isOpen = true,
@@ -124,11 +130,12 @@ function tools({
   const focusPages = vi.fn();
   const onProblem = vi.fn();
   const onStroke = vi.fn();
-  const hook = renderHook(
-    (props: { selected: PdfTextSelected | null; marking: boolean }) =>
+  const hook = renderHook<ReturnType<typeof usePdfMarkTools>, ToolsProps>(
+    (props) =>
       usePdfMarkTools({
         ready: isOpen ? open.ready : null,
         marking: props.marking,
+        redacting: props.redacting,
         author: 'Ada',
         authorKey: 'k-ada',
         selected: props.selected,
@@ -138,7 +145,9 @@ function tools({
         onStroke,
         identity: { identity: {}, keep: () => null },
       }),
-    { initialProps: { selected, marking } },
+    {
+      initialProps: { selected, marking, redacting },
+    },
   );
   const run = (id: string) => act(() => hook.result.current.actions[id]!.run());
   return { hook, run, clearSelection, focusPages, onProblem, onStroke, ...open };
@@ -867,5 +876,42 @@ describe('the fill marks 19 Text tool', () => {
     expect(hook.result.current.colours).toEqual({});
     run(TOOL_TEXT);
     expect(hook.result.current.typing!.fill).toBeNull();
+  });
+});
+
+// redaction-and-protection.md "Marking": Mark for redaction, ⇧Y, Editing's for an Editor.
+describe('Mark for redaction', () => {
+  it('is taken by its item and by ⇧Y in Editing, a drag then marking text or an area', () => {
+    const { hook, run } = tools({ redacting: true });
+    run(REDACT_MARK);
+    expect(hook.result.current.inHand).toBe('redaction');
+    expect(hook.result.current.markArea).not.toBeNull();
+    expect(track).toHaveBeenLastCalledWith('Pdf', 'Selected', 'Tool.Redact');
+    run(TOOL_SELECT);
+    let taken = false;
+    act(() => {
+      taken = hook.result.current.onKey(key({ key: 'Y', shiftKey: true }).event);
+    });
+    expect(taken).toBe(true);
+    expect(hook.result.current.inHand).toBe('redaction');
+  });
+
+  it('is neither offered nor in hand outside Editing, and Y alone takes nothing', () => {
+    const { hook } = tools({ redacting: true });
+    act(() => hook.result.current.actions[REDACT_MARK]!.run());
+    hook.rerender({ selected: null, marking: true, redacting: false });
+    expect(hook.result.current.inHand).toBe('select');
+    expect(hook.result.current.actions[REDACT_MARK]).toBeUndefined();
+    expect(hook.result.current.markArea).toBeNull();
+    let taken = true;
+    act(() => {
+      taken = hook.result.current.onKey(key({ key: 'Y', shiftKey: true }).event);
+    });
+    expect(taken).toBe(false);
+    hook.rerender({ selected: null, marking: true, redacting: true });
+    act(() => {
+      taken = hook.result.current.onKey(key({ key: 'y' }).event);
+    });
+    expect(taken).toBe(false);
   });
 });

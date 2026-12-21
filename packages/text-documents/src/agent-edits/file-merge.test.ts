@@ -6,7 +6,7 @@ import { readLiveDocument } from '../live/live-read';
 import { LiveThreads } from '../live/live-threads';
 import { ReportBuilder } from '../report';
 import { TextDocumentState } from '../text-document-state';
-import { UndoSteps } from '../versions/undo-step';
+import { UndoSteps } from '@livedoc/live-updates';
 import { mergeFileText, type FileMergeInput } from './file-merge';
 import { mergeNoteText } from './merge-notes';
 import { revertTextChangeset } from './revert';

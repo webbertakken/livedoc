@@ -6,7 +6,11 @@ import type { BlobKey, CollabIndexRows } from '@livedoc/document';
 import { pdfCollabRows } from './collab-rows';
 import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
+import { PageContent } from './page-content';
 import { PdfThreads } from './threads';
+import { Watermark } from './watermark';
+import { Background } from './background';
+import { EmbeddedFileEntries } from './embedded-file-entry';
 
 export type PdfDigest = {
   readonly characters: number;
@@ -19,9 +23,11 @@ export type PdfDigest = {
   readonly searchText: string;
   readonly marks: number;
   /**
-   * The blobs its marks and field values name (a custom stamp's picture, a Pinned file's file, a picture field's
-   * picture), each once, in order: what the tab holds of the blob store besides its stored file (blob-store.md "Holds
-   * and retention").
+   * The blobs its marks, field values, objects, pages and watermarks name (a custom stamp's picture, a Pinned file's
+   * file, a picture field's picture, a picture added or drawn in another's place, the PDF an inserted page comes from,
+   * the PDF or picture a replaced page takes, a watermark's or background's picture or PDF, an embedded file added), each
+   * once, in order: what the tab holds
+   * of the blob store besides its stored file (blob-store.md "Holds and retention").
    */
   readonly blobKeys: readonly BlobKey[];
   /** The threads' rows in the collaboration index, authors as adder keys, no team (inbox.md §2.7). */
@@ -52,6 +58,23 @@ export function pdfDigest(doc: Y.Doc): PdfDigest {
         ...PdfLiveChanges.fieldValues(doc).flatMap((value) =>
           value.picture ? [value.picture.key] : [],
         ),
+        ...PdfLiveChanges.objectEdits(doc).flatMap((edit) =>
+          edit.picture ? [edit.picture.key] : [],
+        ),
+        ...PdfLiveChanges.addedPictures(doc).map((added) => added.picture.key),
+        ...[...PdfLiveChanges.pagePlaces(doc).values()].flatMap(({ from }) =>
+          from && 'file' in from ? [from.file] : [],
+        ),
+        ...[...PdfLiveChanges.pageContents(doc).values()].map(PageContent.key),
+        ...[...PdfLiveChanges.watermarks(doc).values()].flatMap((entry) => {
+          const key = 'removed' in entry ? null : Watermark.blobOf(entry);
+          return key ? [key] : [];
+        }),
+        ...[...PdfLiveChanges.backgrounds(doc).values()].flatMap((entry) => {
+          const key = 'removed' in entry ? null : Background.blobOf(entry);
+          return key ? [key] : [];
+        }),
+        ...EmbeddedFileEntries.blobsOf(PdfLiveChanges.embeddedFiles(doc)),
       ]),
     ].sort(),
     collab: pdfCollabRows(

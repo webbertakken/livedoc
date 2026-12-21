@@ -138,6 +138,17 @@ export function isTransientStatus(status) {
 /** Milliseconds before each repeated ask of a transient Cloudflare answer (three asks in all). */
 export const CF_RETRY_DELAYS_MS = [2_000, 4_000];
 
+/** Milliseconds before each repeated ask about a worker made moments ago that Cloudflare does not see yet (five asks). */
+export const CF_UNSEEN_DELAYS_MS = [2_000, 4_000, 8_000, 16_000];
+
+/**
+ * Whether an answer is Cloudflare not seeing yet a worker it has just deployed: `404` with code `10007`, which a
+ * later ask mends (preview-deployments.md "Lifecycle"). @param {number} status @param {any} json
+ */
+export function isUnseenWorker(status, json) {
+  return status === 404 && (json?.errors ?? []).some((/** @type {any} */ e) => e.code === 10007);
+}
+
 /** What a pull request's preview owns on Cloudflare, by name: all teardown needs. @param {number} pr */
 function previewResources(pr) {
   const prefix = `docs-nu-pr-${pr}`;
@@ -241,7 +252,7 @@ function account() {
  * One Cloudflare API call; `allow` lists the HTTP statuses that are an answer rather than a failure. A `429` or
  * `5xx` is asked again after each of CF_RETRY_DELAYS_MS.
  */
-async function cf(method, route, { body, allow = [] } = {}) {
+async function cf(method, route, { body, allow = [], fresh = false } = {}) {
   const { token, id } = account();
   const ask = () =>
     fetch(`https://api.cloudflare.com/client/v4/accounts/${id}${route}`, {
@@ -253,6 +264,22 @@ async function cf(method, route, { body, allow = [] } = {}) {
   for (const delay of CF_RETRY_DELAYS_MS) {
     if (!isTransientStatus(res.status) || allow.includes(res.status)) break;
     log(`${method} ${route} answered ${res.status}; asking again in ${delay / 1000} s`);
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    res = await ask();
+  }
+  // A worker deployed moments ago (`fresh`) may not be seen yet: asked again while Cloudflare says it does not exist.
+  for (const delay of fresh ? CF_UNSEEN_DELAYS_MS : []) {
+    if (
+      !isUnseenWorker(
+        res.status,
+        await res
+          .clone()
+          .json()
+          .catch(() => null),
+      )
+    )
+      break;
+    log(`${method} ${route} answered 404 10007; asking again in ${delay / 1000} s`);
     await new Promise((resolve) => setTimeout(resolve, delay));
     res = await ask();
   }
@@ -288,7 +315,7 @@ async function ensureDatabase(name) {
 // Sign-in on a preview needs its own BETTER_AUTH_SECRET, never production's. Made once, when the api worker has
 // none, so sessions survive later pushes; it goes with the worker when the preview is torn down.
 async function ensureAuthSecret(worker) {
-  const { json } = await cf('GET', `/workers/scripts/${worker}/secrets`);
+  const { json } = await cf('GET', `/workers/scripts/${worker}/secrets`, { fresh: true });
   if (json.result.some((secret) => secret.name === 'BETTER_AUTH_SECRET')) return;
   const text = randomBytes(32).toString('base64');
   await cf('PUT', `/workers/scripts/${worker}/secrets`, {
@@ -326,12 +353,29 @@ function run(command, args, cwd) {
   });
 }
 
-// A brand-new worker is briefly invisible to wrangler's workers.dev step, which then fails with
-// 10007 even though the upload succeeded (docs/operations/docs-nu.md). Retried while still invisible, a worker with
-// Durable Objects is refused 10079 instead: wrangler reads no migration tag, but the first upload stored one. Every
-// preview's first deploy creates seven new workers, so only those answers are retried; any other failure stops it.
-const NEW_WORKER_RACE =
-  /This Worker does not exist on your account\. \[code: 10007\]|Actor migration tag precondition failed, got tag '' when expected tag is '[^']+'\. .*\[code: 10079\]/;
+// The deploy failures that are Cloudflare's and that a later try mends (docs/specs/016-platform/preview-deployments.md
+// "Lifecycle"); any other failure stops the deploy.
+// - A brand-new worker is briefly invisible to wrangler's workers.dev step, which then fails with 10007 even though
+//   the upload succeeded (docs/operations/docs-nu.md). Retried while still invisible, a worker with Durable Objects is
+//   refused 10079 instead: wrangler reads no migration tag, but the first upload stored one. Every preview's first
+//   deploy creates seven new workers.
+// - The static asset upload fails with an unknown error after wrangler's own five tries (the help app's 1,700
+//   files, 5 December 2026); a later try uploads only what is not yet stored.
+const RETRIED_DEPLOY_FAILURE = new RegExp(
+  [
+    /This Worker does not exist on your account\. \[code: 10007\]/.source,
+    /Actor migration tag precondition failed, got tag '' when expected tag is '[^']+'\. .*\[code: 10079\]/
+      .source,
+    /A request to the Cloudflare API \(\/accounts\/[^)]*\/workers\/assets\/upload[^)]*\) failed\./
+      .source,
+  ].join('|'),
+);
+
+/** Whether a failed wrangler deploy's output is one Cloudflare caused and a later try mends. @param {string} output */
+export function isRetriedDeployFailure(output) {
+  return RETRIED_DEPLOY_FAILURE.test(output);
+}
+
 const RACE_ATTEMPTS = 6;
 const RACE_PAUSE_MS = 30_000;
 
@@ -344,10 +388,10 @@ async function wranglerDeploy(app, extraArgs) {
       cwd,
     );
     if (ok) return;
-    if (!NEW_WORKER_RACE.test(output) || attempt === RACE_ATTEMPTS) {
+    if (!isRetriedDeployFailure(output) || attempt === RACE_ATTEMPTS) {
       throw new Error(`preview: deploying ${app} failed (attempt ${attempt})`);
     }
-    log(`${app}: new worker not visible yet (attempt ${attempt}), retrying in 30 s`);
+    log(`${app}: Cloudflare failed the deploy (attempt ${attempt}), retrying in 30 s`);
     await new Promise((resolve) => setTimeout(resolve, RACE_PAUSE_MS));
   }
 }

@@ -3,8 +3,8 @@ import { createPinnedArrow, createShape } from './factories';
 import { mindSelectionChoices, mindSelectionNodes } from './mind-selection';
 import type { Element, ShapeElement } from './index';
 
-// docs/specs/009-elements/mind-node.md "Several nodes selected": a selection of mind nodes, with or without the lines
-// between them, is a mind selection; any other element makes it a mixed one.
+// docs/specs/009-elements/mind-node.md "Several nodes selected": a selection with mind nodes in it, or a group's frame,
+// is a mind selection; its nodes are the mind nodes and the groups' members, everything else passed over.
 
 const node = (id: string, over: Partial<ShapeElement> = {}): ShapeElement => ({
   ...createShape('mind-node', 0, 0),
@@ -21,7 +21,22 @@ const a = node('a', { mindParentId: 'r' });
 const b = node('b', { mindParentId: 'r', mindFlow: 'downward' });
 const q = node('q', { mindFlow: 'downward', mindSpacing: 'wide' });
 const square = { ...createShape('square', 0, 0), id: 'sq' } as Element;
-const all: Element[] = [r, a, b, q, square, line('r', 'a'), line('r', 'b'), line('a', 'sq')];
+const g = node('g', { mindParentId: 'r', mindGroup: 'grp' });
+const frame = { ...createShape('frame', 0, 0), id: 'grp', mindGroup: 'grp' } as Element;
+const plainFrame = { ...createShape('frame', 0, 0), id: 'fr' } as Element;
+const all: Element[] = [
+  r,
+  a,
+  b,
+  q,
+  square,
+  frame,
+  g,
+  plainFrame,
+  line('r', 'a'),
+  line('r', 'b'),
+  line('a', 'sq'),
+];
 const pick = (...ids: string[]) => all.filter((e) => ids.includes(e.id));
 
 describe('mindSelectionNodes', () => {
@@ -37,13 +52,22 @@ describe('mindSelectionNodes', () => {
     ]);
   });
 
-  it('is no mind selection with any other element in it', () => {
-    expect(mindSelectionNodes(all, pick('a', 'b', 'sq'))).toBeNull();
-    expect(mindSelectionNodes(all, pick('a', 'a-sq'))).toBeNull();
+  it('passes over every other element, keeping the mind nodes', () => {
+    expect(mindSelectionNodes(all, pick('a', 'b', 'sq'))?.map((n) => n.id)).toEqual(['a', 'b']);
+    expect(mindSelectionNodes(all, pick('a', 'a-sq', 'fr'))?.map((n) => n.id)).toEqual(['a']);
   });
 
-  it('is no mind selection with no node in it', () => {
-    expect(mindSelectionNodes(all, pick('r-a'))).toBeNull();
+  it("reads a group's frame as its members", () => {
+    expect(mindSelectionNodes(all, pick('grp'))?.map((n) => n.id)).toEqual(['g']);
+    expect(mindSelectionNodes(all, pick('grp', 'g', 'sq'))?.map((n) => n.id)).toEqual(['g']);
+  });
+
+  it('reads a whole board as every mind node on it', () => {
+    expect(mindSelectionNodes(all, all)?.map((n) => n.id)).toEqual(['r', 'a', 'b', 'q', 'g']);
+  });
+
+  it('is no mind selection with no node and no group in it', () => {
+    expect(mindSelectionNodes(all, pick('r-a', 'sq', 'fr'))).toBeNull();
     expect(mindSelectionNodes(all, [])).toBeNull();
   });
 });

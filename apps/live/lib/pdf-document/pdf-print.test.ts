@@ -67,6 +67,8 @@ const fieldNamed = (name: string, readOnly = false, value = ''): PageField => ({
   readOnly,
   required: false,
   hidden: false,
+  visibility: 'visible',
+  id: null,
   multiline: false,
   comb: false,
   maxLength: 0,
@@ -87,6 +89,7 @@ function deps(over: Partial<PdfPrintDeps> = {}): PdfPrintDeps {
         kind: 'addition' as const,
         anchorsLost: 0,
         fieldsLost: 0,
+        boxFaces: [],
       })),
       cutPages: vi.fn(async () => CUT),
       appendPdf: vi.fn(async () => JOINED),
@@ -151,6 +154,24 @@ describe('makePrint', () => {
     ]);
   });
 
+  it('carries the page a guard refused the bake for', async () => {
+    const guard = { page: 1, reason: 'readback' as const };
+    const refused = deps({
+      engine: {
+        fields: async () => [],
+        bake: async () => ({ ok: false as const, refusal: 'edit-guard' as const, guard }),
+        cutPages: async () => CUT,
+        appendPdf: async () => null,
+        drawPage: async () => BITMAP,
+      },
+    });
+    expect(await makePrint({ pages: null, marks: true }, refused)).toEqual({
+      ok: false,
+      step: 'bake',
+      guard,
+    });
+  });
+
   it('says which step failed: the bake, or the cut', async () => {
     const refused = deps({
       engine: {
@@ -184,7 +205,7 @@ describe('makePrint', () => {
   it('draws the chosen pages at the print resolution, the marks over them where they print', async () => {
     const given = deps({ pictures: true });
     const made = await makePrint({ pages: [1], marks: true }, given);
-    expect(given.engine.drawPage).toHaveBeenCalledWith(1, 150 / 72);
+    expect(given.engine.drawPage).toHaveBeenCalledWith(1, 150 / 72, 0, [], 'print');
     expect(given.encode).toHaveBeenCalledWith(
       { bitmap: BITMAP, marks: [HIGHLIGHT], page: PAGES[1] },
       0.92,

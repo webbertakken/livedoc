@@ -21,6 +21,7 @@ export function PdfPrintDialog({
   open,
   count,
   current,
+  labels = [],
   onClose,
   onPrint,
   summaryOffered = false,
@@ -31,6 +32,8 @@ export function PdfPrintDialog({
   // The pages in the file, and the one in view, by its index.
   count: number;
   current: number;
+  // Each page's label, null where it has none: Pages takes a label too.
+  labels?: readonly (string | null)[];
   onClose: () => void;
   onPrint: (choice: PdfPrintChoice) => void;
   /** The PDF holds a thread: Document, marks and a comments summary is offered. */
@@ -41,7 +44,7 @@ export function PdfPrintDialog({
   blankOffered?: boolean;
 }) {
   const name = useId();
-  const pagesChoice = usePagesChoice(count, current);
+  const pagesChoice = usePagesChoice(count, current, labels);
   const [chosenMarks, setMarks] = useState<Marks>(summaryChosen ? 'summary' : 'yes');
   const [chosenBlank, setBlank] = useState(false);
   const blank = blankOffered && chosenBlank;

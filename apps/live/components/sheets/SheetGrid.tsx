@@ -12,6 +12,7 @@ import { invalidWhy } from './rules/sheet-rule-hover';
 import { SheetTouchLinkChip } from './SheetTouchLinkChip';
 import { previewFormatRules } from './rules/useSheetRulesState';
 import { SheetSmartFillLayer } from './SheetSmartFillLayer';
+import { SheetPasteChip } from './SheetPasteChip';
 import { SheetSplitChip } from './SheetSplitChip';
 import { SheetCellComments } from './SheetCellComments';
 import { SheetCellHoverCard } from './SheetCellHoverCard';
@@ -450,6 +451,7 @@ export function SheetGrid({
               <SheetSmartFillLayer window={window} actions={actions} />
               {/* A split's Separator chip (data-tools.md "Split Text to Columns"), a spreadsheet's. */}
               <SheetSplitChip />
+              <SheetPasteChip />
               {/* A spreadsheet's images over cells, under its charts (inserted-objects.md "Images over cells"). */}
               <SheetImagesLayer />
               {/* The charts that sit in this Sheet, over its cells (sheet.md "Charts"). */}

@@ -4,7 +4,8 @@
 import * as Y from 'yjs';
 import { LiveThreads } from '../live/live-threads';
 import { TextDocumentState } from '../text-document-state';
-import { UndoSteps } from '../versions/undo-step';
+import { UndoSteps } from '@livedoc/live-updates';
+import { THREADS_MAP } from '../live/live-names';
 import { AGENT_TEXT_ORIGIN } from './apply';
 
 /** The update that reverts the changeset; null when it changes nothing, or the step does not read. */
@@ -18,7 +19,7 @@ export function revertTextChangeset(
   const doc = TextDocumentState.load(state);
   const updates: Uint8Array[] = [];
   doc.on('update', (update: Uint8Array) => updates.push(update));
-  UndoSteps.undoUpdate(doc, step);
+  UndoSteps.undoUpdate(doc, step, [THREADS_MAP]);
   for (const id of threads) {
     const open = LiveThreads.read(doc).some((t) => t.id === id && !t.resolved);
     if (open) LiveThreads.resolve(doc, id, true, AGENT_TEXT_ORIGIN);

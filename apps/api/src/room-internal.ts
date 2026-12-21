@@ -12,7 +12,7 @@ import { base64OfBytes } from '@livedoc/text-documents';
 import { opForTheWire } from '@livedoc/document';
 import { parseAccessCloseMatch, type AccessCloseMatch } from './room-access';
 import type { LiveTabReplaced, PostedOutcome } from './live-tabs/room-live-tabs';
-import type { VersionWrite, VersionWriteError } from './text-documents/room-text-document-versions';
+import type { VersionWrite, VersionWriteError } from './live-versions/room-live-tab-versions';
 import {
   parseViewerCopyRead,
   type ViewerCopyPlace,
@@ -20,9 +20,10 @@ import {
   type ViewerCopyState,
 } from './text-documents/room-viewer-copies';
 import {
-  parseTextDocumentVersionWrite,
-  type TextDocumentVersionWriteRequest,
-} from './text-documents/text-document-version-write';
+  parseLiveTabVersionWrite,
+  type LiveTabVersionWriteRequest,
+} from './live-versions/version-write';
+import { wireVersion } from './live-versions/version-wire';
 
 /** The room's surface the internal endpoints act on. */
 export type InternalRoom = {
@@ -54,7 +55,7 @@ export type InternalRoom = {
     level: AccessLevel,
     op: unknown,
   ) => Promise<LiveTabReplaced | null>;
-  writeTextDocumentVersion: (write: TextDocumentVersionWriteRequest) => Promise<VersionWrite>;
+  writeLiveTabVersion: (write: LiveTabVersionWriteRequest) => Promise<VersionWrite>;
   readViewerCopy: (place: ViewerCopyPlace, reader?: ViewerCopyReader) => Promise<ViewerCopyState>;
 };
 
@@ -62,6 +63,8 @@ export type InternalRoom = {
 const VERSION_ERROR_STATUS: Record<VersionWriteError, number> = {
   version_not_found: 404,
   named_versions_full: 409,
+  version_signed: 409,
+  blob_missing: 409,
 };
 
 // What the door's route answers for each outcome of a live tab's update (text-document-routes.ts).
@@ -184,14 +187,14 @@ export async function answerInternal(
     const status = replaced.judged ? 409 : (UNJUDGED_STATUS[replaced.refusal] ?? 400);
     return Response.json({ refusal: replaced.refusal }, { status });
   }
-  // Internal: naming or restoring a text document's version (live-editing-and-storage.md "The api"), already gated
-  // by its route as an edit of the tab: run on the room's write queue.
-  if (request.method === 'POST' && url.pathname === '/text-document-version') {
-    const write = parseTextDocumentVersionWrite(await readBody(request));
+  // Internal: naming or restoring a text document's or a PDF document's version (live-editing-and-storage.md "The api";
+  // version-history.md "The api"), already gated by its route as an edit of the tab: run on the room's write queue.
+  if (request.method === 'POST' && url.pathname === '/live-tab-version') {
+    const write = parseLiveTabVersionWrite(await readBody(request));
     if (!write) return new Response('bad version write', { status: 400 });
-    const result = await room.writeTextDocumentVersion(write);
+    const result = await room.writeLiveTabVersion(write);
     return result.ok
-      ? Response.json({ version: result.version })
+      ? Response.json({ version: wireVersion(write.frame, result.version) })
       : Response.json({ error: result.error }, { status: VERSION_ERROR_STATUS[result.error] });
   }
   // Internal: a Viewer's read of a text document tab's state (live-editing-and-storage.md "A Viewer's copy"), gated by

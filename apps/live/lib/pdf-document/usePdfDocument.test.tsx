@@ -8,6 +8,8 @@ import type { BlobKey } from '@livedoc/document';
 import {
   Mark,
   PageName,
+  PdfChange,
+  PdfChangeset,
   PdfLiveChanges,
   PdfPermissions,
   type FileMark,
@@ -22,6 +24,7 @@ import { track } from '@/lib/telemetry';
 import type { PdfEngineClient, PdfEngineStop } from './pdf-engine-client';
 import type { PdfDocumentRefusal } from './pdf-document-bus';
 import { unboundPdfLiveChanges, type BindPdfLiveChanges } from './pdf-live-binding';
+import { PdfPasswordHandoff } from './pdf-password-handoff';
 import { usePdfDocument, type PdfDocumentDeps } from './usePdfDocument';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -54,10 +57,12 @@ function engineThat(opens: PdfOpened, unlocks: PdfOpened[] = []) {
     open: vi.fn(async () => opens),
     unlock: vi.fn(async () => unlocks.shift()!),
     repaired: vi.fn(async () => false),
+    pageLabels: vi.fn(async () => []),
     drawPage: vi.fn(async () => null),
     selectText: vi.fn(async () => null),
     fileMarks: vi.fn(async () => []),
     fileThreads: vi.fn(async () => []),
+    arrangePages: vi.fn(async () => (opens.ok ? opens.pages : null)),
     bake: vi.fn(),
     close: vi.fn(),
     terminate: vi.fn(),
@@ -179,6 +184,89 @@ describe('usePdfDocument', () => {
     expect(o.engine.terminate).toHaveBeenCalled();
   });
 
+  // building-fields.md "The field tools": the fields built are written into the file shown, which has a form then.
+  it('shows the fields built in the file the pages show, and the form they make', async () => {
+    const o = opening();
+    await waitFor(() => expect(phase(o)).toBe('ready'));
+    expect(readyOf(o).form).toBe('none');
+    const { doc } = readyOf(o).binding;
+    const field = {
+      type: 'text',
+      name: 'Text 1',
+      page: PAGES[0]!.name,
+      rect: [72, 700, 216, 722],
+      added: 1,
+    } as const;
+    act(() => {
+      PdfChangeset.apply(doc, [PdfChange.builtField('n:one', field)]);
+    });
+    await waitFor(() => expect(readyOf(o).form).toBe('fields'));
+    expect(vi.mocked(o.engine.arrangePages).mock.calls.at(-1)![2]).toEqual({
+      inserted: [],
+      replaced: new Map(),
+      builtFields: new Map([['n:one', field]]),
+      fileFields: new Map(),
+      fileFieldsRemoved: new Set(),
+      tabs: new Map(),
+      calculationOrder: null,
+    });
+    const drawer = readyOf(o).drawer;
+    act(() => {
+      PdfChangeset.apply(doc, [PdfChange.removeBuiltField('n:one')]);
+    });
+    await waitFor(() => expect(readyOf(o).form).toBe('none'));
+    expect(readyOf(o).drawer).not.toBe(drawer);
+    expect(o.engine.arrangePages).toHaveBeenCalledTimes(2);
+  });
+
+  // building-fields.md "A field of the file": a change to a file's field is handed to the engine, written onto it in
+  // the file shown, and the pages drawn again so it is read back.
+  it('hands a file’s field changed to the pages shown', async () => {
+    const o = opening();
+    await waitFor(() => expect(phase(o)).toBe('ready'));
+    const { doc } = readyOf(o).binding;
+    const drawer = readyOf(o).drawer;
+    act(() => {
+      PdfChangeset.apply(doc, [PdfChange.changeFileField('o:4', { readOnly: true }, false)!]);
+    });
+    await waitFor(() => expect(readyOf(o).drawer).not.toBe(drawer));
+    expect(vi.mocked(o.engine.arrangePages).mock.calls.at(-1)![2]).toMatchObject({
+      fileFields: new Map([['o:4', { readOnly: true }]]),
+    });
+  });
+
+  // building-fields.md "Tab order and calculation order": a page's tab order set is handed to the engine, the pages
+  // drawn again so their fields are read in it.
+  it('hands a page’s tab order set to the pages shown', async () => {
+    const o = opening();
+    await waitFor(() => expect(phase(o)).toBe('ready'));
+    const { doc } = readyOf(o).binding;
+    const drawer = readyOf(o).drawer;
+    act(() => {
+      PdfChangeset.apply(doc, [PdfChange.setPageTabs(PAGES[0]!.name, null, 'rows')!]);
+    });
+    await waitFor(() => expect(readyOf(o).drawer).not.toBe(drawer));
+    expect(vi.mocked(o.engine.arrangePages).mock.calls.at(-1)![2]).toMatchObject({
+      tabs: new Map([[PAGES[0]!.name, 'rows']]),
+    });
+  });
+
+  // building-fields.md "Tab order and calculation order": the calculation order set is handed to the engine, which
+  // reckons the values shown in it.
+  it('hands the calculation order set to the pages shown', async () => {
+    const o = opening();
+    await waitFor(() => expect(phase(o)).toBe('ready'));
+    const { doc } = readyOf(o).binding;
+    const drawer = readyOf(o).drawer;
+    act(() => {
+      PdfChangeset.apply(doc, [PdfChange.setCalculationOrder(null, ['Sub', 'Total'])!]);
+    });
+    await waitFor(() => expect(readyOf(o).drawer).not.toBe(drawer));
+    expect(vi.mocked(o.engine.arrangePages).mock.calls.at(-1)![2]).toMatchObject({
+      calculationOrder: ['Sub', 'Total'],
+    });
+  });
+
   it.each([
     [{ ok: false, refusal: 'pdf_damaged' }, 'pdf_damaged'],
     [{ ok: false, refusal: 'pdf_certificate_protected' }, 'pdf_certificate_protected'],
@@ -253,6 +341,24 @@ describe('usePdfDocument', () => {
         storedFile: KEY,
       });
       expect(opens()).toEqual([['Pdf', 'Opened', 'Refused.Damaged']]);
+    });
+
+    // redaction-and-protection.md "Writing it": the person who set the open password is not asked it again.
+    it('opens with a password handed for the file, never asking, and takes it once', async () => {
+      PdfPasswordHandoff.give(KEY, 'set just now');
+      const o = opening({ opens: ASKS, unlocks: [OPENS] });
+      await waitFor(() => expect(phase(o)).toBe('ready'));
+      expect(vi.mocked(o.engine.unlock).mock.calls).toEqual([['set just now']]);
+      expect(logged()).toContain('[pdf] password-handed tab=t1');
+      expect(logged()).not.toContain('[pdf] password-asked tab=t1');
+      expect(PdfPasswordHandoff.take(KEY)).toBeNull();
+    });
+
+    it('asks as ever where the password handed does not open the file', async () => {
+      PdfPasswordHandoff.give(KEY, 'not it');
+      const o = opening({ opens: ASKS, unlocks: [WRONG] });
+      await waitFor(() => expect(phase(o)).toBe('locked'));
+      expect(lockedOf(o).tries).toBe(0);
     });
 
     it('shows nothing more once the surface has gone while a password was checked', async () => {
@@ -776,5 +882,49 @@ describe('usePdfDocument', () => {
     arrive(new Uint8Array([37, 80, 68, 70]));
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(o.engine.open).toHaveBeenCalledTimes(1);
+  });
+
+  // organising-pages.md "Page labels": the file's own ranges, read once the first page shows; the labels follow them.
+  describe('a file that labels its pages', () => {
+    const drawn = {
+      width: 1,
+      height: 1,
+      rgba: new Uint8ClampedArray(4),
+      toView: [1, 0, 0, 1, 0, 0],
+    } as const;
+    const labelled: readonly PageInfo[] = [{ ...PAGES[0]!, label: 'i' }];
+
+    const drawFirst = async (o: ReturnType<typeof opening>) => {
+      vi.mocked(o.engine.drawPage).mockResolvedValue(drawn);
+      await act(async () => {
+        await readyOf(o).drawer.draw(0, 1);
+      });
+    };
+
+    it('reads its ranges once the first page shows, then shows the labels as they stand', async () => {
+      const o = opening({ opens: { ok: true, pages: labelled, document: plainDocument } });
+      vi.mocked(o.engine.pageLabels).mockResolvedValue([
+        { at: 0, range: { style: 'i', prefix: '', start: 1 } },
+      ]);
+      await waitFor(() => expect(phase(o)).toBe('ready'));
+      expect(readyOf(o).pages[0]!.label).toBe('i');
+      expect(o.engine.pageLabels).not.toHaveBeenCalled();
+      await drawFirst(o);
+      await waitFor(() => expect(o.engine.pageLabels).toHaveBeenCalledTimes(1));
+      const { doc } = readyOf(o).binding;
+      const range = { style: 'A', prefix: '', start: 3 } as const;
+      act(() => {
+        PdfChangeset.apply(doc, [PdfChange.labelPage(PAGES[0]!.name, null, range)!]);
+      });
+      await waitFor(() => expect(readyOf(o).pages[0]!.label).toBe('C'));
+    });
+
+    it('asks nothing of a file that labels no page', async () => {
+      const o = opening();
+      await waitFor(() => expect(phase(o)).toBe('ready'));
+      await drawFirst(o);
+      await waitFor(() => expect(o.engine.repaired).toHaveBeenCalled());
+      expect(o.engine.pageLabels).not.toHaveBeenCalled();
+    });
   });
 });

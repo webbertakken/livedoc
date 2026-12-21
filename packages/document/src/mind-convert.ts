@@ -1,7 +1,8 @@
 // Converting a flow into a mind map (docs/specs/009-elements/mind-node.md "Converting a flow").
 //
 // Boxes joined by arrows, converted to mind nodes, are a map: an arrow between two mind nodes (one of them just
-// converted) is a tree edge from the node it points from to the node it points to. The tree is read breadth-first
+// converted) is a tree edge from the node it points from to the node it points to, drawn from then on as every mind
+// connector is (MIND_CONNECTOR_LOOK). The tree is read breadth-first
 // from the nodes no arrow points into, so each node takes the first parent that reaches it and an arrow that would
 // give a node a second parent or close a loop stays an ordinary arrow. Every arrow stays, look and label included.
 //
@@ -19,12 +20,56 @@ import {
   mindSideOf,
   type MindSide,
 } from './mind-direction';
-import type { MindFlow } from './mind-flow';
+import { isRadialMindFlow, MIND_CONNECTOR_LOOK, type MindFlow } from './mind-flow';
 import { isMindTreeTidy, reanchorMindConnectors } from './mind-layout';
 import { isMindNode, mindChildren, mindFlowOf, mindRootOf, treeIds } from './mind-map';
-import type { Element, ElementId, ShapeElement } from './index';
+import type { ArrowElement, Element, ElementId, ShapeElement } from './index';
 
 type Edge = { parent: ElementId; child: ElementId };
+
+/**
+ * The ids in `picked` a Mind Node pick converts: every other shape, and every lone mind node (no parent, no children),
+ * so mind-node-shaped boxes that never became a map join one (default D851). A node in a map is left as it is.
+ */
+export function mindNodesToConvert(
+  elements: readonly Element[],
+  picked: ReadonlySet<ElementId>,
+): Set<ElementId> {
+  const parents = new Set<ElementId>();
+  for (const el of elements) if (isMindNode(el) && el.mindParentId) parents.add(el.mindParentId);
+  const out = new Set<ElementId>();
+  for (const el of elements) {
+    if (!picked.has(el.id) || el.type !== 'shape') continue;
+    if (!isMindNode(el) || (!el.mindParentId && !parents.has(el.id))) out.add(el.id);
+  }
+  return out;
+}
+
+// An arrow that joins the tree, drawn as a mind connector: curved, no arrowheads, no bend by hand. Its colour, dashes,
+// width and label stay.
+function asMindConnector(arrow: ArrowElement): ArrowElement {
+  const { curveOffset: _offset, curvePoints: _points, ...rest } = arrow;
+  return { ...rest, ...MIND_CONNECTOR_LOOK };
+}
+
+// The tab with the first arrow drawn for each edge, in document order, made a mind connector.
+function dressEdgeArrows(
+  elements: Element[],
+  arrows: readonly (Edge & { id: ElementId })[],
+  edges: readonly Edge[],
+): Element[] {
+  const key = (e: Edge) => `${e.parent}>${e.child}`;
+  const wanted = new Set(edges.map(key));
+  const dressed = new Set<ElementId>();
+  for (const a of arrows) {
+    if (!wanted.has(key(a))) continue;
+    wanted.delete(key(a));
+    dressed.add(a.id);
+  }
+  return elements.map((el) =>
+    el.type === 'arrow' && dressed.has(el.id) ? asMindConnector(el) : el,
+  );
+}
 
 const nodesById = (elements: Element[]): Map<ElementId, ShapeElement> =>
   new Map(elements.filter(isMindNode).map((n) => [n.id, n]));
@@ -35,8 +80,8 @@ function candidateArrows(
   elements: Element[],
   nodes: Map<ElementId, ShapeElement>,
   converted: ReadonlySet<ElementId>,
-): Edge[] {
-  const out: Edge[] = [];
+): (Edge & { id: ElementId })[] {
+  const out: (Edge & { id: ElementId })[] = [];
   for (const el of elements) {
     if (el.type !== 'arrow' || el.from.kind !== 'pinned' || el.to.kind !== 'pinned') continue;
     const from = nodes.get(el.from.elementId);
@@ -44,7 +89,7 @@ function candidateArrows(
     if (!from || !to || from.id === to.id) continue;
     if (!converted.has(from.id) && !converted.has(to.id)) continue;
     if (to.mindParentId === from.id || from.mindParentId === to.id) continue;
-    out.push({ parent: from.id, child: to.id });
+    out.push({ parent: from.id, child: to.id, id: el.id });
   }
   return out;
 }
@@ -198,8 +243,8 @@ function settleDirections(before: Element[], linked: Element[], edges: Edge[]): 
   const parents = [...new Set(edges.map((e) => e.parent))];
   for (const id of parents) {
     const node = nodesById(els).get(id)!;
-    // A bubble map is laid out round its root as a whole: its directions are not read.
-    if (mindFlowOf(els, node) === 'bubble') continue;
+    // A bubble or round map is laid out round its root as a whole: its directions are not read.
+    if (isRadialMindFlow(mindFlowOf(els, node))) continue;
     const rootFlow = node.mindParentId ? null : mindFlowOf(els, node);
     const placings = childPlacings(before, els, id, joined);
     const flow = flowForPlacings(rootFlow, [...placings.values()]);
@@ -247,7 +292,8 @@ export function joinConvertedMindNodes(
   converted: ReadonlySet<ElementId>,
 ): Element[] {
   const nodes = nodesById(elements);
-  const edges = treeEdges(elements, nodes, candidateArrows(elements, nodes, converted));
+  const arrows = candidateArrows(elements, nodes, converted);
+  const edges = treeEdges(elements, nodes, arrows);
   if (edges.length === 0) return elements;
 
   // Tidy is asked of the maps as they stood, before anything joined them.
@@ -257,7 +303,7 @@ export function joinConvertedMindNodes(
   };
   const untidy = new Set(edges.flatMap((e) => [e.parent, e.child]).filter((id) => !wasTidy(id)));
 
-  let els = elements;
+  let els = dressEdgeArrows(elements, arrows, edges);
   for (const { parent, child } of edges) {
     // A root joining a map stops being one: its spacing goes, and the direction it grew in stays with its branch.
     const was = nodes.get(child)!;

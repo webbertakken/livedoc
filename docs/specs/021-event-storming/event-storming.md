@@ -1533,11 +1533,12 @@ The plans live in `plans/0010-event-storming-photo-review.md`,
 `plans/0011-event-storming-photo-surface-and-shade.md` and
 `plans/0009-event-storming-photo-precision.md`.
 
-## Phase 10 (partly shipped): a higher-quality import through the author's own AI
+## Phase 10 (shipped): a higher-quality import through the author's own AI
 
 The MCP half shipped with Phase 11 as `add_photo_notes`, taking several photos in wall order and landing a draft
-through the `wall` operation; the CLI half is Phase 11's planned `storm import-wall`. The text below is the design as
-first written.
+through the `wall` operation. The CLI half is dropped (Webber, 2026-12-18): the CLI lands a wall through
+`livedoc changeset apply` with the `wall` operation, from notes read anywhere. The text below is the design as first
+written.
 
 The default photo import is and stays FREE for everyone: detection in the
 browser, reading by the deployment's reader or the in-browser one, no key,
@@ -1561,9 +1562,8 @@ hundred small notes.
 - **Discoverable, never required.** The help centre's photo-import article
   and the MCP prompt list mention it; the editor does not nag. No tier, no
   flag: whoever has an agent can use it, whoever does not loses nothing.
-- **A CLI is the same tool without an agent**: `LiveDoc import-wall
-<photo>` with the author's own key (a flash-class vision model) or a local
-  one, tiled for small notes, writing the same draft through the API.
+- **A CLI is the same tool without an agent** (dropped, see above): `import-wall <photo>` with the author's own key
+  or a local model, writing the same draft through the API.
 
 ## Phase 11 (shipped): a whole wall from several photos
 
@@ -1615,15 +1615,13 @@ Stitching uses what a sequence knows instead:
   matches them, is left alone and listed as already on the board.
 - **Measured** on the eleven photos with the spike (2026-11-13): photos read left to right in one row of story;
   photo 8 stitched to photo 7 on 11 agreeing notes, photo 10 to photo 9 on 6, photos 5 and 7 on 2; the rest landed beside. 194 notes, 22 taken as the same paper seen again.
-- The stitching is pure (`stitchWall` in `@livedoc/document`) so the editor, the CLI and the MCP share it.
+- The stitching is pure (`stitchWall` in `@livedoc/document`) so the editor, the `wall` operation and the MCP share it.
 
 ### Through the CLI and the MCP (ruled 2026-11-13: possible through both)
 
 - **CLI** (shipped): the same `wall` operation as JSON through `livedoc changeset apply <doc> -f wall.json`.
-- **CLI** (planned): `livedoc storm import-wall <doc> <photo|zip>… [--tab <t>]` detects on the machine running it, reads the
-  crops through the deployment's reader (`POST /api/ai/read-notes`, under the same gates), stitches, and writes
-  the notes as a draft the person adds or discards in the editor. It waits on a JPEG decoder outside the browser and
-  on token callers being let past the AI routes' origin check.
+- **No CLI photo import** (dropped, Webber 2026-12-18): no `storm import-wall`; detecting and reading photos stays in
+  the browser and with an agent, and the CLI takes the notes they read through `changeset apply`.
 - **MCP** (shipped): `add_photo_notes` takes the notes an agent read from each photo, in order (kind, words, box as fractions
   of its photo), stitches them the same way, and writes the same draft. The photos stay with the agent.
 

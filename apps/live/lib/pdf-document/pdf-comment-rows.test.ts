@@ -1,5 +1,6 @@
 // docs/specs/035-pdf-documents/comments.md "Anchors" (each shape's label), "The comments panel" (by page and place),
-// "When the mark goes" (On deleted content), "In the file" (a file's thread on a page not read yet, by its page).
+// "When the mark goes" (On deleted content, On a deleted page), "In the file" (a file's thread on a page not read yet,
+// by its page).
 import { describe, expect, it } from 'vitest';
 import { Mark, PageName, type PdfThread } from '@livedoc/pdf-documents';
 import { anchorLabel, pdfCommentRows, QUOTE_SHOWN } from './pdf-comment-rows';
@@ -96,9 +97,17 @@ describe('pdfCommentRows', () => {
     ]);
   });
 
-  it('reads a mark on a page this PDF no longer shows as gone', () => {
+  // comments.md "When the mark goes": a thread whose page is deleted reads "On a deleted page".
+  it('reads a mark on a page this PDF no longer shows as on a deleted page', () => {
     const [row] = pdfCommentRows([thread('later')], marks, () => null);
-    expect(row).toMatchObject({ id: 'later', deleted: true, label: '' });
+    expect(row).toMatchObject({
+      id: 'later',
+      deleted: true,
+      label: '',
+      goneLine: 'On a deleted page',
+    });
+    const [file] = pdfCommentRows([thread('o:40')], new Map(), () => null, new Map([['o:40', P2]]));
+    expect(file).toMatchObject({ id: 'o:40', deleted: true, goneLine: 'On a deleted page' });
   });
 
   it('places two marks level with each other by their left edge', () => {

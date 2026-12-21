@@ -2,6 +2,7 @@
 
 import type { Folder } from '@/lib/api-client';
 import { DefaultFolderMarker } from '@/components/placement/DefaultFolderMarker';
+import { FolderSyncMarker } from '@/components/placement/FolderSyncMarker';
 import { DROP_TARGET_ROW } from '@/components/panels/useDocumentDropTarget';
 import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerButton';
 import { FolderSolidIcon } from '@/components/primitives/explorer-icons';
@@ -67,6 +68,7 @@ export function DetailsFolderRow({
             </button>
           )}
           {renaming ? null : <DefaultFolderMarker folderId={folder.id} />}
+          {renaming ? null : <FolderSyncMarker folderId={folder.id} />}
         </span>
       </td>
       <td className={`${CELL_CLASS} ${SHOWN_FROM_CLASS.sm} text-center`}>

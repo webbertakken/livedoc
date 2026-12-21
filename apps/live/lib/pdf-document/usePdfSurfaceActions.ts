@@ -6,14 +6,14 @@
 import { useMemo } from 'react';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
-import { DOWNLOAD_PDF, DOWNLOAD_PDF_FLATTENED, GO_TO_PAGE, REDO, UNDO } from './pdf-menus';
+import { GO_TO_PAGE, REDO, UNDO } from './pdf-menus';
 import { OPEN_LEFT_PANEL } from './pdf-shortcuts';
 import type { PdfUndo, PdfUndoState } from './pdf-undo';
 
 export type PdfSurfaceActionSlices = {
   mode: OfficeActions;
-  /** Download, with or without the fields flattened; null until a stored file is known. */
-  download: ((as?: 'flattened') => Promise<void>) | null;
+  /** File > Download's items; none until a stored file is known (usePdfDownloads.ts). */
+  downloads: OfficeActions;
   /** The pages are ready. */
   ready: boolean;
   summary: OfficeActions;
@@ -33,12 +33,21 @@ export type PdfSurfaceActionSlices = {
   tools: OfficeActions;
   selection: OfficeActions;
   restyle: OfficeActions;
+  /**
+   * The caret's text box's formats and the selected picture's or shape's, over a Text mark's alignment and the marks'
+   * turns while a caret stands in a box or an object is selected.
+   */
+  text: OfficeActions;
   lines: OfficeActions;
   properties: OfficeActions;
+  /** The document's own tools: File > Properties, Insert > Bookmark (document-tools.md). */
+  documentTools: OfficeActions;
   turns: OfficeActions;
   threads: OfficeActions;
   filters: OfficeActions;
   fields: OfficeActions;
+  /** The pages' own operations, an Editor's in Editing (organising-pages.md). */
+  pages: OfficeActions;
   focusPageField: () => void;
   /** This person's undo; null while marks may not change. */
   undo: PdfUndo | null;
@@ -47,7 +56,7 @@ export type PdfSurfaceActionSlices = {
 
 export function usePdfSurfaceActions({
   mode,
-  download,
+  downloads,
   ready,
   summary,
   flatten,
@@ -65,12 +74,15 @@ export function usePdfSurfaceActions({
   tools,
   selection,
   restyle,
+  text,
   lines,
   properties,
+  documentTools,
   turns,
   threads,
   filters,
   fields,
+  pages,
   focusPageField,
   undo,
   steps,
@@ -78,12 +90,7 @@ export function usePdfSurfaceActions({
   return useMemo(
     () => ({
       ...mode,
-      ...(download
-        ? {
-            [DOWNLOAD_PDF]: { run: () => void download() },
-            [DOWNLOAD_PDF_FLATTENED]: { run: () => void download('flattened') },
-          }
-        : {}),
+      ...downloads,
       ...(ready ? summary : {}),
       ...flatten,
       ...certificate,
@@ -103,10 +110,14 @@ export function usePdfSurfaceActions({
             ...restyle,
             ...lines,
             ...properties,
+            ...documentTools,
             ...turns,
+            // After the marks' own: Format > Rotate and Flip turn the caret's box or the selected object in Editing.
+            ...text,
             ...threads,
             ...filters,
             ...fields,
+            ...pages,
             [GO_TO_PAGE]: { run: focusPageField },
           }
         : {}),
@@ -131,7 +142,7 @@ export function usePdfSurfaceActions({
     }),
     [
       mode,
-      download,
+      downloads,
       ready,
       summary,
       flatten,
@@ -149,12 +160,15 @@ export function usePdfSurfaceActions({
       tools,
       selection,
       restyle,
+      text,
       lines,
       properties,
+      documentTools,
       turns,
       threads,
       filters,
       fields,
+      pages,
       focusPageField,
       undo,
       steps,

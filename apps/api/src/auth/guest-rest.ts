@@ -33,6 +33,8 @@ export const OWNER_SCOPED_SEGMENTS = new Set([
   'custom-themes',
   // A person's own stamps and their pictures (docs/specs/035-pdf-documents/custom-stamps.md).
   'custom-stamps',
+  // A person's redaction code sets (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes").
+  'redaction-codes',
   // A signing's time stamp, relayed for its owner (docs/specs/035-pdf-documents/signing.md "The relay").
   'pdf',
   'shape-libraries',

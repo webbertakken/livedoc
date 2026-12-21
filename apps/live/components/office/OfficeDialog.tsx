@@ -31,8 +31,10 @@ export function OfficeDialog({
   title,
   wide = false,
   primary,
+  alternative,
   secondary,
   helpArticle,
+  cancelFirst = false,
   children,
 }: {
   open: boolean;
@@ -42,10 +44,14 @@ export function OfficeDialog({
   wide?: boolean;
   // What the dialog confirms; Cancel comes with it. None: the dialog only shows, and its × closes it.
   primary?: OfficeDialogPrimary;
+  // A second way to confirm, one that cannot be undone, beside the primary and outlined in the error colour.
+  alternative?: OfficeDialogPrimary;
   // An action that changes only the dialog (Reset), at the footer's start.
   secondary?: { label: string; onPress: () => void; disabled?: boolean };
   // The help centre's article on this dialog, its `?` left of Close (docs/specs/018-help/contextual-help-links.md).
   helpArticle?: HelpArticleKey;
+  // A primary that cannot be undone: focus starts on Cancel, the default, rather than on the body or the primary.
+  cancelFirst?: boolean;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -55,11 +61,12 @@ export function OfficeDialog({
   // the trap keeps it on the panel, so no on-screen keyboard rises for a field nobody tapped.
   useEffect(() => {
     if (!open || window.matchMedia?.('(pointer: coarse)').matches) return;
-    const start =
-      body.current?.querySelector<HTMLElement>(START) ??
-      form.current?.querySelector<HTMLElement>('button[type="submit"]:not([disabled])');
+    const start = cancelFirst
+      ? form.current?.querySelector<HTMLElement>('[data-office-cancel]')
+      : (body.current?.querySelector<HTMLElement>(START) ??
+        form.current?.querySelector<HTMLElement>('button[type="submit"]:not([disabled])'));
     start?.focus({ preventScroll: true });
-  }, [open]);
+  }, [open, cancelFirst]);
   return (
     <Dialog
       open={open}
@@ -96,7 +103,14 @@ export function OfficeDialog({
           {children}
         </div>
         {primary ? (
-          <div className="flex justify-end gap-2 px-6 pb-6 max-sm:absolute max-sm:top-2.5 max-sm:right-2 max-sm:p-0">
+          <div
+            className={
+              // Two ways to confirm do not fit beside a phone's title: they stay below, wrapping.
+              alternative
+                ? 'flex flex-wrap justify-end gap-2 px-6 pb-6 max-sm:px-4'
+                : 'flex justify-end gap-2 px-6 pb-6 max-sm:absolute max-sm:top-2.5 max-sm:right-2 max-sm:p-0'
+            }
+          >
             {secondary ? (
               <button
                 type="button"
@@ -110,10 +124,21 @@ export function OfficeDialog({
             <button
               type="button"
               onClick={onClose}
+              data-office-cancel=""
               className={`${PILL} text-(--office-primary) hover:bg-(--office-hover) max-sm:hidden`}
             >
               <span className="text-optical-centre">Cancel</span>
             </button>
+            {alternative ? (
+              <button
+                type="button"
+                onClick={alternative.onPress}
+                disabled={alternative.disabled}
+                className={`${PILL} border border-(--office-error) text-(--office-error) hover:bg-(--office-hover) disabled:opacity-40 disabled:hover:bg-transparent max-sm:px-3`}
+              >
+                <span className="text-optical-centre">{alternative.label}</span>
+              </button>
+            ) : null}
             <button
               type="submit"
               disabled={primary.disabled}

@@ -4,6 +4,7 @@ import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
 import { PageName } from './page-name';
 import { PdfChange } from './pdf-change';
+import { ObjectName, type TextBoxEntry } from './text-box-entry';
 
 // docs/specs/035-pdf-documents/live-editing-and-storage.md "Concurrent changes": a test a row, for every row whose
 // root holds changes today. Two people start from one state, each changes it without sight of the other, and each
@@ -22,6 +23,17 @@ const highlight = (id: string, page: PageName = PageName.ofObject(3)) =>
     createdAt: at,
   })!;
 const filled = (field: string, value: string, by: string) => ({ field, value, by, at });
+/** A text box of page 3 edited to `text`: the box whose first fragment is `first`. */
+const boxEdit = (first: number, text: string): PdfChange => {
+  const look = ObjectName.of(first);
+  const entry: TextBoxEntry = { kind: 'text', lines: [[look]], runs: [{ text, look }] };
+  return PdfChange.editTextBox(PageName.ofObject(3), entry);
+};
+const boxWords = (doc: Y.Doc) =>
+  PdfLiveChanges.textBoxEdits(doc).map(({ object, edit }) => [
+    object,
+    edit.kind === 'text' ? edit.runs.map((run) => run.text).join('') : null,
+  ]);
 
 /** Two people on one state: `ada` made it, `grace` read it. */
 function together(start: readonly PdfChange[] = []) {
@@ -44,6 +56,7 @@ const shown = (doc: Y.Doc) => ({
   fieldValues: PdfLiveChanges.fieldValues(doc),
   removed: [...PdfLiveChanges.removed(doc)],
   turns: [...PdfLiveChanges.pageTurns(doc)],
+  boxes: boxWords(doc),
 });
 
 describe('two people changing one PDF at once', () => {
@@ -137,7 +150,7 @@ describe('two people changing one PDF at once', () => {
     const page = PageName.ofObject(3);
     const { ada, grace } = together();
     PdfChange.apply(ada, PdfChange.addMark(highlight('m', page)));
-    PdfChange.apply(grace, PdfChange.turnPage(page, 90));
+    PdfChange.apply(grace, PdfChange.turnPage(page, null, 90)!);
     heard(ada, grace);
     expect(PdfLiveChanges.marks(ada)).toEqual([highlight('m', page)]);
     expect([...PdfLiveChanges.pageTurns(ada)]).toEqual([[page, 90]]);
@@ -163,7 +176,7 @@ describe('two people changing one PDF at once', () => {
     PdfChange.apply(ada, PdfChange.changeMark('m', { colour: '#bfe3ff' }));
     PdfChange.apply(grace, PdfChange.fill(filled('applicant.city', 'Arlington', 'Grace')));
     PdfChange.apply(ada, PdfChange.addMark(highlight('n')));
-    PdfChange.apply(grace, PdfChange.turnPage(PageName.ofObject(3), 180));
+    PdfChange.apply(grace, PdfChange.turnPage(PageName.ofObject(3), null, 180)!);
     const inOrder = PdfLiveChanges.load([start, ...updates]);
     const reversed = PdfLiveChanges.load([start, ...[...updates].reverse()]);
     expect(shown(reversed)).toEqual(shown(inOrder));
@@ -180,7 +193,42 @@ describe('two people changing one PDF at once', () => {
     'keeps a mark and its thread with a page another person deletes, to return if the delete is undone',
   );
   it.todo('lands each of two moves of pages, the later of two moves of one page winning');
-  it.todo('keeps both edits to different objects of one page');
+  // editing-text.md "Together": different boxes of one page are edited by different people at once.
+  it('keeps both edits to different text boxes of one page', () => {
+    const { ada, grace } = together();
+    PdfChange.apply(ada, boxEdit(4, 'Ada wrote this'));
+    PdfChange.apply(grace, boxEdit(9, 'Grace wrote that'));
+    heard(ada, grace);
+    expect(boxWords(ada)).toEqual([
+      ['o:4', 'Ada wrote this'],
+      ['o:9', 'Grace wrote that'],
+    ]);
+    expect(shown(grace)).toEqual(shown(ada));
+  });
+
+  // "Two edits to one box, as when a hold lapses, resolve with the later write winning for that box."
+  it('lets the later write to one text box win, whole', () => {
+    const { ada, grace } = together();
+    PdfChange.apply(ada, boxEdit(4, 'Ada wrote this'));
+    Y.applyUpdate(grace, PdfLiveChanges.encode(ada));
+    PdfChange.apply(grace, boxEdit(4, 'Grace wrote over it'));
+    heard(ada, grace);
+    expect(boxWords(ada)).toEqual([['o:4', 'Grace wrote over it']]);
+    expect(shown(grace)).toEqual(shown(ada));
+  });
+
+  it('gives one text box written by both at once, unseen, one person’s words whole for everyone', () => {
+    const { ada, grace } = together();
+    PdfChange.apply(ada, boxEdit(4, 'Ada wrote this'));
+    PdfChange.apply(grace, boxEdit(4, 'Grace wrote that'));
+    heard(ada, grace);
+    const [box, ...others] = boxWords(ada);
+    expect(others).toEqual([]);
+    expect([
+      ['o:4', 'Ada wrote this'],
+      ['o:4', 'Grace wrote that'],
+    ]).toContainEqual(box);
+    expect(shown(grace)).toEqual(shown(ada));
+  });
   it.todo('merges two edits to one picture or shape property by property');
-  it.todo('keeps a text box the first person’s while they type');
 });

@@ -1,13 +1,15 @@
 'use client';
 
 // This person's place in a PDF (docs/specs/035-pdf-documents/live-editing-and-storage.md "Presence"): the page in view
-// and the mode, said for the tab this person is on and taken back on leaving it; and what they hold (the field that
-// has the keys, else a mark, else their text selection) while focus is within the surface. React's focus events
+// and the mode, said for the tab this person is on and taken back on leaving it; and what they hold (the text box they
+// type in, else the field that has the keys, else a mark, else their text selection) while focus is within the
+// surface. React's focus events
 // bubble through portals, so a menu open from the surface keeps it.
 import { useCallback, useEffect, useState } from 'react';
 import type { PdfPresenceMode } from '@livedoc/api-schema';
 import { heldOf } from './pdf-presence-held';
 import { setLocalPdfPresence } from './pdf-presence-store';
+import type { PdfBoxHeld } from './pdf-text-box-hold';
 import type { PdfMarksChosen } from './usePdfMarkSelection';
 import type { PdfTextSelected } from './usePdfTextSelection';
 
@@ -37,6 +39,7 @@ export function usePdfPresencePlace({
   chosen,
   text,
   reviews,
+  box,
 }: {
   tabId: string;
   // The tab is the one this person is on: the other pane of a split says nothing.
@@ -50,6 +53,8 @@ export function usePdfPresencePlace({
   text: Pick<PdfTextSelected, 'page' | 'spans'> | null;
   // The session reviews: a Viewer holds nothing.
   reviews: boolean;
+  // The text box this person types in, while they hold it (editing-text.md "Together").
+  box: PdfBoxHeld | null;
 }): PdfPresenceFocus {
   const [focused, setFocused] = useState(false);
   // The field that has the keys, by its page's index and its place in that page's tab order.
@@ -57,6 +62,7 @@ export function usePdfPresencePlace({
   const fieldPage = inField ? pages?.[inField.page]?.name : undefined;
   const textPage = text ? pages?.[text.page]?.name : undefined;
   const held = heldOf({
+    box,
     chosen,
     text: text && textPage ? { page: textPage, spans: text.spans } : null,
     field: inField && fieldPage ? { page: fieldPage, at: inField.at } : null,

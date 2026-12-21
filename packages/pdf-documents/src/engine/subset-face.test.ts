@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { markFaceFiles } from '../testing/fixtures';
 import { Sfnt, type SfntTables } from './sfnt';
-import { subsetFace } from './subset-face';
+import { subsetFace, unicodeCMap } from './subset-face';
 import { woffTables } from './woff';
 
 const faceOf = async (weight: 400 | 700) =>
@@ -108,5 +108,41 @@ describe('a mark face cut to the glyphs used', () => {
       true,
       false,
     ]);
+  });
+});
+
+// editing-text.md "Missing glyphs": a face a text box is set in keeps a character map of the characters used alone,
+// for the reader maps characters to glyphs itself.
+describe('a face cut with its characters', () => {
+  it('maps each character used to its glyph, and nothing else', async () => {
+    const tables = await faceOf(400);
+    const all = Sfnt.characters(tables);
+    const used = new Map([0x0151, 0x0150, 0x0141].map((code) => [code, all.get(code)!] as const));
+    const cut = Sfnt.tables(subsetFace(tables, used.values(), used));
+    expect(Sfnt.characters(cut)).toEqual(used);
+    expect(cut.has('cmap')).toBe(true);
+    // Without characters, the cut keeps no map, as a mark's does.
+    expect(Sfnt.tables(subsetFace(tables, used.values())).has('cmap')).toBe(false);
+  });
+
+  it("runs a character map's segments over characters whose glyphs follow one another", () => {
+    const map = new Map<number, number>([
+      [0x41, 10],
+      [0x42, 11],
+      [0x43, 12],
+      [0x45, 3],
+      [0x1f600, 9],
+    ]);
+    const cmap = unicodeCMap(map);
+    // Two runs and the closing segment; the character past the Basic Multilingual Plane is left out.
+    expect(new DataView(cmap.buffer).getUint16(12 + 6)).toBe(3 * 2);
+    expect(Sfnt.characters(new Map([['cmap', cmap]]))).toEqual(
+      new Map([
+        [0x41, 10],
+        [0x42, 11],
+        [0x43, 12],
+        [0x45, 3],
+      ]),
+    );
   });
 });

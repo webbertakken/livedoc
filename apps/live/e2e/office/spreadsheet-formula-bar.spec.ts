@@ -2,8 +2,9 @@ import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 
 // The formula bar and the selection's summary (plan 0020 Phase 8 box 2; docs/specs/029-sheets/surface.md "Formula
-// bar", "Sheet bar", D129 to D132): the sheet bar sums a selection and lists every kind with its value, a pick kept;
-// text alone counts; the name box's arrow lists the sheet's names and a pick selects one; F1 hides the help card.
+// bar", "Sheet bar", D129 to D132, D813): the sheet bar sums a selection and lists every kind with its value, a pick
+// kept; text alone counts; the name box's arrow lists the sheet's names and a pick selects one; Shift+F1 hides the
+// help card and F1 makes it compact.
 
 const READY = '[data-spreadsheet-surface="ready"]';
 
@@ -78,15 +79,24 @@ test('the sheet bar sums a selection, and the formula bar names and helps', asyn
   await amounts.click();
   await expect(nameBox).toHaveValue('Amounts');
 
-  // F1 hides the function help card while a formula is typed, and shows it again (D131).
+  // Shift+F1 hides the function help card while a formula is typed, and shows it again (D131); F1 makes it compact,
+  // its syntax alone, and the chevron full again (D813).
   await select(page, 'C1');
   await page.keyboard.type('=SUM(');
   const card = page.getByRole('note');
   await expect(card).toContainText('SUM(');
-  await page.keyboard.press('F1');
+  await page.keyboard.press('Shift+F1');
   await expect(card).toHaveCount(0);
-  await page.keyboard.press('F1');
+  await page.keyboard.press('Shift+F1');
   await expect(card).toBeVisible();
+  await expect(card).toContainText('Adds numbers');
+  await page.keyboard.press('F1');
+  await expect(card).not.toContainText('Adds numbers');
+  await expect(card).toContainText('SUM(');
+  await card.getByRole('button', { name: 'Full help' }).click();
+  await expect(card).toContainText('Adds numbers');
+  await page.keyboard.type('1');
+  await expect(page.getByRole('textbox', { name: 'Edit cell C1' })).toHaveValue('=SUM(1');
   await page.keyboard.press('Escape');
   expectNoPageErrors(pageErrors);
 });
@@ -186,5 +196,72 @@ test('View › Show › Formula Bar hides the bar, kept across a reload, and sho
   await expect(await item()).toHaveAttribute('aria-checked', 'false');
   await (await item()).click();
   await expect(bar).toBeVisible();
+  expectNoPageErrors(pageErrors);
+});
+
+// grid-and-editing.md "Formulas" (D814): F2 or Ctrl+E switches range selection in a formula's edit; surface.md
+// "Formula bar" (D815): Ctrl+Down and Ctrl+Up in the bar's input step its height a line.
+test('range selection by F2 and Ctrl+E, and the bar resized by its keys', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/new?kind=spreadsheet');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(READY)).toBeVisible();
+
+  // An edit begun by Enter leaves the arrows to the caret until F2.
+  await select(page, 'B2');
+  await page.keyboard.press('Enter');
+  const cell = page.getByRole('textbox', { name: 'Edit cell B2' });
+  await page.keyboard.type('=SUM(');
+  await page.keyboard.press('ArrowDown');
+  await expect(cell).toHaveValue('=SUM(');
+  await page.keyboard.press('F2');
+  await page.keyboard.press('ArrowDown');
+  await expect(cell).toHaveValue('=SUM(B3');
+  await page.keyboard.press('Control+e');
+  await page.keyboard.press('ArrowDown');
+  await expect(cell).toHaveValue('=SUM(B3');
+  await page.keyboard.press('Escape');
+
+  const bar = page.getByRole('textbox', { name: 'Formula bar' });
+  const handle = page.getByRole('separator', { name: 'Formula bar height' });
+  await bar.click();
+  await expect(handle).toHaveAttribute('aria-valuenow', '1');
+  await page.keyboard.press('Control+ArrowDown');
+  await page.keyboard.press('Control+ArrowDown');
+  await expect(handle).toHaveAttribute('aria-valuenow', '3');
+  await page.keyboard.press('Control+ArrowUp');
+  await expect(handle).toHaveAttribute('aria-valuenow', '2');
+  await page.keyboard.press('Escape');
+  expectNoPageErrors(pageErrors);
+});
+
+// grid-and-editing.md "Formulas" (D816): while a formula is typed a preview above the cell shows what it gives; F9
+// hides it and shows it again.
+test('the formula result preview, and F9', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/new?kind=spreadsheet');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(READY)).toBeVisible();
+
+  await typeInto(page, 'A1', '20');
+  await select(page, 'B3');
+  await page.keyboard.type('=SUM(A1,22');
+  const preview = page.getByLabel('Result preview');
+  await expect(preview).toHaveText('42');
+  await page.screenshot({
+    path: test.info().outputPath('result-preview.png'),
+    animations: 'disabled',
+  });
+  await page.keyboard.press('F9');
+  await expect(preview).toHaveCount(0);
+  await page.keyboard.press('F9');
+  await expect(preview).toHaveText('42');
+  await page.keyboard.press('Escape');
+  await expect(preview).toHaveCount(0);
   expectNoPageErrors(pageErrors);
 });

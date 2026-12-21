@@ -3,6 +3,10 @@
 // hands a press, a drag and presses in a row over as points of the page as the file has it; a finger scrolls; the
 // selection is drawn over the page in the shell's focus colour.
 import { act, fireEvent, render } from '@testing-library/react';
+import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
+import { PdfTextBoxTool } from '@/lib/pdf-document/pdf-text-box-tool';
+import { PdfTextJoinChoice } from '@/lib/pdf-document/pdf-text-join-choice';
+import { PdfTextBoxSelection } from '@/lib/pdf-document/pdf-text-box-selection';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FieldBehaviour,
@@ -13,6 +17,7 @@ import {
   type PageInfo,
   type FileMark,
   type PageField,
+  type TextBox,
   type PageLink,
   type Quad,
   type TextSelection,
@@ -29,7 +34,29 @@ import type { PdfPageTyping } from '@/lib/pdf-document/usePdfTyping';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import { NOTHING_REMEMBERED, type PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
+import type { PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
+import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+
 import { PdfPage } from './PdfPage';
+
+// No text typed in: the page is drawn as the file has it.
+const NO_TEXT_EDITS: PdfTextEdits = {
+  drawings: new Map(),
+  laid: new Map(),
+  texts: new Map(),
+  formats: new Map(),
+  caret: PdfTextCaretStore.create(),
+  tool: PdfTextBoxTool.create(),
+  join: PdfTextJoinChoice.create(),
+  selection: PdfTextBoxSelection.create(),
+  claims: new Map(),
+  added: new Map(),
+  edit: () => {},
+  restyle: () => {},
+  settle: () => {},
+  rewrite: () => null,
+  addBoxes: () => null,
+};
 
 vi.mock('@/lib/pdf-document/pdf-paint', () => ({ paintPicture: vi.fn(), REDRAW_SETTLE_MS: 0 }));
 vi.mock('./PdfPageTiles', () => ({ PdfPageTiles: () => null }));
@@ -75,6 +102,11 @@ type Choosing = {
   filling?: PdfPageFilling | null;
   // Placing by keyboard: the surface's registry and the mark to focus.
   keyPlacing?: PdfPageKeyPlacing | null;
+  // In Editing, and the text boxes the engine reads.
+  editing?: boolean;
+  textBoxes?: readonly TextBox[];
+  // Field building, while it is on.
+  building?: PdfPageBuilding | null;
 };
 
 async function page(
@@ -98,6 +130,9 @@ async function page(
     fields = [],
     filling = null,
     keyPlacing = null,
+    editing = false,
+    textBoxes = [],
+    building = null,
   }: Choosing = {},
 ) {
   const onFileMarks = vi.fn();
@@ -122,6 +157,9 @@ async function page(
         fileMarks: async () => fileMarks,
         links: async () => links,
         fields: async () => fields,
+        pageTextBoxes: async () => ({ source: 'geometry', boxes: textBoxes, cut: false }),
+        layTextBox: async () => null,
+        pageObjects: async () => ({ objects: [], cut: false, count: 0 }),
       }}
       drawer={drawer}
       marks={{ marks, fileOwn: new Set(fileOwn) }}
@@ -149,6 +187,9 @@ async function page(
       peerDrafts={[]}
       filling={filling}
       keyPlacing={keyPlacing}
+      editing={editing}
+      building={building}
+      textEdits={NO_TEXT_EDITS}
     />,
   );
   const box = view.container.querySelector<HTMLElement>('[data-pdf-page]')!;
@@ -201,7 +242,12 @@ describe('selecting text on a page', () => {
 
   // "Links": over the page with Select in hand, followed on a press; with a mark tool in hand a press marks.
   it('lays the page’s links over it with Select in hand, and follows one on a press', async () => {
-    const link: PageLink = { rect: [72, 692, 272, 712], target: { kind: 'file', path: 'a.pdf' } };
+    const link: PageLink = {
+      id: 'o:9',
+      rect: [72, 692, 272, 712],
+      target: { kind: 'file', path: 'a.pdf' },
+      ...{ look: null, locked: false, drawn: false },
+    };
     const { view, onFollow, onText } = await page('select', [], [link]);
     const button = await view.findByRole('button', { name: 'Link to file' });
     fireEvent.pointerDown(button, { button: 0, pointerType: 'mouse' });
@@ -512,6 +558,8 @@ describe('a page’s fields', () => {
     readOnly: false,
     required: false,
     hidden: false,
+    visibility: 'visible',
+    id: null,
     multiline: false,
     comb: false,
     maxLength: 0,
@@ -540,6 +588,34 @@ describe('a page’s fields', () => {
     const control = view.getByRole('textbox', { name: 'City' });
     fireEvent.pointerDown(control, { button: 0, pointerType: 'mouse', clientX: 100, clientY: 100 });
     expect(onText).not.toHaveBeenCalled();
+  });
+
+  // building-fields.md "The field tools": while building, no field of the page is filled.
+  it('lays none while fields are built, the field shown as its box', async () => {
+    const building: PdfPageBuilding = {
+      tool: null,
+      built: new Map(),
+      selected: null,
+      picked: [],
+      fileChanges: new Map(),
+      made: null,
+      onMake: vi.fn(),
+      onSelect: vi.fn(),
+      onTouch: vi.fn(),
+      onRemove: vi.fn(),
+      onPlace: vi.fn(),
+      onPageBox: vi.fn(),
+      onOpen: vi.fn(),
+      numbered: false,
+    };
+    const { view } = await page('select', [], [], false, null, null, null, null, null, {
+      fields: [city],
+      filling: filling(true),
+      editing: true,
+      building,
+    });
+    expect(await view.findByRole('img', { name: 'Text field: city' })).not.toBeNull();
+    expect(view.queryByRole('textbox')).toBeNull();
   });
 
   it('lays none over a page whose fields take no values', async () => {
@@ -986,6 +1062,8 @@ describe('placing on a page by keyboard', () => {
       readOnly: false,
       required: false,
       hidden,
+      visibility: hidden ? 'hidden' : 'visible',
+      id: null,
       multiline: false,
       comb: false,
       maxLength: 0,
@@ -1040,5 +1118,45 @@ describe('placing on a page by keyboard', () => {
       onStamp: vi.fn(() => Promise.resolve(null)),
     });
     expect(view.queryByRole('button', { name: /^Sign in / })).toBeNull();
+  });
+});
+
+// editing-text.md "Text boxes": entering Editing shows the page's text as boxes, outlined; leaving it shows the page as
+// written. A box whose font maps no characters says it can't be edited as text.
+describe('a page in Editing', () => {
+  const box = (at: number, readable: boolean): TextBox => ({
+    fragments: [at],
+    lines: [[at]],
+    corners: [
+      { x: 72, y: 700 },
+      { x: 200, y: 700 },
+      { x: 200, y: 712 },
+      { x: 72, y: 712 },
+    ],
+    angle: 0,
+    text: readable ? 'Words' : '\uFFFD',
+    runs: [{ text: readable ? 'Words' : '\uFFFD', look: at }],
+    readable,
+  });
+
+  it('outlines each text box at its place on the page, clear of its text', async () => {
+    const { view } = await page('select', [], [], false, null, null, null, null, null, {
+      editing: true,
+      textBoxes: [box(3, true), box(9, false)],
+    });
+    const outlines = view.container.querySelectorAll('[data-pdf-text-box]');
+    expect([...outlines].map((each) => each.getAttribute('data-pdf-text-box'))).toEqual(['3', '9']);
+    expect(outlines[0]!.getAttribute('points')).toBe('70,94 202,94 202,78 70,78');
+    expect(outlines[0]!.querySelector('title')).toBeNull();
+    expect(outlines[1]!.querySelector('title')?.textContent).toBe(
+      "This text can't be edited as text.",
+    );
+  });
+
+  it('shows none outside Editing', async () => {
+    const { view } = await page('select', [], [], false, null, null, null, null, null, {
+      textBoxes: [box(3, true)],
+    });
+    expect(view.container.querySelector('[data-pdf-text-boxes]')).toBeNull();
   });
 });

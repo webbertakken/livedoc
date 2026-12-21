@@ -13,6 +13,7 @@ import { useAfterDriveChange } from '@/hooks/persistence/useAfterDriveChange';
 import { useToast } from '@/hooks/ui/useToast';
 import { FOLDER_FAILURE } from '@/lib/write-failure-copy';
 import { createOptimisticField } from '@/lib/optimistic-layers';
+import { feedFolderSync } from '@/lib/remarkable-sync/folder-sync-store';
 
 // Folder state + the three mutation handlers (create / rename /
 // delete). Three pages used to inline this triplet by hand:
@@ -101,6 +102,9 @@ export function useFolders(
   useEffect(() => {
     if (autoLoadOwner) void load(autoLoadOwner);
   }, [autoLoadOwner, load]);
+  // The page's one copy of which folders sync to a tablet follows this list (docs/specs/020-import-export/remarkable-import.md
+  // "Folders that sync to the tablet").
+  useEffect(() => feedFolderSync(folders), [folders]);
   // Folders made, renamed or moved in Google Drive (docs/specs/022-drive-mirror/drive-mirror.md,
   // "Other views follow").
   useAfterDriveChange(() => {

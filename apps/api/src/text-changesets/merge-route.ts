@@ -5,7 +5,8 @@
 // one changeset, an Editor's, relayed and reverted as any text changeset is, into the tab as it stands. A base that
 // does not read is no base: the merge is baseless, never refused, as the base is the command line's best find.
 import type { TextChangesetWritten, TextFileMergeResponse } from '@livedoc/api-schema';
-import { mergeFileText, UndoSteps, type TextDocumentFormat } from '@livedoc/text-documents';
+import { UndoSteps } from '@livedoc/live-updates';
+import { mergeFileText, type TextDocumentFormat } from '@livedoc/text-documents';
 import { adderKeyFor } from '../adder-key';
 import { mintTextChangesetId } from '../changesets/changeset-id';
 import { readLiveTabStateAt } from '../live-tabs/live-tab-store';

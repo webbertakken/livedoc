@@ -289,6 +289,9 @@ export type UserPreferences = {
   // Highlight fields (docs/specs/035-pdf-documents/fields.md "Filling"): a PDF's fillable fields tinted while fields
   // take values. Missing === on: the fields are tinted until the person turns it off.
   pdfHighlightFields?: boolean;
+  // Default font (docs/specs/035-pdf-documents/editing-text.md "Formatting"): the family a text box this person first
+  // changes falls back to. Missing === Arimo, the document fonts' default family.
+  pdfDefaultFont?: string;
   // Remembered entries (docs/specs/035-pdf-documents/fields.md "Filling"): what this person types into a PDF's text
   // fields kept in this browser and offered again. Missing === off; numbers too only where pdfRememberNumbers is on.
   pdfRememberEntries?: boolean;

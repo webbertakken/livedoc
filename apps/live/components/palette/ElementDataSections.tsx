@@ -243,6 +243,7 @@ export function ElementDataSections({
     isLegend ||
     isSankey ||
     isMindNode ||
+    !!props.mindSelection ||
     isEntity ||
     isModeButton ||
     isPortal ||
@@ -587,6 +588,24 @@ export function ElementDataSections({
               onEditOutline={props.onEditMindOutline}
               onSelectBranch={props.onSelectMindBranch}
               onSelectMap={props.onSelectMindMap}
+              sectionProps={sectionProps}
+              flyoutProps={flyoutProps('mind-map')}
+            />
+          ) : null}
+          {/* A group's frame (docs/specs/009-elements/mind-node.md "Several nodes selected"): the Mind Map row acting on
+            its members. */}
+          {!isMindNode && props.mindSelection ? (
+            <MindMapMenuSections
+              flow={props.mindSelection.flow}
+              flowRows={props.mindSelection.flowRows}
+              spacing={props.mindSelection.spacing}
+              onSetFlow={props.onSetMindFlow}
+              onSetSpacing={props.onSetMindSpacing}
+              onTidy={props.onTidyMindMap}
+              onTidyBranches={props.mindSelection.onTidyBranches}
+              onEditOutline={props.mindSelection.onEditOutline}
+              onSelectBranch={props.mindSelection.onSelectBranch}
+              onSelectMap={props.mindSelection.onSelectMap}
               sectionProps={sectionProps}
               flyoutProps={flyoutProps('mind-map')}
             />

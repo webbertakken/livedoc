@@ -72,6 +72,7 @@ export function SpreadsheetNotificationRulesDialog({
   const problem = step.kind === 'unread' ? RULES_LOAD_FAILED : (choosing?.refusal ?? null);
   return (
     <OfficeDialog
+      helpArticle="spreadsheetReview"
       open
       onClose={onClose}
       title="Set Notification Rules"

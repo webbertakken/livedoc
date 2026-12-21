@@ -1,9 +1,11 @@
 'use client';
 
-// File > Download > PDF on a PDF's surface (docs/specs/035-pdf-documents/files-print-and-sync.md "Downloading"): the
-// bake, or the stored file itself where nobody changed it (download-pdf.ts), saved under the document's name; PDF,
-// flattened, a copy of it with marks and fields written into the page content (document-tools.md "Flattening"). A
-// bake or flattening that cannot be made is said, and the person's changes stay safe.
+// File > Download's PDFs on a PDF's surface (docs/specs/035-pdf-documents/files-print-and-sync.md "Downloading"): the
+// bake, or the stored file itself where nobody changed it (download-pdf.ts), saved under the document's name; and a
+// copy of the bake: PDF, flattened, with marks and fields written into the page content (document-tools.md
+// "Flattening"); PDF without comments, its comments taken out ("PDF without comments"); and PDF, pages…, the pages
+// chosen kept as a new PDF ("PDF, pages"). A bake or a copy that cannot be made is said, and the person's changes stay
+// safe.
 import { useCallback } from 'react';
 import type * as Y from 'yjs';
 import type { PdfEngine } from '@livedoc/pdf-documents';
@@ -12,18 +14,45 @@ import { downloadBlob } from '@/lib/download-blob';
 import { track } from '@/lib/telemetry';
 import { BAKE_FAILED_COPY, bakeForDownload, bakeProblemOf, type ReadPicture } from './download-pdf';
 
-type DownloadEngine = Pick<PdfEngine, 'bake' | 'flatten'>;
+type DownloadEngine = Pick<PdfEngine, 'bake' | 'flatten' | 'withoutComments' | 'keepPages'>;
 
 const NO_ENGINE: DownloadEngine = {
   bake: async () => ({ ok: false, refusal: 'unreadable' }),
   flatten: async () => null,
+  withoutComments: async () => null,
+  keepPages: async () => null,
 };
 
-/** What a download is counted as, by what it saves. */
-const EXPORTED = { pdf: 'Pdf', flattened: 'Flattened' } as const;
+/** Download > PDF; PDF, flattened; PDF without comments; or PDF, pages…. */
+export type PdfDownloadAs = 'pdf' | 'flattened' | 'without-comments' | 'pages';
 
-/** Download > PDF, or PDF, flattened. */
-export type PdfDownloadAs = keyof typeof EXPORTED;
+/** The PDF a download saves, made from the bake: itself, or a copy of it. */
+async function copyOf(
+  engine: DownloadEngine,
+  baked: Uint8Array<ArrayBuffer>,
+  as: PdfDownloadAs,
+  pages: readonly number[],
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (as === 'flattened') return (await engine.flatten(baked, 'both'))?.bytes ?? null;
+  if (as === 'without-comments') return engine.withoutComments(baked);
+  if (as === 'pages') return engine.keepPages(baked, pages);
+  return baked;
+}
+
+/** Counted by what it saves, each call written out so the telemetry scan reads it. */
+function counted(as: PdfDownloadAs) {
+  if (as === 'flattened') track('Pdf', 'Exported', 'Flattened');
+  else if (as === 'without-comments') track('Pdf', 'Exported', 'WithoutComments');
+  else if (as === 'pages') track('Pdf', 'Exported', 'Pages');
+  else track('Pdf', 'Exported', 'Pdf');
+}
+
+/** Downloads as asked; `recognised`: the recognised words written in; `pages`: PDF, pages…' pages, by index. */
+export type PdfDownloadRun = (
+  as?: PdfDownloadAs,
+  recognised?: boolean,
+  pages?: readonly number[],
+) => Promise<void>;
 
 export function usePdfDownload({
   engine,
@@ -42,30 +71,32 @@ export function usePdfDownload({
   // A picture a mark names (a custom stamp's), read from where the document holds it.
   readPicture?: ReadPicture;
   onProblem: (problem: string | null) => void;
-}): (as?: PdfDownloadAs) => Promise<void> {
+}): PdfDownloadRun {
   return useCallback(
-    async (as: PdfDownloadAs = 'pdf') => {
+    // scans.md "Writing it into the file": the recognised words go in only where asked.
+    async (as: PdfDownloadAs = 'pdf', recognised = false, pages: readonly number[] = []) => {
       if (!readStored) return;
       onProblem(null);
+      const started = performance.now();
+      const using = engine ?? NO_ENGINE;
       try {
         const baked = await bakeForDownload({
-          engine: engine ?? NO_ENGINE,
+          engine: using,
           doc,
           documentName,
           readStored,
+          recognised,
           ...(readPicture ? { readPicture } : {}),
         });
-        if (!baked.ok) return onProblem(bakeProblemOf(baked.refusal));
-        const bytes =
-          as === 'flattened'
-            ? (await (engine ?? NO_ENGINE).flatten(baked.bytes, 'both'))?.bytes
-            : baked.bytes;
+        if (!baked.ok) return onProblem(bakeProblemOf(baked));
+        const bytes = await copyOf(using, baked.bytes, as, pages);
         if (!bytes) {
-          debugLog('[pdf] download failed', 'flatten');
+          debugLog('[pdf] download failed', as);
           return onProblem(BAKE_FAILED_COPY);
         }
         downloadBlob(new Blob([bytes], { type: 'application/pdf' }), baked.fileName);
-        track('Pdf', 'Exported', EXPORTED[as]);
+        debugLog(`[pdf] download as=${as} ms=${Math.round(performance.now() - started)}`);
+        counted(as);
       } catch (error) {
         debugLog('[pdf] download failed', String(error));
         onProblem(BAKE_FAILED_COPY);

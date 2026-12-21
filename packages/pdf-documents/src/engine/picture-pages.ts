@@ -4,6 +4,7 @@
 import { PDF, PDFImage, PdfName, PdfNumber, PdfStream, PdfString } from '@libpdf/core';
 import { PDF_MAX_PAGE_POINTS, PDF_PROPERTY_MAX_CHARS } from '../limits';
 import { infoDictOf, infoEntriesWritable } from './info-entries';
+import { deflated } from './deflated';
 
 /** One page that is one picture, drawn across the whole of it. */
 export type PicturePage = {
@@ -42,18 +43,14 @@ function refusalOf(pages: readonly PicturePage[]): PicturePagesRefusal | null {
   return null;
 }
 
-/** Bytes packed as a PDF's FlateDecode reads them, by the platform's own packer. */
-async function deflated(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
-  const packed = new Blob([bytes.slice()]).stream().pipeThrough(new CompressionStream('deflate'));
-  return new Uint8Array(await new Response(packed).arrayBuffer());
-}
-
 /**
- * What the file says of itself: the title it is given, when it was made (now, unless said), and entries of LiveDoc's
- * own in its document information (a sent board's `LiveDocBoard`), each a plain name the standard does not own.
+ * What the file says of itself: the title it is given, its subject (a copy kept in LiveDoc names its source there), when
+ * it was made (now, unless said), and entries of LiveDoc's own in its document information (a sent board's
+ * `LiveDocBoard`), each a plain name the standard does not own.
  */
 export type PicturePagesSaid = {
   readonly title?: string;
+  readonly subject?: string;
   readonly at?: Date;
   readonly info?: Readonly<Record<string, string>>;
 };
@@ -74,7 +71,7 @@ export function rgbOverWhite(rgba: Uint8Array | Uint8ClampedArray): Uint8Array {
  */
 export async function writePicturePages(
   pages: readonly PicturePage[],
-  { title = '', at = new Date(), info = {} }: PicturePagesSaid = {},
+  { title = '', subject = '', at = new Date(), info = {} }: PicturePagesSaid = {},
 ): Promise<PicturePagesWritten> {
   const refusal = refusalOf(pages) ?? (infoEntriesWritable(info) ? null : 'info_entry');
   if (refusal) return { ok: false, refusal };
@@ -82,6 +79,7 @@ export async function writePicturePages(
   // Every property is set: the writer fills any it is not told with a placeholder of its own.
   pdf.setTitle(title.slice(0, PDF_PROPERTY_MAX_CHARS));
   pdf.setAuthor('');
+  pdf.setSubject(subject.slice(0, PDF_PROPERTY_MAX_CHARS));
   pdf.setProducer(PRODUCER);
   pdf.setCreator(PRODUCER);
   pdf.setCreationDate(at);

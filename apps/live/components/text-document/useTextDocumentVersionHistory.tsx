@@ -27,7 +27,9 @@ import {
 import { TextDocumentState } from '@livedoc/text-documents';
 import { CURRENT_VERSION } from '@/lib/office/office-version-list';
 import { TextDocumentVersionView } from './TextDocumentVersionView';
-import { TextDocumentLastEdit } from './TextDocumentLastEdit';
+import { OfficeLastEdit } from '@/components/office/review/OfficeLastEdit';
+import { apiReadTextDocumentLastEdit } from '@/lib/api/text-document-versions';
+import { NO_CHANGES_SHOWN, VERSION_CHANGE_KEY_ROWS } from '@/lib/office/office-version-changes';
 import { track } from '@/lib/telemetry';
 import { TEXT_DOCUMENT_SHORTCUTS } from '@/lib/text-document/text-document-shortcuts';
 import {
@@ -52,13 +54,6 @@ export const VERSION_HISTORY_LOCAL_HINT = 'Version history is kept for documents
 
 const NOBODY = versionAuthorship({ clients: {}, deletedBy: {} });
 
-/** Said when the keys find no change drawn (default copy). */
-export const NO_CHANGES_SHOWN = 'No changes shown';
-/** The registry rows of the keys between changes, answered inside the mode (review-surfaces.md "The keys"). */
-export const VERSION_CHANGE_KEY_ROWS = {
-  next: 'move-to-next-edit',
-  previous: 'move-to-previous-edit',
-} as const;
 const keysOf = (id: string) => TEXT_DOCUMENT_SHORTCUTS.find((row) => row.id === id)!.keys;
 
 /** The current state drawn as itself: nothing added or removed. */
@@ -303,8 +298,8 @@ export function useTextDocumentVersionHistory({
       local
         ? undefined
         : (close: () => void) => (
-            <TextDocumentLastEdit
-              where={where}
+            <OfficeLastEdit
+              read={() => apiReadTextDocumentLastEdit(where)}
               onOpen={() => {
                 close();
                 openHistory();

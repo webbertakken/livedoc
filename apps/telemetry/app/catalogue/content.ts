@@ -1437,8 +1437,8 @@ export const SPREADSHEETS_EXPORTED = chart(
   'Spreadsheet',
   'Exported',
   'Spreadsheets Downloaded',
-  'A spreadsheet downloaded as a file, by its format, or printed.',
-  { types: ['Ods', 'Fods', 'Xlsx', 'Csv', 'Tsv', 'Pdf', 'Html', 'Print'] },
+  'A spreadsheet downloaded as a file, by its format, printed, or kept in LiveDoc as a PDF copy.',
+  { types: ['Ods', 'Fods', 'Xlsx', 'Csv', 'Tsv', 'Pdf', 'Html', 'Print', 'PdfCopy'] },
 );
 
 // files-and-print.md "Converting": a spreadsheet converted to the other file format, by the format it went to.
@@ -1766,8 +1766,21 @@ export const PDFS_IMPORTED = chart(
   'Pdf',
   'Imported',
   'PDFs Opened From Files',
-  'A PDF from the computer, or one carried inside a PDF, opened as a new PDF document or added as a PDF tab, by the way it arrived; and a comments file read onto a PDF.',
-  { types: ['Explorer', 'Tab', 'EmbeddedFile', 'NewDocument', 'Comments', 'FieldData'] },
+  'A PDF from the computer, or one carried inside a PDF, opened as a new PDF document or added as a PDF tab (from the + menu, or dropped or pasted on a canvas), by the way it arrived; and a comments file read onto a PDF.',
+  {
+    types: [
+      'Explorer',
+      'Tab',
+      'EmbeddedFile',
+      'NewDocument',
+      'Open',
+      'PagesDrop',
+      'Drop',
+      'Paste',
+      'Comments',
+      'FieldData',
+    ],
+  },
 );
 
 export const PDF_MARKS_ADDED = chart(
@@ -1795,6 +1808,10 @@ export const PDF_MARKS_ADDED = chart(
       'Mark.Insert',
       'Mark.Replace',
       'Mark.PinnedFile',
+      'RedactionMark.Text',
+      'RedactionMark.Area',
+      'RedactionMark.Page',
+      'RedactionMark.Found',
       'Stamp.Standard',
       'Stamp.Dynamic',
       'Stamp.Custom',
@@ -1840,6 +1857,7 @@ export const PDF_TOOLS_SELECTED = chart(
       'Tool.Note',
       'Tool.Insert',
       'Tool.PinnedFile',
+      'Tool.Redact',
       'Tool.Tick',
       'Tool.Cross',
       'Tool.Dot',
@@ -1911,6 +1929,275 @@ export const PDF_FIELDS_FILLED = chart(
   },
 );
 
+// editing-text.md "Telemetry and observability": a PDF page's own text changed in Editing, by how; never the text.
+export const PDF_TEXT_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'Text Edited',
+  'A PDF page’s own text changed in Editing, by how it changed.',
+  {
+    types: [
+      'Text.Typed',
+      'Text.Formatted',
+      'Text.Replaced',
+      'Text.ReplacedOne',
+      'ReplaceAll',
+      'Text.Moved',
+      'Text.Resized',
+      'Text.Rotated',
+      'Text.Split',
+      'Text.Joined',
+      'Text.Listed',
+    ],
+    rising: 'good',
+  },
+);
+
+// organising-pages.md "Telemetry and observability": a PDF document's pages changed in Editing, by how; never a page's
+// content.
+export const PDF_PAGES_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Pages Organised',
+  'A PDF document’s pages changed in Editing, by how they changed.',
+  {
+    types: [
+      'Pages.Moved',
+      'Pages.Rotated',
+      'Pages.Duplicated',
+      'Pages.Reversed',
+      'Pages.Cropped',
+      'Pages.WhiteMarginsRemoved',
+      'Pages.CropReset',
+      'Pages.BoxSet',
+      'Pages.Resized',
+      'Pages.Replaced',
+      'Pages.Labelled',
+    ],
+    rising: 'good',
+  },
+);
+
+// organising-pages.md "Inserting": pages inserted into a PDF in Editing, by where they came from.
+export const PDF_PAGES_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Pages Inserted',
+  'Pages inserted into a PDF document in Editing, by where they came from.',
+  { types: ['Pages.Blank', 'Pages.Pdf', 'Pages.LiveDoc', 'Pages.Clipboard'], rising: 'good' },
+);
+
+// organising-pages.md "Deleting, extracting and replacing", "Splitting", "Combining files": new PDF documents made of a
+// PDF's pages, by how.
+export const PDF_DOCUMENTS_FROM_PAGES = chart(
+  'Pdf',
+  'Created',
+  'PDF Documents Made From Pages',
+  'New PDF documents made of a PDF document’s pages, by how they were made.',
+  { types: ['Extract', 'Split', 'Combine'], rising: 'good' },
+);
+
+// organising-pages.md "The organise view": the grid of thumbnails opened in Editing.
+export const PDF_ORGANISE_VIEW_OPENED = chart(
+  'Pdf',
+  'Opened',
+  'PDF Organise View Opened',
+  'The organise view of a PDF document opened in Editing: its pages as a grid of thumbnails, to select and organise.',
+  { types: ['OrganiseView'], rising: 'good' },
+);
+
+// organising-pages.md "Deleting, extracting and replacing": pages of a PDF deleted in Editing.
+export const PDF_PAGES_DELETED = chart(
+  'Pdf',
+  'Deleted',
+  'PDF Pages Deleted',
+  'Pages of a PDF document deleted in Editing, one delete at a time.',
+  { types: ['Pages'], rising: 'neutral' },
+);
+
+// editing-text.md "Boxes as objects": a text box added to a PDF page with the Text box tool, once typed in.
+export const PDF_TEXT_BOXES_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Text Boxes Added',
+  'A text box added to a PDF page and typed in, in Editing.',
+  { types: ['TextBox'], rising: 'good' },
+);
+
+// editing-text.md "Boxes as objects": a text box of a PDF page's own text deleted in Editing.
+export const PDF_TEXT_BOXES_DELETED = chart(
+  'Pdf',
+  'Deleted',
+  'PDF Text Boxes Deleted',
+  'A text box of a PDF page’s own text deleted in Editing.',
+  { types: ['TextBox'], rising: 'neutral' },
+);
+
+// objects.md "Telemetry and observability": a picture or a shape of a PDF page placed in Editing, by how.
+export const PDF_OBJECTS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Objects Placed',
+  'A picture or a shape of a PDF page moved, resized, turned or flipped, a picture cropped, replaced or described, a shape restyled, or either brought forward, sent back, aligned, distributed or matched in size, in Editing.',
+  {
+    types: [
+      'Object.Moved',
+      'Object.Resized',
+      'Object.Rotated',
+      'Object.Flipped',
+      'Object.Cropped',
+      'Object.Replaced',
+      'Object.Restyled',
+      'Object.Arranged',
+      'Object.Aligned',
+      'Object.Distributed',
+      'Object.Matched',
+      'Object.Centred',
+      'AltText',
+    ],
+    rising: 'good',
+  },
+);
+
+// objects.md "Telemetry and observability": a picture added to a PDF page in Editing, by how it came.
+export const PDF_PICTURES_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Pictures Added',
+  'A picture added to a PDF page in Editing: from Insert > Picture, dropped or pasted.',
+  { types: ['Picture', 'PictureDropped', 'PicturePasted'], rising: 'good' },
+);
+
+// objects.md "Arranging": Copy, Paste, Duplicate. Pictures and shapes copied, pasted and duplicated in Editing.
+export const PDF_OBJECTS_COPIED = chart(
+  'Pdf',
+  'Copied',
+  'PDF Objects Copied',
+  'Pictures and shapes, a text box, or fields, of a PDF page copied, or cut, in Editing; or marks copied.',
+  { types: ['Objects', 'Marks', 'TextBoxes', 'Fields'], rising: 'good' },
+);
+export const PDF_OBJECTS_PASTED = chart(
+  'Pdf',
+  'Added',
+  'PDF Objects Pasted',
+  'Copied pictures, shapes, text boxes and fields pasted onto a PDF page in Editing, or copied marks pasted.',
+  { types: ['ObjectsPasted', 'MarksPasted', 'TextBoxesPasted', 'FieldsPasted'], rising: 'good' },
+);
+// building-fields.md "Detecting fields": Detect fields run while fields are built.
+export const PDF_FIELDS_DETECTED = chart(
+  'Pdf',
+  'Used',
+  'PDF Fields Detected',
+  'Detect fields run on a PDF while fields are built, in Editing: the blanks of a flat form proposed as fields.',
+  { types: ['DetectFields'], rising: 'good' },
+);
+// building-fields.md "Tab order and calculation order": a page's tab order, or the calculation order, set while
+// fields are built.
+export const PDF_FIELDS_REORDERED = chart(
+  'Pdf',
+  'Reordered',
+  'PDF Fields Reordered',
+  "A page's tab order, or the form's calculation order, set while fields are built on a PDF, in Editing.",
+  { types: ['TabOrder', 'CalculationOrder'], rising: 'neutral' },
+);
+export const PDF_OBJECTS_DUPLICATED = chart(
+  'Pdf',
+  'Duplicated',
+  'PDF Objects Duplicated',
+  'Pictures and shapes, a text box, or marks, of a PDF page duplicated with Edit > Duplicate.',
+  {
+    types: ['Objects', 'Marks', 'TextBoxes', 'Fields', 'FieldGrid', 'FieldsAcrossPages'],
+    rising: 'good',
+  },
+);
+
+// objects.md "Shapes": Add. A line, rectangle, ellipse or polygon drawn into a PDF page in Editing.
+export const PDF_SHAPES_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Shapes Added',
+  'A line, rectangle, ellipse or polygon drawn into a PDF page as its content, in Editing.',
+  { types: ['Shape'], rising: 'good' },
+);
+
+// objects.md "Links": a link added to a PDF page in Editing, by where it goes.
+export const PDF_LINKS_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Links Added',
+  'A link added to a PDF page in Editing, by where it goes: another page, a named place, an address or a LiveDoc document; or the addresses written on its pages linked at once.',
+  {
+    types: ['Link.Page', 'Link.Place', 'Link.Address', 'Link.Document', 'AddressLinks'],
+    rising: 'good',
+  },
+);
+
+// objects.md "Links": where a link added to a PDF page goes, changed in Editing.
+export const PDF_LINKS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Links Changed',
+  'A link of a PDF page changed in Editing: where it goes now, moved, resized, restyled, locked or unlocked.',
+  {
+    types: [
+      'Link.Page',
+      'Link.Place',
+      'Link.Address',
+      'Link.Document',
+      'Link.Moved',
+      'Link.Resized',
+      'Link.Restyled',
+      'Link.Locked',
+      'Link.Unlocked',
+    ],
+    rising: 'neutral',
+  },
+);
+
+// objects.md "Named places": a named place of a PDF added, renamed or deleted in Editing.
+export const PDF_PLACES_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Places Added',
+  'A named place added to a PDF with Add place, in Editing.',
+  { types: ['Place'], rising: 'good' },
+);
+
+export const PDF_PLACES_RENAMED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Places Renamed',
+  'A named place of a PDF renamed in the Places tab, in Editing.',
+  { types: ['Place.Renamed'], rising: 'neutral' },
+);
+
+// objects.md "Telemetry and observability": a picture of a PDF page saved as the file holds it.
+export const PDF_PICTURES_SAVED = chart(
+  'Pdf',
+  'Exported',
+  'PDF Pictures Saved',
+  'A picture of a PDF page saved, as the file holds it.',
+  { types: ['Picture'], rising: 'neutral' },
+);
+
+// objects.md "Telemetry and observability": a picture or a shape of a PDF page deleted in Editing.
+export const PDF_OBJECTS_DELETED = chart(
+  'Pdf',
+  'Deleted',
+  'PDF Objects Deleted',
+  'A picture, a shape, a link or a named place of a PDF deleted in Editing, or every link with Remove all links.',
+  { types: ['Picture', 'Shape', 'Link', 'AllLinks', 'Place'], rising: 'neutral' },
+);
+
+// editing-text.md "Missing glyphs": a PDF text box set partly in a face of LiveDoc's, its file's font lacking a glyph.
+export const PDF_FONTS_SUBSTITUTED = chart(
+  'Pdf',
+  'Changed',
+  'Fonts Stood In',
+  'A PDF text box typed in needed a font of LiveDoc’s for characters its file’s font has no glyph for.',
+  { types: ['FontSubstituted'], rising: 'neutral' },
+);
+
 // document-tools.md "Flattening": Tools > Flatten, by what was flattened into the stored file's pages.
 export const PDF_FLATTENED = chart(
   'Pdf',
@@ -1918,6 +2205,312 @@ export const PDF_FLATTENED = chart(
   'PDFs Flattened',
   'Marks, fields or both written into a PDF document’s pages with Tools > Flatten, replacing its stored file.',
   { types: ['Flattened.Marks', 'Flattened.Fields', 'Flattened.Both'], rising: 'neutral' },
+);
+
+// document-tools.md "Reducing file size": Tools > Reduce file size kept, by its preset.
+export const PDF_REDUCED = chart(
+  'Pdf',
+  'Changed',
+  'PDFs Reduced',
+  'PDF documents rewritten smaller with Tools > Reduce file size and kept, replacing their stored file, by preset.',
+  {
+    types: ['Reduced.Light', 'Reduced.Balanced', 'Reduced.Smallest', 'Reduced.Advanced'],
+    rising: 'neutral',
+  },
+);
+
+// scans.md "Telemetry and observability": text recognition started, and how each run ended.
+export const PDF_RECOGNITION_STARTED = chart(
+  'Pdf',
+  'Started',
+  'PDF Text Recognitions Started',
+  'Runs of Tools > Recognise text started on a PDF document’s scanned pages, in the browser.',
+  { types: ['Recognition'], rising: 'good' },
+);
+
+export const PDF_RECOGNITION_ENDED = chart(
+  'Pdf',
+  'Ended',
+  'PDF Text Recognitions Ended',
+  'Runs of Tools > Recognise text that ended: every page read, cancelled, or failed to load or ran out of memory.',
+  { types: ['Recognition.Done', 'Recognition.Cancelled', 'Recognition.Failed'], rising: 'neutral' },
+);
+
+// scans.md "Reviewing recognised text": a low-confidence word set otherwise than it was read.
+export const PDF_RECOGNISED_WORDS_CORRECTED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Recognised Words Corrected',
+  'Low-confidence words of a scan corrected in Tools > Review recognised text.',
+  { types: ['RecognisedWordCorrected'], rising: 'neutral' },
+);
+
+// scans.md "Writing it into the file": Tools > Include recognised text, the words written into the stored file.
+export const PDF_RECOGNISED_INCLUDED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Recognised Text Included',
+  'PDF documents whose recognised words were written into the file as invisible text with Tools > Include recognised text, replacing their stored file.',
+  { types: ['RecognisedTextIncluded'], rising: 'good' },
+);
+
+// redaction-and-protection.md "Protection": Tools > Protect, a PDF's passwords and permissions set, changed or removed.
+export const PDF_PROTECTION = chart(
+  'Pdf',
+  'Changed',
+  'PDFs Protected',
+  'PDF documents whose passwords and permissions were set, changed or removed with Tools > Protect.',
+  {
+    types: ['Protection.Set', 'Protection.Changed', 'Protection.Removed'],
+    rising: 'neutral',
+  },
+);
+
+// redaction-and-protection.md "Removing hidden information": Tools > Protect > Remove hidden information applied.
+export const PDF_HIDDEN_REMOVED = chart(
+  'Pdf',
+  'Changed',
+  'PDFs Rid of Hidden Information',
+  'PDF documents whose metadata, scripts, comments and other hidden information were removed, earlier files purged.',
+  { types: ['HiddenInformationRemoved'], rising: 'neutral' },
+);
+
+// redaction-and-protection.md "Applying": Tools > Redact > Apply redactions, as a redacted copy or in place.
+export const PDF_REDACTIONS_APPLIED = chart(
+  'Pdf',
+  'Changed',
+  'PDFs Redacted',
+  'PDF documents whose redactions were applied, as a redacted copy beside them or in place with earlier files purged.',
+  { types: ['RedactionsApplied'], rising: 'neutral' },
+);
+
+// document-tools.md "Changing bookmarks": a PDF's bookmarks added, renamed, retargeted or deleted in Editing.
+export const PDF_BOOKMARKS_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDF Bookmarks Added',
+  'A bookmark added to a PDF with Add bookmark or Insert > Bookmark, in Editing.',
+  { types: ['Bookmark'], rising: 'good' },
+);
+
+export const PDF_BOOKMARKS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Bookmarks Changed',
+  'A bookmark of a PDF renamed, led to the view, moved or styled, or bookmarks made from headings, in Editing.',
+  {
+    types: [
+      'Bookmark.Renamed',
+      'Bookmark.Retargeted',
+      'Bookmark.Moved',
+      'Bookmark.Look',
+      'BookmarksFromHeadings',
+    ],
+    rising: 'neutral',
+  },
+);
+
+export const PDF_BOOKMARKS_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Bookmarks Deleted',
+  'A bookmark of a PDF deleted, with those under it, in Editing.',
+  { types: ['Bookmark'], rising: 'neutral' },
+);
+
+// document-tools.md "Headers and footers": a set of headers and footers added, updated or removed, in Editing.
+export const PDF_HEADER_FOOTERS = chart(
+  'Pdf',
+  'Added',
+  'PDF Headers and Footers Added',
+  'A set of headers and footers added to a PDF document with Insert > Header and footer, in Editing.',
+  { types: ['HeaderFooter'], rising: 'good' },
+);
+
+export const PDF_HEADER_FOOTERS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Headers and Footers Updated',
+  'A set of headers and footers of a PDF document updated with Insert > Header and footer > Update, in Editing.',
+  { types: ['HeaderFooter'], rising: 'neutral' },
+);
+
+export const PDF_HEADER_FOOTERS_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Headers and Footers Removed',
+  'A set of headers and footers taken out of a PDF document with Insert > Header and footer > Remove, in Editing.',
+  { types: ['HeaderFooter'], rising: 'neutral' },
+);
+
+// document-tools.md "A watermark": a watermark added, updated or removed, in Editing.
+export const PDF_WATERMARKS = chart(
+  'Pdf',
+  'Added',
+  'PDF Watermarks Added',
+  'A watermark added to a PDF document with Insert > Watermark, in Editing.',
+  { types: ['Watermark'], rising: 'good' },
+);
+
+export const PDF_WATERMARKS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Watermarks Updated',
+  'A watermark of a PDF document updated with Insert > Watermark > Update, in Editing.',
+  { types: ['Watermark'], rising: 'neutral' },
+);
+
+export const PDF_WATERMARKS_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Watermarks Removed',
+  'A watermark taken out of a PDF document with Insert > Watermark > Remove, in Editing.',
+  { types: ['Watermark'], rising: 'neutral' },
+);
+
+// document-tools.md "A background": a background added, updated or removed, in Editing.
+export const PDF_BACKGROUNDS = chart(
+  'Pdf',
+  'Added',
+  'PDF Backgrounds Added',
+  'A background added to a PDF document with Insert > Background, in Editing.',
+  { types: ['Background'], rising: 'good' },
+);
+
+export const PDF_BACKGROUNDS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Backgrounds Updated',
+  'A PDF document’s background updated with Insert > Background > Update, in Editing.',
+  { types: ['Background'], rising: 'neutral' },
+);
+
+export const PDF_BACKGROUNDS_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Backgrounds Removed',
+  'A background taken out of a PDF document with Insert > Background > Remove, in Editing.',
+  { types: ['Background'], rising: 'neutral' },
+);
+
+// document-tools.md "Changing embedded files": a file added, renamed or described, or deleted, in Editing.
+export const PDF_EMBEDDED_FILES = chart(
+  'Pdf',
+  'Added',
+  'PDF Embedded Files Added',
+  'Files embedded in a PDF document with Add file…, Insert > Embedded file or a drop, in Editing.',
+  { types: ['EmbeddedFile'], rising: 'good' },
+);
+
+export const PDF_EMBEDDED_FILES_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Embedded Files Edited',
+  'An embedded file of a PDF document renamed or described with Edit…, in Editing.',
+  { types: ['EmbeddedFile'], rising: 'neutral' },
+);
+
+export const PDF_EMBEDDED_FILES_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Embedded Files Deleted',
+  'An embedded file deleted from a PDF document in the Embedded files panel, in Editing.',
+  { types: ['EmbeddedFile'], rising: 'neutral' },
+);
+
+// building-fields.md "The field tools": a field built on a PDF page in Editing, by its type, or a field built deleted.
+export const PDF_FIELDS_BUILT = chart(
+  'Pdf',
+  'Added',
+  'PDF Fields Built',
+  "A field built on a PDF page with Insert > Field, the toolbar's Field or F, in Editing, by its type.",
+  {
+    types: [
+      'Field.Text',
+      'Field.Date',
+      'Field.TickBox',
+      'Field.Radio',
+      'Field.Dropdown',
+      'Field.List',
+      'Field.Picture',
+      'Field.Button',
+      'Field.Signature',
+    ],
+    rising: 'good',
+  },
+);
+
+export const PDF_FIELDS_DELETED = chart(
+  'Pdf',
+  'Deleted',
+  'PDF Fields Deleted',
+  'A field built on a PDF page deleted with Delete, in Editing.',
+  { types: ['Field'], rising: 'neutral' },
+);
+
+// building-fields.md "A field of the file": a custom script of a field the file arrived with removed, in Editing.
+export const PDF_FIELD_SCRIPTS_REMOVED = chart(
+  'Pdf',
+  'Removed',
+  'PDF Field Scripts Removed',
+  "A field's custom script, which LiveDoc doesn't run, removed with Remove script in the Field panel, in Editing.",
+  { types: ['FieldScript'], rising: 'neutral' },
+);
+
+// building-fields.md "Properties": a built field's property changed in the Field panel, by its tab.
+export const PDF_FIELD_PROPERTIES_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Field Properties Changed',
+  'A property of a field built on a PDF page changed in the Field panel, in Editing, by its tab.',
+  {
+    types: [
+      'FieldProperty.General',
+      'FieldProperty.Look',
+      'FieldProperty.Options',
+      'FieldProperty.Format',
+      'FieldProperty.Validate',
+      'FieldProperty.Calculate',
+    ],
+    rising: 'good',
+  },
+);
+
+// building-fields.md "Arranging fields": a built field moved or resized, by a drag, a handle or the keys.
+export const PDF_FIELDS_ARRANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Fields Arranged',
+  'Fields built on a PDF page moved, resized, aligned, distributed, matched or centred, in Editing.',
+  {
+    types: [
+      'Field.Moved',
+      'Field.Resized',
+      'Field.Aligned',
+      'Field.Distributed',
+      'Field.Matched',
+      'Field.Centred',
+    ],
+    rising: 'good',
+  },
+);
+
+// document-tools.md "Description": File > Properties applied, the title, author, subject, keywords or custom ones.
+export const PDF_PROPERTIES_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Properties Changed',
+  'A PDF document’s title, author, subject, keywords or custom properties changed with File > Properties.',
+  { types: ['Properties'], rising: 'neutral' },
+);
+
+// document-tools.md "Initial view": File > Properties applied with the page, zoom, display or panel a reader opens at.
+export const PDF_INITIAL_VIEW_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Initial Views Changed',
+  'A PDF document’s initial view (the page, zoom, page display or bookmarks panel it opens with) changed with File > Properties.',
+  { types: ['InitialView'], rising: 'neutral' },
 );
 
 // signing.md "Certificate signatures": a PDF signed with a person's certificate, by the level signed at.
@@ -1984,6 +2577,37 @@ export const PDF_SIGNED_VERSIONS_OPENED = chart(
   { types: ['SignedVersion'], rising: 'neutral' },
 );
 
+// version-history.md "The mode": a PDF's version history opened, from File > Version history.
+export const PDF_VERSION_HISTORY_OPENED = chart(
+  'Pdf',
+  'Opened',
+  'PDF Version Histories Opened',
+  'A PDF document’s version history opened from File > Version history: its versions listed, each drawn read only.',
+  { types: ['VersionHistory'], rising: 'neutral' },
+);
+
+// version-history.md "Taking a version", "Restoring a version": versions named, and restored in their term or an
+// earlier one.
+export const PDF_VERSIONS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Versions Named and Restored',
+  'A PDF document’s version named, or restored: in its own term by one change, or in an earlier term by bringing its file back.',
+  {
+    types: ['VersionNamed', 'VersionRestored.Same', 'VersionRestored.Earlier'],
+    rising: 'neutral',
+  },
+);
+
+// document-tools.md "Comparing": Tools > Compare's view opened, by what this PDF was compared with.
+export const PDF_COMPARED = chart(
+  'Pdf',
+  'Opened',
+  'PDFs Compared',
+  'A PDF document compared with another PDF with Tools > Compare, by what it was compared with.',
+  { types: ['Compare.File', 'Compare.Document', 'Compare.Signed'], rising: 'neutral' },
+);
+
 export const PDF_CUSTOM_STAMPS_DELETED = chart(
   'Pdf',
   'Deleted',
@@ -1996,14 +2620,20 @@ export const PDFS_EXPORTED = chart(
   'Pdf',
   'Exported',
   'PDFs Downloaded and Printed',
-  'A PDF document downloaded or printed, or a file it carries saved, by what left LiveDoc.',
+  'A PDF document downloaded or printed, opened as a text document copy, or a file it carries saved, by what left it.',
   {
     types: [
       'Pdf',
       'Flattened',
+      'WithoutComments',
+      'Pages',
+      'Pictures',
+      'Text',
+      'TextDocument',
       'Print',
       'EmbeddedFile',
       'CommentsSummary',
+      'CompareReport',
       'Comments',
       'PinnedFile',
       'FieldData',
@@ -2069,12 +2699,14 @@ export const PDF_MARKS_CHANGED = chart(
       'Mark.Resized',
       'Mark.Restyled',
       'Mark.Grouped',
+      'Mark.Arranged',
       'Mark.Ungrouped',
       'Mark.Locked',
       'Mark.Unlocked',
       'Mark.Erased',
       'Mark.Subject',
       'Mark.Turned',
+      'RedactionMark.Codes',
     ],
     rising: 'neutral',
   },
@@ -2105,6 +2737,7 @@ export const PDF_MARKS_DELETED = chart(
       'Mark.Note',
       'Mark.Insert',
       'Mark.PinnedFile',
+      'Mark.Redaction',
     ],
     rising: 'neutral',
   },
@@ -2243,15 +2876,71 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_STAMP_IDENTITY_CHANGED,
     PDF_CUSTOM_STAMPS_DELETED,
     PDF_FIELDS_FILLED,
+    PDF_TEXT_CHANGED,
+    PDF_TEXT_BOXES_ADDED,
+    PDF_TEXT_BOXES_DELETED,
+    PDF_PAGES_CHANGED,
+    PDF_PAGES_ADDED,
+    PDF_DOCUMENTS_FROM_PAGES,
+    PDF_PAGES_DELETED,
+    PDF_ORGANISE_VIEW_OPENED,
+    PDF_OBJECTS_CHANGED,
+    PDF_OBJECTS_DELETED,
+    PDF_PICTURES_ADDED,
+    PDF_SHAPES_ADDED,
+    PDF_OBJECTS_COPIED,
+    PDF_OBJECTS_PASTED,
+    PDF_OBJECTS_DUPLICATED,
+    PDF_FIELDS_REORDERED,
+    PDF_FIELDS_DETECTED,
+    PDF_LINKS_ADDED,
+    PDF_LINKS_CHANGED,
+    PDF_PLACES_ADDED,
+    PDF_PLACES_RENAMED,
+    PDF_PICTURES_SAVED,
+    PDF_FONTS_SUBSTITUTED,
     PDF_FIELDS_CLEARED,
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
+    PDF_REDUCED,
+    PDF_RECOGNITION_STARTED,
+    PDF_RECOGNITION_ENDED,
+    PDF_RECOGNISED_INCLUDED,
+    PDF_RECOGNISED_WORDS_CORRECTED,
+    PDF_PROTECTION,
+    PDF_HIDDEN_REMOVED,
+    PDF_REDACTIONS_APPLIED,
+    PDF_PROPERTIES_CHANGED,
+    PDF_INITIAL_VIEW_CHANGED,
+    PDF_BOOKMARKS_ADDED,
+    PDF_BOOKMARKS_CHANGED,
+    PDF_BOOKMARKS_REMOVED,
+    PDF_HEADER_FOOTERS,
+    PDF_HEADER_FOOTERS_CHANGED,
+    PDF_HEADER_FOOTERS_REMOVED,
+    PDF_WATERMARKS,
+    PDF_WATERMARKS_CHANGED,
+    PDF_WATERMARKS_REMOVED,
+    PDF_BACKGROUNDS,
+    PDF_BACKGROUNDS_CHANGED,
+    PDF_BACKGROUNDS_REMOVED,
+    PDF_EMBEDDED_FILES,
+    PDF_EMBEDDED_FILES_CHANGED,
+    PDF_EMBEDDED_FILES_REMOVED,
+    PDF_FIELDS_BUILT,
+    PDF_FIELDS_DELETED,
+    PDF_FIELD_SCRIPTS_REMOVED,
+    PDF_FIELD_PROPERTIES_CHANGED,
+    PDF_FIELDS_ARRANGED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
     PDF_INVALIDATE_SIGNATURES_ANSWERED,
     PDF_TIME_STAMPS_ADDED,
     PDF_VERIFICATION_INFORMATION_ADDED,
     PDF_SIGNED_VERSIONS_OPENED,
+    PDF_VERSION_HISTORY_OPENED,
+    PDF_VERSIONS_CHANGED,
+    PDF_COMPARED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,
     PDF_VIEW_TURNS,

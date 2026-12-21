@@ -19,7 +19,9 @@ import type { PageName } from '../page-name';
 import { PageView } from '../page-view';
 import { PdfChange, PdfChangeset } from '../pdf-change';
 import { corpusBytes, corpusFiles } from '../testing/corpus';
-import { readerWasm, signedPdf, textPdf } from '../testing/fixtures';
+import { pngOf, readerWasm, signedPdf, textPdf } from '../testing/fixtures';
+import { pageReplaceChanges } from '../page-replace-changes';
+import { blobKeyOf } from '@livedoc/document';
 import { fetchPdfCorpus, fetchedBytes, fetchedFiles } from './fetched-corpus';
 import { drawnByPdfjs } from './second-renderer';
 
@@ -205,7 +207,7 @@ describe('every written PDF passes the validators', () => {
       const turn = pages[0]!.rotation === 90 ? 180 : 90;
       const last = pages.length - 1;
       const untouched = (await engine.drawPage(last, COMPARE_SCALE))!;
-      const result = await baked([PdfChange.turnPage(pages[0]!.name, turn)]);
+      const result = await baked([PdfChange.turnPage(pages[0]!.name, null, turn)!]);
       const path = onDisk(`rewrite-${file.file}`, result.bytes);
       expect(result.kind).toBe('rewrite');
       expectNoWorse(path, file);
@@ -229,6 +231,39 @@ describe('every written PDF passes the validators', () => {
     expect(qpdfCheck(onDisk('pictures.pdf', result.bytes))).toBe(CLEAN);
   });
 
+  // organising-pages.md "In the file": A replaced page, by a page of another file and by a picture.
+  it('a bake with pages replaced is clean in qpdf', async () => {
+    const engine = await createPdfEngine({ wasm: readerWasm() });
+    const stored = await textPdf();
+    const read = await engine.open(stored);
+    if (!read.ok) throw new Error('the text fixture did not open');
+    const [first, second] = read.pages.map(({ name }) => name);
+    const file = await blobKeyOf(stored);
+    const picture = new Uint8Array(pngOf(4, 2, [255, 0, 0, 255]));
+    const key = await blobKeyOf(picture);
+    const doc = PdfLiveChanges.load();
+    const box = [0, 0, 300, 300] as const;
+    PdfChangeset.apply(doc, [
+      ...pageReplaceChanges(doc, first!, { file, index: 0, box, turn: 0 }),
+      ...(second
+        ? pageReplaceChanges(doc, second, {
+            picture: { key, type: 'png', width: 4, height: 2 },
+            box,
+            turn: 90,
+          })
+        : []),
+    ]);
+    const baked = await engine.bake(
+      PdfLiveChanges.encode(doc),
+      new Map<string, Uint8Array>([
+        [file, stored],
+        [key, picture],
+      ]),
+    );
+    if (!baked.ok) throw new Error(baked.refusal);
+    expect(qpdfCheck(onDisk('replaced.pdf', baked.bytes))).toBe(CLEAN);
+  });
+
   it('an addition to a file signed here leaves pdfsig reading its signature as valid', async () => {
     const signed = await signedPdf();
     const first = await engine.open(signed);
@@ -238,6 +273,21 @@ describe('every written PDF passes the validators', () => {
     const verdicts = signatureVerdicts(onDisk('addition-signed.pdf', result.bytes));
     expect(verdicts).toHaveLength(1);
     expect(verdicts[0]).toContain('Signature is Valid');
+  });
+
+  // document-tools.md "Description": properties alone are an addition, clean in qpdf, the signature still valid.
+  it('properties written to a signed file are an addition qpdf and pdfsig pass', async () => {
+    const signed = await signedPdf();
+    if (!(await engine.open(signed)).ok) throw new Error('the signed fixture did not open');
+    const result = await baked([
+      { root: 'document', id: 'properties', put: { title: 'Lease', keywords: 'rent' } },
+      { root: 'document', id: 'custom:Client', put: { value: 'Acme' } },
+    ]);
+    expect(result.kind).toBe('addition');
+    expect(startsWith(result.bytes, signed)).toBe(true);
+    const path = onDisk('properties-signed.pdf', result.bytes);
+    expect(qpdfCheck(path)).toBe(CLEAN);
+    expect(signatureVerdicts(path)[0]).toContain('Signature is Valid');
   });
 });
 

@@ -6,9 +6,9 @@
 // Editing's question first (signing.md "Changes after a signature"): what it invalidates, Edit anyway and Cancel.
 import { useId, useState } from 'react';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
-import { EDIT_ANYWAY_COPY } from '@/lib/pdf-document/pdf-edit-anyway';
 import { FLATTEN_TITLES, FLATTENING_COPY } from '@/lib/pdf-document/pdf-flatten';
 import type { PdfFlattening } from '@/lib/pdf-document/usePdfFlatten';
+import { PdfEditAnywayDialog } from './PdfEditAnywayDialog';
 import { PAGES_OPTION, PAGES_RADIO, PdfPagesChoice, usePagesChoice } from './PdfPagesChoice';
 
 export function PdfFlattenDialog({
@@ -35,14 +35,11 @@ export function PdfFlattenDialog({
   };
   if (flattening.invalidating)
     return (
-      <OfficeDialog
-        open
-        onClose={flattening.keepSigned}
-        title={EDIT_ANYWAY_COPY.title}
-        primary={{ label: EDIT_ANYWAY_COPY.action, onPress: flattening.editAnyway }}
-      >
-        <p className="text-body">{flattening.invalidating}</p>
-      </OfficeDialog>
+      <PdfEditAnywayDialog
+        sentence={flattening.invalidating}
+        onEditAnyway={flattening.editAnyway}
+        onCancel={flattening.keepSigned}
+      />
     );
   return (
     <OfficeDialog

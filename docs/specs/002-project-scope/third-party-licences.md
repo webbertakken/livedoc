@@ -33,12 +33,15 @@ reach a deployed artefact, and nothing else.
   own licence file is a separate work. Next vendors React, React DOM, the scheduler and a few
   polyfills this way; each is listed by its directory name, "bundled in next".
 - **Embedded works.** A bundler sees JavaScript, not what is compiled into a WebAssembly binary or
-  a font. Every emitted binary asset (`.wasm`, `.ttf`, `.otf`, `.woff`, `.woff2`) must match at least
+  a font. Every emitted binary asset (`.wasm`, `.ttf`, `.otf`, `.woff`, `.woff2`, the spelling's `.aff` and `.dic`,
+  text recognition's gzipped trained data `.gz`) must match at least
   one entry of the reviewed **embedded-works table**, which names the libraries inside it with their
   own licence texts: XNNPACK and its helpers plus the Emscripten runtime inside the TensorFlow.js
   WASM backend, ONNX Runtime's third-party notices inside its WASM, libwebp inside `@jsquash/webp`,
   resvg and tiny-skia inside `@resvg/resvg-wasm`, PDFium and the ten works its build links (FreeType, OpenJPEG,
-  libjpeg-turbo, libpng, zlib, Little CMS, Anti-Grain Geometry, ICU, Abseil and fast_float) inside `@embedpdf/pdfium`, the Inter font inside the mcp worker, the Caveat
+  libjpeg-turbo, libpng, zlib, Little CMS, Anti-Grain Geometry, ICU, Abseil and fast_float) inside `@embedpdf/pdfium`,
+  Tesseract and the eight works tesseract.js-core links (Leptonica, libjpeg, GIFLIB, libpng, LibTIFF, libwebp, zlib and
+  OpenLibm) inside its WebAssembly, and tessdata_best's trained data (`recognition-works.ts`), the Inter font inside the mcp worker, the Caveat
   subset the marketing hero writes in, and the document fonts the editor serves from their Fontsource
   packages (`document-font-works.ts`, one row and licence text per family). The same
   table covers material vendored into our own source (Lucide and Feather icon geometry, draw.io's
@@ -146,6 +149,8 @@ The code cites each by its id.
   licence of a work compiled into it: `FTL` (FreeType), `IJG` (libjpeg-turbo), `libpng-2.0` (libpng) and
   `Unicode-3.0` (ICU). Two joined with the English spelling dictionaries, ruled by Webber on 2026-11-30, which
   SPDX does not list: `LicenseRef-SCOWL` (SCOWL's word lists) and `LicenseRef-Ispell` (Ispell's affix file).
+  Two joined with text recognition's engine (tesseract.js-core), each permissive with its notice kept, ruled by
+  Webber on 2026-12-21: `libtiff` (LibTIFF) and `SunPro` (FDLIBM, inside OpenLibm).
 - **D11** Parallel or sequential analysis: Sequential: deterministic logs, bounded memory beside turbo's own parallel
   builds (default).
 - **D12** Footer placement: In the footer's Legal column, last (default).

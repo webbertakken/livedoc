@@ -21,7 +21,7 @@ export type PageText = {
   readonly marked: Int32Array | null;
 };
 
-export type TextBox = {
+export type CharacterBox = {
   readonly left: number;
   readonly bottom: number;
   readonly right: number;
@@ -82,8 +82,41 @@ export const PageText = {
   UNMARKED: -1,
   /** A unit drawn as an artifact: a page number, a running header, nothing the page's content reads. */
   ARTIFACT: -2,
+  /**
+   * The text whose characters' middles lie in `box` (`[left, bottom, right, top]`), in the file's order: what a
+   * redaction over an area will remove (redaction-and-protection.md "A redaction mark"). A character the reader adds
+   * (a line's break, a space) is kept between two inside, as one space; runs of space are one.
+   */
+  within: (page: PageText, [left, bottom, right, top]: readonly number[]): string => {
+    let text = '';
+    let gap = false;
+    for (let at = 0; at < page.text.length; at += 1) {
+      const [l, b, r, t] = page.boxes.subarray(at * 4, at * 4 + 4) as unknown as number[];
+      const x = (l! + r!) / 2;
+      const y = (b! + t!) / 2;
+      const empty = l === r && b === t;
+      const inside = !empty && x >= left! && x <= right! && y >= bottom! && y <= top!;
+      const character = page.text[at]!;
+      if (!inside || /\s/.test(character)) {
+        gap = text !== '';
+        continue;
+      }
+      if (gap) text += ' ';
+      gap = false;
+      text += character;
+    }
+    return text;
+  },
+  /** Whether `point` lies in the box of any character of the page (redaction-and-protection.md "Marking"). */
+  covers: (page: PageText, { x, y }: { readonly x: number; readonly y: number }): boolean => {
+    for (let at = 0; at < page.text.length; at += 1) {
+      const [l, b, r, t] = page.boxes.subarray(at * 4, at * 4 + 4) as unknown as number[];
+      if (x >= l! && x <= r! && y >= b! && y <= t! && (l !== r || b !== t)) return true;
+    }
+    return false;
+  },
   /** The box of the unit at `index` of the text, or null past its end. */
-  boxAt: (page: PageText, index: number): TextBox | null => {
+  boxAt: (page: PageText, index: number): CharacterBox | null => {
     if (!Number.isInteger(index) || index < 0 || index >= page.text.length) return null;
     const [left, bottom, right, top] = page.boxes.subarray(index * 4, index * 4 + 4);
     return { left: left!, bottom: bottom!, right: right!, top: top! };

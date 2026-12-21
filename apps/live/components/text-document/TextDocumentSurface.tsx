@@ -4,6 +4,7 @@
 // docs/specs/006-document/kinds-outside-the-canvas.md "The surface"): the office shell's title row and menus, the
 // page on its ground, and the body, edited live through the room; the shell's look tokens colour it all. One surface
 // is one tab: its host keys it by the tab, so another tab mounts a fresh one.
+import { POPUP_FOCUS_ACTIONS } from '@/lib/office/popup-focus';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { noteOpenedContentDrawn } from '@/lib/open-path/opened-content';
 import { EditorState, Plugin, Selection, TextSelection } from 'prosemirror-state';
@@ -1428,6 +1429,8 @@ export function TextDocumentSurface({
         ...spelling.actions,
         ...links.actions,
         ...bookmarks.actions,
+        // Ctrl+Alt+E, P: the link's or bookmark's card takes the focus (office-shell.md "Shortcut layer").
+        ...POPUP_FOCUS_ACTIONS,
         ...headingLinks.actions,
         ...tableActions,
         ...buildingBlocks,

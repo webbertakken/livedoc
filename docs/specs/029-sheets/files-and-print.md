@@ -72,6 +72,8 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
   [D85](standard-mapping.md#defaults)), `.xls` is refused ("Save it as .xlsx first", default), `.csv`, `.tsv`, `.txt`
   (as TSV).
 - Every guard of [Security](../../research/sheets-open-standard/security.md) applies, each with its named rejection.
+- **File › Open** takes a `.pdf` too: it opens as a new PDF document beside this one, not as a spreadsheet
+  ([Files, print and sync](../035-pdf-documents/files-print-and-sync.md#opening)) `(default)`.
 - **File › Open** takes a file as a new spreadsheet (Create New Spreadsheet) with the text options' defaults; a
   `.csv`, `.tsv` or `.txt`:
   - Its text is read as UTF-8 (a byte order mark or none), as UTF-16 when a byte order mark says so, else, when it
@@ -194,6 +196,14 @@ Every case of [Security](../../research/sheets-open-standard/security.md) is a t
 - CSV and TSV are injection-safe, as today ([Sheet](sheet.md#csv)).
 - **PDF (.pdf)** opens the print settings view ([Print](#print)) with **Export** in place of **Next**: Export
   downloads the PDF Print would print, as `<spreadsheet>.pdf` (D594).
+- **File › Keep a PDF copy in LiveDoc**, an item beside Download, so a download gains no step (director, 2026-11-28),
+  opens the same view with **Keep** in place of **Next** `(default)`. Keep writes the PDF Export would, its Subject
+  "Made from ‹name› (‹address›)", and stores it as a
+  [PDF document](../035-pdf-documents/files-print-and-sync.md#other-kinds-meeting-a-pdf) named as the spreadsheet,
+  kept where the spreadsheet is (LiveDoc, or This Browser for one there), in the folder the person's new documents go
+  to. The view closes, and a toast says "Kept a PDF copy of “‹name›”." with **Open** (the copy in a new tab)
+  `(default)`; a copy that cannot be kept says "The PDF copy couldn’t be kept. Try again." in the bar. Anyone who
+  may download may keep a copy, as a text document's.
 - **Web Page (.html, zipped)** downloads `<spreadsheet>.zip`, as Google's: a page `<sheet>.html` for each sheet not
   hidden, in the sheet bar's order, and a `resources` folder with `sheet.css` and the pictures the pages show
   (D702).
@@ -338,8 +348,8 @@ the pages on the left as they print, the settings on the right, and a bar above 
   what changed on that sheet, one undo step, for an Editor (D596); a Workbook print lays out every sheet in the
   view's settings. A Participant's or a Viewer's changes are for that print alone.
 - Escape is Cancel; the view gives the grid its keys back as it closes.
-- Telemetry: `Spreadsheet · Exported · Pdf` on Export, `Spreadsheet · Exported · Print` on Next, and the settings
-  kept as the sheet change `PrintSettings`.
+- Telemetry: `Spreadsheet · Exported · Pdf` on Export, `Spreadsheet · Exported · PdfCopy` on Keep,
+  `Spreadsheet · Exported · Print` on Next, and the settings kept as the sheet change `PrintSettings`.
 
 ## Copies, sharing and publishing
 

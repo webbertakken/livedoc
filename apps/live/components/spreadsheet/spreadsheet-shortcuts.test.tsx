@@ -141,6 +141,23 @@ describe('the spreadsheet shortcut layer', () => {
     },
   );
 
+  // keyboard-shortcuts.md "Statuses" (D817): a row Google gives no keys of its own is built by its menu's item, reached
+  // from the keyboard as every item is.
+  it('finds a built item in the menus for every built row with no keys', () => {
+    const items = catalogueItems(spreadsheetMenus('ods', 'en-GB')).map(({ item }) => item);
+    const keyless = BUILT.filter((row) =>
+      (['pc', 'mac', 'chromeos'] as const).every((p) => parseShortcut(row.keys[p]).length === 0),
+    );
+    expect(keyless.map((row) => row.id).sort()).toEqual([
+      'insert-columns-right',
+      'insert-rows-below',
+    ]);
+    for (const row of keyless)
+      expect(items.find((i) => i.id === row.id || i.shortcut === row.id)?.status, row.id).toBe(
+        'built',
+      );
+  });
+
   it.each(['pc', 'mac', 'chromeos'] as const)(
     "hides the menus and shows them again by each of Hide the Menus' ways on %s",
     (platform) => {
@@ -213,7 +230,12 @@ describe('the spreadsheet shortcut layer', () => {
     expect(row.textContent).toContain('Ctrl+Space');
     expect(row.textContent).not.toMatch(/coming soon/i);
     expect(within(dialog).getByText('Fill range').textContent).not.toMatch(/coming soon/i);
-    expect(within(dialog).getByText(/^Save/).textContent).toMatch(/coming soon/i);
+    expect(within(dialog).getByText(/^Save/).textContent).not.toMatch(/coming soon/i);
+    expect(within(dialog).getByText(/^Collapse an expanded array formula/).textContent).not.toMatch(
+      /coming soon/i,
+    );
+    // A row still specified (the drawing editor is plan 0020 Phase 11's) says so.
+    expect(within(dialog).getByText(/^Close drawing editor/).textContent).toMatch(/coming soon/i);
   });
 
   it("leaves the surface's keys to the grid and the editor: nothing runs, nothing is prevented", () => {

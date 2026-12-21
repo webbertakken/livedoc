@@ -12,7 +12,9 @@ import {
 } from '@/lib/office/office-catalogue';
 import { officeReportAbuseItem } from '@/lib/office/office-help-pages';
 
-type ItemOptions = Partial<Pick<OfficeItem, 'shortcut' | 'keywords' | 'checkable' | 'status'>>;
+type ItemOptions = Partial<
+  Pick<OfficeItem, 'shortcut' | 'keywords' | 'checkable' | 'status' | 'copyOut'>
+>;
 
 const item = (
   id: string,
@@ -57,6 +59,11 @@ const menu = (id: string, label: string, entries: OfficeEntry[]): OfficeMenu => 
 });
 
 const BUILT = { status: 'built' } as const;
+
+/** File > Version history (version-history.md "The mode"). */
+export const NAME_CURRENT_VERSION = 'version-history-name-current-version';
+export const SEE_VERSION_HISTORY = 'version-history-see-version-history';
+export const PREVIOUS_VERSIONS = 'version-history-previous-versions';
 const CHECK = { checkable: 'checkbox' } as const;
 const ONE_OF = { checkable: 'radio' } as const;
 
@@ -64,10 +71,33 @@ const ONE_OF = { checkable: 'radio' } as const;
 export const DOWNLOAD_PDF = 'download-pdf';
 /** File > Download > PDF, flattened: a copy with marks and fields in the page content (document-tools.md "Flattening"). */
 export const DOWNLOAD_PDF_FLATTENED = 'download-pdf-flattened';
+/** File > Download > PDF without comments: a copy of the bake with its comments taken out ("PDF without comments"). */
+export const DOWNLOAD_PDF_WITHOUT_COMMENTS = 'download-pdf-without-comments';
+/** File > Download > PDF, pages…: the pages chosen of the bake as a new PDF ("PDF, pages"). */
+export const DOWNLOAD_PDF_PAGES = 'download-pdf-pages';
+/** File > Download > Pages as pictures…: PNG or JPEG, zipped past one ("Pages as pictures"). */
+export const DOWNLOAD_PICTURES = 'download-pictures';
+/** File > Download > Text: every page's text as `.txt` ("Text"). */
+export const DOWNLOAD_TEXT = 'download-text';
+/** File > Open as a text document: a copy through the text document's import (files-print-and-sync.md). */
+export const OPEN_AS_TEXT_DOCUMENT = 'open-as-text-document';
 /** Tools > Flatten: marks, fields or both written into the stored file's pages (document-tools.md "Flattening"). */
 export const FLATTEN_MARKS = 'flatten-marks';
 export const FLATTEN_FIELDS = 'flatten-fields';
 export const FLATTEN_BOTH = 'flatten-both';
+/** Tools > Reduce file size: the stored file rewritten smaller, shown before it is kept (document-tools.md "Reducing file size"). */
+export const REDUCE_FILE_SIZE = 'reduce-file-size';
+/** Tools > Include recognised text: the recognised words written into the file (scans.md). */
+export const INCLUDE_RECOGNISED_TEXT = 'include-recognised-text';
+export const PROTECT_SET_PASSWORDS = 'protect-set-passwords-and-permissions';
+export const PROTECT_REMOVE_PROTECTION = 'protect-remove-protection';
+export const PROTECT_REMOVE_HIDDEN = 'protect-remove-hidden-information';
+/** Tools > Compare: what differs between this PDF now and another, changing neither (document-tools.md "Comparing"). */
+export const COMPARE = 'compare';
+/** Tools > Recognise text: a scan's words read in the browser, for finding and marking (scans.md "Recognising"). */
+export const RECOGNISE_TEXT = 'recognise-text';
+/** Tools > Review recognised text: low-confidence words stepped through and corrected (scans.md). */
+export const REVIEW_RECOGNISED_TEXT = 'review-recognised-text';
 /** File > Download > Comments summary, as a PDF or as text (comments.md "Summary"). */
 export const DOWNLOAD_SUMMARY_PDF = 'download-summary-pdf';
 export const DOWNLOAD_SUMMARY_TEXT = 'download-summary-text';
@@ -80,13 +110,68 @@ export const GROUP_MARKS = 'group';
 export const UNGROUP_MARKS = 'ungroup';
 /** Format > Lock: locks the chosen marks, or unlocks them where all are (marks.md "Changing a mark"). */
 export const LOCK_MARKS = 'lock';
+/** Format > Text's items, which the Editing toolbar's Text group shares (editing-text.md "Formatting"). */
+export const TEXT_BOLD = 'text-bold';
+export const TEXT_ITALIC = 'text-italic';
+export const TEXT_UNDERLINE = 'text-underline';
+export const TEXT_STRIKETHROUGH = 'text-strikethrough';
+export const TEXT_SUPERSCRIPT = 'text-superscript';
+export const TEXT_SUBSCRIPT = 'text-subscript';
+export const TEXT_SIZE_UP = 'text-size-up';
+export const TEXT_SIZE_DOWN = 'text-size-down';
+/** Format > Spacing: the caret's box's spacing, in the side panel (editing-text.md "The Spacing panel"). */
+export const TEXT_SPACING = 'spacing';
+/** Format > Split box and Join boxes: the caret's box parted, the boxes chosen joined (editing-text.md "Split and Join"). */
+export const TEXT_SPLIT_BOX = 'split-box';
+export const TEXT_JOIN_BOXES = 'join-boxes';
+/** Format > List: the paragraphs the selection touches bulleted, numbered or none (editing-text.md "Lists"). */
+export const TEXT_LIST_ITEMS = {
+  bulleted: 'list-bulleted',
+  numbered: 'list-numbered',
+  none: 'list-none',
+} as const;
+
+/** Insert > Bookmark: one to the view, in the Outline panel (document-tools.md "Changing bookmarks"). */
+export const INSERT_BOOKMARK = 'insert-bookmark';
+// Insert > Header and footer (document-tools.md "Headers and footers").
+export const INSERT_HEADER_FOOTER_ADD = 'insert-header-footer-add';
+export const INSERT_HEADER_FOOTER_UPDATE = 'insert-header-footer-update';
+export const INSERT_HEADER_FOOTER_REMOVE = 'insert-header-footer-remove';
+export const INSERT_PAGE_NUMBERS = 'insert-page-numbers';
+// Insert > Watermark (document-tools.md "Watermarks").
+export const INSERT_WATERMARK_ADD = 'insert-watermark-add';
+export const INSERT_WATERMARK_UPDATE = 'insert-watermark-update';
+export const INSERT_WATERMARK_REMOVE = 'insert-watermark-remove';
+export const INSERT_BACKGROUND_ADD = 'insert-background-add';
+export const INSERT_BACKGROUND_UPDATE = 'insert-background-update';
+export const INSERT_BACKGROUND_REMOVE = 'insert-background-remove';
+/** Insert > Embedded file: files chosen, added to the PDF (document-tools.md "Changing embedded files"). */
+export const INSERT_EMBEDDED_FILE = 'insert-embedded-file';
+/** Insert > Bookmarks from headings: the file's headings, ticked, made bookmarks (document-tools.md). */
+export const INSERT_BOOKMARKS_FROM_HEADINGS = 'insert-bookmarks-from-headings';
+/** File > Properties: the document's own (document-tools.md "Properties"). */
+export const DOCUMENT_PROPERTIES = 'properties';
 /** Format > Properties: the selected mark's, in the side panel (marks.md "Changing a mark"). */
 export const MARK_PROPERTIES = 'mark-properties';
+/** Format > Link properties: the selected link's look and lock, in the side panel (objects.md "Links"). */
+export const LINK_PROPERTIES = 'link-properties';
+/** Format > Field properties: the selected built field's, in the side panel (building-fields.md "Properties"). */
+export const FIELD_PROPERTIES = 'field-properties';
+export const CREATE_FIELD_COPIES = 'create-field-copies';
+/** Format > Duplicate across pages…: copies of the built fields selected on other pages (building-fields.md). */
+export const DUPLICATE_FIELDS_ACROSS = 'duplicate-fields-across';
+/** Format > Tab order ▸ Show tab order: each field's number in its page's order, while building (building-fields.md). */
+export const SHOW_TAB_ORDER = 'show-tab-order';
 export const PRINT = 'print';
 /** Edit > Copy and Select all: the text selected on the pages (reading-surface.md "The pages"). */
 export const COPY = 'copy';
+/** Edit > Cut, Paste and Duplicate: the selected objects (objects.md "Arranging"). */
+export const CUT = 'cut';
+export const PASTE = 'paste';
+export const DUPLICATE = 'duplicate';
 export const SELECT_ALL = 'select-all';
 export const FIND = 'find';
+export const FIND_AND_REPLACE = 'find-and-replace';
 export const FORMAT_COLOUR = 'format-colour';
 export const FORMAT_FILL_COLOUR = 'format-fill-colour';
 export const TOOL_SELECT = 'tool-select';
@@ -102,6 +187,14 @@ export const TOOL_INSERT_TEXT = 'tool-insert-text';
 export const REPLACE_TEXT = 'replace-text';
 /** Insert > Pinned file…: a file chosen, then placed by a press (marks.md "Making a mark"). */
 export const TOOL_PINNED_FILE = 'tool-pinned-file';
+/** Tools > Redact > Mark for redaction (redaction-and-protection.md "Marking"): the tool, ⇧Y. */
+export const REDACT_MARK = 'redact-mark-for-redaction';
+/** Tools > Redact > Mark pages…: whole pages by range (redaction-and-protection.md "Marking"). */
+export const REDACT_MARK_PAGES = 'redact-mark-pages';
+/** Tools > Redact > Find text to redact: words, lists and patterns (redaction-and-protection.md "Finding text"). */
+export const REDACT_FIND = 'redact-find-text-to-redact';
+/** Tools > Redact > Apply redactions: a redacted copy, or this PDF redacted (redaction-and-protection.md "Applying"). */
+export const REDACT_APPLY = 'redact-apply-redactions';
 export const TOOL_TEXT = 'tool-text';
 export const TOOL_CALLOUT = 'tool-callout';
 export const TOOL_DRAWING = 'tool-drawing';
@@ -140,9 +233,66 @@ export const INSERT_COMMENT = 'insert-comment';
 export const INSERT_TEXT_BOX = 'insert-text-box';
 export const INSERT_PICTURE = 'insert-picture';
 export const INSERT_LINK = 'insert-link';
+/** Insert > Field ▸'s tools, by the field type each makes (building-fields.md "The field tools"). */
+export const INSERT_FIELD = {
+  text: 'field-text-field',
+  date: 'field-date-field',
+  'tick-box': 'field-tick-box',
+  radio: 'field-radio-button',
+  dropdown: 'field-dropdown',
+  list: 'field-list',
+  picture: 'field-picture-field',
+  button: 'field-button',
+  signature: 'field-signature-field',
+} as const;
+/** Tools > Prepare fields: field building on or off (building-fields.md "The field tools"). */
+export const PREPARE_FIELDS = 'prepare-fields';
+/** Tools > Preview fields: the fields as a person filling meets them, while building (building-fields.md). */
+export const PREVIEW_FIELDS = 'preview-fields';
+/** Edit > Remove all links (objects.md "Links"). */
+export const REMOVE_ALL_LINKS = 'remove-all-links';
+/** Edit > Create links from addresses (objects.md "Links"). */
+export const CREATE_ADDRESS_LINKS = 'create-address-links';
 export const EDIT_TEXT = 'edit-text';
 export const EDIT_OBJECTS = 'edit-objects';
+/** Format > Replace picture, Alt text and Save picture: the selected picture's (objects.md "Pictures"). */
+export const REPLACE_PICTURE = 'replace-picture';
+export const PICTURE_ALT_TEXT = 'picture-alt-text';
+export const SAVE_PICTURE = 'save-picture';
+export const CROP_PICTURE = 'crop-picture';
+/** Pages > Organise pages: the organise view, pressed while open (organising-pages.md "The organise view"). */
 export const ORGANISE_PAGES = 'organise-pages';
+/** Pages > Move to…: the page in view moved to a page number (organising-pages.md "Keyboard and accessibility"). */
+export const PAGES_MOVE = 'pages-move';
+/** Pages > Delete: the selected pages, or the page in view (organising-pages.md "Deleting, extracting and replacing"). */
+export const PAGES_DELETE = 'pages-delete';
+/** Pages > Duplicate: the selected pages, or the page in view, copied after them (organising-pages.md "Moving and
+ *  duplicating"). */
+export const PAGES_DUPLICATE = 'pages-duplicate';
+/** Pages > Reverse order: the selected pages, or every page, in reverse order. */
+export const PAGES_REVERSE = 'pages-reverse-order';
+/** Pages > Crop…: Crop pages, for the selected pages or the page in view (organising-pages.md "Rotating, cropping and
+ *  resizing"). */
+export const PAGES_CROP = 'pages-crop';
+/** Pages > Resize…: Resize pages, for the selected pages or the page in view, the content kept at its size. */
+export const PAGES_RESIZE = 'pages-resize';
+export const PAGES_REPLACE = 'pages-replace';
+/** Pages > Page labels…: a range of pages labelled by a style, a prefix and a start (organising-pages.md "Page labels"). */
+export const PAGES_LABELS = 'page-labels';
+/** Pages > Extract…: Extract pages, new PDF documents of the pages (organising-pages.md "Deleting, extracting and replacing"). */
+export const PAGES_EXTRACT = 'pages-extract';
+/** Pages > Split…: Split pages, every page as several PDF documents (organising-pages.md "Splitting"). */
+export const PAGES_SPLIT = 'pages-split';
+/** Pages > Combine files…: this PDF and other files as one new PDF document (organising-pages.md "Combining files"). */
+export const COMBINE_FILES = 'combine-files';
+/** Pages > Insert > Blank page: a blank page where asked (organising-pages.md "Inserting"). */
+export const PAGES_INSERT_BLANK = 'pages-insert-blank-page';
+/** Pages > Insert > From a PDF…: pages of a PDF file where asked (organising-pages.md "Inserting"). */
+export const PAGES_INSERT_PDF = 'pages-insert-from-a-pdf';
+/** Pages > Insert > From a LiveDoc document…: a document's tab written as PDF (organising-pages.md "Inserting"). */
+export const PAGES_INSERT_DOCUMENT = 'pages-insert-from-a-livedoc-document';
+/** Pages > Insert > From the clipboard: a copied picture or copied text as pages (organising-pages.md "Inserting"). */
+export const PAGES_INSERT_CLIPBOARD = 'pages-insert-from-the-clipboard';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
 export const DARK_PAGES = 'dark-pages';
@@ -217,7 +367,7 @@ export const LINE_WIDTH_MENU = choices(
 
 export const PDF_MENUS: OfficeCatalogue = [
   menu('file', 'File', [
-    item('open', 'Open', 'view'),
+    item('open', 'Open', 'view', BUILT),
     // Copying out (docs/specs/013-workspace/copy-out.md): Make a copy, Email, Download, Open as a text document,
     // Print, Copy.
     copiesOut(item('make-a-copy', 'Make a copy', 'view')),
@@ -234,9 +384,19 @@ export const PDF_MENUS: OfficeCatalogue = [
           status: 'built',
           keywords: ['flatten'],
         }),
-        item('download-pdf-without-comments', 'PDF without comments', 'view'),
-        item('download-pictures', 'Pages as pictures', 'view', { keywords: ['png', 'jpeg'] }),
-        item('download-text', 'Text', 'view'),
+        item(DOWNLOAD_PDF_WITHOUT_COMMENTS, 'PDF without comments', 'view', {
+          ...BUILT,
+          keywords: ['comments', 'clean'],
+        }),
+        item(DOWNLOAD_PDF_PAGES, 'PDF, pages…', 'view', {
+          ...BUILT,
+          keywords: ['range', 'extract'],
+        }),
+        item(DOWNLOAD_PICTURES, 'Pages as pictures…', 'view', {
+          ...BUILT,
+          keywords: ['png', 'jpeg', 'image'],
+        }),
+        item(DOWNLOAD_TEXT, 'Text', 'view', { ...BUILT, keywords: ['txt', 'plain text'] }),
         item(DOWNLOAD_FIELD_DATA, 'Field data', 'view', {
           keywords: ['fdf', 'xfdf', 'form'],
           ...BUILT,
@@ -253,41 +413,61 @@ export const PDF_MENUS: OfficeCatalogue = [
     ),
     item('replace-file', 'Replace file', 'edit'),
     copiesOut(
-      item('open-as-text-document', 'Open as a text document', 'view', { keywords: ['convert'] }),
+      item(OPEN_AS_TEXT_DOCUMENT, 'Open as a text document', 'view', {
+        keywords: ['convert', 'word'],
+        status: 'built',
+      }),
     ),
     SEPARATOR,
     item('rename', 'Rename', 'edit', BUILT),
     item('move', 'Move', 'edit', { keywords: ['folder'], status: 'built' }),
     item('move-to-trash', 'Move to trash', 'edit', { keywords: ['delete'] }),
     SEPARATOR,
-    choices('version-history', 'Version history', 'participate', [
-      'Name current version',
-      'See version history',
-      'Previous versions',
+    // version-history.md "The mode": a Participant sees them; an Editor names them, whatever the mode.
+    submenu('version-history', 'Version history', [
+      // Named in any mode by an Editor alone: a Participant's is dimmed (usePdfVersionWrites).
+      item(NAME_CURRENT_VERSION, 'Name current version', 'participate', BUILT),
+      item(SEE_VERSION_HISTORY, 'See version history', 'participate', {
+        shortcut: 'open-revision-history',
+        status: 'built',
+      }),
+      item(PREVIOUS_VERSIONS, 'Previous versions', 'participate', BUILT),
     ]),
     item('make-available-offline', 'Make available offline', 'view', {
       keywords: ['this browser'],
     }),
     SEPARATOR,
-    item('properties', 'Properties', 'view', { keywords: ['fonts', 'security', 'size'] }),
+    item(DOCUMENT_PROPERTIES, 'Properties', 'view', {
+      keywords: ['fonts', 'security', 'size', 'title', 'author', 'metadata'],
+      status: 'built',
+    }),
     copiesOut(item(PRINT, 'Print', 'view', { shortcut: PRINT, status: 'built' })),
   ]),
   menu('edit', 'Edit', [
     item(UNDO, 'Undo', 'participate', { shortcut: 'undo', status: 'built' }),
     item(REDO, 'Redo', 'participate', { shortcut: 'redo', status: 'built' }),
     SEPARATOR,
-    item('cut', 'Cut', 'participate'),
+    item(CUT, 'Cut', 'participate', { status: 'built' }),
     copiesOut(item(COPY, 'Copy', 'view', { shortcut: COPY, status: 'built' })),
-    item('paste', 'Paste', 'participate'),
+    item(PASTE, 'Paste', 'participate', { status: 'built' }),
     item(DELETE_MARKS, 'Delete', 'participate', { status: 'built' }),
+    item(DUPLICATE, 'Duplicate', 'participate', { status: 'built' }),
     SEPARATOR,
     item(SELECT_ALL, 'Select all', 'view', { shortcut: SELECT_ALL, status: 'built' }),
     SEPARATOR,
     item(FIND, 'Find', 'view', { keywords: ['search'], shortcut: FIND, status: 'built' }),
-    item('find-and-replace', 'Find and replace', 'edit', { keywords: ['search'] }),
+    item(FIND_AND_REPLACE, 'Find and replace', 'edit', {
+      keywords: ['search', 'replace all'],
+      status: 'built',
+    }),
     SEPARATOR,
     item(EDIT_TEXT, 'Edit text', 'edit'),
-    item(EDIT_OBJECTS, 'Edit objects', 'edit', { keywords: ['object tool'] }),
+    item(EDIT_OBJECTS, 'Edit objects', 'edit', { ...BUILT, ...CHECK, keywords: ['object tool'] }),
+    item(CREATE_ADDRESS_LINKS, 'Create links from addresses…', 'edit', {
+      ...BUILT,
+      keywords: ['links', 'urls', 'web addresses', 'email'],
+    }),
+    item(REMOVE_ALL_LINKS, 'Remove all links', 'edit', { ...BUILT, keywords: ['links'] }),
     SEPARATOR,
     item('take-a-snapshot', 'Take a snapshot', 'view', { keywords: ['screenshot', 'picture'] }),
   ]),
@@ -491,28 +671,58 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(SIGN_TIME_STAMP, 'Time stamp', 'participate', BUILT),
     ]),
     SEPARATOR,
-    item(INSERT_TEXT_BOX, 'Text box', 'edit'),
-    item(INSERT_PICTURE, 'Picture', 'edit', { keywords: ['image'] }),
-    item(INSERT_LINK, 'Link', 'edit'),
-    choices('field', 'Field', 'edit', [
-      'Text field',
-      'Date field',
-      'Tick box',
-      'Radio button',
-      'Dropdown',
-      'List',
-      'Picture field',
-      'Button',
-      'Signature field',
+    item(INSERT_TEXT_BOX, 'Text box', 'edit', { ...BUILT, ...CHECK }),
+    item(INSERT_PICTURE, 'Picture', 'edit', { ...BUILT, keywords: ['image'] }),
+    item(INSERT_LINK, 'Link', 'edit', { ...BUILT, ...CHECK }),
+    submenu('field', 'Field', [
+      item(INSERT_FIELD.text, 'Text field', 'edit', { ...ONE_OF, ...BUILT, keywords: ['form'] }),
+      item(INSERT_FIELD.date, 'Date field', 'edit', { ...ONE_OF, ...BUILT }),
+      item(INSERT_FIELD['tick-box'], 'Tick box', 'edit', {
+        ...ONE_OF,
+        ...BUILT,
+        keywords: ['check box'],
+      }),
+      item(INSERT_FIELD.radio, 'Radio button', 'edit', { ...ONE_OF, ...BUILT }),
+      item(INSERT_FIELD.dropdown, 'Dropdown', 'edit', {
+        ...ONE_OF,
+        ...BUILT,
+        keywords: ['combo box'],
+      }),
+      item(INSERT_FIELD.list, 'List', 'edit', { ...ONE_OF, ...BUILT }),
+      item(INSERT_FIELD.picture, 'Picture field', 'edit', { ...ONE_OF, ...BUILT }),
+      item(INSERT_FIELD.button, 'Button', 'edit', { ...ONE_OF, ...BUILT }),
+      item(INSERT_FIELD.signature, 'Signature field', 'edit', { ...ONE_OF, ...BUILT }),
     ]),
     SEPARATOR,
-    item('insert-header-and-footer', 'Header and footer', 'edit'),
-    item('insert-page-numbers', 'Page numbers', 'edit'),
-    item('insert-watermark', 'Watermark', 'edit'),
-    item('insert-background', 'Background', 'edit'),
+    submenu('header-and-footer', 'Header and footer', [
+      item(INSERT_HEADER_FOOTER_ADD, 'Add…', 'edit', {
+        ...BUILT,
+        keywords: ['page numbers', 'running head'],
+      }),
+      item(INSERT_HEADER_FOOTER_UPDATE, 'Update…', 'edit', BUILT),
+      item(INSERT_HEADER_FOOTER_REMOVE, 'Remove', 'edit', BUILT),
+    ]),
+    item(INSERT_PAGE_NUMBERS, 'Page numbers', 'edit', { ...BUILT, keywords: ['folio'] }),
+    submenu('watermark', 'Watermark', [
+      item(INSERT_WATERMARK_ADD, 'Add…', 'edit', { ...BUILT, keywords: ['draft', 'confidential'] }),
+      item(INSERT_WATERMARK_UPDATE, 'Update…', 'edit', BUILT),
+      item(INSERT_WATERMARK_REMOVE, 'Remove', 'edit', BUILT),
+    ]),
+    submenu('background', 'Background', [
+      item(INSERT_BACKGROUND_ADD, 'Add…', 'edit', { ...BUILT, keywords: ['page colour', 'paper'] }),
+      item(INSERT_BACKGROUND_UPDATE, 'Update…', 'edit', BUILT),
+      item(INSERT_BACKGROUND_REMOVE, 'Remove', 'edit', BUILT),
+    ]),
     SEPARATOR,
-    item('insert-bookmark', 'Bookmark', 'edit'),
-    item('insert-embedded-file', 'Embedded file', 'edit', { keywords: ['attachment'] }),
+    item(INSERT_BOOKMARK, 'Bookmark', 'edit', { shortcut: INSERT_BOOKMARK, status: 'built' }),
+    item(INSERT_BOOKMARKS_FROM_HEADINGS, 'Bookmarks from headings', 'edit', {
+      keywords: ['outline', 'table of contents'],
+      status: 'built',
+    }),
+    item(INSERT_EMBEDDED_FILE, 'Embedded file', 'edit', {
+      keywords: ['attachment'],
+      status: 'built',
+    }),
   ]),
   menu('format', 'Format', [
     // Open the toolbar's Colour and Fill (marks.md "Changing a mark").
@@ -540,19 +750,34 @@ export const PDF_MENUS: OfficeCatalogue = [
       { ...ONE_OF, ...BUILT },
     ),
     SEPARATOR,
-    choices(
+    // A Text mark's, or the box the caret is in (editing-text.md "Formatting"); the keys a text document's.
+    submenu(
       'align-text',
       'Align text',
-      'participate',
-      ['Left', 'Centre', 'Right', 'Justified', 'Comb'],
-      { ...ONE_OF, ...BUILT, keywords: ['center', 'letter spacing', 'character spacing'] },
+      (
+        [
+          ['Left', 'left-align'],
+          ['Centre', 'center-align'],
+          ['Right', 'right-align'],
+          ['Justified', 'justify'],
+          ['Comb', undefined],
+        ] as const
+      ).map(([name, shortcut]) =>
+        item(`align-text-${slug(name)}`, name, 'participate', {
+          ...ONE_OF,
+          ...BUILT,
+          keywords: ['center', 'letter spacing', 'character spacing'],
+          ...(shortcut ? { shortcut } : {}),
+        }),
+      ),
     ),
-    choices('arrange', 'Arrange', 'participate', [
-      'Bring to front',
-      'Bring forward',
-      'Send backward',
-      'Send to back',
-    ]),
+    choices(
+      'arrange',
+      'Arrange',
+      'participate',
+      ['Bring to front', 'Bring forward', 'Send backward', 'Send to back'],
+      BUILT,
+    ),
     item(GROUP_MARKS, 'Group', 'participate', BUILT),
     item(UNGROUP_MARKS, 'Ungroup', 'participate', BUILT),
     item(LOCK_MARKS, 'Lock', 'participate', { ...CHECK, ...BUILT, keywords: ['unlock', 'locked'] }),
@@ -560,50 +785,180 @@ export const PDF_MENUS: OfficeCatalogue = [
       ...BUILT,
       keywords: ['subject', 'author'],
     }),
+    item(LINK_PROPERTIES, 'Link properties', 'edit', {
+      ...BUILT,
+      keywords: ['link look', 'link border', 'visible rectangle'],
+    }),
+    item(FIELD_PROPERTIES, 'Field properties', 'edit', {
+      ...BUILT,
+      keywords: ['field name', 'tooltip', 'read-only', 'required', 'hidden field'],
+    }),
+    item(CREATE_FIELD_COPIES, 'Create multiple copies…', 'edit', {
+      ...BUILT,
+      keywords: ['grid of fields', 'table of fields', 'copy fields'],
+    }),
+    item(DUPLICATE_FIELDS_ACROSS, 'Duplicate across pages…', 'edit', {
+      ...BUILT,
+      keywords: ['field on every page', 'copy fields to pages', 'repeat field'],
+    }),
+    submenu('tab-order', 'Tab order', [
+      ...['Order by rows', 'Order by columns', 'Order by structure'].map((name) =>
+        item(`tab-order-${slug(name)}`, name, 'edit', {
+          ...ONE_OF,
+          ...BUILT,
+          keywords: ['tabbing', 'field order'],
+        }),
+      ),
+      item(SHOW_TAB_ORDER, 'Show tab order', 'edit', {
+        ...CHECK,
+        ...BUILT,
+        keywords: ['field numbers'],
+      }),
+    ]),
+    SEPARATOR,
+    // The selection's or the caret's box's (editing-text.md "Formatting"); the keys a text document's.
+    submenu('text', 'Text', [
+      item(TEXT_BOLD, 'Bold', 'edit', { ...CHECK, ...BUILT, shortcut: 'bold' }),
+      item(TEXT_ITALIC, 'Italic', 'edit', { ...CHECK, ...BUILT, shortcut: 'italicize' }),
+      item(TEXT_UNDERLINE, 'Underline', 'edit', { ...CHECK, ...BUILT, shortcut: 'underline' }),
+      item(TEXT_STRIKETHROUGH, 'Strikethrough', 'edit', {
+        ...CHECK,
+        ...BUILT,
+        shortcut: 'strikethrough',
+      }),
+      item(TEXT_SUPERSCRIPT, 'Superscript', 'edit', {
+        ...CHECK,
+        ...BUILT,
+        shortcut: 'superscript',
+      }),
+      item(TEXT_SUBSCRIPT, 'Subscript', 'edit', { ...CHECK, ...BUILT, shortcut: 'subscript' }),
+      SEPARATOR,
+      item(TEXT_SIZE_UP, 'Increase font size', 'edit', {
+        ...BUILT,
+        shortcut: 'increase-font-size',
+      }),
+      item(TEXT_SIZE_DOWN, 'Decrease font size', 'edit', {
+        ...BUILT,
+        shortcut: 'decrease-font-size',
+      }),
+    ]),
+    item(TEXT_SPACING, 'Spacing', 'edit', {
+      ...CHECK,
+      ...BUILT,
+      keywords: ['line', 'paragraph', 'character', 'scale', 'leading', 'tracking'],
+    }),
+    item(TEXT_SPLIT_BOX, 'Split box', 'edit', {
+      ...BUILT,
+      keywords: ['text box', 'divide', 'grouping'],
+    }),
+    item(TEXT_JOIN_BOXES, 'Join boxes', 'edit', {
+      ...BUILT,
+      keywords: ['text box', 'merge', 'grouping'],
+    }),
+    choices('list', 'List', 'edit', ['Bulleted', 'Numbered', 'None'], {
+      ...ONE_OF,
+      ...BUILT,
+      keywords: ['bullets', 'numbering', 'indent'],
+    }),
     SEPARATOR,
     choices(
-      'text',
-      'Text',
+      'align-objects',
+      'Align objects',
       'edit',
-      ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Superscript', 'Subscript'],
-      CHECK,
+      ['Left', 'Centre', 'Right', 'Top', 'Middle', 'Bottom'],
+      BUILT,
     ),
-    item('spacing', 'Spacing', 'edit', { keywords: ['line', 'paragraph', 'character'] }),
-    choices('list', 'List', 'edit', ['Bulleted', 'Numbered', 'None'], ONE_OF),
-    SEPARATOR,
-    choices('align-objects', 'Align objects', 'edit', [
-      'Left',
-      'Centre',
-      'Right',
-      'Top',
-      'Middle',
-      'Bottom',
-    ]),
-    choices('distribute', 'Distribute', 'edit', ['Horizontally', 'Vertically']),
-    choices('match-size', 'Match size', 'edit', ['Width', 'Height', 'Both']),
-    choices('flip', 'Flip', 'edit', ['Horizontally', 'Vertically']),
+    choices('centre-on-page', 'Centre on page', 'edit', ['Across', 'Up', 'Both'], {
+      ...BUILT,
+      keywords: ['center on page', 'middle of the page'],
+    }),
+    choices('distribute', 'Distribute', 'edit', ['Horizontally', 'Vertically'], BUILT),
+    choices('match-size', 'Match size', 'edit', ['Width', 'Height', 'Both'], BUILT),
+    choices('flip', 'Flip', 'edit', ['Horizontally', 'Vertically'], BUILT),
     choices('rotate', 'Rotate', 'participate', ['Clockwise', 'Counterclockwise'], BUILT),
-    item('crop-picture', 'Crop', 'edit'),
+    item(CROP_PICTURE, 'Crop', 'edit', {
+      ...BUILT,
+      ...CHECK,
+      keywords: ['picture', 'cut', 'trim'],
+    }),
+    item(REPLACE_PICTURE, 'Replace picture', 'edit', { ...BUILT, keywords: ['image', 'swap'] }),
+    item(PICTURE_ALT_TEXT, 'Alt text', 'edit', {
+      ...BUILT,
+      keywords: ['alternative text', 'description', 'accessibility'],
+    }),
+    item(SAVE_PICTURE, 'Save picture', 'edit', { ...BUILT, keywords: ['image', 'export'] }),
   ]),
   menu('pages', 'Pages', [
-    item(ORGANISE_PAGES, 'Organise pages', 'edit', { keywords: ['reorder', 'organize'] }),
+    item(ORGANISE_PAGES, 'Organise pages', 'edit', {
+      ...BUILT,
+      ...CHECK,
+      keywords: ['reorder', 'organize', 'select pages'],
+    }),
     SEPARATOR,
-    choices('pages-insert', 'Insert', 'edit', [
-      'Blank page',
-      'From a PDF',
-      'From a LiveDoc document',
+    submenu('pages-insert', 'Insert', [
+      item(PAGES_INSERT_BLANK, 'Blank page', 'edit', {
+        ...BUILT,
+        shortcut: PAGES_INSERT_BLANK,
+        keywords: ['add page', 'empty page'],
+      }),
+      item(PAGES_INSERT_PDF, 'From a PDF…', 'edit', {
+        ...BUILT,
+        keywords: ['add pages', 'insert file', 'merge'],
+      }),
+      item(PAGES_INSERT_DOCUMENT, 'From a LiveDoc document…', 'edit', {
+        ...BUILT,
+        keywords: ['add pages', 'insert document', 'merge'],
+      }),
+      item(PAGES_INSERT_CLIPBOARD, 'From the clipboard', 'edit', {
+        ...BUILT,
+        keywords: ['paste', 'picture', 'image', 'text', 'screenshot'],
+      }),
     ]),
-    item('pages-delete', 'Delete', 'edit'),
-    item('pages-extract', 'Extract', 'edit'),
-    item('pages-split', 'Split', 'edit'),
-    item('pages-replace', 'Replace', 'edit'),
+    item(PAGES_DUPLICATE, 'Duplicate', 'edit', { ...BUILT, keywords: ['copy page'] }),
+    item(PAGES_MOVE, 'Move to…', 'edit', { ...BUILT, keywords: ['reorder', 'page order'] }),
+    item(PAGES_REVERSE, 'Reverse order', 'edit', { ...BUILT, keywords: ['reverse', 'backwards'] }),
+    item(PAGES_DELETE, 'Delete', 'edit', {
+      ...BUILT,
+      shortcut: PAGES_DELETE,
+      keywords: ['remove'],
+    }),
+    item(PAGES_EXTRACT, 'Extract…', 'participate', {
+      ...BUILT,
+      copyOut: true,
+      keywords: ['new pdf from pages', 'save pages'],
+    }),
+    item(PAGES_SPLIT, 'Split…', 'participate', {
+      ...BUILT,
+      copyOut: true,
+      keywords: ['separate', 'divide', 'by bookmarks'],
+    }),
+    item(PAGES_REPLACE, 'Replace…', 'edit', {
+      ...BUILT,
+      keywords: ['swap pages', 'replace page content', 'picture as page'],
+    }),
     SEPARATOR,
-    choices('pages-rotate', 'Rotate', 'edit', ['Clockwise', 'Counterclockwise', 'Half turn']),
-    item('pages-crop', 'Crop', 'edit'),
-    item('pages-resize', 'Resize', 'edit'),
+    choices(
+      'pages-rotate',
+      'Rotate',
+      'edit',
+      ['Clockwise', 'Counterclockwise', 'Half turn'],
+      BUILT,
+    ),
+    item(PAGES_CROP, 'Crop…', 'edit', { ...BUILT, keywords: ['crop box', 'margins', 'trim'] }),
+    item(PAGES_RESIZE, 'Resize…', 'edit', {
+      ...BUILT,
+      keywords: ['page size', 'paper size', 'A4'],
+    }),
     SEPARATOR,
-    item('page-labels', 'Page labels', 'edit', { keywords: ['numbering'] }),
-    item('combine-files', 'Combine files', 'edit', { keywords: ['merge'] }),
+    item(PAGES_LABELS, 'Page labels…', 'edit', {
+      ...BUILT,
+      keywords: ['numbering', 'renumber', 'roman numerals'],
+    }),
+    item(COMBINE_FILES, 'Combine files…', 'participate', {
+      ...BUILT,
+      copyOut: true,
+      keywords: ['merge', 'join pdfs', 'binder'],
+    }),
   ]),
   // The tools' keys are single letters the surface hears itself, never in a text field: they name no registry row.
   menu('tools', 'Tools', [
@@ -618,23 +973,66 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(FILL_IN_IMPORT_FIELD_DATA, 'Import field data', 'participate', BUILT),
       item(FILL_IN_EXPORT_FIELD_DATA, 'Export field data', 'participate', BUILT),
     ]),
-    item('recognise-text', 'Recognise text', 'participate', { keywords: ['ocr', 'scan'] }),
+    item(RECOGNISE_TEXT, 'Recognise text', 'participate', {
+      ...BUILT,
+      keywords: ['ocr', 'scan', 'text recognition'],
+    }),
+    item(REVIEW_RECOGNISED_TEXT, 'Review recognised text', 'participate', {
+      ...BUILT,
+      keywords: ['ocr', 'correct', 'fix text', 'low confidence'],
+    }),
     SEPARATOR,
-    item('prepare-fields', 'Prepare fields', 'edit', { keywords: ['form'] }),
-    choices('redact', 'Redact', 'edit', [
-      'Mark for redaction',
-      'Find text to redact',
-      'Apply redactions',
+    item(PREPARE_FIELDS, 'Prepare fields', 'edit', { ...CHECK, ...BUILT, keywords: ['form'] }),
+    item(PREVIEW_FIELDS, 'Preview fields', 'edit', {
+      ...CHECK,
+      ...BUILT,
+      keywords: ['form', 'fill'],
+    }),
+    submenu('redact', 'Redact', [
+      item(REDACT_MARK, 'Mark for redaction', 'edit', {
+        ...ONE_OF,
+        ...BUILT,
+        keywords: ['redact', 'black out', 'censor', 'hide text'],
+      }),
+      item(REDACT_MARK_PAGES, 'Mark pages…', 'edit', {
+        ...BUILT,
+        keywords: ['redact pages', 'black out pages'],
+      }),
+      item(REDACT_FIND, 'Find text to redact', 'edit', {
+        ...CHECK,
+        ...BUILT,
+        keywords: ['search and redact', 'patterns', 'email', 'phone numbers'],
+      }),
+      item(REDACT_APPLY, 'Apply redactions', 'edit', {
+        ...BUILT,
+        keywords: ['redact', 'redacted copy', 'black out', 'remove for good'],
+      }),
     ]),
-    choices('protect', 'Protect', 'edit', [
-      'Set passwords and permissions',
-      'Remove protection',
-      'Remove hidden information',
+    submenu('protect', 'Protect', [
+      item(PROTECT_SET_PASSWORDS, 'Set passwords and permissions', 'edit', {
+        ...BUILT,
+        keywords: ['password', 'encrypt', 'permissions', 'secure'],
+      }),
+      item(PROTECT_REMOVE_PROTECTION, 'Remove protection', 'edit', {
+        ...BUILT,
+        keywords: ['password', 'decrypt', 'unlock'],
+      }),
+      item(PROTECT_REMOVE_HIDDEN, 'Remove hidden information', 'edit', {
+        ...BUILT,
+        keywords: ['sanitise', 'metadata', 'clean'],
+      }),
     ]),
     choices('flatten', 'Flatten', 'edit', ['Marks', 'Fields', 'Both'], BUILT),
-    item('reduce-file-size', 'Reduce file size', 'edit', { keywords: ['compress', 'optimise'] }),
+    item(REDUCE_FILE_SIZE, 'Reduce file size', 'edit', {
+      ...BUILT,
+      keywords: ['compress', 'optimise'],
+    }),
+    item(INCLUDE_RECOGNISED_TEXT, 'Include recognised text', 'edit', {
+      ...BUILT,
+      keywords: ['ocr', 'searchable', 'scan', 'text layer'],
+    }),
     SEPARATOR,
-    item('compare', 'Compare', 'view', { keywords: ['diff', 'versions'] }),
+    item(COMPARE, 'Compare', 'view', { ...BUILT, keywords: ['diff', 'versions'] }),
   ]),
   menu('help', 'Help', [
     item('search-the-menus', 'Search the menus', 'view', {

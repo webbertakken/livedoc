@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
 import { pdfDigest } from './digest';
-import { PDF_MAX_MARKS } from './limits';
+import { PDF_MAX_MARKS, PDF_NAME_MAX_CHARS } from './limits';
+import type { PageSource } from './page-source';
 import { PDF_ROOTS, PdfLiveChanges } from './live-changes';
 import { PdfChange } from './pdf-change';
 import { Mark, type Quad } from './mark';
@@ -172,12 +173,20 @@ describe('PdfLiveChanges', () => {
     expect(PdfLiveChanges.marks(doc).map((m) => m.id)).toEqual(['a']);
   });
 
+  it('counts the marks the document still takes', () => {
+    const doc = PdfLiveChanges.load();
+    expect(PdfLiveChanges.marksRoom(doc)).toBe(PDF_MAX_MARKS);
+    PdfLiveChanges.addMark(doc, highlight('a'));
+    expect(PdfLiveChanges.marksRoom(doc)).toBe(PDF_MAX_MARKS - 1);
+  });
+
   it('refuses a mark past the limit whole, and still takes a change to one it holds', () => {
     const doc = PdfLiveChanges.load();
     const marks = doc.getMap('marks');
     doc.transact(() => {
       for (let n = 0; n < PDF_MAX_MARKS; n += 1) marks.set(`m${n}`, new Y.Map());
     });
+    expect(PdfLiveChanges.marksRoom(doc)).toBe(0);
     expect(PdfLiveChanges.addMark(doc, highlight('one-more'))).toBe('pdf_too_many_marks');
     expect(marks.has('one-more')).toBe(false);
     expect(PdfLiveChanges.addMark(doc, highlight('m0'))).toBeNull();
@@ -313,6 +322,37 @@ describe('pdfDigest', () => {
     photo('logo', 'e'.repeat(64));
     expect(pdfDigest(doc).blobKeys).toEqual(['d'.repeat(64), 'e'.repeat(64)]);
   });
+
+  // blob-store.md "Holds and retention": a tab holds the PDFs its inserted pages come from, a deleted page's too.
+  it('names each PDF an inserted page comes from, once', () => {
+    const doc = PdfLiveChanges.load();
+    const file = 'f'.repeat(64) as BlobKey;
+    PdfChange.apply(doc, PdfChange.insertPage('n:a', { rank: '0001i', from: { file, index: 0 } }));
+    PdfChange.apply(doc, PdfChange.insertPage('n:b', { rank: '0002i', from: { file, index: 3 } }));
+    PdfChange.apply(doc, PdfChange.insertPage('n:c', { rank: '0003i', from: { size: [9, 9] } }));
+    PdfChange.apply(doc, { root: 'pages', id: 'n:b', set: { deleted: true }, unset: [] });
+    expect(pdfDigest(doc).blobKeys).toEqual([file]);
+    expect(PdfLiveChanges.pagePlaces(doc).get('n:a')?.from).toEqual({ file, index: 0 });
+  });
+
+  // live-editing-and-storage.md "The layout": An inserted page's `bookmark`, a page of another file's alone.
+  it('reads the bookmark title of a page of another file, and none that is out of bounds or elsewhere', () => {
+    const doc = PdfLiveChanges.load();
+    const file = 'f'.repeat(64) as BlobKey;
+    const put = (page: `n:${string}`, from: PageSource, bookmark: unknown) =>
+      PdfChange.apply(doc, { root: 'pages', id: page, put: { rank: '0001i', from, bookmark } });
+    put('n:a', { file, index: 0 }, 'Scan');
+    put('n:b', { file, index: 1 }, '   ');
+    put('n:c', { file, index: 2 }, 'x'.repeat(PDF_NAME_MAX_CHARS + 1));
+    put('n:d', { size: [9, 9] }, 'Blank');
+    const places = PdfLiveChanges.pagePlaces(doc);
+    expect(places.get('n:a')?.bookmark).toBe('Scan');
+    expect(['n:b', 'n:c', 'n:d'].map((name) => places.get(name as never)?.bookmark)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
 });
 
 // The api Worker loads this module: nothing may draw random numbers while it loads (a live document does).
@@ -324,5 +364,54 @@ describe('loading the module', () => {
     expect(random).not.toHaveBeenCalled();
     random.mockRestore();
     expect(fresh.PdfLiveChanges.merge([])).toEqual(Y.encodeStateAsUpdate(new Y.Doc()));
+  });
+});
+
+// building-fields.md "Tab order and calculation order": each page's tab order set, by name, beside its other
+// properties; an entry that is no order is none.
+describe('a page’s tab order set', () => {
+  it('is read by page, set only where it changes, the page’s turn kept', () => {
+    const doc = PdfLiveChanges.load();
+    PdfChange.apply(doc, PdfChange.turnPage('p:4', null, 90)!);
+    const held = doc.getMap<Y.Map<unknown>>('pages').get('p:4')!.toJSON();
+    PdfChange.apply(doc, PdfChange.setPageTabs('p:4', held, 'rows')!);
+    expect(PdfLiveChanges.pageTabs(doc)).toEqual(new Map([['p:4', 'rows']]));
+    expect(PdfLiveChanges.pageTurns(doc)).toEqual(new Map([['p:4', 90]]));
+    const now = doc.getMap<Y.Map<unknown>>('pages').get('p:4')!.toJSON();
+    expect(PdfChange.setPageTabs('p:4', now, 'rows')).toBeNull();
+    PdfChange.apply(doc, PdfChange.setPageTabs('p:5', null, 'sideways' as 'rows')!);
+    expect(PdfLiveChanges.pageTabs(doc).has('p:5')).toBe(false);
+  });
+});
+
+describe('a page’s order by hand', () => {
+  it('is read with its order, and an order set after it takes its order away', () => {
+    const doc = PdfLiveChanges.load();
+    PdfChange.apply(doc, PdfChange.setPageTabs('p:4', null, { hand: ['a#0', 'b#0'] })!);
+    expect(PdfLiveChanges.pageTabs(doc)).toEqual(new Map([['p:4', { hand: ['a#0', 'b#0'] }]]));
+    const held = doc.getMap<Y.Map<unknown>>('pages').get('p:4')!.toJSON();
+    expect(PdfChange.setPageTabs('p:4', held, { hand: ['a#0', 'b#0'] })).toBeNull();
+    PdfChange.apply(doc, PdfChange.setPageTabs('p:4', held, 'rows')!);
+    expect(doc.getMap<Y.Map<unknown>>('pages').get('p:4')!.toJSON()).toEqual({ tabs: 'rows' });
+  });
+});
+
+// building-fields.md 'Tab order and calculation order': The order set, the document root's entry calculationOrder.
+describe('the calculation order set', () => {
+  it('is read as set, put whole, and only where it changes', () => {
+    const doc = PdfLiveChanges.load();
+    expect(PdfLiveChanges.calculationOrder(doc)).toBeNull();
+    PdfChange.apply(doc, PdfChange.setCalculationOrder(null, ['Sub', 'Total'])!);
+    expect(PdfLiveChanges.calculationOrder(doc)).toEqual(['Sub', 'Total']);
+    const held = PdfLiveChanges.calculationOrder(doc);
+    expect(PdfChange.setCalculationOrder(held, ['Sub', 'Total'])).toBeNull();
+    PdfChange.apply(doc, PdfChange.setCalculationOrder(held, ['Total', 'Sub'])!);
+    expect(PdfLiveChanges.calculationOrder(doc)).toEqual(['Total', 'Sub']);
+  });
+
+  it('reads a malformed order as none', () => {
+    const doc = PdfLiveChanges.load();
+    PdfChange.apply(doc, { root: 'document', id: 'calculationOrder', put: { order: ['a', 'a'] } });
+    expect(PdfLiveChanges.calculationOrder(doc)).toBeNull();
   });
 });

@@ -7,6 +7,7 @@
 import { useEffect } from 'react';
 import { surfaceOf } from '@livedoc/document';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
+import { helpArticleHref } from '@/lib/help-articles';
 import { useLatest } from '@/hooks/ui/useLatest';
 import { debugLog } from '@/lib/debug-log';
 import { SPREADSHEET_TOUR_RELAUNCH_EVENT } from '@/lib/spreadsheet-tour';
@@ -22,9 +23,9 @@ import { TourStage } from './TourStage';
 import { useTourEngine, type TourOutcome } from './useTourEngine';
 import { TOUR_OFFER_RANK, useOfferTour } from './tour-offer';
 
-// The last card's Learn More: the Sheets article, until a spreadsheet has one of its own (D517).
+// The last card's Learn More: the Spreadsheets landing, which leads to every guide (D517).
 const SPREADSHEET_TOUR_COPY = {
-  helpHref: '/help/canvas/plan-tabs/sheets/',
+  helpHref: helpArticleHref('spreadsheet'),
 };
 
 const NO_API: SpreadsheetTourApi = {};

@@ -7,14 +7,18 @@ import { Glyph, Prims, Tooltip } from '@livedoc/ui';
 
 export function PdfNoticeBar({
   sentence,
+  spoken,
   action,
   onAction,
   onDismiss,
 }: {
   sentence: string;
+  /** What a screen reader is told, where it is told less often than the sentence changes. */
+  spoken?: string;
   action: string;
   onAction: () => void;
-  onDismiss: () => void;
+  /** None for a notice that stays while what it says goes on. */
+  onDismiss?: () => void;
 }) {
   return (
     <div
@@ -25,7 +29,10 @@ export function PdfNoticeBar({
       <Glyph size={16} units={24} aria-hidden="true" className="shrink-0 text-(--office-icon)">
         <Prims prims={lucideInfo} />
       </Glyph>
-      <p className="min-w-0 flex-1">{sentence}</p>
+      <p className="min-w-0 flex-1" aria-hidden={spoken === undefined ? undefined : true}>
+        {sentence}
+      </p>
+      {spoken === undefined ? null : <span className="sr-only">{spoken}</span>}
       <button
         type="button"
         onClick={onAction}
@@ -33,18 +40,20 @@ export function PdfNoticeBar({
       >
         {action}
       </button>
-      <Tooltip label="Dismiss">
-        <button
-          type="button"
-          aria-label="Dismiss"
-          onClick={onDismiss}
-          className="relative flex size-row shrink-0 items-center justify-center rounded-control text-(--office-icon) outline-none touch-target hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
-        >
-          <Glyph size={16} units={24} aria-hidden="true">
-            <Prims prims={lucideX} />
-          </Glyph>
-        </button>
-      </Tooltip>
+      {onDismiss ? (
+        <Tooltip label="Dismiss">
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={onDismiss}
+            className="relative flex size-row shrink-0 items-center justify-center rounded-control text-(--office-icon) outline-none touch-target hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+          >
+            <Glyph size={16} units={24} aria-hidden="true">
+              <Prims prims={lucideX} />
+            </Glyph>
+          </button>
+        </Tooltip>
+      ) : null}
     </div>
   );
 }

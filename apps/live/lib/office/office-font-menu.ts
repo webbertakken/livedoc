@@ -48,14 +48,28 @@ export function fontMenuEntries(
   ];
 }
 
+/** How a fixed list sets out its families: how many lead before the separator, and a note on any of them. */
+export type FixedFontLayout = {
+  readonly leading?: number;
+  readonly notes?: Readonly<Record<string, string>>;
+};
+
 /**
  * A kind's fixed list of families (a PDF's Text and Callout, docs/specs/035-pdf-documents/marks.md "Changing a
- * mark"): its first family, a separator, then the rest, each drawn in its own face; no More fonts, no recent ones.
+ * mark"; a PDF text box's Font, editing-text.md "Formatting"): its leading families, the first alone unless told, a
+ * separator, then the rest, each drawn in its own face with its note; no More fonts, no recent ones.
  */
-export function fixedFontMenuEntries(families: readonly string[]): OfficeEntry[] {
-  const [first, ...rest] = families.map((name) => fontItem(name, 'all', () => 'idle'));
-  if (!first) return [];
-  return rest.length > 0 ? [first, { kind: 'separator' }, ...rest] : [first];
+export function fixedFontMenuEntries(
+  families: readonly string[],
+  { leading = 1, notes = {} }: FixedFontLayout = {},
+): OfficeEntry[] {
+  const items = families.map((name): OfficeItem => {
+    const item = fontItem(name, 'all', () => 'idle');
+    return notes[name] ? { ...item, note: notes[name] } : item;
+  });
+  const lead = items.slice(0, Math.max(1, leading));
+  const rest = items.slice(lead.length);
+  return rest.length > 0 ? [...lead, { kind: 'separator' }, ...rest] : lead;
 }
 
 /** Each family's item chooses it, and is checked while it is the family at the caret; More fonts opens the dialog. */

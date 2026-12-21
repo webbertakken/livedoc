@@ -24,6 +24,7 @@ export * from './layout';
 export * from './dates';
 export * from './input';
 export * from './typed-input';
+export * from './formula-preview';
 export * from './format';
 export * from './number-format';
 export {
@@ -65,6 +66,7 @@ export { withFolds, type FoldChange } from './outline-store';
 export * from './merge-guards';
 export * from './commands-paste';
 export * from './paste-layout';
+export * from './paste-choices';
 export * from './commands-shift';
 export * from './commands-move';
 export * from './smart-fill';

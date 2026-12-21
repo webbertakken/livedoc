@@ -52,8 +52,8 @@ short sentences per step; the exact strings live in `apps/live/components/tour/s
 5. **The Toolbar**: highlights the toolbar: what is used most, on the selected cells.
 6. **More Sheets**: highlights the sheet bar's **Add Sheet**. It adds a sheet; a sheet's tab menu renames,
    colours, copies or hides it.
-7. **That Is Your Spreadsheet** (the last card): nothing in it was changed; a help-centre link to the Sheets
-   article (**Learn More**, a new tab, D517) and **Start**, which completes the tour.
+7. **That Is Your Spreadsheet** (the last card): nothing in it was changed; a help-centre link to the Spreadsheets
+   landing (**Learn More**, a new tab, D517) and **Start**, which completes the tour.
 
 - Back goes to the step before and shows it again. A step whose target never appears is skipped, as in every tour.
 - **Ending as skipped**: if the tour can no longer run (the person's edit rights go, the tab is locked, or the open
@@ -102,7 +102,7 @@ The code cites each by its id.
 
 - **D516** Where the spreadsheet's Start Tour button sits: in the office title row, first of the spreadsheet's own
   actions and glyph only, as its 32 px round neighbours are, since a spreadsheet draws no actions group (default).
-- **D517** The last card's help link: the Sheets article (`/help/canvas/plan-tabs/sheets/`), which covers cells,
-  formulas, formatting and charts, until a spreadsheet article of its own is written (default).
+- **D517** The last card's help link: the Spreadsheets landing (`/help/tabs/spreadsheets/`), which leads to every
+  spreadsheet guide (default).
 - **D518** The Plan tour's Sheets track goes with the Plan Sheet, not with this tour: removing it now would leave
   stored Plan Sheet tabs with no tour until they are migrated (default).

@@ -23,3 +23,6 @@ export const VIEW_SLOW_MS = 100;
 export const ELISION_CONTAINERS_NAMED = 3;
 // Where a progress bar or ring with no value sits, as the editor draws it.
 export const PROGRESS_DEFAULT = 50;
+// (default) A PDF view's answer at most, in characters, where no budget is asked; more is asked for by page range
+// (035-pdf-documents/agents.md "Limits"). Safe range 8,000 to 200,000.
+export const PDF_VIEW_MAX_CHARS = 60_000;

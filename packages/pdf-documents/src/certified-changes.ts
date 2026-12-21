@@ -20,10 +20,18 @@ const listening = new WeakMap<Y.Doc, Set<(certification: Certification) => void>
 function reachOf(change: PdfChange, there: unknown): CertifiedReach {
   if (change.root === 'marks') return 'marks';
   if (change.root === 'fieldValues') return 'fields';
-  if (change.root === 'pages') return 'pages';
+  // A page's turn and its content alike; the document's own properties and the fields built with them.
+  if (
+    change.root === 'pages' ||
+    change.root === 'objects' ||
+    change.root === 'places' ||
+    change.root === 'document' ||
+    change.root === 'fields'
+  )
+    return 'pages';
   // A deletion of the file's own names its kind; taking one back is judged by the kind it named.
   const kind = 'put' in change ? change.put.kind : there;
-  return kind === 'field' ? 'fields' : kind === 'object' ? 'pages' : 'marks';
+  return kind === 'field' ? 'fields' : kind === 'object' || kind === 'place' ? 'pages' : 'marks';
 }
 
 /** Whether `certification` forbids a change on `reach`. */
@@ -60,7 +68,10 @@ export const PdfCertifiedChanges = {
   forbids: (doc: Y.Doc, change: PdfChange, there?: unknown): boolean => {
     const certification = held.get(doc);
     return (
-      certification !== undefined && certificationForbids(certification, reachOf(change, there))
+      certification !== undefined &&
+      // A text box grouped by hand changes no file (live-editing-and-storage.md "The layout").
+      change.root !== 'boxes' &&
+      certificationForbids(certification, reachOf(change, there))
     );
   },
   /**

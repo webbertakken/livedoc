@@ -38,6 +38,7 @@ export const MARK_KIND_NAMES = {
   note: 'Note',
   insert: 'Insert',
   pinned: 'PinnedFile',
+  redaction: 'Redaction',
 } as const satisfies Readonly<Record<MarkKind, string>>;
 
 export { MARK_KIND_LABELS };

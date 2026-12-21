@@ -3,6 +3,7 @@
 // The open sheet's parts (docs/specs/029-sheets/surface.md): the formula bar, the grid, the right side panel beside them
 // (office-shell.md "Side panels"), the grid's menus and dialogs and the sheet bar's summary, all on the open sheet's
 // controller.
+import { POPUP_FOCUS_ACTIONS } from '@/lib/office/popup-focus';
 import { useFormulaBarShown } from '@/components/sheets/formula-bar-pref';
 import { setCommentsView, useCommentsView } from '@/components/sheets/comments-view-pref';
 import { commentsViewActions } from '@/lib/spreadsheet/comments-view-actions';
@@ -375,6 +376,8 @@ export function SpreadsheetSheetParts({
       ...emoji.actions,
       ...functions,
       ...links.actions,
+      // Ctrl+Alt+E, P: the link card takes the focus (inserted-objects.md "The link card", D819).
+      ...POPUP_FOCUS_ACTIONS,
       ...notes.actions,
       ...editHistory.actions,
       ...comments.actions,

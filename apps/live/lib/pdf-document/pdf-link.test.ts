@@ -1,7 +1,7 @@
 // docs/specs/035-pdf-documents/reading-surface.md "Following a link": what a press on a bookmark or a link does.
 import { describe, expect, it } from 'vitest';
 import { PageName } from '@livedoc/pdf-documents';
-import { pdfLinkName, pdfLinkOutcome, placeOnPage, schemeOf } from './pdf-link';
+import { pdfLinkName, pdfLinkOutcome, placeOnPage, pointOnPage, schemeOf } from './pdf-link';
 
 const PAGES = [PageName.ofObject(3), PageName.ofObject(5)];
 
@@ -107,5 +107,31 @@ describe('where on its page a place is', () => {
       across: 0,
       down: 0,
     });
+  });
+});
+
+// objects.md "Named places": Add place puts a place at the view's top left, as a point in page space.
+describe('pointOnPage', () => {
+  const UPRIGHT = [1, 0, 0, -1, 0, 792] as const;
+  const TURNED = [0, 1, -1, 0, 792, 0] as const;
+  const letter = { width: 612, height: 792 };
+
+  it('reads a place of the page as shown back into page space', () => {
+    expect(pointOnPage(UPRIGHT, letter, { across: 0.5, down: 0.25 })).toEqual([306, 594]);
+    expect(pointOnPage(TURNED, { width: 792, height: 612 }, { across: 0.25, down: 0.5 })).toEqual([
+      306, 594,
+    ]);
+  });
+
+  it('answers the point placeOnPage was given', () => {
+    const at = placeOnPage(UPRIGHT, letter, { x: 100.25, y: 700.5 });
+    expect(pointOnPage(UPRIGHT, letter, at)).toEqual([100.25, 700.5]);
+  });
+
+  it('says a place that goes nowhere', () => {
+    expect(pdfLinkOutcome({ kind: 'place-deleted' }, PAGES)).toEqual({ kind: 'place-deleted' });
+    expect(pdfLinkName({ kind: 'place-deleted' }, [])).toBe(
+      'Link to a place no longer in this PDF',
+    );
   });
 });

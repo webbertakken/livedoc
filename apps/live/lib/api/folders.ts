@@ -49,7 +49,7 @@ export async function apiCreateFolder(
 export async function apiUpdateFolder(
   ownerId: string,
   id: string,
-  patch: { name?: string; parentId?: string | null },
+  patch: { name?: string; parentId?: string | null; remarkableSync?: boolean },
 ): Promise<Folder> {
   const res = await apiFetch(`${API_BASE}/folders/${id}`, {
     method: 'PUT',

@@ -58,8 +58,13 @@ test('what is typed while the room is down reaches everyone once it is back', as
   // than the room connection would hold for it (OUTBOX_MAX keystrokes).
   const offline = 'Offline first. '.repeat(40);
   await link.cut();
+  // The caret is put at the start, and seen there, before typing: a slow machine can take the press before the editor
+  // has the focus the click gave it.
   await peer.locator(BODY).click();
-  await peer.keyboard.press('Home');
+  await expect(async () => {
+    await peer.keyboard.press('Home');
+    expect(await peer.evaluate(() => window.getSelection()?.anchorOffset)).toBe(0);
+  }).toPass({ timeout: 10_000 });
   await peer.keyboard.type(offline);
   await page.keyboard.type(' Owner online.');
   await expect(page.locator(BODY)).toHaveText('Agenda. Owner online.');

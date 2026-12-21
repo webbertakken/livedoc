@@ -1,6 +1,7 @@
 // The places on a page where a file's fields show (docs/specs/035-pdf-documents/fields.md "What a file's fields
 // are"), each with what the file says of its field.
 import { FieldBehaviour } from '../field-scripts';
+import { FileFieldChanges } from '../file-field-change';
 import { type FieldOption, type PageField, type PdfFieldType } from '../file-field';
 import {
   PDF_FIELD_NAME_MAX_CHARS,
@@ -36,8 +37,23 @@ const FIELD_COMB = 1 << 24;
 const FIELD_SEVERAL = 1 << 21;
 // A field's scripts, by the event each answers: a keystroke, a format, a validation, a calculation.
 const SCRIPT_EVENTS = { keystroke: 12, format: 13, validate: 14, calculate: 15 } as const;
-// What sits on a page is not shown where the file says hidden, or no view.
-const NOT_SHOWN = (1 << 1) | (1 << 5);
+// What sits on a page is not shown where the file says hidden, or no view; printed where it says print.
+const HIDDEN = 1 << 1;
+const PRINT = 1 << 2;
+const NO_VIEW = 1 << 5;
+const NOT_SHOWN = HIDDEN | NO_VIEW;
+
+/** A place's visibility by its widget's flags (ISO 32000-2, 12.5.3), as building writes them. */
+const visibilityOf = (flags: number): PageField['visibility'] =>
+  (flags & HIDDEN) !== 0
+    ? 'hidden'
+    : (flags & NO_VIEW) !== 0
+      ? (flags & PRINT) !== 0
+        ? 'print-only'
+        : 'hidden'
+      : (flags & PRINT) !== 0
+        ? 'visible'
+        : 'no-print';
 
 /** The places on a page where the file's fields show, at most `most` (fields.md "What a file's fields are"). */
 export function readFields(
@@ -80,30 +96,40 @@ function fieldOf(
   const pressed = type === 'tick-box' || type === 'radio';
   // A password field's value is never read out of the file; a button and a signature field hold no text.
   const valued = !password && type !== 'button' && type !== 'signature';
+  const options = type === 'dropdown' || type === 'list' ? optionsOf(file, form, annotation) : [];
+  // A dropdown's value is the shown name of its option chosen, the file holding its stored value; a value of one's
+  // own, chosen from none, is the value.
+  const chosen = type === 'dropdown' ? options.find((option) => option.chosen) : undefined;
+  const widgetFlags = p.FPDFAnnot_GetFlags(annotation);
+  const object = p.EPDFAnnot_GetObjectNumber(annotation);
   return {
+    id: object > 0 ? FileFieldChanges.idOf(object) : null,
     name: file.written(PDF_FIELD_NAME_MAX_CHARS, (buffer, size) =>
       p.FPDFAnnot_GetFormFieldName(form, annotation, buffer, size),
     ),
     type,
     rect: rectOf(file, annotation),
-    value: valued
-      ? file.written(PDF_FIELD_VALUE_MAX_CHARS, (buffer, size) =>
-          p.FPDFAnnot_GetFormFieldValue(form, annotation, buffer, size),
-        )
-      : '',
+    value: chosen
+      ? chosen.label
+      : valued
+        ? file.written(PDF_FIELD_VALUE_MAX_CHARS, (buffer, size) =>
+            p.FPDFAnnot_GetFormFieldValue(form, annotation, buffer, size),
+          )
+        : '',
     on: pressed ? Boolean(p.FPDFAnnot_IsChecked(form, annotation)) : null,
     onValue: pressed
       ? file.written(PDF_NAME_MAX_CHARS, (buffer, size) =>
           p.FPDFAnnot_GetFormFieldExportValue(form, annotation, buffer, size),
         )
       : '',
-    options: type === 'dropdown' || type === 'list' ? optionsOf(file, form, annotation) : [],
+    options,
     label: file.written(PDF_NAME_MAX_CHARS, (buffer, size) =>
       p.FPDFAnnot_GetFormFieldAlternateName(form, annotation, buffer, size),
     ),
     readOnly: (flags & FIELD_READ_ONLY) !== 0,
     required: (flags & FIELD_REQUIRED) !== 0,
-    hidden: (p.FPDFAnnot_GetFlags(annotation) & NOT_SHOWN) !== 0,
+    hidden: (widgetFlags & NOT_SHOWN) !== 0,
+    visibility: visibilityOf(widgetFlags),
     multiline: type === 'text' && (flags & FIELD_MULTILINE) !== 0,
     comb: type === 'text' && (flags & FIELD_COMB) !== 0,
     maxLength: type === 'text' ? maxLengthOf(file, annotation) : 0,

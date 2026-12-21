@@ -3,7 +3,8 @@
 // An office dialog's tabs (docs/specs/004-interface-design/office-shell.md "Dialogs"): Google's underlined tabs across
 // the dialog's width, the chosen one in the primary colour; arrow keys move between them and choose. Each panel is
 // labelled by its tab through `officeTabPanel(id, value)`. A tab given an icon shows the icon, its name read instead
-// (the emoji dialog's groups), where names would not fit across.
+// (the emoji dialog's groups), where names would not fit across. Tabs that do not fit across a narrow side panel scroll
+// within their row, never the panel.
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 /** The ids and roles a tab's panel takes, so its tab labels it. */
@@ -42,7 +43,11 @@ export function OfficeDialogTabs<T extends string>({
     buttons.current[next]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className="mb-4 flex border-b border-(--office-line)">
+    <div
+      role="tablist"
+      aria-label={label}
+      className="mb-4 flex overflow-x-auto border-b border-(--office-line) [scrollbar-width:thin]"
+    >
       {tabs.map(([tab, name, icon], index) => (
         <button
           key={tab}
@@ -60,7 +65,7 @@ export function OfficeDialogTabs<T extends string>({
             if (!disabled.includes(tab)) onChange(tab);
           }}
           onKeyDown={(e) => onKey(e, index)}
-          className="relative flex-1 py-2 text-body text-(--office-muted) outline-none hover:bg-(--office-hover) aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-(--office-focus) aria-selected:font-medium aria-selected:text-(--office-primary) aria-selected:after:absolute aria-selected:after:inset-x-4 aria-selected:after:bottom-0 aria-selected:after:h-[3px] aria-selected:after:rounded-t-control aria-selected:after:bg-(--office-primary)"
+          className="relative flex-1 py-2 text-body whitespace-nowrap pointer-coarse:min-h-11 text-(--office-muted) outline-none hover:bg-(--office-hover) aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-(--office-focus) aria-selected:font-medium aria-selected:text-(--office-primary) aria-selected:after:absolute aria-selected:after:inset-x-4 aria-selected:after:bottom-0 aria-selected:after:h-[3px] aria-selected:after:rounded-t-control aria-selected:after:bg-(--office-primary)"
         >
           {icon === undefined ? (
             <span className="px-4">{name}</span>

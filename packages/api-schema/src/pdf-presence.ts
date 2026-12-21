@@ -13,13 +13,15 @@ export const PDF_PRESENCE_MODES = ['viewing', 'reviewing', 'editing'] as const;
 export type PdfPresenceMode = (typeof PDF_PRESENCE_MODES)[number];
 
 /**
- * What a person holds: a text selection by its page and characters; a mark, an object or a text box typed in; or a
- * field being filled, by its page and its place in the page's tab order (a field's full name may be any text).
+ * What a person holds: a text selection by its page and characters; a mark or an object by its name; a text box typed
+ * in by its page and its name on that page (`o:<n>`, or an added box's own); or a field being filled, by its page and
+ * its place in the page's tab order (a field's full name may be any text).
  */
 export type PdfPresenceHeld =
   | { what: 'text'; page: string; first: number; last: number }
   | { what: 'field'; page: string; at: number }
-  | { what: 'mark' | 'object' | 'typing'; name: string };
+  | { what: 'typing'; page: string; name: string }
+  | { what: 'mark' | 'object'; name: string };
 
 export type PdfPresence =
   | { tabId: string; page: string; mode: PdfPresenceMode; held: PdfPresenceHeld | null }
@@ -27,7 +29,7 @@ export type PdfPresence =
 
 // A page name, a LiveDoc id, or a mark the file named itself (a GUID in braces, a dotted name).
 const NAME = /^[A-Za-z0-9.:{}_-]+$/;
-const HELD_BY_NAME = ['mark', 'object', 'typing'] as const;
+const HELD_BY_NAME = ['mark', 'object'] as const;
 
 const name = (v: unknown): v is string =>
   typeof v === 'string' && v.length <= PDF_PRESENCE_NAME_MAX_CHARS && NAME.test(v);
@@ -43,6 +45,8 @@ function parseHeld(held: unknown): PdfPresenceHeld | null {
   }
   if (h.what === 'field')
     return name(h.page) && character(h.at) ? { what: 'field', page: h.page, at: h.at } : null;
+  if (h.what === 'typing')
+    return name(h.page) && name(h.name) ? { what: 'typing', page: h.page, name: h.name } : null;
   const what = HELD_BY_NAME.find((kind) => kind === h.what);
   return what && name(h.name) ? { what, name: h.name } : null;
 }

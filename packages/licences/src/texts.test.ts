@@ -89,6 +89,11 @@ describe('EMBEDDED_WORKS', () => {
       'pdfium.0s1gx2wq4n3rd.wasm',
       ['pdfium', 'pdfium-freetype', 'pdfium-libjpeg-turbo', 'pdfium-icu', 'emscripten'],
     ],
+    // The api's room rewrites an edited text box with the reader (editing-text.md "In the file").
+    [
+      'dbc0c7aa9d5ab4cd72cfe79423f2297d3376960d-pdfium.wasm',
+      ['pdfium', 'pdfium-freetype', 'pdfium-libjpeg-turbo', 'pdfium-icu', 'emscripten'],
+    ],
     ['dd4dd8881e2df4e64203b5c0ae65e1648ab55207-index_bg.wasm', ['resvg', 'tiny-skia']],
     // The api's room shapes a mark's words as the editor does (signing.md "The signed file is checked by the room").
     ['4016352b3b3f07a949a9e8d588b4f898c21898a9-harfbuzz.wasm', ['harfbuzz']],

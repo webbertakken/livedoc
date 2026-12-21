@@ -41,6 +41,10 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
   wherever the page shows, in every mode and before anyone fills it.
 - Read-only and hidden fields are as the file says: a read-only field shows its value and takes none; a hidden one
   is not shown.
+- A dropdown's and a list's options are shown by their shown names, and a value filled is held by the shown name of
+  its option; the file keeps each option's stored value where it gives one, and a value is written as it.
+- A text field takes at most its **limit** (`MaxLen`) of characters, read where the file keeps it: on the field's
+  widget, on the field, or on a field above it, as the key is inherited.
 - **A read-only field** is still a control a screen reader finds, named and said read-only, but it takes no value,
   no press and no place in the tab order `(default)`, as Acrobat skips it.
 - **A password field's value is never read out of the file** `(default)`: the engine answers it empty, so it reaches
@@ -194,10 +198,12 @@ them with its own functions of the same names:
 - **A field whose script is not understood** is fillable and unformatted, with a small mark and the tooltip "This
   field has a custom script, which LiveDoc doesn't run."; the Fields panel counts them, and File > Properties >
   Security lists them.
-- **Calculation order** is the file's own; a calculation naming a field that is absent yields nothing and is logged.
+- **Calculation order** is the file's own, or the one set while building
+  ([Building fields](building-fields.md#tab-order-and-calculation-order)); a calculation naming a field that is absent yields nothing and is logged.
 - LiveDoc's functions follow Acrobat's results for the same arguments, proven by a table of cases per function;
   dates and numbers are formatted as the format says, never by the person's locale.
-- Scripts stay in the file as text, written back untouched.
+- Scripts stay in the file as text, written back untouched, unless one is removed or replaced while building
+  ([Building fields](building-fields.md#a-field-of-the-file)).
 - **Literal arguments** are numbers, strings in single or double quotes, `true` and `false`, and a list of strings
   (`new Array("a", "b")` or `["a", "b"]`); one call, an optional `;`, nothing else. A simplified field notation
   calculation is read from between Acrobat's `BVCALC` and `EVCALC` markers; the script around it is ignored.
@@ -335,12 +341,14 @@ Read by the engine from the page's content, its forms' too, once a page as first
 `(default)`:
 
 - Every path the page draws, stroked or filled, is read as its straight segments, carried onto the page; curves,
-  slanted segments, clipping paths, text and pictures are not read, so a scanned page has none.
+  slanted segments, clipping paths, text and pictures are not read, so a scanned page has none, but for circles.
 - **A line** is a level or upright segment at least `PDF_RULE_MIN_PT` long; a filled rectangle no thicker than
   `PDF_RULE_THICK_PT` and at least `PDF_RULE_MIN_PT` long is a line along its middle.
 - **A box** is a level rectangle drawn as one: a rectangle path (`re`), or four sides closed back to their start,
   each side thicker than `PDF_RULE_THICK_PT`. A box's sides are not also read as lines.
-- At most `PDF_PAGE_RULES_MAX` lines and boxes are read a page; the rest are cut and the page says so.
+- **A circle** `(default)` is a closed run of curves alone, the box around the ends of its curves as wide as it is
+  high and each end as far from its middle as half its width, within `PDF_RULE_CIRCLE_SLACK` of it.
+- At most `PDF_PAGE_RULES_MAX` lines, boxes and circles are read a page; the rest are cut and the page says so.
 - **Detecting fields** on a flat form and turning them into real fields is Editing's
   ([Building fields](building-fields.md#detecting-fields)).
 
@@ -434,6 +442,7 @@ Read by the engine from the page's content, its forms' too, once a page as first
 | `PDF_FILL_COMB_SLACK_PT`         | 1         | `(default)` Boxes and cells this close in size and place are one row; safe range 0.25 to 3        |
 | `PDF_RULE_MIN_PT`                | 6         | `(default)` A segment this long or longer is a line; safe range 2 to 24                           |
 | `PDF_RULE_THICK_PT`              | 2         | `(default)` A filled rectangle this thin or thinner is a line; safe range 0.5 to 4                |
+| `PDF_RULE_CIRCLE_SLACK`          | 8%        | `(default)` How far from round a circle may be, of its half width; safe range 2% to 20%           |
 | `PDF_PAGE_RULES_MAX`             | 5,000     | `(default)` Lines and boxes read on one page; more are cut                                        |
 
 ## Share roles

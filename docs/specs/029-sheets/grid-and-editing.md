@@ -77,8 +77,17 @@ Ctrl+Alt+Shift+M moves focus out of the grid to the toolbar (default, D137).
 ### Formulas
 
 - `=` starts a formula. While typing: each reference and its range share a colour; clicking or arrowing in the grid
-  inserts a reference (point mode) at the caret; F4 cycles `$` anchors; the function help card shows (F1 hides it);
-  names autocomplete (Tab or Enter takes one).
+  inserts a reference (point mode) at the caret; F4 cycles `$` anchors; the function help card shows (Shift+F1 hides
+  it, F1 makes it compact); names autocomplete (Tab or Enter takes one).
+- **Range selection**: while it is on, the arrows point at cells wherever a reference can go, Shift growing the
+  reference into a range; off, they move the caret through the text. It starts on in an edit begun by typing over a
+  cell and off in one begun by Enter, F2, a double-click or the formula bar, and F2 or Ctrl+E in a formula switches
+  it for the rest of the edit, as Google's does; in a draft that is no formula the keys do nothing (default, D814).
+- **Result preview**: while a formula is typed, a small box above the cell (in the formula bar, at its right end)
+  shows what the formula gives now, drawn in the cell's format: an array its top-left value, an error its code. A
+  draft that cannot be read yet is tried with its open quote and brackets closed, and shows nothing if it still
+  cannot. It is worked out as Custom Formula Is is, keeping no value and no dependency. F9 in a formula hides it and
+  shows it again; the choice is the person's, kept in their browser, shown at first (default, D816).
 - Ctrl+Shift+Enter wraps the formula in `ARRAYFORMULA`: `=A1:A3*2` becomes `=ARRAYFORMULA(A1:A3*2)`, the edit kept
   open with the caret at its end. A formula wrapped already, or a draft that is no formula, is saved as Ctrl+Enter
   saves it (default, D140).
@@ -158,6 +167,15 @@ Ctrl+Alt+Shift+M moves focus out of the grid to the toolbar (default, D137).
   other items need cells copied in a spreadsheet, and say so ("Copy cells in this spreadsheet first"), as they say
   when the copied cells hold none of what they paste (default, D144).
 - A paste of more than the write limit is split into parts as one undo step.
+- **Paste formatting chip**: after an Editor's paste whose cells carry formats, a chip at the pasted range's bottom
+  right, **Paste formatting**, opens **Keep Source Formatting** (ticked), **Paste Values Only** (Ctrl+Shift+V) and
+  **Paste Format Only** (default, D822).
+  - A pick rewrites the pasted cells as that paste would have left the cells as they were, one undo step; picking
+    the ticked one changes nothing.
+  - Only a paste of cells copied in a spreadsheet or of an HTML table that changed cells alone offers it: one adding
+    rows, columns, merges, rules or tables, a cut's move, plain text, or one down rows a view draws apart offers none.
+  - It goes once a pasted cell changes again (an edit, an undo, someone else's change), the active cell leaves the
+    range or its sheet, another paste lands, or Escape is pressed in it.
 
 ## Rows, columns and cells
 

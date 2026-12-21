@@ -1,7 +1,8 @@
 // Which page the engine draws next (docs/specs/035-pdf-documents/reading-surface.md "The pages"): one draw at a time,
 // the page asked for last first, so the page a person has just scrolled to never waits behind pages they passed. A
 // page that left view before its turn is never drawn. Thumbnails ("Thumbnails") wait in a second line, drawn only
-// while no page or tile waits.
+// while no page or tile waits; the left panel and the organise view each keep their own place in it, so neither gives
+// up the other's.
 import {
   PDF_PAGE_PICTURE_MAX_PIXELS,
   type PageBitmap,
@@ -10,6 +11,7 @@ import {
   type PdfEngine,
   type TileRect,
 } from '@livedoc/pdf-documents';
+import { debugLog } from '@/lib/debug-log';
 
 // One draw waiting its turn, by its name: a page's picture (`page:<index>`) or a tile (its own key).
 type Waiting = {
@@ -17,6 +19,9 @@ type Waiting = {
   run: () => Promise<PageBitmap | null>;
   settle: (bitmap: PageBitmap | null) => void;
 };
+
+/** Who asks for a thumbnail: the left panel's list or the organise view's grid. */
+export type PdfThumbnailLine = 'panel' | 'grid';
 
 export type PdfPageDrawer = {
   /**
@@ -36,10 +41,14 @@ export type PdfPageDrawer = {
   ) => Promise<PageBitmap | null>;
   /** Gives up a tile still waiting its turn. */
   forgetTile: (key: string) => void;
-  /** A page's thumbnail, upright at `scale`: drawn only while no page or tile waits, the latest asked first. */
-  drawThumbnail: (index: number, scale: number) => Promise<PageBitmap | null>;
-  /** Gives up a thumbnail still waiting its turn. */
-  forgetThumbnail: (index: number) => void;
+  /** A page's thumbnail for `line`, upright at `scale`: drawn only while no page or tile waits, the latest asked first. */
+  drawThumbnail: (
+    index: number,
+    scale: number,
+    line: PdfThumbnailLine,
+  ) => Promise<PageBitmap | null>;
+  /** Gives up a thumbnail of `line` still waiting its turn. */
+  forgetThumbnail: (index: number, line: PdfThumbnailLine) => void;
   /** Settles once a page's picture has been drawn: what waits for the first page to show (opening.md). */
   firstDrawn: () => Promise<void>;
 };
@@ -71,7 +80,11 @@ export function pdfPageDrawer(engine: Pick<PdfEngine, 'drawPage' | 'drawTile'>):
     const turn = waiting.pop() ?? thumbnails.pop();
     if (!turn) return;
     drawing = true;
-    const bitmap = await turn.run();
+    // A draw the engine refuses answers nothing: the line goes on, never stalled behind it.
+    const bitmap = await turn.run().catch((error: unknown) => {
+      debugLog(`[pdf] draw-failed key=${turn.key}`, error);
+      return null;
+    });
     drawing = false;
     turn.settle(bitmap);
     if (bitmap && turn.key.startsWith(PAGE_KEY)) pictureDrawn();
@@ -95,7 +108,7 @@ export function pdfPageDrawer(engine: Pick<PdfEngine, 'drawPage' | 'drawTile'>):
     });
   const ask = (key: string, run: Waiting['run']) => askIn(waiting, key, run);
   const pageKey = (index: number) => `${PAGE_KEY}${index}`;
-  const thumbnailKey = (index: number) => `thumbnail:${index}`;
+  const thumbnailKey = (index: number, line: PdfThumbnailLine) => `thumbnail:${line}:${index}`;
 
   return {
     draw: (index, scale, turns = 0) =>
@@ -104,9 +117,9 @@ export function pdfPageDrawer(engine: Pick<PdfEngine, 'drawPage' | 'drawTile'>):
     drawTile: (key, index, scale, turns, rect) =>
       ask(key, () => engine.drawTile(index, scale, turns, rect)),
     forgetTile,
-    drawThumbnail: (index, scale) =>
-      askIn(thumbnails, thumbnailKey(index), () => engine.drawPage(index, scale, 0)),
-    forgetThumbnail: (index) => forgetIn(thumbnails, thumbnailKey(index)),
+    drawThumbnail: (index, scale, line) =>
+      askIn(thumbnails, thumbnailKey(index, line), () => engine.drawPage(index, scale, 0)),
+    forgetThumbnail: (index, line) => forgetIn(thumbnails, thumbnailKey(index, line)),
     firstDrawn: () => firstPicture,
   };
 }

@@ -58,7 +58,7 @@ describe("a page's lines and boxes", () => {
 
   it('reads none on a page of text alone, and null where there is no such page', async () => {
     reader.open(await textPdf(1));
-    expect(reader.pageRules(0)).toEqual({ lines: [], boxes: [], cut: false });
+    expect(reader.pageRules(0)).toEqual({ lines: [], boxes: [], circles: [], cut: false });
     expect(reader.pageRules(3)).toBeNull();
     reader.close();
   });

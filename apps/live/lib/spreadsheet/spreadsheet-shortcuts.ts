@@ -52,7 +52,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     '—',
     '⌘+Shift+8 or Ctrl+Shift+8',
     '—',
-    'specified',
+    'surface',
   ),
   row('undo', 'Common actions', 'Undo', 'Ctrl+Z', '⌘+Z', 'Ctrl+Z', 'surface'),
   row(
@@ -85,7 +85,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
   ),
   row('fill-down', 'Common actions', 'Fill down', 'Ctrl+D', '⌘+D', 'Ctrl+D', 'surface'),
   row('fill-right', 'Common actions', 'Fill right', 'Ctrl+R', '⌘+R', 'Ctrl+R', 'surface'),
-  row('save', 'Common actions', 'Save', 'Ctrl+S', '⌘+S', 'Ctrl+S', 'specified'),
+  row('save', 'Common actions', 'Save', 'Ctrl+S', '⌘+S', 'Ctrl+S', 'built'),
   row('open', 'Common actions', 'Open', 'Ctrl+O', '⌘+O', 'Ctrl+O', 'built'),
   row('print', 'Common actions', 'Print', 'Ctrl+P', '⌘+P', 'Ctrl+P', 'built'),
   row('copy', 'Common actions', 'Copy', 'Ctrl+C', '⌘+C', 'Ctrl+C', 'browser'),
@@ -143,7 +143,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Shift+K',
     '⌘+Shift+K',
     'Ctrl+Shift+K',
-    'specified',
+    'leftOut',
   ),
   row(
     'select-input-tools',
@@ -152,7 +152,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+Shift+K',
     '⌘+Option+Shift+K',
     'Ctrl+Alt+Shift+K',
-    'specified',
+    'leftOut',
   ),
   row('tool-finder', 'Common actions', 'Tool finder', 'Alt+/', 'Option+/', 'Alt+/', 'built'),
   row('rename-sheet', 'Common actions', 'Rename sheet', 'Alt+1', '—', '—', 'surface'),
@@ -285,7 +285,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+Shift+;',
     '⌘+Option+Shift+;',
     'Ctrl+Alt+Shift+;',
-    'specified',
+    'surface',
   ),
   row(
     'format-as-decimal',
@@ -493,7 +493,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+E, P',
     'Ctrl+⌘+E, P',
     'Ctrl+Alt+E, P',
-    'specified',
+    'built',
   ),
   row(
     'open-filter-dropdown',
@@ -511,7 +511,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     '—',
     'Ctrl+G',
     '—',
-    'specified',
+    'surface',
   ),
   row(
     'find-with-find-tab',
@@ -730,7 +730,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+=',
     '⌘+Option+=',
     'Ctrl+Alt+=',
-    'specified',
+    'surface',
   ),
   row(
     'open-delete-menu',
@@ -739,7 +739,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+-',
     '⌘+Option+-',
     'Ctrl+Alt+-',
-    'specified',
+    'surface',
   ),
   row(
     'form-menu',
@@ -785,7 +785,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Alt+Shift+S',
     'Option+Shift+S',
     'Ctrl+Shift+S',
-    'specified',
+    'surface',
   ),
   row(
     'context-menu',
@@ -815,7 +815,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+=',
     'surface',
   ),
-  row('insert-rows-below', 'Rows and columns', 'Insert rows below', '—', '—', '—', 'specified'),
+  row('insert-rows-below', 'Rows and columns', 'Insert rows below', '—', '—', '—', 'built'),
   row(
     'insert-columns-left',
     'Rows and columns',
@@ -832,7 +832,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     '—',
     '—',
     '—',
-    'specified',
+    'built',
   ),
   row(
     'delete-rows',
@@ -951,7 +951,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Shift+F1',
     'Shift+Fn+F1',
     'Shift+Search+1',
-    'specified',
+    'surface',
   ),
   row(
     'full-or-compact-formula-help',
@@ -960,7 +960,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'F1',
     'Fn+F1',
     'Search+1',
-    'specified',
+    'surface',
   ),
   row(
     'absolute-relative-references',
@@ -978,7 +978,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'F9',
     'Fn+F9',
     'Search+9',
-    'specified',
+    'surface',
   ),
   row(
     'resize-formula-bar',
@@ -987,7 +987,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Up or Ctrl+Down',
     'Ctrl+Option+Up or Ctrl+Option+Down',
     'Ctrl+Shift+Up or Ctrl+Shift+Down',
-    'specified',
+    'surface',
   ),
   row(
     'formula-range-selection',
@@ -996,7 +996,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'F2 or Ctrl+E',
     'F2 or Ctrl+E',
     'F2 or Ctrl+E',
-    'specified',
+    'surface',
   ),
   // Screen readers
   row(

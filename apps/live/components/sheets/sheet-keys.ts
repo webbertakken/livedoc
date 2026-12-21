@@ -38,6 +38,8 @@ type SheetKeyCommand =
   | { kind: 'listSheets' }
   // Ctrl+E (⌘+E on a Mac) outside an edit: the whole spill of the active cell's array (D820).
   | { kind: 'selectSpill' }
+  // Alt+Shift+S (Option+Shift+S on a Mac, Ctrl+Shift+S on ChromeOS): the open sheet's tab menu (D818).
+  | { kind: 'sheetMenu' }
   // Ctrl+Alt+Shift+M: focus out of the grid (D137).
   | { kind: 'leave' }
   // F4: redo, as Google's; in an edit it cycles a reference's anchors (useFormulaInput).
@@ -49,7 +51,11 @@ type SheetKeyCommand =
   // Ctrl+Shift+V: the clipboard's values only.
   | { kind: 'pasteValues' }
   | { kind: 'toggle'; flag: 'b' | 'i' | 'u' | 'st' }
-  | { kind: 'now'; what: 'date' | 'time' }
+  | { kind: 'now'; what: 'date' | 'time' | 'datetime' }
+  // A Mac's ⌘+Shift+8: the filled block around the active cell (Ctrl+A's first press elsewhere).
+  | { kind: 'selectRegion' }
+  // A Mac's Ctrl+G: Go to range, the name box (D811).
+  | { kind: 'goToRange' }
   | { kind: 'find'; replace: boolean }
   | { kind: 'fill'; dir: 'down' | 'right' }
   // Ctrl+Enter outside an edit: accepts a Smart Fill offer (D151).
@@ -138,6 +144,10 @@ export function sheetKey(e: KeyLike, platform: OfficePlatform = 'pc'): SheetKeyC
     (platform === 'mac' ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey && !altGraphHeld(e))
   )
     return { kind: 'selectSpill' };
+  if (e.shiftKey && e.code === 'KeyS' && !e.metaKey && !altGraphHeld(e)) {
+    const chromeos = platform === 'chromeos';
+    if (chromeos ? e.ctrlKey && !e.altKey : e.altKey && !e.ctrlKey) return { kind: 'sheetMenu' };
+  }
   // Alt+1 on a PC or ChromeOS; a Mac's Option+1 types ¡, as Google leaves it.
   if (
     platform !== 'mac' &&
@@ -148,6 +158,13 @@ export function sheetKey(e: KeyLike, platform: OfficePlatform = 'pc'): SheetKeyC
     !altGraphHeld(e)
   )
     return { kind: 'renameSheet' };
+  // Ctrl+Alt+Shift+; (⌘+Option+Shift+; on a Mac): the date and the time together (D810).
+  if (mod && e.altKey && e.shiftKey && !altGraphHeld(e) && code === 'Semicolon')
+    return { kind: 'now', what: 'datetime' };
+  if (platform === 'mac' && mod && e.shiftKey && !e.altKey && code === 'Digit8')
+    return { kind: 'selectRegion' };
+  if (platform === 'mac' && e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && code === 'KeyG')
+    return { kind: 'goToRange' };
   if (e.key === ' ' && e.shiftKey && !mod) return { kind: 'selectRow' };
   if (e.key === ' ' && mod && e.shiftKey) return { kind: 'selectAll' };
   if (e.key === ' ' && e.ctrlKey && !e.shiftKey) return { kind: 'selectCol' };

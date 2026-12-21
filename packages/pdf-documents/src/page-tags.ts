@@ -4,6 +4,21 @@
 import { PageText } from './page-text';
 import { TextRange, type TextSpan } from './text-range';
 
+/** The standard types read inline, inside the element around them: a link, a span, a label, an emphasis. */
+export const INLINE_TAG_TYPES: ReadonlySet<string> = new Set([
+  'Code',
+  'Span',
+  'Quote',
+  'Link',
+  'Reference',
+  'BibEntry',
+  'Lbl',
+  'Annot',
+  'Em',
+  'Strong',
+  'Sub',
+]);
+
 /** An element of the file's structure tree: its standard type (the file's role map followed) and its kids. */
 export type TagElement = {
   readonly type: string;

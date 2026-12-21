@@ -155,8 +155,9 @@ value in a cell"); `IMAGE()` shows one from an address instead (S4; [Imports fro
 - The active cell holding a link (its own or a `HYPERLINK`'s), while it is not being edited, shows a **link card**
   under it, as Google's link preview does: its title (a LiveDoc document's name when it is one of the person's, a
   sheet's title and range for one of this workbook, else the address), a press on which opens it; **Copy Link**;
-  and, for an Editor, on a cell's own link, **Edit Link** (the link editor) and **Remove Link**. It never takes the
-  focus from the grid; Escape hides it until the active cell moves. It replaces the touch screen's link chip.
+  and, for an Editor, on a cell's own link, **Edit Link** (the link editor) and **Remove Link**. It takes the focus
+  from the grid only by Move focus to popup ([Office shell](../004-interface-design/office-shell.md#shortcut-layer),
+  D819); Escape in the grid hides it until the active cell moves. It replaces the touch screen's link chip.
 - **Opening** a web, email or LiveDoc address opens a new browser tab with no opener and no referrer; a sheet or
   range of this workbook opens its sheet's tab with the range selected (the sheet's top left for a sheet); a link to a
   sheet that is gone says "This sheet no longer exists".

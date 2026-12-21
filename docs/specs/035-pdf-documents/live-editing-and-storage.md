@@ -1,20 +1,20 @@
 # Live editing and storage
 
 **Status: specified; a first slice is built.** Built: the layout's `stored` and `marks` roots, a change and what takes
-it back for marks, field values, a page's turn and what was deleted of the stored file, the room storing a PDF's
-live changes as a live tab kind (`pdf`, `pdf-refused`), its two doors, the digest's pages and marks, the stored
-file in the blob store, and the surface bound to the room: sending, reconnecting, the local copy of unconfirmed
-changes, the save status, a refused change dropped, a Participant's changes judged by what they touch, the stored file
-replaced in the room for the budget, with its previous versions held, the rows of "Concurrent changes" whose roots
-are built (marks, field values, a page's turn, a replacement), a change carried across a replacement, one undo
-timeline a person, and of presence the page a person is on: sent, said again to whoever joins, and reached by a press
-on their avatar in the title row, a copy with its live changes (one's own and someone else's), a document passing to
-another owner, a PDF tab never shared between documents, the Trash, and This Browser: a PDF kept and changed there,
+it back for marks, field values, a page's turn, a page's rank in the page order and what was deleted of the stored file,
+the room storing a PDF's live changes as a live tab kind (`pdf`, `pdf-refused`), its two doors, the digest's pages and
+marks, the stored file in the blob store, and the surface bound to the room: sending, reconnecting, the local copy of
+unconfirmed changes, the save status, a refused change dropped, a Participant's changes judged by what they touch, the
+stored file replaced in the room for the budget, with its previous versions held, the rows of "Concurrent changes" whose
+roots are built (marks, field values, a page's turn and rank, a replacement), a change carried across a replacement, one
+undo timeline a person, and of presence the page a person is on: sent, said again to whoever joins, and reached by a
+press on their avatar in the title row, a copy with its live changes (one's own and someone else's), a document passing
+to another owner, a PDF tab never shared between documents, the Trash, and This Browser: a PDF kept and changed there,
 arriving there, synced, taken offline, copied and purged, and a cloud PDF's file kept once read. Opening a cloud PDF
-without a connection, the stored file replaced for the budget in This Browser, branches, the copy dialog, versions,
-what the servers make (but a browser's thumbnail, which is built), the selection an undo puts back and the line a
-dimmed Undo says are not built; nor, of presence, a person's colour on a thumbnail, anything held (a text selection,
-a mark, an object, a text box typed in) and the mode in an avatar's tooltip, each drawn with the area that shows it.
+without a connection, the stored file replaced for the budget in This Browser, branches, the copy dialog, versions, what
+the servers make (but a browser's thumbnail, which is built), the selection an undo puts back and the line a dimmed Undo
+says are not built; nor, of presence, an object held and the mode in an avatar's tooltip, each drawn with the area that
+shows it.
 
 How a [PDF document](pdf-document.md) is changed by people and agents at once, stored, kept offline, branched,
 copied, versioned, searched and listed, when the thing they share is a file of bytes only an engine reads. The
@@ -28,7 +28,7 @@ research is [The live model](../../research/pdf-documents/live-model.md),
 - **Each person's engine holds the stored file and applies the live changes** to show the pages; a bake applies them
   to write a file.
 - **The live changes are a sequence CRDT**, Yjs, as a [text document](../034-text-documents/live-editing-and-storage.md)
-  is: maps by id, an array for the page order, text types for words people type. The room stores, chunks, compacts
+  is: maps by id, a rank a page for the page order, text types for words people type. The room stores, chunks, compacts
   and catches up such a state for every **live tab kind**
   ([Live state](../006-document/kinds-outside-the-canvas.md#live-state)); a PDF document is one, declaring only what
   is its own.
@@ -38,24 +38,185 @@ research is [The live model](../../research/pdf-documents/live-model.md),
 How the live changes lie in the state, so every reader (the surface, the room, the api, agents, the CLI) reads and
 writes one shape `(default)`:
 
-| Root          | Type  | Holds                                                                                                              |
-| ------------- | ----- | ------------------------------------------------------------------------------------------------------------------ |
-| `stored`      | Map   | `blob`: the stored file these changes are on; `pages`: how many pages it has. Written once per stored file         |
-| `pageOrder`   | Array | The pages in order, each a **page name**; absent until a page operation is made                                    |
-| `pages`       | Map   | By page name: a page's own changes (rotation, crop, size, label) and, for an inserted page, where it came from     |
-| `marks`       | Map   | By mark id: the mark, each property a whole value; a Text's and a Callout's words a text type ([Marks](marks.md))  |
-| `threads`     | Map   | By mark id: the comment thread on that mark, as LiveDoc's comments are ([Comments](comments.md))                   |
-| `fieldValues` | Map   | By the field's full name: its value and who set it ([Fields](fields.md))                                           |
-| `objects`     | Map   | By page name, then object name: an edit to page content ([Editing text](editing-text.md), [Objects](objects.md))   |
-| `fields`      | Map   | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                           |
-| `document`    | Map   | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed |
-| `recognised`  | Map   | By page name: a scanned page's recognised words with their places ([Scans](scans.md))                              |
-| `removed`     | Map   | By id: a mark, field or object of the stored file that was deleted                                                 |
+| Root          | Type | Holds                                                                                                                  |
+| ------------- | ---- | ---------------------------------------------------------------------------------------------------------------------- |
+| `stored`      | Map  | `blob`: the stored file these changes are on; `pages`: how many pages it has. Written once per stored file             |
+| `pages`       | Map  | By page name: a page's own changes (rotation, crop, size, label, rank, deleted, content) and an inserted page's source |
+| `marks`       | Map  | By mark id: the mark, each property a whole value; a Text's and a Callout's words a text type ([Marks](marks.md))      |
+| `threads`     | Map  | By mark id: the comment thread on that mark, as LiveDoc's comments are ([Comments](comments.md))                       |
+| `fieldValues` | Map  | By the field's full name: its value and who set it ([Fields](fields.md))                                               |
+| `objects`     | Map  | By `<page name>/<object name>`: an edit to page content ([Editing text](editing-text.md), [Objects](objects.md))       |
+| `boxes`       | Map  | By `<page name>/<object name>`: a text box grouped by hand ([Split and Join](editing-text.md#split-and-join))          |
+| `fields`      | Map  | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                               |
+| `document`    | Map  | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed     |
+| `places`      | Map  | By place id: a named place added, or a place of the stored file renamed ([Objects](objects.md#named-places))           |
+| `recognised`  | Map  | By page name: a scanned page's recognised words with their places and confidences, one whole entry ([Scans](scans.md)) |
+| `removed`     | Map  | By id: a mark, field, object or link of the stored file that was deleted                                               |
 
 - **A page name** is the page's object number in the stored file (`p:<n>`), which page operations never change, or a
   fresh id for an inserted page (`n:<id>`). A page number is where a name sits in the order, never an identity.
+- **The page order** is a **rank a page** `(default)`: a page of the stored file stands at its own rank, the rank of
+  its place in the stored file, until its `pages` entry holds a `rank`; an inserted page stands at its entry's `rank`.
+  Pages show lowest rank first, at equal ranks by page name. A rank is a plan item's: a base-36 key compared as text,
+  with a key between any two ([Items](../026-plan/items.md)). Moving a page sets its `rank`, one property of one
+  entry, so two people moving one page land it once, the later wins, and nothing else renumbers.
+- **A deleted page** holds `deleted` `true` in its `pages` entry, and `deletedBy`, the display name of who deleted
+  it, and stands nowhere `(default)`; what is on it stays keyed by its page name and returns as the delete is undone.
+  Where every page stands deleted, the first of them in the order stands as if not deleted
+  ([Organising pages](organising-pages.md#together)). An entry with a `rank` that is no rank is read as standing at
+  its own rank; a `deletedBy` that is no name, longer than a mark's author, is read as none.
+- **An inserted page** is put under a fresh page name (`n:<id>`): `rank`; `from`, where it came from: `{ page }`, a
+  copy of that page of this document by its page name, as that page's entry and the stored file have it;
+  `{ size: [width, height] }`, a blank page of that size in points; or `{ file, index }`, the page at `index` (from 0)
+  of another PDF, `file` its blob's key ([Organising pages](organising-pages.md#inserting)); and, for a copy or a page
+  of another file, `copy`, the number its field copies take
+  ([Organising pages](organising-pages.md#moving-and-duplicating)) `(default)`; and, for the first page of a file's
+  pages inserted with Include bookmarks ticked, `bookmark`, the title of the bookmark the file's bookmarks are put
+  under, 1 to `PDF_NAME_MAX_CHARS` characters, read as none otherwise ([Organising pages](organising-pages.md#inserting)).
+  It stands where its `from`
+  leads, through copies of copies, to a stored page, a size or a file; an entry without a rank, a `from` that leads
+  nowhere or round to itself, a size outside `PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS`, a `file` that is no
+  blob key, an `index` that is no whole number below `PDF_MAX_PAGES`, or a `copy` that is no whole number from 2 is
+  read as no page. Deleting it sets `deleted` as for any page; it stays a source for its copies.
+- **A replaced page** holds `content` in its entry, any page alike: `{ file, index, box, turn }`, the page at `index`
+  (from 0) of another PDF, `file` its blob's key, or `{ picture, box, turn }`, a picture as an added picture names one
+  ([Objects](objects.md#pictures)); `box` is the page's crop box as shown when it was replaced, `[left, bottom, right,
+top]` in points in its own space, and `turn` its turn then, which the content is fitted to
+  ([Organising pages](organising-pages.md#deleting-extracting-and-replacing)) `(default)`. A `content` that is none of
+  these, a box as a page's box is read, or a turn that is no quarter is read as none: the page keeps its own content.
+- **A page label range** set here is its first page's entry's `label`: `{ style, prefix, start }`, `style` one of
+  `1`, `i`, `I`, `a`, `A` or `none`, `prefix` text of at most `PDF_PAGE_LABEL_MAX_PREFIX_CHARS`, `start` a whole number
+  from 1 to `PDF_PAGE_LABEL_MAX_START`; or `false`, where a range of the stored file starting at that page is taken
+  away ([Organising pages](organising-pages.md#page-labels)) `(default)`. A `label` that is neither is read as none.
+- **A property set here** is the `document` root's: under `properties`, `title`, `author`, `subject` or `keywords`, text of at
+  most `PDF_PROPERTY_MAX_CHARS`, empty where the property is taken away; under `custom:<name>`, `{ value }`, text of at
+  most `PDF_PROPERTY_MAX_CHARS`, or `null` where a custom property of the file is removed
+  ([Document tools](document-tools.md#description)) `(default)`. A value that is neither, or a name that is no custom
+  property's, is read as none.
+- **The initial view set here** is the `document` root's entry `initialView`, `page`, `zoom`, `display` and `panel`
+  each where set ([Document tools](document-tools.md#initial-view)) `(default)`; a part that is none of its values is
+  read as unset.
+- **A header and footer set** is the `document` root's entry `headerFooter:<id>`, a set of the stored file by the id
+  it was written under or one added by a fresh id ([Document tools](document-tools.md#a-set)) `(default)`: `boxes`,
+  each of `headerLeft`, `headerCentre`, `headerRight`, `footerLeft`, `footerCentre` and `footerRight` its words where
+  it has any; `font`, `size`, `colour` (`#rrggbb`) and `underline` (`true`, else absent); `margins`, `[top, bottom,
+left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `odd` or `even`; `numbers`,
+  `{ style, start }`, where not figures from 1; `evenBoxes`, the even pages' six, where Different on even pages is
+  ticked; `date`, the day it was added or last updated as `yyyy-mm-dd`, and `dateFormat`; `name` and `title` as they
+  stood then; and `added`, when it was first added in milliseconds, which orders the sets. A set of the stored file
+  taken out is `{ removed: true }`, and so is the entry `headerFooter:*`, every header and footer another program
+  added taken out ([Document tools](document-tools.md#another-programs-headers-and-footers)). An entry with words past `PDF_HEADER_MAX_CHARS`, no box with words, a look or margin
+  outside its limits, or malformed is read as none.
+- **A watermark** is the `document` root's entry `watermark:<id>`, as a header and footer set's is
+  ([Document tools](document-tools.md#a-watermark)) `(default)`: its source, one of `text` with `font`, `size` and
+  `colour`, and `scale` where relative to the page; `picture`, `{ key, type, width, height }` as an added picture names one; or `file`, a PDF's blob key,
+  with `index`, its page from 0; a picture or a file with `name`, the file's name, and `scale`,
+  `{ percent, relative }` (`relative` `true`, else absent); then `turn`, whole degrees; `opacity`, a whole percentage; `offset`, `[right, up]` in points; `behind` (`true`, else absent); `print` and `screen`
+  (`false`, else absent: shown);
+  `pages` as a set's; and `added`. One of the stored file taken out is `{ removed: true }`, and so is
+  `watermark:*`, every watermark another program added taken out. An entry outside its limits is read as none.
+- **A background** is the `document` root's entry `background:<id>`, as a watermark's is
+  ([Document tools](document-tools.md#a-background)) `(default)`: its source, `colour` (`#rrggbb`), or a `picture` or
+  `file` and `index` with `name` and `scale` as a watermark's; `turn`; `opacity`; `offset`; `pages`; and `added`. One of
+  the stored file taken out is `{ removed: true }`, and so is `background:*`, another program's taken out. An entry
+  outside its limits is read as none.
+- **An embedded file** is the `document` root's entry `embeddedFile:<id>` ([Document tools](document-tools.md#changing-embedded-files))
+  `(default)`: one added, by a fresh id (`n:<id>`), `{ file, name, size, type, description?, added }`, `file` its
+  blob's key, `added` when it was added in milliseconds, which orders them; one of the stored file by its place
+  (`f:<n>`), `{ name?, description? }` where renamed or described, `description` empty where taken away, or
+  `{ removed: true }` where deleted. A name empty or past `PDF_NAME_MAX_CHARS`, a description past
+  `PDF_PROPERTY_MAX_CHARS`, a size that is no whole number to `PDF_EMBEDDED_FILE_MAX_BYTES`, or malformed is read as
+  none.
+- **A field built here** is the `fields` root's entry by a fresh id (`n:<id>`)
+  ([Building fields](building-fields.md#in-the-file)) `(default)`: `type`, one of `text`, `date`, `tick-box`, `radio`,
+  `dropdown`, `list`, `picture`, `button` and `signature`; `name`, its full name, 1 to `PDF_FIELD_NAME_MAX_CHARS`
+  characters, its parts between dots none empty; `page`, its page name; `rect`, `[left, bottom, right, top]` in page
+  space; `added`, when it was built in milliseconds; and by type: a tick box's or a radio button's `option`, what it
+  stands for when on; a dropdown's or a list's `options`, 1 to `PDF_FIELD_OPTIONS_MAX` texts, none empty; a button's
+  `action`, `reset`, or `{ page }` by page name; and its General properties where set: `tooltip`, 1 to
+  `PDF_NAME_MAX_CHARS` characters; `visibility`, `hidden`, `no-print` or `print-only`, visible where absent;
+  `readOnly`, `required` and `locked`, `true` where on; and its Look where set: `border`, `#rrggbb` or `none`;
+  `lineWidth`, `2` or `3`; `borderStyle`, `dashed`, `bevelled`, `inset` or `underline`; `fill`, `#rrggbb`; `font`,
+  one of the standard faces offered by its standard name but Helvetica (`Times-Roman`, `Courier-Bold`, ...);
+  `fontSize`, `0` for Auto or one of the sizes offered; `textColour`,
+  `#rrggbb`; `rotation`, `90`, `180` or `270`; and its Options where set, a text field's: `alignment`, `centre` or
+  `right`; `defaultValue`, 1 to `PDF_FIELD_VALUE_MAX_CHARS` characters; `multiLine`, `password` and `comb`, `true`
+  where on; `scrolls`, `false` where off; `limit`, a whole number from 1 to `PDF_FIELD_VALUE_MAX_CHARS`; a date
+  field's `alignment` and `defaultValue`; a tick box's and a radio button's `glyph`, `tick`, `cross`, `circle`,
+  `square`, `diamond` or `star` but the type's own, and `ticked`, `true` where on by default; a dropdown's and a
+  list's `optionValues`, beside `options`, each its stored value or empty for the shown name, `sorted`, `true`,
+  `defaultOption`, the shown name of its default option, and a dropdown's `typing` and a list's `several`, `true`;
+  a button's `label`, 1 to `PDF_FIELD_NAME_MAX_CHARS` characters; and its Format where set, a text field's `format`,
+  one of `{ kind: 'number', decimals, separator, negatives, currency, currencyFirst }`,
+  `{ kind: 'percent', decimals, separator }`, `{ kind: 'time', pattern }`, `{ kind: 'special', special }` (`zip`,
+  `zip4`, `phone`, `ssn`) and `{ kind: 'mask', mask }`, each within the choices offered; a date field's
+  `datePattern`, one of the patterns offered but `yyyy-mm-dd`; and a text field's Validate and Calculate where set,
+  `range`, `{ least, most }`, each a finite number or `null`, not both `null`, `least` no more than `most`, and
+  `calculation`, `{ kind: 'simple', fn, fields }` (`fn` one of `SUM`, `PRD`, `AVG`, `MIN`, `MAX`; `fields` 1 to
+  `PDF_FIELD_OPTIONS_MAX` full names) or `{ kind: 'formula', formula }`, a formula that reads. Options that do not go
+  together are read as the panel shows them ([Building fields](building-fields.md#properties)), never as malformed.
+  A property changed is set or unset alone, so two people changing two properties keep both; a type changed puts the entry whole. A change to a locked entry's other
+  properties is refused whole with `pdf_field_locked`. Deleting it removes its entry. A rectangle of no area or past
+  `PDF_MAX_COORDINATE`, a name, page or option malformed, or a property of another type is read as none.
+- **A field of the file changed here** is the `fields` root's entry by its place's widget, `o:<object number>` in
+  the stored file ([Building fields](building-fields.md#a-field-of-the-file)) `(default)`: only what was changed,
+  each a whole value, its default too: `tooltip`, up to `PDF_NAME_MAX_CHARS` characters, empty where taken away;
+  `visibility`, `visible`, `hidden`, `no-print` or `print-only`; `readOnly`, `required` and `locked`,
+  `true` or `false`; `rect`, its box moved or resized, `[left, bottom, right, top]` in page space, read as none
+  where it has no area or passes `PDF_MAX_COORDINATE`; its Look, as a built field's entry holds it, `border`, `lineWidth`,
+  `borderStyle`, `fill`, `font`, `fontSize`, `textColour` and `rotation`, and its Options by the same names,
+  `choices` the options of a dropdown or a list whole, each `{ text, value }`; its Format, Validate and
+  Calculate, `format`, `datePattern`, `range` and `calculation` as a built field's entry holds them, `null` for None, the
+  file's scripts taken away; a new field's value too. A property malformed is read as none; a change to a locked entry's other properties is refused
+  whole with `pdf_field_locked`.
+- **The calculation order set** is the `document` root's entry `calculationOrder`, `order`, 1 to `PDF_MAX_FIELDS`
+  full names, none twice ([Building fields](building-fields.md#tab-order-and-calculation-order)) `(default)`; an
+  order malformed is read as none.
+- **A bookmark changed here** is the `document` root's entry `bookmark:<id>`, a bookmark of the stored file by its object
+  number or one added by a fresh id ([Document tools](document-tools.md#changing-bookmarks)) `(default)`.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or
   field the file came with is named by its object number; a new one by a fresh id.
+- **An object's edit is keyed by its page name and its object name together** (`p:4/o:0`), one entry each, so two
+  people's first edits of one page never race to make one map for the page `(default)`.
+- **An edited text box** is put whole under its first fragment's name: `kind` `text`; `lines`, each line's fragments
+  by object name, as the box was grouped; `runs`, its words as runs `{ text, look, format? }`, `look` the object name
+  of the fragment whose look a run takes, `format` what the run changes of it; and `format?`, the box's own
+  ([Editing text](editing-text.md#formatting)).
+- **An added text box** is put under a fresh object name (`n:<id>`): `kind` `added`; `at`, its first line's start on
+  its baseline, `[x, y]` in page space; `width`; `size`; `font`, its family as the Default font was when it was
+  added; `runs`, its words as runs `{ text, format? }`, each taking the box's own look; and `format?`, the box's own
+  ([Editing text](editing-text.md#boxes-as-objects)) `(default)`. An entry naming an object or a page twice, passing
+  `PDF_TEXT_BOX_MAX_CHARS` or `PDF_PAGE_FRAGMENTS_MAX`, holding a format outside its limits, or malformed is read as no
+  edit `(default)`.
+- **A placed picture or shape** is put under its object name: `kind` `object`; `moveX`, `moveY`, `scaleX`,
+  `scaleY`, `turn`, `flipX`, `flipY` and its crop, `cropLeft`, `cropBottom`, `cropRight` and `cropTop`, each absent
+  where it is the object's own, a crop's each a share below 1 leaving some of each side; a later change sets only
+  what it changes ([Objects](objects.md#placing)) `(default)`. A picture's entry may hold `alt`, its description, and
+  `picture`, the picture it was replaced by: `{ key, type, width, height }`, its blob, `png` or `jpeg`, and its size
+  in pixels ([Objects](objects.md#pictures)) `(default)`. A path's entry may hold its restyle: `stroke`, `fill`,
+  `lineWidth`, `lineStyle` and `opacity` ([Objects](objects.md#shapes)) `(default)`. Any object's entry, a file's or
+  one added, may hold `order`, its rank in the page's draw order ([Objects](objects.md#arranging)) `(default)`.
+- **An added shape** is put under a fresh object name (`n:<id>`): `kind` `shape`, its corners, its look and its
+  place ([Objects](objects.md#shapes)) `(default)`. An entry with a property outside its limits or malformed is read as
+  no edit.
+- **An added picture** is put under a fresh object name (`n:<id>`): `kind` `picture`; `picture`, as a replacement's;
+  `box`, its bounds as added, `[left, bottom, right, top]` in page space; `alt?`; and its place's properties, placed
+  about `box` as a picture of the file is about its bounds `(default)`. Deleting it removes its entry. An entry with a
+  property outside its limits, a box of no area or past `PDF_MAX_COORDINATE`, or malformed is read as no edit.
+- **An added link** is put under a fresh object name (`n:<id>`): `kind` `link`; `rect`, its rectangle,
+  `[left, bottom, right, top]` in page space; and `to`, where it goes: `{ page }`, a page by its page name, or
+  `{ address }`, a web, email or LiveDoc document address ([Objects](objects.md#links)) `(default)`; its look, where
+  visible: `line`, its colour as `#rrggbb`, `lineWidth`, `thin`, `medium` or `thick`, and `lineStyle`, `solid`,
+  `dashed` or `underline`, each absent where invisible; and `locked`, `true` where locked, else absent. Changing where
+  it goes sets `to`; a restyle sets or unsets only the look's keys; locking sets `locked`, unlocking unsets it;
+  removing it removes its entry. It changes no page content: a bake holding only added links is an
+  addition. An entry with a rectangle of no area or past `PDF_MAX_COORDINATE`, a page name malformed, an address
+  [Security](security.md#links-and-actions) does not open, or malformed is read as no edit.
+- **A text box grouped by hand** is put under its first fragment's name: `lines`, each line's fragments by object
+  name. A split puts both boxes, a join puts the one box and removes the others' entries, as one changeset. A
+  grouping changes no file: a state holding only groupings is unchanged ([Saving](saving.md#an-unchanged-file)), and
+  across a replacement of the stored file it is lost as an object's edit is; a certification never refuses it
+  ([Signing](signing.md#certified-files)) `(default)`.
 - **The state names its stored file.** A client never applies live changes to a stored file other than `stored.blob`:
   it fetches that file first. A state without `stored` is read as changes on the tab's `blob`, empty.
 - **Empty is the common case.** A PDF nobody changed has no state at all; nothing is written by reading
@@ -82,10 +243,24 @@ writes one shape `(default)`:
 - **A field value** is held by the field's full name: its value (text, or the options chosen of a list that takes
   several), the display name of who set it and when. It is checked and bounded as a mark is, since it arrives from
   other people's browsers.
-- **A mark, field or object of the stored file that was deleted** is held in `removed` by its id, with what it was
-  (`mark`, `field`, `object`); taking the deletion back removes that entry, and the stored file's own shows again.
+- **A named place** is put under its id: an added one under a fresh id (`n:<id>`), `{ name, page, at }`, `page` its
+  page name and `at` its point `[x, y]` in page space or null; a place of the stored file renamed under `f:<its name in
+the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(default)`. A name empty, past
+  `PDF_PLACE_NAME_MAX`, a page not named, a point out of range, or malformed is read as no edit; two entries giving
+  one name are both listed, the one whose id sorts first keeping it in the file `(default)`.
+- **A mark, field, object, link or place of the stored file that was deleted** is held in `removed` by its id, with
+  what it was (`mark`, `field`, `object`, `link`, `place`); taking the deletion back removes that entry, and the stored
+  file's own shows again. A link is named as a mark is: its `NM`, else `o:<object number>`
+  ([Objects](objects.md#links)); a place by `f:<its name in the file>`.
 - **A page's own changes** are held by its page name; a turn is `rotation`: how far the page is turned, in degrees
-  (0, 90, 180 or 270), in place of the file's own.
+  (0, 90, 180 or 270), in place of the file's own; the engine shows every page at its turn, as it shows the order.
+  A page's boxes are `media` (its sheet, set by a resize), `crop`, `trim`, `bleed` and `art`, each `[left, bottom, right, top]` in points in the page's own
+  space, in place of the file's own; each absent where it is the file's, and read as absent where it is not four
+  numbers within `PDF_MAX_COORDINATE` of the origin spanning `PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS` each
+  way. The engine shows every page on its sheet, within its crop box cut to it; a copy takes its source's boxes with its
+  turn ([Organising pages](organising-pages.md#rotating-cropping-and-resizing)).
+- A page's tab order set while fields are built is `tabs`: `rows`, `columns` or `structure`, in place of the page's
+  `Tabs`; read as absent where it is none of these ([Building fields](building-fields.md#tab-order-and-calculation-order)).
 
 ### Concurrent changes
 
@@ -98,7 +273,7 @@ writes one shape `(default)`:
 | Both fill one field                           | The later write wins, as a spreadsheet's cell; the other person's Undo never puts theirs back over it `(default)` |
 | One marks a page, another moves or rotates it | The mark stays on its page, wherever the page now is                                                              |
 | One marks a page, another deletes it          | The page is deleted; the mark and its thread are kept with it and return if the delete is undone                  |
-| Both move pages                               | Each move lands; two moves of one page, the later wins                                                            |
+| Both move pages                               | Each move lands; two moves of one page, the later wins, the page shown once                                       |
 | Both edit different objects of one page       | Both edits                                                                                                        |
 | Both edit one picture or shape                | Per property, the later write wins                                                                                |
 | One types in a text box, another wants to     | The box is the first person's while they type ([Editing text](editing-text.md#together))                          |
@@ -136,6 +311,7 @@ writes one shape `(default)`:
 | A mark made                                  | The mark; nothing where the new file already holds it under its id        | The new file has no page of its name   |
 | A mark changed                               | The properties that differ, on the mark; nothing where the mark is gone   | The mark is now the file's own         |
 | A mark removed                               | Its removal; a deletion of the file's mark where it is now the file's own | Never                                  |
+| A field of the file changed                  | The properties that differ, by its place's object name                    | A rewrite renumbered its object        |
 | A field filled                               | The value, by the field's full name                                       | Never                                  |
 | A field's value cleared                      | Its removal, where the new state holds a value                            | The value is now in the file           |
 | A page turned                                | The turn                                                                  | The new file has no page of its name   |
@@ -145,6 +321,7 @@ writes one shape `(default)`:
 | A comment added, edited or removed           | Comment by comment, on its mark's thread; a first comment begins it       | Its thread is gone from the new state  |
 | A thread resolved, reopened or given a state | Each state given here, on its mark's thread                               | Its thread is gone from the new state  |
 | A reaction added or taken back               | That reactor's emoji, on its comment                                      | Its comment is gone from the new state |
+| A text box edited, or its edit taken back    | Nothing: an object's name is its place in the old file's page             | Always `(default)`                     |
 
 - **A mark that is now the file's own** is one the replacement wrote into the new file under its id; a change to its
   look is lost until a file's own mark can be changed ([Marks](marks.md#changing-a-mark)).
@@ -159,7 +336,8 @@ writes one shape `(default)`:
 
 - **On the wire**: `pdf-presence` with the tab, the page name in view, the person's
   [editing mode](editing-modes.md#what-the-others-see), and at most one of: a text selection (page name, first and
-  last character), a selected mark or object (its name), a text box being typed in (its name), a field being filled
+  last character), a selected mark or object (its name), a text box being typed in (its page name and its name on the
+  page), a field being filled
   (its page name and its place in that page's tab order, since a field's full name may be any text) `(default)`. A
   person who leaves the tab says the tab with no page. Never stored or replayed.
 - **Refused** by whoever receives it, drawing nothing, when a name is malformed or the op passes
@@ -226,6 +404,8 @@ writes one shape `(default)`:
   version history." Version history still reaches them ([Saving](saving.md#previous-versions-and-version-history)).
   So does a change the room refused ([Limits](#limits)). A change carried across a replacement is on no timeline.
 - An agent's changeset is reverted as a changeset, never by a person's Undo ([Agents](agents.md#changesets)).
+- A page's recognised words are no step of Undo `(default)`: recognition changes nothing of the page
+  ([Scans](scans.md#what-recognition-gives)).
 
 ## Storage
 
@@ -253,7 +433,7 @@ writes one shape `(default)`:
 - **The stored file's bytes** are in the [blob store](../006-document/blob-store.md), sent before the tab names them:
   the room refuses a `blob` the store does not hold (`409 blob_missing`).
 - **Pictures and files a change brings** (a stamp's picture, a drawn signature, an inserted picture, an embedded
-  file, the pages inserted from another PDF) are blobs too, named by SHA-256 in the change and fetched by it; the
+  file, the pages inserted from another PDF, a watermark's picture or PDF) are blobs too, named by SHA-256 in the change and fetched by it; the
   state holds keys, never bytes past `PDF_INLINE_MAX_BYTES`.
 - **Revision and hash**: each persisted state has a revision, as every tab has; the tab's hash for a sync is the hash
   of its bake, computed where the bake is made.
@@ -269,15 +449,17 @@ writes one shape `(default)`:
 | `pdf-draft`    | A Drawing's stroke as it is drawn, never stored        | `PRESENCE_OP_KINDS` | Editor; Participant                                  |
 
 - **The room checks what an update touches**, not only who sent it: a Participant's update may change `marks`,
-  `threads`, `fieldValues`, `recognised` and `removed` entries for marks; one touching `pageOrder`, `pages`,
-  `objects`, `fields` or `document` is refused whole with `level_too_low`. The check reads the update's changed
-  roots, never trusting a client's claim ([Editing modes](editing-modes.md#share-roles)).
+  `threads`, `fieldValues`, `recognised` and `removed` entries for marks; one touching
+  `pages`, `objects`, `boxes`, `fields` or `document` is refused whole with `level_too_low`. The check reads the
+  update's changed roots, never trusting a client's claim ([Editing modes](editing-modes.md#share-roles)).
 - **What an update touches** `(default)`: every root in which it adds, sets or removes anything, however deep. A
   root the layout does not name asks an Editor.
 - **`removed`**: a Participant's update may add or take back no entry: one that is a `mark`'s is a file's own mark
   changed or deleted, refused with `not_your_mark`; any other with `level_too_low`.
 - **`marks`**: a Participant's update may add, change and delete only their own marks, each carrying their key
-  before and after; any other is refused whole with `not_your_mark` ([Marks](marks.md#share-roles)).
+  before and after; any other is refused whole with `not_your_mark` ([Marks](marks.md#share-roles)); one that adds,
+  changes or deletes a redaction mark, theirs or not, asks an Editor
+  ([Redaction](redaction-and-protection.md#a-redaction-mark)).
 - **`stored`**: a Participant's update may name the stored file once, where the state names none: its `blob` must
   be the tab's own and its `pages` a page count; after that, `stored` must read as it did.
 - **An update that stands on changes the room lacks** (a change sent after one that was refused, before its sender
@@ -296,27 +478,29 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 - **A client replaces it**: it bakes the stored file with the live changes it holds, stores the result in the
   [blob store](../006-document/blob-store.md), and sends the room
   `{ kind: 'pdf-stored', tabId, from, blob, size, pages, reason, at }`: the key it replaces, the new file's key,
-  bytes and page count, why (`budget`, `flattened`, `signed`, `sync`; the other triggers join with their phases), and the
+  bytes and page count, why (`budget`, `flattened`, `reduced`, `protected`, `unprotected`, `hidden-removed`,
+  `recognised`, `signed`, `sync`; the other triggers join with their phases), and the
   **fingerprint** of the live changes the new file holds.
 - **The fingerprint** `(default)` is the SHA-256 of what every root of the layout holds, written with its keys in
   order: two states that show the same changes have the same fingerprint, whatever order their updates arrived in.
 - **The room refuses**, writing nothing and telling the sender alone, by name:
 
-| Name                      | When                                                                                   |
-| ------------------------- | -------------------------------------------------------------------------------------- |
-| `level_too_low`           | The sender's level does not allow the reason ([Share roles](#share-roles))             |
-| `stored_file_changed`     | The tab's `blob` is no longer `from`: someone replaced it first                        |
-| `live_changes_moved`      | The room holds changes the new file lacks: its fingerprint is not `at`. Bake again     |
-| `blob_missing`            | The document's owner does not hold `blob` at `size`                                    |
-| `not_an_addition`         | A Participant's `signed` file does not begin with the stored file byte for byte        |
-| `not_the_bake`            | A Participant's `signed` file does not begin with the room's own bake                  |
-| `not_a_signature`         | What follows the bake in a Participant's `signed` file is more than a signature        |
-| `cannot_check_size`       | A Participant's `signed` file: the stored file is too large for the room to bake       |
-| `cannot_check_protected`  | A Participant's `signed` file: the stored file is protected, so the room cannot bake   |
-| `cannot_check_calculated` | A Participant's `signed` file: the form calculates or formats, so the room cannot bake |
-| `files_unavailable`       | The server has no file storage                                                         |
+| Name                      | When                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `level_too_low`           | The sender's level does not allow the reason ([Share roles](#share-roles))                                                                                   |
+| `stored_file_changed`     | The tab's `blob` is no longer `from`: someone replaced it first                                                                                              |
+| `live_changes_moved`      | The room holds changes the new file lacks: its fingerprint is not `at`. Bake again                                                                           |
+| `blob_missing`            | The document's owner does not hold `blob` at `size`                                                                                                          |
+| `not_an_addition`         | A Participant's `signed` file does not begin with the stored file byte for byte, where the live changes rewrite nothing (no page turned, no text box edited) |
+| `not_the_bake`            | A Participant's `signed` file does not begin with the room's own bake                                                                                        |
+| `not_a_signature`         | What follows the bake in a Participant's `signed` file is more than a signature                                                                              |
+| `cannot_check_size`       | A Participant's `signed` file: the stored file is too large for the room to bake                                                                             |
+| `cannot_check_protected`  | A Participant's `signed` file: the stored file is protected, so the room cannot bake                                                                         |
+| `cannot_check_calculated` | A Participant's `signed` file: the form calculates or formats, so the room cannot bake                                                                       |
+| `files_unavailable`       | The server has no file storage                                                                                                                               |
 
-- **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened` and `sync` an Editor's,
+- **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened`, `reduced`, `protected`,
+  `unprotected`, `hidden-removed`, `recognised` and `sync` an Editor's,
   `signed` a Participant's. The level is judged first, so a Participant's `sync` is refused `level_too_low` before
   the room reads anything of its file; only a Participant's `signed` file is checked as an addition and a signature.
 - **Without a socket** (the command line's [repository sync](files-print-and-sync.md#repository-sync)), the same
@@ -467,7 +651,8 @@ The engine is not in the api Worker yet, so the first page a list shows is the o
     from storage is: "This PDF's file is missing from storage." Its live changes stay in the record.
   - The stored file is not replaced for the budget here, so the live changes may pass `PDF_REPLACE_AT_BYTES`.
   - <a id="replacing-here"></a>**Flattening here replaces the stored file in this browser's own store** `(default)`
-    ([Flattening](document-tools.md#flattening)), as the room's replacement does, with no room:
+    ([Flattening](document-tools.md#flattening)), and so does a kept
+    [reduction](document-tools.md#reducing-file-size), as the room's replacement does, with no room:
     - The flattened bytes are kept in this browser under their key; then, in one transaction, the record's PDF tab
       names the new key and size, and its live changes start again on the new file holding only the comment threads.
     - That transaction refuses, changing nothing, when the record's tab no longer stands on the file flattened
@@ -569,9 +754,9 @@ Comments on a branch are the branch's own, as for every kind. This Browser has n
   - Purging it lets go of them; the retention sweep then deletes what nothing else of that owner holds, after its
     grace ([Blob store](../006-document/blob-store.md#holds-and-retention)).
 - **Versions** are a stored file's key and a point in its live changes
-  ([Saving](saving.md#previous-versions-and-version-history)); automatic versions are taken after every 30 minutes of
-  changes or 1,000 changes, whichever first (`PDF_VERSION_EVERY`, `(default)`, a text document's rule), named ones
-  kept for good.
+  ([Version history](version-history.md)); automatic versions are taken after every 30 minutes of changes or 1,000
+  changes, whichever first (`PDF_VERSION_EVERY_MS`, `PDF_VERSION_EVERY_UPDATES`, `(default)`, a text document's
+  rule), named ones kept for good. Each replacement ends a term and opens a version on the new file.
 
 ## Limits
 

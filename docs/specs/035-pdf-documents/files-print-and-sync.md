@@ -1,10 +1,14 @@
 # Files, print and sync
 
-**Status: specified; a first slice is built.** Built: a PDF dropped on the Explorer (one or several), kept in This
-Browser for a guest where sign-in is offered, the add menu's PDF from a file, File > Download > PDF and the comments summary, and Print with or without a comments summary. A file sent to LiveDoc is sent before the
-document opens. A canvas tab's and a Pages tab's
-Download as PDF are written by the one writer, with a guard that finds a second. Repository sync is built as
-[Repository sync](#repository-sync) says, its bake on the person's machine. Every other way in and out is not built.
+**Status: specified; built but for what is named below.** Built: every way in of [Opening](#opening) but the
+Drive mirror and an agent; File > Download's every item (PDF; PDF, flattened; PDF without comments; PDF, pages…;
+Pages as pictures…; Text; Field data; the comments summary); Print with or without a comments summary.
+A file sent to LiveDoc is sent before the document opens.
+Built of [Other kinds meeting a PDF](#other-kinds-meeting-a-pdf): Keep a PDF copy in LiveDoc, a tab's Export > PDF,
+the one writer with a guard that finds a second, and Open as a text document.
+Repository sync is built as [Repository sync](#repository-sync) says, its bake on the person's machine.
+Not built: File > Replace file, Email (it waits on the shared Email of copying out), the Drive mirror, and an
+agent's `pdf.import` ([Agents](agents.md)).
 
 How a PDF arrives as a [PDF document](pdf-document.md), how it leaves by Download, print and email, how a repository
 link and the Drive mirror keep it as a file, and how the other kinds meet it. Every file that leaves is a bake
@@ -14,16 +18,18 @@ link and the Drive mirror keep it as a file, and how the other kinds meet it. Ev
 
 A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what-becomes-a-pdf-document)) arrives by:
 
-| Way                                          | Result                                                                                               |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| A drop of files on the Explorer              | A PDF document in the folder dropped on, or the folder in view; several files make several documents |
-| The Explorer's New > PDF document, or Import | The file chooser; the same result                                                                    |
-| A drop or a paste on an open document        | A PDF tab joins that document, for whoever may add tabs `(default)`; a toast names it with **Open**  |
-| A drop on a PDF document's pages             | Asked: **Open as a new document**, or (Editing) **Insert its pages here**                            |
-| File > Open in any office kind               | Its chooser takes `.pdf`; the PDF opens as a new PDF document in a new browser tab                   |
-| A repository sync                            | A `.pdf` file is adopted as a PDF document ([Repository sync](#repository-sync))                     |
-| The Drive mirror                             | A PDF in the mirrored folder is adopted as a PDF document ([The Drive mirror](#the-drive-mirror))    |
-| An agent                                     | `pdf.import` with bytes ([Agents](agents.md))                                                        |
+| Way                                          | Result                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A drop of files on the Explorer              | A PDF document in the folder dropped on, or the folder in view; several files make several documents    |
+| A paste of files on the Explorer             | As a drop on the folder in view ([Pasting files][paste-files])                                          |
+| The Explorer's New > PDF document, or Import | The file chooser; the same result                                                                       |
+| A drop or a paste on an open canvas document | A PDF tab joins it, for whoever may add tabs `(default)`; a toast names it with **Open** ([Canvas][cv]) |
+| A drop on a PDF document's pages             | Asked: **Open as a new document**, or (Editing) **Insert its pages here**                               |
+| File > Open in a PDF document or spreadsheet | Its chooser takes `.pdf`; the PDF opens as a new PDF document, in this browser tab `(default)`          |
+| File > Open in a text document               | The PDF is imported as a text document, a copy ([Files and print][text-open]) (Webber, 2026-12-21)      |
+| A repository sync                            | A `.pdf` file is adopted as a PDF document ([Repository sync](#repository-sync))                        |
+| The Drive mirror                             | A PDF in the mirrored folder is adopted as a PDF document ([The Drive mirror](#the-drive-mirror))       |
+| An agent                                     | `pdf.import` with bytes ([Agents](agents.md))                                                           |
 
 - **Where it is kept is where a new document is** `(default)`
   ([Save Locations](../006-document/save-locations.md#the-default-depends-on-who-is-creating)): LiveDoc for a
@@ -47,6 +53,41 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
   Several files, a drop in the page's first moments and a drop of too many are handled there.
 
 [drop]: ../013-workspace/explorer-file-drop.md
+[cv]: #on-an-open-canvas-document
+[text-open]: ../034-text-documents/files-and-print.md#opening
+[paste-files]: ../013-workspace/explorer-file-drop.md#pasting-files
+
+### From an open PDF document
+
+- **File > Open** is the shell's Open a file dialog: the person's documents on its LiveDoc tab, and Upload, which
+  takes a `.pdf` chosen or dropped; a file of another type is refused in the dialog's words.
+- A PDF taken there becomes a new PDF document filed beside this one, kept where this one is (This Browser for a
+  document kept there), and opens in its place, as a text document's File > Open opens what it makes `(default)`.
+  A refusal says its [Opening](#opening) copy and the document stays open.
+- **A PDF dropped on the pages** asks, in a dialog named for the file: **Open as a new document** (chosen as it
+  opens), or, for whoever may insert pages there (an Editor in Editing), **Insert its pages here**
+  `(default)`. Insert opens Pages > Insert's From a PDF… with the file read, beside the page dropped on.
+- Of several files dropped, the first PDF is taken; a drop holding no PDF is left to what else takes it (a picture
+  is Editing's own, [Objects](objects.md)), and never to the browser, which would leave LiveDoc `(default)`.
+- Counted `Pdf · Imported · Open` and `Pdf · Imported · PagesDrop`; logged `[pdf] pages-drop page=<n>` for a PDF
+  dropped and `[pdf] opened-from way=<open|drop> ok=<bool>`.
+
+### On an open canvas document
+
+- **A PDF dropped or pasted on a canvas tab** joins the document as a PDF tab, as the add menu's PDF from a file
+  adds one ([A PDF tab from a file](pdf-document.md#a-pdf-tab-from-a-file)): stored first, then the tab after the
+  others, named as the file is. A slow one and a refusal are said in the same words.
+- **It lands without being selected** (Webber, 2026-12-21): the canvas stays in view, and a toast names it,
+  "“Report” was added as a PDF tab.", with **Open**, which selects the tab.
+- A drop takes the first file, as every drop on the canvas does; a paste takes the first PDF when the clipboard holds
+  no picture (a picture pastes as a picture). A file named or typed as a PDF goes this way; one whose bytes are no
+  PDF is refused in [Opening](#opening)'s words.
+- **Who**: an Editor whose link reaches the whole document. On a link to one tab the drop or paste adds nothing and
+  says "This link can't add tabs." `(default)`. A Participant's or a Viewer's canvas takes no files.
+- **Where**: a document stored on LiveDoc, as the add menu offers it. In a document kept in This Browser the drop or
+  paste adds nothing and says "A PDF tab needs a document stored on LiveDoc." `(default)`.
+- Counted `Tab · Created · Pdf` and `Pdf · Imported · <Drop|Paste>`; logged `[pdf] tab-refused why=<link|browser>`
+  for an arrival not taken.
 
 ## Downloading
 
@@ -54,11 +95,11 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
 
 | As                       | Is                                                                                                 |
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
-| **PDF**                  | The bake: every live change in the file. Unchanged, the stored file itself                         |
+| **PDF**                  | The bake: every live change in the file, recognised text where asked. Unchanged, the stored file   |
 | **PDF, flattened**       | The bake with marks and fields written into the page content, a copy; the document is unchanged    |
 | **PDF without comments** | The bake without comment threads and their replies; marks that carry no words stay                 |
 | **PDF, pages…**          | A page range ("1-3, 8") of the bake, as a new PDF                                                  |
-| **Pages as pictures**    | PNG or JPEG, one a page or the pages chosen, at 72 to 600 dpi, zipped when more than one           |
+| **Pages as pictures…**   | PNG or JPEG, one a page or the pages chosen, at 72 to 600 dpi, zipped when more than one           |
 | **Text**                 | The text by page as `.txt`, in reading order                                                       |
 | **Field data**           | The field values as FDF or XFDF ([Fields](fields.md#field-data))                                   |
 | **Comments summary**     | The threads by page, two items: Comments summary as PDF, as text ([Comments](comments.md#summary)) |
@@ -74,6 +115,54 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
   That setting is no lock.
 - Other formats (Word, Excel, PowerPoint, HTML, RTF) are not written from a PDF document; **Open as a text
   document** is the way to an editable office file ([Other kinds meeting a PDF](#other-kinds-meeting-a-pdf)).
+- Every download is logged `[pdf] download as=<as> ms=<n>`, `as` one of `pdf`, `flattened`, `without-comments`,
+  `pages`, `pictures`, `text`; one that cannot be made, `[pdf] download failed`, and says
+  [Errors](#errors)' copy.
+
+### PDF without comments
+
+- The bake, then a copy of it with the comments taken out `(default)`: LiveDoc's threads and the file's own alike.
+- What leaves: every note (`Text`), every reply and state reply (an annotation answering another, `IRT`), every
+  pop-up (`Popup`) and each mark's link to its pop-up, and the words a mark carries as a comment: its `Contents`,
+  its rich text and LiveDoc's private entry ([Comments](comments.md#in-the-file)) `(default)`.
+- What stays: every other mark, as it is drawn; a mark whose words are its look keeps them: a Text box (`FreeText`)
+  and a line showing its caption (`Cap`) `(default)`. Links, fields, signatures' widgets and redactions stay.
+- It asks about recognised text as **PDF** does ([Scans](scans.md#writing-it-into-the-file)).
+- The copy is written whole, so a signature the file carried no longer verifies in it `(default)`; the document is
+  unchanged.
+- Logged `[pdf] comments-left-out notes=<n> replies=<n> words=<n>`: the notes and replies taken out, and the marks
+  whose words were.
+
+### PDF, pages
+
+- **PDF, pages…** opens a dialog: **Pages**, as Print's (All, Current page, Pages "1-3, 8"), and, where pages
+  hold recognised words, **Include recognised text**, unticked; **Download** makes it, Escape closes it.
+- The pages chosen of the bake, kept as an extracted document is
+  ([Organising pages](organising-pages.md#deleting-extracting-and-replacing)): the other pages leave as a delete
+  takes them, with what only they reach; each page keeps its label.
+- A range that is none says Print's "Pages like 1-3, 8, from 1 to <n>." under the field and downloads nothing.
+
+### Pages as pictures
+
+- **Pages as pictures…** opens a dialog: **Pages**, as Print's; **Format**, PNG (default) or JPEG; **Resolution**,
+  a number of dots an inch from 72 to `PDF_PICTURE_MAX_DPI`, `PDF_PICTURE_DPI` when it opens `(default)`.
+- Each page is drawn as it shows on light paper: the file's pages as they stand, with every live mark over them, as
+  Print draws a page as a picture; nothing of Dark pages, a selection or presence `(default)`.
+- A page whose picture would pass `PDF_PICTURE_MAX_PIXELS` is drawn smaller to fit, its shape kept `(default)`.
+- A JPEG is drawn on white at quality `PDF_PICTURE_JPEG_QUALITY` `(default)`.
+- One page is one file, `<name>.png`; several are one `<name>.zip` of `<name> page <n>.png`, by the page's
+  number in the document `(default)`.
+- A resolution outside 72 to `PDF_PICTURE_MAX_DPI`, or no number, says "From 72 to 600 dots an inch." under the
+  field and downloads nothing.
+
+### Text
+
+- The text of every page as it stands, as Find and copying read it: a scanned page's text is its recognised words
+  ([Scans](scans.md#what-recognition-gives)); in the order the page's text is read `(default)`.
+- Each page starts with a line `Page <n>`, its label in brackets where it has one other than its number
+  (`Page 4 (iv)`), then its text, then a blank line; a page with no text says `(No text)` `(default)`.
+- A page's lines lose their trailing spaces, and the blank lines at its start and end go `(default)`.
+- Written as UTF-8, lines ended by a line feed, named `<name>.txt` `(default)`.
 
 ## Printing
 
@@ -104,12 +193,16 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
 - **Pages** takes a range as Download's does: numbers from 1 and runs "1-3", joined by commas, in any order, each
   page once, in the file's order; anything else, or a page past the last, says "Pages like 1-3, 8, from 1 to
   <n>." under the field and prints nothing `(default)`.
+- A part that is no number or run of numbers is read as a page's label ("iv"), or a run of two labels ("i-iv"),
+  matched as Go to page matches one ([Organising pages](organising-pages.md#page-labels)) `(default)`.
 - **Document and marks** prints the bake ([Saving](saving.md)); **Document only** prints the stored file as it
   arrived. Pages other than all are cut from it as a new PDF of those pages alone.
 - The browser is handed the file in a frame of its own, out of sight, and asked to print it; the frame goes once the
   print dialog closes, or after `PDF_PRINT_FRAME_MS` `(default)`.
 - Where a browser cannot print a PDF it is handed (phones), the chosen pages are drawn at `PDF_PRINT_DPI` into a
   print-only document.
+  - Each is drawn as it prints, not as it shows: what a file or a watermark shows only when printing is drawn, and what
+    it shows only on screen is not ([Document tools](document-tools.md#a-watermark)) `(default)`.
   - A browser that says it shows no PDF itself (`navigator.pdfViewerEnabled` false) is such a browser `(default)`.
   - A file that allows printing only at low resolution is printed this way too, on every browser.
   - Each page is one picture filling one sheet of its own size; nothing else is in the document.
@@ -142,11 +235,13 @@ drawn.
 
 ## Other kinds meeting a PDF
 
-- **Kept as a PDF document**: a text document's, a spreadsheet's and a canvas tab's File > **Keep a PDF copy in
-  LiveDoc**, an item beside Download so a download gains no step (director, 2026-11-28): the PDF its Download as PDF
-  writes becomes a PDF document beside its source, linked back to it in Properties: the file's Subject says "Made
-  from ‹name› (‹address›)", the source's name and its address in LiveDoc (default). It is a copy: later changes to the
-  source do not reach it.
+- **Kept as a PDF document**: a text document's and a spreadsheet's File > **Keep a PDF copy in LiveDoc**, an item
+  beside Download so a download gains no step (director, 2026-11-28), and a tab's Export > PDF, whose panel offers
+  **Keep a PDF copy in LiveDoc** beside its Download (Webber, 2026-12-21; a canvas has no File menu): the PDF its
+  Download as PDF writes becomes a PDF document beside its source, linked back to it in Properties: the file's
+  Subject says "Made from ‹name› (‹address›)", the source's name and its address in LiveDoc (default). It is a
+  copy: later changes to the source do not reach it. A tab's copy is named as its download is, "‹document› - ‹tab›";
+  an exported selection keeps no copy.
 - **One writer.** Every kind's Download as PDF, every bake and every Blank PDF are written by the repository's one PDF writer; a
   second PDF writer anywhere in the codebase is a defect, and a test finds one by the words no writer can do
   without.
@@ -169,6 +264,17 @@ drawn.
 - **Opened as a text document**: File > Open as a text document runs the text document's own import of a PDF (text
   and pictures, reading order guessed) and makes a **copy** as a text document
   ([Files and print](../034-text-documents/files-and-print.md#opening)); the PDF document is unchanged.
+  - What is read is the PDF as Download writes it: the bake, every live change in it, recognised words written in
+    where pages have them, so a scan comes over as words `(default)`.
+  - The copy is named as the PDF document, made in the person's default place, and opens in this browser tab, as a
+    text document's File > Open opens what it makes `(default)`. A toast says "Opening a text document copy…" while
+    it is read.
+  - Anyone who may download may open a copy. A PDF document kept in This Browser makes no copy, which would send its
+    words to LiveDoc (Webber, 2026-12-21): it says "A text document copy needs a PDF document stored on LiveDoc.".
+  - A refusal of the import (a password, too large, too long) is said in its own words, and a bake that cannot be
+    made in Download's; the PDF document stays open.
+  - Counted `Pdf · Exported · TextDocument` beside the import's own `Tab · Imported · Pdf`; logged
+    `[pdf] opened-as-text ok=<bool> ms=<n>`.
 - **Pages from a LiveDoc document**: Editing's Insert pages takes another PDF document's pages, or another kind's
   pages written as PDF first ([Organising pages](organising-pages.md#inserting)).
 - **On a canvas**: a link to the PDF document, as to any document. A PDF page as a picture on a canvas is the image
@@ -184,7 +290,9 @@ The command line writes and reads it; the api bakes nothing for a sync.
   and the hash of the bytes written. The command line reads the live changes and their revision together
   (`GET …/pdf-documents/:tabId/state`, its `ETag`), the stored file and the pictures the live changes name from the
   document's blobs, and bakes on the person's machine with the room's own bake
-  ([Signing](signing.md#the-signed-file-is-checked-by-the-room)), so it writes the bytes a browser writes.
+  ([Signing](signing.md#the-signed-file-is-checked-by-the-room)), so it writes the bytes a browser writes. An edited
+  text box is written by the reader's binary from the command line's own `@embedpdf/pdfium` dependency, the version
+  the editor pins, never bundled into the command line ([Editing text](editing-text.md#in-the-file)).
 - **The mark faces** a bake sets words in come from LiveDoc's own host: `GET /api/pdf/faces/:key` answers each face
   `MARK_FACE_HASHES` names by its SHA-256, the same files the editor ships, cached for a year as immutable, with no
   sign-in, the same on a self-hosted host, never from a third party; any other key is `404 face_not_found`. The
@@ -242,11 +350,14 @@ kept, never written over`.
 
 ## Limits
 
-| Constant              | Value  | Why                                                                                                                     |
-| --------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `PDF_PRINT_DPI`       | 150    | `(default)` Where pages are drawn for print; safe range 100 to 300                                                      |
-| `PDF_PRINT_FRAME_MS`  | 60,000 | `(default)` How long the print frame stays where the browser never says the dialog closed; safe range 10,000 to 300,000 |
-| `PDF_PICTURE_MAX_DPI` | 600    | `(default)` Pages as pictures; a Letter page at 600 dpi is 33 megapixels                                                |
+| Constant                   | Value      | Why                                                                                                                     |
+| -------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `PDF_PRINT_DPI`            | 150        | `(default)` Where pages are drawn for print; safe range 100 to 300                                                      |
+| `PDF_PRINT_FRAME_MS`       | 60,000     | `(default)` How long the print frame stays where the browser never says the dialog closed; safe range 10,000 to 300,000 |
+| `PDF_PICTURE_MAX_DPI`      | 600        | `(default)` Pages as pictures; a Letter page at 600 dpi is 33 megapixels                                                |
+| `PDF_PICTURE_DPI`          | 150        | `(default)` Pages as pictures' resolution when the dialog opens; safe range 72 to 600                                   |
+| `PDF_PICTURE_MAX_PIXELS`   | 40,000,000 | `(default)` The most pixels one page's picture is drawn at, A4 and Letter at 600 dpi under it; safe range 2^24 to 2^28  |
+| `PDF_PICTURE_JPEG_QUALITY` | 0.92       | `(default)` A JPEG picture's quality, past what a page shows; safe range 0.75 to 0.98                                   |
 
 ## Share roles
 
@@ -267,21 +378,24 @@ Making a PDF document in a folder asks what making any document there asks.
 ## Telemetry and observability
 
 - `Pdf · Imported · <Way>`; `Pdf · Exported · <Pdf|Flattened|WithoutComments|Pages|Pictures|Text|FieldData|
-CommentsSummary|Print|Email|KeptFromTextDocument|KeptFromSpreadsheet|KeptFromCanvas>`;
+CommentsSummary|Print|Email|TextDocument>`;
   `Pdf · Changed · StoredFile.Arrived` for a replace.
+- A PDF copy kept from another kind is counted by its source: `Document · Exported · TextDocumentPdfCopy`,
+  `Spreadsheet · Exported · PdfCopy`, and `Document · Exported · TabPdfCopy` for a tab's.
 - `Document · Created · <Offline|Cloud>` beside `Pdf · Imported` for a PDF that arrives as a new document, by where it
   is kept.
-- Fingerprints: `[pdf] arrived way=<way> bytes=<n> held=<bool>`, `[pdf] upload ms=<n> parts=<n>`,
+- Fingerprints: `[pdf] arrived way=<way> bytes=<n> held=<bool>`, `[pdf] tab-refused why=<link|browser>`, `[pdf] upload ms=<n> parts=<n>`,
   `[pdf] download as=<as> ms=<n>`, `[pdf] download failed`, `[pdf] sync wrote=<bake|stored> lacking=<n>`,
   `[pdf] sync folded anchors-lost=<n>`, `[pdf] drive wrote=<bake|stored>`.
 
 ## Errors
 
-| When                                       | A person sees                                                               |
-| ------------------------------------------ | --------------------------------------------------------------------------- |
-| The upload stops                           | "Upload paused. It continues when you are back online." The pages stay open |
-| The upload is refused after the pages show | The refusal's copy, with **Download** of the local bytes; nothing is stored |
-| A download or print's bake fails           | "This PDF couldn't be written. Your changes are safe." **Try again**        |
-| A download's mark font does not load       | [Marks](marks.md#loading)' copy, with **Try again**                         |
-| A comments summary cannot be made          | "The comments summary couldn't be made." Nothing is downloaded              |
-| The browser blocks the download            | "Your browser blocked the download." **Download again**                     |
+| When                                       | A person sees                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| The upload stops                           | "Upload paused. It continues when you are back online." The pages stay open    |
+| The upload is refused after the pages show | The refusal's copy, with **Download** of the local bytes; nothing is stored    |
+| A download or print's bake fails           | "This PDF couldn't be written. Your changes are safe." **Try again**           |
+| A download's mark font does not load       | [Marks](marks.md#loading)' copy, with **Try again**                            |
+| A comments summary cannot be made          | "The comments summary couldn't be made." Nothing is downloaded                 |
+| Pages as pictures or Text cannot be made   | "This download couldn't be made. Your changes are safe." Nothing is downloaded |
+| The browser blocks the download            | "Your browser blocked the download." **Download again**                        |

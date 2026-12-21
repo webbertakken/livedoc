@@ -215,8 +215,8 @@ export function MultiSelectionContextMenu({
                   onClose={onClose}
                 />
                 <MenuGroupSeparator />
-                {/* Mind Map (docs/specs/009-elements/mind-node.md "Several nodes selected"): several mind nodes, lines carried
-                  along, get the single node's row; it acts on the nodes. */}
+                {/* Mind Map (docs/specs/009-elements/mind-node.md "Several nodes selected"): a selection holding mind nodes
+                  gets the single node's row; it acts on those nodes, passing everything else over. */}
                 {props.mindSelection ? (
                   <MindMapMenuSections
                     flow={props.mindSelection.flow}

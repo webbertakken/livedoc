@@ -3,7 +3,8 @@
 // never by what its sender says. Read by applying the update to the stored state and asking Yjs which roots it
 // landed in; `marks`, `removed` and `stored` are judged by what they hold, before against after. A Participant changes
 // only their own marks (marks.md "Share roles"): those carrying the adder key their session holds; and in `threads`
-// only their own comments, as a text document's (comments.md "How a thread is kept").
+// only their own comments, as a text document's (comments.md "How a thread is kept"); a redaction mark is Editing's
+// (redaction-and-protection.md "A redaction mark"), anyone's.
 import type * as Y from 'yjs';
 import { ownThreadChange, ownThreadStart, touchedRoots } from '@livedoc/live-updates';
 import { canonical } from './canonical';
@@ -59,6 +60,15 @@ function marksOwn(before: Held, after: Held, key: string | null): boolean {
       if (entry !== undefined && !carries(entry, key)) return false;
   }
   return true;
+}
+
+/** Whether a redaction mark was added, changed or deleted: Editing's, whoever's it is. */
+function redactionsChanged(before: Held, after: Held): boolean {
+  for (const id of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (canonical(before[id]) === canonical(after[id])) continue;
+    if (kindOf(before[id]) === 'redaction' || kindOf(after[id]) === 'redaction') return true;
+  }
+  return false;
 }
 
 /**
@@ -129,6 +139,7 @@ export function pdfLevelAsked(
   if (storedAsksEdit(doc, storedBefore, storedRoot.toJSON(), tabBlob)) return 'edit';
   // What is left of `removed` is a file's own mark changed or deleted: nobody's own.
   if (canonical(removedBefore) !== canonical(removedRoot.toJSON())) return 'not_your_mark';
+  if (redactionsChanged(marksBefore, marksRoot.toJSON())) return 'edit';
   if (!marksOwn(marksBefore, marksRoot.toJSON(), adderKey)) return 'not_your_mark';
   if (touched.has('threads')) {
     const after = PdfThreads.read(doc);

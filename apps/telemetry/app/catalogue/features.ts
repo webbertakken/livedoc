@@ -29,6 +29,9 @@ export const LAYERS_REORDERED = chart(
   'Layers dragged into a new order.',
 );
 
+// The type a folder's reMarkable sync setting reports under, beside the default folders' own on 'Changed' and 'Cleared'.
+const REMARKABLE_SYNC_TYPE = 'RemarkableSync';
+
 export const FOLDERS_DELETED = chart(
   'Folder',
   'Deleted',
@@ -541,8 +544,8 @@ export const EXPLORER_FILES_DROPPED = chart(
   'Explorer',
   'Imported',
   'Files Dropped on the Explorer',
-  'Files dragged from the computer and dropped on the Explorer: on the page, landing in the folder in view, or on a folder.',
-  { types: ['Pane', 'Folder'], rising: 'good' },
+  'Files dragged from the computer and dropped on the Explorer: on the page, landing in the folder in view, or on a folder; or pasted on the page.',
+  { types: ['Pane', 'Folder', 'Paste'], rising: 'good' },
 );
 
 export const EXPLORER_SELECTIONS = chart(
@@ -594,7 +597,7 @@ export const DEFAULT_FOLDERS_SET = chart(
   'Changed',
   'Default Folders Set',
   'A folder chosen as where new documents of one kind land: from a folder menu, the New Document wizard or Settings.',
-  { rising: 'good' },
+  { typeIn: (type) => type !== REMARKABLE_SYNC_TYPE, rising: 'good' },
 );
 
 export const DEFAULT_FOLDERS_CLEARED = chart(
@@ -602,7 +605,25 @@ export const DEFAULT_FOLDERS_CLEARED = chart(
   'Cleared',
   'Default Folders Cleared',
   'A default folder cleared, so new documents of that kind land in My Documents again.',
-  { rising: 'neutral' },
+  { typeIn: (type) => type !== REMARKABLE_SYNC_TYPE, rising: 'neutral' },
+);
+
+// Folders set to sync to a reMarkable tablet (docs/specs/020-import-export/remarkable-import.md "Folders that sync to
+// the tablet"): the setting turned on, and turned off.
+export const FOLDERS_SYNCED_REMARKABLE = chart(
+  'Folder',
+  'Changed',
+  'Folders Set To Sync To reMarkable',
+  'A folder set to sync its documents to a reMarkable tablet, from its menu in the Explorer.',
+  { types: [REMARKABLE_SYNC_TYPE], rising: 'good' },
+);
+
+export const FOLDERS_UNSYNCED_REMARKABLE = chart(
+  'Folder',
+  'Cleared',
+  'Folders Set Not To Sync To reMarkable',
+  'A folder set not to sync to a reMarkable tablet any more.',
+  { types: [REMARKABLE_SYNC_TYPE], rising: 'neutral' },
 );
 
 export const ORGANISATION: MetricStack = {
@@ -629,6 +650,8 @@ export const ORGANISATION: MetricStack = {
     TAGS_EDITED,
     DEFAULT_FOLDERS_SET,
     DEFAULT_FOLDERS_CLEARED,
+    FOLDERS_SYNCED_REMARKABLE,
+    FOLDERS_UNSYNCED_REMARKABLE,
   ],
 };
 
@@ -1741,6 +1764,13 @@ export const PDF_MANAGE_STAMPS_DIALOG_OPENED = opened(
   (t) => t === 'PdfDocumentManageStampsDialog',
 );
 
+// Redaction codes opened (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes").
+export const PDF_REDACTION_CODES_DIALOG_OPENED = opened(
+  'PDF Redaction Codes Dialog',
+  "Redaction codes opened from a redaction mark's Properties on a PDF document.",
+  (t) => t === 'PdfDocumentRedactionCodesDialog',
+);
+
 // A text document's context menu opened (docs/specs/004-interface-design/office-shell.md "Context menus").
 export const TEXT_DOCUMENT_CONTEXT_MENU_OPENED = opened(
   'Text Document Context Menu',
@@ -1793,6 +1823,7 @@ export const PANELS_OPENED: MetricStack = {
     PDF_DOCUMENT_PANELS_OPENED,
     PDF_CUSTOM_STAMP_DIALOG_OPENED,
     PDF_MANAGE_STAMPS_DIALOG_OPENED,
+    PDF_REDACTION_CODES_DIALOG_OPENED,
     PDF_SIGNATURE_DIALOG_OPENED,
     PDF_MANAGE_SIGNATURES_DIALOG_OPENED,
     PDF_CERTIFICATE_SIGNATURE_DIALOG_OPENED,

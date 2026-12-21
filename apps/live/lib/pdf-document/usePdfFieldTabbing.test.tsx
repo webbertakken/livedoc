@@ -23,6 +23,8 @@ const field = (name: string, rest: Partial<PageField> = {}): PageField => ({
   readOnly: false,
   required: false,
   hidden: false,
+  visibility: 'visible',
+  id: null,
   multiline: false,
   comb: false,
   maxLength: 0,

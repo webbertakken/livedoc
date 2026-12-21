@@ -33,6 +33,7 @@ Resource, then verb. `doc` and `el` are accepted for `document` and `element`.
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `document ls [query]`                                                                   | Documents in the personal library and joined teams, newest first                                                                                                                                                                                           |
 | `folder ls [--json]` / `folder create <name> [--in <f>]`                                | The person's folders as paths with their ids; a new folder, at the top of My documents or inside another                                                                                                                                                   |
+| `folder remarkable <f> [--off]`                                                         | A folder set to sync to the tablet, or set off; its documents then show in `notebook synced` ([reMarkable import](../020-import-export/remarkable-import.md#folders-that-sync-to-the-tablet))                                                              |
 | `folder rename <f> <name>` / `folder move <f> --to <parent\|root>` / `folder rm <f>`    | A folder renamed, moved under another or to the top, or deleted with its contents moved up to its parent ([Folders](../013-workspace/folders.md#deleting-a-folder))                                                                                        |
 | `document move <doc> --to <folder\|root>` / `document where <doc>...`                   | A document filed in a folder or at the top of My documents; where each of up to 20 documents is, and whether it is in the Trash                                                                                                                            |
 | `notebook import\|send\|ls`                                                             | reMarkable notebooks: one imported as a document, a board sent as a tablet PDF, the documents made from notebooks ([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door))                                                            |
@@ -101,7 +102,8 @@ file document changed in both places ([Local copy](../027-repositories/local-cop
 **Notebooks**. `notebook import <file> [--name <name>] [--in <folder|root>]
 [--replace-edited|--as-new] [--dry-run]` makes a reMarkable notebook (`.rmdoc`) a new document, filed in `--in` (a
 replace leaves its folder alone), or replaces the one it made before unless edited since; `notebook ls` lists the
-documents made from notebooks, the Trash included; `notebook send
+documents made from notebooks, the Trash included; `notebook synced` lists the documents of the folders set to sync to the
+tablet, with their paths and when each was saved; `notebook send
 <doc> [--tab <t>] --to <file.pdf>` writes a tab as a tablet PDF whose notes `notebook import` lands back as a layer
 ([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door)); their `--json` answers are a contract
 with the programs that sync ([What the CLI prints](../020-import-export/remarkable-import.md#what-the-cli-prints)).
@@ -273,6 +275,11 @@ The invariants and edge cases the code and its tests cite by id.
 - **E20** A pull file edited into invalid JSON or an invalid tab: exit 1 naming the tab; nothing sent.
 - **E24** `export` meets the token read limiter (120 a minute): 429 answers are retried after 60 s, up to three times
   per request, before exit 6.
+- **E25** A create meets a room the platform failed: a `POST /documents` whose body names its `id`, answered
+  `503 room_unavailable`, is sent once more, the same id and body, after its `Retry-After` (at most 10 s, 5 s when
+  absent) (default), and logged `[api-client] create retried` on stderr. The api has kept nothing of it (D16), so the
+  second send cannot make a second document. Any other 5xx, any other call, and a create without an id are never
+  retried; the second failure exits 7 as any server failure does. In `@livedoc/api-client`, so the MCP does the same.
 
 ## Defaults
 
@@ -413,8 +420,11 @@ The code cites each by its id.
 - **CLI54** How large the package may grow: 12 MiB unpacked, its bundle 8 MiB (the PDF writer `notebook send` needs
   took it past 8; the bake a repository sync makes of a PDF document, and its shaper `harfbuzz.wasm`, to 10.6). The
   CLI never signs, so the certificate libraries under the writer's signing (pkijs, asn1js) are a stub in its bundle,
-  never bundled. Both are checked by the build test; the bundle's syntax is shortened, its lines and names kept so a
-  stack trace still reads (default).
+  never bundled. The reader (`@embedpdf/pdfium`), which a sync's bake of an edited text box needs, is the package's
+  one npm dependency, pinned to the version the editor and the room run, and never bundled: its 4.6 MB binary stays
+  outside the 12 MiB. The bundle loads the reader only when a bake starts it, so every other command runs without it
+  installed. All three are checked by the build test; the bundle's syntax is shortened, its lines and names
+  kept so a stack trace still reads (default).
 - **CLI55** How Node-only verbs sit in an isomorphic catalogue: Declared in `@livedoc/agent-verbs` with `local: true`
   and no `run`; `apps/cli` supplies the handler; a test fails on a local verb without one (default).
 - **CLI56** How the dashboard shows `Cli·Used`: A `CLI Commands` stack in Connections, one chart per CLI verb, beside
@@ -506,3 +516,13 @@ The code cites each by its id.
 - **CLI93** What `notebook ls` lists: every document the caller owns that a notebook made, the Trash included,
   newest saved first; `--json` `{ notebooks: [{ notebookId, documentId, folderId, trashed }] }`; text
   `<notebookId> <documentId> <folder path | /> [trashed]` a line each (default).
+- **CLI94** What `folder remarkable` prints: `~ folder <id> "<path>" syncs to reMarkable` (or `does not sync to
+reMarkable`, or `syncs to reMarkable through "<source path>"`), `--json` `{ id, path, remarkableSync,
+remarkableSyncVia }`; a team's folder is `team-folder`, exit 1 (default).
+- **CLI95** What `notebook synced` lists: the caller's documents of folders set to sync to the tablet, outside the
+  Trash, newest saved first, at most 1,000, from one read of the api's listing; `--json` `{ documents: [{ documentId,
+name, folderId, path, savedAt, tabCount }], truncated }`; text `<documentId> <path> "<name>" <tabCount>` a line
+  each (default).
+- **CLI96** What `folder ls --json` carries beside CLI89: `remarkableSync` and `remarkableSyncVia` (default).
+- **CLI97** What `tab ls --json` carries beside `index`, `ref`, `id` and `name`: `rev`, `kind` (`diagram` when none) and
+  `drawable` (default).

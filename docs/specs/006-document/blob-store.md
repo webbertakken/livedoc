@@ -109,8 +109,9 @@ and belong to an owner's gallery, never held exactly.
 - **A custom stamp holds its picture** for its owner while it is kept
   ([Custom stamps](../035-pdf-documents/custom-stamps.md#where-they-are-kept)); deleted, its picture is held by
   nothing of its own, and swept as any blob after the grace.
-- **A PDF tab holds the pictures its marks and field values name** (a custom stamp's, a picture field's), read
-  from its digest, for as long as a mark or a value names them
+- **A PDF tab holds the pictures its marks, field values and objects name** (a custom stamp's, a picture field's, a
+  picture added or put in another's place), the PDFs its inserted pages come from, and the PDFs and pictures its replaced pages take, read from its digest, for as
+  long as a mark, a value, an object or a page entry names them
   ([Storage](../035-pdf-documents/live-editing-and-storage.md#storage)).
 - **Each document tells what it holds.** Its room pushes, with each changed tab, the keys that tab holds
   (`document_blobs` in D1, through the [outbox](document-storage.md#the-outbox)): the tab's own bytes for as long as
@@ -124,8 +125,8 @@ and belong to an owner's gallery, never held exactly.
   that checks its holds again at that instant, and a run that would delete more than half of the old blobs, and
   more than `FILE_SWEEP_TRIPWIRE_MIN` of them, deletes at most `FILE_SWEEP_TRIPPED_MAX`, oldest first, and logs an
   error. A gap in what the rooms pushed looks exactly like that.
-- **Purging** removes a blob at once, held or not, for one reason only: a redaction or removal of hidden information
-  that must leave no earlier copy ([Redaction and protection](../035-pdf-documents/redaction-and-protection.md#what-applying-removes)).
+- **Purging** removes a blob at once, held or not, for one reason only: a redaction, a removal of hidden information or
+  a protection that must leave no earlier copy ([Redaction and protection](../035-pdf-documents/redaction-and-protection.md#what-applying-removes)).
 - **Usage** counts each distinct key once per owner, previous versions included while they are kept.
 
 ## This Browser

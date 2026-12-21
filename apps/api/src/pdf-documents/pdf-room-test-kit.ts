@@ -54,18 +54,27 @@ export const refusedBy = (name: string) => ({
   op: { kind: 'pdf-refused', tabId: 't1', name, replacement: true },
 });
 
-/** Document `D`, Ada's, with the PDF tab `t1` on `blob` and a text document `t2`; answers the response's status. */
-export async function makePdfDocument(env: Env, blob: BlobKey, size: number): Promise<number> {
+/**
+ * Document `D` (or `id`), Ada's, with the PDF tab `t1` on `blob` and a text document `t2` (another document's tabs
+ * named after it); answers the response's status.
+ */
+export async function makePdfDocument(
+  env: Env,
+  blob: BlobKey,
+  size: number,
+  id = 'D',
+): Promise<number> {
+  const tab = (name: string) => (id === 'D' ? name : `${id}-${name}`);
   const made = await handleDocuments(
     makeTestRouteContext('POST', '/api/documents', {
       env,
       owner: 'ada',
       body: {
-        id: 'D',
+        id,
         name: 'Contract',
         tabs: [
-          { id: 't1', name: 'Contract', kind: 'pdf', elements: [], blob, size },
-          { id: 't2', name: 'Notes', kind: 'text-document', elements: [] },
+          { id: tab('t1'), name: 'Contract', kind: 'pdf', elements: [], blob, size },
+          { id: tab('t2'), name: 'Notes', kind: 'text-document', elements: [] },
         ],
       },
     }),

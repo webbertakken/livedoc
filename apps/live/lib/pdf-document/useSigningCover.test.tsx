@@ -13,7 +13,7 @@ describe('useSigningCover', () => {
       initialProps: { active: true },
     });
     expect(result.current).toMatchObject({ pages: 2, turns: 0 });
-    act(() => void PdfChange.apply(doc, PdfChange.turnPage('p:1', 90)));
+    act(() => void PdfChange.apply(doc, PdfChange.turnPage('p:1', null, 90)!));
     expect(result.current).toMatchObject({ pages: 2, turns: 1 });
     rerender({ active: false });
     expect(result.current).toBeNull();

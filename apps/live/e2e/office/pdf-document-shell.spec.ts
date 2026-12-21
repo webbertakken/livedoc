@@ -32,7 +32,7 @@ test('a PDF’s title row, menus and toolbar are its own, and follow the editing
   // "The title row": the pill reads PDF, its tooltip the file's own version, its pages and its size.
   await expect(page.getByLabel(/^PDF \d\.\d, 2 pages, \d+ kB$/)).toHaveText('PDF');
 
-  // An Editor starts in Reviewing: the menus a Participant has. Pages is Editing's alone, so it is not drawn.
+  // An Editor starts in Reviewing: the menus a Participant has, Pages for its Extract… alone (organising-pages.md).
   await expect(page.getByRole('button', { name: 'Mode: Reviewing' })).toBeVisible();
   expect(await menuNames(page)).toEqual([
     'File',
@@ -40,6 +40,7 @@ test('a PDF’s title row, menus and toolbar are its own, and follow the editing
     'View',
     'Insert',
     'Format',
+    'Pages',
     'Tools',
     'Help',
   ]);

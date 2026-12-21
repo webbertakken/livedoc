@@ -6,7 +6,7 @@
 // them, as a tab list's do; each tab has its menu (spreadsheet.md "Sheets in the sheet bar"). Each tab shows who else
 // is on that sheet, in their colour (sheet-store.md "Live for everyone"). Its end keeps room for the selection's
 // summary, drawn there by the open sheet (SheetBarSummary).
-import { useContext, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { lucideMenu, lucidePlus } from '@livedoc/icons/lucide';
 import { Tooltip, lucideGlyph } from '@livedoc/ui';
 import { shownTabs } from '@/lib/spreadsheet/sheet-bar-places';
@@ -83,6 +83,15 @@ export function SheetBar({
     onSelect(next.id);
     focusTab(next.id);
   };
+  // Alt+Shift+S (D818): the open sheet's menu, at its tab as its arrow opens it; the request taken at once.
+  const menuAsked = actions?.menuAsked ?? false;
+  useEffect(() => {
+    if (!menuAsked || !actions) return;
+    actions.askMenu(false);
+    const face = list.current?.querySelector<HTMLElement>(`[data-sheet-tab="${activeId}"]`);
+    const box = face?.getBoundingClientRect();
+    if (box) setMenu({ tabId: activeId, x: box.left, y: box.top, fromBar: true });
+  }, [menuAsked, actions, activeId]);
   const menuTab = menu ? shown.find((t) => t.id === menu.tabId) : undefined;
   const colourTab = colouring ? tabs.find((t) => t.id === colouring.tabId) : undefined;
   const pickingTab = copyTo?.picking ? tabs.find((t) => t.id === copyTo.picking) : undefined;

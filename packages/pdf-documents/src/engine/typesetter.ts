@@ -110,7 +110,8 @@ function levelsBy(bidi: Bidi, text: string, rtl: boolean): number[] {
 export function markRunsOf(marks: readonly Mark[]): MarkRun[] {
   const runs: MarkRun[] = [];
   for (const mark of marks) {
-    const words = MarkWords.of(mark);
+    // A redaction sets its overlay words once applied, which its `RO` carries (redaction-and-protection.md).
+    const words = mark.kind === 'redaction' ? MarkWords.applied(mark) : MarkWords.of(mark);
     if (words?.faces !== 'embedded') continue;
     for (const line of words.lines)
       runs.push(...MarkFaces.runs({ ...line, region: words.region, font: words.font }));

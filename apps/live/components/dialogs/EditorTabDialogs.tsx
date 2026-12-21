@@ -103,6 +103,9 @@ export function EditorTabDialogs() {
           loadTabs={loadAllTabs}
           imageContext={imageContext}
           offerHiddenLayers={panelEnabled(userPreferences, 'layersPanelEnabled')}
+          {...(documentId
+            ? { keepPlace: { ownerId: selfParticipant.id, documentId, local: isOffline } }
+            : {})}
           onClose={() => setExportOpen(false)}
         />
       ) : null}

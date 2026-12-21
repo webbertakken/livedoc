@@ -2,8 +2,16 @@
 // copied in, and everything read of the file is read through here. The read-*.ts files beside it each read one part
 // of the file, typed and bounded on the way out.
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
+import type { HeldTextEdit } from './drawn-text-edits';
+import type { HeaderFootersShown, HeldPagination } from './drawn-header-footers';
+import type { Sheet, SheetRefusal } from './watermark-sheets';
+import type { WatermarkIntent } from '../watermark';
+import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
+import type { PageFont } from './page-fonts';
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS } from '../limits';
 import type { ShownFields } from './show-fields';
+import type { PlacesWalked } from './read-places';
+import { PageName } from '../page-name';
 
 export type Pdfium = WrappedPdfiumModule;
 
@@ -12,6 +20,7 @@ type Runtime = {
   readonly HEAPU8: Uint8Array;
   readonly wasmExports: { malloc(size: number): number; free(pointer: number): void };
   getValue(pointer: number, type: 'float' | 'double' | 'i32'): number;
+  setValue(pointer: number, value: number, type: 'i32' | 'float'): void;
   UTF16ToString(pointer: number): string;
 };
 
@@ -58,8 +67,55 @@ export class ReaderFile {
   darkStep: DarkStep | null = null;
   /** The file's own marks its pages are drawn without, by id (marks.md "Changing a mark"). */
   marksHidden: ReadonlySet<string> = new Set();
+  /** The text boxes typed in, by page index, as its pages are drawn (editing-text.md "Typing"). */
+  textEdits: ReadonlyMap<number, readonly HeldTextEdit[]> = new Map();
+  /** The pictures and shapes placed or deleted, by page index, as its pages are drawn (objects.md "Placing"). */
+  objectEdits: ReadonlyMap<number, readonly ObjectEdit[]> = new Map();
+  /** The pictures added, by page index, drawn above each page's own content (objects.md "Pictures"). */
+  addedObjects: ReadonlyMap<number, readonly AddedObjectEdit[]> = new Map();
+  /** The bytes of the pictures the edits name, by key: a picture not here is not drawn. */
+  objectPictures: ReadonlyMap<string, Uint8Array> = new Map();
+  /** The pictures named by an edit whose bytes were not handed in or not taken, since last counted. */
+  picturesMissing = 0;
+  /**
+   * The faces a text box's characters are set in where the file's font has no glyph (editing-text.md "Missing
+   * glyphs"), each loaded into the file once, by its face file: the reader's font, released as the file closes.
+   */
+  readonly boxFonts = new Map<string, number>();
+  /** Each page's own fonts, by page index, read once while the file is open (editing-text.md "Formatting": Font). */
+  readonly pageFonts = new Map<number, readonly PageFont[]>();
+  /** The header and footer sets drawn into the pages (document-tools.md "A set"); null until any is shown. */
+  headerFooters: HeaderFootersShown | null = null;
+  /** Each page's sets laid out, by page index, as the page is first drawn with them. */
+  readonly headerFooterHeld = new Map<number, readonly HeldPagination[]>();
+  /**
+   * The sheets picture and page watermarks are drawn from, by their sheet's key, each made once while the file is open
+   * (document-tools.md "A watermark in the file"); null for one that could not be made. Let go of as the file closes.
+   */
+  readonly watermarkSheets = new Map<string, Sheet | null>();
+  /**
+   * What the pages are drawn for: the screen, a print, or, where null, the file a rewrite writes, which holds every
+   * watermark, each in its optional content (document-tools.md "A watermark in the file").
+   */
+  drawIntent: WatermarkIntent | null = 'screen';
+  /** The sheets asked for whose file was not handed in, since last counted. */
+  sourcesMissing = 0;
+  /** Why each sheet not made was not, since last taken. */
+  sheetsRefused: SheetRefusal[] = [];
+  /**
+   * The pages whose artifacts of another program's could not be matched to what they draw, by page index, each with
+   * its line to log, until the sets shown change; null once its line was taken ("Another program's headers and footers").
+   */
+  readonly artifactsUnmatched = new Map<number, string | null>();
   /** The values people filled in, as the form shows them (fields.md "Filling"); null until any is shown. */
   shownFields: ShownFields | null = null;
+  /** The named places, walked once for the open file (read-places.ts). */
+  places: PlacesWalked | null = null;
+  /**
+   * The inserted pages' names, by their object numbers in the open file (organising-pages.md "In the file"): every
+   * other page is named by its object number.
+   */
+  names: ReadonlyMap<number, PageName> = new Map();
 
   constructor(pdfium: Pdfium) {
     this.p = pdfium;
@@ -79,6 +135,12 @@ export class ReaderFile {
 
   free(pointer: number): void {
     this.runtime.wasmExports.free(pointer);
+  }
+
+  /** The name of the open file's page at `index`. */
+  pageName(index: number): PageName {
+    const object = this.p.EPDFDoc_GetPageObjectNumberByIndex(this.doc, index);
+    return this.names.get(object) ?? PageName.ofObject(object);
   }
 
   /** Copies the bytes in and opens them with the password; false where the reader does not open them. */
@@ -165,6 +227,26 @@ export class ReaderFile {
     return this.cut(read, most);
   }
 
+  /** The file as the reader holds it, written whole; throws where the reader does not write it. */
+  writtenWhole(): Uint8Array<ArrayBuffer> {
+    const { p } = this;
+    const writer = p.PDFiumExt_OpenFileWriter();
+    try {
+      if (!p.PDFiumExt_SaveAsCopy(this.doc, writer))
+        throw new Error('the reader did not write the file');
+      const size = p.PDFiumExt_GetFileWriterSize(writer);
+      const buffer = this.alloc(size);
+      try {
+        p.PDFiumExt_GetFileWriterData(writer, buffer, size);
+        return this.heap.slice(buffer, buffer + size);
+      } finally {
+        this.free(buffer);
+      }
+    } finally {
+      p.PDFiumExt_CloseFileWriter(writer);
+    }
+  }
+
   withPage<T>(index: number, read: (page: number) => T): T | null {
     if (!this.doc || !Number.isInteger(index) || index < 0 || index >= this.count) return null;
     const page = this.p.FPDF_LoadPage(this.doc, index);
@@ -204,10 +286,30 @@ export class ReaderFile {
     return this.form;
   }
 
+  /**
+   * Forgets what was read of the pages by their places in the file (organising-pages.md "Together"): the pages were
+   * moved, so a place names another page now. What is drawn into them is handed in again by the engine.
+   */
+  forgetPlaces(): void {
+    this.photographs.clear();
+    this.pageFonts.clear();
+    this.shownFields = null;
+    this.places = null;
+    this.textEdits = new Map();
+    this.objectEdits = new Map();
+    this.addedObjects = new Map();
+    this.headerFooterHeld.clear();
+    this.artifactsUnmatched.clear();
+  }
+
   close(): void {
     // The form's environment is ended before the file it was started for.
     if (this.form) this.p.PDFiumExt_ExitFormFillEnvironment(this.form);
     if (this.formInfo) this.p.PDFiumExt_CloseFormFillInfo(this.formInfo);
+    // A loaded font is let go of before the file that holds it, and so is a sheet.
+    for (const font of this.boxFonts.values()) if (font) this.p.FPDFFont_Close(font);
+    for (const sheet of this.watermarkSheets.values())
+      if (sheet) this.p.FPDF_CloseXObject(sheet.xobject);
     if (this.doc) this.p.FPDF_CloseDocument(this.doc);
     if (this.memory) this.free(this.memory);
     this.forget();
@@ -217,11 +319,40 @@ export class ReaderFile {
   forget(): void {
     this.photographs.clear();
     this.marksHidden = new Set();
+    this.textEdits = new Map();
+    this.objectEdits = new Map();
+    this.boxFonts.clear();
+    this.pageFonts.clear();
+    this.headerFooters = null;
+    this.headerFooterHeld.clear();
+    this.watermarkSheets.clear();
+    this.sourcesMissing = 0;
+    this.sheetsRefused = [];
+    this.artifactsUnmatched.clear();
     this.shownFields = null;
+    this.places = null;
+    this.names = new Map();
     this.doc = 0;
     this.memory = 0;
     this.count = 0;
     this.form = 0;
     this.formInfo = 0;
+  }
+}
+
+/** `bytes` opened by the reader for as long as `read` runs; null where it does not open them. */
+export function withReaderFile<T>(
+  pdfium: Pdfium,
+  bytes: Uint8Array,
+  password: string | null,
+  read: (file: ReaderFile) => T,
+): T | null {
+  const file = new ReaderFile(pdfium);
+  try {
+    if (!file.load(bytes, password ?? '')) return null;
+    file.count = pdfium.FPDF_GetPageCount(file.doc);
+    return read(file);
+  } finally {
+    file.close();
   }
 }
