@@ -552,6 +552,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them;
   `[pdf] file-fields-shown count=<n> removed=<n> lost=<n> drawn=<n>` with a file's fields changed or deleted, and the
   bake's `[pdf] file-fields-written count=<n> removed=<n> lost=<n> drawn=<n>`.
+- `[pdf] file-field-looks count=<n> ms=<n>` each time the look of the file's fields is asked for while building, read
+  once a file, and `[pdf] file-field-looks-failed` where the asking failed, the Look tab then showing a new field's look.
 - `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
   `[pdf] built-field-joined page=<n>` for a name joining another field, and
   `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields
