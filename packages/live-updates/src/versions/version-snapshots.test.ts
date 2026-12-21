@@ -1,15 +1,15 @@
 import * as Y from 'yjs';
 import { describe, expect, it } from 'vitest';
-import { TextDocumentState } from '../text-document-state';
 import { deleteRange, VersionSnapshots, type DeleteSet } from './version-snapshots';
 
 // A document written in steps by fresh clients, with deletions, and the whole snapshot after each step.
 function written(steps: number): { doc: Y.Doc; snapshots: Y.Snapshot[] } {
-  const doc = TextDocumentState.load();
+  const doc = new Y.Doc({ gc: false });
   const snapshots: Y.Snapshot[] = [];
   for (let step = 0; step < steps; step += 1) {
-    const writer = TextDocumentState.load([Y.encodeStateAsUpdate(doc)]);
-    const body = TextDocumentState.body(writer);
+    const writer = new Y.Doc({ gc: false });
+    Y.applyUpdate(writer, Y.encodeStateAsUpdate(doc));
+    const body = writer.getXmlFragment('body');
     const paragraph = new Y.XmlElement('paragraph');
     paragraph.insert(0, [new Y.XmlText(`step ${step} words here`)]);
     body.insert(body.length, [paragraph]);
@@ -72,6 +72,20 @@ describe('VersionSnapshots', () => {
     ]);
   });
 
+  it('keeps what no range touches: ranges before, after, and past the end of another', () => {
+    const a = Y.createDeleteSet();
+    a.clients.set(1, [deleteRange(10, 5), deleteRange(30, 2)]);
+    const b = Y.createDeleteSet();
+    b.clients.set(1, [deleteRange(0, 3), deleteRange(12, 10), deleteRange(40, 1)]);
+    const left = VersionSnapshots.minus(a, b)
+      .clients.get(1)!
+      .map((r) => [r.clock, r.len]);
+    expect(left).toEqual([
+      [10, 2],
+      [30, 2],
+    ]);
+  });
+
   it('leaves a client out whose every range is subtracted', () => {
     const a = Y.createDeleteSet();
     a.clients.set(4, [deleteRange(3, 2)]);
@@ -93,6 +107,7 @@ describe('VersionSnapshots', () => {
     doc.getText('t').delete(0, 2);
     const written = VersionSnapshots.writtenBy(Y.encodeStateAsUpdate(doc, before));
     expect(written.clients).toEqual([]);
+    expect(VersionSnapshots.writtenBy(Y.encodeStateAsUpdate(doc)).clients).toEqual([9]);
     expect(written.deletions.clients.get(9)).toEqual([{ clock: 0, len: 2 }]);
   });
 

@@ -27,6 +27,7 @@
     "@livedoc/forms": "workspace:*",
     "@livedoc/icons": "workspace:*",
     "@livedoc/items": "workspace:*",
+    "@livedoc/live-updates": "workspace:*",
     "@livedoc/office-packages": "workspace:*",
     "@livedoc/pdf-documents": "workspace:*",
     "@livedoc/plan-art": "workspace:*",

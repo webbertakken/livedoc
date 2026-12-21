@@ -1,10 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  LiveThreads,
-  TextDocumentState,
-  VersionSnapshots,
-  type TextDocumentComment,
-} from '@livedoc/text-documents';
+import { VersionSnapshots } from '@livedoc/live-updates';
+import { LiveThreads, TextDocumentState, type TextDocumentComment } from '@livedoc/text-documents';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import {
   NOTICE_WINDOW_ENDS_KEY,

@@ -8,7 +8,10 @@ const caps = { keepAllDays: 30, autoMax: 1000, maxBytes: 8_000_000 };
 let seq = 0;
 const row = (takenAt: number, over: Partial<ThinnedRow> = {}): ThinnedRow => {
   seq += 1;
-  return { id: `v${seq}`, seq, kind: 'automatic', takenAt, bytes: 100, ownBytes: 40, ...over };
+  return {
+    ...{ id: `v${seq}`, seq, kind: 'automatic', takenAt, bytes: 100, ownBytes: 40, term: 0 },
+    ...over,
+  };
 };
 
 describe('planThinning', () => {
@@ -53,6 +56,23 @@ describe('planThinning', () => {
     expect(planThinning(rows, NOW, { ...caps, maxBytes: 330 })).toEqual([
       { drop: rows[0]!.id, into: rows[2]!.id },
       { drop: rows[1]!.id, into: rows[2]!.id },
+    ]);
+  });
+
+  // docs/specs/035-pdf-documents/version-history.md "Taking a version": deletions stay in their term.
+  it('hands a thinned version only to a kept one of its own term, else to none', () => {
+    const day = Date.UTC(2026, 9, 1);
+    const rows = [
+      row(day + 1, { term: 1 }),
+      row(day + 2, { term: 1 }),
+      row(day + 3, { term: 2 }),
+      row(day + 4, { term: 2 }),
+      row(NOW, { term: 3 }),
+    ];
+    expect(planThinning(rows, NOW, caps)).toEqual([
+      { drop: rows[0]!.id, into: null },
+      { drop: rows[1]!.id, into: null },
+      { drop: rows[2]!.id, into: rows[3]!.id },
     ]);
   });
 

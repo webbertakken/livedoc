@@ -5,12 +5,12 @@ import { makeTestRouteContext } from '../routes/test-route-context';
 import { handleDocuments } from '../routes/documents';
 import { appendLiveTabUpdate, storedUpdates } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from './text-document-live-tab';
+import { RoomLiveTabVersions, type VersionCaps } from '../live-versions/room-live-tab-versions';
+import { versionReadParts, versionRows } from '../live-versions/version-rows';
 import {
-  RoomTextDocumentVersions,
-  VERSION_CAPS,
-  type VersionCaps,
-} from './room-text-document-versions';
-import { versionRead, versionRows } from './text-document-version-rows';
+  TEXT_DOCUMENT_VERSION_CAPS as VERSION_CAPS,
+  TEXT_DOCUMENT_VERSIONED,
+} from './text-document-versions';
 
 // docs/specs/034-text-documents/live-editing-and-storage.md "Versions": taking, who changed what, naming, restoring.
 
@@ -35,8 +35,9 @@ async function room(caps: Partial<VersionCaps> = {}) {
   let ids = 0;
   const relayed: Uint8Array[] = [];
   const stored = () => storedUpdates(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1');
-  const versions = new RoomTextDocumentVersions({
+  const versions = new RoomLiveTabVersions({
     env: db.env,
+    versioned: { ...TEXT_DOCUMENT_VERSIONED, caps: { ...VERSION_CAPS, ...caps } },
     storedUpdates: () => stored(),
     storeUpdate: async (_place, update) => {
       relayed.push(update);
@@ -44,7 +45,6 @@ async function room(caps: Partial<VersionCaps> = {}) {
     },
     now: () => now,
     newId: () => `v${(ids += 1)}`,
-    caps: { ...VERSION_CAPS, ...caps },
   });
   // A person's browser: one live document, each edit stored by the room and then told to the keeper.
   const browser = TextDocumentState.load();
@@ -61,7 +61,7 @@ async function room(caps: Partial<VersionCaps> = {}) {
     edit((doc) => TextDocumentState.replaceBody(doc, [{ text }]), author);
   const text = async () =>
     TextDocumentState.paragraphs(TextDocumentState.load(await stored())).map((p) => p.text);
-  const rows = () => versionRows(db.env, 't1');
+  const rows = () => versionRows(db.env, TEXT_DOCUMENT_VERSIONED.tables, 't1');
   return {
     db,
     versions,
@@ -76,12 +76,12 @@ async function room(caps: Partial<VersionCaps> = {}) {
 }
 
 const textAt = async (r: Awaited<ReturnType<typeof room>>, id: string) => {
-  const read = versionRead(await r.rows(), id, new Map())!;
+  const read = versionReadParts(await r.rows(), id, new Map())!;
   const doc = versionDocument(await r.stored(), bytesOfBase64(read.snapshot)!);
   return TextDocumentState.paragraphs(doc).map((p) => p.text);
 };
 
-describe('RoomTextDocumentVersions', () => {
+describe('RoomLiveTabVersions, a text document’s', () => {
   it('takes an automatic version when a window reaches its updates', async () => {
     const r = await room({ everyUpdates: 3 });
     await r.type('one');

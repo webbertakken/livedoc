@@ -754,9 +754,9 @@ Comments on a branch are the branch's own, as for every kind. This Browser has n
   - Purging it lets go of them; the retention sweep then deletes what nothing else of that owner holds, after its
     grace ([Blob store](../006-document/blob-store.md#holds-and-retention)).
 - **Versions** are a stored file's key and a point in its live changes
-  ([Saving](saving.md#previous-versions-and-version-history)); automatic versions are taken after every 30 minutes of
-  changes or 1,000 changes, whichever first (`PDF_VERSION_EVERY`, `(default)`, a text document's rule), named ones
-  kept for good.
+  ([Version history](version-history.md)); automatic versions are taken after every 30 minutes of changes or 1,000
+  changes, whichever first (`PDF_VERSION_EVERY_MS`, `PDF_VERSION_EVERY_UPDATES`, `(default)`, a text document's
+  rule), named ones kept for good. Each replacement ends a term and opens a version on the new file.
 
 ## Limits
 

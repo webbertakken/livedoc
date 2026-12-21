@@ -14,7 +14,7 @@ import { threadPlace } from './comment-places';
 import { applyFileChangeset } from './file-changeset';
 import { paragraphText } from './merge-side';
 import { revertTextChangeset } from './revert';
-import { UndoSteps } from '../versions/undo-step';
+import { UndoSteps } from '@livedoc/live-updates';
 
 // docs/specs/027-repositories/native-files.md "A text document": only the file moved, so its whole model replaces the
 // tab's state as one changeset, reverted as any changeset is.

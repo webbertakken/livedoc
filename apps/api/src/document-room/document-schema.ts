@@ -16,6 +16,8 @@ import { SHEET_MIGRATION_BACKUP_STEP } from '../sheets-migration/sheet-migration
 import { PAGES_MIGRATION_BACKUP_STEP } from '../pages-migration/pages-migration-backup';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { PDF_PREVIOUS_STEP } from '../pdf-documents/pdf-previous';
+import { PDF_VERSIONS_STEP } from '../pdf-documents/pdf-terms';
+import { versionTermsStep } from '../live-versions/version-schema';
 import { outboxTrigger } from './outbox-trigger';
 
 const STEP_1 = `
@@ -946,6 +948,10 @@ export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   PAGES_MIGRATION_BACKUP_STEP,
   // A spreadsheet's workbook rev (docs/specs/029-sheets/sheet-store.md "The workbook rev").
   WORKBOOK_REV_STEP,
+  // A text document's versions in one term, as every versioned kind's rows (live-versions/version-rows.ts).
+  versionTermsStep({ versions: 'text_document_versions' }),
+  // A PDF document's versions and terms (docs/specs/035-pdf-documents/version-history.md).
+  PDF_VERSIONS_STEP,
 ];
 
 export const DOCUMENT_SCHEMA_VERSION = DOCUMENT_SCHEMA_STEPS.length;

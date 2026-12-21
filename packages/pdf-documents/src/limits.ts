@@ -739,3 +739,19 @@ export const PDF_OCR_MAX_WORDS = 5_000;
 export const PDF_OCR_WORD_MAX_CHARS = 64;
 /** (default) Pages judged as scans in one ask of the engine, so the pages are drawn between asks. 10 to 100. */
 export const PDF_SCAN_PAGES_ASKED = 25;
+
+// docs/specs/035-pdf-documents/version-history.md "Limits": a text document's rules for versions.
+/** (default) An automatic version after this long since a window's first change. Safe range: 5 to 240 minutes. */
+export const PDF_VERSION_EVERY_MS = 30 * 60 * 1000;
+/** (default) An automatic version after this many stored changes. Safe range: 100 to 10,000. */
+export const PDF_VERSION_EVERY_UPDATES = 1000;
+/** (default) Automatic versions younger than this are all kept; older ones keep the newest of each day. */
+export const PDF_VERSION_KEEP_ALL_DAYS = 30;
+/** (default) At most this many automatic versions a PDF tab. */
+export const PDF_AUTO_VERSIONS_MAX = 1000;
+/** (default) A PDF tab's versions' bytes together, past which the oldest automatic ones go. */
+export const PDF_VERSIONS_MAX_BYTES = 8 * 1024 * 1024;
+/** At most this many named versions a PDF tab, as Google's and a text document's. */
+export const PDF_NAMED_VERSIONS_MAX = 40;
+/** A version's name at most, as a text document's. */
+export const PDF_VERSION_NAME_MAX_CHARS = 100;

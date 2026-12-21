@@ -148,6 +148,8 @@ describe('workbenchRouteVerdict', () => {
     ['GET', 'documents/doc1/text-documents/t1/state'],
     ['GET', 'documents/doc1/text-documents/t1/file'],
     ['POST', 'documents/doc1/text-documents/t1/updates'],
+    ['GET', 'documents/doc1/pdf-documents/t1/versions'],
+    ['PUT', 'documents/doc1/pdf-documents/t1/versions/v1'],
     ['GET', 'documents/doc1/pdf-documents/t1/state'],
     ['POST', 'documents/doc1/pdf-documents/t1/updates'],
     ['GET', 'documents/doc1/files/k1'],

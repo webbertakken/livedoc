@@ -16,7 +16,7 @@ import { base64OfBytes, bytesOfBase64 } from '@livedoc/text-documents';
 import { isTabRevStale, tabWriteStatements } from '../db/tabs';
 import { imageRefAddStatements } from '../db/image-refs';
 import type { DocumentEnv } from '../types';
-import type { LiveTabCaps, LiveTabKind, LiveTabLimit } from './live-tab-kind';
+import type { LiveTabCaps, LiveTabKind, LiveTabLimit, LiveTabOpening } from './live-tab-kind';
 import { liveTabLimitOf } from './live-tab-limits';
 import {
   appendLiveTabUpdate,
@@ -53,7 +53,16 @@ export type RoomLiveTabHooks = {
   // A text document's notification window (docs/specs/034-text-documents/review.md "Notifications"): told before each
   // update is stored, on the write queue, so it notes what the tab held before the window's first. Never throws.
   notices?: { ready: (place: { documentId: string; tabId: string }) => Promise<void> };
+  // Told of each replacement once written and told, on the write queue, with the state it replaced, who asked and the
+  // version it opens (docs/specs/035-pdf-documents/version-history.md "Across a replacement"). Never throws.
+  replaced?: (
+    place: { documentId: string; tabId: string },
+    replaced: LiveTabOpening & { before: readonly Uint8Array[]; by: LiveTabAuthor },
+  ) => Promise<void>;
 };
+
+/** Who wrote or asked: their adder key (none without an identity), and the name and colour their presence shows. */
+export type LiveTabAuthor = { key: string | null; name: string | null; color: string | null };
 
 export type LiveTabSender = {
   ws: WebSocket;
@@ -69,6 +78,12 @@ export type LiveTabSender = {
 };
 
 type LiveTabFrame = { kind: string; tabId: string; update: string; on?: string };
+
+/** Who asks a replacement: their document and level, and, where known, their key and their presence's label. */
+export type LiveTabAsker = Pick<LiveTabSender, 'documentId' | 'level'> &
+  Partial<Pick<LiveTabSender, 'adderKey' | 'author'>>;
+
+const NO_LABEL = { name: null, color: null };
 
 // How often a replacement reads the tab's row again when a save moved it in between.
 const REPLACE_ATTEMPTS = 3;
@@ -222,7 +237,16 @@ export class RoomLiveTabs {
    * A refusal says whether the kind judged it (`judged`: its name is the kind's) or it never reached the judge.
    */
   async replaceAsked(
-    asker: Pick<LiveTabSender, 'documentId' | 'level'>,
+    asker: LiveTabAsker,
+    op: unknown,
+    written: (seq: number) => void = () => {},
+  ): Promise<LiveTabReplaced> {
+    return this.hooks.enqueue(() => this.replaceOnQueue(asker, op, written));
+  }
+
+  /** One replacement, on the write queue its caller is already on (a version's restore: version-history.md). */
+  async replaceOnQueue(
+    asker: LiveTabAsker,
     op: unknown,
     written: (seq: number) => void = () => {},
   ): Promise<LiveTabReplaced> {
@@ -240,7 +264,7 @@ export class RoomLiveTabs {
       return { ok: false, judged: false, tabId, refusal: 'no-store' };
     }
     const where = `document=${documentId} tab=${tabId}`;
-    return this.hooks.enqueue(async (): Promise<LiveTabReplaced> => {
+    {
       for (let attempt = 1; ; attempt += 1) {
         const row = await storedLiveTabRow(env, kind, documentId, tabId);
         if (!row) {
@@ -248,13 +272,14 @@ export class RoomLiveTabs {
           return { ok: false, judged: false, tabId, refusal: 'wrong-kind' };
         }
         const now = Date.now();
+        const before = await storedUpdates(env, kind, tabId);
         const judged = await replace.judge({
           env,
           documentId,
           tabId,
           op,
           tab: row.body,
-          stored: await storedUpdates(env, kind, tabId),
+          stored: before,
           level: asker.level,
           now,
         });
@@ -279,9 +304,17 @@ export class RoomLiveTabs {
         written(seq);
         console.info(`${kind.tag} ${judged.log} ${where}`);
         await judged.after?.();
+        await this.hooks.replaced?.(
+          { documentId, tabId },
+          {
+            ...judged.opening,
+            before,
+            by: { key: asker.adderKey ?? null, ...NO_LABEL, ...asker.author },
+          },
+        );
         return { ok: true, tabId };
       }
-    });
+    }
   }
 
   /** One frame of the kind from a socket: stored, then relayed; refused and logged otherwise. */

@@ -5,18 +5,19 @@
 // TEXT_DOCUMENT_NOTICE_WINDOW_MS after the first, on the room's alarm, when every tab's window is closed at once and
 // what is new in them is emailed. Only where email is configured; nothing here ever stands in an edit's way.
 import type { VersionEditorDto } from '@livedoc/api-schema';
+import { VersionSnapshots } from '@livedoc/live-updates';
 import {
   LiveThreads,
   NoticeChanges,
   TEXT_DOCUMENT_NOTICE_WINDOW_MS,
   TextDocumentState,
-  VersionSnapshots,
   type TextDocumentThread,
 } from '@livedoc/text-documents';
 import { fromBlob, toBlob } from '../db/blob';
 import { emailEnabled } from '../email/client';
 import type { DocumentEnv } from '../types';
-import { TextDocumentAuthors } from './text-document-authors';
+import { LiveTabAuthors } from '../live-versions/version-authors';
+import { TEXT_DOCUMENT_VERSIONED } from './text-document-versions';
 import {
   sendNoticeBatches,
   type EditNotice,
@@ -72,7 +73,12 @@ export class RoomTextDocumentNotices {
   /** The writing applied in a window, each change with its author's key and the name they wrote under. */
   private async changesOf(window: NoticeWindow): Promise<EditNotice[]> {
     const { tabId, baseline, deleters } = window;
-    const clients = await new TextDocumentAuthors(this.deps.env, this.now).clients(tabId);
+    const clients = await new LiveTabAuthors(
+      this.deps.env,
+      TEXT_DOCUMENT_VERSIONED.tables,
+      TEXT_DOCUMENT_VERSIONED.kind.tag,
+      this.now,
+    ).clients(tabId);
     const names = new Map<string, string | null>();
     for (const author of clients.values()) if (author.key) names.set(author.key, author.name);
     for (const d of deleters) if (!names.get(d.key)) names.set(d.key, d.name);

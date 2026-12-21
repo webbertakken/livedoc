@@ -55,16 +55,18 @@ import { LIVE_TAB_KINDS } from '../live-tabs/live-tab-kinds';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
 import { storedUpdates } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
-import {
-  RoomTextDocumentVersions,
-  type VersionWrite,
-} from '../text-documents/room-text-document-versions';
+import { RoomLiveTabVersions, type VersionWrite } from '../live-versions/room-live-tab-versions';
+import { TEXT_DOCUMENT_VERSIONED } from '../text-documents/text-document-versions';
+import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
+import { PDF_VERSIONED } from '../pdf-documents/pdf-versions';
+import { restoreEarlierPdfVersion } from '../pdf-documents/pdf-version-restore';
 import { RoomTextDocumentNotices } from '../text-documents/room-text-document-notices';
 import { RoomSheetNotices } from '../sheet-notices/room-sheet-notices';
 import {
-  applyTextDocumentVersionWrite,
-  type TextDocumentVersionWriteRequest,
-} from '../text-documents/text-document-version-write';
+  applyLiveTabVersionWrite,
+  type LiveTabVersionWriteRequest,
+  type VersionedFrame,
+} from '../live-versions/version-write';
 import {
   RoomViewerCopies,
   type ViewerCopyPlace,
@@ -253,7 +255,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // Each live tab kind's edits, by its frame's op kind (kinds-outside-the-canvas.md "Live state").
   private readonly liveTabs: ReadonlyMap<string, RoomLiveTabs>;
   // The text document tabs' versions (live-editing-and-storage.md "Versions"); none in a room without storage.
-  private readonly textDocumentVersions: RoomTextDocumentVersions | null;
+  // Each versioned kind's keeper of its tabs' versions, by its frame; none without a room store.
+  private readonly liveTabVersions: ReadonlyMap<VersionedFrame, RoomLiveTabVersions>;
   // Their notification windows (review.md "Notifications"); none in a room without storage.
   private readonly textDocumentNotices: RoomTextDocumentNotices | null;
   // A spreadsheet's notice windows (settings.md "Notification rules"); none in a room without storage.
@@ -289,17 +292,45 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       readLedger: (tabId) => this.ledger.read(tabId),
     });
     const roomEnv = this.content.env;
-    this.textDocumentVersions = roomEnv
-      ? new RoomTextDocumentVersions({
-          env: roomEnv,
-          storedUpdates: (tabId) => storedUpdates(roomEnv, TEXT_DOCUMENT_LIVE_TAB, tabId),
-          storeUpdate: (place, update) =>
-            this.liveTabs
-              .get(TEXT_DOCUMENT_LIVE_TAB.frame)!
-              .storeAndRelay(place.documentId, place.tabId, update),
-        })
-      : null;
-    const versions = this.textDocumentVersions;
+    const versioned = (frame: VersionedFrame) =>
+      roomEnv
+        ? new RoomLiveTabVersions({
+            env: roomEnv,
+            versioned: frame === 'pdf' ? PDF_VERSIONED : TEXT_DOCUMENT_VERSIONED,
+            storedUpdates: (tabId) =>
+              storedUpdates(
+                roomEnv,
+                frame === 'pdf' ? PDF_LIVE_TAB : TEXT_DOCUMENT_LIVE_TAB,
+                tabId,
+              ),
+            storeUpdate: (place, update) =>
+              this.liveTabs.get(frame)!.storeAndRelay(place.documentId, place.tabId, update),
+            // version-history.md "Restoring a version": in an earlier term, by the PDF document's replacement.
+            ...(frame === 'pdf'
+              ? {
+                  restoreEarlier: (place, version, by) =>
+                    restoreEarlierPdfVersion(
+                      roomEnv,
+                      this.liveTabs.get(frame)!,
+                      place,
+                      version,
+                      by,
+                    ),
+                }
+              : {}),
+          })
+        : null;
+    const textVersions = versioned('text-document');
+    const pdfVersions = versioned('pdf');
+    this.liveTabVersions = new Map(
+      [
+        ['text-document', textVersions],
+        ['pdf', pdfVersions],
+      ].flatMap(([frame, keeper]) =>
+        keeper ? [[frame as VersionedFrame, keeper as RoomLiveTabVersions] as const] : [],
+      ),
+    );
+    const versions = textVersions;
     this.textDocumentNotices = roomEnv
       ? new RoomTextDocumentNotices({
           env: roomEnv,
@@ -347,6 +378,13 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
                   await notices?.stored(place, update, author);
                   await versions?.stored(place, update, author);
                 },
+              }
+            : {}),
+          // Who wrote what in a PDF document, and the version each replacement opens (version-history.md).
+          ...(pdfVersions && kind === PDF_LIVE_TAB
+            ? {
+                stored: (place, update, author) => pdfVersions.stored(place, update, author),
+                replaced: (place, replaced) => pdfVersions.replaced(place, replaced),
               }
             : {}),
           // A text document's notification window, opened before an update is stored.
@@ -404,7 +442,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
         const tabs = typeof kind === 'string' ? this.liveTabReplacements.get(kind) : undefined;
         return tabs ? tabs.replaceAsked({ documentId, level }, op) : null;
       },
-      writeTextDocumentVersion: (write) => this.writeTextDocumentVersion(write),
+      writeLiveTabVersion: (write) => this.writeLiveTabVersion(write),
       readViewerCopy: (place, reader) => this.readViewerCopy(place, reader),
     };
     this.baton = new RoomFacilitator({
@@ -880,11 +918,12 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     this.broadcast({ kind: 'op', from: 'system', op });
   }
 
-  // A text document version's write the api asked for (live-editing-and-storage.md "The api"), on the write queue.
-  private writeTextDocumentVersion(write: TextDocumentVersionWriteRequest): Promise<VersionWrite> {
-    const versions = this.textDocumentVersions;
+  // A live tab version's write the api asked for (live-editing-and-storage.md "The api"; version-history.md "The api"),
+  // on the write queue.
+  private writeLiveTabVersion(write: LiveTabVersionWriteRequest): Promise<VersionWrite> {
+    const versions = this.liveTabVersions.get(write.frame);
     if (!versions) return Promise.resolve({ ok: false, error: 'version_not_found' });
-    return this.queueTabWrite(() => applyTextDocumentVersionWrite(versions, write));
+    return this.queueTabWrite(() => applyLiveTabVersionWrite(versions, write));
   }
 
   // A Viewer's read of a text document tab's state, from its Viewer copy, on the write queue so no stored update is

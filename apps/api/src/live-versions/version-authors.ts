@@ -1,25 +1,31 @@
-// Who changed what in a text document tab (docs/specs/034-text-documents/live-editing-and-storage.md "Who changed
-// what"): each Yjs client id an update writes with, under its sender's adder key and the name and colour they wrote
+// Who changed what in a versioned live tab (docs/specs/034-text-documents/live-editing-and-storage.md "Who changed
+// what"; docs/specs/035-pdf-documents/version-history.md "What a version is"): each Yjs client id an update writes with, under its sender's adder key and the name and colour they wrote
 // under, the first sender keeping it; and the deletions each sender made since the last version, which the next version
 // takes. Written after the update is stored, never in its way: the caller logs a failure and the edit stands.
 import type { TextDocumentLastEditDto, VersionEditorDto } from '@livedoc/api-schema';
-import { VersionSnapshots } from '@livedoc/text-documents';
+import { VersionSnapshots } from '@livedoc/live-updates';
 import { fromBlob, toBlob } from '../db/blob';
 import type { DocumentEnv } from '../types';
+import type { VersionTables } from './version-rows';
 
 /** The sender of an update as the room knows them: their key (null: none), and their presence's name and colour. */
 export type VersionAuthor = VersionEditorDto;
 
 type ClientRow = { client: number; author: string; name: string | null; color: string | null };
 
-export class TextDocumentAuthors {
+export class LiveTabAuthors {
   private readonly env: DocumentEnv;
+  private readonly tables: VersionTables;
+  // The kind's log tag ("[text-document]", "[pdf]").
+  private readonly tag: string;
   private readonly now: () => number;
   // Each tab's client ids to their author's key, read once a room's life.
   private readonly known = new Map<string, Map<number, string>>();
 
-  constructor(env: DocumentEnv, now: () => number) {
+  constructor(env: DocumentEnv, tables: VersionTables, tag: string, now: () => number) {
     this.env = env;
+    this.tables = tables;
+    this.tag = tag;
     this.now = now;
   }
 
@@ -34,7 +40,7 @@ export class TextDocumentAuthors {
 
   private async clientRows(tabId: string): Promise<ClientRow[]> {
     const { results } = await this.env.DOCUMENT_DB.prepare(
-      'SELECT client, author, name, color FROM text_document_clients WHERE tab_id = ?',
+      `SELECT client, author, name, color FROM ${this.tables.clients} WHERE tab_id = ?`,
     )
       .bind(tabId)
       .all<ClientRow>();
@@ -52,7 +58,7 @@ export class TextDocumentAuthors {
     const { tabId } = where;
     // The tab's last edit, whoever sent it.
     await this.env.DOCUMENT_DB.prepare(
-      `INSERT INTO text_document_last_edits (tab_id, at, author, name, color) VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO ${this.tables.lastEdits} (tab_id, at, author, name, color) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (tab_id) DO UPDATE SET at = excluded.at, author = excluded.author, name = excluded.name,
          color = excluded.color`,
     )
@@ -69,20 +75,20 @@ export class TextDocumentAuthors {
         statements.push(
           db
             .prepare(
-              `INSERT OR IGNORE INTO text_document_clients (tab_id, client, author, name, color, first_at)
+              `INSERT OR IGNORE INTO ${this.tables.clients} (tab_id, client, author, name, color, first_at)
                VALUES (?, ?, ?, ?, ?, ?)`,
             )
             .bind(tabId, client, key, author.name, author.color, this.now()),
         );
       else if (owner !== key)
         console.warn(
-          `[text-document] author-conflict document=${where.documentId} tab=${tabId} client=${client}`,
+          `${this.tag} author-conflict document=${where.documentId} tab=${tabId} client=${client}`,
         );
     }
     if (deletions.clients.size > 0) {
       const pending = await db
         .prepare(
-          'SELECT deletions FROM text_document_pending_deletions WHERE tab_id = ? AND author = ?',
+          `SELECT deletions FROM ${this.tables.pendingDeletions} WHERE tab_id = ? AND author = ?`,
         )
         .bind(tabId, key)
         .first<{ deletions: unknown }>();
@@ -95,7 +101,7 @@ export class TextDocumentAuthors {
       statements.push(
         db
           .prepare(
-            `INSERT INTO text_document_pending_deletions (tab_id, author, deletions) VALUES (?, ?, ?)
+            `INSERT INTO ${this.tables.pendingDeletions} (tab_id, author, deletions) VALUES (?, ?, ?)
              ON CONFLICT (tab_id, author) DO UPDATE SET deletions = excluded.deletions`,
           )
           .bind(tabId, key, toBlob(VersionSnapshots.encodeDeletions(merged))),
@@ -108,7 +114,7 @@ export class TextDocumentAuthors {
   /** When the tab's newest update was stored and who sent it; null before any. */
   async lastEdit(tabId: string): Promise<TextDocumentLastEditDto | null> {
     const row = await this.env.DOCUMENT_DB.prepare(
-      'SELECT at, author, name, color FROM text_document_last_edits WHERE tab_id = ?',
+      `SELECT at, author, name, color FROM ${this.tables.lastEdits} WHERE tab_id = ?`,
     )
       .bind(tabId)
       .first<{ at: number; author: string | null; name: string | null; color: string | null }>();
