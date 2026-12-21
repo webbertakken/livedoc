@@ -38,6 +38,14 @@ describe('formatSize', () => {
   it('reads "N objects (S)"', () => {
     expect(formatSize({ elements: 12, bytes: 12 * 1024 }, 'en-GB')).toBe('12 objects (12 KB)');
   });
+
+  // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": a PDF document counts its pages.
+  it('reads "N pages (S)" for a PDF document', () => {
+    const stats = { elements: 3, bytes: 2 * 1024 * 1024 };
+    expect(formatSize(stats, 'en-GB', { pages: 12 })).toBe('12 pages (2 MB)');
+    expect(formatSize(stats, 'en-GB', { pages: 1 })).toBe('1 page (2 MB)');
+    expect(formatSize(stats, 'en-GB', { pages: 0 })).toBe('2 MB');
+  });
 });
 
 describe('formatDateTime', () => {

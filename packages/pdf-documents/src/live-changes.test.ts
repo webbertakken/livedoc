@@ -239,6 +239,20 @@ describe('pdfDigest', () => {
     });
   });
 
+  // starting-and-finding.md "Finding it": the Details view counts the pages as they stand.
+  it('counts the pages as they stand: less those deleted, with those inserted', () => {
+    const doc = PdfLiveChanges.load();
+    PdfLiveChanges.setStored(doc, { blob: BLOB, pages: 3 });
+    const file = 'b'.repeat(64) as BlobKey;
+    PdfChange.apply(doc, PdfChange.deletePage('p:4', null, 'Ada')!);
+    PdfChange.apply(doc, PdfChange.insertPage('n:a', { rank: '0001i', from: { file, index: 0 } }));
+    PdfChange.apply(doc, PdfChange.insertPage('n:b', { rank: '0002i', from: { file, index: 1 } }));
+    PdfChange.apply(doc, PdfChange.deletePage('n:b', PdfLiveChanges.pageEntry(doc, 'n:b'), 'Ada')!);
+    expect(pdfDigest(doc).pages).toBe(3);
+    PdfChange.apply(doc, PdfChange.deletePage('p:7', null, 'Ada')!);
+    expect(pdfDigest(doc).pages).toBe(2);
+  });
+
   // inbox.md §2.7: the threads' rows in the collaboration index, by their marks, keys left for the api.
   it('gives its threads’ rows, labelled by their marks, with no team', () => {
     const doc = PdfLiveChanges.load();

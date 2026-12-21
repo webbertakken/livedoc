@@ -1,9 +1,9 @@
 # Starting and finding
 
 **Status: specified; built in part.** Built: adding a tab's PDF from a file, a PDF arriving by a drop on the Explorer,
-New Document's Blank PDF and Open a PDF file, the Kind, the default folder, the glyph, the row menu's Download and
-content search. Not
-built yet: the glyph's lock and warning, and the Details view's pages and marks.
+New Document's Blank PDF and Open a PDF file, the Kind, the default folder, the glyph, the row menu's Download,
+content search and the Details view. Not built yet: a browser's upload of what it read, for a file the server does not
+read.
 
 How a [PDF document](pdf-document.md) comes to be in the Explorer and is found again.
 
@@ -41,7 +41,8 @@ A PDF also arrives, or is made from another document:
 - **Default folder**: the key `kind:pdf`, named **PDFs**, offered as every kind's default folder is
   ([Default folders](../013-workspace/default-folders.md)).
 - **Glyph**: a page with a folded corner and the letters PDF, in the Explorer's glyph style; never another
-  company's PDF mark. A thumbnail with no picture yet shows it, captioned "No preview yet" where a card has room
+  company's PDF mark. A protected PDF's glyph has a lock and one LiveDoc cannot read a warning triangle, captioned
+  "Protected" and "Can't be read" `(default)`, from the summary's `pdf`. A thumbnail with no picture yet shows it, captioned "No preview yet" where a card has room
   `(default)`, solid where the other kinds' sketches are dashed, since the file is there and only its picture is
   not (`ThumbnailPlaceholder`).
 - **Thumbnail**: the first PDF page, light paper always, marks included
@@ -52,6 +53,15 @@ A PDF also arrives, or is made from another document:
   by its name only `(default)`. Comments are searched here, where a text document's are not, since every level reads a
   PDF's comments `(default)`.
 - **The Details view** shows pages, size, and "Signed" or "Protected" where they apply.
+  - Its Size reads "N pages (S)" for a PDF document, the pages as they stand (stored, less those deleted, with those
+    inserted: `pdfDigest`; the stored file's own, as read, before a change names it); a PDF whose pages are not known
+    (protected, or not read yet) shows its size alone `(default)`; "Signed" and "Protected" are pills beside the name, an icon and the word, in slate
+    `(default)`.
+  - What it shows comes from the content summary's `pdf`, where the first tab is a PDF tab
+    ([Document storage](../006-document/document-storage.md#the-content-summary)): its pages from the tab's digest,
+    signed, protected or unreadable from the room's reading of its stored file
+    ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)); a file not read yet says neither.
+    A kept reading that does not parse says neither and is logged `[pdf] summary-reading-unreadable`.
 - **The row's menu** adds **Download** (the PDF) beside every document's own items.
   - It is on a row of the reader's own or team documents recorded as Kind `pdf`, after Change Folder `(default)`;
     a row shared with the reader has its own menu, without it.

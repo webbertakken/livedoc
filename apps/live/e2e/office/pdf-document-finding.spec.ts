@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { ContentSearchDTO } from '@livedoc/api-schema';
-import { textPdf } from '@livedoc/pdf-documents/testing';
+import { protectedPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { apiBase } from '../audit-screens';
 import {
   expect,
@@ -47,8 +47,9 @@ async function arrivingPdf(
   page: Page,
   s: Seeded,
   name: string,
+  make: () => Promise<Uint8Array> = () => textPdf(1),
 ): Promise<{ id: string; bytes: Uint8Array }> {
-  const bytes = await textPdf(1);
+  const bytes = await make();
   const blob = sha256(bytes);
   const put = await page.request.put(`${apiBase}/files/${blob}`, {
     headers: { ...s.headers, 'Content-Type': 'application/octet-stream' },
@@ -201,4 +202,52 @@ test('content search finds a PDF by its page text and names the page', async ({
   const match = (await search()).matches.find((m) => m.documentId === id)!;
   expect(match).toMatchObject({ tabName: 'Contract', page: 1 });
   expect(match.snippet.text).toContain('brown fox');
+});
+
+// The Details view shows a PDF's pages, and the glyph a protected PDF's lock, once its room has read its stored file
+// (starting-and-finding.md "Finding it").
+test("Details counts a PDF's pages, and a protected PDF's glyph has a lock", async ({
+  page,
+  pageErrors,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const s = await guest(page, new URL(baseURL!).origin);
+  const { id: contract } = await arrivingPdf(page, s, 'Contract');
+  const { id: locked } = await arrivingPdf(page, s, 'Locked', () =>
+    protectedPdf({ userPassword: 'secret', ownerPassword: 'owner' }),
+  );
+  const summarised = async () => {
+    const res = await page.request.get(`${apiBase}/documents`, { headers: s.headers });
+    const body = (await res.json()) as {
+      documents: { id: string; pdf?: { pages: number; protected?: true } }[];
+    };
+    return Object.fromEntries(body.documents.map((d) => [d.id, d.pdf ?? null]));
+  };
+  await expect
+    .poll(summarised, { timeout: 150_000, intervals: [5_000] })
+    .toEqual({ [contract]: { pages: 1 }, [locked]: { pages: 0, protected: true } });
+
+  await page.goto('/explorer/all');
+  await page.getByRole('button', { name: 'Details view' }).click();
+  const row = page.getByRole('row').filter({ hasText: 'Contract' });
+  await expect(row).toContainText('1 page (');
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Locked' }).getByText('Protected'),
+  ).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('details-pdf-dark.png') });
+
+  await page.getByRole('button', { name: 'Card view' }).click();
+  const card = page.locator(`[data-explorer-document="${locked}"]`).first();
+  await expect(card.locator('[data-pdf-glyph-mark="lock"]')).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByText('Protected')).toBeVisible();
+  await card.screenshot({ path: test.info().outputPath('pdf-card-protected-dark.png') });
+  await page.evaluate(() => localStorage.setItem('livedoc:v2:ui-mode', 'light'));
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
+  await expect(card.locator('[data-pdf-glyph-mark="lock"]')).toBeVisible({ timeout: 30_000 });
+  await card.screenshot({ path: test.info().outputPath('pdf-card-protected-light.png') });
+  expectNoPageErrors(pageErrors);
 });

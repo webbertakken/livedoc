@@ -21,6 +21,7 @@ import {
   docStatsSql,
   spreadsheetSql,
   textDocumentSql,
+  pdfFactsSql,
   firstTabCountSql,
   isEmptyCount,
   type ContentSummary,
@@ -28,7 +29,7 @@ import {
 import { readDocumentStats } from './tab-stats';
 import { imageRefIdsFromData } from '../image-refs/extract';
 import { documentRoom } from '../document-room/document-client';
-import type { RecordedIntent } from '@livedoc/api-schema';
+import type { PdfDocumentFacts, RecordedIntent } from '@livedoc/api-schema';
 import { readRecordedIntent, type RecordedIntentRow } from '../document-intent-row';
 import {
   NOTEBOOK_COLS,
@@ -68,6 +69,8 @@ export type SummaryRow = DocumentRow & {
   doc_stats: string | null;
   spreadsheet: number | null;
   text_document: number | null;
+  // JSON text of the summary's `pdf`, absent from rows read without it.
+  pdf?: string | null;
 };
 
 async function rowToDocument(env: Env, row: OpenedDocumentRow): Promise<DocumentDTO> {
@@ -116,7 +119,7 @@ const OWNER_COLS =
   '(SELECT name FROM participants WHERE participants.id = documents.owner_id) AS owner_name, ' +
   '(SELECT color FROM participants WHERE participants.id = documents.owner_id) AS owner_color';
 // The list projection reads the content summary the room pushed (content-summary.ts), never a room.
-export const DOCUMENT_SUMMARY_COLS = `id, owner_id, name, shareable, folder_id, team_id, source, ${INTENT_COLS}, saved_at, created_at, ${SHARE_CODE_EXPR}, ${firstTabCountSql('documents.id')}, ${docStatsSql('documents.id')}, ${spreadsheetSql('documents.id')}, ${textDocumentSql('documents.id')}`;
+export const DOCUMENT_SUMMARY_COLS = `id, owner_id, name, shareable, folder_id, team_id, source, ${INTENT_COLS}, saved_at, created_at, ${SHARE_CODE_EXPR}, ${firstTabCountSql('documents.id')}, ${docStatsSql('documents.id')}, ${spreadsheetSql('documents.id')}, ${textDocumentSql('documents.id')}, ${pdfFactsSql('documents.id')}`;
 
 // Gate-only projection: the columns access checks need (owner + team +
 // name for notifications) in ONE query — no participant join, no tab
@@ -276,7 +279,27 @@ export function rowToSummary(row: SummaryRow): DocumentSummary {
     stats: readDocumentStats(row.doc_stats),
     ...(row.spreadsheet === 1 ? { spreadsheet: true as const } : {}),
     ...(row.text_document === 1 ? { textDocument: true as const } : {}),
+    ...readPdfFacts(row.pdf),
   };
+}
+
+// The summary's `pdf`, as the room wrote it; anything else reads as none.
+function readPdfFacts(text: string | null | undefined): { pdf?: PdfDocumentFacts } {
+  if (!text) return {};
+  try {
+    const value = JSON.parse(text) as Partial<PdfDocumentFacts>;
+    if (typeof value.pages !== 'number') return {};
+    return {
+      pdf: {
+        pages: value.pages,
+        ...(value.signed === true ? { signed: true as const } : {}),
+        ...(value.protected === true ? { protected: true as const } : {}),
+        ...(value.unreadable === true ? { unreadable: true as const } : {}),
+      },
+    };
+  } catch {
+    return {};
+  }
 }
 
 // Personal library only (docs/specs/013-workspace/team-shared-documents.md): a document moved into a team's

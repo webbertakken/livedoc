@@ -66,6 +66,8 @@ No tab body, tab order, tab stat, image reference by tab, changeset, item, sheet
   own test (a tab with an element, an article, a form or a filled dashboard slot).
 - whether it is a spreadsheet (Copy To's picker) and whether it holds a text document (Compare documents' picker,
   [Review](../034-text-documents/review.md#the-dialog)); a document not summarised since reads as neither.
+- where its first tab is a PDF tab, `pdf`: its pages as they stand and whether its stored file is signed, protected or
+  unreadable, as the room read it ([Starting and finding](../035-pdf-documents/starting-and-finding.md#finding-it)).
 
 In a [spreadsheet](../029-sheets/spreadsheet.md) a sheet tab's content is its sheet's filled cells (default):
 
@@ -95,7 +97,7 @@ admin routes.
   of its own, once the counts are in.
 - **What changed** (director, 2026-11-26): each check also records which of the summary's fields differ, by name
   (`v`, `tabs`, `firstTabCount`, `tabCounts`, `stats`, `stats.mode`, `stats.elements`, `stats.comments`,
-  `stats.bytes`, `hasContent`, `spreadsheet`, `textDocument`; `order` when every value is the same but the text is
+  `stats.bytes`, `hasContent`, `spreadsheet`, `textDocument`, `pdf`; `order` when every value is the same but the text is
   not; `other` when a key none of these names differs; `missing` with no stored summary; `unparseable` with one that is not JSON), `hasContent` before and after, and
   the numeric differences (tabs, first tab's count, elements, comments, bytes, and how many tabs' counts differ). Never
   a tab's id, a name or any text. The log line adds `fields=<names>`. The pass that first records them starts from an
