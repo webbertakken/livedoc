@@ -29,6 +29,7 @@ import {
   DOWNLOAD_PDF_WITHOUT_COMMENTS,
   DOWNLOAD_PICTURES,
   DOWNLOAD_TEXT,
+  OPEN_AS_TEXT_DOCUMENT,
   FLATTEN_BOTH,
   FLATTEN_FIELDS,
   FLATTEN_MARKS,
@@ -261,6 +262,7 @@ describe("a PDF document's menus and toolbar", () => {
     DOWNLOAD_PDF_PAGES,
     DOWNLOAD_PICTURES,
     DOWNLOAD_TEXT,
+    OPEN_AS_TEXT_DOCUMENT,
     // usePdfFlatten.ts: Tools > Flatten (document-tools.md "Flattening").
     FLATTEN_MARKS,
     FLATTEN_FIELDS,

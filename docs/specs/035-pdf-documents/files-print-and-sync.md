@@ -260,6 +260,17 @@ drawn.
 - **Opened as a text document**: File > Open as a text document runs the text document's own import of a PDF (text
   and pictures, reading order guessed) and makes a **copy** as a text document
   ([Files and print](../034-text-documents/files-and-print.md#opening)); the PDF document is unchanged.
+  - What is read is the PDF as Download writes it: the bake, every live change in it, recognised words written in
+    where pages have them, so a scan comes over as words `(default)`.
+  - The copy is named as the PDF document, made in the person's default place, and opens in this browser tab, as a
+    text document's File > Open opens what it makes `(default)`. A toast says "Opening a text document copy…" while
+    it is read.
+  - Anyone who may download may open a copy. A PDF document kept in This Browser makes no copy, which would send its
+    words to LiveDoc: it says "A text document copy needs a PDF document stored on LiveDoc." `(default)`.
+  - A refusal of the import (a password, too large, too long) is said in its own words, and a bake that cannot be
+    made in Download's; the PDF document stays open.
+  - Counted `Pdf · Exported · TextDocument` beside the import's own `Tab · Imported · Pdf`; logged
+    `[pdf] opened-as-text ok=<bool> ms=<n>`.
 - **Pages from a LiveDoc document**: Editing's Insert pages takes another PDF document's pages, or another kind's
   pages written as PDF first ([Organising pages](organising-pages.md#inserting)).
 - **On a canvas**: a link to the PDF document, as to any document. A PDF page as a picture on a canvas is the image
@@ -363,7 +374,7 @@ Making a PDF document in a folder asks what making any document there asks.
 ## Telemetry and observability
 
 - `Pdf · Imported · <Way>`; `Pdf · Exported · <Pdf|Flattened|WithoutComments|Pages|Pictures|Text|FieldData|
-CommentsSummary|Print|Email>`;
+CommentsSummary|Print|Email|TextDocument>`;
   `Pdf · Changed · StoredFile.Arrived` for a replace.
 - A PDF copy kept from another kind is counted by its source: `Document · Exported · TextDocumentPdfCopy`,
   `Spreadsheet · Exported · PdfCopy`, and `Document · Exported · TabPdfCopy` for a tab's.
