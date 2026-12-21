@@ -18,6 +18,8 @@ import { PageContent } from '../page-content';
 import type { InsertedPage } from '../page-order';
 import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder, PageTabOrders, type PageTabs } from '../field-tab-order';
+import { FileFieldChanges } from '../file-field-change';
+import { storedObjectCount } from './stored-objects';
 import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
 import type { FileThread } from '../file-threads';
 import type { FieldValue } from '../field-value';
@@ -116,6 +118,8 @@ export function pdfEngineOver(
     return drawn;
   };
   let stored: Uint8Array<ArrayBuffer> | null = null;
+  // How many objects the stored file holds: a place past them is LiveDoc's own addition.
+  let storedObjects: number | null = null;
   // The file held while its password is asked, and the password it opened with: both the engine's alone.
   let waiting: Uint8Array<ArrayBuffer> | null = null;
   let password: string | null = null;
@@ -268,8 +272,18 @@ export function pdfEngineOver(
         : field,
     );
   };
+  // building-fields.md "A field of the file": a place past the stored file's objects is a field built here, written
+  // into the file shown, and no place of the file's.
+  const ownPlaces = (fields: readonly PageField[]): readonly PageField[] => {
+    const count = storedObjects;
+    if (count === null) return fields;
+    const added = (id: string | null) => (FileFieldChanges.objectNumber(id ?? '') ?? 0) >= count;
+    return fields.some(({ id }) => added(id))
+      ? fields.map((field) => (added(field.id) ? { ...field, id: null } : field))
+      : fields;
+  };
   const fieldsInOrder = async (index: number) => {
-    const unlocked = await withLimits(said(reader.fields(index)));
+    const unlocked = await withLimits(ownPlaces(said(reader.fields(index))));
     const signed = unlocked.length > 0 && said(reader.signatures(undefined, 0)).length > 0;
     const read = signed ? withLocks(unlocked, await locksRead()) : unlocked;
     // A push button is a picture field where it asks for its icon, which only the writer reads.
@@ -346,6 +360,7 @@ export function pdfEngineOver(
   const opening = (bytes: Uint8Array<ArrayBuffer>, given: string | null): PdfOpened => {
     const opened = reader.open(bytes, given ?? '');
     stored = opened.ok ? bytes : null;
+    storedObjects = opened.ok ? storedObjectCount(bytes) : null;
     password = opened.ok ? given : null;
     waiting = !opened.ok && opened.needsPassword ? bytes : null;
     written = null;
@@ -1057,7 +1072,7 @@ export function pdfEngineOver(
     close: async () => {
       dropView();
       reader.close();
-      stored = waiting = password = written = threadsRead = null;
+      stored = waiting = password = written = threadsRead = storedObjects = null;
       pages = [];
     },
   };

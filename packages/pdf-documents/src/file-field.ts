@@ -12,7 +12,7 @@ export type FieldOption = { readonly label: string; readonly chosen: boolean };
 export type PageField = {
   /**
    * This place's name: its widget's object number, `o:<n>` (building-fields.md "A field of the file"); null where the
-   * reader names none.
+   * reader names none, or where it is a field built here written into the file shown.
    */
   readonly id: string | null;
   /** The field's full name in the file's field tree ("applicant.address.city"). */

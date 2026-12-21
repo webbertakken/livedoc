@@ -129,3 +129,24 @@ describe("a file's fields changed, in the file", () => {
     expect(logged).toContain('[pdf] file-fields-shown count=1 lost=0');
   });
 });
+
+describe('a field built, in the file shown', () => {
+  it('is no place of the file’s: past the stored file’s objects, it is named none', async () => {
+    // building-fields.md "A field of the file": every place of the file's is named; a field built here is not.
+    const opened = await engine.open(fillablePdf());
+    if (!opened.ok) throw new Error('not opened');
+    const page = opened.pages[0]!.name;
+    await engine.arrangePages(
+      opened.pages.map(({ name }) => name),
+      {},
+      {
+        builtFields: new Map([
+          ['n:a', { type: 'text', name: 'Built', page, rect: [72, 100, 172, 120], added: 1 }],
+        ]),
+      },
+    );
+    const places = await engine.fields(0);
+    expect(places.find(({ name }) => name === 'Built')?.id).toBeNull();
+    expect(places.find(({ name }) => name === 'name')?.id).toBe('o:4');
+  });
+});
