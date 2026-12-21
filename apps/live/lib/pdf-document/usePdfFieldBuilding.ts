@@ -252,6 +252,12 @@ export function usePdfFieldBuilding({
     [filePlaces, fileChanges, fileProperties],
   );
   const placeable = useMemo(() => new Map([...fileRead, ...built]), [fileRead, built]);
+  // building-fields.md "Arranging fields": a field of the file is copied as a field built here, as the panel shows it;
+  // a button of the file keeps its words and action alone, so it is not copied.
+  const copyable = useMemo(
+    () => new Map([...[...fileRead].filter(([, field]) => field.type !== 'button'), ...built]),
+    [fileRead, built],
+  );
 
   // Leaving Editing, or losing the right to change the page, turns building off: adjusted as it renders.
   const building = offered && on;
@@ -358,7 +364,7 @@ export function usePdfFieldBuilding({
   );
   const copies = usePdfFieldCopies({
     picked: building ? picked : FieldPicks.none,
-    built,
+    built: copyable,
     taken,
     pageBox: keyBox,
     pageNumber: (livePages ?? []).findIndex(({ name }) => name === keyPage) + 1,
@@ -367,22 +373,22 @@ export function usePdfFieldBuilding({
   });
   const spread = usePdfFieldsAcrossPages({
     picked: building ? picked : FieldPicks.none,
-    built,
+    built: copyable,
     taken,
     pages: livePages ?? NO_PAGES,
     pageBoxes,
     copy: writes.copy,
   });
   const selectedFields = useMemo(
-    () => (building ? picked.flatMap((id) => built.get(id) ?? []) : []),
-    [building, picked, built],
+    () => (building ? picked.flatMap((id) => copyable.get(id) ?? []) : []),
+    [building, picked, copyable],
   );
   const clip = useMemo(
     (): PdfFieldClipTarget => ({
       selected: selectedFields,
-      // Only what was copied is cut: a place of the file's field is not copied yet.
+      // Only what was copied is cut: a button of the file is not copied.
       removeSelected: () => {
-        const cut = picked.filter((id) => built.has(id));
+        const cut = picked.filter((id) => copyable.has(id));
         const removed = cut.length > 0 && writes.remove(cut);
         if (removed) setPicks(FieldPicks.none);
         return removed;
@@ -405,7 +411,7 @@ export function usePdfFieldBuilding({
         return ids;
       },
     }),
-    [selectedFields, picked, built, writes, livePages, offered, taken, on, turn],
+    [selectedFields, picked, copyable, writes, livePages, offered, taken, on, turn],
   );
   const orderAt = keyPage
     ? (livePages ?? []).findIndex(({ name }) => name === keyPage)

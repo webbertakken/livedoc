@@ -140,7 +140,7 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
 // A field of the file (building-fields.md "A field of the file"): a double-click on its place opens Field on it, its
 // name and type kept; its tooltip and Read-only are taken, read back from the file shown, and written onto its own
 // keys, never as a new field; a place moved by the keys is written as its widget's Rect; a place deleted leaves the
-// file with its field.
+// file with its field; a duplicate of it is a field built here.
 test('a field of the file takes its General properties and is moved', async ({
   page,
   pageErrors,
@@ -196,8 +196,14 @@ test('a field of the file takes its General properties and is moved', async ({
   await notes.press('Delete');
   await expect(notes).toHaveCount(0);
 
+  // "A field of the file copied": Edit > Duplicate makes a field built here beside the name, its tooltip with it.
+  await page.getByRole('button', { name: 'Text field: name' }).click();
+  await (await officeMenuItem(page, ['Edit', 'Duplicate'])).click();
+  await expect(page.getByRole('button', { name: 'Text field: Text 1' })).toBeVisible();
+
   const written = (await downloadedPdf(page)).toString('latin1');
   expect(written).toContain('(Full name)');
+  expect(written).toContain('/T (Text 1)');
   expect(written).toMatch(/\/Ff 1\b/);
   expect(written).toMatch(/\/Rect\s*\[\s*191 515 207 531\s*\]/);
   expect(written).toMatch(/\/Fields\s*\[(?![^\]]*\b5 0 R)[^\]]*\]\s*[^]*$/);

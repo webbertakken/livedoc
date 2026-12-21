@@ -14,6 +14,7 @@ import {
   PdfChangeset,
   PdfLiveChanges,
   FileFieldBehaviours,
+  PDF_PASTE_OFFSET_PT,
   FileFieldLooks,
   FileFieldOptions,
   type FieldScripts,
@@ -27,7 +28,7 @@ import { pageField } from '@/lib/testing/page-field';
 import { NAME_MALFORMED_COPY } from './pdf-field-naming';
 import { CHOICES_COPY } from './pdf-field-choices';
 import { ON_VALUE_COPY } from './pdf-field-on-value';
-import { FIELD_PROPERTIES, PREPARE_FIELDS } from './pdf-menus';
+import { DUPLICATE, FIELD_PROPERTIES, PREPARE_FIELDS } from './pdf-menus';
 import { usePdfFieldBuilding, type PdfFieldBuildingLive } from './usePdfFieldBuilding';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -908,11 +909,8 @@ describe('a field of the file', () => {
   });
 
   // building-fields.md "A field of the file": a place deleted is named in `removed`, shown no more, and not cut.
-  it('is deleted as a place of the file, never cut', () => {
+  it('is deleted as a place of the file', () => {
     const { doc, view } = withFile();
-    act(() => view.result.current.building!.onSelect('o:9'));
-    expect(view.result.current.clip.removeSelected()).toBe(false);
-    expect(PdfLiveChanges.removed(doc).size).toBe(0);
     act(() => view.result.current.building!.onRemove('o:9'));
     expect(PdfLiveChanges.removed(doc)).toEqual(new Map([['o:9', 'field']]));
     const entries = view.result.current.building!.built.get(PAGE) ?? [];
@@ -928,6 +926,47 @@ describe('a field of the file', () => {
       'o:19',
     ]);
     expect(view.result.current.building!.picked).toEqual([]);
+  });
+
+  // building-fields.md "Arranging fields": a field of the file copied is a field built here.
+  it('is duplicated as a field built here, holding what the panel shows for it', () => {
+    const { doc, view } = withFile();
+    act(() => view.result.current.building!.onSelect('o:15'));
+    act(() => view.result.current.actions[DUPLICATE]!.run());
+    const copies = [...PdfLiveChanges.builtFields(doc).values()];
+    expect(copies).toHaveLength(1);
+    expect(copies[0]).toMatchObject({
+      type: 'text',
+      name: 'Text 1',
+      page: PAGE,
+      rect: [
+        PDF_PASTE_OFFSET_PT,
+        200 - PDF_PASTE_OFFSET_PT,
+        100 + PDF_PASTE_OFFSET_PT,
+        220 - PDF_PASTE_OFFSET_PT,
+      ],
+      format: { kind: 'number', decimals: 2 },
+      calculation: { kind: 'simple', fn: 'SUM' },
+    });
+    // The source stays the file's, unchanged.
+    expect(PdfLiveChanges.fileFieldChanges(doc).size).toBe(0);
+  });
+
+  it('is cut as a copy and its place deleted; a button of the file is neither copied nor cut', () => {
+    // "Cut deletes the place copied, as Delete does. A button of the file keeps its words and action alone".
+    const { doc, view } = withFile();
+    act(() => view.result.current.building!.onSelect('o:14'));
+    expect(view.result.current.clip.selected).toEqual([]);
+    expect(view.result.current.actions[DUPLICATE]).toBeUndefined();
+    expect(view.result.current.clip.removeSelected()).toBe(false);
+    act(() => view.result.current.building!.onSelect('o:9'));
+    expect(view.result.current.clip.selected.map(({ name }) => name)).toEqual(['Note']);
+    let cut = false;
+    act(() => {
+      cut = view.result.current.clip.removeSelected();
+    });
+    expect(cut).toBe(true);
+    expect(PdfLiveChanges.removed(doc)).toEqual(new Map([['o:9', 'field']]));
   });
 
   it('cannot select a place the reader names none of', () => {
