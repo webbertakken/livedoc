@@ -365,6 +365,18 @@ export const PDF_PRINT_DPI = 150;
 /** (default) How long the print frame stays where the browser never says its print dialog closed. Safe range: 10,000
  *  to 300,000. */
 export const PDF_PRINT_FRAME_MS = 60_000;
+/** (default) Pages as pictures' highest resolution, in dots an inch (files-print-and-sync.md "Pages as pictures"): a
+ *  Letter page at 600 dpi is 33 megapixels. */
+export const PDF_PICTURE_MAX_DPI = 600;
+/** Pages as pictures' lowest resolution: a page's own points, one dot each. */
+export const PDF_PICTURE_MIN_DPI = 72;
+/** (default) Pages as pictures' resolution when its dialog opens. Safe range: 72 to 600. */
+export const PDF_PICTURE_DPI = 150;
+/** (default) The most pixels one page's picture is drawn at; past it the page is drawn smaller, its shape kept. A4
+ *  and Letter at 600 dpi are under it. Safe range: 2^24 to 2^28. */
+export const PDF_PICTURE_MAX_PIXELS = 40_000_000;
+/** (default) A JPEG picture's quality, past what a page shows. Safe range: 0.75 to 0.98. */
+export const PDF_PICTURE_JPEG_QUALITY = 0.92;
 /** (default) A tile's side in CSS pixels (reading-surface.md "The pages", "Limits"). Safe range: 256 to 1,024. */
 export const PDF_TILE_PX = 512;
 /** (default) The tiles a desktop keeps, in bytes of their pictures; least lately shown let go first. */

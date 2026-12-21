@@ -1440,6 +1440,14 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone downloaded a compare report: what differs between two PDFs, listed and drawn on their pages, as a PDF.',
   'Pdf|Exported|Pdf':
     'Someone downloaded a PDF document as a PDF, with every change made in LiveDoc written into the file.',
+  'Pdf|Exported|WithoutComments':
+    'Someone downloaded a PDF document without its comments: notes, replies and comment words taken out of a copy.',
+  'Pdf|Exported|Pages':
+    'Someone downloaded some pages of a PDF document as a new PDF, with File > Download > PDF, pages.',
+  'Pdf|Exported|Pictures':
+    'Someone downloaded pages of a PDF document as PNG or JPEG pictures, zipped when more than one.',
+  'Pdf|Exported|Text':
+    'Someone downloaded the text of a PDF document, page by page, as a plain text file.',
   'Pdf|Added|Bookmark':
     'Someone added a bookmark to a PDF document with Add bookmark or Insert > Bookmark, in Editing.',
   'Pdf|Changed|Bookmark.Renamed': 'Someone renamed a bookmark of a PDF document, in Editing.',

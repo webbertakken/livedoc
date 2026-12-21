@@ -2580,6 +2580,10 @@ export const PDFS_EXPORTED = chart(
     types: [
       'Pdf',
       'Flattened',
+      'WithoutComments',
+      'Pages',
+      'Pictures',
+      'Text',
       'Print',
       'EmbeddedFile',
       'CommentsSummary',

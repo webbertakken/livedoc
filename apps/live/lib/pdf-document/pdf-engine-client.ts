@@ -171,6 +171,7 @@ const STOPPED = {
   bake: { ok: false, refusal: 'unreadable' } satisfies BakeResult,
   cutPages: null,
   keepPages: null,
+  withoutComments: null,
   fileFacts: { kind: 'unreadable' } satisfies PdfFileFacts,
   plainFile: null,
   combinePdfs: { ok: false, file: null } satisfies PdfsCombined,
@@ -364,6 +365,8 @@ export function pdfEngineClient(
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'cutPages', args: [bytes, indexes] }),
     keepPages: (bytes, indexes) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'keepPages', args: [bytes, indexes] }),
+    withoutComments: (bytes) =>
+      ask<Uint8Array<ArrayBuffer> | null>({ method: 'withoutComments', args: [bytes] }),
     fileFacts: (bytes, password) =>
       ask<PdfFileFacts>({ method: 'fileFacts', args: [bytes, password] }),
     plainFile: (bytes, password) =>

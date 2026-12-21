@@ -81,6 +81,8 @@ function setWords(context: CanvasRenderingContext2D, toView: PageMatrix, mark: M
 export async function encodePdfThumbnail(
   { bitmap, marks, page: size }: PdfThumbnailPicture,
   quality: number,
+  // A JPEG unless asked: Pages as pictures may ask for a PNG (files-print-and-sync.md "Pages as pictures").
+  type: 'image/jpeg' | 'image/png' = 'image/jpeg',
 ): Promise<Uint8Array<ArrayBuffer> | null> {
   await loadMarkFaces(marks);
   const page = document.createElement('canvas');
@@ -94,7 +96,7 @@ export async function encodePdfThumbnail(
   canvas.height = bitmap.height;
   const context = canvas.getContext('2d');
   if (!context) return null;
-  // White under the page: a JPEG has no transparency, and the paper is light.
+  // White under the page: a JPEG has no transparency, and the paper is light, in a PNG too.
   context.fillStyle = '#ffffff';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(page, 0, 0);
@@ -132,8 +134,6 @@ export async function encodePdfThumbnail(
     }
     setWords(context, toView, mark);
   }
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, 'image/jpeg', quality),
-  );
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
   return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
 }

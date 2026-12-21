@@ -6,14 +6,14 @@
 import { useMemo } from 'react';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
-import { DOWNLOAD_PDF, DOWNLOAD_PDF_FLATTENED, GO_TO_PAGE, REDO, UNDO } from './pdf-menus';
+import { GO_TO_PAGE, REDO, UNDO } from './pdf-menus';
 import { OPEN_LEFT_PANEL } from './pdf-shortcuts';
 import type { PdfUndo, PdfUndoState } from './pdf-undo';
 
 export type PdfSurfaceActionSlices = {
   mode: OfficeActions;
-  /** Download, with or without the fields flattened; null until a stored file is known. */
-  download: ((as?: 'flattened') => void) | null;
+  /** File > Download's items; none until a stored file is known (usePdfDownloads.ts). */
+  downloads: OfficeActions;
   /** The pages are ready. */
   ready: boolean;
   summary: OfficeActions;
@@ -56,7 +56,7 @@ export type PdfSurfaceActionSlices = {
 
 export function usePdfSurfaceActions({
   mode,
-  download,
+  downloads,
   ready,
   summary,
   flatten,
@@ -90,12 +90,7 @@ export function usePdfSurfaceActions({
   return useMemo(
     () => ({
       ...mode,
-      ...(download
-        ? {
-            [DOWNLOAD_PDF]: { run: () => download() },
-            [DOWNLOAD_PDF_FLATTENED]: { run: () => download('flattened') },
-          }
-        : {}),
+      ...downloads,
       ...(ready ? summary : {}),
       ...flatten,
       ...certificate,
@@ -147,7 +142,7 @@ export function usePdfSurfaceActions({
     }),
     [
       mode,
-      download,
+      downloads,
       ready,
       summary,
       flatten,
