@@ -3,7 +3,7 @@
 // A built field's properties (docs/specs/035-pdf-documents/building-fields.md "Properties"): the side panel Field on
 // the right, following the selected field built here, its tabs General and Look, Options where its type has any,
 // Format for a text or a date field, Validate for a text field formatted as a number, Calculate for a text field. A
-// field of the file shows General, and Look where its look is not the file's drawing alone.
+// field of the file shows General, and Look and Options where they are not the file's drawing alone.
 import { useId, useState } from 'react';
 import { OfficeDialogTabs, officeTabPanel } from '@/components/office/OfficeDialogTabs';
 import { OfficePanel } from '@/components/office/OfficePanel';
@@ -38,7 +38,10 @@ const TABS: readonly (readonly [Tab, string])[] = [
   ['calculate', 'Calculate'],
 ];
 
-/** The types of a field of the file whose look it takes: a button, a picture and a signature field keep the file's. */
+/**
+ * The types of a field of the file whose look and Options it takes: a button, a picture and a signature field keep the
+ * file's.
+ */
 const FILE_LOOKS: ReadonlySet<BuiltField['type']> = new Set([
   'text',
   'date',
@@ -50,11 +53,14 @@ const FILE_LOOKS: ReadonlySet<BuiltField['type']> = new Set([
 
 /**
  * Whether a field shows a tab (building-fields.md "Properties"): each as its type and format offer it; a field of the
- * file shows General, and Look where it takes one, until its other tabs are built (building-fields.md "A field of the
- * file").
+ * file shows General, and Look and Options where it takes them, until its other tabs are built (building-fields.md "A
+ * field of the file").
  */
 function offers(tab: Tab, field: BuiltField, ofFile: boolean): boolean {
-  if (ofFile) return tab === 'general' || (tab === 'look' && FILE_LOOKS.has(field.type));
+  if (ofFile)
+    return (
+      tab === 'general' || ((tab === 'look' || tab === 'options') && FILE_LOOKS.has(field.type))
+    );
   switch (tab) {
     case 'options':
       return optionKeysOf(field.type).length > 0;

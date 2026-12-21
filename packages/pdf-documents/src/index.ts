@@ -274,8 +274,14 @@ export {
   FileFieldLooks,
   type FileFieldLook,
   type FileFieldLookKeys,
-  type FileFieldLookOwn,
+  type FileFieldTheFiles,
 } from './file-field-look';
+export {
+  FileFieldOptions,
+  type FileFieldOptionKeys,
+  type FileFieldOptionsRead,
+  type FileFieldProperties,
+} from './file-field-options';
 export {
   BUILT_FIELD_ALIGNMENTS,
   BUILT_FIELD_GLYPHS,

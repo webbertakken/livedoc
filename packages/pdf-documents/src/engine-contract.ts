@@ -38,7 +38,7 @@ import type { InsertedPage } from './page-order';
 import type { PageContent } from './page-content';
 import type { BuiltField, BuiltFieldId } from './built-field';
 import type { FileFieldChange, FileFieldPlaceId } from './file-field-change';
-import type { FileFieldLook } from './file-field-look';
+import type { FileFieldProperties } from './file-field-options';
 import type { PageText } from './page-text';
 import type { PageTags } from './page-tags';
 import type { PagePictureBytes, PagePictures } from './page-pictures';
@@ -734,7 +734,7 @@ export type PdfEngine = {
    * The look of each place of the file's own fields, by its widget's object name, as the stored file has it
    * (building-fields.md "A field of the file": Look); read once a file through the writer; empty with no form.
    */
-  fileFieldLooks(): Promise<ReadonlyMap<FileFieldPlaceId, FileFieldLook>>;
+  fileFieldProperties(): Promise<ReadonlyMap<FileFieldPlaceId, FileFieldProperties>>;
   /**
    * Whether the writer read the open file only by rebuilding where each of its parts lies (opening.md "Damaged
    * files"); false where it read it whole, or cannot read it at all. Asking reads the whole file a second time.

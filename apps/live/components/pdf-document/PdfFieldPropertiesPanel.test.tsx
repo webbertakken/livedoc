@@ -9,7 +9,7 @@ import {
   BuiltFields,
   PageName,
   type BuiltField,
-  type FileFieldLookOwn,
+  type FileFieldTheFiles,
 } from '@livedoc/pdf-documents';
 import {
   CHANGE_TYPE_COPY,
@@ -23,7 +23,7 @@ import { NO_FIELD_COPY, type PdfFieldProperties } from '@/lib/pdf-document/usePd
 import { NO_TOOLTIP_COPY } from './PdfFieldGeneralFields';
 import { BOUNDS_COPY, BOUND_COPY, FORMULA_COPY, NO_FIELDS_COPY } from './PdfFieldCalculateFields';
 import { MASK_COPY } from './PdfFieldFormatFields';
-import { COMB_COPY, LIMIT_COPY } from './PdfFieldOptionsFields';
+import { COMB_COPY, LIMIT_COPY, ON_VALUE_KEPT_COPY } from './PdfFieldOptionsFields';
 import { PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
 import { FILE_FIELD_KEPT_COPY } from './PdfFieldGeneralFields';
 
@@ -46,7 +46,7 @@ function panel(
   > = {},
   shownTwice = false,
   ofFile = false,
-  theFiles: FileFieldLookOwn = {},
+  theFiles: FileFieldTheFiles = {},
 ) {
   const props: PdfFieldProperties = {
     open: true,
@@ -98,12 +98,14 @@ function panel(
 }
 
 describe('PdfFieldPropertiesPanel', () => {
-  // building-fields.md "A field of the file": its name and type shown to read; General and Look until its other tabs.
-  it('shows a field of the file’s General and Look, its name and type kept', () => {
+  // building-fields.md "A field of the file": its name and type shown to read; General, Look and Options until its
+  // other tabs.
+  it('shows a field of the file’s General, Look and Options, its name and type kept', () => {
     const props = panel({ ...FIELD, tooltip: 'Consent' }, {}, false, true);
     expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual([
       'General',
       'Look',
+      'Options',
     ]);
     const name = screen.getByLabelText<HTMLInputElement>('Name');
     expect(name.readOnly).toBe(true);
@@ -145,6 +147,21 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(props.setProperties).not.toHaveBeenCalled();
     fireEvent.change(font, { target: { value: 'Courier' } });
     expect(props.setProperties).toHaveBeenCalledWith({ font: 'Courier' });
+  });
+
+  it('keeps a file tick box’s on value, showing a glyph not offered as one more choice', () => {
+    // "A tick box's on value and a radio button's option stay the file's, shown as text"; "Mark (the file's)".
+    const props = panel(FIELD, {}, false, true, { glyph: 'Mark' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Options' }));
+    const onValue = screen.getByLabelText<HTMLInputElement>('On value');
+    expect(onValue.readOnly).toBe(true);
+    expect(screen.getByText(ON_VALUE_KEPT_COPY)).toBeTruthy();
+    const glyph = screen.getByLabelText<HTMLSelectElement>('Glyph');
+    expect(glyph.selectedOptions[0]?.textContent).toBe("Mark (the file's)");
+    fireEvent.change(glyph, { target: { value: 'file' } });
+    expect(props.setProperties).not.toHaveBeenCalled();
+    fireEvent.change(glyph, { target: { value: 'star' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ glyph: 'star' });
   });
 
   it('says to select a field built with none selected', () => {

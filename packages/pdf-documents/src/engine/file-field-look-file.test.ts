@@ -59,8 +59,8 @@ describe("a file's field's look", () => {
     // text colour from its DA, its own or its field's or the form's".
     expect((await engine.open(fillablePdf())).ok).toBe(true);
     logged.length = 0;
-    const looks = await engine.fileFieldLooks();
-    expect(looks.get('o:4')).toEqual({
+    const looks = await engine.fileFieldProperties();
+    expect(looks.get('o:4')).toMatchObject({
       look: {
         border: '#808080',
         lineWidth: 1,
@@ -77,7 +77,18 @@ describe("a file's field's look", () => {
     expect(looks.get('o:9')?.look.font).toBe('Helvetica');
     expect(looks.get('o:7')?.look.fontSize).toBe(0);
     expect(looks.size).toBe(8);
-    expect(logged.some((line) => line.startsWith('[pdf] file-field-looks count=8 '))).toBe(true);
+    // Options: the postcode's comb and limit, the tick box's glyph, the country's options.
+    expect(looks.get('o:6')?.options).toMatchObject({ comb: true, limit: 6 });
+    expect(looks.get('o:7')?.options).toMatchObject({ glyph: 'tick', ticked: false });
+    expect(looks.get('o:11')?.choices.map(({ text }) => text)).toEqual([
+      'Netherlands',
+      'Norway',
+      'Portugal',
+    ]);
+    expect(looks.get('o:12')?.options.several).toBe(true);
+    expect(logged.some((line) => line.startsWith('[pdf] file-field-properties count=8 '))).toBe(
+      true,
+    );
   });
 
   it('writes the look onto MK, BS and DA, and draws the place again in it', async () => {

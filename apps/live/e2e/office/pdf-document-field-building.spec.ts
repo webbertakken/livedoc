@@ -160,7 +160,7 @@ test('a field of the file takes its General properties and is moved', async ({
   const panel = page.getByRole('complementary', { name: 'Field' });
   await expect(panel.getByLabel('Name')).toHaveValue('name');
   await expect(panel.getByText('A field of the file keeps its name and type.')).toBeVisible();
-  await expect(panel.getByRole('tab')).toHaveText(['General', 'Look']);
+  await expect(panel.getByRole('tab')).toHaveText(['General', 'Look', 'Options']);
   const tooltip = panel.getByLabel('Tooltip');
   await expect(tooltip).toHaveValue('Your name');
   await tooltip.fill('Full name');
@@ -232,6 +232,53 @@ test('a field of the file takes its Look', async ({ page, pageErrors }) => {
   const written = (await downloadedPdf(page)).toString('latin1');
   expect(written).toContain('(/TiRo 18 Tf 0 g)');
   expect(written).toMatch(/\/S\s*\/D\b/);
+  expectNoPageErrors(pageErrors);
+});
+
+// A field of the file's Options (building-fields.md "A field of the file": Options): read from the file first, the
+// postcode's limit and comb; an alignment, a comb taken off, a tick box's glyph and default written onto its own Q,
+// Ff, MK CA and DV; its on value kept the file's.
+test('a field of the file takes its Options', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Fillable.pdf', fillablePdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Prepare fields'])).click();
+
+  const postcode = page.getByRole('button', { name: 'Text field: postcode' });
+  await postcode.dblclick();
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Options' }).click();
+  await expect(panel.getByLabel('Character limit')).toHaveValue('6');
+  await expect(panel.getByLabel('Comb')).toBeChecked();
+  // The page as drawn under the postcode's place, its comb's boxes, before the comb is taken off.
+  const area = (await postcode.boundingBox())!;
+  const drawn = () => page.screenshot({ clip: area, animations: 'disabled' });
+  const combed = await drawn();
+  await panel.getByLabel('Alignment').selectOption('centre');
+  await panel.getByLabel('Comb').uncheck();
+  // "A place whose Options changed is drawn again": the file shown draws it with no comb.
+  await expect.poll(async () => (await drawn()).equals(combed), { timeout: 15_000 }).toBe(false);
+
+  await page.getByRole('button', { name: 'Tick box: agree' }).click();
+  await expect(panel.getByLabel('On value')).toHaveValue('Yes');
+  await expect(panel.getByText('A field of the file keeps its on value.')).toBeVisible();
+  await panel.getByLabel('Glyph').selectOption('cross');
+  await panel.getByLabel('Ticked by default').check();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-file-field-options.png'),
+    animations: 'disabled',
+  });
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toMatch(/\/Q 1\b/);
+  expect(written).toContain('/CA (8)');
+  expect(written).toMatch(/\/DV \/Yes\b/);
   expectNoPageErrors(pageErrors);
 });
 

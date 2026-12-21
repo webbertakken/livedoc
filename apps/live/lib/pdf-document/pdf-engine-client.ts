@@ -10,7 +10,7 @@ import {
   PDF_WORKER_PHONE_MAX_BYTES,
 } from '@livedoc/pdf-documents';
 import type {
-  FileFieldLook,
+  FileFieldProperties,
   FileFieldPlaceId,
   CalculatedField,
   ArtifactsFound,
@@ -157,7 +157,7 @@ const STOPPED = {
   showFieldValues: 0,
   canAppend: false,
   calculationOrder: [] as readonly CalculatedField[],
-  fileFieldLooks: new Map() as ReadonlyMap<FileFieldPlaceId, FileFieldLook>,
+  fileFieldProperties: new Map() as ReadonlyMap<FileFieldPlaceId, FileFieldProperties>,
   repaired: false,
   pageLabels: null,
   documentProperties: null,
@@ -333,8 +333,11 @@ export function pdfEngineClient(
     canAppend: () => ask<boolean>({ method: 'canAppend', args: [] }),
     calculationOrder: () =>
       ask<readonly CalculatedField[]>({ method: 'calculationOrder', args: [] }),
-    fileFieldLooks: () =>
-      ask<ReadonlyMap<FileFieldPlaceId, FileFieldLook>>({ method: 'fileFieldLooks', args: [] }),
+    fileFieldProperties: () =>
+      ask<ReadonlyMap<FileFieldPlaceId, FileFieldProperties>>({
+        method: 'fileFieldProperties',
+        args: [],
+      }),
     repaired: () => ask<boolean>({ method: 'repaired', args: [] }),
     pageLabels: () => ask<readonly PageLabelPlace[] | null>({ method: 'pageLabels', args: [] }),
     documentProperties: () =>

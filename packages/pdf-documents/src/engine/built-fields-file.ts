@@ -21,7 +21,7 @@ import {
 } from '../built-field';
 import { BuiltFieldCalculations } from '../built-field-calculation';
 import { BuiltFieldFormats } from '../built-field-format';
-import type { BuiltFieldGlyph } from '../built-field-option-properties';
+import { BUILT_FIELD_GLYPH_CHARACTERS } from '../built-field-option-properties';
 import { makerStyleOf, ownAppearance, ownLookKeys } from './built-field-appearance';
 import { defaultAppearanceOf, fontResource } from './built-field-font';
 import {
@@ -84,16 +84,6 @@ function setLastWidgetFlags(
 /** The writer's working keys of a field it made, which the file never keeps (building-fields.md "In the file"). */
 const WORKING_KEYS = ['_BG', '_BC', '_BW', '_BS', '_R', '_CA', '_Symbol', '_OnValue'] as const;
 
-/** Each glyph's ZapfDingbats character, as Acrobat writes it in `MK` `CA`. */
-const GLYPH_CHARACTERS: Readonly<Record<BuiltFieldGlyph, string>> = {
-  tick: '4',
-  cross: '8',
-  circle: 'l',
-  square: 'n',
-  diamond: 'u',
-  star: 'H',
-};
-
 /**
  * A field the writer made: its words' font in the form's `DR` and its `DA` naming it, before any box is drawn, so
  * every appearance is drawn in it.
@@ -113,7 +103,9 @@ function madeWithFont<T extends { acroField(): PdfDict }>(
       .acroField()
       .set(
         '_CA',
-        PdfString.fromString(GLYPH_CHARACTERS[BuiltFields.optionProperties(field).glyph]),
+        PdfString.fromString(
+          BUILT_FIELD_GLYPH_CHARACTERS[BuiltFields.optionProperties(field).glyph],
+        ),
       );
   return made;
 }

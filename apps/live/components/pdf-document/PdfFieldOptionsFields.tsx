@@ -6,7 +6,8 @@
 // default. Each applies at once; the default value, the limit and the on value when Enter is pressed or the field is
 // left.
 // Comb is offered only with a limit and neither multi-line nor password, and ticking either takes it off; a password
-// field holds no default value. A locked field's options are dimmed.
+// field holds no default value. A locked field's options are dimmed. A field of the file keeps its on value, shown as
+// text, and a glyph the panel does not offer shows as one more choice (building-fields.md "A field of the file").
 import { useState } from 'react';
 import {
   BUILT_FIELD_ALIGNMENTS,
@@ -42,6 +43,12 @@ const GLYPH_NAMES: Readonly<Record<BuiltFieldGlyph, string>> = {
 };
 const GLYPHS = BUILT_FIELD_GLYPHS.map((glyph) => [glyph, GLYPH_NAMES[glyph]] as const);
 
+/** The value of the one more choice that stands for the file's own glyph. */
+const THE_FILES = 'file';
+
+/** What a field of the file says of its on value. */
+export const ON_VALUE_KEPT_COPY = 'A field of the file keeps its on value.';
+
 /** A tick box's or a radio button's Options: its glyph, what it stands for when on, and whether it is by default. */
 function PressedOptions({
   properties,
@@ -50,17 +57,21 @@ function PressedOptions({
   properties: PdfFieldProperties;
   selected: NonNullable<PdfFieldProperties['field']>;
 }) {
-  const { field, options, id } = selected;
+  const { field, options, id, ofFile, theFiles } = selected;
   const locked = selected.general.locked;
   const radio = field.type === 'radio';
   return (
     <>
       <PanelListField
         label="Glyph"
-        value={options.glyph}
-        options={GLYPHS}
+        value={theFiles.glyph ? THE_FILES : options.glyph}
+        options={
+          theFiles.glyph ? [[THE_FILES, `${theFiles.glyph} (the file's)`], ...GLYPHS] : GLYPHS
+        }
         disabled={locked}
-        onChoose={(glyph) => properties.setProperties({ glyph })}
+        onChoose={(glyph) => {
+          if (glyph !== THE_FILES) properties.setProperties({ glyph: glyph });
+        }}
       />
       {'option' in field ? (
         <PanelTextField
@@ -69,7 +80,9 @@ function PressedOptions({
           shown={field.option}
           most={PDF_FIELD_NAME_MAX_CHARS}
           disabled={locked}
+          readOnly={ofFile}
           problem={properties.onValueRefused}
+          {...(ofFile ? { note: ON_VALUE_KEPT_COPY } : {})}
           onTake={properties.setOnValue}
         />
       ) : null}

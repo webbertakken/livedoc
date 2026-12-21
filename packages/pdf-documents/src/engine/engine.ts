@@ -19,7 +19,7 @@ import type { InsertedPage } from '../page-order';
 import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder, PageTabOrders, type PageTabs } from '../field-tab-order';
 import { FileFieldChanges, type FileFieldPlaceId } from '../file-field-change';
-import type { FileFieldLook } from '../file-field-look';
+import type { FileFieldProperties } from '../file-field-options';
 import { storedObjectCount } from './stored-objects';
 import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
 import type { FileThread } from '../file-threads';
@@ -71,7 +71,7 @@ import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { textLimitsOf } from './text-limits';
-import { readFileFieldLooks } from './file-field-looks';
+import { readFileFieldProperties } from './file-field-properties';
 import { layersOf, openWriter } from './writer';
 import { readBackgrounds, readHeaderFooters, readWatermarks } from './header-footers-file';
 import { ShownHeaderFooters } from './shown-header-footers';
@@ -218,7 +218,8 @@ export function pdfEngineOver(
     }));
   // building-fields.md "A field of the file": the look of each place of the file's fields, read once a file through the
   // writer, and only when asked.
-  let fieldLooksRead: Promise<ReadonlyMap<FileFieldPlaceId, FileFieldLook>> | null = null;
+  let fieldPropertiesRead: Promise<ReadonlyMap<FileFieldPlaceId, FileFieldProperties>> | null =
+    null;
   const picturesRead = () => (picturing ??= writer().then(pictureFieldsOf));
   // The file's picture fields and those built (building-fields.md "The field tools": a built field fills as any).
   const picturedNames = async (): Promise<ReadonlySet<string>> => {
@@ -392,7 +393,7 @@ export function pdfEngineOver(
     tabbing = null;
     locking = null;
     limiting = null;
-    fieldLooksRead = null;
+    fieldPropertiesRead = null;
     xfa = opened.ok && opened.document.form === 'xfa';
     pages = opened.ok ? opened.pages : [];
     storedNames = pages.map(({ name }) => name);
@@ -862,10 +863,10 @@ export function pdfEngineOver(
       );
       return calculated;
     },
-    fileFieldLooks: async () => {
+    fileFieldProperties: async () => {
       const started = Date.now();
-      const looks = await (fieldLooksRead ??= writer().then(readFileFieldLooks));
-      log(`[pdf] file-field-looks count=${looks.size} ms=${Date.now() - started}`);
+      const looks = await (fieldPropertiesRead ??= writer().then(readFileFieldProperties));
+      log(`[pdf] file-field-properties count=${looks.size} ms=${Date.now() - started}`);
       return looks;
     },
     canAppend: async () => (await writer())?.canSaveIncrementally() === null,
@@ -1085,7 +1086,14 @@ export function pdfEngineOver(
     close: async () => {
       dropView();
       reader.close();
-      stored = waiting = password = written = threadsRead = storedObjects = fieldLooksRead = null;
+      stored =
+        waiting =
+        password =
+        written =
+        threadsRead =
+        storedObjects =
+        fieldPropertiesRead =
+          null;
       pages = [];
     },
   };

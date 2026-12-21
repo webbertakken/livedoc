@@ -14,6 +14,9 @@ import {
   PdfChangeset,
   PdfLiveChanges,
   FileFieldLooks,
+  FileFieldOptions,
+  type FileFieldLookKeys,
+  type FileFieldOptionKeys,
   type BuiltField,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -560,10 +563,26 @@ describe('a built field’s General properties', () => {
 // General written as whole values on its place's entry, the field's own on every place of its name.
 describe('a field of the file', () => {
   // building-fields.md "A field of the file": Look, read from the file first.
+  const read = (
+    type: Parameters<typeof FileFieldOptions.read>[0],
+    look: FileFieldLookKeys,
+    keys: FileFieldOptionKeys = {},
+  ) => {
+    const { look: drawn, theFiles } = FileFieldLooks.read(look);
+    const options = FileFieldOptions.read(type, keys);
+    return {
+      look: drawn,
+      options: options.options,
+      choices: options.choices,
+      theFiles: { ...theFiles, ...options.theFiles },
+    };
+  };
   const LOOKS = new Map([
-    ['o:7', FileFieldLooks.read({ bc: [0], da: '/Helv 10 Tf 0 g' })],
-    ['o:8', FileFieldLooks.read({ bc: [0], da: '/Helv 10 Tf 0 g' })],
-    ['o:9', FileFieldLooks.read({ bc: [1, 0, 0], da: '/F1 10.5 Tf 0 g', baseFont: 'Calibri' })],
+    ['o:7', read('radio', { bc: [0], da: '/Helv 10 Tf 0 g' }, { onState: 'S' })],
+    ['o:8', read('radio', { bc: [0], da: '/Helv 10 Tf 0 g' }, { onState: 'L', dv: 'L' })],
+    ['o:9', read('text', { bc: [1, 0, 0], da: '/F1 10.5 Tf 0 g', baseFont: 'Calibri' }, { q: 1 })],
+    ['o:13', read('dropdown', {}, { opt: [['nl', 'Netherlands']] })],
+    ['o:14', read('button', {})],
   ]);
 
   function withFile() {
@@ -578,12 +597,21 @@ describe('a field of the file', () => {
         pageField({ id: 'o:7', name: 'Size', type: 'radio', onValue: 'S', label: 'Pick one' }),
         pageField({ id: 'o:8', name: 'Size', type: 'radio', onValue: 'L', label: 'Pick one' }),
         pageField({ id: 'o:9', name: 'Note', required: true, rect: [0, 40, 100, 60] }),
+        pageField({ id: 'o:13', name: 'Country', type: 'dropdown', rect: [0, 120, 100, 140] }),
+        pageField({ id: 'o:14', name: 'Reset', type: 'button', rect: [0, 160, 100, 180] }),
         pageField({ id: null, name: 'Unnamed', rect: [0, 80, 100, 100] }),
       ],
     ];
     const view = renderHook(() => {
       const [on, setOn] = useState(false);
-      return usePdfFieldBuilding({ live, offered: true, on, setOn, fileFields, fileLooks: LOOKS });
+      return usePdfFieldBuilding({
+        live,
+        offered: true,
+        on,
+        setOn,
+        fileFields,
+        fileProperties: LOOKS,
+      });
     });
     act(() => view.result.current.actions[PREPARE_FIELDS]!.run());
     return { doc, view, props: () => view.result.current.properties };
@@ -644,7 +672,7 @@ describe('a field of the file', () => {
     expect(props().field?.theFiles).toEqual({ font: 'Calibri', fontSize: '10.5 pt' });
   });
 
-  it('writes its look on every place of its name, as the field’s own, never its Options', () => {
+  it('writes its look on every place of its name, as the field’s own, never another type’s Options', () => {
     // "The look is the field's: a change is written to every place's entry, as the tooltip is."
     const { doc, view, props } = withFile();
     act(() => view.result.current.building!.onSelect('o:7'));
@@ -668,6 +696,78 @@ describe('a field of the file', () => {
     act(() => props().setProperties({ fontSize: 10 }));
     expect(PdfLiveChanges.fileFieldChanges(doc).get('o:9')).toEqual({ fontSize: 10 });
     expect(props().field?.theFiles).toEqual({ font: 'Calibri' });
+  });
+
+  it('reads its Options as the file has them, and writes them on every place of its name', () => {
+    // building-fields.md "A field of the file": Options, read from the file first; the field's, as the look is.
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:9'));
+    expect(props().field?.options.alignment).toBe('centre');
+    act(() => props().setProperties({ alignment: 'right', limit: 5 }));
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:9')).toEqual({
+      alignment: 'right',
+      limit: 5,
+    });
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=options property=alignment page=1',
+    );
+    act(() => view.result.current.building!.onSelect('o:7'));
+    act(() => props().setProperties({ glyph: 'star' }));
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:8')).toEqual({ glyph: 'star' });
+  });
+
+  it('chooses one radio button of its group by default, taking the other off', () => {
+    // "a radio button chosen so taking the others of its group off in the same step".
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:7'));
+    act(() => props().setProperties({ ticked: true }));
+    expect(PdfLiveChanges.fileFieldChanges(doc)).toEqual(
+      new Map([
+        ['o:7', { ticked: true }],
+        ['o:8', { ticked: false }],
+      ]),
+    );
+  });
+
+  it('writes a dropdown’s options whole with its default, refusing a name twice', () => {
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:13'));
+    expect(props().field?.field).toMatchObject({ options: ['Netherlands'], optionValues: ['nl'] });
+    act(() =>
+      props().setChoices(
+        [
+          { text: 'NL', value: '' },
+          { text: 'NL', value: 'x' },
+        ],
+        '',
+      ),
+    );
+    expect(props().choicesRefused).not.toBeNull();
+    act(() =>
+      props().setChoices(
+        [
+          { text: 'NL', value: '' },
+          { text: 'BE', value: 'be' },
+        ],
+        'NL',
+      ),
+    );
+    expect(props().choicesRefused).toBeNull();
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:13')).toEqual({
+      defaultOption: 'NL',
+      choices: [
+        { text: 'NL', value: 'NL' },
+        { text: 'BE', value: 'be' },
+      ],
+    });
+  });
+
+  it('keeps a button’s words and action the file’s', () => {
+    // "A button of the file keeps its words and its action".
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:14'));
+    act(() => props().setProperties({ label: 'Go' }));
+    expect(PdfLiveChanges.fileFieldChanges(doc).size).toBe(0);
   });
 
   it('takes no change but its lock while locked', () => {
@@ -711,7 +811,7 @@ describe('a field of the file', () => {
     act(() => view.result.current.building!.onRemove('o:9'));
     expect(PdfLiveChanges.removed(doc)).toEqual(new Map([['o:9', 'field']]));
     const entries = view.result.current.building!.built.get(PAGE) ?? [];
-    expect(entries.map(({ id }) => id)).toEqual(['o:7', 'o:8']);
+    expect(entries.map(({ id }) => id)).toEqual(['o:7', 'o:8', 'o:13', 'o:14']);
     expect(view.result.current.building!.picked).toEqual([]);
   });
 
