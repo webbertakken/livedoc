@@ -72,6 +72,8 @@ export const FLATTEN_FIELDS = 'flatten-fields';
 export const FLATTEN_BOTH = 'flatten-both';
 /** Tools > Reduce file size: the stored file rewritten smaller, shown before it is kept (document-tools.md "Reducing file size"). */
 export const REDUCE_FILE_SIZE = 'reduce-file-size';
+/** Tools > Include recognised text: the recognised words written into the file (scans.md). */
+export const INCLUDE_RECOGNISED_TEXT = 'include-recognised-text';
 export const PROTECT_SET_PASSWORDS = 'protect-set-passwords-and-permissions';
 export const PROTECT_REMOVE_PROTECTION = 'protect-remove-protection';
 export const PROTECT_REMOVE_HIDDEN = 'protect-remove-hidden-information';
@@ -985,6 +987,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(REDUCE_FILE_SIZE, 'Reduce file size', 'edit', {
       ...BUILT,
       keywords: ['compress', 'optimise'],
+    }),
+    item(INCLUDE_RECOGNISED_TEXT, 'Include recognised text', 'edit', {
+      ...BUILT,
+      keywords: ['ocr', 'searchable', 'scan', 'text layer'],
     }),
     SEPARATOR,
     item(COMPARE, 'Compare', 'view', { ...BUILT, keywords: ['diff', 'versions'] }),

@@ -12813,6 +12813,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "unprotected",
       "hidden-removed",
       "redacted",
+      "recognised",
       "signed",
       "sync"
     ],

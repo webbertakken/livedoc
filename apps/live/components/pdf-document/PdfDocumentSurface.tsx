@@ -74,6 +74,8 @@ import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
 import { usePdfDownloadRecognised } from '@/lib/pdf-document/usePdfDownloadRecognised';
 import { PdfDownloadRecognisedDialog } from './PdfDownloadRecognisedDialog';
+import { usePdfIncludeRecognised } from '@/lib/pdf-document/usePdfIncludeRecognised';
+import { PdfIncludeRecognisedDialog } from './PdfIncludeRecognisedDialog';
 import { usePdfPagesOut } from '@/lib/pdf-document/usePdfPagesOut';
 import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
@@ -579,6 +581,12 @@ export function PdfDocumentSurface({
     () => (ready ? withRecognisedText(ready.engine, ready.pages, scans.recognised) : null),
     [ready, scans.recognised],
   );
+  // scans.md "Writing it into the file": Tools > Include recognised text, an Editor's rewrite as Reducing is.
+  const includeRecognised = usePdfIncludeRecognised({
+    deps: rewriteDeps,
+    holdsRecognised: scans.recognised.size > 0,
+    onProblem: setProblem,
+  });
   const recognition = usePdfRecognition({
     engine: ready?.engine ?? null,
     doc: ready?.binding.doc ?? null,
@@ -1057,6 +1065,7 @@ export function PdfDocumentSurface({
     documentTools: {
       ...documentProperties.actions,
       ...reduce.actions,
+      ...includeRecognised.actions,
       ...protect.actions,
       ...hidden.actions,
       ...redact.actions,
@@ -1388,6 +1397,7 @@ export function PdfDocumentSurface({
       />
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
       <PdfDownloadRecognisedDialog asked={downloadAsked} />
+      <PdfIncludeRecognisedDialog including={includeRecognised.including} />
       {objects.linkEditor}
       <PdfClearFieldsDialog clearing={fields.clearing} />
       <PdfPageMoveDialogs moves={pageOrganising.moves} />

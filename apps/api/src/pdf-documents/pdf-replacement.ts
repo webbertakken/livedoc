@@ -47,6 +47,8 @@ const REASON_LEVEL: Record<PdfStoredReason, AccessLevel> = {
   'hidden-removed': 'edit',
   // redaction-and-protection.md "Share roles": applying redactions is an Editor's.
   redacted: 'edit',
+  // scans.md "Writing it into the file": including recognised text in the file is an Editor's.
+  recognised: 'edit',
   // F7, ruled: a Participant signs with a certificate, by an addition (signing.md "Share roles").
   signed: 'participate',
   // A repository file folded back (files-print-and-sync.md "Repository sync"): an Editor's alone, judged here before

@@ -2213,6 +2213,15 @@ export const PDF_RECOGNITION_ENDED = chart(
   { types: ['Recognition.Done', 'Recognition.Cancelled', 'Recognition.Failed'], rising: 'neutral' },
 );
 
+// scans.md "Writing it into the file": Tools > Include recognised text, the words written into the stored file.
+export const PDF_RECOGNISED_INCLUDED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Recognised Text Included',
+  'PDF documents whose recognised words were written into the file as invisible text with Tools > Include recognised text, replacing their stored file.',
+  { types: ['RecognisedTextIncluded'], rising: 'good' },
+);
+
 // redaction-and-protection.md "Protection": Tools > Protect, a PDF's passwords and permissions set, changed or removed.
 export const PDF_PROTECTION = chart(
   'Pdf',
@@ -2837,6 +2846,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_REDUCED,
     PDF_RECOGNITION_STARTED,
     PDF_RECOGNITION_ENDED,
+    PDF_RECOGNISED_INCLUDED,
     PDF_PROTECTION,
     PDF_HIDDEN_REMOVED,
     PDF_REDACTIONS_APPLIED,
