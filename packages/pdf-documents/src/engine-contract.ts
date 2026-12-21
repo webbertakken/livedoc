@@ -786,6 +786,11 @@ export type PdfEngine = {
    */
   keepPages(bytes: Uint8Array, indexes: readonly number[]): Promise<Uint8Array<ArrayBuffer> | null>;
   /**
+   * `bytes` (a bake of the open file) with its comments taken out, LiveDoc's and the file's own, as a new file; null
+   * where it cannot be read or written (files-print-and-sync.md "PDF without comments").
+   */
+  withoutComments(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer> | null>;
+  /**
    * A file to combine read with `password`: its pages, or the password it asks first (organising-pages.md "Combining
    * files"). Any file, not the one open.
    */

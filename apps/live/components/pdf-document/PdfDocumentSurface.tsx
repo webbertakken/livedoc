@@ -71,9 +71,8 @@ import { usePdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrde
 import { usePdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
 import { usePdfFieldPreview } from '@/lib/pdf-document/usePdfFieldPreview';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
-import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
-import { usePdfDownloadRecognised } from '@/lib/pdf-document/usePdfDownloadRecognised';
-import { PdfDownloadRecognisedDialog } from './PdfDownloadRecognisedDialog';
+import { usePdfDownloads } from '@/lib/pdf-document/usePdfDownloads';
+import { PdfDownloadDialogs } from './PdfDownloadDialogs';
 import { usePdfIncludeRecognised } from '@/lib/pdf-document/usePdfIncludeRecognised';
 import { PdfIncludeRecognisedDialog } from './PdfIncludeRecognisedDialog';
 import { usePdfRecognisedReview } from '@/lib/pdf-document/usePdfRecognisedReview';
@@ -554,16 +553,6 @@ export function PdfDocumentSurface({
     readStored,
     place: insertPlace,
   });
-  const download = usePdfDownload({
-    engine: ready?.engine ?? null,
-    doc: ready?.binding.doc ?? null,
-    documentName,
-    readStored,
-    readPicture: readStampPicture,
-    onProblem: setProblem,
-  });
-  // scans.md "Writing it into the file": a download asks first where pages hold recognised words.
-  const downloadAsked = usePdfDownloadRecognised({ doc: ready?.binding.doc ?? null, download });
 
   // organising-pages.md "Deleting, extracting and replacing", "Splitting", "Combining files": new PDF documents.
   const {
@@ -589,6 +578,21 @@ export function PdfDocumentSurface({
     [ready, scans.recognised],
   );
   const pageNames = useMemo(() => ready?.pages.map((page) => page.name) ?? [], [ready]);
+  // files-print-and-sync.md "Downloading": File > Download's every item, the pages read as they stand.
+  const shownPages = useMemo(
+    () => (ready && readingEngine ? { pages: ready.pages, reading: readingEngine } : null),
+    [ready, readingEngine],
+  );
+  const downloads = usePdfDownloads({
+    engine: ready?.engine ?? null,
+    doc: ready?.binding.doc ?? null,
+    shown: shownPages,
+    marks,
+    documentName,
+    readStored,
+    readPicture: readStampPicture,
+    onProblem: setProblem,
+  });
   // scans.md "What recognition gives": the pages waiting, and those read from recognised words, for the tree and Find.
   const { scans: judged, recognised: recognisedWords, waiting: scansWaiting } = scans;
   const scanReading = useMemo(
@@ -1066,7 +1070,7 @@ export function PdfDocumentSurface({
 
   const actions = usePdfSurfaceActions({
     mode: modeActions,
-    download: storedFile ? downloadAsked.download : null,
+    downloads: downloads.actions,
     ready: ready !== null,
     summary: summaryActions,
     flatten: flatten.actions,
@@ -1430,10 +1434,10 @@ export function PdfDocumentSurface({
       <PdfOpenNotices
         open={open}
         onTryAgain={() => setAttempt((n) => n + 1)}
-        onDownload={() => void download()}
+        onDownload={() => void downloads.download()}
       />
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
-      <PdfDownloadRecognisedDialog asked={downloadAsked} />
+      <PdfDownloadDialogs downloads={downloads} current={viewer.page} labels={labels} />
       <PdfIncludeRecognisedDialog including={includeRecognised.including} />
       <PdfRecognisedReviewDialog
         reviewing={recognisedReview.reviewing}

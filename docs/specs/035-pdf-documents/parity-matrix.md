@@ -15,11 +15,11 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
 | `specified`                                        | In, by the spec named                                                            | 5    |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 13   |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 11   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
 | `built (<test>)`                                   | Built, with the test that proves it                                              | 128  |
-| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 32   |
+| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 34   |
 | `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 11   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
@@ -659,16 +659,16 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Convert to other formats
 
-| Topic                                   | Rule                                                           | Mode  | Status             | Spec                                                                       |
-| --------------------------------------- | -------------------------------------------------------------- | ----- | ------------------ | -------------------------------------------------------------------------- |
-| Convert PDFs to image formats           | Pages as PNG or JPEG pictures; TIFF and JPEG 2000 are left out | Files | specified, in part | [Files, print and sync](files-print-and-sync.md#downloading)               |
-| Convert PDFs to Word formats            | Open as a text document, a copy, then download as Word         | Files | specified, in part | [Files, print and sync](files-print-and-sync.md#other-kinds-meeting-a-pdf) |
-| Convert PDFs to Microsoft Excel formats | Not written from a PDF document                                |       | left out (F5)      | [Files, print and sync](files-print-and-sync.md#downloading)               |
-| Convert PDFs to PowerPoint format       | Not written from a PDF document                                |       | left out (F5)      | [Files, print and sync](files-print-and-sync.md#downloading)               |
-| Convert PDFs to PostScript files        | PostScript output                                              |       | left out (F5)      | [Files, print and sync](files-print-and-sync.md#downloading)               |
-| Convert PDF to HTML web pages           | Not written from a PDF document                                |       | left out (F5)      | [Files, print and sync](files-print-and-sync.md#downloading)               |
-| Convert PDFs to text formats            | The text by page, as plain text; XML output is left out        | Files | specified, in part | [Files, print and sync](files-print-and-sync.md#downloading)               |
-| Convert PDFs to RTFs                    | Open as a text document, a copy, then download as Rich Text    | Files | specified, in part | [Files, print and sync](files-print-and-sync.md#other-kinds-meeting-a-pdf) |
+| Topic                                   | Rule                                                           | Mode  | Status                                                                                                                                    | Spec                                                                       |
+| --------------------------------------- | -------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Convert PDFs to image formats           | Pages as PNG or JPEG pictures; TIFF and JPEG 2000 are left out | Files | built, in part (`pdf-page-pictures.test.ts`, `usePdfDownloads.test.tsx`, `PdfDownloadDialogs.test.tsx`, `pdf-document-downloads.spec.ts`) | [Files, print and sync](files-print-and-sync.md#downloading)               |
+| Convert PDFs to Word formats            | Open as a text document, a copy, then download as Word         | Files | specified, in part                                                                                                                        | [Files, print and sync](files-print-and-sync.md#other-kinds-meeting-a-pdf) |
+| Convert PDFs to Microsoft Excel formats | Not written from a PDF document                                |       | left out (F5)                                                                                                                             | [Files, print and sync](files-print-and-sync.md#downloading)               |
+| Convert PDFs to PowerPoint format       | Not written from a PDF document                                |       | left out (F5)                                                                                                                             | [Files, print and sync](files-print-and-sync.md#downloading)               |
+| Convert PDFs to PostScript files        | PostScript output                                              |       | left out (F5)                                                                                                                             | [Files, print and sync](files-print-and-sync.md#downloading)               |
+| Convert PDF to HTML web pages           | Not written from a PDF document                                |       | left out (F5)                                                                                                                             | [Files, print and sync](files-print-and-sync.md#downloading)               |
+| Convert PDFs to text formats            | The text by page, as plain text; XML output is left out        | Files | built, in part (`pdf-pages-text.test.ts`, `usePdfDownloads.test.tsx`, `pdf-document-downloads.spec.ts`)                                   | [Files, print and sync](files-print-and-sync.md#downloading)               |
+| Convert PDFs to RTFs                    | Open as a text document, a copy, then download as Rich Text    | Files | specified, in part                                                                                                                        | [Files, print and sync](files-print-and-sync.md#other-kinds-meeting-a-pdf) |
 
 ## Troubleshoot
 

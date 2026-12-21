@@ -25,6 +25,10 @@ import {
   DELETE_MARKS,
   DOWNLOAD_PDF,
   DOWNLOAD_PDF_FLATTENED,
+  DOWNLOAD_PDF_PAGES,
+  DOWNLOAD_PDF_WITHOUT_COMMENTS,
+  DOWNLOAD_PICTURES,
+  DOWNLOAD_TEXT,
   FLATTEN_BOTH,
   FLATTEN_FIELDS,
   FLATTEN_MARKS,
@@ -250,8 +254,13 @@ describe("a PDF document's editing modes", () => {
 describe("a PDF document's menus and toolbar", () => {
   const BOUND = [
     ...SHELL_BOUND_ITEMS,
+    // usePdfDownloads.ts: File > Download (files-print-and-sync.md "Downloading").
     DOWNLOAD_PDF,
     DOWNLOAD_PDF_FLATTENED,
+    DOWNLOAD_PDF_WITHOUT_COMMENTS,
+    DOWNLOAD_PDF_PAGES,
+    DOWNLOAD_PICTURES,
+    DOWNLOAD_TEXT,
     // usePdfFlatten.ts: Tools > Flatten (document-tools.md "Flattening").
     FLATTEN_MARKS,
     FLATTEN_FIELDS,

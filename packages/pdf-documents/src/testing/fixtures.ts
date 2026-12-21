@@ -735,6 +735,21 @@ export function marksPdf(longWords = 0, listApart = false): Uint8Array<ArrayBuff
  * arrived with): a blue Rectangle by Grace named `their-box`, 150 by 100 points at 100 in and 600 up; and a red
  * Drawing of one stroke from 100 to 300 at 550 up, which the file names by its object only.
  */
+/**
+ * One page with a comment as a file holds it (files-print-and-sync.md "PDF without comments"): a square whose words are
+ * a comment, a reply to it, and a note of its own.
+ */
+export function commentedPdf(): Uint8Array<ArrayBuffer> {
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Annots [4 0 R 5 0 R 6 0 R] >>',
+    '<< /Type /Annot /Subtype /Square /NM (box) /Rect [100 600 250 700] /C [0 0 1] /T (Grace) /F 4 /Contents (Check the totals) >>',
+    '<< /Type /Annot /Subtype /Text /NM (reply) /Rect [100 600 250 700] /IRT 4 0 R /RT /R /T (Ada) /F 28 /Contents (Done) >>',
+    '<< /Type /Annot /Subtype /Text /NM (note) /Rect [300 300 320 320] /T (Ada) /F 4 /Contents (A note) >>',
+  ]);
+}
+
 export function fileMarksPdf(): Uint8Array<ArrayBuffer> {
   return rawPdf([
     '<< /Type /Catalog /Pages 2 0 R >>',

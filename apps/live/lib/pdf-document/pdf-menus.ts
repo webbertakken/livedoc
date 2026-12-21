@@ -66,6 +66,14 @@ const ONE_OF = { checkable: 'radio' } as const;
 export const DOWNLOAD_PDF = 'download-pdf';
 /** File > Download > PDF, flattened: a copy with marks and fields in the page content (document-tools.md "Flattening"). */
 export const DOWNLOAD_PDF_FLATTENED = 'download-pdf-flattened';
+/** File > Download > PDF without comments: a copy of the bake with its comments taken out ("PDF without comments"). */
+export const DOWNLOAD_PDF_WITHOUT_COMMENTS = 'download-pdf-without-comments';
+/** File > Download > PDF, pages…: the pages chosen of the bake as a new PDF ("PDF, pages"). */
+export const DOWNLOAD_PDF_PAGES = 'download-pdf-pages';
+/** File > Download > Pages as pictures…: PNG or JPEG, zipped past one ("Pages as pictures"). */
+export const DOWNLOAD_PICTURES = 'download-pictures';
+/** File > Download > Text: every page's text as `.txt` ("Text"). */
+export const DOWNLOAD_TEXT = 'download-text';
 /** Tools > Flatten: marks, fields or both written into the stored file's pages (document-tools.md "Flattening"). */
 export const FLATTEN_MARKS = 'flatten-marks';
 export const FLATTEN_FIELDS = 'flatten-fields';
@@ -369,9 +377,19 @@ export const PDF_MENUS: OfficeCatalogue = [
           status: 'built',
           keywords: ['flatten'],
         }),
-        item('download-pdf-without-comments', 'PDF without comments', 'view'),
-        item('download-pictures', 'Pages as pictures', 'view', { keywords: ['png', 'jpeg'] }),
-        item('download-text', 'Text', 'view'),
+        item(DOWNLOAD_PDF_WITHOUT_COMMENTS, 'PDF without comments', 'view', {
+          ...BUILT,
+          keywords: ['comments', 'clean'],
+        }),
+        item(DOWNLOAD_PDF_PAGES, 'PDF, pages…', 'view', {
+          ...BUILT,
+          keywords: ['range', 'extract'],
+        }),
+        item(DOWNLOAD_PICTURES, 'Pages as pictures…', 'view', {
+          ...BUILT,
+          keywords: ['png', 'jpeg', 'image'],
+        }),
+        item(DOWNLOAD_TEXT, 'Text', 'view', { ...BUILT, keywords: ['txt', 'plain text'] }),
         item(DOWNLOAD_FIELD_DATA, 'Field data', 'view', {
           keywords: ['fdf', 'xfdf', 'form'],
           ...BUILT,

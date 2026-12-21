@@ -38,6 +38,7 @@ import { FieldCalculationOrder, type CalculationOrderAsked } from '../field-calc
 import { tabsOf } from './tab-orders';
 import { cutPages } from './cut-pages';
 import { keepPages } from './keep-pages';
+import { withoutComments } from './without-comments';
 import { combinePdfs } from './combine-pdfs';
 import { PageScan } from '../page-scan';
 import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
@@ -973,6 +974,14 @@ export function pdfEngineOver(
       const kept = await keepPages(bytes, indexes, password);
       if (kept) log(`[pdf] pages-kept count=${new Set(indexes).size} of=${kept.of}`);
       return kept?.bytes ?? null;
+    },
+    withoutComments: async (bytes) => {
+      const left = await withoutComments(bytes, password);
+      if (left)
+        log(
+          `[pdf] comments-left-out notes=${left.notes} replies=${left.replies} words=${left.words}`,
+        );
+      return left?.bytes ?? null;
     },
     fileFacts: async (bytes, given) => pdfFileFacts(bytes, given),
     plainFile: async (bytes, given) => pdfFilePlain(bytes, given),

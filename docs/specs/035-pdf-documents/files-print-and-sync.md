@@ -1,9 +1,11 @@
 # Files, print and sync
 
 **Status: specified; a first slice is built.** Built: a PDF dropped on the Explorer (one or several), kept in This
-Browser for a guest where sign-in is offered, the add menu's PDF from a file, File > Download > PDF and the comments summary, and Print with or without a comments summary. A file sent to LiveDoc is sent before the
-document opens. A canvas tab's and a Pages tab's
-Download as PDF are written by the one writer, with a guard that finds a second. Repository sync is built as
+Browser for a guest where sign-in is offered, and the add menu's PDF from a file.
+Built: File > Download's every item (PDF; PDF, flattened; PDF without comments; PDF, pages…; Pages as pictures…;
+Text; Field data; the comments summary), and Print with or without a comments summary.
+A file sent to LiveDoc is sent before the document opens.
+A canvas tab's and a Pages tab's Download as PDF are written by the one writer, with a guard that finds a second. Repository sync is built as
 [Repository sync](#repository-sync) says, its bake on the person's machine. Every other way in and out is not built.
 
 How a PDF arrives as a [PDF document](pdf-document.md), how it leaves by Download, print and email, how a repository
@@ -58,7 +60,7 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
 | **PDF, flattened**       | The bake with marks and fields written into the page content, a copy; the document is unchanged    |
 | **PDF without comments** | The bake without comment threads and their replies; marks that carry no words stay                 |
 | **PDF, pages…**          | A page range ("1-3, 8") of the bake, as a new PDF                                                  |
-| **Pages as pictures**    | PNG or JPEG, one a page or the pages chosen, at 72 to 600 dpi, zipped when more than one           |
+| **Pages as pictures…**   | PNG or JPEG, one a page or the pages chosen, at 72 to 600 dpi, zipped when more than one           |
 | **Text**                 | The text by page as `.txt`, in reading order                                                       |
 | **Field data**           | The field values as FDF or XFDF ([Fields](fields.md#field-data))                                   |
 | **Comments summary**     | The threads by page, two items: Comments summary as PDF, as text ([Comments](comments.md#summary)) |
@@ -74,6 +76,54 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
   That setting is no lock.
 - Other formats (Word, Excel, PowerPoint, HTML, RTF) are not written from a PDF document; **Open as a text
   document** is the way to an editable office file ([Other kinds meeting a PDF](#other-kinds-meeting-a-pdf)).
+- Every download is logged `[pdf] download as=<as> ms=<n>`, `as` one of `pdf`, `flattened`, `without-comments`,
+  `pages`, `pictures`, `text`; one that cannot be made, `[pdf] download failed`, and says
+  [Errors](#errors)' copy.
+
+### PDF without comments
+
+- The bake, then a copy of it with the comments taken out `(default)`: LiveDoc's threads and the file's own alike.
+- What leaves: every note (`Text`), every reply and state reply (an annotation answering another, `IRT`), every
+  pop-up (`Popup`) and each mark's link to its pop-up, and the words a mark carries as a comment: its `Contents`,
+  its rich text and LiveDoc's private entry ([Comments](comments.md#in-the-file)) `(default)`.
+- What stays: every other mark, as it is drawn; a mark whose words are its look keeps them: a Text box (`FreeText`)
+  and a line showing its caption (`Cap`) `(default)`. Links, fields, signatures' widgets and redactions stay.
+- It asks about recognised text as **PDF** does ([Scans](scans.md#writing-it-into-the-file)).
+- The copy is written whole, so a signature the file carried no longer verifies in it `(default)`; the document is
+  unchanged.
+- Logged `[pdf] comments-left-out notes=<n> replies=<n> words=<n>`: the notes and replies taken out, and the marks
+  whose words were.
+
+### PDF, pages
+
+- **PDF, pages…** opens a dialog: **Pages**, as Print's (All, Current page, Pages "1-3, 8"), and, where pages
+  hold recognised words, **Include recognised text**, unticked; **Download** makes it, Escape closes it.
+- The pages chosen of the bake, kept as an extracted document is
+  ([Organising pages](organising-pages.md#deleting-extracting-and-replacing)): the other pages leave as a delete
+  takes them, with what only they reach; each page keeps its label.
+- A range that is none says Print's "Pages like 1-3, 8, from 1 to <n>." under the field and downloads nothing.
+
+### Pages as pictures
+
+- **Pages as pictures…** opens a dialog: **Pages**, as Print's; **Format**, PNG (default) or JPEG; **Resolution**,
+  a number of dots an inch from 72 to `PDF_PICTURE_MAX_DPI`, `PDF_PICTURE_DPI` when it opens `(default)`.
+- Each page is drawn as it shows on light paper: the file's pages as they stand, with every live mark over them, as
+  Print draws a page as a picture; nothing of Dark pages, a selection or presence `(default)`.
+- A page whose picture would pass `PDF_PICTURE_MAX_PIXELS` is drawn smaller to fit, its shape kept `(default)`.
+- A JPEG is drawn on white at quality `PDF_PICTURE_JPEG_QUALITY` `(default)`.
+- One page is one file, `<name>.png`; several are one `<name>.zip` of `<name> page <n>.png`, by the page's
+  number in the document `(default)`.
+- A resolution outside 72 to `PDF_PICTURE_MAX_DPI`, or no number, says "From 72 to 600 dots an inch." under the
+  field and downloads nothing.
+
+### Text
+
+- The text of every page as it stands, as Find and copying read it: a scanned page's text is its recognised words
+  ([Scans](scans.md#what-recognition-gives)); in the order the page's text is read `(default)`.
+- Each page starts with a line `Page <n>`, its label in brackets where it has one other than its number
+  (`Page 4 (iv)`), then its text, then a blank line; a page with no text says `(No text)` `(default)`.
+- A page's lines lose their trailing spaces, and the blank lines at its start and end go `(default)`.
+- Written as UTF-8, lines ended by a line feed, named `<name>.txt` `(default)`.
 
 ## Printing
 
@@ -248,11 +298,14 @@ kept, never written over`.
 
 ## Limits
 
-| Constant              | Value  | Why                                                                                                                     |
-| --------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `PDF_PRINT_DPI`       | 150    | `(default)` Where pages are drawn for print; safe range 100 to 300                                                      |
-| `PDF_PRINT_FRAME_MS`  | 60,000 | `(default)` How long the print frame stays where the browser never says the dialog closed; safe range 10,000 to 300,000 |
-| `PDF_PICTURE_MAX_DPI` | 600    | `(default)` Pages as pictures; a Letter page at 600 dpi is 33 megapixels                                                |
+| Constant                   | Value      | Why                                                                                                                     |
+| -------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `PDF_PRINT_DPI`            | 150        | `(default)` Where pages are drawn for print; safe range 100 to 300                                                      |
+| `PDF_PRINT_FRAME_MS`       | 60,000     | `(default)` How long the print frame stays where the browser never says the dialog closed; safe range 10,000 to 300,000 |
+| `PDF_PICTURE_MAX_DPI`      | 600        | `(default)` Pages as pictures; a Letter page at 600 dpi is 33 megapixels                                                |
+| `PDF_PICTURE_DPI`          | 150        | `(default)` Pages as pictures' resolution when the dialog opens; safe range 72 to 600                                   |
+| `PDF_PICTURE_MAX_PIXELS`   | 40,000,000 | `(default)` The most pixels one page's picture is drawn at, A4 and Letter at 600 dpi under it; safe range 2^24 to 2^28  |
+| `PDF_PICTURE_JPEG_QUALITY` | 0.92       | `(default)` A JPEG picture's quality, past what a page shows; safe range 0.75 to 0.98                                   |
 
 ## Share roles
 
@@ -283,11 +336,12 @@ CommentsSummary|Print|Email|KeptFromTextDocument|KeptFromSpreadsheet|KeptFromCan
 
 ## Errors
 
-| When                                       | A person sees                                                               |
-| ------------------------------------------ | --------------------------------------------------------------------------- |
-| The upload stops                           | "Upload paused. It continues when you are back online." The pages stay open |
-| The upload is refused after the pages show | The refusal's copy, with **Download** of the local bytes; nothing is stored |
-| A download or print's bake fails           | "This PDF couldn't be written. Your changes are safe." **Try again**        |
-| A download's mark font does not load       | [Marks](marks.md#loading)' copy, with **Try again**                         |
-| A comments summary cannot be made          | "The comments summary couldn't be made." Nothing is downloaded              |
-| The browser blocks the download            | "Your browser blocked the download." **Download again**                     |
+| When                                       | A person sees                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| The upload stops                           | "Upload paused. It continues when you are back online." The pages stay open    |
+| The upload is refused after the pages show | The refusal's copy, with **Download** of the local bytes; nothing is stored    |
+| A download or print's bake fails           | "This PDF couldn't be written. Your changes are safe." **Try again**           |
+| A download's mark font does not load       | [Marks](marks.md#loading)' copy, with **Try again**                            |
+| A comments summary cannot be made          | "The comments summary couldn't be made." Nothing is downloaded                 |
+| Pages as pictures or Text cannot be made   | "This download couldn't be made. Your changes are safe." Nothing is downloaded |
+| The browser blocks the download            | "Your browser blocked the download." **Download again**                        |

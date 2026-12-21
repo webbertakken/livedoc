@@ -338,6 +338,22 @@ describe("drawing with a person's layers", () => {
     await logged.close();
   });
 
+  // files-print-and-sync.md "PDF without comments": a copy of a bake with its comments taken out, and its fingerprint.
+  it('takes the comments out of a bake as a new PDF, and logs what it took', async () => {
+    const lines: string[] = [];
+    const logged = pdfEngineOver(await startReader(readerWasm()), undefined, (line) =>
+      lines.push(line),
+    );
+    await logged.open(stored);
+    const left = await logged.withoutComments(stored);
+    expect(new TextDecoder().decode(left!.subarray(0, 5))).toBe('%PDF-');
+    expect(await logged.withoutComments(Uint8Array.of(0))).toBeNull();
+    expect(lines.filter((line) => line.startsWith('[pdf] comments-left-out'))).toEqual([
+      '[pdf] comments-left-out notes=0 replies=0 words=0',
+    ]);
+    await logged.close();
+  });
+
   it('draws a file with no layers as it is, whatever is asked', async () => {
     await engine.open(stored);
     expect((await engine.drawPage(0, 0.5, 0, ['o:4']))?.width).toBe(306);
