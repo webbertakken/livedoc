@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { VerbRefusal } from '../define';
 import { pdfTabIn, readPdfPreview, readPdfView } from '../pdf-documents/pdf-document-calls';
 import { contextOf, DOC_A, fakeApi, library } from '../testing/fake-api';
-import { pdfDownload, pdfPreview, pdfTabOf, pdfView } from './pdf';
+import { pdfDownload, pdfImport, pdfPreview, pdfTabOf, pdfView } from './pdf';
 
 // docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands", "What a view reads".
 
@@ -203,11 +203,12 @@ describe('readPdfPreview', () => {
   });
 });
 
-describe('pdf.preview and pdf.download', () => {
+describe('pdf.preview, pdf.download and pdf.import', () => {
   it('print the lines the CLI gives them', () => {
     expect(pdfPreview.text!({ lines: ['p1.png  2 KB  page 1 of 2'] })).toEqual([
       'p1.png  2 KB  page 1 of 2',
     ]);
     expect(pdfDownload.text!({ lines: ['Deal.pdf  1 KB'] })).toEqual(['Deal.pdf  1 KB']);
+    expect(pdfImport.text!({ lines: ['+ pdf 3f9c'] })).toEqual(['+ pdf 3f9c']);
   });
 });

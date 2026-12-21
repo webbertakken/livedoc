@@ -336,8 +336,8 @@ kept, never written over`.
 - The CLI's own log names each step, with the document id: `pdf-baked`, `pdf-bake-refused reason=<…> lacks=<n>`,
   `pdf-stored reason=sync`, `pdf-stored-refused name=<…>`, `pdf-adopted`, `blob-sent`; the api's are
   `[pdf] stored-asked` and `[pdf] stored-refused` ([Replacing the stored file](live-editing-and-storage.md#replacing-the-stored-file)).
-- Built in `apps/cli/src/link/native/pdf-adapter.ts` (with `pdf-bake.ts`, `pdf-stored.ts`, and `@livedoc/agent-verbs`
-  `files/send-blob.ts`); the route in `apps/api/src/routes/pdf-document-routes.ts`.
+- Built in `apps/cli/src/link/native/pdf-adapter.ts` (with `pdf-bake.ts`, `pdf-stored.ts`, and
+  `packages/agent-verbs/src/files/send-blob.ts`); the route in `apps/api/src/routes/pdf-document-routes.ts`.
 
 ## The Drive mirror
 
