@@ -21,7 +21,9 @@ async function pdfTransfer(page: Page, name: string, pages: number) {
   );
 }
 
-const tabStrip = (page: Page) => page.locator('[data-document-group]');
+/** The tab strip counts two tabs, the canvas still the one shown. */
+const joined = (page: Page) =>
+  expect(page.getByRole('button', { name: 'Tab 1, all tabs (2)' })).toBeVisible();
 
 test('a PDF dropped on the canvas joins as a tab, opened from its toast', async ({
   page,
@@ -36,7 +38,7 @@ test('a PDF dropped on the canvas joins as a tab, opened from its toast', async 
 
   const toast = page.getByText('“Dropped” was added as a PDF tab.');
   await expect(toast).toBeVisible({ timeout: 30_000 });
-  await expect(tabStrip(page).getByText('Dropped', { exact: true })).toBeVisible();
+  await joined(page);
   await expect(canvas).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('pdf-canvas-drop.png') });
 
@@ -59,7 +61,7 @@ test('a PDF pasted on the canvas joins as a tab', async ({ page, pageErrors }) =
   await expect(page.getByText('“Pasted” was added as a PDF tab.')).toBeVisible({
     timeout: 30_000,
   });
-  await expect(tabStrip(page).getByText('Pasted', { exact: true })).toBeVisible();
+  await joined(page);
   await expect(page.locator('[data-canvas-root]')).toBeVisible();
   expectNoPageErrors(pageErrors);
 });
