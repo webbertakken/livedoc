@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import type { ContentSearchDTO } from '@livedoc/api-schema';
 import { textPdf } from '@livedoc/pdf-documents/testing';
 import { apiBase } from '../audit-screens';
 import {
@@ -170,4 +171,34 @@ test("a PDF row's menu downloads the PDF, unchanged byte for byte", async ({
   const bytes = readFileSync(await saved.path());
   expect(sha256(bytes)).toBe(sha256(sent));
   expectNoPageErrors(pageErrors);
+});
+
+// Content search finds a PDF by the text of its pages, once the room has read its stored file, and names the page
+// (docs/specs/013-workspace/content-search.md "What is searched", "What it answers").
+test('content search finds a PDF by its page text and names the page', async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  const s = await guest(page, new URL(baseURL!).origin);
+  const { id } = await arrivingPdf(page, s, 'Contract');
+  const search = async () => {
+    const res = await page.request.get(
+      `${apiBase}/search/content?q=${encodeURIComponent('brown fox')}`,
+      {
+        headers: s.headers,
+      },
+    );
+    expect(res.ok()).toBe(true);
+    return (await res.json()) as ContentSearchDTO;
+  };
+  await expect
+    .poll(async () => (await search()).matches.map((m) => m.documentId), {
+      timeout: 150_000,
+      intervals: [5_000],
+    })
+    .toContain(id);
+  const match = (await search()).matches.find((m) => m.documentId === id)!;
+  expect(match).toMatchObject({ tabName: 'Contract', page: 1 });
+  expect(match.snippet.text).toContain('brown fox');
 });

@@ -10,6 +10,8 @@ export type ContentMatchDTO = {
   tabId: string | null;
   tabName: string | null;
   snippet: { text: string; marks: ContentSnippetMark[] };
+  /** The page the match is on, from 1, where the tab is a PDF's (docs/specs/035-pdf-documents/starting-and-finding.md). */
+  page?: number;
 };
 
 /** `GET /api/search/content?q=`: best first, one per document, at most 50. */

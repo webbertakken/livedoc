@@ -562,7 +562,7 @@ A thumbnail, search text, an agent's preview and a baked file for a sync each ne
 | Made                                             | By the api Worker                                                             | Otherwise                                                                                       |
 | ------------------------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | The first page, for the thumbnail and share card | When the stored file is at most `PDF_SERVER_BAKE_MAX_BYTES` and not protected | A browser that has the file open uploads one, used for display only                             |
-| Search text                                      | The same                                                                      | A browser uploads the text it extracted, marked as a browser's                                  |
+| Search text                                      | The same, by the room, once a stored file (see below)                         | The words of its marks and comments alone; a browser's upload is specified, not built           |
 | A page's picture and text for an agent           | The same                                                                      | Refused by name: `pdf_too_large_for_server`, `pdf_protected`                                    |
 | A baked file for a sync, the mirror, email       | The same                                                                      | The stored file with a note of how many changes it lacks; the CLI bakes on the person's machine |
 
@@ -570,7 +570,16 @@ A thumbnail, search text, an agent's preview and a baked file for a sync each ne
   marked as such, replaced by the server's own when it can make one, and never read back into the document.
 - The engine in the Worker is a module of its own, loaded on first use, so it adds nothing to the api's start-up for
   any other request ([Web performance](../016-platform/web-performance.md)).
-- The room never runs the engine: it stays the document's one writer and must stay responsive.
+- The room runs the engine only off its write path: for an agent's read, and to read a stored file for search once.
+- **Search text** is read when the outbox drains a PDF tab ([Content search](../013-workspace/content-search.md)): the
+  stored file's text, page by page, read by the engine once and kept by the room in `pdf_file_readings` under the
+  stored file's key, since a stored file never changes; with it, whether the file is signed or protected
+  (`pdf-search-text.ts`).
+  - A file past `PDF_SERVER_READ_MAX_BYTES` is kept as `too-large`, one that needs a password as `protected`, one
+    the engine cannot open as `unreadable`; none is read again.
+  - One that cannot be reached now (no file storage, its bytes not found, the engine failing) is not kept, so the next
+    drain tries again; each is logged `[pdf] file-read-failed blob=<8> reason=<missing|engine>`, and each reading
+    kept `[pdf] file-read blob=<8> state=<state> pages=<n> ms=<n>`.
 - Thumbnails follow the snapshot rules that exist: drawn on read, cached, **always light paper**, marks included,
   Dark pages never ([Document snapshots](../006-document/document-snapshots.md)).
 - A self-host on a plan without the CPU time to draw a page (Workers Free) falls to the browser for all four, and

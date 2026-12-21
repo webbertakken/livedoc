@@ -3,6 +3,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Body, TextDocument, TextDocumentState } from '@livedoc/text-documents';
 import { appendLiveTabUpdate } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
+import { Mark, PdfLiveChanges } from '@livedoc/pdf-documents';
+import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { DRAIN_TABS, drainOutbox, PUSH_CONCURRENCY } from './document-outbox';
 import { capSearchText } from '../db/content-search';
 import { harness } from './test-outbox-harness';
@@ -310,6 +312,66 @@ describe('the content search rows the drain writes', () => {
     room.exec("DELETE FROM tabs WHERE id = 't1'");
     await drainOutbox(env, D);
     expect(searchRows(d1).map((r) => r.tab_id)).toEqual(['t0']);
+  });
+
+  // docs/specs/013-workspace/content-search.md "What is searched": a PDF's pages, parted by page breaks.
+  describe('of a PDF document', () => {
+    const BLOB = 'a'.repeat(64);
+    function pdfTab(room: DatabaseSync): void {
+      room
+        .prepare('INSERT INTO tabs (id, name, data, updated_at, rev) VALUES (?, ?, ?, 1, 1)')
+        .run('pd', 'Contract', JSON.stringify({ kind: 'pdf', elements: [], blob: BLOB, size: 9 }));
+      room
+        .prepare(
+          'INSERT INTO document_tabs (document_id, tab_id, order_index, added_at) VALUES (?, ?, 0, 1)',
+        )
+        .run(D, 'pd');
+    }
+
+    it("indexes the stored file's pages as the room read them, each page's marks with it", async () => {
+      const { env, room, d1 } = harness(D);
+      pdfTab(room);
+      room
+        .prepare('INSERT INTO pdf_file_readings (blob, reading, read_at) VALUES (?, ?, 1)')
+        .run(
+          BLOB,
+          JSON.stringify({
+            state: 'read',
+            names: ['p:3', 'p:7'],
+            texts: ['Terms', 'Signatures'],
+            signed: false,
+          }),
+        );
+      const live = PdfLiveChanges.load();
+      PdfLiveChanges.addMark(
+        live,
+        Mark.highlight({
+          id: 'a',
+          page: 'p:3',
+          quads: [[72, 716, 300, 716, 72, 700, 300, 700]],
+          text: 'net 30',
+          colour: '#fdf1a9',
+          opacity: 1,
+          author: 'Ada',
+          createdAt: 1,
+        })!,
+      );
+      await appendLiveTabUpdate(env, PDF_LIVE_TAB, 'pd', PdfLiveChanges.encode(live));
+      await drainOutbox(env, D);
+      expect(searchRows(d1)).toEqual([
+        { tab_id: 'pd', tab_name: 'Contract', text: 'Contract\n\fTerms\nnet 30\fSignatures' },
+      ]);
+    });
+
+    it('indexes a protected PDF by its name only', async () => {
+      const { env, room, d1 } = harness(D);
+      pdfTab(room);
+      room
+        .prepare('INSERT INTO pdf_file_readings (blob, reading, read_at) VALUES (?, ?, 1)')
+        .run(BLOB, JSON.stringify({ state: 'protected' }));
+      await drainOutbox(env, D);
+      expect(searchRows(d1)).toEqual([{ tab_id: 'pd', tab_name: 'Contract', text: 'Contract' }]);
+    });
   });
 
   // docs/specs/034-text-documents/live-editing-and-storage.md "The digest" and "The outbox".

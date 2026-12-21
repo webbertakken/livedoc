@@ -140,6 +140,17 @@ describe('searchContent', () => {
     expect(text.slice(marks[0]![0], marks[0]![1]).toLowerCase()).toContain('pelican');
   });
 
+  // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": a match in a PDF names its page.
+  it('names the page a match in a PDF is on, its page breaks shown as spaces', async () => {
+    const { index, search } = setup();
+    await index('mine', 'pdf', '\fFirst page\fSecond page about pelicans\fThird');
+    await index('mine-2', 'tab-1', 'pelicans on a canvas');
+    const found = await search('pelican');
+    expect(found.find((m) => m.documentId === 'mine')).toMatchObject({ page: 2 });
+    expect(found.find((m) => m.documentId === 'mine')!.snippet.text).not.toContain('\f');
+    expect(found.find((m) => m.documentId === 'mine-2')).not.toHaveProperty('page');
+  });
+
   it('forgets a tab whose text goes, and a purged document', async () => {
     const { sql, index, search } = setup();
     await index('mine', 'tab-1', 'narwhal');

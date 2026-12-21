@@ -3327,6 +3327,10 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "documentId": {
         "type": "string"
       },
+      "page": {
+        "description": "The page the match is on, from 1, where the tab is a PDF's (docs/specs/035-pdf-documents/starting-and-finding.md).",
+        "type": "number"
+      },
       "snippet": {
         "additionalProperties": false,
         "properties": {

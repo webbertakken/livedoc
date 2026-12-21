@@ -39,7 +39,12 @@ export type ContentMatch = {
   tabId: string | null;
   tabName: string | null;
   snippet: { text: string; marks: [number, number][] };
+  /** The page the match is on, from 1, where the tab's text is a PDF's, parted into pages. */
+  page?: number;
 };
+
+/** What parts a PDF's pages in its search text (@livedoc/pdf-documents PDF_SEARCH_PAGE_BREAK). */
+const PAGE_BREAK = '\f';
 
 /** A query's words split into trigram words and short words, its trigrams capped at SEARCH_TRIGRAMS_MAX. */
 export function compileContentQuery(q: string): ContentQuery {
@@ -162,24 +167,39 @@ export function snippetAround(
   text: string,
   query: ContentQuery,
 ): { text: string; marks: [number, number][] } {
+  const { snippet } = matchAround(text, query);
+  return snippet;
+}
+
+/** The snippet around the match, and the page it is on where the text is parted into pages. */
+export function matchAround(
+  text: string,
+  query: ContentQuery,
+): { snippet: { text: string; marks: [number, number][] }; page?: number } {
   const marks: [number, number][] = [];
   for (const m of text.matchAll(/[\p{L}\p{N}]+/gu)) {
     const length = wordAnswers(foldSearchText(m[0]), query);
     if (length > 0) marks.push([m.index, m.index + Math.min(length, m[0].length)]);
     if (marks.length > 0 && m.index > marks[0]![0] + SNIPPET_MAX_CHARS) break;
   }
-  return trimSnippet({ text, marks });
+  const at = marks[0]?.[0] ?? 0;
+  const page = text.slice(0, at).split(PAGE_BREAK).length - 1;
+  // A page break is one character: a space in its place keeps every mark where it is.
+  const snippet = trimSnippet({ text: text.replaceAll(PAGE_BREAK, ' '), marks });
+  return page > 0 ? { snippet, page } : { snippet };
 }
 
 type Row = { document_id: string; tab_id: string; tab_name: string; snip: string };
 
-function toMatch(row: Row, snippet: { text: string; marks: [number, number][] }): ContentMatch {
+function toMatch(row: Row, query: ContentQuery): ContentMatch {
   const items = row.tab_id === ITEMS_SEARCH_KEY;
+  const { snippet, page } = matchAround(row.snip, query);
   return {
     documentId: row.document_id,
     tabId: items ? null : row.tab_id,
     tabName: items ? null : row.tab_name,
     snippet,
+    ...(page === undefined ? {} : { page }),
   };
 }
 
@@ -254,12 +274,12 @@ export async function searchContent(
         JSON.stringify(query.trigrams),
       )
       .all<Row>();
-    matches = results.map((r) => toMatch(r, snippetAround(r.snip, query)));
+    matches = results.map((r) => toMatch(r, query));
   } else {
     const { results } = await env.DB.prepare(SHORT_SEARCH)
       .bind(owner, now, null, shortJson)
       .all<Row>();
-    matches = results.map((r) => toMatch(r, snippetAround(r.snip, query)));
+    matches = results.map((r) => toMatch(r, query));
   }
   console.log(
     `[content-search] query words=${query.long.length + query.short.length} trigrams=${query.trigrams.length} matches=${matches.length} ms=${Date.now() - started}`,
