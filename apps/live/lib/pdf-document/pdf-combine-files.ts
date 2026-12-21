@@ -9,12 +9,13 @@ import {
   type CombineSource,
   type PdfFileFacts,
   type PdfsCombined,
+  UNTITLED_PDF,
 } from '@livedoc/pdf-documents';
 import { FILE_TAB_MAX_BYTES, truncateName } from '@livedoc/document';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { bakeProblemOf, type PdfDownload } from './download-pdf';
-import { PDF_ARRIVAL_COPY, UNTITLED_PDF, type PdfArrivalRefusal } from './open-pdf-file';
+import { PDF_ARRIVAL_COPY, type PdfArrivalRefusal } from './open-pdf-file';
 import { pageRangeProblem, parsePageRange } from './pdf-page-range';
 import { PdfPagesDocumentsCopy, type PdfPagesDeps } from './pdf-pages-documents';
 

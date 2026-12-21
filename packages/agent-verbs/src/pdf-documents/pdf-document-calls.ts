@@ -2,7 +2,13 @@
 // (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"): find its PDF tab, and read a view at the tab's
 // own door. A refusal of the read is answered as data, by its name.
 import { ApiError, type ApiClient } from '@livedoc/api-client';
+import { downloadFileName } from '@livedoc/office-packages';
+import { UNTITLED_PDF } from '@livedoc/pdf-documents';
 import { base64OfBytes } from '@livedoc/text-documents';
+
+/** The name File › Download gives a PDF document's file. */
+export const pdfFileName = (documentName: string) =>
+  downloadFileName(documentName, 'pdf', UNTITLED_PDF);
 
 /** A PDF tab's own doors. */
 export const pdfTabPath = (documentId: string, tabId: string) =>

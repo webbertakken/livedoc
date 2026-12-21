@@ -4,14 +4,8 @@
 // kept is where a new document is: for someone whose documents start in This Browser the file is kept in this
 // browser's own store and named by a new offline record, and no request carries its bytes or its name
 // (live-editing-and-storage.md "A PDF that arrives").
-import {
-  blobKeyOf,
-  FILE_TAB_MAX_BYTES,
-  truncateName,
-  type BlobKey,
-  type Tab,
-} from '@livedoc/document';
-import { isPdfBytes } from '@livedoc/pdf-documents';
+import { blobKeyOf, FILE_TAB_MAX_BYTES, type BlobKey } from '@livedoc/document';
+import { isPdfBytes, newPdfTab, pdfNameFromFile } from '@livedoc/pdf-documents';
 import { LocalBlobRefused, type LocalBlobRefusal } from '@/lib/blob-store/local-blob-store';
 import { LOCAL_STORE_COPY } from './pdf-this-browser-copy';
 import { sendBlob } from '@/lib/blob-store/send-blob';
@@ -23,8 +17,6 @@ import { createIdsFor } from '@/lib/new-document/create-failure';
 import { thisBrowserBlobs } from '@/lib/offline/offline-blobs';
 import { offlineCreateDocument } from '@/lib/offline/offline-store';
 import { isOfflineLocation, type SaveLocationId } from '@/lib/save-locations';
-
-export const UNTITLED_PDF = 'Untitled PDF';
 
 // The progress each step reaches: reading and hashing, then the bytes sent, then the document made.
 const TAKEN_SHARE = 0.15;
@@ -65,16 +57,6 @@ export type OpenedPdf =
 /** A file taken as a PDF: its bytes, the key they hash to, and the name it gives what is made of it. */
 export type TakenPdf =
   { ok: true; bytes: Uint8Array<ArrayBuffer>; key: BlobKey; name: string } | PdfRefused;
-
-/** The document's name from the file's: its name without the extension, within a name's length. */
-export function pdfNameFromFile(fileName: string): string {
-  return truncateName(fileName.replace(/\.[^.]+$/, '')) || UNTITLED_PDF;
-}
-
-/** The PDF tab a new document is made with: it names its stored file, and holds nothing else. */
-export function newPdfTab(id: string, name: string, blob: BlobKey, size: number): Tab {
-  return { id, name, kind: 'pdf', elements: [], blob, size };
-}
 
 /** The refusal a failed send or save is: the store's own by name, else not stored. */
 export const refusalOf = (error: unknown): PdfArrivalRefusal => {

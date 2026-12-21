@@ -9,6 +9,7 @@ import {
   type CompareDifference,
   type PageBitmap,
   type PdfEngine,
+  UNTITLED_PDF,
 } from '@livedoc/pdf-documents';
 import type {
   CompareReport,
@@ -19,7 +20,6 @@ import type {
 import { downloadFileName } from '@livedoc/office-packages';
 import { differenceName, PDF_COMPARE_COPY } from './pdf-compare';
 import { rowOf, tintQuads, tintsOf } from './pdf-compare-tints';
-import { UNTITLED_PDF } from './open-pdf-file';
 import type { PdfCompareShown } from './usePdfCompare';
 
 export const COMPARE_REPORT_COPY = {

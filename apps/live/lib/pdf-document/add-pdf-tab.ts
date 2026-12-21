@@ -7,7 +7,8 @@ import { apiSaveTab } from '@/lib/api/tabs';
 import { sendBlob } from '@/lib/blob-store/send-blob';
 import { debugLog } from '@/lib/debug-log';
 import { thisBrowserBlobs } from '@/lib/offline/offline-blobs';
-import { newPdfTab, refusalOf, refused, takePdfFile, type PdfRefused } from './open-pdf-file';
+import { refusalOf, refused, takePdfFile, type PdfRefused } from './open-pdf-file';
+import { newPdfTab } from '@livedoc/pdf-documents';
 
 export { PDF_ARRIVAL_COPY } from './open-pdf-file';
 

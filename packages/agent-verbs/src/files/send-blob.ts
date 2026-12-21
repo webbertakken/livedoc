@@ -3,7 +3,7 @@
 // FILE_SINGLE_UPLOAD_MAX_BYTES goes in one request, a larger one in parts, an unfinished upload resumed from the parts
 // storage has. With a document the bytes are its owner's, else the caller's own.
 
-import type { VerbContext } from '@livedoc/agent-verbs';
+import type { VerbContext } from '../define';
 import { FILE_SINGLE_UPLOAD_MAX_BYTES, type BlobKey } from '@livedoc/document';
 
 type Begun = { held: true } | { held?: false; upload: string; partBytes: number; parts: number[] };
@@ -15,7 +15,7 @@ const BYTES = { 'Content-Type': 'application/octet-stream' };
  * `singleMax`: the most sent in one request, the store's own unless a test hands a smaller.
  */
 export async function sendBlob(
-  ctx: VerbContext,
+  ctx: Pick<VerbContext, 'api' | 'log'>,
   key: BlobKey,
   bytes: Uint8Array<ArrayBuffer>,
   documentId: string | null,

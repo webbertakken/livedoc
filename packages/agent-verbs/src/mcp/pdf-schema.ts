@@ -1,4 +1,4 @@
-// read_pdf's input and output shapes (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"; docs/specs/
+// The PDF tools' input and output shapes (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"; docs/specs/
 // 015-api/mcp-server.md): a PDF document read through one of its views, from the file as a download holds it.
 import { z } from 'zod';
 import { PDF_VIEWS } from '../pdf-documents/pdf-document-calls';
@@ -61,5 +61,39 @@ export const previewPdfPageOutput = {
   tabId: z.string().describe('The PDF tab drawn.'),
   page: z.number().describe('The page drawn, whose picture is attached.'),
   pages: z.number().describe('How many pages the PDF has.'),
+  url: z.string().describe('Link that opens the document in the LiveDoc editor.'),
+};
+
+export const downloadPdfShape = {
+  documentId: readPdfShape.documentId,
+  tabId: readPdfShape.tabId,
+};
+
+export const downloadPdfOutput = {
+  documentId: z.string().describe('The document id.'),
+  tabId: z.string().describe('The PDF tab.'),
+  fileName: z.string().describe('The name File › Download gives the file.'),
+  url: z
+    .string()
+    .describe(
+      'Link that opens the document in the LiveDoc editor, where File › Download writes the file.',
+    ),
+};
+
+export const importPdfShape = {
+  data: z
+    .string()
+    .describe(
+      'The PDF file, base64; at most 10 MiB once decoded (a larger file: livedoc pdf import).',
+    ),
+  fileName: z.string().optional().describe('The file’s name, which names the document.'),
+  name: z.string().optional().describe('The document’s name, over the file’s.'),
+};
+
+export const importPdfOutput = {
+  documentId: z.string().describe('The new document’s id.'),
+  tabId: z.string().describe('Its PDF tab.'),
+  name: z.string().describe('Its name.'),
+  bytes: z.number().describe('The size of the file stored.'),
   url: z.string().describe('Link that opens the document in the LiveDoc editor.'),
 };

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { VerbContext } from '@livedoc/agent-verbs';
+import type { VerbContext } from '../define';
 import { createApiClient } from '@livedoc/api-client';
 import { blobKeyOf } from '@livedoc/document';
-import { sendBlob } from './blob-send';
+import { sendBlob } from './send-blob';
 
 // docs/specs/006-document/blob-store.md "Getting bytes in": asked first, then sent whole or in parts, an unfinished
 // upload resumed from the parts storage has; for a document, its owner's.

@@ -1,7 +1,9 @@
 // `pdf preview` (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"): one page of a PDF document as a
-// PNG, drawn by the api from the file as a download holds it, written to --to or <name>-page-<n>.png here.
+// PNG, drawn by the api from the file as a download holds it (past its cap, here), written to --to or <name>-page-<n>.png
+// here.
 import { pdfTabOf, readPdfPreview, VerbRefusal, type VerbContext } from '@livedoc/agent-verbs';
 import type { CliIo } from '../io';
+import { pdfPageHere } from './pdf-read-here';
 
 export type PdfPreviewInput = {
   doc: string;
@@ -24,10 +26,23 @@ export async function pdfPreview(
 ): Promise<{ lines: string[] }> {
   const { document, tab } = await pdfTabOf(ctx, input.doc, input.tab);
   const page = input.page ?? 1;
-  const drawn = await readPdfPreview(ctx.api, document.id, tab.id, {
+  const asked = await readPdfPreview(ctx.api, document.id, tab.id, {
     page,
     ...(input.width === undefined ? {} : { width: input.width }),
   });
+  // Past the server's cap, drawn here (agents.md "What a view reads").
+  const drawn =
+    !asked.ok && asked.code === 'pdf_too_large_for_server'
+      ? {
+          ok: true as const,
+          ...(await pdfPageHere(
+            ctx,
+            { documentId: document.id, tabId: tab.id },
+            page,
+            input.width,
+          )),
+        }
+      : asked;
   if (!drawn.ok)
     throw new VerbRefusal({
       status: drawn.status,

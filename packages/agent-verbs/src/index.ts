@@ -149,6 +149,7 @@ export { pdfTabOf } from './verbs/pdf';
 export {
   PDF_VIEWS,
   PDF_VIEW_REFUSAL_WORDS,
+  pdfFileName,
   pdfTabIn,
   pdfTabPath,
   readPdfPreview,
@@ -158,3 +159,11 @@ export {
   type PdfView,
   type PdfViewRead,
 } from './pdf-documents/pdf-document-calls';
+export {
+  importPdf,
+  pdfBytesOfBase64,
+  PDF_IMPORT_REFUSAL_WORDS,
+  type ImportedPdf,
+  type ImportPdfInput,
+} from './pdf-documents/import-pdf';
+export { sendBlob } from './files/send-blob';

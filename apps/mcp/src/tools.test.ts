@@ -290,7 +290,7 @@ const AUTHED = { authInfo: { token: 'tok_test' } };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('registerTools', () => {
-  it('registers the thirty-seven documented tools, each with a description', () => {
+  it('registers the thirty-nine documented tools, each with a description', () => {
     const { registered } = harness();
     const current = registered.filter((r) => !isDeprecated(r));
     expect(current.map((r) => r.name).sort()).toEqual([
@@ -308,9 +308,11 @@ describe('registerTools', () => {
       'create_document',
       'create_spreadsheet',
       'delete_document',
+      'download_pdf',
       'edit_text_document',
       'export_event_storming',
       'find_documents',
+      'import_pdf',
       'list_images',
       'list_items',
       'list_sheets',
@@ -355,7 +357,7 @@ describe('registerTools', () => {
       // A PDF tool reads the PDF tab.
       const pdfOnly = tool.name.includes('_pdf');
       const args = pdfOnly
-        ? { ...ARGS, tabId: 'p_1' }
+        ? { ...ARGS, tabId: 'p_1', data: btoa('%PDF-1.7\n%%EOF\n'), fileName: 'Lease.pdf' }
         : planOnly
           ? { ...ARGS, tabId: 'f_1' }
           : spreadsheetOnly
@@ -471,6 +473,9 @@ describe('tool annotations', () => {
     // docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands": a view reads.
     read_pdf: 'read',
     preview_pdf_page: 'read',
+    // A download is a link; an import makes a document.
+    download_pdf: 'read',
+    import_pdf: 'write',
     // docs/specs/030-forms/forms.md "Agents": change_form deletes questions and sections; share_form publishes.
     read_form: 'read',
     add_form: 'write',
@@ -522,6 +527,7 @@ describe('tool annotations', () => {
       .map((r) => r.name)
       .sort();
     expect(readOnly).toEqual([
+      'download_pdf',
       'export_event_storming',
       'find_documents',
       'list_images',

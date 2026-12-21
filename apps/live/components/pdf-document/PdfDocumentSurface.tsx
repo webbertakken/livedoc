@@ -13,6 +13,7 @@ import {
   type PageInfo,
   type PageName,
   type PdfStoredRoom,
+  UNTITLED_PDF,
 } from '@livedoc/pdf-documents';
 import type { OfficeChrome } from '@/components/office/office-chrome';
 import { OfficePanelLayout } from '@/components/office/OfficePanel';
@@ -24,7 +25,6 @@ import { levelInMode } from '@/lib/office/office-mode';
 import { useOfficeMode } from '@/lib/office/useOfficeMode';
 import { useOfficePanels } from '@/lib/office/useOfficePanels';
 import { openEmbeddedPdf } from '@/lib/pdf-document/open-embedded-pdf';
-import { UNTITLED_PDF } from '@/lib/pdf-document/open-pdf-file';
 import { sendBlob } from '@/lib/blob-store/send-blob';
 import type { PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
 import { usePdfBudgetWatch } from '@/lib/pdf-document/usePdfBudgetWatch';

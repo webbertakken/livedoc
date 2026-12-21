@@ -143,3 +143,80 @@ describe('preview_pdf_page', () => {
     );
   });
 });
+
+// agents.md "Verbs, tools and commands": download_pdf is a link, never the file.
+describe('download_pdf', () => {
+  it('answers the editor’s link and the name File › Download gives the file', async () => {
+    const { handler } = api();
+    const client = await connectTestClient(handler);
+    const answered = (await client.callTool({
+      name: 'download_pdf',
+      arguments: { documentId: 'd1', tabId: 'annex' },
+    })) as Result;
+    expect(answered.structuredContent).toEqual({
+      documentId: 'd1',
+      tabId: 'p2',
+      fileName: 'Contract.pdf',
+      url: expect.stringContaining('/document/d1'),
+    });
+  });
+});
+
+// agents.md "Importing": the bytes as base64, stored first, then one PDF document naming them.
+describe('import_pdf', () => {
+  const PDF = '%PDF-1.7\n%%EOF\n';
+  function store(opts: { refuse?: { status: number; error: string } } = {}) {
+    const seen: { method: string; path: string; body?: unknown }[] = [];
+    const handler = async (request: Request): Promise<Response> => {
+      const url = new URL(request.url);
+      const path = url.pathname.replace(/^\/api/, '');
+      if (path.endsWith('/events')) return new Response(null, { status: 204 });
+      const body =
+        request.method === 'POST' && path === '/documents' ? await request.json() : undefined;
+      seen.push({ method: request.method, path, body });
+      if (path.startsWith('/files/') && request.method === 'GET')
+        return Response.json({ held: false });
+      if (opts.refuse && request.method === 'PUT')
+        return Response.json({ error: opts.refuse.error }, { status: opts.refuse.status });
+      return Response.json({ stored: true });
+    };
+    return { handler, seen };
+  }
+  const importPdf = async (handler: (r: Request) => Promise<Response>, args: object) =>
+    (await (
+      await connectTestClient(handler)
+    ).callTool({ name: 'import_pdf', arguments: args as Record<string, unknown> })) as Result;
+
+  it('stores the bytes, then makes one PDF document named after the file', async () => {
+    const { handler, seen } = store();
+    const made = await importPdf(handler, { data: btoa(PDF), fileName: 'Lease 2026.pdf' });
+    expect(made.structuredContent).toMatchObject({ name: 'Lease 2026', bytes: PDF.length });
+    expect(seen.map((s) => s.method)).toEqual(['GET', 'PUT', 'POST']);
+    expect(seen[2]!.body).toMatchObject({
+      name: 'Lease 2026',
+      source: 'mcp',
+      tabs: [{ kind: 'pdf', name: 'Lease 2026', size: PDF.length }],
+    });
+  });
+
+  it('refuses what is not a PDF, past the cap, or not base64, sending nothing', async () => {
+    const { handler, seen } = store();
+    const notPdf = await importPdf(handler, { data: btoa('hello') });
+    expect([notPdf.isError, notPdf.content[0]!.text]).toEqual([
+      true,
+      'Those bytes are not a PDF. (not_a_pdf)',
+    ]);
+    const large = await importPdf(handler, { data: 'A'.repeat(14 * 1024 * 1024) });
+    expect(large.content[0]!.text).toContain('livedoc pdf import <file>. (file_too_large)');
+    const garbled = await importPdf(handler, { data: '%%%' });
+    expect(garbled.content[0]!.text).toBe('data is the PDF as base64. (invalid_value)');
+    expect(seen).toEqual([]);
+  });
+
+  it('names the store’s refusal, making nothing', async () => {
+    const { handler, seen } = store({ refuse: { status: 503, error: 'files_unavailable' } });
+    const refused = await importPdf(handler, { data: btoa(PDF), name: 'Lease' });
+    expect(refused.content[0]!.text).toBe('This server has no file storage. (files_unavailable)');
+    expect(seen.some((s) => s.method === 'POST')).toBe(false);
+  });
+});

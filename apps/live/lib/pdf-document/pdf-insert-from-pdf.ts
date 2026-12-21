@@ -3,7 +3,13 @@
 // range as Print takes; and the file kept as a blob of the document, its protection lifted, before its pages are
 // inserted, each an entry naming the blob and its place in it.
 import { FILE_TAB_MAX_BYTES, blobKeyOf, truncateName, type BlobKey } from '@livedoc/document';
-import { isPdfBytes, type PdfEngine, type PdfFileFacts } from '@livedoc/pdf-documents';
+import {
+  isPdfBytes,
+  type PdfEngine,
+  type PdfFileFacts,
+  pdfNameFromFile,
+  UNTITLED_PDF,
+} from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type {
   CombineBakeWaiting,
@@ -12,7 +18,6 @@ import type {
 } from './pdf-combine-documents';
 import { PdfCombineFilesCopy, type CombineLock } from './pdf-combine-files';
 import { pictureSendRefusal, type FieldPictureSend } from './pdf-field-picture';
-import { pdfNameFromFile, UNTITLED_PDF } from './open-pdf-file';
 import { pageRangeProblem, parsePageRange } from './pdf-page-range';
 import type { BlankPagePlace } from './pdf-page-insert';
 

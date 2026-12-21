@@ -164,6 +164,16 @@ export const MCP_TOOL_METRICS: readonly Metric[] = [
     'Seeing one page of a PDF document as a picture, drawn from the file as a download holds it.',
   ),
   mcpTool(
+    'DownloadPdf',
+    'Download PDF',
+    'Asking for a link a person downloads a PDF document from, every change baked in.',
+  ),
+  mcpTool(
+    'ImportPdf',
+    'Import PDF',
+    'Making a new PDF document of a PDF an agent sent, stored as it is.',
+  ),
+  mcpTool(
     'EditTextDocument',
     'Edit Text Document',
     'Changing a text document with text operations, as one changeset.',

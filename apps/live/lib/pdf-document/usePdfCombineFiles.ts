@@ -8,7 +8,7 @@
 // out, and what stops a combine, is said in the dialog, which stays open to put it right.
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { TabSummary } from '@livedoc/api-schema';
-import { isPdfBytes, type PdfEngine } from '@livedoc/pdf-documents';
+import { isPdfBytes, type PdfEngine, pdfNameFromFile, UNTITLED_PDF } from '@livedoc/pdf-documents';
 import { assignAppLocation } from '@/lib/app-location';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
@@ -21,7 +21,6 @@ import {
   type CombineBakeWaiting,
   type CombineDocumentDeps,
 } from './pdf-combine-documents';
-import { pdfNameFromFile, UNTITLED_PDF } from './open-pdf-file';
 import {
   combineFilesAdmitted,
   combineMoved,

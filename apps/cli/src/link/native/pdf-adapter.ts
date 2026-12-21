@@ -8,7 +8,7 @@ import { posix } from 'node:path';
 import { ApiError } from '@livedoc/api-client';
 import { blobKeyOf, FILE_TAB_MAX_BYTES } from '@livedoc/document';
 import { isPdfBytes, PdfLiveChanges } from '@livedoc/pdf-documents';
-import { sendBlob } from './blob-send';
+import { sendBlob } from '@livedoc/agent-verbs';
 import type { NativeAdapter, NativeTabRef, Sent } from './native-adapter';
 import { readPdfBake, readPdfState } from './pdf-bake';
 import { replacePdfStored, type PdfStoredOutcome } from './pdf-stored';

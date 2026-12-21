@@ -12,8 +12,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // The most the unpacked package may weigh (CLI54): the wasm and fonts take about 3.5 MB, the bundle the rest.
 const CLI_PACKAGE_MAX_BYTES = 12 * 1024 * 1024;
 // The most the bundle may weigh (CLI54): 7.2 MiB measured with the bake a sync makes, the certificate libraries left
-// out; the headroom is a warning before the package's own limit, never a target. Safe range: 7.5 to 9 MiB.
-const CLI_BUNDLE_MAX_BYTES = 8 * 1024 * 1024;
+// out; 8.3 MiB once `pdf view` reads a PDF past the server's cap with the whole engine here (2026-12-21, +0.4 MiB).
+// The headroom is a warning before the package's own limit, never a target. Safe range: 7.5 to 9 MiB.
+const CLI_BUNDLE_MAX_BYTES = 8.5 * 1024 * 1024;
 const BUILD_TIMEOUT_MS = 60_000;
 
 const build = join(dirname(fileURLToPath(import.meta.url)), 'build.mjs');

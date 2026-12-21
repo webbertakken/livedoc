@@ -13,7 +13,7 @@ import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
 import { track } from '@/lib/telemetry';
 import { recognisedPagesOf, type ReadPicture } from './download-pdf';
-import { UNTITLED_PDF } from './open-pdf-file';
+import { UNTITLED_PDF } from '@livedoc/pdf-documents';
 import {
   DOWNLOAD_PDF,
   DOWNLOAD_PDF_FLATTENED,

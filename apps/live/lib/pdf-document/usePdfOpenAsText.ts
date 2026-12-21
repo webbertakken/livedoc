@@ -14,7 +14,7 @@ import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import type { ImportedPdf } from '@/lib/text-document/import-pdf-file';
 import { BAKE_FAILED_COPY, bakeForDownload, bakeProblemOf, type ReadPicture } from './download-pdf';
-import { UNTITLED_PDF } from './open-pdf-file';
+import { UNTITLED_PDF } from '@livedoc/pdf-documents';
 import { OPEN_AS_TEXT_DOCUMENT } from './pdf-menus';
 import type { PdfHome } from './pdf-home';
 

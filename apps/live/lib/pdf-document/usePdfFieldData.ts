@@ -13,6 +13,7 @@ import {
   type FieldDataFormat,
   type FieldDataRefusal,
   type PageField,
+  UNTITLED_PDF,
 } from '@livedoc/pdf-documents';
 import { useToast } from '@/hooks/ui/useToast';
 import { debugLog } from '@/lib/debug-log';
@@ -20,7 +21,6 @@ import { downloadBlob } from '@/lib/download-blob';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { pickFile } from '@/lib/pick-file';
 import { track } from '@/lib/telemetry';
-import { UNTITLED_PDF } from './open-pdf-file';
 import {
   fieldDataEntries,
   fieldDataRefusedCopy,

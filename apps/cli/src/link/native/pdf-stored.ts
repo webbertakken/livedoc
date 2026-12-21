@@ -3,12 +3,11 @@
 // module every replacement goes through, its bytes stored for the document, then asked of the room's judge by
 // POST .../stored, reason `sync`, answered by name.
 
-import type { VerbContext } from '@livedoc/agent-verbs';
+import { sendBlob, type VerbContext } from '@livedoc/agent-verbs';
 import { ApiError } from '@livedoc/api-client';
 import type { PdfStoredRequest } from '@livedoc/api-schema';
 import type { BlobKey } from '@livedoc/document';
 import { replaceStoredFile } from '@livedoc/pdf-documents';
-import { sendBlob } from './blob-send';
 import type { NativeTabRef } from './native-adapter';
 
 export type PdfStoredInput = {

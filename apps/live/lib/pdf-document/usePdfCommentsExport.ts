@@ -10,13 +10,13 @@ import {
   COMMENTS_FILE_TYPES,
   type CommentsFileFormat,
   type PdfEngine,
+  UNTITLED_PDF,
 } from '@livedoc/pdf-documents';
 import type { ReviewThreadRow } from '@/lib/office/review/comment-filters';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
 import { track } from '@/lib/telemetry';
 import { bakeForDownload, type ReadPicture } from './download-pdf';
-import { UNTITLED_PDF } from './open-pdf-file';
 
 /** What an export that cannot be made says (comments.md "Errors"). */
 export const EXPORT_FAILED_COPY = "The comments couldn't be exported.";

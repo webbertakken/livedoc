@@ -8,6 +8,7 @@ export * from './compare-objects';
 export { comparedText } from './compare-margins';
 export * from './custom-stamp';
 export { isPdfBytes } from './sniff';
+export { newPdfTab, pdfNameFromFile, UNTITLED_PDF } from './pdf-tab';
 export {
   COMMENTS_FILE_FORMATS,
   COMMENTS_FILE_TYPES,

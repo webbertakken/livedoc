@@ -3,10 +3,13 @@
 **Status: specified; a first slice is built.** Built: the views, read in the api Worker at the PDF tab's own door
 (`packages/pdf-documents/src/agent-reading.ts`, `packages/document-views/src/pdf/pdf-views.ts`,
 `apps/api/src/routes/pdf-view-route.ts`).
-Built: `pdf.view`, `pdf.preview` and `pdf.download` (`livedoc pdf view|preview|download`, `packages/agent-verbs/src/verbs/pdf.ts`),
+Built: `pdf.view`, `pdf.preview` and `pdf.download` (`livedoc pdf view|preview|download`,
+`packages/agent-verbs/src/verbs/pdf.ts`),
 `read_pdf` and `preview_pdf_page` (`apps/mcp/src/pdf-tools.ts`), a page's picture, and the `pdf` guide.
 The CLI's download bakes as a repository sync does (`apps/cli/src/commands/pdf-download.ts`).
-Not built yet: the CLI reading a file past the server's cap, changesets, `download_pdf`, and `pdf.import`.
+Built: `pdf.import` and `import_pdf` (`packages/agent-verbs/src/pdf-documents/import-pdf.ts`), `download_pdf`, and
+the CLI reading a file past the server's cap (`apps/cli/src/commands/pdf-read-here.ts`).
+Not built yet: changesets.
 
 How agents read and change a [PDF document](pdf-document.md) through the MCP server and the CLI. People with the
 document open see an agent's change arrive at once, as anyone's. An agent never receives a PDF's bytes to work out
@@ -52,7 +55,7 @@ Views of the kind in `@livedoc/document-views` ([Document views](../024-agents/d
 ### How each view reads `(default)`
 
 - `overview`: the header, then `signed <n> · scanned <n> (<n> recognised)`, then
-  `marks <n> · threads <open> open of <n> · fields <filled> filled of <n>`, then the file's title, author and subject
+  `<n> marks · threads <open> open of <n> · fields <filled> filled of <n>`, then the file's title, author and subject
   where it names them.
 - `outline`: one bookmark a line, two spaces a level, `"<title>" → page <n>`; `→ nowhere` where it leads nowhere a
   reader goes; `no bookmarks` where the file has none.
@@ -86,6 +89,8 @@ changed|unchecked>`, then `certifies <what it allows>` where it does; the certif
   pages; a page past the file answers `page_not_found` with `pages`.
 - A view of a file past what the server holds answers `pdf_too_large_for_server`; the CLI then reads the file on the
   person's machine with the same engine and gives the same views.
+  It bakes the live changes in as its download does, and says on stderr that it read the file there `(default)`.
+  `pdf preview` draws a page there the same way `(default)`.
 
 ## Changesets
 
@@ -117,6 +122,45 @@ attributed to the token, and revertable. Its operations:
 - An `edit`-level operation on a file with certificate signatures is refused with `would_invalidate_signatures`
   unless the changeset says `--allow-invalidating-signatures`, as a person is asked first
   ([Signing](signing.md#changes-after-a-signature)).
+
+### How a changeset is written `(default)`
+
+- One operation a line, its words split as a text changeset's are: quoted text in `"…"` with `\"` and `\n`, blank
+  lines and `#` comments skipped ([A text document's changesets](../024-agents/agent-changesets.md)).
+- `highlight "<text>" [--page <n>]`, and `underline` and `strikethrough` alike: a text mark over the occurrence, in
+  the mark's default colour, its words the text it covers.
+- `note "<text>" "<words>" [--page <n>]` places a Note at the start of the occurrence; `note page <n> <x> <y>
+"<words>"` places it `x` and `y` points from the page's top left corner as it is shown, turned or not.
+- `comment "<text>" "<words>" [--page <n>]` highlights the occurrence and begins its thread with the words;
+  `comment <ref> "<words>"` replies on the thread of the mark `ref` names, beginning it where it has none.
+- `resolve <ref>` and `reopen <ref>` set the thread's state; a thread already so changes nothing, and says so.
+- `fill "<field>" "<value>"`: a tick box takes `on` or `off`, a choice one of its options, a text its words.
+- `remove <ref>` deletes LiveDoc's mark and its thread; a mark only the file holds is removed as a person removes
+  one, at `edit`.
+- A ref is a mark's ref as the `marks` view gives it, or its whole id; one naming no mark is `ref_not_found`.
+- Text is found as Find finds it ([Reading surface](reading-surface.md)): case and accents ignored, a run of spaces as
+  one, across a line's end; `--page` keeps the search to one page.
+- An occurrence crossing a page's end is not found.
+- Text is read from the file as a view reads it, its pages in the live changes' order; a mark lands on the stored
+  file's page it names, in that page's own space.
+- Results, a line an operation: `highlighted <ref> page <n> "<text>"` (`underlined`, `struck through`),
+  `noted <ref> page <n>`, `commented <ref> page <n>`, `replied <ref>`, `resolved <ref>`, `reopened <ref>`,
+  `already resolved <ref>`, `already open <ref>`, `filled "<field>"`, `removed <ref>`.
+- A changeset holds at most `PDF_CHANGESET_MAX_OPERATIONS` operations and `PDF_CHANGESET_MAX_CHARS` characters.
+- Sent as `POST /api/documents/:id/tabs/:tabId/changesets` on the PDF tab, `{ ops, summary? }`, `?dryRun=1`
+  answering the result lines and writing nothing, as a text changeset is.
+- Its id is `pc_` and ten characters; it is recorded beside the document's other changesets with its operations,
+  results, summary, agent and undo step, listed and shown through the same doors, and reverted by
+  `POST …/changesets/:changesetId/revert`, which undoes exactly its step; its threads are resolved, never deleted.
+- The api applies the changeset in one transaction by a client of its own and sends the room the update as the token's
+  owner, at the level the operations need; the room checks it as it checks a person's.
+- Editors of the document see the change arrive, and a toast names the owner and the summary with **Undo**, as for a
+  text changeset; the room relays a `pdf-changeset` notice after the update.
+- A Participant runs every Reviewing operation; `remove` of a mark not theirs, and every Editing operation, needs an
+  Editor (`level_too_low`, naming the line). A Viewer is refused `403`.
+- Answers: `200` with `changeset` (null when nothing changed or on a dry run), `results` and `text`; a refusal
+  with `error`, `line`, `operation` and `message`.
+
 - Named rejections, each writing nothing: `text_not_found`, `text_ambiguous` (with each occurrence's page and line),
   `page_not_found`, `field_not_found`, `field_value_invalid` (with why), `field_read_only`, `ref_not_found`,
   `not_a_pdf_document`, `stale_tab`, `stored_file_changed`, `pdf_protected`, `pdf_too_large_for_server`,
@@ -135,8 +179,29 @@ attributed to the token, and revertable. Its operations:
 - Each verb has a guide in `@livedoc/agent-verbs`, as every verb has, with one worked example.
 - `create_document` with kind `pdf` needs bytes: a PDF document is never made from nothing by an agent
   ([Starting and finding](starting-and-finding.md), fork F12).
-- A download through the api is the server's bake where it can make one, else the stored file with a header naming
-  how many changes it lacks; the CLI bakes on the person's machine.
+- The CLI bakes a download on the person's machine; the api has no download door of its own `(default)`.
+- `download_pdf` answers the document's link in the editor and the file's name, `<name>.pdf`; File › Download
+  there writes the file with every change baked in.
+  The MCP never carries a PDF's bytes, nor a link holding a credential.
+
+### Importing
+
+- `pdf.import` reads a file on the person's machine; one past `FILE_TAB_MAX_BYTES` is refused before it is read,
+  `file_too_large`.
+- `import_pdf` takes the file's bytes as base64 `data`, at most `PDF_MCP_IMPORT_MAX_BYTES` once decoded; more is
+  refused, `file_too_large`, naming `livedoc pdf import`.
+- Bytes that are not a PDF by `%PDF-` are refused, `not_a_pdf`, as the editor refuses them
+  ([Opening](files-print-and-sync.md#opening)); nothing is stored and nothing is made.
+- The bytes are stored as the editor stores an arriving PDF: the blob store is asked first, so bytes it holds are
+  never sent again, and they are sent whole or in parts ([Blob store](../006-document/blob-store.md)).
+- Then one document is made with one PDF tab naming the stored file and its size, filed where a new document of the
+  token's owner goes, and tagged with the client that made it, as `create_document` tags one.
+- Its name is the file's without the extension, or `--name` (`name`); an MCP import without `fileName` or `name`
+  is named `Untitled PDF`.
+- A refusal of the api (`files_unavailable`, `usage_exceeded`, `file_too_large`) is answered by its name, and
+  nothing is made.
+- The CLI prints `+ pdf <ref> "<name>" · <n> KB · <link>`; the MCP answers the document's and tab's ids, its name,
+  its size and its link.
 
 ## Share roles
 
@@ -146,21 +211,25 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 
 ## Limits
 
-| Constant                       | Value  | Why                                                                                         |
-| ------------------------------ | ------ | ------------------------------------------------------------------------------------------- |
-| `PDF_VIEW_MAX_CHARS`           | 60,000 | `(default)` One view's answer; more is asked for by page range                              |
-| `PDF_SERVER_READ_MAX_BYTES`    | 32 MiB | `(default)` A stored file the api reads whole within a Worker's 128 MB ([Servers][servers]) |
-| `PDF_PREVIEW_MAX_PX`           | 2,000  | `(default)` A preview's longer side                                                         |
-| `PDF_PREVIEW_WIDTH_PX`         | 1,000  | `(default)` A preview's width where none is asked                                           |
-| `PDF_CHANGESET_MAX_OPERATIONS` | 500    | `(default)` One changeset; a larger job is several                                          |
+| Constant                       | Value   | Why                                                                                         |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------- |
+| `PDF_VIEW_MAX_CHARS`           | 60,000  | `(default)` One view's answer; more is asked for by page range                              |
+| `PDF_SERVER_READ_MAX_BYTES`    | 32 MiB  | `(default)` A stored file the api reads whole within a Worker's 128 MB ([Servers][servers]) |
+| `PDF_PREVIEW_MAX_PX`           | 2,000   | `(default)` A preview's longer side                                                         |
+| `PDF_PREVIEW_WIDTH_PX`         | 1,000   | `(default)` A preview's width where none is asked                                           |
+| `PDF_CHANGESET_MAX_OPERATIONS` | 500     | `(default)` One changeset; a larger job is several                                          |
+| `PDF_CHANGESET_MAX_CHARS`      | 200,000 | `(default)` One changeset's text                                                            |
+| `PDF_MCP_IMPORT_MAX_BYTES`     | 10 MiB  | A PDF sent through the MCP, as base64; a larger file goes through the CLI                   |
 
 ## Telemetry and observability
 
-- `Cli · Used · Pdf<Verb>` (`PdfView`, `PdfPreview`, `PdfDownload`), `Mcp · Used · <Tool>` (`ReadPdf`, `PreviewPdfPage`), `Agent · Viewed · Pdf<View>`, and the changeset events agents
+- `Cli · Used · Pdf<Verb>` (`PdfView`, `PdfPreview`, `PdfDownload`, `PdfImport`), `Mcp · Used · <Tool>` (`ReadPdf`,
+  `PreviewPdfPage`, `DownloadPdf`, `ImportPdf`), `Agent · Viewed · Pdf<View>`, and the changeset events agents
   already have (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
 - Fingerprints: `[pdf] changeset applied operations=<n>`, `[pdf] changeset refused name=<name>`,
   `[pdf] view name=<view> pages=<n> chars=<n> ms=<n>`, `[pdf] view-refused name=<refusal> found=<what>`,
-  `[pdf] preview page=<n> width=<px> bytes=<n> ms=<n>`.
+  `[pdf] preview page=<n> width=<px> bytes=<n> ms=<n>`, `[pdf] import bytes=<n> held=<yes|no> door=<cli|mcp>`,
+  `[pdf] import-refused name=<refusal>`.
 
 ## Tests
 
