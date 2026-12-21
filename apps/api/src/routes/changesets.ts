@@ -3,11 +3,12 @@
 //   GET  /api/documents/<id>/changesets[?tab=&limit=]         the history, newest first
 //   GET  /api/documents/<id>/changesets/<changesetId>         one, with its result lines
 //   POST /api/documents/<id>/changesets/<changesetId>/revert  its inverse, as a new changeset
-// A sheet's (sc_) and a text document's (tc_) changesets answer through the same doors.
+// A sheet's (sc_), a text document's (tc_) and a PDF document's (pc_) changesets answer through the same doors.
 
 import {
   CHANGESET_LIST_DEFAULT,
   CHANGESET_LIST_MAX,
+  isPdfChangesetId,
   isSheetChangesetId,
   isTextChangesetId,
   type ChangesetConflict,
@@ -44,6 +45,8 @@ import {
   textChangesetSummary,
 } from '../text-changesets/routes';
 import { storedTextDocumentTab } from '../text-documents/text-document-store';
+import { storedPdfTab } from '../pdf-documents/pdf-document-store';
+import { revertPdfChangesetRoute, submitPdfChangeset } from '../pdf-changesets/routes';
 import type { DocumentDTO } from '../types';
 import {
   gateEdit,
@@ -91,12 +94,14 @@ export async function handleChangesetRoutes(ctx: DocumentRouteContext): Promise<
       ? showSheetChangeset(ctx, document, sheetRecord, owner)
       : revertSheetChangeset(ctx, document, sheetRecord, owner);
   }
-  // And a text document's (agent-changesets.md "A text document's changesets").
-  if (isTextChangesetId(segments[4])) {
+  // And a text document's and a PDF document's, recorded alike (agent-changesets.md "A text document's changesets",
+  // "A PDF document's changesets").
+  if (isTextChangesetId(segments[4]) || isPdfChangesetId(segments[4])) {
     const textRecord = await getTextChangeset(ctx.env, id, segments[4]);
     if (!textRecord) return notFound();
-    return one
-      ? showTextChangeset(ctx, document, textRecord, owner)
+    if (one) return showTextChangeset(ctx, document, textRecord, owner);
+    return isPdfChangesetId(textRecord.id)
+      ? revertPdfChangesetRoute(ctx, document, textRecord, owner)
       : revertTextChangesetRoute(ctx, document, textRecord, owner);
   }
   const record = await getChangeset(ctx.env, id, segments[4]!);
@@ -118,6 +123,13 @@ async function handleSubmit(
     const result = isFileBody(raw)
       ? await submitFileChangeset(ctx, document, tabId, owner, raw as Record<string, unknown>)
       : await submitTextChangeset(ctx, document, tabId, owner, raw);
+    if (result.status === 200)
+      refreshAfterWrite(ctx, document, tabId, await authorOf(ctx, owner), result);
+    return json(result.body, { status: result.status });
+  }
+  // A PDF document's tab takes PDF operations (agents.md "How a changeset is written").
+  if (await storedPdfTab(ctx.env, document.id, tabId)) {
+    const result = await submitPdfChangeset(ctx, document, tabId, owner, raw);
     if (result.status === 200)
       refreshAfterWrite(ctx, document, tabId, await authorOf(ctx, owner), result);
     return json(result.body, { status: result.status });

@@ -1,0 +1,425 @@
+// A PDF document's changesets over REST (docs/specs/035-pdf-documents/agents.md "How a changeset is written";
+// docs/specs/024-agents/agent-changesets.md "A PDF document's changesets"):
+//   POST /api/documents/<id>/tabs/<tabId>/changesets     submit (`?dryRun=1` answers the result lines, writes nothing)
+//   GET  /api/documents/<id>/changesets/<pc_…>           one, with its result lines (as a text changeset's)
+//   POST /api/documents/<id>/changesets/<pc_…>/revert    its undo step undone, as a new changeset
+// The file is read in this Worker as a view reads it; the operations apply to the live changes as they stand, by a
+// client of their own; the room stores and relays the update as the token's owner's, judged as a person's.
+import {
+  CHANGESET_SUMMARY_MAX,
+  type ChangesetCounts,
+  type PdfChangesetRefusal,
+  type PdfChangesetResponse,
+  type PdfChangesetWritten,
+  type PdfRevertResponse,
+} from '@livedoc/api-schema';
+import { UndoSteps } from '@livedoc/live-updates';
+import {
+  applyPdfChangeset,
+  parsePdfOps,
+  PDF_SERVER_READ_MAX_BYTES,
+  PDF_UPDATE_MAX_BYTES,
+  PdfLiveChanges,
+  revertPdfChangeset,
+  type PdfOpError,
+} from '@livedoc/pdf-documents';
+import { base64OfBytes, bytesOfBase64 } from '@livedoc/text-documents';
+import { adderKeyFor } from '../adder-key';
+import { afterChangeset } from '../changesets/after';
+import { mintPdfChangesetId } from '../changesets/changeset-id';
+import { frontDoorOf } from '../changesets/front-door';
+import { parseSummary } from '../changesets/request';
+import { agentKeyFor } from '../changesets/room-op';
+import type { Author } from '../changesets/write';
+import {
+  getTextChangesetParts,
+  insertTextChangeset,
+  type TextChangesetRecord,
+} from '../db/text-changesets';
+import { loadPdfTab, withAgentEngine } from '../pdf-documents/pdf-agent-views';
+import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
+import { readLiveTabState } from '../live-tabs/live-tab-store';
+import { forbidden, json, notFound } from '../responses';
+import { postLiveTabUpdate, relayPdfChangeset } from '../room-client';
+import { authorOf } from '../routes/changesets';
+import {
+  deniedParticipate,
+  gateEdit,
+  gateParticipate,
+  type DocumentRouteContext,
+} from '../routes/context';
+import type { DocumentDTO } from '../types';
+
+export type PdfChangesetResult = { status: number; body: unknown };
+
+/** Every refusal of a PDF changeset by name: the operations', the file's and the room's. */
+type Refusal =
+  | PdfOpError
+  | 'invalid_body'
+  | 'invalid_value'
+  | 'not_found'
+  | 'pdf_too_large_for_server'
+  | 'pdf_protected'
+  | 'pdf_unreadable'
+  | 'files_unavailable'
+  | 'stored_file_changed'
+  | 'live_changes_too_large'
+  | 'room_unavailable';
+
+const STATUS: Readonly<Record<Refusal, number>> = {
+  invalid_operation: 400,
+  invalid_body: 400,
+  invalid_value: 400,
+  text_not_found: 422,
+  text_ambiguous: 422,
+  page_not_found: 422,
+  field_not_found: 422,
+  field_value_invalid: 422,
+  field_read_only: 422,
+  ref_not_found: 422,
+  signature_is_a_persons: 422,
+  mark_locked: 422,
+  pdf_protected: 422,
+  pdf_unreadable: 422,
+  level_too_low: 403,
+  pdf_certified: 409,
+  stored_file_changed: 409,
+  pdf_too_many_marks: 413,
+  pdf_too_large_for_server: 413,
+  live_changes_too_large: 413,
+  not_found: 404,
+  files_unavailable: 503,
+  room_unavailable: 503,
+};
+
+/** A refusal answered by name, logged with its fingerprint. */
+function refuse(
+  where: { documentId: string; tabId: string },
+  error: Refusal,
+  message: string,
+  at: Pick<PdfChangesetRefusal, 'line' | 'operation' | 'occurrences'> = { line: 0, operation: 0 },
+): PdfChangesetResult {
+  console.warn(
+    `[pdf] changeset refused name=${error} document=${where.documentId} tab=${where.tabId} line=${at.line}`,
+  );
+  const body: PdfChangesetRefusal = { error, message, ...at };
+  return { status: STATUS[error], body };
+}
+
+const ADDED = /^(?:highlighted|underlined|struck through|noted|commented) /;
+const UNCHANGED = /^already /;
+
+/** A PDF changeset's counts: marks it made, and its other operations that changed something. */
+export function pdfCountsOf(results: readonly string[]): ChangesetCounts {
+  let added = 0;
+  let changed = 0;
+  for (const line of results) {
+    if (ADDED.test(line)) added += 1;
+    else if (!UNCHANGED.test(line)) changed += 1;
+  }
+  return { added, changed, removed: 0 };
+}
+
+/** The body's operations and summary, or why it is none. */
+function parseBody(raw: unknown) {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+    return {
+      ok: false as const,
+      error: 'invalid_body' as const,
+      message: 'expected a JSON object',
+    };
+  const b = raw as Record<string, unknown>;
+  if (typeof b.ops !== 'string')
+    return {
+      ok: false as const,
+      error: 'invalid_body' as const,
+      message: '"ops" is the operations as text, one a line (highlight, note, comment, …)',
+    };
+  const summary = parseSummary(b.summary);
+  if (!summary.ok)
+    return summary.refused === 'too_long'
+      ? {
+          ok: false as const,
+          error: 'invalid_value' as const,
+          message: `"summary" holds at most ${CHANGESET_SUMMARY_MAX} characters`,
+        }
+      : {
+          ok: false as const,
+          error: 'invalid_body' as const,
+          message: '"summary" must be a string',
+        };
+  return { ok: true as const, text: b.ops, summary: summary.text };
+}
+
+/** Sends the update to the room as the caller's; null when stored, else the refusal to answer. */
+async function postPdfUpdate(
+  ctx: DocumentRouteContext,
+  where: { documentId: string; tabId: string },
+  update: Uint8Array,
+  sent: { edits: boolean; adderKey: string; on: string | null },
+): Promise<PdfChangesetResult | null> {
+  if (update.byteLength > PDF_UPDATE_MAX_BYTES)
+    return refuse(
+      where,
+      'live_changes_too_large',
+      `the change is ${update.byteLength} bytes; one change holds at most ${PDF_UPDATE_MAX_BYTES}`,
+    );
+  const { status, limit, name } = await postLiveTabUpdate(
+    ctx.env,
+    PDF_LIVE_TAB,
+    where.documentId,
+    where.tabId,
+    update,
+    { level: sent.edits ? 'edit' : 'participate', on: sent.on, adderKey: sent.adderKey },
+  );
+  if (status === 204) return null;
+  if (status === 403)
+    return refuse(
+      where,
+      'level_too_low',
+      name === 'not_your_mark'
+        ? 'the room refused a change to a mark that is not the caller’s'
+        : 'the room refused a change the caller’s level does not allow',
+    );
+  if (status === 412)
+    return refuse(
+      where,
+      'stored_file_changed',
+      'the stored file was replaced meanwhile; read it again',
+    );
+  if (status === 413)
+    return refuse(
+      where,
+      'live_changes_too_large',
+      `the PDF would pass its ${limit ?? 'size'} limit`,
+    );
+  if (status === 404) return refuse(where, 'not_found', 'no such PDF tab');
+  return refuse(where, 'room_unavailable', `the room answered ${status}`);
+}
+
+type PdfRecordInput = Omit<TextChangesetRecord, 'counts' | 'revertedBy' | 'documentTab'> & {
+  results: readonly string[];
+};
+
+/** Records the changeset beside the document's others, then raises the toast in every editor. */
+async function recordPdfChangeset(
+  ctx: DocumentRouteContext,
+  r: PdfRecordInput,
+  parts: { ops: string; step: Uint8Array; threads: readonly string[] },
+): Promise<PdfChangesetWritten> {
+  const counts = pdfCountsOf(r.results);
+  try {
+    await insertTextChangeset(
+      ctx.env,
+      { ...r, documentTab: '', counts, revertedBy: null },
+      {
+        ops: parts.ops,
+        results: JSON.stringify(r.results),
+        step: base64OfBytes(parts.step),
+        threads: JSON.stringify(parts.threads),
+      },
+    );
+  } catch (error) {
+    // The update is stored and relayed: the change stands, unrecorded, and the log says so.
+    console.warn(
+      `[pdf] changeset unrecorded id=${r.id} document=${r.documentId} tab=${r.tabId} error=${String(error)}`,
+    );
+  }
+  const notice = (async () =>
+    relayPdfChangeset(ctx.env, r.documentId, {
+      kind: 'pdf-changeset',
+      tabId: r.tabId,
+      id: r.id,
+      author: { name: r.authorName, color: r.authorColor },
+      ...(r.tokenId ? { agentKey: await agentKeyFor(r.tokenId) } : {}),
+      ...(r.summary ? { summary: r.summary } : {}),
+      counts,
+      ...(r.revertOf ? { revertOf: r.revertOf } : {}),
+    }))();
+  if (ctx.waitUntil) ctx.waitUntil(notice);
+  else await notice;
+  return { id: r.id, tabId: r.tabId, counts };
+}
+
+/** Applies a PDF changeset to the tab, or names why not; a dry run writes nothing. */
+export async function submitPdfChangeset(
+  ctx: DocumentRouteContext,
+  document: DocumentDTO,
+  tabId: string,
+  owner: string,
+  raw: unknown,
+): Promise<PdfChangesetResult> {
+  const started = Date.now();
+  const where = { documentId: document.id, tabId };
+  if (!(await gateParticipate(ctx, document.id, document.ownerId, document.teamId, tabId))) {
+    const denied = await deniedParticipate(ctx, document, tabId);
+    return { status: denied.status, body: await denied.json() };
+  }
+  const body = parseBody(raw);
+  if (!body.ok) return refuse(where, body.error, body.message);
+  const parsed = parsePdfOps(body.text);
+  if (!parsed.ok) {
+    const { ok: _, error, message, line, operation } = parsed;
+    return refuse(where, error, message, { line, operation });
+  }
+  const [edits, author, adderKey, loaded] = await Promise.all([
+    gateEdit(ctx, document.id, document.ownerId, document.teamId, tabId),
+    authorOf(ctx, owner),
+    adderKeyFor(document.id, owner),
+    loadPdfTab(ctx.env, document.id, tabId, PDF_SERVER_READ_MAX_BYTES),
+  ]);
+  if (!loaded.ok)
+    return loaded.refusal === 'pdf_not_found'
+      ? refuse(where, 'not_found', 'no such PDF tab')
+      : refuse(where, loaded.refusal, `the PDF could not be read: ${loaded.refusal}`);
+  const named = PdfLiveChanges.stored(loaded.live);
+  if (named && named.blob !== loaded.blob)
+    return refuse(
+      where,
+      'stored_file_changed',
+      'the stored file was replaced meanwhile; read it again',
+    );
+  const read = await withAgentEngine((engine, { readPdfForChangeset }) =>
+    readPdfForChangeset(engine, {
+      stored: loaded.stored,
+      file: loaded.file,
+      baked: loaded.file !== loaded.stored,
+      liveChanges: loaded.live,
+    }),
+  );
+  if (!read.ok) return refuse(where, read.refusal, `the PDF could not be read: ${read.refusal}`);
+  const applied = applyPdfChangeset({
+    state: [loaded.state],
+    stored: { blob: loaded.blob, pages: read.reading.storedPages },
+    pages: read.reading.pages,
+    fields: read.reading.fields,
+    fileMarks: read.reading.fileMarks,
+    ops: parsed.ops,
+    author: { key: adderKey, name: author.name, colour: author.color },
+    edits,
+    now: started,
+    newId: () => crypto.randomUUID(),
+  });
+  if (!applied.ok) {
+    const { ok: _, error, message, line, operation, occurrences } = applied;
+    return refuse(where, error, message, {
+      line,
+      operation,
+      ...(occurrences ? { occurrences: [...occurrences] } : {}),
+    });
+  }
+  const answer = (changeset: PdfChangesetWritten | null, dryRun = false): PdfChangesetResult => {
+    const response: PdfChangesetResponse = {
+      dryRun,
+      changeset,
+      results: [...applied.results],
+      text: applied.results.join('\n'),
+    };
+    return { status: 200, body: response };
+  };
+  const fields = `document=${document.id} tab=${tabId} operations=${parsed.ops.length}`;
+  if (ctx.url.searchParams.get('dryRun') === '1') {
+    console.info(`[pdf] changeset dry-run ${fields} ms=${Date.now() - started}`);
+    return answer(null, true);
+  }
+  if (!applied.update || UndoSteps.isEmpty(applied.step)) {
+    console.info(`[pdf] changeset nothing ${fields}`);
+    return answer(null);
+  }
+  const refused = await postPdfUpdate(ctx, where, applied.update, {
+    edits,
+    adderKey,
+    on: loaded.blob,
+  });
+  if (refused) return refused;
+  const written = await recordPdfChangeset(
+    ctx,
+    {
+      id: mintPdfChangesetId(),
+      documentId: document.id,
+      tabId,
+      authorId: author.id,
+      authorName: author.name,
+      authorColor: author.color,
+      tokenId: ctx.token?.id ?? null,
+      summary: body.summary,
+      revertOf: null,
+      createdAt: started,
+      results: applied.results,
+    },
+    { ops: body.text, step: UndoSteps.encode(applied.step), threads: applied.threads },
+  );
+  console.info(
+    `[pdf] changeset applied operations=${parsed.ops.length} id=${written.id} document=${document.id} tab=${tabId} bytes=${applied.update.byteLength} ms=${Date.now() - started}`,
+  );
+  if (ctx.token)
+    ctx.waitUntil?.(afterChangeset.telemetry(ctx.env, 'Applied', frontDoorOf(ctx.request)));
+  return answer(written);
+}
+
+/** Reverts a PDF changeset by its undo step, its threads resolved; a second revert writes nothing. */
+export async function revertPdfChangesetRoute(
+  ctx: DocumentRouteContext,
+  document: DocumentDTO,
+  record: TextChangesetRecord,
+  owner: string,
+): Promise<Response> {
+  if (!(await gateEdit(ctx, document.id, document.ownerId, document.teamId, record.tabId)))
+    return forbidden();
+  const where = { documentId: document.id, tabId: record.tabId };
+  const nothing = (why: string) => {
+    console.info(`[pdf] changeset nothing id=${record.id} why=${why}`);
+    const body: PdfRevertResponse = { changeset: null };
+    return json(body);
+  };
+  if (record.revertedBy) return nothing(`reverted-by-${record.revertedBy}`);
+  const parts = await getTextChangesetParts(ctx.env, record.id);
+  const bytes = parts.step ? bytesOfBase64(parts.step) : null;
+  const step = bytes ? UndoSteps.decode(bytes) : null;
+  if (!step) return notFound();
+  const threads = parts.threads ? (JSON.parse(parts.threads) as string[]) : [];
+  const [state, author, adderKey]: [Uint8Array, Author, string] = await Promise.all([
+    readLiveTabState(ctx.env, PDF_LIVE_TAB, record.tabId),
+    authorOf(ctx, owner),
+    adderKeyFor(document.id, owner),
+  ]);
+  const live = PdfLiveChanges.load([state]);
+  const stored = PdfLiveChanges.stored(live);
+  const update = revertPdfChangeset([state], step, threads, {
+    key: adderKey,
+    name: author.name,
+    now: Date.now(),
+    newId: () => crypto.randomUUID(),
+  });
+  if (!update) return nothing('no-change');
+  const refused = await postPdfUpdate(ctx, where, update, {
+    edits: true,
+    adderKey,
+    on: stored?.blob ?? null,
+  });
+  if (refused) return json(refused.body, { status: refused.status });
+  const written = await recordPdfChangeset(
+    ctx,
+    {
+      id: mintPdfChangesetId(),
+      documentId: document.id,
+      tabId: record.tabId,
+      authorId: author.id,
+      authorName: author.name,
+      authorColor: author.color,
+      tokenId: ctx.token?.id ?? null,
+      summary: null,
+      revertOf: record.id,
+      createdAt: Date.now(),
+      results: [`reverted ${record.id}`],
+    },
+    { ops: 'revert', step: UndoSteps.encode(UndoSteps.ofUpdate(update)), threads: [] },
+  );
+  console.info(
+    `[pdf] changeset reverted id=${record.id} by=${written.id} document=${document.id} tab=${record.tabId}`,
+  );
+  if (ctx.token)
+    ctx.waitUntil?.(afterChangeset.telemetry(ctx.env, 'Reverted', frontDoorOf(ctx.request)));
+  const body: PdfRevertResponse = { changeset: written };
+  return json(body);
+}

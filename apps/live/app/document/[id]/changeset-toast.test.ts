@@ -65,6 +65,20 @@ describe('a text document’s changeset toast', () => {
   });
 });
 
+// docs/specs/035-pdf-documents/agents.md "How a changeset is written": a toast names the owner and the summary, as
+// for a text changeset.
+describe('a PDF document’s changeset toast', () => {
+  it('names the document, as a text document’s does', () => {
+    const toast = coalesceChangesetToast(
+      new Map(),
+      { ...textOp(), kind: 'pdf-changeset', id: 'pc_0000000001', summary: 'review' },
+      0,
+    );
+    expect(toast).toMatchObject({ text: true, touched: [], changesetIds: ['pc_0000000001'] });
+    expect(changesetToastCopy(toast)).toBe('Webber changed the document: review');
+  });
+});
+
 describe('changesetToastCopy', () => {
   it('names the author and every element changed, adds and removals included, then the summary', () => {
     const toast = coalesceChangesetToast(new Map(), op(), 0);

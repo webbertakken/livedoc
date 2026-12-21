@@ -8,6 +8,7 @@ import type { DragPreviewPatch } from './drag-preview';
 import type { PdfDraftLook } from './pdf-draft';
 import type { PdfPresenceHeld, PdfPresenceMode } from './pdf-presence';
 import type { ChangesetRoomOp } from './changesets';
+import type { PdfChangesetRoomOp } from './pdf-changesets';
 import type { TextChangesetRoomOp } from './text-changesets';
 import type { ItemsRoomOp, ItemTypesRoomOp } from './items';
 import type { SheetsRoomOp, SheetThreadRoomOp } from './sheets';
@@ -229,6 +230,9 @@ export const SYSTEM_OP_KINDS = [
   // `text-changeset` (agent-changesets.md "A text document's changesets"): the api's notice of a text changeset it
   // applied; a forged one would show people a change nobody made.
   'text-changeset',
+  // `pdf-changeset` (docs/specs/035-pdf-documents/agents.md "How a changeset is written"): the api's notice of a PDF
+  // changeset it applied, as a text changeset's.
+  'pdf-changeset',
   'items',
   'item-types',
   // `sheets` (docs/specs/029-sheets/sheet-store.md "Live for everyone"): sheet writes the api made. Sheets change
@@ -810,6 +814,7 @@ export type RoomOp =
   // Worker-originated through /mutation.
   | ChangesetRoomOp
   | TextChangesetRoomOp
+  | PdfChangesetRoomOp
   // Item writes the api made (docs/specs/026-plan/items.md "Live for everyone"). Worker-originated
   // through an ordered /broadcast; a session scoped to one tab hears it without its items.
   | ItemsRoomOp

@@ -1,7 +1,7 @@
 import {
   CHANGESET_TOAST_COALESCE_MS,
   type ChangesetRoomOp,
-  type TextChangesetRoomOp,
+  type LiveTabChangesetRoomOp,
 } from '@livedoc/api-schema';
 
 // The toast one person's (or one agent's) burst of changesets raises
@@ -18,16 +18,16 @@ export type ChangesetToast = {
   lastAt: number;
   tabId: string;
   touched: string[];
-  // A text document's changesets: they change writing, not elements, so the toast names the document.
+  // A text or PDF document's changesets: they change a live tab, not elements, so the toast names the document.
   text: boolean;
 };
 
 export function coalesceChangesetToast(
   toasts: ReadonlyMap<string, ChangesetToast>,
-  op: ChangesetRoomOp | TextChangesetRoomOp,
+  op: ChangesetRoomOp | LiveTabChangesetRoomOp,
   now: number,
 ): ChangesetToast {
-  const text = op.kind === 'text-changeset';
+  const text = op.kind !== 'changeset';
   const key = op.agentKey ?? op.id;
   const count = op.counts.added + op.counts.changed + op.counts.removed;
   const summary = op.summary ?? null;

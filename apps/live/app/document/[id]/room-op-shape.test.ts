@@ -37,6 +37,13 @@ const WELL_FORMED: Record<string, unknown>[] = [
     author: { name: 'W', color: '#000000' },
     counts: { added: 0, changed: 1, removed: 0 },
   },
+  {
+    kind: 'pdf-changeset',
+    tabId: 't1',
+    id: 'pc_0000000001',
+    author: { name: 'W', color: '#000000' },
+    counts: { added: 1, changed: 0, removed: 0 },
+  },
   { kind: 'vote', tabId: 't1', elementId: el.id, voter: 'v', delta: 1 },
   { kind: 'tab-meta', tabId: 't1', patch: { name: 'x' }, clear: ['timer'] },
   { kind: 'article', tabId: 't1', flow: 'f', removed: true },

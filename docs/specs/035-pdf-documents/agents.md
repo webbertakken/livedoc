@@ -151,7 +151,8 @@ attributed to the token, and revertable. Its operations:
   answering the result lines and writing nothing, as a text changeset is.
 - Its id is `pc_` and ten characters; it is recorded beside the document's other changesets with its operations,
   results, summary, agent and undo step, listed and shown through the same doors, and reverted by
-  `POST …/changesets/:changesetId/revert`, which undoes exactly its step; its threads are resolved, never deleted.
+  `POST …/changesets/:changesetId/revert`, an Editor's as every revert, which undoes exactly its step; its threads are
+  resolved, never deleted.
 - The api applies the changeset in one transaction by a client of its own and sends the room the update as the token's
   owner, at the level the operations need; the room checks it as it checks a person's.
 - Editors of the document see the change arrive, and a toast names the owner and the summary with **Undo**, as for a
@@ -227,6 +228,8 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
   `PreviewPdfPage`, `DownloadPdf`, `ImportPdf`), `Agent · Viewed · Pdf<View>`, and the changeset events agents
   already have (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
 - Fingerprints: `[pdf] changeset applied operations=<n>`, `[pdf] changeset refused name=<name>`,
+  `[pdf] changeset dry-run operations=<n>`, `[pdf] changeset nothing operations=<n>` (or `id=<id> why=<why>` on a
+  revert), `[pdf] changeset reverted id=<id> by=<id>`, `[pdf] changeset unrecorded id=<id> error=<error>`,
   `[pdf] view name=<view> pages=<n> chars=<n> ms=<n>`, `[pdf] view-refused name=<refusal> found=<what>`,
   `[pdf] preview page=<n> width=<px> bytes=<n> ms=<n>`, `[pdf] import bytes=<n> held=<yes|no> door=<cli|mcp>`,
   `[pdf] import-refused name=<refusal>`.

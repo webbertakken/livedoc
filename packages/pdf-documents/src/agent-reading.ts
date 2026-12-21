@@ -9,6 +9,7 @@ import type { FileSignature, SignatureCheck } from './file-signature';
 import { PdfLiveChanges } from './live-changes';
 import { Mark, MARK_KIND_LABELS } from './mark';
 import type { PageName } from './page-name';
+import type { PageTurn } from './page-reading';
 import { RecognisedPage } from './recognised-page';
 import { PdfThreads } from './threads';
 
@@ -91,9 +92,14 @@ export type PdfAgentReading = {
   readonly signatures: readonly AgentSignature[];
 };
 
+/** Why the engine could not read a file for an agent. */
+export type PdfReadRefused = {
+  readonly ok: false;
+  readonly refusal: 'pdf_protected' | 'pdf_unreadable';
+};
+
 export type PdfAgentRead =
-  | { readonly ok: true; readonly reading: PdfAgentReading }
-  | { readonly ok: false; readonly refusal: 'pdf_protected' | 'pdf_unreadable' };
+  { readonly ok: true; readonly reading: PdfAgentReading } | PdfReadRefused;
 
 export type PdfAgentReadInput = {
   /** The stored file. */
@@ -105,27 +111,32 @@ export type PdfAgentReadInput = {
   readonly liveChanges: Y.Doc;
 };
 
-type Opened = {
+/** A file the engine opened for an agent: its pages' names, labels and turns, and the document's properties. */
+export type OpenedForAgents = {
   readonly names: readonly PageName[];
   readonly labels: readonly (string | null)[];
+  readonly turns: readonly PageTurn[];
   readonly document: PdfDocumentInfo;
 };
 
-async function opened(
+/** Opens `bytes` on the engine, or names why an agent cannot read them. */
+export async function openForAgents(
   engine: PdfEngine,
   bytes: Uint8Array<ArrayBuffer>,
-): Promise<Opened | PdfAgentRead> {
+): Promise<OpenedForAgents | PdfReadRefused> {
   const read = await engine.open(bytes.slice());
   if (read.ok)
     return {
       names: read.pages.map((page) => page.name),
       labels: read.pages.map((page) => page.label),
+      turns: read.pages.map((page) => page.rotation),
       document: read.document,
     };
   return { ok: false, refusal: read.needsPassword ? 'pdf_protected' : 'pdf_unreadable' };
 }
 
-const isRefusal = (value: Opened | PdfAgentRead): value is PdfAgentRead => 'ok' in value;
+export const isReadRefusal = (value: OpenedForAgents | PdfReadRefused): value is PdfReadRefused =>
+  'ok' in value;
 
 /** The words a mark carries: what a text mark covers, or what was typed. */
 export const markWords = (mark: Mark): string =>
@@ -199,12 +210,12 @@ export async function readPdfForAgents(
 ): Promise<PdfAgentRead> {
   const { liveChanges: live } = input;
   // The stored file's page names place LiveDoc's marks; the bake holds its pages in the live changes' order.
-  const stored = await opened(engine, input.stored);
-  if (isRefusal(stored)) return stored;
+  const stored = await openForAgents(engine, input.stored);
+  if (isReadRefusal(stored)) return stored;
   const order = input.baked ? PdfLiveChanges.pageOrder(live, stored.names) : [...stored.names];
   const numberOf = new Map(order.map((name, index) => [name, index + 1]));
-  const file = input.file === input.stored ? stored : await opened(engine, input.file);
-  if (isRefusal(file)) return file;
+  const file = input.file === input.stored ? stored : await openForAgents(engine, input.file);
+  if (isReadRefusal(file)) return file;
   const indexes = file.names.map((_, index) => index);
   const scans = await engine.pageScans(indexes);
   const recognised = PdfLiveChanges.recognised(live);
