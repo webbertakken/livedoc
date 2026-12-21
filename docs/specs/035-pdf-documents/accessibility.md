@@ -72,7 +72,8 @@ Every function is reachable without a pointer ([Keyboard shortcuts](keyboard-sho
   caret at the start of the page's text; arrow keys move it by character and line, ⌥ by word; ⇧ extends a selection;
   the mark tools then act on the selection as they do on a dragged one (U highlights it, ⌘⌥M comments on it).
   - The caret is a hairline in the pages' ink, dark on paper and light on Dark pages, as tall as the character beside
-    it `(default)`; the arrows move it, not the view, while it is placed; ⌥← and ⌥→ are Previous view and Next view only while there is none.
+    it `(default)`; the arrows move it, not the view, while it is placed; ⌥← and ⌥→ are
+    Previous view and Next view only while there is none.
   - Each move is said politely: the character, word or line passed, "space" or "new line", the line arrived on for a
     move by line, "Selected: <text>" while ⇧ extends, "Start of page" or "End of page" where it cannot go on
     `(default)`.
