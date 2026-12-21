@@ -160,7 +160,7 @@ test('a field of the file takes its General properties and is moved', async ({
   const panel = page.getByRole('complementary', { name: 'Field' });
   await expect(panel.getByLabel('Name')).toHaveValue('name');
   await expect(panel.getByText('A field of the file keeps its name and type.')).toBeVisible();
-  await expect(panel.getByRole('tab')).toHaveText(['General']);
+  await expect(panel.getByRole('tab')).toHaveText(['General', 'Look']);
   const tooltip = panel.getByLabel('Tooltip');
   await expect(tooltip).toHaveValue('Your name');
   await tooltip.fill('Full name');
@@ -195,6 +195,43 @@ test('a field of the file takes its General properties and is moved', async ({
   expect(written).toMatch(/\/Ff 1\b/);
   expect(written).toMatch(/\/Rect\s*\[\s*191 515 207 531\s*\]/);
   expect(written).toMatch(/\/Fields\s*\[(?![^\]]*\b5 0 R)[^\]]*\]\s*[^]*$/);
+  expectNoPageErrors(pageErrors);
+});
+
+// A field of the file's Look (building-fields.md "A field of the file": Look): read from the file first, its size the
+// form's DA; a font, size and border style chosen are written onto its own DA and BS, and the place drawn again in them.
+test('a field of the file takes its Look', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Fillable.pdf', fillablePdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Prepare fields'])).click();
+
+  await page.getByRole('button', { name: 'Text field: name' }).dblclick();
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Look' }).click();
+  await expect(panel.getByLabel('Font size')).toHaveValue('11');
+  await panel.getByLabel('Font size').selectOption('18');
+  await panel.getByLabel('Font', { exact: true }).selectOption('Times-Roman');
+  await panel.getByLabel('Border style').selectOption('dashed');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-file-field-look.png'),
+    animations: 'disabled',
+  });
+
+  // Selected again, its Look reads back as changed.
+  await page.getByRole('button', { name: 'Text field: notes' }).click();
+  await page.getByRole('button', { name: 'Text field: name' }).click();
+  await expect(panel.getByLabel('Font size')).toHaveValue('18');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toContain('(/TiRo 18 Tf 0 g)');
+  expect(written).toMatch(/\/S\s*\/D\b/);
   expectNoPageErrors(pageErrors);
 });
 
