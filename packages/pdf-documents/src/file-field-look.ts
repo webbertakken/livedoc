@@ -3,7 +3,6 @@
 // panel's choices. A font, a size or a line width the panel does not offer is the panel's nearest, with what the file
 // has kept apart to show as one more choice. Pure: the engine hands the keys it read.
 import {
-  BUILT_FIELD_FONTS,
   BUILT_FIELD_FONT_RESOURCES,
   BUILT_FIELD_FONT_SIZES,
   BUILT_FIELD_LINE_WIDTHS,
@@ -50,7 +49,7 @@ const BY_RESOURCE = new Map(
   Object.entries(BUILT_FIELD_FONT_RESOURCES).map(([font, name]) => [name, font as BuiltFieldFont]),
 );
 
-const clamp = (n: number) => Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0));
+const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const hex = (parts: readonly number[]) =>
   `#${parts
     .map((part) =>
@@ -119,7 +118,8 @@ function faceOf(baseFont: string): BuiltFieldFont | null {
   const slant = family === 'Times' ? 'Italic' : 'Oblique';
   const style = bold ? (slanted ? `Bold${slant}` : 'Bold') : slanted ? slant : '';
   const face = style ? `${family}-${style}` : family === 'Times' ? 'Times-Roman' : family;
-  return (BUILT_FIELD_FONTS as readonly string[]).includes(face) ? (face as BuiltFieldFont) : null;
+  // Every family and style named here is one of the twelve.
+  return face as BuiltFieldFont;
 }
 
 export const FileFieldLooks = {

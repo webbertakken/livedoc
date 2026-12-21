@@ -163,7 +163,6 @@ export function drawAgain(pdf: PDF, objects: ReadonlySet<number>): number {
   const readOnly: { dict: PdfDict; own: PdfNumber | null }[] = [];
   let drawn = 0;
   for (const field of acroForm.getFields()) {
-    if (!('needsAppearanceUpdate' in field)) continue;
     const widgets = field.getWidgets().filter(({ ref }) => ref && objects.has(ref.objectNumber));
     if (widgets.length === 0) continue;
     for (const { dict } of widgets) {

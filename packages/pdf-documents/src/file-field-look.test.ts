@@ -88,6 +88,20 @@ describe('FileFieldLooks.read', () => {
       expect(FileFieldLooks.read({ bc: [0], style }).look.borderStyle).toBe(named);
   });
 
+  it('reads each family and style by its base name, and a style or size not the standard’s as none', () => {
+    const face = (baseFont: string) => FileFieldLooks.read({ da: '/F1 9 Tf', baseFont }).look.font;
+    expect(face('Courier')).toBe('Courier');
+    expect(face('Times-Italic')).toBe('Times-Italic');
+    expect(face('TimesNewRomanPS-BoldItalicMT')).toBe('Times-BoldItalic');
+    expect(face('Helvetica-Oblique')).toBe('Helvetica-Oblique');
+    expect(face('ArialMT')).toBe('Helvetica');
+    expect(FileFieldLooks.read({ bc: [0], style: 'X' }).look.borderStyle).toBe('solid');
+    expect(FileFieldLooks.read({ da: '/Helv -2 Tf' }).look.fontSize).toBe(0);
+    // A colour of two parts is none; a part past 1 is 1.
+    expect(FileFieldLooks.read({ bg: [0, 1] }).look.fill).toBe('none');
+    expect(FileFieldLooks.read({ bg: [2, 0, 0] }).look.fill).toBe('#ff0000');
+  });
+
   it('reads a rotation not a quarter turn, and a malformed DA, as none', () => {
     expect(FileFieldLooks.read({ r: 45, da: 'nonsense' }).look).toMatchObject({
       rotation: 0,
