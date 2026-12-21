@@ -977,7 +977,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'F9',
     'Fn+F9',
     'Search+9',
-    'specified',
+    'surface',
   ),
   row(
     'resize-formula-bar',

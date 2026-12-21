@@ -164,6 +164,15 @@ describe('the formula bar', () => {
     expect(h.ctl().editing?.draft).toBe('=C2');
   });
 
+  it('previews what a formula typed in it gives, drawn in the cell’s format (grid-and-editing.md D816)', () => {
+    show(h, { at: 'C1' });
+    withGrid();
+    fireEvent.focus(fx());
+    fireEvent.change(fx(), { target: { value: '=A1*2', selectionStart: 5 } });
+    expect(screen.getByLabelText('Result preview').textContent).toBe('4');
+    expect(h.value('C1')).toBe('plain');
+  });
+
   // docs/specs/029-sheets/sheet.md "Named Ranges": naming is an Editor's; a Participant writes cells only, and still
   // goes to a name that is there.
   it('names nothing for a Participant, who still goes to an existing name', () => {

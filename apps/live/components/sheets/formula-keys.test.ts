@@ -48,6 +48,12 @@ describe('formulaKey', () => {
     expect(formulaKey(key('ArrowUp'), 'pc')).toBeNull();
   });
 
+  it('reads a bare F9 as the result preview (grid-and-editing.md D816)', () => {
+    expect(formulaKey(key('F9'), 'pc')).toBe('previews');
+    expect(formulaKey(key('F9', { shiftKey: true }), 'pc')).toBeNull();
+    expect(formulaKey(key('F9', { ctrlKey: true }), 'mac')).toBeNull();
+  });
+
   it('reads a bare F4 as the anchors, and leaves every other key', () => {
     expect(formulaKey(key('F4'), 'pc')).toBe('anchors');
     expect(formulaKey(key('F4', { altKey: true }), 'pc')).toBeNull();
