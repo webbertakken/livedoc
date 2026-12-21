@@ -1,0 +1,138 @@
+import type { Page } from '@playwright/test';
+import { textPdf } from '@livedoc/pdf-documents/testing';
+import { apiBase } from '../audit-screens';
+import {
+  expect,
+  expectNoPageErrors,
+  guestSigFor,
+  mintSignedGuest,
+  ownerHeaders,
+  test,
+} from '../fixtures';
+import { sha256 } from './pdf-document-pages';
+
+// Finding a PDF document (docs/specs/035-pdf-documents/starting-and-finding.md "Finding it"): PDFs is a default folder
+// of its own, a PDF that arrives naming no intent lands there by its first tab, the Kind chip finds it as PDF document,
+// and its card shows the PDF page glyph until a first page is drawn. Dark first, then light.
+
+type Seeded = { owner: string; headers: Record<string, string> };
+
+async function guest(page: Page, origin: string): Promise<Seeded> {
+  const owner = await mintSignedGuest(page.request);
+  await page.addInitScript(
+    ({ id, sig }) => {
+      if (!localStorage.getItem('livedoc:v2:ui-mode'))
+        localStorage.setItem('livedoc:v2:ui-mode', 'dark');
+      localStorage.setItem('livedoc:v2:name-confirmed', '1');
+      localStorage.setItem('livedoc:v2:self-id', id);
+      if (sig) localStorage.setItem('livedoc:v2:self-sig', sig);
+    },
+    { id: owner, sig: guestSigFor(owner) },
+  );
+  return {
+    owner,
+    headers: ownerHeaders(owner, { Origin: origin, 'Content-Type': 'application/json' }),
+  };
+}
+
+async function post(page: Page, s: Seeded, path: string, data: unknown): Promise<void> {
+  const res = await page.request.post(`${apiBase}${path}`, { headers: s.headers, data });
+  expect(res.ok(), `seeding ${path} failed: ${res.status()}`).toBe(true);
+}
+
+// A PDF as an agent or a repository sync makes one: its bytes stored, then a document of one PDF tab, no intent sent.
+async function arrivingPdf(page: Page, s: Seeded, name: string): Promise<string> {
+  const bytes = await textPdf(1);
+  const blob = sha256(bytes);
+  const put = await page.request.put(`${apiBase}/files/${blob}`, {
+    headers: { ...s.headers, 'Content-Type': 'application/octet-stream' },
+    data: Buffer.from(bytes),
+  });
+  expect(put.status()).toBe(201);
+  const id = crypto.randomUUID();
+  const tab = {
+    id: crypto.randomUUID(),
+    name,
+    kind: 'pdf',
+    elements: [],
+    blob,
+    size: bytes.byteLength,
+  };
+  await post(page, s, '/documents', { id, name, tabs: [tab] });
+  return id;
+}
+
+async function folderOf(page: Page, s: Seeded, id: string): Promise<string | null> {
+  const res = await page.request.get(`${apiBase}/documents`, { headers: s.headers });
+  const body = (await res.json()) as { documents: { id: string; folderId: string | null }[] };
+  return body.documents.find((d) => d.id === id)?.folderId ?? null;
+}
+
+const nav = (page: Page) => page.getByRole('navigation', { name: 'Explorer' }).first();
+const filters = (page: Page) => page.getByRole('group', { name: 'Filters' });
+const pane = (page: Page) => page.locator('main section');
+
+test('a PDF lands in PDFs, is found by its Kind, and shows its page glyph', async ({
+  page,
+  pageErrors,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const s = await guest(page, new URL(baseURL!).origin);
+  const papers = crypto.randomUUID();
+  await post(page, s, '/folders', { id: papers, name: 'Papers' });
+  await post(page, s, '/documents', {
+    id: crypto.randomUUID(),
+    name: 'Roadmap',
+    folderId: papers,
+    tabs: [{ id: crypto.randomUUID(), name: 'Tab 1', elements: [] }],
+    intent: { mode: 'diagram' },
+  });
+
+  // PDFs is offered as every kind's default folder is.
+  await page.goto('/explorer/all');
+  const row = nav(page).getByRole('treeitem', { name: 'Papers' });
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await row.locator('[data-tree-row]').first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Use as Default for' }).click();
+  const entry = page.getByRole('menuitemcheckbox', { name: 'PDFs' });
+  await entry.click();
+  await expect(entry).toHaveAttribute('aria-checked', 'true');
+  await page.screenshot({ path: test.info().outputPath('pdfs-default-dark.png') });
+  await page.keyboard.press('Escape');
+  await expect(row).toHaveAccessibleDescription('Default folder for new PDFs');
+
+  // An arriving PDF names no intent: its first tab is its kind, so it lands in PDFs.
+  const contract = await arrivingPdf(page, s, 'Contract');
+  expect(await folderOf(page, s, contract)).toBe(papers);
+
+  // The Kind chip finds it as PDF document, and nothing else in the folder.
+  await page.goto('/explorer/all');
+  await filters(page).getByRole('button', { name: 'Kind, any' }).click();
+  const kinds = page.getByRole('listbox', { name: 'Kind' });
+  await expect(kinds.getByRole('option', { name: 'PDF document' })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('kind-chip-dark.png') });
+  await kinds.getByRole('option', { name: 'PDF document' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/q=kind%3Apdf$/);
+  await expect(pane(page).getByRole('link', { name: 'Contract', exact: true })).toBeVisible();
+  await expect(pane(page).getByRole('link', { name: 'Roadmap', exact: true })).toHaveCount(0);
+
+  // Never opened, so no page has been drawn: its card shows the PDF page glyph.
+  await page.getByRole('button', { name: 'Card view' }).click();
+  const card = page.locator(`[data-explorer-document="${contract}"]`).first();
+  const glyph = card.locator('[data-thumbnail-glyph="pdf"]');
+  await expect(glyph).toBeVisible({ timeout: 30_000 });
+  await expect(glyph).toContainText('PDF');
+  await card.screenshot({ path: test.info().outputPath('pdf-card-glyph-dark.png') });
+
+  await page.evaluate(() => localStorage.setItem('livedoc:v2:ui-mode', 'light'));
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
+  await expect(glyph).toBeVisible({ timeout: 30_000 });
+  await card.screenshot({ path: test.info().outputPath('pdf-card-glyph-light.png') });
+  await page.screenshot({ path: test.info().outputPath('kind-pdf-light.png') });
+  expectNoPageErrors(pageErrors);
+});

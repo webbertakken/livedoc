@@ -59,7 +59,7 @@ order:
     `mode:<mode>` per mode in the modes' order: a new editor mode gains its key, and its entry in
     the list, with no other change.
   - **Kind keys** come from the specific tab kinds a document can be created with: every creatable
-    tab kind but the general `diagram` tab, today `event-storming`, `text-document` and `sheet`.
+    tab kind but the general `diagram` tab, today `event-storming`, `text-document`, `sheet` and `pdf`.
   - **Template keys** come from the template families (`TEMPLATE_FAMILIES`): `retrospective`,
     `kanban`.
 
@@ -75,7 +75,8 @@ order:
     reads a tab's kind; `text-document` when it is a [text document](../034-text-documents/text-document.md),
     however it was made (blank, a template, a file opened, an agent); `sheet` when it is a sheet tab, the first tab
     of a [spreadsheet](../029-sheets/spreadsheet.md) (Plan makes no Sheet tabs), however it was made, its `mode`
-    then `plan` as a sheet tab's opening reads (default, D514); `diagram` otherwise (a legacy whiteboard tab included). Absent on the wire
+    then `plan` as a sheet tab's opening reads (default, D514); `pdf` when it is a PDF tab, the first tab of a
+    [PDF document](../035-pdf-documents/pdf-document.md), its `mode` then `diagram`; `diagram` otherwise (a legacy whiteboard tab included). Absent on the wire
     reads as `diagram`.
   - `templateFamily`: by the **template** the document is made from. One exhaustive map from every
     template to its family, or none, decides it (`templateFamilyOf` in `@livedoc/templates`):
@@ -92,10 +93,14 @@ order:
     tab it built and the template it used;
   - **Duplicate**, which sends the source's **recorded** intent unchanged, together with an explicit
     placement, so it is recorded and never routed ([Duplicate](#duplicate)).
+  - **the api itself**, for a create that names no intent and whose first tab is a PDF tab: a PDF document is its
+    file however it arrives (a drop, New Document, an agent's import, a repository sync), so its intent is read
+    from that tab, as a seeded tab's is from the tab it compiles (`compileSeededTabs`).
 - **Who does not:** a create that keeps a place the document already has and has no recorded intent
-  to carry. An Offline Mode sync keeps the folder it had in the browser and records unknown; a
+  to carry. An Offline Mode sync keeps the folder it had in the browser and records unknown, or `pdf` for a PDF
+  document, read from its tab; a
   Google Drive copy of a mirrored file follows the mirror; a Drive restore puts back what it
-  restores. A create without an intent never consults defaults.
+  restores. A create without an intent, sent or read, never consults defaults.
 - An intent that is present but malformed (no known `mode`, a `tabKind` or `templateFamily` outside
   its list) refuses the create, `intent_invalid` (400), before anything is written.
 

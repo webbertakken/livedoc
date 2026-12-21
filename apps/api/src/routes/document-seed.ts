@@ -24,7 +24,7 @@ import {
 import { engineLog } from '../changesets/log';
 import { sheetTemplateName, type SpreadsheetAsk } from '../linked-spreadsheets/spreadsheet-maker';
 import { engineRefusal } from '../changesets/request';
-import { isRecord } from '@livedoc/document';
+import { isPdfTab, isRecord } from '@livedoc/document';
 
 const SOURCES = ['graph', 'mermaid', 'template'] as const;
 
@@ -99,6 +99,10 @@ export function compileSeededTabs(tabs: readonly unknown[], documentId: string):
     const body = isRecord(raw) && typeof raw.id === 'string' ? sourceOf(raw) : null;
     if (!isRecord(raw) || !body) {
       out.push(raw);
+      // A PDF document is its file, however it arrives: its first tab names its kind when the create names none
+      // (docs/specs/013-workspace/default-folders.md "Creation intent").
+      if (index === 0 && isRecord(raw) && isPdfTab(raw))
+        first = { tab: raw as Tab, template: null };
       continue;
     }
     const tabId = raw.id as string;

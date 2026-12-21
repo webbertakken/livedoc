@@ -3,6 +3,9 @@ import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { setPlacementDefault } from '../db';
 import { makeTestRouteContext } from './test-route-context';
 import { handleDocuments } from './documents';
+import { blobKeyOf } from '@livedoc/document';
+import { testFilesBucket } from '../blob-store/test-files-bucket';
+import { handleBlobStoreRoutes } from './blob-store-routes';
 import {
   asGuest,
   asUser,
@@ -110,6 +113,44 @@ describe('POST /documents with default folders', () => {
     expect(stored()?.folder_id).toBe('es-boards');
     expect(logs).toContain(
       'placement: resolved scope=personal folder=set via=default key=kind:event-storming',
+    );
+  });
+
+  // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": PDFs, `kind:pdf`, read from its first tab.
+  it('files an arriving PDF, which names no intent, in its kind default', async () => {
+    seedFolder(db, 'pdfs', 'user_alice');
+    await setPlacementDefault(db.env, 'user_alice', 'kind:pdf', 'pdfs');
+    db.env.FILES = testFilesBucket();
+    const bytes = new Uint8Array(new TextEncoder().encode('%PDF-1.7\n%%EOF\n'));
+    const blob = await blobKeyOf(bytes);
+    const put = await handleBlobStoreRoutes(
+      makeTestRouteContext('PUT', `/api/files/${blob}`, {
+        env: db.env,
+        ...asUser('user_alice'),
+        rawBody: bytes as unknown as string,
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': String(bytes.byteLength),
+        },
+      }),
+    );
+    expect(put.status).toBe(201);
+    const pdf = {
+      id: 't1',
+      name: 'Contract',
+      kind: 'pdf',
+      elements: [],
+      blob,
+      size: bytes.byteLength,
+    };
+    const res = await create(asUser('user_alice'), { tabs: [pdf] });
+    expect(res.status).toBe(201);
+    expect(stored()?.folder_id).toBe('pdfs');
+    expect(db.sql.prepare('SELECT tab_kind FROM documents WHERE id = ?').get('d1')).toEqual({
+      tab_kind: 'pdf',
+    });
+    expect(logs).toContain(
+      'placement: resolved scope=personal folder=set via=default key=kind:pdf',
     );
   });
 

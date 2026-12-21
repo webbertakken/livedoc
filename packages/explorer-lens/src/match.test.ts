@@ -70,6 +70,11 @@ describe('documentSubject', () => {
     expect(documentSubject({ ...summary, tabKind: 'sheet' }, 'me-id').kind).toBe('sheet');
   });
 
+  // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": the Kind chip has PDF document.
+  it('reads a PDF document as the pdf kind', () => {
+    expect(documentSubject({ ...summary, tabKind: 'pdf' }, 'me-id').kind).toBe('pdf');
+  });
+
   it('reads the general diagram tab as no kind', () => {
     expect(documentSubject({ ...summary, tabKind: 'diagram' }, 'me-id').kind).toBeNull();
   });
@@ -129,6 +134,7 @@ describe('matchesLens', () => {
     ['opens-in:draw', { opensIn: 'draw' }, { opensIn: 'diagram' }],
     ['kind:event-storming', { kind: 'event-storming' }, { kind: null }],
     ['kind:sheet', { kind: 'sheet' }, { kind: 'text-document' }],
+    ['kind:pdf', { kind: 'pdf' }, { kind: 'sheet' }],
     ['template:kanban', { template: 'kanban' }, { template: 'retrospective' }],
     ['made-by:ai', { madeByAi: true }, { madeByAi: false }],
     ['people:others', { people: 'others' }, { people: 'me' }],

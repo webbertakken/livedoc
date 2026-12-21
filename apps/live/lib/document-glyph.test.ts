@@ -11,6 +11,11 @@ describe('documentGlyphOf', () => {
     expect(documentGlyphOf({ tabKind: 'sheet' })).toBe('spreadsheet');
   });
 
+  // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": a PDF document shows its page.
+  it('names a PDF document by the kind it was made as', () => {
+    expect(documentGlyphOf({ tabKind: 'pdf' })).toBe('pdf');
+  });
+
   it('names every other document a diagram', () => {
     expect(documentGlyphOf({})).toBe('diagram');
     expect(documentGlyphOf({ tabKind: 'text-document' })).toBe('diagram');

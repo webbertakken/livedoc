@@ -3758,7 +3758,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "diagram",
       "event-storming",
       "text-document",
-      "sheet"
+      "sheet",
+      "pdf"
     ],
     "type": "string"
   },
