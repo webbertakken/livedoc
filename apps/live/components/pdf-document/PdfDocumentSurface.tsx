@@ -66,7 +66,7 @@ import { usePdfTextGrouping } from '@/lib/pdf-document/usePdfTextGrouping';
 import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { usePdfFieldBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
-import { usePdfFileFieldLooks } from '@/lib/pdf-document/usePdfFileFieldLooks';
+import { usePdfFileFieldProperties } from '@/lib/pdf-document/usePdfFileFieldProperties';
 import { usePdfCalculationOrder } from '@/lib/pdf-document/usePdfCalculationOrder';
 import { usePdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
 import { usePdfFieldPreview } from '@/lib/pdf-document/usePdfFieldPreview';
@@ -927,7 +927,7 @@ export function PdfDocumentSurface({
   });
   const { filling } = fields;
   // building-fields.md "A field of the file": its Look, read from the stored file while fields are built.
-  const fileLooks = usePdfFileFieldLooks({
+  const fileProperties = usePdfFileFieldProperties({
     engine: ready?.engine ?? null,
     building: buildingFields && mode === 'editing' && drawnLevel === 'edit',
   });
@@ -937,7 +937,7 @@ export function PdfDocumentSurface({
     on: buildingFields,
     setOn: setBuildingFields,
     fileFields: fields.listing.read.fields,
-    fileLooks,
+    fileProperties,
     pageInView: viewer.page,
   });
   // building-fields.md "Tab order and calculation order": By hand and the calculation order, from the Fields panel

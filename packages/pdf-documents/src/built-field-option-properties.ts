@@ -15,6 +15,16 @@ export type BuiltFieldAlignment = (typeof BUILT_FIELD_ALIGNMENTS)[number];
 export const BUILT_FIELD_GLYPHS = ['tick', 'cross', 'circle', 'square', 'diamond', 'star'] as const;
 export type BuiltFieldGlyph = (typeof BUILT_FIELD_GLYPHS)[number];
 
+/** Each glyph's ZapfDingbats character, as Acrobat writes it in `MK` `CA`. */
+export const BUILT_FIELD_GLYPH_CHARACTERS: Readonly<Record<BuiltFieldGlyph, string>> = {
+  tick: '4',
+  cross: '8',
+  circle: 'l',
+  square: 'n',
+  diamond: 'u',
+  star: 'H',
+};
+
 /** A built field's Options, each read whole; `limit` 0 where there is none. */
 export type BuiltFieldOptionProperties = {
   readonly alignment: BuiltFieldAlignment;
@@ -114,6 +124,9 @@ const VALID: Readonly<Record<keyof BuiltFieldOptionProperties, (value: unknown) 
 };
 
 export const BuiltFieldOptions = {
+  /** Whether a value is one an Options key may hold, a new field's own too. */
+  valid: (key: keyof BuiltFieldOptionProperties, value: unknown): boolean =>
+    value === BUILT_FIELD_OPTION_DEFAULTS[key] || VALID[key](value),
   /** The Options an entry of `type` holds; null where a key is malformed or holds a new field's own value. */
   held: (
     type: BuiltFieldType,

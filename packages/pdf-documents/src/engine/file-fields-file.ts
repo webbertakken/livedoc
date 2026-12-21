@@ -5,6 +5,8 @@
 import { PdfArray, PdfDict, PdfNumber, PdfRef, PdfString, type PDF } from '@libpdf/core';
 import { fullNameOf } from './calculation-order';
 import { drawAgain, writeLook } from './file-field-look-file';
+import { writeOptions } from './file-field-options-file';
+import { fieldOf, flagsOf, formDictOf } from './form-fields';
 import { widgetLeaves, without } from './widget-leaves';
 import type { BuiltFieldVisibility } from '../built-field';
 import {
@@ -40,36 +42,11 @@ const WIDGET_FLAGS: Readonly<Record<BuiltFieldVisibility, number>> = {
   'no-print': 0,
   'print-only': NO_VIEW | PRINT,
 };
-/** How far up the field tree a field's flags are looked for: a tree deeper is read as holding none. */
-const TREE_DEPTH_MAX = 32;
-
-const dictOf = (pdf: PDF, value: unknown): PdfDict | null => {
-  const held = value instanceof PdfRef ? pdf.getObject(value) : value;
-  return held instanceof PdfDict ? held : null;
-};
-
 /** The widget a place names, in the file written; null where the object is no widget. */
 function widgetOf(pdf: PDF, id: FileFieldPlaceId): PdfDict | null {
   const object = FileFieldChanges.objectNumber(id);
-  const widget = object === null ? null : dictOf(pdf, PdfRef.of(object, 0));
+  const widget = object === null ? null : formDictOf(pdf, PdfRef.of(object, 0));
   return widget?.getName('Subtype')?.value === 'Widget' ? widget : null;
-}
-
-/** The field a widget shows: the widget itself where it carries the field's name, else its parent. */
-function fieldOf(pdf: PDF, widget: PdfDict): PdfDict {
-  if (widget.has('T')) return widget;
-  return dictOf(pdf, widget.get('Parent')) ?? widget;
-}
-
-/** A field's flags, its own or the nearest of its parents' (ISO 32000-2, 12.7.4.1: inheritable). */
-function flagsOf(pdf: PDF, field: PdfDict): number {
-  let at: PdfDict | null = field;
-  for (let depth = 0; at && depth < TREE_DEPTH_MAX; depth += 1) {
-    const flags = at.getNumber('Ff');
-    if (flags) return flags.value;
-    at = dictOf(pdf, at.get('Parent'));
-  }
-  return 0;
 }
 
 const withBit = (flags: number, bit: number, on: boolean | undefined): number =>
@@ -99,7 +76,7 @@ function writeChange(pdf: PDF, widget: PdfDict, change: FileFieldChange): void {
 function removePlace(pdf: PDF, id: FileFieldPlaceId, widget: PdfDict): boolean {
   const object = FileFieldChanges.objectNumber(id)!;
   const ref = PdfRef.of(object, 0);
-  const onPage = dictOf(pdf, widget.get('P'));
+  const onPage = formDictOf(pdf, widget.get('P'));
   const pages = onPage ? [onPage] : pdf.getPages().map((page) => page.dict);
   for (const page of pages) {
     const list = page.getArray('Annots', (each) => pdf.getObject(each));
@@ -121,7 +98,7 @@ export function writeFileFieldChanges(
   if (changes.size === 0 && removed.size === 0) return null;
   let count = 0;
   let lost = 0;
-  // building-fields.md "A field of the file": a place whose look changed is drawn again in it.
+  // building-fields.md "A field of the file": a place whose look or Options changed is drawn again in it.
   const looked = new Set<number>();
   for (const [id, change] of changes) {
     // A place deleted takes no change.
@@ -132,7 +109,9 @@ export function writeFileFieldChanges(
       continue;
     }
     writeChange(pdf, widget, change);
-    if (writeLook(pdf, widget, change)) looked.add(FileFieldChanges.objectNumber(id)!);
+    const lookWritten = writeLook(pdf, widget, change);
+    const optionsWritten = writeOptions(pdf, widget, change);
+    if (lookWritten || optionsWritten) looked.add(FileFieldChanges.objectNumber(id)!);
     count += 1;
   }
   const gone: string[] = [];

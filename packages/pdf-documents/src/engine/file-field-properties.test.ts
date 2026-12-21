@@ -6,7 +6,7 @@ import { PDF, PdfDict, PdfRef } from '@libpdf/core';
 import { describe, expect, it } from 'vitest';
 import { rawPdf } from '../testing/fixtures';
 import { drawAgain, writeLook } from './file-field-look-file';
-import { readFileFieldLooks } from './file-field-looks';
+import { readFileFieldProperties } from './file-field-properties';
 
 const widget = (rest: string) =>
   `<< /Type /Annot /Subtype /Widget /Rect [10 10 110 30] /P 3 0 R ${rest} >>`;
@@ -38,9 +38,9 @@ const handWritten = () =>
 
 const dictAt = (pdf: PDF, object: number) => pdf.getObject(PdfRef.of(object, 0)) as PdfDict;
 
-describe('readFileFieldLooks', () => {
+describe('readFileFieldProperties', () => {
   it('reads every widget by its object, its DA its own, its field’s or none', async () => {
-    const looks = readFileFieldLooks(await PDF.load(handWritten()));
+    const looks = readFileFieldProperties(await PDF.load(handWritten()));
     expect([...looks.keys()]).toEqual(['o:4', 'o:6', 'o:8', 'o:11', 'o:13']);
     expect(looks.get('o:4')?.look).toMatchObject({
       border: 'none',
@@ -65,13 +65,13 @@ describe('readFileFieldLooks', () => {
   });
 
   it('reads none with no file, or a file with no form', async () => {
-    expect(readFileFieldLooks(null).size).toBe(0);
+    expect(readFileFieldProperties(null).size).toBe(0);
     const formless = rawPdf([
       '<< /Type /Catalog /Pages 2 0 R >>',
       '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
       '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>',
     ]);
-    expect(readFileFieldLooks(await PDF.load(formless)).size).toBe(0);
+    expect(readFileFieldProperties(await PDF.load(formless)).size).toBe(0);
   });
 });
 

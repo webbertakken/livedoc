@@ -22,6 +22,7 @@ import {
   type FileFieldPlaceId,
   PdfChange,
   PdfLiveChanges,
+  optionKeysOf,
   type BuiltField,
   type BuiltFieldGeneral,
   type BuiltFieldLook,
@@ -36,8 +37,8 @@ import {
   type BuiltFieldId,
   type BuiltFieldType,
   type FieldValue,
-  type FileFieldLook,
-  type FileFieldLookOwn,
+  type FileFieldProperties,
+  type FileFieldTheFiles,
   type PageName,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -48,14 +49,18 @@ import { fieldTypeSettings, refusedFor, type FieldRefusal } from './pdf-field-ty
 import { fieldPropertyChanged, type PdfFieldProperty } from './pdf-field-property-log';
 import { FIELD_PROPERTIES } from './pdf-menus';
 import { placesOfField, type PdfFilePlace } from './pdf-file-field-places';
-import type { PdfFileFieldLooks } from './usePdfFileFieldLooks';
+import { choicesRefusal } from './pdf-field-choices';
+import type { PdfFileFieldProperties } from './usePdfFileFieldProperties';
 
 const NONE_FILLED: readonly FieldValue[] = [];
-const NO_LOOKS: PdfFileFieldLooks = new Map();
-const NOTHING_THE_FILES: FileFieldLookOwn = {};
+const NO_FILE_PROPERTIES: PdfFileFieldProperties = new Map();
+const NOTHING_THE_FILES: FileFieldTheFiles = {};
 
 /** What of a place's look the panel does not offer, each while that property is the file's (not changed here). */
-function theFilesOf(read: FileFieldLook | undefined, change: FileFieldChange): FileFieldLookOwn {
+function theFilesOf(
+  read: FileFieldProperties | undefined,
+  change: FileFieldChange,
+): FileFieldTheFiles {
   if (!read) return NOTHING_THE_FILES;
   const kept = Object.entries(read.theFiles).filter(
     ([key]) => change[key as keyof FileFieldChange] === undefined,
@@ -86,7 +91,7 @@ export type PdfFieldProperties = {
     // A place of a field the file arrived with: its name and type its own.
     readonly ofFile: boolean;
     // What of its look the panel does not offer, as the file has it, while it is the file's; none for a field built.
-    readonly theFiles: FileFieldLookOwn;
+    readonly theFiles: FileFieldTheFiles;
   } | null;
   // A type chosen, waiting on Change type or Keep.
   readonly askingType: BuiltFieldType | null;
@@ -166,7 +171,7 @@ export function usePdfFieldProperties({
   fileOwn,
   filePlaces,
   fileChanges,
-  fileLooks = NO_LOOKS,
+  fileProperties = NO_FILE_PROPERTIES,
   write,
 }: {
   // Whether fields are being built now.
@@ -182,7 +187,7 @@ export function usePdfFieldProperties({
   filePlaces: ReadonlyMap<FileFieldPlaceId, PdfFilePlace>;
   fileChanges: ReadonlyMap<FileFieldPlaceId, FileFieldChange>;
   // The look of each place of the file's fields, as the stored file has it.
-  fileLooks?: PdfFileFieldLooks;
+  fileProperties?: PdfFileFieldProperties;
   // Changes written as one undo step on a page; whether they were.
   write: (page: PageName, at: number, changes: readonly PdfChange[]) => boolean;
 }): PdfFieldProperties {
@@ -253,7 +258,7 @@ export function usePdfFieldProperties({
               filePlace.place,
               filePlace.page,
               changeOf(selected),
-              fileLooks.get(selected),
+              fileProperties.get(selected),
             )
           : null))
       : null;
@@ -316,28 +321,56 @@ export function usePdfFieldProperties({
     };
 
     /** A file's field's General and Look written on its place, the field's own on every place of its name. */
-    const setFileProperties = (next: Partial<BuiltFieldProperties>) => {
+    /**
+     * A file's field's General, Look and Options written on its place, the field's own on every place of its name; a
+     * tick box on by default in every place, a radio button chosen so taking the others of its group off.
+     */
+    const setFileProperties = (
+      next: Partial<BuiltFieldProperties>,
+      choices?: readonly BuiltFieldChoice[],
+    ) => {
       if (!selected || !filePlace || !field || !doc) return;
       const entries = doc.getMap('fields');
-      // A look the panel does not offer shows as the file's own choice: any choice of the panel's changes it.
+      // What the panel does not offer shows as the file's own choice: any choice of the panel's changes it.
       const shownOf = (id: FileFieldPlaceId) => {
         const place = filePlaces.get(id);
         if (!place) return null;
-        const own = theFilesOf(fileLooks.get(id), changeOf(id));
-        const look = FileFieldChanges.look(fileLooks.get(id), changeOf(id));
+        const read = fileProperties.get(id);
+        const own = theFilesOf(read, changeOf(id));
+        const offered = ([key]: readonly [string, unknown]) => !(key in own);
         return {
           ...FileFieldChanges.general(place.place, changeOf(id)),
-          ...Object.fromEntries(Object.entries(look).filter(([key]) => !(key in own))),
+          ...Object.fromEntries(
+            Object.entries(FileFieldChanges.look(read, changeOf(id))).filter(offered),
+          ),
+          ...Object.fromEntries(
+            Object.entries(FileFieldChanges.options(place.place.type, read, changeOf(id))).filter(
+              offered,
+            ),
+          ),
         };
       };
-      // Its Options are the file's alone.
+      // The Options its type holds; a button of the file keeps its words and action, the file's.
+      const optionKeys: readonly string[] = field.type === 'button' ? [] : optionKeysOf(field.type);
       const taken = Object.fromEntries(
         Object.entries(next).filter(
-          ([key]) => key in BuiltFields.general(field) || key in BUILT_FIELD_LOOK,
+          ([key]) =>
+            key in BuiltFields.general(field) ||
+            key in BUILT_FIELD_LOOK ||
+            optionKeys.includes(key),
         ),
       );
-      const { set } = FileFieldChanges.delta(shownOf(selected)!, taken);
-      const shared = FileFieldChanges.shared(set);
+      const { set: delta } = FileFieldChanges.delta(shownOf(selected)!, taken);
+      const set = choices ? { ...delta, choices } : delta;
+      const ticked =
+        set.ticked === undefined
+          ? {}
+          : field.type === 'tick-box'
+            ? { ticked: set.ticked }
+            : set.ticked
+              ? { ticked: false }
+              : {};
+      const shared = { ...FileFieldChanges.shared(set), ...ticked };
       const changes = [selected, ...placesOfField(selected, filePlaces)].flatMap((id) => {
         const shown = shownOf(id);
         const own = id === selected ? set : FileFieldChanges.delta(shown!, shared).set;
@@ -345,7 +378,20 @@ export function usePdfFieldProperties({
         return change ? [change] : [];
       });
       if (changes.length === 0 || !write(field.page, at, changes)) return;
-      for (const key of Object.keys(set) as (keyof BuiltFieldProperties)[]) changed(key);
+      for (const key of Object.keys(set))
+        changed(key === 'choices' ? 'options' : (key as keyof BuiltFieldProperties));
+    };
+
+    /** A file's dropdown's or list's options and default, checked as a built one's, on every place of its name. */
+    const setFileChoices = (choices: readonly BuiltFieldChoice[], defaultOption: string) => {
+      if (!selected) return;
+      const copy = choicesRefusal(choices);
+      setChoicesRefused(copy ? { id: selected, copy } : null);
+      if (copy) return debugLog('[pdf] field-refused reason=choices');
+      // A stored value left empty is the shown name.
+      const whole = choices.map(({ text, value }) => ({ text, value: value || text }));
+      const chosen = whole.some(({ text }) => text === defaultOption) ? defaultOption : '';
+      setFileProperties({ defaultOption: chosen }, whole);
     };
 
     const setProperties = (next: Partial<BuiltFieldProperties>) => {
@@ -435,7 +481,7 @@ export function usePdfFieldProperties({
               types,
               shownTwice,
               ofFile,
-              theFiles: theFilesOf(fileLooks.get(selected), ofFile ? changeOf(selected) : {}),
+              theFiles: theFilesOf(fileProperties.get(selected), ofFile ? changeOf(selected) : {}),
             }
           : null,
       askingType,
@@ -455,6 +501,7 @@ export function usePdfFieldProperties({
       },
       setProperties,
       ...settings,
+      ...(ofFile ? { setChoices: setFileChoices } : {}),
       pages: pages.map(({ name }) => name),
       textFields,
       formulaRefused: refusedFor(formulaRefused, selected),
@@ -479,7 +526,7 @@ export function usePdfFieldProperties({
     fileOwn,
     filePlaces,
     fileChanges,
-    fileLooks,
+    fileProperties,
     write,
     building,
     opened,

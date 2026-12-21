@@ -5,6 +5,7 @@
 import {
   BUILT_FIELD_VISIBILITIES,
   type BuiltField,
+  type BuiltFieldChoice,
   type BuiltFieldGeneral,
   type BuiltFieldVisibility,
 } from './built-field';
@@ -14,9 +15,21 @@ import {
   BuiltFieldLooks,
   type BuiltFieldLook,
 } from './built-field-look';
+import {
+  BUILT_FIELD_OPTION_KEYS,
+  BuiltFieldOptions,
+  optionDefaultsOf,
+  type BuiltFieldOptionProperties,
+} from './built-field-option-properties';
 import type { PageField } from './file-field';
 import type { FileFieldLook } from './file-field-look';
-import { PDF_MAX_COORDINATE, PDF_NAME_MAX_CHARS } from './limits';
+import type { FileFieldProperties } from './file-field-options';
+import {
+  PDF_FIELD_NAME_MAX_CHARS,
+  PDF_FIELD_OPTIONS_MAX,
+  PDF_MAX_COORDINATE,
+  PDF_NAME_MAX_CHARS,
+} from './limits';
 import type { ObjectBounds } from './object-place';
 import type { PageName } from './page-name';
 
@@ -24,18 +37,47 @@ import type { PageName } from './page-name';
 export type FileFieldPlaceId = string;
 
 /** What was changed of a place of a file's field, each a whole value; absent where the file's own stands. */
-export type FileFieldChange = Partial<BuiltFieldLook> & {
-  readonly tooltip?: string;
-  readonly visibility?: BuiltFieldVisibility;
-  readonly readOnly?: boolean;
-  readonly required?: boolean;
-  readonly locked?: boolean;
-  /** The place's box moved or resized, `[left, bottom, right, top]` in page space: its widget's `Rect`. */
-  readonly rect?: ObjectBounds;
-};
+export type FileFieldChange = Partial<BuiltFieldLook> &
+  Partial<BuiltFieldOptionProperties> & {
+    /** A dropdown's or a list's options whole, each its shown name and stored value. */
+    readonly choices?: readonly BuiltFieldChoice[];
+    readonly tooltip?: string;
+    readonly visibility?: BuiltFieldVisibility;
+    readonly readOnly?: boolean;
+    readonly required?: boolean;
+    readonly locked?: boolean;
+    /** The place's box moved or resized, `[left, bottom, right, top]` in page space: its widget's `Rect`. */
+    readonly rect?: ObjectBounds;
+  };
 
 /** The properties that are the field's, reaching every place it shows; the rest are each place's. */
-const SHARED: readonly string[] = ['tooltip', 'readOnly', 'required', ...BUILT_FIELD_LOOK_KEYS];
+const SHARED: readonly string[] = [
+  'tooltip',
+  'readOnly',
+  'required',
+  ...BUILT_FIELD_LOOK_KEYS,
+  ...BUILT_FIELD_OPTION_KEYS.filter((key) => key !== 'ticked'),
+  'choices',
+];
+
+/** A dropdown's or a list's options: 1 to PDF_FIELD_OPTIONS_MAX, each shown name its own; undefined where malformed. */
+function choicesOf(value: unknown): readonly BuiltFieldChoice[] | undefined {
+  if (!Array.isArray(value) || value.length < 1 || value.length > PDF_FIELD_OPTIONS_MAX)
+    return undefined;
+  const fits = value.every(
+    (each) =>
+      isRecord(each) &&
+      typeof each.text === 'string' &&
+      typeof each.value === 'string' &&
+      each.text.length >= 1 &&
+      each.text.length <= PDF_FIELD_NAME_MAX_CHARS &&
+      each.value.length <= PDF_FIELD_NAME_MAX_CHARS,
+  );
+  const choices = fits ? (value as BuiltFieldChoice[]) : [];
+  return fits && new Set(choices.map(({ text }) => text)).size === choices.length
+    ? choices.map(({ text, value: stored }) => ({ text, value: stored }))
+    : undefined;
+}
 
 const ID = /^o:([1-9][0-9]{0,9})$/;
 
@@ -85,6 +127,13 @@ export const FileFieldChanges = {
           BuiltFieldLooks.valid(key, value[key]) ? value[key] : undefined,
         ]),
       ),
+      ...Object.fromEntries(
+        BUILT_FIELD_OPTION_KEYS.map((key) => [
+          key,
+          BuiltFieldOptions.valid(key, value[key]) ? value[key] : undefined,
+        ]),
+      ),
+      choices: choicesOf(value.choices),
     };
     return Object.fromEntries(Object.entries(read).filter(([, held]) => held !== undefined));
   },
@@ -107,10 +156,33 @@ export const FileFieldChanges = {
       ]),
     ) as BuiltFieldLook,
 
+  /** A place's Options as the file says (a new field's where none was read), its changes over it. */
+  options: (
+    type: PageField['type'],
+    read: FileFieldProperties | undefined,
+    change: FileFieldChange,
+  ): BuiltFieldOptionProperties => {
+    const own = read?.options ?? optionDefaultsOf(type === 'radio' ? 'radio' : 'text');
+    return Object.fromEntries(
+      BUILT_FIELD_OPTION_KEYS.map((key) => [key, change[key] ?? own[key]]),
+    ) as BuiltFieldOptionProperties;
+  },
+
+  /** A dropdown's or a list's options as the file says, its changes over them; its labels where none was read. */
+  choices: (
+    place: PageField,
+    read: FileFieldProperties | undefined,
+    change: FileFieldChange,
+  ): readonly BuiltFieldChoice[] =>
+    change.choices ??
+    (read && read.choices.length > 0
+      ? read.choices
+      : place.options.map(({ label }) => ({ text: label, value: label }))),
+
   /** The properties of `next` that differ from those shown, each set as a whole value; none is ever unset. */
   delta: (
-    shown: Partial<BuiltFieldGeneral & BuiltFieldLook>,
-    next: Partial<BuiltFieldGeneral & BuiltFieldLook>,
+    shown: Partial<BuiltFieldGeneral & BuiltFieldLook & BuiltFieldOptionProperties>,
+    next: Partial<BuiltFieldGeneral & BuiltFieldLook & BuiltFieldOptionProperties>,
   ): { readonly set: FileFieldChange; readonly unset: readonly string[] } => ({
     set: Object.fromEntries(
       Object.entries(next).filter(
@@ -133,10 +205,12 @@ export const FileFieldChanges = {
     place: PageField,
     page: PageName,
     change: FileFieldChange,
-    read?: FileFieldLook,
+    read?: FileFieldProperties,
   ): BuiltField => {
     const general = FileFieldChanges.general(place, change);
     const look = FileFieldChanges.look(read, change);
+    const options = FileFieldChanges.options(place.type, read, change);
+    const defaults = optionDefaultsOf(place.type === 'radio' ? 'radio' : 'text');
     const base = {
       name: place.name,
       page,
@@ -152,14 +226,27 @@ export const FileFieldChanges = {
           look[key] === BUILT_FIELD_LOOK[key] ? [] : [[key, look[key]]],
         ),
       ),
+      ...Object.fromEntries(
+        BUILT_FIELD_OPTION_KEYS.flatMap((key) =>
+          options[key] === defaults[key] ? [] : [[key, options[key]]],
+        ),
+      ),
     };
     switch (place.type) {
       case 'tick-box':
       case 'radio':
         return { ...base, type: place.type, option: place.onValue };
       case 'dropdown':
-      case 'list':
-        return { ...base, type: place.type, options: place.options.map(({ label }) => label) };
+      case 'list': {
+        const choices = FileFieldChanges.choices(place, read, change);
+        const values = choices.map(({ text, value }) => (value === text ? '' : value));
+        return {
+          ...base,
+          type: place.type,
+          options: choices.map(({ text }) => text),
+          ...(values.some((value) => value !== '') ? { optionValues: values } : {}),
+        };
+      }
       case 'button':
         return { ...base, type: 'button', action: 'reset' };
       default:

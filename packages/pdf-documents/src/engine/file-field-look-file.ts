@@ -3,16 +3,7 @@
 // border's `D`, its `Border` taken away; the words' font, size and colour into the field's `DA`, and the widget's where
 // it holds its own, the rest of the `DA` kept; a face the form's `DR` lacks added. Each place whose look changed is
 // then drawn again by the writer from those keys, holding its value; a read-only field too.
-import {
-  PdfArray,
-  PdfBool,
-  PdfDict,
-  PdfName,
-  PdfNumber,
-  PdfRef,
-  PdfString,
-  type PDF,
-} from '@libpdf/core';
+import { PdfArray, PdfBool, PdfDict, PdfName, PdfNumber, PdfString, type PDF } from '@libpdf/core';
 import {
   BUILT_FIELD_FONT_RESOURCES,
   BUILT_FIELD_LOOK_KEYS,
@@ -20,10 +11,10 @@ import {
   type BuiltFieldBorderStyle,
 } from '../built-field-look';
 import type { FileFieldChange } from '../file-field-change';
-import { PDF_MAX_TREE_DEPTH } from '../limits';
 import { BUILT_FIELD_DASH } from './built-field-border';
 import { colourOperands, colourParts } from './built-field-colour';
 import { fontResource } from './built-field-font';
+import { fieldOf, fieldValue, formDictOf } from './form-fields';
 
 /** A border style's `BS` `S` (ISO 32000-2, 12.5.4). */
 const STYLE_NAMES: Readonly<Record<BuiltFieldBorderStyle, string>> = {
@@ -37,14 +28,9 @@ const STYLE_NAMES: Readonly<Record<BuiltFieldBorderStyle, string>> = {
 /** The field flag read-only (ISO 32000-2, 12.7.4.1). */
 const READ_ONLY = 1;
 
-const dictOf = (pdf: PDF, value: unknown): PdfDict | null => {
-  const held = value instanceof PdfRef ? pdf.getObject(value) : value;
-  return held instanceof PdfDict ? held : null;
-};
-
 /** A widget's own dictionary under `key`, made where it holds none. */
 function ownDict(pdf: PDF, widget: PdfDict, key: 'MK' | 'BS'): PdfDict {
-  const held = dictOf(pdf, widget.get(key));
+  const held = formDictOf(pdf, widget.get(key));
   if (held) return held;
   const made = new PdfDict();
   widget.set(key, made);
@@ -60,13 +46,8 @@ export const changesLook = (change: FileFieldChange): boolean =>
 
 /** The `DA` that holds for a dictionary: its own or the nearest above, else the form's. */
 function daOf(pdf: PDF, dict: PdfDict): string {
-  let at: PdfDict | null = dict;
-  for (let depth = 0; at && depth < PDF_MAX_TREE_DEPTH; depth += 1) {
-    const da = at.get('DA');
-    if (da instanceof PdfString) return da.asString();
-    at = dictOf(pdf, at.get('Parent'));
-  }
-  const da = dictOf(pdf, pdf.getCatalog().get('AcroForm'))?.get('DA');
+  const da =
+    fieldValue(pdf, dict, 'DA') ?? formDictOf(pdf, pdf.getCatalog().get('AcroForm'))?.get('DA');
   return da instanceof PdfString ? da.asString() : '/Helv 0 Tf 0 g';
 }
 
@@ -96,12 +77,6 @@ export function changedDa(
   const font = `/${change.font ?? name ?? 'Helv'} ${change.size ?? size ?? 0} Tf`;
   const ink = change.colour ? `${colourOperands(change.colour)} rg` : (colour ?? '0 g');
   return [font, ...kept, ink].join(' ');
-}
-
-/** The field a widget shows: the widget itself where it carries the field's name, else its parent. */
-function fieldOf(pdf: PDF, widget: PdfDict): PdfDict {
-  if (widget.has('T')) return widget;
-  return dictOf(pdf, widget.get('Parent')) ?? widget;
 }
 
 /** One place's Look onto its widget and its field; whether it had any. */
@@ -158,7 +133,7 @@ export function drawAgain(pdf: PDF, objects: ReadonlySet<number>): number {
   const form = pdf.getForm();
   if (!form) return 0;
   const acroForm = form.acroForm();
-  const formDict = dictOf(pdf, pdf.getCatalog().get('AcroForm'));
+  const formDict = formDictOf(pdf, pdf.getCatalog().get('AcroForm'));
   const needed = formDict?.get('NeedAppearances');
   const readOnly: { dict: PdfDict; own: PdfNumber | null }[] = [];
   let drawn = 0;
@@ -167,8 +142,8 @@ export function drawAgain(pdf: PDF, objects: ReadonlySet<number>): number {
     if (widgets.length === 0) continue;
     for (const { dict } of widgets) {
       // A text field's look is read back from its old appearance where it has one.
-      if (field.type === 'text') dictOf(pdf, dict.get('AP'))?.delete('N');
-      dictOf(pdf, dict.get('AP'))?.delete('D');
+      if (field.type === 'text') formDictOf(pdf, dict.get('AP'))?.delete('N');
+      formDictOf(pdf, dict.get('AP'))?.delete('D');
     }
     // The writer draws no read-only field: its flag is lifted while it is drawn, and put back.
     if (field.isReadOnly()) {

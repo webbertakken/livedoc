@@ -8,6 +8,7 @@ import { FileFieldChanges } from './file-field-change';
 import type { PageField } from './file-field';
 import { FieldBehaviour } from './field-scripts';
 import { FileFieldLooks } from './file-field-look';
+import { FileFieldOptions } from './file-field-options';
 import { BUILT_FIELD_LOOK } from './built-field-look';
 import { BuiltFields } from './built-field';
 
@@ -89,6 +90,25 @@ describe('FileFieldChanges', () => {
         rotation: 45,
       }),
     ).toEqual({ fill: 'none', border: '#ff0000', fontSize: 12 });
+    // Its Options by the same names, and a choice's options whole, each shown name its own.
+    expect(
+      FileFieldChanges.parse({
+        limit: 0,
+        alignment: 'sideways',
+        glyph: 'star',
+        choices: [{ text: 'A', value: 'a' }],
+      }),
+    ).toEqual({ limit: 0, glyph: 'star', choices: [{ text: 'A', value: 'a' }] });
+    for (const choices of [
+      [],
+      [{ text: '', value: '' }],
+      [
+        { text: 'A', value: 'a' },
+        { text: 'A', value: 'b' },
+      ],
+      'A',
+    ])
+      expect(FileFieldChanges.parse({ choices })).toEqual({});
   });
 
   it("reads a place's Look as the file says, its changes over it", () => {
@@ -100,8 +120,48 @@ describe('FileFieldChanges', () => {
       fontSize: 14,
     });
     expect(FileFieldChanges.look(undefined, {})).toEqual(BUILT_FIELD_LOOK);
-    const built = FileFieldChanges.asBuilt(place(), 'p:3', { border: '#00ff00' }, read);
+    const built = FileFieldChanges.asBuilt(
+      place(),
+      'p:3',
+      { border: '#00ff00' },
+      { ...read, ...FileFieldOptions.read('text', {}) },
+    );
     expect(BuiltFields.look(built)).toEqual({ ...read.look, border: '#00ff00' });
+  });
+
+  it("reads a place's Options and a choice's options as the file says, its changes over them", () => {
+    // building-fields.md "A field of the file": Options, read from the file first.
+    const text = {
+      ...FileFieldLooks.read({}),
+      ...FileFieldOptions.read('text', { q: 2, maxLen: 8 }),
+    };
+    expect(FileFieldChanges.options('text', text, { limit: 4 })).toMatchObject({
+      alignment: 'right',
+      limit: 4,
+    });
+    expect(FileFieldChanges.options('radio', undefined, {}).glyph).toBe('circle');
+    expect(
+      BuiltFields.optionProperties(FileFieldChanges.asBuilt(place(), 'p:3', { comb: true }, text)),
+    ).toMatchObject({ alignment: 'right', limit: 8, comb: true });
+    const country = place({ type: 'dropdown', options: [{ label: 'Netherlands', chosen: false }] });
+    const choice = {
+      ...FileFieldLooks.read({}),
+      ...FileFieldOptions.read('dropdown', { opt: [['nl', 'Netherlands']], dv: 'nl' }),
+    };
+    const built = FileFieldChanges.asBuilt(country, 'p:3', {}, choice);
+    expect(BuiltFields.choices(built)).toEqual([{ text: 'Netherlands', value: 'nl' }]);
+    expect(BuiltFields.optionProperties(built).defaultOption).toBe('Netherlands');
+    const renamed = FileFieldChanges.asBuilt(
+      country,
+      'p:3',
+      { choices: [{ text: 'NL', value: 'NL' }] },
+      choice,
+    );
+    expect(BuiltFields.choices(renamed)).toEqual([{ text: 'NL', value: 'NL' }]);
+    // Read none, its labels stand.
+    expect(BuiltFields.choices(FileFieldChanges.asBuilt(country, 'p:3', {}))).toEqual([
+      { text: 'Netherlands', value: 'Netherlands' },
+    ]);
   });
 
   it("reads a place's General as the file says, its changes over it", () => {

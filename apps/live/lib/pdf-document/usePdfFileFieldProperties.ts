@@ -4,22 +4,22 @@
 // file": Look), as the stored file has it: asked of the engine each time building turns on, which reads it once a file
 // through the writer; none until read, and none where the reading failed.
 import { useEffect, useState } from 'react';
-import type { FileFieldLook, FileFieldPlaceId, PdfEngine } from '@livedoc/pdf-documents';
+import type { FileFieldPlaceId, FileFieldProperties, PdfEngine } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 
-export type PdfFileFieldLooks = ReadonlyMap<FileFieldPlaceId, FileFieldLook>;
+export type PdfFileFieldProperties = ReadonlyMap<FileFieldPlaceId, FileFieldProperties>;
 
-const NONE: PdfFileFieldLooks = new Map();
+const NONE: PdfFileFieldProperties = new Map();
 
-export function usePdfFileFieldLooks({
+export function usePdfFileFieldProperties({
   engine,
   building,
 }: {
-  engine: Pick<PdfEngine, 'fileFieldLooks'> | null;
+  engine: Pick<PdfEngine, 'fileFieldProperties'> | null;
   // Whether fields are being built now: the looks are read only then.
   building: boolean;
-}): PdfFileFieldLooks {
-  const [read, setRead] = useState<{ engine: unknown; looks: PdfFileFieldLooks }>({
+}): PdfFileFieldProperties {
+  const [read, setRead] = useState<{ engine: unknown; looks: PdfFileFieldProperties }>({
     engine: null,
     looks: NONE,
   });
@@ -27,12 +27,12 @@ export function usePdfFileFieldLooks({
   useEffect(() => {
     if (!building || !engine) return;
     let cancelled = false;
-    void engine.fileFieldLooks().then(
+    void engine.fileFieldProperties().then(
       (looks) => {
         if (!cancelled) setRead({ engine, looks });
       },
       () => {
-        debugLog('[pdf] file-field-looks-failed');
+        debugLog('[pdf] file-field-properties-failed');
         if (!cancelled) setRead({ engine, looks: NONE });
       },
     );

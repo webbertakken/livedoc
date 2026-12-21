@@ -42,7 +42,7 @@ import { usePdfFieldArrange, type PdfFieldPlacement } from './usePdfFieldArrange
 import { usePdfFieldCopies, type PdfFieldGrid } from './usePdfFieldCopies';
 import { usePdfFieldsAcrossPages, type PdfFieldsAcross } from './usePdfFieldsAcrossPages';
 import { usePdfFieldProperties, type PdfFieldProperties } from './usePdfFieldProperties';
-import type { PdfFileFieldLooks } from './usePdfFileFieldLooks';
+import type { PdfFileFieldProperties } from './usePdfFileFieldProperties';
 import { usePdfFieldTabOrder, type PdfFieldsReorder } from './usePdfFieldTabOrder';
 import { usePdfToolControl } from './usePdfToolControl';
 
@@ -124,7 +124,7 @@ const pageOf =
 
 const NO_FILE_CHANGES: ReadonlyMap<FileFieldPlaceId, FileFieldChange> = new Map();
 const NO_REMOVED: ReadonlySet<FileFieldPlaceId> = new Set();
-const NO_LOOKS: PdfFileFieldLooks = new Map();
+const NO_FILE_PROPERTIES: PdfFileFieldProperties = new Map();
 
 /** Whether a key was pressed in a side panel: a check or a list of the field's properties, never the field's own. */
 const inPanel = (event: KeyboardEvent<HTMLElement>): boolean =>
@@ -152,7 +152,7 @@ export function usePdfFieldBuilding({
   on,
   setOn,
   fileFields,
-  fileLooks = NO_LOOKS,
+  fileProperties = NO_FILE_PROPERTIES,
   pageInView = 0,
 }: {
   live: PdfFieldBuildingLive | null;
@@ -164,7 +164,7 @@ export function usePdfFieldBuilding({
   // Every page's fields as the file shown reads them, those built here among them; null until read.
   fileFields: readonly (readonly PageField[])[] | null;
   // The look of each place of the file's fields, as the stored file has it (building-fields.md "A field of the file").
-  fileLooks?: PdfFileFieldLooks;
+  fileProperties?: PdfFileFieldProperties;
   // The page in view, by index: a tab order is set on it where nothing is selected.
   pageInView?: number;
 }): {
@@ -246,10 +246,10 @@ export function usePdfFieldBuilding({
       new Map(
         [...filePlaces].map(([id, { page, place }]) => [
           id,
-          FileFieldChanges.asBuilt(place, page, fileChanges.get(id) ?? {}, fileLooks.get(id)),
+          FileFieldChanges.asBuilt(place, page, fileChanges.get(id) ?? {}, fileProperties.get(id)),
         ]),
       ),
-    [filePlaces, fileChanges, fileLooks],
+    [filePlaces, fileChanges, fileProperties],
   );
   const placeable = useMemo(() => new Map([...fileRead, ...built]), [fileRead, built]);
 
@@ -436,7 +436,7 @@ export function usePdfFieldBuilding({
     fileOwn,
     filePlaces,
     fileChanges,
-    fileLooks,
+    fileProperties,
     write,
   });
   const { openOn } = properties;

@@ -30,11 +30,13 @@ export type FileFieldLookKeys = {
   readonly baseFont?: string;
 };
 
-/** What the file has that the panel does not offer, as a person reads it: "Calibri", "10.5 pt". */
-export type FileFieldLookOwn = Partial<Record<'font' | 'fontSize' | 'lineWidth', string>>;
+/** What the file has that the panel does not offer, as a person reads it: "Calibri", "10.5 pt", "Mark". */
+export type FileFieldTheFiles = Partial<
+  Record<'font' | 'fontSize' | 'lineWidth' | 'glyph', string>
+>;
 
 /** A file's field's look on the panel's choices, and what of it the panel does not offer. */
-export type FileFieldLook = { readonly look: BuiltFieldLook; readonly theFiles: FileFieldLookOwn };
+export type FileFieldLook = { readonly look: BuiltFieldLook; readonly theFiles: FileFieldTheFiles };
 
 const STYLES: Readonly<Record<string, BuiltFieldBorderStyle>> = {
   S: 'solid',
@@ -128,7 +130,7 @@ export const FileFieldLooks = {
    * width is more than 0, grey and CMYK as the RGB they draw; Helvetica, Auto and black where the `DA` says none.
    */
   read: (keys: FileFieldLookKeys): FileFieldLook => {
-    const theFiles: { -readonly [K in keyof FileFieldLookOwn]: string } = {};
+    const theFiles: { -readonly [K in keyof FileFieldTheFiles]: string } = {};
     const width = keys.width ?? 1;
     const border = keys.bc && width > 0 ? colourOf(keys.bc) : null;
     const lineWidth = nearest(BUILT_FIELD_LINE_WIDTHS, width);

@@ -248,7 +248,8 @@ A selected field's properties show in the side panel, in tabs:
 - **General**: Locked, Tooltip, Visibility, Read-only and Required, as a field built here's, read from the file first.
   The tooltip, read-only and required are the field's, reaching every place it shows; visibility and the lock are each
   place's.
-- The other tabs show for a field of the file as each is built for it; until then General and Look show `(default)`.
+- The other tabs show for a field of the file as each is built for it; until then General, Look and Options show
+  `(default)`.
 - **Look** of a text field, a dropdown, a list, a tick box and a radio button of the file, as a field built here's,
   read from the file first: its border colour, fill and rotation from its widget's `MK` `BC`, `BG` and `R`; its line
   width and border style from its `BS` (or its `Border`); its font, size and text colour from its `DA`, its own or its
@@ -267,6 +268,23 @@ A selected field's properties show in the side panel, in tabs:
   `DA` kept; a face the form's `DR` lacks added under its standard name.
 - A place whose look changed is drawn again in it, as a field built here is drawn, holding the value it holds; a tick
   box's and a radio button's states keep their names. A read-only field is drawn again too `(default)`.
+- **Options** of a text field, a tick box, a radio button, a dropdown and a list of the file, as a field built here's,
+  read from the file first: a text field's alignment (`Q`), default value (`DV`), Multi-line, Scroll long text,
+  Password and Comb (its `Ff` flags) and character limit (`MaxLen`); a tick box's and a radio button's glyph (its
+  widget's `MK` `CA`, a tick for a tick box and a circle for a radio button where it has none) and whether it is on by
+  default (`DV`); a dropdown's and a list's options with their stored values (`Opt`), Sorted, Typing allowed and Several
+  allowed (`Ff`) and default option (`DV`); each read as the field's, its own or the nearest above (ISO 32000-2, 12.7.4).
+- A glyph the panel does not offer shows as one more choice, "Mark (the file's)", as a font does `(default)`.
+- A tick box's on value and a radio button's option stay the file's, shown as text: the names of its states are what
+  its value and its scripts read `(default)`.
+- A button of the file keeps its words and its action, so it shows no Options tab `(default)`.
+- The Options are the field's, as the look is, written to every place's entry; whether a tick box or a radio button is
+  on by default is each place's, a radio button chosen so taking the others of its group off in the same step.
+- **Written onto its own keys** `(default)`: the alignment, default value, flags, limit and options into the field's
+  `Q`, `DV`, `Ff`, `MaxLen` and `Opt`, its other flags kept, a limit of none taking `MaxLen` away; a default option of
+  none, or a tick box not ticked by default, taking `DV` away; a radio button chosen by default its state's name as
+  the group's `DV`; the glyph into each place's `MK` `CA`. A value held that no option holds any more stays as it
+  was filled. A place whose Options changed is drawn again, as one whose look changed is.
 - **Held live** `(default)`: each place of a file's field is the `fields` root's entry by its widget's object name,
   `o:<object number>` in the stored file, as a mark the file came with is named; it holds only what was changed
   there, each property a whole value, the file's own default too (a tooltip emptied is `''`, never absent).
@@ -552,8 +570,9 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them;
   `[pdf] file-fields-shown count=<n> removed=<n> lost=<n> drawn=<n>` with a file's fields changed or deleted, and the
   bake's `[pdf] file-fields-written count=<n> removed=<n> lost=<n> drawn=<n>`.
-- `[pdf] file-field-looks count=<n> ms=<n>` each time the look of the file's fields is asked for while building, read
-  once a file, and `[pdf] file-field-looks-failed` where the asking failed, the Look tab then showing a new field's look.
+- `[pdf] file-field-properties count=<n> ms=<n>` each time the look and Options of the file's fields are asked for
+  while building, read once a file, and `[pdf] file-field-properties-failed` where the asking failed, the Look and
+  Options tabs then showing a new field's.
 - `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
   `[pdf] built-field-joined page=<n>` for a name joining another field, and
   `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields
