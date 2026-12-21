@@ -111,7 +111,8 @@ export const editPdfShape = {
         'highlight|underline|strikethrough "<text>"; note "<text>" "<words>", or note page <n> <x> <y> "<words>" ' +
         '(points from the page’s top left); comment "<text>" "<words>" (highlights it, opens a thread), or ' +
         'comment <ref> "<words>" (replies); resolve <ref>; reopen <ref>; fill "<field>" "<value>" (a tick box on ' +
-        'or off, a choice one of its options); remove <ref>. An Editor also: pages rotate <pages> 90|180|270|-90; ' +
+        'or off, a choice one of its options); remove <ref>. An Editor also: replace-text "<old>" "<new>" ' +
+        '(the page’s own words); pages rotate <pages> 90|180|270|-90; ' +
         'pages move <pages> before|after <n>; pages delete <pages>; pages insert-blank before|after <n> (pages as 3, ' +
         '3-7 or 1,3-4, counted as they stand); bookmark add "<title>" page <n>; bookmark rename "<title>" "<new>"; ' +
         'bookmark delete "<title>"; bookmark move "<title>" before|after|inside "<title>"; properties ' +

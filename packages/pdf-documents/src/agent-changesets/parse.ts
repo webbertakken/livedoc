@@ -27,6 +27,7 @@ export const PDF_OP_USAGE: Readonly<Record<PdfOpName, string>> = {
   reopen: 'reopen <ref>',
   fill: 'fill "<field>" "<value>"',
   remove: 'remove <ref>',
+  'replace-text': 'replace-text "<old>" "<new>" [--page <n>]',
   pages:
     'pages rotate <pages> 90|180|270|-90, pages move <pages> before|after <n>, pages delete <pages>, or ' +
     'pages insert-blank before|after <n>',
@@ -221,6 +222,14 @@ function operation(name: PdfOpName, all: readonly LineWord[]): PdfOp {
       const value = all[1];
       if (!value) throw new Refusal('the value');
       return { op: 'fill', field, value: value.value };
+    }
+    case 'replace-text': {
+      const { words, page } = pageFlag(all);
+      done(words, 2);
+      const target: PdfTextTarget = { text: quoted(words[0], 'the text to replace'), page };
+      const to = words[1];
+      if (!to || !isQuotedWord(to)) throw new Refusal('the new text as a quoted text');
+      return { op: 'replace-text', target, to: to.value };
     }
     case 'pages':
       return pagesOperation(all);

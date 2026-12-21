@@ -72,6 +72,8 @@ const STATUS: Readonly<Record<Refusal, number>> = {
   invalid_value: 400,
   text_not_found: 422,
   text_ambiguous: 422,
+  text_not_editable: 422,
+  text_too_long: 413,
   page_not_found: 422,
   field_not_found: 422,
   field_value_invalid: 422,
@@ -287,12 +289,16 @@ export async function submitPdfChangeset(
       'the stored file was replaced meanwhile; read it again',
     );
   const read = await withAgentEngine((engine, { readPdfForChangeset }) =>
-    readPdfForChangeset(engine, {
-      stored: loaded.stored,
-      file: loaded.file,
-      baked: loaded.file !== loaded.stored,
-      liveChanges: loaded.live,
-    }),
+    readPdfForChangeset(
+      engine,
+      {
+        stored: loaded.stored,
+        file: loaded.file,
+        baked: loaded.file !== loaded.stored,
+        liveChanges: loaded.live,
+      },
+      { textBoxes: parsed.ops.some(({ op }) => op.op === 'replace-text') },
+    ),
   );
   if (!read.ok) return refuse(where, read.refusal, `the PDF could not be read: ${read.refusal}`);
   const applied = applyPdfChangeset({
@@ -305,6 +311,7 @@ export async function submitPdfChangeset(
     outline: read.reading.outline,
     fileLabels: read.reading.fileLabels,
     signed: read.reading.signed,
+    ...(read.reading.boxes ? { boxes: read.reading.boxes } : {}),
     ops: parsed.ops,
     author: { key: adderKey, name: author.name, colour: author.color },
     edits,

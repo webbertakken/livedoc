@@ -106,11 +106,12 @@ attributed to the token, and revertable. Its operations:
 | `fill <field> <value>`                               | Sets a field's value, checked against its type, options and format                          | participate |
 | `remove <ref>`                                       | Deletes a mark the token's own, or any mark at `edit`                                       | participate |
 | `replace-text <old> <new>`                           | Replaces the one occurrence of `old` in a page's own text ([Editing text](editing-text.md)) | edit        |
-| `pages <op>`                                         | `move`, `delete`, `rotate`, `insert-blank`, `insert-from <document>`, `extract`             | edit        |
+| `pages <op>`                                         | `move`, `delete`, `rotate`, `insert-blank`, `insert-from <document>`                        | edit        |
 | `bookmark <op>`                                      | Adds, renames, moves or deletes a bookmark                                                  | edit        |
 | `properties <key> <value>`                           | Sets a property: title, author, subject, keywords                                           | edit        |
-| `replace`                                            | The whole stored file from new bytes; strict: refused unless `base` is the current revision | edit        |
 
+- Extracting pages and replacing the whole stored file are no changeset's: the CLI's file verbs and repository sync's
+  stored-file door do them (Webber, 2026-12-21).
 - Text matches against the PDF as the api reads it at that moment, so an agent that read minutes ago lands where the
   words are now, or is told why not.
 - A changeset applies as one transaction on the live changes and merges with what people are doing; reverting one
@@ -148,6 +149,11 @@ attributed to the token, and revertable. Its operations:
   `already resolved <ref>`, `already open <ref>`, `filled "<field>"`, `removed <ref>`.
 - The Editing operations, each an Editor's, act as a person's in the surface does
   ([Organising pages](organising-pages.md), [Document tools](document-tools.md)):
+  - `replace-text "<old>" "<new>" [--page <n>]` swaps the one occurrence of the old words in the pages' own text
+    boxes, as Find and replace finds and puts them ([Editing text](editing-text.md#find-and-replace)): the boxes as
+    people grouped and edited them, their words as they stand, a later operation finding what an earlier one wrote;
+    a box added by hand is no page's own text. A box whose font maps no characters is `text_not_editable`; a box past
+    `PDF_TEXT_BOX_MAX_CHARS` is `text_too_long`. Its result is `replaced page <n> "<old>"` `(default)`.
   - `pages rotate <pages> 90|180|270|-90` turns each page that much more, clockwise, as Rotate does.
   - `pages move <pages> before|after <n>` moves the pages, in their order, to stand before or after page `n`.
   - `pages delete <pages>` deletes them as Delete does, their label ranges passed on; deleting every page is refused,
@@ -181,7 +187,8 @@ before|after|inside "<title>"`: a bookmark is named by its title, found once in 
   with `error`, `line`, `operation` and `message`.
 
 - Named rejections, each writing nothing: `text_not_found`, `text_ambiguous` (with each occurrence's page and line),
-  `page_not_found`, `field_not_found`, `field_value_invalid` (with why), `field_read_only`, `ref_not_found`,
+  `text_not_editable`, `text_too_long`, `page_not_found`, `field_not_found`, `field_value_invalid` (with why),
+  `field_read_only`, `ref_not_found`,
   `not_a_pdf_document`, `stale_tab`, `stored_file_changed`, `pdf_protected`, `pdf_too_large_for_server`,
   `level_too_low`, `would_invalidate_signatures`, `signature_is_a_persons`, and the limits' own names.
 

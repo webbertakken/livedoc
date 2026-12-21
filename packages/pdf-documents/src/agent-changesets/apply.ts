@@ -20,6 +20,8 @@ import { TextFind } from '../text-find';
 import { TextRange, type TextSpan } from '../text-range';
 import { PdfThreads } from '../threads';
 import { AGENT_PDF_ORIGIN, applyEditing, type EditingContext } from './editing';
+import { replaceText } from './replace-text';
+import type { PdfChangesetBox } from './text-boxes-read';
 import { isRefused, refused, type Outcome, type Refused } from './outcome';
 import {
   EDITING_OPS,
@@ -64,6 +66,8 @@ export type PdfChangesetInput = {
   readonly fileLabels: EditingContext['fileLabels'];
   /** Whether the stored file holds a certificate signature, which an Editing operation invalidates. */
   readonly signed: boolean;
+  /** The pages' own text boxes by stored page name, for replace-text; absent where the changeset holds none. */
+  readonly boxes?: ReadonlyMap<PageName, readonly PdfChangesetBox[]>;
   readonly now: number;
   readonly newId: () => string;
 };
@@ -80,7 +84,11 @@ export type PdfChangesetApplied = {
 
 export type PdfChangesetRefused = { readonly ok: false } & PdfOpRejection;
 
-type Context = PdfChangesetInput & { readonly doc: Y.Doc; readonly threads: string[] };
+type Context = Omit<PdfChangesetInput, 'boxes'> & {
+  readonly doc: Y.Doc;
+  readonly threads: string[];
+  readonly boxes: Map<PageName, PdfChangesetBox[]> | null;
+};
 
 /** The one occurrence of the target's text: its page, its selection and where it starts; or why not one. */
 function found(ctx: Context, target: PdfTextTarget) {
@@ -374,6 +382,8 @@ function applyOne(ctx: Context, op: PdfOp): Outcome {
       return remove(ctx, op);
     case 'fill':
       return fill(ctx, op);
+    case 'replace-text':
+      return replaceText(ctx, op);
     case 'allow-invalidating-signatures':
       return { line: 'allowing invalidating signatures' };
     default:
@@ -410,7 +420,10 @@ export function applyPdfChangeset(
   if (barred) return barred;
   const doc = PdfLiveChanges.load(input.state);
   const before = Y.encodeStateVector(doc);
-  const ctx: Context = { ...input, doc, threads: [] };
+  const boxes = input.boxes
+    ? new Map([...input.boxes].map(([name, list]) => [name, [...list]]))
+    : null;
+  const ctx: Context = { ...input, doc, threads: [], boxes };
   const lines: { line: string; made?: string }[] = [];
   let refusal: PdfChangesetRefused | null = null;
   doc.transact(() => {

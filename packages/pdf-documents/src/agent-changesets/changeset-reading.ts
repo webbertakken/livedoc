@@ -14,11 +14,12 @@ import { PdfLiveChanges } from '../live-changes';
 import { PageLabels } from '../page-labels';
 import { RecognisedPage } from '../recognised-page';
 import type { PdfChangesetInput, PdfChangesetPage } from './apply';
+import { readChangesetBoxes } from './text-boxes-read';
 
 /** The file as a changeset finds things in it: what `applyPdfChangeset` takes beside the live changes. */
 export type PdfChangesetReading = Pick<
   PdfChangesetInput,
-  'pages' | 'fields' | 'fileMarks' | 'storedFile' | 'outline' | 'fileLabels' | 'signed'
+  'pages' | 'fields' | 'fileMarks' | 'storedFile' | 'outline' | 'fileLabels' | 'signed' | 'boxes'
 > & {
   /** How many pages the stored file holds. */
   readonly storedPages: number;
@@ -31,10 +32,15 @@ export type PdfChangesetRead =
 export async function readPdfForChangeset(
   engine: PdfEngine,
   input: PdfAgentReadInput,
+  { textBoxes = false }: { readonly textBoxes?: boolean } = {},
 ): Promise<PdfChangesetRead> {
   const live = input.liveChanges;
   const stored = await openForAgents(engine, input.stored);
   if (isReadRefusal(stored)) return stored;
+  // A replace-text finds words in the stored file's own boxes, read while it is open.
+  const textBoxesRead = textBoxes
+    ? await readChangesetBoxes(engine, live, stored.names)
+    : undefined;
   // The stored file's own bookmarks, label ranges and signatures, which the live changes are made over.
   const outline = (await engine.outline()).items;
   const labelPlaces = await engine.pageLabels();
@@ -78,6 +84,7 @@ export async function readPdfForChangeset(
       outline,
       fileLabels: labelPlaces ? PageLabels.fileStarts(stored.names, labelPlaces) : null,
       signed,
+      ...(textBoxesRead ? { boxes: textBoxesRead } : {}),
     },
   };
 }

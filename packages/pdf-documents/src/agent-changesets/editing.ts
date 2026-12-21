@@ -53,8 +53,8 @@ const orderOf = (ctx: EditingContext): PageName[] =>
 const ranked = (ctx: EditingContext) =>
   PageOrder.ranked(ctx.storedFile.names, PdfLiveChanges.pagePlaces(ctx.doc));
 
-/** Makes the changes, or names why the live changes refused them. */
-function write(ctx: EditingContext, changes: readonly PdfChange[], line: string): Outcome {
+/** Makes the changes, or names why the live changes refused them; every Editing operation writes through it. */
+export function write(ctx: EditingContext, changes: readonly PdfChange[], line: string): Outcome {
   if (changes.length === 0) return { line };
   if (!PdfLiveChanges.stored(ctx.doc))
     PdfLiveChanges.setStored(ctx.doc, ctx.stored, AGENT_PDF_ORIGIN);
