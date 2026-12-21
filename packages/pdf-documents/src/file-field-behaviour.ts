@@ -16,6 +16,7 @@ import {
 } from './built-field-format';
 import type { BuiltFieldCalculation, BuiltFieldRange } from './built-field-calculation';
 import { FieldBehaviour, type FieldFormat, type FieldScripts } from './field-scripts';
+import { notationText } from './field-scripts/parse';
 import { PDF_FIELD_NAME_MAX_CHARS } from './limits';
 
 /** The tabs a field's scripts show on: Format (its format and keystroke), Validate and Calculate. */
@@ -119,8 +120,7 @@ const understood = (event: keyof FieldScripts, script: string): boolean =>
     .scripted === 0;
 
 /** The formula of a simplified field notation, as written between Acrobat's markers. */
-const formulaOf = (script: string): string =>
-  (/BVCALC([\s\S]*?)EVCALC/.exec(script)?.[1] ?? '').trim();
+const formulaOf = (script: string): string => (notationText(script) ?? '').trim();
 
 export const FileFieldBehaviours = {
   /** A place's scripts as read (building-fields.md "A field of the file": Format, Validate and Calculate). */

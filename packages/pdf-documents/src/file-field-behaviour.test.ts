@@ -123,6 +123,13 @@ describe('FileFieldBehaviours.read', () => {
     ).toEqual({ kind: 'simple', fn: 'SUM', fields: ['a', 'b'] });
   });
 
+  it('reads a script of markers repeated without an end as custom, in linear time', () => {
+    const script = 'BVCALCa'.repeat(580);
+    const read = FileFieldBehaviours.read(scripts({ calculate: script }));
+    expect(read.calculation).toBeNull();
+    expect(read.custom).toEqual({ calculate: [script] });
+  });
+
   it('keeps each script not understood as its tab’s custom script, as the file wrote it', () => {
     // "the format and keystroke scripts on Format, the validation on Validate, the calculation on Calculate".
     const read = FileFieldBehaviours.read(
