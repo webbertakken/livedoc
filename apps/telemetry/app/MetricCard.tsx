@@ -1,6 +1,6 @@
 'use client';
 
-import { eventExplanation } from './event-explanation';
+import { useExplain } from './explanation-context';
 import { eventLabel } from './event-vocab';
 import { isAggregate, type Metric } from './metric-series';
 import { EventIcon } from './telemetry-event-icon';
@@ -33,6 +33,7 @@ export function MetricCard({
   color?: string;
 }) {
   const tone = useCategoryColor();
+  const explain = useExplain();
   const color = override ?? tone(m.category);
   // An aggregate has no single type, so the icon + label drop the type.
   const iconType = isAggregate(m) ? null : (m.type ?? null);
@@ -69,7 +70,7 @@ export function MetricCard({
       {/* Plain-language meaning. Aggregates carry their own blurb; single
           metrics reuse the shared event explanation copy. */}
       <p className="mt-3 text-supporting text-slate-500 dark:text-slate-400">
-        {m.blurb ?? eventExplanation(m.category, m.action, iconType)}
+        {m.blurb ?? explain?.(m.category, m.action, iconType)}
       </p>
       {days ? (
         <div className="mt-auto pt-4">
