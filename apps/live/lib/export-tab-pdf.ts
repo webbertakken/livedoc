@@ -8,7 +8,12 @@ import { renderedExportScale, renderTabToCanvas, type ImageExportOpts } from './
 
 const loadWriter = () => import('@livedoc/pdf-documents/pictures');
 
-export async function exportTabAsPdf(tab: Tab, opts: ImageExportOpts = {}): Promise<Blob> {
+/** The tab as a one-page PDF; `subject` is the file's Subject (a copy kept in LiveDoc names its document there). */
+export async function exportTabAsPdf(
+  tab: Tab,
+  opts: ImageExportOpts = {},
+  subject = '',
+): Promise<Blob> {
   const canvas = await renderTabToCanvas(tab, opts);
   const { PDF_MAX_PAGE_POINTS, rgbOverWhite } = await loadWriter();
   const { mediaW, mediaH } = singlePageMedia(
@@ -18,7 +23,7 @@ export async function exportTabAsPdf(tab: Tab, opts: ImageExportOpts = {}): Prom
     PDF_MAX_PAGE_POINTS,
   );
   const picture = { width: canvas.width, height: canvas.height, rgb: rgbOverWhite(rgbaOf(canvas)) };
-  return picturesAsPdf([{ ...picture, pageWidth: mediaW, pageHeight: mediaH }], tab);
+  return picturesAsPdf([{ ...picture, pageWidth: mediaW, pageHeight: mediaH }], tab, subject);
 }
 
 // CSS px to PDF points (96 to 72 per inch): an A4 page is 595 x 842 pt, as printed.
@@ -58,9 +63,13 @@ const NOT_WRITTEN: Readonly<Record<PicturePagesRefusal, string>> = {
 };
 
 /** The pages as a PDF titled as their tab is named. */
-async function picturesAsPdf(pages: readonly PicturePage[], tab: Tab): Promise<Blob> {
+async function picturesAsPdf(
+  pages: readonly PicturePage[],
+  tab: Tab,
+  subject: string,
+): Promise<Blob> {
   const { writePicturePages } = await loadWriter();
-  const written = await writePicturePages(pages, { title: tab.name });
+  const written = await writePicturePages(pages, { title: tab.name, subject });
   if (!written.ok) throw new Error(NOT_WRITTEN[written.refusal]);
   return new Blob([written.bytes], { type: 'application/pdf' });
 }

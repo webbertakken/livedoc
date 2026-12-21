@@ -231,11 +231,13 @@ drawn.
 
 ## Other kinds meeting a PDF
 
-- **Kept as a PDF document**: a text document's, a spreadsheet's and a canvas tab's File > **Keep a PDF copy in
-  LiveDoc**, an item beside Download so a download gains no step (director, 2026-11-28): the PDF its Download as PDF
-  writes becomes a PDF document beside its source, linked back to it in Properties: the file's Subject says "Made
+- **Kept as a PDF document**: a text document's and a spreadsheet's File > **Keep a PDF copy in LiveDoc**, an item
+  beside Download so a download gains no step (director, 2026-11-28), and a tab's Export > PDF, whose panel offers
+  **Keep a PDF copy in LiveDoc** beside its Download `(default)` (a canvas has no File menu): the PDF its Download as
+  PDF writes becomes a PDF document beside its source, linked back to it in Properties: the file's Subject says "Made
   from ‹name› (‹address›)", the source's name and its address in LiveDoc (default). It is a copy: later changes to the
-  source do not reach it.
+  source do not reach it. A tab's copy is named as its download is, "‹document› - ‹tab›"; an exported selection
+  keeps no copy.
 - **One writer.** Every kind's Download as PDF, every bake and every Blank PDF are written by the repository's one PDF writer; a
   second PDF writer anywhere in the codebase is a defect, and a test finds one by the words no writer can do
   without.
@@ -364,7 +366,7 @@ Making a PDF document in a folder asks what making any document there asks.
 CommentsSummary|Print|Email>`;
   `Pdf · Changed · StoredFile.Arrived` for a replace.
 - A PDF copy kept from another kind is counted by its source: `Document · Exported · TextDocumentPdfCopy`,
-  `Spreadsheet · Exported · PdfCopy`.
+  `Spreadsheet · Exported · PdfCopy`, and `Document · Exported · TabPdfCopy` for a tab's.
 - `Document · Created · <Offline|Cloud>` beside `Pdf · Imported` for a PDF that arrives as a new document, by where it
   is kept.
 - Fingerprints: `[pdf] arrived way=<way> bytes=<n> held=<bool>`, `[pdf] tab-refused why=<link|browser>`, `[pdf] upload ms=<n> parts=<n>`,
