@@ -81,8 +81,8 @@ so a version taken before a replacement still reads, and restoring it brings tha
 - **File > Version history > Name current version** and each row's menu (Name this version, Rename, Remove name,
   Restore this version) are a text document's, an Editor's in any mode (Webber, 2026-12-21; a Participant's Name
   current version is dimmed with "Only editors can name versions." `(default)`), with its caps:
-  `PDF_VERSION_NAME_MAX_CHARS` (100) characters a name and `PDF_NAMED_VERSIONS_MAX` (40) named versions, the copy of a text document's. **Make a copy** of a version is
-  not offered `(default)`.
+  `PDF_VERSION_NAME_MAX_CHARS` (100) characters a name and `PDF_NAMED_VERSIONS_MAX` (40) named versions, the copy of a
+  text document's. **Make a copy** of a version is not offered `(default)`.
 - **File > Version history > Previous versions** opens the mode on the newest version that stands on an earlier
   stored file; where none is, it opens on Current version and the panel says "No earlier file is kept." `(default)`.
 - Escape and Back leave the mode on the current version.
