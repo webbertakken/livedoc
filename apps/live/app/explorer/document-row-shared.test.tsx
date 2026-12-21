@@ -72,7 +72,7 @@ describe('DocumentActionsMenu, a PDF document', () => {
     menu(PDF, null);
     expect(screen.queryByRole('menuitem', { name: 'Download' })).toBeNull();
     cleanup();
-    menu({ ...PDF, shared: { ownerName: 'Ada', role: 'view', shareCode: 'c' } } as PaneDocument);
+    menu({ ...PDF, shared: { ownerName: 'Ada', role: 'view', shareCode: 'c' } });
     expect(screen.queryByRole('menuitem', { name: 'Download' })).toBeNull();
   });
 
