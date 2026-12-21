@@ -341,12 +341,14 @@ Read by the engine from the page's content, its forms' too, once a page as first
 `(default)`:
 
 - Every path the page draws, stroked or filled, is read as its straight segments, carried onto the page; curves,
-  slanted segments, clipping paths, text and pictures are not read, so a scanned page has none.
+  slanted segments, clipping paths, text and pictures are not read, so a scanned page has none, but for circles.
 - **A line** is a level or upright segment at least `PDF_RULE_MIN_PT` long; a filled rectangle no thicker than
   `PDF_RULE_THICK_PT` and at least `PDF_RULE_MIN_PT` long is a line along its middle.
 - **A box** is a level rectangle drawn as one: a rectangle path (`re`), or four sides closed back to their start,
   each side thicker than `PDF_RULE_THICK_PT`. A box's sides are not also read as lines.
-- At most `PDF_PAGE_RULES_MAX` lines and boxes are read a page; the rest are cut and the page says so.
+- **A circle** `(default)` is a closed run of curves alone, the box around the ends of its curves as wide as it is
+  high and each end as far from its middle as half its width, within `PDF_RULE_CIRCLE_SLACK` of it.
+- At most `PDF_PAGE_RULES_MAX` lines, boxes and circles are read a page; the rest are cut and the page says so.
 - **Detecting fields** on a flat form and turning them into real fields is Editing's
   ([Building fields](building-fields.md#detecting-fields)).
 
@@ -440,6 +442,7 @@ Read by the engine from the page's content, its forms' too, once a page as first
 | `PDF_FILL_COMB_SLACK_PT`         | 1         | `(default)` Boxes and cells this close in size and place are one row; safe range 0.25 to 3        |
 | `PDF_RULE_MIN_PT`                | 6         | `(default)` A segment this long or longer is a line; safe range 2 to 24                           |
 | `PDF_RULE_THICK_PT`              | 2         | `(default)` A filled rectangle this thin or thinner is a line; safe range 0.5 to 4                |
+| `PDF_RULE_CIRCLE_SLACK`          | 8%        | `(default)` How far from round a circle may be, of its half width; safe range 2% to 20%           |
 | `PDF_PAGE_RULES_MAX`             | 5,000     | `(default)` Lines and boxes read on one page; more are cut                                        |
 
 ## Share roles

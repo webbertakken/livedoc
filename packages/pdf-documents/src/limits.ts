@@ -224,6 +224,10 @@ export const PDF_DETECT_TEXT_MAX_HEIGHT_PT = 40;
 export const PDF_DETECT_LABEL_GAP_PT = 72;
 /** (default) How far above a blank its label may stand, in points. Safe range: 12 to 36. */
 export const PDF_DETECT_LABEL_ABOVE_PT = 24;
+/** (default) How far from the last a radio button of a row may stand, in points: two inches. Safe range: 36 to 288. */
+export const PDF_DETECT_RADIO_GAP_PT = 144;
+/** (default) How far below the last a radio button of a column may stand, in points. Safe range: 6 to 72. */
+export const PDF_DETECT_RADIO_STEP_PT = 24;
 /** (default) A field's full name (building-fields.md "Limits"). */
 export const PDF_FIELD_NAME_MAX_CHARS = 255;
 /** (default) One field value, unless the field's own maximum is smaller (fields.md "Limits"). */
@@ -431,6 +435,8 @@ export const PDF_PAGE_RULES_MAX = 5_000;
 export const PDF_RULE_MIN_PT = 6;
 /** (default) A filled rectangle this thin or thinner, in points, is a line; safe range 0.5 to 4. */
 export const PDF_RULE_THICK_PT = 2;
+/** (default) How far from round a circle may be, as a share of its half width; safe range 0.02 to 0.2. */
+export const PDF_RULE_CIRCLE_SLACK = 0.08;
 /** (default) A box a fill mark is sized to, each side at most, in points (fields.md "Placing a fill mark"); safe range
  *  24 to 144. */
 export const PDF_FILL_BOX_MAX_PT = 72;
