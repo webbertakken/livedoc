@@ -204,7 +204,8 @@ A pull request waits for its slowest job, so splitting a suite further than the 
 be split (Checks, about 4 minutes) buys no time, while each extra job takes one of the account's 20
 concurrent runner slots that every other run waits on. The editor's suite is split into the fewest
 shards that finish inside Checks: four, since runners grew slower and three ran into their 15-minute limit
-(Webber, 2026-12-21), each about a quarter of the files under coverage, with about 30 seconds of setup. The E2E suite sizes its shards the same way ([End-to-end tests](e2e-smoke.md#when-it-runs)).
+(Webber, 2026-12-21), each about a quarter of the files under coverage, with about 30 seconds of setup.
+The E2E suite sizes its shards the same way ([End-to-end tests](e2e-smoke.md#when-it-runs)).
 
 ### Coverage report
 
