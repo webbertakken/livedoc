@@ -188,18 +188,18 @@ describe('readPdfPreview', () => {
       pages: 1,
     });
     expect(
-      (await answer(400, JSON.stringify({ error: 'invalid_value', message: 'width…' }))).message,
-    ).toBe('width…');
-    expect((await answer(413, JSON.stringify({ error: 'pdf_too_large_for_server' }))).message).toBe(
-      'The PDF is too large for the server to read.',
-    );
-    expect((await answer(422, JSON.stringify({ error: 'something_new' }))).message).toBe(
-      'The api refused the preview (something_new).',
-    );
+      await answer(400, JSON.stringify({ error: 'invalid_value', message: 'width…' })),
+    ).toMatchObject({ message: 'width…' });
+    expect(await answer(413, JSON.stringify({ error: 'pdf_too_large_for_server' }))).toMatchObject({
+      message: 'The PDF is too large for the server to read.',
+    });
+    expect(await answer(422, JSON.stringify({ error: 'something_new' }))).toMatchObject({
+      message: 'The api refused the preview (something_new).',
+    });
     expect(await answer(502, 'Bad gateway')).toMatchObject({ code: 'http_502' });
-    expect(
-      (await answer(404, JSON.stringify({ error: 'page_not_found', pages: 3 }))).message,
-    ).toContain('3 pages');
+    expect(await answer(404, JSON.stringify({ error: 'page_not_found', pages: 3 }))).toMatchObject({
+      message: expect.stringContaining('3 pages'),
+    });
   });
 });
 
