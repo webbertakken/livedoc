@@ -361,8 +361,10 @@ Making a PDF document in a folder asks what making any document there asks.
 ## Telemetry and observability
 
 - `Pdf · Imported · <Way>`; `Pdf · Exported · <Pdf|Flattened|WithoutComments|Pages|Pictures|Text|FieldData|
-CommentsSummary|Print|Email|KeptFromTextDocument|KeptFromSpreadsheet|KeptFromCanvas>`;
+CommentsSummary|Print|Email>`;
   `Pdf · Changed · StoredFile.Arrived` for a replace.
+- A PDF copy kept from another kind is counted by its source: `Document · Exported · TextDocumentPdfCopy`,
+  `Spreadsheet · Exported · PdfCopy`.
 - `Document · Created · <Offline|Cloud>` beside `Pdf · Imported` for a PDF that arrives as a new document, by where it
   is kept.
 - Fingerprints: `[pdf] arrived way=<way> bytes=<n> held=<bool>`, `[pdf] tab-refused why=<link|browser>`, `[pdf] upload ms=<n> parts=<n>`,

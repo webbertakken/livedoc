@@ -46,6 +46,8 @@ export async function writeSheetsPdf(
   document: Extract<PrintDocument, { ok: true }>,
   title: string,
   drawing: ObjectDrawing,
+  /** The file's Subject: a PDF copy kept in LiveDoc names its spreadsheet there. */
+  subject?: string,
 ): Promise<SheetsPdf> {
   const started = performance.now();
   try {
@@ -65,6 +67,7 @@ export async function writeSheetsPdf(
     const written = await writeLaidOutPages(
       {
         title,
+        ...(subject ? { subject } : {}),
         created: new Date(),
         faces: facesOf(pages),
         pages: pages.map((drawn) => drawn.page),

@@ -118,6 +118,32 @@ test('Download › PDF exports the pages, their text the cells’ own', async ({
   expectNoPageErrors(pageErrors);
 });
 
+// files-and-print.md "Download": Keep a PDF copy in LiveDoc stores the PDF Export would write as a PDF document beside
+// the spreadsheet, said by a toast whose Open shows it in a new browser tab.
+test('Keep a PDF copy keeps the PDF as a PDF document, opened from its toast', async ({
+  page,
+  context,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await newSpreadsheet(page);
+  await (await officeMenuItem(page, ['File', 'Keep a PDF copy in LiveDoc'])).click();
+  const view = page.getByRole('dialog', { name: VIEW });
+  await expect(view.locator('[data-print-page="1"] svg text').first()).toBeVisible();
+  await view.getByRole('button', { name: 'Keep' }).click();
+  await expect(view).toBeHidden({ timeout: 30_000 });
+  const kept = page.getByText(/^Kept a PDF copy of “.+”\.$/);
+  await expect(kept).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('sheet-kept-copy.png') });
+  const [opened] = await Promise.all([
+    context.waitForEvent('page'),
+    page.getByRole('button', { name: /^Open the PDF copy of/ }).click(),
+  ]);
+  await expect(opened.locator('[data-pdf-surface="ready"]')).toBeVisible({ timeout: 30_000 });
+  await expect(opened.getByText('Quarterly costs')).toBeVisible({ timeout: 30_000 });
+  expectNoPageErrors(pageErrors);
+});
+
 // files-and-print.md "Set Custom Page Breaks" (D598): a break dragged lands on a row line and becomes custom; the
 // pages follow it, and Next keeps it on the sheet.
 test('Set Custom Page Breaks drags a break, and the pages follow it', async ({
