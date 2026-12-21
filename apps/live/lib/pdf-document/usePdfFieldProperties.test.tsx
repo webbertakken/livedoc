@@ -643,7 +643,9 @@ describe('a field of the file', () => {
   // on its own entry.
   it('is moved and aligned as one built here, each place on its own entry', () => {
     const { doc, view } = withFile();
-    act(() => view.result.current.building!.onPlace([{ id: 'o:9', rect: [10, 40, 110, 60] }], 'moved'));
+    act(() =>
+      view.result.current.building!.onPlace([{ id: 'o:9', rect: [10, 40, 110, 60] }], 'moved'),
+    );
     expect(PdfLiveChanges.fileFieldChanges(doc).get('o:9')).toEqual({ rect: [10, 40, 110, 60] });
     act(() => view.result.current.building!.onSelect('o:9'));
     act(() => view.result.current.building!.onSelect('o:7', true));

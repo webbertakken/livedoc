@@ -140,7 +140,10 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
 // A field of the file (building-fields.md "A field of the file"): a double-click on its place opens Field on it, its
 // name and type kept; its tooltip and Read-only are taken, read back from the file shown, and written onto its own
 // keys, never as a new field; a place moved by the keys is written as its widget's Rect.
-test('a field of the file takes its General properties and is moved', async ({ page, pageErrors }) => {
+test('a field of the file takes its General properties and is moved', async ({
+  page,
+  pageErrors,
+}) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await withEditing(page);
