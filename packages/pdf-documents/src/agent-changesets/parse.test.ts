@@ -74,7 +74,8 @@ describe('parsePdfOps', () => {
       message: 'the text as a quoted text: highlight "<text>" [--page <n>]',
     });
     expect(refused('sign "here"').message).toBe(
-      'an operation: highlight, underline, strikethrough, note, comment, resolve, reopen, fill, remove',
+      'an operation: highlight, underline, strikethrough, note, comment, resolve, reopen, fill, remove, pages, ' +
+        'bookmark, properties, allow-invalidating-signatures',
     );
     expect(refused('highlight "  "').message).toContain('the text, not empty');
     expect(refused('highlight "a" --page 0').message).toContain('a page number, from 1');
@@ -95,5 +96,64 @@ describe('parsePdfOps', () => {
       `at most ${PDF_CHANGESET_MAX_OPERATIONS} operations`,
     );
     expect(refused('x'.repeat(PDF_CHANGESET_MAX_CHARS + 1)).message).toContain('characters');
+  });
+});
+
+// agents.md "How a changeset is written": the Editing operations, pages by number, range or list.
+describe('parsePdfOps, the Editing operations', () => {
+  it('reads the page operations, a list of pages in order and once each', () => {
+    expect(
+      ops(
+        'pages rotate 3-4,1 -90\npages move 2 after 5\npages delete 1,1-2\npages insert-blank before 1',
+      ),
+    ).toEqual([
+      { op: 'pages-rotate', pages: { numbers: [1, 3, 4], written: '3-4,1' }, turn: 270 },
+      { op: 'pages-move', pages: { numbers: [2], written: '2' }, side: 'after', at: 5 },
+      { op: 'pages-delete', pages: { numbers: [1, 2], written: '1,1-2' } },
+      { op: 'pages-insert-blank', side: 'before', at: 1 },
+    ]);
+  });
+
+  it('reads the bookmark operations, the properties and the signatures’ allowance', () => {
+    expect(
+      ops(
+        [
+          'bookmark add "Fees" page 2',
+          'bookmark rename "Fees" "Charges"',
+          'bookmark delete "Old"',
+          'bookmark move "Fees" inside "Terms"',
+          'properties title "Lease"',
+          'properties keywords ""',
+          'allow-invalidating-signatures',
+        ].join('\n'),
+      ),
+    ).toEqual([
+      { op: 'bookmark-add', title: 'Fees', page: 2 },
+      { op: 'bookmark-rename', title: 'Fees', to: 'Charges' },
+      { op: 'bookmark-delete', title: 'Old' },
+      { op: 'bookmark-move', title: 'Fees', side: 'inside', other: 'Terms' },
+      { op: 'properties', key: 'title', value: 'Lease' },
+      { op: 'properties', key: 'keywords', value: '' },
+      { op: 'allow-invalidating-signatures' },
+    ]);
+  });
+
+  it('names what each wanted', () => {
+    expect(refused('pages turn 1 90').message).toMatch(
+      /^pages: rotate, move, delete, insert-blank: /,
+    );
+    expect(refused('pages rotate 1 45').message).toMatch(/^a turn: 90, 180, 270, -90: /);
+    expect(refused('pages delete 0').message).toMatch(/^pages from 1, each range rising: /);
+    expect(refused('pages delete 4-2').message).toMatch(/^pages from 1, each range rising: /);
+    expect(refused('pages delete 1-999999').message).toMatch(/^at most 100000 pages: /);
+    expect(refused('pages delete two').message).toMatch(/^pages as 3, 3-7 or 1,3-4: /);
+    expect(refused('pages move 1 above 2').message).toMatch(/^where: before, after: /);
+    expect(refused('bookmark add "Fees" at 2').message).toMatch(/^then: page: /);
+    expect(refused('bookmark add Fees page 2').message).toMatch(
+      /^the bookmark’s title as a quoted/,
+    );
+    expect(refused('properties colour "red"').message).toMatch(/^a property: title, author/);
+    expect(refused('properties title red').message).toMatch(/^the value as a quoted text: /);
+    expect(refused('allow-invalidating-signatures now').message).toMatch(/^nothing after word 1: /);
   });
 });

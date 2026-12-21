@@ -120,7 +120,7 @@ attributed to the token, and revertable. Its operations:
 - **An agent never redacts, protects or removes hidden information**: those destroy content for good and are a
   person's, in the surface ([Redaction and protection](redaction-and-protection.md)).
 - An `edit`-level operation on a file with certificate signatures is refused with `would_invalidate_signatures`
-  unless the changeset says `--allow-invalidating-signatures`, as a person is asked first
+  unless the changeset says `allow-invalidating-signatures`, as a person is asked first
   ([Signing](signing.md#changes-after-a-signature)).
 
 ### How a changeset is written `(default)`
@@ -146,6 +146,24 @@ attributed to the token, and revertable. Its operations:
 - Results, a line an operation: `highlighted <ref> page <n> "<text>"` (`underlined`, `struck through`),
   `noted <ref> page <n>`, `commented <ref> page <n>`, `replied <ref>`, `resolved <ref>`, `reopened <ref>`,
   `already resolved <ref>`, `already open <ref>`, `filled "<field>"`, `removed <ref>`.
+- The Editing operations, each an Editor's, act as a person's in the surface does
+  ([Organising pages](organising-pages.md), [Document tools](document-tools.md)):
+  - `pages rotate <pages> 90|180|270|-90` turns each page that much more, clockwise, as Rotate does.
+  - `pages move <pages> before|after <n>` moves the pages, in their order, to stand before or after page `n`.
+  - `pages delete <pages>` deletes them as Delete does, their label ranges passed on; deleting every page is refused,
+    `last_page`.
+  - `pages insert-blank before|after <n>` inserts a blank page the size of the page before it as shown.
+  - `<pages>` is a page, a range `3-7` or a list `1,3-4`, by the pages' numbers before the operation.
+  - `bookmark add "<title>" page <n>` adds a bookmark at the end of the outline, to the top of page `n`.
+  - `bookmark rename "<title>" "<new>"`, `bookmark delete "<title>"`, and `bookmark move "<title>"
+before|after|inside "<title>"`: a bookmark is named by its title, found once in the outline as it stands, case
+    ignored; none is `bookmark_not_found`, more than one `bookmark_ambiguous`.
+  - `properties title|author|subject|keywords "<value>"` sets the property, as Description does; `""` empties it.
+  - Results: `rotated <pages>`, `moved <pages>`, `deleted <pages>`, `inserted page <n>`, `added bookmark "<title>"`,
+    `renamed bookmark "<title>"`, `deleted bookmark "<title>"`, `moved bookmark "<title>"`, `set <property>`.
+  - `allow-invalidating-signatures`, a line of its own, says the changeset may invalidate the file's certificate
+    signatures; without it an Editing operation on a file holding one is refused, `would_invalidate_signatures`.
+    Its result line is `allowing invalidating signatures`.
 - A changeset holds at most `PDF_CHANGESET_MAX_OPERATIONS` operations and `PDF_CHANGESET_MAX_CHARS` characters.
 - Sent as `POST /api/documents/:id/tabs/:tabId/changesets` on the PDF tab, `{ ops, summary? }`, `?dryRun=1`
   answering the result lines and writing nothing, as a text changeset is.

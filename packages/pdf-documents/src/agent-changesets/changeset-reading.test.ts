@@ -7,7 +7,16 @@ import { createPdfEngine } from '../engine/index';
 import { PageOrder } from '../page-order';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfChange, PdfChangeset } from '../pdf-change';
-import { commentedPdf, FIXTURE_LINE, protectedPdf, readerWasm, textPdf } from '../testing/fixtures';
+import {
+  commentedPdf,
+  FIXTURE_LINE,
+  labelledPdf,
+  outlinePdf,
+  protectedPdf,
+  readerWasm,
+  signedPdf,
+  textPdf,
+} from '../testing/fixtures';
 import { applyPdfChangeset } from './apply';
 import { readPdfForChangeset } from './changeset-reading';
 import { parsePdfOps } from './parse';
@@ -65,6 +74,21 @@ describe('readPdfForChangeset', () => {
     expect((await read(commentedPdf(), live)).fileMarks).toEqual([{ id: 'box', locked: false }]);
   });
 
+  it('reads the stored file’s own bookmarks, label ranges, turns and signatures', async () => {
+    const outlined = await read(outlinePdf());
+    expect(outlined.outline.length).toBeGreaterThan(0);
+    expect(outlined.outline.every((item) => item.id)).toBe(true);
+    expect(outlined.signed).toBe(false);
+    const labelled = await read(labelledPdf());
+    expect([...(labelled.fileLabels?.values() ?? [])].map((range) => range.style)).toEqual([
+      'i',
+      '1',
+    ]);
+    expect(labelled.storedFile.names).toEqual(labelled.pages.map((page) => page.name));
+    expect([...labelled.storedFile.turns.values()]).toEqual([0, 0, 0]);
+    expect((await read(await signedPdf())).signed).toBe(true);
+  });
+
   it('refuses a protected file by name', async () => {
     const locked = await protectedPdf({ userPassword: 'secret', ownerPassword: 'owner' });
     expect(
@@ -88,6 +112,10 @@ describe('readPdfForChangeset', () => {
       pages: reading.pages,
       fields: reading.fields,
       fileMarks: reading.fileMarks,
+      storedFile: reading.storedFile,
+      outline: reading.outline,
+      fileLabels: reading.fileLabels,
+      signed: reading.signed,
       ops: parsed.ops,
       author: { key: 'k', name: 'Ada', colour: '#336699' },
       edits: false,

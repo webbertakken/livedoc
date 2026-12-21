@@ -157,7 +157,8 @@ export const pdfEdit = defineVerb({
   summary: 'Review a PDF document',
   description:
     'Applies PDF operations as one changeset, all or nothing: the words as one operation, or --file (- for stdin) one ' +
-    'a line. highlight, underline or strikethrough "<text>", note, comment, resolve, reopen, fill, remove. Prints a ' +
+    'a line. highlight, underline or strikethrough "<text>", note, comment, resolve, reopen, fill, remove; an ' +
+    'Editor also pages, bookmark and properties. Prints a ' +
     'result line each, then the changeset to revert.',
   behaviour: 'write',
   input: z.object({

@@ -19,10 +19,17 @@ import { PdfChange } from '../pdf-change';
 import { TextFind } from '../text-find';
 import { TextRange, type TextSpan } from '../text-range';
 import { PdfThreads } from '../threads';
-import type { PdfOp, PdfOpError, PdfOpLine, PdfOpRejection, PdfTextTarget } from './pdf-ops';
+import { AGENT_PDF_ORIGIN, applyEditing, type EditingContext } from './editing';
+import { isRefused, refused, type Outcome, type Refused } from './outcome';
+import {
+  EDITING_OPS,
+  type PdfOp,
+  type PdfOpLine,
+  type PdfOpRejection,
+  type PdfTextTarget,
+} from './pdf-ops';
 
-/** The origin of an agent's transaction, so no editor's own undo takes it. */
-export const AGENT_PDF_ORIGIN = 'agent-pdf-changeset';
+export { AGENT_PDF_ORIGIN } from './editing';
 
 /** A page as the changeset finds text on it: its stored name, its text, its box and the file's turn of it. */
 export type PdfChangesetPage = {
@@ -49,6 +56,14 @@ export type PdfChangesetInput = {
   readonly author: { readonly key: string; readonly name: string; readonly colour: string };
   /** Whether the owner may edit; a Participant reviews. */
   readonly edits: boolean;
+  /** The stored file's pages by name in its own order, and each one's own turn. */
+  readonly storedFile: EditingContext['storedFile'];
+  /** The stored file's bookmarks, each with its id, as the engine reads them. */
+  readonly outline: EditingContext['outline'];
+  /** The stored file's own label ranges; null where they were not read. */
+  readonly fileLabels: EditingContext['fileLabels'];
+  /** Whether the stored file holds a certificate signature, which an Editing operation invalidates. */
+  readonly signed: boolean;
   readonly now: number;
   readonly newId: () => string;
 };
@@ -64,16 +79,6 @@ export type PdfChangesetApplied = {
 };
 
 export type PdfChangesetRefused = { readonly ok: false } & PdfOpRejection;
-
-type Refused = { readonly refused: Omit<PdfOpRejection, 'line' | 'operation'> };
-/** An operation's result line, its new mark's ref still to be named (`{ref}`), or why it was refused. */
-type Outcome = { readonly line: string; readonly made?: string } | Refused;
-
-const refused = (
-  error: PdfOpError,
-  message: string,
-  occurrences?: PdfOpRejection['occurrences'],
-): Refused => ({ refused: { error, message, ...(occurrences ? { occurrences } : {}) } });
 
 type Context = PdfChangesetInput & { readonly doc: Y.Doc; readonly threads: string[] };
 
@@ -111,8 +116,6 @@ function found(ctx: Context, target: PdfTextTarget) {
     selection: { text: TextRange.copied(hit.text, [hit.span]), quads },
   };
 }
-
-const isRefused = (value: object): value is Refused => 'refused' in value;
 
 const byOf = (ctx: Context): MarkBy => ({
   author: ctx.author.name,
@@ -371,13 +374,40 @@ function applyOne(ctx: Context, op: PdfOp): Outcome {
       return remove(ctx, op);
     case 'fill':
       return fill(ctx, op);
+    case 'allow-invalidating-signatures':
+      return { line: 'allowing invalidating signatures' };
+    default:
+      return applyEditing(ctx, op, ctx.newId);
   }
+}
+
+/**
+ * The first Editing operation the changeset may not run, refused before anything is applied: a Participant's, or one on
+ * a file holding a certificate signature where the changeset does not allow invalidating it. Null where none is.
+ */
+function editingBarred(input: PdfChangesetInput): PdfChangesetRefused | null {
+  const editing = input.ops.find(({ op }) => EDITING_OPS.has(op.op));
+  if (!editing) return null;
+  const at = { ok: false as const, line: editing.line, operation: editing.operation };
+  if (!input.edits)
+    return { ...at, error: 'level_too_low', message: 'an Editing operation needs an Editor' };
+  const allowed = input.ops.some(({ op }) => op.op === 'allow-invalidating-signatures');
+  if (input.signed && !allowed)
+    return {
+      ...at,
+      error: 'would_invalidate_signatures',
+      message:
+        'the PDF holds a certificate signature this change invalidates; add the line allow-invalidating-signatures to make it anyway',
+    };
+  return null;
 }
 
 /** Applies the changeset as one transaction, or names the first operation refused; nothing is written then. */
 export function applyPdfChangeset(
   input: PdfChangesetInput,
 ): PdfChangesetApplied | PdfChangesetRefused {
+  const barred = editingBarred(input);
+  if (barred) return barred;
   const doc = PdfLiveChanges.load(input.state);
   const before = Y.encodeStateVector(doc);
   const ctx: Context = { ...input, doc, threads: [] };

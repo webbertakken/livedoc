@@ -521,7 +521,8 @@ export const mcpEditPdf = mcpTool('edit_pdf', {
   description:
     'Review a PDF document with operations, one a line, as one changeset: all land or none. Highlight, underline ' +
     'or strike through words, place notes, comment on words or reply on a mark, resolve or reopen a thread, fill ' +
-    'a field, remove a mark. Text is found in the PDF as it is now; text found nowhere or more than once is ' +
+    'a field, remove a mark; an Editor also turns, moves, deletes and inserts pages, changes bookmarks and sets ' +
+    'properties. Text is found in the PDF as it is now; text found nowhere or more than once is ' +
     'refused naming the line (and each page and line it occurs on). An agent never signs, redacts or protects. ' +
     'Everyone with the document open sees it at once, with an Undo; the answer names the changeset.',
   inputSchema: editPdfShape,

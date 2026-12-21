@@ -11,11 +11,15 @@ import {
 import type { PdfEngine } from '../engine-contract';
 import type { PageField } from '../file-field';
 import { PdfLiveChanges } from '../live-changes';
+import { PageLabels } from '../page-labels';
 import { RecognisedPage } from '../recognised-page';
 import type { PdfChangesetInput, PdfChangesetPage } from './apply';
 
 /** The file as a changeset finds things in it: what `applyPdfChangeset` takes beside the live changes. */
-export type PdfChangesetReading = Pick<PdfChangesetInput, 'pages' | 'fields' | 'fileMarks'> & {
+export type PdfChangesetReading = Pick<
+  PdfChangesetInput,
+  'pages' | 'fields' | 'fileMarks' | 'storedFile' | 'outline' | 'fileLabels' | 'signed'
+> & {
   /** How many pages the stored file holds. */
   readonly storedPages: number;
 };
@@ -31,6 +35,10 @@ export async function readPdfForChangeset(
   const live = input.liveChanges;
   const stored = await openForAgents(engine, input.stored);
   if (isReadRefusal(stored)) return stored;
+  // The stored file's own bookmarks, label ranges and signatures, which the live changes are made over.
+  const outline = (await engine.outline()).items;
+  const labelPlaces = await engine.pageLabels();
+  const signed = (await engine.signatures()).length > 0;
   const order = input.baked ? PdfLiveChanges.pageOrder(live, stored.names) : [...stored.names];
   const file = input.file === input.stored ? stored : await openForAgents(engine, input.file);
   if (isReadRefusal(file)) return file;
@@ -56,5 +64,20 @@ export async function readPdfForChangeset(
       if (!liveIds.has(mark.id) && !removed.has(mark.id) && mark.answers === null)
         fileMarks.push({ id: mark.id, locked: mark.mark?.locked === true });
   }
-  return { ok: true, reading: { pages, fields, fileMarks, storedPages: stored.names.length } };
+  return {
+    ok: true,
+    reading: {
+      pages,
+      fields,
+      fileMarks,
+      storedPages: stored.names.length,
+      storedFile: {
+        names: stored.names,
+        turns: new Map(stored.names.map((name, at) => [name, stored.turns[at] ?? 0])),
+      },
+      outline,
+      fileLabels: labelPlaces ? PageLabels.fileStarts(stored.names, labelPlaces) : null,
+      signed,
+    },
+  };
 }

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseStoredLevel } from '@livedoc/api-schema';
 import type { BlobKey } from '@livedoc/document';
 import { PdfLiveChanges, PdfThreads } from '@livedoc/pdf-documents';
-import { textPdf } from '@livedoc/pdf-documents/testing';
+import { signedPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
 import { createShareLink } from '../db/share';
 import { appendLiveTabUpdate, storedUpdates } from '../live-tabs/live-tab-store';
@@ -195,6 +195,31 @@ describe('submitting a PDF changeset', () => {
     const theirs = await submit({ ops: `remove ${ref}` }, { code: 'PARTCODE' });
     expect(theirs.status).toBe(403);
     expect(await theirs.json()).toMatchObject({ error: 'level_too_low', line: 1 });
+  });
+
+  it('runs an Editor’s Editing operations, and refuses them to a Participant', async () => {
+    const res = await submit({ ops: 'pages rotate 2 90\nproperties title "Lease"' });
+    expect(res.status).toBe(200);
+    const body = await res.json<Answer>();
+    expect(body.results).toEqual(['rotated 2', 'set title']);
+    expect(body.changeset?.counts).toEqual({ added: 0, changed: 2, removed: 0 });
+    expect(PdfLiveChanges.properties(await live()).standard.title).toBe('Lease');
+    const participant = await submit({ ops: 'pages delete 1' }, { code: 'PARTCODE' });
+    expect(participant.status).toBe(403);
+    expect(await participant.json()).toMatchObject({ error: 'level_too_low', line: 1 });
+  });
+
+  it('refuses an Editing operation on a signed file unless the changeset allows it', async () => {
+    const signed = await signedPdf();
+    const blob = await storeBlob(db.env, signed);
+    expect(await makePdfDocument(db.env, blob, signed.byteLength, 'E')).toBe(201);
+    const send = (ops: string) =>
+      call('POST', '/api/documents/E/tabs/E-t1/changesets', { body: { ops }, token: true });
+    const refused = await send('pages rotate 1 90');
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: 'would_invalidate_signatures', line: 1 });
+    const allowed = await send('allow-invalidating-signatures\npages rotate 1 90');
+    expect(allowed.status).toBe(200);
   });
 
   it('refuses a Viewer', async () => {

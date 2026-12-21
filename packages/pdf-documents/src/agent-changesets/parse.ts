@@ -3,10 +3,13 @@
 // first line that does not read refuses the changeset, naming what the grammar wanted.
 import { isQuotedWord, tokeniseLine, type LineWord } from '@livedoc/api-schema';
 import type { TextMarkKind } from '../mark';
+import { PDF_MAX_PAGES } from '../limits';
 import {
   PDF_CHANGESET_MAX_CHARS,
   PDF_CHANGESET_MAX_OPERATIONS,
+  PDF_PROPERTY_KEYS,
   type PdfOp,
+  type PdfPageList,
   type PdfOpLine,
   type PdfOpName,
   type PdfOpRejection,
@@ -24,6 +27,14 @@ export const PDF_OP_USAGE: Readonly<Record<PdfOpName, string>> = {
   reopen: 'reopen <ref>',
   fill: 'fill "<field>" "<value>"',
   remove: 'remove <ref>',
+  pages:
+    'pages rotate <pages> 90|180|270|-90, pages move <pages> before|after <n>, pages delete <pages>, or ' +
+    'pages insert-blank before|after <n>',
+  bookmark:
+    'bookmark add "<title>" page <n>, bookmark rename "<title>" "<new>", bookmark delete "<title>", or ' +
+    'bookmark move "<title>" before|after|inside "<title>"',
+  properties: 'properties title|author|subject|keywords "<value>"',
+  'allow-invalidating-signatures': 'allow-invalidating-signatures, a line of its own',
 };
 
 const OP_NAMES = Object.keys(PDF_OP_USAGE) as PdfOpName[];
@@ -72,6 +83,90 @@ function pageFlag(words: readonly LineWord[]): { words: LineWord[]; page: number
   if (at < 0) return { words: [...words], page: null };
   if (at !== words.length - 2) throw new Refusal('--page <n> at the line’s end');
   return { words: words.slice(0, at), page: pageNumber(words[at + 1]) };
+}
+
+const PAGE_LIST = /^[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*$/;
+
+/** Pages as written, `3`, `3-7` or `1,3-4`: their numbers in order, each once. */
+const pageList = (word: LineWord | undefined): PdfPageList => {
+  const written = word && !isQuotedWord(word) ? word.value : '';
+  if (!PAGE_LIST.test(written)) throw new Refusal('pages as 3, 3-7 or 1,3-4');
+  const numbers = new Set<number>();
+  for (const part of written.split(',')) {
+    const [first, last = first] = part.split('-').map(Number) as [number, number?];
+    if (first < 1 || last < first) throw new Refusal('pages from 1, each range rising');
+    if (last - first >= PDF_MAX_PAGES) throw new Refusal(`at most ${PDF_MAX_PAGES} pages`);
+    for (let n = first; n <= last; n += 1) numbers.add(n);
+  }
+  return { numbers: [...numbers].sort((a, b) => a - b), written };
+};
+
+const oneOf = <T extends string>(
+  word: LineWord | undefined,
+  all: readonly T[],
+  what: string,
+): T => {
+  const value = word && !isQuotedWord(word) ? word.value : '';
+  if (!(all as readonly string[]).includes(value)) throw new Refusal(`${what}: ${all.join(', ')}`);
+  return value as T;
+};
+
+const TURNS = { '90': 90, '180': 180, '270': 270, '-90': 270 } as const;
+
+function pagesOperation(all: readonly LineWord[]): PdfOp {
+  const what = oneOf(all[0], ['rotate', 'move', 'delete', 'insert-blank'] as const, 'pages');
+  switch (what) {
+    case 'rotate':
+      done(all, 3);
+      return {
+        op: 'pages-rotate',
+        pages: pageList(all[1]),
+        turn: TURNS[oneOf(all[2], ['90', '180', '270', '-90'] as const, 'a turn')],
+      };
+    case 'move':
+      done(all, 4);
+      return {
+        op: 'pages-move',
+        pages: pageList(all[1]),
+        side: oneOf(all[2], ['before', 'after'] as const, 'where'),
+        at: pageNumber(all[3]),
+      };
+    case 'delete':
+      done(all, 2);
+      return { op: 'pages-delete', pages: pageList(all[1]) };
+    case 'insert-blank':
+      done(all, 3);
+      return {
+        op: 'pages-insert-blank',
+        side: oneOf(all[1], ['before', 'after'] as const, 'where'),
+        at: pageNumber(all[2]),
+      };
+  }
+}
+
+function bookmarkOperation(all: readonly LineWord[]): PdfOp {
+  const what = oneOf(all[0], ['add', 'rename', 'delete', 'move'] as const, 'bookmark');
+  const title = quoted(all[1], 'the bookmark’s title');
+  switch (what) {
+    case 'add':
+      done(all, 4);
+      oneOf(all[2], ['page'] as const, 'then');
+      return { op: 'bookmark-add', title, page: pageNumber(all[3]) };
+    case 'rename':
+      done(all, 3);
+      return { op: 'bookmark-rename', title, to: quoted(all[2], 'its new title') };
+    case 'delete':
+      done(all, 2);
+      return { op: 'bookmark-delete', title };
+    case 'move':
+      done(all, 4);
+      return {
+        op: 'bookmark-move',
+        title,
+        side: oneOf(all[2], ['before', 'after', 'inside'] as const, 'where'),
+        other: quoted(all[3], 'the other bookmark’s title'),
+      };
+  }
 }
 
 const done = (words: readonly LineWord[], count: number): void => {
@@ -127,6 +222,23 @@ function operation(name: PdfOpName, all: readonly LineWord[]): PdfOp {
       if (!value) throw new Refusal('the value');
       return { op: 'fill', field, value: value.value };
     }
+    case 'pages':
+      return pagesOperation(all);
+    case 'bookmark':
+      return bookmarkOperation(all);
+    case 'properties': {
+      done(all, 2);
+      const value = all[1];
+      if (!value || !isQuotedWord(value)) throw new Refusal('the value as a quoted text');
+      return {
+        op: 'properties',
+        key: oneOf(all[0], PDF_PROPERTY_KEYS, 'a property'),
+        value: value.value,
+      };
+    }
+    case 'allow-invalidating-signatures':
+      done(all, 0);
+      return { op: 'allow-invalidating-signatures' };
     default:
       done(all, 1);
       return name === 'remove'

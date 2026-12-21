@@ -28,7 +28,47 @@ export type PdfOp =
     }
   | { readonly op: 'resolve' | 'reopen'; readonly ref: string }
   | { readonly op: 'remove'; readonly ref: string }
-  | { readonly op: 'fill'; readonly field: string; readonly value: string };
+  | { readonly op: 'fill'; readonly field: string; readonly value: string }
+  | { readonly op: 'pages-rotate'; readonly pages: PdfPageList; readonly turn: 90 | 180 | 270 }
+  | {
+      readonly op: 'pages-move';
+      readonly pages: PdfPageList;
+      readonly side: 'before' | 'after';
+      readonly at: number;
+    }
+  | { readonly op: 'pages-delete'; readonly pages: PdfPageList }
+  | { readonly op: 'pages-insert-blank'; readonly side: 'before' | 'after'; readonly at: number }
+  | { readonly op: 'bookmark-add'; readonly title: string; readonly page: number }
+  | { readonly op: 'bookmark-rename'; readonly title: string; readonly to: string }
+  | { readonly op: 'bookmark-delete'; readonly title: string }
+  | {
+      readonly op: 'bookmark-move';
+      readonly title: string;
+      readonly side: 'before' | 'after' | 'inside';
+      readonly other: string;
+    }
+  | { readonly op: 'properties'; readonly key: PdfPropertyKey; readonly value: string }
+  | { readonly op: 'allow-invalidating-signatures' };
+
+/** Pages as an operation names them: their numbers, from 1, in order, each once; and as written, for its result. */
+export type PdfPageList = { readonly numbers: readonly number[]; readonly written: string };
+
+/** The properties an operation sets. */
+export const PDF_PROPERTY_KEYS = ['title', 'author', 'subject', 'keywords'] as const;
+export type PdfPropertyKey = (typeof PDF_PROPERTY_KEYS)[number];
+
+/** The operations an Editor alone runs (agents.md "Changesets": Least level). */
+export const EDITING_OPS: ReadonlySet<PdfOp['op']> = new Set([
+  'pages-rotate',
+  'pages-move',
+  'pages-delete',
+  'pages-insert-blank',
+  'bookmark-add',
+  'bookmark-rename',
+  'bookmark-delete',
+  'bookmark-move',
+  'properties',
+]);
 
 export type PdfOpName =
   | 'highlight'
@@ -39,7 +79,11 @@ export type PdfOpName =
   | 'resolve'
   | 'reopen'
   | 'fill'
-  | 'remove';
+  | 'remove'
+  | 'pages'
+  | 'bookmark'
+  | 'properties'
+  | 'allow-invalidating-signatures';
 
 export type PdfOpLine = { readonly line: number; readonly operation: number; readonly op: PdfOp };
 
@@ -57,7 +101,13 @@ export type PdfOpError =
   | 'signature_is_a_persons'
   | 'pdf_too_many_marks'
   | 'pdf_certified'
-  | 'mark_locked';
+  | 'mark_locked'
+  | 'last_page'
+  | 'too_many_pages'
+  | 'bookmark_not_found'
+  | 'bookmark_ambiguous'
+  | 'bookmark_move_invalid'
+  | 'would_invalidate_signatures';
 
 export type PdfOpRejection = {
   readonly error: PdfOpError;
