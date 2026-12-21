@@ -5,8 +5,8 @@ the file ([In the file](#in-the-file)); a field built here takes its General pro
 its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others, copied and
 pasted, with smart guides; the tab order and the calculation order are set; Detect fields proposes a flat form's
 blanks, radio groups from circles following. A field the file arrived with takes its General properties, its Look and
-its Options, its Format, Validate and Calculate, and its custom scripts removed; it is moved, resized, arranged and
-deleted; copying it follows ([A field of the file](#a-field-of-the-file)).
+its Options, its Format, Validate and Calculate, and its custom scripts removed; it is moved, resized, arranged,
+deleted and copied ([A field of the file](#a-field-of-the-file)).
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -342,8 +342,14 @@ A selected field's properties show in the side panel, in tabs:
 - **A locked field** is neither moved nor resized: it shows no handles, and a drag of it only selects it
   ([Properties](#properties): Locked).
 - **A field of the file** is moved, resized and arranged as one built here `(default)`, each place on its own, alone
-  or with fields built here ([A field of the file](#a-field-of-the-file)), and deleted by Delete or ⌫. It is not
-  duplicated, copied or cut yet `(default)`: those pass it by.
+  or with fields built here ([A field of the file](#a-field-of-the-file)), and deleted by Delete or ⌫.
+- **A field of the file copied** `(default)`: Duplicate, Create multiple copies, Duplicate across pages, Copy and Cut
+  take it as they take a field built here, and each copy is a field built here. A copy holds the properties the Field
+  panel shows for its source; what the panel keeps as the file's takes the panel's own (a format kept as the file's
+  is None, a font its nearest), and a custom script is not copied.
+- Joined across pages, a copy keeps its source's name: one more place of the file's field, its value the field's.
+- Cut deletes the place copied, as Delete does. A button of the file keeps its words and action alone, so it is not
+  copied: those pass it by.
 - A field moved or resized is drawn again in its new box, as when built: its box is its widget's `Rect`.
 - **Several selected** `(default)`: as objects are ([Objects](objects.md#selecting)). ⇧ with a press on a field built
   here adds it, or takes it out where it is selected; with no tool in hand, a drag from where no field is draws a
@@ -406,7 +412,7 @@ A selected field's properties show in the side panel, in tabs:
   the file can hold. Use fewer pages."
 - **Copy and paste** `(default)`: while building, with fields built here selected, Edit > Copy and ⌘C put them on
   the clipboard as they stand, every property with them; Edit > Cut and ⌘X copy them, then delete them, one step of
-  undo. A field of the file's own is not copied yet.
+  undo; a field of the file is copied as [Arranging fields](#arranging-fields) says.
 - They travel under `fields` of `livedoc.pdf-content` ([Objects](objects.md#arranging): What travels), within and
   across PDF documents.
 - In Editing, Edit > Paste and ⌘V put them on the page in view, where objects land
