@@ -69,6 +69,15 @@ describe('livedoc pdf import', () => {
     expect((await cli(missing.io, 'gone.pdf')).err).toContain('No file gone.pdf.');
   });
 
+  it('names a refusal of the making it has no words of its own for', async () => {
+    const { io, host, docs } = setup({ '/work/a.pdf': PDF });
+    host.refuseCreate = { status: 409, error: 'document_exists' };
+    const { code, err } = await cli(io, 'a.pdf');
+    expect(code).not.toBe(0);
+    expect(err).toContain('The api refused the PDF (document_exists).');
+    expect(docs).toEqual([]);
+  });
+
   it('names the api’s refusal of the bytes, making nothing', async () => {
     const { io, host, docs } = setup({ '/work/a.pdf': PDF });
     host.pdfs.refuseStore = { status: 503, error: 'files_unavailable' };

@@ -8,6 +8,7 @@ import type { TextDocumentDownloadInput } from './commands/text-document-downloa
 import type { PdfPreviewInput } from './commands/pdf-preview';
 import type { PdfDownloadInput } from './commands/pdf-download';
 import type { PdfImportInput } from './commands/pdf-import';
+import type { PdfViewHereInput } from './commands/pdf-read-here';
 import type { TextDocumentImportInput } from './commands/text-document-import';
 import type { SpreadsheetImportInput } from './commands/spreadsheet-import';
 import type { NotebookImportInput } from './notebook/import';
@@ -205,6 +206,15 @@ async function runOnline(
   if (verb.id === 'pdf.import') {
     const { pdfImport } = await import('./commands/pdf-import');
     return pdfImport(io, ctx, input as PdfImportInput);
+  }
+  // Past the server's cap, a PDF is read here (agents.md "What a view reads").
+  if (verb.id === 'pdf.view') {
+    const { pdfViewOrHere } = await import('./commands/pdf-read-here');
+    return pdfViewOrHere(
+      ctx,
+      input as PdfViewHereInput,
+      () => verb.run!(ctx, input) as Promise<{ text: string }>,
+    );
   }
   if (verb.id === 'pdf.preview') {
     const { pdfPreview } = await import('./commands/pdf-preview');

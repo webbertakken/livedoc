@@ -17,12 +17,15 @@ export type PdfBakeRead = {
   kind: 'baked' | 'unchanged' | 'unbaked';
   bytes: Uint8Array<ArrayBuffer>;
   rev: number;
-  /** The stored file the live changes stand on, as the tab names it. */
+  /** The stored file the live changes stand on, as the tab names it, and its bytes. */
   stored: BlobKey;
+  storedBytes: Uint8Array<ArrayBuffer>;
   /** The live changes as one update, read at `rev`. */
   state: Uint8Array;
   /** How many changes in LiveDoc the bytes do not hold (0 but where `unbaked`). */
   lacks: number;
+  /** Why the bake was not made, where `unbaked`; else null. */
+  refusal: string | null;
 };
 
 const documentPath = ({ documentId }: NativeTabRef) =>
@@ -97,10 +100,10 @@ export async function readPdfBake(ctx: VerbContext, ref: NativeTabRef): Promise<
   const { rev, stored, state } = await readPdfState(ctx, ref);
   const storedBytes = await blobOf(ctx, ref, stored);
   if (!storedBytes) return failed(ctx, ref, 'native_stored_file_missing');
-  const read = { rev, stored, state };
+  const read = { rev, stored, storedBytes, state };
   const changes = PdfLiveChanges.load([state]);
   if (PdfLiveChanges.isEmpty(changes))
-    return { kind: 'unchanged', bytes: storedBytes, ...read, lacks: 0 };
+    return { kind: 'unchanged', bytes: storedBytes, ...read, lacks: 0, refusal: null };
   const pictures = new Map<string, Uint8Array>();
   for (const key of pdfDigest(changes).blobKeys) {
     const bytes = await blobOf(ctx, ref, key);
@@ -122,8 +125,8 @@ export async function readPdfBake(ctx: VerbContext, ref: NativeTabRef): Promise<
   if (!baked.ok) {
     const lacks = changeCountOf(state);
     ctx.log(`pdf-bake-refused ${ref.documentId} reason=${baked.refusal} lacks=${lacks}`);
-    return { kind: 'unbaked', bytes: storedBytes, ...read, lacks };
+    return { kind: 'unbaked', bytes: storedBytes, ...read, lacks, refusal: baked.refusal };
   }
   ctx.log(`pdf-baked ${ref.documentId} bytes=${baked.bytes.byteLength} ms=${Date.now() - started}`);
-  return { kind: 'baked', bytes: baked.bytes, ...read, lacks: 0 };
+  return { kind: 'baked', bytes: baked.bytes, ...read, lacks: 0, refusal: null };
 }

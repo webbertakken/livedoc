@@ -6,8 +6,9 @@
 Built: `pdf.view`, `pdf.preview` and `pdf.download` (`livedoc pdf view|preview|download`, `packages/agent-verbs/src/verbs/pdf.ts`),
 `read_pdf` and `preview_pdf_page` (`apps/mcp/src/pdf-tools.ts`), a page's picture, and the `pdf` guide.
 The CLI's download bakes as a repository sync does (`apps/cli/src/commands/pdf-download.ts`).
-Built: `pdf.import` and `import_pdf` (`packages/agent-verbs/src/pdf-documents/import-pdf.ts`), and `download_pdf`.
-Not built yet: the CLI reading a file past the server's cap, and changesets.
+Built: `pdf.import` and `import_pdf` (`packages/agent-verbs/src/pdf-documents/import-pdf.ts`), `download_pdf`, and
+the CLI reading a file past the server's cap (`apps/cli/src/commands/pdf-read-here.ts`).
+Not built yet: changesets.
 
 How agents read and change a [PDF document](pdf-document.md) through the MCP server and the CLI. People with the
 document open see an agent's change arrive at once, as anyone's. An agent never receives a PDF's bytes to work out
@@ -53,7 +54,7 @@ Views of the kind in `@livedoc/document-views` ([Document views](../024-agents/d
 ### How each view reads `(default)`
 
 - `overview`: the header, then `signed <n> · scanned <n> (<n> recognised)`, then
-  `marks <n> · threads <open> open of <n> · fields <filled> filled of <n>`, then the file's title, author and subject
+  `<n> marks · threads <open> open of <n> · fields <filled> filled of <n>`, then the file's title, author and subject
   where it names them.
 - `outline`: one bookmark a line, two spaces a level, `"<title>" → page <n>`; `→ nowhere` where it leads nowhere a
   reader goes; `no bookmarks` where the file has none.
@@ -87,6 +88,8 @@ changed|unchecked>`, then `certifies <what it allows>` where it does; the certif
   pages; a page past the file answers `page_not_found` with `pages`.
 - A view of a file past what the server holds answers `pdf_too_large_for_server`; the CLI then reads the file on the
   person's machine with the same engine and gives the same views.
+  It bakes the live changes in as its download does, and says on stderr that it read the file there `(default)`.
+  `pdf preview` draws a page there the same way `(default)`.
 
 ## Changesets
 
