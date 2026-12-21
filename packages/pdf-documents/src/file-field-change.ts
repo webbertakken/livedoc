@@ -8,7 +8,14 @@ import {
   type BuiltFieldGeneral,
   type BuiltFieldVisibility,
 } from './built-field';
+import {
+  BUILT_FIELD_LOOK,
+  BUILT_FIELD_LOOK_KEYS,
+  BuiltFieldLooks,
+  type BuiltFieldLook,
+} from './built-field-look';
 import type { PageField } from './file-field';
+import type { FileFieldLook } from './file-field-look';
 import { PDF_MAX_COORDINATE, PDF_NAME_MAX_CHARS } from './limits';
 import type { ObjectBounds } from './object-place';
 import type { PageName } from './page-name';
@@ -17,7 +24,7 @@ import type { PageName } from './page-name';
 export type FileFieldPlaceId = string;
 
 /** What was changed of a place of a file's field, each a whole value; absent where the file's own stands. */
-export type FileFieldChange = {
+export type FileFieldChange = Partial<BuiltFieldLook> & {
   readonly tooltip?: string;
   readonly visibility?: BuiltFieldVisibility;
   readonly readOnly?: boolean;
@@ -28,7 +35,7 @@ export type FileFieldChange = {
 };
 
 /** The properties that are the field's, reaching every place it shows; the rest are each place's. */
-const SHARED = ['tooltip', 'readOnly', 'required'] as const;
+const SHARED: readonly string[] = ['tooltip', 'readOnly', 'required', ...BUILT_FIELD_LOOK_KEYS];
 
 const ID = /^o:([1-9][0-9]{0,9})$/;
 
@@ -72,6 +79,12 @@ export const FileFieldChanges = {
       required: flag(required),
       locked: flag(locked),
       rect: boxOf(rect),
+      ...Object.fromEntries(
+        BUILT_FIELD_LOOK_KEYS.map((key) => [
+          key,
+          BuiltFieldLooks.valid(key, value[key]) ? value[key] : undefined,
+        ]),
+      ),
     };
     return Object.fromEntries(Object.entries(read).filter(([, held]) => held !== undefined));
   },
@@ -85,14 +98,23 @@ export const FileFieldChanges = {
     locked: change.locked ?? false,
   }),
 
+  /** A place's Look as the file says (a new field's where none was read), its changes over it. */
+  look: (read: FileFieldLook | undefined, change: FileFieldChange): BuiltFieldLook =>
+    Object.fromEntries(
+      BUILT_FIELD_LOOK_KEYS.map((key) => [
+        key,
+        change[key] ?? (read?.look ?? BUILT_FIELD_LOOK)[key],
+      ]),
+    ) as BuiltFieldLook,
+
   /** The properties of `next` that differ from those shown, each set as a whole value; none is ever unset. */
   delta: (
-    shown: BuiltFieldGeneral,
-    next: Partial<BuiltFieldGeneral>,
+    shown: Partial<BuiltFieldGeneral & BuiltFieldLook>,
+    next: Partial<BuiltFieldGeneral & BuiltFieldLook>,
   ): { readonly set: FileFieldChange; readonly unset: readonly string[] } => ({
     set: Object.fromEntries(
       Object.entries(next).filter(
-        ([key, value]) => value !== undefined && shown[key as keyof BuiltFieldGeneral] !== value,
+        ([key, value]) => value !== undefined && shown[key as keyof typeof shown] !== value,
       ),
     ),
     unset: [],
@@ -100,17 +122,21 @@ export const FileFieldChanges = {
 
   /** The field's own properties of a change, which every place of the field takes. */
   shared: (change: FileFieldChange): FileFieldChange =>
-    Object.fromEntries(
-      Object.entries(change).filter(([key]) => (SHARED as readonly string[]).includes(key)),
-    ),
+    Object.fromEntries(Object.entries(change).filter(([key]) => SHARED.includes(key))),
 
   /**
    * A place read as a field of its type, for the surface that shows and changes fields: its name, page, box and
-   * General as the file says with its changes over them; what its type holds from the file (a tick box's on value, a
-   * choice's options). Never written: the file's own field is.
+   * General and Look as the file says with its changes over them, the look held where it is not a new field's; what its
+   * type holds from the file (a tick box's on value, a choice's options). Never written: the file's own field is.
    */
-  asBuilt: (place: PageField, page: PageName, change: FileFieldChange): BuiltField => {
+  asBuilt: (
+    place: PageField,
+    page: PageName,
+    change: FileFieldChange,
+    read?: FileFieldLook,
+  ): BuiltField => {
     const general = FileFieldChanges.general(place, change);
+    const look = FileFieldChanges.look(read, change);
     const base = {
       name: place.name,
       page,
@@ -121,6 +147,11 @@ export const FileFieldChanges = {
       ...(general.readOnly ? { readOnly: true as const } : {}),
       ...(general.required ? { required: true as const } : {}),
       ...(general.locked ? { locked: true as const } : {}),
+      ...Object.fromEntries(
+        BUILT_FIELD_LOOK_KEYS.flatMap((key) =>
+          look[key] === BUILT_FIELD_LOOK[key] ? [] : [[key, look[key]]],
+        ),
+      ),
     };
     switch (place.type) {
       case 'tick-box':

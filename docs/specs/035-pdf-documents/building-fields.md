@@ -248,7 +248,25 @@ A selected field's properties show in the side panel, in tabs:
 - **General**: Locked, Tooltip, Visibility, Read-only and Required, as a field built here's, read from the file first.
   The tooltip, read-only and required are the field's, reaching every place it shows; visibility and the lock are each
   place's.
-- The other tabs show for a field of the file as each is built for it; until then General alone shows `(default)`.
+- The other tabs show for a field of the file as each is built for it; until then General and Look show `(default)`.
+- **Look** of a text field, a dropdown, a list, a tick box and a radio button of the file, as a field built here's,
+  read from the file first: its border colour, fill and rotation from its widget's `MK` `BC`, `BG` and `R`; its line
+  width and border style from its `BS` (or its `Border`); its font, size and text colour from its `DA`, its own or its
+  field's or the form's (ISO 32000-2, 12.5.6.19, 12.7.4.3).
+- A grey or CMYK colour shows as the RGB colour it draws; an empty `BC` or `BG` is None; a width of 0 is a border of
+  None `(default)`.
+- A font, a size or a line width the panel does not offer shows as one more choice, "Calibri (the file's)", "10.5 pt
+  (the file's)", kept as the file has it until another is chosen `(default)`. A font is one of the twelve where its
+  `DR` font's base name is, Arial taken as Helvetica, as readers take it.
+- A button, a picture field and a signature field of the file keep the look the file drew them with, its icons and
+  words: their Look tab does not show `(default)`.
+- The look is the field's: a change is written to every place's entry, as the tooltip is.
+- **Written onto its own keys** `(default)`: each place's widget's `MK` `BC`, `BG` and `R` (a colour None takes its key
+  away), its `BS` `W` and `S`, a dashed border's `D` 3 on and 3 off, its `Border` taken away once its `BS` is written;
+  the font, size and colour into the field's `DA`, and its widget's where the widget holds its own, the rest of the
+  `DA` kept; a face the form's `DR` lacks added under its standard name.
+- A place whose look changed is drawn again in it, as a field built here is drawn, holding the value it holds; a tick
+  box's and a radio button's states keep their names. A read-only field is drawn again too `(default)`.
 - **Held live** `(default)`: each place of a file's field is the `fields` root's entry by its widget's object name,
   `o:<object number>` in the stored file, as a mark the file came with is named; it holds only what was changed
   there, each property a whole value, the file's own default too (a tooltip emptied is `''`, never absent).
@@ -266,7 +284,7 @@ A selected field's properties show in the side panel, in tabs:
   deletion back shows it as it was `(default)`. The file shown and a bake take its widget off its page and out of its
   field; a field with no place left leaves the form, and a value filled in it is not written.
 - A place whose object the file written no longer holds as a widget is passed over and counted lost
-  (`[pdf] file-fields-written count=<n> removed=<n> lost=<n>`).
+  (`[pdf] file-fields-written count=<n> removed=<n> lost=<n> drawn=<n>`, `drawn` the places drawn again).
 
 ## Arranging fields
 
@@ -532,8 +550,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them;
-  `[pdf] file-fields-shown count=<n> removed=<n> lost=<n>` with a file's fields changed or deleted, and the bake's
-  `[pdf] file-fields-written count=<n> removed=<n> lost=<n>`.
+  `[pdf] file-fields-shown count=<n> removed=<n> lost=<n> drawn=<n>` with a file's fields changed or deleted, and the
+  bake's `[pdf] file-fields-written count=<n> removed=<n> lost=<n> drawn=<n>`.
 - `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
   `[pdf] built-field-joined page=<n>` for a name joining another field, and
   `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields

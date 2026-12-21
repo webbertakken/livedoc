@@ -18,11 +18,12 @@ import { BuiltFields, type BuiltField } from '../built-field';
 import {
   BUILT_FIELD_NO_COLOUR,
   type BuiltFieldBorderStyle,
+  BUILT_FIELD_FONT_RESOURCES,
   type BuiltFieldLook,
 } from '../built-field-look';
 import { BUILT_FIELD_DASH, borderLines, borderPadding } from './built-field-border';
 import { colourOf, colourOperands, colourParts } from './built-field-colour';
-import { FONT_RESOURCE_NAMES, defaultAppearanceOf } from './built-field-font';
+import { defaultAppearanceOf } from './built-field-font';
 
 /** (default) The size words take where the look says Auto: what fits the box's height, at most 12 points. */
 const autoSize = (height: number): number => Math.max(4, Math.min(12, height * 0.6));
@@ -130,7 +131,7 @@ export function ownAppearance(
   if (look.fill !== BUILT_FIELD_NO_COLOUR)
     lines.push(`q ${colourOperands(look.fill)} rg 0 0 ${width} ${height} re f Q`);
   lines.push(...borderLines(look, width, height));
-  const name = FONT_RESOURCE_NAMES[look.font];
+  const name = BUILT_FIELD_FONT_RESOURCES[look.font];
   if (words) {
     const size = look.fontSize === 0 ? autoSize(height) : look.fontSize;
     const escaped = words.text.replace(/[\\()]/g, (c) => `\\${c}`);

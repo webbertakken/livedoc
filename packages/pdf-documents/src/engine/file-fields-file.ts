@@ -4,6 +4,7 @@
 // no place of it is left. Run with the writer on the file shown and on the file a bake writes.
 import { PdfArray, PdfDict, PdfNumber, PdfRef, PdfString, type PDF } from '@libpdf/core';
 import { fullNameOf } from './calculation-order';
+import { drawAgain, writeLook } from './file-field-look-file';
 import { widgetLeaves, without } from './widget-leaves';
 import type { BuiltFieldVisibility } from '../built-field';
 import {
@@ -14,12 +15,14 @@ import {
 
 /**
  * What writing a file's fields changed did: `count` places changed, `removed` places deleted, `lost` the places the
- * file holds no widget for; `gone`, the full names of the fields that left the form, no place of them left.
+ * file holds no widget for, `drawn` the places drawn again in a look changed; `gone`, the full names of the fields
+ * that left the form, no place of them left.
  */
 export type FileFieldsWritten = {
   readonly count: number;
   readonly removed: number;
   readonly lost: number;
+  readonly drawn: number;
   readonly gone: readonly string[];
 };
 
@@ -118,6 +121,8 @@ export function writeFileFieldChanges(
   if (changes.size === 0 && removed.size === 0) return null;
   let count = 0;
   let lost = 0;
+  // building-fields.md "A field of the file": a place whose look changed is drawn again in it.
+  const looked = new Set<number>();
   for (const [id, change] of changes) {
     // A place deleted takes no change.
     if (removed.has(id)) continue;
@@ -127,6 +132,7 @@ export function writeFileFieldChanges(
       continue;
     }
     writeChange(pdf, widget, change);
+    if (writeLook(pdf, widget, change)) looked.add(FileFieldChanges.objectNumber(id)!);
     count += 1;
   }
   const gone: string[] = [];
@@ -141,5 +147,5 @@ export function writeFileFieldChanges(
     if (removePlace(pdf, id, widget) && name) gone.push(name);
     taken += 1;
   }
-  return { count, removed: taken, lost, gone };
+  return { count, removed: taken, lost, drawn: drawAgain(pdf, looked), gone };
 }

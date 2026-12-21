@@ -67,7 +67,7 @@ export async function withPagesWritten(
   const changed = writeFileFieldChanges(pdf, fileFields, fileFieldsRemoved);
   if (changed)
     log(
-      `[pdf] file-fields-shown count=${changed.count} removed=${changed.removed} lost=${changed.lost}`,
+      `[pdf] file-fields-shown count=${changed.count} removed=${changed.removed} lost=${changed.lost} drawn=${changed.drawn}`,
     );
   let written = NONE_INSERTED;
   if (inserted.length > 0) {
