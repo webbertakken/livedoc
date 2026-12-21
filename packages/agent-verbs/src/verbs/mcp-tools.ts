@@ -91,6 +91,8 @@ import {
 import {
   downloadPdfOutput,
   downloadPdfShape,
+  editPdfOutput,
+  editPdfShape,
   importPdfOutput,
   importPdfShape,
   previewPdfPageOutput,
@@ -513,6 +515,19 @@ export const mcpImportPdf = mcpTool('import_pdf', {
   outputSchema: importPdfOutput,
 });
 
+export const mcpEditPdf = mcpTool('edit_pdf', {
+  behaviour: 'destructive',
+  title: 'Review a PDF document',
+  description:
+    'Review a PDF document with operations, one a line, as one changeset: all land or none. Highlight, underline ' +
+    'or strike through words, place notes, comment on words or reply on a mark, resolve or reopen a thread, fill ' +
+    'a field, remove a mark. Text is found in the PDF as it is now; text found nowhere or more than once is ' +
+    'refused naming the line (and each page and line it occurs on). An agent never signs, redacts or protects. ' +
+    'Everyone with the document open sees it at once, with an Undo; the answer names the changeset.',
+  inputSchema: editPdfShape,
+  outputSchema: editPdfOutput,
+});
+
 export const mcpEditTextDocument = mcpTool('edit_text_document', {
   behaviour: 'destructive',
   title: 'Change a text document',
@@ -668,6 +683,7 @@ export const MCP_TOOL_VERBS: readonly McpToolVerb[] = [
   mcpReadTextDocument,
   mcpEditTextDocument,
   mcpReadPdf,
+  mcpEditPdf,
   mcpPreviewPdfPage,
   mcpDownloadPdf,
   mcpImportPdf,

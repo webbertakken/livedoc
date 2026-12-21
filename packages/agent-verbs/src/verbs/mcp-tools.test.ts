@@ -22,6 +22,7 @@ describe('the MCP tool verbs', () => {
       'read_text_document',
       'edit_text_document',
       'read_pdf',
+      'edit_pdf',
       'preview_pdf_page',
       'download_pdf',
       'import_pdf',

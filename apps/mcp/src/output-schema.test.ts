@@ -152,6 +152,13 @@ const TEXT_CHANGESET = {
   results: ['appended ¶3'],
   text: 'appended ¶3',
 };
+// What a PDF changeset answers (docs/specs/035-pdf-documents/agents.md "How a changeset is written").
+const PDF_CHANGESET = {
+  dryRun: false,
+  changeset: { id: 'pc_0000000001', tabId: 'p1', counts: { added: 1, changed: 0, removed: 0 } },
+  results: ['highlighted m1 page 2 "the late fee"'],
+  text: 'highlighted m1 page 2 "the late fee"',
+};
 // A Form tab taking responses, its answers going to the Sprint board (docs/specs/030-forms/forms.md "Agents").
 const FORM_TAB = {
   id: 'f1',
@@ -325,6 +332,7 @@ async function api(request: Request): Promise<Response> {
     return json({ link: { code: 'abc', role: 'view', expiresAt: null } });
   if (path.endsWith('/pages')) return json(PAGES);
   if (path.endsWith('/tabs/w1/changesets')) return json(TEXT_CHANGESET);
+  if (path.endsWith('/tabs/p1/changesets')) return json(PDF_CHANGESET);
   if (path.endsWith('/changesets')) return json(CHANGESET);
   if (path.endsWith('/name')) return json({ tab: { id: 't1', name: 'Renamed', orderIndex: 0 } });
   if (path.endsWith('/form-link')) return json(FORM_LINK);
@@ -547,6 +555,11 @@ const CALLS: { tool: string; output: keyof typeof outputs; args: Record<string, 
     tool: 'preview_pdf_page',
     output: 'previewPdfPageOutput',
     args: { documentId: 'd1', page: 1 },
+  },
+  {
+    tool: 'edit_pdf',
+    output: 'editPdfOutput',
+    args: { documentId: 'd1', ops: 'highlight "the late fee"', summary: 'flag the fee' },
   },
   { tool: 'download_pdf', output: 'downloadPdfOutput', args: { documentId: 'd1' } },
   {

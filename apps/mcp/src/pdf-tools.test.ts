@@ -220,3 +220,87 @@ describe('import_pdf', () => {
     expect(seen.some((s) => s.method === 'POST')).toBe(false);
   });
 });
+
+// agents.md "How a changeset is written": one changeset on the PDF tab; a refusal names its line and each occurrence.
+describe('edit_pdf', () => {
+  function editing(answer: (request: Request) => Promise<Response>) {
+    const sent: { path: string; body: unknown }[] = [];
+    const handler = async (request: Request): Promise<Response> => {
+      const url = new URL(request.url);
+      const path = `${url.pathname.replace(/^\/api/, '')}${url.search}`;
+      if (path.endsWith('/events')) return new Response(null, { status: 204 });
+      if (url.pathname.endsWith('/changesets')) {
+        sent.push({ path, body: await request.clone().json() });
+        return answer(request);
+      }
+      return Response.json({ document: LIVE_DOC });
+    };
+    return { handler, sent };
+  }
+  const edit = async (handler: (r: Request) => Promise<Response>, args: Record<string, unknown>) =>
+    (await (
+      await connectTestClient(handler)
+    ).callTool({
+      name: 'edit_pdf',
+      arguments: args,
+    })) as Result;
+
+  it('sends the operations to the first PDF tab, answering its results and changeset', async () => {
+    const { handler, sent } = editing(async () =>
+      Response.json({
+        dryRun: false,
+        changeset: {
+          id: 'pc_0000000001',
+          tabId: 'p1',
+          counts: { added: 1, changed: 0, removed: 0 },
+        },
+        results: ['highlighted m1 page 2 "fee"'],
+        text: '',
+      }),
+    );
+    const done = await edit(handler, { documentId: 'd1', ops: 'highlight "fee"', dryRun: true });
+    expect(sent).toEqual([
+      { path: '/documents/d1/tabs/p1/changesets?dryRun=1', body: { ops: 'highlight "fee"' } },
+    ]);
+    expect(done.structuredContent).toMatchObject({
+      tabId: 'p1',
+      results: ['highlighted m1 page 2 "fee"'],
+      changeset: { id: 'pc_0000000001' },
+    });
+  });
+
+  it('answers a refusal as a tool error naming its line and each occurrence', async () => {
+    const { handler } = editing(async () =>
+      Response.json(
+        {
+          error: 'text_ambiguous',
+          line: 1,
+          operation: 1,
+          message: '"fee" is in the PDF 2 times',
+          occurrences: [
+            { page: 1, line: 'the fee' },
+            { page: 3, line: 'a fee' },
+          ],
+        },
+        { status: 422 },
+      ),
+    );
+    const refused = await edit(handler, { documentId: 'd1', ops: 'highlight "fee"' });
+    expect(refused.isError).toBe(true);
+    expect(refused.content[0]!.text).toBe(
+      'text_ambiguous line 1: "fee" is in the PDF 2 times (page 1: the fee; page 3: a fee)',
+    );
+    const whole = editing(async () =>
+      Response.json({ error: 'room_unavailable', line: 0, message: 'later' }, { status: 503 }),
+    );
+    expect((await edit(whole.handler, { documentId: 'd1', ops: 'x' })).content[0]!.text).toBe(
+      'room_unavailable: later',
+    );
+  });
+
+  it('refuses a document without a PDF tab, naming none', async () => {
+    const { handler } = api({ document: { id: 'd1', name: 'Bare', tabs: [] } });
+    const refused = await edit(handler, { documentId: 'd1', ops: 'highlight "fee"' });
+    expect(refused.isError).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { VerbRefusal } from '../define';
 import { pdfTabIn, readPdfPreview, readPdfView } from '../pdf-documents/pdf-document-calls';
 import { contextOf, DOC_A, fakeApi, library } from '../testing/fake-api';
-import { pdfDownload, pdfImport, pdfPreview, pdfTabOf, pdfView } from './pdf';
+import { pdfDownload, pdfEdit, pdfImport, pdfPreview, pdfTabOf, pdfView } from './pdf';
 
 // docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands", "What a view reads".
 
@@ -210,5 +210,134 @@ describe('pdf.preview, pdf.download and pdf.import', () => {
     ]);
     expect(pdfDownload.text!({ lines: ['Deal.pdf  1 KB'] })).toEqual(['Deal.pdf  1 KB']);
     expect(pdfImport.text!({ lines: ['+ pdf 3f9c'] })).toEqual(['+ pdf 3f9c']);
+  });
+});
+
+// agents.md "How a changeset is written": one changeset, all or nothing, a result line each, a refusal by its line.
+describe('pdf.edit', () => {
+  const CHANGESETS = `/documents/${DOC_A}/tabs/deal-0000/changesets`;
+  const answering = (status: number, body: unknown, seen: unknown[] = []) =>
+    fakeApi({
+      ...library,
+      ...TABS,
+      [CHANGESETS]: async (r: Request) => {
+        seen.push({ url: new URL(r.url).search, body: await r.json() });
+        return typeof body === 'string'
+          ? new Response(body, { status })
+          : Response.json(body, { status });
+      },
+      [`${CHANGESETS}?dryRun=1`]: async (r: Request) => {
+        seen.push({ url: new URL(r.url).search, body: await r.json() });
+        return Response.json({
+          dryRun: true,
+          changeset: null,
+          results: ['noted m page 1'],
+          text: '',
+        });
+      },
+    });
+  const written = {
+    dryRun: false,
+    changeset: { id: 'pc_1', tabId: 'deal-0000', counts: { added: 1, changed: 0, removed: 0 } },
+    results: ['highlighted m1 page 2 "fee"'],
+    text: 'highlighted m1 page 2 "fee"',
+  };
+
+  it('sends the words as one operation, or a file’s lines, with its options', async () => {
+    const seen: unknown[] = [];
+    const ctx = contextOf(answering(200, written, seen), [], [], {
+      readInput: async () => 'note page 1 72 72 "x"\n',
+    });
+    const out = await pdfEdit.run!(ctx, { doc: 'Auth flow', ops: ['highlight', '"fee"'] });
+    expect(out).toEqual({
+      dryRun: false,
+      changeset: { id: 'pc_1', counts: written.changeset.counts },
+      results: written.results,
+    });
+    await pdfEdit.run!(ctx, { doc: 'Auth flow', file: '-', summary: 'S', dryRun: true });
+    expect(seen).toEqual([
+      { url: '', body: { ops: 'highlight "fee"' } },
+      { url: '?dryRun=1', body: { ops: 'note page 1 72 72 "x"\n', summary: 'S' } },
+    ]);
+  });
+
+  it('prints the results and the changeset, a dry run, or nothing changed', () => {
+    const text = pdfEdit.text!;
+    expect(
+      text({
+        dryRun: false,
+        changeset: { id: 'pc_1', counts: { added: 1, changed: 2, removed: 0 } },
+        results: ['a'],
+      }),
+    ).toEqual([
+      'a',
+      '~ pdf changeset pc_1 · 1 added, 2 changed · revert: livedoc changeset revert <doc> pc_1',
+    ]);
+    expect(text({ dryRun: true, changeset: null, results: [] })).toEqual([
+      'dry run, nothing written',
+    ]);
+    expect(text({ dryRun: false, changeset: null, results: [] })).toEqual(['nothing changed']);
+    expect(
+      pdfEdit.quiet!({
+        dryRun: false,
+        changeset: { id: 'pc_1', counts: { added: 0, changed: 0, removed: 0 } },
+        results: [],
+      }),
+    ).toEqual(['pc_1']);
+    expect(pdfEdit.quiet!({ dryRun: true, changeset: null, results: [] })).toEqual([]);
+  });
+
+  it('refuses no operation, and both words and a file', async () => {
+    const ctx = contextOf(answering(200, written));
+    for (const input of [{ doc: 'Auth flow' }, { doc: 'Auth flow', ops: ['x'], file: 'f' }])
+      expect((await refusalOf(pdfEdit.run!(ctx, input))).code).toBe('invalid_operation');
+  });
+
+  it('names the refused line, each occurrence, and where to read', async () => {
+    const twice = contextOf(
+      answering(422, {
+        error: 'text_ambiguous',
+        line: 2,
+        operation: 2,
+        message: 'twice',
+        occurrences: [
+          { page: 1, line: 'the fee' },
+          { page: 3, line: 'a fee' },
+        ],
+      }),
+    );
+    const refused = await refusalOf(pdfEdit.run!(twice, { doc: 'Auth flow', ops: ['x'] }));
+    expect(refused).toMatchObject({
+      status: 422,
+      code: 'text_ambiguous',
+      message: 'line 2: twice',
+      lines: ['page 1: the fee', 'page 3: a fee'],
+      hint: 'read it as it stands: livedoc pdf view <doc> find --q "<text>"',
+    });
+    const ref = contextOf(answering(422, { error: 'ref_not_found', line: 1, message: 'no' }));
+    expect((await refusalOf(pdfEdit.run!(ref, { doc: 'Auth flow', ops: ['x'] }))).hint).toBe(
+      'the refs: livedoc pdf view <doc> marks',
+    );
+    const whole = contextOf(answering(413, { error: 'pdf_too_large_for_server', line: 0 }));
+    expect(await refusalOf(pdfEdit.run!(whole, { doc: 'Auth flow', ops: ['x'] }))).toMatchObject({
+      message: 'The PDF is too large for the server to read.',
+      hint: 'the operations: livedoc guide pdf',
+    });
+    const raw = contextOf(answering(400, 'plain'));
+    expect(await refusalOf(pdfEdit.run!(raw, { doc: 'Auth flow', ops: ['x'] }))).toMatchObject({
+      code: 'refused',
+      message: 'api 400: plain',
+    });
+  });
+
+  it('lets an error that is no refusal through', async () => {
+    const ctx = contextOf(
+      fakeApi({
+        ...library,
+        ...TABS,
+        [CHANGESETS]: () => Promise.reject(new TypeError('offline')),
+      }),
+    );
+    await expect(pdfEdit.run!(ctx, { doc: 'Auth flow', ops: ['x'] })).rejects.toThrow('offline');
   });
 });

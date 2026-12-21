@@ -224,7 +224,7 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 
 ## Telemetry and observability
 
-- `Cli · Used · Pdf<Verb>` (`PdfView`, `PdfPreview`, `PdfDownload`, `PdfImport`), `Mcp · Used · <Tool>` (`ReadPdf`,
+- `Cli · Used · Pdf<Verb>` (`PdfView`, `PdfEdit`, `PdfPreview`, `PdfDownload`, `PdfImport`), `Mcp · Used · <Tool>` (`ReadPdf`, `EditPdf`,
   `PreviewPdfPage`, `DownloadPdf`, `ImportPdf`), `Agent · Viewed · Pdf<View>`, and the changeset events agents
   already have (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
 - Fingerprints: `[pdf] changeset applied operations=<n>`, `[pdf] changeset refused name=<name>`,

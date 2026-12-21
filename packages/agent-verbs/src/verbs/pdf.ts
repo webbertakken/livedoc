@@ -2,7 +2,7 @@
 // through its views. The kind is its own resource, `pdf`, as a text document is.
 import { z } from 'zod';
 import { defineVerb, VerbRefusal, type Verb, type VerbContext } from '../define';
-import { PDF_VIEWS, pdfTabIn, readPdfView } from '../pdf-documents/pdf-document-calls';
+import { editPdf, PDF_VIEWS, pdfTabIn, readPdfView } from '../pdf-documents/pdf-document-calls';
 import { documentOf } from './shared';
 
 const docArg = z.string().describe('A name, id prefix or LiveDoc URL');
@@ -152,4 +152,81 @@ export const pdfImport = defineVerb({
   },
 });
 
-export const pdfVerbs: readonly Verb[] = [pdfView, pdfPreview, pdfDownload, pdfImport];
+export const pdfEdit = defineVerb({
+  id: 'pdf.edit',
+  summary: 'Review a PDF document',
+  description:
+    'Applies PDF operations as one changeset, all or nothing: the words as one operation, or --file (- for stdin) one ' +
+    'a line. highlight, underline or strikethrough "<text>", note, comment, resolve, reopen, fill, remove. Prints a ' +
+    'result line each, then the changeset to revert.',
+  behaviour: 'write',
+  input: z.object({
+    doc: docArg,
+    ops: z.array(z.string()).optional().describe('One operation, as words'),
+    file: z.string().optional().describe('Operations one a line, from a file or - for stdin'),
+    tab: tabFlag,
+    summary: z.string().optional().describe('What the change is, shown to people'),
+    dryRun: z.boolean().optional().describe('Print the result lines and write nothing'),
+  }),
+  output: z.object({
+    dryRun: z.boolean(),
+    changeset: z
+      .object({
+        id: z.string(),
+        counts: z.object({ added: z.number(), changed: z.number(), removed: z.number() }),
+      })
+      .nullable(),
+    results: z.array(z.string()),
+  }),
+  run: async (ctx, input) => {
+    if ((input.file === undefined) === !input.ops?.length)
+      throw new VerbRefusal({
+        status: 400,
+        code: 'invalid_operation',
+        message: 'give one operation as words, or --file with one a line',
+        hint: `livedoc pdf edit <doc> highlight '"the late fee"'`,
+      });
+    const ops = input.file !== undefined ? await ctx.readInput(input.file) : input.ops!.join(' ');
+    const { document, tab } = await pdfTabOf(ctx, input.doc, input.tab);
+    const edited = await editPdf(ctx.api, document.id, tab.id, {
+      ops,
+      ...(input.summary !== undefined ? { summary: input.summary } : {}),
+      ...(input.dryRun !== undefined ? { dryRun: input.dryRun } : {}),
+    });
+    if (!edited.ok)
+      throw new VerbRefusal({
+        status: edited.status,
+        code: edited.code,
+        message: `${edited.line ? `line ${edited.line}: ` : ''}${edited.message}`,
+        lines: edited.occurrences.map((o) => `page ${o.page}: ${o.line}`),
+        hint:
+          edited.code === 'text_ambiguous' || edited.code === 'text_not_found'
+            ? 'read it as it stands: livedoc pdf view <doc> find --q "<text>"'
+            : edited.code === 'ref_not_found'
+              ? 'the refs: livedoc pdf view <doc> marks'
+              : 'the operations: livedoc guide pdf',
+      });
+    const { ok: _ok, ...answer } = edited;
+    return answer;
+  },
+  text: ({ dryRun, changeset, results }) => [
+    ...results,
+    dryRun
+      ? 'dry run, nothing written'
+      : changeset
+        ? `~ pdf changeset ${changeset.id} · ${changeset.counts.added} added, ${changeset.counts.changed} changed · revert: livedoc changeset revert <doc> ${changeset.id}`
+        : 'nothing changed',
+  ],
+  quiet: ({ changeset }) => (changeset ? [changeset.id] : []),
+  cli: {
+    positionals: ['doc', '...ops'],
+    flags: { file: { short: 'f' } },
+    examples: [
+      `livedoc pdf edit Contract highlight '"the late fee"' --summary "flag the fee"`,
+      'livedoc pdf edit 3f9c -f review.txt --dry-run',
+    ],
+    prints: 'a result line each operation, then the changeset',
+  },
+});
+
+export const pdfVerbs: readonly Verb[] = [pdfView, pdfEdit, pdfPreview, pdfDownload, pdfImport];

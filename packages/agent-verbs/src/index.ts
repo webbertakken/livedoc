@@ -147,6 +147,7 @@ export {
 } from './text-documents/text-document-calls';
 export { pdfTabOf } from './verbs/pdf';
 export {
+  editPdf,
   PDF_VIEWS,
   PDF_VIEW_REFUSAL_WORDS,
   pdfFileName,
@@ -154,6 +155,8 @@ export {
   pdfTabPath,
   readPdfPreview,
   readPdfView,
+  type PdfEdited,
+  type PdfEditInput,
   type PdfPreviewRead,
   type PdfTabRef,
   type PdfView,
