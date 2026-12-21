@@ -3,9 +3,9 @@
 **Status: specified; partly built.** Built: one landmark a page, named with its label; each page near view reading
 the file's tags where they cover it, else its text as paragraphs rebuilt from the file's order, the same text Copy
 gives; a scanned page's words, and a scanned page waiting to be recognised; reading by keyboard alone, F6 between the
-surface's regions included; the text caret, its selection said aloud; placing at the caret, else at the centre of the
-page in view, and signing by keyboard. Not built: fields and links in the tree, marks in the tree, the tree's selection,
-unreadable text.
+surface's regions included; the text caret, its selection said aloud; marks read by their words; placing at the
+caret, else at the centre of the page in view, and signing by keyboard. Not built: fields and links in the tree, the
+tree's selection, unreadable text.
 
 A PDF page is a picture to a browser. This spec says what makes a [PDF document](pdf-document.md) readable by a
 screen reader and usable by keyboard alone, and what a written file keeps of its own accessibility. The bar is
@@ -48,9 +48,12 @@ Each page has real DOM behind its canvas, hidden from sight and exposed to assis
 - **A scanned page without recognised text** says "Page 3, a scanned page with no text. Recognise text to read it."
 - **A scanned page's words** read as paragraphs, joined as Copy joins a page, inside a group named "Recognised text",
   so a screen reader says where they came from `(default)`.
-- **Marks are in the tree** where they sit: a highlight wraps its text ("highlighted"), a note is a button named
-  "Note by Ada: first words…", a stamp an image named by its word; a mark with a comment thread says how many
-  replies it has.
+- **Marks are in the tree** where they sit: each mark made here is a button over it in its page's region, in the
+  order marks are drawn ([Marks](marks.md#keyboard-and-accessibility)), named for its kind, who made it and its words:
+  "Highlight by Ada: “the figure”", "Stamp by Ada: “APPROVED”", a Note by its thread's first comment, "Note by Ada:
+  “Check the date”". Words are cut at `PDF_MARK_NAME_WORDS_MAX_CHARS` with an ellipsis; a mark with an open thread
+  says how many replies it has, "…, 2 replies" `(default)`. A highlight's text still reads in the page's paragraphs,
+  so the button names what it covers rather than wrapping it `(default)`.
 - The selection and the find highlight are drawn by LiveDoc on the canvas; the tree's own selection mirrors them, so
   a screen reader follows what is selected and what was found.
 - Text whose font maps no characters (flagged by the engine) is announced as "unreadable text" once per run, never as
@@ -151,10 +154,11 @@ none is pointer-only for one level and not another.
 
 ## Limits
 
-| Constant                    | Value | Why                                                                                                           |
-| --------------------------- | ----- | ------------------------------------------------------------------------------------------------------------- |
-| `PDF_TREE_MAX_NODES_A_PAGE` | 5,000 | `(default)` Past it the rest is joined into the last paragraph; a page of plans has tens of thousands of runs |
-| `PDF_CALLOUT_KEY_REACH_PT`  | 36    | `(default)` Half an inch: a Callout placed by Enter clears what it points at, still near it                   |
+| Constant                        | Value | Why                                                                                                           |
+| ------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------- |
+| `PDF_TREE_MAX_NODES_A_PAGE`     | 5,000 | `(default)` Past it the rest is joined into the last paragraph; a page of plans has tens of thousands of runs |
+| `PDF_MARK_NAME_WORDS_MAX_CHARS` | 80    | `(default)` Enough of a mark's words to tell two apart among its page's buttons                               |
+| `PDF_CALLOUT_KEY_REACH_PT`      | 36    | `(default)` Half an inch: a Callout placed by Enter clears what it points at, still near it                   |
 
 - Tags with more elements on a page than `PDF_TREE_MAX_NODES_A_PAGE`, or nested deeper than `PDF_MAX_TREE_DEPTH`
   ([Security](security.md#limits)), read from geometry `(default)`.
@@ -177,6 +181,7 @@ none is pointer-only for one level and not another.
   `[pdf] viewport zoomable` as a PDF's surface drops the editor's viewport pin;
   `[pdf] caret-placed page=<n> chars=<n>` as Enter or F7 places the text caret;
   `[pdf] placed-by-key tool=<tool> page=<n> at=<caret|centre>` as Enter places the tool in hand's mark, or
-  `field=<name>` into a signature field; `[pdf] placed-by-key-refused reason=not_drawn page=<n>` where the page is not drawn yet;
+  `field=<name>` into a signature field; `[pdf] placed-by-key-refused reason=not_drawn page=<n>` where the page is
+  not drawn yet;
   `[pdf] claim-removed
 claim=<pdfua|pdfa> reason=<reason>`.

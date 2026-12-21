@@ -18,6 +18,8 @@ import type { PdfThreadDraft } from './usePdfThreads';
  *  on any mark opens its draft, and what a press with Select in hand tells them (a mark, or none). */
 export type PdfPageThreads = {
   readonly counts: ReadonlyMap<string, number>;
+  /** Each open thread's comments, by its mark's id: what the mark's control reads of them. */
+  readonly comments?: ReadonlyMap<string, readonly { text: string }[]>;
   readonly selected: string | null;
   readonly commenting: boolean;
   readonly press: (mark: string | null) => void;
@@ -60,6 +62,12 @@ export function placedDraftOf(draft: PdfThreadDraft | null): PdfPlacedDraft | nu
 /** Each open thread's comment count, by its mark's id. */
 export const openThreadCounts = (threads: readonly PdfThread[]): ReadonlyMap<string, number> =>
   new Map(threads.filter((t) => !t.resolved).map((t) => [t.mark, t.comments.length]));
+
+/** Each open thread's comments, by its mark's id (accessibility.md "The accessible tree"). */
+export const openThreadComments = (
+  threads: readonly PdfThread[],
+): ReadonlyMap<string, readonly { text: string }[]> =>
+  new Map(threads.filter((t) => !t.resolved).map((t) => [t.mark, t.comments]));
 
 /** The mark a press at `at` reaches within `reach` points: any mark for one who comments, else one with an open
  *  thread; null where none. */

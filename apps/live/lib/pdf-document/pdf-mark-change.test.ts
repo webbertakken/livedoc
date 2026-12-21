@@ -11,6 +11,8 @@ import {
   MARK_KIND_LABELS,
   MARK_KIND_NAMES,
   markControlName,
+  markReadName,
+  PDF_MARK_NAME_WORDS_MAX_CHARS,
   moveMarks,
   reshapeMark,
   ungroupMarks,
@@ -263,5 +265,45 @@ describe('lockMarks', () => {
     expect(PdfLiveChanges.removed(doc).has('f')).toBe(false);
     expect(said).toBe(3);
     stop();
+  });
+});
+
+// accessibility.md "The accessible tree": a mark reads its kind and author, its words, a Note its thread's first
+// comment, and how many replies its open thread has.
+describe('markReadName', () => {
+  const highlight = Mark.highlight({
+    ...BASE,
+    id: 'h',
+    quads: [QUAD],
+    text: 'the  latest\nfigure',
+  })!;
+  const stamp = { ...BASE, id: 's', kind: 'stamp', lines: ['APPROVED', 'Ada'] } as unknown as Mark;
+  const typed = { ...BASE, id: 't', kind: 'text', words: 'Sign here' } as unknown as Mark;
+  const note = { ...BASE, id: 'n', kind: 'note' } as unknown as Mark;
+  const line = { ...BASE, id: 'l', kind: 'line' } as unknown as Mark;
+
+  it('reads a mark’s words after its kind and author', () => {
+    expect(markReadName(highlight)).toBe('Highlight by Ada: “the latest figure”');
+    expect(markReadName(stamp)).toBe('Stamp by Ada: “APPROVED Ada”');
+    expect(markReadName(typed)).toBe('Text by Ada: “Sign here”');
+    expect(markReadName(line)).toBe(markControlName(line));
+  });
+
+  it('reads a Note by its thread’s first comment, and counts the replies', () => {
+    expect(markReadName(note, [{ text: 'Check the date' }])).toBe('Note by Ada: “Check the date”');
+    expect(markReadName(note)).toBe('Note by Ada');
+    expect(markReadName(highlight, [{ text: 'a' }, { text: 'b' }])).toBe(
+      'Highlight by Ada: “the latest figure”, 1 reply',
+    );
+    expect(markReadName(line, [{ text: 'a' }, { text: 'b' }, { text: 'c' }])).toBe(
+      `${markControlName(line)}, 2 replies`,
+    );
+  });
+
+  it('cuts long words with an ellipsis', () => {
+    const long = { ...BASE, id: 't', kind: 'text', words: 'w'.repeat(200) } as unknown as Mark;
+    const name = markReadName(long);
+    expect(name.endsWith('…”')).toBe(true);
+    expect(name.length).toBeLessThan(PDF_MARK_NAME_WORDS_MAX_CHARS + 20);
   });
 });

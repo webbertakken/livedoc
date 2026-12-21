@@ -229,7 +229,11 @@ import { usePdfCommentFilters } from '@/lib/pdf-document/usePdfCommentFilters';
 import { usePdfReading } from '@/lib/pdf-document/usePdfReading';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
 import { usePdfThreadArrival } from '@/lib/pdf-document/usePdfThreadArrival';
-import { openThreadCounts, placedDraftOf } from '@/lib/pdf-document/pdf-page-threads';
+import {
+  openThreadComments,
+  openThreadCounts,
+  placedDraftOf,
+} from '@/lib/pdf-document/pdf-page-threads';
 import { usePdfChangeRefusals } from '@/lib/pdf-document/pdf-certified-refusals';
 import { usePdfUndoSteps } from '@/lib/pdf-document/usePdfUndoSteps';
 import { usePdfReplace, usePdfReplaceSource } from '@/lib/pdf-document/usePdfReplace';
@@ -1067,6 +1071,7 @@ export function PdfDocumentSurface({
   const pageThreads = useMemo(
     () => ({
       counts: openThreadCounts(threadList),
+      comments: openThreadComments(threadList),
       selected: threadSelected,
       commenting,
       press: pressThread,

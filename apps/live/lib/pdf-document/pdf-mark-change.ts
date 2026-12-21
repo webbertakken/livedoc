@@ -49,6 +49,42 @@ export const markControlName = (mark: { kind: MarkKind; author: string }): strin
     ? `${MARK_KIND_LABELS[mark.kind]} by ${mark.author.trim()}`
     : MARK_KIND_LABELS[mark.kind];
 
+// How much of a mark's words its name reads: enough to tell two apart, never a page's worth (accessibility.md).
+export const PDF_MARK_NAME_WORDS_MAX_CHARS = 80;
+
+const cutWords = (words: string): string => {
+  const flat = words.replace(/\s+/g, ' ').trim();
+  return flat.length <= PDF_MARK_NAME_WORDS_MAX_CHARS
+    ? flat
+    : `${flat.slice(0, PDF_MARK_NAME_WORDS_MAX_CHARS - 1).trimEnd()}…`;
+};
+
+/** The words a mark carries on the page: a text mark's text, a stamp's lines, a Text's or a Callout's typing. */
+const wordsOn = (mark: Mark): string => {
+  if ('text' in mark && typeof mark.text === 'string') return mark.text;
+  if (mark.kind === 'stamp') return mark.lines.join(' ');
+  if (mark.kind === 'text' || mark.kind === 'callout') return mark.words;
+  return '';
+};
+
+/**
+ * A mark as the accessible tree reads it (accessibility.md "The accessible tree"): its kind and who made it, then its
+ * words, a Note's its thread's first comment, and how many replies its open thread has. "Highlight by Ada Lovelace:
+ * “the figure”, 2 replies".
+ */
+export function markReadName(
+  mark: Mark,
+  thread: readonly { text: string }[] | null = null,
+): string {
+  const words = cutWords(wordsOn(mark) || (mark.kind === 'note' ? (thread?.[0]?.text ?? '') : ''));
+  const replies = thread ? thread.length - 1 : 0;
+  return (
+    markControlName(mark) +
+    (words ? `: “${words}”` : '') +
+    (replies > 0 ? `, ${replies} ${replies === 1 ? 'reply' : 'replies'}` : '')
+  );
+}
+
 /** No mark of the file's own: only LiveDoc's are reached. */
 export const NO_FILE_MARKS: ReadonlyMap<string, Mark> = new Map();
 

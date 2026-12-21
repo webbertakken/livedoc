@@ -158,3 +158,25 @@ describe('the marks of a page as controls', () => {
     expect(control.getAttribute('aria-pressed')).toBeNull();
   });
 });
+
+// accessibility.md "The accessible tree": a mark's control reads its open thread's replies.
+describe('a mark’s control in the accessible tree', () => {
+  it('says how many replies its open thread has', () => {
+    render(
+      <PdfPageMarks
+        index={3}
+        matrix={[1, 0, 0, -1, 0, 100]}
+        width={100}
+        height={100}
+        marks={[box, arrow]}
+        chosen={[]}
+        choosing={null}
+        onNudge={vi.fn()}
+        onResize={vi.fn()}
+        threads={new Map([[box.id, [{ text: 'Too wide' }, { text: 'Agreed' }]]])}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Rectangle by Ada Lovelace, 1 reply' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Arrow by Bob' })).toBeTruthy();
+  });
+});

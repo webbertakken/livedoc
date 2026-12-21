@@ -682,6 +682,7 @@ export const PdfPage = memo(function PdfPage({
           choosing={tool === 'select' ? choosing : null}
           onNudge={markPress.nudge}
           onResize={resizeBy}
+          threads={threads?.comments}
         />
       ) : null}
       {matrix && tool === 'sign' && stamping && pageFields ? (
