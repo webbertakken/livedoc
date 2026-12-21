@@ -544,8 +544,8 @@ export const EXPLORER_FILES_DROPPED = chart(
   'Explorer',
   'Imported',
   'Files Dropped on the Explorer',
-  'Files dragged from the computer and dropped on the Explorer: on the page, landing in the folder in view, or on a folder.',
-  { types: ['Pane', 'Folder'], rising: 'good' },
+  'Files dragged from the computer and dropped on the Explorer: on the page, landing in the folder in view, or on a folder; or pasted on the page.',
+  { types: ['Pane', 'Folder', 'Paste'], rising: 'good' },
 );
 
 export const EXPLORER_SELECTIONS = chart(

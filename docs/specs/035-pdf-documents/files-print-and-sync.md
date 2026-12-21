@@ -19,6 +19,7 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
 | Way                                          | Result                                                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | A drop of files on the Explorer              | A PDF document in the folder dropped on, or the folder in view; several files make several documents    |
+| A paste of files on the Explorer             | As a drop on the folder in view ([Pasting files][paste-files])                                          |
 | The Explorer's New > PDF document, or Import | The file chooser; the same result                                                                       |
 | A drop or a paste on an open canvas document | A PDF tab joins it, for whoever may add tabs `(default)`; a toast names it with **Open** ([Canvas][cv]) |
 | A drop on a PDF document's pages             | Asked: **Open as a new document**, or (Editing) **Insert its pages here**                               |
@@ -52,6 +53,7 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
 [drop]: ../013-workspace/explorer-file-drop.md
 [cv]: #on-an-open-canvas-document
 [text-open]: ../034-text-documents/files-and-print.md#opening
+[paste-files]: ../013-workspace/explorer-file-drop.md#pasting-files
 
 ### From an open PDF document
 

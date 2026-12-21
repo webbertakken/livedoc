@@ -169,6 +169,56 @@ describe('dropping files', () => {
   });
 });
 
+// explorer-file-drop.md "Pasting files": files pasted on the page land as a drop elsewhere on it.
+describe('pasting files', () => {
+  /** A paste of the files given on `target`, as the browser sends it. */
+  function pasteOn(target: EventTarget, pasted: File[]) {
+    const event = new Event('paste', { bubbles: true, cancelable: true });
+    Object.assign(event, { clipboardData: { files: pasted } });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+    return event;
+  }
+
+  it('lands pasted files in the place in view, counted as pasted', async () => {
+    const { track } = await import('@/lib/telemetry');
+    const { open } = setUp([]);
+    const event = pasteOn(document.body, files('a.pdf'));
+    expect(event.defaultPrevented).toBe(true);
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    expect(open.mock.calls[0]![0]).toMatchObject({ name: 'a.pdf', place: {} });
+    expect(track).toHaveBeenCalledWith('Explorer', 'Imported', 'Paste');
+  });
+
+  it('leaves a field its own paste, and a paste of no file to the page', () => {
+    const { open } = setUp([]);
+    const field = document.createElement('input');
+    document.body.append(field);
+    expect(pasteOn(field, files('a.pdf')).defaultPrevented).toBe(false);
+    expect(pasteOn(document.body, []).defaultPrevented).toBe(false);
+    const bare = new Event('paste', { bubbles: true, cancelable: true });
+    act(() => {
+      document.body.dispatchEvent(bare);
+    });
+    expect(bare.defaultPrevented).toBe(false);
+    expect(open).not.toHaveBeenCalled();
+    field.remove();
+  });
+
+  it('says a view that takes no files takes none, and a paste of too many is refused whole', () => {
+    const { open } = setUp([], null);
+    pasteOn(document.body, files('a.pdf'));
+    expect(toast.warning).toHaveBeenCalledWith(FILES_NOT_HERE);
+    cleanup();
+    setUp([]);
+    const many = Array.from({ length: FILE_DROP_MAX_FILES + 1 }, (_, at) => `f${at}.pdf`);
+    pasteOn(document.body, files(...many));
+    expect(toast.warning).toHaveBeenCalledWith(tooManyFiles(FILE_DROP_MAX_FILES + 1));
+    expect(open).not.toHaveBeenCalled();
+  });
+});
+
 describe('the upload list', () => {
   it('lists each file with a progress bar and the batch title, then says they are added', async () => {
     setUp([{ ok: true, documentId: 'd1' }]);

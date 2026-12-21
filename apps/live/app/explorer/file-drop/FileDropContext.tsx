@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { useToast } from '@/hooks/ui/useToast';
 import { carriesFiles, filesTransfer } from '@/lib/explorer-file-drop/carries-files';
+import { isTextEntryTarget } from '@/lib/typing-target';
 import {
   useFileDropController,
   type FileDropController,
@@ -96,7 +97,21 @@ export function FileDropProvider({ children, ...deps }: FileDropDeps & { childre
     window.addEventListener('dragover', over);
     window.addEventListener('drop', drop);
     window.addEventListener('dragend', end);
+    // explorer-file-drop.md "Pasting files": files pasted on the page land as a drop elsewhere on it; a field keeps its
+    // own paste, and a paste with no file is left to the page.
+    const paste = (event: ClipboardEvent) => {
+      if (isTextEntryTarget(event.target)) return;
+      const files = [...(event.clipboardData?.files ?? [])];
+      if (files.length === 0) return;
+      event.preventDefault();
+      const { controller: c, pane: here, toast: say } = latest.current;
+      if (!here) return say.warning(FILES_NOT_HERE);
+      const refused = c.drop(files, here.place, 'paste');
+      if (refused) say.warning(refused);
+    };
+    window.addEventListener('paste', paste);
     return () => {
+      window.removeEventListener('paste', paste);
       window.removeEventListener('dragenter', enter);
       window.removeEventListener('dragleave', leave);
       window.removeEventListener('dragover', over);

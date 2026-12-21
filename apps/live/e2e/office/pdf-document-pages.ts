@@ -42,8 +42,11 @@ export async function dropPdf(
     asTheFileSays = true,
     beforeOpen,
     byAddress = false,
+    pasted = false,
   }: {
     asTheFileSays?: boolean;
+    // Pasted on the page rather than dropped (explorer-file-drop.md "Pasting files").
+    pasted?: boolean;
     // Open it by going to the address the list's link names rather than pressing it: a guest's arrival kept in This
     // Browser moves the Explorer there once the batch is done (explorer-file-drop.md "Nothing opens"), which can land
     // after a press and take the page back; a navigation of the page's own cannot be overtaken.
@@ -65,8 +68,16 @@ export async function dropPdf(
     },
     { fileName: name, base64: Buffer.from(bytes).toString('base64') },
   );
-  await page.dispatchEvent('body', 'dragover', { dataTransfer: transfer });
-  await page.dispatchEvent('body', 'drop', { dataTransfer: transfer });
+  if (pasted) {
+    await page.evaluate((clipboardData) => {
+      document.body.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+      );
+    }, transfer);
+  } else {
+    await page.dispatchEvent('body', 'dragover', { dataTransfer: transfer });
+    await page.dispatchEvent('body', 'drop', { dataTransfer: transfer });
+  }
   const added = page
     .getByRole('region', { name: 'Uploads' })
     .getByRole('listitem')
