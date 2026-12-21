@@ -13,6 +13,8 @@ import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'r
 import type * as Y from 'yjs';
 import {
   PdfLiveChanges,
+  type FileFieldChange,
+  type FileFieldPlaceId,
   type BuiltField,
   type BuiltFieldId,
   type BuiltFieldType,
@@ -28,6 +30,7 @@ import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { pastedFields } from './pdf-field-copies';
 import type { PdfFieldProposal } from './pdf-field-detection';
 import { fileOwnFields } from './pdf-field-naming';
+import { fileFieldPlaces, type PdfFilePlace } from './pdf-file-field-places';
 import { FieldPicks } from './pdf-field-picks';
 import { FIELD_CONTROL } from './pdf-field-tools';
 import { PREPARE_FIELDS } from './pdf-menus';
@@ -75,6 +78,8 @@ export type PdfPageBuilding = {
   readonly onOpen: (id: BuiltFieldId) => void;
   /** Whether each field's number in its page's tab order shows on its box (building-fields.md: Show tab order). */
   readonly numbered: boolean;
+  /** What was changed of the file's own fields, by place (building-fields.md "A field of the file"). */
+  readonly fileChanges: ReadonlyMap<FileFieldPlaceId, FileFieldChange>;
   /** While Detect fields' list shows, the fields proposed on a page (building-fields.md "Detecting fields"). */
   readonly proposed?: (page: PageName) => readonly PdfFieldProposal[];
 };
@@ -99,11 +104,16 @@ export type PdfFieldBuildingLive = {
 const NONE_BUILT: ReadonlyMap<BuiltFieldId, BuiltField> = new Map();
 const NO_PAGES: PdfFieldBuildingLive['pages'] = [];
 
-/** Where each field built stands: its page, or undefined where it is gone. */
+/** Where each field built, or place of the file's field, stands: its page, or undefined where it is gone. */
 const pageOf =
-  (built: ReadonlyMap<BuiltFieldId, BuiltField>) =>
+  (
+    built: ReadonlyMap<BuiltFieldId, BuiltField>,
+    files: ReadonlyMap<FileFieldPlaceId, PdfFilePlace>,
+  ) =>
   (id: BuiltFieldId): PageName | undefined =>
-    built.get(id)?.page;
+    built.get(id)?.page ?? files.get(id)?.page;
+
+const NO_FILE_CHANGES: ReadonlyMap<FileFieldPlaceId, FileFieldChange> = new Map();
 
 /** Whether a key was pressed in a side panel: a check or a list of the field's properties, never the field's own. */
 const inPanel = (event: KeyboardEvent<HTMLElement>): boolean =>
@@ -161,26 +171,42 @@ export function usePdfFieldBuilding({
   const [picks, setPicks] = useState<FieldPicks>(FieldPicks.none);
   const [made, setMade] = useState<BuiltFieldId | null>(null);
   const doc = live?.doc ?? null;
-  const [read, setRead] = useState<{ doc: Y.Doc | null; built: typeof NONE_BUILT }>({
+  const [read, setRead] = useState<{
+    doc: Y.Doc | null;
+    built: typeof NONE_BUILT;
+    fileChanges: ReadonlyMap<FileFieldPlaceId, FileFieldChange>;
+  }>({
     doc: null,
     built: NONE_BUILT,
+    fileChanges: NO_FILE_CHANGES,
   });
 
-  // The fields built, as they change, whoever changed them.
+  // The fields built, and the file's own changed, as they change, whoever changed them.
   useEffect(() => {
     if (!doc) return;
-    const reread = () => setRead({ doc, built: PdfLiveChanges.builtFields(doc) });
+    const reread = () =>
+      setRead({
+        doc,
+        built: PdfLiveChanges.builtFields(doc),
+        fileChanges: PdfLiveChanges.fileFieldChanges(doc),
+      });
     reread();
     const root = doc.getMap('fields');
     root.observeDeep(reread);
     return () => root.unobserveDeep(reread);
   }, [doc]);
   const built = read.doc === doc ? read.built : NONE_BUILT;
+  const fileChanges = read.doc === doc ? read.fileChanges : NO_FILE_CHANGES;
   const livePages = live?.pages;
   const fileOwn = useMemo(
     () => fileOwnFields(fileFields, livePages ?? [], built),
     [fileFields, livePages, built],
   );
+  const filePlaces = useMemo(
+    () => fileFieldPlaces(fileFields, livePages ?? [], built),
+    [fileFields, livePages, built],
+  );
+  const standsOn = useMemo(() => pageOf(built, filePlaces), [built, filePlaces]);
 
   // Leaving Editing, or losing the right to change the page, turns building off: adjusted as it renders.
   const building = offered && on;
@@ -194,7 +220,7 @@ export function usePdfFieldBuilding({
     }
   }
   // A selected field deleted, here or by another person, is selected no more.
-  const picked = useMemo(() => FieldPicks.standing(picks, pageOf(built)), [picks, built]);
+  const picked = useMemo(() => FieldPicks.standing(picks, standsOn), [picks, standsOn]);
   const chosen = picked[0] ?? null;
   // Each page's box as drawn, told by the page as it draws: read when fields are aligned or centred.
   const [pageBoxes, setPageBoxes] = useState<ReadonlyMap<PageName, ObjectBounds>>(new Map());
@@ -258,19 +284,17 @@ export function usePdfFieldBuilding({
   /** A field selected by a press, or none: the one just made takes the focus no more. */
   const onSelect = useCallback(
     (id: BuiltFieldId | null, adding = false) => {
-      setPicks(
-        id === null ? FieldPicks.none : FieldPicks.pressed(picked, id, adding, pageOf(built)),
-      );
+      setPicks(id === null ? FieldPicks.none : FieldPicks.pressed(picked, id, adding, standsOn));
       setMade(null);
     },
-    [picked, built],
+    [picked, standsOn],
   );
   const onTouch = useCallback(
     (ids: readonly BuiltFieldId[], adding: boolean) => {
-      setPicks(FieldPicks.touched(picked, ids, adding, pageOf(built)));
+      setPicks(FieldPicks.touched(picked, ids, adding, standsOn));
       setMade(null);
     },
-    [picked, built],
+    [picked, standsOn],
   );
   const onPageBox = useCallback((page: PageName, box: ObjectBounds) => {
     setPageBoxes((boxes) => {
@@ -280,7 +304,7 @@ export function usePdfFieldBuilding({
     });
   }, []);
 
-  const keyPage = chosen ? built.get(chosen)?.page : undefined;
+  const keyPage = chosen ? standsOn(chosen) : undefined;
   const keyBox = (keyPage && pageBoxes.get(keyPage)) || null;
 
   const taken = useMemo(
@@ -363,6 +387,8 @@ export function usePdfFieldBuilding({
     selected: chosen,
     onSelect: (id) => setPicks(id === null ? FieldPicks.none : [id]),
     fileOwn,
+    filePlaces,
+    fileChanges,
     write,
   });
   const { openOn } = properties;
@@ -385,6 +411,7 @@ export function usePdfFieldBuilding({
             onPageBox,
             onOpen: openOn,
             numbered: tabOrder.numbered,
+            fileChanges,
           }
         : null,
     [
@@ -402,6 +429,7 @@ export function usePdfFieldBuilding({
       onPageBox,
       openOn,
       tabOrder.numbered,
+      fileChanges,
     ],
   );
 

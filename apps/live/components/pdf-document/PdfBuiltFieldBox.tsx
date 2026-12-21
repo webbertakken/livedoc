@@ -5,7 +5,9 @@
 // double-click opening its properties. A drag moves it, snapping to the guides, and its eight handles, while selected, move a side or a
 // corner, each written once let go; focused, an arrow moves it, ⇧ further, ⌥ resizes it, and Delete or ⌫ deletes it.
 // With several selected (`group`), a drag or an arrow moves them all as one, and none shows handles; ⇧ with a press
-// adds it or takes it out. A locked field is only selected, never moved.
+// adds it or takes it out. A locked field is only selected, never moved. A field of the file (building-fields.md "A
+// field of the file") is selected and opened as one built here, in the shell's muted colour, and not yet moved,
+// resized or deleted.
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import type { AlignmentGuide, GuideBox } from '@livedoc/document';
 import {
@@ -41,6 +43,7 @@ export function PdfBuiltFieldBox({
   snapTo = null,
   onGuides,
   tabNumber = null,
+  ofFile = false,
 }: {
   id: BuiltFieldId;
   // The field's name, shown above its box.
@@ -74,9 +77,11 @@ export function PdfBuiltFieldBox({
   onGuides?: (guides: readonly AlignmentGuide[]) => void;
   // Its number in its page's tab order, shown while Show tab order is on; null while it is off.
   tabNumber?: number | null;
+  // A place of a field the file arrived with: its `id` its place's name.
+  ofFile?: boolean;
 }) {
   const button = useRef<HTMLButtonElement>(null);
-  const movable = !locked;
+  const movable = !locked && !ofFile;
   const drag = usePdfBoxDrag({
     box,
     shown,
@@ -101,7 +106,7 @@ export function PdfBuiltFieldBox({
 
   const asOne = { shown, resizes: false };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'Delete' || event.key === 'Backspace') {
+    if ((event.key === 'Delete' || event.key === 'Backspace') && !ofFile) {
       event.preventDefault();
       event.stopPropagation();
       onRemove();
@@ -132,11 +137,13 @@ export function PdfBuiltFieldBox({
         type="button"
         aria-label={locked ? `${label}, locked` : label}
         aria-pressed={selected}
-        data-pdf-built-field={id}
+        data-pdf-built-field={ofFile ? undefined : id}
+        data-pdf-file-field-box={ofFile ? name : undefined}
+        data-pdf-file-field={ofFile ? id : undefined}
         className={`absolute inset-0 rounded-control border bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) ${
           selected
             ? 'border-2 border-solid border-(--office-focus)'
-            : 'border-dashed border-(--office-focus)'
+            : `border-dashed ${ofFile ? 'border-(--office-muted)' : 'border-(--office-focus)'}`
         } ${movable ? 'cursor-move' : 'cursor-pointer'}`}
         onPointerDown={(event) => {
           // A press on a field built is the field's: it selects it, whatever tool is in hand.
@@ -160,7 +167,11 @@ export function PdfBuiltFieldBox({
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-full left-0 mb-px max-w-48 truncate rounded-control bg-(--office-primary) px-1 text-glyph text-(--office-primary-ink)"
+          className={`pointer-events-none absolute bottom-full left-0 mb-px max-w-48 truncate rounded-control px-1 text-glyph ${
+            ofFile && !selected
+              ? 'bg-(--office-chrome) text-(--office-muted)'
+              : 'bg-(--office-primary) text-(--office-primary-ink)'
+          }`}
         >
           {name}
         </span>

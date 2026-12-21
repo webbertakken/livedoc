@@ -19,6 +19,7 @@ import { BOUNDS_COPY, BOUND_COPY, FORMULA_COPY, NO_FIELDS_COPY } from './PdfFiel
 import { MASK_COPY } from './PdfFieldFormatFields';
 import { COMB_COPY, LIMIT_COPY } from './PdfFieldOptionsFields';
 import { PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
+import { FILE_FIELD_KEPT_COPY } from './PdfFieldGeneralFields';
 
 const FIELD: BuiltField = {
   type: 'tick-box',
@@ -38,6 +39,7 @@ function panel(
     >
   > = {},
   shownTwice = false,
+  ofFile = false,
 ) {
   const props: PdfFieldProperties = {
     open: true,
@@ -50,8 +52,9 @@ function panel(
           general: BuiltFields.general(field),
           look: BuiltFields.look(field),
           options: BuiltFields.optionProperties(field),
-          types: BuiltFields.typesFor(field, null),
+          types: ofFile ? [field.type] : BuiltFields.typesFor(field, null),
           shownTwice,
+          ofFile,
         }
       : null,
     refused: null,
@@ -87,6 +90,22 @@ function panel(
 }
 
 describe('PdfFieldPropertiesPanel', () => {
+  // building-fields.md "A field of the file": its name and type shown to read; General alone until its other tabs.
+  it('shows a field of the file’s General alone, its name and type kept', () => {
+    const props = panel({ ...FIELD, tooltip: 'Consent' }, {}, false, true);
+    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual(['General']);
+    const name = screen.getByLabelText<HTMLInputElement>('Name');
+    expect(name.readOnly).toBe(true);
+    fireEvent.change(name, { target: { value: 'Other' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    fireEvent.blur(name);
+    expect(props.setName).not.toHaveBeenCalled();
+    expect(screen.getByLabelText<HTMLSelectElement>('Type').disabled).toBe(true);
+    expect(screen.getByText(FILE_FIELD_KEPT_COPY)).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Read-only' }));
+    expect(props.setProperties).toHaveBeenCalledWith({ readOnly: true });
+  });
+
   it('says to select a field built with none selected', () => {
     panel(null);
     expect(screen.getByText(NO_FIELD_COPY)).toBeTruthy();

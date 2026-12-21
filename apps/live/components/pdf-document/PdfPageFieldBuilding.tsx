@@ -3,8 +3,9 @@
 // Field building over a page (docs/specs/035-pdf-documents/building-fields.md "The field tools"): every field of the
 // page shows as a dashed box named with its type and name. With a field tool in hand a drag draws a field, shown as it
 // goes, and a press places one at its type's size, its top left at the press; let go, it is made. A field built here
-// is a box that selects it, moved and resized as PdfBuiltFieldBox says; a field of the file is shown, never changed
-// here. The page's own fields stand under the boxes as the file shown draws
+// is a box that selects it, moved and resized as PdfBuiltFieldBox says; a place of a field of the file is a box that
+// selects it and opens its properties, not yet moved (building-fields.md "A field of the file"); one the reader names
+// no place of is shown, never changed. The page's own fields stand under the boxes as the file shown draws
 // them.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { AlignmentGuide } from '@livedoc/document';
@@ -225,21 +226,46 @@ export function PdfPageFieldBuilding({
       onPointerUp={onPointerUp}
       onPointerCancel={() => setDrawing(null)}
     >
-      {fileFields.map((field, at) => (
-        <div
-          key={`f${at}`}
-          role="img"
-          aria-label={`${TYPE_WORDS[field.type]}: ${field.name}`}
-          data-pdf-file-field-box={field.name}
-          className={`${BOX} border-(--office-muted)`}
-          style={percentStyle(linkBox(matrix, field.rect, width, height))}
-        >
-          <span aria-hidden="true" className={`${NAME} bg-(--office-chrome) text-(--office-muted)`}>
-            {field.name}
-          </span>
-          <PdfTabNumber number={building.numbered ? read.indexOf(field) + 1 : null} />
-        </div>
-      ))}
+      {fileFields.map((field, at) =>
+        field.id ? (
+          <PdfBuiltFieldBox
+            key={field.id}
+            id={field.id}
+            name={field.name}
+            label={`${TYPE_WORDS[field.type]}: ${field.name}`}
+            box={viewBoxOf(matrix, field.rect)}
+            shown={{ width, height }}
+            selected={building.picked.includes(field.id)}
+            locked={building.fileChanges.get(field.id)?.locked === true}
+            focusNow={false}
+            pointAt={(client) => viewOf(overlay.current ?? document.body, client)}
+            pointsPerPixel={() => width / (overlay.current?.getBoundingClientRect().width || width)}
+            onSelect={(adding) => building.onSelect(field.id, adding)}
+            onOpen={() => field.id && building.onOpen(field.id)}
+            onPlace={() => {}}
+            onRemove={() => {}}
+            tabNumber={building.numbered ? read.indexOf(field) + 1 : null}
+            ofFile
+          />
+        ) : (
+          <div
+            key={`f${at}`}
+            role="img"
+            aria-label={`${TYPE_WORDS[field.type]}: ${field.name}`}
+            data-pdf-file-field-box={field.name}
+            className={`${BOX} border-(--office-muted)`}
+            style={percentStyle(linkBox(matrix, field.rect, width, height))}
+          >
+            <span
+              aria-hidden="true"
+              className={`${NAME} bg-(--office-chrome) text-(--office-muted)`}
+            >
+              {field.name}
+            </span>
+            <PdfTabNumber number={building.numbered ? read.indexOf(field) + 1 : null} />
+          </div>
+        ),
+      )}
       {(building.proposed?.(page) ?? []).map((proposal) => (
         <div
           key={proposal.key}

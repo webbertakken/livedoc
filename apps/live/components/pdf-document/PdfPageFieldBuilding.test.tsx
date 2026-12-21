@@ -33,6 +33,8 @@ const fileField = (name: string, rect: PageField['rect']): PageField => ({
   readOnly: false,
   required: false,
   hidden: false,
+  visibility: 'visible',
+  id: null,
   multiline: false,
   comb: false,
   maxLength: 0,
@@ -74,7 +76,9 @@ function draw(
     picked = selected ? [selected] : [],
     numbered = false,
     proposed,
+    fileChanges = new Map(),
   }: {
+    fileChanges?: PdfPageBuilding['fileChanges'];
     entries?: PdfBuiltFieldEntry[];
     made?: string | null;
     picked?: string[];
@@ -109,6 +113,7 @@ function draw(
     onPageBox,
     onOpen,
     numbered,
+    fileChanges,
     ...(proposed ? { proposed } : {}),
   };
   render(
@@ -122,6 +127,7 @@ function draw(
       fields={[
         fileField('agree', [300, 100, 314, 114]),
         { ...fileField('Text 1', BUILT.field.rect), type: 'text' },
+        { ...fileField('size', [400, 100, 414, 114]), type: 'radio', id: 'o:9' },
       ]}
       built={entries}
       building={building}
@@ -137,6 +143,26 @@ describe('field building over a page', () => {
     expect(screen.getByRole('img', { name: 'Tick box: agree' })).not.toBeNull();
     expect(screen.getAllByRole('button', { name: 'Text field: Text 1' })).toHaveLength(1);
     expect(screen.queryByRole('img', { name: 'Text field: Text 1' })).toBeNull();
+  });
+
+  // building-fields.md "A field of the file": a press on its place selects it, a double-click opens Field on it; it
+  // is not yet moved or deleted.
+  it('selects and opens a place of a field of the file, never moving or deleting it', () => {
+    const { onSelect, onOpen, onPlace, onRemove } = draw(null, 'o:9', {
+      fileChanges: new Map([['o:9', { locked: true }]]),
+    });
+    const place = screen.getByRole('button', { name: 'Radio button: size, locked' });
+    expect(place.getAttribute('aria-pressed')).toBe('true');
+    expect(place.getAttribute('data-pdf-file-field')).toBe('o:9');
+    fireEvent.pointerDown(place, { button: 0, shiftKey: true, clientX: 405, clientY: 685 });
+    expect(onSelect).toHaveBeenCalledWith('o:9', true);
+    fireEvent.doubleClick(place);
+    expect(onOpen).toHaveBeenCalledWith('o:9');
+    fireEvent.keyDown(place, { key: 'ArrowRight' });
+    fireEvent.keyDown(place, { key: 'Delete' });
+    expect(onPlace).not.toHaveBeenCalled();
+    expect(onRemove).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-pdf-built-field-handle]')).toBeNull();
   });
 
   it('places a field of its type’s size from a press, its top left at the press', () => {
@@ -406,8 +432,8 @@ describe('field building over a page', () => {
     const numbers = [...document.querySelectorAll('[data-pdf-tab-number]')].map((each) =>
       each.getAttribute('data-pdf-tab-number'),
     );
-    // The fields read: agree first, then Text 1, built here.
-    expect(numbers.toSorted()).toEqual(['1', '2']);
+    // The fields read: agree first, then Text 1, built here, then size.
+    expect(numbers.toSorted()).toEqual(['1', '2', '3']);
     expect(
       screen
         .getByRole('button', { name: 'Text field: Text 1' })
@@ -452,6 +478,7 @@ describe('field building over a page', () => {
       made: null,
       tool: null,
       numbered: false,
+      fileChanges: new Map(),
     };
     const props = (entry: PdfBuiltFieldEntry) => ({
       index: 2,

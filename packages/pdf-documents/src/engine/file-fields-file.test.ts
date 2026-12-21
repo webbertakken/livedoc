@@ -1,0 +1,115 @@
+// building-fields.md "A field of the file": each change written onto the field and the widget the file holds, in
+// place, never as a new field; everything else of the field kept; a place the file holds no widget for counted lost.
+import { PDF, PdfDict, PdfRef } from '@libpdf/core';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { PdfEngine } from '../engine-contract';
+import { PdfLiveChanges } from '../live-changes';
+import { PdfChange } from '../pdf-change';
+import { fillablePdf, markFaceFiles, readerWasm } from '../testing/fixtures';
+import { createPdfEngine } from './index';
+
+let engine: PdfEngine;
+const logged: string[] = [];
+
+beforeAll(async () => {
+  engine = await createPdfEngine({
+    wasm: readerWasm(),
+    faces: markFaceFiles,
+    log: (line) => logged.push(line),
+  });
+});
+
+afterAll(() => engine.close());
+
+async function baked(...changes: PdfChange[]) {
+  const opened = await engine.open(fillablePdf());
+  if (!opened.ok) throw new Error('not opened');
+  const doc = PdfLiveChanges.load();
+  for (const change of changes) expect(PdfChange.apply(doc, change)).toBeNull();
+  const result = await engine.bake(PdfLiveChanges.encode(doc), new Map());
+  if (!result.ok) throw new Error(`not baked: ${JSON.stringify(result)}`);
+  return result;
+}
+
+const objectOf = async (bytes: Uint8Array, object: number): Promise<PdfDict> => {
+  const pdf = await PDF.load(bytes);
+  const held = pdf.getObject(PdfRef.of(object, 0));
+  if (!(held instanceof PdfDict)) throw new Error(`no object ${object}`);
+  return held;
+};
+
+describe("a file's fields changed, in the file", () => {
+  it('reads each place by its widget object name, and its visibility', async () => {
+    // live-editing-and-storage.md "The layout": `o:<object number>` in the stored file.
+    expect((await engine.open(fillablePdf())).ok).toBe(true);
+    const places = await engine.fields(0);
+    expect(places.find(({ name }) => name === 'name')).toMatchObject({
+      id: 'o:4',
+      visibility: 'visible',
+      label: 'Your name',
+    });
+    expect(places.filter(({ name }) => name === 'size').map(({ id }) => id)).toEqual([
+      'o:9',
+      'o:10',
+    ]);
+  });
+
+  it('writes the tooltip, read-only, required and visibility onto its own keys, as an addition', async () => {
+    // "the tooltip its TU, taken away where emptied; read-only and required its Ff flags 1 and 2, its other flags
+    // kept; the visibility its widget's F flags Hidden, Print and NoView, its other flags kept".
+    logged.length = 0;
+    const result = await baked(
+      PdfChange.changeFileField('o:4', { tooltip: '', required: true }, false)!,
+      PdfChange.changeFileField('o:5', { readOnly: true, visibility: 'print-only' }, false)!,
+      PdfChange.changeFileField('o:9', { tooltip: 'Pick a size', locked: true }, false)!,
+    );
+    expect(result.kind).toBe('addition');
+    const name = await objectOf(result.bytes, 4);
+    expect(name.has('TU')).toBe(false);
+    expect(name.getNumber('Ff')?.value).toBe(2);
+    const notes = await objectOf(result.bytes, 5);
+    // Multi-line (4096) kept beside read-only.
+    expect(notes.getNumber('Ff')?.value).toBe(4096 | 1);
+    expect(notes.getNumber('F')?.value).toBe(32 | 4);
+    // A radio button's field is its parent, the group.
+    const group = await objectOf(result.bytes, 8);
+    expect(group.getString('TU')?.asString()).toBe('Pick a size');
+    expect((await objectOf(result.bytes, 9)).has('TU')).toBe(false);
+    // Nothing else changed: the stored file's bytes stand first, and no field was added.
+    const stored = fillablePdf();
+    expect([...result.bytes.subarray(0, stored.length)]).toEqual([...stored]);
+    const pdf = await PDF.load(result.bytes);
+    expect(pdf.getForm()?.getFields().length).toBe(7);
+    expect(logged).toContain('[pdf] file-fields-written count=3 lost=0');
+  });
+
+  it('passes over a place the file holds no widget for, counting it lost', async () => {
+    logged.length = 0;
+    // Object 3 is the page; 999 is none.
+    await baked(
+      PdfChange.changeFileField('o:3', { readOnly: true }, false)!,
+      PdfChange.changeFileField('o:999', { readOnly: true }, false)!,
+    );
+    expect(logged).toContain('[pdf] file-fields-written count=0 lost=2');
+  });
+
+  it('shows the file with the changes written, read back from it', async () => {
+    // building-fields.md "A field of the file": "a bake, and the file shown, write each change".
+    const opened = await engine.open(fillablePdf());
+    if (!opened.ok) throw new Error('not opened');
+    logged.length = 0;
+    const pages = await engine.arrangePages(
+      opened.pages.map(({ name }) => name),
+      {},
+      {
+        fileFields: new Map([
+          ['o:4', { tooltip: 'Full name', readOnly: true, visibility: 'no-print' as const }],
+        ]),
+      },
+    );
+    expect(pages).not.toBeNull();
+    const name = (await engine.fields(0)).find((place) => place.name === 'name');
+    expect(name).toMatchObject({ label: 'Full name', readOnly: true, visibility: 'no-print' });
+    expect(logged).toContain('[pdf] file-fields-shown count=1 lost=0');
+  });
+});

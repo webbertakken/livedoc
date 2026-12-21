@@ -1,6 +1,7 @@
 // A field of a file's interactive form, as read (docs/specs/035-pdf-documents/fields.md "What a file's fields are"):
 // one place a field shows on a page, with what the file says of the field. A field may show in several places; all
 // carry its one full name.
+import type { BuiltFieldVisibility } from './built-field';
 import type { FieldBehaviour } from './field-scripts';
 
 export type PdfFieldType =
@@ -9,6 +10,11 @@ export type PdfFieldType =
 export type FieldOption = { readonly label: string; readonly chosen: boolean };
 
 export type PageField = {
+  /**
+   * This place's name: its widget's object number, `o:<n>` (building-fields.md "A field of the file"); null where the
+   * reader names none.
+   */
+  readonly id: string | null;
   /** The field's full name in the file's field tree ("applicant.address.city"). */
   readonly name: string;
   readonly type: PdfFieldType;
@@ -28,6 +34,8 @@ export type PageField = {
   readonly required: boolean;
   /** Not shown, as the file says. */
   readonly hidden: boolean;
+  /** Whether this place shows and prints, as its widget's flags say (building-fields.md "Properties": Visibility). */
+  readonly visibility: BuiltFieldVisibility;
   readonly multiline: boolean;
   /** A text field that shows one character a box, to its length. */
   readonly comb: boolean;

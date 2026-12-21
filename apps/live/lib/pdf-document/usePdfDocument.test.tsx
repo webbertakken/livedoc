@@ -205,6 +205,7 @@ describe('usePdfDocument', () => {
       inserted: [],
       replaced: new Map(),
       builtFields: new Map([['n:one', field]]),
+      fileFields: new Map(),
       tabs: new Map(),
       calculationOrder: null,
     });
@@ -215,6 +216,22 @@ describe('usePdfDocument', () => {
     await waitFor(() => expect(readyOf(o).form).toBe('none'));
     expect(readyOf(o).drawer).not.toBe(drawer);
     expect(o.engine.arrangePages).toHaveBeenCalledTimes(2);
+  });
+
+  // building-fields.md "A field of the file": a change to a file's field is handed to the engine, written onto it in
+  // the file shown, and the pages drawn again so it is read back.
+  it('hands a file’s field changed to the pages shown', async () => {
+    const o = opening();
+    await waitFor(() => expect(phase(o)).toBe('ready'));
+    const { doc } = readyOf(o).binding;
+    const drawer = readyOf(o).drawer;
+    act(() => {
+      PdfChangeset.apply(doc, [PdfChange.changeFileField('o:4', { readOnly: true }, false)!]);
+    });
+    await waitFor(() => expect(readyOf(o).drawer).not.toBe(drawer));
+    expect(vi.mocked(o.engine.arrangePages).mock.calls.at(-1)![2]).toMatchObject({
+      fileFields: new Map([['o:4', { readOnly: true }]]),
+    });
   });
 
   // building-fields.md "Tab order and calculation order": a page's tab order set is handed to the engine, the pages

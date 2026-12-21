@@ -67,6 +67,8 @@ const fieldNamed = (name: string, readOnly = false, value = ''): PageField => ({
   readOnly,
   required: false,
   hidden: false,
+  visibility: 'visible',
+  id: null,
   multiline: false,
   comb: false,
   maxLength: 0,

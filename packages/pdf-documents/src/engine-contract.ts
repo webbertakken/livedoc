@@ -37,6 +37,7 @@ import type { BackgroundsRead, ShownBackground } from './background';
 import type { InsertedPage } from './page-order';
 import type { PageContent } from './page-content';
 import type { BuiltField, BuiltFieldId } from './built-field';
+import type { FileFieldChange, FileFieldPlaceId } from './file-field-change';
 import type { PageText } from './page-text';
 import type { PageTags } from './page-tags';
 import type { PagePictureBytes, PagePictures } from './page-pictures';
@@ -192,6 +193,8 @@ export type PagesToWrite = {
    * them in a stage of its own (building-fields.md "In the file").
    */
   readonly builtFields?: ReadonlyMap<BuiltFieldId, BuiltField>;
+  /** What was changed of the file's own fields, by place, written onto them (building-fields.md "A field of the file"). */
+  readonly fileFields?: ReadonlyMap<FileFieldPlaceId, FileFieldChange>;
   /** Each page's tab order set while fields are built: the fields read in it, the file shown left as it is. */
   readonly tabs?: ReadonlyMap<PageName, PageTabs>;
   /** The calculation order set while fields are built: the values shown reckoned in it, the file shown as it is. */

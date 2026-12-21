@@ -50,6 +50,7 @@ import {
 } from './embedded-file-entry';
 import type { EmbeddedFileId } from './embedded-file';
 import { BuiltFields, type BuiltField, type BuiltFieldId } from './built-field';
+import type { FileFieldChange, FileFieldPlaceId } from './file-field-change';
 
 /** The roots a change reaches; the others join as what they hold is built. */
 export type PdfChangeRoot =
@@ -780,6 +781,20 @@ export const PdfChange = {
     Object.keys(delta.set).length + delta.unset.length === 0
       ? null
       : { root: 'fields', id, set: { ...delta.set }, unset: [...delta.unset] },
+  /**
+   * A field of the file changed (building-fields.md "A field of the file"): each property given set as a whole value on
+   * its place's entry, the entry made where `there` says it is not yet; null where nothing changes.
+   */
+  changeFileField: (
+    id: FileFieldPlaceId,
+    set: FileFieldChange,
+    there: boolean,
+  ): PdfChange | null =>
+    Object.keys(set).length === 0
+      ? null
+      : there
+        ? { root: 'fields', id, set: { ...set }, unset: [] }
+        : { root: 'fields', id, put: { ...set } },
   /** A built field deleted: its entry taken. */
   removeBuiltField: (id: BuiltFieldId): PdfChange => ({ root: 'fields', id, remove: true }),
 

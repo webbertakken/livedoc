@@ -158,6 +158,12 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   A property changed is set or unset alone, so two people changing two properties keep both; a type changed puts the entry whole. A change to a locked entry's other
   properties is refused whole with `pdf_field_locked`. Deleting it removes its entry. A rectangle of no area or past
   `PDF_MAX_COORDINATE`, a name, page or option malformed, or a property of another type is read as none.
+- **A field of the file changed here** is the `fields` root's entry by its place's widget, `o:<object number>` in
+  the stored file ([Building fields](building-fields.md#a-field-of-the-file)) `(default)`: only what was changed,
+  each a whole value, its default too: `tooltip`, up to `PDF_NAME_MAX_CHARS` characters, empty where taken away;
+  `visibility`, `visible`, `hidden`, `no-print` or `print-only`; `readOnly`, `required` and `locked`,
+  `true` or `false`. A property malformed is read as none; a change to a locked entry's other properties is refused
+  whole with `pdf_field_locked`.
 - **The calculation order set** is the `document` root's entry `calculationOrder`, `order`, 1 to `PDF_MAX_FIELDS`
   full names, none twice ([Building fields](building-fields.md#tab-order-and-calculation-order)) `(default)`; an
   order malformed is read as none.
@@ -300,6 +306,7 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
 | A mark made                                  | The mark; nothing where the new file already holds it under its id        | The new file has no page of its name   |
 | A mark changed                               | The properties that differ, on the mark; nothing where the mark is gone   | The mark is now the file's own         |
 | A mark removed                               | Its removal; a deletion of the file's mark where it is now the file's own | Never                                  |
+| A field of the file changed                  | The properties that differ, by its place's object name                    | A rewrite renumbered its object        |
 | A field filled                               | The value, by the field's full name                                       | Never                                  |
 | A field's value cleared                      | Its removal, where the new state holds a value                            | The value is now in the file           |
 | A page turned                                | The turn                                                                  | The new file has no page of its name   |
