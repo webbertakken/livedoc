@@ -1,4 +1,10 @@
-import { fillablePdf, flatFormPdf, scriptedPdf, textPdf } from '@livedoc/pdf-documents/testing';
+import {
+  fillablePdf,
+  flatFormPdf,
+  radioFormPdf,
+  scriptedPdf,
+  textPdf,
+} from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -1074,6 +1080,45 @@ test('fields are detected on a flat form and added', async ({ page, pageErrors }
   expect(written).toContain('(Full name)');
   expect(written).toContain('(Ref)');
   expect(written).not.toContain('(Tick box 2)');
+  expectNoPageErrors(pageErrors);
+});
+
+// Radio groups from circles (building-fields.md "Detecting fields"): a row and a column of circles proposed as two
+// radio groups, each button standing for the words on its right, and a circle alone; Add fields makes them.
+test('radio groups are detected from circles and added', async ({ page, pageErrors }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Radios.pdf', radioFormPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Prepare fields'])).click();
+
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Fields' })
+    .click();
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Detect fields/ }).click();
+  const list = page.getByRole('list', { name: 'Detected fields' });
+  await expect(list.getByRole('listitem')).toHaveCount(6);
+  await expect(list.getByText('Stands for M')).toBeVisible();
+  await expect(list.getByText('Stands for Cash')).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-radios-detected.png'),
+    animations: 'disabled',
+  });
+  await page.getByRole('button', { name: 'Add 6 fields' }).click();
+
+  await expect(page.getByRole('button', { name: 'Radio button: Size' })).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Radio button: Pay by' })).toHaveCount(2);
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toContain('/T (Size)');
+  expect(written).toContain('/T (Pay by)');
+  expect(written).toMatch(/\/Cash\b/);
   expectNoPageErrors(pageErrors);
 });
 

@@ -1,12 +1,15 @@
 // Detecting fields on a flat form (docs/specs/035-pdf-documents/building-fields.md "Detecting fields"): the blanks of
-// one page, read from its lines and boxes and its text, each a text field or a tick box with the words that label it.
-// A line or a run of underscores is a text field standing on it; a tick-sized box a tick box, several alike side by side
-// one comb field; a box a line high a text field. Pure: the engine reads the page, the app names and makes the fields.
+// one page, read from its lines, boxes and circles and its text, each a text field, a tick box or a radio button with
+// the words that label it. A line or a run of underscores is a text field standing on it; a tick-sized box a tick box,
+// several alike side by side one comb field; a box a line high a text field; a tick-sized circle a radio button, those
+// alike in a row or a column one group. Pure: the engine reads the page, the app names and makes the fields.
 import {
   PDF_DETECT_COMB_MIN,
   PDF_DETECT_LABEL_ABOVE_PT,
   PDF_DETECT_LABEL_GAP_PT,
   PDF_DETECT_LINE_MIN_PT,
+  PDF_DETECT_RADIO_GAP_PT,
+  PDF_DETECT_RADIO_STEP_PT,
   PDF_DETECT_SQUARE_SLACK,
   PDF_DETECT_TEXT_HEIGHT_PT,
   PDF_DETECT_TEXT_MAX_HEIGHT_PT,
@@ -20,13 +23,23 @@ import type { Box } from './mark';
 import type { PageRules } from './page-rules';
 import type { PageText } from './page-text';
 
-/** A blank found: its type, its box in page space, its label's words ('' where none) and a comb's box count. */
+/**
+ * A blank found: its type, its box in page space, its label's words ('' where none; a radio button's, its group's) and
+ * a comb's box count; a radio button's group, by its order on the page, and the words it stands for.
+ */
 export type DetectedBlank = {
-  readonly type: 'text' | 'tick-box';
+  readonly type: 'text' | 'tick-box' | 'radio';
   readonly rect: Box;
   readonly label: string;
   readonly comb: number | null;
+  /** A radio button's group on its page; null for every other type. */
+  readonly group: number | null;
+  /** The words a radio button stands for; '' where none, and for every other type. */
+  readonly option: string;
 };
+
+/** What a blank other than a radio button holds of a radio button's. */
+const NOT_RADIO = { group: null, option: '' } as const;
 
 /** Words on one line of the page, as one run: their text and the box around them. */
 type TextRun = { readonly text: string; readonly box: Box };
@@ -80,15 +93,34 @@ function wordsOf(text: PageText): TextRun[] {
 
 const isUnderscores = (word: TextRun) => /^_+$/.test(word.text);
 
-/** Words gathered into runs along their lines, in the page's order: a word joins the last where it follows on its line. */
-function runsOf(words: readonly TextRun[]): TextRun[] {
+/** Whether a tick box or a circle stands in the gap between two words on a line: words never run across one. */
+const parted = (breaks: readonly Box[], left: Box, right: Box): boolean =>
+  breaks.some(
+    (box) =>
+      box[0] >= left[2] - TOUCH_PT &&
+      box[2] <= right[0] + TOUCH_PT &&
+      box[1] < Math.max(left[3], right[3]) &&
+      box[3] > Math.min(left[1], right[1]),
+  );
+
+/**
+ * Words gathered into runs along their lines, in the page's order: a word joins the last where it follows on its line
+ * with none of `breaks` between them.
+ */
+function runsOf(words: readonly TextRun[], breaks: readonly Box[]): TextRun[] {
   const runs: TextRun[] = [];
   for (const word of words) {
     const last = runs.at(-1);
     const height = Math.max(heightOf(word.box), 1);
     const sameLine = last && Math.abs(middleOf(last.box) - middleOf(word.box)) <= height / 2;
     const gap = last ? word.box[0] - last.box[2] : Infinity;
-    if (last && sameLine && gap >= -TOUCH_PT && gap <= height * 1.5)
+    if (
+      last &&
+      sameLine &&
+      gap >= -TOUCH_PT &&
+      gap <= height * 1.5 &&
+      !parted(breaks, last.box, word.box)
+    )
       runs[runs.length - 1] = {
         text: `${last.text} ${word.text}`,
         box: around([last.box, word.box]),
@@ -157,6 +189,51 @@ function combsOf(boxes: readonly Box[]): { combs: Box[][]; alone: Box[] } {
   };
 }
 
+const alike = (a: Box, b: Box): boolean =>
+  Math.abs(heightOf(a) - heightOf(b)) <= TOUCH_PT && Math.abs(widthOf(a) - widthOf(b)) <= TOUCH_PT;
+
+/**
+ * Tick-sized circles as radio groups: alike side by side on one line, each at most PDF_DETECT_RADIO_GAP_PT from the
+ * last; then those left alike one under another, each at most PDF_DETECT_RADIO_STEP_PT below the last; then each left
+ * alone. Each row from the left, each column from the top.
+ */
+function radioGroupsOf(circles: readonly Box[]): Box[][] {
+  const rows: Box[][] = [];
+  for (const circle of circles.toSorted((a, b) => middleOf(a) - middleOf(b) || a[0] - b[0])) {
+    const row = rows.at(-1);
+    const last = row?.at(-1);
+    const gap = last ? circle[0] - last[2] : Infinity;
+    if (
+      row &&
+      last &&
+      alike(circle, last) &&
+      Math.abs(middleOf(circle) - middleOf(last)) <= TOUCH_PT &&
+      gap >= -TOUCH_PT &&
+      gap <= PDF_DETECT_RADIO_GAP_PT
+    )
+      row.push(circle);
+    else rows.push([circle]);
+  }
+  const columns: Box[][] = [];
+  const alone = rows.filter((row) => row.length === 1).flat();
+  for (const circle of alone.toSorted((a, b) => a[0] - b[0] || b[3] - a[3])) {
+    const column = columns.at(-1);
+    const last = column?.at(-1);
+    const step = last ? last[1] - circle[3] : Infinity;
+    if (
+      column &&
+      last &&
+      alike(circle, last) &&
+      Math.abs(circle[0] - last[0]) <= TOUCH_PT &&
+      step >= -TOUCH_PT &&
+      step <= PDF_DETECT_RADIO_STEP_PT
+    )
+      column.push(circle);
+    else columns.push([circle]);
+  }
+  return [...rows.filter((row) => row.length > 1), ...columns];
+}
+
 /** The nearest run to the left of `box` on its line, at most the label gap away. */
 const leftOf = (runs: readonly TextRun[], box: Box): TextRun | undefined =>
   runs
@@ -218,7 +295,7 @@ function onLine(
   if (right - start < PDF_DETECT_LINE_MIN_PT / 2) return null;
   const rect: Box = [start, y, right, y + PDF_DETECT_TEXT_HEIGHT_PT];
   const label = first ?? leftOf(runs, rect) ?? aboveOf(runs, rect);
-  return { type: 'text', rect, label: nameOf(label?.text ?? ''), comb: null };
+  return { type: 'text', rect, label: nameOf(label?.text ?? ''), comb: null, ...NOT_RADIO };
 }
 
 const holdsWords = (runs: readonly TextRun[], box: Box): boolean =>
@@ -239,7 +316,12 @@ export const FieldDetection = {
     taken: readonly Box[] = [],
   ): DetectedBlank[] => {
     const words = text ? wordsOf(text) : [];
-    const runs = runsOf(words.filter((word) => !isUnderscores(word)));
+    const circles = rules.circles.filter(isTickSized);
+    const breaks = [...rules.boxes.filter(isTickSized), ...circles];
+    const runs = runsOf(
+      words.filter((word) => !isUnderscores(word)),
+      breaks,
+    );
     const found: DetectedBlank[] = [];
     // Underscores typed in a row.
     for (const word of words) {
@@ -251,7 +333,13 @@ export const FieldDetection = {
         word.box[1] + PDF_DETECT_TEXT_HEIGHT_PT,
       ];
       const label = leftOf(runs, rect) ?? aboveOf(runs, rect);
-      found.push({ type: 'text', rect, label: nameOf(label?.text ?? ''), comb: null });
+      found.push({
+        type: 'text',
+        rect,
+        label: nameOf(label?.text ?? ''),
+        comb: null,
+        ...NOT_RADIO,
+      });
     }
     // Level lines long enough to write on.
     for (const [x1, y1, x2, y2] of rules.lines) {
@@ -265,15 +353,46 @@ export const FieldDetection = {
     for (const row of combs) {
       const rect = around(row);
       const label = leftOf(runs, rect) ?? aboveOf(runs, rect);
-      found.push({ type: 'text', rect, label: nameOf(label?.text ?? ''), comb: row.length });
+      found.push({
+        type: 'text',
+        rect,
+        label: nameOf(label?.text ?? ''),
+        comb: row.length,
+        ...NOT_RADIO,
+      });
     }
     for (const rect of alone) {
       const label = rightOf(runs, rect) ?? leftOf(runs, rect) ?? aboveOf(runs, rect);
-      found.push({ type: 'tick-box', rect, label: nameOf(label?.text ?? ''), comb: null });
+      found.push({
+        type: 'tick-box',
+        rect,
+        label: nameOf(label?.text ?? ''),
+        comb: null,
+        ...NOT_RADIO,
+      });
     }
+    // Circles: radio buttons, a group named by the words left of its first, each standing for the words to its right.
+    radioGroupsOf(circles.filter((circle) => !holdsWords(runs, circle))).forEach((group, at) => {
+      const label = leftOf(runs, group[0]!) ?? aboveOf(runs, around(group));
+      for (const rect of group)
+        found.push({
+          type: 'radio',
+          rect,
+          label: nameOf(label?.text ?? ''),
+          comb: null,
+          group: at,
+          option: nameOf(rightOf(runs, rect)?.text ?? ''),
+        });
+    });
     for (const rect of empty.filter(isTextBox)) {
       const label = leftOf(runs, rect) ?? aboveOf(runs, rect);
-      found.push({ type: 'text', rect, label: nameOf(label?.text ?? ''), comb: null });
+      found.push({
+        type: 'text',
+        rect,
+        label: nameOf(label?.text ?? ''),
+        comb: null,
+        ...NOT_RADIO,
+      });
     }
     const kept: DetectedBlank[] = [];
     for (const blank of found.toSorted((a, b) => b.rect[3] - a.rect[3] || a.rect[0] - b.rect[0])) {

@@ -482,6 +482,7 @@ describe('field building over a page', () => {
       rect: [72, 500, 272, 518] as const,
       name: 'Surname',
       comb: null,
+      option: '',
       ticked: false,
     };
     draw(null, null, { proposed: (page) => (page === PAGE ? [proposal] : []) });

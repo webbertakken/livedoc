@@ -3,13 +3,15 @@
 import { describe, expect, it } from 'vitest';
 import { PageName, PDF_DETECT_PROPOSALS_MAX, type DetectedBlank } from '@livedoc/pdf-documents';
 import { NAME_MALFORMED_COPY, takenCopy } from './pdf-field-naming';
-import { fieldOf, proposalProblem, proposalsOf } from './pdf-field-detection';
+import { fieldOf, fieldsOf, proposalProblem, proposalsOf } from './pdf-field-detection';
 
 const blank = (over: Partial<DetectedBlank> = {}): DetectedBlank => ({
   type: 'text',
   rect: [72, 600, 272, 618],
   label: '',
   comb: null,
+  group: null,
+  option: '',
   ...over,
 });
 
@@ -76,5 +78,50 @@ describe('fieldOf', () => {
     });
     const [tick] = proposalsOf([[blank({ type: 'tick-box' })]], []).proposals;
     expect(fieldOf(tick!, page, 1)).toMatchObject({ type: 'tick-box', option: 'Yes' });
+  });
+});
+
+describe('radio groups proposed', () => {
+  const radio = (group: number, option: string, label = 'Size') =>
+    blank({ type: 'radio', label, group, option, rect: [72, 600, 82, 610] });
+
+  it('names a group’s buttons once, as one, past the names taken', () => {
+    // building-fields.md "Detecting fields": "A radio group is named by the words to the left of its first button".
+    const { proposals } = proposalsOf(
+      [[radio(0, 'S'), radio(0, 'M'), radio(1, 'Card', ''), radio(1, 'Cash', '')], [radio(0, 'S')]],
+      [{ name: 'Size', type: 'radio' }],
+    );
+    expect(proposals.map(({ name, option, page }) => [name, option, page])).toEqual([
+      ['Size 2', 'S', 0],
+      ['Size 2', 'M', 0],
+      ['Radio 1', 'Card', 0],
+      ['Radio 1', 'Cash', 0],
+      ['Size 3', 'S', 1],
+    ]);
+  });
+
+  it('makes each button stand for its option, one taken the next number, none read the next free choice', () => {
+    // "Radio buttons of one group made standing for the same option take the next number ... one made a radio button
+    // from another type stands for the next free Choice <n> of its group".
+    const page = PageName.ofObject(4);
+    const { proposals } = proposalsOf(
+      [[radio(0, 'Yes'), radio(0, 'Yes'), radio(0, ''), blank({ label: 'Size' })]],
+      [],
+    );
+    const retyped = proposals.map((each, at) =>
+      at === 3 ? { ...each, type: 'radio' as const, name: 'Size' } : each,
+    );
+    const made = fieldsOf(retyped, (index) => (index === 0 ? page : undefined), 1);
+    expect(
+      made.map((field) => [field.type, field.name, 'option' in field ? field.option : null]),
+    ).toEqual([
+      ['radio', 'Size', 'Yes'],
+      ['radio', 'Size', 'Yes 2'],
+      ['radio', 'Size', 'Choice 1'],
+      ['radio', 'Size', 'Choice 2'],
+    ]);
+    expect(fieldsOf(proposals, () => undefined, 1)).toEqual([]);
+    // A text field stays as fieldOf makes it.
+    expect(fieldsOf([proposals[3]!], () => page, 1)).toEqual([fieldOf(proposals[3]!, page, 1)]);
   });
 });

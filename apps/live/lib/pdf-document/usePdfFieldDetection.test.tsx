@@ -26,6 +26,7 @@ const PAGES = [PageName.ofObject(4), PageName.ofObject(9), PageName.ofObject(12)
 const RULES: Rules = {
   lines: [[72, 500, 272, 500]],
   boxes: [[300, 600, 314, 614]],
+  circles: [],
   cut: false,
 };
 

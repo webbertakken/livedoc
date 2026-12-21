@@ -6,7 +6,14 @@ import type { PdfEngine } from '../engine-contract';
 import { FieldDetection } from '../field-detection';
 import { PageRules } from '../page-rules';
 import { PageText } from '../page-text';
-import { combFormPdf, flatFormPdf, rawPdf, readerWasm, stream } from '../testing/fixtures';
+import {
+  combFormPdf,
+  flatFormPdf,
+  radioFormPdf,
+  rawPdf,
+  readerWasm,
+  stream,
+} from '../testing/fixtures';
 import { createPdfEngine } from './index';
 
 let engine: PdfEngine;
@@ -67,11 +74,49 @@ describe('the blanks of a flat form', () => {
   });
 });
 
+describe('the radio buttons of a flat form', () => {
+  it('reads circles in a row, in a column and alone as radio groups, each standing for the words on its right', async () => {
+    // "circles alike side by side on one line ... are one radio group, and the circles left alike one under another
+    // ... are one too; a circle left alone is a group of its own"; "named by the words to the left of its first
+    // button, else just above the group; each button stands for the words to its right".
+    const blanks = await blanksOf(radioFormPdf());
+    const radios = blanks.map(({ type, label, group, option, rect }) => ({
+      type,
+      label,
+      group,
+      option,
+      at: rounded(rect.slice(0, 2)),
+    }));
+    expect(radios).toEqual([
+      { type: 'radio', label: 'Size', group: 0, option: 'S', at: [115, 599] },
+      { type: 'radio', label: 'Size', group: 0, option: 'M', at: [165, 599] },
+      { type: 'radio', label: 'Size', group: 0, option: 'L', at: [215, 599] },
+      { type: 'radio', label: 'Pay by', group: 1, option: 'Card', at: [72, 500] },
+      { type: 'radio', label: 'Pay by', group: 1, option: 'Cash', at: [72, 484] },
+      { type: 'radio', label: '', group: 2, option: 'I agree', at: [295, 395] },
+    ]);
+  });
+
+  it('reads the circles of the page, an oval none', async () => {
+    // fields.md "The page's lines and boxes": "A circle is a closed run of curves alone ... as wide as it is high".
+    if (!(await engine.open(radioFormPdf())).ok) throw new Error('not opened');
+    const rules = await engine.pageRules(0);
+    expect(rules?.circles.map(rounded)).toEqual([
+      [115, 599, 125, 609],
+      [165, 599, 175, 609],
+      [215, 599, 225, 609],
+      [72, 500, 82, 510],
+      [72, 484, 82, 494],
+      [295, 395, 305, 405],
+    ]);
+  });
+});
+
 describe('FieldDetection.blanks', () => {
   const NO_TEXT = null;
 
   it('passes over a blank a field already covers, and a line under words', () => {
-    const rules: PageRules = { lines: [[72, 500, 272, 500]], boxes: [], cut: false };
+    const rules: PageRules = { lines: [[72, 500, 272, 500]], boxes: [], circles: [], cut: false };
     expect(FieldDetection.blanks(rules, NO_TEXT, [[72, 498, 272, 520]])).toEqual([]);
     const words = 'Heading';
     const text: PageText = {
@@ -93,6 +138,7 @@ describe('FieldDetection.blanks', () => {
         [72, 600, 272, 624],
         [300, 600, 500, 624],
       ],
+      circles: [],
       cut: false,
     };
     const text: PageText = {
@@ -103,7 +149,7 @@ describe('FieldDetection.blanks', () => {
       marked: null,
     };
     expect(FieldDetection.blanks(rules, text)).toEqual([
-      { type: 'text', rect: [72, 600, 272, 624], label: '', comb: null },
+      { type: 'text', rect: [72, 600, 272, 624], label: '', comb: null, group: null, option: '' },
     ]);
   });
 

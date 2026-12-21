@@ -19,6 +19,7 @@ const rules: PageRules = {
     [305, 605, 315, 615],
     [0, 0, 612, 792],
   ],
+  circles: [],
   cut: false,
 };
 
@@ -119,6 +120,7 @@ describe('a fill Text opened by a press', () => {
       [300, 600, 500, 620],
       [72, 600, 172, 700],
     ],
+    circles: [],
     cut: false,
   };
 
@@ -137,7 +139,7 @@ describe('a fill Text opened by a press', () => {
   });
 
   it('keeps the size where the box is high enough, and passes over a box higher than the most', () => {
-    const tall: PageRules = { lines: [], boxes: [[300, 600, 500, 640]], cut: false };
+    const tall: PageRules = { lines: [], boxes: [[300, 600, 500, 640]], circles: [], cut: false };
     expect(FillMark.textAt(tall, serif, { x: 350, y: 610 }, PAGE).size).toBe(14);
     expect(FillMark.textAt(form, serif, { x: 100, y: 650 }, PAGE).at).toBe('press');
   });
@@ -155,7 +157,7 @@ describe('a fill Text opened by a press', () => {
     });
     expect(opened.top - opened.height).toBeCloseTo(500);
     // A long line gives its whole length to its end, held to the page.
-    const long: PageRules = { lines: [[72, 500, 600, 500]], boxes: [], cut: false };
+    const long: PageRules = { lines: [[72, 500, 600, 500]], boxes: [], circles: [], cut: false };
     expect(FillMark.textAt(long, serif, { x: 100, y: 510 }, PAGE).width).toBe(500);
     expect(FillMark.textAt(long, serif, { x: 500, y: 510 }, PAGE).width).toBe(112);
     // A press a little under the line still takes it.
@@ -194,12 +196,12 @@ describe('a comb row a press lands in', () => {
     });
 
   it('finds the box pressed and the pitch to its alike neighbour, touching or a little apart', () => {
-    const touching: PageRules = { lines: [], boxes: cells(100, 5, 16, 0), cut: false };
+    const touching: PageRules = { lines: [], boxes: cells(100, 5, 16, 0), circles: [], cut: false };
     expect(FillMark.combAt(touching, { x: 140, y: 410 })).toEqual({
       cell: [132, 400, 148, 418],
       pitch: 16,
     });
-    const apart: PageRules = { lines: [], boxes: cells(100, 3, 16, 4), cut: false };
+    const apart: PageRules = { lines: [], boxes: cells(100, 3, 16, 4), circles: [], cut: false };
     expect(FillMark.combAt(apart, { x: 125, y: 410 })?.pitch).toBe(20);
     // The last of a row finds its neighbour on its left.
     expect(FillMark.combAt(apart, { x: 145, y: 410 })?.pitch).toBe(20);
@@ -212,6 +214,7 @@ describe('a comb row a press lands in', () => {
         [100, 400, 116, 418],
         [116.5, 400.5, 132, 418.5],
       ],
+      circles: [],
       cut: false,
     };
     expect(FillMark.combAt(rough, { x: 105, y: 410 })?.pitch).toBe(16.5);
@@ -255,7 +258,9 @@ describe('a comb row a press lands in', () => {
       ],
     ],
   ] as const)('finds no row in %s', (_, boxes) => {
-    expect(FillMark.combAt({ lines: [], boxes, cut: false }, { x: 105, y: 410 })).toBeNull();
+    expect(
+      FillMark.combAt({ lines: [], boxes, circles: [], cut: false }, { x: 105, y: 410 }),
+    ).toBeNull();
   });
 
   it('parts one box by its upright lines into alike cells', () => {
@@ -266,6 +271,7 @@ describe('a comb row a press lands in', () => {
         [160, 395, 160, 425],
       ],
       boxes: [[100, 400, 180, 420]],
+      circles: [],
       cut: false,
     };
     expect(FillMark.combAt(parted, { x: 150, y: 410 })).toEqual({
@@ -285,12 +291,12 @@ describe('a comb row a press lands in', () => {
     ],
     ['no lines', []],
   ] as const)('parts no box by %s', (_, lines) => {
-    const box: PageRules = { lines, boxes: [[100, 400, 180, 420]], cut: false };
+    const box: PageRules = { lines, boxes: [[100, 400, 180, 420]], circles: [], cut: false };
     expect(FillMark.combAt(box, { x: 110, y: 410 })).toBeNull();
   });
 
   it('opens a fill Text combed from the box pressed, sized as in a box', () => {
-    const touching: PageRules = { lines: [], boxes: cells(100, 5, 16, 0), cut: false };
+    const touching: PageRules = { lines: [], boxes: cells(100, 5, 16, 0), circles: [], cut: false };
     const opened = FillMark.textAt(touching, serif, { x: 140, y: 410 }, PAGE);
     expect(opened).toMatchObject({ at: 'comb', left: 132, width: 16, comb: 16, narrows: false });
     // An 18-point box holds (18 - 4) / 1.2 points.
@@ -314,6 +320,7 @@ describe('a fill mark on a page the file turns', () => {
       const placed = PageReading.placed(reading, box);
       return MarkTurn.shownBox(placed.rect, placed.turn);
     }),
+    circles: [],
     cut: false,
   });
   const close = (got: readonly number[], want: readonly number[]) =>

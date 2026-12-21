@@ -20,7 +20,7 @@ import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import type { PdfNamedField } from './pdf-field-naming';
 import {
-  fieldOf,
+  fieldsOf,
   proposalProblem,
   proposalsOf,
   type PdfFieldProposal,
@@ -176,10 +176,7 @@ export function usePdfFieldDetection({
   const add = useCallback(() => {
     if (adding === 0) return;
     const now = Date.now();
-    const fields = ticked.flatMap((each) => {
-      const page = pages[each.page]?.name;
-      return page ? [fieldOf(each, page, now)] : [];
-    });
+    const fields = fieldsOf(ticked, (index) => pages[index]?.name, now);
     const made = copy(fields, fields[0]?.page);
     if (!made) {
       debugLog(`[pdf] built-field-failed page=${(ticked[0]?.page ?? 0) + 1} reason=detect`);

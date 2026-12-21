@@ -21,7 +21,8 @@ export const DETECT_LIST_COPY = {
   type: (name: string) => `Type of ${name}`,
   dismiss: (name: string) => `Dismiss ${name}`,
   go: (page: number) => `Page ${page}`,
-  types: { text: 'Text field', 'tick-box': 'Tick box' },
+  types: { text: 'Text field', 'tick-box': 'Tick box', radio: 'Radio button' },
+  option: (option: string) => `Stands for ${option}`,
   add: 'Add fields',
   adding: (count: number) => (count === 1 ? 'Add 1 field' : `Add ${count} fields`),
   cancel: 'Cancel',
@@ -44,7 +45,7 @@ function Proposal({
   onGo: (page: number) => void;
 }) {
   const problemId = useId();
-  const { key, name, page, type, ticked } = proposal;
+  const { key, name, page, type, ticked, option } = proposal;
   return (
     <li data-pdf-proposal={key} className="flex flex-col gap-1 rounded-control px-2 py-1.5">
       <div className="flex items-center gap-1">
@@ -81,7 +82,7 @@ function Proposal({
           }
           className={OFFICE_PANEL_CONTROL}
         >
-          {(['text', 'tick-box'] as const).map((each) => (
+          {(['text', 'tick-box', 'radio'] as const).map((each) => (
             <option key={each} value={each}>
               {DETECT_LIST_COPY.types[each]}
             </option>
@@ -91,6 +92,11 @@ function Proposal({
           {DETECT_LIST_COPY.go(page + 1)}
         </button>
       </div>
+      {type === 'radio' && option ? (
+        <p className="pl-6 text-supporting text-(--office-muted)">
+          {DETECT_LIST_COPY.option(option)}
+        </p>
+      ) : null}
       {problem ? (
         <p id={problemId} className="pl-6 text-supporting text-(--office-error)">
           {problem}
