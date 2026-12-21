@@ -6,7 +6,12 @@
 // changes.
 import type { Box } from './mark';
 import { PageText } from './page-text';
-import { PDF_OCR_MAX_LANGUAGES, PDF_OCR_MAX_WORDS, PDF_OCR_WORD_MAX_CHARS } from './limits';
+import {
+  PDF_OCR_LOW_CONFIDENCE,
+  PDF_OCR_MAX_LANGUAGES,
+  PDF_OCR_MAX_WORDS,
+  PDF_OCR_WORD_MAX_CHARS,
+} from './limits';
 
 /** One word read off a scan: its characters, its box in page points, and confidence from 0 to 1. */
 export type RecognisedWord = {
@@ -154,6 +159,24 @@ export const RecognisedPage = {
       }
     }
     return PageText.of(codes, boxes);
+  },
+
+  /** The places of the words below `PDF_OCR_LOW_CONFIDENCE`, in reading order (scans.md "Reviewing recognised text"). */
+  unsure: (page: RecognisedPage): number[] =>
+    page.words.flatMap((word, at) => (word.confidence < PDF_OCR_LOW_CONFIDENCE ? [at] : [])),
+
+  /**
+   * The page with the word at `at` set as `text` reads, its spaces taken out and cut, and made sure; null where there
+   * is no such word or nothing of `text` is left (scans.md "Reviewing recognised text").
+   */
+  accept: (page: RecognisedPage, at: number, text: string): RecognisedPage | null => {
+    const word = page.words[at];
+    const kept = keptWord(text);
+    if (!word || kept === '') return null;
+    const words = page.words.map((each, nth) =>
+      nth === at ? { ...each, text: kept, confidence: 1 } : each,
+    );
+    return { ...page, words };
   },
 
   /**

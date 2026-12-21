@@ -3,8 +3,8 @@
 **Status: built in part.** Built: knowing a scanned page, its notice, Recognise text in the browser with progress and
 cancel, the recognised words as the page's text for selecting, finding, copying and marking, a duplicate's copy of
 them, their writing into every bake (a download where asked), Tools > Include recognised text, Find's count of pages
-not searched, and "recognised text" in Find's results and the accessible tree. Not built: Review recognised text,
-and agents' "recognised text" (with [Agents](agents.md)).
+not searched, "recognised text" in Find's results and the accessible tree, and Review recognised text. Not built:
+agents' "recognised text" (with [Agents](agents.md)).
 
 A **scanned page** is a PDF page that is a picture of a page: it has no text to select, find, mark, read aloud or
 search. **Text recognition** reads its words in the browser, on demand (fork F10 `(default)`). The research is
@@ -67,7 +67,7 @@ search. **Text recognition** reads its words in the browser, on demand (fork F10
   ([Writing it into the file](#writing-it-into-the-file)); a download carries them only where a person asks.
 - Recognised text is **marked as recognised** wherever it is quoted: in agents' views, in Find's results, in the
   accessible tree ("recognised text").
-- A word below `PDF_OCR_LOW_CONFIDENCE` is selectable and findable like the rest, and tinted in **Review recognised
+- A word below `PDF_OCR_LOW_CONFIDENCE` is selectable and findable like the rest, and offered in **Review recognised
   text**.
 
 ## Writing it into the file
@@ -106,6 +106,19 @@ search. **Text recognition** reads its words in the browser, on demand (fork F10
 
 - **Review recognised text** steps through low-confidence words, each shown as its picture beside what was read,
   with a field to correct it; Accept moves on. Corrections are live changes, attributed.
+- **Tools > Review recognised text** (Reviewing's, a Participant's) opens it; where no page standing holds a word
+  below `PDF_OCR_LOW_CONFIDENCE`, the item is dimmed with "No recognised word needs review." `(default)`
+- The words are those below `PDF_OCR_LOW_CONFIDENCE` on the pages standing, in page order, then reading order, taken
+  as the dialog opens `(default)`.
+- The dialog "Review recognised text" says "Word 3 of 41, page 2", shows the word's picture (its box and 2 points
+  round it, drawn from the page at three times its size) and **Read as** holding what was read; **Accept** keeps what
+  Read as holds and moves on, **Skip** moves on and changes nothing, **Cancel** ends it `(default)`.
+- **Accept** sets the word as Read as holds it, its spaces taken out and cut to `PDF_OCR_WORD_MAX_CHARS`, and makes
+  it sure (100%), so it is not offered again; Read as empty dims Accept `(default)`.
+- After the last word it says "Every word has been reviewed." with **Done** `(default)`.
+- A correction rewrites the page's entry whole, by the person's own origin, so it is a step of their Undo and the
+  version history names them `(default)`. A word gone from its page meanwhile (its page recognised again or
+  deleted) is skipped.
 - Correcting changes the recognised word (what is found and selected), never the picture.
 
 ## Editing a scan's words
@@ -148,7 +161,8 @@ they were the author's.
   ([Accessibility](accessibility.md#the-accessible-tree)); once recognised, its words are its tree, in reading
   order.
 - Progress is a polite live region, updated at most every five pages; Cancel is reachable while it runs.
-- Review recognised text is fully keyed: Enter accepts, Tab moves between the word and its correction.
+- Review recognised text is fully keyed: Enter accepts, Tab moves from Read as to Skip and Accept; the picture is an
+  image named "The word as scanned"; the count is a polite live region.
 
 ## Telemetry and observability
 
@@ -160,7 +174,9 @@ they were the author's.
   `[pdf] page-scans count=<n> scans=<n> recognisable=<n>`, `[pdf] page-scans-failed pages=<n>`,
   `[pdf] recognised-text-written pages=<n> words=<n> dropped=<n>` (`dropped`: words with no character Helvetica writes),
   `[pdf] recognised-included pages=<n>`, `[pdf] recognised-include-failed <why>`,
-  `[pdf] recognised-include-refused name=<refusal> tab=<id>`.
+  `[pdf] recognised-include-refused name=<refusal> tab=<id>`, `[pdf] recognised-review words=<n>`,
+  `[pdf] recognised-word-accepted page=<n> changed=<bool>`, `[pdf] recognised-word-gone page=<n>`,
+  `[pdf] recognised-word-picture-failed page=<n>`.
 
 ## Errors
 

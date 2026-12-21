@@ -117,3 +117,38 @@ describe('the live changes’ recognised pages', () => {
     expect([...PdfLiveChanges.recognised(doc)]).toEqual([['p:4', page]]);
   });
 });
+
+// scans.md "Reviewing recognised text": the words below PDF_OCR_LOW_CONFIDENCE are offered, in reading order; Accept
+// sets one as read, its spaces out and cut, and makes it sure.
+describe('reviewing a page’s recognised words', () => {
+  const reviewed = RecognisedPage.of(
+    [
+      { text: 'Sure', box: [72, 700, 110, 714], confidence: 0.9, line: true },
+      { text: 'Unsure', box: [116, 700, 160, 714], confidence: 0.4, line: false },
+      { text: 'Edge', box: [72, 680, 110, 694], confidence: 0.6, line: true },
+      { text: 'Low', box: [116, 680, 160, 694], confidence: 0.59, line: false },
+    ],
+    ['eng'],
+    300,
+  )!;
+
+  it('offers the words below the threshold', () => {
+    expect(RecognisedPage.unsure(reviewed)).toEqual([1, 3]);
+  });
+
+  it('sets a word as read and makes it sure, keeping the rest', () => {
+    const accepted = RecognisedPage.accept(reviewed, 1, ' In sure ')!;
+    expect(accepted.words[1]).toEqual({ ...reviewed.words[1], text: 'Insure', confidence: 1 });
+    expect(accepted.words.filter((_, at) => at !== 1)).toEqual(
+      reviewed.words.filter((_, at) => at !== 1),
+    );
+    expect(RecognisedPage.unsure(accepted)).toEqual([3]);
+    expect(RecognisedPage.read(RecognisedPage.entry(accepted))).toEqual(accepted);
+    expect(RecognisedPage.accept(reviewed, 0, 'x'.repeat(80))!.words[0]!.text).toHaveLength(64);
+  });
+
+  it('refuses a word that is not there, or nothing to set it as', () => {
+    expect(RecognisedPage.accept(reviewed, 9, 'Word')).toBeNull();
+    expect(RecognisedPage.accept(reviewed, 1, '  ')).toBeNull();
+  });
+});

@@ -68,6 +68,14 @@ async function scanPicture(page: Page): Promise<Buffer> {
     context.font = '56px serif';
     context.fillText(words.join(' '), 150, 250);
     context.fillText('Paid in full on delivery', 150, 350);
+    // A smudged word, read with low confidence, for Review recognised text.
+    // Words broken by white stripes and a word of mixed scripts, read with low confidence, for Review recognised text.
+    context.font = '48px serif';
+    context.fillText('Striped', 150, 470);
+    context.fillStyle = '#fff';
+    for (let y = 430; y < 480; y += 5) context.fillRect(150, y, 400, 3);
+    context.fillStyle = '#000';
+    context.fillText('Ѯ§ǂ¶Ж', 150, 560);
     return canvas.toDataURL('image/png').split(',')[1]!;
   }, WORDS);
   return Buffer.from(base64, 'base64');
@@ -128,6 +136,24 @@ test('a scanned PDF’s text is recognised in the browser, then found', async ({
   await expect(search).not.toContainText('searched');
   await expect(page.getByRole('group', { name: 'Recognised text' })).toContainText('invoice');
   await page.screenshot({ path: test.info().outputPath('pdf-recognised-found-dark.png') });
+  await page.keyboard.press('Escape');
+
+  // "Reviewing recognised text": the smudged word offered, corrected, then found as corrected.
+  await (await officeMenuItem(page, ['Tools', 'Review recognised text'])).click();
+  const review = page.getByRole('dialog', { name: 'Review recognised text' });
+  await expect(review.getByRole('status')).toHaveText(/^Word 1 of \d+, page 1$/);
+  await expect(review.getByRole('img', { name: 'The word as scanned' })).toBeVisible();
+  await review.screenshot({ path: test.info().outputPath('pdf-review-recognised-dark.png') });
+  await review.getByRole('textbox', { name: 'Read as' }).fill('Corrected');
+  await page.keyboard.press('Enter');
+  while (await review.getByRole('button', { name: 'Skip' }).isVisible())
+    await review.getByRole('button', { name: 'Skip' }).click();
+  await expect(review).toContainText('Every word has been reviewed.');
+  await review.getByRole('button', { name: 'Done' }).click();
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('ControlOrMeta+f');
+  await search.getByRole('searchbox', { name: 'Find' }).fill('Corrected');
+  await expect(search.getByRole('status')).toHaveText('1 of 1');
   await page.keyboard.press('Escape');
 
   expect(await downloadedText(page, false)).not.toContain('invoice');
