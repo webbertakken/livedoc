@@ -202,7 +202,8 @@ them with its own functions of the same names:
   ([Building fields](building-fields.md#tab-order-and-calculation-order)); a calculation naming a field that is absent yields nothing and is logged.
 - LiveDoc's functions follow Acrobat's results for the same arguments, proven by a table of cases per function;
   dates and numbers are formatted as the format says, never by the person's locale.
-- Scripts stay in the file as text, written back untouched.
+- Scripts stay in the file as text, written back untouched, unless one is removed or replaced while building
+  ([Building fields](building-fields.md#a-field-of-the-file)).
 - **Literal arguments** are numbers, strings in single or double quotes, `true` and `false`, and a list of strings
   (`new Array("a", "b")` or `["a", "b"]`); one call, an optional `;`, nothing else. A simplified field notation
   calculation is read from between Acrobat's `BVCALC` and `EVCALC` markers; the script around it is ignored.

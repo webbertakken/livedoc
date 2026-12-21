@@ -165,7 +165,9 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   `true` or `false`; `rect`, its box moved or resized, `[left, bottom, right, top]` in page space, read as none
   where it has no area or passes `PDF_MAX_COORDINATE`; its Look, as a built field's entry holds it, `border`, `lineWidth`,
   `borderStyle`, `fill`, `font`, `fontSize`, `textColour` and `rotation`, and its Options by the same names,
-  `choices` the options of a dropdown or a list whole, each `{ text, value }`; a new field's value too. A property malformed is read as none; a change to a locked entry's other properties is refused
+  `choices` the options of a dropdown or a list whole, each `{ text, value }`; its Format, Validate and
+  Calculate, `format`, `datePattern`, `range` and `calculation` as a built field's entry holds them, `null` for None, the
+  file's scripts taken away; a new field's value too. A property malformed is read as none; a change to a locked entry's other properties is refused
   whole with `pdf_field_locked`.
 - **The calculation order set** is the `document` root's entry `calculationOrder`, `order`, 1 to `PDF_MAX_FIELDS`
   full names, none twice ([Building fields](building-fields.md#tab-order-and-calculation-order)) `(default)`; an
