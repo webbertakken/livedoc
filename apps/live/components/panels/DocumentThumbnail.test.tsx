@@ -193,6 +193,18 @@ describe('DocumentThumbnail', () => {
     });
   });
 
+  // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": a page with a folded corner and the letters PDF.
+  it('shows a PDF document its page while it has no picture', async () => {
+    render(
+      <DocumentThumbnail ownerId="me" documentId="d1" version={1} empty={false} glyph="pdf" />,
+    );
+    await act(async () => pending[0]!(null));
+    const glyph = document.querySelector('[data-thumbnail-glyph="pdf"]');
+    expect(glyph?.textContent).toContain('PDF');
+    expect(document.body.textContent).toContain('No preview yet');
+    expect(document.querySelector('[data-thumbnail-glyph="diagram"]')).toBeNull();
+  });
+
   it('shows the diagram sketch for any other document', () => {
     render(<DocumentThumbnail ownerId="me" documentId="d1" version={1} empty />);
     expect(document.querySelector('[data-thumbnail-glyph="diagram"]')).not.toBeNull();

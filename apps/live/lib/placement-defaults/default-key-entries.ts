@@ -24,6 +24,7 @@ const KIND_WORDS: Record<SpecificTabKind, Words> = {
   'event-storming': { label: 'Event Storming boards', noun: 'Event Storming boards' },
   'text-document': { label: 'Text documents', noun: 'text documents' },
   sheet: { label: 'Spreadsheets', noun: 'spreadsheets' },
+  pdf: { label: 'PDFs', noun: 'PDFs' },
 };
 
 const FAMILY_WORDS: Record<TemplateFamily, Words> = {

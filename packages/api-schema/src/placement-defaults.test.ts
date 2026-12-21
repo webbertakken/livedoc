@@ -18,7 +18,7 @@ import {
 // lists, the creation intent a create carries, and the order a create's keys are tried in.
 
 describe('PLACEMENT_DEFAULT_KEYS', () => {
-  it('holds the nine keys in the order the list shows them', () => {
+  it('holds the ten keys in the order the list shows them', () => {
     expect(PLACEMENT_DEFAULT_KEYS).toEqual([
       'mode:draw',
       'mode:diagram',
@@ -27,6 +27,7 @@ describe('PLACEMENT_DEFAULT_KEYS', () => {
       'kind:event-storming',
       'kind:text-document',
       'kind:sheet',
+      'kind:pdf',
       'template:retrospective',
       'template:kanban',
     ]);
@@ -39,7 +40,7 @@ describe('PLACEMENT_DEFAULT_KEYS', () => {
   });
 
   it('has one kind key per specific tab kind, the general tab having none', () => {
-    expect(SPECIFIC_TAB_KINDS).toEqual(['event-storming', 'text-document', 'sheet']);
+    expect(SPECIFIC_TAB_KINDS).toEqual(['event-storming', 'text-document', 'sheet', 'pdf']);
   });
 
   it('has one template key per template family', () => {
@@ -110,6 +111,15 @@ describe('creationIntentOf', () => {
     expect(readCreationIntent({ mode: 'plan', tabKind: 'sheet' })).toEqual({
       ok: true,
       intent: { mode: 'plan', tabKind: 'sheet' },
+    });
+  });
+
+  // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": Kind `pdf`, the first tab's kind.
+  it('reads a PDF document by its first tab, a PDF tab, however it arrived', () => {
+    expect(creationIntentOf({ kind: 'pdf' })).toEqual({ mode: 'diagram', tabKind: 'pdf' });
+    expect(readCreationIntent({ mode: 'diagram', tabKind: 'pdf' })).toEqual({
+      ok: true,
+      intent: { mode: 'diagram', tabKind: 'pdf' },
     });
   });
 
@@ -254,6 +264,7 @@ describe('placementDefaultTelemetryType', () => {
       'DefaultKindEventStorming',
       'DefaultKindTextDocument',
       'DefaultKindSheet',
+      'DefaultKindPdf',
       'DefaultTemplateRetrospective',
       'DefaultTemplateKanban',
     ]);

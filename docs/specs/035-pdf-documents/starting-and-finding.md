@@ -1,7 +1,8 @@
 # Starting and finding
 
-**Status: specified; a first slice is built.** Built: adding a tab's PDF from a file, and a PDF arriving by a drop on
-the Explorer. Everything else here is specified, not built.
+**Status: specified; built in part.** Built: adding a tab's PDF from a file, a PDF arriving by a drop on the Explorer,
+New Document's Blank PDF and Open a PDF file, the Kind, the default folder and the glyph. Not built yet: the glyph's
+lock and warning, content search of a PDF's pages, the Details view's pages and marks, and the row menu's Download.
 
 How a [PDF document](pdf-document.md) comes to be in the Explorer and is found again.
 
@@ -31,10 +32,17 @@ A PDF also arrives, or is made from another document:
 
 - **Kind**: the Explorer's **Kind** chip has **PDF document** (`kind:pdf`), as the first tab's kind
   ([Explorer filters](../013-workspace/explorer-filters.md)).
+  - A PDF document is Kind `pdf` however it arrives: a create that names no intent and whose first tab is a PDF tab
+    is read by that tab ([Creation intent](../013-workspace/default-folders.md#creation-intent)), so the editor's
+    arrivals, an agent's import and a repository sync need not name it.
+  - A PDF document made before Kind `pdf` existed was recorded unknown, and no Kind value finds it `(default)`;
+    a PDF in This Browser records none, as every document there does.
 - **Default folder**: the key `kind:pdf`, named **PDFs**, offered as every kind's default folder is
   ([Default folders](../013-workspace/default-folders.md)).
 - **Glyph**: a page with a folded corner and the letters PDF, in the Explorer's glyph style; never another
-  company's PDF mark.
+  company's PDF mark. A thumbnail with no picture yet shows it, captioned "No preview yet" where a card has room
+  `(default)`, solid where the other kinds' sketches are dashed, since the file is there and only its picture is
+  not (`ThumbnailPlaceholder`).
 - **Thumbnail**: the first PDF page, light paper always, marks included
   ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)); a protected PDF shows the glyph with
   a lock; a PDF LiveDoc cannot read shows the glyph with a warning mark.

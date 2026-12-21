@@ -79,6 +79,7 @@ export const VALUE_LABELS = {
     'event-storming': 'Event Storming',
     'text-document': 'Text document',
     sheet: 'Spreadsheet',
+    pdf: 'PDF document',
   },
   template: { retrospective: 'Retrospective', kanban: 'Kanban' },
   'made-by': { ai: 'Made by AI' },

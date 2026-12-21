@@ -2,9 +2,11 @@ import type { DocumentGlyph } from '@/lib/document-glyph';
 
 // What a document's thumbnail shows with no picture (docs/specs/006-document/document-snapshots.md): nothing in it
 // yet, or its picture cannot be had. Its kind's sketch, dashed so it never reads as a preview of something drawn:
-// a spreadsheet's grid (docs/specs/029-sheets/spreadsheet.md "In the Explorer"), else the undrawn diagram.
+// a spreadsheet's grid (docs/specs/029-sheets/spreadsheet.md "In the Explorer"), a PDF's page
+// (docs/specs/035-pdf-documents/starting-and-finding.md "Finding it"), else the undrawn diagram.
 export function ThumbnailPlaceholder({ glyph }: { glyph: DocumentGlyph }) {
-  return glyph === 'spreadsheet' ? <BlankSheetIllustration /> : <BlankCanvasIllustration />;
+  if (glyph === 'spreadsheet') return <BlankSheetIllustration />;
+  return glyph === 'pdf' ? <PdfPageIllustration /> : <BlankCanvasIllustration />;
 }
 
 // Container-queried: only where the box is wide enough to hold the words without crowding the sketch (a card, not a
@@ -40,6 +42,44 @@ function BlankSheetIllustration() {
         <path d="M6 24.5h52M39 4v32" strokeDasharray="3 2.5" />
       </svg>
       <PlaceholderCaption>No cells yet</PlaceholderCaption>
+    </span>
+  );
+}
+
+// A PDF whose first page has not been drawn yet: a page with a folded corner and the letters PDF, in the sketches'
+// strokes; never another company's PDF mark. Solid, since the PDF is there: only its picture is not.
+function PdfPageIllustration() {
+  return (
+    <span
+      data-thumbnail-glyph="pdf"
+      className="flex h-full flex-col items-center justify-center gap-2 p-1"
+    >
+      <svg
+        viewBox="0 0 64 40"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+        className="h-full max-h-20 w-auto text-slate-300 dark:text-slate-600"
+      >
+        <path d="M21 3h16l7 7v27H21z" />
+        <path d="M37 3v7h7" />
+        <text
+          x="32.5"
+          y="29"
+          textAnchor="middle"
+          fill="currentColor"
+          stroke="none"
+          fontSize="7.5"
+          fontWeight="700"
+          fontFamily="Inter, ui-sans-serif, system-ui, sans-serif"
+        >
+          PDF
+        </text>
+      </svg>
+      <PlaceholderCaption>No preview yet</PlaceholderCaption>
     </span>
   );
 }
