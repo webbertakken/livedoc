@@ -65,6 +65,31 @@ describe('UndoSteps', () => {
     expect(doc.getMap('threads').get('t1')).toBe('kept');
   });
 
+  it('reads a step of several items by one client, and of a client new since the snapshot', () => {
+    const doc = paragraph('Hello');
+    const before = Y.snapshot(doc);
+    const updates: Uint8Array[] = [];
+    doc.on('update', (u: Uint8Array) => updates.push(u));
+    doc.transact(() => {
+      runOf(doc).insert(0, 'A');
+      runOf(doc).insert(3, 'B');
+    });
+    const step = UndoSteps.ofUpdate(Y.mergeUpdates(updates));
+    expect(step.insertions.clients.get(doc.clientID)).toEqual([{ clock: 7, len: 2 }]);
+    const other = new Y.Doc({ gc: false });
+    Y.applyUpdate(other, Y.encodeStateAsUpdate(doc));
+    expect(UndoSteps.between(before, Y.snapshot(other)).insertions.clients.size).toBe(1);
+    expect(UndoSteps.between(Y.emptySnapshot, Y.snapshot(other)).insertions.clients.size).toBe(1);
+    expect(UndoSteps.between(Y.snapshot(other), Y.snapshot(other)).insertions.clients.size).toBe(0);
+  });
+
+  it('writes nothing for a step the document holds none of', () => {
+    const doc = paragraph('Hello');
+    const step = { insertions: Y.createDeleteSet(), deletions: Y.createDeleteSet() };
+    step.insertions.clients.set(999, [{ clock: 0, len: 4 }]);
+    expect(UndoSteps.undoUpdate(doc, step, OUTSIDE)).toBeNull();
+  });
+
   it('undoes nothing for an empty step', () => {
     const doc = new Y.Doc({ gc: false });
     const step = written(doc, () => {});

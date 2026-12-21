@@ -62,15 +62,13 @@ export const UndoSteps = {
       .map(([, type]) => type);
     const undo = new Y.UndoManager(scope, { captureTimeout: 0 });
     undo.undoStack.push({ ...step, meta: new Map() });
-    let update: Uint8Array | null = null;
-    const collect = (written: Uint8Array) => {
-      update = update ? Y.mergeUpdates([update, written]) : written;
-    };
+    const written: Uint8Array[] = [];
+    const collect = (update: Uint8Array) => written.push(update);
     doc.on('update', collect);
     undo.undo();
     doc.off('update', collect);
     undo.destroy();
-    return update;
+    return written.length === 0 ? null : Y.mergeUpdates(written);
   },
 
   /** The step as bytes: its insertions' length, its insertions, then its deletions, each as encoded deletions. */

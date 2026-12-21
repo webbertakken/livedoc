@@ -72,6 +72,20 @@ describe('VersionSnapshots', () => {
     ]);
   });
 
+  it('keeps what no range touches: ranges before, after, and past the end of another', () => {
+    const a = Y.createDeleteSet();
+    a.clients.set(1, [deleteRange(10, 5), deleteRange(30, 2)]);
+    const b = Y.createDeleteSet();
+    b.clients.set(1, [deleteRange(0, 3), deleteRange(12, 10), deleteRange(40, 1)]);
+    const left = VersionSnapshots.minus(a, b)
+      .clients.get(1)!
+      .map((r) => [r.clock, r.len]);
+    expect(left).toEqual([
+      [10, 2],
+      [30, 2],
+    ]);
+  });
+
   it('leaves a client out whose every range is subtracted', () => {
     const a = Y.createDeleteSet();
     a.clients.set(4, [deleteRange(3, 2)]);
@@ -93,6 +107,7 @@ describe('VersionSnapshots', () => {
     doc.getText('t').delete(0, 2);
     const written = VersionSnapshots.writtenBy(Y.encodeStateAsUpdate(doc, before));
     expect(written.clients).toEqual([]);
+    expect(VersionSnapshots.writtenBy(Y.encodeStateAsUpdate(doc)).clients).toEqual([9]);
     expect(written.deletions.clients.get(9)).toEqual([{ clock: 0, len: 2 }]);
   });
 

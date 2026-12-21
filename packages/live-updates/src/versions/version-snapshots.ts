@@ -41,11 +41,10 @@ function rangeMinus(range: DeleteRange, taken: readonly DeleteRange[]): DeleteRa
 function deleteSetOf(clients: ReadonlyMap<number, DeleteRange[]>): DeleteSet {
   const ds = Y.createDeleteSet();
   for (const [client, ranges] of clients)
-    if (ranges.length > 0)
-      ds.clients.set(
-        client,
-        ranges.map((r) => deleteRange(r.clock, r.len)),
-      );
+    ds.clients.set(
+      client,
+      ranges.map((r) => deleteRange(r.clock, r.len)),
+    );
   return Y.mergeDeleteSets([ds]);
 }
 
