@@ -708,3 +708,22 @@ export const PDF_REDACTION_CODE_SET_NAME_MAX_CHARS = 80;
 export const PDF_REDACTION_CODE_MAX_CHARS = 60;
 /** (default) A redaction code's meaning, in characters (redaction-and-protection.md "Redaction codes"). 100 to 2,000. */
 export const PDF_REDACTION_CODE_MEANING_MAX_CHARS = 500;
+/** (default) A picture covering this share of its page, with no visible text, makes a scanned page (scans.md
+ *  "Knowing a scanned page"). Safe range: 0.7 to 0.95. */
+export const PDF_SCAN_PICTURE_SHARE = 0.85;
+/** Under it fewer than 9 words in 10 are recognised (scans.md "Limits": 69.6% at 100 dpi, 92.3% at 150). */
+export const PDF_OCR_MIN_DPI = 150;
+/** (default) A page is drawn for recognition at no more than this: above it time grows and accuracy does not. */
+export const PDF_OCR_MAX_DPI = 300;
+/** (default) Recognition's workers at most; half the device's cores, at least 1 (scans.md "Limits"). 1 to 4. */
+export const PDF_OCR_WORKERS = 2;
+/** (default) Below this confidence a recognised word is offered for review (scans.md "Limits"). 0.4 to 0.8. */
+export const PDF_OCR_LOW_CONFIDENCE = 0.6;
+/** (default) Languages in one run of recognition; each is about 3 MB and slows a page (scans.md "Limits"). 1 to 5. */
+export const PDF_OCR_MAX_LANGUAGES = 3;
+/** (default) Words kept of one recognised page; a dense page holds about 1,000 (scans.md "Limits"). 2,000 to 10,000. */
+export const PDF_OCR_MAX_WORDS = 5_000;
+/** (default) A recognised word's characters; longer is cut (scans.md "Limits"). 32 to 256. */
+export const PDF_OCR_WORD_MAX_CHARS = 64;
+/** (default) Pages judged as scans in one ask of the engine, so the pages are drawn between asks. 10 to 100. */
+export const PDF_SCAN_PAGES_ASKED = 25;

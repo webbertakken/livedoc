@@ -63,6 +63,8 @@ import { readLinks, readOutline } from './read-outline';
 import { readSignatures, type SignatureHeld } from './read-signatures';
 import { readPageTags, type TagLimits } from './read-tags';
 import { readPageText, selectText } from './read-text';
+import { readPageScan } from './page-scan-read';
+import type { PageScan } from '../page-scan';
 import { readTextBoxes } from './read-text-boxes';
 import type { PageTextBoxes } from '../text-boxes';
 import type { PageClaims } from '../text-box-grouping';
@@ -241,6 +243,11 @@ export class PdfReader {
       });
     });
     return cropped;
+  }
+
+  /** Each page judged as a scan, by its place; null for a place with no page. */
+  pageScans(indexes: readonly number[]): (PageScan | null)[] {
+    return indexes.map((index) => readPageScan(this.file, index));
   }
 
   /** Each page's boxes as shown, by its place; null for a place with no page. */

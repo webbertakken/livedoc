@@ -77,6 +77,8 @@ export const PROTECT_REMOVE_PROTECTION = 'protect-remove-protection';
 export const PROTECT_REMOVE_HIDDEN = 'protect-remove-hidden-information';
 /** Tools > Compare: what differs between this PDF now and another, changing neither (document-tools.md "Comparing"). */
 export const COMPARE = 'compare';
+/** Tools > Recognise text: a scan's words read in the browser, for finding and marking (scans.md "Recognising"). */
+export const RECOGNISE_TEXT = 'recognise-text';
 /** File > Download > Comments summary, as a PDF or as text (comments.md "Summary"). */
 export const DOWNLOAD_SUMMARY_PDF = 'download-summary-pdf';
 export const DOWNLOAD_SUMMARY_TEXT = 'download-summary-text';
@@ -934,7 +936,10 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(FILL_IN_IMPORT_FIELD_DATA, 'Import field data', 'participate', BUILT),
       item(FILL_IN_EXPORT_FIELD_DATA, 'Export field data', 'participate', BUILT),
     ]),
-    item('recognise-text', 'Recognise text', 'participate', { keywords: ['ocr', 'scan'] }),
+    item(RECOGNISE_TEXT, 'Recognise text', 'participate', {
+      ...BUILT,
+      keywords: ['ocr', 'scan', 'text recognition'],
+    }),
     SEPARATOR,
     item(PREPARE_FIELDS, 'Prepare fields', 'edit', { ...CHECK, ...BUILT, keywords: ['form'] }),
     item(PREVIEW_FIELDS, 'Preview fields', 'edit', {

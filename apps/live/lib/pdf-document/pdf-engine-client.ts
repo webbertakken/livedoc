@@ -47,6 +47,7 @@ import type {
   PdfPropertiesRead,
   PagesPointedAt,
   PageBoxesRead,
+  PageScan,
   Box,
   PageField,
   PageLink,
@@ -113,6 +114,7 @@ const STOPPED = {
   open: { ok: false, refusal: 'pdf_stopped' } satisfies PdfOpened,
   unlock: { ok: false, refusal: 'pdf_stopped' } satisfies PdfOpened,
   arrangePages: null,
+  pageScans: [] as readonly (PageScan | null)[],
   pageBoxes: [] as readonly (PageBoxesRead | null)[],
   whiteMargins: [] as readonly (Box | null)[],
   pointingAt: { bookmarks: 0, links: [] } satisfies PagesPointedAt,
@@ -267,6 +269,8 @@ export function pdfEngineClient(
         method: 'arrangePages',
         args: [order, standing, written, files],
       }),
+    pageScans: (indexes) =>
+      ask<readonly (PageScan | null)[]>({ method: 'pageScans', args: [indexes] }),
     pageBoxes: (indexes) =>
       ask<readonly (PageBoxesRead | null)[]>({ method: 'pageBoxes', args: [indexes] }),
     whiteMargins: (indexes) =>

@@ -43,6 +43,7 @@ import { NamedPlace, PlaceId, type PlaceEntry } from './named-place';
 import type { StampPicture } from './custom-stamp';
 import { PdfChange, type RemovedKind } from './pdf-change';
 import { AddedName } from './added-text-box';
+import { RecognisedPage } from './recognised-page';
 import {
   ObjectKey,
   ObjectName,
@@ -530,6 +531,17 @@ export const PdfLiveChanges = {
       if (content) contents.set(page, content);
     }
     return contents;
+  },
+
+  /** The pages' recognised words, by page name (scans.md "What recognition gives"); an entry that is none is skipped. */
+  recognised: (doc: Y.Doc): ReadonlyMap<PageName, RecognisedPage> => {
+    const pages = new Map<PageName, RecognisedPage>();
+    for (const [name, entry] of doc.getMap<unknown>('recognised').entries()) {
+      const page = PageName.parse(name);
+      const read = page && entry instanceof Y.Map ? RecognisedPage.read(entry.toJSON()) : null;
+      if (page && read) pages.set(page, read);
+    }
+    return pages;
   },
 
   /**

@@ -50,7 +50,7 @@ writes one shape `(default)`:
 | `fields`      | Map  | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                               |
 | `document`    | Map  | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed     |
 | `places`      | Map  | By place id: a named place added, or a place of the stored file renamed ([Objects](objects.md#named-places))           |
-| `recognised`  | Map  | By page name: a scanned page's recognised words with their places ([Scans](scans.md))                                  |
+| `recognised`  | Map  | By page name: a scanned page's recognised words with their places and confidences, one whole entry ([Scans](scans.md)) |
 | `removed`     | Map  | By id: a mark, field, object or link of the stored file that was deleted                                               |
 
 - **A page name** is the page's object number in the stored file (`p:<n>`), which page operations never change, or a
@@ -404,6 +404,8 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
   version history." Version history still reaches them ([Saving](saving.md#previous-versions-and-version-history)).
   So does a change the room refused ([Limits](#limits)). A change carried across a replacement is on no timeline.
 - An agent's changeset is reverted as a changeset, never by a person's Undo ([Agents](agents.md#changesets)).
+- A page's recognised words are no step of Undo `(default)`: recognition changes nothing of the page
+  ([Scans](scans.md#what-recognition-gives)).
 
 ## Storage
 

@@ -1,7 +1,7 @@
 // What a duplicate copies of the live changes on the page it copies (docs/specs/035-pdf-documents/organising-pages.md
 // "Moving and duplicating": What a copy holds): its marks, each a mark of its own; the deletions of the file's marks
 // and links on it; the edits to its text boxes, pictures and shapes and the boxes grouped by hand, under the copy's
-// name. Never its threads, field values or named places. Pure: the changes are made by the caller, in one changeset.
+// name; and the words recognised on it (scans.md). Never its threads, field values or named places. Pure: the changes are made by the caller, in one changeset.
 import type * as Y from 'yjs';
 import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
@@ -57,5 +57,8 @@ export function pageCopyChanges({
     for (const [key, entry] of doc.getMap<Y.Map<unknown>>(root).entries())
       if (key.startsWith(`${source}/`) && typeof entry.toJSON === 'function')
         changes.push({ root, id: `${target}${key.slice(source.length)}`, put: entry.toJSON() });
+  const recognised = doc.getMap<Y.Map<unknown>>('recognised').get(source);
+  if (recognised && typeof recognised.toJSON === 'function')
+    changes.push({ root: 'recognised', id: target, put: recognised.toJSON() });
   return changes;
 }

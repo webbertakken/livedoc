@@ -412,6 +412,8 @@ export {
   type TagsUnused,
 } from './page-tags';
 export { PageText, type CharacterBox } from './page-text';
+export { PageScan } from './page-scan';
+export { RecognisedPage, type RecognisedWord } from './recognised-page';
 export type { PagePicture, PagePictureBytes, PagePictures } from './page-pictures';
 export type {
   AddedObjectEdit,

@@ -2109,3 +2109,48 @@ export function hiddenPagesPdf(): Uint8Array<ArrayBuffer> {
     '<< /Type /Annot /Subtype /Circle /Rect [20 20 40 40] >>',
   ]);
 }
+
+/**
+ * Scans (scans.md "Knowing a scanned page"): page one a picture of a bit a pixel, 1,275 by 1,650, covering the Letter
+ * page through a form, so 150 dpi; page two words drawn; page three a scan carrying invisible words; page four a
+ * picture covering half the page.
+ */
+export function scansPdf(): Uint8Array<ArrayBuffer> {
+  const page = (contents: number) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Scan 8 0 R /Form 9 0 R >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> /Contents ${contents} 0 R >>`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R 6 0 R] /Count 4 >>',
+    page(7),
+    page(10),
+    page(11),
+    page(12),
+    stream('', 'q 612 0 0 792 0 0 cm /Form Do Q'),
+    stream(
+      '/Type /XObject /Subtype /Image /Width 1275 /Height 1650 /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /ASCIIHexDecode',
+      `${'f0'.repeat(160)}>`,
+    ),
+    stream(
+      '/Type /XObject /Subtype /Form /BBox [0 0 1 1] /Resources << /XObject << /Scan 8 0 R >> >>',
+      '/Scan Do',
+    ),
+    stream('', 'BT /F1 12 Tf 72 700 Td (Typed words) Tj ET'),
+    stream('', 'q 612 0 0 792 0 0 cm /Scan Do Q BT /F1 12 Tf 3 Tr 72 700 Td (Hidden words) Tj ET'),
+    stream('', 'q 612 0 0 396 0 0 cm /Scan Do Q'),
+  ]);
+}
+
+/**
+ * A scan as a phone or a scanner makes it (scans.md "Knowing a scanned page"): each picture given, a PNG, drawn over
+ * a whole Letter page of its own, with no text.
+ */
+export async function scannedPdf(
+  pictures: readonly Uint8Array[],
+): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = PDF.create();
+  for (const picture of pictures) {
+    const page = pdf.addPage({ width: 612, height: 792 });
+    page.drawImage(pdf.embedPng(picture), { x: 0, y: 0, width: 612, height: 792 });
+  }
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}

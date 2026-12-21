@@ -38,6 +38,7 @@ import { tabsOf } from './tab-orders';
 import { cutPages } from './cut-pages';
 import { keepPages } from './keep-pages';
 import { combinePdfs } from './combine-pdfs';
+import { PageScan } from '../page-scan';
 import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
@@ -590,6 +591,13 @@ export function pdfEngineOver(
         `[pdf] pages-arranged count=${now.length} moved=${moved} deleted=${deleted} turned=${turned} cropped=${cropped} inserted=${added}`,
       );
       return now;
+    },
+    pageScans: async (indexes) => {
+      const read = reader.pageScans(indexes);
+      const scans = read.filter((scan) => scan?.scan).length;
+      const recognisable = read.filter(PageScan.asksRecognition).length;
+      log(`[pdf] page-scans count=${indexes.length} scans=${scans} recognisable=${recognisable}`);
+      return said(read);
     },
     pageBoxes: async (indexes) => said(reader.pageBoxes(indexes)),
     whiteMargins: async (indexes) => {

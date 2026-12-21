@@ -1,6 +1,9 @@
 # Scans
 
-**Status: specified.** Nothing is built.
+**Status: built in part.** Built: knowing a scanned page, its notice, Recognise text in the browser with progress and
+cancel, the recognised words as the page's text for selecting, finding, copying and marking, and a duplicate's copy of
+them. Not built: writing them into the file, Review recognised text, Find's count of pages not searched, and the
+accessible tree's and agents' "recognised text".
 
 A **scanned page** is a PDF page that is a picture of a page: it has no text to select, find, mark, read aloud or
 search. **Text recognition** reads its words in the browser, on demand (fork F10 `(default)`). The research is
@@ -10,6 +13,11 @@ search. **Text recognition** reads its words in the browser, on demand (fork F10
 
 - A page is a scanned page when it has no text of its own (or only invisible text) and one picture covers at least
   `PDF_SCAN_PICTURE_SHARE` of it. A page with a picture and real text beside it is not.
+- A picture drawn through a form counts with the box of the form on the page; its resolution is its pixels over that
+  box, the finer of its two sides.
+- Each page is judged once by its page name, `PDF_SCAN_PAGES_ASKED` pages an ask of the engine, so the pages are drawn
+  between asks; a page the engine cannot read is judged no scan.
+- A page **waits to be recognised** while it is a scanned page with no text at all and no recognised words.
 - A file with scanned pages shows the notice "These pages are scans. Recognise their text to find and mark words."
   with **Recognise text**; Find says how many pages it could not search
   ([Reading surface](reading-surface.md#find)).
@@ -20,6 +28,12 @@ search. **Text recognition** reads its words in the browser, on demand (fork F10
 
 - **Tools > Recognise text** (Reviewing's, so a Participant may): a dialog asks the **language** (one or several, the
   person's own first) and the **pages** (all scanned pages, a range, the page in view).
+- The languages offered are English, Dutch, French, German and Spanish `(default)`; the person's own (the browser's
+  first language LiveDoc reads) is listed first and ticked; at most `PDF_OCR_MAX_LANGUAGES` are ticked at once, the
+  rest dimmed; none ticked says "Choose a language."
+- The dialog says "The first time, about 4 MB is downloaded; each further language about 3 MB."
+- Of the pages chosen, only those waiting to be recognised are read; where none is, "None of these pages is a scan
+  without text." is said.
 - **It runs in the browser**, in worker threads, page by page, the pages in view first: no page, picture or word
   leaves the browser, and no outside service is called.
 - **The engine and a language's data load only now**, from LiveDoc's own origin: about 4 MB the first time for the
@@ -30,13 +44,24 @@ search. **Text recognition** reads its words in the browser, on demand (fork F10
 - A page is drawn for recognition at its picture's own resolution, at most `PDF_OCR_MAX_DPI`; a picture under
   `PDF_OCR_MIN_DPI` is recognised and flagged "Low resolution: words may be wrong".
 - About 4 seconds a page on one thread; pages are shared among `PDF_OCR_WORKERS` workers.
-- Skew is measured and allowed for; the page itself is not straightened, cleaned or recompressed.
+- The engine draws one page at a time; each worker reads one page at a time, the page drawn grey over white paper.
+- Skew is allowed for by the engine's own line finding; the page itself is not straightened, cleaned or recompressed,
+  so every word's box is the page's own.
+- The engine is Tesseract (tesseract.js-core), its neural network alone, laying the page out itself; its data is each
+  language's compact integer form ([Text recognition](../../research/pdf-documents/text-recognition.md)).
 
 ## What recognition gives
 
 - **Recognised words join the live changes as each page is read**, by page name, each word with its place and a
   confidence ([Live editing and storage](live-editing-and-storage.md#the-layout)). So everyone on the document can
   at once select, find, copy and mark the scan's text, and content search finds it; nobody recognises a page twice.
+- A page's entry holds its words as one text (a space between two on a line, a line break where a line ends), their
+  boxes in tenths of a point, their confidences in percent, the languages and the picture's resolution. An entry that
+  is none of that is read as none. A page keeps at most `PDF_OCR_MAX_WORDS` words of at most
+  `PDF_OCR_WORD_MAX_CHARS` characters each.
+- A scanned page's text is its recognised words; a page with words of its own is read as the file has it.
+- Recognition is no step of anyone's Undo `(default)`: it changes nothing of the page.
+- A duplicate of a page copies its recognised words ([Organising pages](organising-pages.md#moving-and-duplicating)).
 - **The file is not changed by this.** A bake writes recognised words into the file only where a person asked
   (below); until then a download is still a picture, and the download dialog says "This PDF's recognised text is in
   LiveDoc only. Include it in the file?"
@@ -83,6 +108,9 @@ they were the author's.
 | `PDF_OCR_WORKERS`        | 2     | `(default)` Half the device's cores, at most 4, at least 1                             |
 | `PDF_OCR_LOW_CONFIDENCE` | 0.6   | `(default)` Below it a word is offered for review; safe range 0.4 to 0.8               |
 | `PDF_OCR_MAX_LANGUAGES`  | 3     | `(default)` Languages in one run; each is about 3 MB and slows a page                  |
+| `PDF_OCR_MAX_WORDS`      | 5,000 | `(default)` Words kept of a page; a dense page holds about 1,000                       |
+| `PDF_OCR_WORD_MAX_CHARS` | 64    | `(default)` A word's characters; longer is cut                                         |
+| `PDF_SCAN_PAGES_ASKED`   | 25    | `(default)` Pages judged as scans in one ask of the engine                             |
 
 ## Share roles
 
@@ -106,7 +134,8 @@ they were the author's.
   `Pdf · Changed · RecognisedTextIncluded`, `Pdf · Changed · RecognisedWordCorrected`. Never a word or a language
   beyond its code.
 - Fingerprints: `[pdf] recognition pages=<n> ms=<n> workers=<n> languages=<codes> low-confidence=<n>`,
-  `[pdf] recognition-data loaded bytes=<n> cached=<bool>`, `[pdf] recognition failed reason=<reason>`.
+  `[pdf] recognition-data loaded bytes=<n> cached=<bool>`, `[pdf] recognition failed reason=<reason>`,
+  `[pdf] page-scans count=<n> scans=<n> recognisable=<n>`, `[pdf] page-scans-failed pages=<n>`.
 
 ## Errors
 
@@ -116,3 +145,4 @@ they were the author's.
 | A page fails                        | "Page 12 couldn't be read." in the summary; the rest carry on          |
 | The device runs out of memory       | "This device ran out of memory. Recognise fewer pages at a time."      |
 | No text is found on a page          | "No text was found on page 3."                                         |
+| No page chosen waits to be read     | "None of these pages is a scan without text."                          |

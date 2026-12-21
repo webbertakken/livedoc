@@ -130,6 +130,8 @@ function show(
   // Every engine here reads no thread, no signature, no named place, no initial view, no header and footer set and
   // no watermark of its file’s own unless a test says so.
   const unread = {
+    pageScans: async (indexes: readonly number[]) =>
+      indexes.map(() => ({ scan: false, text: true, dpi: 0 })),
     headerFooters: async () => ({ sets: new Map(), unreadable: 0 }),
     showHeaderFooters: async () => {},
     watermarks: async () => ({ sets: new Map(), unreadable: 0 }),

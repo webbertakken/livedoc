@@ -1,5 +1,6 @@
 import { DOCUMENT_FONT_WORKS } from './document-font-works.ts';
 import { MARK_FACE_WORKS } from './mark-face-works.ts';
+import { RECOGNITION_WORKS, TESSERACT_WASM } from './recognition-works.ts';
 import type { TextRef } from './texts.ts';
 
 // Material a bundler cannot see into: libraries compiled into an emitted
@@ -295,18 +296,19 @@ export const EMBEDDED_WORKS: readonly EmbeddedWork[] = [
     trigger: { assets: PDFIUM_WASM },
     texts: text('fast-float-7.0.0-LICENSE-MIT.txt'),
   },
-  // The runtime Emscripten compiles into each of those modules. Its licence
-  // text has not changed across the 3.x releases they were built with.
+  // The runtime Emscripten compiles into each of those modules, and into text recognition's (tesseract.js-core, built
+  // with 4.0.15). Its licence text has not changed across the releases they were built with (3.1.28's and 4.0.15's
+  // LICENSE are byte for byte the same).
   {
     id: 'emscripten',
     name: 'Emscripten runtime',
-    version: '3.x',
+    version: '3.x, 4.x',
     licence: 'MIT OR NCSA',
     carrier: 'WebAssembly modules compiled with Emscripten',
     homepage: 'https://github.com/emscripten-core/emscripten',
     trigger: {
       assets: new RegExp(
-        `${TFJS_WASM.source}|${ORT_WASM.source}|${WEBP_WASM.source}|${PDFIUM_WASM.source}|${HARFBUZZ_WRAPPER_WASM.source}`,
+        `${TFJS_WASM.source}|${ORT_WASM.source}|${WEBP_WASM.source}|${PDFIUM_WASM.source}|${HARFBUZZ_WRAPPER_WASM.source}|${TESSERACT_WASM.source}`,
       ),
     },
     texts: text('emscripten-3.1.28-LICENSE.txt'),
@@ -491,4 +493,6 @@ export const EMBEDDED_WORKS: readonly EmbeddedWork[] = [
     },
     texts: [{ label: 'LICENSE', file: work.file }],
   })),
+  // Text recognition's engine and the languages' trained data (docs/specs/035-pdf-documents/scans.md).
+  ...RECOGNITION_WORKS,
 ];

@@ -2196,6 +2196,23 @@ export const PDF_REDUCED = chart(
   },
 );
 
+// scans.md "Telemetry and observability": text recognition started, and how each run ended.
+export const PDF_RECOGNITION_STARTED = chart(
+  'Pdf',
+  'Started',
+  'PDF Text Recognitions Started',
+  'Runs of Tools > Recognise text started on a PDF document’s scanned pages, in the browser.',
+  { types: ['Recognition'], rising: 'good' },
+);
+
+export const PDF_RECOGNITION_ENDED = chart(
+  'Pdf',
+  'Ended',
+  'PDF Text Recognitions Ended',
+  'Runs of Tools > Recognise text that ended: every page read, cancelled, or failed to load or ran out of memory.',
+  { types: ['Recognition.Done', 'Recognition.Cancelled', 'Recognition.Failed'], rising: 'neutral' },
+);
+
 // redaction-and-protection.md "Protection": Tools > Protect, a PDF's passwords and permissions set, changed or removed.
 export const PDF_PROTECTION = chart(
   'Pdf',
@@ -2818,6 +2835,8 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
     PDF_REDUCED,
+    PDF_RECOGNITION_STARTED,
+    PDF_RECOGNITION_ENDED,
     PDF_PROTECTION,
     PDF_HIDDEN_REMOVED,
     PDF_REDACTIONS_APPLIED,
