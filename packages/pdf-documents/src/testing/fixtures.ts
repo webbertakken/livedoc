@@ -960,6 +960,19 @@ export async function signedThenMarkedPdf(): Promise<Uint8Array<ArrayBuffer>> {
   return (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
 }
 /**
+ * The signed page written again whole with a long note added (signing.md "Changes after a signature": a rewrite): its
+ * signature's range still ends inside the file, but the bytes there are no longer the file it signed, which opens as
+ * no PDF.
+ */
+export async function signedThenRewrittenPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDF.load(await signedPdf());
+  pdf.getPages()[0]!.addSquareAnnotation({
+    rect: { x: 72, y: 600, width: 120, height: 60 },
+    contents: 'Rewritten. '.repeat(2000),
+  });
+  return (await pdf.save({ incremental: false })) as Uint8Array<ArrayBuffer>;
+}
+/**
  * One page signed visibly by the test signer's certificate file (Ada Lovelace, password `livedoc`) in a box at
  * 72, 600 to 252, 654, its field `Signature_1`, at 17:20 UTC on 4 December 2026.
  */

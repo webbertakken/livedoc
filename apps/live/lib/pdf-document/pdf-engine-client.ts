@@ -322,7 +322,8 @@ export function pdfEngineClient(
     fields: (index) => ask<readonly PageField[]>({ method: 'fields', args: [index] }),
     signatures: () => ask<readonly FileSignature[]>({ method: 'signatures', args: [] }),
     checkSignature: (at) => ask<SignatureCheck>({ method: 'checkSignature', args: [at] }),
-    laterChanges: (at) => ask<LaterChanges | null>({ method: 'laterChanges', args: [at] }),
+    laterChanges: (at) =>
+      ask<LaterChanges | 'unreadable' | null>({ method: 'laterChanges', args: [at] }),
     signatureCertificate: (at) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'signatureCertificate', args: [at] }),
     embeddedFiles: () => ask<EmbeddedFiles>({ method: 'embeddedFiles', args: [] }),

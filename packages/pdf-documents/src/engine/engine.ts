@@ -799,7 +799,11 @@ export function pdfEngineOver(
       const earlier = new PdfReader(pdfium);
       try {
         const opened = earlier.open(stored.slice(0, signedBytes), password ?? '');
-        if (!opened.ok) throw new Error('not_opened');
+        if (!opened.ok) {
+          const reason = 'refusal' in opened ? opened.refusal : 'password';
+          log(`[pdf] later-changes-unread reason=${reason} bytes=${signedBytes}`);
+          return 'unreadable';
+        }
         const changes = LaterChanges.of(
           fileReading(earlier, opened.pages),
           said(fileReading(reader, pages)),

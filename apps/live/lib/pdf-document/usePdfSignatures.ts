@@ -99,7 +99,8 @@ export function usePdfSignatures(
         });
       asked.current.queue = asked.current.queue.then(() =>
         engine.laterChanges(at).then(
-          (changes) => settle({ phase: 'read', changes }),
+          (changes) =>
+            settle(changes === 'unreadable' ? { phase: 'failed' } : { phase: 'read', changes }),
           (error: unknown) => {
             debugLog(`[pdf] later-changes-failed reason=${String(error)}`);
             settle({ phase: 'failed' });
