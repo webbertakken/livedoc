@@ -2,16 +2,15 @@
 // ranges, held on the live document once read; the labels shown in the live order; the ranges a page operation passes
 // on in the same step as it moves or deletes their first pages; and Page labels' Apply, one change and one undo step.
 import {
+  labelEntriesFor,
+  labelsPassedOn,
   PageLabels,
-  PdfChange,
   PdfChangeset,
   PdfLiveChanges,
-  type PageLabelEntry,
   type PageLabelPlace,
   type PageLabelRange,
   type PageLabelStarts,
   type PageName,
-  type PdfChange as Change,
 } from '@livedoc/pdf-documents';
 import type * as Y from 'yjs';
 import { debugLog } from '@/lib/debug-log';
@@ -38,19 +37,6 @@ export function pdfLabelsShown(doc: Y.Doc, order: readonly PageName[]): (string 
     : null;
 }
 
-/** The changes that make the ranges `wanted`, over the file's ranges `file` and the entries `entries`. */
-function entriesFor(
-  doc: Y.Doc,
-  file: PageLabelStarts,
-  entries: ReadonlyMap<PageName, PageLabelEntry>,
-  wanted: PageLabelStarts,
-): Change[] {
-  return [...PageLabels.entryChanges(file, entries, wanted)].flatMap(([name, entry]) => {
-    const change = PdfChange.labelPage(name, PdfLiveChanges.pageEntry(doc, name), entry);
-    return change ? [change] : [];
-  });
-}
-
 /**
  * Passes on the ranges whose first pages a page operation, `op`, just moved or deleted (`operated`), `before` the
  * order it was made on and `after` the order now: made within the operation's step, so an undo takes both back. Until
@@ -66,12 +52,7 @@ export function passPdfLabelsOn(
   const file = PdfFileLabels.held(doc);
   if (!file) debugLog(`[pdf] page-labels-unread op=${op}`);
   // Unread, the file's ranges are left as the entries say of them.
-  const entries = new Map(
-    [...PdfLiveChanges.pageLabels(doc)].filter(([, entry]) => file || entry !== false),
-  );
-  const starts = PageLabels.starts(file ?? new Map(), entries);
-  const wanted = PageLabels.passedOn(before, after, starts, new Set(operated));
-  const changes = entriesFor(doc, file ?? new Map(), entries, wanted);
+  const changes = labelsPassedOn(doc, file, before, after, operated);
   if (changes.length === 0) return;
   const result = PdfChangeset.apply(doc, changes, PDF_LOCAL_ORIGIN);
   debugLog(
@@ -104,7 +85,7 @@ export function applyPdfPageLabels(
   const entries = PdfLiveChanges.pageLabels(doc);
   const starts = PageLabels.starts(file, entries);
   const wanted = PageLabels.applied(pages, starts, first, last, range);
-  const changes = entriesFor(doc, file, entries, wanted);
+  const changes = labelEntriesFor(doc, file, entries, wanted);
   const count = last - first + 1;
   if (changes.length === 0) return 0;
   const apply = () => PdfChangeset.apply(doc, changes, PDF_LOCAL_ORIGIN);

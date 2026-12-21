@@ -79,6 +79,12 @@ const STATUS: Readonly<Record<Refusal, number>> = {
   ref_not_found: 422,
   signature_is_a_persons: 422,
   mark_locked: 422,
+  last_page: 422,
+  bookmark_not_found: 422,
+  bookmark_ambiguous: 422,
+  bookmark_move_invalid: 422,
+  would_invalidate_signatures: 409,
+  too_many_pages: 413,
   pdf_protected: 422,
   pdf_unreadable: 422,
   level_too_low: 403,
@@ -106,10 +112,11 @@ function refuse(
   return { status: STATUS[error], body };
 }
 
-const ADDED = /^(?:highlighted|underlined|struck through|noted|commented) /;
-const UNCHANGED = /^already /;
+const ADDED =
+  /^(?:highlighted|underlined|struck through|noted|commented|inserted page|added bookmark) /;
+const UNCHANGED = /^(?:already |allowing invalidating signatures$)/;
 
-/** A PDF changeset's counts: marks it made, and its other operations that changed something. */
+/** A PDF changeset's counts: marks, pages and bookmarks it made, and its other operations that changed something. */
 export function pdfCountsOf(results: readonly string[]): ChangesetCounts {
   let added = 0;
   let changed = 0;
@@ -294,6 +301,10 @@ export async function submitPdfChangeset(
     pages: read.reading.pages,
     fields: read.reading.fields,
     fileMarks: read.reading.fileMarks,
+    storedFile: read.reading.storedFile,
+    outline: read.reading.outline,
+    fileLabels: read.reading.fileLabels,
+    signed: read.reading.signed,
     ops: parsed.ops,
     author: { key: adderKey, name: author.name, colour: author.color },
     edits,

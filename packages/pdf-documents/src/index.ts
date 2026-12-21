@@ -30,6 +30,7 @@ export {
   type PageLabelStarts,
   type PageLabelStyle,
 } from './page-labels';
+export { labelEntriesFor, labelsPassedOn } from './page-label-passing';
 export { PageSource } from './page-source';
 export { PageContent } from './page-content';
 export {
@@ -778,9 +779,13 @@ export {
 } from './agent-changesets/apply';
 export { parsePdfOps, PDF_OP_USAGE } from './agent-changesets/parse';
 export {
+  EDITING_OPS,
   PDF_CHANGESET_MAX_CHARS,
   PDF_CHANGESET_MAX_OPERATIONS,
+  PDF_PROPERTY_KEYS,
   type PdfOp,
+  type PdfPageList,
+  type PdfPropertyKey,
   type PdfOpError,
   type PdfOpLine,
   type PdfOpName,

@@ -104,6 +104,16 @@ const input = (text: string, over: Partial<PdfChangesetInput> = {}): PdfChangese
     pages: PAGES,
     fields: FIELDS,
     fileMarks: [],
+    storedFile: {
+      names: [P1, P2],
+      turns: new Map([
+        [P1, 0],
+        [P2, 0],
+      ]),
+    },
+    outline: [],
+    fileLabels: null,
+    signed: false,
     ops: read.ops,
     author: AUTHOR,
     edits: true,

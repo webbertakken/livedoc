@@ -453,6 +453,15 @@ Review it with a changeset, all or nothing; text is found as find finds it, once
 
   Each line answers: highlighted <ref> page 2 "the late fee" · noted <ref> page 1 · filled "applicant.city".
   text_ambiguous lists each page and line it is on. An agent never signs, redacts or protects.
+
+  An Editor also edits; pages count as they stand before each line (3, 3-7 or 1,3-4):
+    pages rotate 2-3 90                      or 180, 270, -90
+    pages move 5 before 2                    or after
+    pages delete 4                           a PDF keeps one page
+    pages insert-blank after 3               the size of the page before it
+    bookmark add "Fees" page 2               also rename "<title>" "<new>", delete, move "<title>" inside "<title>"
+    properties title "Lease 2026"            or author, subject, keywords
+    allow-invalidating-signatures            a line of its own, where the PDF is signed
   Undo: livedoc changeset revert <doc> <pc_…>
 
   livedoc pdf download <doc> [--stored] [--to f.pdf]   the file, every change baked in on this machine

@@ -325,13 +325,16 @@ A [PDF document](../035-pdf-documents/pdf-document.md)'s changes are its live ch
 - **In the editor**: the change arrives as a peer's; the room relays a `pdf-changeset` notice after the update, and its
   toast names the owner and the summary with Undo, as a text changeset's does.
 - **Roles**: a Participant runs every Reviewing operation on what is theirs; an Editor every operation; a Viewer is
-  refused `403`.
+  refused `403`. An Editing operation on a file holding a certificate signature is refused
+  `409 would_invalidate_signatures` unless the changeset holds the line `allow-invalidating-signatures`.
 - **Answers**: `200` with `changeset`, `results` and `text`; refusals with `error`, `line`, `operation` and `message`:
   `400 invalid_operation`, `400 invalid_body`, `403 level_too_low`, `409 stored_file_changed`, `409 pdf_certified`,
-  `413 pdf_too_large_for_server`, `413 pdf_too_many_marks`, `413 live_changes_too_large`, and `422` for
+  `409 would_invalidate_signatures`, `413 pdf_too_large_for_server`, `413 pdf_too_many_marks`, `413 too_many_pages`,
+  `413 live_changes_too_large`, and `422` for `last_page`, `bookmark_not_found`, `bookmark_ambiguous`, `bookmark_move_invalid`,
   `text_not_found`, `text_ambiguous` (with `occurrences`), `page_not_found`, `field_not_found`, `field_value_invalid`,
   `field_read_only`, `ref_not_found`, `mark_locked`, `signature_is_a_persons`, `pdf_protected` and `pdf_unreadable`.
-- **History**: its counts are marks made (`added`) and other operations that changed something (`changed`).
+- **History**: its counts are marks, pages and bookmarks made (`added`) and other operations that changed something
+  (`changed`).
 
 ## Limits
 
