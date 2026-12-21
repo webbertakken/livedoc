@@ -12,6 +12,7 @@ export async function agentEngine(load: ReaderLoad): Promise<PdfEngine> {
   return pdfEngineOver(await load());
 }
 export { previewPdfPage, type PdfPagePreview } from '../agent-preview';
+export { readStoredText, type StoredTextRead } from '../stored-text-reading';
 export {
   readPdfForChangeset,
   type PdfChangesetRead,

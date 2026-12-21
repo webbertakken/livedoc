@@ -1,8 +1,9 @@
 # Starting and finding
 
 **Status: specified; built in part.** Built: adding a tab's PDF from a file, a PDF arriving by a drop on the Explorer,
-New Document's Blank PDF and Open a PDF file, the Kind, the default folder, the glyph and the row menu's Download. Not
-built yet: the glyph's lock and warning, content search of a PDF's pages, and the Details view's pages and marks.
+New Document's Blank PDF and Open a PDF file, the Kind, the default folder, the glyph, the row menu's Download and
+content search. Not
+built yet: the glyph's lock and warning, and the Details view's pages and marks.
 
 How a [PDF document](pdf-document.md) comes to be in the Explorer and is found again.
 
@@ -47,7 +48,9 @@ A PDF also arrives, or is made from another document:
   ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)); a protected PDF shows the glyph with
   a lock; a PDF LiveDoc cannot read shows the glyph with a warning mark.
 - **Content search** finds text in its pages, recognised text, Text marks and comments, and names the page a match is
-  on; a protected PDF is found by its name only `(default)`.
+  on (`page` in [Content search](../013-workspace/content-search.md#what-it-answers)'s answer); a protected PDF is found
+  by its name only `(default)`. Comments are searched here, where a text document's are not, since every level reads a
+  PDF's comments `(default)`.
 - **The Details view** shows pages, size, and "Signed" or "Protected" where they apply.
 - **The row's menu** adds **Download** (the PDF) beside every document's own items.
   - It is on a row of the reader's own or team documents recorded as Kind `pdf`, after Change Folder `(default)`;

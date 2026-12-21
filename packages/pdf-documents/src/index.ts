@@ -205,6 +205,12 @@ export {
 export { SigningCover } from './signing-cover';
 export { PDF_REVIEWING_ROOTS, pdfLevelAsked, type PdfLevelAsked } from './level-asked';
 export { pdfDigest, type PdfDigest } from './digest';
+export {
+  PDF_SEARCH_PAGE_BREAK,
+  pdfSearchText,
+  type StoredText,
+  type StoredTextRefusal,
+} from './search-text';
 export { pdfCollabRows, pdfThreadLabel } from './collab-rows';
 export type {
   BakeGuard,

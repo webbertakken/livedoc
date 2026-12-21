@@ -28,6 +28,11 @@ A tab's search text is, in reading order:
   ([Spreadsheets](../029-sheets/spreadsheet.md#in-the-explorer));
 - on a text document tab, its writing (never its comments, which a Viewer must not find it by), then each of its drawing tabs' search texts but the name
   ([Drawings](../034-text-documents/objects.md#the-document-around-it)). A drawing tab has no search text of its own.
+- on a PDF tab, its pages in the order they stand, each its own text (or its recognised words where it has none), the
+  words of its Text marks and its comments, each page opening with a page break (`PDF_SEARCH_PAGE_BREAK`, a form
+  feed); the stored file's text as the room read it ([Live editing and storage](../035-pdf-documents/live-editing-and-storage.md#what-the-servers-make)).
+  A protected PDF has none: it is found by its name only. A page inserted from another file brings no text of its own
+  `(default)`.
 
 A document's items (titles and text fields) are one more search text of the document, under no tab.
 Each search text is cut at 32,768 characters; what lies past it is not found.
@@ -68,6 +73,8 @@ articles (read as nothing since Pages mode went: [Migration](../034-text-documen
 - Per matched document: the document, the tab it was found in and its name (none for the document's items), and a
   line of the tab's text around the match, at most about 160 characters, cut at word boundaries with an ellipsis,
   with the matched stretches given as ranges, never as markup.
+- A match in a PDF also names its `page`, from 1: the page breaks before the match, counted; its line shows each
+  page break as a space.
 - An answer for a query that is no longer current is the caller's to discard.
 
 ## Freshness

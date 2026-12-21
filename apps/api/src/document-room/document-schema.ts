@@ -16,6 +16,7 @@ import { SHEET_MIGRATION_BACKUP_STEP } from '../sheets-migration/sheet-migration
 import { PAGES_MIGRATION_BACKUP_STEP } from '../pages-migration/pages-migration-backup';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { PDF_PREVIOUS_STEP } from '../pdf-documents/pdf-previous';
+import { PDF_FILE_READINGS_STEP } from '../pdf-documents/pdf-file-readings-schema';
 import { PDF_VERSIONS_STEP } from '../pdf-documents/pdf-terms';
 import { versionTermsStep } from '../live-versions/version-schema';
 import { outboxTrigger } from './outbox-trigger';
@@ -952,6 +953,8 @@ export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   versionTermsStep({ versions: 'text_document_versions' }),
   // A PDF document's versions and terms (docs/specs/035-pdf-documents/version-history.md).
   PDF_VERSIONS_STEP,
+  // A PDF's stored files as read for search (docs/specs/035-pdf-documents/live-editing-and-storage.md "What the servers make").
+  PDF_FILE_READINGS_STEP,
 ];
 
 export const DOCUMENT_SCHEMA_VERSION = DOCUMENT_SCHEMA_STEPS.length;

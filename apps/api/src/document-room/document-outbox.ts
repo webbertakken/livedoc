@@ -10,6 +10,7 @@
 import type { CollabAnchor } from '@livedoc/api-schema';
 import {
   collabIndexRowsFromElements,
+  pdfTabOf,
   type BlobKey,
   type CollabIndexRows,
   type Element,
@@ -22,6 +23,7 @@ import { contentSearchStatements, ITEMS_SEARCH_KEY } from '../db/content-search'
 import { listItems } from '../db/items';
 import { readSheetSearchInputs } from '../db/sheet-search-inputs';
 import { refreshLiveTabDigest } from '../live-tabs/live-tab-digest';
+import { readLiveTabStateAt } from '../live-tabs/live-tab-store';
 import { liveTabKindOfTab } from '../live-tabs/live-tab-kinds';
 import type { LiveTabDigest } from '../live-tabs/live-tab-kind';
 import { documentImageIds } from '../db/image-refs';
@@ -431,6 +433,22 @@ async function tabStatements(
 // What a tab holds outside its body, as text: a live tab's (a text document's writing), read through its digest
 // (docs/specs/006-document/kinds-outside-the-canvas.md "Live state"), which comes back with it, or the inputs of its
 // sheets.
+// The PDF tab's search text from its stored file's reading and its live changes, loaded only for a PDF tab.
+async function pdfSearchTextOf(
+  env: DocumentEnv,
+  documentId: string,
+  tabId: string,
+  file: { readonly blob: BlobKey; readonly size: number },
+): Promise<string> {
+  const [{ pdfTabSearchText }, { PDF_LIVE_TAB }, { PdfLiveChanges }] = await Promise.all([
+    import('../pdf-documents/pdf-search-text'),
+    import('../pdf-documents/pdf-live-tab'),
+    import('@livedoc/pdf-documents'),
+  ]);
+  const { state } = await readLiveTabStateAt(env, PDF_LIVE_TAB, tabId);
+  return pdfTabSearchText(env, documentId, file, PdfLiveChanges.load([state]));
+}
+
 async function storedTextsOf(
   env: DocumentEnv,
   documentId: string,
@@ -440,8 +458,11 @@ async function storedTextsOf(
   const live = liveTabKindOfTab(body);
   if (!live) return { texts: await tabSheetInputs(env, documentId, tabId), digest: null };
   const digest = await refreshLiveTabDigest(env, live, documentId, tabId);
+  // A PDF's pages, their marks and comments (pdf-search-text.ts), past the words under its marks the digest holds.
+  const file = live.tabKind === 'pdf' ? pdfTabOf(body) : null;
+  const own = file ? await pdfSearchTextOf(env, documentId, tabId, file) : digest.searchText;
   return {
-    texts: [digest.searchText, ...(await drawingSearchTexts(env, documentId, tabId))],
+    texts: [own, ...(await drawingSearchTexts(env, documentId, tabId))],
     digest,
   };
 }

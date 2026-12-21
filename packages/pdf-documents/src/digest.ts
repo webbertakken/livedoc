@@ -1,6 +1,6 @@
 // What the room knows of a PDF tab without reading its state again
 // (docs/specs/035-pdf-documents/live-editing-and-storage.md "The digest"). Pure; built from a loaded state when the
-// outbox drains the tab. The file's own text reaches search from the api Worker, never from the room.
+// outbox drains the tab. The file's own text reaches search through the stored file's reading (search-text.ts).
 import type * as Y from 'yjs';
 import type { BlobKey, CollabIndexRows } from '@livedoc/document';
 import { pdfCollabRows } from './collab-rows';
