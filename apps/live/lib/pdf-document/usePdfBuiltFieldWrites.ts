@@ -125,7 +125,14 @@ export function usePdfBuiltFieldWrites({
   const remove = useCallback(
     (ids: readonly BuiltFieldId[]): boolean => {
       const where = standing(ids[0]);
-      const changes = ids.filter((id) => built.has(id)).map(PdfChange.removeBuiltField);
+      // A place of a file's field is named deleted, its own entry kept, so taking it back shows it as it was.
+      const changes = ids.flatMap((id) =>
+        built.has(id)
+          ? [PdfChange.removeBuiltField(id)]
+          : files.has(id)
+            ? [PdfChange.removeFromFile(id, 'field')]
+            : [],
+      );
       if (!where || !write(where.page, where.at, changes)) return false;
       for (const _ of changes) {
         track('Pdf', 'Deleted', 'Field');
@@ -133,7 +140,7 @@ export function usePdfBuiltFieldWrites({
       }
       return true;
     },
-    [built, standing, write],
+    [built, files, standing, write],
   );
 
   const place = useCallback(

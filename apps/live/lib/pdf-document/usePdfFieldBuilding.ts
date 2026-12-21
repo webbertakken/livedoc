@@ -122,6 +122,7 @@ const pageOf =
     built.get(id)?.page ?? files.get(id)?.page;
 
 const NO_FILE_CHANGES: ReadonlyMap<FileFieldPlaceId, FileFieldChange> = new Map();
+const NO_REMOVED: ReadonlySet<FileFieldPlaceId> = new Set();
 
 /** Whether a key was pressed in a side panel: a check or a list of the field's properties, never the field's own. */
 const inPanel = (event: KeyboardEvent<HTMLElement>): boolean =>
@@ -186,10 +187,12 @@ export function usePdfFieldBuilding({
     doc: Y.Doc | null;
     built: typeof NONE_BUILT;
     fileChanges: ReadonlyMap<FileFieldPlaceId, FileFieldChange>;
+    removed: ReadonlySet<FileFieldPlaceId>;
   }>({
     doc: null,
     built: NONE_BUILT,
     fileChanges: NO_FILE_CHANGES,
+    removed: NO_REMOVED,
   });
 
   // The fields built, and the file's own changed, as they change, whoever changed them.
@@ -200,22 +203,36 @@ export function usePdfFieldBuilding({
         doc,
         built: PdfLiveChanges.builtFields(doc),
         fileChanges: PdfLiveChanges.fileFieldChanges(doc),
+        removed: new Set(
+          [...PdfLiveChanges.removed(doc)].flatMap(([id, kind]) =>
+            kind === 'field' && FileFieldChanges.isId(id) ? [id] : [],
+          ),
+        ),
       });
     reread();
-    const root = doc.getMap('fields');
-    root.observeDeep(reread);
-    return () => root.unobserveDeep(reread);
+    const roots = [doc.getMap('fields'), doc.getMap('removed')];
+    for (const root of roots) root.observeDeep(reread);
+    return () => {
+      for (const root of roots) root.unobserveDeep(reread);
+    };
   }, [doc]);
   const built = read.doc === doc ? read.built : NONE_BUILT;
   const fileChanges = read.doc === doc ? read.fileChanges : NO_FILE_CHANGES;
+  const removedPlaces = read.doc === doc ? read.removed : NO_REMOVED;
   const livePages = live?.pages;
   const fileOwn = useMemo(
     () => fileOwnFields(fileFields, livePages ?? [], built),
     [fileFields, livePages, built],
   );
+  // A place deleted shows no more, before the file shown is written without it.
   const filePlaces = useMemo(
-    () => fileFieldPlaces(fileFields, livePages ?? [], built),
-    [fileFields, livePages, built],
+    () =>
+      new Map(
+        [...fileFieldPlaces(fileFields, livePages ?? [], built)].filter(
+          ([id]) => !removedPlaces.has(id),
+        ),
+      ),
+    [fileFields, livePages, built, removedPlaces],
   );
   const standsOn = useMemo(() => pageOf(built, filePlaces), [built, filePlaces]);
   // Each place of the file's fields read as a field of its type, its changes over it: arranged as one built.
@@ -358,8 +375,10 @@ export function usePdfFieldBuilding({
   const clip = useMemo(
     (): PdfFieldClipTarget => ({
       selected: selectedFields,
+      // Only what was copied is cut: a place of the file's field is not copied yet.
       removeSelected: () => {
-        const removed = picked.length > 0 && writes.remove(picked);
+        const cut = picked.filter((id) => built.has(id));
+        const removed = cut.length > 0 && writes.remove(cut);
         if (removed) setPicks(FieldPicks.none);
         return removed;
       },
@@ -381,7 +400,7 @@ export function usePdfFieldBuilding({
         return ids;
       },
     }),
-    [selectedFields, picked, writes, livePages, offered, taken, on, turn],
+    [selectedFields, picked, built, writes, livePages, offered, taken, on, turn],
   );
   const orderAt = keyPage
     ? (livePages ?? []).findIndex(({ name }) => name === keyPage)

@@ -4,8 +4,8 @@
 // widget of it is left. The `Redact`s themselves stay, for the reader to apply. Read and written with the writer.
 import { PdfArray, PdfDict, PdfNumber, PdfRef, type PDF, type PdfObject } from '@libpdf/core';
 import { Mark, type Box, type Quad } from '../mark';
-import { PDF_MAX_TREE_DEPTH } from '../limits';
 import { nameOf } from './page-annotations';
+import { widgetLeaves } from './widget-leaves';
 
 /** A page holding a `Redact`: the boxes they cover, and how many there are. */
 export type RedactionPage = { readonly boxes: readonly Box[]; readonly marks: number };
@@ -87,50 +87,6 @@ function leaving(pdf: PDF, entries: readonly PdfObject[], boxes: readonly Box[])
   return gone;
 }
 
-/** `list` without `entry`; whether it held it. */
-function without(list: PdfArray, entry: PdfObject): PdfObject[] {
-  const own = objectOf(entry);
-  return list
-    .toArray()
-    .filter((each) => each !== entry && (own === null || objectOf(each) !== own));
-}
-
-/**
- * A widget leaving: its field and every field above it lose `V`; a widget that is its own field leaves the form, and a
- * field left with no widget leaves its parent's `Kids` or the form's `Fields`. Its fellow widgets lose their
- * appearance, which still shows the value.
- */
-function widgetLeaves(pdf: PDF, entry: PdfObject, widget: PdfDict): void {
-  const acroForm = pdf.getCatalog().getDict('AcroForm', (ref) => pdf.getObject(ref));
-  const parentEntry = widget.get('Parent');
-  const parent = dictOf(pdf, parentEntry);
-  const merged = !parent || widget.has('T');
-  const field = merged ? widget : parent;
-  for (let at: PdfDict | null = field, depth = 0; at && depth <= PDF_MAX_TREE_DEPTH; depth += 1) {
-    at.delete('V');
-    at = dictOf(pdf, at.get('Parent'));
-  }
-  let leavingEntry: PdfObject | undefined = entry;
-  let leavingFrom: PdfDict | null = merged ? parent : field;
-  if (!merged && field) {
-    const kids = field.getArray('Kids', (ref) => pdf.getObject(ref));
-    const left = kids ? without(kids, entry) : [];
-    field.set('Kids', new PdfArray(left));
-    for (const kid of left) dictOf(pdf, kid)?.delete('AP');
-    if (left.length > 0) return;
-    leavingEntry = parentEntry;
-    leavingFrom = dictOf(pdf, field.get('Parent'));
-  }
-  if (!leavingEntry) return;
-  if (leavingFrom) {
-    const kids = leavingFrom.getArray('Kids', (ref) => pdf.getObject(ref));
-    if (kids) leavingFrom.set('Kids', new PdfArray(without(kids, leavingEntry)));
-    return;
-  }
-  const fields = acroForm?.getArray('Fields', (ref) => pdf.getObject(ref));
-  if (acroForm && fields) acroForm.set('Fields', new PdfArray(without(fields, leavingEntry)));
-}
-
 /**
  * Takes off every page of `pdf` what leaves with its redactions, and answers the pages holding a `Redact` with the
  * boxes they cover, how many `Redact`s there are, and every mark that leaves the file, a `Redact` too, by its name.
@@ -164,7 +120,8 @@ export function clearUnderRedactions(pdf: PDF): {
     if (gone.size === 0) return;
     for (const entry of gone) {
       const dict = dictOf(pdf, entry);
-      if (dict?.getName('Subtype')?.value === 'Widget') widgetLeaves(pdf, entry, dict);
+      if (dict?.getName('Subtype')?.value === 'Widget')
+        widgetLeaves(pdf, entry, dict, { clearValue: true });
     }
     page.dict.set('Annots', new PdfArray(entries.filter((entry) => !gone.has(entry))));
   });

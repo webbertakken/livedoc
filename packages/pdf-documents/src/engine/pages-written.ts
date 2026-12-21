@@ -53,17 +53,22 @@ export async function withPagesWritten(
     replaced = new Map(),
     builtFields = new Map(),
     fileFields = new Map(),
+    fileFieldsRemoved = new Set(),
   } = pick(own);
   if (
     inserted.length === 0 &&
     replaced.size === 0 &&
     builtFields.size === 0 &&
-    fileFields.size === 0
+    fileFields.size === 0 &&
+    fileFieldsRemoved.size === 0
   )
     return { bytes: stored, inserted: NONE_INSERTED, replaced: NONE_REPLACED, builtFields: null };
   // building-fields.md "A field of the file": onto the stored file's own objects, before any page is added.
-  const changed = writeFileFieldChanges(pdf, fileFields);
-  if (changed) log(`[pdf] file-fields-shown count=${changed.count} lost=${changed.lost}`);
+  const changed = writeFileFieldChanges(pdf, fileFields, fileFieldsRemoved);
+  if (changed)
+    log(
+      `[pdf] file-fields-shown count=${changed.count} removed=${changed.removed} lost=${changed.lost}`,
+    );
   let written = NONE_INSERTED;
   if (inserted.length > 0) {
     const groups = await filePageGroups(inserted, files);

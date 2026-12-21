@@ -411,6 +411,7 @@ export function pdfEngineOver(
     replaced = new Map(),
     builtFields = new Map(),
     fileFields = new Map(),
+    fileFieldsRemoved = new Set(),
     tabs = new Map(),
     calculationOrder = null,
   }: PagesToWrite): Promise<boolean> {
@@ -427,7 +428,7 @@ export function pdfEngineOver(
     );
     const bookmarks = JSON.stringify([...asked].sort(([a], [b]) => (a < b ? -1 : 1)));
     // The fields built and the file's own changed, each by its id: a field built's `n:`, a file's place's `o:`.
-    const built = JSON.stringify([...builtFields, ...fileFields]);
+    const built = JSON.stringify([...builtFields, ...fileFields, ...fileFieldsRemoved]);
     if (
       fresh.length === 0 &&
       drawn === (shown?.replaced ?? '') &&
@@ -447,7 +448,7 @@ export function pdfEngineOver(
     const written = await withPagesWritten(
       stored,
       password,
-      () => ({ inserted: all, replaced, builtFields, fileFields }),
+      () => ({ inserted: all, replaced, builtFields, fileFields, fileFieldsRemoved }),
       log,
       insertFiles,
     );

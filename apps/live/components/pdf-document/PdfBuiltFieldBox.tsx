@@ -6,8 +6,7 @@
 // corner, each written once let go; focused, an arrow moves it, ⇧ further, ⌥ resizes it, and Delete or ⌫ deletes it.
 // With several selected (`group`), a drag or an arrow moves them all as one, and none shows handles; ⇧ with a press
 // adds it or takes it out. A locked field is only selected, never moved. A field of the file (building-fields.md "A
-// field of the file") is selected, opened, moved and resized as one built here, in the shell's muted colour, and not
-// yet deleted.
+// field of the file") is selected, opened, moved, resized and deleted as one built here, in the shell's muted colour.
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import type { AlignmentGuide, GuideBox } from '@livedoc/document';
 import {
@@ -77,7 +76,7 @@ export function PdfBuiltFieldBox({
   onGuides?: (guides: readonly AlignmentGuide[]) => void;
   // Its number in its page's tab order, shown while Show tab order is on; null while it is off.
   tabNumber?: number | null;
-  // A place of a field the file arrived with: its `id` its place's name. Delete passes it by.
+  // A place of a field the file arrived with: its `id` its place's name.
   ofFile?: boolean;
 }) {
   const button = useRef<HTMLButtonElement>(null);
@@ -106,7 +105,7 @@ export function PdfBuiltFieldBox({
 
   const asOne = { shown, resizes: false };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if ((event.key === 'Delete' || event.key === 'Backspace') && !ofFile) {
+    if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
       event.stopPropagation();
       onRemove();
