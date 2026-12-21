@@ -101,7 +101,8 @@ export function compileSeededTabs(tabs: readonly unknown[], documentId: string):
       out.push(raw);
       // A PDF document is its file, however it arrives: its first tab names its kind when the create names none
       // (docs/specs/013-workspace/default-folders.md "Creation intent").
-      if (index === 0 && isRecord(raw) && isPdfTab(raw)) first = { tab: raw as Tab, template: null };
+      if (index === 0 && isRecord(raw) && isPdfTab(raw))
+        first = { tab: raw as Tab, template: null };
       continue;
     }
     const tabId = raw.id as string;
