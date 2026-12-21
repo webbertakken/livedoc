@@ -19,9 +19,9 @@ import {
   type PagePoint,
   type PdfLimitRefusal,
   type TypedMarkKind,
+  type TextMarkLook,
 } from '@livedoc/pdf-documents';
 import { DRAWING_LOOK } from './pdf-drawing';
-import type { TextMarkLook } from './pdf-text-mark';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 
 /** (default) A Text's and a Callout's first look: the Drawing's, strong Red for light paper, opaque. */

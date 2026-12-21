@@ -16,10 +16,10 @@ import {
   type PagePoint,
   type PdfLimitRefusal,
   type Quad,
+  type TextMarkLook,
 } from '@livedoc/pdf-documents';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 import { addMadeMark, type PdfStoredFile } from './pdf-mark-add';
-import type { TextMarkLook } from './pdf-text-mark';
 
 /** (default) A redaction mark's outline: the colour picker's strong Red for light paper, at full opacity. */
 export const REDACTION_LOOK: TextMarkLook = {

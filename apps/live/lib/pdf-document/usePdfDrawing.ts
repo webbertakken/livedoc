@@ -3,12 +3,11 @@
 // The strokes of the Drawing tool made into marks (docs/specs/035-pdf-documents/marks.md "Making a mark": A Drawing):
 // each stroke ended is one step of the person's undo, a new Drawing or joined to the one before it on its page.
 import { useCallback, useRef } from 'react';
-import type { Stroke } from '@livedoc/pdf-documents';
+import type { Stroke, TextMarkLook } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { addStroke, type LastDrawing } from './pdf-drawing';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
-import type { TextMarkLook } from './pdf-text-mark';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Pick<

@@ -9,8 +9,9 @@ import {
   PdfLiveChanges,
   type Quad,
   type TextSelection,
+  TEXT_MARK_LOOKS,
 } from '@livedoc/pdf-documents';
-import { addTextMark, TEXT_MARK_LOOKS } from './pdf-text-mark';
+import { addTextMark } from './pdf-text-mark';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 import { marksOnPage, pdfMarksStore } from './pdf-marks-store';
 

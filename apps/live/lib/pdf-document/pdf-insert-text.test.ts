@@ -10,9 +10,9 @@ import {
   PdfLiveChanges,
   PdfThreads,
   type Quad,
+  TEXT_MARK_LOOKS,
 } from '@livedoc/pdf-documents';
 import { addInsertText, addReplaceText, INSERT_LOOK } from './pdf-insert-text';
-import { TEXT_MARK_LOOKS } from './pdf-text-mark';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 
 const where = { page: PageName.ofObject(3), stored: { blob: 'a'.repeat(64) as BlobKey, pages: 1 } };

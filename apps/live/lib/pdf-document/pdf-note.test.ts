@@ -10,9 +10,11 @@ import {
   PageReading,
   PdfLiveChanges,
   PdfThreads,
+  NOTE_LOOK,
+  MadeMarks,
+  COMMENT_LOOK,
 } from '@livedoc/pdf-documents';
-import { addNote, NOTE_LOOK, placeNote } from './pdf-note';
-import { COMMENT_LOOK } from './pdf-comment';
+import { addNote } from './pdf-note';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 
 const PAGE: [number, number, number, number] = [0, 0, 612, 792];
@@ -32,12 +34,12 @@ const comment = {
 describe('placeNote', () => {
   const UPRIGHT = PageReading.of(PAGE, 0);
   it('puts its top left at the press', () => {
-    expect(placeNote({ x: 100, y: 500 }, UPRIGHT)).toEqual({
+    expect(MadeMarks.placeNote({ x: 100, y: 500 }, UPRIGHT)).toEqual({
       rect: [100, 500 - PDF_NOTE_SIZE_PT, 120, 500],
     });
   });
   it('holds it on the page near an edge', () => {
-    expect(placeNote({ x: 605, y: 5 }, UPRIGHT)).toEqual({ rect: [592, 0, 612, 20] });
+    expect(MadeMarks.placeNote({ x: 605, y: 5 }, UPRIGHT)).toEqual({ rect: [592, 0, 612, 20] });
   });
 
   // marks.md "On a page the file turns": its top left at the press as the page reads, standing at the page's turn.
@@ -46,7 +48,7 @@ describe('placeNote', () => {
     (turn) => {
       const reading = PageReading.of(PAGE, turn);
       const press = PageReading.toPage(reading, { x: 100, y: 500 });
-      const { rect, turn: standing } = placeNote(press, reading);
+      const { rect, turn: standing } = MadeMarks.placeNote(press, reading);
       expect(standing).toBe(turn);
       // Its own frame's top left, turned into place, is the press.
       const corner = MarkTurn.fromFrame({ x: rect[0], y: rect[3] }, {

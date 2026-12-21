@@ -401,6 +401,17 @@ export {
 } from './unconfirmed';
 export { PageView } from './page-view';
 export { PageReading, type PageTurn } from './page-reading';
+export {
+  COMMENT_LOOK,
+  MadeMarks,
+  NOTE_LOOK,
+  TEXT_MARK_LOOKS,
+  type MarkBy,
+  type MarkWhere,
+  type NoteMade,
+  type TextMarkLook,
+  type TextMarkMade,
+} from './made-marks';
 export { PdfPermissions } from './permissions';
 export * from './protection';
 export * from './hidden-information';

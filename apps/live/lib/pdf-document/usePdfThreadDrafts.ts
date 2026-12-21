@@ -14,6 +14,7 @@ import {
   type Mark,
   type PagePoint,
   type TextSelection,
+  type TextMarkMade,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
@@ -23,7 +24,6 @@ import { addInsertText, addReplaceText } from './pdf-insert-text';
 import { addNote } from './pdf-note';
 import type { PdfPageTexts } from './pdf-page-texts';
 import { NO_TEXT_TO_INSERT_COPY, TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
-import type { TextMarkMade } from './pdf-text-mark';
 import type { PdfPageStamping } from './usePdfStampTool';
 import type { PdfDocumentOpen } from './usePdfDocument';
 

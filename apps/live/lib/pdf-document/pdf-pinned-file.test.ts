@@ -9,6 +9,7 @@ import {
   PageName,
   PdfLiveChanges,
   PageReading,
+  NOTE_LOOK,
 } from '@livedoc/pdf-documents';
 import { ApiError } from '@/lib/api/core';
 import {
@@ -18,7 +19,6 @@ import {
   sendPinnedFile,
   type ChosenFile,
 } from './pdf-pinned-file';
-import { NOTE_LOOK } from './pdf-note';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 
 const BYTES = new TextEncoder().encode('The terms, as agreed.');

@@ -5,14 +5,13 @@
 // the tool in hand left as it was; else it is taken in hand: a drag across text marks that text, a drag begun on no
 // text marks the area it spans. Each mark is one step of the person's undo, and nothing is removed until applied.
 import { useCallback, useMemo } from 'react';
-import type { TextSelection } from '@livedoc/pdf-documents';
+import type { TextSelection, TextMarkLook } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { REDACT_MARK } from './pdf-menus';
 import { addRedaction, type RedactionCovered, type RedactionHow } from './pdf-redaction-mark';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
-import type { TextMarkLook } from './pdf-text-mark';
 import type { PdfDocumentOpen } from './usePdfDocument';
 import type { PdfPageTool } from './usePdfMarkTools';
 import type { PdfTextSelected } from './usePdfTextSelection';
