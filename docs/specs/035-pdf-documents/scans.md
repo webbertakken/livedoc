@@ -1,9 +1,9 @@
 # Scans
 
 **Status: built in part.** Built: knowing a scanned page, its notice, Recognise text in the browser with progress and
-cancel, the recognised words as the page's text for selecting, finding, copying and marking, and a duplicate's copy of
-them. Not built: writing them into the file, Review recognised text, Find's count of pages not searched, and the
-accessible tree's and agents' "recognised text".
+cancel, the recognised words as the page's text for selecting, finding, copying and marking, a duplicate's copy of
+them, and their writing into every bake, a download where asked. Not built: Tools > Include recognised text, Review
+recognised text, Find's count of pages not searched, and the accessible tree's and agents' "recognised text".
 
 A **scanned page** is a PDF page that is a picture of a page: it has no text to select, find, mark, read aloud or
 search. **Text recognition** reads its words in the browser, on demand (fork F10 `(default)`). The research is
@@ -62,9 +62,8 @@ search. **Text recognition** reads its words in the browser, on demand (fork F10
 - A scanned page's text is its recognised words; a page with words of its own is read as the file has it.
 - Recognition is no step of anyone's Undo `(default)`: it changes nothing of the page.
 - A duplicate of a page copies its recognised words ([Organising pages](organising-pages.md#moving-and-duplicating)).
-- **The file is not changed by this.** A bake writes recognised words into the file only where a person asked
-  (below); until then a download is still a picture, and the download dialog says "This PDF's recognised text is in
-  LiveDoc only. Include it in the file?"
+- **The stored file is not changed by this.** Recognised words reach the file in a bake
+  ([Writing it into the file](#writing-it-into-the-file)); a download carries them only where a person asks.
 - Recognised text is **marked as recognised** wherever it is quoted: in agents' views, in Find's results, in the
   accessible tree ("recognised text").
 - A word below `PDF_OCR_LOW_CONFIDENCE` is selectable and findable like the rest, and tinted in **Review recognised
@@ -72,13 +71,28 @@ search. **Text recognition** reads its words in the browser, on demand (fork F10
 
 ## Writing it into the file
 
-- **Tools > Recognise text > Include in the file** (Editing's, an Editor's): writes each page's recognised words as
-  **invisible text** over the picture, word for word in place, so every reader selects and searches it. The
-  picture is untouched.
-- It changes page content: a rewrite, breaking certificate signatures, asked first on a signed file
-  ([Signing](signing.md#changes-after-a-signature)).
-- **Download > PDF** on a scan with recognised text offers "Include recognised text" for that download alone,
-  leaving the document as it is.
+- **Recognised words are written as invisible text** over the picture, word for word in its box, so every reader
+  selects and searches them. The picture and the page's own content are kept as they were.
+- Each word is set in Helvetica, sized so the face's height fills its box and scaled across to its width, neither
+  filled nor stroked (render mode 3) `(default)`. A character Helvetica cannot write is left out of its word, and a
+  word with none left is not written `(default)`.
+- A page's words are one content stream appended to the page, after its own content wrapped to keep its graphics
+  state; they are written in the bake's appending stage, so the stored file stays the bake's prefix
+  ([Saving](saving.md#addition-or-rewrite)).
+- A page carrying them is a scanned page with invisible text: it no longer waits to be recognised
+  ([Knowing a scanned page](#knowing-a-scanned-page)).
+- **Every bake writes them**, as it writes every live change: a replacement of the stored file (the budget,
+  flattening, reducing, protecting, redacting, signing), a print, and pages taken to another document `(default)`.
+  A replacement empties the live changes of them, as the new file holds them. The room's own bake of a Participant's
+  signed file writes them the same way, so the two agree; a Participant thereby writes invisible text, never anything
+  seen.
+- **A download of the PDF leaves them out unless asked** `(default)`: Download > PDF, and PDF, flattened. Where a page
+  of the document holds recognised words, it first opens "Download PDF": "This PDF's recognised text is in LiveDoc
+  only." with **Include recognised text** (unticked), **Cancel** and **Download**. Ticked, that download alone carries
+  them; the document is as it was.
+- **Tools > Include recognised text** (Editing's, an Editor's) replaces the stored file with its bake (reason
+  `recognised`), so the file itself holds them for every reader. It changes page content, so a file carrying
+  certificate signatures is asked first ([Signing](signing.md#changes-after-a-signature)).
 
 ## Reviewing recognised text
 
@@ -135,7 +149,8 @@ they were the author's.
   beyond its code.
 - Fingerprints: `[pdf] recognition pages=<n> ms=<n> workers=<n> languages=<codes> low-confidence=<n>`,
   `[pdf] recognition-data loaded bytes=<n> cached=<bool>`, `[pdf] recognition failed reason=<reason>`,
-  `[pdf] page-scans count=<n> scans=<n> recognisable=<n>`, `[pdf] page-scans-failed pages=<n>`.
+  `[pdf] page-scans count=<n> scans=<n> recognisable=<n>`, `[pdf] page-scans-failed pages=<n>`,
+  `[pdf] recognised-text-written pages=<n> words=<n> dropped=<n>` (`dropped`: words with no character Helvetica writes).
 
 ## Errors
 

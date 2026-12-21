@@ -358,13 +358,14 @@ those and marks.
 
 ## Changes after a signature
 
-| Change after a signature                                                        | The earlier signature                               |
-| ------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Marks, comments, field values, a drawn signature, another certificate signature | Stays valid; it then covers the earlier state       |
-| A change its certification forbids                                              | Refused in Reviewing; in Editing it reads as broken |
-| A field it locked                                                               | Refused                                             |
-| Page content, pages, document tools: any rewrite                                | Broken: the file is rewritten                       |
-| Redaction, protection, reduce file size, flattening                             | Broken                                              |
+| Change after a signature                                                           | The earlier signature                                                 |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Marks, comments, field values, a drawn signature, another certificate signature    | Stays valid; it then covers the earlier state                         |
+| A change its certification forbids                                                 | Refused in Reviewing; in Editing it reads as broken                   |
+| A field it locked                                                                  | Refused                                                               |
+| Recognised text written into the file ([Scans](scans.md#writing-it-into-the-file)) | Its bytes stay covered; the page's added content is a change after it |
+| Page content, pages, document tools: any rewrite                                   | Broken: the file is rewritten                                         |
+| Redaction, protection, reduce file size, flattening                                | Broken                                                                |
 
 - **Reviewing never breaks a signature.** The notice bar says so on a signed file: "This PDF is signed. Reviewing
   keeps its signatures valid."

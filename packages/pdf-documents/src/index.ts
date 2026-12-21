@@ -204,6 +204,7 @@ export { pdfCollabRows, pdfThreadLabel } from './collab-rows';
 export type {
   BakeGuard,
   BakeRefusal,
+  BakeOptions,
   BakeResult,
   CombineSource,
   PdfFileFacts,

@@ -72,6 +72,8 @@ import { usePdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
 import { usePdfFieldPreview } from '@/lib/pdf-document/usePdfFieldPreview';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
+import { usePdfDownloadRecognised } from '@/lib/pdf-document/usePdfDownloadRecognised';
+import { PdfDownloadRecognisedDialog } from './PdfDownloadRecognisedDialog';
 import { usePdfPagesOut } from '@/lib/pdf-document/usePdfPagesOut';
 import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
@@ -551,6 +553,8 @@ export function PdfDocumentSurface({
     readPicture: readStampPicture,
     onProblem: setProblem,
   });
+  // scans.md "Writing it into the file": a download asks first where pages hold recognised words.
+  const downloadAsked = usePdfDownloadRecognised({ doc: ready?.binding.doc ?? null, download });
 
   // organising-pages.md "Deleting, extracting and replacing", "Splitting", "Combining files": new PDF documents.
   const {
@@ -1029,7 +1033,7 @@ export function PdfDocumentSurface({
 
   const actions = usePdfSurfaceActions({
     mode: modeActions,
-    download: storedFile ? download : null,
+    download: storedFile ? downloadAsked.download : null,
     ready: ready !== null,
     summary: summaryActions,
     flatten: flatten.actions,
@@ -1383,6 +1387,7 @@ export function PdfDocumentSurface({
         onDownload={() => void download()}
       />
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
+      <PdfDownloadRecognisedDialog asked={downloadAsked} />
       {objects.linkEditor}
       <PdfClearFieldsDialog clearing={fields.clearing} />
       <PdfPageMoveDialogs moves={pageOrganising.moves} />

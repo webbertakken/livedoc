@@ -1,13 +1,40 @@
-import { scannedPdf } from '@livedoc/pdf-documents/testing';
+import { readFileSync } from 'node:fs';
+import { createPdfEngine } from '@livedoc/pdf-documents/engine';
+import { readerWasm, scannedPdf } from '@livedoc/pdf-documents/testing';
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
+import { officeMenuItem } from './office-menus';
 import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Text recognition (docs/specs/035-pdf-documents/scans.md "Knowing a scanned page", "Recognising", "What recognition
 // gives"): a scan says so in the notice bar; Recognise text reads it in the browser, the engine and English's data
 // fetched from LiveDoc's own origin; its words are then found, and the page shows them selected like any text.
+// "Writing it into the file": Download > PDF asks first, and includes them only where ticked.
 
 const WORDS = ['Quarterly', 'invoice', 'ledger'];
+
+/** The text of a downloaded PDF's first page, read by the engine. */
+async function downloadedText(page: Page, include: boolean): Promise<string> {
+  await (await officeMenuItem(page, ['File', 'Download', 'PDF'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Download PDF' });
+  await expect(dialog).toContainText("This PDF's recognised text is in LiveDoc only.");
+  const box = dialog.getByRole('checkbox', { name: 'Include recognised text' });
+  await expect(box).not.toBeChecked();
+  if (include) {
+    await box.check();
+    await dialog.screenshot({ path: test.info().outputPath('pdf-download-recognised-dark.png') });
+  }
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    dialog.getByRole('button', { name: 'Download' }).click(),
+  ]);
+  const bytes = new Uint8Array(readFileSync(await download.path()));
+  const engine = await createPdfEngine({ wasm: readerWasm() });
+  expect((await engine.open(bytes)).ok).toBe(true);
+  const text = (await engine.pageText(0))?.text ?? '';
+  await engine.close();
+  return text;
+}
 
 /** A Letter page of black words on white, at 150 dots an inch, as a PNG drawn by the browser. */
 async function scanPicture(page: Page): Promise<Buffer> {
@@ -68,5 +95,9 @@ test('a scanned PDF’s text is recognised in the browser, then found', async ({
   await search.getByRole('searchbox', { name: 'Find' }).fill('invoice');
   await expect(search.getByRole('status')).toHaveText('1 of 1');
   await page.screenshot({ path: test.info().outputPath('pdf-recognised-found-dark.png') });
+  await page.keyboard.press('Escape');
+
+  expect(await downloadedText(page, false)).not.toContain('invoice');
+  expect(await downloadedText(page, true)).toContain('invoice');
   expectNoPageErrors(pageErrors);
 });

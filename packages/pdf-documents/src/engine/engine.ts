@@ -2,6 +2,7 @@
 // writer behind the one interface. It holds one open stored file.
 import type { PDF } from '@libpdf/core';
 import type {
+  BakeOptions,
   BakeResult,
   PageInfo,
   PagesStanding,
@@ -490,6 +491,7 @@ export function pdfEngineOver(
   async function bake(
     liveChanges: Uint8Array,
     pictures: ReadonlyMap<string, Uint8Array> = new Map(),
+    options: BakeOptions = {},
   ): Promise<BakeResult> {
     if (!stored) return { ok: false, refusal: 'unreadable' };
     const baked = await bakeLiveChanges({
@@ -501,6 +503,7 @@ export function pdfEngineOver(
       log,
       write,
       rewrite: textRewriteBy(pdfium),
+      ...(options.recognised === false ? { recognised: false } : {}),
       reckon: async (values, calculationOrder) => {
         const reckoning = reader.reckonFieldValues(values, await orderOf(calculationOrder));
         logged({ refused: 0, ...reckoning });

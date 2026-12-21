@@ -45,18 +45,19 @@ holding every change, and a PDF nobody changed leaves byte for byte as it came. 
 
 A change is written one of two ways, by its kind, never by the engine's convenience:
 
-| Change                                                              | Written as                                               | Why                                                                                |
-| ------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Marks, comments, field values, drawn signatures                     | An **addition**: an incremental update                   | They sit on top of the page; the stored file stays a prefix; signatures stay valid |
-| A certificate signature                                             | An addition, and the result becomes the stored file      | It signs the bytes it is appended to                                               |
-| Page content: text, pictures, shapes                                | A **rewrite**                                            | The page's content stream is regenerated                                           |
-| Pages: order, rotation, deletion, insertion, crop                   | A rewrite                                                | The page tree changes                                                              |
-| Page labels alone                                                   | An addition                                              | Only the catalogue changes; the pages are as they were `(default)`                 |
-| Properties alone                                                    | An addition                                              | Only the metadata changes; the pages are as they were `(default)`                  |
-| Bookmarks alone                                                     | An addition                                              | Only the outline changes; the pages are as they were `(default)`                   |
-| Headers, footers, watermarks, backgrounds, built fields             | A rewrite                                                | They change the pages or the document's own structure                              |
-| Flattening, recognised text written into the file, reduce file size | A rewrite                                                | Their purpose                                                                      |
-| Redaction, removing hidden information, protection                  | A rewrite, and the stored file replaced with its history | What was removed must survive nowhere                                              |
+| Change                                                  | Written as                                               | Why                                                                                |
+| ------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Marks, comments, field values, drawn signatures         | An **addition**: an incremental update                   | They sit on top of the page; the stored file stays a prefix; signatures stay valid |
+| A certificate signature                                 | An addition, and the result becomes the stored file      | It signs the bytes it is appended to                                               |
+| Page content: text, pictures, shapes                    | A **rewrite**                                            | The page's content stream is regenerated                                           |
+| Pages: order, rotation, deletion, insertion, crop       | A rewrite                                                | The page tree changes                                                              |
+| Page labels alone                                       | An addition                                              | Only the catalogue changes; the pages are as they were `(default)`                 |
+| Properties alone                                        | An addition                                              | Only the metadata changes; the pages are as they were `(default)`                  |
+| Bookmarks alone                                         | An addition                                              | Only the outline changes; the pages are as they were `(default)`                   |
+| Headers, footers, watermarks, backgrounds, built fields | A rewrite                                                | They change the pages or the document's own structure                              |
+| Recognised text written into the file                   | An addition: a content stream appended to each page      | Invisible words over the picture; the page's own content is kept as it was         |
+| Flattening, reduce file size                            | A rewrite                                                | Their purpose                                                                      |
+| Redaction, removing hidden information, protection      | A rewrite, and the stored file replaced with its history | What was removed must survive nowhere                                              |
 
 - **A bake has at most two stages.** Where the live changes hold a rewriting change, the stored file is rewritten with
   those changes applied; then what Reviewing added is appended to the result as one addition. One writer appends in
@@ -103,9 +104,10 @@ kept and written back.
 
 ## When the stored file is replaced
 
-Replacing bakes the file, stores the result as the new stored file and empties the live changes but for the comment
-threads, which stay by their marks' ids, in one step for everyone on the document; every client reloads the pages it
-shows, keeping its place ([Live editing and storage](live-editing-and-storage.md#replacing-the-stored-file)).
+Replacing bakes the file, recognised words included ([Scans](scans.md#writing-it-into-the-file)), stores the result as
+the new stored file and empties the live changes but for the comment threads, which stay by their marks' ids, in one
+step for everyone on the document; every client reloads the pages it shows, keeping its place
+([Live editing and storage](live-editing-and-storage.md#replacing-the-stored-file)).
 
 | Trigger                                                         | Why it cannot wait                                                          |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------- |

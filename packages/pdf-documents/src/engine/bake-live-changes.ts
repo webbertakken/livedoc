@@ -59,6 +59,8 @@ export type LiveBakeInputs = {
   readonly harfbuzz?: HarfBuzzLoad;
   /** How edited text boxes are written (editing-text.md "In the file"); with none, a bake holding one is refused. */
   readonly rewrite?: TextRewrite;
+  /** Whether the recognised words are written (scans.md "Writing it into the file"): every bake's but a download's. */
+  readonly recognised?: boolean;
 };
 
 export type LiveBake =
@@ -78,6 +80,9 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   const { stored, pictures, faces, log = () => {}, write = bakeChanges } = inputs;
   if (!PdfLiveChanges.decodes(inputs.liveChanges)) return { ok: false, refusal: 'unreadable' };
   const changes = PdfLiveChanges.load([inputs.liveChanges]);
+  // scans.md "Writing it into the file": a download leaves the recognised words out unless asked; with nothing else,
+  // it is the stored file itself.
+  if (inputs.recognised === false) changes.getMap('recognised').clear();
   // Empty live changes are never baked: the stored file itself is handed out (saving.md "An unchanged file").
   if (PdfLiveChanges.isEmpty(changes)) return { ok: true, kind: 'unchanged', bytes: stored };
   const marks = PdfLiveChanges.marks(changes);
@@ -283,6 +288,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       fileFields: PdfLiveChanges.fileFieldChanges(changes),
       tabs: PdfLiveChanges.pageTabs(changes),
       calculationOrder: PdfLiveChanges.calculationOrder(changes),
+      recognised: PdfLiveChanges.recognised(changes),
       ...(headerSets
         ? { headerFooters: headerSets, watermarks: watermarkSets, backgrounds: backgroundSets }
         : {}),
@@ -336,6 +342,10 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   }
   if (baked.glyphsMissing > 0) log(`[pdf] glyphs-missing count=${baked.glyphsMissing}`);
   if (baked.xfaRemoved) log('[pdf] xfa-removed');
+  if (baked.recognisedWritten) {
+    const { pages, words, dropped } = baked.recognisedWritten;
+    log(`[pdf] recognised-text-written pages=${pages} words=${words} dropped=${dropped}`);
+  }
   // Written on a rewrite of the stored file, the bake is one whatever the writer appended to it.
   return {
     ...baked,
