@@ -61,6 +61,7 @@ A PDF also arrives, or is made from another document:
     ([Document storage](../006-document/document-storage.md#the-content-summary)): its pages from the tab's digest,
     signed, protected or unreadable from the room's reading of its stored file
     ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)); a file not read yet says neither.
+    A kept reading that does not parse says neither and is logged `[pdf] summary-reading-unreadable`.
 - **The row's menu** adds **Download** (the PDF) beside every document's own items.
   - It is on a row of the reader's own or team documents recorded as Kind `pdf`, after Change Folder `(default)`;
     a row shared with the reader has its own menu, without it.

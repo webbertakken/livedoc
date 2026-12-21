@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nodeDocumentSql, nodeTransaction } from '../test-document-sql';
 import type { DocumentEnv } from '../types';
 import { contentSummaryOf } from './content-summary';
@@ -113,6 +113,17 @@ describe('contentSummaryOf', () => {
       room.exec('DELETE FROM pdf_file_readings');
       reading({ state: 'unreadable' });
       expect((await contentSummaryOf(env, D)).pdf).toEqual({ pages: 0, unreadable: true });
+    });
+
+    it('says neither of a kept reading that does not parse, and logs it', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      tab('a', 0, pdf, 0);
+      room
+        .prepare('INSERT INTO pdf_file_readings (blob, reading, read_at) VALUES (?, ?, 1)')
+        .run(BLOB, 'not json');
+      expect((await contentSummaryOf(env, D)).pdf).toEqual({ pages: 0 });
+      expect(warn).toHaveBeenCalledWith('[pdf] summary-reading-unreadable');
+      warn.mockRestore();
     });
 
     it('gives none where the first tab is no PDF tab', async () => {
