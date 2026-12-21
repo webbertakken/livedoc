@@ -20,6 +20,8 @@ const BINARY_ASSET_EXTENSIONS: ReadonlySet<string> = new Set([
   // Hunspell dictionaries, data the spelling check fetches (third-party-licences.md "What counts as shipped").
   'aff',
   'dic',
+  // Text recognition's trained data, gzipped (docs/specs/035-pdf-documents/scans.md "Recognising").
+  'gz',
 ]);
 
 export type AppBundle = { app: AppId; sources: string[]; assets: string[] };

@@ -1,12 +1,13 @@
 // The notices about a PDF's file, in the notice bar's order (docs/specs/035-pdf-documents/reading-surface.md
 // "Notices"): repaired first, then what its permissions ask, then that it is signed (signing.md "Changes after a
 // signature"), then that it has no fields (fields.md "A PDF with no
-// fields"), then that its form is an XFA form (fields.md "XFA"). Each is one or two sentences and one action.
+// fields"), then that its form is an XFA form (fields.md "XFA"), then that its pages are scans (scans.md). Each is one or two sentences and one action.
 import type { PdfDocumentInfo, PdfPermissions } from '@livedoc/pdf-documents';
 import { PDF_LIMITS_COPY, pdfLimitsNotice } from './pdf-limits';
 import { isFillable } from './pdf-field-tabbing';
 import { PDF_SIGNATURES_COPY, type PdfSignedNotice } from './pdf-signatures';
 import type { PdfFormFields } from './usePdfFormFields';
+import { PDF_SCANS_COPY } from './pdf-recognition-copy';
 
 /** opening.md "Damaged files": the notice, and Details' dialog. */
 export const PDF_REPAIRED_COPY = {
@@ -39,7 +40,7 @@ export const PDF_XFA_COPY = {
     'Filling a field removes the XFA data from the file written, so every reader shows the values you filled in.',
 } as const;
 
-export type PdfFileNoticeId = 'repaired' | 'limits' | 'signed' | 'no-fields' | 'xfa';
+export type PdfFileNoticeId = 'repaired' | 'limits' | 'signed' | 'no-fields' | 'xfa' | 'scans';
 
 export type PdfFileNotice = {
   readonly id: PdfFileNoticeId;
@@ -55,6 +56,7 @@ export function pdfFileNotices({
   noFields = false,
   xfa = null,
   signed = null,
+  scans = false,
 }: {
   repaired: boolean;
   permissions: PdfPermissions;
@@ -65,6 +67,8 @@ export function pdfFileNotices({
   xfa?: { readonly fillable: boolean } | null;
   /** Which signed notice applies (pdf-signatures.ts signedNotice): none, signed, or changed since. */
   signed?: PdfSignedNotice | null;
+  /** Whether pages wait to be recognised and the person may recognise them (scans.md "Knowing a scanned page"). */
+  scans?: boolean;
 }): PdfFileNotice[] {
   const notices: PdfFileNotice[] = [];
   if (repaired)
@@ -103,6 +107,8 @@ export function pdfFileNotices({
           : PDF_XFA_COPY.notice,
       action: PDF_XFA_COPY.action,
     });
+  if (scans)
+    notices.push({ id: 'scans', sentence: PDF_SCANS_COPY.notice, action: PDF_SCANS_COPY.action });
   return notices;
 }
 

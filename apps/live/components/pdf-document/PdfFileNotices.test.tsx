@@ -151,3 +151,26 @@ describe('the no-fields notice', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 });
+
+// scans.md "Knowing a scanned page": the scans notice, last in the queue, opens Recognise text.
+describe('the scans notice', () => {
+  it('says the pages are scans, after any other notice, and its action opens Recognise text', () => {
+    const onRecognise = vi.fn();
+    render(
+      <PdfFileNotices
+        permissions={NO_COPY}
+        liftLimits={vi.fn()}
+        repaired={false}
+        canChange
+        scans
+        onRecognise={onRecognise}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.getByRole('status').textContent).toContain(
+      'These pages are scans. Recognise their text to find and mark words.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Recognise text' }));
+    expect(onRecognise).toHaveBeenCalled();
+  });
+});

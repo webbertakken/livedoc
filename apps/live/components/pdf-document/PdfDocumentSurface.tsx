@@ -132,6 +132,9 @@ import { usePdfNamedPlaces } from '@/lib/pdf-document/usePdfNamedPlaces';
 import { usePdfView } from '@/lib/pdf-document/usePdfView';
 import { usePdfViewHistory } from '@/lib/pdf-document/usePdfViewHistory';
 import { usePdfReadingText } from '@/lib/pdf-document/usePdfReadingText';
+import { usePdfScans } from '@/lib/pdf-document/usePdfScans';
+import { usePdfRecognition } from '@/lib/pdf-document/usePdfRecognition';
+import { withRecognisedText } from '@/lib/pdf-document/pdf-recognised-text';
 import { usePdfThumbnail } from '@/lib/pdf-document/usePdfThumbnail';
 import { usePdfDocument } from '@/lib/pdf-document/usePdfDocument';
 import { usePdfSurfaceBinding } from '@/lib/pdf-document/usePdfSurfaceBinding';
@@ -139,6 +142,8 @@ import { useZoomablePage } from '@/lib/zoomable-page';
 import { track } from '@/lib/telemetry';
 import { PdfFileNotices } from './PdfFileNotices';
 import { PdfNoticeBar } from './PdfNoticeBar';
+import { PdfRecognitionProgress } from './PdfRecognitionProgress';
+import { PdfRecogniseDialog } from './PdfRecogniseDialog';
 import { PdfFieldDataDialog } from './PdfFieldDataDialog';
 import { PdfOpenNotices } from './PdfOpenNotices';
 import { PdfOpeningPage } from './PdfOpeningPage';
@@ -564,8 +569,23 @@ export function PdfDocumentSurface({
   });
 
   // "Selecting text", "Copy", "Find", "The context menu": the person's own reading of the pages' text.
-  const reading = usePdfReadingText({
+  // scans.md: which pages are scans, and the words recognised on them, which are such a page's text.
+  const scans = usePdfScans(ready?.engine ?? null, pages, ready?.binding.doc ?? null);
+  const readingEngine = useMemo(
+    () => (ready ? withRecognisedText(ready.engine, ready.pages, scans.recognised) : null),
+    [ready, scans.recognised],
+  );
+  const recognition = usePdfRecognition({
     engine: ready?.engine ?? null,
+    doc: ready?.binding.doc ?? null,
+    pages,
+    scans,
+    page: viewer.page,
+    may: canReview && version === null,
+    onProblem: setProblem,
+  });
+  const reading = usePdfReadingText({
+    engine: readingEngine,
     pages,
     page: viewer.page,
     turns: viewer.view.turns,
@@ -1037,6 +1057,7 @@ export function PdfDocumentSurface({
       ...hidden.actions,
       ...redact.actions,
       ...compare.actions,
+      ...recognition.actions,
       ...redactPages.actions,
       ...redactFind.actions,
       ...bookmarks.actions,
@@ -1170,8 +1191,16 @@ export function PdfDocumentSurface({
           onTakeText={() => tools.pickTool('fill-text')}
           signed={version ? null : signedNotice(signed, mode)}
           onSignatures={revealSignatures}
+          scans={
+            canReview &&
+            version === null &&
+            scans.waiting.length > 0 &&
+            !recognition.recognising.progress
+          }
+          onRecognise={recognition.recognising.open}
         />
       ) : null}
+      <PdfRecognitionProgress recognising={recognition.recognising} />
       {certificatePlace ? (
         <PdfNoticeBar
           sentence={CHOOSE_PLACE_COPY}
@@ -1418,6 +1447,12 @@ export function PdfDocumentSurface({
       />
       <PdfRedactPagesDialog
         redacting={redactPages.redactingPages}
+        count={pages?.length ?? 0}
+        current={viewer.page}
+        labels={labels}
+      />
+      <PdfRecogniseDialog
+        recognising={recognition.recognising}
         count={pages?.length ?? 0}
         current={viewer.page}
         labels={labels}

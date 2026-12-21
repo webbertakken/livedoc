@@ -1518,6 +1518,14 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone kept a PDF document rewritten as small as Tools > Reduce file size makes it, with Smallest.',
   'Pdf|Changed|Reduced.Advanced':
     'Someone kept a PDF document rewritten smaller with Tools > Reduce file size, on choices of their own (Advanced).',
+  'Pdf|Started|Recognition':
+    'Someone started recognising the text of a PDF document’s scanned pages with Tools > Recognise text.',
+  'Pdf|Ended|Recognition.Done':
+    'A run of Tools > Recognise text read every page it was asked to read in a PDF document.',
+  'Pdf|Ended|Recognition.Cancelled':
+    'Someone cancelled a run of Tools > Recognise text; the pages already read kept their words.',
+  'Pdf|Ended|Recognition.Failed':
+    'A run of Tools > Recognise text stopped: its language data did not load, or the device ran out of memory.',
   'Pdf|Changed|Protection.Set':
     'Someone protected a PDF document with passwords and permissions (Tools > Protect), replacing its stored file.',
   'Pdf|Changed|Protection.Changed':
@@ -3624,6 +3632,8 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Pdf|Changed':
     'Someone changed how a PDF document’s pages are laid out for them (the value says how).',
   'Pdf|Zoomed': 'Someone zoomed a PDF document (the value says how).',
+  'Pdf|Started': 'Someone started a long task on a PDF document (the value says which).',
+  'Pdf|Ended': 'A long task on a PDF document ended (the value says which, and how).',
   'Pdf|Opened': 'A PDF document was opened or refused (the value says how it came out).',
   'Pdf|Copied': 'Someone copied something from a PDF document (the value says what).',
   'Pdf|Duplicated': 'Someone duplicated something on a PDF page (the value says what).',

@@ -33,6 +33,7 @@ import {
   PROTECT_REMOVE_PROTECTION,
   PROTECT_SET_PASSWORDS,
   COMPARE,
+  RECOGNISE_TEXT,
   DOWNLOAD_SUMMARY_PDF,
   DOWNLOAD_SUMMARY_TEXT,
   GROUP_MARKS,
@@ -262,6 +263,8 @@ describe("a PDF document's menus and toolbar", () => {
     PROTECT_REMOVE_HIDDEN,
     // usePdfCompare.ts: Tools > Compare (document-tools.md "Comparing").
     COMPARE,
+    // usePdfRecognition.ts: Tools > Recognise text (scans.md "Recognising").
+    RECOGNISE_TEXT,
     // usePdfCommentsSummary.ts: File > Download > Comments summary (comments.md "Summary").
     DOWNLOAD_SUMMARY_PDF,
     DOWNLOAD_SUMMARY_TEXT,

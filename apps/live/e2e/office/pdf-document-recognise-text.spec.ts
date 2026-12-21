@@ -1,0 +1,72 @@
+import { scannedPdf } from '@livedoc/pdf-documents/testing';
+import type { Page } from '@playwright/test';
+import { expect, expectNoPageErrors, test } from '../fixtures';
+import { dropPdf, pageOneDrawn } from './pdf-document-pages';
+
+// Text recognition (docs/specs/035-pdf-documents/scans.md "Knowing a scanned page", "Recognising", "What recognition
+// gives"): a scan says so in the notice bar; Recognise text reads it in the browser, the engine and English's data
+// fetched from LiveDoc's own origin; its words are then found, and the page shows them selected like any text.
+
+const WORDS = ['Quarterly', 'invoice', 'ledger'];
+
+/** A Letter page of black words on white, at 150 dots an inch, as a PNG drawn by the browser. */
+async function scanPicture(page: Page): Promise<Buffer> {
+  const base64 = await page.evaluate((words) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1275;
+    canvas.height = 1650;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#000';
+    context.font = '56px serif';
+    context.fillText(words.join(' '), 150, 250);
+    context.fillText('Paid in full on delivery', 150, 350);
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  }, WORDS);
+  return Buffer.from(base64, 'base64');
+}
+
+test('a scanned PDF’s text is recognised in the browser, then found', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(request.url()));
+  await dropPdf(page, 'Scanned invoice.pdf', await scannedPdf([await scanPicture(page)]));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  const notice = page.getByRole('status').filter({ hasText: 'These pages are scans.' });
+  await expect(notice).toBeVisible({ timeout: 30_000 });
+  await page.screenshot({ path: test.info().outputPath('pdf-scans-notice-dark.png') });
+  await notice.getByRole('button', { name: 'Recognise text' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Recognise text' });
+  await expect(dialog.getByRole('checkbox', { name: 'English' })).toBeChecked();
+  await dialog.screenshot({ path: test.info().outputPath('pdf-recognise-dialog-dark.png') });
+  // What recognition asks for, from here on.
+  asked.length = 0;
+  await dialog.getByRole('button', { name: 'Recognise' }).click();
+
+  const progress = page.locator('[data-region="notice"]', { hasText: 'Recognising text' });
+  await expect(progress.locator('p')).toHaveText('Recognising text: page 1 of 1');
+  await expect(progress).toHaveCount(0, { timeout: 120_000 });
+  await expect(notice).toHaveCount(0);
+  // Recognition asked nothing of anyone but LiveDoc's own origin.
+  const origin = new URL(page.url()).origin;
+  expect(asked.filter((url) => url.startsWith('http') && !url.startsWith(origin))).toEqual([]);
+  expect(asked.some((url) => /tesseract-core(-simd)?-lstm\.[\w-]+\.wasm$/.test(url))).toBe(true);
+  expect(asked.some((url) => /eng\.traineddata\.[\w-]+\.gz$/.test(url))).toBe(true);
+
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('ControlOrMeta+f');
+  const search = page.getByRole('search', { name: 'Find in this PDF' });
+  await search.getByRole('searchbox', { name: 'Find' }).fill('invoice');
+  await expect(search.getByRole('status')).toHaveText('1 of 1');
+  await page.screenshot({ path: test.info().outputPath('pdf-recognised-found-dark.png') });
+  expectNoPageErrors(pageErrors);
+});

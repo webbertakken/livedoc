@@ -51,6 +51,7 @@ import {
 import type { EmbeddedFileId } from './embedded-file';
 import { BuiltFields, type BuiltField, type BuiltFieldId } from './built-field';
 import type { FileFieldChange, FileFieldPlaceId } from './file-field-change';
+import { RecognisedPage } from './recognised-page';
 
 /** The roots a change reaches; the others join as what they hold is built. */
 export type PdfChangeRoot =
@@ -62,6 +63,7 @@ export type PdfChangeRoot =
   | 'places'
   | 'document'
   | 'fields'
+  | 'recognised'
   | 'removed';
 
 /** An entry's properties, each a whole value. */
@@ -795,6 +797,12 @@ export const PdfChange = {
       : there
         ? { root: 'fields', id, set: { ...set }, unset: [] }
         : { root: 'fields', id, put: { ...set } },
+  /** A page's recognised words (scans.md "What recognition gives"), put whole under its page name. */
+  recognise: (page: PageName, recognised: RecognisedPage): PdfChange => ({
+    root: 'recognised',
+    id: page,
+    put: RecognisedPage.entry(recognised),
+  }),
   /** A built field deleted: its entry taken. */
   removeBuiltField: (id: BuiltFieldId): PdfChange => ({ root: 'fields', id, remove: true }),
 

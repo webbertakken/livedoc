@@ -53,6 +53,7 @@ import type { HiddenFound, HiddenRemoval, HiddenRemoved } from './hidden-informa
 import type { RedactionsApplied } from './redactions-applied';
 import type { PdfComparison } from './compare-texts';
 import type { ComparedObjects } from './compare-objects';
+import type { PageScan } from './page-scan';
 
 /** A named reason a PDF is not opened (opening.md "Refusals"). */
 export type PdfRefusal =
@@ -509,6 +510,10 @@ export type PdfEngine = {
     written?: PagesToWrite,
     files?: ReadonlyMap<string, Uint8Array>,
   ): Promise<readonly PageInfo[] | null>;
+  /**
+   * The pages at those places judged as scans (scans.md "Knowing a scanned page"); null for a place with no page.
+   */
+  pageScans(indexes: readonly number[]): Promise<readonly (PageScan | null)[]>;
   /** The boxes of the pages at those places, as shown; null for a place with no page. */
   pageBoxes(indexes: readonly number[]): Promise<readonly (PageBoxesRead | null)[]>;
   /**
