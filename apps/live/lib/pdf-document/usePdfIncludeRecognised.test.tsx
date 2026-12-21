@@ -70,7 +70,7 @@ describe('usePdfIncludeRecognised', () => {
     ['failed', BAKE_FAILED_COPY],
     ['none', NO_RECOGNISED_TEXT],
   ] as const)('says an outcome %s, counting nothing', async (outcome, said) => {
-    vi.mocked(includeRecognisedText).mockResolvedValue(outcome as IncludeRecognisedOutcome);
+    vi.mocked(includeRecognisedText).mockResolvedValue(outcome);
     const { result, open, onProblem } = including();
     open();
     await act(async () => result.current.including.include());

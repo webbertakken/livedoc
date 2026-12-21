@@ -38,9 +38,9 @@ describe('PdfIncludeRecognisedDialog', () => {
 
   it('says Including… while it runs, its primary dimmed', () => {
     render(<PdfIncludeRecognisedDialog including={including({ phase: 'including' })} />);
-    expect(
-      (screen.getByRole('button', { name: INCLUDING_COPY }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: INCLUDING_COPY }).disabled).toBe(
+      true,
+    );
   });
 
   it('asks a signed file’s question first', () => {
