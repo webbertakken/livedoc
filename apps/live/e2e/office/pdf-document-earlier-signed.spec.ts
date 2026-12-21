@@ -65,7 +65,10 @@ test('a signed version a rewrite left behind is listed, and opens in version his
   const earlier = page.getByRole('region', { name: 'Signed an earlier version' });
   await expect(earlier).toBeVisible({ timeout: 30_000 });
   await expect(earlier.getByRole('listitem')).toHaveCount(1);
-  await expect(earlier).toContainText(/^Signed an earlier versionSigned by .+, \d{1,2} \w+ \d{4}/);
+  // The date is written in the reader's own way.
+  await expect(earlier).toHaveText(
+    /^Signed an earlier versionSigned by .+, .+\d{4}View signed version$/,
+  );
   await page.screenshot({ path: test.info().outputPath('pdf-earlier-signed.png') });
 
   await earlier.getByRole('button', { name: 'View signed version' }).click();
