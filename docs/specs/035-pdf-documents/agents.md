@@ -135,8 +135,8 @@ attributed to the token, and revertable. Its operations:
   `comment <ref> "<words>"` replies on the thread of the mark `ref` names, beginning it where it has none.
 - `resolve <ref>` and `reopen <ref>` set the thread's state; a thread already so changes nothing, and says so.
 - `fill "<field>" "<value>"`: a tick box takes `on` or `off`, a choice one of its options, a text its words.
-- `remove <ref>` deletes LiveDoc's mark and its thread; a mark only the file holds is removed as a person removes
-  one, at `edit`.
+- `remove <ref>` deletes the mark as a person deleting one does, its thread left; a mark only the file holds is
+  removed as a person removes one, at `edit`; a locked mark is refused, `mark_locked`.
 - A ref is a mark's ref as the `marks` view gives it, or its whole id; one naming no mark is `ref_not_found`.
 - Text is found as Find finds it ([Reading surface](reading-surface.md)): case and accents ignored, a run of spaces as
   one, across a line's end; `--page` keeps the search to one page.

@@ -2,7 +2,7 @@
 // and `find`; refs as the shortest start of a mark's id no other shares; a budget keeping whole lines.
 import type { PdfAgentReading } from '@livedoc/pdf-documents';
 import { describe, expect, it } from 'vitest';
-import { isPdfViewName, markRefs, pagesIn, pdfView, type PdfViewInput } from './pdf-views';
+import { isPdfViewName, pagesIn, pdfView, type PdfViewInput } from './pdf-views';
 
 const reading: PdfAgentReading = {
   version: '1.7',
@@ -201,11 +201,6 @@ describe('a PDF view', () => {
       'o:12 square · page 2 · "Check" · "Lin" · thread resolved · the file\'s',
     ]);
     expect(view('marks', { ...input, reading: { ...reading, marks: [] } })[1]).toBe('no marks');
-  });
-
-  it('gives each mark the shortest start of its id no other shares, four characters at least', () => {
-    const ids = ['abcdef', 'abcxyz', 'q1', 'zzzzzz'];
-    expect(ids.map(markRefs(ids))).toEqual(['abcd', 'abcx', 'q1', 'zzzz']);
   });
 
   it('comments: each thread with its anchor and state, its comments indented', () => {

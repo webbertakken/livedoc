@@ -44,7 +44,6 @@ export {
 } from './text-document/reading';
 export {
   isPdfViewName,
-  markRefs,
   pagesIn,
   pdfView,
   PDF_VIEW_NAMES,

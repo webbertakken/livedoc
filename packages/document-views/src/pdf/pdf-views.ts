@@ -2,7 +2,7 @@
 // agent reads it, printed for the CLI and the MCP. Each opens with one header line; a budget keeps whole lines and says
 // what it left out, and with no budget asked a view stops at PDF_VIEW_MAX_CHARS.
 import type { ViewDoor } from '@livedoc/api-schema';
-import type { AgentMark, PdfAgentReading } from '@livedoc/pdf-documents';
+import { markRefs, type AgentMark, type PdfAgentReading } from '@livedoc/pdf-documents';
 import { fitLines, fitOf, type ViewLine, type ViewResult } from '../budget';
 import { CHARS_PER_TOKEN, PDF_VIEW_MAX_CHARS } from '../constants';
 import { jsonString, plural } from '../text';
@@ -50,19 +50,6 @@ const MARK = { one: 'mark', many: 'marks' };
 const COMMENT = { one: 'comment line', many: 'comment lines' };
 const SIGNATURE = { one: 'signature', many: 'signatures' };
 const MATCH = { one: 'match', many: 'matches' };
-
-/** A ref a line in: the mark's id up to the shortest start no other mark shares, four characters at least. */
-export function markRefs(ids: readonly string[]): (id: string) => string {
-  return (id) => {
-    let length = Math.min(4, id.length);
-    while (
-      length < id.length &&
-      ids.some((other) => other !== id && other.startsWith(id.slice(0, length)))
-    )
-      length += 1;
-    return id.slice(0, length);
-  };
-}
 
 /** `2.4 MB`, `812 KB`, `920 bytes`. */
 export function sizeText(bytes: number): string {

@@ -26,7 +26,8 @@ export type PdfOp =
         | { readonly kind: 'ref'; readonly ref: string };
       readonly words: string;
     }
-  | { readonly op: 'resolve' | 'reopen' | 'remove'; readonly ref: string }
+  | { readonly op: 'resolve' | 'reopen'; readonly ref: string }
+  | { readonly op: 'remove'; readonly ref: string }
   | { readonly op: 'fill'; readonly field: string; readonly value: string };
 
 export type PdfOpName =
@@ -55,7 +56,8 @@ export type PdfOpError =
   | 'level_too_low'
   | 'signature_is_a_persons'
   | 'pdf_too_many_marks'
-  | 'pdf_certified';
+  | 'pdf_certified'
+  | 'mark_locked';
 
 export type PdfOpRejection = {
   readonly error: PdfOpError;

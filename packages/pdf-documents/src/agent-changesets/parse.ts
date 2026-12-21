@@ -129,7 +129,9 @@ function operation(name: PdfOpName, all: readonly LineWord[]): PdfOp {
     }
     default:
       done(all, 1);
-      return { op: name as 'resolve' | 'reopen' | 'remove', ref: bare(all[0], 'a ref') };
+      return name === 'remove'
+        ? { op: 'remove', ref: bare(all[0], 'a ref') }
+        : { op: name as 'resolve' | 'reopen', ref: bare(all[0], 'a ref') };
   }
 }
 

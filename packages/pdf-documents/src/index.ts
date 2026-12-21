@@ -8,6 +8,7 @@ export * from './compare-objects';
 export { comparedText } from './compare-margins';
 export * from './custom-stamp';
 export { isPdfBytes } from './sniff';
+export { markOfRef, markRefs } from './mark-refs';
 export { newPdfTab, pdfNameFromFile, UNTITLED_PDF } from './pdf-tab';
 export {
   COMMENTS_FILE_FORMATS,
@@ -766,3 +767,22 @@ export {
   type PdfAgentRead,
   type PdfAgentReading,
 } from './agent-reading';
+export {
+  AGENT_PDF_ORIGIN,
+  applyPdfChangeset,
+  revertPdfChangeset,
+  type PdfChangesetApplied,
+  type PdfChangesetInput,
+  type PdfChangesetPage,
+  type PdfChangesetRefused,
+} from './agent-changesets/apply';
+export { parsePdfOps, PDF_OP_USAGE } from './agent-changesets/parse';
+export {
+  PDF_CHANGESET_MAX_CHARS,
+  PDF_CHANGESET_MAX_OPERATIONS,
+  type PdfOp,
+  type PdfOpError,
+  type PdfOpLine,
+  type PdfOpName,
+  type PdfOpRejection,
+} from './agent-changesets/pdf-ops';
