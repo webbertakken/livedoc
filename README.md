@@ -1,12 +1,12 @@
 # LiveDoc
 
-A workspace for documents of every kind (text documents, diagrams, boards, sheets and forms), made together in real time, that works without signing in. Open a link, write, draw, share. Real-time presence, cursors, comments, undo and redo. Nothing sits behind an auth wall, so the friction to start is "open the link, start working."
+A workspace for documents of every kind (text documents, PDFs, diagrams, boards, sheets and forms), made together in real time, that works without signing in. Open a link, write, draw, share. Real-time presence, cursors, comments, undo and redo. Nothing sits behind an auth wall, so the friction to start is "open the link, start working."
 
 **Live at [docs.nu](https://docs.nu).** MIT-licensed and self-hostable end-to-end.
 
 ```
 apps/        marketing site + editor + telemetry dashboard + help centre + api + mcp server + router + cli
-packages/    shared document model, wire-format types, UI primitives, icon + template catalogues + template previews, help-article registry, the Explorer filter lens, page backgrounds (slides and form covers), Form tabs, items and the Plan board projection, Plan images, the Sheet engine, the api client and agent verbs, the edit-operations engine, document views, the diagram lint, PNG rendering, sticky-note photo detection, the Event Storming board reading (asks, lane plans, Arrange and Reorder, review), telemetry client, the TypeScript source parser for static guards, the licences generator, test fakes, configs
+packages/    shared document model, wire-format types, UI primitives, icon + template catalogues + template previews, help-article registry, the Explorer filter lens, page backgrounds (slides and form covers), Form tabs, items and the Plan board projection, Plan images, the Sheet engine, the PDF document and its engine, the api client and agent verbs, the edit-operations engine, document views, the diagram lint, PNG rendering, sticky-note photo detection, the Event Storming board reading (asks, lane plans, Arrange and Reorder, review), telemetry client, the TypeScript source parser for static guards, the licences generator, test fakes, configs
 scripts/     repo-wide dev tooling (shared Next.js dev launcher)
 docs/        guides, product specs (docs/specs, read these before adding features) and instructions
 marketing/   off-site copy + media for listings and promotion (see docs/specs/019-marketing/marketing-assets.md)
