@@ -331,17 +331,15 @@ describe('the content search rows the drain writes', () => {
     it("indexes the stored file's pages as the room read them, each page's marks with it", async () => {
       const { env, room, d1 } = harness(D);
       pdfTab(room);
-      room
-        .prepare('INSERT INTO pdf_file_readings (blob, reading, read_at) VALUES (?, ?, 1)')
-        .run(
-          BLOB,
-          JSON.stringify({
-            state: 'read',
-            names: ['p:3', 'p:7'],
-            texts: ['Terms', 'Signatures'],
-            signed: false,
-          }),
-        );
+      room.prepare('INSERT INTO pdf_file_readings (blob, reading, read_at) VALUES (?, ?, 1)').run(
+        BLOB,
+        JSON.stringify({
+          state: 'read',
+          names: ['p:3', 'p:7'],
+          texts: ['Terms', 'Signatures'],
+          signed: false,
+        }),
+      );
       const live = PdfLiveChanges.load();
       PdfLiveChanges.addMark(
         live,
