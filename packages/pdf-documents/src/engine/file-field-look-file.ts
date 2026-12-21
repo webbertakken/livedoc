@@ -14,7 +14,8 @@ import type { FileFieldChange } from '../file-field-change';
 import { BUILT_FIELD_DASH } from './built-field-border';
 import { colourOperands, colourParts } from './built-field-colour';
 import { fontResource } from './built-field-font';
-import { fieldOf, fieldValue, formDictOf } from './form-fields';
+import { FieldBehaviour } from '../field-scripts';
+import { fieldOf, fieldScriptsOf, fieldValue, formDictOf } from './form-fields';
 
 /** A border style's `BS` `S` (ISO 32000-2, 12.5.4). */
 const STYLE_NAMES: Readonly<Record<BuiltFieldBorderStyle, string>> = {
@@ -125,8 +126,9 @@ export function writeLook(pdf: PDF, widget: PdfDict, change: FileFieldChange): b
 /**
  * Draws again each place named, by its widget's object number, from its keys as they now stand, holding its value: a
  * text field's old appearance taken first, so none of its old look is read back; a tick box's and a radio button's
- * states keep their names; a read-only field drawn as any. The form's `NeedAppearances` is kept as it was. Answers
- * how many places were drawn.
+ * states keep their names; a read-only field drawn as any; a text field's value shown in its format, the value held
+ * kept as typed (building-fields.md "A field of the file": Format). The form's `NeedAppearances` is kept as it was.
+ * Answers how many places were drawn.
  */
 export function drawAgain(pdf: PDF, objects: ReadonlySet<number>): number {
   if (objects.size === 0) return 0;
@@ -136,6 +138,8 @@ export function drawAgain(pdf: PDF, objects: ReadonlySet<number>): number {
   const formDict = formDictOf(pdf, pdf.getCatalog().get('AcroForm'));
   const needed = formDict?.get('NeedAppearances');
   const readOnly: { dict: PdfDict; own: PdfNumber | null }[] = [];
+  // Each formatted value drawn as its format shows it, and put back once drawn.
+  const typed: { dict: PdfDict; value: PdfString }[] = [];
   let drawn = 0;
   for (const field of acroForm.getFields()) {
     const widgets = field.getWidgets().filter(({ ref }) => ref && objects.has(ref.objectNumber));
@@ -144,6 +148,19 @@ export function drawAgain(pdf: PDF, objects: ReadonlySet<number>): number {
       // A text field's look is read back from its old appearance where it has one.
       if (field.type === 'text') formDictOf(pdf, dict.get('AP'))?.delete('N');
       formDictOf(pdf, dict.get('AP'))?.delete('D');
+    }
+    if (field.type === 'text') {
+      const dict = field.acroField();
+      const value = fieldValue(pdf, dict, 'V');
+      const held = value instanceof PdfString ? value.asString() : '';
+      const shown =
+        held === ''
+          ? held
+          : FieldBehaviour.shown(FieldBehaviour.read(fieldScriptsOf(pdf, dict)), held);
+      if (shown !== held && value instanceof PdfString) {
+        typed.push({ dict, value });
+        dict.set('V', PdfString.fromString(shown));
+      }
     }
     // The writer draws no read-only field: its flag is lifted while it is drawn, and put back.
     if (field.isReadOnly()) {
@@ -156,6 +173,7 @@ export function drawAgain(pdf: PDF, objects: ReadonlySet<number>): number {
     drawn += widgets.length;
   }
   acroForm.updateAppearances({ forceRegenerate: true });
+  for (const { dict, value } of typed) dict.set('V', value);
   for (const { dict, own } of readOnly)
     if (own) dict.set('Ff', own);
     else dict.delete('Ff');

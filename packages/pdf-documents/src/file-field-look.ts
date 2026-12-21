@@ -30,9 +30,9 @@ export type FileFieldLookKeys = {
   readonly baseFont?: string;
 };
 
-/** What the file has that the panel does not offer, as a person reads it: "Calibri", "10.5 pt", "Mark". */
+/** What the file has that the panel does not offer, as a person reads it: "Calibri", "10.5 pt", "Mark", "Number". */
 export type FileFieldTheFiles = Partial<
-  Record<'font' | 'fontSize' | 'lineWidth' | 'glyph', string>
+  Record<'font' | 'fontSize' | 'lineWidth' | 'glyph' | 'format' | 'datePattern', string>
 >;
 
 /** A file's field's look on the panel's choices, and what of it the panel does not offer. */

@@ -6,6 +6,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  BUILT_FIELD_FORMAT_STARTS,
   BuiltFields,
   PageName,
   type BuiltField,
@@ -19,10 +20,15 @@ import {
   KEEP_TYPE_COPY,
   TYPE_KEPT_COPY,
 } from '@/lib/pdf-document/pdf-field-naming';
-import { NO_FIELD_COPY, type PdfFieldProperties } from '@/lib/pdf-document/usePdfFieldProperties';
+import {
+  NO_FIELD_COPY,
+  type FileFieldCustomScripts,
+  type PdfFieldProperties,
+} from '@/lib/pdf-document/usePdfFieldProperties';
+import { CUSTOM_SCRIPT_COPY } from './PdfFieldCustomScript';
 import { NO_TOOLTIP_COPY } from './PdfFieldGeneralFields';
 import { BOUNDS_COPY, BOUND_COPY, FORMULA_COPY, NO_FIELDS_COPY } from './PdfFieldCalculateFields';
-import { MASK_COPY } from './PdfFieldFormatFields';
+import { MASK_COPY, theFilesChoice } from './PdfFieldFormatFields';
 import { COMB_COPY, LIMIT_COPY, ON_VALUE_KEPT_COPY } from './PdfFieldOptionsFields';
 import { PdfFieldPropertiesPanel } from './PdfFieldPropertiesPanel';
 import { FILE_FIELD_KEPT_COPY } from './PdfFieldGeneralFields';
@@ -47,6 +53,7 @@ function panel(
   shownTwice = false,
   ofFile = false,
   theFiles: FileFieldTheFiles = {},
+  custom: FileFieldCustomScripts = {},
 ) {
   const props: PdfFieldProperties = {
     open: true,
@@ -63,6 +70,7 @@ function panel(
           shownTwice,
           ofFile,
           theFiles,
+          custom,
         }
       : null,
     refused: null,
@@ -87,6 +95,7 @@ function panel(
     setRange: vi.fn(),
     setCalculation: vi.fn(),
     setFormula: vi.fn(),
+    removeScript: vi.fn(),
     formulaRefused: null,
     textFields: ['Price', 'Qty'],
     openOn: vi.fn(),
@@ -117,6 +126,102 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(screen.getByText(FILE_FIELD_KEPT_COPY)).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Read-only' }));
     expect(props.setProperties).toHaveBeenCalledWith({ readOnly: true });
+  });
+
+  // building-fields.md "A field of the file": Format, Validate and Calculate, as a field built here's; a custom script.
+  it('shows a text field of the file’s Format, Validate and Calculate as a field built here’s', () => {
+    const text: BuiltField = { ...FIELD, type: 'text', format: BUILT_FIELD_FORMAT_STARTS.number };
+    panel(text, {}, false, true);
+    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual([
+      'General',
+      'Look',
+      'Options',
+      'Format',
+      'Validate',
+      'Calculate',
+    ]);
+  });
+
+  it('shows Validate for a text field of the file holding a range, or a number format kept as the file’s', () => {
+    // "Validate also for a text field of the file holding a range, or a number or percentage format kept as the file's".
+    const tabs = () => screen.getAllByRole('tab').map(({ textContent }) => textContent);
+    const text: BuiltField = { ...FIELD, type: 'text' };
+    panel({ ...text, range: { least: 1, most: null } }, {}, false, true);
+    expect(tabs()).toContain('Validate');
+    cleanup();
+    panel(text, {}, false, true, { format: 'Percentage' });
+    expect(tabs()).toContain('Validate');
+    cleanup();
+    panel(text, {}, false, true, { format: 'Time' });
+    expect(tabs()).not.toContain('Validate');
+  });
+
+  it('shows a format the panel cannot show as one more choice, kept until another is chosen', () => {
+    // "shows as one more choice, 'Number (the file's)' or 'mmm d, yyyy (the file's)'".
+    const props = panel({ ...FIELD, type: 'text' }, {}, false, true, { format: 'Number' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Format' }));
+    const category = screen.getByLabelText<HTMLSelectElement>('Category');
+    expect(category.selectedOptions[0]?.textContent).toBe(theFilesChoice('Number'));
+    expect(screen.queryByLabelText('Decimals')).toBeNull();
+    fireEvent.change(category, { target: { value: 'theFiles' } });
+    expect(props.setFormat).not.toHaveBeenCalled();
+    fireEvent.change(category, { target: { value: 'none' } });
+    expect(props.setFormat).toHaveBeenCalledWith(null);
+    cleanup();
+    const date = panel({ ...FIELD, type: 'date' }, {}, false, true, { datePattern: 'mmm d, yyyy' });
+    fireEvent.click(screen.getByRole('tab', { name: 'Format' }));
+    const pattern = screen.getByLabelText<HTMLSelectElement>('Date pattern');
+    expect(pattern.value).toBe('mmm d, yyyy');
+    fireEvent.change(pattern, { target: { value: 'mmm d, yyyy' } });
+    expect(date.setDatePattern).not.toHaveBeenCalled();
+    fireEvent.change(pattern, { target: { value: 'dd/mm/yyyy' } });
+    expect(date.setDatePattern).toHaveBeenCalledWith('dd/mm/yyyy');
+  });
+
+  it('shows a custom script read-only on its tab, with Remove script, its choices hidden', () => {
+    // "shows on its tab, read-only, under 'Custom script (not run by LiveDoc)', with Remove script".
+    const props = panel(
+      { ...FIELD, type: 'text' },
+      {},
+      false,
+      true,
+      {},
+      {
+        format: ['app.alert(1);', 'event.rc = true;'],
+      },
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Format' }));
+    expect(screen.getByRole('group', { name: CUSTOM_SCRIPT_COPY })).toBeTruthy();
+    expect(screen.getByLabelText('Script 1').textContent).toBe('app.alert(1);');
+    expect(screen.getByLabelText('Script 2').textContent).toBe('event.rc = true;');
+    expect(screen.queryByLabelText('Category')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove script' }));
+    expect(props.removeScript).toHaveBeenCalledWith('format');
+  });
+
+  it('shows a tab of another type of the file’s only for a custom script of it, dimmed while locked', () => {
+    // "A field of the file of another type shows a tab only where it holds a custom script of that tab".
+    panel(
+      { ...FIELD, type: 'dropdown', options: ['A'], locked: true },
+      {},
+      false,
+      true,
+      {},
+      {
+        validate: ['event.rc = false;'],
+      },
+    );
+    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual([
+      'General',
+      'Look',
+      'Options',
+      'Validate',
+    ]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Validate' }));
+    expect(screen.getByLabelText('Script').textContent).toBe('event.rc = false;');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Remove script' }).disabled).toBe(
+      true,
+    );
   });
 
   it('shows a button of the file’s General alone: it keeps the look the file drew', () => {

@@ -1,8 +1,9 @@
-// A file's own fields' looks and Options, read with the writer (docs/specs/035-pdf-documents/building-fields.md "A
-// field of the file": Look, Options): each place's widget's `MK` `BC`, `BG`, `R` and `CA`, its `BS` (or its `Border`),
-// and the `DA` that holds for it, its own, its field's or a field's above or the form's, with the base name of the `DR`
-// font that `DA` names; its field's type, `Q`, `DV`, `Ff`, `MaxLen` and `Opt`, each its own or the nearest above. The
-// reader reads none of these; the writer reads the stored file, by each widget's object number.
+// A file's own fields' looks, Options and scripts, read with the writer (docs/specs/035-pdf-documents/building-fields.md
+// "A field of the file": Look, Options, Format, Validate and Calculate): each place's widget's `MK` `BC`, `BG`, `R`
+// and `CA`, its `BS` (or its `Border`), and the `DA` that holds for it, its own, its field's or a field's above or the
+// form's, with the base name of the `DR` font that `DA` names; its field's type, `Q`, `DV`, `Ff`, `MaxLen` and `Opt`,
+// each its own or the nearest above; its field's scripts of `AA` `K`, `F`, `V` and `C`, as text. The reader reads
+// none of these as keys; the writer reads the stored file, by each widget's object number.
 import { PdfArray, PdfDict, PdfName, PdfNumber, PdfRef, PdfString, type PDF } from '@libpdf/core';
 import { FileFieldChanges, type FileFieldPlaceId } from '../file-field-change';
 import type { PdfFieldType } from '../file-field';
@@ -13,7 +14,8 @@ import {
   type FileFieldProperties,
 } from '../file-field-options';
 import { PDF_MAX_FIELDS } from '../limits';
-import { fieldValue, formDictOf, onStateOf } from './form-fields';
+import { FileFieldBehaviours } from '../file-field-behaviour';
+import { fieldOf, fieldScriptsOf, fieldValue, formDictOf, onStateOf } from './form-fields';
 
 /** A colour array's parts, or a number array's; undefined where it is none or holds another kind. */
 function numbersOf(pdf: PDF, value: unknown): readonly number[] | undefined {
@@ -144,11 +146,13 @@ export function readFileFieldProperties(
       const type = typeOf(fieldValue(pdf, widget, 'FT'), ff) ?? 'text';
       const look = FileFieldLooks.read(keysOf(pdf, widget, form));
       const read = FileFieldOptions.read(type, optionKeysOf(pdf, widget, form, ff));
+      const scripts = FileFieldBehaviours.read(fieldScriptsOf(pdf, fieldOf(pdf, widget)));
       looks.set(FileFieldChanges.idOf(entry.objectNumber), {
         look: look.look,
+        scripts,
         options: read.options,
         choices: read.choices,
-        theFiles: { ...look.theFiles, ...read.theFiles },
+        theFiles: { ...look.theFiles, ...read.theFiles, ...scripts.theFiles },
       });
     }
   }

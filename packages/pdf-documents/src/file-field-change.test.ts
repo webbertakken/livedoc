@@ -9,6 +9,7 @@ import type { PageField } from './file-field';
 import { FieldBehaviour } from './field-scripts';
 import { FileFieldLooks } from './file-field-look';
 import { FileFieldOptions } from './file-field-options';
+import { FileFieldBehaviours, NO_FILE_FIELD_SCRIPTS } from './file-field-behaviour';
 import { BUILT_FIELD_LOOK } from './built-field-look';
 import { BuiltFields } from './built-field';
 
@@ -124,7 +125,7 @@ describe('FileFieldChanges', () => {
       place(),
       'p:3',
       { border: '#00ff00' },
-      { ...read, ...FileFieldOptions.read('text', {}) },
+      { ...read, scripts: NO_FILE_FIELD_SCRIPTS, ...FileFieldOptions.read('text', {}) },
     );
     expect(BuiltFields.look(built)).toEqual({ ...read.look, border: '#00ff00' });
   });
@@ -133,6 +134,7 @@ describe('FileFieldChanges', () => {
     // building-fields.md "A field of the file": Options, read from the file first.
     const text = {
       ...FileFieldLooks.read({}),
+      scripts: NO_FILE_FIELD_SCRIPTS,
       ...FileFieldOptions.read('text', { q: 2, maxLen: 8 }),
     };
     expect(FileFieldChanges.options('text', text, { limit: 4 })).toMatchObject({
@@ -146,6 +148,7 @@ describe('FileFieldChanges', () => {
     const country = place({ type: 'dropdown', options: [{ label: 'Netherlands', chosen: false }] });
     const choice = {
       ...FileFieldLooks.read({}),
+      scripts: NO_FILE_FIELD_SCRIPTS,
       ...FileFieldOptions.read('dropdown', { opt: [['nl', 'Netherlands']], dv: 'nl' }),
     };
     const built = FileFieldChanges.asBuilt(country, 'p:3', {}, choice);
@@ -261,5 +264,79 @@ describe("a file's field changed live", () => {
     expect(
       PdfChangeset.apply(doc, [PdfChange.changeFileField('o:12', { locked: false }, true)!]).ok,
     ).toBe(true);
+  });
+});
+
+describe("a file's field's Format, Validate and Calculate", () => {
+  it('reads each as a whole value, None as null, one malformed as none', () => {
+    // live-editing-and-storage.md "The layout": `format`, `datePattern`, `range` and `calculation`, `null` for None.
+    expect(
+      FileFieldChanges.parse({
+        format: null,
+        datePattern: 'yyyy-mm-dd',
+        range: { least: 1, most: null },
+        calculation: { kind: 'formula', formula: 'a + b' },
+      }),
+    ).toEqual({
+      format: null,
+      datePattern: 'yyyy-mm-dd',
+      range: { least: 1, most: null },
+      calculation: { kind: 'formula', formula: 'a + b' },
+    });
+    expect(
+      FileFieldChanges.parse({
+        format: { kind: 'number' },
+        datePattern: 'yyyy',
+        range: { least: 2, most: 1 },
+        calculation: null,
+      }),
+    ).toEqual({ calculation: null });
+  });
+
+  it('shares them with every place of the field', () => {
+    // "Format, Validate and Calculate are the field's, as the look is".
+    expect(
+      FileFieldChanges.shared({
+        format: null,
+        range: null,
+        calculation: null,
+        visibility: 'hidden',
+      }),
+    ).toEqual({ format: null, range: null, calculation: null });
+  });
+
+  it('shows a text field formatted as a date as a date field, its type the file’s', () => {
+    const read = {
+      ...FileFieldLooks.read({}),
+      ...FileFieldOptions.read('text', {}),
+      scripts: FileFieldBehaviours.read({
+        keystroke: '',
+        format: 'AFDate_FormatEx("dd/mm/yyyy");',
+        validate: '',
+        calculate: 'AFSimple_Calculate("SUM", new Array("a"));',
+      }),
+    };
+    expect(FileFieldChanges.asBuilt(place(), 'p:3', {}, read)).toMatchObject({
+      type: 'date',
+      datePattern: 'dd/mm/yyyy',
+      calculation: { kind: 'simple', fn: 'SUM', fields: ['a'] },
+    });
+    const text = FileFieldChanges.asBuilt(
+      place(),
+      'p:3',
+      {
+        format: { kind: 'time', pattern: 'HH:MM' },
+        calculation: null,
+        range: { least: 0, most: 9 },
+      },
+      read,
+    );
+    expect(text).toMatchObject({
+      type: 'text',
+      format: { kind: 'time' },
+      range: { least: 0, most: 9 },
+    });
+    expect(text).not.toHaveProperty('calculation');
+    expect(FileFieldChanges.asBuilt(place(), 'p:3', {}, undefined)).not.toHaveProperty('format');
   });
 });

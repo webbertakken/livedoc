@@ -39,6 +39,10 @@ import {
   type FieldValue,
   type FileFieldProperties,
   type FileFieldTheFiles,
+  FILE_FIELD_SCRIPT_TABS,
+  BUILT_FIELD_DATE_PATTERNS,
+  BuiltFieldCalculations,
+  type FileFieldScriptTab,
   type PageName,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -56,17 +60,50 @@ const NONE_FILLED: readonly FieldValue[] = [];
 const NO_FILE_PROPERTIES: PdfFileFieldProperties = new Map();
 const NOTHING_THE_FILES: FileFieldTheFiles = {};
 
-/** What of a place's look the panel does not offer, each while that property is the file's (not changed here). */
+/**
+ * What of a place's properties the panel does not offer, each while that property is the file's (not changed here); a
+ * format chosen, None too, stands over a date's pattern.
+ */
 function theFilesOf(
   read: FileFieldProperties | undefined,
   change: FileFieldChange,
 ): FileFieldTheFiles {
   if (!read) return NOTHING_THE_FILES;
-  const kept = Object.entries(read.theFiles).filter(
-    ([key]) => change[key as keyof FileFieldChange] === undefined,
+  const formatted = change.format !== undefined || change.datePattern !== undefined;
+  const kept = Object.entries(read.theFiles).filter(([key]) =>
+    key === 'format' || key === 'datePattern'
+      ? !formatted
+      : change[key as keyof FileFieldChange] === undefined,
   );
   return kept.length === 0 ? NOTHING_THE_FILES : Object.fromEntries(kept);
 }
+
+/** The change key each tab's scripts are held by: Format's by `format` (a date's pattern under it too). */
+const SCRIPT_KEYS: Readonly<Record<FileFieldScriptTab, 'format' | 'range' | 'calculation'>> = {
+  format: 'format',
+  validate: 'range',
+  calculate: 'calculation',
+};
+
+/** A place's custom scripts, each tab's while its scripts are the file's (not changed or removed here). */
+function customOf(
+  read: FileFieldProperties | undefined,
+  change: FileFieldChange,
+): FileFieldCustomScripts {
+  if (!read) return NO_CUSTOM;
+  const kept = FILE_FIELD_SCRIPT_TABS.flatMap((tab) => {
+    const scripts = read.scripts.custom[tab];
+    const changed =
+      change[SCRIPT_KEYS[tab]] !== undefined ||
+      (tab === 'format' && change.datePattern !== undefined);
+    return scripts && !changed ? [[tab, scripts] as const] : [];
+  });
+  return kept.length === 0 ? NO_CUSTOM : Object.fromEntries(kept);
+}
+
+/** A field's custom scripts by the tab that shows each; none for a field built here. */
+export type FileFieldCustomScripts = Partial<Record<FileFieldScriptTab, readonly string[]>>;
+const NO_CUSTOM: FileFieldCustomScripts = {};
 
 /** The copy with no field selected. */
 export const NO_FIELD_COPY = 'Select a field to see its properties.';
@@ -92,6 +129,8 @@ export type PdfFieldProperties = {
     readonly ofFile: boolean;
     // What of its look the panel does not offer, as the file has it, while it is the file's; none for a field built.
     readonly theFiles: FileFieldTheFiles;
+    // A field of the file's scripts not understood, by their tab, while they are the file's.
+    readonly custom: FileFieldCustomScripts;
   } | null;
   // A type chosen, waiting on Change type or Keep.
   readonly askingType: BuiltFieldType | null;
@@ -117,6 +156,8 @@ export type PdfFieldProperties = {
   readonly setRange: (range: BuiltFieldRange | null) => void;
   readonly setCalculation: (calculation: BuiltFieldCalculation | null) => void;
   readonly setFormula: (typed: string) => void;
+  // A field of the file's custom script removed: the tab's scripts taken away, the tab then None.
+  readonly removeScript: (tab: FileFieldScriptTab) => void;
   readonly formulaRefused: string | null;
   // The document's other text fields by full name, in order, which a calculation reads.
   readonly textFields: readonly string[];
@@ -394,6 +435,68 @@ export function usePdfFieldProperties({
       setFileProperties({ defaultOption: chosen }, whole);
     };
 
+    /**
+     * A file's field's Format, Validate or Calculate written whole on every place of its name, None as null; unless it
+     * is what the panel shows already, the file's own and none of it kept apart (building-fields.md "A field of the
+     * file": Format, Validate and Calculate).
+     */
+    const writeFileScript = (
+      key: 'format' | 'datePattern' | 'range' | 'calculation',
+      value: unknown,
+    ): boolean => {
+      if (!selected || !filePlace || !field || !doc) return false;
+      const entries = doc.getMap('fields');
+      const changes = [selected, ...placesOfField(selected, filePlaces)].flatMap((id) => {
+        const change = PdfChange.changeFileField(id, { [key]: value }, entries.has(id));
+        return change ? [change] : [];
+      });
+      return write(field.page, at, changes);
+    };
+    const setFileScript = (
+      key: 'format' | 'datePattern' | 'range' | 'calculation',
+      value: unknown,
+    ) => {
+      if (!selected || !field) return;
+      const shown = (field as Partial<Record<typeof key, unknown>>)[key] ?? null;
+      const kept = theFilesOf(fileProperties.get(selected), changeOf(selected));
+      const apart = key === 'format' || key === 'datePattern' ? kept[key] : undefined;
+      if (apart === undefined && JSON.stringify(shown) === JSON.stringify(value)) return;
+      if (writeFileScript(key, value)) changed(key);
+    };
+    const removeScript = (tab: FileFieldScriptTab) => {
+      if (!ofFile || !writeFileScript(SCRIPT_KEYS[tab], null)) return;
+      debugLog(`[pdf] field-script-removed tab=${tab} page=${at + 1}`);
+      track('Pdf', 'Removed', 'FieldScript');
+    };
+    // A field of the file's Format, Validate and Calculate, as a field built here's are set and checked.
+    const fileScripts = {
+      setFormat: (format: BuiltFieldFormat | null) => {
+        if (field?.type === 'text') setFileScript('format', format && { ...format });
+      },
+      setDatePattern: (pattern: BuiltFieldDatePattern) => {
+        if (field?.type === 'date' && BUILT_FIELD_DATE_PATTERNS.includes(pattern))
+          setFileScript('datePattern', pattern);
+      },
+      setRange: (range: BuiltFieldRange | null) => {
+        if (field?.type === 'text') setFileScript('range', range && { ...range });
+      },
+      setCalculation: (calculation: BuiltFieldCalculation | null) => {
+        if (field?.type === 'text')
+          setFileScript('calculation', calculation && JSON.parse(JSON.stringify(calculation)));
+      },
+      setFormula: (typed: string) => {
+        if (!selected || field?.type !== 'text') return;
+        const formula = typed.trim();
+        const check = BuiltFieldCalculations.checkFormula(formula, field.name, fieldNames);
+        if (!check.ok) {
+          debugLog('[pdf] field-refused reason=formula');
+          return setFormulaRefused({ id: selected, copy: check.copy });
+        }
+        setFormulaRefused(null);
+        setFileScript('calculation', { kind: 'formula', formula });
+      },
+    };
+
     const setProperties = (next: Partial<BuiltFieldProperties>) => {
       if (ofFile) return setFileProperties(next);
       if (!selected || !field) return;
@@ -482,6 +585,9 @@ export function usePdfFieldProperties({
               shownTwice,
               ofFile,
               theFiles: theFilesOf(fileProperties.get(selected), ofFile ? changeOf(selected) : {}),
+              custom: ofFile
+                ? customOf(fileProperties.get(selected), changeOf(selected))
+                : NO_CUSTOM,
             }
           : null,
       askingType,
@@ -501,7 +607,8 @@ export function usePdfFieldProperties({
       },
       setProperties,
       ...settings,
-      ...(ofFile ? { setChoices: setFileChoices } : {}),
+      ...(ofFile ? { setChoices: setFileChoices, ...fileScripts } : {}),
+      removeScript,
       pages: pages.map(({ name }) => name),
       textFields,
       formulaRefused: refusedFor(formulaRefused, selected),

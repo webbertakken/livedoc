@@ -1473,6 +1473,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Added|Field.Button': 'Someone built a button on a PDF page, in Editing.',
   'Pdf|Added|Field.Signature': 'Someone built a signature field on a PDF page, in Editing.',
   'Pdf|Deleted|Field': 'Someone deleted a field built on a PDF page, in Editing.',
+  'Pdf|Removed|FieldScript':
+    "Someone removed a field's custom script, which LiveDoc doesn't run, from a PDF's field, in Editing.",
   'Pdf|Changed|FieldProperty.Look':
     'Someone changed the look of a field built on a PDF page (its border, line width, border style, fill, font, font size, text colour or rotation), in Editing.',
   'Pdf|Changed|FieldProperty.Format':
