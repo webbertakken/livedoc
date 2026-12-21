@@ -7,7 +7,8 @@ not searched, "recognised text" in Find's results and the accessible tree, and R
 agents' "recognised text" (with [Agents](agents.md)).
 
 A **scanned page** is a PDF page that is a picture of a page: it has no text to select, find, mark, read aloud or
-search. **Text recognition** reads its words in the browser, on demand (fork F10 `(default)`). The research is
+search. **Text recognition** reads its words in the browser, on demand (fork F10, design C; Webber, 2026-12-21).
+The research is
 [Text recognition](../../research/pdf-documents/text-recognition.md).
 
 ## Knowing a scanned page
@@ -83,7 +84,8 @@ search. **Text recognition** reads its words in the browser, on demand (fork F10
 - A page carrying them is a scanned page with invisible text: it no longer waits to be recognised
   ([Knowing a scanned page](#knowing-a-scanned-page)).
 - **Every bake writes them**, as it writes every live change: a replacement of the stored file (the budget,
-  flattening, reducing, protecting, redacting, signing), a print, and pages taken to another document `(default)`.
+  flattening, reducing, protecting, redacting, signing), a print, and pages taken to another document
+  (Webber, 2026-12-21).
   A replacement empties the live changes of them, as the new file holds them. The room's own bake of a Participant's
   signed file writes them the same way, so the two agree; a Participant thereby writes invisible text, never anything
   seen.

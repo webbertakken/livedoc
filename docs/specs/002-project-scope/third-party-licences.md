@@ -149,8 +149,8 @@ The code cites each by its id.
   licence of a work compiled into it: `FTL` (FreeType), `IJG` (libjpeg-turbo), `libpng-2.0` (libpng) and
   `Unicode-3.0` (ICU). Two joined with the English spelling dictionaries, ruled by Webber on 2026-11-30, which
   SPDX does not list: `LicenseRef-SCOWL` (SCOWL's word lists) and `LicenseRef-Ispell` (Ispell's affix file).
-  Two joined with text recognition's engine (tesseract.js-core), each permissive with its notice kept, awaiting
-  Webber's ruling `(default)`: `libtiff` (LibTIFF) and `SunPro` (FDLIBM, inside OpenLibm).
+  Two joined with text recognition's engine (tesseract.js-core), each permissive with its notice kept, ruled by
+  Webber on 2026-12-21: `libtiff` (LibTIFF) and `SunPro` (FDLIBM, inside OpenLibm).
 - **D11** Parallel or sequential analysis: Sequential: deterministic logs, bounded memory beside turbo's own parallel
   builds (default).
 - **D12** Footer placement: In the footer's Legal column, last (default).

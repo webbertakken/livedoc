@@ -23,7 +23,7 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
 | A drop or a paste on an open canvas document | A PDF tab joins it, for whoever may add tabs `(default)`; a toast names it with **Open** ([Canvas][cv]) |
 | A drop on a PDF document's pages             | Asked: **Open as a new document**, or (Editing) **Insert its pages here**                               |
 | File > Open in a PDF document or spreadsheet | Its chooser takes `.pdf`; the PDF opens as a new PDF document, in this browser tab `(default)`          |
-| File > Open in a text document               | The PDF is imported as a text document, a copy ([Files and print][text-open]) `(default)`               |
+| File > Open in a text document               | The PDF is imported as a text document, a copy ([Files and print][text-open]) (Webber, 2026-12-21)      |
 | A repository sync                            | A `.pdf` file is adopted as a PDF document ([Repository sync](#repository-sync))                        |
 | The Drive mirror                             | A PDF in the mirrored folder is adopted as a PDF document ([The Drive mirror](#the-drive-mirror))       |
 | An agent                                     | `pdf.import` with bytes ([Agents](agents.md))                                                           |
@@ -73,8 +73,8 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
 - **A PDF dropped or pasted on a canvas tab** joins the document as a PDF tab, as the add menu's PDF from a file
   adds one ([A PDF tab from a file](pdf-document.md#a-pdf-tab-from-a-file)): stored first, then the tab after the
   others, named as the file is. A slow one and a refusal are said in the same words.
-- **It lands without being selected** `(default)`: the canvas stays in view, and a toast names it, "“Report” was
-  added as a PDF tab.", with **Open**, which selects the tab.
+- **It lands without being selected** (Webber, 2026-12-21): the canvas stays in view, and a toast names it,
+  "“Report” was added as a PDF tab.", with **Open**, which selects the tab.
 - A drop takes the first file, as every drop on the canvas does; a paste takes the first PDF when the clipboard holds
   no picture (a picture pastes as a picture). A file named or typed as a PDF goes this way; one whose bytes are no
   PDF is refused in [Opening](#opening)'s words.
@@ -233,11 +233,11 @@ drawn.
 
 - **Kept as a PDF document**: a text document's and a spreadsheet's File > **Keep a PDF copy in LiveDoc**, an item
   beside Download so a download gains no step (director, 2026-11-28), and a tab's Export > PDF, whose panel offers
-  **Keep a PDF copy in LiveDoc** beside its Download `(default)` (a canvas has no File menu): the PDF its Download as
-  PDF writes becomes a PDF document beside its source, linked back to it in Properties: the file's Subject says "Made
-  from ‹name› (‹address›)", the source's name and its address in LiveDoc (default). It is a copy: later changes to the
-  source do not reach it. A tab's copy is named as its download is, "‹document› - ‹tab›"; an exported selection
-  keeps no copy.
+  **Keep a PDF copy in LiveDoc** beside its Download (Webber, 2026-12-21; a canvas has no File menu): the PDF its
+  Download as PDF writes becomes a PDF document beside its source, linked back to it in Properties: the file's
+  Subject says "Made from ‹name› (‹address›)", the source's name and its address in LiveDoc (default). It is a
+  copy: later changes to the source do not reach it. A tab's copy is named as its download is, "‹document› - ‹tab›";
+  an exported selection keeps no copy.
 - **One writer.** Every kind's Download as PDF, every bake and every Blank PDF are written by the repository's one PDF writer; a
   second PDF writer anywhere in the codebase is a defect, and a test finds one by the words no writer can do
   without.
@@ -266,7 +266,7 @@ drawn.
     text document's File > Open opens what it makes `(default)`. A toast says "Opening a text document copy…" while
     it is read.
   - Anyone who may download may open a copy. A PDF document kept in This Browser makes no copy, which would send its
-    words to LiveDoc: it says "A text document copy needs a PDF document stored on LiveDoc." `(default)`.
+    words to LiveDoc (Webber, 2026-12-21): it says "A text document copy needs a PDF document stored on LiveDoc.".
   - A refusal of the import (a password, too large, too long) is said in its own words, and a bake that cannot be
     made in Download's; the PDF document stays open.
   - Counted `Pdf · Exported · TextDocument` beside the import's own `Tab · Imported · Pdf`; logged

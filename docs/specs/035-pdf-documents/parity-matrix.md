@@ -29,7 +29,8 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 - A `specified` row carrying "(Phase N)" is built by the phase named; a `built so far` row is done once its rest is.
 - A `specified, in part` row carrying "(waits on the shared … slice, after Phase N)" is built by that slice, one built
   for every kind at once, once the phase named is done.
-- **F10 (scans) and F12 (starting from nothing) are open**: their two rows stand as defaults until ruled.
+- **F10 (scans) is ruled** (Webber, 2026-12-21): design C, a scan's words are not edited as the author's.
+- **F12 (starting from nothing) is open**: its row stands as a default until ruled.
 - `not a function` rows are left out under F5's ruling with the rest; they are told apart so the count of functions
   is honest.
 - What is left out and why, by group: [Left out](#left-out). What LiveDoc has that the inventory lacks:
