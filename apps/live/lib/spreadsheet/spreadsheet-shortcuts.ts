@@ -941,7 +941,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+E',
     '⌘+E',
     'Ctrl+E',
-    'specified',
+    'surface',
   ),
   row(
     'show-or-hide-formula-help',

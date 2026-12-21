@@ -703,6 +703,16 @@ export class Workbook {
     return claim.r1 === r && claim.c1 === c ? null : { r: claim.r1, c: claim.c1 };
   }
 
+  // The rectangle of the spill covering (r, c), from its formula's cell or any cell it spills into, or null where no
+  // spill is (grid-and-editing.md "Formulas", Collapse an expanded array formula, D820).
+  spillRangeAt(sheetId: string, r: number, c: number): GridRange | null {
+    this.value(sheetId, r, c);
+    const owner = this.spills.ownerAt(this.noAt(sheetId, r, c));
+    if (owner === undefined) return null;
+    const { r1, c1, r2, c2 } = this.spills.claimOf(owner)!;
+    return { r1, c1, r2, c2 };
+  }
+
   // The number format a pivot table's output gives (r, c) (pivot-tables.md "In the grid", D602): its source column's,
   // or a percentage; undefined for any other cell. A cell's own number format wins where it is drawn.
   pivotFormatAt(sheetId: string, r: number, c: number): CellFormat | undefined {

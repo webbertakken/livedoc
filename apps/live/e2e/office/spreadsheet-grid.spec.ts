@@ -305,3 +305,21 @@ test('Smart Fill offers a column’s pattern and Ctrl+Enter fills it', async ({
   await expect(formulaBar).toHaveValue('Charles Babbage');
   expectNoPageErrors(pageErrors);
 });
+
+// grid-and-editing.md "Formulas" (D820): Ctrl+E on a spilled array's cell selects the whole spill, its formula active.
+test('Ctrl+E selects the whole spill of an expanded array formula', async ({
+  page,
+  pageErrors,
+}) => {
+  await openSpreadsheet(page);
+  const nameBox = page.getByRole('textbox', { name: 'Name box' });
+  await nameBox.fill('B2');
+  await nameBox.press('Enter');
+  await page.keyboard.type('=SEQUENCE(3, 2)');
+  await page.keyboard.press('Enter');
+  await nameBox.fill('C4');
+  await nameBox.press('Enter');
+  await page.keyboard.press('ControlOrMeta+e');
+  await expect(nameBox).toHaveValue('B2:C4');
+  expectNoPageErrors(pageErrors);
+});
