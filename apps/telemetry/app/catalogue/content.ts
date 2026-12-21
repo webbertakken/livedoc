@@ -1488,6 +1488,15 @@ export const SPREADSHEET_HISTORY_OPENED = chart(
   { types: ['VersionHistory', 'EditHistory'], rising: 'good' },
 );
 
+// A spreadsheet's Tools › Manage Form used (docs/specs/029-sheets/settings.md "Manage Form", D821).
+export const SPREADSHEET_MANAGE_FORM = chart(
+  'UI',
+  'Used',
+  'Spreadsheet Form Managed',
+  "Someone used Tools › Manage Form in a spreadsheet: Edit Form, Go to Live Form or Send Form, on the open sheet's form.",
+  { types: ['ManageFormEdit', 'ManageFormLive', 'ManageFormSend'], rising: 'good' },
+);
+
 // A spreadsheet's File › Details opened (docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing").
 export const SPREADSHEET_DETAILS = chart(
   'UI',
@@ -1728,6 +1737,7 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEET_FILE_NEW,
     SPREADSHEET_SPELL_CHECK,
     SPREADSHEET_FORM_CREATED,
+    SPREADSHEET_MANAGE_FORM,
     SPREADSHEET_ACTIVITY_OPENED,
     SPREADSHEET_SPELLING_CHANGED,
     SPREADSHEET_VERSIONS_CHANGED,

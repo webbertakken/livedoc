@@ -84,5 +84,15 @@ test('lists who edited, then makes a form whose responses land in a new sheet', 
   );
   await page.screenshot({ path: test.info().outputPath('spreadsheet-new-form-sheet.png') });
   await formTab.close();
+
+  // Tools › Manage Form (settings.md "Manage Form", D821), on the open sheet's form: Edit Form opens its document at
+  // its Form tab; Send Form says an unpublished form has no link yet.
+  const editing = page.context().waitForEvent('page');
+  await (await officeMenuItem(page, ['Tools', 'Manage Form', 'Edit Form'])).click();
+  const edited = await editing;
+  await edited.waitForURL(new RegExp(`/document/${formId}`), { timeout: 60_000 });
+  await edited.close();
+  await (await officeMenuItem(page, ['Tools', 'Manage Form', 'Send Form'])).click();
+  await expect(page.getByText('This form isn’t published yet.')).toBeVisible();
   expectNoPageErrors(pageErrors);
 });

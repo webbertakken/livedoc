@@ -748,7 +748,8 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Alt+M (Chrome) or Alt+Shift+M (other browsers)',
     'Ctrl+Option+M',
     'Alt+M',
-    'specified',
+    // Its items are Tools › Manage Form (settings.md "Manage Form", D821).
+    'native',
   ),
   row(
     'add-ons-menu',
