@@ -3,7 +3,8 @@
 **Status: specified; a first slice is built.** Built: the views, read in the api Worker at the PDF tab's own door
 (`packages/pdf-documents/src/agent-reading.ts`, `packages/document-views/src/pdf/pdf-views.ts`,
 `apps/api/src/routes/pdf-view-route.ts`).
-Built: `pdf.view`, `pdf.preview` and `pdf.download` (`livedoc pdf view|preview|download`, `packages/agent-verbs/src/verbs/pdf.ts`),
+Built: `pdf.view`, `pdf.preview` and `pdf.download` (`livedoc pdf view|preview|download`,
+`packages/agent-verbs/src/verbs/pdf.ts`),
 `read_pdf` and `preview_pdf_page` (`apps/mcp/src/pdf-tools.ts`), a page's picture, and the `pdf` guide.
 The CLI's download bakes as a repository sync does (`apps/cli/src/commands/pdf-download.ts`).
 Built: `pdf.import` and `import_pdf` (`packages/agent-verbs/src/pdf-documents/import-pdf.ts`), `download_pdf`, and
@@ -121,6 +122,45 @@ attributed to the token, and revertable. Its operations:
 - An `edit`-level operation on a file with certificate signatures is refused with `would_invalidate_signatures`
   unless the changeset says `--allow-invalidating-signatures`, as a person is asked first
   ([Signing](signing.md#changes-after-a-signature)).
+
+### How a changeset is written `(default)`
+
+- One operation a line, its words split as a text changeset's are: quoted text in `"…"` with `\"` and `\n`, blank
+  lines and `#` comments skipped ([A text document's changesets](../024-agents/agent-changesets.md)).
+- `highlight "<text>" [--page <n>]`, and `underline` and `strikethrough` alike: a text mark over the occurrence, in
+  the mark's default colour, its words the text it covers.
+- `note "<text>" "<words>" [--page <n>]` places a Note at the start of the occurrence; `note page <n> <x> <y>
+"<words>"` places it `x` and `y` points from the page's top left corner as it is shown, turned or not.
+- `comment "<text>" "<words>" [--page <n>]` highlights the occurrence and begins its thread with the words;
+  `comment <ref> "<words>"` replies on the thread of the mark `ref` names, beginning it where it has none.
+- `resolve <ref>` and `reopen <ref>` set the thread's state; a thread already so changes nothing, and says so.
+- `fill "<field>" "<value>"`: a tick box takes `on` or `off`, a choice one of its options, a text its words.
+- `remove <ref>` deletes LiveDoc's mark and its thread; a mark only the file holds is removed as a person removes
+  one, at `edit`.
+- A ref is a mark's ref as the `marks` view gives it, or its whole id; one naming no mark is `ref_not_found`.
+- Text is found as Find finds it ([Reading surface](reading-surface.md)): case and accents ignored, a run of spaces as
+  one, across a line's end; `--page` keeps the search to one page.
+- An occurrence crossing a page's end is not found.
+- Text is read from the file as a view reads it, its pages in the live changes' order; a mark lands on the stored
+  file's page it names, in that page's own space.
+- Results, a line an operation: `highlighted <ref> page <n> "<text>"` (`underlined`, `struck through`),
+  `noted <ref> page <n>`, `commented <ref> page <n>`, `replied <ref>`, `resolved <ref>`, `reopened <ref>`,
+  `already resolved <ref>`, `already open <ref>`, `filled "<field>"`, `removed <ref>`.
+- A changeset holds at most `PDF_CHANGESET_MAX_OPERATIONS` operations and `PDF_CHANGESET_MAX_CHARS` characters.
+- Sent as `POST /api/documents/:id/tabs/:tabId/changesets` on the PDF tab, `{ ops, summary? }`, `?dryRun=1`
+  answering the result lines and writing nothing, as a text changeset is.
+- Its id is `pc_` and ten characters; it is recorded beside the document's other changesets with its operations,
+  results, summary, agent and undo step, listed and shown through the same doors, and reverted by
+  `POST …/changesets/:changesetId/revert`, which undoes exactly its step; its threads are resolved, never deleted.
+- The api applies the changeset in one transaction by a client of its own and sends the room the update as the token's
+  owner, at the level the operations need; the room checks it as it checks a person's.
+- Editors of the document see the change arrive, and a toast names the owner and the summary with **Undo**, as for a
+  text changeset; the room relays a `pdf-changeset` notice after the update.
+- A Participant runs every Reviewing operation; `remove` of a mark not theirs, and every Editing operation, needs an
+  Editor (`level_too_low`, naming the line). A Viewer is refused `403`.
+- Answers: `200` with `changeset` (null when nothing changed or on a dry run), `results` and `text`; a refusal
+  with `error`, `line`, `operation` and `message`.
+
 - Named rejections, each writing nothing: `text_not_found`, `text_ambiguous` (with each occurrence's page and line),
   `page_not_found`, `field_not_found`, `field_value_invalid` (with why), `field_read_only`, `ref_not_found`,
   `not_a_pdf_document`, `stale_tab`, `stored_file_changed`, `pdf_protected`, `pdf_too_large_for_server`,
@@ -171,14 +211,15 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 
 ## Limits
 
-| Constant                       | Value  | Why                                                                                         |
-| ------------------------------ | ------ | ------------------------------------------------------------------------------------------- |
-| `PDF_VIEW_MAX_CHARS`           | 60,000 | `(default)` One view's answer; more is asked for by page range                              |
-| `PDF_SERVER_READ_MAX_BYTES`    | 32 MiB | `(default)` A stored file the api reads whole within a Worker's 128 MB ([Servers][servers]) |
-| `PDF_PREVIEW_MAX_PX`           | 2,000  | `(default)` A preview's longer side                                                         |
-| `PDF_PREVIEW_WIDTH_PX`         | 1,000  | `(default)` A preview's width where none is asked                                           |
-| `PDF_CHANGESET_MAX_OPERATIONS` | 500    | `(default)` One changeset; a larger job is several                                          |
-| `PDF_MCP_IMPORT_MAX_BYTES`     | 10 MiB | `(default)` A PDF sent through the MCP, as base64; a larger file goes through the CLI       |
+| Constant                       | Value   | Why                                                                                         |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------- |
+| `PDF_VIEW_MAX_CHARS`           | 60,000  | `(default)` One view's answer; more is asked for by page range                              |
+| `PDF_SERVER_READ_MAX_BYTES`    | 32 MiB  | `(default)` A stored file the api reads whole within a Worker's 128 MB ([Servers][servers]) |
+| `PDF_PREVIEW_MAX_PX`           | 2,000   | `(default)` A preview's longer side                                                         |
+| `PDF_PREVIEW_WIDTH_PX`         | 1,000   | `(default)` A preview's width where none is asked                                           |
+| `PDF_CHANGESET_MAX_OPERATIONS` | 500     | `(default)` One changeset; a larger job is several                                          |
+| `PDF_CHANGESET_MAX_CHARS`      | 200,000 | `(default)` One changeset's text                                                            |
+| `PDF_MCP_IMPORT_MAX_BYTES`     | 10 MiB  | `(default)` A PDF sent through the MCP, as base64; a larger file goes through the CLI       |
 
 ## Telemetry and observability
 
