@@ -1,7 +1,7 @@
-import { textPdf } from '@livedoc/pdf-documents/testing';
+import { FIXTURE_LINE, textPdf } from '@livedoc/pdf-documents/testing';
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { textDocumentFileChooser } from './office-menus';
+import { officeMenuItem, textDocumentFileChooser } from './office-menus';
 import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // files-print-and-sync.md "From an open PDF document": File > Open's Upload takes a PDF, and a PDF dropped on the
@@ -62,5 +62,25 @@ test('a PDF dropped on the pages is asked about, then opened as a new document',
   await page.waitForURL((url) => url.href !== first, { timeout: 30_000 });
   await pageOneDrawn(page);
   await pageCountSays(page, 3);
+  expectNoPageErrors(pageErrors);
+});
+
+// files-print-and-sync.md "Other kinds meeting a PDF": File > Open as a text document makes a text document copy of
+// the PDF, which opens in this browser tab, its words the PDF's.
+test('File > Open as a text document opens a text document copy of the PDF', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await opened(page, 'Words.pdf', 2);
+  const first = page.url();
+  await (await officeMenuItem(page, ['File', 'Open as a text document'])).click();
+  await page.waitForURL((url) => url.href !== first, { timeout: 60_000 });
+  await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText(FIXTURE_LINE).first()).toBeVisible();
+  await expect(page.getByText('Page 2').first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('open-as-text.png') });
   expectNoPageErrors(pageErrors);
 });

@@ -2588,7 +2588,7 @@ export const PDFS_EXPORTED = chart(
   'Pdf',
   'Exported',
   'PDFs Downloaded and Printed',
-  'A PDF document downloaded or printed, or a file it carries saved, by what left LiveDoc.',
+  'A PDF document downloaded or printed, opened as a text document copy, or a file it carries saved, by what left it.',
   {
     types: [
       'Pdf',
@@ -2597,6 +2597,7 @@ export const PDFS_EXPORTED = chart(
       'Pages',
       'Pictures',
       'Text',
+      'TextDocument',
       'Print',
       'EmbeddedFile',
       'CommentsSummary',

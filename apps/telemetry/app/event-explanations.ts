@@ -1462,6 +1462,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone downloaded pages of a PDF document as PNG or JPEG pictures, zipped when more than one.',
   'Pdf|Exported|Text':
     'Someone downloaded the text of a PDF document, page by page, as a plain text file.',
+  'Pdf|Exported|TextDocument':
+    'Someone opened a PDF document as a text document, a copy made through the text document import.',
   'Pdf|Added|Bookmark':
     'Someone added a bookmark to a PDF document with Add bookmark or Insert > Bookmark, in Editing.',
   'Pdf|Changed|Bookmark.Renamed': 'Someone renamed a bookmark of a PDF document, in Editing.',

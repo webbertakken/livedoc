@@ -72,6 +72,7 @@ import { usePdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
 import { usePdfFieldPreview } from '@/lib/pdf-document/usePdfFieldPreview';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownloads } from '@/lib/pdf-document/usePdfDownloads';
+import { usePdfOpenAsText } from '@/lib/pdf-document/usePdfOpenAsText';
 import { usePdfOpening } from '@/lib/pdf-document/usePdfOpening';
 import { PdfPagesDropDialog } from './PdfPagesDropDialog';
 import { PdfDownloadDialogs } from './PdfDownloadDialogs';
@@ -604,6 +605,21 @@ export function PdfDocumentSurface({
     readPicture: readStampPicture,
     onProblem: setProblem,
   });
+  // files-print-and-sync.md "Other kinds meeting a PDF": File > Open as a text document, a copy.
+  const openAsText = usePdfOpenAsText({
+    ownerId,
+    home,
+    engine: ready?.engine ?? null,
+    doc: ready?.binding.doc ?? null,
+    documentName,
+    readStored,
+    readPicture: readStampPicture,
+    onProblem: setProblem,
+  });
+  const copyingOut = useMemo(
+    () => ({ ...downloads.actions, ...openAsText }),
+    [downloads.actions, openAsText],
+  );
   // scans.md "What recognition gives": the pages waiting, and those read from recognised words, for the tree and Find.
   const { scans: judged, recognised: recognisedWords, waiting: scansWaiting } = scans;
   const scanReading = useMemo(
@@ -1081,7 +1097,7 @@ export function PdfDocumentSurface({
 
   const actions = usePdfSurfaceActions({
     mode: modeActions,
-    downloads: downloads.actions,
+    downloads: copyingOut,
     ready: ready !== null,
     summary: summaryActions,
     flatten: flatten.actions,

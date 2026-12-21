@@ -74,6 +74,8 @@ export const DOWNLOAD_PDF_PAGES = 'download-pdf-pages';
 export const DOWNLOAD_PICTURES = 'download-pictures';
 /** File > Download > Text: every page's text as `.txt` ("Text"). */
 export const DOWNLOAD_TEXT = 'download-text';
+/** File > Open as a text document: a copy through the text document's import (files-print-and-sync.md). */
+export const OPEN_AS_TEXT_DOCUMENT = 'open-as-text-document';
 /** Tools > Flatten: marks, fields or both written into the stored file's pages (document-tools.md "Flattening"). */
 export const FLATTEN_MARKS = 'flatten-marks';
 export const FLATTEN_FIELDS = 'flatten-fields';
@@ -406,7 +408,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     ),
     item('replace-file', 'Replace file', 'edit'),
     copiesOut(
-      item('open-as-text-document', 'Open as a text document', 'view', { keywords: ['convert'] }),
+      item(OPEN_AS_TEXT_DOCUMENT, 'Open as a text document', 'view', {
+        keywords: ['convert', 'word'],
+        status: 'built',
+      }),
     ),
     SEPARATOR,
     item('rename', 'Rename', 'edit', BUILT),
