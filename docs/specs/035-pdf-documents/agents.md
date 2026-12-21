@@ -181,7 +181,7 @@ attributed to the token, and revertable. Its operations:
   ([Starting and finding](starting-and-finding.md), fork F12).
 - The CLI bakes a download on the person's machine; the api has no download door of its own `(default)`.
 - `download_pdf` answers the document's link in the editor and the file's name, `<name>.pdf`; File › Download
-  there writes the file with every change baked in `(default)`.
+  there writes the file with every change baked in.
   The MCP never carries a PDF's bytes, nor a link holding a credential.
 
 ### Importing
@@ -189,7 +189,7 @@ attributed to the token, and revertable. Its operations:
 - `pdf.import` reads a file on the person's machine; one past `FILE_TAB_MAX_BYTES` is refused before it is read,
   `file_too_large`.
 - `import_pdf` takes the file's bytes as base64 `data`, at most `PDF_MCP_IMPORT_MAX_BYTES` once decoded; more is
-  refused, `file_too_large`, naming `livedoc pdf import` `(default)`.
+  refused, `file_too_large`, naming `livedoc pdf import`.
 - Bytes that are not a PDF by `%PDF-` are refused, `not_a_pdf`, as the editor refuses them
   ([Opening](files-print-and-sync.md#opening)); nothing is stored and nothing is made.
 - The bytes are stored as the editor stores an arriving PDF: the blob store is asked first, so bytes it holds are
@@ -219,7 +219,7 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 | `PDF_PREVIEW_WIDTH_PX`         | 1,000   | `(default)` A preview's width where none is asked                                           |
 | `PDF_CHANGESET_MAX_OPERATIONS` | 500     | `(default)` One changeset; a larger job is several                                          |
 | `PDF_CHANGESET_MAX_CHARS`      | 200,000 | `(default)` One changeset's text                                                            |
-| `PDF_MCP_IMPORT_MAX_BYTES`     | 10 MiB  | `(default)` A PDF sent through the MCP, as base64; a larger file goes through the CLI       |
+| `PDF_MCP_IMPORT_MAX_BYTES`     | 10 MiB  | A PDF sent through the MCP, as base64; a larger file goes through the CLI                   |
 
 ## Telemetry and observability
 

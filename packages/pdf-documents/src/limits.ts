@@ -767,7 +767,7 @@ export const PDF_PREVIEW_MAX_PX = 2000;
 /** (default) The width a page's picture for an agent is drawn at where none is asked, in pixels. */
 export const PDF_PREVIEW_WIDTH_PX = 1000;
 /**
- * (default) A PDF an agent sends through the MCP, once its base64 is decoded: the tool call carries it whole, so a
- * larger file goes through `livedoc pdf import`. Safe range 1 to 48 MiB (the base64 under the Worker's 100 MB body).
+ * A PDF an agent sends through the MCP, once its base64 is decoded: the tool call carries it whole, so a larger file
+ * goes through `livedoc pdf import`. Safe range 1 to 48 MiB (the base64 under the Worker's 100 MB body).
  */
 export const PDF_MCP_IMPORT_MAX_BYTES = 10 * 1024 * 1024;
