@@ -91,6 +91,9 @@ Every function is reachable without a pointer ([Keyboard shortcuts](keyboard-sho
 - Focus is never trapped: Escape returns from any tool, thread, text box or panel to the pages.
 - Every target is at least 24 by 24 CSS pixels (44 on touch), with a visible focus ring of 3:1 against its
   surroundings in both schemes.
+- A mark's keyboard control is no pointer target: the pointer picks a mark on the page by its shape, a mark is as big
+  as the text it marks (WCAG 2.5.8's inline case), and the comments panel lists every mark, so the 24 pixels do not
+  apply to it.
 
 ## Seeing
 

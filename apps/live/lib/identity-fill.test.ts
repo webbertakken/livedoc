@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { PARTICIPANT_COLORS } from './identity';
 import { IDENTITY_FILL, identityDeep, identityVars } from '@livedoc/ui';
 
-// White text on an identity colour in dark mode (docs/specs/004-interface-design/color-scheme.md, Dark
-// palette rules): white fails AA on every participant colour, so dark mode paints the disc a deeper
-// shade of the same hue and keeps the white initials. Light mode keeps the colour as it is.
+// White text on an identity colour (docs/specs/004-interface-design/color-scheme.md, "White text on an identity
+// colour"): white fails AA on every participant colour, so both schemes paint the disc a deeper shade of the same
+// hue and keep the white initials.
 describe('identityDeep', () => {
   it('holds white initials at AA on every participant colour', () => {
     for (const color of PARTICIPANT_COLORS) {
@@ -32,11 +32,11 @@ describe('identityDeep', () => {
 });
 
 describe('identityVars + IDENTITY_FILL', () => {
-  it('carry both shades as custom properties the fill class reads', () => {
+  it('carry both shades as custom properties, the fill class reading the deep one', () => {
     expect(identityVars('#84cc16')).toEqual({
       '--identity': '#84cc16',
       '--identity-deep': '#4d7c0f',
     });
-    expect(IDENTITY_FILL).toBe('bg-(--identity) dark:bg-(--identity-deep)');
+    expect(IDENTITY_FILL).toBe('bg-(--identity-deep)');
   });
 });
