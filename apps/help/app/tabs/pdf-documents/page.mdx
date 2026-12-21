@@ -1,0 +1,62 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { getSubArticles } from '@/lib/articles';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'PDF Documents',
+  description:
+    'Open any PDF in LiveDoc: read it in light or dark, mark it up, comment, fill in and sign it, edit its text and pages, and download it as the PDF it is.',
+  path: '/help/tabs/pdf-documents/',
+});
+
+<ArticleLayout title="PDF Documents" description="Any PDF, read, reviewed and edited together, and kept as the file it is." categoryTitle="Tabs" categorySlug="tabs" subArticles={getSubArticles("pdf-documents")}>
+
+A PDF document is a tab that holds a PDF file: a contract, a form, a paper or a scanned letter. You read it, mark it up, comment, fill in and sign it, and change its text and pages, together and live. LiveDoc keeps the file as it came: what you change is added to it, and a PDF you never changed downloads exactly as it arrived.
+
+## Starting one
+
+- Drop a PDF on the Explorer, or paste one there. It becomes a document of its own.
+- In **New Document**, choose **PDF document**, then **Blank PDF** for an empty page or **Open a PDF file** for one from your computer.
+- Add a PDF as a tab of any document, beside its diagrams, boards and sheets.
+
+The Explorer finds your PDFs by the **PDF** kind and in their own **PDFs** folder, and its search reads their pages.
+
+## Three modes
+
+The mode switch at the top right has three modes. You start in Reviewing; a person who may only read starts in Viewing.
+
+- **Reviewing** marks the pages: highlight, comment, add notes and stamps, fill in fields and sign.
+- **Editing** changes the pages themselves: their text, pictures, links, fields and the pages' order. It is for people with edit access.
+- **Viewing** reads and prints the PDF and changes nothing.
+
+## Reading
+
+The pages scroll in one column, two side by side, or one at a time. Zoom, find text, jump with the thumbnails or the outline, and turn on **View** > **Dark pages** to read a white page dark at night: only your screen changes, never the file. More in [Reading a PDF](/help/tabs/pdf-documents/reading-pdfs/).
+
+## Marks and comments
+
+Select some words and press **U** to highlight them, or pick a tool from **Insert**: underline, strikethrough, a note, a drawing, a shape, a stamp or typed text. Select text and press ⌘⌥M to comment on it. Every comment sits beside its page, and the comments panel lists them all. More in [Marks and Comments on a PDF](/help/tabs/pdf-documents/pdf-marks-and-comments/).
+
+## Filling and signing
+
+Type into a form's fields straight on the page, or tick and type on a form that has no fields. Sign with a signature you draw, type or upload, or with a certificate. More in [Filling and Signing a PDF](/help/tabs/pdf-documents/filling-and-signing-pdfs/).
+
+## Editing
+
+In Editing, click a line of text to change it, move and resize pictures, add links and fields, and add, delete, move, turn, crop and split pages. Headers, footers, watermarks, backgrounds and bookmarks are in **Insert**. More in [Editing a PDF](/help/tabs/pdf-documents/editing-pdfs/).
+
+## Tools
+
+**Tools** recognises the text of a scanned page, compares two PDFs, redacts what must not be read, sets passwords, removes hidden information and makes the file smaller. **Pages** > **Combine files** joins PDFs into one. More in [PDF Tools](/help/tabs/pdf-documents/pdf-tools/).
+
+## Working together
+
+Everyone with access sees the same pages, marks and comments live, with each person's avatar at the top right. If you lose your connection, keep working: your changes join everyone else's when you are back.
+
+## Files and versions
+
+**File** > **Download** saves the PDF with everything added, flattened, without its comments, as some of its pages, as pictures or as its text. **File** > **Print** prints it. **File** > **Version history** goes back to any earlier version. More in [Opening, Downloading and Printing PDFs](/help/tabs/pdf-documents/pdf-files/).
+
+Agents can read, preview and review a PDF too, through the [command line](/help/developers/cli/) and [an AI tool](/help/account-and-data/connect-ai-mcp/).
+
+</ArticleLayout>

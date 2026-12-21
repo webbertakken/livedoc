@@ -53,6 +53,7 @@ export function PdfReduceDialog({
   if ((phase === 'smaller' || phase === 'keeping') && result)
     return (
       <OfficeDialog
+        helpArticle="pdfTools"
         open
         onClose={reducing.cancel}
         title={REDUCE_TITLE}

@@ -37,7 +37,12 @@ export function PdfCompareDialog({ comparing }: { comparing: PdfComparing }) {
     if (choosing) comparing.chooseFile([...event.dataTransfer.files]);
   };
   return (
-    <OfficeDialog open onClose={comparing.cancel} title={PDF_COMPARE_COPY.title}>
+    <OfficeDialog
+      helpArticle="pdfTools"
+      open
+      onClose={comparing.cancel}
+      title={PDF_COMPARE_COPY.title}
+    >
       <div
         data-pdf-compare-drop=""
         onDragOver={(event) => {

@@ -114,6 +114,7 @@ function SignatureForm({
 
   return (
     <OfficeDialog
+      helpArticle="pdfSigning"
       open
       onClose={onClose}
       title={kind === 'signature' ? 'Add signature' : 'Add initials'}

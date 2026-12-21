@@ -54,6 +54,7 @@ function CustomStampForm({
   const pages = form.kept?.source === 'pdf' ? form.kept.pages : null;
   return (
     <OfficeDialog
+      helpArticle="pdfMarks"
       open
       onClose={onClose}
       title="Create custom stamp"

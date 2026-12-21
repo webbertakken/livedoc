@@ -50,7 +50,12 @@ export function PdfPropertiesDialog({
       {view.phase === 'ready' ? (
         <ReadyDialog properties={properties} view={view} pages={pages} />
       ) : (
-        <OfficeDialog open={view.phase !== 'closed'} onClose={properties.close} title={COPY.title}>
+        <OfficeDialog
+          helpArticle="pdfFiles"
+          open={view.phase !== 'closed'}
+          onClose={properties.close}
+          title={COPY.title}
+        >
           {view.phase === 'failed' ? (
             <p role="alert" className="text-body">
               {COPY.failed}

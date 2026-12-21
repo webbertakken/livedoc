@@ -53,6 +53,7 @@ function HiddenRows({
   };
   return (
     <OfficeDialog
+      helpArticle="pdfTools"
       open
       wide
       onClose={onCancel}

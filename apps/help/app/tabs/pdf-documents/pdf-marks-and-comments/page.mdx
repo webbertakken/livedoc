@@ -1,0 +1,52 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Marks and Comments on a PDF',
+  description:
+    'Review a PDF in LiveDoc: highlight, underline and strike through text, add notes, drawings, shapes, stamps and typed text, comment on any mark, and work through the comments panel.',
+  path: '/help/tabs/pdf-documents/pdf-marks-and-comments/',
+});
+
+<ArticleLayout
+  title="Marks and Comments on a PDF"
+  description="Mark up the pages and talk about them, in Reviewing."
+  categoryTitle="Tabs"
+  categorySlug="tabs/pdf-documents"
+>
+
+Marks are what you add on top of a PDF's pages in **Reviewing**: they never change the pages under them, and they are written into the file as the annotations every PDF reader shows. Everyone with access to review can mark the pages; each person may change and delete their own marks.
+
+## Insert: text marks
+
+**Highlight** (U), **Underline**, **Strikethrough** and **Squiggly underline** mark the text you drag across with the tool in hand. With text already selected, choosing the tool marks the selection. ⇧U cycles through highlight, underline and strikethrough.
+
+**Insert text** marks a place between two words where something is missing; **Replace text** strikes words through and says what should stand instead.
+
+## Insert: notes, drawings and shapes
+
+- **Note** places a note's glyph where you press and opens its comment.
+- **Drawing** draws freehand with a pointer or a pen; **Erase** takes strokes away.
+- **Shape** draws a **Line**, an **Arrow**, a **Rectangle**, an **Ellipse**, a **Polygon**, a **Cloud** or **Connected lines**.
+- **Text** types words straight onto the page; a **Callout** types them in a box with a line pointing at what they are about.
+- **Pinned file** attaches a file to a point on the page.
+
+## Insert: stamps
+
+**Stamp** places a ready-made stamp where you press: **Standard stamps** (Approved, Draft, Confidential and more), **Dynamic stamps** that carry your name and the date and time, and **Custom stamps** made from your own pictures. **Manage stamps** keeps your own.
+
+## Changing a mark
+
+With **Select** in hand, press a mark to select it. Drag it to move it, and drag its handles to resize or turn it. The arrow keys move it, ⌥ with the arrows resizes it, and Delete removes it. **Format** sets its colour and fill, groups marks to move as one, and locks a mark against change. **Format** > **Properties** shows a mark's kind, author, when it was made and changed, and its history, and sets its subject and look.
+
+## Comments
+
+Select text and press ⌘⌥M, or press the **Comment** button, and type: the comment sits in the margin beside its page, its words highlighted. A comment on any mark starts from that mark's card. Reply, react, mention someone with @ or assign the comment to them; whoever is named hears about it. **Resolve** puts a finished thread away.
+
+## The comments panel
+
+**View** > **Comments** (⌘⌥⇧A) lists every thread by page. Search it, filter by who wrote it, its kind, its colour or a range of pages, sort it, and show unread or ticked threads only. **Marks without comments** lists every other mark, so each is one press away. The panel's menu resolves or deletes all the threads listed.
+
+**File** > **Download** > **Comments summary** saves every thread as a PDF or as text, and **File** > **Print** can print it with the pages.
+
+</ArticleLayout>

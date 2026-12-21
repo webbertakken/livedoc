@@ -62,6 +62,7 @@ export function CertificateSignatureDialog({ signing }: { signing: CertificateSi
   if (step === 'signed')
     return (
       <OfficeDialog
+        helpArticle="pdfSigning"
         open
         onClose={signing.cancel}
         title={CERTIFICATE_SIGNATURE_TITLE}

@@ -1,0 +1,59 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Editing a PDF',
+  description:
+    'Edit a PDF in LiveDoc: change its text, pictures, shapes and links, add fields, organise, insert, delete, turn, crop and split pages, and add headers, footers, watermarks, backgrounds and bookmarks.',
+  path: '/help/tabs/pdf-documents/editing-pdfs/',
+});
+
+<ArticleLayout
+  title="Editing a PDF"
+  description="Change the pages themselves, in Editing."
+  categoryTitle="Tabs"
+  categorySlug="tabs/pdf-documents"
+>
+
+**Editing** changes what the pages hold, where Reviewing only adds to them. It is for people with edit access: choose **Editing** on the mode switch at the top right. Everyone working on the PDF sees each change live, and ⌘Z undoes your own.
+
+## Text
+
+In Editing, a page's text is grouped into text boxes: its lines and paragraphs, as you read them. Press a line to put a caret in it and type. **Format** > **Text** makes the selected words bold, italic, underlined or struck through, raised or lowered, larger or smaller, and sets the spacing of the box's lines and letters. A box can be split into two or joined with the next, and moved, resized and turned as an object.
+
+LiveDoc types in the file's own font. Where that font lacks a character you type, it uses the nearest font that has it and says so.
+
+**Edit** > **Find and replace** replaces words across every page's text boxes.
+
+## Objects: pictures, shapes and text boxes
+
+**Edit** > **Edit objects** selects the pictures and drawn shapes on the pages: drag them, resize them by their handles, turn, arrange, align, copy and delete them. **Insert** > **Text box** adds new text and **Insert** > **Picture** a picture of your own, with its alternative text. **Format** > **Text** > **Crop**, **Replace picture**, **Alt text** and **Save picture** work on the picture selected.
+
+## Links
+
+**Insert** > **Link** draws a link and sends it to a page, a place, a web address or a file. **Edit** > **Create links from addresses** turns every web address written on the pages into a link, and **Remove all links** takes them all away. A link's look and target are set in **Format** > **Link properties**.
+
+## Fields
+
+**Tools** > **Prepare fields** turns the field tools on: draw text fields, tick boxes, radio buttons, lists, buttons and signature fields on the page, and set each one's name, look, options, format and checks in **Format** > **Field properties**. **Detect fields** finds a flat form's blanks and proposes a field for each. **Preview fields** fills the form as a reader would, and **Format** > **Tab order** sets the order Tab moves through.
+
+## Pages
+
+**Pages** > **Organise pages** shows every page as a thumbnail, to select many and move, turn, delete or copy them at once. The **Pages** menu also:
+
+- **Inserts** a blank page, the pages of another PDF, of a LiveDoc document, or of what you copied.
+- **Duplicates**, **moves**, **deletes** and **extracts** pages, or **reverses** their order.
+- **Splits** the PDF into several, every few pages, by its bookmarks, by file size or where you choose, and **replaces** pages with those of another PDF.
+- **Crops**, **resizes** and turns pages, and sets their **page labels** (i, ii, iii for a preface).
+
+Drag a thumbnail in the Thumbnails panel to move its page; cut, copy and paste pages there, even between two PDFs.
+
+## Headers, footers, watermarks and backgrounds
+
+**Insert** > **Header and footer** adds text at the top and foot of the pages, page numbers and dates among it; **Watermark** sets text or a picture across the pages; **Background** puts a colour or a picture behind them. Each can be updated or removed later as one.
+
+## Bookmarks and files
+
+**Insert** > **Bookmark** adds a bookmark for the page in view, and **Bookmarks from headings** makes the whole outline from the page's headings. **Insert** > **Embedded file** attaches a file to the PDF. **File** > **Properties** sets the title, author, subject and keywords, and how the PDF opens in other readers.
+
+</ArticleLayout>

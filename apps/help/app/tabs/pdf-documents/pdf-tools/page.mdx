@@ -1,0 +1,52 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'PDF Tools',
+  description:
+    'The tools of a PDF in LiveDoc: recognise the text of a scan, compare two PDFs, combine files, redact, set passwords and permissions, remove hidden information and reduce the file size.',
+  path: '/help/tabs/pdf-documents/pdf-tools/',
+});
+
+<ArticleLayout
+  title="PDF Tools"
+  description="Scans, comparing, combining, redaction, protection and file size."
+  categoryTitle="Tabs"
+  categorySlug="tabs/pdf-documents"
+>
+
+The **Tools** menu works on a PDF as a whole. Redaction, protection, removing hidden information and reducing the size change the file for good, so they are for people with edit access, in Editing.
+
+## Recognise text
+
+A scanned page is a picture of a page: its words cannot be selected, found or read aloud. LiveDoc says so above the pages. **Tools** > **Recognise text** reads its words in your browser, with its progress shown and a way to stop. The words are then the page's text, to select, find, copy and mark, and a screen reader reads them. **Review recognised text** steps through the words it was least sure of, each beside its picture, to correct them. **Include recognised text** writes the words into the file, so the PDF is searchable in any reader.
+
+## Compare
+
+**Tools** > **Compare** sets this PDF beside another: a PDF file, another PDF document, or a version this one was signed as. It matches the pages, then lists every word, picture and mark that differs, with **Next** and **Previous** to go through them and a summary of what changed. Ignore marks, or headers and footers, or compare the text alone, and save the comparison as a report.
+
+## Combine files
+
+**Pages** > **Combine files** makes one new PDF document of this PDF and others: PDF files from your computer, other PDF documents, and text documents, spreadsheets or canvas tabs written as PDF. Set their order and which pages of each to take; every file stays as it is.
+
+## Redact
+
+Redaction removes text and pictures for good, from the pages and the file alike, not just covers them.
+
+1. **Tools** > **Redact** > **Mark for redaction** (⇧Y) marks text or an area; **Mark pages** marks whole pages; **Find text to redact** finds every match of a word, a phrase or a pattern, such as phone numbers, and marks the ones you choose.
+2. Each mark is outlined until applied, and listed under Redactions. Choose how a redaction looks when applied, its colour and a code saying why, such as a law's article.
+3. **Apply redactions** removes everything marked. LiveDoc keeps no earlier version that still holds it.
+
+## Protect
+
+**Tools** > **Protect** > **Set passwords and permissions** asks for a password to open the PDF, or limits what other readers let people do with it, such as print or copy. A password must be typed twice, and a meter shows how strong it is. **Remove protection** takes the passwords away.
+
+## Remove hidden information
+
+**Tools** > **Remove hidden information** lists what a reader does not see but the file still holds: its metadata, comments, field values, attached files, scripts, hidden layers and text, cropped-off content, and what earlier saves left in the file. Choose what to remove.
+
+## Reduce file size
+
+**Tools** > **Reduce file size** makes the PDF smaller, mostly by its pictures: **Light**, **Balanced** or **Smallest**, or **Advanced** to set each part yourself.
+
+</ArticleLayout>

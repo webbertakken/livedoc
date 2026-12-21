@@ -1,0 +1,59 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Reading a PDF',
+  description:
+    'Read a PDF in LiveDoc: page display, zoom, find, thumbnails and the outline, Dark pages, Read mode and Full screen, and reading by keyboard or with a screen reader.',
+  path: '/help/tabs/pdf-documents/reading-pdfs/',
+});
+
+<ArticleLayout
+  title="Reading a PDF"
+  description="Page display, zoom, find, the panels, Dark pages and reading by keyboard."
+  categoryTitle="Tabs"
+  categorySlug="tabs/pdf-documents"
+>
+
+A PDF opens at the page you last read. Every page shows at its true size, and a long file opens as fast as a short one: pages draw as you reach them.
+
+## Page display and zoom
+
+**View** > **Page display** shows the pages one at a time, in one continuous column, or two side by side, with or without a cover page alone first. The page bar at the foot of the pages turns the pages, shows where you are, and zooms: **Fit width**, **Fit page**, **Actual size**, or any size from **Zoom in** and **Zoom out**. Pinch to zoom on a phone or tablet.
+
+**View** > **Rotate view** turns the pages on your screen only. To turn a page in the file itself, use **Pages** in Editing.
+
+## Find
+
+**Edit** > **Find** (⌘F) searches the pages' text and, where you ask, the marks' words and the bookmarks. Results are counted and listed by page; Enter goes to the next one. A scanned page has no text to find until its text is recognised ([PDF Tools](/help/tabs/pdf-documents/pdf-tools/)).
+
+## Thumbnails, outline and the other panels
+
+The rail on the left opens the panels:
+
+- **Thumbnails** shows every page small: press one to go to it.
+- **Outline** lists the file's bookmarks: press one to follow it.
+- **Embedded files** lists the files the PDF carries. **Layers** shows or hides the file's layers.
+- **Signatures**, **Fields** and **Comments** list what the file holds of each.
+
+**View** > **Go to** goes to the first, last, previous or next page, a page by its number or its own label, and back to where you were before a jump with **Previous view** (⌥←).
+
+## Dark pages
+
+**View** > **Dark pages** shows the pages dark: their lightness turned over, their colours kept, and photographs left as they are. The pages follow your colour scheme until you choose otherwise. Dark pages is only your view: the file, a download, a print and what everyone else sees never change.
+
+## Read mode and Full screen
+
+**View** > **Read mode** hides the menus, toolbar and panels, leaving the pages. **View** > **Full screen** shows one page a screen; the arrow keys turn the pages. Escape leaves either.
+
+## Selecting and copying text
+
+With **Select** in hand, drag across the text to select it, press twice for a word and three times for a line. Hold ⌥ to select a column. ⌘C copies the text, joined into paragraphs as you read it.
+
+## By keyboard and with a screen reader
+
+- F6 moves between the parts of the screen: the title row, menus, toolbar, panels, the pages and the page bar. ⇧F6 goes back.
+- On the pages, Enter or F7 places a text caret at the start of the page's text. The arrow keys move it, ⌥ by word; ⇧ selects as it moves. Then **U** highlights the selection and ⌘⌥M comments on it. Escape removes the caret.
+- A screen reader reads each page as a region, "Page 3 of 14", with the file's own headings, lists and tables where the PDF is tagged, and its text in reading order where it is not. Every mark is a button named for what it is, who made it and its words.
+
+</ArticleLayout>

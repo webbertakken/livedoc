@@ -52,6 +52,7 @@ export function PdfHeaderFooterDialogs({
       ) : null}
       {view.phase === 'editing' && engine ? (
         <OfficeDialog
+          helpArticle="pdfEditing"
           open
           wide
           onClose={headerFooters.close}

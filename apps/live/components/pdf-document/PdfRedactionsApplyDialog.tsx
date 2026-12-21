@@ -22,6 +22,7 @@ function Choosing({ applying }: { applying: PdfRedactionsApplying }) {
   const busy = phase === 'applying';
   return (
     <OfficeDialog
+      helpArticle="pdfTools"
       open
       wide
       onClose={applying.cancel}

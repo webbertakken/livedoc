@@ -1294,6 +1294,7 @@ export function PdfDocumentSurface({
         <OfficeTitleRow
           name={documentName || UNTITLED_PDF}
           format="PDF"
+          helpArticle="pdfDocument"
           formatTitle={pdfPillTitle(
             ready && {
               version: ready.version,
