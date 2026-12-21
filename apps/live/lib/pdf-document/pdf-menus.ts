@@ -59,6 +59,11 @@ const menu = (id: string, label: string, entries: OfficeEntry[]): OfficeMenu => 
 });
 
 const BUILT = { status: 'built' } as const;
+
+/** File > Version history (version-history.md "The mode"). */
+export const NAME_CURRENT_VERSION = 'version-history-name-current-version';
+export const SEE_VERSION_HISTORY = 'version-history-see-version-history';
+export const PREVIOUS_VERSIONS = 'version-history-previous-versions';
 const CHECK = { checkable: 'checkbox' } as const;
 const ONE_OF = { checkable: 'radio' } as const;
 
@@ -418,10 +423,15 @@ export const PDF_MENUS: OfficeCatalogue = [
     item('move', 'Move', 'edit', { keywords: ['folder'], status: 'built' }),
     item('move-to-trash', 'Move to trash', 'edit', { keywords: ['delete'] }),
     SEPARATOR,
-    choices('version-history', 'Version history', 'participate', [
-      'Name current version',
-      'See version history',
-      'Previous versions',
+    // version-history.md "The mode": a Participant sees them; an Editor names them, whatever the mode.
+    submenu('version-history', 'Version history', [
+      // Named in any mode by an Editor alone: a Participant's is dimmed (usePdfVersionWrites).
+      item(NAME_CURRENT_VERSION, 'Name current version', 'participate', BUILT),
+      item(SEE_VERSION_HISTORY, 'See version history', 'participate', {
+        shortcut: 'open-revision-history',
+        status: 'built',
+      }),
+      item(PREVIOUS_VERSIONS, 'Previous versions', 'participate', BUILT),
     ]),
     item('make-available-offline', 'Make available offline', 'view', {
       keywords: ['this browser'],

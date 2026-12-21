@@ -1,9 +1,11 @@
 # Version history
 
-**Status: specified; the room's side is built.** Built: versions taken, named, thinned and restored in the room, in
+**Status: specified; built in part.** Built: versions taken, named, thinned and restored in the room, in
 the current term and an earlier one; a replacement opening a version and keeping the old term's live changes; a
 signed file's version kept for good; the history cut by redaction, hidden information and protection; a named
-version holding its file; the api. Not built: the mode, Show changes, and the signatures panel's rows.
+version holding its file; the api; the mode: its list with reason lines and signed titles, each version drawn
+read-only from its term, naming and restoring, Previous versions. Not built: Show changes, the save status's "Last edit
+was …", and the signatures panel's rows.
 
 A [PDF document](pdf-document.md)'s versions: what it held at a moment, who changed what since the one before, and a
 way back to it. The shell's version-history mode draws them
@@ -77,11 +79,12 @@ so a version taken before a replacement still reads, and restoring it brings tha
   ([Blob store](../006-document/blob-store.md#holds-and-retention)), in an engine of its own, opened and closed with
   the version; one that can't be read says "This version can't be shown." `(default)`.
 - **File > Version history > Name current version** and each row's menu (Name this version, Rename, Remove name,
-  Restore this version) are a text document's, with its caps: `PDF_VERSION_NAME_MAX_CHARS` (100) characters a name
+  Restore this version) are a text document's, an Editor's in any mode (a Participant's Name current version is dimmed
+  with "Only editors can name versions." `(default)`), with its caps: `PDF_VERSION_NAME_MAX_CHARS` (100) characters a name
   and `PDF_NAMED_VERSIONS_MAX` (40) named versions, the copy of a text document's. **Make a copy** of a version is
   not offered `(default)`.
 - **File > Version history > Previous versions** opens the mode on the newest version that stands on an earlier
-  stored file; dimmed, with "No earlier file is kept.", where none is.
+  stored file; where none is, it opens on Current version and the panel says "No earlier file is kept." `(default)`.
 - Escape and Back leave the mode on the current version.
 
 ## Show changes
@@ -154,11 +157,11 @@ so a version taken before a replacement still reads, and restoring it brings tha
 
 ## Telemetry and observability
 
-- `Pdf · Opened · VersionHistory`, `Pdf · Named · Version`, `Pdf · Restored · Version.<Same|Earlier>`; a restore
-  onto an earlier file also fires `Pdf · Changed · StoredFile.Restored`
-  ([Saving](saving.md#telemetry-and-observability)).
+- `Pdf · Opened · VersionHistory`, `Pdf · Changed · VersionNamed`, `Pdf · Changed · VersionRestored.<Same|Earlier>`.
 - Fingerprints with the document and tab ids: `[pdf] version-taken kind=<kind> trigger=<trigger> bytes=<n>`,
   `[pdf] version-too-large bytes=<n>`, `[pdf] version-named`, `[pdf] version-restored from=<id> to=<id> earlier=<bool>`,
   `[pdf] version-failed error=<name>`, `[pdf] versions-thinned count=<n> bytes=<n>`,
   `[pdf] versions-cut reason=<reason>`, `[pdf] version-restore-refused name=<name>`, and in the browser
-  `[pdf] version-shown earlier=<bool> ms=<n>` and `[pdf] version-unreadable`.
+  `[pdf] version-history-opened versions=<n> ms=<n>`, `[pdf] version-history-failed reason=<load|list>`,
+  `[pdf] version-shown earlier=<bool> ms=<n>`, `[pdf] version-unreadable`, `[pdf] version-named named=<bool>`,
+  `[pdf] version-restored earlier=<bool> ms=<n>` and `[pdf] version-write-failed reason=<name|name-current|restore>`.

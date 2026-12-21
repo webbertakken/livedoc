@@ -1633,6 +1633,13 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Toggled|Layer.Hidden':
     'Someone hid a PDF layer for themselves, in a PDF document’s Layers panel.',
   'Pdf|Opened|Read': 'A PDF document opened, its pages read as they came.',
+  'Pdf|Opened|VersionHistory':
+    'Someone opened a PDF document’s version history from File > Version history, its versions drawn read only.',
+  'Pdf|Changed|VersionNamed': 'Someone named a version of a PDF document.',
+  'Pdf|Changed|VersionRestored.Same':
+    'Someone restored a version of a PDF document made on its current file, as one change.',
+  'Pdf|Changed|VersionRestored.Earlier':
+    'Someone restored a version of a PDF document made on an earlier file, bringing that file back.',
   'Pdf|Opened|SignedVersion':
     'Someone viewed a PDF’s signed version from its signature’s row: the file as it stood when it was signed, read only.',
   'Pdf|Opened|Compare.File':

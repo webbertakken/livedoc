@@ -1,0 +1,69 @@
+import { fillablePdf } from '@livedoc/pdf-documents/testing';
+import type { Locator, Page } from '@playwright/test';
+import { expect, expectNoPageErrors, test } from '../fixtures';
+import { officeMenuItem } from './office-menus';
+import { dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
+
+// File > Version history (docs/specs/035-pdf-documents/version-history.md "The mode", "Restoring a version"): the
+// current version named, then changed; the mode lists the named one and draws it read-only as it stood; restoring it
+// brings the PDF back to it on everyone's pages.
+
+const RECTANGLES = '[data-pdf-mark-kind="rectangle"]';
+
+/** A rectangle drawn on page one between points given as fractions of its box. */
+async function rectangle(page: Page, first: Locator, from: [number, number], to: [number, number]) {
+  await (await officeMenuItem(page, ['Insert', 'Shape', 'Rectangle'])).click();
+  const box = (await first.boundingBox())!;
+  const point = ([x, y]: [number, number]) =>
+    [box.x + box.width * x, box.y + box.height * y] as const;
+  await page.mouse.move(...point(from));
+  await page.mouse.down();
+  await page.mouse.move(...point(to), { steps: 6 });
+  await page.mouse.up();
+}
+
+test('names a PDF’s version, shows it as it stood, and restores it', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Application form.pdf', fillablePdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const saved = page.getByRole('button', { name: 'All changes saved' });
+  const drawnHere = page.locator(`${PAGE_ONE} ${RECTANGLES}`);
+
+  await rectangle(page, first, [0.75, 0.1], [0.92, 0.18]);
+  await expect(drawnHere).toHaveCount(1);
+  await expect(saved).toBeVisible({ timeout: 15_000 });
+  await (await officeMenuItem(page, ['File', 'Version history', 'Name current version'])).click();
+  await page.getByRole('textbox', { name: 'Version name' }).fill('One shape');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Name current version' })).toBeHidden();
+
+  await rectangle(page, first, [0.75, 0.25], [0.92, 0.33]);
+  await expect(drawnHere).toHaveCount(2);
+  await expect(saved).toBeVisible({ timeout: 15_000 });
+
+  await (await officeMenuItem(page, ['File', 'Version history', 'See version history'])).click();
+  const history = page.getByRole('dialog', { name: 'Version history' });
+  await expect(history).toBeVisible();
+  const shown = history.locator(RECTANGLES);
+  await expect(shown).toHaveCount(2, { timeout: 30_000 });
+  await history.getByRole('option', { name: /One shape/ }).click();
+  await expect(shown).toHaveCount(1, { timeout: 30_000 });
+  await page.screenshot({
+    path: test.info().outputPath('pdf-version-history.png'),
+    animations: 'disabled',
+  });
+
+  await history.getByRole('listbox', { name: 'Versions' }).press('ContextMenu');
+  await page.getByRole('menuitem', { name: 'Restore this version' }).click();
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(history).toBeHidden();
+  await expect(drawnHere).toHaveCount(1, { timeout: 30_000 });
+  expectNoPageErrors(pageErrors);
+});

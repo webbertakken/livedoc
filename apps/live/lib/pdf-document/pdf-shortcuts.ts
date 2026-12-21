@@ -43,6 +43,8 @@ const SHARED = new Set([
   'help-menu',
   'switch-to-editing',
   'switch-to-viewing',
+  // See version history (version-history.md "The mode"): a text document's ⌘⌥⇧H.
+  'open-revision-history',
   // A text box's formats (editing-text.md "Formatting"): a text document's keys, so one habit serves both.
   'bold',
   'italicize',
