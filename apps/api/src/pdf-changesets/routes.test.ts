@@ -28,7 +28,7 @@ function withRoom() {
   const room = new RoomLiveTabs(PDF_LIVE_TAB, {
     env: db.env,
     enqueue: (step) => step(),
-    sequence: () => {},
+    sequence: () => 0,
     sendTo: () => {},
     position: () => ({ epoch: 'e' }),
   });
