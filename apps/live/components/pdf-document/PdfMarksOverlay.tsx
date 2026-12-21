@@ -272,10 +272,6 @@ function PictureStampDrawn({
   );
 }
 
-// The text caret in the pages' own ink, so it reads on white paper and on Dark pages alike (WCAG 1.4.11, 3:1 and more).
-const CARET_ON_PAPER = '#0f172a';
-const CARET_ON_DARK = '#f1f5f9';
-
 export function PdfMarksOverlay({
   matrix,
   width,
@@ -388,7 +384,7 @@ export function PdfMarksOverlay({
       {caret ? (
         <polygon
           data-pdf-text-caret="true"
-          fill={dark ? CARET_ON_DARK : CARET_ON_PAPER}
+          className="fill-(--pdf-reading-caret)"
           points={pointsOf(matrix, caret)}
         />
       ) : null}
