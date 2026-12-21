@@ -3,9 +3,9 @@
 **Status: specified; a first slice is built.** Built: the views, read in the api Worker at the PDF tab's own door
 (`packages/pdf-documents/src/agent-reading.ts`, `packages/document-views/src/pdf/pdf-views.ts`,
 `apps/api/src/routes/pdf-view-route.ts`).
-Built: `pdf.view` (`livedoc pdf view`, `packages/agent-verbs/src/verbs/pdf.ts`), `read_pdf` (`apps/mcp/src/pdf-tools.ts`) and
-the `pdf` guide.
-Not built yet: the CLI reading a file past the server's cap, previews, changesets, and the other verbs.
+Built: `pdf.view` and `pdf.preview` (`livedoc pdf view`, `livedoc pdf preview`, `packages/agent-verbs/src/verbs/pdf.ts`),
+`read_pdf` and `preview_pdf_page` (`apps/mcp/src/pdf-tools.ts`), a page's picture, and the `pdf` guide.
+Not built yet: the CLI reading a file past the server's cap, changesets, `pdf.download` and `pdf.import`.
 
 How agents read and change a [PDF document](pdf-document.md) through the MCP server and the CLI. People with the
 document open see an agent's change arrive at once, as anyone's. An agent never receives a PDF's bytes to work out
@@ -76,8 +76,13 @@ changed|unchecked>`, then `certifies <what it allows>` where it does; the certif
 - A page's text is labelled `## Page 3` (with its label where the file has one), so an agent quotes a page it read.
 - A view never prints a password, a certificate, or the text of a protected PDF the server cannot read: such a view
   answers `pdf_protected`.
-- **A page's picture** comes through `render-png`: the engine's own drawing of one page at a stated width, light
-  paper always, marks included, Dark pages never.
+- **A page's picture** is the engine's own drawing of one page of the file as Download writes it, at a stated width
+  (`PDF_PREVIEW_WIDTH_PX` by default), its longer side at most `PDF_PREVIEW_MAX_PX`, light paper always, marks
+  included, Dark pages never.
+  It is packed as a PNG in the Worker (`packages/pdf-documents/src/engine/page-png.ts`) `(default)`, never through
+  `render-png`, which draws SVG.
+  Served at `GET /api/documents/:id/pdf-documents/:tabId/preview?page=<n>&width=<px>`, `X-Page-Count` naming the
+  pages; a page past the file answers `page_not_found` with `pages`.
 - A view of a file past what the server holds answers `pdf_too_large_for_server`; the CLI then reads the file on the
   person's machine with the same engine and gives the same views.
 
@@ -145,14 +150,16 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 | `PDF_VIEW_MAX_CHARS`           | 60,000 | `(default)` One view's answer; more is asked for by page range                              |
 | `PDF_SERVER_READ_MAX_BYTES`    | 32 MiB | `(default)` A stored file the api reads whole within a Worker's 128 MB ([Servers][servers]) |
 | `PDF_PREVIEW_MAX_PX`           | 2,000  | `(default)` A preview's longer side                                                         |
+| `PDF_PREVIEW_WIDTH_PX`         | 1,000  | `(default)` A preview's width where none is asked                                           |
 | `PDF_CHANGESET_MAX_OPERATIONS` | 500    | `(default)` One changeset; a larger job is several                                          |
 
 ## Telemetry and observability
 
-- `Cli · Used · Pdf<Verb>` (`PdfView`), `Mcp · Used · <Tool>` (`ReadPdf`), `Agent · Viewed · Pdf<View>`, and the changeset events agents
+- `Cli · Used · Pdf<Verb>` (`PdfView`, `PdfPreview`), `Mcp · Used · <Tool>` (`ReadPdf`, `PreviewPdfPage`), `Agent · Viewed · Pdf<View>`, and the changeset events agents
   already have (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
 - Fingerprints: `[pdf] changeset applied operations=<n>`, `[pdf] changeset refused name=<name>`,
-  `[pdf] view name=<view> pages=<n> chars=<n> ms=<n>`, `[pdf] view-refused name=<refusal> found=<what>`.
+  `[pdf] view name=<view> pages=<n> chars=<n> ms=<n>`, `[pdf] view-refused name=<refusal> found=<what>`,
+  `[pdf] preview page=<n> width=<px> bytes=<n> ms=<n>`.
 
 ## Tests
 

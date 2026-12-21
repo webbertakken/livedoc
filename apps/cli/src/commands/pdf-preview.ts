@@ -1,0 +1,44 @@
+// `pdf preview` (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"): one page of a PDF document as a
+// PNG, drawn by the api from the file as a download holds it, written to --to or <name>-page-<n>.png here.
+import { pdfTabOf, readPdfPreview, VerbRefusal, type VerbContext } from '@livedoc/agent-verbs';
+import type { CliIo } from '../io';
+
+export type PdfPreviewInput = {
+  doc: string;
+  page?: number;
+  tab?: string;
+  width?: number;
+  to?: string;
+};
+
+/** A file name of the document's name, without what a file name cannot hold. */
+export const fileNameOf = (name: string, page: number) =>
+  `${name.replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'pdf'}-page-${page}.png`;
+
+export async function pdfPreview(
+  io: CliIo,
+  ctx: VerbContext,
+  input: PdfPreviewInput,
+): Promise<{ lines: string[] }> {
+  const { document, tab } = await pdfTabOf(ctx, input.doc, input.tab);
+  const page = input.page ?? 1;
+  const drawn = await readPdfPreview(ctx.api, document.id, tab.id, {
+    page,
+    ...(input.width === undefined ? {} : { width: input.width }),
+  });
+  if (!drawn.ok)
+    throw new VerbRefusal({
+      status: drawn.status,
+      code: drawn.code,
+      message: drawn.message,
+      hint: 'livedoc pdf view <doc> shows how many pages it has',
+    });
+  const target = input.to ?? fileNameOf(document.name, page);
+  await io.files.writeBytes(target, drawn.png);
+  ctx.log(`pdf preview ${document.id} page ${page} ${drawn.png.byteLength} bytes to ${target}`);
+  return {
+    lines: [
+      `${target}  ${Math.max(1, Math.round(drawn.png.byteLength / 1024))} KB  page ${page} of ${drawn.pages}`,
+    ],
+  };
+}

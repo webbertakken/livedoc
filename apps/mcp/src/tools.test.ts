@@ -158,6 +158,9 @@ function okResponse(request: Request): Response {
   if (url.searchParams.has('view')) {
     return new Response('tab t_1 "Tab 1" · 0 elements · rev 1', { headers: { ETag: 'W/"1"' } });
   }
+  // A PDF page's picture (docs/specs/035-pdf-documents/agents.md "Reading").
+  if (url.pathname.endsWith('/preview'))
+    return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { 'X-Page-Count': '2' } });
   if (request.method === 'DELETE') return new Response(null, { status: 204 });
   const json = (body: unknown) => Response.json(body);
   if (path === '/documents' && request.method === 'GET') return json({ documents: [] });
@@ -287,7 +290,7 @@ const AUTHED = { authInfo: { token: 'tok_test' } };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('registerTools', () => {
-  it('registers the thirty-six documented tools, each with a description', () => {
+  it('registers the thirty-seven documented tools, each with a description', () => {
     const { registered } = harness();
     const current = registered.filter((r) => !isDeprecated(r));
     expect(current.map((r) => r.name).sort()).toEqual([
@@ -313,6 +316,7 @@ describe('registerTools', () => {
       'list_sheets',
       'list_templates',
       'list_trash',
+      'preview_pdf_page',
       'read_document',
       'read_event_storming',
       'read_form',
@@ -349,7 +353,7 @@ describe('registerTools', () => {
       // A text document tool reads and changes the text document tab, with operations as text.
       const textOnly = tool.name.endsWith('_text_document');
       // A PDF tool reads the PDF tab.
-      const pdfOnly = tool.name.endsWith('_pdf');
+      const pdfOnly = tool.name.includes('_pdf');
       const args = pdfOnly
         ? { ...ARGS, tabId: 'p_1' }
         : planOnly
@@ -466,6 +470,7 @@ describe('tool annotations', () => {
     edit_text_document: 'destructive',
     // docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands": a view reads.
     read_pdf: 'read',
+    preview_pdf_page: 'read',
     // docs/specs/030-forms/forms.md "Agents": change_form deletes questions and sections; share_form publishes.
     read_form: 'read',
     add_form: 'write',
@@ -524,6 +529,7 @@ describe('tool annotations', () => {
       'list_sheets',
       'list_templates',
       'list_trash',
+      'preview_pdf_page',
       'read_document',
       'read_event_storming',
       'read_form',

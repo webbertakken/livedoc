@@ -11,3 +11,4 @@ export { readPdfForAgents, type PdfAgentRead, type PdfAgentReadInput } from '../
 export async function agentEngine(load: ReaderLoad): Promise<PdfEngine> {
   return pdfEngineOver(await load());
 }
+export { previewPdfPage, type PdfPagePreview } from '../agent-preview';

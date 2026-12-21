@@ -135,3 +135,56 @@ describe('GET /documents/{id}/pdf-documents/{tabId}/view', () => {
     expect(await res.json()).toEqual({ error: 'invalid_value', message: PDF_TAB_VIEWS_ELSEWHERE });
   });
 });
+
+describe('GET /documents/{id}/pdf-documents/{tabId}/preview', () => {
+  const preview = (query: string, owner: string | null = 'ada') =>
+    handleDocuments(
+      makeTestRouteContext('GET', `/api/documents/D/pdf-documents/t1/preview?${query}`, {
+        env: db.env,
+        owner,
+      }),
+    );
+
+  it('draws a page as a PNG at the width asked, naming the page count and the revision', async () => {
+    await pdfDocument(await textPdf(2));
+    const res = await preview('page=2&width=200');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('image/png');
+    expect(res.headers.get('X-Page-Count')).toBe('2');
+    expect(res.headers.get('ETag')).toMatch(/\d/);
+    const png = new Uint8Array(await res.arrayBuffer());
+    expect(new DataView(png.buffer).getUint32(16)).toBe(200);
+    expect(console.info).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[pdf\] preview page=2 width=200 bytes=\d+/),
+    );
+    expect((await preview('')).status).toBe(200);
+  });
+
+  it('refuses a page or a width it cannot draw, and a page past the file with the count', async () => {
+    await pdfDocument(await textPdf(2));
+    expect(await errorOf(await preview('page=0'))).toBe('400 invalid_value');
+    expect(await errorOf(await preview('page=1&width=99999'))).toBe('400 invalid_value');
+    const past = await preview('page=3');
+    expect([past.status, await past.json()]).toEqual([404, { error: 'page_not_found', pages: 2 }]);
+  });
+
+  it('refuses a protected file, a tab that is none, and a caller who may not read', async () => {
+    await pdfDocument(await protectedPdf({ userPassword: 'secret', ownerPassword: 'owner' }));
+    expect(await errorOf(await preview('page=1'))).toBe('422 pdf_protected');
+    expect((await preview('page=1', 'mallory')).status).toBe(403);
+    const none = await handleDocuments(
+      makeTestRouteContext('GET', '/api/documents/D/pdf-documents/t2/preview?page=1', {
+        env: db.env,
+        owner: 'ada',
+      }),
+    );
+    expect(await errorOf(none)).toBe('404 pdf_not_found');
+    const missing = await handleDocuments(
+      makeTestRouteContext('GET', '/api/documents/Z/pdf-documents/t1/preview?page=1', {
+        env: db.env,
+        owner: 'ada',
+      }),
+    );
+    expect(missing.status).toBe(404);
+  });
+});

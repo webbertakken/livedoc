@@ -71,4 +71,32 @@ export const pdfView = defineVerb({
   },
 });
 
-export const pdfVerbs: readonly Verb[] = [pdfView];
+// `pdf preview`: the CLI writes the picture, so it runs it (apps/cli/src/commands/pdf-preview.ts).
+export const pdfPreview = defineVerb({
+  id: 'pdf.preview',
+  summary: 'A page of a PDF document as a picture',
+  description:
+    'Writes one page as a PNG, drawn from the file as a download holds it, on paper with every mark, --width pixels ' +
+    'wide (1000 by default, the longer side at most 2000), to --to or <name>-page-<n>.png here.',
+  behaviour: 'read',
+  local: true,
+  input: z.object({
+    doc: docArg,
+    page: z.coerce.number().int().positive().optional().describe('The page, from 1; 1 by default'),
+    tab: tabFlag,
+    width: z.coerce.number().int().positive().optional().describe('Pixels wide'),
+    to: z.string().optional().describe('The file to write'),
+  }),
+  output: z.object({ lines: z.array(z.string()) }),
+  text: ({ lines }) => lines,
+  cli: {
+    positionals: ['doc', 'page'],
+    examples: [
+      'livedoc pdf preview Contract 2',
+      'livedoc pdf preview 3f9c 1 --width 600 --to cover.png',
+    ],
+    prints: '<path>  <n> KB  page <n> of <pages>',
+  },
+});
+
+export const pdfVerbs: readonly Verb[] = [pdfView, pdfPreview];

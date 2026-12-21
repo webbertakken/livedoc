@@ -436,8 +436,12 @@ Read one through its views; each is the file as a download holds it, every chang
   livedoc pdf view <doc> find --q "late fee"    page n: the line, then the count
 
 A long view keeps whole lines and names how to read the rest; ask by page range.
+When words are not enough (a chart, a signature, a layout), look at the page:
+
+  livedoc pdf preview <doc> 3 --width 800       writes <name>-page-3.png, on paper with every mark
+
 pdf_protected: it needs a password LiveDoc never holds. pdf_too_large_for_server: past 32 MiB.
-Over MCP: read_pdf {documentId, view, pages, q}.`,
+Over MCP: read_pdf {documentId, view, pages, q}; preview_pdf_page {documentId, page, width}.`,
   },
 } as const;
 

@@ -112,6 +112,7 @@ const DOCUMENT_SCOPE: Record<string, Decision> = {
   'POST /documents/{id}/pdf-documents/{tabId}/updates': 'allow',
   // An agent's view reads the file whole in the Worker: the command line's and the MCP's, never an embedded editor's.
   'GET /documents/{id}/pdf-documents/{tabId}/view': 'confined',
+  'GET /documents/{id}/pdf-documents/{tabId}/preview': 'confined',
   // Its versions: the editor's version history (version-history.md).
   'GET /documents/{id}/pdf-documents/{tabId}/versions': 'allow',
   'POST /documents/{id}/pdf-documents/{tabId}/versions': 'allow',

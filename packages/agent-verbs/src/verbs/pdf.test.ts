@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { VerbRefusal } from '../define';
-import { pdfTabIn, readPdfView } from '../pdf-documents/pdf-document-calls';
+import { pdfTabIn, readPdfPreview, readPdfView } from '../pdf-documents/pdf-document-calls';
 import { contextOf, DOC_A, fakeApi, library } from '../testing/fake-api';
-import { pdfTabOf, pdfView } from './pdf';
+import { pdfPreview, pdfTabOf, pdfView } from './pdf';
 
 // docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands", "What a view reads".
 
@@ -150,5 +150,63 @@ describe('pdf.view', () => {
     expect((await refusalOf(pdfView.run!(contextOf(tooLarge), { doc: 'Auth flow' }))).hint).toBe(
       'livedoc pdf view <doc> overview',
     );
+  });
+});
+
+describe('readPdfPreview', () => {
+  const PREVIEW = `/documents/${DOC_A}/pdf-documents/deal-0000/preview`;
+
+  it('answers the picture, its base64 and the page count', async () => {
+    const api = fakeApi({
+      [PREVIEW]: () =>
+        new Response(new Uint8Array([1, 2, 3]), { headers: { 'X-Page-Count': '4' } }),
+    });
+    expect(await readPdfPreview(api, DOC_A, 'deal-0000', { page: 2, width: 300 })).toEqual({
+      ok: true,
+      png: new Uint8Array([1, 2, 3]),
+      base64: 'AQID',
+      pages: 4,
+    });
+    expect(api.calls).toEqual([`${PREVIEW}?page=2&width=300`]);
+  });
+
+  it('answers a refusal in words: a page past the file with the count, the api’s, or the status', async () => {
+    const answer = (status: number, body: string) =>
+      readPdfPreview(
+        fakeApi({ [PREVIEW]: () => new Response(body, { status }) }),
+        DOC_A,
+        'deal-0000',
+        {
+          page: 5,
+        },
+      );
+    expect(await answer(404, JSON.stringify({ error: 'page_not_found', pages: 1 }))).toEqual({
+      ok: false,
+      status: 404,
+      code: 'page_not_found',
+      message: 'The PDF has 1 page; page 5 is none of them.',
+      pages: 1,
+    });
+    expect(
+      (await answer(400, JSON.stringify({ error: 'invalid_value', message: 'width…' }))).message,
+    ).toBe('width…');
+    expect((await answer(413, JSON.stringify({ error: 'pdf_too_large_for_server' }))).message).toBe(
+      'The PDF is too large for the server to read.',
+    );
+    expect((await answer(422, JSON.stringify({ error: 'something_new' }))).message).toBe(
+      'The api refused the preview (something_new).',
+    );
+    expect(await answer(502, 'Bad gateway')).toMatchObject({ code: 'http_502' });
+    expect(
+      (await answer(404, JSON.stringify({ error: 'page_not_found', pages: 3 }))).message,
+    ).toContain('3 pages');
+  });
+});
+
+describe('pdf.preview', () => {
+  it('prints the lines the CLI gives it', () => {
+    expect(pdfPreview.text!({ lines: ['p1.png  2 KB  page 1 of 2'] })).toEqual([
+      'p1.png  2 KB  page 1 of 2',
+    ]);
   });
 });

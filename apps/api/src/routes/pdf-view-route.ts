@@ -1,5 +1,6 @@
 // A PDF tab's views for agents (docs/specs/035-pdf-documents/agents.md "What a view reads", "How each view reads"):
 //   GET /api/documents/<id>/pdf-documents/<tabId>/view?view=<name>[&pages=3-7][&q=…][&budget=n][&door=cli|mcp][&json=1]
+//   GET /api/documents/<id>/pdf-documents/<tabId>/preview?page=<n>[&width=<px>]   one page as a PNG
 // Gated as the tab's read is (a tab-scoped link on its own tab only): views are a Viewer's as anyone's. The file is
 // read in this Worker (pdf-agent-views.ts); the answer names the live revision it was read at as its ETag.
 import {
@@ -10,9 +11,14 @@ import {
   type ViewDoor,
 } from '@livedoc/api-schema';
 import { isPdfViewName, pdfView, PDF_VIEW_NAMES, type PdfViewName } from '@livedoc/document-views';
+import { PDF_PREVIEW_MAX_PX, PDF_PREVIEW_WIDTH_PX } from '@livedoc/pdf-documents';
 import { getDocumentMeta } from '../db';
-import { readPdfTabForAgent, type PdfAgentReadRefusal } from '../pdf-documents/pdf-agent-views';
-import { json, textPlain } from '../responses';
+import {
+  previewPdfTabPage,
+  readPdfTabForAgent,
+  type PdfAgentReadRefusal,
+} from '../pdf-documents/pdf-agent-views';
+import { CORS_HEADERS, json, textPlain } from '../responses';
 import { reportServerEvent } from '../server-telemetry';
 import {
   deniedOnTab,
@@ -23,8 +29,9 @@ import {
 } from './context';
 
 /** The status each refusal of a read answers with. */
-const REFUSAL_STATUS: Readonly<Record<PdfAgentReadRefusal, number>> = {
+const REFUSAL_STATUS: Readonly<Record<PdfAgentReadRefusal | 'page_not_found', number>> = {
   pdf_not_found: 404,
+  page_not_found: 404,
   pdf_too_large_for_server: 413,
   pdf_protected: 422,
   pdf_unreadable: 422,
@@ -119,4 +126,47 @@ export async function answerPdfView(ctx: DocumentRouteContext): Promise<Response
   ctx.waitUntil?.(reportServerEvent(env, 'Agent', 'Viewed', VIEWED[asked.view]));
   const headers = { ETag: tabEtag(read.rev) };
   return asked.json ? json(answer.json, { headers }) : textPlain(answer.text, { headers });
+}
+
+/** The widths a preview is asked at: a whole number of pixels, up to the longer side's most. */
+const PREVIEW_WIDTH_MOST = PDF_PREVIEW_MAX_PX;
+
+/** One page of a PDF tab as an agent sees it, a PNG drawn from the file as Download writes it. */
+export async function answerPdfPreview(ctx: DocumentRouteContext): Promise<Response> {
+  const { segments, env } = ctx;
+  const documentId = segments[2]!;
+  const tabId = segments[4]!;
+  const owner = requireOwner(ctx);
+  if (owner instanceof Response) return owner;
+  const meta = await getDocumentMeta(env, documentId);
+  if (!meta) return missingDocument(ctx, documentId);
+  const grant = await gateGrant(ctx, documentId, meta.ownerId, meta.teamId);
+  if (!grant || (grant.tabScope !== null && grant.tabScope !== tabId))
+    return deniedOnTab(ctx, meta);
+  const params = ctx.url.searchParams;
+  const page = Number(params.get('page') ?? '1');
+  if (!Number.isInteger(page) || page < 1) return invalid('page is a page number, from 1');
+  const width = Number(params.get('width') ?? String(PDF_PREVIEW_WIDTH_PX));
+  if (!Number.isInteger(width) || width < 1 || width > PREVIEW_WIDTH_MOST)
+    return invalid(`width is a whole number of pixels from 1 to ${PREVIEW_WIDTH_MOST}`);
+  const started = Date.now();
+  const drawn = await previewPdfTabPage(env, documentId, tabId, page, width);
+  if (!drawn.ok)
+    return json(
+      { error: drawn.refusal, ...(drawn.pages === undefined ? {} : { pages: drawn.pages }) },
+      { status: REFUSAL_STATUS[drawn.refusal] },
+    );
+  console.info(
+    `[pdf] preview page=${page} width=${width} bytes=${drawn.png.byteLength} ms=${Date.now() - started}`,
+  );
+  return new Response(drawn.png, {
+    status: 200,
+    headers: {
+      ...CORS_HEADERS,
+      'Content-Type': 'image/png',
+      'Cache-Control': 'no-cache',
+      ETag: tabEtag(drawn.rev),
+      'X-Page-Count': String(drawn.pages),
+    },
+  });
 }

@@ -88,7 +88,12 @@ import {
   readTextDocumentOutput,
   readTextDocumentShape,
 } from '../mcp/text-document-schema';
-import { readPdfOutput, readPdfShape } from '../mcp/pdf-schema';
+import {
+  previewPdfPageOutput,
+  previewPdfPageShape,
+  readPdfOutput,
+  readPdfShape,
+} from '../mcp/pdf-schema';
 
 type ToolDecl<S extends z.ZodRawShape, O extends z.ZodRawShape> = {
   behaviour: VerbBehaviour;
@@ -474,6 +479,16 @@ export const mcpReadPdf = mcpTool('read_pdf', {
   outputSchema: readPdfOutput,
 });
 
+export const mcpPreviewPdfPage = mcpTool('preview_pdf_page', {
+  behaviour: 'read',
+  title: 'See a page of a PDF document',
+  description:
+    'A picture of one page of a PDF document, drawn from the file as a download holds it, on paper with every mark: ' +
+    'for when the words of read_pdf are not enough (a chart, a signature, a layout). Answers the page count too.',
+  inputSchema: previewPdfPageShape,
+  outputSchema: previewPdfPageOutput,
+});
+
 export const mcpEditTextDocument = mcpTool('edit_text_document', {
   behaviour: 'destructive',
   title: 'Change a text document',
@@ -629,6 +644,7 @@ export const MCP_TOOL_VERBS: readonly McpToolVerb[] = [
   mcpReadTextDocument,
   mcpEditTextDocument,
   mcpReadPdf,
+  mcpPreviewPdfPage,
   mcpListImages,
   mcpReadForm,
   mcpAddForm,

@@ -244,6 +244,9 @@ async function api(request: Request): Promise<Response> {
   if (request.method === 'DELETE') return new Response(null, { status: 204 });
   const json = (body: unknown) => Response.json(body);
   // The storm view as JSON, as the api answers `view=storm&json=1` (docs/specs/021-event-storming/board-reading.md).
+  // A PDF page's picture (docs/specs/035-pdf-documents/agents.md "Reading").
+  if (path.endsWith('/preview'))
+    return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { 'X-Page-Count': '2' } });
   if (url.searchParams.get('view') === 'storm') {
     const reading = readBoard({ id: 't1', name: 'Board', elements: [] });
     return json({ reading, suggestions: [] });
@@ -537,6 +540,11 @@ const CALLS: { tool: string; output: keyof typeof outputs; args: Record<string, 
     tool: 'read_pdf',
     output: 'readPdfOutput',
     args: { documentId: 'd1', view: 'text', pages: '1' },
+  },
+  {
+    tool: 'preview_pdf_page',
+    output: 'previewPdfPageOutput',
+    args: { documentId: 'd1', page: 1 },
   },
 ];
 

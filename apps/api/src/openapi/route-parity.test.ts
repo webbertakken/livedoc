@@ -68,8 +68,9 @@ for (const [segment, byPosition] of vocabulary) {
 // it) and a cell's edit history (one word below a sheet, its cell a query), raised on purpose (2026-11-29); 399,816
 // with a spreadsheet's notification rules, one word at the document's level, raised on purpose (2026-11-29); 430,521
 // with a spreadsheet's activity, one word at the workbook's level, raised on purpose (2026-11-30); 449,222 with a
-// PDF document's agent views, one word below a PDF tab, raised on purpose (2026-12-23).
-const PROBE_PATHS_MAX = 460_000;
+// PDF document's agent views, one word below a PDF tab, raised on purpose (2026-12-23); 464,678 with its page
+// previews, one more word below a PDF tab, raised on purpose (2026-12-23).
+const PROBE_PATHS_MAX = 480_000;
 // The hook's timeout only bounds a hung probe, so it follows the work: about 0.02 ms a dispatch on a developer's
 // machine (12 s for 563,080), and CI's shared runners under coverage up to thirty times that.
 const PROBE_MS_PER_DISPATCH = 0.02;

@@ -2,6 +2,7 @@
 // (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"): find its PDF tab, and read a view at the tab's
 // own door. A refusal of the read is answered as data, by its name.
 import { ApiError, type ApiClient } from '@livedoc/api-client';
+import { base64OfBytes } from '@livedoc/text-documents';
 
 /** A PDF tab's own doors. */
 export const pdfTabPath = (documentId: string, tabId: string) =>
@@ -100,4 +101,50 @@ export async function readPdfView(
       message: said.message ?? PDF_VIEW_REFUSAL_WORDS[code] ?? error.message,
     };
   }
+}
+
+export type PdfPreviewRead =
+  | { ok: true; png: Uint8Array; base64: string; pages: number }
+  | { ok: false; status: number; code: string; message: string; pages?: number };
+
+/** One page of a PDF tab as a PNG, or its refusal by name (with the page count where a page was past the file). */
+export async function readPdfPreview(
+  api: ApiClient,
+  documentId: string,
+  tabId: string,
+  query: { page: number; width?: number },
+): Promise<PdfPreviewRead> {
+  const params = new URLSearchParams({ page: String(query.page) });
+  if (query.width !== undefined) params.set('width', String(query.width));
+  const res = await api.fetch(`${pdfTabPath(documentId, tabId)}/preview?${params.toString()}`);
+  if (res.ok) {
+    const png = new Uint8Array(await res.arrayBuffer());
+    return {
+      ok: true,
+      png,
+      base64: base64OfBytes(png),
+      pages: Number(res.headers.get('X-Page-Count')),
+    };
+  }
+  const body = await res.text();
+  let said: { error?: string; message?: string; pages?: number } = {};
+  try {
+    said = JSON.parse(body) as typeof said;
+  } catch {
+    // Not the api's JSON: the status speaks for it.
+  }
+  const code = said.error ?? `http_${res.status}`;
+  const pages = typeof said.pages === 'number' ? said.pages : undefined;
+  return {
+    ok: false,
+    status: res.status,
+    code,
+    message:
+      code === 'page_not_found' && pages !== undefined
+        ? `The PDF has ${pages} ${pages === 1 ? 'page' : 'pages'}; page ${query.page} is none of them.`
+        : (said.message ??
+          PDF_VIEW_REFUSAL_WORDS[code] ??
+          `The api refused the preview (${code}).`),
+    ...(pages === undefined ? {} : { pages }),
+  };
 }

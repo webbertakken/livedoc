@@ -1228,6 +1228,22 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     statuses: [200, 400, 401, 403, 404, 410, 413, 422, 503],
   },
   {
+    method: 'GET',
+    path: '/documents/{id}/pdf-documents/{tabId}/preview',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      "One page of a PDF document as a PNG for agents: the engine's drawing of the file as Download writes it, on paper, marks in, its longer side at most 2,000 pixels. X-Page-Count names the pages; the tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found or page_not_found (with pages); 413 pdf_too_large_for_server; 422 pdf_protected or pdf_unreadable; 503 files_unavailable. Read access; a tab-scoped link on its own tab.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    query: [
+      { name: 'page', required: false, description: 'The page, from 1; 1 by default.' },
+      { name: 'width', required: false, description: 'Pixels wide, 1 to 2000; 1000 by default.' },
+    ],
+    responseMediaType: 'image/png',
+    statuses: [200, 400, 401, 403, 404, 410, 413, 422, 503],
+  },
+  {
     method: 'POST',
     path: '/documents/{id}/pdf-documents/{tabId}/updates',
     segment: 'documents',
