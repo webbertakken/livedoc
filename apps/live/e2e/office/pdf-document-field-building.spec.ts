@@ -200,6 +200,10 @@ test('a field of the file takes its General properties and is moved', async ({
   await page.getByRole('button', { name: 'Text field: name' }).click();
   await (await officeMenuItem(page, ['Edit', 'Duplicate'])).click();
   await expect(page.getByRole('button', { name: 'Text field: Text 1' })).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-file-field-duplicated.png'),
+    animations: 'disabled',
+  });
 
   const written = (await downloadedPdf(page)).toString('latin1');
   expect(written).toContain('(Full name)');
