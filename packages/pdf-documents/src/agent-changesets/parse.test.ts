@@ -74,8 +74,8 @@ describe('parsePdfOps', () => {
       message: 'the text as a quoted text: highlight "<text>" [--page <n>]',
     });
     expect(refused('sign "here"').message).toBe(
-      'an operation: highlight, underline, strikethrough, note, comment, resolve, reopen, fill, remove, pages, ' +
-        'bookmark, properties, allow-invalidating-signatures',
+      'an operation: highlight, underline, strikethrough, note, comment, resolve, reopen, fill, remove, replace-text, ' +
+        'pages, bookmark, properties, allow-invalidating-signatures',
     );
     expect(refused('highlight "  "').message).toContain('the text, not empty');
     expect(refused('highlight "a" --page 0').message).toContain('a page number, from 1');

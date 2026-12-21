@@ -209,6 +209,17 @@ describe('submitting a PDF changeset', () => {
     expect(await participant.json()).toMatchObject({ error: 'level_too_low', line: 1 });
   });
 
+  // agents.md "How a changeset is written": replace-text reads the pages' own text boxes, only when it is asked.
+  it('replaces a page’s own text, its boxes read for it', async () => {
+    const res = await submit({ ops: 'replace-text "Page 2" "Page Two"' });
+    expect(res.status).toBe(200);
+    expect((await res.json<Answer>()).results).toEqual(['replaced page 2 "Page 2"']);
+    const edits = PdfLiveChanges.textBoxEdits(await live()).map(({ edit }) =>
+      edit.kind === 'text' ? edit.runs.map((run) => run.text).join('') : '',
+    );
+    expect(edits).toEqual(['Page Two']);
+  });
+
   it('refuses an Editing operation on a signed file unless the changeset allows it', async () => {
     const signed = await signedPdf();
     const blob = await storeBlob(db.env, signed);
