@@ -64,6 +64,9 @@ export const CLI_COMMANDS: readonly { type: string; command: string; what: strin
   },
   { type: 'TextDocumentView', command: 'text view', what: 'reading a text document' },
   { type: 'TextDocumentEdit', command: 'text edit', what: 'changing a text document' },
+  { type: 'PdfView', command: 'pdf view', what: 'reading a PDF document' },
+  { type: 'PdfPreview', command: 'pdf preview', what: 'drawing a page of a PDF document' },
+  { type: 'PdfDownload', command: 'pdf download', what: 'downloading a PDF document, baked here' },
   {
     type: 'TextDocumentDownload',
     command: 'text download',

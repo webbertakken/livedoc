@@ -85,6 +85,7 @@ import { registerSheetTools } from './sheet-tools';
 import { registerFormTools } from './form-tools';
 import { registerStormTools } from './storm-tools';
 import { createTextDocumentResult, registerTextDocumentTools } from './text-document-tools';
+import { registerPdfTools } from './pdf-tools';
 import {
   createDocumentTab,
   mcpAddTab,
@@ -108,6 +109,7 @@ export function registerTools(server: McpServer, env: Env): void {
   registerSheetTools(server, env);
   // Text documents, by paragraph number (docs/specs/034-text-documents/agents-and-sync.md "Verbs").
   registerTextDocumentTools(server, env);
+  registerPdfTools(server, env);
   // The user's image gallery, for image elements (docs/specs/015-api/mcp-server.md §4.5b).
   registerImageTools(server, env);
   registerFormTools(server, env);

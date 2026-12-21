@@ -1010,6 +1010,21 @@ default) and refuses a document without one, naming its text document tabs.
 - `read_document`'s `text` and `structure` views read a text document too, without the state vector; its `image` draws
   the first page, approximately.
 
+### 4.9h The PDF document tools
+
+A [PDF document](../035-pdf-documents/pdf-document.md) read through its views
+([Agents](../035-pdf-documents/agents.md#reading)). The server (`apps/mcp/src/pdf-tools.ts` over
+`packages/agent-verbs/src/pdf-documents/`, the calls the CLI's `livedoc pdf` verbs make) finds the PDF tab `tabId`
+names (id, name or id prefix; the first by default) and refuses a document without one, naming its PDF tabs.
+
+- **`read_pdf`** (read): a view, `overview` (the default), `outline`, `text`, `fields`, `marks`, `comments`,
+  `signatures` or `find`, with `pages` (`text`, `find`), `q` (`find`) and `budget`; answers the view's text,
+  read at the PDF tab's own door, or a tool error naming the api's refusal (`pdf_protected`,
+  `pdf_too_large_for_server`, ...).
+- **`preview_pdf_page`** (read): one `page` (1 by default) drawn `width` pixels wide (1,000 by default, the longer side
+  at most 2,000) by the api's page preview, attached as a PNG, with `pages`, the page count; a page past the file is a
+  tool error naming how many pages there are.
+
 ### 4.10 Prompts (discoverability)
 
 Registered MCP **prompts** — pre-canned templates a client surfaces as slash
@@ -1095,11 +1110,11 @@ which is how the gap was found.
 Three behaviours cover every tool, and each is a preset in
 `apps/mcp/src/tool-annotations.ts`:
 
-| Behaviour       | `readOnlyHint` | `destructiveHint` | Tools                                                                                                                                                                                                                                                  |
-| --------------- | -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **read**        | `true`         | (not applicable)  | `find_documents`, `read_document`, `list_templates`, `search_icons`, `list_images`, `list_trash`, `list_items`, `list_sheets`, `read_sheet`, `read_text_document`, `read_form`, `read_event_storming`, `export_event_storming`                         |
-| **write**       | `false`        | `false`           | `create_document`, `add_tab`, `share_document`, `rename_document`, `restore_document`, `add_board`, `change_board`, `add_sheet`, `create_spreadsheet`, `convert_spreadsheet`, `add_form`, `share_form`, `try_form`, `suggest_notes`, `add_photo_notes` |
-| **destructive** | `false`        | `true`            | `update_document`, `delete_document`, `change_items`, `change_card_types`, `change_sheet`, `edit_text_document`, `change_form`                                                                                                                         |
+| Behaviour       | `readOnlyHint` | `destructiveHint` | Tools                                                                                                                                                                                                                                                          |
+| --------------- | -------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **read**        | `true`         | (not applicable)  | `find_documents`, `read_document`, `list_templates`, `search_icons`, `list_images`, `list_trash`, `list_items`, `list_sheets`, `read_sheet`, `read_text_document`, `read_pdf`, `preview_pdf_page`, `read_form`, `read_event_storming`, `export_event_storming` |
+| **write**       | `false`        | `false`           | `create_document`, `add_tab`, `share_document`, `rename_document`, `restore_document`, `add_board`, `change_board`, `add_sheet`, `create_spreadsheet`, `convert_spreadsheet`, `add_form`, `share_form`, `try_form`, `suggest_notes`, `add_photo_notes`         |
+| **destructive** | `false`        | `true`            | `update_document`, `delete_document`, `change_items`, `change_card_types`, `change_sheet`, `edit_text_document`, `change_form`                                                                                                                                 |
 
 The split mirrors §4.11's read-only-token boundary exactly (what a
 `read_only = 1` token can still reach is what `read` annotates), so the hint a

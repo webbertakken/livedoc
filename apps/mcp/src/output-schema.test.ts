@@ -137,6 +137,7 @@ const LIVE_DOC = {
     { id: 't1', name: 'Tab 1', orderIndex: 0 },
     { id: 'f1', name: 'Bug Report', orderIndex: 1 },
     { id: 'w1', name: 'Words', orderIndex: 2, kind: 'text-document' },
+    { id: 'p1', name: 'Contract', orderIndex: 3, kind: 'pdf' },
   ],
 };
 // What a text document changeset answers (docs/specs/024-agents/agent-changesets.md "A text document's changesets").
@@ -243,6 +244,9 @@ async function api(request: Request): Promise<Response> {
   if (request.method === 'DELETE') return new Response(null, { status: 204 });
   const json = (body: unknown) => Response.json(body);
   // The storm view as JSON, as the api answers `view=storm&json=1` (docs/specs/021-event-storming/board-reading.md).
+  // A PDF page's picture (docs/specs/035-pdf-documents/agents.md "Reading").
+  if (path.endsWith('/preview'))
+    return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { 'X-Page-Count': '2' } });
   if (url.searchParams.get('view') === 'storm') {
     const reading = readBoard({ id: 't1', name: 'Board', elements: [] });
     return json({ reading, suggestions: [] });
@@ -531,6 +535,16 @@ const CALLS: { tool: string; output: keyof typeof outputs; args: Record<string, 
     tool: 'create_document',
     output: 'createDocumentOutput',
     args: { name: 'Plan', kind: 'text-document', markdown: '# Plan' },
+  },
+  {
+    tool: 'read_pdf',
+    output: 'readPdfOutput',
+    args: { documentId: 'd1', view: 'text', pages: '1' },
+  },
+  {
+    tool: 'preview_pdf_page',
+    output: 'previewPdfPageOutput',
+    args: { documentId: 'd1', page: 1 },
   },
 ];
 

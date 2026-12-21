@@ -145,3 +145,16 @@ export {
   type TextDocumentEdited,
   type TextDocumentTabRef,
 } from './text-documents/text-document-calls';
+export { pdfTabOf } from './verbs/pdf';
+export {
+  PDF_VIEWS,
+  PDF_VIEW_REFUSAL_WORDS,
+  pdfTabIn,
+  pdfTabPath,
+  readPdfPreview,
+  readPdfView,
+  type PdfPreviewRead,
+  type PdfTabRef,
+  type PdfView,
+  type PdfViewRead,
+} from './pdf-documents/pdf-document-calls';

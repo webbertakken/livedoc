@@ -1,0 +1,150 @@
+// What an agent does to a PDF document, for the CLI's verbs and the MCP's tools alike
+// (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"): find its PDF tab, and read a view at the tab's
+// own door. A refusal of the read is answered as data, by its name.
+import { ApiError, type ApiClient } from '@livedoc/api-client';
+import { base64OfBytes } from '@livedoc/text-documents';
+
+/** A PDF tab's own doors. */
+export const pdfTabPath = (documentId: string, tabId: string) =>
+  `/documents/${encodeURIComponent(documentId)}/pdf-documents/${encodeURIComponent(tabId)}`;
+
+export type PdfTabRef = { id: string; name: string; orderIndex: number; kind?: string };
+
+export type PdfTabFound =
+  { ok: true; tab: PdfTabRef } | { ok: false; message: string; tabs: PdfTabRef[] };
+
+/** A document's PDF tab: the one `tab` names (id, name, id prefix), else its first; or why not. */
+export function pdfTabIn(
+  document: { name: string; tabs: readonly PdfTabRef[] },
+  tab: string | undefined,
+): PdfTabFound {
+  const tabs = document.tabs
+    .filter((t) => t.kind === 'pdf')
+    .sort((a, b) => a.orderIndex - b.orderIndex);
+  const found =
+    tab === undefined
+      ? tabs[0]
+      : (tabs.find((t) => t.id === tab) ??
+        tabs.find((t) => t.name.toLowerCase() === tab.toLowerCase()) ??
+        tabs.find((t) => t.id.startsWith(tab)));
+  if (found) return { ok: true, tab: found };
+  return {
+    ok: false,
+    message:
+      tabs.length === 0
+        ? `${document.name} holds no PDF`
+        : `${document.name} holds no PDF tab ${JSON.stringify(tab)}`,
+    tabs,
+  };
+}
+
+export const PDF_VIEWS = [
+  'overview',
+  'outline',
+  'text',
+  'fields',
+  'marks',
+  'comments',
+  'signatures',
+  'find',
+] as const;
+export type PdfView = (typeof PDF_VIEWS)[number];
+
+export type PdfViewQuery = {
+  view: PdfView;
+  pages?: string;
+  q?: string;
+  budget?: number;
+  door: 'cli' | 'mcp';
+};
+
+/** What each refusal of a read says, in words an agent acts on (agents.md "What a view reads"). */
+export const PDF_VIEW_REFUSAL_WORDS: Readonly<Record<string, string>> = {
+  pdf_not_found: 'That tab holds no PDF.',
+  pdf_too_large_for_server: 'The PDF is too large for the server to read.',
+  pdf_protected: 'The PDF is protected with a password; it cannot be read without it.',
+  pdf_unreadable: 'The PDF does not open.',
+  files_unavailable: 'This server keeps no files.',
+};
+
+export type PdfViewRead =
+  { ok: true; text: string } | { ok: false; status: number; code: string; message: string };
+
+/** A view of a PDF tab, or its refusal by name. */
+export async function readPdfView(
+  api: ApiClient,
+  documentId: string,
+  tabId: string,
+  query: PdfViewQuery,
+): Promise<PdfViewRead> {
+  const params = new URLSearchParams({ view: query.view, door: query.door });
+  if (query.pages !== undefined) params.set('pages', query.pages);
+  if (query.q !== undefined) params.set('q', query.q);
+  if (query.budget !== undefined) params.set('budget', String(query.budget));
+  const path = `${pdfTabPath(documentId, tabId)}/view?${params.toString()}`;
+  try {
+    const { body } = await api.text(path);
+    return { ok: true, text: body };
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    let said: { error?: string; message?: string } = {};
+    try {
+      said = JSON.parse(error.body) as typeof said;
+    } catch {
+      // Not the api's JSON: the status and the error's own words speak for it.
+    }
+    const code = said.error ?? error.code ?? 'refused';
+    return {
+      ok: false,
+      status: error.status,
+      code,
+      message: said.message ?? PDF_VIEW_REFUSAL_WORDS[code] ?? error.message,
+    };
+  }
+}
+
+export type PdfPreviewRead =
+  | { ok: true; png: Uint8Array; base64: string; pages: number }
+  | { ok: false; status: number; code: string; message: string; pages?: number };
+
+/** One page of a PDF tab as a PNG, or its refusal by name (with the page count where a page was past the file). */
+export async function readPdfPreview(
+  api: ApiClient,
+  documentId: string,
+  tabId: string,
+  query: { page: number; width?: number },
+): Promise<PdfPreviewRead> {
+  const params = new URLSearchParams({ page: String(query.page) });
+  if (query.width !== undefined) params.set('width', String(query.width));
+  const res = await api.fetch(`${pdfTabPath(documentId, tabId)}/preview?${params.toString()}`);
+  if (res.ok) {
+    const png = new Uint8Array(await res.arrayBuffer());
+    return {
+      ok: true,
+      png,
+      base64: base64OfBytes(png),
+      pages: Number(res.headers.get('X-Page-Count')),
+    };
+  }
+  const body = await res.text();
+  let said: { error?: string; message?: string; pages?: number } = {};
+  try {
+    said = JSON.parse(body) as typeof said;
+  } catch {
+    // Not the api's JSON: the status speaks for it.
+  }
+  const code = said.error ?? `http_${res.status}`;
+  const pages = typeof said.pages === 'number' ? said.pages : undefined;
+  return {
+    ok: false,
+    status: res.status,
+    code,
+    message:
+      code === 'page_not_found' && pages !== undefined
+        ? `The PDF has ${pages} ${pages === 1 ? 'page' : 'pages'}; page ${query.page} is none of them.`
+        : (said.message ??
+          PDF_VIEW_REFUSAL_WORDS[code] ??
+          `The api refused the preview (${code}).`),
+    ...(pages === undefined ? {} : { pages }),
+  };
+}
