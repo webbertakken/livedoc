@@ -4,8 +4,8 @@
 the current term and an earlier one; a replacement opening a version and keeping the old term's live changes; a
 signed file's version kept for good; the history cut by redaction, hidden information and protection; a named
 version holding its file; the api; the mode: its list with reason lines and signed titles, each version drawn
-read-only from its term, naming and restoring, Previous versions. Not built: Show changes, the save status's "Last edit
-was …", and the signatures panel's rows.
+read-only from its term, naming and restoring, Previous versions, Show changes and its keys, and the save status's
+"Last edit was …". Not built: the signatures panel's rows.
 
 A [PDF document](pdf-document.md)'s versions: what it held at a moment, who changed what since the one before, and a
 way back to it. The shell's version-history mode draws them
@@ -92,14 +92,23 @@ so a version taken before a replacement still reads, and restoring it brings tha
 - **On by default**, as a text document's: what the chosen version changed since the version before it in the same
   term, each in the colour of the editor who wrote it last in that span: a mark added or changed is outlined
   and tinted in it, a text box edited tinted under its text, a field whose value changed outlined, a page added,
-  turned or moved ringed in the page panel; a mark or a page deleted since is not drawn, and is listed as the
-  editor's in the change list's count.
+  turned, moved or otherwise changed ringed on the pages and in the page panel `(default)`; a mark or a page deleted
+  since is not drawn, and is listed as the editor's under the list: "Ada deleted 2 marks and 1 page" `(default)`.
+- **What changed** is what reads otherwise at the version than at the one before: a mark's, a text box's, a field
+  value's or a page's entry in the live changes. A picture's or a shape's place is not drawn `(default)`.
+- **Who wrote it** is the Yjs client of the entry's newest write in the span, by Yjs clock `(default)`; what was taken
+  away is its deleter's, by the deletions the version records; the editors' colours are the version's record of
+  them, as a text document's.
 - A writer the room could not name is drawn in the neutral grey of a file's author `(default)`.
+- Show changes is offered for a chosen version, never for Current version, as a text document's.
 - **A version that opened a stored file** compares with nothing: its row's reason line says what changed, and Show
   changes draws none, said "No changes shown".
 - ⌘⌥ N then R and ⌘⌥ P then R (Ctrl+Alt+K and Ctrl+Alt+J off a Mac) go to the next and previous change, in page order,
   then top to bottom: the page scrolled to it, the change ringed, a screen reader told "Change 2 of 5, page 3", or
-  "No changes shown".
+  "No changes shown". Within a page the page's own change comes first, then its marks top to bottom, then its text
+  boxes in the file's order, then its fields by name `(default)`; a field's page is read from the file on the first
+  step. The keys are a text document's registry rows, heard inside the mode only, so Dark pages' ⌘⌥N stays the
+  surface's.
 
 ## Restoring a version
 
@@ -163,5 +172,7 @@ so a version taken before a replacement still reads, and restoring it brings tha
   `[pdf] version-failed error=<name>`, `[pdf] versions-thinned count=<n> bytes=<n>`,
   `[pdf] versions-cut reason=<reason>`, `[pdf] version-restore-refused name=<name>`, and in the browser
   `[pdf] version-history-opened versions=<n> ms=<n>`, `[pdf] version-history-failed reason=<load|list>`,
-  `[pdf] version-shown earlier=<bool> ms=<n>`, `[pdf] version-unreadable`, `[pdf] version-named named=<bool>`,
+  `[pdf] version-shown earlier=<bool> changes=<bool|none> ms=<n>`,
+  `[pdf] version-change-step forward=<bool> at=<n> of=<n>`, `[pdf] version-change-fields-unread`,
+  `[pdf] version-unreadable`, `[pdf] version-named named=<bool>`,
   `[pdf] version-restored earlier=<bool> ms=<n>` and `[pdf] version-write-failed reason=<name|name-current|restore>`.

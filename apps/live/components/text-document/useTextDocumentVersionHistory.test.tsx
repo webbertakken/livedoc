@@ -8,8 +8,8 @@ import * as Y from 'yjs';
 import type { TextDocumentVersionDto } from '@livedoc/api-schema';
 import { TextDocumentState } from '@livedoc/text-documents';
 import { base64OfBytes } from '@livedoc/office-packages';
+import { NO_CHANGES_SHOWN } from '@/lib/office/office-version-changes';
 import {
-  NO_CHANGES_SHOWN,
   SEE_VERSION_HISTORY,
   useTextDocumentVersionHistory,
   VERSION_HISTORY_LOCAL_HINT,

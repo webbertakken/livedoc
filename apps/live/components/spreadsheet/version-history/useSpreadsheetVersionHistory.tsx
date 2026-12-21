@@ -30,7 +30,8 @@ import {
 } from '@/lib/spreadsheet/spreadsheet-version-workbook';
 import { track } from '@/lib/telemetry';
 import type { OfficeVersionChanges } from '@/components/office/review/OfficeVersionHistory';
-import { NO_CHANGES_SHOWN, type VersionViewControl } from './SpreadsheetVersionView';
+import type { VersionViewControl } from './SpreadsheetVersionView';
+import { NO_CHANGES_SHOWN, VERSION_CHANGE_KEY_ROWS } from '@/lib/office/office-version-changes';
 import { useSpreadsheetVersionWrites } from './useSpreadsheetVersionWrites';
 
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
@@ -54,11 +55,6 @@ export const trimmedByWrite = (at: number): string =>
 export const trimmedLine = (trim: SheetHistoryTrimDto | null): string | null =>
   trim === null ? null : trim.why === 'cap' ? TRIMMED_BY_CAP : trimmedByWrite(trim.at);
 
-/** The registry rows of the keys between changes, answered inside the mode (review-surfaces.md "The keys"). */
-export const VERSION_CHANGE_KEY_ROWS = {
-  next: 'move-to-next-edit',
-  previous: 'move-to-previous-edit',
-} as const;
 const keysOf = (id: string) => SPREADSHEET_SHORTCUTS.find((row) => row.id === id)!.keys;
 
 type Drawing = {

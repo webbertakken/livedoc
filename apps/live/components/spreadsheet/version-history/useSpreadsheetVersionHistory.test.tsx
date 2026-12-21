@@ -21,7 +21,8 @@ import {
   VERSION_HISTORY_LOCAL_HINT,
 } from './useSpreadsheetVersionHistory';
 import { NAME_CURRENT_VERSION, RESTORE_PROTECTED } from './useSpreadsheetVersionWrites';
-import { NO_CHANGES_SHOWN, VERSION_SHEET_GONE } from './SpreadsheetVersionView';
+import { VERSION_SHEET_GONE } from './SpreadsheetVersionView';
+import { NO_CHANGES_SHOWN } from '@/lib/office/office-version-changes';
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),

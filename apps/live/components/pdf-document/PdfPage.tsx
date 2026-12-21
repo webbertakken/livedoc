@@ -8,6 +8,7 @@ import { noteOpenedContentDrawn } from '@/lib/open-path/opened-content';
 import {
   memo,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -43,6 +44,8 @@ import { PdfMarksOverlay, type PdfMarkReshaping } from './PdfMarksOverlay';
 import { keyResize } from '@/lib/pdf-document/pdf-mark-handles';
 import { linkBox, PdfPageLinks, percentStyle } from './PdfPageLinks';
 import { PdfPeerHolds, peerFieldBoxesOf } from './PdfPeerHolds';
+import { PdfPageVersionChanges } from './PdfPageVersionChanges';
+import { PdfVersionChangesContext } from '@/lib/pdf-document/pdf-version-changes';
 import { PdfPageFields } from './PdfPageFields';
 import { PdfPageFieldBuilding } from './PdfPageFieldBuilding';
 import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
@@ -328,12 +331,15 @@ export const PdfPage = memo(function PdfPage({
     cropping?.tool.inHand ?? NOT_IN_HAND,
     NOT_IN_HAND,
   );
-  // The page's fields, for filling and for the visible signatures' buttons (signing.md "The page button").
+  // What a version changed, drawn over its pages in version history (version-history.md "Show changes").
+  const versionChanges = useContext(PdfVersionChangesContext);
+  // The page's fields, for filling, for the visible signatures' buttons (signing.md "The page button"), and for a
+  // version's fields changed.
   const pageFields = usePdfPageFields(
     engine,
     index,
     drawnBy,
-    filling !== null || building !== null,
+    filling !== null || building !== null || (versionChanges?.fields.size ?? 0) > 0,
   );
   // A text selection being dragged with Select in hand.
   const selecting = useRef(false);
@@ -634,6 +640,18 @@ export const PdfPage = memo(function PdfPage({
           moving={markPress.moving}
           reshaping={reshaping}
           peerDrafts={peerDrafts}
+        />
+      ) : null}
+      {matrix && versionChanges ? (
+        <PdfPageVersionChanges
+          shown={versionChanges}
+          {...{ engine, index, matrix, marks }}
+          name={page.name}
+          width={shown.width}
+          height={shown.height}
+          fields={pageFields}
+          drawn={drawnBy !== null}
+          claims={textEdits?.claims.get(index)}
         />
       ) : null}
       {matrix && (holds.length > 0 || peerTextsShown.length > 0 || peerFieldBoxes.length > 0) ? (
