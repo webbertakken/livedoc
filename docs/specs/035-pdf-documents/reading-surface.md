@@ -636,8 +636,11 @@ Bottom centre, floating over the pages, in the shell's tokens: a group named "Pa
 - **All results** opens the side panel with every match in its line of text, grouped by page; a press goes to it.
 - Find searches the file's text, recognised text and, where asked, comments and marks. It searches a page as soon as
   the page's text is read, so results for a large file arrive page by page, with "Searching 120 of 400 pages…".
-- A PDF with scanned pages and no recognised text says "12 pages are scans and weren't searched." with **Recognise
-  text**.
+- A PDF with scanned pages waiting to be recognised says, under the field once a query is asked, "12 pages are scans
+  and weren't searched." ("1 page is a scan and wasn't searched.") with **Recognise text** for a person who may
+  review `(default)`.
+- **All results** heads a page read from its recognised words "Page 3, recognised text" `(default)`
+  ([Scans](scans.md#what-recognition-gives)).
 - Nothing is found by a regular expression `(default)`.
 - **Edit > Find and replace** opens the field with a Replace row, in Editing
   ([Editing text](editing-text.md#find-and-replace)).

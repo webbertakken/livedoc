@@ -2,9 +2,9 @@
 
 **Status: specified; partly built.** Built: one landmark a page, named with its label; each page near view reading
 the file's tags where they cover it, else its text as paragraphs rebuilt from the file's order, the same text Copy
-gives; reading by keyboard alone, F6 between the surface's regions included; placing and signing by keyboard at the
-centre of the page in view. Not built: a scanned page's words, fields and links in the tree, marks in the tree, the
-tree's selection, unreadable text, the text caret.
+gives; a scanned page's words, and a scanned page waiting to be recognised; reading by keyboard alone, F6 between the
+surface's regions included; placing and signing by keyboard at the centre of the page in view. Not built: fields and
+links in the tree, marks in the tree, the tree's selection, unreadable text, the text caret.
 
 A PDF page is a picture to a browser. This spec says what makes a [PDF document](pdf-document.md) readable by a
 screen reader and usable by keyboard alone, and what a written file keeps of its own accessibility. The bar is
@@ -45,6 +45,8 @@ Each page has real DOM behind its canvas, hidden from sight and exposed to assis
   state.
 - A figure without alternative text is announced as "Figure" and nothing more: LiveDoc never guesses a description.
 - **A scanned page without recognised text** says "Page 3, a scanned page with no text. Recognise text to read it."
+- **A scanned page's words** read as paragraphs, joined as Copy joins a page, inside a group named "Recognised text",
+  so a screen reader says where they came from `(default)`.
 - **Marks are in the tree** where they sit: a highlight wraps its text ("highlighted"), a note is a button named
   "Note by Ada: first words…", a stamp an image named by its word; a mark with a comment thread says how many
   replies it has.

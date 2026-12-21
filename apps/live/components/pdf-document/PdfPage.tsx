@@ -573,7 +573,7 @@ export const PdfPage = memo(function PdfPage({
         aria-hidden="true"
         className={`block h-full w-full ${drawn && !current ? 'invisible' : ''}`}
       />
-      <PdfPageReading index={index} texts={texts} wanted={wanted} />
+      <PdfPageReading index={index} name={page.name} texts={texts} wanted={wanted} />
       {current && wanted ? (
         <PdfPageTiles
           index={index}

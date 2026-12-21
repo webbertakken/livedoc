@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/accessibility.md "The accessible tree": a page near view reads its text as paragraphs,
 // the same text Copy gives, visually hidden; a page far from view is an empty region; the build is logged.
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PageText, type PageTags } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
-import { PdfPageReading, pageRegionName } from './PdfPageReading';
+import { PdfScanReadingContext } from '@/lib/pdf-document/pdf-scan-reading';
+import { PdfPageReading, pageRegionName, scanWaitingSentence } from './PdfPageReading';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
@@ -118,5 +119,46 @@ describe('a page’s reading order', () => {
     await act(async () => {});
     expect(view.container.querySelector('p')!.textContent).toBe('Hi');
     expect(debugLog).toHaveBeenCalledWith('[pdf] tree source=geometry page=1 nodes=1 tags=partial');
+  });
+});
+
+// accessibility.md "The accessible tree": a scanned page's words read in a group named for them; a scan waiting to be
+// recognised says so, reading nothing.
+describe('a scanned page’s reading', () => {
+  const scanned = (texts: PdfPageTexts, waiting: boolean) =>
+    render(
+      <PdfScanReadingContext.Provider
+        value={{
+          waiting: new Set(waiting ? ['p:3' as const] : []),
+          recognised: new Set(waiting ? [] : ['p:3' as const]),
+        }}
+      >
+        <PdfPageReading index={0} name="p:3" texts={texts} wanted />
+      </PdfScanReadingContext.Provider>,
+    );
+
+  it('reads recognised words in a group named for them', async () => {
+    const texts = textsOf(lines('Scanned words'));
+    scanned(texts, false);
+    await act(async () => {});
+    expect(screen.getByRole('group', { name: 'Recognised text' }).textContent).toBe(
+      'Scanned words',
+    );
+    expect(texts.tags).toHaveBeenCalled();
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] tree source=recognised page=1 nodes=1 tags=absent',
+    );
+  });
+
+  it('says a scan waiting to be recognised, reading nothing', async () => {
+    const texts = textsOf(null);
+    const view = scanned(texts, true);
+    await act(async () => {});
+    expect(view.container.textContent).toBe(scanWaitingSentence(0));
+    expect(scanWaitingSentence(2)).toBe(
+      'Page 3, a scanned page with no text. Recognise text to read it.',
+    );
+    expect(texts.read).not.toHaveBeenCalled();
+    expect(debugLog).toHaveBeenCalledWith('[pdf] tree source=none page=1 nodes=1 tags=absent');
   });
 });

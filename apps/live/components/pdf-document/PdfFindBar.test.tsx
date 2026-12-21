@@ -99,6 +99,35 @@ describe('the find field', () => {
 
 // editing-text.md "Find and replace": the second row, Replace with, Replace and Replace all; Match case and Whole
 // words alone among the options.
+// reading-surface.md "Find": scanned pages waiting to be recognised are said once a query is asked, with Recognise
+// text where this person may recognise.
+describe('the scans Find could not search', () => {
+  it('says how many, with Recognise text, once a query is asked', () => {
+    const recognise = vi.fn();
+    const { rerender } = render(
+      <PdfFindBar find={fakeFind()} scans={{ waiting: 12, recognise }} onClosed={vi.fn()} />,
+    );
+    expect(screen.getByText("12 pages are scans and weren't searched.")).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Recognise text' }));
+    expect(recognise).toHaveBeenCalled();
+    rerender(
+      <PdfFindBar find={fakeFind()} scans={{ waiting: 1, recognise: null }} onClosed={vi.fn()} />,
+    );
+    expect(screen.getByText("1 page is a scan and wasn't searched.")).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Recognise text' })).toBeNull();
+    rerender(
+      <PdfFindBar
+        find={fakeFind({ query: ' ' })}
+        scans={{ waiting: 1, recognise }}
+        onClosed={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/wasn't searched/)).toBeNull();
+    rerender(<PdfFindBar find={fakeFind()} scans={{ waiting: 0, recognise }} onClosed={vi.fn()} />);
+    expect(screen.queryByText(/searched/)).toBeNull();
+  });
+});
+
 describe('the Replace row', () => {
   const BOX_RESULT = {
     kind: 'box',
@@ -196,6 +225,15 @@ describe('All results', () => {
     expect(findGroups([{ ...RESULTS[1]!, page: 9 } as PdfFindResult], pages)[0]!.heading).toBe(
       'Page 10',
     );
+  });
+
+  // scans.md "What recognition gives": a page read from its recognised words is headed so.
+  it('heads a page read from its recognised words so', () => {
+    expect(findGroups(RESULTS, pages, new Set([2])).map((group) => group.heading)).toEqual([
+      'Bookmarks',
+      'Page 1',
+      'Page iii, recognised text',
+    ]);
   });
 
   it('lists each result in its line, the current one marked, a press going to it', () => {
