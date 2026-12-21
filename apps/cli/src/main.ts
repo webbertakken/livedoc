@@ -7,6 +7,7 @@ import type { SpreadsheetDownloadInput } from './commands/spreadsheet-download';
 import type { TextDocumentDownloadInput } from './commands/text-document-download';
 import type { PdfPreviewInput } from './commands/pdf-preview';
 import type { PdfDownloadInput } from './commands/pdf-download';
+import type { PdfImportInput } from './commands/pdf-import';
 import type { TextDocumentImportInput } from './commands/text-document-import';
 import type { SpreadsheetImportInput } from './commands/spreadsheet-import';
 import type { NotebookImportInput } from './notebook/import';
@@ -200,6 +201,10 @@ async function runOnline(
   if (verb.id === 'pdf.download') {
     const { pdfDownload } = await import('./commands/pdf-download');
     return pdfDownload(io, ctx, input as PdfDownloadInput);
+  }
+  if (verb.id === 'pdf.import') {
+    const { pdfImport } = await import('./commands/pdf-import');
+    return pdfImport(io, ctx, input as PdfImportInput);
   }
   if (verb.id === 'pdf.preview') {
     const { pdfPreview } = await import('./commands/pdf-preview');

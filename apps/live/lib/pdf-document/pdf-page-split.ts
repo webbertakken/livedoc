@@ -1,11 +1,15 @@
 // A PDF split into new PDF documents (docs/specs/035-pdf-documents/organising-pages.md "Splitting"): every page, in
 // the live order, by number of pages, by top-level bookmarks, or after pages typed; each part made as an extract is
 // (pdf-pages-documents.ts), named "<name> part n" or for its bookmark. This PDF stays as it is.
-import { PDF_SPLIT_MAX_PARTS, type OutlineItem, type PageName } from '@livedoc/pdf-documents';
+import {
+  PDF_SPLIT_MAX_PARTS,
+  type OutlineItem,
+  type PageName,
+  UNTITLED_PDF,
+} from '@livedoc/pdf-documents';
 import { FILE_TAB_MAX_BYTES, truncateName } from '@livedoc/document';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { UNTITLED_PDF } from './open-pdf-file';
 import { parsePageRange, pageRangeProblem } from './pdf-page-range';
 import {
   makePdfDocuments,

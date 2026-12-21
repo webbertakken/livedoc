@@ -1,11 +1,10 @@
 // Pages extracted as new PDF documents (docs/specs/035-pdf-documents/organising-pages.md "Deleting, extracting and
 // replacing"): as one document or one a page, each named for this one and its pages, made as pdf-pages-documents.ts
 // makes them.
-import { PDF_SPLIT_MAX_PARTS } from '@livedoc/pdf-documents';
+import { PDF_SPLIT_MAX_PARTS, UNTITLED_PDF } from '@livedoc/pdf-documents';
 import { truncateName } from '@livedoc/document';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { UNTITLED_PDF } from './open-pdf-file';
 import { makePdfDocuments, type PdfDocumentsMade, type PdfPagesDeps } from './pdf-pages-documents';
 
 /** How the pages leave: as one PDF document, or one a page. */

@@ -32,6 +32,8 @@ export const COMMAND_OF_TOOL: Readonly<Record<string, string>> = {
   edit_text_document: 'text-document edit',
   read_pdf: 'pdf view',
   preview_pdf_page: 'pdf preview',
+  download_pdf: 'pdf download',
+  import_pdf: 'pdf import',
   read_form: 'form get',
   add_form: 'form add',
   change_form: 'form change',

@@ -12,8 +12,8 @@ import {
   type Mark,
   type PageInfo,
   type PdfEngine,
+  UNTITLED_PDF,
 } from '@livedoc/pdf-documents';
-import { UNTITLED_PDF } from './open-pdf-file';
 import type { PdfThumbnailPicture } from './pdf-thumbnail';
 
 /** A picture's format, as a person chooses it. */

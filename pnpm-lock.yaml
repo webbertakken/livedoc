@@ -1148,9 +1148,15 @@ importers:
       '@livedoc/items':
         specifier: workspace:*
         version: link:../items
+      '@livedoc/office-packages':
+        specifier: workspace:*
+        version: link:../office-packages
       '@livedoc/page-background':
         specifier: workspace:*
         version: link:../page-background
+      '@livedoc/pdf-documents':
+        specifier: workspace:*
+        version: link:../pdf-documents
       '@livedoc/sheets':
         specifier: workspace:*
         version: link:../sheets

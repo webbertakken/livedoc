@@ -441,9 +441,12 @@ When words are not enough (a chart, a signature, a layout), look at the page:
   livedoc pdf preview <doc> 3 --width 800       writes <name>-page-3.png, on paper with every mark
 
   livedoc pdf download <doc> [--stored] [--to f.pdf]   the file, every change baked in on this machine
+  livedoc pdf import lease.pdf [--name "Lease"]        a new PDF document of a PDF here
 
 pdf_protected: it needs a password LiveDoc never holds. pdf_too_large_for_server: past 32 MiB.
-Over MCP: read_pdf {documentId, view, pages, q}; preview_pdf_page {documentId, page, width}.`,
+not_a_pdf: the bytes do not start a PDF; nothing was made.
+Over MCP: read_pdf {documentId, view, pages, q}; preview_pdf_page {documentId, page, width};
+download_pdf {documentId} (a link to download it); import_pdf {data: base64, fileName}.`,
   },
 } as const;
 

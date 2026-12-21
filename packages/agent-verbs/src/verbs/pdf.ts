@@ -130,4 +130,26 @@ export const pdfDownload = defineVerb({
   },
 });
 
-export const pdfVerbs: readonly Verb[] = [pdfView, pdfPreview, pdfDownload];
+// `pdf import`: the CLI reads the file, so it runs it (apps/cli/src/commands/pdf-import.ts).
+export const pdfImport = defineVerb({
+  id: 'pdf.import',
+  summary: 'Open a PDF file as a new PDF document',
+  description:
+    'Makes a new PDF document of a PDF on this computer, as dropping it in the Explorer does: the file stored as it ' +
+    'is, named after the file or --name. Prints its id, size and link.',
+  behaviour: 'write',
+  local: true,
+  input: z.object({
+    file: z.string().describe('The PDF to open'),
+    name: z.string().optional().describe('The PDF document’s name; the file’s by default'),
+  }),
+  output: z.object({ lines: z.array(z.string()) }),
+  text: ({ lines }) => lines,
+  cli: {
+    positionals: ['file'],
+    examples: ['livedoc pdf import lease.pdf', 'livedoc pdf import scan.pdf --name "Signed lease"'],
+    prints: '+ pdf <ref> "<name>" · <n> KB · <link>',
+  },
+});
+
+export const pdfVerbs: readonly Verb[] = [pdfView, pdfPreview, pdfDownload, pdfImport];

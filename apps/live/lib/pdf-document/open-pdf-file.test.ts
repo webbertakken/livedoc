@@ -2,7 +2,7 @@
 // docs/specs/006-document/blob-store.md "Getting bytes in": hash, ask, send only what is not held, then name it;
 // live-editing-and-storage.md "A PDF that arrives", "Errors in This Browser": kept in this browser, sent nowhere.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { blobKeyOf, FILE_TAB_MAX_BYTES, isValidTab, NAME_MAX_LENGTH } from '@livedoc/document';
+import { blobKeyOf, FILE_TAB_MAX_BYTES, isValidTab } from '@livedoc/document';
 
 const api = vi.hoisted(() => ({
   apiHoldsBlob: vi.fn(),
@@ -31,7 +31,7 @@ import { localBlobs } from '@/lib/blob-store/local-blobs';
 import { __setThisBrowserBlobs, offlineNamedBlobKeys } from '@/lib/offline/offline-blobs';
 import { __setOfflineBackend, offlineGetRecord, isOfflineId } from '@/lib/offline/offline-store';
 import { memBackend } from '@/lib/offline/offline-test-utils';
-import { openPdfFile, PDF_ARRIVAL_COPY, pdfNameFromFile } from './open-pdf-file';
+import { openPdfFile, PDF_ARRIVAL_COPY } from './open-pdf-file';
 
 const PDF = Uint8Array.from(new TextEncoder().encode('%PDF-1.7\nsmall\n%%EOF\n'));
 const file = (bytes: Uint8Array<ArrayBuffer>, name = 'Lease 2026.pdf', size = bytes.byteLength) =>
@@ -195,16 +195,6 @@ describe('openPdfFile', () => {
     api.apiStoreBlob.mockRejectedValue(new TypeError('network'));
     expect(await openPdfFile('ada', file(PDF))).toEqual({ ok: false, refusal: 'not_stored' });
     expect(api.apiCreateDocument).not.toHaveBeenCalled();
-  });
-
-  it('names the document as the file is, without its extension', () => {
-    expect(pdfNameFromFile('Q3 report.final.pdf')).toBe('Q3 report.final');
-    expect(pdfNameFromFile('.pdf')).toBe('Untitled PDF');
-  });
-
-  it("keeps the name within a name's length, on one line", () => {
-    expect([...pdfNameFromFile(`${'x'.repeat(400)}.pdf`)]).toHaveLength(NAME_MAX_LENGTH);
-    expect(pdfNameFromFile('Lease \n 2026.pdf')).toBe('Lease 2026');
   });
 });
 

@@ -243,10 +243,12 @@ async function api(request: Request): Promise<Response> {
   const path = url.pathname.replace(/^\/api/, '');
   if (request.method === 'DELETE') return new Response(null, { status: 204 });
   const json = (body: unknown) => Response.json(body);
-  // The storm view as JSON, as the api answers `view=storm&json=1` (docs/specs/021-event-storming/board-reading.md).
   // A PDF page's picture (docs/specs/035-pdf-documents/agents.md "Reading").
   if (path.endsWith('/preview'))
     return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { 'X-Page-Count': '2' } });
+  // The blob store holds a PDF an import sends (agents.md "Importing").
+  if (path.startsWith('/files/')) return json({ held: true });
+  // The storm view as JSON, as the api answers `view=storm&json=1` (docs/specs/021-event-storming/board-reading.md).
   if (url.searchParams.get('view') === 'storm') {
     const reading = readBoard({ id: 't1', name: 'Board', elements: [] });
     return json({ reading, suggestions: [] });
@@ -545,6 +547,12 @@ const CALLS: { tool: string; output: keyof typeof outputs; args: Record<string, 
     tool: 'preview_pdf_page',
     output: 'previewPdfPageOutput',
     args: { documentId: 'd1', page: 1 },
+  },
+  { tool: 'download_pdf', output: 'downloadPdfOutput', args: { documentId: 'd1' } },
+  {
+    tool: 'import_pdf',
+    output: 'importPdfOutput',
+    args: { data: btoa('%PDF-1.7\n%%EOF\n'), fileName: 'Lease 2026.pdf' },
   },
 ];
 

@@ -89,6 +89,10 @@ import {
   readTextDocumentShape,
 } from '../mcp/text-document-schema';
 import {
+  downloadPdfOutput,
+  downloadPdfShape,
+  importPdfOutput,
+  importPdfShape,
   previewPdfPageOutput,
   previewPdfPageShape,
   readPdfOutput,
@@ -489,6 +493,26 @@ export const mcpPreviewPdfPage = mcpTool('preview_pdf_page', {
   outputSchema: previewPdfPageOutput,
 });
 
+export const mcpDownloadPdf = mcpTool('download_pdf', {
+  behaviour: 'read',
+  title: 'Download a PDF document',
+  description:
+    'A link for a person to download a PDF document: it opens the document in LiveDoc, where File › Download ' +
+    'writes the file with every change made in LiveDoc baked in. The file itself never travels through this tool.',
+  inputSchema: downloadPdfShape,
+  outputSchema: downloadPdfOutput,
+});
+
+export const mcpImportPdf = mcpTool('import_pdf', {
+  behaviour: 'write',
+  title: 'Open a PDF as a new PDF document',
+  description:
+    'Make a new PDF document of a PDF file sent as base64 (at most 10 MiB), stored as it is, named after the file ' +
+    'or name. Bytes that are not a PDF are refused; an address is never fetched. Answers its id and link.',
+  inputSchema: importPdfShape,
+  outputSchema: importPdfOutput,
+});
+
 export const mcpEditTextDocument = mcpTool('edit_text_document', {
   behaviour: 'destructive',
   title: 'Change a text document',
@@ -645,6 +669,8 @@ export const MCP_TOOL_VERBS: readonly McpToolVerb[] = [
   mcpEditTextDocument,
   mcpReadPdf,
   mcpPreviewPdfPage,
+  mcpDownloadPdf,
+  mcpImportPdf,
   mcpListImages,
   mcpReadForm,
   mcpAddForm,

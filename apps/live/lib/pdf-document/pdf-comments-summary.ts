@@ -10,12 +10,12 @@ import {
   type PageInfo,
   type SummarySection,
   type SummaryThread,
+  UNTITLED_PDF,
 } from '@livedoc/pdf-documents';
 import type { Comment } from '@livedoc/document';
 import type { ReviewThreadRow } from '@/lib/office/review/comment-filters';
 import { hasKnownTime } from '@/lib/relative-time';
 import { ON_DELETED_CONTENT } from './pdf-comment-rows';
-import { UNTITLED_PDF } from './open-pdf-file';
 
 /** Said where a summary cannot be made (comments.md "Summary"). */
 export const SUMMARY_FAILED_COPY = 'The comments summary couldn’t be made.';

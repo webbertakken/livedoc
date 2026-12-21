@@ -11,9 +11,9 @@ import {
   type BakeGuard,
   type BakeRefusal,
   type PdfEngine,
+  UNTITLED_PDF,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
-import { UNTITLED_PDF } from './open-pdf-file';
 
 export type PdfDownload =
   | {
