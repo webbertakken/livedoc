@@ -146,8 +146,8 @@ describe('field building over a page', () => {
   });
 
   // building-fields.md "A field of the file": a press on its place selects it, a double-click opens Field on it; it
-  // is moved as one built here, never deleted yet; locked, never moved.
-  it('selects, opens and moves a place of a field of the file, never deleting it', () => {
+  // is moved and deleted as one built here; locked, never moved.
+  it('selects, opens, moves and deletes a place of a field of the file', () => {
     const SIZE: PdfBuiltFieldEntry = {
       id: 'o:9',
       ofFile: true,
@@ -172,7 +172,7 @@ describe('field building over a page', () => {
     fireEvent.keyDown(place, { key: 'ArrowRight' });
     expect(onPlace).toHaveBeenCalledWith([{ id: 'o:9', rect: [401, 100, 415, 114] }], 'moved');
     fireEvent.keyDown(place, { key: 'Delete' });
-    expect(onRemove).not.toHaveBeenCalled();
+    expect(onRemove).toHaveBeenCalledWith('o:9');
   });
 
   it('never moves a locked place of a field of the file', () => {

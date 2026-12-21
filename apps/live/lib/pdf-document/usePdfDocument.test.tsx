@@ -206,6 +206,7 @@ describe('usePdfDocument', () => {
       replaced: new Map(),
       builtFields: new Map([['n:one', field]]),
       fileFields: new Map(),
+      fileFieldsRemoved: new Set(),
       tabs: new Map(),
       calculationOrder: null,
     });

@@ -46,7 +46,11 @@ import { writeEmbeddedFiles, type EmbeddedFilesWritten } from './embedded-files-
 import { writeBuiltFields, type BuiltFieldsWritten } from './built-fields-file';
 import { writeFileFieldChanges, type FileFieldsWritten } from './file-fields-file';
 import type { BuiltField, BuiltFieldId } from '../built-field';
-import type { FileFieldChange, FileFieldPlaceId } from '../file-field-change';
+import {
+  FileFieldChanges,
+  type FileFieldChange,
+  type FileFieldPlaceId,
+} from '../file-field-change';
 import type { EmbeddedFileEntry } from '../embedded-file-entry';
 import type { EmbeddedFileId } from '../embedded-file';
 import type { ShownWatermark } from '../watermark';
@@ -513,9 +517,16 @@ export async function bakeChanges(
     ? writeHeaderFooters(first, changes.headerFooters, changes.watermarks, changes.backgrounds)
     : null;
   // building-fields.md "A field of the file": written where the stored file's objects still bear their numbers.
-  const fileFieldsWritten = changes.fileFields
-    ? writeFileFieldChanges(first, changes.fileFields)
-    : null;
+  const fileFieldsRemoved = new Set(
+    [...changes.removed].flatMap(([id, kind]) =>
+      kind === 'field' && FileFieldChanges.isId(id) ? [id] : [],
+    ),
+  );
+  const fileFieldsWritten = writeFileFieldChanges(
+    first,
+    changes.fileFields ?? new Map(),
+    fileFieldsRemoved,
+  );
   if (rewrites) {
     anchorsLost += turn(pagesOf(first, own), changes.turns);
     if (changes.boxes) anchorsLost += setBoxes(pagesOf(first, own), changes.boxes);
@@ -533,7 +544,11 @@ export async function bakeChanges(
     pdf = rewritten;
   }
   const pages = pagesOf(pdf, order);
-  const onPages = standing(changes, order, pagesRemoved?.fields ?? []);
+  // A field that left with its pages, or with every place of it deleted, takes no value.
+  const onPages = standing(changes, order, [
+    ...(pagesRemoved?.fields ?? []),
+    ...(fileFieldsWritten?.gone ?? []),
+  ]);
   const faces = typesetter ? embeddedFaces(pdf, typesetter) : null;
   const writing: MarkFaceWriting | null =
     typesetter && faces

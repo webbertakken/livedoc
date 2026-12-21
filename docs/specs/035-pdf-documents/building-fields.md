@@ -5,7 +5,7 @@ the file ([In the file](#in-the-file)); a field built here takes its General pro
 its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others, copied and
 pasted, with smart guides; the tab order and the calculation order are set; Detect fields proposes a flat form's
 blanks, radio groups from circles following. A field the file arrived with takes its General properties and is moved,
-resized and arranged; its Look, Options and the rest, its custom script, deleting and copying it follow
+resized, arranged and deleted; its Look, Options and the rest, its custom script and copying it follow
 ([A field of the file](#a-field-of-the-file)).
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
@@ -262,8 +262,11 @@ A selected field's properties show in the side panel, in tabs:
   parents in the field tree and its place in the structure tree.
 - A place moved or resized is its widget's `Rect`; its appearance is kept, fitted to the new box as every reader fits
   it, until its value is drawn again `(default)`.
+- **A place deleted** is named in `removed` by its place's name, kind `field`, its own entry kept, so taking the
+  deletion back shows it as it was `(default)`. The file shown and a bake take its widget off its page and out of its
+  field; a field with no place left leaves the form, and a value filled in it is not written.
 - A place whose object the file written no longer holds as a widget is passed over and counted lost
-  (`[pdf] file-fields-written count=<n> lost=<n>`).
+  (`[pdf] file-fields-written count=<n> removed=<n> lost=<n>`).
 
 ## Arranging fields
 
@@ -280,8 +283,8 @@ A selected field's properties show in the side panel, in tabs:
 - **A locked field** is neither moved nor resized: it shows no handles, and a drag of it only selects it
   ([Properties](#properties): Locked).
 - **A field of the file** is moved, resized and arranged as one built here `(default)`, each place on its own, alone
-  or with fields built here ([A field of the file](#a-field-of-the-file)). It is not deleted, duplicated or copied yet
-  `(default)`: Delete passes it by.
+  or with fields built here ([A field of the file](#a-field-of-the-file)), and deleted by Delete or ⌫. It is not
+  duplicated, copied or cut yet `(default)`: those pass it by.
 - A field moved or resized is drawn again in its new box, as when built: its box is its widget's `Rect`.
 - **Several selected** `(default)`: as objects are ([Objects](objects.md#selecting)). ⇧ with a press on a field built
   here adds it, or takes it out where it is selected; with no tool in hand, a drag from where no field is draws a
@@ -529,8 +532,8 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
   `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them;
-  `[pdf] file-fields-shown count=<n> lost=<n>` with a file's fields changed, and the bake's
-  `[pdf] file-fields-written count=<n> lost=<n>`.
+  `[pdf] file-fields-shown count=<n> removed=<n> lost=<n>` with a file's fields changed or deleted, and the bake's
+  `[pdf] file-fields-written count=<n> removed=<n> lost=<n>`.
 - `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
   `[pdf] built-field-joined page=<n>` for a name joining another field, and
   `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields

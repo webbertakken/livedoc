@@ -657,6 +657,19 @@ describe('a field of the file', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-placed how=aligned count=1 page=1');
   });
 
+  // building-fields.md "A field of the file": a place deleted is named in `removed`, shown no more, and not cut.
+  it('is deleted as a place of the file, never cut', () => {
+    const { doc, view } = withFile();
+    act(() => view.result.current.building!.onSelect('o:9'));
+    expect(view.result.current.clip.removeSelected()).toBe(false);
+    expect(PdfLiveChanges.removed(doc).size).toBe(0);
+    act(() => view.result.current.building!.onRemove('o:9'));
+    expect(PdfLiveChanges.removed(doc)).toEqual(new Map([['o:9', 'field']]));
+    const entries = view.result.current.building!.built.get(PAGE) ?? [];
+    expect(entries.map(({ id }) => id)).toEqual(['o:7', 'o:8']);
+    expect(view.result.current.building!.picked).toEqual([]);
+  });
+
   it('cannot select a place the reader names none of', () => {
     const { view, props } = withFile();
     act(() => view.result.current.building!.onSelect('o:1'));

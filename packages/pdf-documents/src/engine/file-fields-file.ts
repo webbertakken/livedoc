@@ -1,7 +1,10 @@
 // A file's own fields changed here, in the file (docs/specs/035-pdf-documents/building-fields.md "A field of the
 // file"): each change written into the field and the widget the file holds, in place, never as a new field; everything
-// else of the field kept as the file wrote it. Run with the writer on the file shown and on the file a bake writes.
+// else of the field kept as the file wrote it; a place deleted leaves its page and its field, the field the form once
+// no place of it is left. Run with the writer on the file shown and on the file a bake writes.
 import { PdfArray, PdfDict, PdfNumber, PdfRef, PdfString, type PDF } from '@libpdf/core';
+import { fullNameOf } from './calculation-order';
+import { widgetLeaves, without } from './widget-leaves';
 import type { BuiltFieldVisibility } from '../built-field';
 import {
   FileFieldChanges,
@@ -9,8 +12,16 @@ import {
   type FileFieldPlaceId,
 } from '../file-field-change';
 
-/** What writing a file's fields changed did; `lost`, the places the file holds no widget for. */
-export type FileFieldsWritten = { readonly count: number; readonly lost: number };
+/**
+ * What writing a file's fields changed did: `count` places changed, `removed` places deleted, `lost` the places the
+ * file holds no widget for; `gone`, the full names of the fields that left the form, no place of them left.
+ */
+export type FileFieldsWritten = {
+  readonly count: number;
+  readonly removed: number;
+  readonly lost: number;
+  readonly gone: readonly string[];
+};
 
 /** The field flags read-only and required (ISO 32000-2, 12.7.4.1). */
 const READ_ONLY = 1;
@@ -81,6 +92,20 @@ function writeChange(pdf: PDF, widget: PdfDict, change: FileFieldChange): void {
   }
 }
 
+/** A place deleted: off its page's `Annots`, and out of its field; whether its field left the form with it. */
+function removePlace(pdf: PDF, id: FileFieldPlaceId, widget: PdfDict): boolean {
+  const object = FileFieldChanges.objectNumber(id)!;
+  const ref = PdfRef.of(object, 0);
+  const onPage = dictOf(pdf, widget.get('P'));
+  const pages = onPage ? [onPage] : pdf.getPages().map((page) => page.dict);
+  for (const page of pages) {
+    const list = page.getArray('Annots', (each) => pdf.getObject(each));
+    if (list && without(list, ref).length !== list.length)
+      page.set('Annots', new PdfArray(without(list, ref)));
+  }
+  return widgetLeaves(pdf, ref, widget, { clearValue: false });
+}
+
 /**
  * Writes what was changed of the file's own fields (building-fields.md "A field of the file"), each by its place's
  * widget; null where nothing was. The lock is LiveDoc's own and never written.
@@ -88,11 +113,14 @@ function writeChange(pdf: PDF, widget: PdfDict, change: FileFieldChange): void {
 export function writeFileFieldChanges(
   pdf: PDF,
   changes: ReadonlyMap<FileFieldPlaceId, FileFieldChange>,
+  removed: ReadonlySet<FileFieldPlaceId> = new Set(),
 ): FileFieldsWritten | null {
-  if (changes.size === 0) return null;
+  if (changes.size === 0 && removed.size === 0) return null;
   let count = 0;
   let lost = 0;
   for (const [id, change] of changes) {
+    // A place deleted takes no change.
+    if (removed.has(id)) continue;
     const widget = widgetOf(pdf, id);
     if (!widget) {
       lost += 1;
@@ -101,5 +129,17 @@ export function writeFileFieldChanges(
     writeChange(pdf, widget, change);
     count += 1;
   }
-  return { count, lost };
+  const gone: string[] = [];
+  let taken = 0;
+  for (const id of removed) {
+    const widget = widgetOf(pdf, id);
+    if (!widget) {
+      lost += 1;
+      continue;
+    }
+    const name = fullNameOf(pdf, widget);
+    if (removePlace(pdf, id, widget) && name) gone.push(name);
+    taken += 1;
+  }
+  return { count, removed: taken, lost, gone };
 }

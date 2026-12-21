@@ -195,6 +195,8 @@ export type PagesToWrite = {
   readonly builtFields?: ReadonlyMap<BuiltFieldId, BuiltField>;
   /** What was changed of the file's own fields, by place, written onto them (building-fields.md "A field of the file"). */
   readonly fileFields?: ReadonlyMap<FileFieldPlaceId, FileFieldChange>;
+  /** The places of the file's own fields deleted, taken out of it (building-fields.md "A field of the file"). */
+  readonly fileFieldsRemoved?: ReadonlySet<FileFieldPlaceId>;
   /** Each page's tab order set while fields are built: the fields read in it, the file shown left as it is. */
   readonly tabs?: ReadonlyMap<PageName, PageTabs>;
   /** The calculation order set while fields are built: the values shown reckoned in it, the file shown as it is. */

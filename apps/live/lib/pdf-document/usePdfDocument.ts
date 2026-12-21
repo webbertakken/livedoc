@@ -13,6 +13,7 @@ import {
   CALCULATION_ORDER_ENTRY,
   PageBoxes,
   PageContent,
+  FileFieldChanges,
   PdfLiveChanges,
   PdfPermissions,
   type Box,
@@ -347,7 +348,12 @@ export function usePdfDocument(
           const builtFields = PdfLiveChanges.builtFields(doc);
           // building-fields.md "A field of the file": the file's own fields changed, written onto them.
           const fileFields = PdfLiveChanges.fileFieldChanges(doc);
-          const built = JSON.stringify([...builtFields, ...fileFields]);
+          const fileFieldsRemoved = new Set(
+            [...PdfLiveChanges.removed(doc)].flatMap(([id, kind]) =>
+              kind === 'field' && FileFieldChanges.isId(id) ? [id] : [],
+            ),
+          );
+          const built = JSON.stringify([...builtFields, ...fileFields, ...fileFieldsRemoved]);
           // building-fields.md "Tab order and calculation order": each page's tab order set, the fields read in it.
           const tabs = PdfLiveChanges.pageTabs(doc);
           const tabbed = JSON.stringify([...tabs]);
@@ -379,7 +385,15 @@ export function usePdfDocument(
           const now = await client.arrangePages(
             wanted,
             { turns, sheets, crops },
-            { inserted, replaced, builtFields, fileFields, tabs, calculationOrder },
+            {
+              inserted,
+              replaced,
+              builtFields,
+              fileFields,
+              fileFieldsRemoved,
+              tabs,
+              calculationOrder,
+            },
             files.size > 0 ? files : undefined,
           );
           for (const key of files.keys()) filesHanded.add(key);
