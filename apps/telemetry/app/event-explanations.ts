@@ -662,6 +662,10 @@ export const EXACT: Readonly<Record<string, string>> = {
   'UI|Changed|LogoMirrorCopies5': "Someone set a logo page's radial mirror to 5 copies.",
   'UI|Changed|LogoMirrorCopies6': "Someone set a logo page's radial mirror to 6 copies.",
   'UI|Changed|LogoMirrorCopies8': "Someone set a logo page's radial mirror to 8 copies.",
+  'Document|Exported|TabPdfCopy':
+    'Someone kept a PDF copy of a tab in LiveDoc from its export, as a PDF document beside it.',
+  'Document|Exported|TextDocumentPdfCopy':
+    'Someone kept a PDF copy of a text document in LiveDoc, as a PDF document beside it.',
   'Document|Exported|DomainModel':
     "Someone exported an Event Storming board as a domain model zip: a spec and types written by the deployment's model.",
   'Document|Exported|DomainModelBundle':

@@ -30,6 +30,13 @@ import { sanitizeFilename } from '@/lib/export-filename';
 import { tabToExcalidrawText } from '@/lib/excalidraw-export';
 import { ensureIconCatalogs } from '@/lib/icon-registry';
 import { track } from '@/lib/telemetry';
+import { useToast } from '@/hooks/ui/useToast';
+import {
+  KEEP_PDF_FAILED_COPY,
+  keepPdfCopy,
+  keptCopy,
+  pdfCopySubject,
+} from '@/lib/pdf-document/keep-pdf-copy';
 import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
 import { useTabWindowExport } from './useTabWindowExport';
 import { usePlanImageExport } from './usePlanImageExport';
@@ -85,7 +92,15 @@ type ExportTabDialogProps = {
   documentTabs?: readonly Tab[];
   // Fetch tabs' content (a tab window's tab, which arrives only when opened or fetched); resolves to the failures.
   loadTabs?: (only: readonly string[]) => Promise<string[]>;
+  // Where a whole tab's PDF copy is kept (docs/specs/007-editor/live-app.md): whose, which document, and whether it is
+  // kept in This Browser. Absent (no document), the PDF panel offers no copy.
+  keepPlace?: { ownerId: string; documentId: string; local: boolean };
+  // Opens a document in a new browser tab: the kept copy's Open.
+  openTab?: (documentId: string) => void;
 };
+
+const openInNewTab = (documentId: string) =>
+  void window.open(`/document/${documentId}`, '_blank', 'noopener');
 
 const NO_DOCUMENT_TABS: readonly Tab[] = [];
 
@@ -220,7 +235,10 @@ export function ExportTabDialog({
   offerHiddenLayers = true,
   documentTabs,
   loadTabs,
+  keepPlace,
+  openTab = openInNewTab,
 }: ExportTabDialogProps) {
+  const toast = useToast();
   // A Board, Sheet or Dashboard tab offers only its formats and exports as laid out; a plan view anywhere draws as its
   // chart (docs/specs/026-plan/plan-tabs.md "Export").
   const planImage = usePlanImageExport(tab, documentTabs, scope);
@@ -382,6 +400,61 @@ export function ExportTabDialog({
     }
   };
 
+  // Keep a PDF copy in LiveDoc (docs/specs/007-editor/live-app.md): the PDF Download would write, its Subject naming the
+  // document, stored as a PDF document named as the download; said by a toast with Open.
+  const runKeepCopy = async (opts: {
+    isometric: boolean;
+    pattern: boolean;
+    hiddenLayers: boolean;
+  }) => {
+    if (busy || !keepPlace) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await ensureIconCatalogs();
+      const images = previewReady
+        ? previewImages
+        : imageContext
+          ? await loadTabImages(imageTab, imageContext)
+          : undefined;
+      const { ownerId, documentId, local } = keepPlace;
+      const blob = await exportTabAsPdf(
+        imageTab,
+        { ...(plain ? PLAIN_IMAGE : opts), images, ...planOpts, ...planExtras, ...windowOpts },
+        pdfCopySubject(baseName, documentId, window.location.origin),
+      );
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const kept = await keepPdfCopy(bytes, { ownerId, name: baseName, local });
+      if (!kept.ok) {
+        console.warn('[export] pdf copy refused', kept.refusal);
+        setError(KEEP_PDF_FAILED_COPY);
+        setBusy(false);
+        return;
+      }
+      track('Document', 'Exported', 'TabPdfCopy');
+      onClose();
+      const key = `pdf-copy-kept:${kept.documentId}`;
+      toast.action({
+        key,
+        message: keptCopy(baseName),
+        actions: [
+          {
+            label: 'Open',
+            ariaLabel: `Open the PDF copy of “${baseName}”`,
+            onSelect: () => {
+              toast.dismissAction(key);
+              openTab(kept.documentId);
+            },
+          },
+        ],
+      });
+    } catch (e) {
+      console.warn('[export] pdf copy failed', String(e));
+      setError(KEEP_PDF_FAILED_COPY);
+      setBusy(false);
+    }
+  };
+
   const activeCard = active ? CARDS.find((c) => c.kind === active) : null;
   const subtitle = activeCard
     ? active === 'domain-model'
@@ -442,6 +515,9 @@ export function ExportTabDialog({
             renderPreview={renderPreview}
             previewReady={previewReady && planImage.ready && windows.ready}
             onExport={(opts) => void runImageExport(active as ImageFormat, opts)}
+            {...(active === 'pdf' && keepPlace && !isSelection
+              ? { onKeep: (opts: Parameters<typeof runKeepCopy>[0]) => void runKeepCopy(opts) }
+              : {})}
             onBack={() => {
               setError(null);
               setActive(null);

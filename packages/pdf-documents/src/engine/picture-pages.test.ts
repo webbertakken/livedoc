@@ -93,6 +93,19 @@ describe('pages of pictures written as a PDF', () => {
     expect(read.ok && read.document.properties.title).toBe('');
   });
 
+  it('says the subject it is given, within a property’s length', async () => {
+    const kept = await writePicturePages(
+      [plain(1, 1, [0, 0, 0], { pageWidth: 10, pageHeight: 10 })],
+      {
+        subject: `Made from Plan (https://docs.example/document/d1)${'x'.repeat(PDF_PROPERTY_MAX_CHARS)}`,
+      },
+    );
+    const read = await engine.open(kept.ok ? kept.bytes : new Uint8Array());
+    const subject = read.ok ? read.document.properties.subject : '';
+    expect(subject.startsWith('Made from Plan (https://docs.example/document/d1)')).toBe(true);
+    expect(subject).toHaveLength(PDF_PROPERTY_MAX_CHARS);
+  });
+
   it('refuses by name what is no PDF: no page, a picture that is not its size, a page out of bounds', async () => {
     const page = { pageWidth: 10, pageHeight: 10 };
     expect(await writePicturePages([])).toEqual({ ok: false, refusal: 'no_pages' });

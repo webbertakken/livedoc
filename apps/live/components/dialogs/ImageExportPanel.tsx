@@ -4,6 +4,7 @@ import { Button, trustedHtml, Switch } from '@livedoc/ui';
 import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
 import { IMAGE_EXPORT_FIRST } from '@/lib/export-tab';
 import { track } from '@/lib/telemetry';
+import { KEEP_PDF_COPY_LABEL } from '@/lib/pdf-document/keep-pdf-copy';
 
 // The options-and-download second screen for an image export format
 // (PNG / SVG / PDF). The isometric + background-pattern toggles used to sit
@@ -19,6 +20,7 @@ export function ImageExportPanel({
   renderPreview,
   previewReady,
   onExport,
+  onKeep,
   onBack,
   pageExport = false,
 }: {
@@ -38,6 +40,9 @@ export function ImageExportPanel({
   // Render + download the image with the chosen options. The parent owns the
   // rasteriser + telemetry; this panel just collects the options.
   onExport: (opts: { isometric: boolean; pattern: boolean; hiddenLayers: boolean }) => void;
+  // Keep a PDF copy in LiveDoc with the same options (docs/specs/007-editor/live-app.md): offered for a whole tab's
+  // PDF only; absent, no button.
+  onKeep?: (opts: { isometric: boolean; pattern: boolean; hiddenLayers: boolean }) => void;
   onBack: () => void;
   // A Plan tab as laid out (docs/specs/026-plan/plan-tabs.md "Export"): never tilted and with no backdrop, so neither
   // the isometric nor the pattern toggle shows.
@@ -172,6 +177,16 @@ export function ImageExportPanel({
         </p>
       ) : null}
       <div className="mt-4 flex items-center justify-end gap-3">
+        {onKeep ? (
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => onKeep({ isometric, pattern, hiddenLayers })}
+            disabled={busy}
+          >
+            {KEEP_PDF_COPY_LABEL}
+          </Button>
+        ) : null}
         <Button
           variant="primary"
           size="md"
