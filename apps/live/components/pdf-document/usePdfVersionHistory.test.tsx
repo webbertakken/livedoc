@@ -77,9 +77,12 @@ function Drawn({
   id: string;
   changes?: PdfVersionChangesDrawing | null;
 }) {
+  // Said once the step is handed over, after version history took it: the keys reach it from then.
+  const [handed, setHanded] = useState<PdfVersionChangesDrawing | null>(null);
   useEffect(() => {
     if (!changes) return;
     changes.onStep(async (forward) => (forward ? 'Change 1 of 1, page 1' : null));
+    queueMicrotask(() => setHanded(changes));
     return () => changes.onStep(null);
   }, [changes]);
   const [value, setValue] = useState<string | null>(null);
@@ -94,7 +97,7 @@ function Drawn({
   return (
     <>
       <p data-testid="drawn">{value}</p>
-      <p data-testid="changes">
+      <p data-testid="changes" data-stepping={handed === changes && changes ? '' : undefined}>
         {changes
           ? [...changes.shown.fields].map(([field, colour]) => `${field}:${colour}`).join()
           : 'none'}
@@ -332,6 +335,9 @@ describe('usePdfVersionHistory', () => {
 
     fireEvent.keyDown(listbox, { key: 'ArrowDown' });
     await waitFor(() => expect(changesDrawn()).toBe(`f1:#aa0000`));
+    await waitFor(() =>
+      expect(screen.getByTestId('changes').hasAttribute('data-stepping')).toBe(true),
+    );
     fireEvent.keyDown(listbox, { code: 'KeyK', key: 'k', ...chord });
     fireEvent.keyUp(listbox, { code: 'ControlLeft', key: 'Control' });
     await waitFor(() =>
