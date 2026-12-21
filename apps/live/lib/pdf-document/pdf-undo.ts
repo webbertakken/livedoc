@@ -38,17 +38,30 @@ export type PdfUndo = {
   destroy: () => void;
 };
 
+/** The clock the group's time is read on; a test moves its own. */
+export type PdfUndoClock = () => number;
+
 const PLACE = 'place';
 
 /**
- * The undo of the person whose changes to `doc` are made with PDF_LOCAL_ORIGIN. `groupMs`: how close two changes
- * made outside a step must be to be one, for a test that cannot wait the real time.
+ * The undo of the person whose changes to `doc` are made with PDF_LOCAL_ORIGIN.
+ * Two changes made outside a step within PDF_UNDO_GROUP_MS of each other on `now` are one step.
  */
-export function pdfUndo(doc: Y.Doc, groupMs: number = PDF_UNDO_GROUP_MS): PdfUndo {
+export function pdfUndo(doc: Y.Doc, now: PdfUndoClock = Date.now): PdfUndo {
+  // Yjs's own grouping reads a clock taken as its module loaded, which no test can move: it never groups by time
+  // itself, and the person's changes are cut into steps here, before each is made.
   const manager = new Y.UndoManager(PdfLiveChanges.undoScope(doc), {
     trackedOrigins: new Set([PDF_LOCAL_ORIGIN]),
-    captureTimeout: groupMs,
+    captureTimeout: Number.POSITIVE_INFINITY,
   });
+  let lastChangeAt = Number.NEGATIVE_INFINITY;
+  const cutByTime = (transaction: Y.Transaction) => {
+    if (transaction.origin !== PDF_LOCAL_ORIGIN) return;
+    const at = now();
+    if (!opened && at - lastChangeAt >= PDF_UNDO_GROUP_MS) manager.stopCapturing();
+    lastChangeAt = at;
+  };
+  doc.on('beforeTransaction', cutByTime);
   const listeners = new Set<() => void>();
   const returns = new Set<(place: PdfUndoPlace) => void>();
   let state: PdfUndoState = { canUndo: false, canRedo: false };
@@ -96,12 +109,10 @@ export function pdfUndo(doc: Y.Doc, groupMs: number = PDF_UNDO_GROUP_MS): PdfUnd
       const own = { made: false };
       opened = own;
       placing = place;
-      manager.captureTimeout = Number.POSITIVE_INFINITY;
       const end = () => {
         if (opened !== own) return false;
         opened = null;
         placing = null;
-        manager.captureTimeout = groupMs;
         manager.stopCapturing();
         return true;
       };
@@ -126,6 +137,7 @@ export function pdfUndo(doc: Y.Doc, groupMs: number = PDF_UNDO_GROUP_MS): PdfUnd
       return () => returns.delete(listener);
     },
     destroy: () => {
+      doc.off('beforeTransaction', cutByTime);
       manager.destroy();
       listeners.clear();
       returns.clear();

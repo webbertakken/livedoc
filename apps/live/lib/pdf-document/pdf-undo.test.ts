@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
-import { Mark, ObjectName, PageName, PdfChange, PdfLiveChanges } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  ObjectName,
+  PageName,
+  PDF_UNDO_GROUP_MS,
+  PdfChange,
+  PdfLiveChanges,
+} from '@livedoc/pdf-documents';
 import { PDF_CARRY_ORIGIN } from './pdf-carry';
 import { PDF_LOCAL_ORIGIN, pdfUndo, type PdfUndoPlace } from './pdf-undo';
 
@@ -24,6 +31,12 @@ const highlight = (id: string, on: PageName = page) =>
 const ids = (doc: Y.Doc) => PdfLiveChanges.marks(doc).map((mark) => mark.id);
 const add = (doc: Y.Doc, id: string, on: PageName = page) =>
   PdfChange.apply(doc, PdfChange.addMark(highlight(id, on)), PDF_LOCAL_ORIGIN);
+
+/** A clock the test moves: `pass` lets `ms` go by. */
+function clock() {
+  let at = 1_795_000_000_000;
+  return { now: () => at, pass: (ms: number) => void (at += ms) };
+}
 
 /** A person's document and their undo, with a mark made as one step each. */
 function person() {
@@ -55,13 +68,14 @@ describe('pdfUndo', () => {
     expect(ids(doc)).toEqual(['a']);
   });
 
-  it('makes what is changed within the group’s time one step, and what follows it another', async () => {
-    // Yjs reads the clock it took as its module loaded, which no fake clock moves: a short group, and a real wait.
+  it('makes what is changed within the group’s time one step, and what follows it another', () => {
+    const time = clock();
     const doc = PdfLiveChanges.load();
-    const undo = pdfUndo(doc, 20);
+    const undo = pdfUndo(doc, time.now);
     add(doc, 'a');
+    time.pass(PDF_UNDO_GROUP_MS - 1);
     add(doc, 'b');
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    time.pass(PDF_UNDO_GROUP_MS);
     add(doc, 'c');
     undo.undo();
     expect(ids(doc)).toEqual(['a', 'b']);
@@ -210,15 +224,14 @@ describe('pdfUndo', () => {
 
 // "A mark as it is made": typing a box, from its first character to its end, is one step however long it took.
 describe('pdfUndo, an open step', () => {
-  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-  it('joins every change made while open into one step, past the group’s time', async () => {
+  it('joins every change made while open into one step, past the group’s time', () => {
+    const time = clock();
     const doc = PdfLiveChanges.load();
-    const undo = pdfUndo(doc, 20);
+    const undo = pdfUndo(doc, time.now);
     add(doc, 'a');
     const open = undo.open({ page });
     add(doc, 'b');
-    await wait(40);
+    time.pass(PDF_UNDO_GROUP_MS);
     add(doc, 'c');
     open.close();
     add(doc, 'd');
@@ -228,12 +241,13 @@ describe('pdfUndo, an open step', () => {
     expect(ids(doc)).toEqual(['a']);
   });
 
-  it('groups again by the group’s time once closed', async () => {
+  it('groups again by the group’s time once closed', () => {
+    const time = clock();
     const doc = PdfLiveChanges.load();
-    const undo = pdfUndo(doc, 20);
+    const undo = pdfUndo(doc, time.now);
     undo.open({ page }).close();
     add(doc, 'a');
-    await wait(40);
+    time.pass(PDF_UNDO_GROUP_MS);
     add(doc, 'b');
     undo.undo();
     expect(ids(doc)).toEqual(['a']);
