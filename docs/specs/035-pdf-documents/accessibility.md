@@ -3,8 +3,9 @@
 **Status: specified; partly built.** Built: one landmark a page, named with its label; each page near view reading
 the file's tags where they cover it, else its text as paragraphs rebuilt from the file's order, the same text Copy
 gives; a scanned page's words, and a scanned page waiting to be recognised; reading by keyboard alone, F6 between the
-surface's regions included; placing and signing by keyboard at the centre of the page in view. Not built: fields and
-links in the tree, marks in the tree, the tree's selection, unreadable text, the text caret.
+surface's regions included; the text caret, its selection said aloud; placing at the caret, else at the centre of the
+page in view, and signing by keyboard. Not built: fields and links in the tree, marks in the tree, the tree's selection,
+unreadable text.
 
 A PDF page is a picture to a browser. This spec says what makes a [PDF document](pdf-document.md) readable by a
 screen reader and usable by keyboard alone, and what a written file keeps of its own accessibility. The bar is
@@ -66,7 +67,14 @@ Every function is reachable without a pointer ([Keyboard shortcuts](keyboard-sho
   panel, page bar), ⇧F6 back.
 - **A text caret** lives in the pages: with Select in hand, pressing Enter on a page (or F7 `(default)`) places a
   caret at the start of the page's text; arrow keys move it by character and line, ⌥ by word; ⇧ extends a selection;
-  the mark tools then act on the selection as they do on a dragged one.
+  the mark tools then act on the selection as they do on a dragged one (U highlights it, ⌘⌥M comments on it).
+  - The caret is a hairline in the focus colour, as tall as the character beside it `(default)`; the arrows move it,
+    not the view, while it is placed; ⌥← and ⌥→ are Previous view and Next view only while there is none.
+  - Each move is said politely: the character, word or line passed, "space" or "new line", the line arrived on for a
+    move by line, "Selected: <text>" while ⇧ extends, "Start of page" or "End of page" where it cannot go on
+    `(default)`.
+  - Escape removes it; a press of the pointer on the pages takes over from it; a selection cleared (a mark made from
+    it) leaves it where it was `(default)`.
 - **Marks, links and fields are a tab sequence** in reading order within each page; Enter opens a mark's thread or
   follows a link; arrow keys move a selected mark, ⌥ with arrows resizes it, Delete removes it.
 - **Marks are also a list**: the comments panel lists every mark with words, and a filter lists all marks; each row
@@ -75,9 +83,9 @@ Every function is reachable without a pointer ([Keyboard shortcuts](keyboard-sho
   Text, Callout), Enter on the pages places at the text caret, or at the centre of the page in view while there is
   none. A mark made is selected with Select in hand, its control focused, ready to move by the arrow keys `(default)`;
   a Note's draft and a Text's box open there for typing. A Callout points at that place, its box opened
-  `PDF_CALLOUT_KEY_REACH_PT` above and right of it, held to the page `(default)`. Insert text waits for the text
-  caret, as its place is between two characters. Enter on a control (a mark's, a field's, a button) keeps its own
-  meaning. A page not yet drawn places nothing.
+  `PDF_CALLOUT_KEY_REACH_PT` above and right of it, held to the page `(default)`. Insert text is not placed
+  by Enter yet: its place is between two characters, the text caret's, and its keys are still to build. Enter on a
+  control (a mark's, a field's, a button) keeps its own meaning. A page not yet drawn places nothing.
 - **Signing by keyboard**: while the Sign tool is in hand, each signature field a page shows is a control in its tab
   sequence, after its marks, named "Sign in <field name>" `(default)`; Enter or Space on it places the signature
   into that field as a press does, then selects it as above. The pointer passes through these controls.
@@ -167,7 +175,8 @@ none is pointer-only for one level and not another.
   once a page's tree is built (`tags` says why a page did or did not read from its tags);
   `[pdf] page-tags-failed page=<n>` where the engine could not read a page's tags (the page reads from geometry);
   `[pdf] viewport zoomable` as a PDF's surface drops the editor's viewport pin;
-  `[pdf] placed-by-key tool=<tool> page=<n>` as Enter places the tool in hand's mark, or `field=<name>` into a
-  signature field; `[pdf] placed-by-key-refused reason=not_drawn page=<n>` where the page is not drawn yet;
+  `[pdf] caret-placed page=<n> chars=<n>` as Enter or F7 places the text caret;
+  `[pdf] placed-by-key tool=<tool> page=<n> at=<caret|centre>` as Enter places the tool in hand's mark, or
+  `field=<name>` into a signature field; `[pdf] placed-by-key-refused reason=not_drawn page=<n>` where the page is not drawn yet;
   `[pdf] claim-removed
 claim=<pdfua|pdfa> reason=<reason>`.

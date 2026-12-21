@@ -89,7 +89,7 @@ import { usePdfPagesOut } from '@/lib/pdf-document/usePdfPagesOut';
 import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
 import { usePdfMarkRestyle } from '@/lib/pdf-document/usePdfMarkRestyle';
-import { usePdfKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
+import { caretSpot, usePdfKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
 import { usePdfMarkClipboard } from '@/lib/pdf-document/usePdfMarkClipboard';
 import { usePdfMarkOrder } from '@/lib/pdf-document/usePdfMarkOrder';
 import { usePdfPaste } from '@/lib/pdf-document/usePdfPaste';
@@ -1263,12 +1263,12 @@ export function PdfDocumentSurface({
     if (textBoxClipboard.onKey(event)) return;
     if (objects.onKey(event)) return;
     if (markClipboard.onKey(event)) return;
-    if (reading.onKey(event)) return;
+    if (reading.onKey(event, pageTool === 'select')) return;
     if (fields.onKey(event)) return;
     if (fieldClipboard.onKey(event)) return;
     if (fieldPreview.onKey(event)) return;
     if (!fieldPreview.previewing && fieldBuilding.onKey(event)) return;
-    if (keyPlacing.onKey(event)) return;
+    if (keyPlacing.onKey(event, caretSpot(textSelection.caret))) return;
     if (pageOrganising.crops.onKey(event)) return;
     tools.onKey(event);
   };
@@ -1472,6 +1472,7 @@ export function PdfDocumentSurface({
                         erasing={certificatePlace ? null : tools.erasing}
                         typing={certificatePlace ? null : tools.typing}
                         selection={textSelection.selected}
+                        caret={textSelection.caret}
                         chosen={markSelection.chosen}
                         choosing={markSelection.choosing}
                         onText={textSelection.gesture}
@@ -1615,6 +1616,9 @@ export function PdfDocumentSurface({
       />
       <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-bookmark-said="">
         {bookmarks.said}
+      </p>
+      <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-caret-said="">
+        {textSelection.said}
       </p>
       <PdfFlattenDialog
         flattening={flatten.flattening}

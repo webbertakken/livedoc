@@ -142,6 +142,7 @@ export const PdfPage = memo(function PdfPage({
   stamping,
   erasing,
   selected,
+  caret = null,
   handles,
   chosen,
   choosing,
@@ -212,6 +213,8 @@ export const PdfPage = memo(function PdfPage({
   typing: Typing | null;
   // The text selected on this page, and where a press, a drag or presses in a row go while Select is in hand.
   selected: readonly Quad[];
+  // The text caret placed by keyboard on this page; null where it is not here.
+  caret?: Quad | null;
   // A finger made the selection: it has handles (reading-surface.md "Phone and tablet").
   handles: boolean;
   // The marks selected on this page, and where a press on a mark goes; null while marks may not be changed
@@ -634,6 +637,7 @@ export const PdfPage = memo(function PdfPage({
           draft={inking.draft ?? placedGhost}
           erased={erase.gone}
           selected={selected}
+          caret={caret}
           found={found}
           chosen={chosen}
           outline={PDF_MARK_OUTLINE_PX / cssPerPoint}

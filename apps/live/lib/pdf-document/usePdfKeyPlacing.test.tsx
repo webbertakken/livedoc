@@ -8,7 +8,7 @@ import type { KeyboardEvent } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { debugLog } from '@/lib/debug-log';
 import type { PdfPageTool } from './usePdfMarkTools';
-import { placesByKey, usePdfKeyPlacing } from './usePdfKeyPlacing';
+import { caretSpot, placesByKey, usePdfKeyPlacing } from './usePdfKeyPlacing';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
@@ -68,7 +68,7 @@ describe('usePdfKeyPlacing', () => {
     expect(preventDefault).toHaveBeenCalled();
     expect(first).not.toHaveBeenCalled();
     expect(inView).toHaveBeenCalledOnce();
-    expect(debugLog).toHaveBeenCalledWith('[pdf] placed-by-key tool=stamp page=2');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] placed-by-key tool=stamp page=2 at=centre');
     expect(pickTool).toHaveBeenCalledWith('select');
     expect(hook.result.current.keys.focusing).toEqual({ page: 1, id: 'm-1' });
     act(() => hook.result.current.keys.focused());
@@ -118,5 +118,32 @@ describe('usePdfKeyPlacing', () => {
     act(() => hook.result.current.keys.placed(2, 'm-2'));
     expect(pickTool).toHaveBeenCalledWith('select');
     expect(hook.result.current.keys.focusing).toEqual({ page: 2, id: 'm-2' });
+  });
+});
+
+// "Placing by keyboard": Enter places at the text caret where one is placed, on its page.
+describe('placing at the text caret', () => {
+  it('places on the caret’s page at the middle of its drawn line', async () => {
+    const { hook } = placing();
+    const inView = vi.fn(() => Promise.resolve('m-1'));
+    const caretPage = vi.fn((_at?: { x: number; y: number }) => Promise.resolve('m-0'));
+    act(() => {
+      hook.result.current.keys.register(0, caretPage);
+      hook.result.current.keys.register(1, inView);
+    });
+    const spot = caretSpot({ page: 0, at: 3, quad: [99, 708, 101, 708, 99, 700, 101, 700] });
+    expect(spot).toEqual({ page: 0, at: { x: 100, y: 704 } });
+    await act(async () => {
+      hook.result.current.onKey(enter(pages).event, spot);
+    });
+    expect(inView).not.toHaveBeenCalled();
+    expect(caretPage).toHaveBeenCalledWith({ x: 100, y: 704 });
+    expect(debugLog).toHaveBeenCalledWith('[pdf] placed-by-key tool=stamp page=1 at=caret');
+    expect(hook.result.current.keys.focusing).toEqual({ page: 0, id: 'm-0' });
+  });
+
+  it('has no place where no caret is placed, or none is drawn', () => {
+    expect(caretSpot(null)).toBeNull();
+    expect(caretSpot({ page: 0, at: 0, quad: null })).toBeNull();
   });
 });
