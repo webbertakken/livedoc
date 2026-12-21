@@ -79,9 +79,9 @@ so a version taken before a replacement still reads, and restoring it brings tha
   ([Blob store](../006-document/blob-store.md#holds-and-retention)), in an engine of its own, opened and closed with
   the version; one that can't be read says "This version can't be shown." `(default)`.
 - **File > Version history > Name current version** and each row's menu (Name this version, Rename, Remove name,
-  Restore this version) are a text document's, an Editor's in any mode (a Participant's Name current version is dimmed
-  with "Only editors can name versions." `(default)`), with its caps: `PDF_VERSION_NAME_MAX_CHARS` (100) characters a name
-  and `PDF_NAMED_VERSIONS_MAX` (40) named versions, the copy of a text document's. **Make a copy** of a version is
+  Restore this version) are a text document's, an Editor's in any mode (Webber, 2026-12-21; a Participant's Name
+  current version is dimmed with "Only editors can name versions." `(default)`), with its caps:
+  `PDF_VERSION_NAME_MAX_CHARS` (100) characters a name and `PDF_NAMED_VERSIONS_MAX` (40) named versions, the copy of a text document's. **Make a copy** of a version is
   not offered `(default)`.
 - **File > Version history > Previous versions** opens the mode on the newest version that stands on an earlier
   stored file; where none is, it opens on Current version and the panel says "No earlier file is kept." `(default)`.
@@ -93,7 +93,8 @@ so a version taken before a replacement still reads, and restoring it brings tha
   term, each in the colour of the editor who wrote it last in that span: a mark added or changed is outlined
   and tinted in it, a text box edited tinted under its text, a field whose value changed outlined, a page added,
   turned, moved or otherwise changed ringed on the pages and in the page panel `(default)`; a mark or a page deleted
-  since is not drawn, and is listed as the editor's under the list: "Ada deleted 2 marks and 1 page" `(default)`.
+  since is not drawn, and is listed as the editor's under the list: "Ada deleted 2 marks and 1 page"
+  (Webber, 2026-12-21).
 - **What changed** is what reads otherwise at the version than at the one before: a mark's, a text box's, a field
   value's or a page's entry in the live changes. A picture's or a shape's place is not drawn `(default)`.
 - **Who wrote it** is the Yjs client of the entry's newest write in the span, by Yjs clock `(default)`; what was taken
