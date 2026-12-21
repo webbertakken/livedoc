@@ -185,8 +185,8 @@ page counts it as `Token·Created·Runa`, and on a failed hand-over tells him to
 
 ## 4. Tools
 
-Thirty-nine tools: thirteen for documents, five for Plan boards ([§4.9b](#49b-the-plan-tools)), six for sheets
-and spreadsheets ([§4.9c](#49c-the-sheet-tools)), two for text documents ([§4.9g](#49g-the-text-document-tools)), four
+Forty tools: thirteen for documents, five for Plan boards ([§4.9b](#49b-the-plan-tools)), six for sheets
+and spreadsheets ([§4.9c](#49c-the-sheet-tools)), two for text documents ([§4.9g](#49g-the-text-document-tools)), five
 for PDF documents ([§4.9h](#49h-the-pdf-document-tools)), five for forms ([§4.9e](#49e-the-form-tools)) and four for Event Storming boards ([§4.9f](#49f-the-event-storming-tools)), besides the deprecated names ([§4.18](#418-deprecated-tool-names)). The search/view capability is two tools (find, then read); create,
 add_tab, and update are separate because their inputs and intent differ;
 list_templates exposes the template catalogue ([§4.5](#45-list_templates)), search_icons the icon catalogue
@@ -1012,7 +1012,7 @@ default) and refuses a document without one, naming its text document tabs.
 
 ### 4.9h The PDF document tools
 
-A [PDF document](../035-pdf-documents/pdf-document.md) read through its views
+A [PDF document](../035-pdf-documents/pdf-document.md) read through its views, reviewed with a changeset
 ([Agents](../035-pdf-documents/agents.md#reading)), downloaded by a person from a link, or made from a PDF's bytes
 ([Importing](../035-pdf-documents/agents.md#importing)). The server (`apps/mcp/src/pdf-tools.ts` over
 `packages/agent-verbs/src/pdf-documents/`, the calls the CLI's `livedoc pdf` verbs make) finds the PDF tab `tabId`
@@ -1022,6 +1022,10 @@ names (id, name or id prefix; the first by default) and refuses a document witho
   `signatures` or `find`, with `pages` (`text`, `find`), `q` (`find`) and `budget`; answers the view's text,
   read at the PDF tab's own door, or a tool error naming the api's refusal (`pdf_protected`,
   `pdf_too_large_for_server`, ...).
+- **`edit_pdf`** (destructive, as `remove` deletes a mark): `ops`, PDF operations one a line
+  ([How a changeset is written](../035-pdf-documents/agents.md#how-a-changeset-is-written)), with `summary` and
+  `dryRun`; sent as one changeset on the PDF tab, answering its result lines and the changeset (`pc_…`, null on a dry
+  run or when nothing changed), or a tool error naming the refused line and each page and line an ambiguous text is on.
 - **`preview_pdf_page`** (read): one `page` (1 by default) drawn `width` pixels wide (1,000 by default, the longer side
   at most 2,000) by the api's page preview, attached as a PNG, with `pages`, the page count; a page past the file is a
   tool error naming how many pages there are.
@@ -1121,7 +1125,7 @@ Three behaviours cover every tool, and each is a preset in
 | --------------- | -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **read**        | `true`         | (not applicable)  | `find_documents`, `read_document`, `list_templates`, `search_icons`, `list_images`, `list_trash`, `list_items`, `list_sheets`, `read_sheet`, `read_text_document`, `read_pdf`, `preview_pdf_page`, `download_pdf`, `read_form`, `read_event_storming`, `export_event_storming` |
 | **write**       | `false`        | `false`           | `create_document`, `add_tab`, `share_document`, `rename_document`, `restore_document`, `add_board`, `change_board`, `add_sheet`, `create_spreadsheet`, `convert_spreadsheet`, `add_form`, `share_form`, `try_form`, `suggest_notes`, `add_photo_notes`, `import_pdf`           |
-| **destructive** | `false`        | `true`            | `update_document`, `delete_document`, `change_items`, `change_card_types`, `change_sheet`, `edit_text_document`, `change_form`                                                                                                                                                 |
+| **destructive** | `false`        | `true`            | `update_document`, `delete_document`, `change_items`, `change_card_types`, `change_sheet`, `edit_text_document`, `edit_pdf`, `change_form`                                                                                                                                     |
 
 The split mirrors §4.11's read-only-token boundary exactly (what a
 `read_only = 1` token can still reach is what `read` annotates), so the hint a

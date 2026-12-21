@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import {
   CHANGESET_REVEAL_MS,
   type ChangesetRoomOp,
-  type TextChangesetRoomOp,
+  type LiveTabChangesetRoomOp,
 } from '@livedoc/api-schema';
 import { apiListChangesets, apiRevertChangeset } from '@/lib/api-client';
 import { debugLog } from '@/lib/debug-log';
@@ -134,10 +134,11 @@ export function useChangesetFeed(opts: {
     ],
   );
 
-  // A text document's changeset (agent-changesets.md "A text document's changesets"): its writing arrives as the
-  // tab's own update, so the notice only raises the toast, with Undo; a revert this editor asked for raises none.
-  const receiveTextChangeset = useCallback(
-    (op: TextChangesetRoomOp) => {
+  // A text or PDF document's changeset (agent-changesets.md "A text document's changesets", "A PDF document's
+  // changesets"): its change arrives as the tab's own update, so the notice only raises the toast, with Undo; a revert
+  // this editor asked for raises none.
+  const receiveLiveTabChangeset = useCallback(
+    (op: LiveTabChangesetRoomOp) => {
       debugLog('[changeset] text-received', { tabId: op.tabId, revert: !!op.revertOf });
       if (op.revertOf && undoingRef.current.has(op.revertOf)) return;
       const entry = coalesceChangesetToast(toastsRef.current, op, Date.now());
@@ -179,7 +180,7 @@ export function useChangesetFeed(opts: {
     }
   }, [sessionShareCodeRef, loadedTabIdsRef, seenRef, refetchTabs]);
 
-  return { receiveChangeset, receiveTextChangeset, checkSinceLoad, reveals };
+  return { receiveChangeset, receiveLiveTabChangeset, checkSinceLoad, reveals };
 }
 
 type ToastRefs = {

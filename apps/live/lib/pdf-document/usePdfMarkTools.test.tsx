@@ -13,6 +13,7 @@ import {
   PdfLiveChanges,
   type PageInfo,
   type Quad,
+  TEXT_MARK_LOOKS,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
@@ -47,7 +48,6 @@ import {
   TOOL_FILL_TEXT,
 } from './pdf-menus';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
-import { TEXT_MARK_LOOKS } from './pdf-text-mark';
 import { resetTextMarkPick, textMarkPick } from './pdf-text-mark-pick';
 import { DRAWING_LOOK, DRAWING_WIDTH_PT } from './pdf-drawing';
 import { resetMarkLooks } from './pdf-mark-looks';

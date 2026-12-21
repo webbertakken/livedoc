@@ -1,9 +1,8 @@
 // docs/specs/035-pdf-documents/comments.md "Anchors": a mark with an open thread shows its count, and a press on it
 // opens the thread, or on any mark a draft for one who comments; a resolved thread shows none.
 import { describe, expect, it } from 'vitest';
-import { Mark, PageName, PageReading } from '@livedoc/pdf-documents';
+import { Mark, PageName, PageReading, NOTE_LOOK } from '@livedoc/pdf-documents';
 import { INSERT_LOOK } from './pdf-insert-text';
-import { NOTE_LOOK } from './pdf-note';
 import { openThreadCounts, placedDraftOf, pressedMark } from './pdf-page-threads';
 
 const PAGE = PageName.ofObject(3);

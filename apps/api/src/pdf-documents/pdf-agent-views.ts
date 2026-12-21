@@ -2,7 +2,7 @@
 // the live changes the room holds, baked as Download bakes them where the room can, read by the engine in this Worker
 // with LiveDoc's own marks, threads, field values and recognised words from the live changes. The engine, the writer
 // and the reader load only on this path.
-import { blobKeyOf } from '@livedoc/document';
+import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import {
   PDF_SERVER_READ_MAX_BYTES,
   PdfLiveChanges,
@@ -33,11 +33,15 @@ export type PdfAgentReadAnswer =
     }
   | { readonly ok: false; readonly refusal: PdfAgentReadRefusal };
 
-type FilesEnv = DocumentEnv & { readonly FILES?: R2Bucket };
+export type FilesEnv = DocumentEnv & { readonly FILES?: R2Bucket };
 
 /** What an agent's read stands on: the stored file, the file read (the bake, or the stored file), and why not baked. */
-type Loaded = {
+export type LoadedPdfTab = {
   readonly ok: true;
+  /** The stored file's key, as the tab's row names it. */
+  readonly blob: BlobKey;
+  /** The live changes as the room holds them. */
+  readonly state: Uint8Array;
   readonly stored: Uint8Array<ArrayBuffer>;
   readonly file: Uint8Array<ArrayBuffer>;
   readonly live: ReturnType<typeof PdfLiveChanges.load>;
@@ -55,12 +59,12 @@ export function refusedRead<T extends PdfAgentReadRefusal | 'page_not_found'>(
 }
 
 /** The PDF tab's stored file and the file an agent reads of it, held to the server's cap; or why not. */
-async function loadPdfTab(
+export async function loadPdfTab(
   env: FilesEnv,
   documentId: string,
   tabId: string,
   most: number,
-): Promise<Loaded | { readonly ok: false; readonly refusal: PdfAgentReadRefusal }> {
+): Promise<LoadedPdfTab | { readonly ok: false; readonly refusal: PdfAgentReadRefusal }> {
   const tab = await storedPdfTab(env, documentId, tabId);
   if (!tab) return refusedRead('pdf_not_found', 'tab');
   if (tab.size > most) return refusedRead('pdf_too_large_for_server', `bytes-${tab.size}`);
@@ -79,11 +83,11 @@ async function loadPdfTab(
     if (baked.ok) file = baked.bytes;
     else notBaked = baked.refusal;
   }
-  return { ok: true, stored, file, live, notBaked, rev };
+  return { ok: true, blob: tab.blob, state, stored, file, live, notBaked, rev };
 }
 
 /** Runs `work` on an engine started over the Worker's reader, closed after. */
-async function withAgentEngine<T>(
+export async function withAgentEngine<T>(
   work: (
     engine: PdfEngine,
     entry: typeof import('@livedoc/pdf-documents/agent-engine'),

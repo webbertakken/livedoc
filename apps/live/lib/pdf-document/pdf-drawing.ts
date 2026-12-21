@@ -16,9 +16,9 @@ import {
   type PageName,
   type PdfLimitRefusal,
   type Stroke,
+  type TextMarkLook,
 } from '@livedoc/pdf-documents';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
-import type { TextMarkLook } from './pdf-text-mark';
 import type { ToolLook } from './pdf-tool-look';
 
 /** (default) A Drawing's first look: the colour picker's strong Red for light paper, at full opacity. */

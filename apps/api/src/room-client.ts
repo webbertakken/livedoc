@@ -13,6 +13,7 @@ import {
   type AccessLevel,
   type ChangesetRoomOp,
   type RoomOp,
+  type PdfChangesetRoomOp,
   type TextChangesetRoomOp,
 } from '@livedoc/api-schema';
 import type { AgentPresenceWrite } from './room-agent-presence';
@@ -690,4 +691,14 @@ export async function readViewerCopyState(
     });
     return null;
   }
+}
+
+// A PDF changeset's notice (docs/specs/035-pdf-documents/agents.md "How a changeset is written"), as a text
+// changeset's: it raises the toast only, so a room out of reach costs a toast, logged.
+export async function relayPdfChangeset(
+  env: Env,
+  documentId: string,
+  op: PdfChangesetRoomOp,
+): Promise<void> {
+  await broadcastOp(env, documentId, op, 'pdf changeset');
 }

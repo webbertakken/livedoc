@@ -2,8 +2,8 @@
 // colour and begins its thread, one step of the person's undo.
 import { describe, expect, it } from 'vitest';
 import type { BlobKey } from '@livedoc/document';
-import { PageName, PdfLiveChanges, PdfThreads } from '@livedoc/pdf-documents';
-import { addCommentedHighlight, COMMENT_LOOK } from './pdf-comment';
+import { PageName, PdfLiveChanges, PdfThreads, COMMENT_LOOK } from '@livedoc/pdf-documents';
+import { addCommentedHighlight } from './pdf-comment';
 import { pdfUndo } from './pdf-undo';
 
 const WHERE = { page: PageName.ofObject(3), stored: { blob: 'a'.repeat(64) as BlobKey, pages: 2 } };

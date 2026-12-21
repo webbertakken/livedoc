@@ -3,9 +3,15 @@ import {
   CHANGESET_ID_PATTERN,
   SHEET_CHANGESET_ID_PATTERN,
   isSheetChangesetId,
+  isPdfChangesetId,
   isTextChangesetId,
 } from '@livedoc/api-schema';
-import { mintChangesetId, mintSheetChangesetId, mintTextChangesetId } from './changeset-id';
+import {
+  mintChangesetId,
+  mintSheetChangesetId,
+  mintTextChangesetId,
+  mintPdfChangesetId,
+} from './changeset-id';
 
 describe('mintChangesetId', () => {
   it('mints cs_ and 10 lowercase Crockford base32 characters', () => {
@@ -36,5 +42,12 @@ describe('mintTextChangesetId', () => {
   it('mints tc_ and 10 lowercase Crockford base32 characters', () => {
     expect(isTextChangesetId(mintTextChangesetId())).toBe(true);
     expect(mintTextChangesetId(() => new Uint8Array(10).fill(0))).toBe('tc_0000000000');
+  });
+});
+
+describe('mintPdfChangesetId', () => {
+  it('mints pc_ and 10 lowercase Crockford base32 characters', () => {
+    expect(isPdfChangesetId(mintPdfChangesetId())).toBe(true);
+    expect(mintPdfChangesetId(() => new Uint8Array(10).fill(0))).toBe('pc_0000000000');
   });
 });

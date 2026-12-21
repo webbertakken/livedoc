@@ -135,8 +135,8 @@ attributed to the token, and revertable. Its operations:
   `comment <ref> "<words>"` replies on the thread of the mark `ref` names, beginning it where it has none.
 - `resolve <ref>` and `reopen <ref>` set the thread's state; a thread already so changes nothing, and says so.
 - `fill "<field>" "<value>"`: a tick box takes `on` or `off`, a choice one of its options, a text its words.
-- `remove <ref>` deletes LiveDoc's mark and its thread; a mark only the file holds is removed as a person removes
-  one, at `edit`.
+- `remove <ref>` deletes the mark as a person deleting one does, its thread left; a mark only the file holds is
+  removed as a person removes one, at `edit`; a locked mark is refused, `mark_locked`.
 - A ref is a mark's ref as the `marks` view gives it, or its whole id; one naming no mark is `ref_not_found`.
 - Text is found as Find finds it ([Reading surface](reading-surface.md)): case and accents ignored, a run of spaces as
   one, across a line's end; `--page` keeps the search to one page.
@@ -151,7 +151,8 @@ attributed to the token, and revertable. Its operations:
   answering the result lines and writing nothing, as a text changeset is.
 - Its id is `pc_` and ten characters; it is recorded beside the document's other changesets with its operations,
   results, summary, agent and undo step, listed and shown through the same doors, and reverted by
-  `POST …/changesets/:changesetId/revert`, which undoes exactly its step; its threads are resolved, never deleted.
+  `POST …/changesets/:changesetId/revert`, an Editor's as every revert, which undoes exactly its step; its threads are
+  resolved, never deleted.
 - The api applies the changeset in one transaction by a client of its own and sends the room the update as the token's
   owner, at the level the operations need; the room checks it as it checks a person's.
 - Editors of the document see the change arrive, and a toast names the owner and the summary with **Undo**, as for a
@@ -223,10 +224,13 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 
 ## Telemetry and observability
 
-- `Cli · Used · Pdf<Verb>` (`PdfView`, `PdfPreview`, `PdfDownload`, `PdfImport`), `Mcp · Used · <Tool>` (`ReadPdf`,
-  `PreviewPdfPage`, `DownloadPdf`, `ImportPdf`), `Agent · Viewed · Pdf<View>`, and the changeset events agents
-  already have (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
+- `Cli · Used · Pdf<Verb>` (`PdfView`, `PdfEdit`, `PdfPreview`, `PdfDownload`, `PdfImport`),
+  `Mcp · Used · <Tool>` (`ReadPdf`, `EditPdf`, `PreviewPdfPage`, `DownloadPdf`, `ImportPdf`),
+  `Agent · Viewed · Pdf<View>`, and the changeset events agents already have
+  (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
 - Fingerprints: `[pdf] changeset applied operations=<n>`, `[pdf] changeset refused name=<name>`,
+  `[pdf] changeset dry-run operations=<n>`, `[pdf] changeset nothing operations=<n>` (or `id=<id> why=<why>` on a
+  revert), `[pdf] changeset reverted id=<id> by=<id>`, `[pdf] changeset unrecorded id=<id> error=<error>`,
   `[pdf] view name=<view> pages=<n> chars=<n> ms=<n>`, `[pdf] view-refused name=<refusal> found=<what>`,
   `[pdf] preview page=<n> width=<px> bytes=<n> ms=<n>`, `[pdf] import bytes=<n> held=<yes|no> door=<cli|mcp>`,
   `[pdf] import-refused name=<refusal>`.

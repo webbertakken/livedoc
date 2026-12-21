@@ -1,5 +1,6 @@
 // The PDF tools' input and output shapes (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"; docs/specs/
 // 015-api/mcp-server.md): a PDF document read through one of its views, from the file as a download holds it.
+import { CHANGESET_SUMMARY_MAX } from '@livedoc/api-schema';
 import { z } from 'zod';
 import { PDF_VIEWS } from '../pdf-documents/pdf-document-calls';
 
@@ -95,5 +96,52 @@ export const importPdfOutput = {
   tabId: z.string().describe('Its PDF tab.'),
   name: z.string().describe('Its name.'),
   bytes: z.number().describe('The size of the file stored.'),
+  url: z.string().describe('Link that opens the document in the LiveDoc editor.'),
+};
+
+export const editPdfShape = {
+  documentId: readPdfShape.documentId,
+  tabId: readPdfShape.tabId,
+  ops: z
+    .string()
+    .min(1)
+    .describe(
+      'The operations, one a line. Text is a JSON string found once in the PDF, case and accents ignored; ' +
+        '--page <n> keeps the search to a page; a ref is a mark’s from read_pdf marks. ' +
+        'highlight|underline|strikethrough "<text>"; note "<text>" "<words>", or note page <n> <x> <y> "<words>" ' +
+        '(points from the page’s top left); comment "<text>" "<words>" (highlights it, opens a thread), or ' +
+        'comment <ref> "<words>" (replies); resolve <ref>; reopen <ref>; fill "<field>" "<value>" (a tick box on ' +
+        'or off, a choice one of its options); remove <ref>.',
+    ),
+  summary: z
+    .string()
+    .max(CHANGESET_SUMMARY_MAX)
+    .optional()
+    .describe('What the change is, shown to the people with the document open.'),
+  dryRun: z.boolean().optional().describe('Answer the result lines and write nothing.'),
+};
+
+export const editPdfOutput = {
+  documentId: z.string().describe('The document id.'),
+  tabId: z.string().describe('The PDF tab changed.'),
+  dryRun: z.boolean().describe('Whether this was a dry run, nothing written.'),
+  results: z
+    .array(z.string())
+    .describe(
+      'A line each operation, in order: "highlighted <ref> page 2 \\"the fee\\"", "noted <ref> page 1", ….',
+    ),
+  changeset: z
+    .object({
+      id: z.string().describe('The changeset, pc_…; the editor’s Undo and a revert take it.'),
+      counts: z
+        .object({
+          added: z.number().describe('Marks made.'),
+          changed: z.number().describe('The other operations that changed something.'),
+          removed: z.number().describe('Always 0 for a PDF document.'),
+        })
+        .describe('What it did, counted.'),
+    })
+    .nullable()
+    .describe('The changeset written; null on a dry run or when nothing changed.'),
   url: z.string().describe('Link that opens the document in the LiveDoc editor.'),
 };

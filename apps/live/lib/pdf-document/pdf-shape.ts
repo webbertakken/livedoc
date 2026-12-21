@@ -15,10 +15,10 @@ import {
   type PagePoint,
   type PdfLimitRefusal,
   type PolyShape,
+  type TextMarkLook,
 } from '@livedoc/pdf-documents';
 import { DRAWING_LOOK, DRAWING_WIDTH_PT } from './pdf-drawing';
 import type { DragShapeKind, ShapeToolKind } from './pdf-shape-pick';
-import type { TextMarkLook } from './pdf-text-mark';
 import type { ToolLook } from './pdf-tool-look';
 import { addMadeMark } from './pdf-mark-add';
 

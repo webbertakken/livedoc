@@ -180,7 +180,7 @@ describe('useChangesetFeed', () => {
       summary: 'tighten the intro',
       counts: { added: 1, changed: 0, removed: 0 },
     };
-    act(() => result.current.receiveTextChangeset(text));
+    act(() => result.current.receiveLiveTabChangeset(text));
     expect(deps.countAppliedOp).not.toHaveBeenCalled();
     expect(lastToast()).toMatchObject({
       key: 'abcabcabcabc',
@@ -192,7 +192,7 @@ describe('useChangesetFeed', () => {
     expect(lastToast()).toEqual({ key: 'abcabcabcabc', message: 'Undone', actions: [] });
     const before = toast.action.mock.calls.length;
     act(() =>
-      result.current.receiveTextChangeset({
+      result.current.receiveLiveTabChangeset({
         ...text,
         id: 'tc_0000000002',
         agentKey: undefined,

@@ -13,8 +13,9 @@ import {
   type PageName,
   type PdfLimitRefusal,
   type TextSelection,
+  TEXT_MARK_LOOKS,
+  type TextMarkMade,
 } from '@livedoc/pdf-documents';
-import { TEXT_MARK_LOOKS, type TextMarkMade } from './pdf-text-mark';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 
 /** (default) An Insert text's first look: the Strikethrough's, the strong red at full opacity. */

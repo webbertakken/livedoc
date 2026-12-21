@@ -11,15 +11,15 @@ import {
   PDF_MARK_WIDTH_MIN_PT,
   type LineStyle,
   type MarkKind,
+  TEXT_MARK_LOOKS,
+  NOTE_LOOK,
 } from '@livedoc/pdf-documents';
 import { createListeners } from '@/lib/listeners';
 import { readLocalStorageSafe, writeLocalStorageSafe } from '@/lib/local-storage-safe';
 import { DRAWING_LOOK, DRAWING_WIDTH_PT } from './pdf-drawing';
 import { SHAPE_LOOK, SHAPE_WIDTH_PT } from './pdf-shape';
-import { TEXT_MARK_LOOKS } from './pdf-text-mark';
 import type { ToolLine, ToolLook } from './pdf-tool-look';
 import { TYPED_LOOK } from './pdf-typed';
-import { NOTE_LOOK } from './pdf-note';
 import { INSERT_LOOK } from './pdf-insert-text';
 import { REDACTION_LOOK } from './pdf-redaction-mark';
 

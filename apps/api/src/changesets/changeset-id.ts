@@ -29,3 +29,9 @@ export function mintSheetChangesetId(random: Random = RANDOM): string {
 export function mintTextChangesetId(random: Random = RANDOM): string {
   return mint('tc_', random);
 }
+
+// A PDF document changeset's id (docs/specs/035-pdf-documents/agents.md "How a changeset is written"): `pc_` and the
+// same 10 characters.
+export function mintPdfChangesetId(random: Random = RANDOM): string {
+  return mint('pc_', random);
+}

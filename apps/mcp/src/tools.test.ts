@@ -309,6 +309,7 @@ describe('registerTools', () => {
       'create_spreadsheet',
       'delete_document',
       'download_pdf',
+      'edit_pdf',
       'edit_text_document',
       'export_event_storming',
       'find_documents',
@@ -472,6 +473,8 @@ describe('tool annotations', () => {
     edit_text_document: 'destructive',
     // docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands": a view reads.
     read_pdf: 'read',
+    // How a changeset is written: remove deletes a mark.
+    edit_pdf: 'destructive',
     preview_pdf_page: 'read',
     // A download is a link; an import makes a document.
     download_pdf: 'read',
@@ -566,6 +569,7 @@ describe('tool annotations', () => {
       'change_items',
       'change_sheet',
       'delete_document',
+      'edit_pdf',
       'edit_text_document',
       'update_document',
     ]);

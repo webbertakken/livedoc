@@ -1345,7 +1345,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       await resyncFromServer();
     },
     receiveChangeset: changesetFeed.receiveChangeset,
-    receiveTextChangeset: changesetFeed.receiveTextChangeset,
+    receiveLiveTabChangeset: changesetFeed.receiveLiveTabChangeset,
     // The Plan part's room ops reach it when it is in (hooks/plan-part/plan-room.ts).
     receiveItems: (op) => documentId && deliverItems(documentId, op),
     receiveItemTypes: (op) => documentId && deliverItemTypes(documentId, op),

@@ -13,11 +13,12 @@ import {
   type PagePoint,
   type PdfLimitRefusal,
   type PinnedFile,
+  NOTE_LOOK,
+  MadeMarks,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
 import { sendChosenFile, type ChosenFile } from './chosen-file';
-import { NOTE_LOOK, placeNote } from './pdf-note';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 
 /** What a person is told where a file could not be pinned (marks.md "Errors"). */
@@ -64,7 +65,7 @@ export function addPinnedFile(
   const mark = Mark.pinned({
     id: by.id,
     page: where.page,
-    ...placeNote(at, where.reading),
+    ...MadeMarks.placeNote(at, where.reading),
     ...PINNED_FILE_LOOK,
     author: by.author,
     ...Mark.keyed(by.authorKey),

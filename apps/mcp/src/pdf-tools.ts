@@ -1,9 +1,10 @@
-// The PDF document tools (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"): read_pdf,
-// preview_pdf_page, download_pdf and import_pdf, over the calls the CLI's pdf verbs make (@livedoc/agent-verbs). A refusal is a tool error that names why, or the PDF tabs
-// there are.
+// The PDF document tools (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"): read_pdf, edit_pdf,
+// preview_pdf_page, download_pdf and import_pdf, over the calls the CLI's pdf verbs make (@livedoc/agent-verbs). A
+// refusal is a tool error that names why, or the PDF tabs there are.
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ApiClient } from '@livedoc/api-client';
 import {
+  editPdf,
   importPdf,
   pdfBytesOfBase64,
   pdfFileName,
@@ -14,6 +15,7 @@ import {
 } from '@livedoc/agent-verbs';
 import {
   mcpDownloadPdf,
+  mcpEditPdf,
   mcpImportPdf,
   mcpPreviewPdfPage,
   mcpReadPdf,
@@ -62,6 +64,33 @@ export function registerPdfTools(server: McpServer, env: Env): void {
       tabId: found.tabId,
       view,
       text: read.text,
+      url: deepLink(env, args.documentId),
+    });
+  });
+
+  // A changeset of PDF operations (agents.md "How a changeset is written"): one refused names its line, and each
+  // page and line an ambiguous text is on.
+  registerTool(server, env, mcpEditPdf, async (args, extra) => {
+    const api = clientFor(env, requireToken(extra));
+    const found = await pdfTab(api, args.documentId, args.tabId);
+    if (!found.ok) return found.result;
+    const edited = await editPdf(api, args.documentId, found.tabId, {
+      ops: args.ops,
+      ...(args.summary !== undefined ? { summary: args.summary } : {}),
+      ...(args.dryRun !== undefined ? { dryRun: args.dryRun } : {}),
+    });
+    if (!edited.ok) {
+      const where = edited.occurrences.map((o) => `page ${o.page}: ${o.line}`).join('; ');
+      return errorResult(
+        `${edited.code}${edited.line ? ` line ${edited.line}` : ''}: ${edited.message}${where ? ` (${where})` : ''}`,
+      );
+    }
+    return textResult({
+      documentId: args.documentId,
+      tabId: found.tabId,
+      dryRun: edited.dryRun,
+      results: edited.results,
+      changeset: edited.changeset,
       url: deepLink(env, args.documentId),
     });
   });

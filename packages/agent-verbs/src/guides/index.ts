@@ -440,14 +440,30 @@ When words are not enough (a chart, a signature, a layout), look at the page:
 
   livedoc pdf preview <doc> 3 --width 800       writes <name>-page-3.png, on paper with every mark
 
+Review it with a changeset, all or nothing; text is found as find finds it, once, or name its page:
+
+  livedoc pdf edit <doc> -f review.txt [--dry-run] [--summary "…"]
+
+    highlight "the late fee" --page 2      also underline, strikethrough
+    note "Total due" "Is this net?"         or note page 3 72 144 "words", points from the top left
+    comment "ten euros" "Too low?"           highlights it and opens a thread; comment <ref> "words" replies
+    resolve <ref>                            reopen <ref>; refs from the marks view
+    fill "applicant.city" "Delft"            a tick box takes on or off, a choice one of its options
+    remove <ref>                             a mark of your own; another's needs an Editor
+
+  Each line answers: highlighted <ref> page 2 "the late fee" · noted <ref> page 1 · filled "applicant.city".
+  text_ambiguous lists each page and line it is on. An agent never signs, redacts or protects.
+  Undo: livedoc changeset revert <doc> <pc_…>
+
   livedoc pdf download <doc> [--stored] [--to f.pdf]   the file, every change baked in on this machine
   livedoc pdf import lease.pdf [--name "Lease"]        a new PDF document of a PDF here
 
 pdf_protected: it needs a password LiveDoc never holds. Past 32 MiB the server reads no PDF:
 livedoc pdf view reads it on this machine instead; over MCP it is pdf_too_large_for_server.
 not_a_pdf: the bytes do not start a PDF; nothing was made.
-Over MCP: read_pdf {documentId, view, pages, q}; preview_pdf_page {documentId, page, width};
-download_pdf {documentId} (a link to download it); import_pdf {data: base64, fileName}.`,
+Over MCP: read_pdf {documentId, view, pages, q}; edit_pdf {documentId, ops, summary, dryRun};
+preview_pdf_page {documentId, page, width}; download_pdf {documentId} (a link to download it);
+import_pdf {data: base64, fileName}.`,
   },
 } as const;
 

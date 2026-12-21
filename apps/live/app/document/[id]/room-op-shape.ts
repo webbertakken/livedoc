@@ -49,6 +49,7 @@ export function roomOpIsWellFormed(op: unknown): op is RoomOp {
           (Array.isArray(op.elementOps) && op.elementOps.every((o) => isElementOpShape(o, false))))
       );
     case 'text-changeset':
+    case 'pdf-changeset':
       return isText(op.tabId) && isText(op.id) && isRecord(op.author) && isText(op.author.name);
     case 'vote':
       return isText(op.tabId) && isText(op.elementId) && isText(op.voter);

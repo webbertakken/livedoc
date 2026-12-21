@@ -2,6 +2,7 @@
 // (docs/specs/035-pdf-documents/agents.md "Verbs, tools and commands"): find its PDF tab, and read a view at the tab's
 // own door. A refusal of the read is answered as data, by its name.
 import { ApiError, type ApiClient } from '@livedoc/api-client';
+import type { PdfChangesetRefusal, PdfChangesetResponse } from '@livedoc/api-schema';
 import { downloadFileName } from '@livedoc/office-packages';
 import { UNTITLED_PDF } from '@livedoc/pdf-documents';
 import { base64OfBytes } from '@livedoc/text-documents';
@@ -153,4 +154,76 @@ export async function readPdfPreview(
           `The api refused the preview (${code}).`),
     ...(pages === undefined ? {} : { pages }),
   };
+}
+
+export type PdfEditInput = { ops: string; summary?: string; dryRun?: boolean };
+
+export type PdfEdited =
+  | {
+      ok: true;
+      dryRun: boolean;
+      changeset: {
+        id: string;
+        counts: { added: number; changed: number; removed: number };
+      } | null;
+      results: string[];
+    }
+  | {
+      ok: false;
+      status: number;
+      code: string;
+      /** The operation's line in the text; null for the changeset as a whole. */
+      line: number | null;
+      message: string;
+      /** Each occurrence of an ambiguous text: its page and its line. */
+      occurrences: { page: number; line: string }[];
+    };
+
+/**
+ * Operations sent to a PDF tab as one changeset, all or nothing (agents.md "How a changeset is written"); a refusal
+ * answered with its line, and each occurrence where the text was found more than once.
+ */
+export async function editPdf(
+  api: ApiClient,
+  documentId: string,
+  tabId: string,
+  input: PdfEditInput,
+): Promise<PdfEdited> {
+  const path = `/documents/${encodeURIComponent(documentId)}/tabs/${encodeURIComponent(tabId)}/changesets`;
+  try {
+    const answer = await api.json<PdfChangesetResponse>(
+      `${path}${input.dryRun ? '?dryRun=1' : ''}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ops: input.ops,
+          ...(input.summary !== undefined ? { summary: input.summary } : {}),
+        }),
+      },
+    );
+    return {
+      ok: true,
+      dryRun: answer.dryRun,
+      changeset: answer.changeset && { id: answer.changeset.id, counts: answer.changeset.counts },
+      results: answer.results,
+    };
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    let refusal: Partial<PdfChangesetRefusal> = {};
+    try {
+      refusal = JSON.parse(error.body) as Partial<PdfChangesetRefusal>;
+    } catch {
+      // Not a refusal's JSON: the status and the error's own words speak for it.
+    }
+    const code = refusal.error ?? error.code ?? 'refused';
+    return {
+      ok: false,
+      status: error.status,
+      code,
+      line: refusal.line || null,
+      message: refusal.message ?? PDF_VIEW_REFUSAL_WORDS[code] ?? error.message,
+      occurrences: refusal.occurrences ?? [],
+    };
+  }
 }
