@@ -22,7 +22,8 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
 | The Explorer's New > PDF document, or Import | The file chooser; the same result                                                                    |
 | A drop or a paste on an open document        | A PDF tab joins that document, for whoever may add tabs `(default)`; a toast names it with **Open**  |
 | A drop on a PDF document's pages             | Asked: **Open as a new document**, or (Editing) **Insert its pages here**                            |
-| File > Open in any office kind               | Its chooser takes `.pdf`; the PDF opens as a new PDF document in a new browser tab                   |
+| File > Open in a PDF document or spreadsheet | Its chooser takes `.pdf`; the PDF opens as a new PDF document, in this browser tab `(default)`       |
+| File > Open in a text document               | The PDF is imported as a text document, a copy ([Files and print][text-open]) `(default)`            |
 | A repository sync                            | A `.pdf` file is adopted as a PDF document ([Repository sync](#repository-sync))                     |
 | The Drive mirror                             | A PDF in the mirrored folder is adopted as a PDF document ([The Drive mirror](#the-drive-mirror))    |
 | An agent                                     | `pdf.import` with bytes ([Agents](agents.md))                                                        |
@@ -49,6 +50,22 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
   Several files, a drop in the page's first moments and a drop of too many are handled there.
 
 [drop]: ../013-workspace/explorer-file-drop.md
+[text-open]: ../034-text-documents/files-and-print.md#opening
+
+### From an open PDF document
+
+- **File > Open** is the shell's Open a file dialog: the person's documents on its LiveDoc tab, and Upload, which
+  takes a `.pdf` chosen or dropped; a file of another type is refused in the dialog's words.
+- A PDF taken there becomes a new PDF document filed beside this one, kept where this one is (This Browser for a
+  document kept there), and opens in its place, as a text document's File > Open opens what it makes `(default)`.
+  A refusal says its [Opening](#opening) copy and the document stays open.
+- **A PDF dropped on the pages** asks, in a dialog named for the file: **Open as a new document** (chosen as it
+  opens), or, for whoever may insert pages there (an Editor in Editing), **Insert its pages here**
+  `(default)`. Insert opens Pages > Insert's From a PDF… with the file read, beside the page dropped on.
+- Of several files dropped, the first PDF is taken; a drop holding no PDF is left to what else takes it (a picture
+  is Editing's own, [Objects](objects.md)), and never to the browser, which would leave LiveDoc `(default)`.
+- Counted `Pdf · Imported · Open` and `Pdf · Imported · PagesDrop`; logged `[pdf] pages-drop page=<n>` for a PDF
+  dropped and `[pdf] opened-from way=<open|drop> ok=<bool>`.
 
 ## Downloading
 

@@ -63,6 +63,12 @@ export type PdfInsertFromPdf = Pick<
   /** What stopped the last file or insert, as an alert. */
   readonly problem: string | null;
   readonly choose: (files: readonly File[]) => Promise<void>;
+  /**
+   * Whether pages may be inserted here, and a PDF dropped on the page at that index inserted beside it: the dialog
+   * opened with the file read (files-print-and-sync.md "From an open PDF document").
+   */
+  readonly offered: boolean;
+  readonly insertDropped: (page: number, file: File) => void;
   readonly unlock: (password: string) => Promise<void>;
   readonly setRange: (range: string) => void;
   readonly insert: (where: BlankPagePlace) => Promise<void>;
@@ -141,6 +147,15 @@ export function usePdfInsertFromPdf({
       landRead(asked, read);
     },
     [ready, startRead, landRead],
+  );
+
+  const insertDropped = useCallback(
+    (page: number, dropped: File) => {
+      if (!offered) return;
+      setAsking({ page, from: 'pdf' });
+      void choose([dropped]);
+    },
+    [offered, choose],
   );
 
   const unlock = useCallback(
@@ -256,6 +271,8 @@ export function usePdfInsertFromPdf({
     busy,
     problem,
     choose,
+    offered,
+    insertDropped,
     unlock,
     setRange,
     insert,

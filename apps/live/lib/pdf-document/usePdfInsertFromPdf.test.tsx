@@ -100,6 +100,17 @@ describe('usePdfInsertFromPdf', () => {
     expect(debugLog).toHaveBeenCalledWith(expect.stringMatching(/^\[pdf\] insert-file pages=3 /));
   });
 
+  // files-print-and-sync.md "From an open PDF document": a PDF dropped on a page, its pages inserted beside it.
+  it('opens the dialog with a dropped PDF read, beside the page it was dropped on', async () => {
+    const { hook } = setUp();
+    expect(hook.result.current.fromPdf.offered).toBe(true);
+    await act(async () => hook.result.current.fromPdf.insertDropped(2, pdfFile('Dropped.pdf')));
+    expect(hook.result.current.fromPdf.asking).toEqual({ page: 2, from: 'pdf' });
+    await waitFor(() =>
+      expect(hook.result.current.fromPdf.file).toMatchObject({ name: 'Dropped.pdf', pages: 3 }),
+    );
+  });
+
   // organising-pages.md "Inserting": Include bookmarks, the file's name its title; unticked, none asked.
   it('asks for the file’s bookmarks under its name where Include bookmarks is ticked, and none where not', async () => {
     const { doc, hook, order } = setUp();

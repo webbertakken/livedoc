@@ -1049,6 +1049,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone selected two or more documents in the Explorer from the keyboard: Space, Shift+arrows or Ctrl+A.',
   'Pdf|Imported|NewDocument':
     'Someone chose Open a PDF file in New Document, which opened the chosen PDF as a new PDF document.',
+  'Pdf|Imported|Open':
+    'Someone opened a PDF from the computer with File > Open in a PDF document or a spreadsheet, as a new PDF document.',
+  'Pdf|Imported|PagesDrop':
+    'Someone dropped a PDF on the pages of a PDF document and opened it as a new PDF document.',
   'Pdf|Imported|Tab':
     'Someone chose a PDF from their computer in the + menu, which added it to the document as a PDF tab.',
   'Pdf|Imported|Comments':

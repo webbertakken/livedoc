@@ -29,6 +29,11 @@ import {
 } from '@/lib/spreadsheet/open-spreadsheet-file';
 import { UNTITLED_SPREADSHEET } from '@/lib/spreadsheet/spreadsheet-name';
 import {
+  isPdfFile,
+  openPdfAsDocument,
+  PDF_OPEN_ACCEPT,
+} from '@/lib/pdf-document/open-pdf-as-document';
+import {
   CONVERT_ITEM_ID,
   DOWNLOAD_ITEMS,
   SETTINGS_ITEM_ID,
@@ -299,6 +304,13 @@ export function SpreadsheetTitleRow({
 
   const open = async (file: File) => {
     setProblem(null);
+    // A PDF opens as a PDF document beside this one (035-pdf-documents/files-print-and-sync.md "Opening").
+    if (isPdfFile(file)) {
+      const from = { ownerId: scope.ownerId, documentId: scope.documentId, thisBrowser: local };
+      const problem = await openPdfAsDocument(file, from, 'open');
+      if (problem) setProblem(problem);
+      return;
+    }
     const name = spreadsheetNameFor(file.name);
     setOpening(openingNotice(name, 0));
     const opened = await openSpreadsheetFile(scope.ownerId, file, (share) =>
@@ -323,7 +335,10 @@ export function SpreadsheetTitleRow({
         actions={actions}
         shortcuts={SPREADSHEET_SHORTCUTS}
         keyScope={keyScope}
-        opening={{ accept: SPREADSHEET_FILE_ACCEPT, onFile: (file) => void open(file) }}
+        opening={{
+          accept: `${SPREADSHEET_FILE_ACCEPT},${PDF_OPEN_ACCEPT}`,
+          onFile: (file) => void open(file),
+        }}
         telemetryKind="Spreadsheet"
         // Help › Help opens the spreadsheet's landing (contextual-help-links.md "Spreadsheets").
         helpArticle="spreadsheet"

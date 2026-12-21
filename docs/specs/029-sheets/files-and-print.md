@@ -72,6 +72,8 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
   [D85](standard-mapping.md#defaults)), `.xls` is refused ("Save it as .xlsx first", default), `.csv`, `.tsv`, `.txt`
   (as TSV).
 - Every guard of [Security](../../research/sheets-open-standard/security.md) applies, each with its named rejection.
+- **File › Open** takes a `.pdf` too: it opens as a new PDF document beside this one, not as a spreadsheet
+  ([Files, print and sync](../035-pdf-documents/files-print-and-sync.md#opening)) `(default)`.
 - **File › Open** takes a file as a new spreadsheet (Create New Spreadsheet) with the text options' defaults; a
   `.csv`, `.tsv` or `.txt`:
   - Its text is read as UTF-8 (a byte order mark or none), as UTF-16 when a byte order mark says so, else, when it

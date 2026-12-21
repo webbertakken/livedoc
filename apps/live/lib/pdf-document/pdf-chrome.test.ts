@@ -532,14 +532,12 @@ describe("a PDF document's menus and toolbar", () => {
     const built = catalogueItems(PDF_MENUS)
       .filter(({ item }) => item.status === 'built')
       .map(({ item }) => item.id);
-    // File > Open is the shell's where a kind hands it a file picker; a PDF's waits on how one is started.
-    // File > Move to trash is the shell's for every kind (files-and-print.md "Trash"); a PDF's stays coming soon
+    // File > Open is the shell's, handed a PDF's opening (usePdfOpening.ts). File > Move to trash is the shell's for every kind (files-and-print.md "Trash"); a PDF's stays coming soon
     // until its lane builds it. File > Make a copy is the shell's where a kind asks before copying (files-and-print.md
     // "Make a copy"); a PDF's waits on its lane too. Help's pages are the shell's for every kind (office-shell.md
     // "Help's pages"); a PDF's wait on its lane as well, but Report abuse, the shell's in every kind's Help
     // (abuse-reports.md "Where").
     const waiting = new Set([
-      'open',
       'move-to-trash',
       'make-a-copy',
       ...OFFICE_HELP_ITEMS.filter((id) => id !== OFFICE_REPORT_ABUSE_ITEM),

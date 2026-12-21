@@ -72,6 +72,8 @@ import { usePdfFieldDetection } from '@/lib/pdf-document/usePdfFieldDetection';
 import { usePdfFieldPreview } from '@/lib/pdf-document/usePdfFieldPreview';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownloads } from '@/lib/pdf-document/usePdfDownloads';
+import { usePdfOpening } from '@/lib/pdf-document/usePdfOpening';
+import { PdfPagesDropDialog } from './PdfPagesDropDialog';
 import { PdfDownloadDialogs } from './PdfDownloadDialogs';
 import { usePdfIncludeRecognised } from '@/lib/pdf-document/usePdfIncludeRecognised';
 import { PdfIncludeRecognisedDialog } from './PdfIncludeRecognisedDialog';
@@ -502,6 +504,15 @@ export function PdfDocumentSurface({
     sendFile: customStamps?.send ?? null,
     place: insertPlace,
     here: pagesHere,
+  });
+  // files-print-and-sync.md "From an open PDF document": File > Open, and a PDF dropped on the pages.
+  const pdfOpening = usePdfOpening({
+    ownerId,
+    documentId,
+    home,
+    pagesElement,
+    insert: pageOrganising.fromPdf,
+    onProblem: setProblem,
   });
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.
@@ -1189,6 +1200,7 @@ export function PdfDocumentSurface({
         )}
         problem={problem}
         catalogue={PDF_MENUS}
+        opening={pdfOpening.opening}
         level={levelInMode(PDF_MODES, drawnLevel, mode)}
         actions={titleActions}
         shortcuts={PDF_SHORTCUTS}
@@ -1462,6 +1474,7 @@ export function PdfDocumentSurface({
         fromClipboard={pageOrganising.fromClipboard}
       />
       <PdfInsertFromPdfDialog fromPdf={pageOrganising.fromPdf} />
+      <PdfPagesDropDialog drop={pdfOpening.drop} />
       <PdfPictureDialogs pictures={objects.pictures} />
       <PdfFieldDataDialog exporting={fields.exporting} />
       <CustomStampDialog {...tools.customStampDialog} />
