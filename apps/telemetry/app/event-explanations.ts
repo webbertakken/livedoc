@@ -1047,6 +1047,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone dropped files from their computer on the Explorer, landing in the folder in view or My Documents.',
   'Explorer|Imported|Folder':
     'Someone dropped files from their computer on a folder in the Explorer, landing in that folder.',
+  'Explorer|Imported|Paste':
+    'Someone pasted files copied on their computer on the Explorer, landing in the folder in view or My Documents.',
   'Explorer|Selected|Selection.Drop':
     'A drop of files on the Explorer made two or more documents, which became its selection together.',
   'Explorer|Selected|Selection.Pointer':

@@ -65,6 +65,14 @@ dropped, with a progress list while they upload; they are selected, not opened.
 - A file dropped anywhere on the Explorer page is taken here, never left to the browser, which would replace LiveDoc
   with its own viewer.
 
+## Pasting files
+
+- **Files pasted on the Explorer page** (⌘V, Ctrl+V off a Mac, with files copied in the computer's file manager) are
+  taken as files dropped anywhere else on the page `(default)`: kept in the folder in view, on My Documents at its
+  root, with the same limits, list and refusals; on a view that takes no files, "Files can't be added here".
+- A paste into a field (the search box, a name being typed) stays the field's; a paste that carries no file is left
+  to the page, as before.
+
 ## After the drop
 
 - **Nothing opens.** The Explorer stays where it is, unless the arrivals were kept in This Browser: then, once the
@@ -116,12 +124,12 @@ dropped, with a progress list while they upload; they are selected, not opened.
 - Each document a drop makes counts `Document · Created · <Cloud|Offline>` as any new document, and its kind's own
   import pair: `Pdf · Imported · Explorer`; `Spreadsheet · Created · Import` and `Spreadsheet · Imported · <format>`;
   `Tab · Imported · <type>`.
-- Each drop counts `Explorer · Imported · <Pane|Folder>`: on the main pane (or anywhere else on the page), or on a
-  folder target.
+- Each drop counts `Explorer · Imported · <Pane|Folder|Paste>`: on the main pane (or anywhere else on the page), on
+  a folder target, or pasted.
 
 ## Logs
 
-- `[explorer-file-drop] dropped files=<n> place=<root|folder>`, `added kind=<kind> ms=<n>`,
+- `[explorer-file-drop] dropped files=<n> place=<root|folder> on=<pane|folder|paste>`, `added kind=<kind> ms=<n>`,
   `refused kind=<kind> reason=<name>`, `preview-failed kind=pdf`; never a file's name.
 
 ## Defaults
