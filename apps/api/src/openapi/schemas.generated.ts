@@ -6344,6 +6344,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "ownerId": {
         "type": "string"
       },
+      "pdf": {
+        "$ref": "#/components/schemas/PdfDocumentFacts"
+      },
       "savedAt": {
         "type": "number"
       },
@@ -12806,6 +12809,31 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     "required": [
       "nx",
       "ny"
+    ],
+    "type": "object"
+  },
+  "PdfDocumentFacts": {
+    "additionalProperties": false,
+    "description": "What the lists show of a PDF document: its pages, and whether its stored file is signed, protected or unreadable.",
+    "properties": {
+      "pages": {
+        "type": "number"
+      },
+      "protected": {
+        "const": true,
+        "type": "boolean"
+      },
+      "signed": {
+        "const": true,
+        "type": "boolean"
+      },
+      "unreadable": {
+        "const": true,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "pages"
     ],
     "type": "object"
   },

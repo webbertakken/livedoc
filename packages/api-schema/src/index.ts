@@ -125,7 +125,18 @@ export type DocumentSummary = {
   // Holds a text document, as its room last summarised it (Compare documents' picker, docs/specs/034-text-documents/
   // review.md "The dialog"); absent for any other document and for one not summarised since text documents were.
   textDocument?: true;
+  // A PDF document's pages as they stand and its stored file's state, as its room last summarised it
+  // (docs/specs/035-pdf-documents/starting-and-finding.md "Finding it"); absent for any other document.
+  pdf?: PdfDocumentFacts;
 } & RecordedIntent;
+
+/** What the lists show of a PDF document: its pages, and whether its stored file is signed, protected or unreadable. */
+export type PdfDocumentFacts = {
+  pages: number;
+  signed?: true;
+  protected?: true;
+  unreadable?: true;
+};
 
 // A document's tab stats (docs/specs/013-workspace/explorer-details-view.md "Where the numbers come
 // from"): the mode of the tab written last, and elements, comments and stored bytes over every tab.

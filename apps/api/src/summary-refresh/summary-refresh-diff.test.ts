@@ -55,6 +55,16 @@ describe('summaryDiffOf', () => {
     });
   });
 
+  // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": a PDF document's facts.
+  it('names the PDF facts when they differ', () => {
+    const pdf: ContentSummary = { ...base, pdf: { pages: 3 } };
+    expect(summaryDiffOf(text(base), pdf).fields).toEqual(['pdf']);
+    expect(summaryDiffOf(text(pdf), { ...base, pdf: { pages: 3, signed: true } }).fields).toEqual([
+      'pdf',
+    ]);
+    expect(summaryDiffOf(text(pdf), pdf).fields).toEqual([]);
+  });
+
   it('keeps no tab id, name or text in what it records', () => {
     const fresh: ContentSummary = { ...base, tabCounts: { 'secret-tab-id': 9 } };
     expect(JSON.stringify(summaryDiffOf(text(base), fresh))).not.toMatch(/tab-a|tab-b|secret/);

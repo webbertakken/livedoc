@@ -4,7 +4,7 @@
 //
 // A summary that is missing (never pushed) reads as unknown: never empty in the Explorer, never moved to the Trash.
 
-import type { DocumentStats } from '@livedoc/api-schema';
+import type { DocumentStats, PdfDocumentFacts } from '@livedoc/api-schema';
 
 export type ContentSummary = {
   v: 1;
@@ -22,6 +22,8 @@ export type ContentSummary = {
   spreadsheet?: true;
   // Holds a text document tab: Compare documents' picker lists it (docs/specs/034-text-documents/review.md "The dialog").
   textDocument?: true;
+  // A PDF document's facts, where its first tab is a PDF tab (docs/specs/035-pdf-documents/starting-and-finding.md).
+  pdf?: PdfDocumentFacts;
 };
 
 // The `first_tab_count` column of a document list (docs/specs/006-document/document-snapshots.md): the element count
@@ -46,6 +48,12 @@ export function spreadsheetSql(documentIdSql: string): string {
 export function textDocumentSql(documentIdSql: string): string {
   return `(SELECT json_extract(cs.content_summary, '$.textDocument')
              FROM documents cs WHERE cs.id = ${documentIdSql}) AS text_document`;
+}
+
+// A PDF document's facts as the `pdf` column: JSON text, or NULL for any other document or no summary yet.
+export function pdfFactsSql(documentIdSql: string): string {
+  return `(SELECT json_extract(cs.content_summary, '$.pdf')
+             FROM documents cs WHERE cs.id = ${documentIdSql}) AS pdf`;
 }
 
 // A document's Details-view stats as the `doc_stats` column readDocumentStats reads: JSON text, or NULL.

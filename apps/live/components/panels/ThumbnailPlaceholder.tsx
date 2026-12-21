@@ -6,7 +6,10 @@ import type { DocumentGlyph } from '@/lib/document-glyph';
 // (docs/specs/035-pdf-documents/starting-and-finding.md "Finding it"), else the undrawn diagram.
 export function ThumbnailPlaceholder({ glyph }: { glyph: DocumentGlyph }) {
   if (glyph === 'spreadsheet') return <BlankSheetIllustration />;
-  return glyph === 'pdf' ? <PdfPageIllustration /> : <BlankCanvasIllustration />;
+  if (glyph === 'pdf') return <PdfPageIllustration state={null} />;
+  if (glyph === 'pdf-protected') return <PdfPageIllustration state="protected" />;
+  if (glyph === 'pdf-unreadable') return <PdfPageIllustration state="unreadable" />;
+  return <BlankCanvasIllustration />;
 }
 
 // Container-queried: only where the box is wide enough to hold the words without crowding the sketch (a card, not a
@@ -47,11 +50,18 @@ function BlankSheetIllustration() {
 }
 
 // A PDF whose first page has not been drawn yet: a page with a folded corner and the letters PDF, in the sketches'
-// strokes; never another company's PDF mark. Solid, since the PDF is there: only its picture is not.
-function PdfPageIllustration() {
+// strokes; never another company's PDF mark. Solid, since the PDF is there: only its picture is not. A protected PDF
+// carries a lock and one LiveDoc cannot read a warning triangle on the page's corner, each said in words beneath.
+const PDF_STATE_CAPTION = {
+  protected: 'Protected',
+  unreadable: "Can't be read",
+} as const;
+
+function PdfPageIllustration({ state }: { state: 'protected' | 'unreadable' | null }) {
   return (
     <span
       data-thumbnail-glyph="pdf"
+      data-pdf-glyph-state={state ?? undefined}
       className="flex h-full flex-col items-center justify-center gap-2 p-1"
     >
       <svg
@@ -78,8 +88,22 @@ function PdfPageIllustration() {
         >
           PDF
         </text>
+        {state === 'protected' ? (
+          <g data-pdf-glyph-mark="lock">
+            <path d="M43 28v-3a3.5 3.5 0 0 1 7 0v3" />
+            <rect x="41" y="28" width="11" height="9" rx="1.5" fill="currentColor" stroke="none" />
+          </g>
+        ) : null}
+        {state === 'unreadable' ? (
+          <path
+            data-pdf-glyph-mark="warning"
+            d="M46.5 24l6.5 13H40z"
+            fill="currentColor"
+            stroke="none"
+          />
+        ) : null}
       </svg>
-      <PlaceholderCaption>No preview yet</PlaceholderCaption>
+      <PlaceholderCaption>{state ? PDF_STATE_CAPTION[state] : 'No preview yet'}</PlaceholderCaption>
     </span>
   );
 }

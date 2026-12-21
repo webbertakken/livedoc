@@ -10,6 +10,7 @@ import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerBu
 import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { ThisBrowserPill } from '@/components/primitives/ThisBrowserPill';
 import { MadeByAiPill, isMadeByAi } from '@/components/primitives/MadeByAiPill';
+import { PdfFactPills } from '@/components/primitives/PdfFactPills';
 import { useRowMenu } from '@/components/primitives/useRowMenu';
 import { isInThisBrowser, readerAccessOf } from '@/lib/document-space';
 import {
@@ -112,6 +113,7 @@ export function DetailsDocumentRow(props: DocumentEntryProps) {
           <DocumentRowTags documentId={doc.id} />
           {local ? <ThisBrowserPill /> : null}
           {isMadeByAi(doc) ? <MadeByAiPill /> : null}
+          <PdfFactPills facts={doc.pdf} />
           {folderChip ? (
             <span className="hidden shrink-0 sm:inline-flex">
               <FolderChip label={folderChip.label} onOpen={folderChip.onOpen} />
@@ -131,7 +133,7 @@ export function DetailsDocumentRow(props: DocumentEntryProps) {
       <td
         className={`${CELL_CLASS} ${SHOWN_FROM_CLASS.sm} whitespace-nowrap text-right text-supporting tabular-nums text-slate-600 dark:text-slate-300`}
       >
-        {stats ? formatSize(stats) : <NoValue label={NOT_COUNTED} />}
+        {stats ? formatSize(stats, undefined, doc.pdf) : <NoValue label={NOT_COUNTED} />}
       </td>
       <td className={`${CELL_CLASS} ${SHOWN_FROM_CLASS.md}`}>
         <DateCell at={doc.createdAt} />

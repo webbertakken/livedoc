@@ -7,6 +7,7 @@ import { pdfCollabRows } from './collab-rows';
 import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
 import { PageContent } from './page-content';
+import { PageName } from './page-name';
 import { PdfThreads } from './threads';
 import { Watermark } from './watermark';
 import { Background } from './background';
@@ -15,7 +16,10 @@ import { EmbeddedFileEntries } from './embedded-file-entry';
 export type PdfDigest = {
   readonly characters: number;
   readonly words: number;
-  /** The stored file's pages, as the state names them; 0 until a change names the stored file. */
+  /**
+   * The pages as they stand: the stored file's, as the state names them, less those deleted, with those inserted
+   * (starting-and-finding.md "Finding it": the Details view); 0 until a change names the stored file.
+   */
   readonly pages: number;
   /** Always true: a PDF document has a stored file, so it is never empty. */
   readonly hasContent: boolean;
@@ -34,12 +38,24 @@ export type PdfDigest = {
   readonly collab: CollabIndexRows;
 };
 
+function standingPages(doc: Y.Doc): number {
+  const stored = PdfLiveChanges.stored(doc)?.pages ?? 0;
+  if (stored === 0) return 0;
+  let pages = stored;
+  for (const [name, place] of PdfLiveChanges.pagePlaces(doc)) {
+    const inserted = PageName.objectNumber(name) === null;
+    if (inserted && !place.deleted) pages += 1;
+    else if (!inserted && place.deleted) pages -= 1;
+  }
+  return Math.max(pages, 0);
+}
+
 export function pdfDigest(doc: Y.Doc): PdfDigest {
   const marks = PdfLiveChanges.marks(doc);
   return {
     characters: 0,
     words: 0,
-    pages: PdfLiveChanges.stored(doc)?.pages ?? 0,
+    pages: standingPages(doc),
     hasContent: true,
     searchText: marks
       .map((mark) => (Mark.isText(mark) ? mark.text : ''))

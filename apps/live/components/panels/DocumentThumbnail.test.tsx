@@ -205,6 +205,34 @@ describe('DocumentThumbnail', () => {
     expect(document.querySelector('[data-thumbnail-glyph="diagram"]')).toBeNull();
   });
 
+  it('marks a protected PDF with a lock and one it cannot read with a warning, in words too', async () => {
+    render(
+      <DocumentThumbnail
+        ownerId="me"
+        documentId="d1"
+        version={1}
+        empty={false}
+        glyph="pdf-protected"
+      />,
+    );
+    await act(async () => pending[0]!(null));
+    expect(document.querySelector('[data-pdf-glyph-mark="lock"]')).not.toBeNull();
+    expect(document.body.textContent).toContain('Protected');
+    cleanup();
+    render(
+      <DocumentThumbnail
+        ownerId="me"
+        documentId="d2"
+        version={1}
+        empty={false}
+        glyph="pdf-unreadable"
+      />,
+    );
+    await act(async () => pending.at(-1)!(null));
+    expect(document.querySelector('[data-pdf-glyph-mark="warning"]')).not.toBeNull();
+    expect(document.body.textContent).toContain("Can't be read");
+  });
+
   it('shows the diagram sketch for any other document', () => {
     render(<DocumentThumbnail ownerId="me" documentId="d1" version={1} empty />);
     expect(document.querySelector('[data-thumbnail-glyph="diagram"]')).not.toBeNull();

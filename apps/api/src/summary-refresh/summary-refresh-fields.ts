@@ -16,6 +16,7 @@ export const SUMMARY_FIELDS = [
   'hasContent',
   'spreadsheet',
   'textDocument',
+  'pdf',
   'order',
   'other',
 ] as const;

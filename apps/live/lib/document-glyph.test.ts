@@ -16,6 +16,14 @@ describe('documentGlyphOf', () => {
     expect(documentGlyphOf({ tabKind: 'pdf' })).toBe('pdf');
   });
 
+  it('names a PDF document by its summary, protected or unreadable as its room read it', () => {
+    expect(documentGlyphOf({ pdf: { pages: 2 } })).toBe('pdf');
+    expect(documentGlyphOf({ tabKind: 'pdf', pdf: { pages: 0, protected: true } })).toBe(
+      'pdf-protected',
+    );
+    expect(documentGlyphOf({ pdf: { pages: 0, unreadable: true } })).toBe('pdf-unreadable');
+  });
+
   it('names every other document a diagram', () => {
     expect(documentGlyphOf({})).toBe('diagram');
     expect(documentGlyphOf({ tabKind: 'text-document' })).toBe('diagram');

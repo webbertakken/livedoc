@@ -75,6 +75,24 @@ describe('DetailsView', () => {
     expect(cells[4]!.textContent).toMatch(/^12 objects \(12 KB\)$/);
   });
 
+  // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": pages, size, Signed or Protected.
+  it('shows a PDF document its pages, and Signed or Protected beside its name', () => {
+    render(
+      <DetailsView
+        {...view([
+          doc('Contract', {
+            stats: { mode: 'diagram', elements: 0, comments: 0, bytes: 2048 },
+            pdf: { pages: 7, signed: true, protected: true },
+          }),
+        ])}
+      />,
+    );
+    const cells = within(screen.getAllByRole('row')[1]!).getAllByRole('cell');
+    expect(within(cells[0]!).getByText('Signed')).toBeTruthy();
+    expect(within(cells[0]!).getByText('Protected')).toBeTruthy();
+    expect(cells[4]!.textContent).toMatch(/^7 pages \(2 KB\)$/);
+  });
+
   it('caps the count in the bubble at 99+', () => {
     render(
       <DetailsView

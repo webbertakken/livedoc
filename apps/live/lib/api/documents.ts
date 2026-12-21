@@ -77,6 +77,8 @@ export type DocumentListItem = Pick<
   // Absent on a synthetic row (shared with you), which reads as not counted.
   createdAt?: DocumentSummary['createdAt'];
   stats?: DocumentSummary['stats'];
+  // A PDF document's pages and its stored file's state (docs/specs/035-pdf-documents/starting-and-finding.md).
+  pdf?: DocumentSummary['pdf'];
 };
 
 // Deduped on `${ownerId}|${id}`: the editor mounts and React Strict

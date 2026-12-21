@@ -89,6 +89,7 @@ export function summaryDiffOf(stored: string | null, fresh: ContentSummary): Sum
   if (hasContentBefore !== fresh.hasContent) fields.push('hasContent');
   if ((was.spreadsheet === true) !== (fresh.spreadsheet === true)) fields.push('spreadsheet');
   if ((was.textDocument === true) !== (fresh.textDocument === true)) fields.push('textDocument');
+  if (JSON.stringify(was.pdf ?? null) !== JSON.stringify(fresh.pdf ?? null)) fields.push('pdf');
   // Every value named above the same, yet the text differs: only the keys' order, or a key none of them is.
   if (fields.length === 0 && stored !== JSON.stringify(fresh))
     fields.push(sameJson(was, fresh) ? 'order' : 'other');

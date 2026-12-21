@@ -31,8 +31,20 @@ export function formatBytes(bytes: number, locale?: string): string {
   return `${amount(bytes / KB, locale)} KB`;
 }
 
-export function formatSize(stats: { elements: number; bytes: number }, locale?: string): string {
-  return `${formatObjects(stats.elements, locale)} (${formatBytes(stats.bytes, locale)})`;
+export function formatPages(n: number, locale?: string): string {
+  return `${count(n, locale)} ${n === 1 ? 'page' : 'pages'}`;
+}
+
+// A PDF document counts its pages as they stand, not objects (docs/specs/035-pdf-documents/starting-and-finding.md).
+export function formatSize(
+  stats: { elements: number; bytes: number },
+  locale?: string,
+  pdf?: { pages: number },
+): string {
+  // A PDF whose pages are not known yet (protected, or not read) shows its size alone.
+  if (pdf && pdf.pages === 0) return formatBytes(stats.bytes, locale);
+  const what = pdf ? formatPages(pdf.pages, locale) : formatObjects(stats.elements, locale);
+  return `${what} (${formatBytes(stats.bytes, locale)})`;
 }
 
 export function formatDateTime(

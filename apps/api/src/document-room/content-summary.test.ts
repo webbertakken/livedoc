@@ -77,6 +77,51 @@ function sheet(id: string, tabId: string, cells: number, bytes: number): void {
 }
 
 describe('contentSummaryOf', () => {
+  // docs/specs/035-pdf-documents/starting-and-finding.md "Finding it": the Details view's pages and the glyph's state.
+  describe('with a PDF document first', () => {
+    const BLOB = 'a'.repeat(64);
+    const pdf = JSON.stringify({ kind: 'pdf', elements: [], blob: BLOB, size: 9 });
+    const reading = (value: object) =>
+      room
+        .prepare('INSERT INTO pdf_file_readings (blob, reading, read_at) VALUES (?, ?, 1)')
+        .run(BLOB, JSON.stringify(value));
+    const pages = (id: string, n: number) =>
+      room
+        .prepare(
+          `INSERT INTO pdf_digest (tab_id, characters, words, pages, has_content, state_bytes, written_at)
+           VALUES (?, 0, 0, ?, 1, 0, 1)`,
+        )
+        .run(id, n);
+
+    it('gives its pages as they stand, and that it is signed', async () => {
+      tab('a', 0, pdf, 0);
+      pages('a', 12);
+      reading({ state: 'read', names: [], texts: [], signed: true });
+      expect((await contentSummaryOf(env, D)).pdf).toEqual({ pages: 12, signed: true });
+    });
+
+    it("counts the stored file's pages as read before a change names it", async () => {
+      tab('a', 0, pdf, 0);
+      reading({ state: 'read', names: ['p:3', 'p:7'], texts: ['', ''], signed: false });
+      expect((await contentSummaryOf(env, D)).pdf).toEqual({ pages: 2 });
+    });
+
+    it('says a protected or unreadable stored file, and 0 pages before its first digest', async () => {
+      tab('a', 0, pdf, 0);
+      reading({ state: 'protected' });
+      expect((await contentSummaryOf(env, D)).pdf).toEqual({ pages: 0, protected: true });
+      room.exec('DELETE FROM pdf_file_readings');
+      reading({ state: 'unreadable' });
+      expect((await contentSummaryOf(env, D)).pdf).toEqual({ pages: 0, unreadable: true });
+    });
+
+    it('gives none where the first tab is no PDF tab', async () => {
+      tab('b', 0, '{"elements":[]}', 0);
+      tab('a', 1, pdf, 0);
+      expect(await contentSummaryOf(env, D)).not.toHaveProperty('pdf');
+    });
+  });
+
   it('summarises a document with no tabs as empty', async () => {
     expect(await contentSummaryOf(env, D)).toEqual({
       v: 1,
