@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { textPdf } from '@livedoc/pdf-documents/testing';
 import { apiBase } from '../audit-screens';
@@ -41,7 +42,11 @@ async function post(page: Page, s: Seeded, path: string, data: unknown): Promise
 }
 
 // A PDF as an agent or a repository sync makes one: its bytes stored, then a document of one PDF tab, no intent sent.
-async function arrivingPdf(page: Page, s: Seeded, name: string): Promise<string> {
+async function arrivingPdf(
+  page: Page,
+  s: Seeded,
+  name: string,
+): Promise<{ id: string; bytes: Uint8Array }> {
   const bytes = await textPdf(1);
   const blob = sha256(bytes);
   const put = await page.request.put(`${apiBase}/files/${blob}`, {
@@ -59,7 +64,7 @@ async function arrivingPdf(page: Page, s: Seeded, name: string): Promise<string>
     size: bytes.byteLength,
   };
   await post(page, s, '/documents', { id, name, tabs: [tab] });
-  return id;
+  return { id, bytes };
 }
 
 async function folderOf(page: Page, s: Seeded, id: string): Promise<string | null> {
@@ -105,7 +110,7 @@ test('a PDF lands in PDFs, is found by its Kind, and shows its page glyph', asyn
   await expect(row).toHaveAccessibleDescription('Default folder for new PDFs');
 
   // An arriving PDF names no intent: its first tab is its kind, so it lands in PDFs.
-  const contract = await arrivingPdf(page, s, 'Contract');
+  const { id: contract } = await arrivingPdf(page, s, 'Contract');
   expect(await folderOf(page, s, contract)).toBe(papers);
 
   // The Kind chip finds it as PDF document, and nothing else in the folder.
@@ -134,5 +139,35 @@ test('a PDF lands in PDFs, is found by its Kind, and shows its page glyph', asyn
   await expect(glyph).toBeVisible({ timeout: 30_000 });
   await card.screenshot({ path: test.info().outputPath('pdf-card-glyph-light.png') });
   await page.screenshot({ path: test.info().outputPath('kind-pdf-light.png') });
+  expectNoPageErrors(pageErrors);
+});
+
+// The row's menu adds Download: a PDF nobody changed leaves byte for byte as it came (files-print-and-sync.md
+// "Downloading").
+test("a PDF row's menu downloads the PDF, unchanged byte for byte", async ({
+  page,
+  pageErrors,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const s = await guest(page, new URL(baseURL!).origin);
+  const { id: contract, bytes: sent } = await arrivingPdf(page, s, 'Contract');
+
+  await page.goto('/explorer/all');
+  await page.getByRole('button', { name: 'Card view' }).click();
+  const card = page.locator(`[data-explorer-document="${contract}"]`).first();
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await card.click({ button: 'right' });
+  const download = page.getByRole('menuitem', { name: 'Download' });
+  await expect(download).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('row-download-dark.png') });
+  const saving = page.waitForEvent('download');
+  await download.click();
+  const saved = await saving;
+  expect(saved.suggestedFilename()).toBe('Contract.pdf');
+  const bytes = readFileSync(await saved.path());
+  expect(sha256(bytes)).toBe(sha256(sent));
   expectNoPageErrors(pageErrors);
 });

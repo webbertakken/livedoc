@@ -1,8 +1,8 @@
 # Starting and finding
 
 **Status: specified; built in part.** Built: adding a tab's PDF from a file, a PDF arriving by a drop on the Explorer,
-New Document's Blank PDF and Open a PDF file, the Kind, the default folder and the glyph. Not built yet: the glyph's
-lock and warning, content search of a PDF's pages, the Details view's pages and marks, and the row menu's Download.
+New Document's Blank PDF and Open a PDF file, the Kind, the default folder, the glyph and the row menu's Download. Not
+built yet: the glyph's lock and warning, content search of a PDF's pages, and the Details view's pages and marks.
 
 How a [PDF document](pdf-document.md) comes to be in the Explorer and is found again.
 
@@ -50,6 +50,18 @@ A PDF also arrives, or is made from another document:
   on; a protected PDF is found by its name only `(default)`.
 - **The Details view** shows pages, size, and "Signed" or "Protected" where they apply.
 - **The row's menu** adds **Download** (the PDF) beside every document's own items.
+  - It is on a row of the reader's own or team documents recorded as Kind `pdf`, after Change Folder `(default)`;
+    a row shared with the reader has its own menu, without it.
+  - It saves what File > Download > PDF saves: the first PDF tab's bake, every live change in it, or its stored file
+    where nobody changed it, named as the document is, made in this browser by an engine of its own, as Combine files
+    makes another document ([Organising pages](organising-pages.md#combining-files)); a PDF in This Browser is read
+    from its record (`pdf-row-download.ts`).
+  - While it is made, a toast says "Preparing the PDF…" `(default)`. A protected PDF someone changed is not baked
+    here: "This PDF is protected with a password. Open it to download it with its changes." `(default)`, since only
+    its open document asks for the password. One that cannot be made says "This PDF couldn't be written. Your changes
+    are safe."
+  - It is logged as every download is, `[pdf] download as=pdf ms=<n>` or `[pdf] download failed`, with
+    `where=row`, and counted `Pdf · Exported · Pdf`.
 
 ## Share roles
 

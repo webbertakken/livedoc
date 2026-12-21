@@ -12,6 +12,7 @@ import {
   ClockIcon,
   ClockOffIcon,
   DocumentIcon,
+  DownloadIcon,
   DuplicateIcon,
   FolderOutlineIcon,
   HistoryIcon,
@@ -43,6 +44,7 @@ import { VisibilityBadge } from './document-badges';
 import { teamFolderPath } from './routes';
 import { ENTRY_ATTRIBUTE } from './useExplorerSelection';
 import { assignAppLocation } from '@/lib/app-location';
+import { usePdfRowDownload } from './usePdfRowDownload';
 
 // Shared documents open on the visitor URL (the owner-only path 404s for
 // a non-owner); everything else opens on the owned path.
@@ -182,6 +184,8 @@ export function DocumentActionsMenu({
   // Tags (docs/specs/013-workspace/tags.md "Putting tags on a document"): the reader's own labels, on any document in
   // their library or their teams'; the picker opens where the menu was, once it has closed.
   const tags = useDocumentTags();
+  // A PDF document's Download (docs/specs/035-pdf-documents/starting-and-finding.md "Finding it").
+  const downloadPdf = usePdfRowDownload(liveDoc, ownerId);
   // Run a verb, then close: every row does this, so it's one wrapper.
   const then = (fn: () => void) => () => {
     fn();
@@ -257,7 +261,10 @@ export function DocumentActionsMenu({
       {/* Two groups: what changes the document itself (rename, copy, file),
           then what changes how YOU see it (star, tags, history, Recent,
           where it's stored). */}
-      {onStartRename || onDuplicate || onMove ? <MenuGroupSeparator /> : null}
+      {downloadPdf ? (
+        <MenuActionRow icon={<DownloadIcon />} label="Download" onClick={then(downloadPdf)} />
+      ) : null}
+      {onStartRename || onDuplicate || onMove || downloadPdf ? <MenuGroupSeparator /> : null}
       {onToggleFavourite ? (
         <MenuActionRow
           icon={<StarIcon filled={favourite} />}
