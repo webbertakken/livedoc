@@ -12,7 +12,7 @@ import {
 import type { FileFieldChange } from '../file-field-change';
 import { FIELD_FLAGS } from '../file-field-options';
 import { optOf, textOf } from './file-field-properties';
-import { fieldOf, fieldValue, flagsOf, formDictOf } from './form-fields';
+import { fieldOf, fieldValue, flagsOf, formDictOf, onStateOf } from './form-fields';
 
 /** The radio flag of a button field (ISO 32000-2, 12.7.5.2.1). */
 const RADIO = 1 << 15;
@@ -33,12 +33,6 @@ const ALIGNMENTS = { left: 0, centre: 1, right: 2 } as const;
 /** Whether a change holds any Options key, or a choice's options. */
 export const changesOptions = (change: FileFieldChange): boolean =>
   change.choices !== undefined || BUILT_FIELD_OPTION_KEYS.some((key) => change[key] !== undefined);
-
-/** The name of a widget's state when on: its normal appearance's other than Off. */
-function onStateOf(pdf: PDF, widget: PdfDict): string | undefined {
-  const normal = formDictOf(pdf, formDictOf(pdf, widget.get('AP'))?.get('N'));
-  return [...(normal?.keys() ?? [])].map(({ value }) => value).find((name) => name !== 'Off');
-}
 
 /** A choice's options as `Opt`: a shown name alone where it is its stored value, else the two. */
 const optArray = (choices: readonly BuiltFieldChoice[]) =>

@@ -6,6 +6,7 @@ import { PDF, PdfDict, PdfRef } from '@libpdf/core';
 import { describe, expect, it } from 'vitest';
 import { rawPdf } from '../testing/fixtures';
 import { drawAgain, writeLook } from './file-field-look-file';
+import { writeOptions } from './file-field-options-file';
 import { readFileFieldProperties } from './file-field-properties';
 
 const widget = (rest: string) =>
@@ -124,5 +125,55 @@ describe('drawAgain', () => {
       ]),
     );
     expect(drawAgain(formless, new Set([4]))).toBe(0);
+  });
+});
+
+/** A form of every kind of field, with the Options keys files hold in their odder shapes. */
+const kinds = () =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R 10 0 R] >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R 10 0 R] >>',
+    widget('/FT /Btn /Ff 65536 /T (push)'),
+    widget('/FT /Sig /T (sig)'),
+    widget('/FT /Foo /T (odd)'),
+    // Opt with a pair cut short and one not of words; its default held by reference.
+    widget('/FT /Ch /T (list) /Opt [(A) [(b)] [(c) 3] 5] /DV 11 0 R'),
+    // A radio button with no state when on.
+    widget('/FT /Btn /Ff 32768 /T (r) /AP << /N << /Off << >> >> >>'),
+    // A tick box with no MK.
+    widget('/FT /Btn /T (t)'),
+    // A widget with neither a name nor a field above it.
+    widget(''),
+    '(A)',
+  ]);
+
+describe('readFileFieldProperties, by kind', () => {
+  it('reads each kind’s Options, an Opt’s malformed entries passed over', async () => {
+    const read = readFileFieldProperties(await PDF.load(kinds()));
+    expect(read.size).toBe(7);
+    expect(read.get('o:7')).toMatchObject({
+      choices: [{ text: 'A', value: 'A' }],
+      options: { defaultOption: 'A' },
+    });
+    expect(read.get('o:8')?.options).toMatchObject({ glyph: 'circle', ticked: false });
+    expect(read.get('o:9')?.options.glyph).toBe('tick');
+    expect(read.get('o:4')?.choices).toEqual([]);
+  });
+});
+
+describe('writeOptions, by kind', () => {
+  it('makes an MK for a glyph, reads a default from the file’s options, and writes a widget alone', async () => {
+    const pdf = await PDF.load(kinds());
+    writeOptions(pdf, dictAt(pdf, 9), { glyph: 'star' });
+    expect(dictAt(pdf, 9).getDict('MK')?.getString('CA')?.asString()).toBe('H');
+    writeOptions(pdf, dictAt(pdf, 7), { defaultOption: 'A' });
+    expect(dictAt(pdf, 7).getString('DV')?.asString()).toBe('A');
+    // A radio button with no state when on has no default to take.
+    writeOptions(pdf, dictAt(pdf, 8), { ticked: true });
+    expect(dictAt(pdf, 8).has('DV')).toBe(false);
+    writeOptions(pdf, dictAt(pdf, 10), { alignment: 'centre' });
+    expect(dictAt(pdf, 10).getNumber('Q')?.value).toBe(1);
+    expect(writeOptions(pdf, dictAt(pdf, 10), { tooltip: 'x' })).toBe(false);
   });
 });

@@ -13,7 +13,7 @@ import {
   type FileFieldProperties,
 } from '../file-field-options';
 import { PDF_MAX_FIELDS } from '../limits';
-import { fieldValue, formDictOf } from './form-fields';
+import { fieldValue, formDictOf, onStateOf } from './form-fields';
 
 /** A colour array's parts, or a number array's; undefined where it is none or holds another kind. */
 function numbersOf(pdf: PDF, value: unknown): readonly number[] | undefined {
@@ -65,12 +65,6 @@ export function optOf(value: unknown): FileFieldOptionKeys['opt'] {
     const [stored, shown] = [textOf(each.at(0)), textOf(each.at(1))];
     return stored !== undefined && shown !== undefined ? [[stored, shown] as const] : [];
   });
-}
-
-/** The name of a widget's state when on: its normal appearance's other than Off. */
-function onStateOf(pdf: PDF, widget: PdfDict): string | undefined {
-  const normal = formDictOf(pdf, formDictOf(pdf, widget.get('AP'))?.get('N'));
-  return [...(normal?.keys() ?? [])].map(({ value }) => value).find((name) => name !== 'Off');
 }
 
 /** A widget's field's Options keys, as the file holds them. */

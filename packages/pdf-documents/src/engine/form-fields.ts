@@ -26,3 +26,9 @@ export function flagsOf(pdf: PDF, field: PdfDict): number {
   const flags = fieldValue(pdf, field, 'Ff');
   return flags instanceof PdfNumber ? flags.value : 0;
 }
+
+/** The name of a widget's state when on: its normal appearance's other than Off; undefined where it has none. */
+export function onStateOf(pdf: PDF, widget: PdfDict): string | undefined {
+  const normal = formDictOf(pdf, formDictOf(pdf, widget.get('AP'))?.get('N'));
+  return [...(normal?.keys() ?? [])].map(({ value }) => value).find((name) => name !== 'Off');
+}
