@@ -22,6 +22,7 @@ import { Watermark, type WatermarkEntry, type WatermarkId } from './watermark';
 import { Background, type BackgroundEntry, type BackgroundId } from './background';
 import { EmbeddedFileEntries, type EmbeddedFileEntry } from './embedded-file-entry';
 import { BuiltFields, type BuiltField, type BuiltFieldId } from './built-field';
+import { FileFieldChanges, type FileFieldChange, type FileFieldPlaceId } from './file-field-change';
 import type { EmbeddedFileId } from './embedded-file';
 import { PDF_MAX_MARKS, PDF_MAX_PAGES, PDF_NAME_MAX_CHARS } from './limits';
 import { Mark } from './mark';
@@ -392,6 +393,18 @@ export const PdfLiveChanges = {
       if (field) read.push([id, field]);
     }
     return new Map(read.sort(([a, x], [b, y]) => x.added - y.added || (a < b ? -1 : 1)));
+  },
+  /** What was changed of the file's own fields, by place (building-fields.md "A field of the file"). */
+  fileFieldChanges: (doc: Y.Doc): ReadonlyMap<FileFieldPlaceId, FileFieldChange> => {
+    const read = new Map<FileFieldPlaceId, FileFieldChange>();
+    for (const [id, entry] of doc.getMap<unknown>('fields').entries()) {
+      const change =
+        FileFieldChanges.isId(id) && entry instanceof Y.Map
+          ? FileFieldChanges.parse(entry.toJSON())
+          : null;
+      if (change && Object.keys(change).length > 0) read.set(id, change);
+    }
+    return read;
   },
   bookmarks: (doc: Y.Doc): ReadonlyMap<BookmarkId, BookmarkEntry> => {
     const entries = new Map<BookmarkId, BookmarkEntry>();

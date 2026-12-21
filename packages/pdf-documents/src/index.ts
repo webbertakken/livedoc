@@ -269,6 +269,7 @@ export {
   type BuiltFieldProperties,
   type BuiltFieldChoice,
 } from './built-field';
+export { FileFieldChanges, type FileFieldChange, type FileFieldPlaceId } from './file-field-change';
 export {
   BUILT_FIELD_ALIGNMENTS,
   BUILT_FIELD_GLYPHS,

@@ -159,6 +159,8 @@ const field = {
   readOnly: false,
   required: false,
   hidden: false,
+  // No widget of the file says Print: none is printed (ISO 32000-2, 12.5.3).
+  visibility: 'no-print',
   multiline: false,
   comb: false,
   maxLength: 0,
@@ -179,6 +181,7 @@ describe("a page's fields", () => {
     expect(await engine.fields(0)).toEqual([
       {
         ...field,
+        id: 'o:5',
         name: 'applicant.city',
         type: 'text',
         rect: place(700),
@@ -187,6 +190,7 @@ describe("a page's fields", () => {
       },
       {
         ...field,
+        id: 'o:6',
         name: 'notes',
         type: 'text',
         rect: place(660),
@@ -196,9 +200,18 @@ describe("a page's fields", () => {
         multiline: true,
       },
       // A password field's value is never read out of the file.
-      { ...field, name: 'secret', type: 'text', rect: place(620), value: '', password: true },
       {
         ...field,
+        id: 'o:7',
+        name: 'secret',
+        type: 'text',
+        rect: place(620),
+        value: '',
+        password: true,
+      },
+      {
+        ...field,
+        id: 'o:8',
         name: 'agree',
         type: 'tick-box',
         rect: place(580),
@@ -209,6 +222,7 @@ describe("a page's fields", () => {
       // A radio group shows in two places: one field, one value, each place on or off.
       {
         ...field,
+        id: 'o:10',
         name: 'colour',
         type: 'radio',
         rect: place(540),
@@ -218,6 +232,7 @@ describe("a page's fields", () => {
       },
       {
         ...field,
+        id: 'o:11',
         name: 'colour',
         type: 'radio',
         rect: place(500),
@@ -227,6 +242,7 @@ describe("a page's fields", () => {
       },
       {
         ...field,
+        id: 'o:12',
         name: 'country',
         type: 'dropdown',
         rect: place(460),
@@ -236,6 +252,7 @@ describe("a page's fields", () => {
       },
       {
         ...field,
+        id: 'o:13',
         name: 'languages',
         type: 'list',
         rect: place(420),
@@ -243,9 +260,18 @@ describe("a page's fields", () => {
         options: options(1, 3),
         severalChoices: true,
       },
-      { ...field, name: 'send', type: 'button', rect: place(380), value: '' },
-      { ...field, name: 'signature', type: 'signature', rect: place(340), value: '' },
-      { ...field, name: 'unseen', type: 'text', rect: place(300), value: 'kept', hidden: true },
+      { ...field, id: 'o:14', name: 'send', type: 'button', rect: place(380), value: '' },
+      { ...field, id: 'o:15', name: 'signature', type: 'signature', rect: place(340), value: '' },
+      {
+        ...field,
+        id: 'o:16',
+        name: 'unseen',
+        type: 'text',
+        rect: place(300),
+        value: 'kept',
+        hidden: true,
+        visibility: 'hidden',
+      },
     ]);
   });
 

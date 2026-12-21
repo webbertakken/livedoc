@@ -4,7 +4,8 @@
 // or by leaving it and put back by Escape, a name refused saying why and a name of another field of its type asking
 // "Use the same field in both places?"; its type, within its family, asked first; Locked, which dims the rest; its
 // tooltip, the field's accessible name, asked for while empty; then its visibility, read-only and required, each
-// applied at once.
+// applied at once. A field of the file keeps its name and type, shown to read (building-fields.md "A field of the
+// file").
 import {
   BUILT_FIELD_VISIBILITIES,
   PDF_FIELD_NAME_MAX_CHARS,
@@ -27,6 +28,9 @@ import { PanelCheck, PanelTextField, Question } from './PdfFieldPanelControls';
 
 /** What the panel says while a field has no tooltip (building-fields.md "Keyboard and accessibility"). */
 export const NO_TOOLTIP_COPY = 'Add a tooltip. Screen readers read it as the field’s name.';
+
+/** What General says of a field of the file's name and type (building-fields.md "A field of the file"). */
+export const FILE_FIELD_KEPT_COPY = 'A field of the file keeps its name and type.';
 
 const VISIBILITY_NAMES: Readonly<Record<BuiltFieldVisibility, string>> = {
   visible: 'Visible',
@@ -56,7 +60,8 @@ export function PdfFieldGeneralFields({
         shown={selected.field.name}
         most={PDF_FIELD_NAME_MAX_CHARS}
         start
-        disabled={locked}
+        disabled={locked && !selected.ofFile}
+        readOnly={selected.ofFile}
         problem={properties.refused}
         onTake={properties.setName}
       />
@@ -75,8 +80,10 @@ export function PdfFieldGeneralFields({
           disabled={locked || selected.shownTwice || selected.types.length === 1}
           onChoose={properties.setType}
         />
-        {selected.shownTwice ? (
-          <p className="mt-1 text-supporting text-(--office-muted)">{TYPE_KEPT_COPY}</p>
+        {selected.ofFile || selected.shownTwice ? (
+          <p className="mt-1 text-supporting text-(--office-muted)">
+            {selected.ofFile ? FILE_FIELD_KEPT_COPY : TYPE_KEPT_COPY}
+          </p>
         ) : null}
       </div>
       {properties.askingType !== null ? (

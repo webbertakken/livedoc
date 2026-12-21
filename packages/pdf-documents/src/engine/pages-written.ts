@@ -4,6 +4,7 @@
 // The file shown takes the fields built too, written last as the bake writes them (building-fields.md "In the file").
 import type { PdfEngineLog, PagesToWrite } from '../engine-contract';
 import { writeBuiltFields, type BuiltFieldsWritten } from './built-fields-file';
+import { writeFileFieldChanges } from './file-fields-file';
 import { filePageGroups } from './insert-file-pages';
 import { insertPages, pageNamesOf, type PagesInserted } from './insert-pages';
 import { replacePages, type PagesReplaced } from './replace-pages';
@@ -47,9 +48,22 @@ export async function withPagesWritten(
   const pdf = await openWriter(stored, password);
   if (!pdf) return null;
   const own = pageNamesOf(pdf, new Map());
-  const { inserted = [], replaced = new Map(), builtFields = new Map() } = pick(own);
-  if (inserted.length === 0 && replaced.size === 0 && builtFields.size === 0)
+  const {
+    inserted = [],
+    replaced = new Map(),
+    builtFields = new Map(),
+    fileFields = new Map(),
+  } = pick(own);
+  if (
+    inserted.length === 0 &&
+    replaced.size === 0 &&
+    builtFields.size === 0 &&
+    fileFields.size === 0
+  )
     return { bytes: stored, inserted: NONE_INSERTED, replaced: NONE_REPLACED, builtFields: null };
+  // building-fields.md "A field of the file": onto the stored file's own objects, before any page is added.
+  const changed = writeFileFieldChanges(pdf, fileFields);
+  if (changed) log(`[pdf] file-fields-shown count=${changed.count} lost=${changed.lost}`);
   let written = NONE_INSERTED;
   if (inserted.length > 0) {
     const groups = await filePageGroups(inserted, files);

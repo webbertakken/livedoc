@@ -7,12 +7,18 @@
 // style, fill, font, font size, text colour and rotation; Options by type; each one undo step. The tooltip, read-only,
 // required, look and options are the field's: a change reaches every box built with its name; a box joining takes
 // them. A field renamed
-// keeps its value, moved to its new name where nothing else holds the old one and the new one holds none.
+// keeps its value, moved to its new name where nothing else holds the old one and the new one holds none. A field of
+// the file (building-fields.md "A field of the file") is selected and shown as one built here, its name and type its
+// own; its General is written on its place's entry as whole values, its tooltip, read-only and required on every place
+// of its name.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import {
   BUILT_FIELD_SHARED,
   BuiltFields,
+  FileFieldChanges,
+  type FileFieldChange,
+  type FileFieldPlaceId,
   PdfChange,
   PdfLiveChanges,
   type BuiltField,
@@ -38,11 +44,12 @@ import { checkName, isShownTwice, type PdfNamedField } from './pdf-field-naming'
 import { fieldTypeSettings, refusedFor, type FieldRefusal } from './pdf-field-type-settings';
 import { fieldPropertyChanged, type PdfFieldProperty } from './pdf-field-property-log';
 import { FIELD_PROPERTIES } from './pdf-menus';
+import { placesOfField, type PdfFilePlace } from './pdf-file-field-places';
 
 const NONE_FILLED: readonly FieldValue[] = [];
 
-/** The copy with no built field selected. */
-export const NO_FIELD_COPY = 'Select a field you built to see its properties.';
+/** The copy with no field selected. */
+export const NO_FIELD_COPY = 'Select a field to see its properties.';
 
 export type PdfFieldProperties = {
   readonly open: boolean;
@@ -61,6 +68,8 @@ export type PdfFieldProperties = {
     readonly types: readonly BuiltFieldType[];
     // Shown in two places, so it keeps its type.
     readonly shownTwice: boolean;
+    // A place of a field the file arrived with: its name and type its own.
+    readonly ofFile: boolean;
   } | null;
   // A type chosen, waiting on Change type or Keep.
   readonly askingType: BuiltFieldType | null;
@@ -138,6 +147,8 @@ export function usePdfFieldProperties({
   selected,
   onSelect,
   fileOwn,
+  filePlaces,
+  fileChanges,
   write,
 }: {
   // Whether fields are being built now.
@@ -149,6 +160,9 @@ export function usePdfFieldProperties({
   onSelect: (id: BuiltFieldId) => void;
   // The file's own fields, which a name typed meets.
   fileOwn: readonly PdfNamedField[];
+  // The places of the file's own fields, and what was changed of them (building-fields.md "A field of the file").
+  filePlaces: ReadonlyMap<FileFieldPlaceId, PdfFilePlace>;
+  fileChanges: ReadonlyMap<FileFieldPlaceId, FileFieldChange>;
   // Changes written as one undo step on a page; whether they were.
   write: (page: PageName, at: number, changes: readonly PdfChange[]) => boolean;
 }): PdfFieldProperties {
@@ -209,15 +223,23 @@ export function usePdfFieldProperties({
   );
 
   return useMemo((): PdfFieldProperties => {
-    const field = selected ? (built.get(selected) ?? null) : null;
+    const filePlace = selected ? (filePlaces.get(selected) ?? null) : null;
+    const ofFile = filePlace !== null;
+    const changeOf = (id: FileFieldPlaceId) => fileChanges.get(id) ?? {};
+    const field = selected
+      ? (built.get(selected) ??
+        (filePlace
+          ? FileFieldChanges.asBuilt(filePlace.place, filePlace.page, changeOf(selected))
+          : null))
+      : null;
     const at = field ? pages.findIndex(({ name }) => name === field.page) : -1;
     const mine = typed && typed.id === selected ? typed : null;
     const askingType = askedType && askedType.id === selected ? askedType.type : null;
     const value = field
       ? (filled.find(({ field: name }) => name === field.name)?.value ?? null)
       : null;
-    const shownTwice = selected ? isShownTwice(selected, built, fileOwn) : false;
-    const types = field ? BuiltFields.typesFor(field, value) : [];
+    const shownTwice = selected && !ofFile ? isShownTwice(selected, built, fileOwn) : false;
+    const types = field ? (ofFile ? [field.type] : BuiltFields.typesFor(field, value)) : [];
 
     const setType = (type: BuiltFieldType) => {
       if (!selected || !field || type === field.type || shownTwice || !types.includes(type)) return;
@@ -252,7 +274,7 @@ export function usePdfFieldProperties({
     };
 
     const setName = (to: string) => {
-      if (!selected || !field) return;
+      if (!selected || !field || ofFile) return;
       const check = checkName(to, selected, built, fileOwn);
       switch (check.kind) {
         case 'unchanged':
@@ -268,7 +290,31 @@ export function usePdfFieldProperties({
       }
     };
 
+    /** A file's field's General written on its place, the field's own on every place of its name. */
+    const setFileProperties = (next: Partial<BuiltFieldProperties>) => {
+      if (!selected || !filePlace || !field || !doc) return;
+      const entries = doc.getMap('fields');
+      const shownOf = (id: FileFieldPlaceId) => {
+        const place = filePlaces.get(id);
+        return place ? FileFieldChanges.general(place.place, changeOf(id)) : null;
+      };
+      const general = Object.fromEntries(
+        Object.entries(next).filter(([key]) => key in BuiltFields.general(field)),
+      );
+      const { set } = FileFieldChanges.delta(shownOf(selected)!, general);
+      const shared = FileFieldChanges.shared(set);
+      const changes = [selected, ...placesOfField(selected, filePlaces)].flatMap((id) => {
+        const shown = shownOf(id);
+        const own = id === selected ? set : FileFieldChanges.delta(shown!, shared).set;
+        const change = shown ? PdfChange.changeFileField(id, own, entries.has(id)) : null;
+        return change ? [change] : [];
+      });
+      if (changes.length === 0 || !write(field.page, at, changes)) return;
+      for (const key of Object.keys(set) as (keyof BuiltFieldProperties)[]) changed(key);
+    };
+
     const setProperties = (next: Partial<BuiltFieldProperties>) => {
+      if (ofFile) return setFileProperties(next);
       if (!selected || !field) return;
       const changes: PdfChange[] = [];
       const own = PdfChange.changeBuiltField(selected, BuiltFields.delta(field, next));
@@ -308,7 +354,8 @@ export function usePdfFieldProperties({
 
     const settings = fieldTypeSettings({
       selected,
-      field,
+      // A field of the file takes its General alone.
+      field: ofFile ? null : field,
       at,
       built,
       filled,
@@ -352,6 +399,7 @@ export function usePdfFieldProperties({
               options: BuiltFields.optionProperties(field),
               types,
               shownTwice,
+              ofFile,
             }
           : null,
       askingType,
@@ -393,6 +441,8 @@ export function usePdfFieldProperties({
     filled,
     doc,
     fileOwn,
+    filePlaces,
+    fileChanges,
     write,
     building,
     opened,

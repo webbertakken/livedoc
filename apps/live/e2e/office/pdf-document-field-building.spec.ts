@@ -1,4 +1,4 @@
-import { flatFormPdf, textPdf } from '@livedoc/pdf-documents/testing';
+import { fillablePdf, flatFormPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -134,6 +134,59 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
   expect(written).toContain('(Your full name)');
   expect(written).toMatch(/\/Ff 2\b/);
   expect(written).not.toContain('(Text 1)');
+  expectNoPageErrors(pageErrors);
+});
+
+// A field of the file (building-fields.md "A field of the file"): a double-click on its place opens Field on it, its
+// name and type kept; its tooltip and Read-only are taken, read back from the file shown, and written onto its own
+// keys, never as a new field; a place moved by the keys is written as its widget's Rect.
+test('a field of the file takes its General properties and is moved', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Fillable.pdf', fillablePdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Prepare fields'])).click();
+
+  await page.getByRole('button', { name: 'Text field: name' }).dblclick();
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await expect(panel.getByLabel('Name')).toHaveValue('name');
+  await expect(panel.getByText('A field of the file keeps its name and type.')).toBeVisible();
+  await expect(panel.getByRole('tab')).toHaveText(['General']);
+  const tooltip = panel.getByLabel('Tooltip');
+  await expect(tooltip).toHaveValue('Your name');
+  await tooltip.fill('Full name');
+  await tooltip.press('Enter');
+  await panel.getByLabel('Read-only').check();
+  await panel.getByLabel('Visibility').selectOption('no-print');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-file-field-properties.png'),
+    animations: 'disabled',
+  });
+
+  // Selected again, its General reads back as changed.
+  await page.getByRole('button', { name: 'Text field: notes' }).click();
+  await page.getByRole('button', { name: 'Text field: name' }).click();
+  await expect(panel.getByLabel('Tooltip')).toHaveValue('Full name');
+  await expect(panel.getByLabel('Read-only')).toBeChecked();
+
+  // building-fields.md "Arranging fields": the tick box moved 10 points right by ⇧→, 1 more by →.
+  const agree = page.getByRole('button', { name: 'Tick box: agree' });
+  await agree.click();
+  await agree.press('Shift+ArrowRight');
+  await agree.press('ArrowRight');
+
+  const written = (await downloadedPdf(page)).toString('latin1');
+  expect(written).toContain('(Full name)');
+  expect(written).toMatch(/\/Ff 1\b/);
+  expect(written).toMatch(/\/Rect\s*\[\s*191 515 207 531\s*\]/);
   expectNoPageErrors(pageErrors);
 });
 

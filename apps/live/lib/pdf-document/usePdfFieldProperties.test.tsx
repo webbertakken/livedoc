@@ -554,3 +554,112 @@ describe('a built field’s General properties', () => {
     expect(steps).toEqual([]);
   });
 });
+
+// building-fields.md "A field of the file": selected and shown as one built here, its name and type its own; its
+// General written as whole values on its place's entry, the field's own on every place of its name.
+describe('a field of the file', () => {
+  function withFile() {
+    const doc = PdfLiveChanges.load();
+    const live: PdfFieldBuildingLive = {
+      doc,
+      pages: [{ name: PAGE }],
+      undo: { step: (_, act) => act() },
+    };
+    const fileFields = [
+      [
+        pageField({ id: 'o:7', name: 'Size', type: 'radio', onValue: 'S', label: 'Pick one' }),
+        pageField({ id: 'o:8', name: 'Size', type: 'radio', onValue: 'L', label: 'Pick one' }),
+        pageField({ id: 'o:9', name: 'Note', required: true, rect: [0, 40, 100, 60] }),
+        pageField({ id: null, name: 'Unnamed', rect: [0, 80, 100, 100] }),
+      ],
+    ];
+    const view = renderHook(() => {
+      const [on, setOn] = useState(false);
+      return usePdfFieldBuilding({ live, offered: true, on, setOn, fileFields });
+    });
+    act(() => view.result.current.actions[PREPARE_FIELDS]!.run());
+    return { doc, view, props: () => view.result.current.properties };
+  }
+
+  it('is selected and opened by its place, its General read from the file', () => {
+    const { view, props } = withFile();
+    act(() => view.result.current.building!.onOpen('o:9'));
+    expect(props().open).toBe(true);
+    expect(props().field).toMatchObject({
+      id: 'o:9',
+      ofFile: true,
+      types: ['text'],
+      shownTwice: false,
+      field: { name: 'Note', type: 'text', page: PAGE },
+      general: { tooltip: '', visibility: 'visible', readOnly: false, required: true },
+    });
+  });
+
+  it('keeps its name and type', () => {
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:9'));
+    act(() => props().setName('Other'));
+    act(() => props().setType('date'));
+    expect(PdfLiveChanges.fileFieldChanges(doc).size).toBe(0);
+    expect(props().askingType).toBeNull();
+  });
+
+  it('writes a change as a whole value, the field’s own on every place of its name', () => {
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:7'));
+    act(() => props().setProperties({ tooltip: '', visibility: 'hidden' }));
+    expect(PdfLiveChanges.fileFieldChanges(doc)).toEqual(
+      new Map([
+        ['o:7', { tooltip: '', visibility: 'hidden' }],
+        ['o:8', { tooltip: '' }],
+      ]),
+    );
+    expect(props().field?.general).toMatchObject({ tooltip: '', visibility: 'hidden' });
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=general property=tooltip page=1',
+    );
+    act(() => props().setProperties({ readOnly: true }));
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:8')).toEqual({
+      tooltip: '',
+      readOnly: true,
+    });
+  });
+
+  it('takes no change but its lock while locked', () => {
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:9'));
+    act(() => props().setProperties({ locked: true }));
+    act(() => props().setProperties({ required: false }));
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:9')).toEqual({ locked: true });
+    act(() => props().setProperties({ locked: false }));
+    act(() => props().setProperties({ required: false }));
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:9')).toEqual({
+      locked: false,
+      required: false,
+    });
+  });
+
+  // building-fields.md "Arranging fields": a place of the file's field moved and aligned as one built here, its box
+  // on its own entry.
+  it('is moved and aligned as one built here, each place on its own entry', () => {
+    const { doc, view } = withFile();
+    act(() =>
+      view.result.current.building!.onPlace([{ id: 'o:9', rect: [10, 40, 110, 60] }], 'moved'),
+    );
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:9')).toEqual({ rect: [10, 40, 110, 60] });
+    act(() => view.result.current.building!.onSelect('o:9'));
+    act(() => view.result.current.building!.onSelect('o:7', true));
+    expect(view.result.current.building!.picked).toEqual(['o:9', 'o:7']);
+    act(() => view.result.current.actions['align-objects-left']!.run());
+    // To the box around them: o:7 stands left already.
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:9')).toEqual({ rect: [0, 40, 100, 60] });
+    expect(PdfLiveChanges.fileFieldChanges(doc).has('o:7')).toBe(false);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-placed how=aligned count=1 page=1');
+  });
+
+  it('cannot select a place the reader names none of', () => {
+    const { view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:1'));
+    expect(props().field).toBeNull();
+  });
+});

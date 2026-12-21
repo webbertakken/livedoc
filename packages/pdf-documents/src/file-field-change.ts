@@ -1,0 +1,138 @@
+// A field of the file changed here (docs/specs/035-pdf-documents/building-fields.md "A field of the file";
+// live-editing-and-storage.md "The layout"): each place of a file's field is the `fields` root's entry by its widget's
+// object name, holding only what was changed there, each a whole value, the file's own default too. Pure: the surface
+// reads a place through here, and the file shown and the bake write what it holds onto the field's own keys.
+import {
+  BUILT_FIELD_VISIBILITIES,
+  type BuiltField,
+  type BuiltFieldGeneral,
+  type BuiltFieldVisibility,
+} from './built-field';
+import type { PageField } from './file-field';
+import { PDF_MAX_COORDINATE, PDF_NAME_MAX_CHARS } from './limits';
+import type { ObjectBounds } from './object-place';
+import type { PageName } from './page-name';
+
+/** A place of a file's field: its widget's object number in the stored file, `o:<n>`. */
+export type FileFieldPlaceId = string;
+
+/** What was changed of a place of a file's field, each a whole value; absent where the file's own stands. */
+export type FileFieldChange = {
+  readonly tooltip?: string;
+  readonly visibility?: BuiltFieldVisibility;
+  readonly readOnly?: boolean;
+  readonly required?: boolean;
+  readonly locked?: boolean;
+  /** The place's box moved or resized, `[left, bottom, right, top]` in page space: its widget's `Rect`. */
+  readonly rect?: ObjectBounds;
+};
+
+/** The properties that are the field's, reaching every place it shows; the rest are each place's. */
+const SHARED = ['tooltip', 'readOnly', 'required'] as const;
+
+const ID = /^o:([1-9][0-9]{0,9})$/;
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A box of some area within PDF_MAX_COORDINATE of the origin; undefined where it is none. */
+function boxOf(value: unknown): ObjectBounds | undefined {
+  if (!Array.isArray(value) || value.length !== 4) return undefined;
+  if (
+    !value.every(
+      (n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= PDF_MAX_COORDINATE,
+    )
+  )
+    return undefined;
+  const [left, bottom, right, top] = value as [number, number, number, number];
+  return right > left && top > bottom ? [left, bottom, right, top] : undefined;
+}
+
+export const FileFieldChanges = {
+  idOf: (objectNumber: number): FileFieldPlaceId => `o:${objectNumber}`,
+  isId: (value: unknown): value is FileFieldPlaceId => typeof value === 'string' && ID.test(value),
+  /** The object number a place's name holds; null where it is no place's name. */
+  objectNumber: (id: string): number | null => {
+    const match = ID.exec(id);
+    return match ? Number(match[1]) : null;
+  },
+
+  /** What an entry holds, each property within its bounds, one malformed read as none; null where it is no entry. */
+  parse: (value: unknown): FileFieldChange | null => {
+    if (!isRecord(value)) return null;
+    const { tooltip, visibility, readOnly, required, locked, rect } = value;
+    const flag = (held: unknown) => (typeof held === 'boolean' ? held : undefined);
+    const read = {
+      tooltip:
+        typeof tooltip === 'string' && tooltip.length <= PDF_NAME_MAX_CHARS ? tooltip : undefined,
+      visibility: (BUILT_FIELD_VISIBILITIES as readonly unknown[]).includes(visibility)
+        ? (visibility as BuiltFieldVisibility)
+        : undefined,
+      readOnly: flag(readOnly),
+      required: flag(required),
+      locked: flag(locked),
+      rect: boxOf(rect),
+    };
+    return Object.fromEntries(Object.entries(read).filter(([, held]) => held !== undefined));
+  },
+
+  /** A place's General properties as the file says, its changes over them. */
+  general: (place: PageField, change: FileFieldChange): BuiltFieldGeneral => ({
+    tooltip: change.tooltip ?? place.label,
+    visibility: change.visibility ?? place.visibility,
+    readOnly: change.readOnly ?? place.readOnly,
+    required: change.required ?? place.required,
+    locked: change.locked ?? false,
+  }),
+
+  /** The properties of `next` that differ from those shown, each set as a whole value; none is ever unset. */
+  delta: (
+    shown: BuiltFieldGeneral,
+    next: Partial<BuiltFieldGeneral>,
+  ): { readonly set: FileFieldChange; readonly unset: readonly string[] } => ({
+    set: Object.fromEntries(
+      Object.entries(next).filter(
+        ([key, value]) => value !== undefined && shown[key as keyof BuiltFieldGeneral] !== value,
+      ),
+    ),
+    unset: [],
+  }),
+
+  /** The field's own properties of a change, which every place of the field takes. */
+  shared: (change: FileFieldChange): FileFieldChange =>
+    Object.fromEntries(
+      Object.entries(change).filter(([key]) => (SHARED as readonly string[]).includes(key)),
+    ),
+
+  /**
+   * A place read as a field of its type, for the surface that shows and changes fields: its name, page, box and
+   * General as the file says with its changes over them; what its type holds from the file (a tick box's on value, a
+   * choice's options). Never written: the file's own field is.
+   */
+  asBuilt: (place: PageField, page: PageName, change: FileFieldChange): BuiltField => {
+    const general = FileFieldChanges.general(place, change);
+    const base = {
+      name: place.name,
+      page,
+      rect: change.rect ?? place.rect,
+      added: 0,
+      ...(general.tooltip ? { tooltip: general.tooltip } : {}),
+      ...(general.visibility === 'visible' ? {} : { visibility: general.visibility }),
+      ...(general.readOnly ? { readOnly: true as const } : {}),
+      ...(general.required ? { required: true as const } : {}),
+      ...(general.locked ? { locked: true as const } : {}),
+    };
+    switch (place.type) {
+      case 'tick-box':
+      case 'radio':
+        return { ...base, type: place.type, option: place.onValue };
+      case 'dropdown':
+      case 'list':
+        return { ...base, type: place.type, options: place.options.map(({ label }) => label) };
+      case 'button':
+        return { ...base, type: 'button', action: 'reset' };
+      default:
+        return { ...base, type: place.type };
+    }
+  },
+} as const;

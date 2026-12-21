@@ -50,6 +50,7 @@ export function PanelTextField({
   most,
   start = false,
   disabled = false,
+  readOnly = false,
   problem,
   note,
   onTake,
@@ -59,6 +60,8 @@ export function PanelTextField({
   most: number;
   start?: boolean;
   disabled?: boolean;
+  // Shown to read and select, never changed.
+  readOnly?: boolean;
   // Why what was typed was refused, said under it; null where it was not.
   problem: string | null;
   // What is said under it while there is no problem.
@@ -80,11 +83,15 @@ export function PanelTextField({
         value={typed}
         maxLength={most}
         disabled={disabled}
+        readOnly={readOnly}
         aria-invalid={problem !== null}
         aria-describedby={said ? `${id}-said` : undefined}
         onChange={(event) => setTyped(event.target.value)}
-        onBlur={() => onTake(typed)}
+        onBlur={() => {
+          if (!readOnly) onTake(typed);
+        }}
         onKeyDown={(event) => {
+          if (readOnly) return;
           if (event.key === 'Enter') {
             event.preventDefault();
             onTake(typed);

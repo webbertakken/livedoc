@@ -44,7 +44,9 @@ import { writeBookmarks, type BookmarksWritten } from './bookmarks-file';
 import { writeHeaderFooters, type HeaderFootersWritten } from './header-footers-file';
 import { writeEmbeddedFiles, type EmbeddedFilesWritten } from './embedded-files-file';
 import { writeBuiltFields, type BuiltFieldsWritten } from './built-fields-file';
+import { writeFileFieldChanges, type FileFieldsWritten } from './file-fields-file';
 import type { BuiltField, BuiltFieldId } from '../built-field';
+import type { FileFieldChange, FileFieldPlaceId } from '../file-field-change';
 import type { EmbeddedFileEntry } from '../embedded-file-entry';
 import type { EmbeddedFileId } from '../embedded-file';
 import type { ShownWatermark } from '../watermark';
@@ -90,6 +92,8 @@ export type BakeChanges = {
   readonly embeddedFiles?: ReadonlyMap<EmbeddedFileId, EmbeddedFileEntry>;
   /** The fields built in Editing, in the order built (building-fields.md "In the file"); none where none was. */
   readonly builtFields?: ReadonlyMap<BuiltFieldId, BuiltField>;
+  /** What was changed of the file's own fields, by place (building-fields.md "A field of the file"). */
+  readonly fileFields?: ReadonlyMap<FileFieldPlaceId, FileFieldChange>;
   /** Each page's tab order set while fields are built (building-fields.md "Tab order and calculation order"). */
   readonly tabs?: ReadonlyMap<PageName, PageTabs>;
   /** The calculation order set while fields are built (building-fields.md "Tab order and calculation order"). */
@@ -145,6 +149,8 @@ export type Written =
       readonly embeddedFilesWritten: EmbeddedFilesWritten | null;
       /** What writing the built fields did (building-fields.md "In the file"); null where none was built. */
       readonly builtFieldsWritten: BuiltFieldsWritten | null;
+      /** What writing the file's own fields changed did (building-fields.md "A field of the file"); null where none. */
+      readonly fileFieldsWritten: FileFieldsWritten | null;
       /** How many fields the calculation order set written holds; null where none was set or the file has no form. */
       readonly calculationOrderWritten: number | null;
     }
@@ -506,6 +512,10 @@ export async function bakeChanges(
   const headerFootersWritten = changes.headerFooters
     ? writeHeaderFooters(first, changes.headerFooters, changes.watermarks, changes.backgrounds)
     : null;
+  // building-fields.md "A field of the file": written where the stored file's objects still bear their numbers.
+  const fileFieldsWritten = changes.fileFields
+    ? writeFileFieldChanges(first, changes.fileFields)
+    : null;
   if (rewrites) {
     anchorsLost += turn(pagesOf(first, own), changes.turns);
     if (changes.boxes) anchorsLost += setBoxes(pagesOf(first, own), changes.boxes);
@@ -637,6 +647,7 @@ export async function bakeChanges(
     headerFootersWritten,
     embeddedFilesWritten,
     builtFieldsWritten,
+    fileFieldsWritten,
     calculationOrderWritten,
   };
 }

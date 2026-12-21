@@ -4,7 +4,9 @@
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
 its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others, copied and
 pasted, with smart guides; the tab order and the calculation order are set; Detect fields proposes a flat form's
-blanks, radio groups from circles following.
+blanks, radio groups from circles following. A field the file arrived with takes its General properties and is moved,
+resized and arranged; its Look, Options and the rest, its custom script, deleting and copying it follow
+([A field of the file](#a-field-of-the-file)).
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -130,10 +132,9 @@ A selected field's properties show in the side panel, in tabs:
 | **Validate**  | None, or a value from n to m                                                                                                                                                                                                                                                                        |
 | **Calculate** | None; the sum, product, average, minimum or maximum of fields chosen; or a simple formula over field names (`+ - * /` and brackets)                                                                                                                                                                 |
 
-- **Format > Field properties**, or a double-click on a field built here, opens the side panel **Field**, which follows
-  the field built here that is selected `(default)`; with none selected it says "Select a field you built to see its
-  properties." The tabs show as each is built; a field of the file is changed here once a file's own fields take
-  changes `(default)`.
+- **Format > Field properties**, or a double-click on a field, opens the side panel **Field**, which follows the field
+  selected `(default)`; with none selected it says "Select a field to see its properties." The tabs show as each is built; a field of the file shows those built for it
+  ([A field of the file](#a-field-of-the-file)).
 - Each property applies at once, one undo step; the name and the tooltip when Enter is pressed or the field is left,
   Escape putting them back.
 - **Name**: 1 to `PDF_FIELD_NAME_MAX_CHARS` characters with no empty part between dots, else "Use up to 255 characters,
@@ -238,6 +239,32 @@ A selected field's properties show in the side panel, in tabs:
 - Several fields selected share the properties they have in common.
 - Colours come from the one [colour picker](../004-interface-design/colour-picker.md).
 
+## A field of the file
+
+- **A field the file arrived with** takes changes as a field built here does `(default)`: while building, a press on
+  its box selects it, a double-click opens Field on it, and each property applies at once, one step of undo.
+- Its **name** and **type** stay the file's: General shows them as text, with "A field of the file keeps its name and
+  type." `(default)`.
+- **General**: Locked, Tooltip, Visibility, Read-only and Required, as a field built here's, read from the file first.
+  The tooltip, read-only and required are the field's, reaching every place it shows; visibility and the lock are each
+  place's.
+- The other tabs show for a field of the file as each is built for it; until then General alone shows `(default)`.
+- **Held live** `(default)`: each place of a file's field is the `fields` root's entry by its widget's object name,
+  `o:<object number>` in the stored file, as a mark the file came with is named; it holds only what was changed
+  there, each property a whole value, the file's own default too (a tooltip emptied is `''`, never absent).
+- The field's own properties are written to every place's entry, as a field built here's reach every box built with
+  its name.
+- **Written onto its own keys** `(default)`: a bake, and the file shown, write each change into the field and the
+  widget the file holds, in place, never as a new field: the tooltip its `TU`, taken away where emptied; read-only
+  and required its `Ff` flags 1 and 2, its other flags kept; the visibility its widget's `F` flags Hidden, Print and
+  NoView, its other flags kept (ISO 32000-2, 12.5.3).
+- Everything else of the field stays as the file wrote it: its value, its scripts and actions, its appearance, its
+  parents in the field tree and its place in the structure tree.
+- A place moved or resized is its widget's `Rect`; its appearance is kept, fitted to the new box as every reader fits
+  it, until its value is drawn again `(default)`.
+- A place whose object the file written no longer holds as a widget is passed over and counted lost
+  (`[pdf] file-fields-written count=<n> lost=<n>`).
+
 ## Arranging fields
 
 - **Move, resize, delete, duplicate, copy and paste** as objects; arrow keys nudge.
@@ -252,7 +279,9 @@ A selected field's properties show in the side panel, in tabs:
   step of undo.
 - **A locked field** is neither moved nor resized: it shows no handles, and a drag of it only selects it
   ([Properties](#properties): Locked).
-- A field of the file is not moved or resized yet `(default)`: changing the file's own fields is a later step.
+- **A field of the file** is moved, resized and arranged as one built here `(default)`, each place on its own, alone
+  or with fields built here ([A field of the file](#a-field-of-the-file)). It is not deleted, duplicated or copied yet
+  `(default)`: Delete passes it by.
 - A field moved or resized is drawn again in its new box, as when built: its box is its widget's `Rect`.
 - **Several selected** `(default)`: as objects are ([Objects](objects.md#selecting)). ⇧ with a press on a field built
   here adds it, or takes it out where it is selected; with no tool in hand, a drag from where no field is draws a
@@ -499,7 +528,9 @@ new Array("<name>", …))`, or a formula as Acrobat writes one: `/** BVCALC <for
   (`[pdf] built-field-failed page=<n> reason=detect` where the fields could not be made, the list kept), `[pdf] field-refused reason=<name|on-value|choices|limit|formula>`.
 - `[pdf] built-field-added type=<type> page=<n>`, `[pdf] built-field-deleted page=<n>`,
   `[pdf] field-building state=<on|off>`, `[pdf] built-field-failed page=<n> reason=<refusal>`, and the engine's
-  `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them.
+  `[pdf] built-fields-shown count=<n> lost=<n>` each time the file shown is written with them;
+  `[pdf] file-fields-shown count=<n> lost=<n>` with a file's fields changed, and the bake's
+  `[pdf] file-fields-written count=<n> lost=<n>`.
 - `[pdf] built-field-changed tab=<tab> property=<property> page=<n>` for each property changed, and
   `[pdf] built-field-joined page=<n>` for a name joining another field, and
   `[pdf] built-field-placed how=<moved|resized|aligned|distributed|matched|centred> count=<n> page=<n>` for fields

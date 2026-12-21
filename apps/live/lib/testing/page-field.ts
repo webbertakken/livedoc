@@ -12,6 +12,8 @@ export const pageField = (over: Partial<PageField> & Pick<PageField, 'name'>): P
   readOnly: false,
   required: false,
   hidden: false,
+  visibility: 'visible',
+  id: null,
   multiline: false,
   comb: false,
   maxLength: 0,

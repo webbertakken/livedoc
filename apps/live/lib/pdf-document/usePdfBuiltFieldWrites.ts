@@ -2,10 +2,12 @@
 
 // The writes of field building (docs/specs/035-pdf-documents/building-fields.md "The field tools", "Arranging
 // fields"): a field made, fields deleted, fields given new rectangles, fields duplicated; each one step of the person's undo on its page,
-// logged and counted. A refusal (a lock, a certification) is logged with its name and changes nothing.
+// logged and counted. A place of a field of the file is given its new rectangle on its own entry (building-fields.md
+// "A field of the file"). A refusal (a lock, a certification) is logged with its name and changes nothing.
 import { useCallback } from 'react';
 import {
   BuiltFields,
+  FileFieldChanges,
   PDF_MAX_FIELDS,
   PdfChange,
   PdfChangeset,
@@ -23,6 +25,8 @@ import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 import type { PdfBoxPlaced } from './usePdfBoxDrag';
 import type { PdfFieldArranged, PdfFieldPlacement } from './usePdfFieldArrange';
 import type { PdfFieldBuildingLive } from './usePdfFieldBuilding';
+
+const NO_FILES: ReadonlyMap<BuiltFieldId, BuiltField> = new Map();
 
 /** How fields were given new rectangles. */
 export type PdfFieldPlaced = PdfBoxPlaced | PdfFieldArranged;
@@ -56,10 +60,13 @@ export type PdfBuiltFieldWrites = {
 export function usePdfBuiltFieldWrites({
   live,
   built,
+  files = NO_FILES,
   fileOwn,
 }: {
   live: PdfFieldBuildingLive | null;
   built: ReadonlyMap<BuiltFieldId, BuiltField>;
+  // The places of the file's own fields, each read as a field of its type, by place: moved as one built.
+  files?: ReadonlyMap<BuiltFieldId, BuiltField>;
   // The file's own fields, by name and type: counted against the limit and the names taken.
   fileOwn: readonly PdfNamedField[];
 }): PdfBuiltFieldWrites {
@@ -80,14 +87,14 @@ export function usePdfBuiltFieldWrites({
   /** Where a field stands: its page and that page's index, or null where it is gone. */
   const standing = useCallback(
     (id: BuiltFieldId | undefined) => {
-      const field = id === undefined ? undefined : built.get(id);
+      const field = id === undefined ? undefined : (built.get(id) ?? files.get(id));
       if (!field) return null;
       return {
         page: field.page,
         at: live?.pages.findIndex(({ name }) => name === field.page) ?? -1,
       };
     },
-    [built, live],
+    [built, files, live],
   );
 
   const make = useCallback(
@@ -132,8 +139,11 @@ export function usePdfBuiltFieldWrites({
   const place = useCallback(
     (placements: readonly PdfFieldPlacement[], how: PdfFieldPlaced): boolean => {
       const where = standing(placements[0]?.id);
+      const entries = live?.doc.getMap('fields');
       const changes = placements.flatMap(({ id, rect }) => {
-        const change = PdfChange.changeBuiltField(id, { set: { rect: [...rect] }, unset: [] });
+        const change = FileFieldChanges.isId(id)
+          ? PdfChange.changeFileField(id, { rect: [...rect] }, entries?.has(id) === true)
+          : PdfChange.changeBuiltField(id, { set: { rect: [...rect] }, unset: [] });
         return change ? [change] : [];
       });
       if (!where || !write(where.page, where.at, changes)) return false;
@@ -141,7 +151,7 @@ export function usePdfBuiltFieldWrites({
       debugLog(`[pdf] built-field-placed how=${how} count=${changes.length} page=${where.at + 1}`);
       return true;
     },
-    [standing, write],
+    [standing, write, live],
   );
 
   const copy = useCallback(

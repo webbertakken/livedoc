@@ -280,6 +280,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       bookmarks: PdfLiveChanges.bookmarks(changes),
       embeddedFiles: PdfLiveChanges.embeddedFiles(changes),
       builtFields: PdfLiveChanges.builtFields(changes),
+      fileFields: PdfLiveChanges.fileFieldChanges(changes),
       tabs: PdfLiveChanges.pageTabs(changes),
       calculationOrder: PdfLiveChanges.calculationOrder(changes),
       ...(headerSets
@@ -306,6 +307,10 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   if (baked.builtFieldsWritten) {
     const { count, lost } = baked.builtFieldsWritten;
     log(`[pdf] built-fields-written count=${count} lost=${lost}`);
+  }
+  if (baked.fileFieldsWritten) {
+    const { count, lost } = baked.fileFieldsWritten;
+    log(`[pdf] file-fields-written count=${count} lost=${lost}`);
   }
   if (baked.calculationOrderWritten !== null)
     log(`[pdf] calculation-order-written count=${baked.calculationOrderWritten}`);

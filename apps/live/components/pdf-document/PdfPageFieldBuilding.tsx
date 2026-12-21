@@ -3,8 +3,8 @@
 // Field building over a page (docs/specs/035-pdf-documents/building-fields.md "The field tools"): every field of the
 // page shows as a dashed box named with its type and name. With a field tool in hand a drag draws a field, shown as it
 // goes, and a press places one at its type's size, its top left at the press; let go, it is made. A field built here
-// is a box that selects it, moved and resized as PdfBuiltFieldBox says; a field of the file is shown, never changed
-// here. The page's own fields stand under the boxes as the file shown draws
+// is a box that selects it, moved and resized as PdfBuiltFieldBox says, and so is a place of a field of the file
+// (`ofFile`, building-fields.md "A field of the file"); a field the reader names no place of is shown, never changed. The page's own fields stand under the boxes as the file shown draws
 // them.
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { AlignmentGuide } from '@livedoc/document';
@@ -253,8 +253,9 @@ export function PdfPageFieldBuilding({
           </span>
         </div>
       ))}
-      {built.map(({ id, field }) => (
+      {built.map(({ id, field, ofFile }) => (
         <PdfBuiltFieldBox
+          ofFile={ofFile === true}
           key={id}
           id={id}
           name={field.name}
