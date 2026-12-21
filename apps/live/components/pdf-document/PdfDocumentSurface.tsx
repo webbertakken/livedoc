@@ -34,6 +34,8 @@ import { usePdfRedactFind } from '@/lib/pdf-document/usePdfRedactFind';
 import { usePdfReduce } from '@/lib/pdf-document/usePdfReduce';
 import { usePdfProtect } from '@/lib/pdf-document/usePdfProtect';
 import { usePdfHiddenInformation } from '@/lib/pdf-document/usePdfHiddenInformation';
+import { usePdfRedactionsApply } from '@/lib/pdf-document/usePdfRedactionsApply';
+import { pdfPagesStore } from '@/lib/pdf-document/pdf-pages-documents';
 import { usePdfCompare } from '@/lib/pdf-document/usePdfCompare';
 import { usePdfDocumentProperties } from '@/lib/pdf-document/usePdfDocumentProperties';
 import { usePdfInitialView } from '@/lib/pdf-document/usePdfInitialView';
@@ -173,6 +175,7 @@ import { PdfRedactFindPanel } from './PdfRedactFindPanel';
 import { PdfReduceDialog } from './PdfReduceDialog';
 import { PdfProtectDialogs } from './PdfProtectDialogs';
 import { PdfHiddenInformationDialog } from './PdfHiddenInformationDialog';
+import { PdfRedactionsApplyDialog } from './PdfRedactionsApplyDialog';
 import { PdfCompareDialog } from './PdfCompareDialog';
 import { PdfCompareView } from './PdfCompareView';
 import { PdfHeadingsDialog } from './PdfHeadingsDialog';
@@ -376,6 +379,15 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
   });
   const hidden = usePdfHiddenInformation({ deps: rewriteDeps, onProblem: setProblem });
+  // redaction-and-protection.md "Applying": a redacted copy filed beside this one, or this PDF redacted.
+  const redactDeps = useMemo(
+    () =>
+      rewriteDeps
+        ? { ...rewriteDeps, documentName, storeCopy: pdfPagesStore(ownerId, home, documentId) }
+        : null,
+    [rewriteDeps, documentName, ownerId, home, documentId],
+  );
+  const redact = usePdfRedactionsApply({ deps: redactDeps, onProblem: setProblem });
 
   usePdfThumbnail(ready, marks, scope, home, level);
 
@@ -1016,6 +1028,7 @@ export function PdfDocumentSurface({
       ...reduce.actions,
       ...protect.actions,
       ...hidden.actions,
+      ...redact.actions,
       ...compare.actions,
       ...redactPages.actions,
       ...redactFind.actions,
@@ -1407,6 +1420,7 @@ export function PdfDocumentSurface({
         <PdfProtectDialogs protecting={protect.protecting} liftLimits={ready.liftLimits} />
       ) : null}
       <PdfHiddenInformationDialog removing={hidden.removing} />
+      <PdfRedactionsApplyDialog applying={redact.applying} />
       <PdfCompareDialog comparing={compare.comparing} />
       <PdfCompareView comparing={compare.comparing} />
       <PdfSignedVersionView shown={signedVersion.shown} onBack={signedVersion.close}>

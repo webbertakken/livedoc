@@ -1,4 +1,5 @@
-import { textPdf } from '@livedoc/pdf-documents/testing';
+import type { Page } from '@playwright/test';
+import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -250,3 +251,104 @@ test('Redaction codes are kept, made and picked as a mark’s overlay words', as
   await expect(dialog.getByRole('button', { name: 'U.S. FOIA' })).toBeVisible();
   expectNoPageErrors(pageErrors);
 });
+
+// Apply redactions ("Applying"): what applying does said before its buttons, Cancel focused; Redact this PDF removes the
+// marked words from the stored file itself, the Redact marks gone with them.
+test('Apply redactions redacts this PDF: the marked words gone from the file', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Report.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await markFox(page);
+
+  await (await officeMenuItem(page, ['Tools', 'Redact', 'Apply redactions'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Apply redactions' });
+  await expect(dialog).toContainText('Apply 2 redactions on 2 pages?', { timeout: 30_000 });
+  await expect(dialog).toContainText('Report (redacted)');
+  await expect(dialog).toContainText("This can't be undone.");
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-redact-apply-dark.png') });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.screenshot({ path: test.info().outputPath('pdf-redact-apply-light.png') });
+  await page.emulateMedia({ colorScheme: 'dark' });
+
+  await dialog.getByRole('checkbox', { name: 'Also remove hidden information' }).uncheck();
+  await dialog.getByRole('button', { name: 'Redact this PDF' }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+  await expect
+    .poll(async () => (await downloadedPdf(page)).toString('latin1').includes('/Redact'), {
+      timeout: 30_000,
+    })
+    .toBe(false);
+  const texts = await pageTextsOf(await downloadedPdf(page));
+  expect(texts.every((text) => text.includes('quick brown'))).toBe(true);
+  expect(texts.some((text) => text.includes('fox'))).toBe(false);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-kind="redaction"]`)).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath('pdf-redact-applied-dark.png') });
+  expectNoPageErrors(pageErrors);
+});
+
+// Make a redacted copy, the default: a new PDF document beside this one, opened, holding the file redacted; this PDF
+// keeps its marks.
+test('Apply redactions makes a redacted copy, opened beside this one', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Report.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const original = page.url();
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await markFox(page);
+
+  await (await officeMenuItem(page, ['Tools', 'Redact', 'Apply redactions'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Apply redactions' });
+  await expect(dialog).toContainText('Apply 2 redactions on 2 pages?', { timeout: 30_000 });
+  // On a phone both ways stay below the words, the title clear.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-redact-apply-phone-dark.png') });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await dialog.getByRole('button', { name: 'Make a redacted copy' }).click();
+  await page.waitForURL((url) => url.href !== original && /\/document\//.test(url.href), {
+    timeout: 30_000,
+  });
+  await pageOneDrawn(page);
+  const copy = await downloadedPdf(page);
+  expect(copy.toString('latin1')).not.toContain('/Redact');
+  const texts = await pageTextsOf(copy);
+  expect(texts.some((text) => text.includes('fox'))).toBe(false);
+  expect(texts[0]).toContain('quick brown');
+  await page.screenshot({ path: test.info().outputPath('pdf-redact-copy-dark.png') });
+
+  await page.goto(original);
+  await pageOneDrawn(page);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-kind="redaction"]`)).toHaveCount(1);
+  expectNoPageErrors(pageErrors);
+});
+
+/** Find text to redact marks both foxes, one a page. */
+async function markFox(page: Page): Promise<void> {
+  await (await officeMenuItem(page, ['Tools', 'Redact', 'Find text to redact'])).click();
+  const panel = page.getByRole('complementary', { name: 'Find text to redact' });
+  await panel.getByLabel('Words to redact').fill('fox');
+  await panel.getByRole('checkbox', { name: 'Whole words' }).check();
+  await panel.getByRole('button', { name: 'Search' }).click();
+  await expect(panel.getByRole('status')).toHaveText('2 results');
+  await panel.getByRole('button', { name: 'Mark 2' }).click();
+  await expect(panel.getByText('Marked')).toHaveCount(2);
+}

@@ -1,7 +1,7 @@
 // A redaction mark as the standard's `Redact` (docs/specs/035-pdf-documents/redaction-and-protection.md "A redaction
 // mark": In the file), not yet applied, so another reader can apply it too: `QuadPoints` its quadrilaterals, `Rect`
 // their bounds, `C` its outline, `IC` its fill, `OverlayText`, `Repeat`, `DA` and `Q` its overlay. Its appearance, its
-// outline as drawn here, is the bake's to add.
+// outline as drawn here, and its `RO`, its look when applied (redaction-applied.ts), are the bake's to add.
 import { PdfArray, PdfBool, PdfDict, PdfName, PdfNumber, PdfString } from '@libpdf/core';
 import { Mark, type RedactionMark } from '../mark';
 import type { OverlayAlign } from '../redaction-look';

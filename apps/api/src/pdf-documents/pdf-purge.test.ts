@@ -128,19 +128,20 @@ describe('protecting the stored file', () => {
   });
 });
 
-// redaction-and-protection.md "What applying removes": removing hidden information purges as a protection does.
-describe('removing hidden information', () => {
+// redaction-and-protection.md "What applying removes": removing hidden information, and redacting in place, purge as
+// a protection does.
+describe.each(['hidden-removed', 'redacted'])('a replacement for %s', (reason) => {
   it('purges every earlier stored file of the tab, an Editor’s alone', async () => {
     const { tabs } = pdfRoom(db.env);
     expect(
       await tabs.replace(
         inRoom('participate'),
-        await asking(second, third, THIRD.byteLength, 'hidden-removed'),
+        await asking(second, third, THIRD.byteLength, reason),
       ),
     ).toBe(false);
-    expect(
-      await tabs.replace(editor, await asking(second, third, THIRD.byteLength, 'hidden-removed')),
-    ).toBe(true);
+    expect(await tabs.replace(editor, await asking(second, third, THIRD.byteLength, reason))).toBe(
+      true,
+    );
     expect(await previousStoredFiles(db.env, 't1')).toEqual([]);
     expect(ownerHolds(first)).toBe(false);
     expect(ownerHolds(second)).toBe(false);

@@ -2,9 +2,10 @@
 // LiveDoc's style; "Words in every script"): a Text's and a Callout's as TypedLayout places them, a stamp's as
 // StampLayout does, each line with its size and face, the box they are set in, and the faces the mark is set in. One
 // answer, so the surface's overlay, the canvas pictures and the appearance a bake writes set every mark's words alike.
-import { Mark, type Box, type StampMark } from './mark';
+import { Mark, type Box, type RedactionMark, type StampMark } from './mark';
 import type { MarkFaceRegion } from './mark-face-families';
 import type { MarkFaceSet } from './mark-faces';
+import { RedactionOverlayLayout } from './redaction-overlay';
 import { StampLayout, type StampLine } from './stamp-layout';
 import { TypedLayout } from './typed-layout';
 
@@ -39,6 +40,37 @@ export const MarkWords = {
       faces: TypedLayout.faces(mark.words, mark.font),
       region: TypedLayout.region(mark.words),
       ...(mark.font ? { font: mark.font } : {}),
+    };
+  },
+
+  /**
+   * A redaction's overlay words as they are set once it is applied (redaction-and-protection.md "A redaction mark":
+   * Look when applied): in each box it covers, as RedactionOverlayLayout places them; null where it has none.
+   */
+  applied: (mark: Pick<RedactionMark, 'quads' | 'overlay'>): MarkWords | null => {
+    const { overlay } = mark;
+    if (!overlay) return null;
+    const rtl = TypedLayout.direction(overlay.words) === 'rtl';
+    const lines = mark.quads.flatMap((quad) =>
+      RedactionOverlayLayout.place(Mark.quadBounds(quad), overlay).map((line) => ({
+        ...line,
+        rtl,
+        size: overlay.size,
+        bold: false,
+      })),
+    );
+    const bounds = mark.quads.map(Mark.quadBounds);
+    return {
+      lines,
+      box: [
+        Math.min(...bounds.map((box) => box[0])),
+        Math.min(...bounds.map((box) => box[1])),
+        Math.max(...bounds.map((box) => box[2])),
+        Math.max(...bounds.map((box) => box[3])),
+      ],
+      faces: TypedLayout.faces(overlay.words, overlay.font),
+      region: TypedLayout.region(overlay.words),
+      ...(overlay.font ? { font: overlay.font } : {}),
     };
   },
 

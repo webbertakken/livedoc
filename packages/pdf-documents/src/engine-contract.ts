@@ -48,6 +48,7 @@ import type { PdfPermissions } from './permissions';
 import type { ReduceSettings } from './reduce-settings';
 import type { PdfProtectionRead, ProtectionSettings, ProtectWritten } from './protection';
 import type { HiddenFound, HiddenRemoval, HiddenRemoved } from './hidden-information';
+import type { RedactionsApplied } from './redactions-applied';
 import type { PdfComparison } from './compare-texts';
 import type { ComparedObjects } from './compare-objects';
 
@@ -807,6 +808,11 @@ export type PdfEngine = {
   findHidden(bytes: Uint8Array): Promise<HiddenFound | null>;
   /** `bytes` (a bake of the open file) with the rows ticked taken away, written whole; null where it cannot be. */
   removeHidden(bytes: Uint8Array, removal: HiddenRemoval): Promise<HiddenRemoved | null>;
+  /**
+   * `bytes` (a bake of the open file) with every redaction applied, written whole and checked: text left under a mark
+   * refuses it (redaction-and-protection.md "Applying", "The test of a redaction").
+   */
+  applyRedactions(bytes: Uint8Array): Promise<RedactionsApplied>;
   /**
    * What differs between two PDFs' pages' texts, the older on the left (document-tools.md "Comparing"): pure, run
    * here so the page's thread stays answerable; null where the worker has stopped.

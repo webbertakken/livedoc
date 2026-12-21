@@ -20,7 +20,7 @@ type Runtime = {
   readonly HEAPU8: Uint8Array;
   readonly wasmExports: { malloc(size: number): number; free(pointer: number): void };
   getValue(pointer: number, type: 'float' | 'double' | 'i32'): number;
-  setValue(pointer: number, value: number, type: 'i32'): void;
+  setValue(pointer: number, value: number, type: 'i32' | 'float'): void;
   UTF16ToString(pointer: number): string;
 };
 
@@ -337,5 +337,22 @@ export class ReaderFile {
     this.count = 0;
     this.form = 0;
     this.formInfo = 0;
+  }
+}
+
+/** `bytes` opened by the reader for as long as `read` runs; null where it does not open them. */
+export function withReaderFile<T>(
+  pdfium: Pdfium,
+  bytes: Uint8Array,
+  password: string | null,
+  read: (file: ReaderFile) => T,
+): T | null {
+  const file = new ReaderFile(pdfium);
+  try {
+    if (!file.load(bytes, password ?? '')) return null;
+    file.count = pdfium.FPDF_GetPageCount(file.doc);
+    return read(file);
+  } finally {
+    file.close();
   }
 }

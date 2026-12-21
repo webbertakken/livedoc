@@ -3,21 +3,13 @@
 // places them. Drawn over the page as it is, never multiplied into it, so the fill hides what it covers here as
 // applying will in the file.
 import {
+  Mark,
   MarkDrawing,
   PageView,
   RedactionOverlayLayout,
-  type Box,
   type PageMatrix,
-  type Quad,
   type RedactionMark,
 } from '@livedoc/pdf-documents';
-
-/** A quad's upright bounds: the box its overlay words are set in. */
-const boundsOf = (quad: Quad): Box => {
-  const xs = [quad[0], quad[2], quad[4], quad[6]];
-  const ys = [quad[1], quad[3], quad[5], quad[7]];
-  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-};
 
 export function PdfRedactionApplied({
   matrix,
@@ -58,7 +50,7 @@ export function PdfRedactionApplied({
           style={{ whiteSpace: 'pre' }}
         >
           {mark.quads.flatMap((quad, n) =>
-            RedactionOverlayLayout.place(boundsOf(quad), overlay).map((line, at) => {
+            RedactionOverlayLayout.place(Mark.quadBounds(quad), overlay).map((line, at) => {
               const start = PageView.toView(matrix, { x: line.x, y: line.y });
               return (
                 <text

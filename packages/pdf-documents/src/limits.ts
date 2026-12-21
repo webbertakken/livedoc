@@ -674,6 +674,12 @@ export const PDF_HIDDEN_PAGES_LISTED = 10;
 export const PDF_HIDDEN_WHITE_LEVEL = 250;
 /** (default) A redaction's overlay words, in characters (redaction-and-protection.md "A redaction mark"). 20 to 1000. */
 export const PDF_OVERLAY_TEXT_MAX_CHARS = 200;
+/**
+ * (default) The shortest text under a redaction taken out of bookmarks and alternative text too, in characters
+ * (redaction-and-protection.md "What applying does to the content"): shorter, a letter or a digit, would empty every
+ * title. 2 to 10.
+ */
+export const PDF_REDACTION_PHRASE_MIN_CHARS = 3;
 /** (default) A redaction mark's outline, in points (redaction-and-protection.md "A redaction mark"). 0.5 to 4. */
 export const PDF_REDACTION_OUTLINE_PT = 1.5;
 /** (default) A redaction's overlay words until a size is chosen, in points (redaction-and-protection.md). 6 to 24. */

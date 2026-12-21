@@ -375,6 +375,7 @@ export { PageReading, type PageTurn } from './page-reading';
 export { PdfPermissions } from './permissions';
 export * from './protection';
 export * from './hidden-information';
+export * from './redactions-applied';
 export { LinkTarget, type PdfActionKind } from './link-target';
 export {
   INLINE_TAG_TYPES,
