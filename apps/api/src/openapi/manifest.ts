@@ -1185,6 +1185,48 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     responseMediaType: 'application/octet-stream',
     statuses: [200, 400, 401, 403, 404, 410],
   },
+  // An agent's view of a PDF document (docs/specs/035-pdf-documents/agents.md "Reading").
+  {
+    method: 'GET',
+    path: '/documents/{id}/pdf-documents/{tabId}/view',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      "A view of a PDF document for agents, read from the file as Download writes it, LiveDoc's marks, threads and field values from its live changes: overview, outline, text, fields, marks, comments, signatures or find. The tab's revision as its ETag. 400 invalid_value; 404 pdf_not_found; 413 pdf_too_large_for_server; 422 pdf_protected or pdf_unreadable; 503 files_unavailable. Read access; a tab-scoped link on its own tab.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    query: [
+      {
+        name: 'view',
+        required: true,
+        description: 'overview, outline, text, fields, marks, comments, signatures or find.',
+      },
+      {
+        name: 'pages',
+        required: false,
+        description: 'text and find: a page or a range, like 3 or 3-7.',
+      },
+      {
+        name: 'q',
+        required: false,
+        description: 'find: what to look for, case and accents ignored.',
+      },
+      {
+        name: 'budget',
+        required: false,
+        description: 'Tokens to fit the view in; whole lines are kept.',
+      },
+      {
+        name: 'door',
+        required: false,
+        description: 'cli or mcp: the syntax of the line naming what was left out.',
+      },
+      { name: 'json', required: false, description: '1 for the reading as JSON.' },
+    ],
+    responseMediaType: 'text/plain',
+    responseSchema: { type: 'string' },
+    statuses: [200, 400, 401, 403, 404, 410, 413, 422, 503],
+  },
   {
     method: 'POST',
     path: '/documents/{id}/pdf-documents/{tabId}/updates',

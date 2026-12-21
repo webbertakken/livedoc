@@ -77,6 +77,10 @@ function viewsLog(
   else console.info(fingerprint, fields);
 }
 
+/** What the tab's views say of a PDF tab: its views are read at its own door. */
+export const PDF_TAB_VIEWS_ELSEWHERE =
+  'a PDF tab is read through its own views: GET /api/documents/:id/pdf-documents/:tabId/view?view=<name>, livedoc pdf view, or read_pdf';
+
 function refuse(parameter: string, error: string, message: string): Response {
   viewsLog('info', '[views] invalid request', { parameter, error });
   return json({ error, message }, { status: 400 });
@@ -351,6 +355,8 @@ export async function answerTabView(
   const tabScope = grant?.tabScope ?? null;
   // A live tab answers its live revision (kinds-outside-the-canvas.md "The revision").
   tab = await withLiveRevision(ctx.env, tab);
+  // A PDF tab's views are its own (docs/specs/035-pdf-documents/agents.md "What a view reads").
+  if (tab.kind === 'pdf') return refuse('view', INVALID_VIEW_VALUE_ERROR, PDF_TAB_VIEWS_ELSEWHERE);
   if ('lint' in parsed) return answerLintView(ctx, parsed, document, tab);
   if ('storm' in parsed) return answerStormView(ctx, parsed, document, tab);
   // A spreadsheet's cells view counts each cell's open comment threads for whoever may comment (029 review.md "Agents",

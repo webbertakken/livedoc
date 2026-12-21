@@ -42,3 +42,14 @@ export {
   NO_SUCH_DOCUMENT_TAB,
   TEXT_VIEW_NOT_TEXT_DOCUMENT,
 } from './text-document/reading';
+export {
+  isPdfViewName,
+  markRefs,
+  pagesIn,
+  pdfView,
+  PDF_VIEW_NAMES,
+  type PdfViewAnswer,
+  type PdfViewInput,
+  type PdfViewName,
+  type PdfViewOptions,
+} from './pdf/pdf-views';

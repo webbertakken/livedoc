@@ -741,3 +741,16 @@ export {
   type ShippedRedactionCodeSet,
 } from './redaction-codes';
 export { SHIPPED_REDACTION_CODES, type ShippedRedactionCodes } from './shipped-redaction-codes';
+export {
+  markWords,
+  readPdfForAgents,
+  type AgentBookmark,
+  type AgentComment,
+  type AgentField,
+  type AgentMark,
+  type AgentPage,
+  type AgentSignature,
+  type AgentThread,
+  type PdfAgentRead,
+  type PdfAgentReading,
+} from './agent-reading';

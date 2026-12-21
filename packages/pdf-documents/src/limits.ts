@@ -755,3 +755,10 @@ export const PDF_VERSIONS_MAX_BYTES = 8 * 1024 * 1024;
 export const PDF_NAMED_VERSIONS_MAX = 40;
 /** A version's name at most, as a text document's. */
 export const PDF_VERSION_NAME_MAX_CHARS = 100;
+
+// Agents (agents.md "Limits").
+/**
+ * (default) The largest stored file the api reads whole for an agent's view: the file, the engine and its work within
+ * a Worker's 128 MB (docs/research/pdf-documents/servers.md). Safe range 8 to 48 MiB.
+ */
+export const PDF_SERVER_READ_MAX_BYTES = 32 * 1024 * 1024;

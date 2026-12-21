@@ -121,14 +121,17 @@ export function writeFdf(
   });
   const references = annotations.map((_, at) => `${at + 2} 0 R`).join(' ');
   const file = stringOf(new TextEncoder().encode(pdfName));
-  return new TextEncoder().encode(
-    [
-      '%FDF-1.2',
-      `1 0 obj\n<</FDF <</Annots [${references}] /F ${file}>>>>\nendobj`,
-      ...objects,
-      'trailer\n<</Root 1 0 R>>',
-      '%%EOF',
-      '',
-    ].join('\n'),
+  // Copied into a buffer of its own: a Worker's encoder answers bytes over any kind of buffer.
+  return new Uint8Array(
+    new TextEncoder().encode(
+      [
+        '%FDF-1.2',
+        `1 0 obj\n<</FDF <</Annots [${references}] /F ${file}>>>>\nendobj`,
+        ...objects,
+        'trailer\n<</Root 1 0 R>>',
+        '%%EOF',
+        '',
+      ].join('\n'),
+    ),
   );
 }
