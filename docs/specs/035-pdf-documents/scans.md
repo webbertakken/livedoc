@@ -2,8 +2,9 @@
 
 **Status: built in part.** Built: knowing a scanned page, its notice, Recognise text in the browser with progress and
 cancel, the recognised words as the page's text for selecting, finding, copying and marking, a duplicate's copy of
-them, and their writing into every bake, a download where asked, and Tools > Include recognised text. Not built:
-Review recognised text, Find's count of pages not searched, and the accessible tree's and agents' "recognised text".
+them, their writing into every bake (a download where asked), Tools > Include recognised text, Find's count of pages
+not searched, and "recognised text" in Find's results and the accessible tree. Not built: Review recognised text,
+and agents' "recognised text" (with [Agents](agents.md)).
 
 A **scanned page** is a PDF page that is a picture of a page: it has no text to select, find, mark, read aloud or
 search. **Text recognition** reads its words in the browser, on demand (fork F10 `(default)`). The research is

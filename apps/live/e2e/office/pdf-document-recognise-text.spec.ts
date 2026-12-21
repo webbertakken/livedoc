@@ -91,6 +91,17 @@ test('a scanned PDF’s text is recognised in the browser, then found', async ({
   const notice = page.getByRole('status').filter({ hasText: 'These pages are scans.' });
   await expect(notice).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: test.info().outputPath('pdf-scans-notice-dark.png') });
+  // Before: the tree says the page waits, and Find says it was not searched.
+  await expect(
+    page.getByText('Page 1, a scanned page with no text. Recognise text to read it.'),
+  ).toHaveCount(1);
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('ControlOrMeta+f');
+  const finding = page.getByRole('search', { name: 'Find in this PDF' });
+  await finding.getByRole('searchbox', { name: 'Find' }).fill('invoice');
+  await expect(finding).toContainText("1 page is a scan and wasn't searched.");
+  await finding.screenshot({ path: test.info().outputPath('pdf-find-unsearched-dark.png') });
+  await page.keyboard.press('Escape');
   await notice.getByRole('button', { name: 'Recognise text' }).click();
   const dialog = page.getByRole('dialog', { name: 'Recognise text' });
   await expect(dialog.getByRole('checkbox', { name: 'English' })).toBeChecked();
@@ -114,6 +125,8 @@ test('a scanned PDF’s text is recognised in the browser, then found', async ({
   const search = page.getByRole('search', { name: 'Find in this PDF' });
   await search.getByRole('searchbox', { name: 'Find' }).fill('invoice');
   await expect(search.getByRole('status')).toHaveText('1 of 1');
+  await expect(search).not.toContainText('searched');
+  await expect(page.getByRole('group', { name: 'Recognised text' })).toContainText('invoice');
   await page.screenshot({ path: test.info().outputPath('pdf-recognised-found-dark.png') });
   await page.keyboard.press('Escape');
 

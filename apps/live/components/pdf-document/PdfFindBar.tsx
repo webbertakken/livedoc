@@ -4,7 +4,8 @@
 // pages, the query, the count as a polite live region, Previous and Next, Options (Match case, Whole words, Include
 // comments and marks' text, Include bookmarks), All results and Close. Enter and Shift+Enter step; Escape closes.
 // Opened by Find and replace (editing-text.md "Find and replace") it has a second row: Replace with, Replace and
-// Replace all, Enter in the field replacing; its options are then Match case and Whole words alone.
+// Replace all, Enter in the field replacing; its options are then Match case and Whole words alone. Scanned pages
+// waiting to be recognised are said under it once a query is asked, with Recognise text where this person may.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   lucideChevronDown,
@@ -114,14 +115,23 @@ function ReplaceRow({ find, replace }: { find: PdfFind; replace: PdfReplace }): 
   );
 }
 
+/** The scanned pages Find could not search (reading-surface.md "Find"). */
+export const unsearchedScans = (count: number): string =>
+  count === 1
+    ? "1 page is a scan and wasn't searched."
+    : `${count.toLocaleString('en-GB')} pages are scans and weren't searched.`;
+
 export function PdfFindBar({
   find,
   replace = null,
+  scans = null,
   onClosed,
 }: {
   find: PdfFind;
   // Find and replace's row, where this person may replace the text boxes' words.
   replace?: PdfReplace | null;
+  // The scanned pages waiting to be recognised, and Recognise text where this person may recognise.
+  scans?: { readonly waiting: number; readonly recognise: (() => void) | null } | null;
   onClosed: () => void;
 }) {
   const field = useRef<HTMLInputElement | null>(null);
@@ -204,6 +214,18 @@ export function PdfFindBar({
         <BarButton label="Close find" icon={lucideX} onPress={close} />
       </div>
       {replacing ? <ReplaceRow find={find} replace={replace} /> : null}
+      {scans && scans.waiting > 0 && find.query.trim().length > 0 ? (
+        <div className="mt-1 flex items-center gap-2 px-1 pb-0.5">
+          <p className="min-w-0 flex-1 text-supporting text-(--office-muted)">
+            {unsearchedScans(scans.waiting)}
+          </p>
+          {scans.recognise ? (
+            <button type="button" onClick={scans.recognise} className={WORD_BUTTON}>
+              Recognise text
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {showOptions ? (
         <fieldset id={optionsId} className="mt-1.5 grid gap-1 px-1 pb-0.5 pointer-coarse:gap-0">
           <legend className="sr-only">Options</legend>
