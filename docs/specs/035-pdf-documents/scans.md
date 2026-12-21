@@ -2,8 +2,8 @@
 
 **Status: built in part.** Built: knowing a scanned page, its notice, Recognise text in the browser with progress and
 cancel, the recognised words as the page's text for selecting, finding, copying and marking, a duplicate's copy of
-them, and their writing into every bake, a download where asked. Not built: Tools > Include recognised text, Review
-recognised text, Find's count of pages not searched, and the accessible tree's and agents' "recognised text".
+them, and their writing into every bake, a download where asked, and Tools > Include recognised text. Not built:
+Review recognised text, Find's count of pages not searched, and the accessible tree's and agents' "recognised text".
 
 A **scanned page** is a PDF page that is a picture of a page: it has no text to select, find, mark, read aloud or
 search. **Text recognition** reads its words in the browser, on demand (fork F10 `(default)`). The research is
@@ -93,6 +93,13 @@ search. **Text recognition** reads its words in the browser, on demand (fork F10
 - **Tools > Include recognised text** (Editing's, an Editor's) replaces the stored file with its bake (reason
   `recognised`), so the file itself holds them for every reader. It changes page content, so a file carrying
   certificate signatures is asked first ([Signing](signing.md#changes-after-a-signature)).
+  - Where no page standing holds recognised words, the item is dimmed with "No page has recognised text." `(default)`
+  - It asks first in "Include recognised text": "The recognised words are written into this PDF as invisible text, for
+    everyone who opens it. Undo can't take this back." with **Include** and **Cancel**; the primary says
+    "Including…" while it runs `(default)`.
+  - Done, the stored file is replaced and its pages no longer wait to be recognised. The room refusing because the
+    document changed meanwhile says "This PDF changed while its recognised text was being included. Try again."; any
+    other failure says the bake's own "This PDF couldn't be written. Your changes are safe." `(default)`
 
 ## Reviewing recognised text
 
@@ -150,7 +157,9 @@ they were the author's.
 - Fingerprints: `[pdf] recognition pages=<n> ms=<n> workers=<n> languages=<codes> low-confidence=<n>`,
   `[pdf] recognition-data loaded bytes=<n> cached=<bool>`, `[pdf] recognition failed reason=<reason>`,
   `[pdf] page-scans count=<n> scans=<n> recognisable=<n>`, `[pdf] page-scans-failed pages=<n>`,
-  `[pdf] recognised-text-written pages=<n> words=<n> dropped=<n>` (`dropped`: words with no character Helvetica writes).
+  `[pdf] recognised-text-written pages=<n> words=<n> dropped=<n>` (`dropped`: words with no character Helvetica writes),
+  `[pdf] recognised-included pages=<n>`, `[pdf] recognised-include-failed <why>`,
+  `[pdf] recognised-include-refused name=<refusal> tab=<id>`.
 
 ## Errors
 

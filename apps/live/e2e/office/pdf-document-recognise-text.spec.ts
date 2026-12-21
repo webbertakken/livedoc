@@ -4,12 +4,13 @@ import { readerWasm, scannedPdf } from '@livedoc/pdf-documents/testing';
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import { dropPdf, pageOneDrawn } from './pdf-document-pages';
+import { chooseEditing, dropPdf, pageOneDrawn, withEditing } from './pdf-document-pages';
 
 // Text recognition (docs/specs/035-pdf-documents/scans.md "Knowing a scanned page", "Recognising", "What recognition
 // gives"): a scan says so in the notice bar; Recognise text reads it in the browser, the engine and English's data
 // fetched from LiveDoc's own origin; its words are then found, and the page shows them selected like any text.
-// "Writing it into the file": Download > PDF asks first, and includes them only where ticked.
+// "Writing it into the file": Download > PDF asks first, and includes them only where ticked; Tools > Include
+// recognised text writes them into the stored file, after which a download holds them unasked.
 
 const WORDS = ['Quarterly', 'invoice', 'ledger'];
 
@@ -28,7 +29,25 @@ async function downloadedText(page: Page, include: boolean): Promise<string> {
     page.waitForEvent('download'),
     dialog.getByRole('button', { name: 'Download' }).click(),
   ]);
-  const bytes = new Uint8Array(readFileSync(await download.path()));
+  return textOf(new Uint8Array(readFileSync(await download.path())));
+}
+
+/** The text of a download made without asking; empty while it still asks, which is then cancelled. */
+async function unaskedText(page: Page): Promise<string> {
+  await (await officeMenuItem(page, ['File', 'Download', 'PDF'])).click();
+  const asked = page.getByRole('dialog', { name: 'Download PDF' });
+  const download = page.waitForEvent('download', { timeout: 10_000 });
+  const first = await Promise.race([download, asked.waitFor({ timeout: 10_000 }).then(() => null)]);
+  if (!first) {
+    await asked.getByRole('button', { name: 'Cancel' }).click();
+    await download.catch(() => null);
+    return '';
+  }
+  return textOf(new Uint8Array(readFileSync(await first.path())));
+}
+
+/** The text of a PDF's first page, read by the engine. */
+async function textOf(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const engine = await createPdfEngine({ wasm: readerWasm() });
   expect((await engine.open(bytes)).ok).toBe(true);
   const text = (await engine.pageText(0))?.text ?? '';
@@ -60,6 +79,7 @@ test('a scanned PDF’s text is recognised in the browser, then found', async ({
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 860 });
+  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const asked: string[] = [];
@@ -99,5 +119,16 @@ test('a scanned PDF’s text is recognised in the browser, then found', async ({
 
   expect(await downloadedText(page, false)).not.toContain('invoice');
   expect(await downloadedText(page, true)).toContain('invoice');
+
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Include recognised text'])).click();
+  const include = page.getByRole('dialog', { name: 'Include recognised text' });
+  await expect(include).toContainText("Undo can't take this back.");
+  await include.screenshot({ path: test.info().outputPath('pdf-include-recognised-dark.png') });
+  await include.getByRole('button', { name: 'Include' }).click();
+  await expect(include).toBeHidden({ timeout: 30_000 });
+  // The stored file holds them now: nothing is left to ask about, and the page has its own text.
+  await expect.poll(async () => unaskedText(page), { timeout: 30_000 }).toContain('invoice');
+  await expect(notice).toHaveCount(0);
   expectNoPageErrors(pageErrors);
 });

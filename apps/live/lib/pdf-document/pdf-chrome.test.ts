@@ -29,6 +29,7 @@ import {
   FLATTEN_FIELDS,
   FLATTEN_MARKS,
   REDUCE_FILE_SIZE,
+  INCLUDE_RECOGNISED_TEXT,
   PROTECT_REMOVE_HIDDEN,
   PROTECT_REMOVE_PROTECTION,
   PROTECT_SET_PASSWORDS,
@@ -256,6 +257,8 @@ describe("a PDF document's menus and toolbar", () => {
     FLATTEN_BOTH,
     // usePdfReduce.ts: Tools > Reduce file size (document-tools.md "Reducing file size").
     REDUCE_FILE_SIZE,
+    // usePdfIncludeRecognised.ts: Tools > Include recognised text (scans.md "Writing it into the file").
+    INCLUDE_RECOGNISED_TEXT,
     // usePdfProtect.ts: Tools > Protect (redaction-and-protection.md "Protection").
     PROTECT_SET_PASSWORDS,
     PROTECT_REMOVE_PROTECTION,
