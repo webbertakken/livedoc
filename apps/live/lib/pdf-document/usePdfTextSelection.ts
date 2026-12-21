@@ -248,7 +248,7 @@ export function usePdfTextSelection(
           start.current = { page: was.page, anchor };
           show(was.page, text, [TextRange.between(anchor, at)]);
           const chosen = TextRange.copied(text, [TextRange.between(anchor, at)]);
-          setSaid(chosen ? `Selected: ${chosen}` : 'Nothing selected');
+          setSaid(chosen.trim() ? `Selected: ${chosen.trim()}` : 'Nothing selected');
           return;
         }
         start.current = { page: was.page, anchor: at };

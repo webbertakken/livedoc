@@ -272,6 +272,10 @@ function PictureStampDrawn({
   );
 }
 
+// The text caret in the pages' own ink, so it reads on white paper and on Dark pages alike (WCAG 1.4.11, 3:1 and more).
+const CARET_ON_PAPER = '#0f172a';
+const CARET_ON_DARK = '#f1f5f9';
+
 export function PdfMarksOverlay({
   matrix,
   width,
@@ -306,7 +310,7 @@ export function PdfMarksOverlay({
   draft?: { shape: MarkShape; colour: string; opacity: number; turn?: number } | null;
   // The text selected on the page, in the shell's focus colour (reading-surface.md "The pages": Selecting text).
   selected?: readonly Quad[];
-  // The text caret placed by keyboard, in the focus colour (accessibility.md "Keyboard alone"); null where it is not here.
+  // The text caret placed by keyboard, in the pages' ink (accessibility.md "Keyboard alone"); null where it is not here.
   caret?: Quad | null;
   // Find's results on the page, the current one stronger (reading-surface.md "Find").
   found?: PdfFindTints | null;
@@ -384,7 +388,7 @@ export function PdfMarksOverlay({
       {caret ? (
         <polygon
           data-pdf-text-caret="true"
-          className="fill-(--office-focus)"
+          fill={dark ? CARET_ON_DARK : CARET_ON_PAPER}
           points={pointsOf(matrix, caret)}
         />
       ) : null}
