@@ -6,7 +6,8 @@ import { dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
 
 // File > Version history (docs/specs/035-pdf-documents/version-history.md "The mode", "Restoring a version"): the
 // current version named, then changed; the mode lists the named one and draws it read-only as it stood; restoring it
-// brings the PDF back to it on everyone's pages.
+// brings the PDF back to it on everyone's pages. The save status's last edit opens the mode; Show changes tints what
+// the chosen version changed, and the keys go to it ("Show changes").
 
 const RECTANGLES = '[data-pdf-mark-kind="rectangle"]';
 
@@ -48,18 +49,29 @@ test('names a PDF’s version, shows it as it stood, and restores it', async ({
   await expect(drawnHere).toHaveCount(2);
   await expect(saved).toBeVisible({ timeout: 15_000 });
 
-  await (await officeMenuItem(page, ['File', 'Version history', 'See version history'])).click();
+  await saved.click();
+  await page.getByRole('button', { name: /^Last edit was .* by / }).click();
   const history = page.getByRole('dialog', { name: 'Version history' });
   await expect(history).toBeVisible();
   const shown = history.locator(RECTANGLES);
   await expect(shown).toHaveCount(2, { timeout: 30_000 });
   await history.getByRole('option', { name: /One shape/ }).click();
   await expect(shown).toHaveCount(1, { timeout: 30_000 });
+  const changed = history.locator('[data-pdf-version-change^="mark:"]');
+  await expect(changed).toHaveCount(1);
+  await history.getByRole('listbox', { name: 'Versions' }).press('Control+Alt+K');
+  // The panel says where the keys went; the version's pages have a status of their own.
+  await expect(history.getByRole('status').filter({ hasText: /^Change / })).toHaveText(
+    'Change 1 of 1, page 1',
+  );
+  await expect(changed).toHaveAttribute('data-pdf-version-change-current', '');
   await page.screenshot({
     path: test.info().outputPath('pdf-version-history.png'),
     animations: 'disabled',
   });
 
+  await history.getByRole('checkbox', { name: 'Show changes' }).uncheck();
+  await expect(changed).toHaveCount(0);
   await history.getByRole('listbox', { name: 'Versions' }).press('ContextMenu');
   await page.getByRole('menuitem', { name: 'Restore this version' }).click();
   await page.getByRole('button', { name: 'Restore', exact: true }).click();

@@ -19,6 +19,7 @@ export function PdfThumbnailPicture({
   marks,
   people,
   outline,
+  ring = null,
 }: {
   /** Hands the picture's hook its canvas. */
   onCanvas: Picture['attach'];
@@ -31,11 +32,18 @@ export function PdfThumbnailPicture({
   people: readonly PdfPresencePeer[];
   /** The outline's classes: the page in view's, a selected page's, or a plain one. */
   outline: string;
+  /** A page a version changed, ringed in its writer's colour (version-history.md "Show changes"); none for others. */
+  ring?: string | null;
 }) {
   return (
     <span
       className={`relative block bg-(--pdf-paper) shadow-sm outline ${outline}`}
-      style={{ width: size.width, height: size.height }}
+      {...(ring ? { 'data-pdf-thumbnail-changed': ring } : {})}
+      style={{
+        width: size.width,
+        height: size.height,
+        ...(ring ? { outlineColor: ring, outlineWidth: 3 } : {}),
+      }}
     >
       <canvas ref={onCanvas} aria-hidden="true" className="block h-full w-full" />
       {toView ? (

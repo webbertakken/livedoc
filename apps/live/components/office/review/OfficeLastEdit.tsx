@@ -1,39 +1,39 @@
 'use client';
 
 // The save status's "Last edit was 5 minutes ago by Ada" (docs/specs/034-text-documents/editing-surface.md "The title
-// row"): read as the details open, a link that opens version history. Nothing until it is read, and nothing when it
-// cannot be.
-import { useEffect, useState } from 'react';
+// row"; docs/specs/035-pdf-documents/version-history.md "The mode"): read once as the details open, a link that opens
+// version history. Nothing until it is read, and nothing when it cannot be.
+import { useEffect, useRef, useState } from 'react';
 import type { TextDocumentLastEditDto } from '@livedoc/api-schema';
-import { apiReadTextDocumentLastEdit } from '@/lib/api/text-document-versions';
-import type { TextDocumentScope } from '@/lib/api/text-documents';
 import { debugLog } from '@/lib/debug-log';
 import { lastEditWords } from '@/lib/text-document/text-document-last-edit';
 
-export function TextDocumentLastEdit({
-  where,
+export function OfficeLastEdit({
+  read,
   onOpen,
   now = Date.now,
 }: {
-  where: TextDocumentScope;
+  /** Reads the tab's last edit: null before any. */
+  read: () => Promise<TextDocumentLastEditDto | null>;
   /** Opens version history. */
   onOpen: () => void;
   now?: () => number;
 }) {
   const [edit, setEdit] = useState<TextDocumentLastEditDto | null>(null);
-  const { ownerId, documentId, tabId, shareCode } = where;
+  // Read once, as the details open: a reader made afresh by each draw of the host never reads again.
+  const reader = useRef(read);
   useEffect(() => {
     let live = true;
-    apiReadTextDocumentLastEdit({ ownerId, documentId, tabId, shareCode }).then(
-      (read) => {
-        if (live) setEdit(read);
+    reader.current().then(
+      (answer) => {
+        if (live) setEdit(answer);
       },
-      (error: unknown) => debugLog('[text-document] last edit unread', { error: String(error) }),
+      (error: unknown) => debugLog('[office] last edit unread', { error: String(error) }),
     );
     return () => {
       live = false;
     };
-  }, [ownerId, documentId, tabId, shareCode]);
+  }, []);
   if (!edit) return null;
   return (
     <button

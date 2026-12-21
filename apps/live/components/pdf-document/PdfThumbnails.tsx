@@ -11,6 +11,7 @@
 import {
   memo,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useMemo,
@@ -28,6 +29,7 @@ import { PdfThumbnailCopy, thumbnailSize } from '@/lib/pdf-document/pdf-thumbnai
 import { usePdfThumbnailPicture } from '@/lib/pdf-document/usePdfThumbnailPicture';
 import { usePdfPageDrag, type PdfPageDragActions } from '@/lib/pdf-document/usePdfPageDrag';
 import { HELD_MARGIN, NEAR_MARGIN, useWithin } from '@/lib/pdf-document/useWithin';
+import { PdfVersionChangesContext } from '@/lib/pdf-document/pdf-version-changes';
 import { PdfThumbnailPicture } from './PdfThumbnailPicture';
 
 const NOBODY: readonly PdfPresencePeer[] = [];
@@ -245,6 +247,7 @@ const PdfThumbnail = memo(function PdfThumbnail({
     drawing,
   });
   const named = PdfThumbnailCopy.here(people.map((person) => person.name));
+  const changed = useContext(PdfVersionChangesContext)?.pages.get(page.name) ?? null;
   return (
     <button
       ref={(element) => register(index, element)}
@@ -270,6 +273,7 @@ const PdfThumbnail = memo(function PdfThumbnail({
         size={size}
         marks={marks}
         people={people}
+        ring={changed}
         outline={
           current ? 'outline-2 outline-(--office-focus)' : 'outline-1 outline-(--office-line)'
         }

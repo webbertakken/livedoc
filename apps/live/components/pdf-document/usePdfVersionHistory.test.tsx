@@ -18,6 +18,8 @@ import {
   SEE_VERSION_HISTORY,
 } from '@/lib/pdf-document/pdf-menus';
 import type { PdfVersion } from '@/lib/pdf-document/pdf-version';
+import type { PdfVersionChangesDrawing } from '@/lib/pdf-document/usePdfVersionChangeSteps';
+import { NO_CHANGES_SHOWN } from '@/lib/office/office-version-changes';
 import { PDF_VERSION_COPY } from '@/lib/pdf-document/pdf-version-list';
 import { PDF_VERSIONS_LOCAL, usePdfVersionHistory } from './usePdfVersionHistory';
 import { pdfVersionRefusal } from './usePdfVersionWrites';
@@ -55,7 +57,7 @@ function written() {
   doc.getMap('fieldValues').set('f1', 'early');
   const early = Y.encodeSnapshot(Y.snapshot(doc));
   doc.getMap('fieldValues').set('f1', 'later');
-  return { state: PdfLiveChanges.encode(doc), early };
+  return { state: PdfLiveChanges.encode(doc), early, client: doc.clientID };
 }
 
 const version = (over: Partial<PdfVersionDto>): PdfVersionDto => ({
@@ -64,8 +66,25 @@ const version = (over: Partial<PdfVersionDto>): PdfVersionDto => ({
   ...over,
 });
 
-/** What each version drawn holds: its field's value, read from the state the surface would load. */
-function Drawn({ shown, id }: { shown: PdfVersion; id: string }) {
+/** What each version drawn holds: its field's value, read from the state the surface would load; and the changes it
+ *  is drawn with, whose keys' step it takes, as a surface does. */
+function Drawn({
+  shown,
+  id,
+  changes = null,
+}: {
+  shown: PdfVersion;
+  id: string;
+  changes?: PdfVersionChangesDrawing | null;
+}) {
+  // Said once the step is handed over, after version history took it: the keys reach it from then.
+  const [handed, setHanded] = useState<PdfVersionChangesDrawing | null>(null);
+  useEffect(() => {
+    if (!changes) return;
+    changes.onStep(async (forward) => (forward ? 'Change 1 of 1, page 1' : null));
+    queueMicrotask(() => setHanded(changes));
+    return () => changes.onStep(null);
+  }, [changes]);
   const [value, setValue] = useState<string | null>(null);
   useEffect(() => {
     void shown.deps.loadState(where).then((read) => {
@@ -75,7 +94,16 @@ function Drawn({ shown, id }: { shown: PdfVersion; id: string }) {
       );
     });
   }, [shown, id]);
-  return <p data-testid="drawn">{value}</p>;
+  return (
+    <>
+      <p data-testid="drawn">{value}</p>
+      <p data-testid="changes" data-stepping={handed === changes && changes ? '' : undefined}>
+        {changes
+          ? [...changes.shown.fields].map(([field, colour]) => `${field}:${colour}`).join()
+          : 'none'}
+      </p>
+    </>
+  );
 }
 
 function Harness({
@@ -91,9 +119,12 @@ function Harness({
     scope: where,
     local,
     level,
-    renderVersion: (shown, key) => <Drawn key={key} shown={shown} id={key} />,
+    renderVersion: (shown, key, changes) => (
+      <Drawn key={key} shown={shown} id={key} changes={changes} />
+    ),
     onClosed,
   });
+  const [details, setDetails] = useState(false);
   const button = (id: string, label: string) => {
     const action = history.actions[id]!;
     return (
@@ -110,12 +141,19 @@ function Harness({
       {history.actions[SEE_VERSION_HISTORY]!.hint ? (
         <p>{history.actions[SEE_VERSION_HISTORY]!.hint}</p>
       ) : null}
+      {history.saveDetails ? (
+        <button type="button" onClick={() => setDetails(true)}>
+          Saved
+        </button>
+      ) : null}
+      {details ? history.saveDetails?.(() => setDetails(false)) : null}
       {history.mode}
     </>
   );
 }
 
 const drawn = () => screen.getByTestId('drawn').textContent;
+const changesDrawn = () => screen.getByTestId('changes').textContent;
 
 describe('usePdfVersionHistory', () => {
   let term: ReturnType<typeof written>;
@@ -270,6 +308,99 @@ describe('usePdfVersionHistory', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
     await waitFor(() => expect(api.restore).toHaveBeenCalledWith(where, 'v1', undefined));
     expect(tracked).toContainEqual(['Pdf', 'Changed', 'VersionRestored.Earlier']);
+  });
+
+  // version-history.md "Show changes": on by default, each change in its writer's colour; none for a version that
+  // opened a stored file; the keys go between them, saying where.
+  it("draws what a version changed, in its writer's colour, and goes between the changes", async () => {
+    const ada = term.client;
+    api.read.mockImplementation(async (_scope, id: string) => ({
+      version: list.versions.find((v) => v.id === id) ?? version({ id }),
+      snapshot: base64OfBytes(term.early),
+      previous: base64OfBytes(Y.encodeSnapshot(Y.emptySnapshot)),
+      clients: { [String(ada)]: { key: 'k-ada', name: 'Ada', color: '#aa0000' } },
+      deletedBy: {},
+      changes: null,
+    }));
+    list.versions.unshift(version({ id: 'v3', kind: 'automatic', name: null }));
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'See version history' }));
+    await waitFor(() => expect(drawn()).toBe('current:b:later'));
+    expect(screen.queryByRole('checkbox', { name: 'Show changes' })).toBeNull();
+    const listbox = screen.getByRole('listbox');
+    const chord = { ctrlKey: true, altKey: true };
+    fireEvent.keyDown(listbox, { code: 'KeyK', key: 'k', ...chord });
+    fireEvent.keyUp(listbox, { code: 'ControlLeft', key: 'Control' });
+    expect(screen.getByRole('status').textContent).toBe(NO_CHANGES_SHOWN);
+
+    fireEvent.keyDown(listbox, { key: 'ArrowDown' });
+    await waitFor(() => expect(changesDrawn()).toBe(`f1:#aa0000`));
+    await waitFor(() =>
+      expect(screen.getByTestId('changes').hasAttribute('data-stepping')).toBe(true),
+    );
+    fireEvent.keyDown(listbox, { code: 'KeyK', key: 'k', ...chord });
+    fireEvent.keyUp(listbox, { code: 'ControlLeft', key: 'Control' });
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe('Change 1 of 1, page 1'),
+    );
+    fireEvent.keyDown(listbox, { code: 'KeyJ', key: 'j', ...chord });
+    fireEvent.keyUp(listbox, { code: 'ControlLeft', key: 'Control' });
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(NO_CHANGES_SHOWN));
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show changes' }));
+    expect(changesDrawn()).toBe('none');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show changes' }));
+    expect(changesDrawn()).toBe('f1:#aa0000');
+
+    // v2 opened a stored file: it compares with nothing, and says so.
+    fireEvent.keyDown(listbox, { key: 'ArrowDown' });
+    await waitFor(() => expect(drawn()).toBe('v2:b:early'));
+    expect(changesDrawn()).toBe('none');
+    expect(screen.getByText(NO_CHANGES_SHOWN)).toBeTruthy();
+  });
+
+  it('says who deleted what, which is not drawn', async () => {
+    const doc = PdfLiveChanges.load();
+    doc.getMap('pages').set('p:2', new Y.Map<unknown>([['deleted', true]]));
+    const state = PdfLiveChanges.encode(doc);
+    api.state.mockResolvedValue({
+      update: state,
+      stateVector: Uint8Array.of(0),
+      storedFile: SECOND,
+    });
+    api.read.mockImplementation(async (_scope, id: string) => ({
+      version: version({ id, kind: 'automatic', name: null }),
+      snapshot: base64OfBytes(Y.encodeSnapshot(Y.snapshot(doc))),
+      previous: base64OfBytes(Y.encodeSnapshot(Y.emptySnapshot)),
+      clients: { [String(doc.clientID)]: { key: 'k-ben', name: 'Ben', color: '#0000bb' } },
+      deletedBy: {},
+      changes: null,
+    }));
+    list.versions.unshift(version({ id: 'v3', kind: 'automatic', name: null }));
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'See version history' }));
+    await waitFor(() => expect(drawn()).not.toBeNull());
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowDown' });
+    expect(await screen.findByText('Ben deleted 1 page')).toBeTruthy();
+  });
+
+  it("opens from the save status's last edit, and reads it there", async () => {
+    api.list.mockResolvedValue({
+      ...list,
+      lastEdit: { at: Date.now() - 120_000, editor: { key: 'k', name: 'Ada', color: null } },
+    });
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Saved' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Last edit was 2 minutes ago by Ada' }),
+    );
+    await waitFor(() => expect(drawn()).toBe('current:b:later'));
+    expect(screen.queryByRole('button', { name: /Last edit/ })).toBeNull();
+  });
+
+  it('offers no last edit in This Browser', () => {
+    render(<Harness local />);
+    expect(screen.queryByRole('button', { name: 'Saved' })).toBeNull();
   });
 
   it('says each refusal in its own words, keeping the mode open', async () => {

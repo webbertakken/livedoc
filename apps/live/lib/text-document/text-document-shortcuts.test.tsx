@@ -106,10 +106,8 @@ import {
   SPELLING_SUGGESTION_ITEMS,
 } from '@/components/text-document/useTextDocumentSpelling';
 import { NOTIFICATION_SETTINGS_ITEM } from '@/components/text-document/useTextDocumentNotifications';
-import {
-  SEE_VERSION_HISTORY,
-  VERSION_CHANGE_KEY_ROWS,
-} from '@/components/text-document/useTextDocumentVersionHistory';
+import { SEE_VERSION_HISTORY } from '@/components/text-document/useTextDocumentVersionHistory';
+import { VERSION_CHANGE_KEY_ROWS } from '@/lib/office/office-version-changes';
 import { NAME_CURRENT_VERSION } from '@/components/text-document/useTextDocumentVersionWrites';
 import { textDocumentUndoPlugins } from './text-document-undo';
 import { LINK_ITEM, OPEN_LINK } from './text-document-links';
