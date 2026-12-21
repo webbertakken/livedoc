@@ -101,9 +101,12 @@ describe('spreadsheetMenus', () => {
       const planned = rows
         .filter((row) => !row.status.startsWith('left out'))
         .map((row) => LIVEDOC_WORDS[headOf(row.words)] ?? headOf(row.words));
-      // File › Convert is LiveDoc's own (files-and-print.md "Converting"), no row of Google's.
+      // File › Convert and Keep a PDF copy are LiveDoc's own (files-and-print.md "Converting", "Download"), no rows
+      // of Google's.
       const own = labels(
-        menu.entries.filter((e) => e.kind === 'separator' || e.id !== CONVERT_ITEM_ID),
+        menu.entries.filter(
+          (e) => e.kind === 'separator' || (e.id !== CONVERT_ITEM_ID && e.id !== 'keep-pdf-copy'),
+        ),
       );
       expect(own, menu.label).toEqual(planned);
       for (const row of rows.filter((r) => r.status.startsWith('left out')))
@@ -212,6 +215,8 @@ describe('spreadsheetMenus', () => {
       'download-pdf',
       'download-html',
       ...SHEET_DOWNLOAD_ITEMS.map((i) => i.id),
+      // File › Keep a PDF copy in LiveDoc: anyone who may download (files-and-print.md "Download").
+      'keep-pdf-copy',
       // File › Details: anyone's (files-and-print.md "Copies, sharing and publishing").
       'details',
       'print',

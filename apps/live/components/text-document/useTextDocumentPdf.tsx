@@ -11,7 +11,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { EditorView } from 'prosemirror-view';
 import type { Style } from '@livedoc/text-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
-import { openPdfFile } from '@/lib/pdf-document/open-pdf-file';
+import type { openPdfFile } from '@/lib/pdf-document/open-pdf-file';
+import {
+  KEEP_PDF_COPY_ITEM,
+  KEEP_PDF_FAILED_COPY,
+  keepPdfCopy,
+  keptCopy,
+  pdfCopySubject,
+} from '@/lib/pdf-document/keep-pdf-copy';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
@@ -23,7 +30,7 @@ import { printStructure } from '@/lib/text-document/print/print-tags';
 import { track } from '@/lib/telemetry';
 
 export const DOWNLOAD_PDF_ITEM = 'download-pdf';
-export const KEEP_PDF_COPY_ITEM = 'keep-pdf-copy';
+export { KEEP_PDF_COPY_ITEM, KEEP_PDF_FAILED_COPY, keptCopy };
 
 /** The surface's printing look while a PDF is made from it, or while Print preview shows it. */
 export type PrintingLook = 'capture' | 'preview' | null;
@@ -40,8 +47,6 @@ export const PDF_STEP_COPY: Record<PdfStep, string> = {
 export const PDF_MAKING_TITLE = 'Making the PDF';
 export const PDF_FAILED_COPY = 'The PDF couldn’t be made. Try again.';
 export const KEEP_PDF_COPY_TITLE = 'Keeping a PDF copy';
-export const KEEP_PDF_FAILED_COPY = 'The PDF copy couldn’t be kept. Try again.';
-export const keptCopy = (name: string) => `Kept a PDF copy of “${name}”.`;
 
 /** Why a PDF is made here: downloaded, or kept in LiveDoc. */
 type Purpose = 'download' | 'keep';
@@ -87,7 +92,7 @@ export function useTextDocumentPdf({
   setPrinting,
   onDone,
   place,
-  keep = openPdfFile,
+  keep,
   openTab = (documentId) => window.open(`/document/${documentId}`, '_blank', 'noopener'),
 }: {
   readonly view: EditorView | null;
@@ -241,15 +246,9 @@ export function useTextDocumentPdf({
 
   const { ownerId, documentId, local } = place;
   const keepCopy = useCallback(async () => {
-    const subject = `Made from ${name} (${window.location.origin}/document/${documentId})`;
-    const bytes = await made('keep', subject);
+    const bytes = await made('keep', pdfCopySubject(name, documentId, window.location.origin));
     if (!bytes) return;
-    const kept = await keep(
-      ownerId,
-      { name: `${name}.pdf`, size: bytes.byteLength, arrayBuffer: async () => bytes.buffer },
-      undefined,
-      local ? 'browser' : 'livedoc',
-    );
+    const kept = await keepPdfCopy(bytes, { ownerId, name, local }, keep);
     if (!kept.ok) {
       debugLog('[text-document] pdf copy refused', { refusal: kept.refusal });
       setShown({ purpose: 'keep', said: 'failed' });

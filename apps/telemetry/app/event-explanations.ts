@@ -1016,6 +1016,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Spreadsheet|Exported|Fods':
     'Someone downloaded a spreadsheet as a flat ODF file, all in one XML.',
   'Spreadsheet|Exported|Xlsx': 'Someone downloaded a spreadsheet as an Excel file.',
+  'Spreadsheet|Exported|PdfCopy':
+    'Someone kept a PDF copy of a spreadsheet in LiveDoc, as a PDF document beside it.',
   'Spreadsheet|Imported|Ods':
     'Someone opened an ODF file (the open standard) as a new spreadsheet.',
   'Spreadsheet|Imported|Fods':

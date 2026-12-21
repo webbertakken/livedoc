@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // docs/specs/029-sheets/files-and-print.md "Print", "Download" (D594, D596): Print and Download › PDF open the print
 // settings view on the open sheet's settings; Next prints and Export downloads one PDF of its pages; an Editor's
-// changed settings are kept on the sheet; failures and a blocked print are said in the bar.
+// changed settings are kept on the sheet; failures and a blocked print are said in the bar. Keep a PDF copy in LiveDoc
+// stores the same PDF as a PDF document, its Subject naming the spreadsheet, said by a toast with Open.
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -12,6 +13,9 @@ import {
   type SheetParts,
 } from '@/components/sheets/sheet-ui-test-utils';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
+import { ToastProvider } from '@/hooks/ui/useToast';
+import { KEEP_PDF_COPY_ITEM, KEEP_PDF_FAILED_COPY } from '@/lib/pdf-document/keep-pdf-copy';
+import type { OpenedPdf } from '@/lib/pdf-document/open-pdf-file';
 import type { PdfPrintContent, PrintOutcome } from '@/lib/pdf-document/print-frame';
 import type { ObjectDrawing } from '@/lib/spreadsheet/print/print-object-pictures';
 import { SpreadsheetPrintContext } from './spreadsheet-print-context';
@@ -45,7 +49,15 @@ const DRAWING: ObjectDrawing = {
   },
 };
 
-function fakeHand(opts: { written?: boolean; outcome?: PrintOutcome; printsPdf?: boolean } = {}) {
+function fakeHand(
+  opts: {
+    written?: boolean;
+    outcome?: PrintOutcome;
+    printsPdf?: boolean;
+    kept?: OpenedPdf;
+    local?: boolean;
+  } = {},
+) {
   const frame = vi.fn(async (_content: PdfPrintContent) => opts.outcome ?? 'printed');
   const download = vi.fn();
   const write = vi.fn(
@@ -53,6 +65,7 @@ function fakeHand(opts: { written?: boolean; outcome?: PrintOutcome; printsPdf?:
       doc: { count: number; page: (i: number) => unknown },
       _title?: string,
       _drawing?: ObjectDrawing,
+      _subject?: string,
     ) => {
       for (let i = 0; i < doc.count; i++) doc.page(i);
       return opts.written === false
@@ -61,6 +74,11 @@ function fakeHand(opts: { written?: boolean; outcome?: PrintOutcome; printsPdf?:
     },
   );
   const pictures = vi.fn(async () => ({ way: 'pictures' as const, pictures: [] }));
+  const keep = vi.fn(
+    async (): Promise<OpenedPdf> =>
+      opts.kept ?? { ok: true, documentId: 'copy1', held: false, tabId: 't1', bytes: BYTES },
+  );
+  const openTab = vi.fn();
   const hand: SheetsPrintHand = {
     measure: (text, font) => text.length * font.px * 0.5,
     write,
@@ -70,8 +88,12 @@ function fakeHand(opts: { written?: boolean; outcome?: PrintOutcome; printsPdf?:
     pictures,
     download,
     now: () => new Date(Date.UTC(2026, 10, 29, 12, 0)),
+    keep,
+    local: async () => opts.local ?? false,
+    origin: () => 'https://docs.example',
+    openTab,
   };
-  return { hand, frame, download, write, pictures };
+  return { hand, frame, download, write, pictures, keep, openTab };
 }
 
 async function setup(
@@ -99,9 +121,11 @@ async function setup(
   renderSheet(
     h,
     (p) => (
-      <SpreadsheetPrintContext.Provider value={{ name: 'Budget', tabOrder: [] }}>
-        <Printing c={p.c} />
-      </SpreadsheetPrintContext.Provider>
+      <ToastProvider>
+        <SpreadsheetPrintContext.Provider value={{ name: 'Budget', tabOrder: [] }}>
+          <Printing c={p.c} />
+        </SpreadsheetPrintContext.Provider>
+      </ToastProvider>
     ),
     { canEdit: true, ...(opts.canShape === undefined ? {} : { canShape: opts.canShape }) },
   );
@@ -135,6 +159,47 @@ describe('the print settings view', () => {
     expect(fake.frame).not.toHaveBeenCalled();
     expect(track).toHaveBeenCalledWith('Spreadsheet', 'Exported', 'Pdf');
     expect(view()).toBeNull();
+  });
+
+  it('opens from Keep a PDF copy with Keep, which stores the PDF beside the spreadsheet and says so with Open', async () => {
+    const fake = fakeHand();
+    const { actions } = await setup(fake.hand);
+    act(() => actions()[KEEP_PDF_COPY_ITEM]!.run());
+    await act(async () => fireEvent.click(button('Keep')));
+    expect(fake.write.mock.calls[0]![3]).toBe(
+      'Made from Budget (https://docs.example/document/doc1)',
+    );
+    expect(fake.keep).toHaveBeenCalledWith(BYTES, {
+      ownerId: 'owner1',
+      name: 'Budget',
+      local: false,
+    });
+    expect(fake.download).not.toHaveBeenCalled();
+    expect(view()).toBeNull();
+    expect(track).toHaveBeenCalledWith('Spreadsheet', 'Exported', 'PdfCopy');
+    expect(screen.getByText('Kept a PDF copy of “Budget”.')).toBeTruthy();
+    fireEvent.click(button('Open the PDF copy of “Budget”'));
+    expect(fake.openTab).toHaveBeenCalledWith('copy1');
+  });
+
+  it('keeps the copy in This Browser for a spreadsheet kept there', async () => {
+    const fake = fakeHand({ local: true });
+    const { actions } = await setup(fake.hand);
+    act(() => actions()[KEEP_PDF_COPY_ITEM]!.run());
+    await act(async () => fireEvent.click(button('Keep')));
+    expect(fake.keep.mock.calls[0]).toEqual([BYTES, expect.objectContaining({ local: true })]);
+  });
+
+  it('says a copy that could not be kept, and stays open', async () => {
+    const fake = fakeHand({ kept: { ok: false, refusal: 'files_unavailable' } });
+    const { actions } = await setup(fake.hand);
+    act(() => actions()[KEEP_PDF_COPY_ITEM]!.run());
+    await act(async () => fireEvent.click(button('Keep')));
+    expect(screen.getAllByRole('status').some((s) => s.textContent === KEEP_PDF_FAILED_COPY)).toBe(
+      true,
+    );
+    expect(view()).not.toBeNull();
+    expect(track).not.toHaveBeenCalledWith('Spreadsheet', 'Exported', 'PdfCopy');
   });
 
   it('keeps an Editor’s changed settings on the sheet, one change, and opens on them next time (D596)', async () => {

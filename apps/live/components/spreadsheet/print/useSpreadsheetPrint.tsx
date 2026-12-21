@@ -1,10 +1,11 @@
 'use client';
 
-// File › Print, the toolbar's Print, Ctrl+P and Download › PDF (docs/specs/029-sheets/files-and-print.md "Print",
-// "Download", D594, D596): the print settings view on the open sheet's settings; Next or Export keeps what changed on
-// the sheet for an Editor (one undo step), makes one PDF of the pages with LiveDoc's one writer, and either hands it
-// to the browser's print (its pages as pictures where the browser cannot print a PDF) or downloads it. Set Custom
-// Page Breaks drafts the open sheet's breaks in the break view (D598), kept with the rest.
+// File › Print, the toolbar's Print, Ctrl+P, Download › PDF and Keep a PDF copy in LiveDoc
+// (docs/specs/029-sheets/files-and-print.md "Print", "Download", D594, D596): the print settings view on the open
+// sheet's settings; Next, Export or Keep keeps what changed on the sheet for an Editor (one undo step), makes one PDF
+// of the pages with LiveDoc's one writer, and hands it to the browser's print (its pages as pictures where the browser
+// cannot print a PDF), downloads it, or stores it as a PDF document beside the spreadsheet. Set Custom Page Breaks
+// drafts the open sheet's breaks in the break view (D598), kept with the rest.
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
   resolvePrint,
@@ -16,8 +17,18 @@ import {
 } from '@livedoc/sheets';
 import type { SheetController } from '@/components/sheets/sheet-controller';
 import { readWorkbook } from '@/components/sheets/read-workbook';
+import { useToast } from '@/hooks/ui/useToast';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
+import {
+  KEEP_PDF_COPY_ITEM,
+  keepPdfCopy,
+  keptCopy,
+  pdfCopySubject,
+  type PdfCopySource,
+} from '@/lib/pdf-document/keep-pdf-copy';
+import type { OpenedPdf } from '@/lib/pdf-document/open-pdf-file';
+import { isOfflineId } from '@/lib/offline/offline-store';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import {
   printInFrame,
@@ -42,7 +53,7 @@ import { printPageItems } from '@/lib/spreadsheet/print/print-page-items';
 import { PrintBreaksView } from './PrintBreaksView';
 import { PrintImageAccessContext } from './PrintObjectView';
 import { PrintSettingsPanel } from './PrintSettingsPanel';
-import { PrintSettingsView, type PrintSaid } from './PrintSettingsView';
+import { PrintSettingsView, type PrintPurpose, type PrintSaid } from './PrintSettingsView';
 import { useSpreadsheetPrintSource } from './spreadsheet-print-context';
 
 export const PRINT_ITEM = 'print';
@@ -59,6 +70,14 @@ export type SheetsPrintHand = {
   readonly pictures: (bytes: Uint8Array<ArrayBuffer>) => Promise<PdfPrintContent | null>;
   readonly download: (blob: Blob, name: string) => void;
   readonly now: () => Date;
+  /** Stores a PDF as a PDF document beside the spreadsheet (Keep a PDF copy in LiveDoc). */
+  readonly keep: (bytes: Uint8Array<ArrayBuffer>, source: PdfCopySource) => Promise<OpenedPdf>;
+  /** Whether the spreadsheet is kept in This Browser, where its copy is kept too. */
+  readonly local: (documentId: string) => Promise<boolean>;
+  /** The site's address, the copy's Subject names the spreadsheet by. */
+  readonly origin: () => string;
+  /** Opens a document in a new browser tab. */
+  readonly openTab: (documentId: string) => void;
 };
 
 const browserHand = (): SheetsPrintHand => ({
@@ -73,10 +92,14 @@ const browserHand = (): SheetsPrintHand => ({
   },
   download: downloadBlob,
   now: () => new Date(),
+  keep: (bytes, source) => keepPdfCopy(bytes, source),
+  local: isOfflineId,
+  origin: () => window.location.origin,
+  openTab: (documentId) => void window.open(`/document/${documentId}`, '_blank', 'noopener'),
 });
 
 type Open = {
-  readonly purpose: 'print' | 'export';
+  readonly purpose: PrintPurpose;
   readonly draft: ResolvedPrint;
   readonly what: PrintWhat;
   readonly said: PrintSaid;
@@ -148,6 +171,7 @@ export function useSpreadsheetPrint(
     (): OfficeActions => ({
       [PRINT_ITEM]: { run: () => start('print') },
       [DOWNLOAD_PDF_ITEM]: { run: () => start('export') },
+      [KEEP_PDF_COPY_ITEM]: { run: () => start('keep') },
     }),
     [start],
   );
@@ -202,10 +226,10 @@ export function useSpreadsheetPrint(
       debugLog('[sheets-print] kept', { sheetId: c.sheet.id });
   };
 
-  const made = async (): Promise<SheetsPdf> => {
+  const made = async (subject?: string): Promise<SheetsPdf> => {
     if (!printed?.ok) return { ok: false };
     say('making');
-    const pdf = await use.write(printed, title, use.drawing(access));
+    const pdf = await use.write(printed, title, use.drawing(access), subject);
     if (!pdf.ok) say('failed');
     return pdf;
   };
@@ -218,11 +242,51 @@ export function useSpreadsheetPrint(
     close();
   };
 
+  const toast = useToast();
+  // Keep a PDF copy in LiveDoc: the PDF Export would write, its Subject naming the spreadsheet, stored beside it.
+  const keepCopy = async () => {
+    const { ownerId, documentId } = access;
+    const pdf = await made(pdfCopySubject(title, documentId, use.origin()));
+    if (!pdf.ok) return;
+    const kept = await use.keep(pdf.bytes, {
+      ownerId,
+      name: title,
+      local: await use.local(documentId),
+    });
+    if (!kept.ok) {
+      debugLog('[sheets-print] pdf copy refused', { refusal: kept.refusal });
+      say('not-kept');
+      return;
+    }
+    debugLog('[sheets-print] pdf copy kept', {
+      documentId: kept.documentId,
+      bytes: pdf.bytes.byteLength,
+    });
+    track('Spreadsheet', 'Exported', 'PdfCopy');
+    close();
+    const key = `pdf-copy-kept:${kept.documentId}`;
+    toast.action({
+      key,
+      message: keptCopy(title),
+      actions: [
+        {
+          label: 'Open',
+          ariaLabel: `Open the PDF copy of “${title}”`,
+          onSelect: () => {
+            toast.dismissAction(key);
+            use.openTab(kept.documentId);
+          },
+        },
+      ],
+    });
+  };
+
   const [blocked, setBlocked] = useState<Uint8Array<ArrayBuffer> | null>(null);
   const confirm = async () => {
     if (!open) return;
     keep(open.draft, open.breaks);
     if (open.purpose === 'export') return exportPdf();
+    if (open.purpose === 'keep') return keepCopy();
     const pdf = await made();
     if (!pdf.ok) return;
     const content: PdfPrintContent | null = use.printsPdf()
