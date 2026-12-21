@@ -86,6 +86,8 @@ export function usePdfTextSelection(
     },
     [texts],
   );
+  // The caret's moves, one after another.
+  const moving = useRef<Promise<void>>(Promise.resolve());
   // What the caret's last move said, for the polite announcement.
   const [said, setSaid] = useState('');
   const start = useRef<Start | null>(null);
@@ -222,9 +224,14 @@ export function usePdfTextSelection(
    */
   const moveCaret = useCallback(
     (move: PdfCaretMove, way: CaretWay, extend: boolean): boolean => {
-      const was = caretNow.current;
-      if (!was) return false;
-      onText(was.page, (text) => {
+      if (!caretNow.current || !texts) return false;
+      const on = texts;
+      // Keys pressed faster than a page's text is read wait their turn, each moving from where the last left it.
+      moving.current = moving.current.then(async () => {
+        const was = caretNow.current;
+        if (!was || current.current !== on) return;
+        const text = await on.read(was.page);
+        if (!text || current.current !== on || caretNow.current !== was) return;
         const at =
           move === 'line'
             ? TextCaret.byLine(text, was.at, way)
@@ -259,7 +266,7 @@ export function usePdfTextSelection(
       });
       return true;
     },
-    [onText, setCaret, setSelected, show],
+    [texts, setCaret, setSelected, show],
   );
 
   const selectAll = useCallback(

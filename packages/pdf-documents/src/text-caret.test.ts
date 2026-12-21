@@ -71,13 +71,17 @@ describe('a caret moved by line', () => {
 describe('where a caret is drawn', () => {
   it('stands at the left of the character after it, as tall as that character', () => {
     // "e" of "Hello" spans 106 to 112, 700 to 708.
-    const [x, top, , , , bottom] = TextCaret.quad(page, 1)!;
-    expect([x, top, bottom]).toEqual([106, 708, 700]);
+    const [left, top, right, , , bottom] = TextCaret.quad(page, 1)!;
+    expect([(left + right) / 2, top, bottom]).toEqual([106, 708, 700]);
   });
 
   it('stands at the right of the character before it at a line’s end or a space', () => {
-    expect(TextCaret.quad(page, 11)![0]).toBe(166);
-    expect(TextCaret.quad(page, 5)![0]).toBe(130);
+    const middle = (at: number) => {
+      const quad = TextCaret.quad(page, at)!;
+      return (quad[0] + quad[2]) / 2;
+    };
+    expect(middle(11)).toBe(166);
+    expect(middle(5)).toBe(130);
   });
 
   it('is a thin quad, and none where no drawn character is beside it', () => {
@@ -131,5 +135,18 @@ describe('a caret on lines with nothing drawn, or wide characters', () => {
   it('says nothing for no move, and reads an empty page’s line as empty', () => {
     expect(TextCaret.passed(page, 3, 3)).toBe('');
     expect(TextCaret.lineAt(PageText.of([], []), 0)).toBe('');
+  });
+});
+
+describe('a caret over a lone line break', () => {
+  // "ab\ncd": a file whose reader writes a bare line feed between its lines.
+  const lone = PageText.of(
+    [97, 98, 10, 99, 100],
+    [0, 20, 6, 28, 6, 20, 12, 28, 12, 20, 12, 20, 0, 10, 6, 18, 6, 10, 12, 18],
+  );
+
+  it('moves down and up across it, as across a \\r\\n', () => {
+    expect(TextCaret.byLine(lone, 1, 1)).toBe(4);
+    expect(TextCaret.byLine(lone, 4, -1)).toBe(1);
   });
 });
