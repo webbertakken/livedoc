@@ -14,6 +14,7 @@ import {
   lucideAppWindow,
   lucideClock,
   lucideCloudUpload,
+  lucideFileDown,
   lucideDownload,
   lucideExternalLink,
   lucideFolder,
@@ -213,6 +214,8 @@ export const OpenIcon = lucideGlyph(lucideExternalLink, 13);
 // an arrow going up into it, and a tray with an arrow coming down.
 export const SyncIcon = lucideGlyph(lucideCloudUpload, 14);
 export const TakeOfflineIcon = lucideGlyph(lucideDownload, 14);
+// A page with an arrow coming down: a PDF document's Download, apart from Take Offline's tray.
+export const DownloadIcon = lucideGlyph(lucideFileDown, 13);
 
 // A clock with an arrow curling back: a document's History. Distinct from
 // ClockIcon, which the same menu uses for Hide-from-Recent.
