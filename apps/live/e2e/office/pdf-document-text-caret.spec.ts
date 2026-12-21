@@ -10,10 +10,7 @@ import { dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
 const said = (page: Page) => page.locator('[data-pdf-caret-said]');
 const caret = (page: Page) => page.locator(`${PAGE_ONE} [data-pdf-text-caret]`);
 
-test('a text caret selects, highlights and comments by keyboard', async ({
-  page,
-  pageErrors,
-}) => {
+test('a text caret selects, highlights and comments by keyboard', async ({ page, pageErrors }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/explorer/all');
@@ -55,7 +52,9 @@ test('a text caret selects, highlights and comments by keyboard', async ({
   await expect(draft.getByRole('textbox', { name: 'Add a comment' })).toBeFocused();
   await page.keyboard.type('Check this figure.');
   await page.keyboard.press('Control+Enter');
-  await expect(page.getByRole('group', { name: /^Comment by / })).toContainText('Check this figure.');
+  await expect(page.getByRole('group', { name: /^Comment by / })).toContainText(
+    'Check this figure.',
+  );
 
   // Escape removes the caret.
   await page.locator('[data-pdf-pages]').focus();

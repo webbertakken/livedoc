@@ -270,7 +270,9 @@ describe('the text caret', () => {
   it('says so on a page with no text', async () => {
     const { hook } = selection();
     act(() => hook.result.current.placeCaret(1));
-    await waitFor(() => expect(hook.result.current.said).toBe('Caret on page 2, which has no text'));
+    await waitFor(() =>
+      expect(hook.result.current.said).toBe('Caret on page 2, which has no text'),
+    );
     expect(hook.result.current.caret).toMatchObject({ page: 1, at: 0, quad: null });
   });
 
