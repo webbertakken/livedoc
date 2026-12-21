@@ -226,7 +226,8 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 
 - `Cli · Used · Pdf<Verb>` (`PdfView`, `PdfEdit`, `PdfPreview`, `PdfDownload`, `PdfImport`),
   `Mcp · Used · <Tool>` (`ReadPdf`, `EditPdf`, `PreviewPdfPage`, `DownloadPdf`, `ImportPdf`),
-  `Agent · Viewed · Pdf<View>`, and the changeset events agents already have (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
+  `Agent · Viewed · Pdf<View>`, and the changeset events agents already have
+  (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
 - Fingerprints: `[pdf] changeset applied operations=<n>`, `[pdf] changeset refused name=<name>`,
   `[pdf] changeset dry-run operations=<n>`, `[pdf] changeset nothing operations=<n>` (or `id=<id> why=<why>` on a
   revert), `[pdf] changeset reverted id=<id> by=<id>`, `[pdf] changeset unrecorded id=<id> error=<error>`,
