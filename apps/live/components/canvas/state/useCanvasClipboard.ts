@@ -15,6 +15,7 @@ import type { CoreWithActs } from './canvas-tiers';
 export function useCanvasClipboard(core: CoreWithActs) {
   const {
     activeTab,
+    addArrivedPdf,
     addImageFromGallery,
     canvasPointerRef,
     commitElements: commit,
@@ -75,6 +76,8 @@ export function useCanvasClipboard(core: CoreWithActs) {
     documentId,
     toast,
     onPastePhoto: readPhotoFile,
+    // A PDF pasted joins the document as a PDF tab (files-print-and-sync.md "On an open canvas document").
+    onPastePdf: (file) => addArrivedPdf(file, 'paste'),
     canvasPointerRef,
     getViewportCanvasRect,
     insertBoardScene: (scene, at) => void boardSceneInsert.insertScene(scene, at),

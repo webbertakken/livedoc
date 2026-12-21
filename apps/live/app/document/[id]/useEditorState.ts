@@ -2264,6 +2264,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // the page below.
   const {
     addTab: addTabNow,
+    addArrivedPdf,
     addDrawingTab,
     copyDrawingTab,
     removeDrawingTabs,
@@ -2862,6 +2863,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // The empty Plan tab's board picker places its board in the middle of the view.
     getViewportCenter,
     addTab,
+    // A PDF dropped or pasted on the canvas joins as a PDF tab (useTabActions).
+    addArrivedPdf,
     addDrawingTab,
     copyDrawingTab,
     removeDrawingTabs,

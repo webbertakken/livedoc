@@ -69,6 +69,7 @@ import { useLatest } from '@/hooks/ui/useLatest';
 import { isTypingTarget, passesHistoryChords } from '@/lib/typing-target';
 import { dropImportHint } from '@/lib/drop-import-hint';
 import { CANVAS_ROOT_SELECTOR } from '@/lib/canvas-selectors';
+import { isPdfFile } from '@/lib/pdf-document/open-pdf-as-document';
 
 // Whether a paste carries something for the canvas rather than words: a file, an Excalidraw scene, or elements
 // copied here (their JSON or the in-app copy's id).
@@ -129,6 +130,9 @@ type ClipboardDeps = {
   // (docs/specs/021-event-storming/event-storming.md Phase 8). Supplied only on an event-storming board with the
   // reader available; absent everywhere else, where paste is untouched.
   onPastePhoto?: (file: File) => void;
+  // A pasted PDF, with no picture beside it, joins the document as a PDF tab
+  // (docs/specs/035-pdf-documents/files-print-and-sync.md "On an open canvas document"). Absent, it pastes as any file.
+  onPastePdf?: (file: File) => void;
   // Where the pointer is on the canvas, in canvas coords; null while it is
   // off the canvas (over a panel, outside the window). On an event-storming
   // board a paste holding a workshop note lands there
@@ -166,6 +170,7 @@ export function useClipboard(deps: ClipboardDeps) {
     documentId,
     toast,
     onPastePhoto,
+    onPastePdf,
     canvasPointerRef,
     getViewportCanvasRect,
     insertBoardScene,
@@ -430,6 +435,7 @@ export function useClipboard(deps: ClipboardDeps) {
       }),
     pasteExcalidrawText,
     pasteExcalidrawFile,
+    onPastePdf,
     canPasteScene: !!insertBoardScene,
     // The one selected element, when a paste of text may become its label: a copy whose clipboard write was refused
     // leaves the clipboard as it was before, so the in-app buffer, not that text, is what the paste means.
@@ -511,6 +517,15 @@ export function useClipboard(deps: ClipboardDeps) {
             chosen = file;
             break;
           }
+        }
+        // A PDF with no picture beside it joins the document as a PDF tab
+        // (docs/specs/035-pdf-documents/files-print-and-sync.md "On an open canvas document").
+        const pdf = chosen ? undefined : Array.from(files).find(isPdfFile);
+        const pastePdf = pasteRef.current.onPastePdf;
+        if (pdf && pastePdf) {
+          e.preventDefault();
+          pastePdf(pdf);
+          return;
         }
         if (!chosen) chosen = files[0] ?? null;
         if (chosen) {

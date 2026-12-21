@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/pdf-document.md "A PDF tab from a file": the chooser, the word for a slow one, a
-// refusal said, the stored tab landed and counted.
+// refusal said, the stored tab landed and counted. files-print-and-sync.md "On an open canvas document": a PDF dropped
+// or pasted joins unselected, said with Open, refused on a one-tab link and in This Browser.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Tab } from '@livedoc/document';
 
@@ -12,10 +13,16 @@ const flow = vi.hoisted(() => ({
 vi.mock('@/lib/pick-file', () => picked);
 vi.mock('./add-pdf-tab', () => flow);
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+const offline = vi.hoisted(() => ({ isOfflineId: vi.fn() }));
+vi.mock('@/lib/offline/offline-store', () => offline);
 
 import { track } from '@/lib/telemetry';
+import type { ToastActionSpec } from '@/components/toast/toast-queue';
 import {
+  addArrivedPdfTab,
   addPdfTabFromChooser,
+  PDF_TAB_IN_THIS_BROWSER,
+  PDF_TAB_ON_ONE_TAB_LINK,
   PDF_TAB_ACCEPT,
   PDF_TAB_FAILED,
   PDF_TAB_NOTICE_MS,
@@ -124,5 +131,78 @@ describe('addPdfTabFromChooser', () => {
     await vi.advanceTimersByTimeAsync(PDF_TAB_NOTICE_MS * 2);
     expect(d.toast.info).not.toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+
+function arrival(mayAddTabs = true) {
+  const { land: _land, ...rest } = deps();
+  return {
+    ...rest,
+    toast: {
+      ...rest.toast,
+      action: vi.fn<(spec: ToastActionSpec) => void>(),
+      dismissAction: vi.fn(),
+    },
+    mayAddTabs,
+    join: vi.fn(),
+    open: vi.fn(),
+  };
+}
+
+describe('addArrivedPdfTab', () => {
+  beforeEach(() => offline.isOfflineId.mockReset().mockResolvedValue(false));
+
+  it('joins a dropped PDF unselected, counts the drop and says it with Open', async () => {
+    const d = arrival();
+    await addArrivedPdfTab(d, FILE, 'drop');
+    expect(flow.addPdfTab).toHaveBeenCalledWith(d, FILE, 'tab-9');
+    expect(d.join).toHaveBeenCalledWith(TAB);
+    expect(d.open).not.toHaveBeenCalled();
+    expect(vi.mocked(track).mock.calls).toEqual([
+      ['Tab', 'Created', 'Pdf'],
+      ['Pdf', 'Imported', 'Drop'],
+    ]);
+    const spec = d.toast.action.mock.calls[0]![0];
+    expect(spec.message).toBe('“Lease” was added as a PDF tab.');
+    expect(spec.actions.map((a) => [a.label, a.ariaLabel])).toEqual([
+      ['Open', 'Open the PDF tab “Lease”'],
+    ]);
+    spec.actions[0]!.onSelect();
+    expect(d.toast.dismissAction).toHaveBeenCalledWith(spec.key);
+    expect(d.open).toHaveBeenCalledWith('tab-9');
+  });
+
+  it('counts a pasted PDF as a paste', async () => {
+    await addArrivedPdfTab(arrival(), FILE, 'paste');
+    expect(vi.mocked(track).mock.calls).toContainEqual(['Pdf', 'Imported', 'Paste']);
+  });
+
+  it('adds nothing on a link to one tab, and says so', async () => {
+    const d = arrival(false);
+    await addArrivedPdfTab(d, FILE, 'drop');
+    expect(d.toast.info).toHaveBeenCalledWith(PDF_TAB_ON_ONE_TAB_LINK);
+    expect(flow.addPdfTab).not.toHaveBeenCalled();
+    expect(d.join).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('adds nothing in a document kept in This Browser, and says so', async () => {
+    offline.isOfflineId.mockResolvedValue(true);
+    const d = arrival();
+    await addArrivedPdfTab(d, FILE, 'paste');
+    expect(offline.isOfflineId).toHaveBeenCalledWith('doc-1');
+    expect(d.toast.info).toHaveBeenCalledWith(PDF_TAB_IN_THIS_BROWSER);
+    expect(flow.addPdfTab).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('says a refusal in its own words, and joins and counts nothing', async () => {
+    flow.addPdfTab.mockResolvedValue({ ok: false, refusal: 'not_a_pdf' });
+    const d = arrival();
+    await addArrivedPdfTab(d, FILE, 'drop');
+    expect(d.toast.error).toHaveBeenCalledWith('Drop a PDF here to open it.');
+    expect(d.join).not.toHaveBeenCalled();
+    expect(d.toast.action).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
   });
 });

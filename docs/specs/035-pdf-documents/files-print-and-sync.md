@@ -16,17 +16,17 @@ link and the Drive mirror keep it as a file, and how the other kinds meet it. Ev
 
 A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what-becomes-a-pdf-document)) arrives by:
 
-| Way                                          | Result                                                                                               |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| A drop of files on the Explorer              | A PDF document in the folder dropped on, or the folder in view; several files make several documents |
-| The Explorer's New > PDF document, or Import | The file chooser; the same result                                                                    |
-| A drop or a paste on an open document        | A PDF tab joins that document, for whoever may add tabs `(default)`; a toast names it with **Open**  |
-| A drop on a PDF document's pages             | Asked: **Open as a new document**, or (Editing) **Insert its pages here**                            |
-| File > Open in a PDF document or spreadsheet | Its chooser takes `.pdf`; the PDF opens as a new PDF document, in this browser tab `(default)`       |
-| File > Open in a text document               | The PDF is imported as a text document, a copy ([Files and print][text-open]) `(default)`            |
-| A repository sync                            | A `.pdf` file is adopted as a PDF document ([Repository sync](#repository-sync))                     |
-| The Drive mirror                             | A PDF in the mirrored folder is adopted as a PDF document ([The Drive mirror](#the-drive-mirror))    |
-| An agent                                     | `pdf.import` with bytes ([Agents](agents.md))                                                        |
+| Way                                          | Result                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A drop of files on the Explorer              | A PDF document in the folder dropped on, or the folder in view; several files make several documents    |
+| The Explorer's New > PDF document, or Import | The file chooser; the same result                                                                       |
+| A drop or a paste on an open canvas document | A PDF tab joins it, for whoever may add tabs `(default)`; a toast names it with **Open** ([Canvas][cv]) |
+| A drop on a PDF document's pages             | Asked: **Open as a new document**, or (Editing) **Insert its pages here**                               |
+| File > Open in a PDF document or spreadsheet | Its chooser takes `.pdf`; the PDF opens as a new PDF document, in this browser tab `(default)`          |
+| File > Open in a text document               | The PDF is imported as a text document, a copy ([Files and print][text-open]) `(default)`               |
+| A repository sync                            | A `.pdf` file is adopted as a PDF document ([Repository sync](#repository-sync))                        |
+| The Drive mirror                             | A PDF in the mirrored folder is adopted as a PDF document ([The Drive mirror](#the-drive-mirror))       |
+| An agent                                     | `pdf.import` with bytes ([Agents](agents.md))                                                           |
 
 - **Where it is kept is where a new document is** `(default)`
   ([Save Locations](../006-document/save-locations.md#the-default-depends-on-who-is-creating)): LiveDoc for a
@@ -50,6 +50,7 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
   Several files, a drop in the page's first moments and a drop of too many are handled there.
 
 [drop]: ../013-workspace/explorer-file-drop.md
+[cv]: #on-an-open-canvas-document
 [text-open]: ../034-text-documents/files-and-print.md#opening
 
 ### From an open PDF document
@@ -66,6 +67,23 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
   is Editing's own, [Objects](objects.md)), and never to the browser, which would leave LiveDoc `(default)`.
 - Counted `Pdf · Imported · Open` and `Pdf · Imported · PagesDrop`; logged `[pdf] pages-drop page=<n>` for a PDF
   dropped and `[pdf] opened-from way=<open|drop> ok=<bool>`.
+
+### On an open canvas document
+
+- **A PDF dropped or pasted on a canvas tab** joins the document as a PDF tab, as the add menu's PDF from a file
+  adds one ([A PDF tab from a file](pdf-document.md#a-pdf-tab-from-a-file)): stored first, then the tab after the
+  others, named as the file is. A slow one and a refusal are said in the same words.
+- **It lands without being selected** `(default)`: the canvas stays in view, and a toast names it, "“Report” was
+  added as a PDF tab.", with **Open**, which selects the tab.
+- A drop takes the first file, as every drop on the canvas does; a paste takes the first PDF when the clipboard holds
+  no picture (a picture pastes as a picture). A file named or typed as a PDF goes this way; one whose bytes are no
+  PDF is refused in [Opening](#opening)'s words.
+- **Who**: an Editor whose link reaches the whole document. On a link to one tab the drop or paste adds nothing and
+  says "This link can't add tabs." `(default)`. A Participant's or a Viewer's canvas takes no files.
+- **Where**: a document stored on LiveDoc, as the add menu offers it. In a document kept in This Browser the drop or
+  paste adds nothing and says "A PDF tab needs a document stored on LiveDoc." `(default)`.
+- Counted `Tab · Created · Pdf` and `Pdf · Imported · <Drop|Paste>`; logged `[pdf] tab-refused why=<link|browser>`
+  for an arrival not taken.
 
 ## Downloading
 
@@ -347,7 +365,7 @@ CommentsSummary|Print|Email|KeptFromTextDocument|KeptFromSpreadsheet|KeptFromCan
   `Pdf · Changed · StoredFile.Arrived` for a replace.
 - `Document · Created · <Offline|Cloud>` beside `Pdf · Imported` for a PDF that arrives as a new document, by where it
   is kept.
-- Fingerprints: `[pdf] arrived way=<way> bytes=<n> held=<bool>`, `[pdf] upload ms=<n> parts=<n>`,
+- Fingerprints: `[pdf] arrived way=<way> bytes=<n> held=<bool>`, `[pdf] tab-refused why=<link|browser>`, `[pdf] upload ms=<n> parts=<n>`,
   `[pdf] download as=<as> ms=<n>`, `[pdf] download failed`, `[pdf] sync wrote=<bake|stored> lacking=<n>`,
   `[pdf] sync folded anchors-lost=<n>`, `[pdf] drive wrote=<bake|stored>`.
 
