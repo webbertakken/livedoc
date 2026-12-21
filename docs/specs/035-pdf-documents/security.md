@@ -114,6 +114,12 @@ rule is a test with a named rejection. The research is [Security](../../research
 | A live change naming a blob the document does not hold                    | The room refuses it                                                                                                           | `blob_missing`                                          |
 | A signature that looks valid after hidden changes                         | The panel says what each signature covers and lists every change made after it                                                | [Signing](signing.md#the-signatures-panel)              |
 
+- **A fuzzed corpus** runs through the engine on every test run (`packages/pdf-documents/src/engine/fuzz.test.ts`):
+  each corpus file up to 256 KiB and the fixtures, broken in seeded ways (bytes flipped, cut short, a run copied over
+  another), are opened and read through outline, text, links, marks, fields and a drawing; every answer is a value,
+  an empty answer or a named refusal, never a throw, every coordinate within `PDF_MAX_COORDINATE`, and a clean file
+  opens after the run `(default)`.
+
 ## What is not defended
 
 - A file that is itself a lie beyond what is listed after a signature: no reader detects every such file.
