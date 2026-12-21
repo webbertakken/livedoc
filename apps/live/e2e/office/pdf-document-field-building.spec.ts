@@ -1,4 +1,4 @@
-import { fillablePdf, flatFormPdf, textPdf } from '@livedoc/pdf-documents/testing';
+import { fillablePdf, flatFormPdf, scriptedPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
@@ -160,7 +160,13 @@ test('a field of the file takes its General properties and is moved', async ({
   const panel = page.getByRole('complementary', { name: 'Field' });
   await expect(panel.getByLabel('Name')).toHaveValue('name');
   await expect(panel.getByText('A field of the file keeps its name and type.')).toBeVisible();
-  await expect(panel.getByRole('tab')).toHaveText(['General', 'Look', 'Options']);
+  await expect(panel.getByRole('tab')).toHaveText([
+    'General',
+    'Look',
+    'Options',
+    'Format',
+    'Calculate',
+  ]);
   const tooltip = panel.getByLabel('Tooltip');
   await expect(tooltip).toHaveValue('Your name');
   await tooltip.fill('Full name');
@@ -279,6 +285,66 @@ test('a field of the file takes its Options', async ({ page, pageErrors }) => {
   expect(written).toMatch(/\/Q 1\b/);
   expect(written).toContain('/CA (8)');
   expect(written).toMatch(/\/DV \/Yes\b/);
+  expectNoPageErrors(pageErrors);
+});
+
+// A field of the file's Format, Validate and Calculate (building-fields.md "A field of the file"): read from its own
+// scripts; a custom script shown read-only and removed; a format chosen written onto its AA, the place drawn again in it.
+test('a field of the file takes its Format and loses its custom script', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Order form.pdf', scriptedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Prepare fields'])).click();
+
+  await page.getByRole('button', { name: 'Text field: shout' }).dblclick();
+  const panel = page.getByRole('complementary', { name: 'Field' });
+  await panel.getByRole('tab', { name: 'Format' }).click();
+  const custom = panel.getByRole('group', { name: 'Custom script (not run by LiveDoc)' });
+  await expect(custom.getByLabel('Script')).toHaveText('event.value = event.value.toUpperCase();');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-file-field-custom-script.png'),
+    animations: 'disabled',
+  });
+  await custom.getByRole('button', { name: 'Remove script' }).click();
+  await expect(custom).toHaveCount(0);
+  await expect(panel.getByLabel('Category')).toHaveValue('none');
+
+  // The price's range read from its validation.
+  await page.getByRole('button', { name: 'Text field: price' }).click();
+  await panel.getByRole('tab', { name: 'Validate' }).click();
+  await expect(panel.getByLabel('At most')).toHaveValue('1000');
+
+  // The quantity, 2 with no decimals, drawn again with two.
+  const qty = page.getByRole('button', { name: 'Text field: qty' });
+  await qty.click();
+  await panel.getByRole('tab', { name: 'Format' }).click();
+  await expect(panel.getByLabel('Category')).toHaveValue('number');
+  await expect(panel.getByLabel('Decimals')).toHaveValue('0');
+  const area = (await qty.boundingBox())!;
+  const drawn = () => page.screenshot({ clip: area, animations: 'disabled' });
+  const before = await drawn();
+  await panel.getByLabel('Decimals').selectOption('2');
+  await expect.poll(async () => (await drawn()).equals(before), { timeout: 15_000 }).toBe(false);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-file-field-format.png'),
+    animations: 'disabled',
+  });
+
+  // Written as an addition: the stored file stays its prefix, the fields' own keys written again after it.
+  const written = (await downloadedPdf(page)).toString('latin1');
+  const added = written.slice(written.indexOf('%%EOF'));
+  expect(added).toContain('/T (shout)');
+  expect(added).not.toContain('toUpperCase');
+  expect(added).toContain('AFNumber_Format\\(2, 1, 0, 0, "", true\\);');
   expectNoPageErrors(pageErrors);
 });
 
