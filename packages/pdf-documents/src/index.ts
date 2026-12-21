@@ -271,6 +271,12 @@ export {
 } from './built-field';
 export { FileFieldChanges, type FileFieldChange, type FileFieldPlaceId } from './file-field-change';
 export {
+  FileFieldLooks,
+  type FileFieldLook,
+  type FileFieldLookKeys,
+  type FileFieldLookOwn,
+} from './file-field-look';
+export {
   BUILT_FIELD_ALIGNMENTS,
   BUILT_FIELD_GLYPHS,
   optionDefaultsOf,

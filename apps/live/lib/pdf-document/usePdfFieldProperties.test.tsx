@@ -13,6 +13,7 @@ import {
   PdfChange,
   PdfChangeset,
   PdfLiveChanges,
+  FileFieldLooks,
   type BuiltField,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -558,6 +559,13 @@ describe('a built field’s General properties', () => {
 // building-fields.md "A field of the file": selected and shown as one built here, its name and type its own; its
 // General written as whole values on its place's entry, the field's own on every place of its name.
 describe('a field of the file', () => {
+  // building-fields.md "A field of the file": Look, read from the file first.
+  const LOOKS = new Map([
+    ['o:7', FileFieldLooks.read({ bc: [0], da: '/Helv 10 Tf 0 g' })],
+    ['o:8', FileFieldLooks.read({ bc: [0], da: '/Helv 10 Tf 0 g' })],
+    ['o:9', FileFieldLooks.read({ bc: [1, 0, 0], da: '/F1 10.5 Tf 0 g', baseFont: 'Calibri' })],
+  ]);
+
   function withFile() {
     const doc = PdfLiveChanges.load();
     const live: PdfFieldBuildingLive = {
@@ -575,7 +583,7 @@ describe('a field of the file', () => {
     ];
     const view = renderHook(() => {
       const [on, setOn] = useState(false);
-      return usePdfFieldBuilding({ live, offered: true, on, setOn, fileFields });
+      return usePdfFieldBuilding({ live, offered: true, on, setOn, fileFields, fileLooks: LOOKS });
     });
     act(() => view.result.current.actions[PREPARE_FIELDS]!.run());
     return { doc, view, props: () => view.result.current.properties };
@@ -623,6 +631,43 @@ describe('a field of the file', () => {
       tooltip: '',
       readOnly: true,
     });
+  });
+
+  it('shows its look as the file has it, what the panel does not offer kept apart', () => {
+    const { view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:9'));
+    expect(props().field?.look).toMatchObject({
+      border: '#ff0000',
+      fontSize: 10,
+      font: 'Helvetica',
+    });
+    expect(props().field?.theFiles).toEqual({ font: 'Calibri', fontSize: '10.5 pt' });
+  });
+
+  it('writes its look on every place of its name, as the field’s own, never its Options', () => {
+    // "The look is the field's: a change is written to every place's entry, as the tooltip is."
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:7'));
+    act(() => props().setProperties({ fill: '#ffff00', border: '#000000', alignment: 'right' }));
+    expect(PdfLiveChanges.fileFieldChanges(doc)).toEqual(
+      new Map([
+        ['o:7', { fill: '#ffff00' }],
+        ['o:8', { fill: '#ffff00' }],
+      ]),
+    );
+    expect(props().field?.look.fill).toBe('#ffff00');
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] built-field-changed tab=look property=fill page=1',
+    );
+  });
+
+  it('takes the panel’s nearest choice over what the file has, though it shows as that choice', () => {
+    // "kept as the file has it until another is chosen": choosing 10 pt over 10.5 pt writes 10.
+    const { doc, view, props } = withFile();
+    act(() => view.result.current.building!.onSelect('o:9'));
+    act(() => props().setProperties({ fontSize: 10 }));
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:9')).toEqual({ fontSize: 10 });
+    expect(props().field?.theFiles).toEqual({ font: 'Calibri' });
   });
 
   it('takes no change but its lock while locked', () => {

@@ -163,7 +163,8 @@ left, right]` in points; `pages`, `{ from?, to?, only?, notFirst? }`, `only` `od
   each a whole value, its default too: `tooltip`, up to `PDF_NAME_MAX_CHARS` characters, empty where taken away;
   `visibility`, `visible`, `hidden`, `no-print` or `print-only`; `readOnly`, `required` and `locked`,
   `true` or `false`; `rect`, its box moved or resized, `[left, bottom, right, top]` in page space, read as none
-  where it has no area or passes `PDF_MAX_COORDINATE`. A property malformed is read as none; a change to a locked entry's other properties is refused
+  where it has no area or passes `PDF_MAX_COORDINATE`; its Look, as a built field's entry holds it, `border`, `lineWidth`,
+  `borderStyle`, `fill`, `font`, `fontSize`, `textColour` and `rotation`, a new field's value too. A property malformed is read as none; a change to a locked entry's other properties is refused
   whole with `pdf_field_locked`.
 - **The calculation order set** is the `document` root's entry `calculationOrder`, `order`, 1 to `PDF_MAX_FIELDS`
   full names, none twice ([Building fields](building-fields.md#tab-order-and-calculation-order)) `(default)`; an

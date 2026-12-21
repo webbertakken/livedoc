@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/building-fields.md "Properties": the Field panel's General reads the type, takes the
 // name and tooltip by Enter or leaving and puts them back by Escape, says why a name is refused, asks before joining,
-// and applies visibility, read-only and required at once; with no field built selected it says so.
+// and applies visibility, read-only and required at once; with no field built selected it says so. A field of the
+// file shows General and Look (building-fields.md "A field of the file").
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { BuiltFields, PageName, type BuiltField } from '@livedoc/pdf-documents';
+import {
+  BuiltFields,
+  PageName,
+  type BuiltField,
+  type FileFieldLookOwn,
+} from '@livedoc/pdf-documents';
 import {
   CHANGE_TYPE_COPY,
   JOIN_COPY,
@@ -40,6 +46,7 @@ function panel(
   > = {},
   shownTwice = false,
   ofFile = false,
+  theFiles: FileFieldLookOwn = {},
 ) {
   const props: PdfFieldProperties = {
     open: true,
@@ -55,6 +62,7 @@ function panel(
           types: ofFile ? [field.type] : BuiltFields.typesFor(field, null),
           shownTwice,
           ofFile,
+          theFiles,
         }
       : null,
     refused: null,
@@ -90,10 +98,13 @@ function panel(
 }
 
 describe('PdfFieldPropertiesPanel', () => {
-  // building-fields.md "A field of the file": its name and type shown to read; General alone until its other tabs.
-  it('shows a field of the file’s General alone, its name and type kept', () => {
+  // building-fields.md "A field of the file": its name and type shown to read; General and Look until its other tabs.
+  it('shows a field of the file’s General and Look, its name and type kept', () => {
     const props = panel({ ...FIELD, tooltip: 'Consent' }, {}, false, true);
-    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual(['General']);
+    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual([
+      'General',
+      'Look',
+    ]);
     const name = screen.getByLabelText<HTMLInputElement>('Name');
     expect(name.readOnly).toBe(true);
     fireEvent.change(name, { target: { value: 'Other' } });
@@ -104,6 +115,36 @@ describe('PdfFieldPropertiesPanel', () => {
     expect(screen.getByText(FILE_FIELD_KEPT_COPY)).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Read-only' }));
     expect(props.setProperties).toHaveBeenCalledWith({ readOnly: true });
+  });
+
+  it('shows a button of the file’s General alone: it keeps the look the file drew', () => {
+    // "A button, a picture field and a signature field of the file keep the look the file drew them with".
+    const button: BuiltField = { ...FIELD, type: 'button', action: 'reset' };
+    panel(button, {}, false, true);
+    expect(screen.getAllByRole('tab').map(({ textContent }) => textContent)).toEqual(['General']);
+  });
+
+  it('shows a font, size or width of the file’s the panel does not offer as one more choice', () => {
+    // "shows as one more choice, 'Calibri (the file's)', '10.5 pt (the file's)', kept ... until another is chosen".
+    const text = { ...FIELD, type: 'text' } as BuiltField;
+    const props = panel(text, {}, false, true, {
+      font: 'Calibri',
+      fontSize: '10.5 pt',
+      lineWidth: '0.5 pt',
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Look' }));
+    const font = screen.getByLabelText<HTMLSelectElement>('Font');
+    expect(font.selectedOptions[0]?.textContent).toBe("Calibri (the file's)");
+    expect(
+      screen.getByLabelText<HTMLSelectElement>('Font size').selectedOptions[0]?.textContent,
+    ).toBe("10.5 pt (the file's)");
+    expect(
+      screen.getByLabelText<HTMLSelectElement>('Line width').selectedOptions[0]?.textContent,
+    ).toBe("0.5 pt (the file's)");
+    fireEvent.change(font, { target: { value: 'file' } });
+    expect(props.setProperties).not.toHaveBeenCalled();
+    fireEvent.change(font, { target: { value: 'Courier' } });
+    expect(props.setProperties).toHaveBeenCalledWith({ font: 'Courier' });
   });
 
   it('says to select a field built with none selected', () => {

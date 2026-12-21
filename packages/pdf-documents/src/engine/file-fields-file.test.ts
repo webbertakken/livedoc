@@ -81,7 +81,7 @@ describe("a file's fields changed, in the file", () => {
     expect([...result.bytes.subarray(0, stored.length)]).toEqual([...stored]);
     const pdf = await PDF.load(result.bytes);
     expect(pdf.getForm()?.getFields().length).toBe(7);
-    expect(logged).toContain('[pdf] file-fields-written count=3 removed=0 lost=0');
+    expect(logged).toContain('[pdf] file-fields-written count=3 removed=0 lost=0 drawn=0');
   });
 
   it('writes a place moved or resized as its widget’s Rect, its appearance kept', async () => {
@@ -122,7 +122,7 @@ describe("a file's fields changed, in the file", () => {
     expect(names).not.toContain('name');
     expect(names).toContain('size');
     expect(result.fieldsLost).toBe(0);
-    expect(logged).toContain('[pdf] file-fields-written count=0 removed=2 lost=0');
+    expect(logged).toContain('[pdf] file-fields-written count=0 removed=2 lost=0 drawn=0');
   });
 
   it('passes over a place the file holds no widget for, counting it lost', async () => {
@@ -132,7 +132,7 @@ describe("a file's fields changed, in the file", () => {
       PdfChange.changeFileField('o:3', { readOnly: true }, false)!,
       PdfChange.changeFileField('o:999', { readOnly: true }, false)!,
     );
-    expect(logged).toContain('[pdf] file-fields-written count=0 removed=0 lost=2');
+    expect(logged).toContain('[pdf] file-fields-written count=0 removed=0 lost=2 drawn=0');
   });
 
   it('shows the file with the changes written, read back from it', async () => {
@@ -152,7 +152,7 @@ describe("a file's fields changed, in the file", () => {
     expect(pages).not.toBeNull();
     const name = (await engine.fields(0)).find((place) => place.name === 'name');
     expect(name).toMatchObject({ label: 'Full name', readOnly: true, visibility: 'no-print' });
-    expect(logged).toContain('[pdf] file-fields-shown count=1 removed=0 lost=0');
+    expect(logged).toContain('[pdf] file-fields-shown count=1 removed=0 lost=0 drawn=0');
   });
 });
 

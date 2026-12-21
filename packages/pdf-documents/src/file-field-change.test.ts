@@ -7,6 +7,9 @@ import { PdfChange, PdfChangeset } from './pdf-change';
 import { FileFieldChanges } from './file-field-change';
 import type { PageField } from './file-field';
 import { FieldBehaviour } from './field-scripts';
+import { FileFieldLooks } from './file-field-look';
+import { BUILT_FIELD_LOOK } from './built-field-look';
+import { BuiltFields } from './built-field';
 
 const place = (over: Partial<PageField> = {}): PageField => ({
   id: 'o:12',
@@ -76,6 +79,29 @@ describe('FileFieldChanges', () => {
     expect(FileFieldChanges.parse({ rect: [30, 20, 10, 40] })).toEqual({});
     expect(FileFieldChanges.parse({ rect: [0, 0, 1e9, 10] })).toEqual({});
     expect(FileFieldChanges.parse({ rect: [0, 0, 10] })).toEqual({});
+    // live-editing-and-storage.md "The layout": its Look as a built field's entry holds it, a new field's value too.
+    expect(
+      FileFieldChanges.parse({
+        fill: 'none',
+        border: '#ff0000',
+        fontSize: 12,
+        font: 'Comic',
+        rotation: 45,
+      }),
+    ).toEqual({ fill: 'none', border: '#ff0000', fontSize: 12 });
+  });
+
+  it("reads a place's Look as the file says, its changes over it", () => {
+    // building-fields.md "A field of the file": Look, read from the file first.
+    const read = FileFieldLooks.read({ bc: [0], bg: [1], da: '/Helv 10 Tf 0 g' });
+    expect(FileFieldChanges.look(read, { fill: 'none', fontSize: 14 })).toEqual({
+      ...read.look,
+      fill: 'none',
+      fontSize: 14,
+    });
+    expect(FileFieldChanges.look(undefined, {})).toEqual(BUILT_FIELD_LOOK);
+    const built = FileFieldChanges.asBuilt(place(), 'p:3', { border: '#00ff00' }, read);
+    expect(BuiltFields.look(built)).toEqual({ ...read.look, border: '#00ff00' });
   });
 
   it("reads a place's General as the file says, its changes over it", () => {
@@ -109,10 +135,15 @@ describe('FileFieldChanges', () => {
   });
 
   it("keeps the field's own properties apart from each place's", () => {
-    // "The tooltip, read-only and required are the field's ...; visibility and the lock are each place's."
-    expect(FileFieldChanges.shared({ tooltip: 'a', visibility: 'hidden', locked: true })).toEqual({
-      tooltip: 'a',
-    });
+    // "The tooltip, read-only and required are the field's"; "The look is the field's"; the rest each place's.
+    expect(
+      FileFieldChanges.shared({
+        tooltip: 'a',
+        visibility: 'hidden',
+        locked: true,
+        fill: '#ffffff',
+      }),
+    ).toEqual({ tooltip: 'a', fill: '#ffffff' });
   });
 
   it('reads a place as a field of its type for the panel, a tick box and a choice by what it holds', () => {

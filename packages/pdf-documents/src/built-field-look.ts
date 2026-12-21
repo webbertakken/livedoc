@@ -37,6 +37,22 @@ export const BUILT_FIELD_FONTS = [
 ] as const;
 export type BuiltFieldFont = (typeof BUILT_FIELD_FONTS)[number];
 
+/** Each face's standard resource name, as Acrobat names it in a form's `DR`. */
+export const BUILT_FIELD_FONT_RESOURCES: Readonly<Record<BuiltFieldFont, string>> = {
+  Helvetica: 'Helv',
+  'Helvetica-Bold': 'HeBo',
+  'Helvetica-Oblique': 'HeOb',
+  'Helvetica-BoldOblique': 'HeBi',
+  'Times-Roman': 'TiRo',
+  'Times-Bold': 'TiBo',
+  'Times-Italic': 'TiIt',
+  'Times-BoldItalic': 'TiBi',
+  Courier: 'Cour',
+  'Courier-Bold': 'CoBo',
+  'Courier-Oblique': 'CoOb',
+  'Courier-BoldOblique': 'CoBi',
+};
+
 /** A field's rotation in quarter turns, in degrees. */
 export const BUILT_FIELD_ROTATIONS = [0, 90, 180, 270] as const;
 export type BuiltFieldRotation = (typeof BUILT_FIELD_ROTATIONS)[number];
@@ -99,6 +115,9 @@ const VALID: Readonly<Record<keyof BuiltFieldLook, (value: unknown) => boolean>>
 };
 
 export const BuiltFieldLooks = {
+  /** Whether a value is one a Look key may hold, the new field's own too. */
+  valid: (key: keyof BuiltFieldLook, value: unknown): boolean =>
+    value === BUILT_FIELD_LOOK[key] || VALID[key](value),
   /** The Look an entry holds; null where a key is malformed or holds the new field's own value. */
   held: (value: Readonly<Record<string, unknown>>): HeldLook | null => {
     const look: Record<string, unknown> = {};

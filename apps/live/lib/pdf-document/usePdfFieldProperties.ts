@@ -9,11 +9,12 @@
 // them. A field renamed
 // keeps its value, moved to its new name where nothing else holds the old one and the new one holds none. A field of
 // the file (building-fields.md "A field of the file") is selected and shown as one built here, its name and type its
-// own; its General is written on its place's entry as whole values, its tooltip, read-only and required on every place
-// of its name.
+// own, its look as the stored file has it; its General and Look are written on its place's entry as whole values, its
+// tooltip, read-only, required and look on every place of its name.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type * as Y from 'yjs';
 import {
+  BUILT_FIELD_LOOK,
   BUILT_FIELD_SHARED,
   BuiltFields,
   FileFieldChanges,
@@ -35,6 +36,8 @@ import {
   type BuiltFieldId,
   type BuiltFieldType,
   type FieldValue,
+  type FileFieldLook,
+  type FileFieldLookOwn,
   type PageName,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -45,8 +48,20 @@ import { fieldTypeSettings, refusedFor, type FieldRefusal } from './pdf-field-ty
 import { fieldPropertyChanged, type PdfFieldProperty } from './pdf-field-property-log';
 import { FIELD_PROPERTIES } from './pdf-menus';
 import { placesOfField, type PdfFilePlace } from './pdf-file-field-places';
+import type { PdfFileFieldLooks } from './usePdfFileFieldLooks';
 
 const NONE_FILLED: readonly FieldValue[] = [];
+const NO_LOOKS: PdfFileFieldLooks = new Map();
+const NOTHING_THE_FILES: FileFieldLookOwn = {};
+
+/** What of a place's look the panel does not offer, each while that property is the file's (not changed here). */
+function theFilesOf(read: FileFieldLook | undefined, change: FileFieldChange): FileFieldLookOwn {
+  if (!read) return NOTHING_THE_FILES;
+  const kept = Object.entries(read.theFiles).filter(
+    ([key]) => change[key as keyof FileFieldChange] === undefined,
+  );
+  return kept.length === 0 ? NOTHING_THE_FILES : Object.fromEntries(kept);
+}
 
 /** The copy with no field selected. */
 export const NO_FIELD_COPY = 'Select a field to see its properties.';
@@ -70,6 +85,8 @@ export type PdfFieldProperties = {
     readonly shownTwice: boolean;
     // A place of a field the file arrived with: its name and type its own.
     readonly ofFile: boolean;
+    // What of its look the panel does not offer, as the file has it, while it is the file's; none for a field built.
+    readonly theFiles: FileFieldLookOwn;
   } | null;
   // A type chosen, waiting on Change type or Keep.
   readonly askingType: BuiltFieldType | null;
@@ -149,6 +166,7 @@ export function usePdfFieldProperties({
   fileOwn,
   filePlaces,
   fileChanges,
+  fileLooks = NO_LOOKS,
   write,
 }: {
   // Whether fields are being built now.
@@ -163,6 +181,8 @@ export function usePdfFieldProperties({
   // The places of the file's own fields, and what was changed of them (building-fields.md "A field of the file").
   filePlaces: ReadonlyMap<FileFieldPlaceId, PdfFilePlace>;
   fileChanges: ReadonlyMap<FileFieldPlaceId, FileFieldChange>;
+  // The look of each place of the file's fields, as the stored file has it.
+  fileLooks?: PdfFileFieldLooks;
   // Changes written as one undo step on a page; whether they were.
   write: (page: PageName, at: number, changes: readonly PdfChange[]) => boolean;
 }): PdfFieldProperties {
@@ -229,7 +249,12 @@ export function usePdfFieldProperties({
     const field = selected
       ? (built.get(selected) ??
         (filePlace
-          ? FileFieldChanges.asBuilt(filePlace.place, filePlace.page, changeOf(selected))
+          ? FileFieldChanges.asBuilt(
+              filePlace.place,
+              filePlace.page,
+              changeOf(selected),
+              fileLooks.get(selected),
+            )
           : null))
       : null;
     const at = field ? pages.findIndex(({ name }) => name === field.page) : -1;
@@ -290,18 +315,28 @@ export function usePdfFieldProperties({
       }
     };
 
-    /** A file's field's General written on its place, the field's own on every place of its name. */
+    /** A file's field's General and Look written on its place, the field's own on every place of its name. */
     const setFileProperties = (next: Partial<BuiltFieldProperties>) => {
       if (!selected || !filePlace || !field || !doc) return;
       const entries = doc.getMap('fields');
+      // A look the panel does not offer shows as the file's own choice: any choice of the panel's changes it.
       const shownOf = (id: FileFieldPlaceId) => {
         const place = filePlaces.get(id);
-        return place ? FileFieldChanges.general(place.place, changeOf(id)) : null;
+        if (!place) return null;
+        const own = theFilesOf(fileLooks.get(id), changeOf(id));
+        const look = FileFieldChanges.look(fileLooks.get(id), changeOf(id));
+        return {
+          ...FileFieldChanges.general(place.place, changeOf(id)),
+          ...Object.fromEntries(Object.entries(look).filter(([key]) => !(key in own))),
+        };
       };
-      const general = Object.fromEntries(
-        Object.entries(next).filter(([key]) => key in BuiltFields.general(field)),
+      // Its Options are the file's alone.
+      const taken = Object.fromEntries(
+        Object.entries(next).filter(
+          ([key]) => key in BuiltFields.general(field) || key in BUILT_FIELD_LOOK,
+        ),
       );
-      const { set } = FileFieldChanges.delta(shownOf(selected)!, general);
+      const { set } = FileFieldChanges.delta(shownOf(selected)!, taken);
       const shared = FileFieldChanges.shared(set);
       const changes = [selected, ...placesOfField(selected, filePlaces)].flatMap((id) => {
         const shown = shownOf(id);
@@ -400,6 +435,7 @@ export function usePdfFieldProperties({
               types,
               shownTwice,
               ofFile,
+              theFiles: theFilesOf(fileLooks.get(selected), ofFile ? changeOf(selected) : {}),
             }
           : null,
       askingType,
@@ -443,6 +479,7 @@ export function usePdfFieldProperties({
     fileOwn,
     filePlaces,
     fileChanges,
+    fileLooks,
     write,
     building,
     opened,

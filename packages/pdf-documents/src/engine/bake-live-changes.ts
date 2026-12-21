@@ -309,8 +309,8 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
     log(`[pdf] built-fields-written count=${count} lost=${lost}`);
   }
   if (baked.fileFieldsWritten) {
-    const { count, removed, lost } = baked.fileFieldsWritten;
-    log(`[pdf] file-fields-written count=${count} removed=${removed} lost=${lost}`);
+    const { count, removed, lost, drawn } = baked.fileFieldsWritten;
+    log(`[pdf] file-fields-written count=${count} removed=${removed} lost=${lost} drawn=${drawn}`);
   }
   if (baked.calculationOrderWritten !== null)
     log(`[pdf] calculation-order-written count=${baked.calculationOrderWritten}`);

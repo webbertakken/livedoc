@@ -2,7 +2,9 @@
 
 // A built field's Look tab (docs/specs/035-pdf-documents/building-fields.md "Properties": Look): its border colour or
 // None, line width and border style, its fill or None, its words' font, size and colour where it shows words, and
-// its rotation, each applied at once; colours from the one colour picker. A locked field's look is dimmed.
+// its rotation, each applied at once; colours from the one colour picker. A locked field's look is dimmed. A field of
+// the file's font, size or line width the panel does not offer shows as one more choice, "(the file's)", while it is
+// the file's (building-fields.md "A field of the file": Look).
 import {
   BUILT_FIELD_BORDER_STYLES,
   BUILT_FIELD_FONTS,
@@ -11,6 +13,7 @@ import {
   BUILT_FIELD_NO_COLOUR,
   BUILT_FIELD_ROTATIONS,
   type BuiltFieldBorderStyle,
+  type BuiltFieldFont,
   type BuiltFieldFontSize,
   type BuiltFieldLineWidth,
   type BuiltFieldRotation,
@@ -50,6 +53,16 @@ const SIZES = BUILT_FIELD_FONT_SIZES.map(
   (size) => [String(size), size === 0 ? 'Auto' : `${size} pt`] as const,
 );
 const ROTATIONS = BUILT_FIELD_ROTATIONS.map((turn) => [String(turn), `${turn}°`] as const);
+
+/** The value of the one more choice that stands for what the file has. */
+const THE_FILES = 'file';
+
+/** A list's choices, with the file's own first where it has one the panel does not offer. */
+const withTheFiles = (
+  options: readonly (readonly [string, string])[],
+  own: string | undefined,
+): readonly (readonly [string, string])[] =>
+  own ? [[THE_FILES, `${own} (the file's)`], ...options] : options;
 
 /** The types whose words take a font size and a colour (building-fields.md "Properties": Look). */
 const WORDED: ReadonlySet<BuiltFieldType> = new Set(['text', 'date', 'dropdown', 'list', 'button']);
@@ -96,7 +109,7 @@ export function PdfFieldLookFields({
   selected: NonNullable<PdfFieldProperties['field']>;
 }) {
   const { setProperties } = properties;
-  const { look } = selected;
+  const { look, theFiles } = selected;
   const locked = selected.general.locked;
   return (
     <>
@@ -110,10 +123,13 @@ export function PdfFieldLookFields({
       />
       <PanelListField
         label="Line width"
-        value={String(look.lineWidth)}
-        options={WIDTHS}
+        value={theFiles.lineWidth ? THE_FILES : String(look.lineWidth)}
+        options={withTheFiles(WIDTHS, theFiles.lineWidth)}
         disabled={locked || look.border === BUILT_FIELD_NO_COLOUR}
-        onChoose={(width) => setProperties({ lineWidth: Number(width) as BuiltFieldLineWidth })}
+        onChoose={(width) => {
+          if (width !== THE_FILES)
+            setProperties({ lineWidth: Number(width) as BuiltFieldLineWidth });
+        }}
       />
       <PanelListField
         label="Border style"
@@ -134,17 +150,22 @@ export function PdfFieldLookFields({
         <>
           <PanelListField
             label="Font"
-            value={look.font}
-            options={FONTS}
+            value={theFiles.font ? THE_FILES : look.font}
+            options={withTheFiles(FONTS, theFiles.font)}
             disabled={locked}
-            onChoose={(font) => setProperties({ font })}
+            onChoose={(font) => {
+              if (font !== THE_FILES) setProperties({ font: font as BuiltFieldFont });
+            }}
           />
           <PanelListField
             label="Font size"
-            value={String(look.fontSize)}
-            options={SIZES}
+            value={theFiles.fontSize ? THE_FILES : String(look.fontSize)}
+            options={withTheFiles(SIZES, theFiles.fontSize)}
             disabled={locked}
-            onChoose={(size) => setProperties({ fontSize: Number(size) as BuiltFieldFontSize })}
+            onChoose={(size) => {
+              if (size !== THE_FILES)
+                setProperties({ fontSize: Number(size) as BuiltFieldFontSize });
+            }}
           />
           <ColourField
             label="Text colour"

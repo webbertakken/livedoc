@@ -81,9 +81,9 @@ jobs:
   tests:
     name: Tests
     runs-on: ubuntu-latest
-    # Guards a hung job, never the suite's pace: the coverage step alone takes about 12.5 minutes on main, so 15 cut
-    # passing runs short.
-    timeout-minutes: 25
+    # Guards a hung job, never the suite's pace: the coverage step takes 12 to 23 minutes on main, and 25 cut passing
+    # runs short (#1491), so the guard sits past the slowest passing run.
+    timeout-minutes: 35
 
     permissions:
       contents: read
