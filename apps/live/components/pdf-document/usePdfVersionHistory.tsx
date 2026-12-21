@@ -124,6 +124,8 @@ export function usePdfVersionHistory({
   actions: OfficeActions;
   mode: ReactNode;
   open: boolean;
+  /** Opens the mode on a version (signing.md "Changes after a signature": View signed version). */
+  openVersion: (versionId: string) => void;
   /** The save status's "Last edit was …", which opens the mode; none in This Browser. */
   saveDetails: ((close: () => void) => ReactNode) | undefined;
 } {
@@ -203,7 +205,7 @@ export function usePdfVersionHistory({
 
   /** Opens the mode: the list and the state now read, then the version asked for shown (the current one by default). */
   const load = useCallback(
-    (first: 'current' | 'earlier' = 'current') => {
+    (first: 'current' | 'earlier' | { readonly id: string } = 'current') => {
       const ask = ++asked.current;
       const started = performance.now();
       setOpened(NONE);
@@ -218,6 +220,8 @@ export function usePdfVersionHistory({
             `[pdf] version-history-opened versions=${list.versions.length} ms=${Math.round(performance.now() - started)}`,
           );
           if (first === 'current') return;
+          // signing.md "Changes after a signature": View signed version, on the version it names.
+          if (first !== 'earlier') return show(first.id, state.update, list);
           // version-history.md "The mode": Previous versions, on the newest of an earlier term; said where none is.
           const earlier = newestEarlierVersion(list.versions, list.term);
           if (earlier) show(earlier.id, state.update, list);
@@ -281,7 +285,7 @@ export function usePdfVersionHistory({
   });
 
   const openHistory = useCallback(
-    (first: 'current' | 'earlier') => {
+    (first: 'current' | 'earlier' | { readonly id: string }) => {
       track('Pdf', 'Opened', 'VersionHistory');
       setOpen(true);
       load(first);
@@ -368,9 +372,11 @@ export function usePdfVersionHistory({
           ),
     [local, openHistory, where],
   );
+  const openVersion = useCallback((id: string) => openHistory({ id }), [openHistory]);
   return {
     actions,
     open,
+    openVersion,
     saveDetails,
     mode: (
       <>
