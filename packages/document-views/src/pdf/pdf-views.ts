@@ -52,18 +52,16 @@ const SIGNATURE = { one: 'signature', many: 'signatures' };
 const MATCH = { one: 'match', many: 'matches' };
 
 /** A ref a line in: the mark's id up to the shortest start no other mark shares, four characters at least. */
-export function markRefs(ids: readonly string[]): ReadonlyMap<string, string> {
-  const refs = new Map<string, string>();
-  for (const id of ids) {
+export function markRefs(ids: readonly string[]): (id: string) => string {
+  return (id) => {
     let length = Math.min(4, id.length);
     while (
       length < id.length &&
       ids.some((other) => other !== id && other.startsWith(id.slice(0, length)))
     )
       length += 1;
-    refs.set(id, id.slice(0, length));
-  }
-  return refs;
+    return id.slice(0, length);
+  };
 }
 
 /** `2.4 MB`, `812 KB`, `920 bytes`. */
@@ -198,20 +196,20 @@ function markLine(mark: AgentMark, ref: string): string {
   ].join(' · ');
 }
 
-function markLines({ reading }: PdfViewInput, refs: ReadonlyMap<string, string>): ViewLine[] {
+function markLines({ reading }: PdfViewInput, refOf: (id: string) => string): ViewLine[] {
   if (reading.marks.length === 0) return [{ text: 'no marks' }];
   return reading.marks.map((mark) => ({
-    text: markLine(mark, refs.get(mark.id) ?? mark.id),
+    text: markLine(mark, refOf(mark.id)),
     noun: MARK,
   }));
 }
 
-function commentLines({ reading }: PdfViewInput, refs: ReadonlyMap<string, string>): ViewLine[] {
+function commentLines({ reading }: PdfViewInput, refOf: (id: string) => string): ViewLine[] {
   if (reading.threads.length === 0) return [{ text: 'no comments' }];
   return reading.threads.flatMap((thread): ViewLine[] => [
     {
       text: [
-        `${refs.get(thread.mark) ?? thread.mark}`,
+        refOf(thread.mark),
         thread.page === null ? 'page unknown' : `page ${thread.page}`,
         ...(thread.anchor ? [quoted(thread.anchor)] : []),
         thread.resolved ? 'resolved' : 'open',
@@ -278,7 +276,7 @@ export function pdfView(
 ): PdfViewAnswer {
   const pages = pagesIn(options.pages, input.reading.pages.length);
   if (!pages.ok) return pages;
-  const refs = markRefs(
+  const refOf = markRefs(
     input.reading.marks.map((mark) => mark.id).concat(input.reading.threads.map((t) => t.mark)),
   );
   let lines: ViewLine[];
@@ -292,8 +290,8 @@ export function pdfView(
   else if (view === 'outline') lines = outlineLines(input);
   else if (view === 'text') lines = textLines(input, pages.from, pages.to);
   else if (view === 'fields') lines = fieldLines(input);
-  else if (view === 'marks') lines = markLines(input, refs);
-  else if (view === 'comments') lines = commentLines(input, refs);
+  else if (view === 'marks') lines = markLines(input, refOf);
+  else if (view === 'comments') lines = commentLines(input, refOf);
   else lines = signatureLines(input);
   const fitted = fitLines({
     header: pdfHeader(input),

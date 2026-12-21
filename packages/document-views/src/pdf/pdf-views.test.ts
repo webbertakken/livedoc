@@ -2,7 +2,7 @@
 // and `find`; refs as the shortest start of a mark's id no other shares; a budget keeping whole lines.
 import type { PdfAgentReading } from '@livedoc/pdf-documents';
 import { describe, expect, it } from 'vitest';
-import { markRefs, pagesIn, pdfView, type PdfViewInput } from './pdf-views';
+import { isPdfViewName, markRefs, pagesIn, pdfView, type PdfViewInput } from './pdf-views';
 
 const reading: PdfAgentReading = {
   version: '1.7',
@@ -204,12 +204,8 @@ describe('a PDF view', () => {
   });
 
   it('gives each mark the shortest start of its id no other shares, four characters at least', () => {
-    expect([...markRefs(['abcdef', 'abcxyz', 'q1', 'zzzzzz']).values()]).toEqual([
-      'abcd',
-      'abcx',
-      'q1',
-      'zzzz',
-    ]);
+    const ids = ['abcdef', 'abcxyz', 'q1', 'zzzzzz'];
+    expect(ids.map(markRefs(ids))).toEqual(['abcd', 'abcx', 'q1', 'zzzz']);
   });
 
   it('comments: each thread with its anchor and state, its comments indented', () => {
@@ -252,6 +248,37 @@ describe('a PDF view', () => {
     );
     const mcp = pdfView('text', input, { budget: 20, door: 'mcp' });
     expect(mcp.ok && mcp.text.split('\n').at(-1)).toMatch(/: read_pdf \{"budget":\d+\}$/);
+  });
+
+  it('says what a file leaves unnamed, and sizes in bytes and KB', () => {
+    const bare: PdfAgentReading = {
+      ...reading,
+      version: null,
+      bytes: 900,
+      properties: { title: '', author: '', subject: 'Supply' },
+      pages: [{ number: 1, label: null, text: 'One\n\nTwo', recognised: false, scan: false }],
+      marks: [{ ...reading.marks[1]!, author: '' }],
+      threads: [{ mark: 'gone', page: null, anchor: '', resolved: true, comments: [] }],
+      signatures: [{ ...reading.signatures[0]!, time: '', certifies: null }],
+    };
+    const shown = { ...input, reading: bare };
+    expect(view('overview', shown)).toEqual([
+      'pdf "Contract" · 1 page · PDF version unnamed · 900 bytes · rev 41',
+      'signed 1 · scanned 0 (0 recognised)',
+      '1 mark · threads 0 open of 1 · fields 1 filled of 3',
+      'subject "Supply"',
+    ]);
+    expect(view('overview', { ...input, reading: { ...bare, bytes: 4096 } })[0]).toContain(
+      ' · 4 KB · ',
+    );
+    expect(view('text', shown).slice(1, 5)).toEqual(['## Page 1', 'One', '', 'Two']);
+    expect(view('marks', shown)[1]).toBe('a1b2 Note · page 2 · "Unknown author"');
+    expect(view('comments', shown)[1]).toBe('gone · page unknown · resolved');
+    expect(view('signatures', shown)[1]).toBe(
+      '1. "Grace Hopper" · no time given · covers an earlier state · intact',
+    );
+    expect(pdfView('find', input)).toMatchObject({ ok: false });
+    expect([isPdfViewName('marks'), isPdfViewName('graph')]).toEqual([true, false]);
   });
 
   it('answers the reading as JSON beside the text', () => {

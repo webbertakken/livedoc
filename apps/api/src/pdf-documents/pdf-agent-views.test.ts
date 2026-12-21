@@ -88,7 +88,7 @@ describe('readPdfTabForAgent', () => {
   });
 
   it('refuses a file the engine cannot open, and a host with no file storage', async () => {
-    await pdfDocument(new TextEncoder().encode('%PDF-1.7\nnot really\n%%EOF\n'));
+    await pdfDocument(new Uint8Array(new TextEncoder().encode('%PDF-1.7\nnot really\n%%EOF\n')));
     expect(await readPdfTabForAgent(db.env, 'D', 't1')).toEqual({
       ok: false,
       refusal: 'pdf_unreadable',
