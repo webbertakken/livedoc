@@ -63,6 +63,8 @@ import { embeddedFaces } from './embedded-faces';
 import type { Typesetter } from './typesetter';
 import { pictureFieldsOf, placePicture } from './picture-fields';
 import { openWriter } from './writer';
+import { writeRecognisedText, type RecognisedTextWritten } from './recognised-text-file';
+import type { RecognisedPage } from '../recognised-page';
 
 /** What a bake writes: the live changes as plain values. */
 export type BakeChanges = {
@@ -112,6 +114,8 @@ export type BakeChanges = {
   readonly namedPlaces?: ReadonlyMap<PlaceId, PlaceEntry>;
   /** The comment threads, each on its mark (comments.md "In the file"); none where there are none. */
   readonly threads?: readonly PdfThread[];
+  /** Each page's recognised words, written as invisible text (scans.md "Writing it into the file"); none to leave them. */
+  readonly recognised?: ReadonlyMap<PageName, RecognisedPage>;
   /** What the form's calculations came to over the values, by field (fields.md "Formats and calculations"). */
   readonly reckoned?: ReadonlyMap<string, string>;
   /** Each field's format, by full name: a value is drawn in it and held as typed. */
@@ -157,6 +161,8 @@ export type Written =
       readonly fileFieldsWritten: FileFieldsWritten | null;
       /** How many fields the calculation order set written holds; null where none was set or the file has no form. */
       readonly calculationOrderWritten: number | null;
+      /** What writing the recognised words did (scans.md "Writing it into the file"); null where none were given. */
+      readonly recognisedWritten: RecognisedTextWritten | null;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -577,6 +583,11 @@ export async function bakeChanges(
     onPages.removed,
   );
   const linksWritten = writeLinks(pdf, pages, onPages.links ?? [], nameOf);
+  // scans.md "Writing it into the file": appended to each page standing, its own content kept as it was.
+  const recognisedWritten =
+    changes.recognised && changes.recognised.size > 0
+      ? writeRecognisedText(pdf, pages, changes.recognised)
+      : null;
   const glyphsMissing = faces?.finish().missing ?? 0;
   // building-fields.md "In the file": the fields built made before any value is filled, so theirs are filled too.
   const ownCalculationOrder = changes.calculationOrder ? calculationOrder(pdf) : null;
@@ -664,5 +675,6 @@ export async function bakeChanges(
     builtFieldsWritten,
     fileFieldsWritten,
     calculationOrderWritten,
+    recognisedWritten,
   };
 }

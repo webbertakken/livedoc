@@ -1,6 +1,7 @@
 // File > Download > PDF (docs/specs/035-pdf-documents/files-print-and-sync.md "Downloading"; saving.md "An unchanged
 // file"): the bake, every live change in the file, made in the browser that asks for it. A PDF nobody changed is its
-// stored file itself: no engine touches it.
+// stored file itself: no engine touches it. Its recognised words are left out unless asked (scans.md "Writing it into
+// the file").
 import type * as Y from 'yjs';
 import { downloadFileName } from '@livedoc/office-packages';
 import type { BlobKey } from '@livedoc/document';
@@ -89,6 +90,14 @@ export async function bakePictures(
   return new Map(pairs.flat());
 }
 
+/** How many pages standing hold recognised words (scans.md "Writing it into the file"): a download asks about them. */
+export function recognisedPagesOf(doc: Y.Doc | null): number {
+  if (!doc) return 0;
+  const places = PdfLiveChanges.pagePlaces(doc);
+  return [...PdfLiveChanges.recognised(doc).keys()].filter((page) => !places.get(page)?.deleted)
+    .length;
+}
+
 export async function bakeForDownload(deps: {
   engine: Pick<PdfEngine, 'bake'>;
   /** The live changes; null where none were loaded (a PDF that could not be read). */
@@ -98,6 +107,8 @@ export async function bakeForDownload(deps: {
   readStored: () => Promise<Uint8Array<ArrayBuffer>>;
   /** A picture its marks name, read from where the document holds it. */
   readPicture?: ReadPicture;
+  /** Whether the recognised words are written in: a download leaves them out unless asked. */
+  recognised?: boolean;
 }): Promise<PdfDownload> {
   const started = Date.now();
   const fileName = downloadFileName(deps.documentName, 'pdf', UNTITLED_PDF);
@@ -107,7 +118,9 @@ export async function bakeForDownload(deps: {
     return { ok: true, kind: 'unchanged', bytes, fileName };
   }
   const update = PdfLiveChanges.encode(deps.doc);
-  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
+  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture), {
+    recognised: deps.recognised === true,
+  });
   if (!baked.ok) {
     debugLog(`[pdf] bake-refused reason=${baked.refusal}`);
     return baked;

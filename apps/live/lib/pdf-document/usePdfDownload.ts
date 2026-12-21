@@ -42,9 +42,10 @@ export function usePdfDownload({
   // A picture a mark names (a custom stamp's), read from where the document holds it.
   readPicture?: ReadPicture;
   onProblem: (problem: string | null) => void;
-}): (as?: PdfDownloadAs) => Promise<void> {
+}): (as?: PdfDownloadAs, recognised?: boolean) => Promise<void> {
   return useCallback(
-    async (as: PdfDownloadAs = 'pdf') => {
+    // scans.md "Writing it into the file": the recognised words go in only where asked.
+    async (as: PdfDownloadAs = 'pdf', recognised = false) => {
       if (!readStored) return;
       onProblem(null);
       try {
@@ -53,6 +54,7 @@ export function usePdfDownload({
           doc,
           documentName,
           readStored,
+          recognised,
           ...(readPicture ? { readPicture } : {}),
         });
         if (!baked.ok) return onProblem(bakeProblemOf(baked));

@@ -54,7 +54,7 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
 
 | As                       | Is                                                                                                 |
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
-| **PDF**                  | The bake: every live change in the file. Unchanged, the stored file itself                         |
+| **PDF**                  | The bake: every live change in the file, recognised text where asked. Unchanged, the stored file   |
 | **PDF, flattened**       | The bake with marks and fields written into the page content, a copy; the document is unchanged    |
 | **PDF without comments** | The bake without comment threads and their replies; marks that carry no words stay                 |
 | **PDF, pages…**          | A page range ("1-3, 8") of the bake, as a new PDF                                                  |

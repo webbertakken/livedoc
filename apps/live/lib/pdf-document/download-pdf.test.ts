@@ -166,8 +166,22 @@ describe('a custom stamp’s picture in a bake', () => {
       readStored: async () => new Uint8Array(),
       readPicture: read,
     });
-    expect(engine.bake).toHaveBeenCalledWith(expect.any(Uint8Array), new Map());
+    // scans.md "Writing it into the file": a download leaves the recognised words out unless asked.
+    expect(engine.bake).toHaveBeenCalledWith(expect.any(Uint8Array), new Map(), {
+      recognised: false,
+    });
     expect(download).toEqual({ ok: false, refusal: 'pictures-unavailable' });
+    await bakeForDownload({
+      engine,
+      doc: withStamp(),
+      documentName: 'Lease',
+      readStored: async () => new Uint8Array(),
+      readPicture: read,
+      recognised: true,
+    });
+    expect(engine.bake).toHaveBeenLastCalledWith(expect.any(Uint8Array), new Map(), {
+      recognised: true,
+    });
     expect(bakeProblemOf({ refusal: 'pictures-unavailable' })).toBe(PICTURES_FAILED_COPY);
   });
 

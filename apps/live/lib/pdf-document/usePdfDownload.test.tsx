@@ -33,7 +33,8 @@ function downloading(
     usePdfDownload({ engine, doc, documentName: 'Lease', readStored, onProblem }),
   );
   return {
-    run: (as?: Parameters<typeof result.current>[0]) => act(() => result.current(as)),
+    run: (as?: Parameters<typeof result.current>[0], recognised?: boolean) =>
+      act(() => result.current(as, recognised)),
     onProblem,
   };
 }
@@ -83,6 +84,16 @@ describe('usePdfDownload', () => {
     await unread.run();
     expect(unread.onProblem).toHaveBeenLastCalledWith(BAKE_FAILED_COPY);
     expect(downloadBlob).not.toHaveBeenCalled();
+  });
+
+  // scans.md "Writing it into the file": the recognised words go in only where asked.
+  it('bakes with the recognised words only where asked', async () => {
+    const bake = vi.fn(async () => ({ ok: false as const, refusal: 'unreadable' as const }));
+    const { run } = downloading(async () => STORED, { bake, flatten: NO_FLATTEN }, changed());
+    await run();
+    expect(bake).toHaveBeenLastCalledWith(expect.any(Uint8Array), new Map(), { recognised: false });
+    await run('pdf', true);
+    expect(bake).toHaveBeenLastCalledWith(expect.any(Uint8Array), new Map(), { recognised: true });
   });
 
   it('does nothing without a stored file', async () => {

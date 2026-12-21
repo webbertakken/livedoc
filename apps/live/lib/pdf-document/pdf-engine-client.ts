@@ -351,8 +351,15 @@ export function pdfEngineClient(
     documentSize: () => ask<PdfSizeRead | null>({ method: 'documentSize', args: [] }),
     documentXmp: () => ask<PdfXmpRead | null>({ method: 'documentXmp', args: [] }),
     documentInitialView: () => ask<InitialView | null>({ method: 'documentInitialView', args: [] }),
-    bake: (liveChanges, pictures) =>
-      ask<BakeResult>({ method: 'bake', args: pictures ? [liveChanges, pictures] : [liveChanges] }),
+    bake: (liveChanges, pictures, options) =>
+      ask<BakeResult>({
+        method: 'bake',
+        args: options
+          ? [liveChanges, pictures ?? new Map(), options]
+          : pictures
+            ? [liveChanges, pictures]
+            : [liveChanges],
+      }),
     cutPages: (bytes, indexes) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'cutPages', args: [bytes, indexes] }),
     keepPages: (bytes, indexes) =>

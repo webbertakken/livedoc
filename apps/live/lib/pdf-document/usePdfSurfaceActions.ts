@@ -13,7 +13,7 @@ import type { PdfUndo, PdfUndoState } from './pdf-undo';
 export type PdfSurfaceActionSlices = {
   mode: OfficeActions;
   /** Download, with or without the fields flattened; null until a stored file is known. */
-  download: ((as?: 'flattened') => Promise<void>) | null;
+  download: ((as?: 'flattened') => void) | null;
   /** The pages are ready. */
   ready: boolean;
   summary: OfficeActions;
@@ -92,8 +92,8 @@ export function usePdfSurfaceActions({
       ...mode,
       ...(download
         ? {
-            [DOWNLOAD_PDF]: { run: () => void download() },
-            [DOWNLOAD_PDF_FLATTENED]: { run: () => void download('flattened') },
+            [DOWNLOAD_PDF]: { run: () => download() },
+            [DOWNLOAD_PDF_FLATTENED]: { run: () => download('flattened') },
           }
         : {}),
       ...(ready ? summary : {}),

@@ -327,6 +327,9 @@ export type BakeRefusal =
 /** The page a guard refused a bake for, from 1, and which guard failed (editing-text.md "Guards"). */
 export type BakeGuard = { readonly page: number; readonly reason: 'pixels' | 'readback' };
 
+/** How a bake is made: `recognised` false leaves the recognised words out (scans.md "Writing it into the file"). */
+export type BakeOptions = { readonly recognised?: boolean };
+
 export type BakeResult =
   | {
       readonly ok: true;
@@ -766,7 +769,11 @@ export type PdfEngine = {
    * The open stored file with the live changes (one Yjs update) written in; `pictures` the bytes of each picture its
    * marks name, by key (a custom stamp's, custom-stamps.md "Placing one"): one missing refuses the bake by name.
    */
-  bake(liveChanges: Uint8Array, pictures?: ReadonlyMap<string, Uint8Array>): Promise<BakeResult>;
+  bake(
+    liveChanges: Uint8Array,
+    pictures?: ReadonlyMap<string, Uint8Array>,
+    options?: BakeOptions,
+  ): Promise<BakeResult>;
   /**
    * The pages at `indexes` of `bytes` (the open file, or a bake of it), in that order, as a new PDF; null where it
    * cannot be read or a page is not there (files-print-and-sync.md "Printing").
