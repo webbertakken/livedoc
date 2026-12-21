@@ -1053,6 +1053,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone opened a PDF from the computer with File > Open in a PDF document or a spreadsheet, as a new PDF document.',
   'Pdf|Imported|PagesDrop':
     'Someone dropped a PDF on the pages of a PDF document and opened it as a new PDF document.',
+  'Pdf|Imported|Drop':
+    'Someone dropped a PDF from their computer on a canvas, which added it to the document as a PDF tab.',
+  'Pdf|Imported|Paste':
+    'Someone pasted a PDF on a canvas, which added it to the document as a PDF tab.',
   'Pdf|Imported|Tab':
     'Someone chose a PDF from their computer in the + menu, which added it to the document as a PDF tab.',
   'Pdf|Imported|Comments':
