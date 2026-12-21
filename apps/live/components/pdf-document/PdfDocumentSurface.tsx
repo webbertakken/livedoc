@@ -254,6 +254,7 @@ export function PdfDocumentSurface({
   sequence,
   home = 'room',
   version = null,
+  titleRow = true,
   documents = NO_DOCUMENTS,
 }: {
   scope: PdfDocumentScope;
@@ -286,6 +287,8 @@ export function PdfDocumentSurface({
   home?: PdfHome;
   // A version read in place of the tab's state and stored file, shown read-only (signing.md "View signed version").
   version?: PdfVersion | null;
+  // Whether the title row is drawn: none inside version history's own frame (version-history.md "The mode").
+  titleRow?: boolean;
   // The person's LiveDoc documents, which the Link tool offers to link to (objects.md "Links").
   documents?: readonly LinkDocument[];
 }) {
@@ -634,6 +637,7 @@ export function PdfDocumentSurface({
         sequence={NO_ROOM}
         home={home}
         version={shown}
+        titleRow={false}
       />
     ),
     [scope, tabId, documentName, author, home],
@@ -1233,54 +1237,57 @@ export function PdfDocumentSurface({
       onFocus={presenceFocus.onFocus}
       onBlur={presenceFocus.onBlur}
     >
-      <OfficeTitleRow
-        name={documentName || UNTITLED_PDF}
-        format="PDF"
-        formatTitle={pdfPillTitle(
-          ready && {
-            version: ready.version,
-            pages: ready.pages.length,
-            bytes: ready.bytes,
-            protected: ready.protected,
-          },
-        )}
-        problem={problem}
-        catalogue={PDF_MENUS}
-        opening={pdfOpening.opening}
-        level={levelInMode(PDF_MODES, drawnLevel, mode)}
-        actions={titleActions}
-        shortcuts={PDF_SHORTCUTS}
-        keyScope={root}
-        chrome={chrome}
-        tabId={scope.tabId}
-        onFollow={goToPerson}
-        saveStatus={ready?.binding.saveStatus ?? null}
-        toolbar={pdfToolbar(mode)}
-        choices={
-          ready
-            ? {
-                ...viewChrome.choices,
-                ...tools.choices,
-                ...fieldBuilding.choices,
-                ...looked?.choices,
-                ...textFormat.choices,
-              }
-            : null
-        }
-        colours={textFormat.colours ?? lookColours}
-        fontSize={
-          textFormat.fontSize ?? (ready && tools.inHand === 'select' ? markRestyle.fontSize : null)
-        }
-        fontFamily={
-          textFormat.fontFamily ??
-          (ready && tools.inHand === 'select' ? markRestyle.fontFamily : null)
-        }
-        mode={open.phase === 'ready' ? choice : null}
-        contextMenu={ready ? reading.contextMenu : null}
-        bare={readMode.on ? { leave: 'Leave read mode', onLeave: readMode.leave } : null}
-        abusePlace={abusePlace}
-        chip={chipWords ? <PdfSignatureChip words={chipWords} onOpen={revealSignatures} /> : null}
-      />
+      {titleRow ? (
+        <OfficeTitleRow
+          name={documentName || UNTITLED_PDF}
+          format="PDF"
+          formatTitle={pdfPillTitle(
+            ready && {
+              version: ready.version,
+              pages: ready.pages.length,
+              bytes: ready.bytes,
+              protected: ready.protected,
+            },
+          )}
+          problem={problem}
+          catalogue={PDF_MENUS}
+          opening={pdfOpening.opening}
+          level={levelInMode(PDF_MODES, drawnLevel, mode)}
+          actions={titleActions}
+          shortcuts={PDF_SHORTCUTS}
+          keyScope={root}
+          chrome={chrome}
+          tabId={scope.tabId}
+          onFollow={goToPerson}
+          saveStatus={ready?.binding.saveStatus ?? null}
+          toolbar={pdfToolbar(mode)}
+          choices={
+            ready
+              ? {
+                  ...viewChrome.choices,
+                  ...tools.choices,
+                  ...fieldBuilding.choices,
+                  ...looked?.choices,
+                  ...textFormat.choices,
+                }
+              : null
+          }
+          colours={textFormat.colours ?? lookColours}
+          fontSize={
+            textFormat.fontSize ??
+            (ready && tools.inHand === 'select' ? markRestyle.fontSize : null)
+          }
+          fontFamily={
+            textFormat.fontFamily ??
+            (ready && tools.inHand === 'select' ? markRestyle.fontFamily : null)
+          }
+          mode={open.phase === 'ready' ? choice : null}
+          contextMenu={ready ? reading.contextMenu : null}
+          bare={readMode.on ? { leave: 'Leave read mode', onLeave: readMode.leave } : null}
+          abusePlace={abusePlace}
+          chip={chipWords ? <PdfSignatureChip words={chipWords} onOpen={revealSignatures} /> : null}
+        />
+      ) : null}
       {ready ? (
         <PdfFileNotices
           permissions={ready.permissions}
