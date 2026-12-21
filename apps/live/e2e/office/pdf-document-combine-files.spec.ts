@@ -2,13 +2,7 @@ import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, mintSignedGuest, test } from '../fixtures';
 import { asGuest, box, seedHomeDocument } from '../home-seed';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Combining files (docs/specs/035-pdf-documents/organising-pages.md "Combining files"): Pages > Combine files… lists
 // this PDF first; PDF files added join the list, one that is no PDF is left out by its name; a row's range and its
@@ -21,7 +15,6 @@ test('Combine files makes one new PDF document of this PDF and a file added, in 
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contract.pdf', await textPdf(3));
@@ -76,7 +69,6 @@ test('Add a LiveDoc document joins another PDF document as its bake and a canvas
   await page.setViewportSize({ width: 1280, height: 900 });
   const owner = await mintSignedGuest(page.request);
   await asGuest(page, owner);
-  await withEditing(page);
   await seedHomeDocument(page.request, owner, new URL(baseURL!).origin, 'Flows', [
     box('a', 'Hello canvas', 40, 40),
   ]);
@@ -143,7 +135,6 @@ test('Add a LiveDoc document joins a spreadsheet as one row, every sheet as its 
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/new?kind=spreadsheet');
   await page.waitForURL(/\/document\//);
   await expect(page.locator('[data-spreadsheet-surface="ready"]')).toBeVisible();

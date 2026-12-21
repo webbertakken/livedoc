@@ -2,13 +2,7 @@ import type { Page } from '@playwright/test';
 import { pageLabelsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Page labels (docs/specs/035-pdf-documents/organising-pages.md "Page labels"): Pages > Page labels… labels a range
 // of pages by a style, a prefix and a start, said politely; the thumbnails name each page by its label; a range keeps
@@ -28,7 +22,6 @@ test('Page labels labels a range, kept to its place as pages move, undone in one
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Four pages.pdf', await textPdf(4));

@@ -93,15 +93,6 @@ export async function dropPdf(
   else await link.click();
 }
 
-/** Page one, once the engine has drawn it. */
-/**
- * Makes Editing choosable through its test-only switch (editing-modes.md; pdf-modes.ts `PDF_EDITING_TEST_SWITCH`): set
- * before the page loads.
- */
-export async function withEditing(page: Page): Promise<void> {
-  await page.addInitScript(() => sessionStorage.setItem('livedoc:test:pdf-editing', '1'));
-}
-
 /** Chooses a mode on the mode switch, and waits for it to be the one shown. */
 export async function chooseMode(
   page: Page,
@@ -114,6 +105,7 @@ export async function chooseMode(
 
 export const chooseEditing = (page: Page): Promise<void> => chooseMode(page, 'Editing');
 
+/** Page one, once the engine has drawn it. */
 export async function pageOneDrawn(page: Page): Promise<Locator> {
   const first = page.locator(PAGE_ONE);
   await expect(page.locator(READY)).toBeVisible({ timeout: 30_000 });

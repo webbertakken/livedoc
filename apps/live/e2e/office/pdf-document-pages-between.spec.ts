@@ -2,13 +2,7 @@ import type { Page } from '@playwright/test';
 import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, mintSignedGuest, test } from '../fixtures';
 import { asGuest } from '../home-seed';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Pages between two PDF documents (docs/specs/035-pdf-documents/organising-pages.md "Moving and duplicating"): ⌘C on
 // a thumbnail of one, open in a tab of this browser, and ⌘V on a thumbnail of another puts a copy there; a cut pasted
@@ -45,7 +39,6 @@ test('a page copied in one PDF document is pasted in another; a cut or a drag mo
   await page.setViewportSize({ width: 1280, height: 900 });
   const owner = await mintSignedGuest(page.request);
   await asGuest(page, owner);
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Roadmap.pdf', await textPdf(5), { byAddress: true });
@@ -57,7 +50,6 @@ test('a page copied in one PDF document is pasted in another; a cut or a drag mo
 
   const roadmap = await page.context().newPage();
   await roadmap.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(roadmap);
   await roadmap.goto(roadmapAddress);
   await organising(roadmap);
 

@@ -3,13 +3,7 @@ import { pageTextsOf, pngOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, mintSignedGuest, test } from '../fixtures';
 import { asGuest } from '../home-seed';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Replace (docs/specs/035-pdf-documents/organising-pages.md "Deleting, extracting and replacing", "In the file"): in
 // Editing, Pages > Replace… asks for a PDF and From page, or a picture; Replace keeps it with the document and gives
@@ -30,7 +24,6 @@ test('Replace gives the page in view another PDF’s page, or a picture, kept wi
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contract.pdf', await textPdf(3));
@@ -94,7 +87,6 @@ test('Replace takes pages of another PDF document, chosen as a LiveDoc document'
   await page.setViewportSize({ width: 1280, height: 900 });
   const owner = await mintSignedGuest(page.request);
   await asGuest(page, owner);
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Roadmap.pdf', await textPdf(5), { byAddress: true });

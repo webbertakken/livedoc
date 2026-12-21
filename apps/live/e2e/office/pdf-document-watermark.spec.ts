@@ -7,7 +7,6 @@ import {
   dropPdf,
   pageOneDrawn,
   pageShot,
-  withEditing,
 } from './pdf-document-pages';
 
 // Watermarks (docs/specs/035-pdf-documents/document-tools.md "A watermark"): in Editing, Insert > Watermark > Add…
@@ -17,7 +16,6 @@ import {
 test('a watermark is added, drawn, written, updated and removed', async ({ page, pageErrors }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Report.pdf', await textPdf(2));
@@ -74,7 +72,6 @@ test('a watermark is added, drawn, written, updated and removed', async ({ page,
 test('a picture watermark is chosen, drawn and written', async ({ page, pageErrors }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Report.pdf', await textPdf(2));

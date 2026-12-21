@@ -4,7 +4,7 @@ import { readerWasm, scannedPdf } from '@livedoc/pdf-documents/testing';
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import { chooseEditing, dropPdf, pageOneDrawn, withEditing } from './pdf-document-pages';
+import { chooseEditing, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Text recognition (docs/specs/035-pdf-documents/scans.md "Knowing a scanned page", "Recognising", "What recognition
 // gives"): a scan says so in the notice bar; Recognise text reads it in the browser, the engine and English's data
@@ -79,7 +79,6 @@ test('a scanned PDF’s text is recognised in the browser, then found', async ({
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 860 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const asked: string[] = [];

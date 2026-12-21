@@ -2,13 +2,7 @@ import type { Page } from '@playwright/test';
 import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Moving pages (docs/specs/035-pdf-documents/organising-pages.md "Moving and duplicating", "Keyboard and
 // accessibility", "In the file"): in Editing a thumbnail dragged to a gap moves its page there, said politely; Pages >
@@ -39,7 +33,6 @@ test('pages are moved by a thumbnail’s drag and by Move to…, each one undo s
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Six pages.pdf', await textPdf(6));

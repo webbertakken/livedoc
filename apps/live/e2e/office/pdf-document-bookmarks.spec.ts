@@ -6,13 +6,7 @@ import {
 } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Changing bookmarks (docs/specs/035-pdf-documents/document-tools.md "Changing bookmarks"): in Editing, Insert >
 // Bookmark adds one under the bookmark focused, renamed at once; F2 renames; Delete asks first where bookmarks are under
@@ -24,7 +18,6 @@ test('bookmarks are added, renamed and deleted in Editing, and leave in the file
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Book.pdf', outlinePdf());
@@ -103,7 +96,6 @@ test('bookmarks are nested and reordered in Editing, and leave in the file so', 
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Moves.pdf', outlinePdf());
@@ -173,7 +165,6 @@ test('a bookmark’s look is shown, changed in Editing, and leaves in the file',
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Looks.pdf', outlinePdf());
@@ -231,7 +222,6 @@ test('bookmarks are made from an untagged file’s headings, and leave in the fi
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Headings.pdf', headingsPdf());

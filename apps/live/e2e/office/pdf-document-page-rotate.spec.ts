@@ -2,13 +2,7 @@ import type { Page } from '@playwright/test';
 import { pageTurnsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Turning pages in the file (docs/specs/035-pdf-documents/organising-pages.md "Rotating, cropping and resizing"): in
 // Editing Pages > Rotate turns the page in view for everyone, said politely, one undo step; the thumbnail shows it
@@ -29,7 +23,6 @@ test('Pages > Rotate turns the page in view in the file, one undo step, and down
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Three pages.pdf', await textPdf(3));

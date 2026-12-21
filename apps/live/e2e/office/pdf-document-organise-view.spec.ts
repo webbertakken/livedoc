@@ -2,13 +2,7 @@ import type { Page } from '@playwright/test';
 import { pageTextsOf, pageTurnsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // The organise view (docs/specs/035-pdf-documents/organising-pages.md "The organise view", "Keyboard and
 // accessibility"): in Editing Pages > Organise pages fills the pages' place with a grid of thumbnails; pages are
@@ -32,7 +26,6 @@ test('the organise view selects pages and turns, moves and deletes the selection
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Five pages.pdf', await textPdf(5));

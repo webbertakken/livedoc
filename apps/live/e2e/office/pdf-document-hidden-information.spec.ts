@@ -6,13 +6,7 @@ import {
 } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Tools > Protect > Remove hidden information (docs/specs/035-pdf-documents/redaction-and-protection.md "Removing
 // hidden information", "Its dialog"): what the file holds that a reader does not see, counted by row; Remove takes
@@ -24,7 +18,6 @@ test('Tools > Protect > Remove hidden information lists what the file hides, and
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const stored = hiddenInformationPdf();
@@ -69,7 +62,6 @@ test('Remove hidden information lists what pages hide, and takes hidden text and
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Pages.pdf', hiddenPagesPdf());

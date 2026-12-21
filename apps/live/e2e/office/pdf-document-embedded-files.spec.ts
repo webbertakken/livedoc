@@ -1,13 +1,7 @@
 import { embeddedFilesPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Changing embedded files (docs/specs/035-pdf-documents/document-tools.md "Changing embedded files"): in Editing,
 // Insert > Embedded file adds a file chosen; Edit… renames and describes the file's own; Delete takes one out; the
@@ -16,7 +10,6 @@ import {
 test('embedded files are added, edited and deleted, and written', async ({ page, pageErrors }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Carrying.pdf', embeddedFilesPdf());

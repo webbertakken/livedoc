@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { taggedPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { dropPdf, pageOneDrawn, pageScale, pinch } from './pdf-document-pages';
+import { chooseMode, dropPdf, pageOneDrawn, pageScale, pinch } from './pdf-document-pages';
 
 // An automated accessibility scan of a PDF's surface (docs/specs/035-pdf-documents/accessibility.md "Tests"): WCAG
 // 2.2 A and AA, in both schemes, in each editing mode, on a tagged file so its pages' tree is scanned too.
@@ -18,19 +18,10 @@ async function broken(page: Page): Promise<string[]> {
   );
 }
 
-/**
- * Chooses a mode where it is offered and answers true; where it is not (Editing, until PDFs have it), leaves the
- * mode menu open on its dimmed item and its reason, and answers false.
- */
-async function chooseMode(page: Page, mode: (typeof MODES)[number]): Promise<boolean> {
+/** Chooses a mode, where it is not the one shown already. */
+async function choose(page: Page, mode: (typeof MODES)[number]): Promise<void> {
   const button = page.getByRole('button', { name: /^Mode: / });
-  if ((await button.getAttribute('aria-label')) === `Mode: ${mode}`) return true;
-  await button.click();
-  const item = page.getByRole('menuitemradio', { name: new RegExp(mode) });
-  if ((await item.getAttribute('aria-disabled')) === 'true') return false;
-  await item.click();
-  await expect(page.getByRole('button', { name: `Mode: ${mode}` })).toBeVisible();
-  return true;
+  if ((await button.getAttribute('aria-label')) !== `Mode: ${mode}`) await chooseMode(page, mode);
 }
 
 test('a PDF’s surface passes an accessibility scan in both schemes, in each editing mode', async ({
@@ -54,10 +45,9 @@ test('a PDF’s surface passes an accessibility scan in both schemes, in each ed
   for (const scheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     for (const mode of MODES) {
-      const offered = await chooseMode(page, mode);
+      await choose(page, mode);
       await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
       found[`${scheme}, ${mode}`] = await broken(page);
-      if (!offered) await page.keyboard.press('Escape');
     }
   }
   expect(found).toEqual({

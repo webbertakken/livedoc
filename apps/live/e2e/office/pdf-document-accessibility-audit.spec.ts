@@ -3,13 +3,7 @@ import type { Page } from '@playwright/test';
 import { outlinePdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  dragAcrossFirstLine,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, dragAcrossFirstLine, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // The PDF document's accessibility audit (plan 0022 Phase 20; docs/specs/035-pdf-documents/accessibility.md "Tests",
 // "Keyboard alone", "Seeing"): WCAG 2.2 AA by axe in both schemes with a comment's thread beside its page, a menu open,
@@ -65,7 +59,6 @@ async function violations(page: Page): Promise<string[]> {
 
 async function opened(page: Page, name: string, bytes: Uint8Array, width = 1400, height = 900) {
   await page.setViewportSize({ width, height });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, name, bytes);

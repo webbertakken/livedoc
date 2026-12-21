@@ -2,13 +2,7 @@ import type { Page } from '@playwright/test';
 import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Insert from the clipboard (docs/specs/035-pdf-documents/organising-pages.md "Inserting", "Errors"): in Editing,
 // Pages > Insert ▸ From the clipboard asks where; Insert reads the clipboard, says one with nothing to insert, puts
@@ -53,7 +47,6 @@ test('Insert from the clipboard puts copied text and a copied picture on pages o
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contract.pdf', await textPdf(2));

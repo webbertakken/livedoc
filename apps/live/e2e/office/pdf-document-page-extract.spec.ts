@@ -2,13 +2,7 @@ import type { Page } from '@playwright/test';
 import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Extracting pages (docs/specs/035-pdf-documents/organising-pages.md "Deleting, extracting and replacing"): Pages >
 // Extract… and the organise view's Extract open Extract pages; one PDF document made opens it, holding the page alone;
@@ -26,7 +20,6 @@ async function downloadedPages(page: Page): Promise<string[]> {
 
 async function openFivePages(page: Page) {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Five pages.pdf', await textPdf(5));

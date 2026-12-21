@@ -17,7 +17,6 @@ import {
   PAGE_ONE,
   pageOneDrawn,
   sha256,
-  withEditing,
   expectPageShot,
   pageShot,
 } from './pdf-document-pages';
@@ -64,7 +63,6 @@ test('a picture is moved and flipped and a shape deleted with the Object tool, e
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = objectsPdf();
@@ -137,7 +135,6 @@ test('a picture is inserted, described, dropped, replaced and saved as it came',
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Objects.pdf', objectsPdf());
@@ -237,7 +234,6 @@ test('a picture is cropped by its handle and by an arrow, written and undone', a
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Objects.pdf', objectsPdf());
@@ -292,7 +288,6 @@ test('a shape is restyled from the Shape group, written and undone', async ({
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = objectsPdf();
@@ -341,7 +336,6 @@ test('a rectangle drawn in Editing is page content, written and undone', async (
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = objectsPdf();
@@ -391,7 +385,6 @@ test('a shape is brought to front and sent back with Format > Arrange, written a
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = overlappingObjectsPdf();
@@ -437,7 +430,6 @@ test('two shapes selected by a rectangle are aligned left, written and undone', 
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = overlappingObjectsPdf();
@@ -537,7 +529,6 @@ test('a shape is copied, pasted and duplicated a step on, written and undone', a
   test.setTimeout(180_000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = objectsPdf();

@@ -10,7 +10,6 @@ import {
   dropPdf,
   PAGE_ONE,
   pageOneDrawn,
-  withEditing,
 } from './pdf-document-pages';
 
 // Mark for redaction (docs/specs/035-pdf-documents/redaction-and-protection.md "Marking", "A redaction mark"): with the
@@ -23,7 +22,6 @@ test('Mark for redaction marks text and an area, outlined, hovered as applied, a
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await textPdf(1));
@@ -92,7 +90,6 @@ test('Mark for redaction marks text and an area, outlined, hovered as applied, a
 test('Mark pages marks each page chosen whole, one step of undo', async ({ page, pageErrors }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Minutes.pdf', await textPdf(3));
@@ -139,7 +136,6 @@ test('Mark pages marks each page chosen whole, one step of undo', async ({ page,
 test('Find text to redact marks every result ticked', async ({ page, pageErrors }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Report.pdf', await textPdf(2));
@@ -178,7 +174,6 @@ test('Redaction codes are kept, made and picked as a mark’s overlay words', as
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Report.pdf', await textPdf(1));
@@ -260,7 +255,6 @@ test('Apply redactions redacts this PDF: the marked words gone from the file', a
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Report.pdf', await textPdf(2));
@@ -305,7 +299,6 @@ test('Apply redactions makes a redacted copy, opened beside this one', async ({
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Report.pdf', await textPdf(2));

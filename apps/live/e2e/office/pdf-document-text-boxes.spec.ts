@@ -8,7 +8,6 @@ import {
   PAGE_ONE,
   pageOneDrawn,
   sha256,
-  withEditing,
 } from './pdf-document-pages';
 
 // Text boxes (docs/specs/035-pdf-documents/editing-text.md "Text boxes"): entering Editing shows each page's text as
@@ -23,7 +22,6 @@ test('Editing outlines a page’s text as boxes, and leaving it shows the page a
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
@@ -62,7 +60,6 @@ test('Editing outlines a page’s text as boxes, and leaving it shows the page a
 test('Editing boxes a tagged page by its tags', async ({ page, pageErrors }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Annual report.pdf', taggedPdf());

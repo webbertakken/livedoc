@@ -11,7 +11,6 @@ import {
   downloadedPdf,
   dropPdf,
   pageOneDrawn,
-  withEditing,
 } from './pdf-document-pages';
 
 // Named places (docs/specs/035-pdf-documents/objects.md "Named places", "In the file"): the Outline panel's Places tab
@@ -35,7 +34,6 @@ test('named places are listed, gone to, added, renamed, deleted and written into
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Places.pdf', placesPdf());

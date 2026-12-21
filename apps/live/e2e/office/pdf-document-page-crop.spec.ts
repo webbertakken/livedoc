@@ -8,7 +8,6 @@ import {
   downloadedPdf,
   dropPdf,
   pageOneDrawn,
-  withEditing,
 } from './pdf-document-pages';
 
 // Cropping pages (docs/specs/035-pdf-documents/organising-pages.md "Rotating, cropping and resizing"): in Editing
@@ -39,7 +38,6 @@ test('Pages > Crop… crops pages by margins and white margins, one undo step ea
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Three pages.pdf', await textPdf(3));
@@ -104,7 +102,6 @@ test('the Crop tool: C, then a box dragged on a page opens Crop pages with its m
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Two pages.pdf', await textPdf(2));
@@ -149,7 +146,6 @@ test('Pages > Resize… gives the page in view another size, the content centred
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Two pages.pdf', await textPdf(2));

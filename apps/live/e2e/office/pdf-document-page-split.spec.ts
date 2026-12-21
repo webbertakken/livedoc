@@ -1,13 +1,7 @@
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { textPdf } from '@livedoc/pdf-documents/testing';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Splitting (docs/specs/035-pdf-documents/organising-pages.md "Splitting"): Pages > Split… opens Split pages, which
 // says how many documents a choice makes; Split makes them beside this PDF, which stays as it is, and says so; a
@@ -19,7 +13,6 @@ test('Split makes a document of each two pages, beside this one, which stays as 
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Five pages.pdf', await textPdf(5));
@@ -62,7 +55,6 @@ test('Split from the organise view parts after the pages selected there', async 
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Four pages.pdf', await textPdf(4));
