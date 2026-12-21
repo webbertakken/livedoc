@@ -2567,6 +2567,28 @@ export const PDF_SIGNED_VERSIONS_OPENED = chart(
   { types: ['SignedVersion'], rising: 'neutral' },
 );
 
+// version-history.md "The mode": a PDF's version history opened, from File > Version history.
+export const PDF_VERSION_HISTORY_OPENED = chart(
+  'Pdf',
+  'Opened',
+  'PDF Version Histories Opened',
+  'A PDF document’s version history opened from File > Version history: its versions listed, each drawn read only.',
+  { types: ['VersionHistory'], rising: 'neutral' },
+);
+
+// version-history.md "Taking a version", "Restoring a version": versions named, and restored in their term or an
+// earlier one.
+export const PDF_VERSIONS_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Versions Named and Restored',
+  'A PDF document’s version named, or restored: in its own term by one change, or in an earlier term by bringing its file back.',
+  {
+    types: ['VersionNamed', 'VersionRestored.Same', 'VersionRestored.Earlier'],
+    rising: 'neutral',
+  },
+);
+
 // document-tools.md "Comparing": Tools > Compare's view opened, by what this PDF was compared with.
 export const PDF_COMPARED = chart(
   'Pdf',
@@ -2906,6 +2928,8 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_TIME_STAMPS_ADDED,
     PDF_VERIFICATION_INFORMATION_ADDED,
     PDF_SIGNED_VERSIONS_OPENED,
+    PDF_VERSION_HISTORY_OPENED,
+    PDF_VERSIONS_CHANGED,
     PDF_COMPARED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,

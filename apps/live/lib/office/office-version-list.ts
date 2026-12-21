@@ -18,6 +18,10 @@ export type OfficeVersion = {
     readonly name: string | null;
     readonly color: string | null;
   }[];
+  /** A line of the kind's own under its time (a PDF's reason its file was replaced); none for most. */
+  readonly note?: string | null;
+  /** A name kept for good: renamed, never removed (a PDF's signed version). */
+  readonly pinned?: boolean;
 };
 
 export type VersionRowEditor = { readonly name: string; readonly colour: string };
@@ -32,6 +36,8 @@ export type VersionRow = {
   readonly editors: readonly VersionRowEditor[];
   /** "Restored from …", for one taken after a restore. */
   readonly restoredFrom: string | null;
+  /** The kind's own line; null for none. */
+  readonly note: string | null;
 };
 
 export type VersionGroup = { readonly label: string; readonly rows: readonly VersionRow[] };
@@ -128,6 +134,7 @@ export function versionGroups(
       restoredFrom: version.restoredFrom
         ? `Restored from ${from ? versionLabel(from, now) : VERSION_EARLIER}`
         : null,
+      note: version.note ?? null,
     };
     const last = groups.at(-1);
     if (last?.label === label) last.rows.push(row);
@@ -147,8 +154,14 @@ export const VERSION_MENU_LABELS: Readonly<Record<VersionMenuItem, string>> = {
   copy: 'Make a copy',
 };
 
-/** A row's menu: Current version is named only; a named one renamed or unnamed; any one restored and copied. */
-export function versionMenuItems(row: { readonly named: boolean } | 'current'): VersionMenuItem[] {
+/**
+ * A row's menu: Current version is named only; a named one renamed or unnamed, one whose name is kept for good renamed
+ * only; any one restored and copied.
+ */
+export function versionMenuItems(
+  row: { readonly named: boolean; readonly pinned?: boolean } | 'current',
+): VersionMenuItem[] {
   if (row === 'current') return ['name'];
+  if (row.pinned) return ['rename', 'restore', 'copy'];
   return row.named ? ['rename', 'remove-name', 'restore', 'copy'] : ['name', 'restore', 'copy'];
 }

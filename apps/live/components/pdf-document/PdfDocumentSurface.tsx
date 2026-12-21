@@ -131,6 +131,7 @@ import { usePdfSignedVersion } from '@/lib/pdf-document/usePdfSignedVersion';
 import { PdfSignedFieldsContext, usePdfSignedFields } from '@/lib/pdf-document/pdf-signed-fields';
 import type { PdfVersion } from '@/lib/pdf-document/pdf-version';
 import { PdfSignedVersionView } from './PdfSignedVersionView';
+import { usePdfVersionHistory } from './usePdfVersionHistory';
 import { PdfSignatureChip } from './PdfSignatureChip';
 import type { PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
 import { PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
@@ -616,9 +617,38 @@ export function PdfDocumentSurface({
     readPicture: readStampPicture,
     onProblem: setProblem,
   });
+  // version-history.md "The mode": File > Version history, each version drawn read-only as any PDF is drawn.
+  const renderVersion = useCallback(
+    (shown: PdfVersion, key: string) => (
+      <PdfDocumentSurface
+        key={key}
+        // Under a name of its own: nothing of the tab's live session (presence, drafts, its kept view) reaches it.
+        scope={{ ...scope, tabId: `${tabId}:version` }}
+        documentName={documentName}
+        level="view"
+        canReview={false}
+        author={author}
+        authorKey={null}
+        chrome={null}
+        present={false}
+        sequence={NO_ROOM}
+        home={home}
+        version={shown}
+      />
+    ),
+    [scope, tabId, documentName, author, home],
+  );
+  const versionHistory = usePdfVersionHistory({
+    scope,
+    local: home === 'this-browser',
+    level,
+    author: { name: author },
+    renderVersion,
+    onClosed: focusPagesElement,
+  });
   const copyingOut = useMemo(
-    () => ({ ...downloads.actions, ...openAsText }),
-    [downloads.actions, openAsText],
+    () => ({ ...downloads.actions, ...openAsText, ...versionHistory.actions }),
+    [downloads.actions, openAsText, versionHistory.actions],
   );
   // scans.md "What recognition gives": the pages waiting, and those read from recognised words, for the tree and Find.
   const { scans: judged, recognised: recognisedWords, waiting: scansWaiting } = scans;
@@ -1554,6 +1584,7 @@ export function PdfDocumentSurface({
       <PdfRedactionsApplyDialog applying={redact.applying} />
       <PdfCompareDialog comparing={compare.comparing} />
       <PdfCompareView comparing={compare.comparing} />
+      {versionHistory.mode}
       <PdfSignedVersionView shown={signedVersion.shown} onBack={signedVersion.close}>
         {(shown) => (
           <PdfDocumentSurface

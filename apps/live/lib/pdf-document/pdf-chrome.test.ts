@@ -30,6 +30,9 @@ import {
   DOWNLOAD_PICTURES,
   DOWNLOAD_TEXT,
   OPEN_AS_TEXT_DOCUMENT,
+  NAME_CURRENT_VERSION,
+  SEE_VERSION_HISTORY,
+  PREVIOUS_VERSIONS,
   FLATTEN_BOTH,
   FLATTEN_FIELDS,
   FLATTEN_MARKS,
@@ -263,6 +266,10 @@ describe("a PDF document's menus and toolbar", () => {
     DOWNLOAD_PICTURES,
     DOWNLOAD_TEXT,
     OPEN_AS_TEXT_DOCUMENT,
+    // usePdfVersionHistory.tsx: File > Version history (version-history.md "The mode").
+    NAME_CURRENT_VERSION,
+    SEE_VERSION_HISTORY,
+    PREVIOUS_VERSIONS,
     // usePdfFlatten.ts: Tools > Flatten (document-tools.md "Flattening").
     FLATTEN_MARKS,
     FLATTEN_FIELDS,
@@ -659,6 +666,8 @@ describe("a PDF document's menus and toolbar", () => {
     expect(keys['switch-to-reviewing']).toBe('Ctrl+Alt+Shift+X');
     expect(keys['switch-to-editing']).toBe('Ctrl+Alt+Shift+Z');
     expect(keys['switch-to-viewing']).toBe('Ctrl+Alt+Shift+C');
+    // keyboard-shortcuts.md "Panels": See version history, a text document's ⌘⌥⇧H (version-history.md).
+    expect(keys['open-revision-history']).toBe('Ctrl+Alt+Shift+H');
     // keyboard-shortcuts.md "Marks and comments": Undo and redo, a text document's keys.
     expect([keys['undo'], keys['redo']]).toEqual(['Ctrl+Z', 'Ctrl+Shift+Z']);
     // keyboard-shortcuts.md "Tools": Delete pages ⌘⇧D.

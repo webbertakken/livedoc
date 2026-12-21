@@ -170,7 +170,11 @@ export function OfficeVersionHistory({
   };
   const itemsOf = (id: string): VersionMenuItem[] => {
     if (id === CURRENT_VERSION) return versionMenuItems('current');
-    const items = versionMenuItems({ named: versions?.find((v) => v.id === id)?.kind === 'named' });
+    const version = versions?.find((v) => v.id === id);
+    const items = versionMenuItems({
+      named: version?.kind === 'named',
+      pinned: version?.pinned ?? false,
+    });
     return writes?.copy ? items : items.filter((item) => item !== 'copy');
   };
   const choose = (id: string, item: VersionMenuItem) => {
@@ -403,6 +407,7 @@ function VersionRowText({ row }: { row: VersionRow }) {
       {row.restoredFrom ? (
         <span className="text-(--office-muted) italic">{row.restoredFrom}</span>
       ) : null}
+      {row.note ? <span className="text-(--office-muted)">{row.note}</span> : null}
       {row.editors.length > 0 ? (
         <ul aria-label="Editors" className="flex flex-col gap-0.5">
           {row.editors.map((editor) => (
