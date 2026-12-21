@@ -101,3 +101,35 @@ describe('what a move passes over, read aloud', () => {
     expect(TextCaret.lineAt(page, page.text.length)).toBe('end');
   });
 });
+
+describe('a caret on lines with nothing drawn, or wide characters', () => {
+  // "   \r\nabc\r\n   ": the first and last lines only generated spaces.
+  const blank = pageOf([
+    { text: '   ', x: 100, y: 700 },
+    { text: 'abc', x: 100, y: 680 },
+    { text: '   ', x: 100, y: 660 },
+  ]);
+
+  it('goes to a line’s start going down, and its end going up, where it stands on nothing drawn', () => {
+    expect(TextCaret.byLine(blank, 1, 1)).toBe(5);
+    expect(TextCaret.byLine(blank, 11, -1)).toBe(8);
+  });
+
+  it('stays at the start of a line with nothing drawn to stand nearest', () => {
+    expect(TextCaret.byLine(blank, 6, -1)).toBe(0);
+  });
+
+  it('never lands between the halves of a wide character on another line', () => {
+    const wide = pageOf([
+      { text: 'ab', x: 100, y: 700 },
+      { text: '𝐀𝐁', x: 100, y: 680 },
+    ]);
+    // After "a" (x 106): after "𝐀" below, past its two units.
+    expect(TextCaret.byLine(wide, 1, 1)).toBe(6);
+  });
+
+  it('says nothing for no move, and reads an empty page’s line as empty', () => {
+    expect(TextCaret.passed(page, 3, 3)).toBe('');
+    expect(TextCaret.lineAt(PageText.of([], []), 0)).toBe('');
+  });
+});
