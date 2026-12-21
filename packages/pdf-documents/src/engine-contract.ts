@@ -693,10 +693,10 @@ export type PdfEngine = {
   signatureCertificate(at: number): Promise<Uint8Array<ArrayBuffer> | null>;
   /**
    * What changed after a signature, by its place: its signed version and the open file compared (signing.md "The
-   * signatures panel"); null where it covers the whole file or nothing that can be said. Rejects where its signed
-   * version does not open.
+   * signatures panel"); null where it covers the whole file or nothing that can be said; `unreadable` where its signed
+   * version does not open, as after a rewrite: an answer, never a rejection, since a rejection stops a worker's engine.
    */
-  laterChanges(at: number): Promise<LaterChanges | null>;
+  laterChanges(at: number): Promise<LaterChanges | 'unreadable' | null>;
   /** The files the PDF carries inside it, listed and never opened. */
   embeddedFiles(): Promise<EmbeddedFiles>;
   /**

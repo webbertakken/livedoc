@@ -18,7 +18,7 @@ const CHANGES: LaterChanges = {
   pages: false,
 };
 
-const engineWith = (laterChanges: (at: number) => Promise<LaterChanges | null>) => ({
+const engineWith = (laterChanges: (at: number) => Promise<LaterChanges | 'unreadable' | null>) => ({
   signatures: vi.fn(async () => []),
   checkSignature: vi.fn(),
   laterChanges: vi.fn(laterChanges),
@@ -62,6 +62,14 @@ describe('what changed after a signature', () => {
     expect(logged.debugLog).toHaveBeenCalledWith(
       '[pdf] later-changes-failed reason=Error: not_opened',
     );
+  });
+
+  // A signed version that no longer opens (a rewrite since) is an answer, so the engine goes on.
+  it('says one whose signed version does not open could not be read', async () => {
+    const engine = engineWith(async () => 'unreadable');
+    const { result } = renderHook(() => usePdfSignatures(engine, 'key-1'));
+    act(() => result.current.readChanges(0));
+    await waitFor(() => expect(result.current.changes.get(0)).toEqual({ phase: 'failed' }));
   });
 
   it('is read again for a new stored file, and never before one', async () => {

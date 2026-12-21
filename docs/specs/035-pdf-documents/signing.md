@@ -267,7 +267,8 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
 - **They are listed under "The file before later changes"** `(default)`, each a line, in this order: "2 marks added
   on pages 1, 3", "1 mark changed on page 2", "1 mark removed on page 2", "3 fields filled", "1 more signature",
   "Pages changed". Where none of these is found: "Other changes LiveDoc can't list". While read: "Reading what
-  changed…"; where the signed version cannot be read: "What changed couldn't be read."
+  changed…"; where the signed version cannot be read: "What changed couldn't be read." A signed version that no
+  longer opens, as after a rewrite, is an answer of the engine, never an error, so the file stays open.
 - **They are read when the Signatures panel shows the row** `(default)`, one signature at a time, the first
   `PDF_MAX_LATER_CHANGES_READ`; a row past those reads "Open Details to read what changed" and reads them when its
   Details open.
@@ -483,7 +484,8 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `[pdf] signatures-failed reason=<error>` where the list could not be read,
   `[pdf] signed-version-opened bytes=<n>` and `[pdf] signed-version-failed reason=<error>` for View signed version,
   `[pdf] later-changes-read marks=<n> fields=<n> signatures=<n> pages=<bool> ms=<n>` and
-  `[pdf] later-changes-failed reason=<error>` for the changes listed under what a signature covers,
+  `[pdf] later-changes-failed reason=<error>` and `[pdf] later-changes-unread reason=<refusal> bytes=<n>` for the
+  changes listed under what a signature covers,
   `[pdf] certificate-missing at=<n>` and
   `[pdf] certificate-failed reason=<error>` where Download certificate found none. No log ever carries a key, a
   password, a certificate or a name.
