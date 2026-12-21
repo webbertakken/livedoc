@@ -2213,6 +2213,15 @@ export const PDF_RECOGNITION_ENDED = chart(
   { types: ['Recognition.Done', 'Recognition.Cancelled', 'Recognition.Failed'], rising: 'neutral' },
 );
 
+// scans.md "Reviewing recognised text": a low-confidence word set otherwise than it was read.
+export const PDF_RECOGNISED_WORDS_CORRECTED = chart(
+  'Pdf',
+  'Changed',
+  'PDF Recognised Words Corrected',
+  'Low-confidence words of a scan corrected in Tools > Review recognised text.',
+  { types: ['RecognisedWordCorrected'], rising: 'neutral' },
+);
+
 // scans.md "Writing it into the file": Tools > Include recognised text, the words written into the stored file.
 export const PDF_RECOGNISED_INCLUDED = chart(
   'Pdf',
@@ -2847,6 +2856,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_RECOGNITION_STARTED,
     PDF_RECOGNITION_ENDED,
     PDF_RECOGNISED_INCLUDED,
+    PDF_RECOGNISED_WORDS_CORRECTED,
     PDF_PROTECTION,
     PDF_HIDDEN_REMOVED,
     PDF_REDACTIONS_APPLIED,

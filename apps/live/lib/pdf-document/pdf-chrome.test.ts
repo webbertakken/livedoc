@@ -30,6 +30,7 @@ import {
   FLATTEN_MARKS,
   REDUCE_FILE_SIZE,
   INCLUDE_RECOGNISED_TEXT,
+  REVIEW_RECOGNISED_TEXT,
   PROTECT_REMOVE_HIDDEN,
   PROTECT_REMOVE_PROTECTION,
   PROTECT_SET_PASSWORDS,
@@ -268,6 +269,8 @@ describe("a PDF document's menus and toolbar", () => {
     COMPARE,
     // usePdfRecognition.ts: Tools > Recognise text (scans.md "Recognising").
     RECOGNISE_TEXT,
+    // usePdfRecognisedReview.ts: Tools > Review recognised text (scans.md "Reviewing recognised text").
+    REVIEW_RECOGNISED_TEXT,
     // usePdfCommentsSummary.ts: File > Download > Comments summary (comments.md "Summary").
     DOWNLOAD_SUMMARY_PDF,
     DOWNLOAD_SUMMARY_TEXT,

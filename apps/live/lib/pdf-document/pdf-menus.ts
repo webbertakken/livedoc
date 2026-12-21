@@ -81,6 +81,8 @@ export const PROTECT_REMOVE_HIDDEN = 'protect-remove-hidden-information';
 export const COMPARE = 'compare';
 /** Tools > Recognise text: a scan's words read in the browser, for finding and marking (scans.md "Recognising"). */
 export const RECOGNISE_TEXT = 'recognise-text';
+/** Tools > Review recognised text: low-confidence words stepped through and corrected (scans.md). */
+export const REVIEW_RECOGNISED_TEXT = 'review-recognised-text';
 /** File > Download > Comments summary, as a PDF or as text (comments.md "Summary"). */
 export const DOWNLOAD_SUMMARY_PDF = 'download-summary-pdf';
 export const DOWNLOAD_SUMMARY_TEXT = 'download-summary-text';
@@ -941,6 +943,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(RECOGNISE_TEXT, 'Recognise text', 'participate', {
       ...BUILT,
       keywords: ['ocr', 'scan', 'text recognition'],
+    }),
+    item(REVIEW_RECOGNISED_TEXT, 'Review recognised text', 'participate', {
+      ...BUILT,
+      keywords: ['ocr', 'correct', 'fix text', 'low confidence'],
     }),
     SEPARATOR,
     item(PREPARE_FIELDS, 'Prepare fields', 'edit', { ...CHECK, ...BUILT, keywords: ['form'] }),

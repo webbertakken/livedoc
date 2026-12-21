@@ -1526,6 +1526,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone cancelled a run of Tools > Recognise text; the pages already read kept their words.',
   'Pdf|Ended|Recognition.Failed':
     'A run of Tools > Recognise text stopped: its language data did not load, or the device ran out of memory.',
+  'Pdf|Changed|RecognisedWordCorrected':
+    'Someone corrected a low-confidence word of a scan in Tools > Review recognised text.',
   'Pdf|Changed|RecognisedTextIncluded':
     "Someone wrote a PDF document's recognised words into its file with Tools > Include recognised text, replacing its stored file.",
   'Pdf|Changed|Protection.Set':

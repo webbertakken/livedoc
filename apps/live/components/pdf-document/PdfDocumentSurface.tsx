@@ -76,6 +76,8 @@ import { usePdfDownloadRecognised } from '@/lib/pdf-document/usePdfDownloadRecog
 import { PdfDownloadRecognisedDialog } from './PdfDownloadRecognisedDialog';
 import { usePdfIncludeRecognised } from '@/lib/pdf-document/usePdfIncludeRecognised';
 import { PdfIncludeRecognisedDialog } from './PdfIncludeRecognisedDialog';
+import { usePdfRecognisedReview } from '@/lib/pdf-document/usePdfRecognisedReview';
+import { PdfRecognisedReviewDialog } from './PdfRecognisedReviewDialog';
 import {
   PdfScanReadingContext,
   recognisedPlaces,
@@ -586,6 +588,7 @@ export function PdfDocumentSurface({
     () => (ready ? withRecognisedText(ready.engine, ready.pages, scans.recognised) : null),
     [ready, scans.recognised],
   );
+  const pageNames = useMemo(() => ready?.pages.map((page) => page.name) ?? [], [ready]);
   // scans.md "What recognition gives": the pages waiting, and those read from recognised words, for the tree and Find.
   const { scans: judged, recognised: recognisedWords, waiting: scansWaiting } = scans;
   const scanReading = useMemo(
@@ -593,9 +596,16 @@ export function PdfDocumentSurface({
     [judged, recognisedWords, scansWaiting],
   );
   const recognisedFound = useMemo(
-    () => recognisedPlaces(scanReading, ready?.pages.map((page) => page.name) ?? []),
-    [scanReading, ready],
+    () => recognisedPlaces(scanReading, pageNames),
+    [scanReading, pageNames],
   );
+  // scans.md "Reviewing recognised text": Tools > Review recognised text, a reviewer's.
+  const recognisedReview = usePdfRecognisedReview({
+    doc: ready?.binding.doc ?? null,
+    recognised: recognisedWords,
+    pages: pageNames,
+    canReview,
+  });
   // scans.md "Writing it into the file": Tools > Include recognised text, an Editor's rewrite as Reducing is.
   const includeRecognised = usePdfIncludeRecognised({
     deps: rewriteDeps,
@@ -1081,6 +1091,7 @@ export function PdfDocumentSurface({
       ...documentProperties.actions,
       ...reduce.actions,
       ...includeRecognised.actions,
+      ...recognisedReview.actions,
       ...protect.actions,
       ...hidden.actions,
       ...redact.actions,
@@ -1424,6 +1435,10 @@ export function PdfDocumentSurface({
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
       <PdfDownloadRecognisedDialog asked={downloadAsked} />
       <PdfIncludeRecognisedDialog including={includeRecognised.including} />
+      <PdfRecognisedReviewDialog
+        reviewing={recognisedReview.reviewing}
+        engine={ready?.engine ?? null}
+      />
       {objects.linkEditor}
       <PdfClearFieldsDialog clearing={fields.clearing} />
       <PdfPageMoveDialogs moves={pageOrganising.moves} />
