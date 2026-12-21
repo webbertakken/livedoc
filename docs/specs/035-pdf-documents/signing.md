@@ -1,6 +1,6 @@
 # Signing
 
-**Status: specified; checking and drawn signatures are built, in part.** Built: the engine reads the certificate
+**Status: built.** Built: the engine reads the certificate
 signatures a file arrives with (how each is encoded, its time by the signer's clock, its reason, what it covers, what
 a certifying one allows, whom its certificate names, its trusted time stamp) and checks each; the signatures panel,
 the title row's signature chip and the two signed notices; drawn signatures and initials (the dialog's three ways,
@@ -9,10 +9,11 @@ drawn rows); signing with a certificate at B-B, or B-T through the host's time s
 visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, the list of
 what a signature will cover, a time stamp alone with its row, and verification information (B-LT) when signing and
 in a time stamp alone's dialog through the revocation relay, and after signing on a signature's row; View signed
-version and Compare with now ([Document tools](document-tools.md#comparing)); the changes listed under what a signature covers; the visible signature's page button; a certified
-file's certification honoured, the fields a signature locked read-only, Certify, and Editing's warning before a
-rewrite. Not built: the signed version kept for the document's life and named in version history, and the
-"Signed an earlier version" rows, which come with version history.
+version and Compare with now ([Document tools](document-tools.md#comparing)); the changes listed under what a
+signature covers; the visible signature's page button; a certified file's certification honoured, the fields a
+signature locked read-only, Certify, and Editing's warning before a rewrite; the signed version kept for the
+document's life and named in version history, and the "Signed an earlier version" rows
+([Version history](version-history.md#the-signed-versions-on-the-signatures-panel)).
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's

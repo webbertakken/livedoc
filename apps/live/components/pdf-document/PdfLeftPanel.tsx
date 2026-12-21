@@ -37,6 +37,7 @@ import type { PdfPlaceEditing } from '@/lib/pdf-document/usePdfPlaceEditing';
 import type { PdfPlaces } from '@/lib/pdf-document/usePdfPlaces';
 import { PdfDrawnSignaturesList } from './PdfDrawnSignaturesList';
 import { PdfSignaturesPanel } from './PdfSignaturesPanel';
+import { PdfEarlierSignedVersions, type PdfEarlierSignedSource } from './PdfEarlierSignedVersions';
 import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
 import type { PdfVerificationAdding } from '@/lib/pdf-document/usePdfVerificationAdding';
 import { PdfThumbnailCopy } from '@/lib/pdf-document/pdf-thumbnails';
@@ -61,6 +62,7 @@ export function PdfLeftPanel({
   verificationAdding,
   onViewVersion,
   onCompareVersion = null,
+  earlierSigned = null,
   places,
   placeEditing,
   liveChanges,
@@ -97,6 +99,8 @@ export function PdfLeftPanel({
   onViewVersion: ((signature: FileSignature) => void) | null;
   /** A signature row's Compare with now; null where it is not offered. */
   onCompareVersion?: ((signature: FileSignature) => void) | null;
+  /** The signed versions a rewrite left behind (signing.md "Changes after a signature"); null where none are kept. */
+  earlierSigned?: PdfEarlierSignedSource | null;
   /** The named places, for the Outline's Places tab (objects.md "Named places"). */
   places: PdfPlaces;
   /** Adding, renaming and deleting places, in Editing; null elsewhere. */
@@ -172,6 +176,7 @@ export function PdfLeftPanel({
                 onViewVersion={onViewVersion}
                 onCompareVersion={onCompareVersion}
               />
+              {earlierSigned ? <PdfEarlierSignedVersions {...earlierSigned} /> : null}
               <PdfDrawnSignaturesList marks={marks} pages={pages} onGoTo={onGoTo} />
             </>
           ) : null}

@@ -1,11 +1,11 @@
 # Version history
 
-**Status: specified; built in part.** Built: versions taken, named, thinned and restored in the room, in
+**Status: built.** Built: versions taken, named, thinned and restored in the room, in
 the current term and an earlier one; a replacement opening a version and keeping the old term's live changes; a
 signed file's version kept for good; the history cut by redaction, hidden information and protection; a named
 version holding its file; the api; the mode: its list with reason lines and signed titles, each version drawn
 read-only from its term, naming and restoring, Previous versions, Show changes and its keys, and the save status's
-"Last edit was …". Not built: the signatures panel's rows.
+"Last edit was …", and the signatures panel's rows.
 
 A [PDF document](pdf-document.md)'s versions: what it held at a moment, who changed what since the one before, and a
 way back to it. The shell's version-history mode draws them
@@ -128,10 +128,16 @@ so a version taken before a replacement still reads, and restoring it brings tha
 
 ## The signed versions on the signatures panel
 
-- After a rewrite of a signed file, the signatures panel lists each of that file's signatures under **Signed an
-  earlier version** `(default)`: the signer, when, and **View signed version**, which opens the mode on the signed
-  version ([Signing](signing.md#changes-after-a-signature)); the pages no longer show them as valid.
-- The rows come from the named versions a `signed` replacement opened, newest first, each read once the panel opens.
+- After a rewrite of a signed file, the signatures panel lists its signed versions under **Signed an earlier
+  version** `(default)`: one row a version, titled as the mode titles it ("Signed by <name>, <date>", or the name it
+  was given), and **View signed version**, which opens the mode on that version
+  ([Signing](signing.md#changes-after-a-signature)); the pages no longer show them as valid.
+- The rows come from the pinned versions a `signed` replacement opened, newest first, read once the panel opens.
+- **A rewrite** is told by the bytes: a signed version is listed when the stored file no longer starts with its file's
+  bytes `(default)`. A later addition (another signature, marks written in) keeps the signed file as its prefix, and
+  the panel lists those signatures as the file's own; a version standing on the stored file itself is never read.
+- A version whose file cannot be read is left out, logged `[pdf] earlier-signed-unread count=<n>`; nothing shows
+  while the rows are read, nor where there are none; This Browser keeps no versions and shows none.
 
 ## The api
 
@@ -175,5 +181,6 @@ so a version taken before a replacement still reads, and restoring it brings tha
   `[pdf] version-history-opened versions=<n> ms=<n>`, `[pdf] version-history-failed reason=<load|list>`,
   `[pdf] version-shown earlier=<bool> changes=<bool|none> ms=<n>`,
   `[pdf] version-change-step forward=<bool> at=<n> of=<n>`, `[pdf] version-change-fields-unread`,
+  `[pdf] earlier-signed-read rows=<n> ms=<n>`, `[pdf] earlier-signed-failed`, `[pdf] earlier-signed-unread count=<n>`,
   `[pdf] version-unreadable`, `[pdf] version-named named=<bool>`,
   `[pdf] version-restored earlier=<bool> ms=<n>` and `[pdf] version-write-failed reason=<name|name-current|restore>`.

@@ -132,6 +132,9 @@ import { PdfSignedFieldsContext, usePdfSignedFields } from '@/lib/pdf-document/p
 import type { PdfVersion } from '@/lib/pdf-document/pdf-version';
 import { PdfSignedVersionView } from './PdfSignedVersionView';
 import { usePdfVersionHistory } from './usePdfVersionHistory';
+import type { PdfEarlierSignedSource } from './PdfEarlierSignedVersions';
+import { earlierSignedRows } from '@/lib/pdf-document/pdf-earlier-signed';
+import { apiListPdfVersions } from '@/lib/api/pdf-versions';
 import { PdfVersionChangesContext } from '@/lib/pdf-document/pdf-version-changes';
 import {
   usePdfVersionChangeSteps,
@@ -665,6 +668,29 @@ export function PdfDocumentSurface({
     renderVersion,
     onClosed: focusPagesElement,
   });
+  // signing.md "Changes after a signature": the signed versions a rewrite left behind, read as the signatures panel
+  // opens, each opening version history on itself; none in This Browser, which keeps no versions, nor in a version.
+  const { openVersion } = versionHistory;
+  const earlierSigned = useMemo<PdfEarlierSignedSource | null>(
+    () =>
+      home === 'this-browser' || version !== null || !storedFile || !readStored
+        ? null
+        : {
+            read: async () => {
+              const list = await apiListPdfVersions(scope);
+              const read = await earlierSignedRows({
+                versions: list.versions,
+                stored: storedFile,
+                readStored,
+                readBlob: (key) => deps.readBlob(scope, key),
+              });
+              if (read.unread > 0) debugLog(`[pdf] earlier-signed-unread count=${read.unread}`);
+              return read.rows;
+            },
+            onView: openVersion,
+          },
+    [home, version, storedFile, readStored, scope, deps, openVersion],
+  );
   // The save status's details say the last edit, which opens version history (version-history.md "The mode").
   const { saveDetails } = versionHistory;
   const saveStatus = ready?.binding.saveStatus ?? null;
@@ -1368,6 +1394,7 @@ export function PdfDocumentSurface({
                           verificationAdding={verificationAdding}
                           onViewVersion={version ? null : viewVersion}
                           onCompareVersion={version ? null : compare.comparing.compareSigned}
+                          earlierSigned={earlierSigned}
                           places={namedPlaces.places}
                           placeEditing={namedPlaces.editing}
                           liveChanges={ready.binding.doc}

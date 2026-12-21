@@ -138,6 +138,9 @@ function Harness({
       {button(SEE_VERSION_HISTORY, 'See version history')}
       {button(PREVIOUS_VERSIONS, 'Previous versions')}
       {button(NAME_CURRENT_VERSION, 'Name current version')}
+      <button type="button" onClick={() => history.openVersion('v1')}>
+        View signed version
+      </button>
       {history.actions[SEE_VERSION_HISTORY]!.hint ? (
         <p>{history.actions[SEE_VERSION_HISTORY]!.hint}</p>
       ) : null}
@@ -396,6 +399,14 @@ describe('usePdfVersionHistory', () => {
     );
     await waitFor(() => expect(drawn()).toBe('current:b:later'));
     expect(screen.queryByRole('button', { name: /Last edit/ })).toBeNull();
+  });
+
+  // signing.md "Changes after a signature": View signed version opens the mode on the version it names.
+  it('opens on a version asked for by its id', async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'View signed version' }));
+    await waitFor(() => expect(drawn()).toBe('v1:a:early'));
+    expect(screen.getByRole('option', { selected: true }).textContent).toContain('Draft');
   });
 
   it('offers no last edit in This Browser', () => {
