@@ -3,9 +3,10 @@
 **Status: specified; a first slice is built.** Built: the views, read in the api Worker at the PDF tab's own door
 (`packages/pdf-documents/src/agent-reading.ts`, `packages/document-views/src/pdf/pdf-views.ts`,
 `apps/api/src/routes/pdf-view-route.ts`).
-Built: `pdf.view` and `pdf.preview` (`livedoc pdf view`, `livedoc pdf preview`, `packages/agent-verbs/src/verbs/pdf.ts`),
+Built: `pdf.view`, `pdf.preview` and `pdf.download` (`livedoc pdf view|preview|download`, `packages/agent-verbs/src/verbs/pdf.ts`),
 `read_pdf` and `preview_pdf_page` (`apps/mcp/src/pdf-tools.ts`), a page's picture, and the `pdf` guide.
-Not built yet: the CLI reading a file past the server's cap, changesets, `pdf.download` and `pdf.import`.
+The CLI's download bakes as a repository sync does (`apps/cli/src/commands/pdf-download.ts`).
+Not built yet: the CLI reading a file past the server's cap, changesets, `download_pdf`, and `pdf.import`.
 
 How agents read and change a [PDF document](pdf-document.md) through the MCP server and the CLI. People with the
 document open see an agent's change arrive at once, as anyone's. An agent never receives a PDF's bytes to work out
@@ -155,7 +156,7 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 
 ## Telemetry and observability
 
-- `Cli · Used · Pdf<Verb>` (`PdfView`, `PdfPreview`), `Mcp · Used · <Tool>` (`ReadPdf`, `PreviewPdfPage`), `Agent · Viewed · Pdf<View>`, and the changeset events agents
+- `Cli · Used · Pdf<Verb>` (`PdfView`, `PdfPreview`, `PdfDownload`), `Mcp · Used · <Tool>` (`ReadPdf`, `PreviewPdfPage`), `Agent · Viewed · Pdf<View>`, and the changeset events agents
   already have (`Agent · Applied`, `Conflicted`, `Reverted`). Never text.
 - Fingerprints: `[pdf] changeset applied operations=<n>`, `[pdf] changeset refused name=<name>`,
   `[pdf] view name=<view> pages=<n> chars=<n> ms=<n>`, `[pdf] view-refused name=<refusal> found=<what>`,

@@ -501,6 +501,7 @@ export function linkHost(
               orderIndex: i,
               updatedAt: doc.savedAt,
               ...(t.folder ? { folder: t.folder } : {}),
+              ...(t.kind ? { kind: t.kind } : {}),
             })),
           },
         });

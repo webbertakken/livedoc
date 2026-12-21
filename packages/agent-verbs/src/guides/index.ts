@@ -440,6 +440,8 @@ When words are not enough (a chart, a signature, a layout), look at the page:
 
   livedoc pdf preview <doc> 3 --width 800       writes <name>-page-3.png, on paper with every mark
 
+  livedoc pdf download <doc> [--stored] [--to f.pdf]   the file, every change baked in on this machine
+
 pdf_protected: it needs a password LiveDoc never holds. pdf_too_large_for_server: past 32 MiB.
 Over MCP: read_pdf {documentId, view, pages, q}; preview_pdf_page {documentId, page, width}.`,
   },

@@ -99,4 +99,35 @@ export const pdfPreview = defineVerb({
   },
 });
 
-export const pdfVerbs: readonly Verb[] = [pdfView, pdfPreview];
+// `pdf download`: the CLI bakes on this machine, as a repository sync does (apps/cli/src/commands/pdf-download.ts).
+export const pdfDownload = defineVerb({
+  id: 'pdf.download',
+  summary: 'A PDF document as a file',
+  description:
+    'Writes the PDF as a download holds it, every change made in LiveDoc baked in on this machine, to --to or ' +
+    '<name>.pdf here; --stored writes the stored file as it came. Where a change cannot be baked here (a password, ' +
+    'a form that calculates), it writes the stored file and says how many changes it lacks.',
+  behaviour: 'read',
+  local: true,
+  input: z.object({
+    doc: docArg,
+    tab: tabFlag,
+    stored: z
+      .boolean()
+      .optional()
+      .describe('The stored file as it came, without the changes made in LiveDoc'),
+    to: z.string().optional().describe('The file to write'),
+  }),
+  output: z.object({ lines: z.array(z.string()) }),
+  text: ({ lines }) => lines,
+  cli: {
+    positionals: ['doc'],
+    examples: [
+      'livedoc pdf download Contract',
+      'livedoc pdf download 3f9c --stored --to original.pdf',
+    ],
+    prints: '<path>  <n> KB, and what it lacks',
+  },
+});
+
+export const pdfVerbs: readonly Verb[] = [pdfView, pdfPreview, pdfDownload];

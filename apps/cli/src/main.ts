@@ -6,6 +6,7 @@ import type { StormExportInput } from './commands/storm-export';
 import type { SpreadsheetDownloadInput } from './commands/spreadsheet-download';
 import type { TextDocumentDownloadInput } from './commands/text-document-download';
 import type { PdfPreviewInput } from './commands/pdf-preview';
+import type { PdfDownloadInput } from './commands/pdf-download';
 import type { TextDocumentImportInput } from './commands/text-document-import';
 import type { SpreadsheetImportInput } from './commands/spreadsheet-import';
 import type { NotebookImportInput } from './notebook/import';
@@ -195,6 +196,10 @@ async function runOnline(
   if (verb.id === 'notebook.send') {
     const { notebookSend } = await import('./notebook/send');
     return notebookSend(io, ctx, input as NotebookSendInput);
+  }
+  if (verb.id === 'pdf.download') {
+    const { pdfDownload } = await import('./commands/pdf-download');
+    return pdfDownload(io, ctx, input as PdfDownloadInput);
   }
   if (verb.id === 'pdf.preview') {
     const { pdfPreview } = await import('./commands/pdf-preview');

@@ -11,9 +11,11 @@ export type PdfPreviewInput = {
   to?: string;
 };
 
-/** A file name of the document's name, without what a file name cannot hold. */
-export const fileNameOf = (name: string, page: number) =>
-  `${name.replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'pdf'}-page-${page}.png`;
+/** A file of the document's name, without what a file name cannot hold: a page's picture, or the PDF (page null). */
+export const fileNameOf = (name: string, page: number | null) => {
+  const base = name.replace(/[\\/:*?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'pdf';
+  return page === null ? `${base}.pdf` : `${base}-page-${page}.png`;
+};
 
 export async function pdfPreview(
   io: CliIo,

@@ -86,5 +86,6 @@ describe('a preview’s file name', () => {
     const { fileNameOf } = await import('./pdf-preview');
     expect(fileNameOf('Q3: report / final', 2)).toBe('Q3-report-final-page-2.png');
     expect(fileNameOf('???', 1)).toBe('pdf-page-1.png');
+    expect(fileNameOf('Q3 report', null)).toBe('Q3-report.pdf');
   });
 });
