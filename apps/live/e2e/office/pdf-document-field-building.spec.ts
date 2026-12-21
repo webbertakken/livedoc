@@ -250,13 +250,20 @@ test('a field of the file takes its Options', async ({ page, pageErrors }) => {
   await chooseEditing(page);
   await (await officeMenuItem(page, ['Tools', 'Prepare fields'])).click();
 
-  await page.getByRole('button', { name: 'Text field: postcode' }).dblclick();
+  const postcode = page.getByRole('button', { name: 'Text field: postcode' });
+  await postcode.dblclick();
   const panel = page.getByRole('complementary', { name: 'Field' });
   await panel.getByRole('tab', { name: 'Options' }).click();
   await expect(panel.getByLabel('Character limit')).toHaveValue('6');
   await expect(panel.getByLabel('Comb')).toBeChecked();
+  // The page as drawn under the postcode's place, its comb's boxes, before the comb is taken off.
+  const area = (await postcode.boundingBox())!;
+  const drawn = () => page.screenshot({ clip: area, animations: 'disabled' });
+  const combed = await drawn();
   await panel.getByLabel('Alignment').selectOption('centre');
   await panel.getByLabel('Comb').uncheck();
+  // "A place whose Options changed is drawn again": the file shown draws it with no comb.
+  await expect.poll(async () => (await drawn()).equals(combed), { timeout: 15_000 }).toBe(false);
 
   await page.getByRole('button', { name: 'Tick box: agree' }).click();
   await expect(panel.getByLabel('On value')).toHaveValue('Yes');
