@@ -9,7 +9,8 @@ import {
   type BuiltFieldVisibility,
 } from './built-field';
 import type { PageField } from './file-field';
-import { PDF_NAME_MAX_CHARS } from './limits';
+import { PDF_MAX_COORDINATE, PDF_NAME_MAX_CHARS } from './limits';
+import type { ObjectBounds } from './object-place';
 import type { PageName } from './page-name';
 
 /** A place of a file's field: its widget's object number in the stored file, `o:<n>`. */
@@ -22,6 +23,8 @@ export type FileFieldChange = {
   readonly readOnly?: boolean;
   readonly required?: boolean;
   readonly locked?: boolean;
+  /** The place's box moved or resized, `[left, bottom, right, top]` in page space: its widget's `Rect`. */
+  readonly rect?: ObjectBounds;
 };
 
 /** The properties that are the field's, reaching every place it shows; the rest are each place's. */
@@ -31,6 +34,19 @@ const ID = /^o:([1-9][0-9]{0,9})$/;
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A box of some area within PDF_MAX_COORDINATE of the origin; undefined where it is none. */
+function boxOf(value: unknown): ObjectBounds | undefined {
+  if (!Array.isArray(value) || value.length !== 4) return undefined;
+  if (
+    !value.every(
+      (n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= PDF_MAX_COORDINATE,
+    )
+  )
+    return undefined;
+  const [left, bottom, right, top] = value as [number, number, number, number];
+  return right > left && top > bottom ? [left, bottom, right, top] : undefined;
+}
 
 export const FileFieldChanges = {
   idOf: (objectNumber: number): FileFieldPlaceId => `o:${objectNumber}`,
@@ -44,7 +60,7 @@ export const FileFieldChanges = {
   /** What an entry holds, each property within its bounds, one malformed read as none; null where it is no entry. */
   parse: (value: unknown): FileFieldChange | null => {
     if (!isRecord(value)) return null;
-    const { tooltip, visibility, readOnly, required, locked } = value;
+    const { tooltip, visibility, readOnly, required, locked, rect } = value;
     const flag = (held: unknown) => (typeof held === 'boolean' ? held : undefined);
     const read = {
       tooltip:
@@ -55,6 +71,7 @@ export const FileFieldChanges = {
       readOnly: flag(readOnly),
       required: flag(required),
       locked: flag(locked),
+      rect: boxOf(rect),
     };
     return Object.fromEntries(Object.entries(read).filter(([, held]) => held !== undefined));
   },
@@ -97,7 +114,7 @@ export const FileFieldChanges = {
     const base = {
       name: place.name,
       page,
-      rect: place.rect,
+      rect: change.rect ?? place.rect,
       added: 0,
       ...(general.tooltip ? { tooltip: general.tooltip } : {}),
       ...(general.visibility === 'visible' ? {} : { visibility: general.visibility }),

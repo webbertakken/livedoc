@@ -4,8 +4,9 @@
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
 its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others, copied and
 pasted, with smart guides; the tab order and the calculation order are set; Detect fields proposes a flat form's
-blanks, radio groups from circles following. A field the file arrived with takes its General properties; its Look,
-Options and the rest, its custom script and its arranging follow ([A field of the file](#a-field-of-the-file)).
+blanks, radio groups from circles following. A field the file arrived with takes its General properties and is moved,
+resized and arranged; its Look, Options and the rest, its custom script, deleting and copying it follow
+([A field of the file](#a-field-of-the-file)).
 
 Adding and changing a PDF's [fields](fields.md): every field type, its properties, tab order and calculations. It is
 Editing's ([Editing modes](editing-modes.md)), an Editor's; filling is Reviewing's. No script is ever written or run:
@@ -259,6 +260,8 @@ A selected field's properties show in the side panel, in tabs:
   NoView, its other flags kept (ISO 32000-2, 12.5.3).
 - Everything else of the field stays as the file wrote it: its value, its scripts and actions, its appearance, its
   parents in the field tree and its place in the structure tree.
+- A place moved or resized is its widget's `Rect`; its appearance is kept, fitted to the new box as every reader fits
+  it, until its value is drawn again `(default)`.
 - A place whose object the file written no longer holds as a widget is passed over and counted lost
   (`[pdf] file-fields-written count=<n> lost=<n>`).
 
@@ -276,7 +279,9 @@ A selected field's properties show in the side panel, in tabs:
   step of undo.
 - **A locked field** is neither moved nor resized: it shows no handles, and a drag of it only selects it
   ([Properties](#properties): Locked).
-- A field of the file is not moved or resized yet `(default)`: changing the file's own fields is a later step.
+- **A field of the file** is moved, resized and arranged as one built here `(default)`, each place on its own, alone
+  or with fields built here ([A field of the file](#a-field-of-the-file)). It is not deleted, duplicated or copied yet
+  `(default)`: Delete passes it by.
 - A field moved or resized is drawn again in its new box, as when built: its box is its widget's `Rect`.
 - **Several selected** `(default)`: as objects are ([Objects](objects.md#selecting)). ⇧ with a press on a field built
   here adds it, or takes it out where it is selected; with no tool in hand, a drag from where no field is draws a

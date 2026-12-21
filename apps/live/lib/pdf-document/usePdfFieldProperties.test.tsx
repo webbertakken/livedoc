@@ -639,6 +639,22 @@ describe('a field of the file', () => {
     });
   });
 
+  // building-fields.md "Arranging fields": a place of the file's field moved and aligned as one built here, its box
+  // on its own entry.
+  it('is moved and aligned as one built here, each place on its own entry', () => {
+    const { doc, view } = withFile();
+    act(() => view.result.current.building!.onPlace([{ id: 'o:9', rect: [10, 40, 110, 60] }], 'moved'));
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:9')).toEqual({ rect: [10, 40, 110, 60] });
+    act(() => view.result.current.building!.onSelect('o:9'));
+    act(() => view.result.current.building!.onSelect('o:7', true));
+    expect(view.result.current.building!.picked).toEqual(['o:9', 'o:7']);
+    act(() => view.result.current.actions['align-objects-left']!.run());
+    // To the box around them: o:7 stands left already.
+    expect(PdfLiveChanges.fileFieldChanges(doc).get('o:9')).toEqual({ rect: [0, 40, 100, 60] });
+    expect(PdfLiveChanges.fileFieldChanges(doc).has('o:7')).toBe(false);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] built-field-placed how=aligned count=1 page=1');
+  });
+
   it('cannot select a place the reader names none of', () => {
     const { view, props } = withFile();
     act(() => view.result.current.building!.onSelect('o:1'));

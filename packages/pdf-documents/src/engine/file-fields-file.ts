@@ -1,7 +1,7 @@
 // A file's own fields changed here, in the file (docs/specs/035-pdf-documents/building-fields.md "A field of the
 // file"): each change written into the field and the widget the file holds, in place, never as a new field; everything
 // else of the field kept as the file wrote it. Run with the writer on the file shown and on the file a bake writes.
-import { PdfDict, PdfNumber, PdfRef, PdfString, type PDF } from '@libpdf/core';
+import { PdfArray, PdfDict, PdfNumber, PdfRef, PdfString, type PDF } from '@libpdf/core';
 import type { BuiltFieldVisibility } from '../built-field';
 import {
   FileFieldChanges,
@@ -73,6 +73,8 @@ function writeChange(pdf: PDF, widget: PdfDict, change: FileFieldChange): void {
     const flags = withBit(withBit(was, READ_ONLY, change.readOnly), REQUIRED, change.required);
     if (flags !== was) field.set('Ff', PdfNumber.of(flags));
   }
+  // building-fields.md "Arranging fields": its box its widget's Rect, its appearance fitted to it.
+  if (change.rect) widget.set('Rect', new PdfArray(change.rect.map((n) => PdfNumber.of(n))));
   if (change.visibility !== undefined) {
     const was = widget.getNumber('F')?.value ?? 0;
     widget.set('F', PdfNumber.of((was & ~VISIBILITY_FLAGS) | WIDGET_FLAGS[change.visibility]));

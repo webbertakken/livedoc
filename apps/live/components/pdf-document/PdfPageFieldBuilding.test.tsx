@@ -146,22 +146,53 @@ describe('field building over a page', () => {
   });
 
   // building-fields.md "A field of the file": a press on its place selects it, a double-click opens Field on it; it
-  // is not yet moved or deleted.
-  it('selects and opens a place of a field of the file, never moving or deleting it', () => {
-    const { onSelect, onOpen, onPlace, onRemove } = draw(null, 'o:9', {
-      fileChanges: new Map([['o:9', { locked: true }]]),
-    });
-    const place = screen.getByRole('button', { name: 'Radio button: size, locked' });
+  // is moved as one built here, never deleted yet; locked, never moved.
+  it('selects, opens and moves a place of a field of the file, never deleting it', () => {
+    const SIZE: PdfBuiltFieldEntry = {
+      id: 'o:9',
+      ofFile: true,
+      field: {
+        type: 'radio',
+        name: 'size',
+        page: PAGE,
+        rect: [400, 100, 414, 114],
+        added: 0,
+        option: 'S',
+      },
+    };
+    const { onSelect, onOpen, onPlace, onRemove } = draw(null, 'o:9', { entries: [BUILT, SIZE] });
+    const place = screen.getByRole('button', { name: 'Radio button: size' });
     expect(place.getAttribute('aria-pressed')).toBe('true');
     expect(place.getAttribute('data-pdf-file-field')).toBe('o:9');
+    expect(screen.queryByRole('img', { name: 'Radio button: size' })).toBeNull();
     fireEvent.pointerDown(place, { button: 0, shiftKey: true, clientX: 405, clientY: 685 });
     expect(onSelect).toHaveBeenCalledWith('o:9', true);
     fireEvent.doubleClick(place);
     expect(onOpen).toHaveBeenCalledWith('o:9');
     fireEvent.keyDown(place, { key: 'ArrowRight' });
+    expect(onPlace).toHaveBeenCalledWith([{ id: 'o:9', rect: [401, 100, 415, 114] }], 'moved');
     fireEvent.keyDown(place, { key: 'Delete' });
-    expect(onPlace).not.toHaveBeenCalled();
     expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it('never moves a locked place of a field of the file', () => {
+    const SIZE: PdfBuiltFieldEntry = {
+      id: 'o:9',
+      ofFile: true,
+      field: {
+        type: 'radio',
+        name: 'size',
+        page: PAGE,
+        rect: [400, 100, 414, 114],
+        added: 0,
+        option: 'S',
+        locked: true,
+      },
+    };
+    const { onPlace } = draw(null, 'o:9', { entries: [SIZE] });
+    const place = screen.getByRole('button', { name: 'Radio button: size, locked' });
+    fireEvent.keyDown(place, { key: 'ArrowRight' });
+    expect(onPlace).not.toHaveBeenCalled();
     expect(document.querySelector('[data-pdf-built-field-handle]')).toBeNull();
   });
 

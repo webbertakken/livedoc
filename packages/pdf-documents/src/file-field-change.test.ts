@@ -71,6 +71,11 @@ describe('FileFieldChanges', () => {
       }),
     ).toEqual({});
     expect(FileFieldChanges.parse('nothing')).toBeNull();
+    // building-fields.md "Arranging fields": a box of some area within the coordinates' bounds.
+    expect(FileFieldChanges.parse({ rect: [10, 20, 30, 40] })).toEqual({ rect: [10, 20, 30, 40] });
+    expect(FileFieldChanges.parse({ rect: [30, 20, 10, 40] })).toEqual({});
+    expect(FileFieldChanges.parse({ rect: [0, 0, 1e9, 10] })).toEqual({});
+    expect(FileFieldChanges.parse({ rect: [0, 0, 10] })).toEqual({});
   });
 
   it("reads a place's General as the file says, its changes over it", () => {
@@ -132,6 +137,9 @@ describe('FileFieldChanges', () => {
     expect(
       FileFieldChanges.asBuilt(place({ visibility: 'print-only' }), 'p:3', { locked: true }),
     ).toMatchObject({ visibility: 'print-only', locked: true });
+    expect(FileFieldChanges.asBuilt(place(), 'p:3', { rect: [0, 0, 50, 20] }).rect).toEqual([
+      0, 0, 50, 20,
+    ]);
   });
 });
 

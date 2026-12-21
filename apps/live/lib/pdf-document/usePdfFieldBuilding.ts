@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type * as Y from 'yjs';
 import {
+  FileFieldChanges,
   PdfLiveChanges,
   type FileFieldChange,
   type FileFieldPlaceId,
@@ -47,8 +48,15 @@ import { usePdfToolControl } from './usePdfToolControl';
 /** The single-key tool of the field tools (keyboard-shortcuts.md "Tools"): F, and ⇧F the next. */
 export const FIELD_TOOL_KEY = 'f';
 
-/** A field built here, by its id. */
-export type PdfBuiltFieldEntry = { readonly id: BuiltFieldId; readonly field: BuiltField };
+/**
+ * A field built here, by its id; or a place of a field of the file (`ofFile`), by its place's name, read as a field of
+ * its type (building-fields.md "A field of the file").
+ */
+export type PdfBuiltFieldEntry = {
+  readonly id: BuiltFieldId;
+  readonly field: BuiltField;
+  readonly ofFile?: boolean;
+};
 
 /** What field building gives a page: the tool in hand, the fields built on it, and where a draw and a press go. */
 export type PdfPageBuilding = {
@@ -119,16 +127,19 @@ const NO_FILE_CHANGES: ReadonlyMap<FileFieldPlaceId, FileFieldChange> = new Map(
 const inPanel = (event: KeyboardEvent<HTMLElement>): boolean =>
   event.target instanceof Element && event.target.closest('aside[data-region]') !== null;
 
-/** The fields built, by the page they stand on. */
+/** The fields built and the places of the file's fields, by the page they stand on. */
 function byPage(
   built: ReadonlyMap<BuiltFieldId, BuiltField>,
+  files: ReadonlyMap<BuiltFieldId, BuiltField>,
 ): ReadonlyMap<PageName, readonly PdfBuiltFieldEntry[]> {
   const pages = new Map<PageName, PdfBuiltFieldEntry[]>();
-  for (const [id, field] of built) {
-    const on = pages.get(field.page);
-    if (on) on.push({ id, field });
-    else pages.set(field.page, [{ id, field }]);
-  }
+  const add = (entry: PdfBuiltFieldEntry) => {
+    const on = pages.get(entry.field.page);
+    if (on) on.push(entry);
+    else pages.set(entry.field.page, [entry]);
+  };
+  for (const [id, field] of files) add({ id, field, ofFile: true });
+  for (const [id, field] of built) add({ id, field });
   return pages;
 }
 
@@ -207,6 +218,18 @@ export function usePdfFieldBuilding({
     [fileFields, livePages, built],
   );
   const standsOn = useMemo(() => pageOf(built, filePlaces), [built, filePlaces]);
+  // Each place of the file's fields read as a field of its type, its changes over it: arranged as one built.
+  const fileRead = useMemo(
+    () =>
+      new Map(
+        [...filePlaces].map(([id, { page, place }]) => [
+          id,
+          FileFieldChanges.asBuilt(place, page, fileChanges.get(id) ?? {}),
+        ]),
+      ),
+    [filePlaces, fileChanges],
+  );
+  const placeable = useMemo(() => new Map([...fileRead, ...built]), [fileRead, built]);
 
   // Leaving Editing, or losing the right to change the page, turns building off: adjusted as it renders.
   const building = offered && on;
@@ -251,7 +274,7 @@ export function usePdfFieldBuilding({
     [on, turn],
   );
 
-  const writes = usePdfBuiltFieldWrites({ live, built, fileOwn });
+  const writes = usePdfBuiltFieldWrites({ live, built, files: fileRead, fileOwn });
   const { write } = writes;
 
   const onMake = useCallback(
@@ -374,7 +397,7 @@ export function usePdfFieldBuilding({
   });
   const arrange = usePdfFieldArrange({
     picked: building ? picked : FieldPicks.none,
-    built,
+    built: placeable,
     pageBox: keyBox,
     place: writes.place,
   });
@@ -393,7 +416,7 @@ export function usePdfFieldBuilding({
   });
   const { openOn } = properties;
 
-  const pages = useMemo(() => byPage(built), [built]);
+  const pages = useMemo(() => byPage(built, fileRead), [built, fileRead]);
   const page = useMemo(
     (): PdfPageBuilding | null =>
       building

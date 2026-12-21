@@ -83,6 +83,22 @@ describe("a file's fields changed, in the file", () => {
     expect(logged).toContain('[pdf] file-fields-written count=3 lost=0');
   });
 
+  it('writes a place moved or resized as its widget’s Rect, its appearance kept', async () => {
+    // building-fields.md "Arranging fields": "its box its widget's Rect, written onto it; its appearance kept".
+    const result = await baked(
+      PdfChange.changeFileField('o:10', { rect: [300, 470, 330, 500] }, false)!,
+    );
+    const widget = await objectOf(result.bytes, 10);
+    expect(
+      widget
+        .getArray('Rect')
+        ?.toArray()
+        .map((n) => (n as { value: number }).value),
+    ).toEqual([300, 470, 330, 500]);
+    expect(widget.has('AP')).toBe(true);
+    expect((await objectOf(result.bytes, 9)).getArray('Rect')?.toArray().length).toBe(4);
+  });
+
   it('passes over a place the file holds no widget for, counting it lost', async () => {
     logged.length = 0;
     // Object 3 is the page; 999 is none.

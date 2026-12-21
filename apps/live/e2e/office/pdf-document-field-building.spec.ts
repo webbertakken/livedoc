@@ -139,8 +139,8 @@ test('a field built takes its General properties', async ({ page, pageErrors }) 
 
 // A field of the file (building-fields.md "A field of the file"): a double-click on its place opens Field on it, its
 // name and type kept; its tooltip and Read-only are taken, read back from the file shown, and written onto its own
-// keys, never as a new field.
-test('a field of the file takes its General properties', async ({ page, pageErrors }) => {
+// keys, never as a new field; a place moved by the keys is written as its widget's Rect.
+test('a field of the file takes its General properties and is moved', async ({ page, pageErrors }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await withEditing(page);
@@ -174,9 +174,16 @@ test('a field of the file takes its General properties', async ({ page, pageErro
   await expect(panel.getByLabel('Tooltip')).toHaveValue('Full name');
   await expect(panel.getByLabel('Read-only')).toBeChecked();
 
+  // building-fields.md "Arranging fields": the tick box moved 10 points right by ⇧→, 1 more by →.
+  const agree = page.getByRole('button', { name: 'Tick box: agree' });
+  await agree.click();
+  await agree.press('Shift+ArrowRight');
+  await agree.press('ArrowRight');
+
   const written = (await downloadedPdf(page)).toString('latin1');
   expect(written).toContain('(Full name)');
   expect(written).toMatch(/\/Ff 1\b/);
+  expect(written).toMatch(/\/Rect\s*\[\s*191 515 207 531\s*\]/);
   expectNoPageErrors(pageErrors);
 });
 
