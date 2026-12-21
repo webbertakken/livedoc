@@ -1,15 +1,15 @@
 import * as Y from 'yjs';
 import { describe, expect, it } from 'vitest';
-import { TextDocumentState } from '../text-document-state';
 import { deleteRange, VersionSnapshots, type DeleteSet } from './version-snapshots';
 
 // A document written in steps by fresh clients, with deletions, and the whole snapshot after each step.
 function written(steps: number): { doc: Y.Doc; snapshots: Y.Snapshot[] } {
-  const doc = TextDocumentState.load();
+  const doc = new Y.Doc({ gc: false });
   const snapshots: Y.Snapshot[] = [];
   for (let step = 0; step < steps; step += 1) {
-    const writer = TextDocumentState.load([Y.encodeStateAsUpdate(doc)]);
-    const body = TextDocumentState.body(writer);
+    const writer = new Y.Doc({ gc: false });
+    Y.applyUpdate(writer, Y.encodeStateAsUpdate(doc));
+    const body = writer.getXmlFragment('body');
     const paragraph = new Y.XmlElement('paragraph');
     paragraph.insert(0, [new Y.XmlText(`step ${step} words here`)]);
     body.insert(body.length, [paragraph]);

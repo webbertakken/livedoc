@@ -1212,6 +1212,69 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     responseSchema: 'PdfStoredResponse',
     statuses: [200, 400, 401, 403, 404, 409, 410, 422, 503],
   },
+  // A PDF document's versions (docs/specs/035-pdf-documents/version-history.md "The api").
+  {
+    method: 'GET',
+    path: '/documents/{id}/pdf-documents/{tabId}/versions',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      "A PDF tab's versions, newest first, each with its term, the stored file it stood on, the reason a replacement opened it and whether it is kept for good; the last edit; and the term now. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'PdfVersionListDto',
+    statuses: [200, 401, 403, 404, 410],
+  },
+  {
+    method: 'POST',
+    path: '/documents/{id}/pdf-documents/{tabId}/versions',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      'Names the current version: the newest version when nothing changed since it, else a version of now. 400 version_name_invalid or version_name_too_long; 409 named_versions_full; 503 room_unavailable. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: 'TextDocumentVersionNameBody',
+    responseSchema: 'PdfVersionWriteDto',
+    statuses: [200, 400, 401, 403, 404, 409, 410, 503],
+  },
+  {
+    method: 'GET',
+    path: '/documents/{id}/pdf-documents/{tabId}/versions/{versionId}',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      "One version read whole: its Yjs snapshot and the one before it in its term (base64), each Yjs client id's author, the deletions each editor made, and, for a version of an earlier term, that term's kept live changes. 404 version_not_found. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'PdfVersionReadDto',
+    statuses: [200, 401, 403, 404, 410],
+  },
+  {
+    method: 'PUT',
+    path: '/documents/{id}/pdf-documents/{tabId}/versions/{versionId}',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      'Names, renames or (an empty name) unnames one version. 400 version_name_invalid or version_name_too_long; 404 version_not_found; 409 named_versions_full or version_signed (a signed version keeps a name); 503 room_unavailable. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: 'TextDocumentVersionNameBody',
+    responseSchema: 'PdfVersionWriteDto',
+    statuses: [200, 400, 401, 403, 404, 409, 410, 503],
+  },
+  {
+    method: 'POST',
+    path: '/documents/{id}/pdf-documents/{tabId}/versions/{versionId}',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      "Restores a version: in the current term, one change by the restorer makes the live changes read as it (comment threads untouched); in an earlier term, the room replaces the stored file with the version's (reason restored). The version of the result is answered. 404 version_not_found; 409 blob_missing; 503 room_unavailable. Participants and Editors read; only Editors name and restore (403 otherwise; 404 for a link confined to another tab); 404 pdf_not_found.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'PdfVersionWriteDto',
+    statuses: [200, 401, 403, 404, 409, 410, 503],
+  },
   // A browser's thumbnail of a PDF document (docs/specs/035-pdf-documents/live-editing-and-storage.md "A browser's
   // thumbnail").
   {

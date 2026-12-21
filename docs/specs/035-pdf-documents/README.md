@@ -10,6 +10,7 @@ measured against Acrobat's. The research is in `docs/research/pdf-documents/`.
 - ./editing-modes.md - when working on Viewing, Reviewing and Editing: what each may do, switching, what the others see
 - ./parity-matrix.md - when checking what of Acrobat is built, specified or left out: one row per help topic
 - ./opening.md - when working on reading a PDF: what is read, damaged files, passwords, the named refusals, limits
+- ./version-history.md - when working on a PDF's versions: terms, replacements, the mode, Show changes, restoring
 - ./saving.md - when working on what a handed-out file holds: the stored file and its live changes, additions and rewrites, byte fidelity, previous versions
 - ./live-editing-and-storage.md - when working on the live changes, presence, undo, the room's storage, the blob store, offline, branches, copies, versions, what the servers make
 - ./security.md - when a file could hurt: the boundary, scripts, links and actions, embedded files, every abuse case and its rule

@@ -165,6 +165,7 @@ const REFUSAL_STATUS: Readonly<Record<PdfReplacementRefusalName, number>> = {
   cannot_check_protected: 422,
   cannot_check_calculated: 422,
   files_unavailable: 503,
+  version_not_found: 404,
 };
 
 // The stored file replaced without a socket (the command line's repository sync): the asking the socket op carries,
@@ -194,7 +195,8 @@ async function askStored(ctx: DocumentRouteContext): Promise<Response> {
   const body: unknown = await request.json().catch(() => null);
   const op = { ...(body && typeof body === 'object' ? body : {}), kind: 'pdf-stored', tabId };
   const asked = parsePdfStored(op);
-  if (!asked) return refused('replacement_invalid', 400);
+  // A version is restored by its own route (version-history.md "The api"), never asked here.
+  if (!asked || asked.reason === 'restored') return refused('replacement_invalid', 400);
   console.info(`[pdf] stored-asked ${where} reason=${asked.reason}`);
   const { status, refusal } = await postLiveTabReplacement(env, documentId, op, level);
   if (status === 200) {

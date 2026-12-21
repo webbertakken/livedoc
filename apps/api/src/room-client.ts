@@ -26,7 +26,7 @@ import type {
 } from '@livedoc/api-schema';
 import { documentRoom } from './document-room/document-client';
 import type { Env } from './types';
-import type { TextDocumentVersionWriteRequest } from './text-documents/text-document-version-write';
+import type { LiveTabVersionWriteRequest } from './live-versions/version-write';
 
 // The worker's calls into a document's realtime room (docs/specs/012-collaboration/collab-race-hardening.md): reading its
 // collaboration ledger to merge a save, and handing it a change the api made.
@@ -629,19 +629,20 @@ export async function relayWorkbook(
 }
 
 /**
- * Asks the document's room to name or restore a text document's version, on its write queue
- * (docs/specs/034-text-documents/live-editing-and-storage.md "The api"); the route has gated it. Answers the room's
- * status and body; 503 when the room cannot be reached.
+ * Asks the document's room to name or restore a text document's or a PDF document's version, on its write queue
+ * (docs/specs/034-text-documents/live-editing-and-storage.md "The api"; docs/specs/035-pdf-documents/
+ * version-history.md "The api"); the route has gated it. Answers the room's status and body; 503 when the room cannot
+ * be reached.
  */
-export async function writeTextDocumentVersion(
+export async function writeLiveTabVersion(
   env: Env,
-  write: TextDocumentVersionWriteRequest,
+  write: LiveTabVersionWriteRequest,
 ): Promise<{ status: number; body: unknown }> {
   try {
     const res = await roomFetch(
       env,
       write.documentId,
-      '/text-document-version',
+      '/live-tab-version',
       {
         method: 'POST',
         body: JSON.stringify(write),
@@ -651,7 +652,7 @@ export async function writeTextDocumentVersion(
     );
     return { status: res.status, body: await res.json().catch(() => null) };
   } catch (err) {
-    console.warn('[text-document] version-write did not reach the room', {
+    console.warn(`[${write.frame}] version-write did not reach the room`, {
       document: write.documentId,
       tab: write.tabId,
       error: err instanceof Error ? err.name : 'unknown',

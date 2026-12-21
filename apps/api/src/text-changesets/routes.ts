@@ -11,13 +11,13 @@ import {
   type TextChangesetWritten,
   type TextRevertResponse,
 } from '@livedoc/api-schema';
+import { UndoSteps } from '@livedoc/live-updates';
 import {
   applyTextChangeset,
   base64OfBytes,
   bytesOfBase64,
   revertTextChangeset,
   TEXT_DOCUMENT_UPDATE_MAX_BYTES,
-  UndoSteps,
   type TextOpLine,
 } from '@livedoc/text-documents';
 import { adderKeyFor } from '../adder-key';

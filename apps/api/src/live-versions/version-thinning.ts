@@ -1,7 +1,8 @@
-// Thinning a text document tab's versions (docs/specs/034-text-documents/live-editing-and-storage.md "Taking a
-// version"): automatic versions older than the days kept whole keep the newest of each UTC day; then, past the count or
-// byte cap, the oldest automatic ones go. Named versions and the newest version never go. Each version that goes hands
-// its deletions and editors to the next version that stays, so every kept version still reads whole.
+// Thinning a live tab's versions (docs/specs/034-text-documents/live-editing-and-storage.md "Taking a version";
+// docs/specs/035-pdf-documents/version-history.md "Taking a version"): automatic versions older than the days kept whole
+// keep the newest of each UTC day; then, past the count or byte cap, the oldest automatic ones go. Named versions and
+// the newest version never go. Each version that goes hands its deletions and editors to the next version that stays in
+// its term, so every kept version still reads whole; the last of an earlier term hands them to none.
 
 /** A version as thinning reads it. `ownBytes`: what it frees by going (its deletions move to the next one). */
 export type ThinnedRow = {
@@ -11,6 +12,8 @@ export type ThinnedRow = {
   readonly takenAt: number;
   readonly bytes: number;
   readonly ownBytes: number;
+  /** Its term: one Yjs history, which deletions are never handed out of. */
+  readonly term: number;
 };
 
 export type ThinningCaps = {
@@ -19,8 +22,8 @@ export type ThinningCaps = {
   readonly maxBytes: number;
 };
 
-/** One version that goes, and the kept version that takes its deletions and editors. */
-export type Thinned = { readonly drop: string; readonly into: string };
+/** One version that goes, and the kept version that takes its deletions and editors; none at the end of a term. */
+export type Thinned = { readonly drop: string; readonly into: string | null };
 
 const DAY_MS = 86_400_000;
 
@@ -64,6 +67,9 @@ export function planThinning(
     .filter((row) => goes.has(row.id))
     .map((row) => ({
       drop: row.id,
-      into: ordered.find((later) => later.seq > row.seq && !goes.has(later.id))!.id,
+      into:
+        ordered.find(
+          (later) => later.seq > row.seq && later.term === row.term && !goes.has(later.id),
+        )?.id ?? null,
     }));
 }

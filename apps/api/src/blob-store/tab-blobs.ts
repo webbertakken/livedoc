@@ -45,7 +45,8 @@ export type BlobHold = { readonly key: BlobKey; readonly until: number | null };
 
 /**
  * The keys a tab holds ("Each document tells what it holds"): a PDF tab's stored file, for as long as the tab names
- * it, each picture its marks name while a mark names it, and each previous version until its day. A key held both
+ * it, each picture its marks name while a mark names it, and each previous version until its day, or for good while a
+ * named version keeps it. A key held both
  * ways is held as the tab's own. Null for a tab of a
  * kind that never holds a blob, which tells nothing.
  */
@@ -58,8 +59,9 @@ export function tabBlobHolds(
   if (body.kind !== 'pdf') return null;
   const holds = new Map<BlobKey, number | null>();
   for (const version of previous) {
-    const until = previousVersionHeldUntil(version.replacedAt);
-    holds.set(version.blob, Math.max(holds.get(version.blob) ?? 0, until));
+    const until = previousVersionHeldUntil(version);
+    const held = holds.get(version.blob);
+    holds.set(version.blob, until === null || held === null ? null : Math.max(held ?? 0, until));
   }
   const file = pdfTabOf(body);
   for (const picture of marked) holds.set(picture, null);

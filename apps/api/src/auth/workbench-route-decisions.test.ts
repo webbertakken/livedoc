@@ -110,6 +110,12 @@ const DOCUMENT_SCOPE: Record<string, Decision> = {
   // A PDF document: its live changes and the stored file it holds.
   'GET /documents/{id}/pdf-documents/{tabId}/state': 'allow',
   'POST /documents/{id}/pdf-documents/{tabId}/updates': 'allow',
+  // Its versions: the editor's version history (version-history.md).
+  'GET /documents/{id}/pdf-documents/{tabId}/versions': 'allow',
+  'POST /documents/{id}/pdf-documents/{tabId}/versions': 'allow',
+  'GET /documents/{id}/pdf-documents/{tabId}/versions/{versionId}': 'allow',
+  'PUT /documents/{id}/pdf-documents/{tabId}/versions/{versionId}': 'allow',
+  'POST /documents/{id}/pdf-documents/{tabId}/versions/{versionId}': 'allow',
   // The stored file replaced without a socket is the command line's repository sync, never an embedded editor's.
   'POST /documents/{id}/pdf-documents/{tabId}/stored': 'confined',
   // The first page's picture for the document's thumbnail is a person's own surface's to send, never a session's.

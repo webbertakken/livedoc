@@ -15,7 +15,7 @@ import type { Picture } from '../model/pictures';
 import type { TextDocument } from '../model/text-document';
 import { ReportBuilder } from '../report';
 import { TextDocumentState } from '../text-document-state';
-import { UndoSteps } from '../versions/undo-step';
+import { UndoSteps } from '@livedoc/live-updates';
 import { positionAt } from './comment-places';
 import { mergeFileText } from './file-merge';
 import { MERGE_COMMENT_QUOTE_MAX } from './merge-comments';

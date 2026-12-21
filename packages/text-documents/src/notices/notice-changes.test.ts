@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { DELETION_MARK, INSERTION_MARK, PICTURE, THREADS_MAP } from '../live/live-names';
 import { BODY_FRAGMENT } from '../live/live-root';
-import { VersionSnapshots, type DeleteSet } from '../versions/version-snapshots';
+import { VersionSnapshots, type DeleteSet } from '@livedoc/live-updates';
 import { NoticeChanges, type NoticeBaseline } from './notice-changes';
 
 const KEYS: Record<number, string> = { 1: 'ann', 2: 'bob', 3: 'cat' };

@@ -4,16 +4,17 @@ import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { createShareLink } from '../db/share';
 import { appendLiveTabUpdate, storedUpdates } from '../live-tabs/live-tab-store';
 import { answerInternal, type InternalRoom } from '../room-internal';
-import { RoomTextDocumentVersions } from '../text-documents/room-text-document-versions';
+import { RoomLiveTabVersions } from '../live-versions/room-live-tab-versions';
+import { applyLiveTabVersionWrite } from '../live-versions/version-write';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
-import { applyTextDocumentVersionWrite } from '../text-documents/text-document-version-write';
+import { TEXT_DOCUMENT_VERSIONED } from '../text-documents/text-document-versions';
 import { handleDocuments } from './documents';
 import { makeTestRouteContext } from './test-route-context';
 
 // docs/specs/034-text-documents/live-editing-and-storage.md "The api"; review.md "Version history" (Editors only).
 
 let db: SqliteD1;
-let versions: RoomTextDocumentVersions;
+let versions: RoomLiveTabVersions;
 
 const BASE = '/api/documents/D/text-documents/t1/versions';
 
@@ -31,8 +32,8 @@ function call(method: string, path: string, body?: unknown, code?: string, owner
 // The room the routes reach: its internal endpoint over a real keeper on the same store.
 function withRoom() {
   const room = {
-    writeTextDocumentVersion: (write) => applyTextDocumentVersionWrite(versions, write),
-  } as Pick<InternalRoom, 'writeTextDocumentVersion'> as InternalRoom;
+    writeLiveTabVersion: (write) => applyLiveTabVersionWrite(versions, write),
+  } as Pick<InternalRoom, 'writeLiveTabVersion'> as InternalRoom;
   (db.env as unknown as { DOCUMENT_ROOM: unknown }).DOCUMENT_ROOM = {
     idFromName: (name: string) => name,
     get: () => ({
@@ -69,13 +70,13 @@ beforeEach(async () => {
       { id: 'c', name: 'C', elements: [] },
     ],
   });
-  versions = new RoomTextDocumentVersions({
+  versions = new RoomLiveTabVersions({
     env: db.env,
+    versioned: TEXT_DOCUMENT_VERSIONED,
     storedUpdates: (tabId) => storedUpdates(db.env, TEXT_DOCUMENT_LIVE_TAB, tabId),
     storeUpdate: async (place, update) => {
       await appendLiveTabUpdate(db.env, TEXT_DOCUMENT_LIVE_TAB, place.tabId, update);
     },
-    caps: undefined,
   });
   withRoom();
 });

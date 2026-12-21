@@ -163,7 +163,7 @@ describe('replacing the stored file', () => {
     expect(PdfLiveChanges.stored(state)).toEqual({ blob: second, pages: 2 });
     expect(PdfLiveChanges.isEmpty(state)).toBe(true);
     expect(await previousStoredFiles(db.env, 't1')).toEqual([
-      { blob: first, size: FIRST.byteLength, replacedAt: 1_800_000_000_000 },
+      { blob: first, size: FIRST.byteLength, replacedAt: 1_800_000_000_000, kept: false },
     ]);
     // Everyone hears the row's change, then the replacement; the sender its own op's place.
     expect(everyone.slice(1)).toEqual([
@@ -472,23 +472,27 @@ describe('a change made on a stored file', () => {
   });
 });
 
+/** The day a previous version no named version keeps stops being held. */
+const dayOf = (replacedAt: number): number =>
+  previousVersionHeldUntil({ replacedAt, kept: false })!;
+
 describe('a previous version', () => {
   it('is held by its tab until its day, and the tab’s own file for as long as it is named', async () => {
-    const until = previousVersionHeldUntil(5);
+    const until = dayOf(5);
     expect(until).toBe(5 + FILE_PREVIOUS_VERSION_DAYS * DAY_MS);
     const body = { kind: 'pdf', blob: second, size: 9 };
-    expect(tabBlobHolds(body, [{ blob: first, size: 7, replacedAt: 5 }])).toEqual([
+    expect(tabBlobHolds(body, [{ blob: first, size: 7, replacedAt: 5, kept: false }])).toEqual([
       { key: first, until },
       { key: second, until: null },
     ]);
     // Replaced twice, the later day stands; a key the tab names again is held as its own.
     const twice = [
-      { blob: first, size: 7, replacedAt: 5 },
-      { blob: first, size: 7, replacedAt: 900 },
-      { blob: second, size: 9, replacedAt: 50 },
+      { blob: first, size: 7, replacedAt: 5, kept: false },
+      { blob: first, size: 7, replacedAt: 900, kept: false },
+      { blob: second, size: 9, replacedAt: 50, kept: false },
     ];
     expect(tabBlobHolds(body, twice)).toEqual([
-      { key: first, until: previousVersionHeldUntil(900) },
+      { key: first, until: dayOf(900) },
       { key: second, until: null },
     ]);
     expect(tabBlobHolds({ kind: 'text-document' }, twice)).toBeNull();
@@ -504,7 +508,7 @@ describe('a previous version', () => {
       .all();
     expect(holds.map((hold) => ({ ...hold }))).toEqual([
       { key: second, until: null },
-      { key: first, until: previousVersionHeldUntil(1_800_000_000_000) },
+      { key: first, until: dayOf(1_800_000_000_000) },
     ]);
   });
 
@@ -512,7 +516,7 @@ describe('a previous version', () => {
     const { tabs } = room();
     vi.useFakeTimers({ now: 1_800_000_000_000, toFake: ['Date'] });
     expect(await tabs.replace(editor, await asking())).toBe(true);
-    const day = previousVersionHeldUntil(1_800_000_000_000);
+    const day = dayOf(1_800_000_000_000);
     expect(await documentBlobHold(db.env, 'D', first, null, day - 1)).toEqual({
       tabId: 't1',
       size: FIRST.byteLength,

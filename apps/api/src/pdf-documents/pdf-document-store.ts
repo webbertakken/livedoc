@@ -1,6 +1,6 @@
 // A PDF tab as its room stores it (docs/specs/035-pdf-documents/live-editing-and-storage.md "Storage"): its row names
 // its stored file; its live changes are a live tab kind's (live-tabs/live-tab-store.ts, PDF_LIVE_TAB).
-import { previousVersionHeldUntil } from './pdf-previous';
+import { KEPT_BY_A_NAMED_VERSION, previousVersionHeldUntil } from './pdf-previous';
 import { pdfTabOf, type BlobKey, type PdfTabFile } from '@livedoc/document';
 import { storedLiveTab } from '../live-tabs/live-tab-store';
 import type { DocumentEnv } from '../types';
@@ -20,9 +20,9 @@ export async function storedPdfTab(
 
 /**
  * Whether the document holds the key (docs/specs/006-document/blob-store.md "Holds and retention", "Getting bytes
- * out"): the tab naming it, keeping it as a previous version whose day has not come, or a mark of it naming it as its
- * picture (a custom stamp's, custom-stamps.md "Placing one") where the document's owner holds its bytes, with its size;
- * or null.
+ * out"): the tab naming it, keeping it as a previous version whose day has not come or a named version keeps, or a
+ * mark of it naming it as its picture (a custom stamp's, custom-stamps.md "Placing one") where the document's owner
+ * holds its bytes, with its size; or null.
  * `tabScope` narrows the answer to one tab, for a tab-scoped link.
  */
 export async function documentBlobHold(
@@ -44,16 +44,17 @@ export async function documentBlobHold(
   const row = rows.results.find((held) => tabScope === null || held.id === tabScope);
   if (row) return { tabId: row.id, size: row.size };
   const previous = await env.DOCUMENT_DB.prepare(
-    `SELECT p.tab_id AS id, p.size, p.replaced_at FROM pdf_previous p
+    `SELECT p.tab_id AS id, p.size, p.replaced_at, ${KEPT_BY_A_NAMED_VERSION} AS kept FROM pdf_previous p
        JOIN document_tabs dt ON dt.tab_id = p.tab_id
       WHERE dt.document_id = ? AND p.blob = ? ORDER BY p.replaced_at DESC`,
   )
     .bind(documentId, key)
-    .all<{ id: string; size: number; replaced_at: number }>();
+    .all<{ id: string; size: number; replaced_at: number; kept: number }>();
   const version = previous.results.find(
     (held) =>
       (tabScope === null || held.id === tabScope) &&
-      previousVersionHeldUntil(held.replaced_at) > now,
+      (previousVersionHeldUntil({ replacedAt: held.replaced_at, kept: held.kept === 1 }) ??
+        Infinity) > now,
   );
   if (version) return { tabId: version.id, size: version.size };
   return markedHold(env, documentId, key, tabScope);

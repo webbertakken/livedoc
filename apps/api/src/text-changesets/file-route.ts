@@ -3,7 +3,8 @@
 // The file is read as File › Open reads it; its whole model replaces the tab's state as one changeset, an Editor's,
 // relayed and reverted as any text changeset is. A tab that moved past `baseRev` answers `412 stale_tab`.
 import type { TextChangesetWritten, TextFileSendResponse } from '@livedoc/api-schema';
-import { applyFileChangeset, bytesOfBase64, UndoSteps } from '@livedoc/text-documents';
+import { UndoSteps } from '@livedoc/live-updates';
+import { applyFileChangeset, bytesOfBase64 } from '@livedoc/text-documents';
 import { CHANGESET_SUMMARY_MAX, TEXT_FILE_PATH_MAX } from '@livedoc/api-schema';
 import { adderKeyFor } from '../adder-key';
 import { parseSummary } from '../changesets/request';

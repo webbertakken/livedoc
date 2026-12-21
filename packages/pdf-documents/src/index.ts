@@ -171,6 +171,7 @@ export {
   type PdfStored,
 } from './live-changes';
 export { PdfStoredReplacement } from './stored-replacement';
+export { PdfVersions } from './versions';
 export {
   replaceHearingRefusal,
   replaceStoredFile,

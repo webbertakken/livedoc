@@ -5,7 +5,8 @@
 // since the version.
 import * as Y from 'yjs';
 import { TextDocumentState } from '../text-document-state';
-import { UndoSteps } from './undo-step';
+import { UndoSteps } from '@livedoc/live-updates';
+import { THREADS_MAP } from '../live/live-names';
 
 /**
  * The one update that makes the state read as the version, written by a client of its own; null when it already
@@ -19,6 +20,7 @@ export function restoreUpdate(
   const update = UndoSteps.undoUpdate(
     doc,
     UndoSteps.between(Y.decodeSnapshot(encodedVersion), Y.snapshot(doc)),
+    [THREADS_MAP],
   );
   doc.destroy();
   return update;

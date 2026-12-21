@@ -1,15 +1,18 @@
-// Thinning applied (docs/specs/034-text-documents/live-editing-and-storage.md "Taking a version"): each version that
-// goes hands its deletions, editors and who deleted what to the version that stays after it, in the same batch as the
-// version just taken. A hand-over that would pass the room's row cap keeps the version rather than thin it.
+// Thinning applied (docs/specs/034-text-documents/live-editing-and-storage.md "Taking a version";
+// docs/specs/035-pdf-documents/version-history.md "Taking a version"): each version that goes hands its deletions,
+// editors and who deleted what to the version that stays after it in its term, in the same batch as the version just
+// taken. A hand-over that would pass the room's row cap keeps the version rather than thin it.
 import type { VersionEditorDto } from '@livedoc/api-schema';
-import { base64OfBytes, bytesOfBase64, VersionSnapshots } from '@livedoc/text-documents';
+import { VersionSnapshots } from '@livedoc/live-updates';
+import { base64OfBytes, bytesOfBase64 } from '@livedoc/text-documents';
 import type { DocumentEnv } from '../types';
 import {
   dropVersionStatement,
   putVersionStatement,
   rowBytes,
   type VersionRow,
-} from './text-document-version-rows';
+  type VersionTables,
+} from './version-rows';
 import { planThinning, type ThinningCaps } from './version-thinning';
 
 /** One version's parts with another's handed to it. */
@@ -36,6 +39,7 @@ function handedTo(into: VersionRow, from: VersionRow): VersionRow {
 /** The statements that thin the tab's versions, the one just taken among them; logs what went. */
 export function thinningStatements(
   env: DocumentEnv,
+  { tables, tag }: { readonly tables: VersionTables; readonly tag: string },
   rows: readonly VersionRow[],
   now: number,
   caps: ThinningCaps & { readonly rowBytes: number },
@@ -49,6 +53,7 @@ export function thinningStatements(
       takenAt: r.takenAt,
       bytes: r.bytes,
       ownBytes: r.bytes - r.deletions.byteLength,
+      term: r.term,
     })),
     now,
     caps,
@@ -60,10 +65,16 @@ export function thinningStatements(
   let freed = 0;
   for (const { drop, into } of plan) {
     const from = byId.get(drop)!;
+    // The last of an earlier term: nothing later in its history reads its deletions.
+    if (into === null) {
+      dropped.push(drop);
+      freed += from.bytes;
+      continue;
+    }
     const before = changed.get(into) ?? byId.get(into)!;
     const after = handedTo(before, from);
     if (after.bytes > caps.rowBytes) {
-      console.warn(`[text-document] version-too-large ${where} bytes=${after.bytes}`);
+      console.warn(`${tag} version-too-large ${where} bytes=${after.bytes}`);
       continue;
     }
     changed.set(into, after);
@@ -71,11 +82,9 @@ export function thinningStatements(
     freed += from.bytes + before.bytes - after.bytes;
   }
   if (dropped.length > 0)
-    console.info(
-      `[text-document] versions-thinned ${where} count=${dropped.length} bytes=${freed}`,
-    );
+    console.info(`${tag} versions-thinned ${where} count=${dropped.length} bytes=${freed}`);
   return [
-    ...[...changed.values()].map((row) => putVersionStatement(env, row)),
-    ...dropped.map((id) => dropVersionStatement(env, rows[0]!.tabId, id)),
+    ...[...changed.values()].map((row) => putVersionStatement(env, tables, row)),
+    ...dropped.map((id) => dropVersionStatement(env, tables, rows[0]!.tabId, id)),
   ];
 }

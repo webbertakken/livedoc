@@ -9,7 +9,7 @@ import type { Style } from '../model/styles';
 import type { TextDocument } from '../model/text-document';
 import { ReportBuilder } from '../report';
 import { TextDocumentState } from '../text-document-state';
-import { UndoSteps } from '../versions/undo-step';
+import { UndoSteps } from '@livedoc/live-updates';
 import { mergeFileText, type FileMergeInput } from './file-merge';
 import { mergeProperty } from './merge-formatting';
 import { revertTextChangeset } from './revert';

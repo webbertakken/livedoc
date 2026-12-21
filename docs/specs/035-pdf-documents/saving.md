@@ -135,7 +135,8 @@ step for everyone on the document; every client reloads the pages it shows, keep
   long as a named version points at it.
 - **Version history within one stored file** is the live changes' own history, read as a text document's versions are
   ([Review surfaces](../012-collaboration/review-surfaces.md#version-history)): a version is a stored file's key and a
-  point in its live changes, shown by applying the changes up to that point.
+  point in its live changes, shown by applying the changes up to that point
+  ([Version history](version-history.md)).
 - **Restoring a version** makes its file the stored file and its changes the live changes, as a new replacement;
   nothing is lost, and the state restored over becomes a previous version.
 - **Redaction and removing hidden information are the exception**: applying one removes every earlier stored file and

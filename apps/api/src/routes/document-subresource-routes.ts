@@ -28,7 +28,7 @@ import { handleSheetRoutes } from './sheet-routes';
 import { handleTextDocumentRoutes } from './text-document-routes';
 import { handleTextDocumentNoticeRoutes } from './text-document-notice-routes';
 import { handleSheetNotificationRules } from './sheet-notification-rules-route';
-import { handleTextDocumentVersionRoutes } from './text-document-version-routes';
+import { handleLiveTabVersionRoutes } from './live-tab-version-routes';
 import { handlePdfDocumentRoutes } from './pdf-document-routes';
 import { handleDocumentFileRoutes } from './document-file-routes';
 import { handleWorkbookRoutes } from './workbook-routes';
@@ -226,7 +226,7 @@ export async function handleDocumentSubresources(
   const textDocument = await handleTextDocumentRoutes(ctx);
   if (textDocument) return textDocument;
   // Its versions (live-editing-and-storage.md "Versions").
-  const versions = await handleTextDocumentVersionRoutes(ctx);
+  const versions = await handleLiveTabVersionRoutes(ctx);
   if (versions) return versions;
   // A person's notification setting (review.md "Notifications").
   const notices = await handleTextDocumentNoticeRoutes(ctx);

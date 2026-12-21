@@ -1,12 +1,21 @@
-// A write to a text document's versions as the api asks its room for it (docs/specs/034-text-documents/
-// live-editing-and-storage.md "The api"): name one, name the current one, or restore one. The route has gated it as an
-// edit of the tab and made the sender's key; the room runs it on its write queue.
-import type { VersionAuthor } from './text-document-authors';
-import type { RoomTextDocumentVersions, VersionWrite } from './room-text-document-versions';
+// A write to a live tab's versions as the api asks its room for it (docs/specs/034-text-documents/
+// live-editing-and-storage.md "The api"; docs/specs/035-pdf-documents/version-history.md "The api"): name one, name
+// the current one, or restore one, of a text document's tab or a PDF document's. The route has gated it as an edit of
+// the tab and made the sender's key; the room runs it on its write queue, on the kind's keeper.
+import type { VersionAuthor } from './version-authors';
+import type { RoomLiveTabVersions, VersionWrite } from './room-live-tab-versions';
 
-type Place = { readonly documentId: string; readonly tabId: string };
+/** The versioned kinds, by their frame. */
+export const VERSIONED_FRAMES = ['text-document', 'pdf'] as const;
+export type VersionedFrame = (typeof VERSIONED_FRAMES)[number];
 
-export type TextDocumentVersionWriteRequest =
+type Place = {
+  readonly documentId: string;
+  readonly tabId: string;
+  readonly frame: VersionedFrame;
+};
+
+export type LiveTabVersionWriteRequest =
   | (Place & {
       readonly action: 'name';
       readonly versionId: string;
@@ -39,14 +48,13 @@ function authorOf(v: unknown): VersionAuthor | null {
 }
 
 /** The write a body asks for, or null when it is malformed. */
-export function parseTextDocumentVersionWrite(
-  body: unknown,
-): TextDocumentVersionWriteRequest | null {
+export function parseLiveTabVersionWrite(body: unknown): LiveTabVersionWriteRequest | null {
   if (typeof body !== 'object' || body === null) return null;
   const o = body as Record<string, unknown>;
   const by = authorOf(o.by);
-  if (!text(o.documentId) || !text(o.tabId) || !by) return null;
-  const place = { documentId: o.documentId, tabId: o.tabId };
+  const frame = VERSIONED_FRAMES.find((known) => known === o.frame);
+  if (!text(o.documentId) || !text(o.tabId) || !by || !frame) return null;
+  const place = { documentId: o.documentId, tabId: o.tabId, frame };
   const name = orNull(o.name);
   if (o.action === 'name' && text(o.versionId) && name !== undefined)
     return { ...place, action: 'name', versionId: o.versionId, name, by };
@@ -57,10 +65,10 @@ export function parseTextDocumentVersionWrite(
   return null;
 }
 
-/** Runs the write on the room's keeper. */
-export function applyTextDocumentVersionWrite(
-  versions: RoomTextDocumentVersions,
-  write: TextDocumentVersionWriteRequest,
+/** Runs the write on the kind's keeper. */
+export function applyLiveTabVersionWrite(
+  versions: RoomLiveTabVersions,
+  write: LiveTabVersionWriteRequest,
 ): Promise<VersionWrite> {
   const place = { documentId: write.documentId, tabId: write.tabId };
   switch (write.action) {

@@ -1,6 +1,7 @@
-// A text document's versions as the room keeps them (docs/specs/034-text-documents/live-editing-and-storage.md
-// "Versions"): a Yjs snapshot stored as its state vector and the deletions it adds over the version before it, so a
-// version reads whole as its state vector with the union of its own and every earlier kept version's deletions.
+// A live tab's versions as the room keeps them (docs/specs/034-text-documents/live-editing-and-storage.md "Versions";
+// docs/specs/035-pdf-documents/version-history.md "What a version is"): a Yjs snapshot stored as its state vector and
+// the deletions it adds over the version before it, so a version reads whole as its state vector with the union of its
+// own and every earlier kept version's deletions.
 import * as Y from 'yjs';
 
 /** A Yjs delete set (Yjs exports its maker, not its type). */

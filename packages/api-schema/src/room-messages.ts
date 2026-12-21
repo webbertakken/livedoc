@@ -466,6 +466,12 @@ export const PDF_STORED_REASONS = [
 ] as const;
 export type PdfStoredReason = (typeof PDF_STORED_REASONS)[number];
 
+/**
+ * Why the room replaced a PDF document's stored file, as it tells everyone: a reason a client asks, or a version of an
+ * earlier term restored, which only the room's own restore makes (version-history.md "Restoring a version").
+ */
+export type PdfStoredToldReason = PdfStoredReason | 'restored';
+
 /** Why the room refused a replacement of a PDF document's stored file ("Replacing the stored file"). */
 export type PdfReplacementRefusalName =
   | 'level_too_low'
@@ -478,7 +484,9 @@ export type PdfReplacementRefusalName =
   | 'not_a_signature'
   | 'cannot_check_size'
   | 'cannot_check_protected'
-  | 'cannot_check_calculated';
+  | 'cannot_check_calculated'
+  // A restore names a version the tab keeps in an earlier term (version-history.md "Restoring a version").
+  | 'version_not_found';
 
 // The set of `op` kinds the live editor knows how to send + receive
 // inside the room's `op` envelopes. The api worker's view
@@ -569,7 +577,7 @@ export type RoomOp =
       blob: string;
       size: number;
       pages: number;
-      reason: PdfStoredReason;
+      reason: PdfStoredToldReason;
       at?: string;
     }
   | { kind: 'pdf-refused'; tabId: string; name: PdfReplacementRefusalName; replacement: true }
