@@ -1,7 +1,7 @@
 // A runtime colour under white text (avatar initials, cursor and presence labels, a participant's or
-// team's colour) in dark mode (docs/specs/004-interface-design/color-scheme.md, Dark palette rules).
-// White falls below AA on every participant colour, so dark mode paints a deeper shade of the same
-// hue and keeps the white text. Light mode keeps the colour exactly.
+// team's colour), in both schemes (docs/specs/004-interface-design/color-scheme.md, "White text on an identity
+// colour"). White falls below AA on every participant colour, so the fill is a deeper shade of the same hue and
+// the text stays white. The colour itself stays exact wherever it carries no text (strokes, cursors, rings).
 import type { CSSProperties } from 'react';
 import { contrastRatio, shade } from '@livedoc/document';
 
@@ -22,7 +22,7 @@ const PARTICIPANT_DEEP: Record<string, string> = {
 const AA = 4.5;
 const SHADE_STEP = 0.05;
 
-/** The dark-mode shade of an identity colour: deep enough for white text at AA. */
+/** The shade of an identity colour under white text: deep enough for white text at AA. */
 export function identityDeep(color: string): string {
   const known = PARTICIPANT_DEEP[color.toLowerCase()];
   if (known) return known;
@@ -35,9 +35,9 @@ export function identityDeep(color: string): string {
   return '#000000';
 }
 
-/** Paint an element's background from both shades; the element carries IDENTITY_FILL. */
+/** Paint an element's background under white text; the element carries IDENTITY_FILL. */
 export function identityVars(color: string): CSSProperties {
   return { '--identity': color, '--identity-deep': identityDeep(color) } as CSSProperties;
 }
 
-export const IDENTITY_FILL = 'bg-(--identity) dark:bg-(--identity-deep)';
+export const IDENTITY_FILL = 'bg-(--identity-deep)';

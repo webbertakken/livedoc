@@ -68,7 +68,7 @@ export function ProfileBanner({ name, colour }: { name: string; colour: string |
             strokeLinejoin="round"
           />
         </svg>
-        <span className="mt-4 -ml-1 inline-flex h-chip max-w-40 items-center rounded-full bg-(--identity) px-2 text-supporting text-white shadow-sm dark:bg-(--identity-deep)">
+        <span className="mt-4 -ml-1 inline-flex h-chip max-w-40 items-center rounded-full bg-(--identity-deep) px-2 text-supporting text-white shadow-sm">
           <span className="text-optical-centre min-w-0 truncate">{name}</span>
         </span>
       </div>

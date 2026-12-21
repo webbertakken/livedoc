@@ -69,6 +69,9 @@ Reserved for status — never used decoratively.
   (`brand-600`, through `SOLID_BRAND_DARK` / `SOLID_BRAND_DARK_CONTROL`, [below](#rules)). `apps/live/app/light-palette.test.ts`
   reads every app's and package's source and fails a light `bg-brand-500` or `bg-brand-600` under white text. Tinted
   fills (`brand-500/10`) and decoration with no text on it (progress bars, dots, underlines) keep `brand-500`.
+- **White text on an identity colour** (avatar initials, presence and cursor labels, a comment author's disc) sits on
+  the colour's deeper shade in light mode too, as in dark ([below](#rules)): white fails AA on all ten participant
+  colours as they are (orange 2.8:1). The colour stays exact where it carries no text: strokes, cursors and rings.
 - **Secondary actions** use a `slate-200` border with `slate-700` text on white. No filled neutrals as buttons.
 - **Brand ink** (links, the wordmark's "live" half, eyebrows, active pills and tabs, and glyphs that carry meaning:
   checks, row icons, icon chips on a `brand-50` / `brand-100` tint) is `brand-700` in light mode, and a hover that
@@ -153,7 +156,7 @@ The wordmark's "live" half is the one vivid note: **sky-400 `#38bdf8`** in dark 
   team's tile: a participant's or team's colour under white text) sits on a **deeper shade of the same hue** in dark
   mode (`identityDeep`): each participant colour's own Tailwind 700 step (5.0 to 7.9:1 under white), and for any
   other colour the lightest darkening that reaches 4.5:1. White fails AA on all ten participant colours as they
-  are. The text stays white, and light mode keeps the colour exactly. The colour is carried by the shared
+  are. The text stays white, and light mode paints the same deeper shade under it. The colour is carried by the shared
   `identityVars` style and `IDENTITY_FILL` class, never an inline background, which the dark shade could not
   override.
 - **Secondary text** in dark mode is `slate-400` or lighter (6.4:1 on `slate-900`). `slate-500` is for non-text only
