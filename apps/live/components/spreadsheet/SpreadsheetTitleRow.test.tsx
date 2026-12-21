@@ -12,6 +12,7 @@ import {
 } from '@/lib/api/workbook';
 import { downloadBlob } from '@/lib/download-blob';
 import { openSpreadsheetFile } from '@/lib/spreadsheet/open-spreadsheet-file';
+import { openPdfAsDocument } from '@/lib/pdf-document/open-pdf-as-document';
 import type { SpreadsheetHistory } from '@/lib/spreadsheet/spreadsheet-menu-bindings';
 import { track } from '@/lib/telemetry';
 import { createOfficeBindingsChannel } from './office-bindings-channel';
@@ -39,6 +40,10 @@ vi.mock('@/hooks/persistence/useCapabilities', () => ({
     imagesByUrl: false,
     abuseReports: false,
   }),
+}));
+vi.mock('@/lib/pdf-document/open-pdf-as-document', async (load) => ({
+  ...(await load<object>()),
+  openPdfAsDocument: vi.fn(async () => "This PDF couldn't be opened. Try again."),
 }));
 vi.mock('@/lib/spreadsheet/open-spreadsheet-file', async (load) => ({
   ...(await load<object>()),
@@ -390,6 +395,22 @@ describe('SpreadsheetTitleRow', () => {
     fireEvent.change(picker, { target: { files: [file] } });
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/document/d2'));
     expect(track).toHaveBeenCalledWith('Spreadsheet', 'Imported', 'Csv');
+  });
+
+  // files-and-print.md "Opening": a .pdf opens as a PDF document beside this one, never as a spreadsheet.
+  it('opens a picked PDF as a PDF document, and says why not', async () => {
+    const { container } = render(<Row />);
+    const picker = container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(picker.accept).toContain('.pdf');
+    const file = new File(['%PDF'], 'Scan.pdf', { type: 'application/pdf' });
+    fireEvent.change(picker, { target: { files: [file] } });
+    expect(await screen.findByText("This PDF couldn't be opened. Try again.")).toBeTruthy();
+    expect(openPdfAsDocument).toHaveBeenCalledWith(
+      file,
+      { ownerId: 'o1', documentId: 'd1', thisBrowser: false },
+      'open',
+    );
+    expect(openSpreadsheetFile).not.toHaveBeenCalled();
   });
 
   // docs/specs/029-sheets/settings.md "Notification rules" (The rules, D563) and "Tools" (D569).

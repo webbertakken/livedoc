@@ -360,7 +360,7 @@ export const LINE_WIDTH_MENU = choices(
 
 export const PDF_MENUS: OfficeCatalogue = [
   menu('file', 'File', [
-    item('open', 'Open', 'view'),
+    item('open', 'Open', 'view', BUILT),
     // Copying out (docs/specs/013-workspace/copy-out.md): Make a copy, Email, Download, Open as a text document,
     // Print, Copy.
     copiesOut(item('make-a-copy', 'Make a copy', 'view')),

@@ -32,6 +32,8 @@ function fromPdfOf(over: Partial<PdfInsertFromPdf> = {}): PdfInsertFromPdf {
     busy: false,
     problem: null,
     choose: vi.fn(async () => {}),
+    offered: true,
+    insertDropped: vi.fn(),
     unlock: vi.fn(async () => {}),
     setRange: vi.fn(),
     insert: vi.fn(async () => {}),
