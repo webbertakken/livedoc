@@ -129,18 +129,20 @@ export function usePdfMarkSelection({
   const byPage = useSyncExternalStore(marks?.subscribe ?? neverChanges, read, read);
   const chosen = marking && ready ? present(held, byPage, ready.pages) : null;
   // The file's own marks of a page, by id: changed, each is taken as LiveDoc's (marks.md "Changing a mark").
+  // Read from the store as they run, never from this render's marks: a page drawn puts its file's marks in the store,
+  // and callbacks made again with each would draw every page again with them (reading-surface.md "The pages").
   const fileOwnOn = useCallback(
-    (index: number) => fileOwnOf(byPage, ready?.pages[index]?.name),
-    [byPage, ready],
+    (index: number) => fileOwnOf(read(), ready?.pages[index]?.name),
+    [read, ready],
   );
 
   // The marks of a page, and the ids given widened to their whole groups, of the marks this session may change.
   const marksOn = useCallback(
     (index: number): readonly Mark[] => {
       const page = ready?.pages[index];
-      return page ? changeableOnPage(byPage, page.name).marks : [];
+      return page ? changeableOnPage(read(), page.name).marks : [];
     },
-    [ready, byPage],
+    [ready, read],
   );
   const widened = useCallback(
     (there: readonly Mark[], ids: readonly string[]) =>
@@ -308,10 +310,13 @@ export function usePdfMarkSelection({
       changing ? { mayChange, choose, chooseAll, letGo, leave, move, reshape, turn, remove } : null,
     [changing, mayChange, choose, chooseAll, letGo, leave, move, reshape, turn, remove],
   );
-  const grouped = chosen !== null && MarkGroups.anyGrouped(marksOn(chosen.page), chosen.ids);
+  // This render's marks of the chosen page, so the menu's state follows every change to them.
+  const chosenPage = chosen ? ready?.pages[chosen.page] : undefined;
+  const chosenMarks = chosenPage ? changeableOnPage(byPage, chosenPage.name).marks : [];
+  const grouped = chosen !== null && MarkGroups.anyGrouped(chosenMarks, chosen.ids);
   const allLocked =
     chosen !== null &&
-    chosen.ids.every((id) => marksOn(chosen.page).some((mark) => mark.id === id && mark.locked));
+    chosen.ids.every((id) => chosenMarks.some((mark) => mark.id === id && mark.locked));
   const actions = useMemo<OfficeActions>(
     () =>
       changing

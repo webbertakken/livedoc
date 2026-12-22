@@ -351,6 +351,20 @@ describe('a mark gaining a thread', () => {
     expect(undo.get().canUndo).toBe(false);
   });
 
+  // reading-surface.md "The pages": the press every page is handed stays the same as marks arrive, so no page is
+  // drawn again for another's marks; it reads the marks as it lands.
+  it('keeps its press as marks arrive, and opens a card on a mark that arrived since', () => {
+    const { current, doc } = threadsHook({ selectedText: null });
+    const before = current().press;
+    let mark = '';
+    act(() => {
+      mark = drawn(doc);
+    });
+    expect(current().press).toBe(before);
+    act(() => current().press(mark));
+    expect(current().draft).toEqual({ mark, focus: false });
+  });
+
   it('drops an untyped card on a press elsewhere, and keeps one with words', () => {
     const { current, doc } = threadsHook({ selectedText: null });
     const mark = drawn(doc);

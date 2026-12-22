@@ -60,7 +60,7 @@ function selecting({
       }),
     { initialProps: { text: null as PdfTextSelected | null } },
   );
-  return { hook, doc, steps, focusPages, clearText };
+  return { hook, doc, marks, steps, focusPages, clearText };
 }
 
 beforeEach(() => {
@@ -177,6 +177,22 @@ describe('selecting marks', () => {
 });
 
 // marks.md "Changing a mark": Group and Ungroup; a press on a grouped mark selects its group.
+describe('the pages it is handed to', () => {
+  // reading-surface.md "The pages": a page drawn puts its file's marks in the store; the choosing every page is
+  // handed stays the same through it, so no page is drawn again for another's marks.
+  it('keeps its choosing as marks arrive, and chooses a mark that arrived since', () => {
+    const { hook, doc, marks } = selecting();
+    const before = hook.result.current.choosing;
+    act(() => marks.putFileMarks(PAGES[1]!.name, [line('file', PAGES[1]!.name)]));
+    act(() => {
+      PdfLiveChanges.addMark(doc, line('d'));
+    });
+    expect(hook.result.current.choosing).toBe(before);
+    act(() => hook.result.current.choosing!.choose(0, 'd', false));
+    expect(hook.result.current.chosen).toEqual({ page: 0, ids: ['d'] });
+  });
+});
+
 describe('grouping the selected marks', () => {
   const grouped = (mayChange?: (mark: Mark) => boolean) => {
     const made = selecting(mayChange ? { mayChange } : {});
