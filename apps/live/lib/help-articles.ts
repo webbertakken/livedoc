@@ -67,6 +67,13 @@ export const HELP_ARTICLES = {
   spreadsheetSettings: 'tabs/spreadsheets/sheets-and-settings',
   spreadsheetFiles: 'tabs/spreadsheets/spreadsheet-files',
   spreadsheetReview: 'tabs/spreadsheets/spreadsheet-review',
+  // PDF documents (docs/specs/018-help/contextual-help-links.md "PDF documents")
+  pdfDocument: 'tabs/pdf-documents',
+  pdfMarks: 'tabs/pdf-documents/pdf-marks-and-comments',
+  pdfSigning: 'tabs/pdf-documents/filling-and-signing-pdfs',
+  pdfEditing: 'tabs/pdf-documents/editing-pdfs',
+  pdfTools: 'tabs/pdf-documents/pdf-tools',
+  pdfFiles: 'tabs/pdf-documents/pdf-files',
   // Tabs / import-export
   exportingDiagrams: 'account-and-data/exporting-diagrams',
   apiTokens: 'account-and-data/api-tokens',
@@ -330,6 +337,30 @@ export const HELP_LINK_COPY: Record<HelpArticleKey, { title: string; description
   spreadsheetReview: {
     title: 'Learn about comments and reviewing',
     description: 'Comments, notes, edit history, activity and notifications in a spreadsheet.',
+  },
+  pdfDocument: {
+    title: 'Learn about PDF documents',
+    description: 'Any PDF, read, reviewed and edited together, and kept as the file it is.',
+  },
+  pdfMarks: {
+    title: 'Learn about marks and comments',
+    description: 'Highlights, notes, drawings, stamps and comments on a PDF.',
+  },
+  pdfSigning: {
+    title: 'Learn about filling and signing',
+    description: 'Fill in forms, sign with a drawn signature or a certificate, and see who signed.',
+  },
+  pdfEditing: {
+    title: 'Learn about editing a PDF',
+    description: 'Change text, pictures, links, fields and pages.',
+  },
+  pdfTools: {
+    title: 'Learn about PDF tools',
+    description: 'Recognise text, compare, combine, redact, protect and reduce the size.',
+  },
+  pdfFiles: {
+    title: 'Learn about opening, downloading and printing PDFs',
+    description: 'Open PDFs, download them in every form, print, and go back a version.',
   },
   exportingDiagrams: {
     title: 'Learn about exporting',

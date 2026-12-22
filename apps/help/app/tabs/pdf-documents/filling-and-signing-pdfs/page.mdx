@@ -1,0 +1,49 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Filling and Signing a PDF',
+  description:
+    'Fill in a PDF form or a scanned one in LiveDoc, sign with a drawn signature or a certificate, add a time stamp, and check who signed.',
+  path: '/help/tabs/pdf-documents/filling-and-signing-pdfs/',
+});
+
+<ArticleLayout
+  title="Filling and Signing a PDF"
+  description="Fill in forms and sign them, in Reviewing."
+  categoryTitle="Tabs"
+  categorySlug="tabs/pdf-documents"
+>
+
+Filling and signing are Reviewing's, so everyone who may review a PDF may fill it in and sign it.
+
+## Filling in a form
+
+A PDF form's fields are real controls on its pages: type into a text field, tick a box, choose a radio button or an item of a list. Tab and ⇧Tab move from field to field in the form's own order, and each value is kept as you leave the field, live for everyone. A form that checks or calculates its values does so as you type, as it would in any PDF reader; LiveDoc runs no other script from a file.
+
+**Tools** > **Fill in** holds the rest:
+
+- **Highlight fields** tints every field you can fill, and a required one more strongly.
+- **Next field** goes to the field after the one you are in.
+- **Clear all fields** empties every field.
+- **Import field data** and **Export field data** fill the form from, or save it as, a data file (XFDF or FDF).
+
+**View** > **Fields** lists every field. Turn on remembered entries in Settings and LiveDoc offers what you typed before in a field of the same name.
+
+## A form with nothing to fill
+
+A scanned or flat form has no fields. **Insert** > **Fill marks** places a **Tick**, a **Cross**, a **Dot**, a **Circle**, a **Line** or **Text** where you press, so you can fill it in all the same.
+
+## A drawn signature
+
+**Insert** > **Signature** > **Drawn signature** opens a dialog with three ways to make one: **Draw** it with a pointer or a finger, **Type** your name in a script face, or **Upload** a picture of it. **Initials** are made the same way. Ticked **Keep this signature**, it is kept for next time. Then press where it goes on the page, or press a signature field.
+
+## A certificate signature
+
+**Insert** > **Signature** > **Certificate signature** signs with your digital certificate (a `.p12` or `.pfx` file and its password). Add a reason and a place if you wish, and choose to show the signature in a box on a page or not. The signed PDF says who signed it and proves the file has not changed since. **Time stamp** adds a trusted time without a signature, where your LiveDoc offers a time stamp authority.
+
+## Who signed
+
+**View** > **Signatures** lists every signature the PDF holds: who signed, when, and whether the signature still holds for the file as it is now. The chip in the title row says the same at a glance. A PDF changed after it was signed keeps its earlier signatures, and **View signed version** shows the file exactly as it was signed.
+
+</ArticleLayout>

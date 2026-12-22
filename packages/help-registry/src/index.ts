@@ -198,7 +198,7 @@ export const categories: Category[] = [
     title: 'Tabs',
     description:
       'Keep a whole project in one document: organise, link, and move between multiple boards with tabs.',
-    articleCount: 11,
+    articleCount: 12,
     kind: 'feature',
   },
   {
@@ -1952,6 +1952,82 @@ export const articles: Article[] = [
     category: 'Tabs',
     categorySlug: 'tabs/text-documents',
     parentSlug: 'text-documents',
+  },
+  {
+    slug: 'pdf-documents',
+    title: 'PDF Documents',
+    description:
+      'Open any PDF to read in light or dark, mark up, comment, fill in, sign and edit together, kept as the file it is.',
+    keywords:
+      'pdf pdfs acrobat adobe reader portable document format open pdf view pdf read pdf annotate markup mark up highlight comment comments review fill form forms sign signature e-sign edit pdf edit text pages organise organize merge combine split redact redaction protect password compress reduce ocr scan scanned dark mode dark pages download print',
+    category: 'Tabs',
+    categorySlug: 'tabs',
+  },
+  {
+    slug: 'reading-pdfs',
+    title: 'Reading a PDF',
+    description:
+      'Page display, zoom, find, thumbnails and the outline, Dark pages, Read mode, and reading by keyboard.',
+    keywords:
+      'read pdf view pdf page display single page continuous two pages zoom fit width fit page actual size find search thumbnails outline bookmarks layers embedded files rotate view dark pages dark mode night read mode full screen go to page previous view select text copy keyboard screen reader caret accessibility',
+    category: 'Tabs',
+    categorySlug: 'tabs/pdf-documents',
+    parentSlug: 'pdf-documents',
+  },
+  {
+    slug: 'pdf-marks-and-comments',
+    title: 'Marks and Comments on a PDF',
+    description:
+      'Highlight, underline, notes, drawings, shapes, stamps and typed text, comments and the comments panel.',
+    keywords:
+      'annotate annotation annotations markup mark up highlight highlighter underline strikethrough strike through squiggly note sticky note drawing draw pen ink erase shape line arrow rectangle ellipse circle polygon cloud callout text box typewriter stamp stamps approved draft confidential dynamic stamp custom stamp pinned file attachment comment comments reply resolve mention comments panel comments summary review reviewing',
+    category: 'Tabs',
+    categorySlug: 'tabs/pdf-documents',
+    parentSlug: 'pdf-documents',
+  },
+  {
+    slug: 'filling-and-signing-pdfs',
+    title: 'Filling and Signing a PDF',
+    description:
+      'Fill in forms and flat forms, sign with a drawn signature or a certificate, and see who signed.',
+    keywords:
+      'fill form fill in forms form fields text field checkbox check box tick radio dropdown list highlight fields next field clear fields field data fdf xfdf import export flat form fill marks tick cross sign signature e-sign esign electronic signature drawn signature type signature upload signature initials certificate digital signature p12 pfx time stamp timestamp signatures panel verify signed',
+    category: 'Tabs',
+    categorySlug: 'tabs/pdf-documents',
+    parentSlug: 'pdf-documents',
+  },
+  {
+    slug: 'editing-pdfs',
+    title: 'Editing a PDF',
+    description:
+      'Change text, pictures, links and fields, organise pages, and add headers, watermarks and bookmarks.',
+    keywords:
+      'edit pdf editing mode edit text change text fonts bold italic find and replace text box picture image objects move resize crop replace picture alt text link links fields prepare form create form detect fields tab order pages organise organize insert pages delete pages move pages rotate pages crop pages resize split extract replace pages page labels page numbers header footer watermark background bookmark bookmarks properties metadata',
+    category: 'Tabs',
+    categorySlug: 'tabs/pdf-documents',
+    parentSlug: 'pdf-documents',
+  },
+  {
+    slug: 'pdf-tools',
+    title: 'PDF Tools',
+    description:
+      'Recognise scanned text, compare, combine files, redact, protect, remove hidden information, reduce size.',
+    keywords:
+      'ocr text recognition recognise recognize scan scanned searchable compare diff differences versions combine merge join files redact redaction black out blackout remove sensitive protect password encrypt permissions security remove hidden information metadata sanitise sanitize reduce file size compress optimise optimize smaller',
+    category: 'Tabs',
+    categorySlug: 'tabs/pdf-documents',
+    parentSlug: 'pdf-documents',
+  },
+  {
+    slug: 'pdf-files',
+    title: 'Opening, Downloading and Printing PDFs',
+    description:
+      'Open PDFs, download them with or without marks, as pages, pictures or text, print, and go back a version.',
+    keywords:
+      'open pdf upload import drop pdf download pdf save export flattened flatten without comments pages pictures png jpeg images text field data comments summary print printing open as text document convert to word version history versions restore properties details password protected damaged repair',
+    category: 'Tabs',
+    categorySlug: 'tabs/pdf-documents',
+    parentSlug: 'pdf-documents',
   },
   {
     slug: 'spreadsheets',

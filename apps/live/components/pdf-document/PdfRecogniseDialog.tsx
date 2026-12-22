@@ -65,6 +65,7 @@ function RecogniseText({
   };
   return (
     <OfficeDialog
+      helpArticle="pdfTools"
       open
       onClose={recognising.close}
       title={PDF_SCANS_COPY.title}

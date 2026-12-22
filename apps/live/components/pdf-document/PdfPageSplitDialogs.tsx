@@ -85,6 +85,7 @@ function SplitPagesDialog({ splits, asking }: { splits: PdfPageSplits; asking: P
 
   return (
     <OfficeDialog
+      helpArticle="pdfEditing"
       open
       onClose={splits.cancel}
       title={PdfPageSplitsCopy.title}

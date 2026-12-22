@@ -187,6 +187,7 @@ export function PdfProtectDialog({
   const busyLabel = read.protected ? COPY.save : COPY.protect;
   return (
     <OfficeDialog
+      helpArticle="pdfTools"
       open
       onClose={onCancel}
       title={COPY.title}

@@ -46,6 +46,7 @@ export function PdfWatermarkDialogs({
       ) : null}
       {view.phase === 'editing' && engine ? (
         <OfficeDialog
+          helpArticle="pdfEditing"
           open
           wide
           onClose={watermarks.close}

@@ -173,7 +173,7 @@ export function ManageStampsDialog({
   };
 
   return (
-    <OfficeDialog open={open} onClose={onClose} title="Manage stamps" wide>
+    <OfficeDialog helpArticle="pdfMarks" open={open} onClose={onClose} title="Manage stamps" wide>
       <div className="flex flex-col gap-6">
         <StampIdentityFields
           identity={identity.identity}

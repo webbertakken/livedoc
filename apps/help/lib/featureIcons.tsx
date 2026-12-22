@@ -1376,6 +1376,64 @@ export const FEATURE_ICONS: Record<string, ReactNode> = {
       <path d="M17.5 14v7M14.5 18l3 3 3-3" />
     </Glyph>
   ),
+  // A page with a folded corner and its PDF band across it: a PDF document.
+  'pdf-documents': (
+    <Glyph>
+      <path d="M6 2.5h8l4 4v15H6z" />
+      <path d="M14 2.5v4h4" />
+      <rect x="3.5" y="11" width="12" height="6" rx="1" />
+      <path d="M8.5 16v-3.5h1.2a1 1 0 010 2H8.5M12 12.5v3.5" />
+    </Glyph>
+  ),
+  // An open book: a PDF read page by page.
+  'reading-pdfs': (
+    <Glyph>
+      <path d="M3 5.5c3-1.5 6-1.5 9 .5 3-2 6-2 9-.5v13c-3-1.5-6-1.5-9 .5-3-2-6-2-9-.5z" />
+      <path d="M12 6v13.5" />
+    </Glyph>
+  ),
+  // A highlighted line with a speech bubble beside it: marks and their comments.
+  'pdf-marks-and-comments': (
+    <Glyph>
+      <path d="M3 8h9M3 12h6M3 16h8" />
+      <rect x="2.5" y="10.5" width="7" height="3" rx="0.5" />
+      <path d="M14 5.5h7v7h-3l-2.5 2.5V12.5H14z" />
+    </Glyph>
+  ),
+  // A signature's flourish on its line: a form filled in and signed.
+  'filling-and-signing-pdfs': (
+    <Glyph>
+      <path d="M3 20h18" />
+      <path d="M4 15c2-6 4-7 5-4s-1 5 1 4 3-6 4-3 2 3 4 0" />
+      <path d="M16.5 4.5l3 3-6 6h-3v-3z" />
+    </Glyph>
+  ),
+  // A page with a pencil writing on a line of it: the pages themselves edited.
+  'editing-pdfs': (
+    <Glyph>
+      <path d="M5 3h9l4 4v4" />
+      <path d="M14 3v4h4M5 3v18h6M8 10h6M8 13.5h3" />
+      <path d="M13 21l.6-2.6 5.4-5.4 2 2-5.4 5.4z" />
+    </Glyph>
+  ),
+  // Two pages joined by an arrow into one: the tools that work on a PDF whole.
+  'pdf-tools': (
+    <Glyph>
+      <rect x="2.5" y="3" width="7" height="9" rx="1" />
+      <rect x="2.5" y="14" width="7" height="7" rx="1" />
+      <path d="M10 7.5h3.5v9H10M13.5 12h2" />
+      <rect x="15.5" y="7" width="6" height="10" rx="1" />
+    </Glyph>
+  ),
+  // A page over a printer's tray: a PDF downloaded or printed.
+  'pdf-files': (
+    <Glyph>
+      <path d="M7 9V3h10v6" />
+      <rect x="3" y="9" width="18" height="8" rx="1.5" />
+      <path d="M7 14h10v7H7z" />
+      <path d="M17.5 12h.01" />
+    </Glyph>
+  ),
   // A grid with a header row and a formula's fx over it: a spreadsheet.
   spreadsheets: (
     <Glyph>

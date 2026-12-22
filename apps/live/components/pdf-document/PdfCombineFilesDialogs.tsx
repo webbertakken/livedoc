@@ -105,6 +105,7 @@ function CombineFilesDialog({
 
   return (
     <OfficeDialog
+      helpArticle="pdfTools"
       open
       wide
       onClose={combines.cancel}

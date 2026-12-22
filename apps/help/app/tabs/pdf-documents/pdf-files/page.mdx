@@ -1,0 +1,64 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Opening, Downloading and Printing PDFs',
+  description:
+    'Open a PDF in LiveDoc, download it with or without its marks, as pages, pictures or text, print it, and go back to an earlier version.',
+  path: '/help/tabs/pdf-documents/pdf-files/',
+});
+
+<ArticleLayout
+  title="Opening, Downloading and Printing PDFs"
+  description="A PDF document is the PDF file it came as: open one, download it, print it."
+  categoryTitle="Tabs"
+  categorySlug="tabs/pdf-documents"
+>
+
+LiveDoc keeps a PDF as the file it came as. What you add is written on top of it, and what LiveDoc does not understand is carried through untouched, so a PDF you never changed downloads exactly as it arrived.
+
+## Opening a PDF
+
+- Drop a PDF on the Explorer, or paste one there, and it becomes a document.
+- **New Document** > **PDF document** > **Open a PDF file** opens one from your computer.
+- **File** > **Open** in a PDF document opens another PDF from your computer as a new document.
+- Drop a PDF on a canvas, or add it as a tab, to keep it beside a document's other tabs.
+
+A PDF that asks for a password asks you for it as it opens. A damaged file is repaired where it can be, and LiveDoc says so. A file's scripts never run, and its links say where they lead before you follow them.
+
+## Download
+
+**File** > **Download** saves:
+
+- **PDF**: the file with everything added, marks, comments, field values and edits, as other readers show them.
+- **PDF, flattened**: the marks and field values drawn into the pages, so nothing can be changed.
+- **PDF without comments**: the file without the marks and comments added to it.
+- **PDF, pages…**: only the pages you choose.
+- **Pages as pictures…**: each page as a PNG or JPEG.
+- **Text**: the words of every page.
+- **Field data**: the form's values, to fill another copy.
+- **Comments summary as PDF** or **as text**: every thread, with the words it is about.
+
+Dark pages and your zoom never reach a download.
+
+## Print
+
+**File** > **Print** (⌘P) prints the pages as the file has them, with the marks, and with a summary of the comments if you ask for one. It prints the whole PDF, the page in view, or a range of pages.
+
+## Open as a text document
+
+**File** > **Open as a text document** makes a new text document from the PDF's text, to rewrite freely. The PDF stays as it is.
+
+## Version history
+
+**File** > **Version history** > **See version history** shows the PDF at any earlier point, with who changed what, and goes back to it in a click. **Name current version** marks one that matters, such as "Sent for signature". A version that was signed opens exactly as it was signed.
+
+## Properties
+
+**File** > **Properties** shows the file's title, author, page size and count, PDF version, fonts, security and what takes its size, and sets how it opens in other readers. In Editing, it changes the title, author, subject and keywords.
+
+## For other documents
+
+A text document, a spreadsheet or a canvas tab downloads as a PDF too, and **Keep a PDF copy in LiveDoc** files that PDF as a PDF document of its own.
+
+</ArticleLayout>

@@ -117,6 +117,26 @@ Its guides follow the areas of [Sheets](../029-sheets/README.md), each saying on
 - Charts join the guides as they are built ([Charts](../029-sheets/charts.md)); none is described before.
 - A spreadsheet's Help › Help opens the landing (default).
 
+### The PDF document's guides
+
+The PDF document's landing, **PDF Documents** (`/help/tabs/pdf-documents/`), is the overview: starting one, the
+modes, working together, and one short section per area, each ending in a link to its guide.
+Its guides follow the areas of [PDF documents](../035-pdf-documents/README.md), each saying only what is built:
+
+| Guide                                  | Slug                       | Covers                                                                        |
+| -------------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
+| Reading a PDF                          | `reading-pdfs`             | Page display, zoom, find, the panels, Dark pages, keyboard and screen readers |
+| Marks and Comments on a PDF            | `pdf-marks-and-comments`   | Text marks, notes, drawings, shapes, stamps, comments and the comments panel  |
+| Filling and Signing a PDF              | `filling-and-signing-pdfs` | Fields, fill marks, drawn signatures, certificate signatures, time stamps     |
+| Editing a PDF                          | `editing-pdfs`             | Text boxes, objects, links, pages, bookmarks, headers, watermarks, fields     |
+| PDF Tools                              | `pdf-tools`                | Combine, compare, recognise text, redact, protect, reduce, hidden information |
+| Opening, Downloading and Printing PDFs | `pdf-files`                | Opening, what a download keeps, other formats, print, versions, properties    |
+
+- Each guide's slug names the kind, as the text document's do.
+- A guide's `##` headings are the menu or panel the reader meets, in the editor's own words.
+- A row the [parity matrix](../035-pdf-documents/parity-matrix.md) leaves out or keeps unbuilt is not described.
+- A PDF's Help › Help opens the landing (default).
+
 Where a feature's name would equal its category slug, the landing slug is distinguished (`the-canvas`, `the-explorer`, `using-tabs`) so a feature slug never equals a category slug (which would break the breadcrumb's parent link).
 
 There is **no Presentation Mode guide**: [Presentation mode](../012-collaboration/presentation-mode.md) is a draft and the feature is not built, so the article was unpublished rather than ship documentation for a non-existent feature.

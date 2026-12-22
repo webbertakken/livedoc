@@ -139,6 +139,16 @@ import report draw the same `?` beside their title; default)
 - Import, Publish to the web -> `spreadsheetFiles` (`spreadsheet-files`)
 - Activity dashboard, Notification rules -> `spreadsheetReview` (`spreadsheet-review`)
 
+**PDF documents** (an office dialog's `helpArticle`, as a text document's; default)
+
+- Help > Help opens the kind's landing, `pdfDocument` (`tabs/pdf-documents`)
+- Properties, Print -> `pdfFiles` (`pdf-files`)
+- Drawn signature and initials, Certificate signature -> `pdfSigning` (`filling-and-signing-pdfs`)
+- Header and footer, Watermark, Split -> `pdfEditing` (`editing-pdfs`)
+- Combine files, Compare, Recognise text, Apply redactions, Passwords and permissions, Remove hidden information,
+  Reduce file size -> `pdfTools` (`pdf-tools`)
+- Manage stamps, a custom stamp -> `pdfMarks` (`pdf-marks-and-comments`)
+
 **Onboarding / empty states**
 
 - Empty-canvas card -> `your-first-diagram`
