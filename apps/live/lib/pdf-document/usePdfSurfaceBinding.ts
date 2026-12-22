@@ -9,13 +9,13 @@ import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'r
 import type { AccessLevel } from '@livedoc/api-schema';
 import type { PdfDocumentScope } from '@/lib/api/pdf-documents';
 import { startPdfEngineWorker } from './pdf-engine-client';
+import { pdfDocumentDeps, type PdfDocumentDeps } from './pdf-document-deps';
 import { pdfReadsOf, type PdfHome } from './pdf-home';
 import type { BindPdfLiveChanges } from './pdf-live-binding';
 import { pdfLocalBinding } from './pdf-local-binding';
 import { pdfRoomBinding, type PdfFrame } from './pdf-room-binding';
 import type { PdfStoredAsking } from './pdf-budget-replacement';
 import type { PdfVersion } from './pdf-version';
-import type { PdfDocumentDeps } from './usePdfDocument';
 
 /** One frame, or one replacement of the stored file, to the document's room; true once the room has stored it. */
 export type PdfSequence = (op: PdfFrame | PdfStoredAsking) => Promise<boolean>;
@@ -31,6 +31,7 @@ export function usePdfSurfaceBinding({
   scope,
   home,
   version,
+  early,
   canReview,
   sequence,
   level,
@@ -38,6 +39,8 @@ export function usePdfSurfaceBinding({
   scope: PdfDocumentScope;
   home: PdfHome;
   version: PdfVersion | null;
+  /** The PDF as the first pages opened it, read through while what they have under way lasts (pdf-early-open.ts). */
+  early: PdfDocumentDeps | null;
   canReview: boolean;
   sequence: PdfSequence;
   level: AccessLevel;
@@ -63,8 +66,8 @@ export function usePdfSurfaceBinding({
     [version, home, ownerId, documentId, tabId, shareCode],
   );
   const deps = useMemo<PdfDocumentDeps>(
-    () => version?.deps ?? { ...pdfReadsOf(home), startEngine: startPdfEngineWorker },
-    [version, home],
+    () => version?.deps ?? early ?? pdfDocumentDeps(pdfReadsOf(home), startPdfEngineWorker),
+    [version, early, home],
   );
   return { bind, deps, live };
 }

@@ -22,16 +22,17 @@ function setUp(options: { quota?: number; maxBytes?: number; freshMs?: number } 
   const named = new Set<BlobKey>();
   const clock = { now: 1_000_000 };
   const persist = vi.fn(async () => true);
+  const asksNamed = vi.fn(async () => named);
   const blobs = localBlobs({
     store: memory.store,
-    named: async () => named,
+    named: asksNamed,
     persist,
     now: () => clock.now,
     ...(options.maxBytes === undefined ? {} : { maxBytes: options.maxBytes }),
     freshMs: options.freshMs ?? 100,
   });
   const held = async () => (await memory.store.entries()).map((entry) => entry.key);
-  return { ...memory, blobs, named, clock, persist, held };
+  return { ...memory, blobs, named, asksNamed, clock, persist, held };
 }
 
 describe('what this browser keeps of files', () => {
@@ -82,6 +83,17 @@ describe('what this browser keeps of files', () => {
   });
 
   // "Bytes of This Browser documents are never forgotten ... whatever the store weighs"
+  it('asks what documents name only once something may have to go', async () => {
+    const { blobs, asksNamed } = setUp({ maxBytes: 10 });
+    const [short, long] = [await file('short'), await file('longer')];
+
+    await blobs.keepRead(short.key, short.bytes);
+    expect(asksNamed).not.toHaveBeenCalled();
+
+    await blobs.keepRead(long.key, long.bytes);
+    expect(asksNamed).toHaveBeenCalledOnce();
+  });
+
   it('never forgets a key a This Browser document names, and does not weigh it', async () => {
     const { blobs, named, clock, held } = setUp({ maxBytes: 5 });
     const [mine, a, b] = [

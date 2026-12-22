@@ -1,6 +1,6 @@
 # Performance
 
-**Status: built; one budget is missed** ("Measured again" below): the surface's chunk.
+**Status: built; one budget is missed** ("Measured again" below): the engine's worker chunk.
 
 How fast a [PDF document](pdf-document.md) opens, how its pages scroll, what it holds in memory, and what it adds to
 what the editor downloads. Measured on the tracer bullet (plan 0022, Phase 4) and held to the platform's
@@ -8,27 +8,28 @@ what the editor downloads. Measured on the tracer bullet (plan 0022, Phase 4) an
 
 ## Budgets
 
-| Measure                                                   | Budget                                                                                          | Measured                                                        |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| The engine's binary (`pdfium.wasm`), gzipped              | Under 2,200 KiB, loaded only with a PDF tab, in its worker                                      | 2,088 KiB (4,647 kB before compression)                         |
-| The engine's worker chunk (the reader's glue, the writer) | Under 320 KiB gzipped, loaded only with a PDF tab                                               | 284 KiB                                                         |
-| The mark faces' shaper (HarfBuzz, its glue, bidi-js), gz  | Under 200 KiB, loaded only by a bake whose marks need a mark face                               | 175 KiB binary, 11 KiB glue, 6 KiB bidi-js                      |
-| The reader in the api's bundle (`pdfium.wasm`), gzipped   | Under 7 MiB for the whole api; started only by a bake holding an edited text box                | 2,139 KiB more: the api 3,693 to 5,832 KiB                      |
-| The api's start-up with the reader in its bundle          | Within 50 ms of the api without it; past that, a bake worker of its own                         | 85 to 105 ms active (`wrangler check startup`, median of three) |
-| The mark faces' table (their advances), gzipped           | Under 44 KiB `(default)`, in the PDF tab's model chunk, a region of CJK as one face             | About 39 KiB of that chunk's 47 KiB                             |
-| A region's table of slices, gzipped                       | Under 40 KiB, loaded only where a mark in that region is drawn or baked                         | 26 KiB (KR) to 33 KiB (SC, JP)                                  |
-| The surface's own chunk                                   | Under 48 KiB gzipped, loaded only with a PDF tab                                                | 28 KiB                                                          |
-| The document route's first load                           | Within its budget in `apps/live/first-load-budget.json`; no engine, surface or model code       | 1,036 KiB of 1,064 (then 1,060); 2 KiB over `main` without PDFs |
-| The engine started and the file open, local stack         | Under 500 ms for a file read whole                                                              | 165 to 331 ms, from 840 bytes to 93 MB                          |
-| Opening a short file, local stack, unthrottled            | Surface ready under 1,000 ms; page one drawn under 1,500 ms                                     | Ready 485 to 944 ms; page one 580 to 1,001 ms                   |
-| Opening a 1,000-page file, the same way                   | As a short file: every page's size is read without loading a page                               | Ready 485 to 919 ms; page one 580 to 1,036 ms                   |
-| Opening a 100 MB file read whole, local stack             | Page one drawn under 3,000 ms `(default)`                                                       | 93 MB: ready 1,003 ms; page one 1,436 ms                        |
-| Layout shift while opening                                | CLS under 0.1                                                                                   | 0.001                                                           |
-| Scrolling, unthrottled, at 1,800 and 6,000 px a second    | No main-thread task over 50 ms; the page under the middle of the view drawn in 99 frames of 100 | None; drawn in every frame; frames 17 ms at p95                 |
-| Scrolling at 4x CPU                                       | No main-thread task over 100 ms `(default)`                                                     | Slowest 82 ms; frames 50 to 67 ms at p95                        |
-| A jump to the end of a 1,000-page file                    | The last page drawn within 500 ms                                                               | 88 ms; 279 ms at 4x CPU                                         |
-| Memory of the page's process, a 1,000-page file           | Under 640 MiB while scrolling `(default)`                                                       | 296 to 415 MiB open; 524 MiB at its peak                        |
-| Memory of the page's process, a 100 MB file read whole    | Under `PDF_WORKER_MAX_BYTES` (1 GiB)                                                            | 93 MB: 506 to 545 MiB open; 724 MiB at its peak                 |
+| Measure                                                   | Budget                                                                                             | Measured                                                        |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| The engine's binary (`pdfium.wasm`), gzipped              | Under 2,200 KiB, loaded only with a PDF tab, in its worker                                         | 2,088 KiB (4,647 kB before compression)                         |
+| The engine's worker chunk (the reader's glue, the writer) | Under 320 KiB gzipped, loaded only with a PDF tab                                                  | 284 KiB                                                         |
+| The mark faces' shaper (HarfBuzz, its glue, bidi-js), gz  | Under 200 KiB, loaded only by a bake whose marks need a mark face                                  | 175 KiB binary, 11 KiB glue, 6 KiB bidi-js                      |
+| The reader in the api's bundle (`pdfium.wasm`), gzipped   | Under 7 MiB for the whole api; started only by a bake holding an edited text box                   | 2,139 KiB more: the api 3,693 to 5,832 KiB                      |
+| The api's start-up with the reader in its bundle          | Within 50 ms of the api without it; past that, a bake worker of its own                            | 85 to 105 ms active (`wrangler check startup`, median of three) |
+| The mark faces' table (their advances), gzipped           | Under 44 KiB `(default)`, in the PDF tab's model chunk, a region of CJK as one face                | About 39 KiB of that chunk's 47 KiB                             |
+| A region's table of slices, gzipped                       | Under 40 KiB, loaded only where a mark in that region is drawn or baked                            | 26 KiB (KR) to 33 KiB (SC, JP)                                  |
+| The first pages' code                                     | Under 48 KiB gzipped, loaded only with a PDF tab; a gate of the build                              | 19 KiB                                                          |
+| The workspace's code                                      | Under 840 KiB gzipped `(default)`, everything it loads beyond the first pages; a gate of the build | 824 KiB                                                         |
+| The document route's first load                           | Within its budget in `apps/live/first-load-budget.json`; no engine, surface or model code          | 1,036 KiB of 1,064 (then 1,060); 2 KiB over `main` without PDFs |
+| The engine started and the file open, local stack         | Under 500 ms for a file read whole                                                                 | 165 to 331 ms, from 840 bytes to 93 MB                          |
+| Opening a short file, local stack, unthrottled            | Surface ready under 1,000 ms; page one drawn under 1,500 ms                                        | Ready 485 to 944 ms; page one 580 to 1,001 ms                   |
+| Opening a 1,000-page file, the same way                   | As a short file: every page's size is read without loading a page                                  | Ready 485 to 919 ms; page one 580 to 1,036 ms                   |
+| Opening a 100 MB file read whole, local stack             | Page one drawn under 3,000 ms `(default)`                                                          | 93 MB: ready 1,003 ms; page one 1,436 ms                        |
+| Layout shift while opening                                | CLS under 0.1                                                                                      | 0.001                                                           |
+| Scrolling, unthrottled, at 1,800 and 6,000 px a second    | No main-thread task over 50 ms; the page under the middle of the view drawn in 99 frames of 100    | None; drawn in every frame; frames 17 ms at p95                 |
+| Scrolling at 4x CPU                                       | No main-thread task over 100 ms `(default)`                                                        | Slowest 82 ms; frames 50 to 67 ms at p95                        |
+| A jump to the end of a 1,000-page file                    | The last page drawn within 500 ms                                                                  | 88 ms; 279 ms at 4x CPU                                         |
+| Memory of the page's process, a 1,000-page file           | Under 640 MiB while scrolling `(default)`                                                          | 296 to 415 MiB open; 524 MiB at its peak                        |
+| Memory of the page's process, a 100 MB file read whole    | Under `PDF_WORKER_MAX_BYTES` (1 GiB)                                                               | 93 MB: 506 to 545 MiB open; 724 MiB at its peak                 |
 
 - The route's 2 KiB are the kind's hosting: its host, its bus and the room's two branches for its ops. None of
   `@livedoc/pdf-documents` is in a first-load script (a search of every one for the model's and the engine's names).
@@ -59,8 +60,14 @@ above keeps the tracer's numbers.
 - **Opening a 1,000-page file** is ready in 619 to 1,162 ms: the room reads its search text 50 pages a drain and
   answers between pages ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)). Read whole
   in one drain, it held the open 19 s.
-- **Missed: the surface's chunk** is 450 KiB gzipped of its 48, everything the surface does loaded with its first
-  page; a cold open fetches 3,534 KiB gzipped beyond the first load, 2,088 of it the engine.
+- **What a PDF tab loads before page one** is the first pages' 19 KiB, where it was the whole surface: 824 KiB, 450 of
+  it the surface's own chunk. The table's 28 KiB was the tracer's, before the surface had its tools.
+- **Missed: the engine's worker chunk** is 608 KiB gzipped of its 320: checking signatures and writing a file came with
+  reading one.
+- **On a slow network** page one of a 14-page paper is drawn 27.4 s after the address is opened over slow 4G, where it
+  took 33.0 s, and 6.1 s over fast 4G, where it took 7.5 s; of an A1 plan 53.9 s (60.1) and 11.6 s (13.6). The whole
+  surface is ready 31.0 s and 7.0 s after, where it was 32.7 s and 7.3 s. The engine's binary is 12 s of a slow 4G
+  open. Medians of three, 2026-12-22, load 40 to 60.
 - **Scrolling at 4x CPU** has no task over 79 ms, frames 50 to 67 ms at p95. It was 181 to 194 ms: every page was
   laid out again whenever a page was drawn or the view moved, as what every page is handed changed with it
   ([Reading surface](reading-surface.md#the-pages)).
@@ -72,6 +79,37 @@ above keeps the tracer's numbers.
   leaving gives its pixels up at once rather than when it is collected. The page's JavaScript allocates 76 MiB
   over the two scrolls where it allocated 268.
 
+## The first pages
+
+What reading needs loads first; everything else about a PDF loads behind it. Two parts, one surface:
+
+- **The first pages** (`PdfFirstPages`): the document's name, its pill, Back, and the pages. This is what the editor
+  loads for a PDF tab, and all that stands between a person and page one beside the engine.
+- **The workspace** (`PdfDocumentSurface`): the whole surface, with every menu, tool, panel and dialog.
+
+How one becomes the other:
+
+- The first pages start the engine, read the live changes and the stored file, and open it, once. The workspace takes
+  over that engine with the file open in it: nothing is read or parsed a second time.
+- **They show only what is true.** With no live change on the stored file, its own pages are the PDF, and they show.
+  With any, a page drawn from the file alone could lack a mark or hold a page someone deleted, so the workspace is
+  asked for as soon as the changes are read and draws them itself. A password, a refusal or a failure is the
+  workspace's to say too.
+- **The workspace's code is asked for once the engine has the file open**, so it never shares the network with the
+  engine's binary or the file. It mounts once page one is drawn, or `PDF_FIRST_PAGE_WAIT_MS` after the file is open
+  where page one takes longer, so a heavy page never keeps the menus away `(default)`.
+- **Nothing moves.** The first pages lie where the workspace will lay them: the title row, the menus, the toolbar, the
+  rail and a panel remembered as open keep their places, empty, in the shell's colours. The workspace mounts under the
+  first pages, which stay until every page in view is drawn in it, or refused in its own frame, then go. At the latest they go
+  `PDF_HAND_OVER_MAX_MS` after it mounted, or as the person presses, types or scrolls `(default)`.
+- A person who has scrolled the first pages keeps their place in the workspace; one who has not gets the file's own
+  [initial view](document-tools.md#initial-view).
+- They are drawn in the person's own look ([Dark pages](dark-pages.md)).
+- For assistive technology the PDF is still opening until the workspace is there: the status "Opening this PDF…" is
+  read, and the pages scroll by keyboard. The keyboard's focus passes to the workspace's pages with the rest.
+- Once the workspace's code is in, as for a second PDF, it mounts at once, with no first pages before it.
+- In This Browser the reading of the live changes is code of its own, loaded beside the engine.
+
 ## How it is measured
 
 - The production build on the e2e stack (`scripts/e2e-stack.mjs`), Chromium, dark, 1440 by 900:
@@ -82,8 +120,12 @@ above keeps the tracer's numbers.
   main-thread task over 50 ms. The surface's `[pdf] opened` line says how long the read and the engine took.
 - **Scrolling**: the wheel at a reading pace and a fast one, 8 s each; every frame's length, every main-thread task
   over 50 ms, and whether the page under the middle of the view is drawn in each frame.
+- **A slow network**: `--network slow-4g|fast-4g --opens 3` opens the document in new browsers through one throttled link
+  (`throttled-proxy.mjs`: 1.6 Mbit/s with a round trip of 150 ms, 9 Mbit/s with 60 ms), which the engine's worker shares:
+  a browser's own throttle leaves out what a worker fetches.
 - **Memory**: the resident memory of the page's process, which holds the engine's worker, read from the system.
-- **Code**: the gzipped chunks in the export, and `node scripts/first-load.mjs live` against a build of `main`.
+- **Code**: `node apps/live/scripts/pdf-first-pages-gate.mjs apps/live/out`, which the build runs: what the first pages
+  load beyond the document route's own scripts, and the workspace beyond them. Beside it the gzipped chunks in the export, and `node scripts/first-load.mjs live` against a build of `main`.
 - Files: a one-page file of 840 bytes, a 14-page paper (1 MB), a 1,008-page file (1.1 MB), a one-page A1 plan (6 MB)
   and a 5-page file of pictures (93 MB), from the plan's corpus.
 - Measured 2026-11-22 on the developer workstation (assumed representative of a recent laptop, not of a phone).

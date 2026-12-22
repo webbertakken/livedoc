@@ -6,7 +6,7 @@ import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import { PdfLiveChanges, PdfVersions, type FileSignature } from '@livedoc/pdf-documents';
 import { startPdfEngineWorker } from './pdf-engine-client';
 import { unboundPdfLiveChanges, type BindPdfLiveChanges } from './pdf-live-binding';
-import type { PdfDocumentDeps } from './usePdfDocument';
+import { pdfDocumentDeps, type PdfDocumentDeps } from './pdf-document-deps';
 
 /** What a surface reads in place of its tab's state and stored file. */
 export type PdfVersion = {
@@ -31,15 +31,17 @@ export function pdfVersionOf(bytes: Uint8Array): PdfVersion {
   const update = PdfLiveChanges.encode(PdfLiveChanges.load());
   return {
     bind: unboundPdfLiveChanges,
-    deps: {
-      loadState: async () => ({
-        update,
-        stateVector: PdfLiveChanges.stateVectorOf(update),
-        storedFile: await blobKeyOf(bytes.slice()),
-      }),
-      readBlob: async () => bytes.slice(),
-      startEngine: startPdfEngineWorker,
-    },
+    deps: pdfDocumentDeps(
+      {
+        loadState: async () => ({
+          update,
+          stateVector: PdfLiveChanges.stateVectorOf(update),
+          storedFile: await blobKeyOf(bytes.slice()),
+        }),
+        readBlob: async () => bytes.slice(),
+      },
+      startPdfEngineWorker,
+    ),
   };
 }
 
@@ -79,14 +81,16 @@ export function pdfStateVersionOf({
 }): PdfVersion {
   return {
     bind: unboundPdfLiveChanges,
-    deps: {
-      loadState: async () => ({
-        update,
-        stateVector: PdfLiveChanges.stateVectorOf(update),
-        storedFile: blob,
-      }),
-      readBlob: (_scope, key) => readBlob(key),
-      startEngine: startPdfEngineWorker,
-    },
+    deps: pdfDocumentDeps(
+      {
+        loadState: async () => ({
+          update,
+          stateVector: PdfLiveChanges.stateVectorOf(update),
+          storedFile: blob,
+        }),
+        readBlob: (_scope, key) => readBlob(key),
+      },
+      startPdfEngineWorker,
+    ),
   };
 }

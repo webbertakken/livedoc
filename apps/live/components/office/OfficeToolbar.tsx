@@ -36,6 +36,7 @@ import { OfficeFontMenu, type OfficeFontFamily } from './OfficeFontMenu';
 import { OfficeColourControl, type OfficeColours } from './OfficeColourControl';
 import { OfficeSplitToggle } from './OfficeSplitToggle';
 import { OfficeChoiceMenu, type OfficeChoices } from './OfficeChoiceMenu';
+import { OFFICE_TOOLBAR_BAND, OFFICE_TOOLBAR_BAR } from './office-title-look';
 
 /** The room a divider takes between groups: 1 px and 4 px either side. */
 const DIVIDER_PX = 9;
@@ -198,7 +199,7 @@ export function OfficeToolbar({
       className={
         docked
           ? 'fixed z-30 -translate-y-full bg-(--office-chrome) px-2 py-1.5'
-          : 'px-4 pt-1.5 pb-2 phone:px-2'
+          : OFFICE_TOOLBAR_BAND
       }
     >
       <div
@@ -212,7 +213,7 @@ export function OfficeToolbar({
           const index = placed.findIndex((p) => p.control.id === slot?.dataset.controlSlot);
           if (index >= 0 && (index < fit || index >= flowing.length)) setFocusIndex(index);
         }}
-        className={`flex h-10 items-center rounded-full bg-(--office-toolbar) px-2 pointer-coarse:h-11 ${
+        className={`${OFFICE_TOOLBAR_BAR} ${
           phone ? 'overflow-x-auto [scrollbar-width:none]' : 'overflow-hidden'
         }`}
       >

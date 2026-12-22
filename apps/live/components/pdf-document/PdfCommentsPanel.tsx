@@ -12,7 +12,7 @@ import type { OfficePanelsState } from '@/lib/office/useOfficePanels';
 import { commentNoteOf } from '@/lib/office/review/office-comments';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { ON_DELETED_CONTENT } from '@/lib/pdf-document/pdf-comment-rows';
-import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
+import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panel-specs';
 import { CLEAR_COMMENT_FILTERS, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
 import type { PdfCommentFiltersState } from '@/lib/pdf-document/usePdfCommentFilters';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';

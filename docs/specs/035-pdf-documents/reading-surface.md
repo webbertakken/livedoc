@@ -17,6 +17,7 @@
 - The chrome from the shell's tokens alone, and what LiveDoc draws on a page from the PDF's paper tokens, in both schemes.
 - The notice bar, with the permissions notices.
 - Read mode and Full screen.
+- The first pages: the name and the pages, before the rest of the surface has loaded.
 
 Every menu item is bound; the side panels, Signatures and Fields among them, and the phone and tablet layout are built.
 Left out (Webber, 2026-12-22): File > Email this file ([Files, print and sync](files-print-and-sync.md#email)), and
@@ -877,3 +878,4 @@ Fingerprints: `[pdf] view-display display=<name>`, `[pdf] view-zoomed zoom=<zoom
 | A tile fails                            | The whole-page picture stays; the tile is asked for once more                 |
 | The engine's worker stops while reading | The pages keep what they show; "Reading stopped. Reload this PDF." **Reload** |
 | The surface's code cannot load          | "This tab couldn't load." **Try Again**, as every surface                     |
+| The workspace's code alone cannot load  | The same: the first pages go, since nothing could be done with them           |

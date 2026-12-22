@@ -4,10 +4,14 @@
 // was ready and page one drawn, every script and binary the cold open fetched (the engine's worker included), every main-thread task over 50 ms, the frames,
 // how often the middle of the view showed a page not yet drawn, and the memory of the page's process. Dark mode, as
 // every capture is.
-// Usage: node pdf-document-measure.mjs <base-url> <file.pdf>... [--cpu <rate>] [--json <out.json>] [--shots <dir>]
+// `--network` puts a slow link between the browser and the stack for the opens (throttled-proxy.mjs), the engine's worker
+// on it too; `--opens <n>` measures that many cold opens and says their median, and scrolls nothing.
+// Usage: node pdf-document-measure.mjs <base-url> <file.pdf>... [--cpu <rate>] [--network slow-4g|fast-4g] [--opens <n>]
+//        [--json <out.json>] [--shots <dir>]
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { chromium } from '@playwright/test';
+import { throttledProxy } from './throttled-proxy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => {
@@ -17,11 +21,18 @@ const option = (name) => {
 const cpuRate = Number(option('--cpu') ?? 1);
 const jsonOut = option('--json');
 const shots = option('--shots');
-const [base = 'http://localhost:3462', ...files] = args;
+const network = option('--network') ?? 'none';
+const opens = Number(option('--opens') ?? 0);
+const [stack = 'http://localhost:3462', ...files] = args;
 if (files.length === 0) throw new Error('Name at least one PDF.');
+const proxy = network === 'none' ? null : await throttledProxy(stack);
+const base = proxy?.base ?? stack;
 
 const VIEWPORT = { width: 1440, height: 900 };
 const READY = '[data-pdf-surface="ready"]';
+// Page one, on the first pages (performance.md "The first pages") or on the workspace, whichever draws it first.
+const PAGE_ONE_DRAWN =
+  '[data-pdf-first-page="1"][data-pdf-first-page-drawn="true"], [data-pdf-page="1"][data-pdf-page-drawn="true"]';
 const SCROLLER = '[data-pdf-pages]';
 // How far and how often the scroll step moves at a reading pace: a brisk wheel, a viewport every half second.
 const SCROLL_STEP_PX = 180;
@@ -34,11 +45,11 @@ const OPEN_TIMEOUT_MS = 180_000;
 const MEMORY_STOP_BYTES = 4 * 1024 ** 3;
 
 /** Runs in the page before anything else: the marks this script reads back. */
-function watchPage() {
+function watchPage(pageOne) {
   localStorage.setItem('livedoc:v2:ui-mode', 'dark');
   localStorage.setItem('livedoc:v2:name-confirmed', '1');
   localStorage.setItem('livedoc:debug', 'pdf');
-  const seen = { ready: null, firstPage: null, longTasks: [], lcp: null, cls: 0 };
+  const seen = { title: null, ready: null, firstPage: null, longTasks: [], lcp: null, cls: 0 };
   window.__pdf = seen;
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) seen.longTasks.push(Math.round(entry.duration));
@@ -52,17 +63,16 @@ function watchPage() {
   const look = () => {
     if (seen.ready === null && document.querySelector('[data-pdf-surface="ready"]'))
       seen.ready = Math.round(performance.now());
-    if (
-      seen.firstPage === null &&
-      document.querySelector('[data-pdf-page="1"][data-pdf-page-drawn="true"]')
-    )
+    if (seen.title === null && document.querySelector('[data-pdf-surface] header'))
+      seen.title = Math.round(performance.now());
+    if (seen.firstPage === null && document.querySelector(pageOne))
       seen.firstPage = Math.round(performance.now());
   };
   new MutationObserver(look).observe(document, {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ['data-pdf-surface', 'data-pdf-page-drawn'],
+    attributeFilter: ['data-pdf-surface', 'data-pdf-page-drawn', 'data-pdf-first-page-drawn'],
   });
 }
 
@@ -118,7 +128,7 @@ async function newContext(browser, storageState) {
     viewport: VIEWPORT,
     ...(storageState ? { storageState } : {}),
   });
-  await context.addInitScript(watchPage);
+  await context.addInitScript(watchPage, PAGE_ONE_DRAWN);
   return context;
 }
 
@@ -139,6 +149,7 @@ async function readOpen(page, browser, logs) {
     ),
   );
   return {
+    titleRowMs: seen.title,
     readyMs: seen.ready,
     firstPageMs: seen.firstPage,
     lcpMs: seen.lcp,
@@ -147,6 +158,40 @@ async function readOpen(page, browser, logs) {
     opened,
     picturesMiB: mib(pictures),
     memoryMiB: mib(await rendererMemory(browser)),
+  };
+}
+
+const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
+/** Cold opens alone, each in a browser of its own with nothing cached, over the network asked for. */
+async function measureOpens(url, storageState) {
+  const measured = [];
+  for (let nth = 0; nth < opens; nth += 1) {
+    const browser = await chromium.launch({ args: ['--mute-audio'] });
+    const context = await newContext(browser, storageState);
+    const page = await context.newPage();
+    if (cpuRate !== 1) {
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
+    }
+    const logs = [];
+    page.on('console', (message) => logs.push(message.text()));
+    proxy?.use(network);
+    await page.goto(url);
+    measured.push(await readOpen(page, browser, logs));
+    proxy?.use('none');
+    await browser.close();
+  }
+  const over = (name) => measured.map((open) => open[name]);
+  return {
+    opens: measured,
+    median: {
+      firstPageMs: median(over('firstPageMs')),
+      titleRowMs: median(over('titleRowMs')),
+      readyMs: median(over('readyMs')),
+      cls: Math.max(...over('cls')),
+      longestTaskMs: median(measured.map(({ longTasks }) => Math.max(0, ...longTasks))),
+    },
   };
 }
 
@@ -199,6 +244,8 @@ async function measure(file) {
   const url = page.url();
   const storageState = await context.storageState();
   await first.close();
+
+  if (opens > 0) return { ...result, network, ...(await measureOpens(url, storageState)) };
 
   // 2. Opened cold: a new browser, nothing cached.
   const browser = await chromium.launch({ args: ['--mute-audio'] });
@@ -319,4 +366,5 @@ for (const file of files) {
   results.push(result);
   console.log(JSON.stringify(result));
 }
+proxy?.close();
 if (jsonOut) writeFileSync(jsonOut, `${JSON.stringify(results, null, 2)}\n`);

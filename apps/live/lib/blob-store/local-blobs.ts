@@ -53,8 +53,11 @@ export function localBlobs(deps: LocalBlobsDeps): LocalBlobs {
   // Forgets the least recently used of what no document names until what is left of it weighs at most `most`.
   // Bytes kept a moment ago stay: their document may be about to be written.
   const trim = async (most: number) => {
+    const entries = await store.entries();
+    // Which bytes documents name is asked only where something may go: it reads every document kept here.
+    if (entries.reduce((sum, entry) => sum + entry.size, 0) <= most) return;
     const named = await deps.named();
-    const cached = (await store.entries())
+    const cached = entries
       .filter((entry) => !named.has(entry.key))
       .sort((a, b) => a.usedAt - b.usedAt);
     let weight = cached.reduce((sum, entry) => sum + entry.size, 0);

@@ -58,10 +58,15 @@ with a named reason; none is changed by being opened, and none is opened by conv
 
 ## While it opens
 
-- The title row and menus show at once, from the document's outline; the pages' place holds a page-shaped placeholder
-  on the surface's ground.
+- **The first pages** show before the rest of the surface has loaded: the document's name with its **PDF** pill and
+  Back, and the pages, read and scrolled. The **workspace** (the menus, the toolbar, the panels, the tools and all
+  they work) loads behind them and takes their place without a page moving
+  ([Performance](performance.md#the-first-pages)).
+- Until page one is drawn the pages' place holds a page-shaped placeholder on the surface's ground.
 - Every page's size is read before any is drawn, so the scrollbar is true from the first frame; page one then draws,
   as a whole-page picture first and sharp tiles behind it ([Reading surface](reading-surface.md#the-pages)).
+- **The engine starts at once**, while the live changes and the stored file are still being read, so its binary never
+  waits for the file's bytes.
 - The view a person left (page, zoom, panel) is restored
   ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#switching-tabs)), clamped to the pages
   there now.
@@ -214,3 +219,7 @@ as for any document.
   `[pdf] page-refused page=<n> reason=draw_failed` as one page is refused in its own frame,
   `[pdf] page-try-again page=<n>` as its Try again is pressed,
   `[pdf] worker-restarted reason=<trap|timeout|memory>`.
+- Of the first pages: `[pdf] first-pages shown=<yes|no> why=<open|changed|locked|refused|unread> ms=<n>` once it is
+  known whether they show, `[pdf] first-page-drawn page=<n> ms=<n>` once, `[pdf] workspace-mounted by=<drawn|wait|nothing-to-show> ms=<n>`,
+  `[pdf] first-pages-gone by=<drawn|state|act|wait> kept=<yes|no>` as the workspace takes their place, and
+  `[pdf] early-open-dropped reason=<stopped|unused>` where what was opened early is not what the workspace shows.

@@ -19,10 +19,10 @@ import {
   FIELDS_PANEL,
   LAYERS_PANEL,
   OUTLINE_PANEL,
-  PDF_RAIL,
   SIGNATURES_PANEL,
   THUMBNAILS_PANEL,
-} from '@/lib/pdf-document/pdf-panels';
+} from '@/lib/pdf-document/pdf-panel-specs';
+import { PDF_RAIL } from '@/lib/pdf-document/pdf-panels';
 import { PdfEmbeddedFilesPanel } from './PdfEmbeddedFilesPanel';
 import { PdfFieldsPanel } from './PdfFieldsPanel';
 import type { PdfEmbeddedFiles } from '@/lib/pdf-document/usePdfEmbeddedFiles';

@@ -126,13 +126,6 @@ import {
   CROP_PICTURE,
   PICTURE_ALT_TEXT,
   SAVE_PICTURE,
-  PANEL_COMMENTS,
-  PANEL_EMBEDDED_FILES,
-  PANEL_LAYERS,
-  PANEL_FIELDS,
-  PANEL_OUTLINE,
-  PANEL_SIGNATURES,
-  PANEL_THUMBNAILS,
   PDF_MENUS,
   PDF_ZOOM_MENU_PERCENTS,
   PRINT,
@@ -194,6 +187,15 @@ import {
   ZOOM_OUT,
   zoomPercentId,
 } from './pdf-menus';
+import {
+  PANEL_COMMENTS,
+  PANEL_EMBEDDED_FILES,
+  PANEL_FIELDS,
+  PANEL_LAYERS,
+  PANEL_OUTLINE,
+  PANEL_SIGNATURES,
+  PANEL_THUMBNAILS,
+} from './pdf-panel-specs';
 import { PDF_MODES, type PdfMode } from './pdf-modes';
 import { PDF_PAGE_TURN_ITEMS } from './pdf-page-turn';
 import { PDF_SHORTCUTS, PDF_TOOL_KEYS } from './pdf-shortcuts';

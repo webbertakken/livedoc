@@ -11,6 +11,15 @@ import {
   type OfficeMenu,
 } from '@/lib/office/office-catalogue';
 import { OFFICE_HELP_IMPROVE_ITEM, officeReportAbuseItem } from '@/lib/office/office-help-pages';
+import {
+  PANEL_COMMENTS,
+  PANEL_EMBEDDED_FILES,
+  PANEL_FIELDS,
+  PANEL_LAYERS,
+  PANEL_OUTLINE,
+  PANEL_SIGNATURES,
+  PANEL_THUMBNAILS,
+} from './pdf-panel-specs';
 
 type ItemOptions = Partial<
   Pick<OfficeItem, 'shortcut' | 'keywords' | 'checkable' | 'status' | 'copyOut'>
@@ -337,19 +346,6 @@ export const GO_TO_NEXT_PAGE = 'go-to-next-page';
 export const GO_TO_PAGE = 'go-to-page';
 export const GO_TO_PREVIOUS_VIEW = 'go-to-previous-view';
 export const GO_TO_NEXT_VIEW = 'go-to-next-view';
-/** View > Thumbnails: the left panel's (reading-surface.md "The left panel"). */
-export const PANEL_THUMBNAILS = 'panel-thumbnails';
-/** View > Outline: the file's bookmarks (reading-surface.md "Outline"). */
-export const PANEL_OUTLINE = 'panel-outline';
-/** View > Embedded files: the files the PDF carries (reading-surface.md "Embedded files"). */
-export const PANEL_EMBEDDED_FILES = 'panel-embedded-files';
-/** View > Layers: the file's PDF layers, shown or hidden for one person (reading-surface.md "Layers"). */
-export const PANEL_LAYERS = 'panel-layers';
-/** View > Signatures: the file's certificate signatures, each checked (signing.md "The signatures panel"). */
-export const PANEL_SIGNATURES = 'panel-signatures';
-export const PANEL_FIELDS = 'panel-fields';
-/** View > Comments: every thread of the PDF (comments.md "The comments panel"). */
-export const PANEL_COMMENTS = 'panel-comments';
 
 /** View > Zoom's percentages: Acrobat's own levels from 50% ("View"). */
 export const PDF_ZOOM_MENU_PERCENTS: readonly number[] = [

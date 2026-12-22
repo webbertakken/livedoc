@@ -25,7 +25,8 @@ import type { PdfEngineClient, PdfEngineStop } from './pdf-engine-client';
 import type { PdfDocumentRefusal } from './pdf-document-bus';
 import { unboundPdfLiveChanges, type BindPdfLiveChanges } from './pdf-live-binding';
 import { PdfPasswordHandoff } from './pdf-password-handoff';
-import { usePdfDocument, type PdfDocumentDeps } from './usePdfDocument';
+import { pdfDocumentDeps, type PdfDocumentDeps } from './pdf-document-deps';
+import { usePdfDocument } from './usePdfDocument';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
@@ -87,12 +88,13 @@ function opening(
     over.opens ?? { ok: true, pages: PAGES, document: plainDocument },
     over.unlocks,
   );
-  const deps: PdfDocumentDeps = {
-    loadState: vi.fn(async () => read()),
-    readBlob: vi.fn(async () => new Uint8Array([37, 80, 68, 70])),
-    startEngine: made.startEngine,
-    ...over,
-  };
+  const deps: PdfDocumentDeps = pdfDocumentDeps(
+    {
+      loadState: over.loadState ?? vi.fn(async () => read()),
+      readBlob: over.readBlob ?? vi.fn(async () => new Uint8Array([37, 80, 68, 70])),
+    },
+    over.startEngine ?? made.startEngine,
+  );
   const bind = vi.fn(over.bind ?? unboundPdfLiveChanges);
   const hook = renderHook(({ attempt }) => usePdfDocument(scope, bind, attempt, deps), {
     initialProps: { attempt: 0 },
