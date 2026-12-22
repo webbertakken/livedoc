@@ -13,6 +13,7 @@ import {
   type PdfEngine,
   type Quad,
   type TextSelection,
+  type TextSpan,
 } from '@livedoc/pdf-documents';
 import { pdfLinkName } from '@/lib/pdf-document/pdf-link';
 import { CSS_PER_POINT, type PdfPageLayout } from '@/lib/pdf-document/pdf-page-layout';
@@ -62,6 +63,7 @@ import type { PdfPageKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
 import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
 
 const NOTHING_SELECTED: readonly Quad[] = [];
+const NO_SPANS: readonly TextSpan[] = [];
 const NO_MARKS_CHOSEN: readonly string[] = [];
 const NO_HOLDS: readonly PdfPeerHold[] = [];
 const NO_TEXTS: readonly PdfPeerText[] = [];
@@ -313,6 +315,7 @@ export function PdfPages({
                   erasing={erasing}
                   typing={typing}
                   selected={selection?.page === box.index ? selection.quads : NOTHING_SELECTED}
+                  selectedSpans={selection?.page === box.index ? selection.spans : NO_SPANS}
                   handles={selection?.page === box.index && selection.touch}
                   caret={caret?.page === box.index ? caret.quad : null}
                   chosen={chosen?.page === box.index ? chosen.ids : NO_MARKS_CHOSEN}

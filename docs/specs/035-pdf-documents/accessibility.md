@@ -5,8 +5,9 @@ the file's tags where they cover it, else its text as paragraphs rebuilt from th
 gives; a scanned page's words, and a scanned page waiting to be recognised; reading by keyboard alone, F6 between the
 surface's regions included; the text caret, its selection said aloud; marks read by their words; placing at the
 caret, else at the centre of the page in view, and signing by keyboard; fields and links are real controls, each
-named; a PDF's surface lets the page zoom; text whose font maps no characters said as unreadable text. Not
-built: the tree's selection, and a PDF/UA or PDF/A claim removed with a notice where a change cannot keep it.
+named; a PDF's surface lets the page zoom; text whose font maps no characters said as unreadable text; the tree's
+selection, marking what is selected and found. Not built: a PDF/UA or PDF/A claim removed with a notice where a change
+cannot keep it.
 
 A PDF page is a picture to a browser. This spec says what makes a [PDF document](pdf-document.md) readable by a
 screen reader and usable by keyboard alone, and what a written file keeps of its own accessibility. The bar is
@@ -57,6 +58,13 @@ Each page has real DOM behind its canvas, hidden from sight and exposed to assis
   so the button names what it covers rather than wrapping it `(default)`.
 - The selection and the find highlight are drawn by LiveDoc on the canvas; the tree's own selection mirrors them, so
   a screen reader follows what is selected and what was found.
+  - The tree marks them where they lie in its text: each run a `mark` element described "Selected", "Found" or
+    "Current match", the selection before a match where they overlap `(default)`. A browser's own selection is never
+    moved, so typing in the find field or a dialog is never taken over `(default)`.
+  - A space LiveDoc joins between two lines is marked where the text either side of it is `(default)`.
+  - Find's matches in the pages' text are mirrored; a match in a mark's words, or in a text box's words in Editing,
+    is not, as neither is the pages' text `(default)`.
+  - Replacement text (`ActualText`) has no characters of the page behind it: it is never marked `(default)`.
 - Text whose font maps no characters (flagged by the engine) is announced as "unreadable text" once per run, never as
   garbage; the space inside a run is part of it, and the words stand apart from the text beside them.
 - The tree is built from the same text the pages' selection uses, so the two never disagree; it is rebuilt for a
@@ -182,6 +190,7 @@ none is pointer-only for one level and not another.
   `[pdf] page-tags-failed page=<n>` where the engine could not read a page's tags (the page reads from geometry);
   `[viewport] zoomable for pdf` as a PDF's surface drops the editor's viewport pin, the editor's own line;
   `[pdf] caret-placed page=<n> chars=<n>` as Enter or F7 places the text caret;
+  `[pdf] tree-marked page=<n> selected=<n> found=<n> current=<0|1>` as the runs a page's tree marks change;
   `[pdf] placed-by-key tool=<tool> page=<n> at=<caret|centre>` as Enter places the tool in hand's mark, or
   `field=<name>` into a signature field; `[pdf] placed-by-key-refused reason=not_drawn page=<n>` where the page is
   not drawn yet;

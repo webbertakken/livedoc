@@ -89,8 +89,12 @@ export const PageText = {
    * no characters, with the space inside it, is `UNREADABLE_TEXT` once, never the guess that shows there. The words
    * take the run's first box and marked content, so tags and paragraphs read them where the run was.
    */
-  readAloud: (page: PageText): PageText => {
-    if (page.unmapped.length === 0) return page;
+  readAloud: (page: PageText): PageText => PageText.readAloudTraced(page).page,
+  /** `readAloud`, and for each of its units the unit of `page` it came from. */
+  readAloudTraced: (page: PageText): { page: PageText; origins: Int32Array } => {
+    if (page.unmapped.length === 0) {
+      return { page, origins: Int32Array.from({ length: page.text.length }, (_, at) => at) };
+    }
     const { text } = page;
     const garbled = new Uint8Array(text.length);
     for (const at of page.unmapped) {
@@ -100,8 +104,11 @@ export const PageText = {
     const units: string[] = [];
     const boxes: number[] = [];
     const marks: number[] = [];
-    const push = (unit: string, from: number) => {
+    const origins: number[] = [];
+    // A space set between the words and the text beside them has no unit of the page behind it.
+    const push = (unit: string, from: number, origin = from) => {
       units.push(unit);
+      origins.push(origin);
       for (let side = 0; side < 4; side += 1) boxes.push(page.boxes[from * 4 + side] ?? 0);
       marks.push(page.marked?.[from] ?? PageText.UNMARKED);
     };
@@ -117,16 +124,22 @@ export const PageText = {
         if (garbled[next]) end = next + 1;
         else if (!isSpace(text[next])) break;
       }
-      const words = `${at > 0 && !isSpace(text[at - 1]) ? ' ' : ''}${UNREADABLE_TEXT}${end < text.length && !isSpace(text[end]) ? ' ' : ''}`;
-      for (const unit of words) push(unit, at);
+      const before = at > 0 && !isSpace(text[at - 1]);
+      const after = end < text.length && !isSpace(text[end]);
+      if (before) push(' ', at, -1);
+      for (const unit of UNREADABLE_TEXT) push(unit, at);
+      if (after) push(' ', at, -1);
       at = end;
     }
     return {
-      text: units.join(''),
-      boxes: new Float32Array(boxes),
-      unmapped: [],
-      cut: page.cut,
-      marked: page.marked ? new Int32Array(marks) : null,
+      page: {
+        text: units.join(''),
+        boxes: new Float32Array(boxes),
+        unmapped: [],
+        cut: page.cut,
+        marked: page.marked ? new Int32Array(marks) : null,
+      },
+      origins: Int32Array.from(origins),
     };
   },
   /** A unit drawn in no marked content, or the reader's own. */

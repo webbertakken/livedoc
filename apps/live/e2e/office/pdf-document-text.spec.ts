@@ -126,6 +126,11 @@ test('a PDF’s text is found, stepped through and listed', async ({ page, pageE
   const scale = box.width / 612;
   await page.mouse.dblclick(box.x + 100 * scale, box.y + 68 * scale);
   await expect(first.locator(SELECTION)).toHaveCount(1);
+  // accessibility.md "The accessible tree": the tree's own selection mirrors the canvas's.
+  const treeMarks = (pageNumber: number) =>
+    page.getByRole('region', { name: `Page ${pageNumber} of 3`, exact: true }).locator('mark');
+  await expect(treeMarks(1)).toHaveText(['quick']);
+  await expect(treeMarks(1)).toHaveAttribute('aria-description', 'Selected');
   await page.mouse.click(box.x + 100 * scale, box.y + 68 * scale, { button: 'right' });
   const menu = page.getByRole('menu', { name: 'Context menu' });
   await expect(menu.getByRole('menuitem', { name: /^Copy/ })).toBeVisible();
@@ -142,10 +147,16 @@ test('a PDF’s text is found, stepped through and listed', async ({ page, pageE
   await field.fill('page');
   await expect(search.getByRole('status')).toHaveText('1 of 3');
   await expect(page.locator('[data-pdf-page="1"] [data-pdf-found-current] polygon')).toHaveCount(1);
+  // The tree marks the current match where it lies.
+  const marked = (pageNumber: number, as: string) =>
+    treeMarks(pageNumber).and(page.locator(`[aria-description="${as}"]`));
+  await expect(marked(1, 'Current match')).toHaveText(['Page']);
 
   await field.press('Enter');
   await expect(search.getByRole('status')).toHaveText('2 of 3');
   await expect(pageField).toHaveValue('2');
+  await expect(marked(2, 'Current match')).toHaveText(['Page']);
+  await expect(marked(1, 'Found')).toHaveText(['Page']);
 
   await search.getByRole('button', { name: 'All results' }).click();
   const results = page.getByRole('complementary', { name: 'Find results' });
@@ -161,6 +172,7 @@ test('a PDF’s text is found, stepped through and listed', async ({ page, pageE
   await field.press('Escape');
   await expect(search).toHaveCount(0);
   await expect(page.locator('[data-pdf-found]')).toHaveCount(0);
+  await expect(treeMarks(2)).toHaveCount(0);
   await expect(page.locator('[data-pdf-pages]')).toBeFocused();
 
   expectNoPageErrors(pageErrors);

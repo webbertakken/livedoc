@@ -14,6 +14,7 @@ import {
   type PageTurns,
   type PdfEngine,
   type Quad,
+  type TextSpan,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
@@ -38,8 +39,15 @@ export const PDF_FIND_OPTIONS_OFF: PdfFindOptions = {
   bookmarks: false,
 };
 
-/** The tints of one page: every result on it, and the current one. */
-export type PdfFindTints = { readonly found: readonly Quad[]; readonly current: readonly Quad[] };
+/**
+ * The tints of one page: every result on it, and the current one; and, for the accessible tree, the matches in the
+ * page's text as spans of it (accessibility.md "The accessible tree").
+ */
+export type PdfFindTints = {
+  readonly found: readonly Quad[];
+  readonly current: readonly Quad[];
+  readonly spans: { readonly found: readonly TextSpan[]; readonly current: readonly TextSpan[] };
+};
 
 /** Where to go on after a Replace: past what the replacement put, in the box it was put in. */
 export type PdfFindResume = {
@@ -252,11 +260,23 @@ export function usePdfFind({
 
   // Every result on a page tinted, the current one stronger (reading-surface.md "Find").
   const tints = useMemo((): ReadonlyMap<number, PdfFindTints> => {
-    const byPage = new Map<number, { found: Quad[]; current: Quad[] }>();
+    type Tints = {
+      found: Quad[];
+      current: Quad[];
+      spans: { found: TextSpan[]; current: TextSpan[] };
+    };
+    const byPage = new Map<number, Tints>();
     listed.forEach((result, at) => {
       if (result.kind === 'bookmark') return;
-      const tint = byPage.get(result.page) ?? { found: [], current: [] };
-      (at === current ? tint.current : tint.found).push(...result.quads);
+      const tint = byPage.get(result.page) ?? {
+        found: [],
+        current: [],
+        spans: { found: [], current: [] },
+      };
+      const which = at === current ? 'current' : 'found';
+      tint[which].push(...result.quads);
+      // Only a match in the pages' text lies in the tree's text: a mark's words and a box's do not.
+      if (result.kind === 'text') tint.spans[which].push(result.span);
       byPage.set(result.page, tint);
     });
     return byPage;

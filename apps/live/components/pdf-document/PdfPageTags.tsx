@@ -4,7 +4,11 @@
 // their level, lists, tables with their header cells, figures with their alternative text. Every element is a `div` or
 // a `span` with its role, so a file's malformed tree (a row outside a table) never breaks the page's own markup.
 import { Fragment, type ReactNode } from 'react';
-import { INLINE_TAG_TYPES, type TagNode } from '@livedoc/pdf-documents';
+import { INLINE_TAG_TYPES, type TagNode, type TracedText } from '@livedoc/pdf-documents';
+import { PdfTreeText } from './PdfTreeText';
+
+// The tree's text: plain, or traced to the page's text so what is selected and found is marked in it.
+type Node = TagNode<string | TracedText>;
 
 type Role = { role?: string; level?: number };
 
@@ -40,12 +44,20 @@ function roleOf(type: string, inHeaderRow: boolean): Role {
   return ROLES[type] ?? {};
 }
 
-const isHeaderRow = (node: TagNode): boolean =>
+const isHeaderRow = (node: Node): boolean =>
   node.type === 'TR' &&
   node.kids.length > 0 &&
-  node.kids.every((kid) => typeof kid !== 'string' && kid.type === 'TH');
+  node.kids.every((kid) => typeof kid !== 'string' && 'type' in kid && kid.type === 'TH');
 
-function TagElement({ node, inHeaderRow }: { node: TagNode; inHeaderRow: boolean }) {
+function TagElement({
+  node,
+  inHeaderRow,
+  layer,
+}: {
+  node: Node;
+  inHeaderRow: boolean;
+  layer: Uint8Array | null;
+}) {
   const lang = node.lang || undefined;
   const picture = PICTURES[node.type];
   if (picture) return <span role="img" aria-label={node.alt || picture} lang={lang} />;
@@ -53,7 +65,7 @@ function TagElement({ node, inHeaderRow }: { node: TagNode; inHeaderRow: boolean
   const Element = INLINE_TAG_TYPES.has(node.type) ? 'span' : 'div';
   return (
     <Element role={role} aria-level={level} lang={lang}>
-      <TagKids kids={node.kids} inHeaderRow={isHeaderRow(node)} />
+      <TagKids kids={node.kids} inHeaderRow={isHeaderRow(node)} layer={layer} />
     </Element>
   );
 }
@@ -61,18 +73,31 @@ function TagElement({ node, inHeaderRow }: { node: TagNode; inHeaderRow: boolean
 function TagKids({
   kids,
   inHeaderRow,
+  layer,
 }: {
-  kids: TagNode['kids'];
+  kids: Node['kids'];
   inHeaderRow: boolean;
+  layer: Uint8Array | null;
 }): ReactNode {
   return kids.map((kid, at) => (
     <Fragment key={at}>
       {at > 0 && ' '}
-      {typeof kid === 'string' ? kid : <TagElement node={kid} inHeaderRow={inHeaderRow} />}
+      {typeof kid === 'string' || 'origins' in kid ? (
+        <PdfTreeText text={kid} layer={layer} />
+      ) : (
+        <TagElement node={kid} inHeaderRow={inHeaderRow} layer={layer} />
+      )}
     </Fragment>
   ));
 }
 
-export function PdfPageTags({ nodes }: { nodes: readonly TagNode[] }) {
-  return <TagKids kids={nodes} inHeaderRow={false} />;
+/** The page's tags; `layer` marks the selected and found runs of text traced to the page (`TextMarks.layer`). */
+export function PdfPageTags({
+  nodes,
+  layer = null,
+}: {
+  nodes: readonly Node[];
+  layer?: Uint8Array | null;
+}) {
+  return <TagKids kids={nodes} inHeaderRow={false} layer={layer} />;
 }
