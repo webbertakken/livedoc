@@ -182,8 +182,8 @@ CI runs parallel jobs (`.github/workflows/ci.yml`): **Checks** runs lint →
 format → typecheck; **Tests** runs **test** → **coverage thresholds**, each
 suite exactly once (a workspace with `test:coverage` runs only that), for every
 workspace but the editor; **Editor unit tests i/4** run the editor's suite
-(`apps/live`, most of the repository's tests) under coverage, a third of its
-files each (`vitest run --shard=i/3`); **Build** runs the build and the deploy
+(`apps/live`, most of the repository's tests) under coverage, a quarter of its
+files each (`vitest run --shard=i/4`); **Build** runs the build and the deploy
 config check (`pnpm deploy:check`); **Secrets** scans the whole history with gitleaks
 ([Secrets policy](../002-project-scope/secrets-policy.md#secret-scanning)). No CI change is needed to start running
 tests; adding a `test` script to a workspace is enough for Turborepo to pick
