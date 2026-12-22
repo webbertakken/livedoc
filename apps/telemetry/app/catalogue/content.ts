@@ -1837,6 +1837,7 @@ export const PDF_TOOLS_SELECTED = chart(
   {
     types: [
       'Tool.Select',
+      'Tool.Hand',
       'Tool.Highlight',
       'Tool.Underline',
       'Tool.Strikethrough',

@@ -4,7 +4,7 @@
 // "Reading"): ⌘ with the wheel, and a trackpad's pinch, zoom about the pointer; where one row shows at a time, a
 // wheel or a key that scrolls, pushed past the row's end, turns to the next; ← and → turn a page where the pages fit
 // across, Home and End go to the first and the last. Plain keys are heard on the pages alone, never in a field. Two
-// fingers pinch and pan (usePdfTouchZoom.ts).
+// fingers pinch and pan (usePdfTouchZoom.ts); Space is the Hand's while held, and turns a screen let go (usePdfHandPan.ts).
 import { useCallback, useEffect, useRef, type KeyboardEvent } from 'react';
 import { PDF_WHEEL_TURN_MS, PDF_WHEEL_ZOOM_RATE, PDF_ZOOM_SETTLE_MS } from '@livedoc/pdf-documents';
 import { track } from '@/lib/telemetry';
@@ -29,12 +29,12 @@ const pixelsOf = (event: WheelEvent, height: number): number =>
       ? event.deltaY * height
       : event.deltaY;
 
-const atEnd = (element: HTMLElement) =>
+export const atEnd = (element: HTMLElement) =>
   element.scrollTop + element.clientHeight >= element.scrollHeight - EDGE_PX;
-const atStart = (element: HTMLElement) => element.scrollTop <= EDGE_PX;
+export const atStart = (element: HTMLElement) => element.scrollTop <= EDGE_PX;
 
 /** A field's control: its keys are its own. */
-const inField = (target: EventTarget | null): boolean =>
+export const inField = (target: EventTarget | null): boolean =>
   target instanceof HTMLInputElement ||
   target instanceof HTMLTextAreaElement ||
   target instanceof HTMLSelectElement ||
@@ -102,6 +102,6 @@ export function usePdfPagesInput(pages: Pages): {
 }
 
 const turnsForward = (event: KeyboardEvent<HTMLElement>) =>
-  event.key === 'ArrowDown' || event.key === 'PageDown' || (event.key === ' ' && !event.shiftKey);
+  event.key === 'ArrowDown' || event.key === 'PageDown';
 const turnsBack = (event: KeyboardEvent<HTMLElement>) =>
-  event.key === 'ArrowUp' || event.key === 'PageUp' || (event.key === ' ' && event.shiftKey);
+  event.key === 'ArrowUp' || event.key === 'PageUp';

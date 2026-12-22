@@ -964,7 +964,7 @@ export const PDF_MENUS: OfficeCatalogue = [
   // The tools' keys are single letters the surface hears itself, never in a text field: they name no registry row.
   menu('tools', 'Tools', [
     item(TOOL_SELECT, 'Select', 'view', { checkable: 'radio', status: 'built' }),
-    item(TOOL_HAND, 'Hand', 'view', { ...ONE_OF, keywords: ['pan', 'drag'] }),
+    item(TOOL_HAND, 'Hand', 'view', { ...ONE_OF, ...BUILT, keywords: ['pan', 'drag'] }),
     SEPARATOR,
     submenu('fill-in', 'Fill in', [
       item(FILL_IN_HIGHLIGHT_FIELDS, 'Highlight fields', 'participate', { ...CHECK, ...BUILT }),

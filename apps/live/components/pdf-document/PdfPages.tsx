@@ -30,6 +30,7 @@ import { pdfTileCache } from '@/lib/pdf-document/pdf-tile-cache';
 import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
 import { HELD_MARGIN, NEAR_MARGIN, useWithin } from '@/lib/pdf-document/useWithin';
 import type { PdfTileSource } from './PdfPageTiles';
+import type { PdfHandState } from '@/lib/pdf-document/usePdfHandPan';
 import type { PdfPageInk, PdfPageTool } from '@/lib/pdf-document/usePdfMarkTools';
 import type { PdfPageShaping } from '@/lib/pdf-document/usePdfPageShape';
 import type { PdfPageStamping } from '@/lib/pdf-document/usePdfStampTool';
@@ -80,6 +81,7 @@ export function PdfPages({
   viewStore,
   sized,
   onKeyDown,
+  hand = 'off',
   pages,
   engine,
   drawer,
@@ -128,6 +130,8 @@ export function PdfPages({
   sized: boolean;
   // The pages' own keys (usePdfPagesInput.ts).
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
+  // The Hand (usePdfHandPan.ts): off, or its cursor's open or closed hand over the pages.
+  hand?: PdfHandState;
   pages: readonly PageInfo[];
   engine: Pick<
     PdfEngine,
@@ -280,6 +284,7 @@ export function PdfPages({
       tabIndex={0}
       data-region="document"
       data-pdf-pages={pages.length}
+      data-pdf-hand={hand === 'off' ? undefined : hand}
       onKeyDown={onKeyDown}
       // One finger scrolls; two pinch and pan the pages themselves, never the page around them (usePdfTouchZoom.ts).
       className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) focus-visible:ring-inset"

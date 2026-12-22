@@ -183,15 +183,16 @@ describe('the keys on the pages', () => {
     const { at, input } = keys({ continuous: false, scrolled });
     key(input, 'ArrowDown');
     key(input, 'PageDown');
-    key(input, ' ');
-    expect(at.turn.mock.calls).toEqual([[1], [1], [1]]);
+    expect(at.turn.mock.calls).toEqual([[1], [1]]);
     scrolled.top = 0;
     key(input, 'ArrowUp');
-    key(input, ' ', { shiftKey: true });
-    expect(at.turn.mock.calls.slice(3)).toEqual([
+    key(input, 'PageUp');
+    expect(at.turn.mock.calls.slice(2)).toEqual([
       [-1, true],
       [-1, true],
     ]);
+    // Space is the Hand's while held, and turns on its release (usePdfHandPan.test.tsx).
+    expect(key(input, ' ')).not.toHaveBeenCalled();
   });
 
   it('leaves the keys that scroll to scroll within the row, and in a continuous display', () => {

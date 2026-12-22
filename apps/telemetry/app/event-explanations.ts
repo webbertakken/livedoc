@@ -1403,6 +1403,7 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Exported|PinnedFile': 'Someone saved the file a Pinned file holds from a PDF document.',
   'Pdf|Selected|Tool.Insert': 'Someone took the Insert text tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Select': 'Someone took the Select tool in hand on a PDF document.',
+  'Pdf|Selected|Tool.Hand': 'Someone took the Hand on a PDF document, to drag its pages.',
   'Pdf|Selected|Tool.Highlight': 'Someone took the Highlight tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Underline': 'Someone took the Underline tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Strikethrough':

@@ -34,6 +34,7 @@ import {
   TOOL_HIGHLIGHT,
   TOOL_LINE,
   TOOL_RECTANGLE,
+  TOOL_HAND,
   TOOL_SELECT,
   REDACT_MARK,
   TOOL_SQUIGGLY,
@@ -188,7 +189,7 @@ describe('the text tools', () => {
   it('binds nothing before the PDF is open, and only Select outside Reviewing', () => {
     expect(tools({ isOpen: false }).hook.result.current.actions).toEqual({});
     const viewing = tools({ marking: false });
-    expect(Object.keys(viewing.hook.result.current.actions)).toEqual([TOOL_SELECT]);
+    expect(Object.keys(viewing.hook.result.current.actions)).toEqual([TOOL_SELECT, TOOL_HAND]);
     expect(viewing.hook.result.current.choices).toEqual({});
     expect(viewing.hook.result.current.inHand).toBe('select');
   });
@@ -344,6 +345,49 @@ describe('the Highlight control', () => {
 });
 
 // keyboard-shortcuts.md "Tools": U Highlight; ⇧U cycles Highlight, Underline, Strikethrough; V and Escape to Select.
+// reading-surface.md "The toolbar": the Hand, every mode's, beside Select; keyboard-shortcuts.md "Tools": H.
+describe('the Hand', () => {
+  it('is taken in every mode, puts the mark tool down, and is put down by any other tool', () => {
+    const { hook, run } = tools();
+    run(TOOL_UNDERLINE);
+    run(TOOL_HAND);
+    expect(hook.result.current.hand).toBe(true);
+    expect(hook.result.current.inHand).toBe('select');
+    expect(hook.result.current.actions[TOOL_HAND]!.checked).toBe(true);
+    expect(hook.result.current.actions[TOOL_SELECT]!.checked).toBe(false);
+    expect(track).toHaveBeenLastCalledWith('Pdf', 'Selected', 'Tool.Hand');
+    run(TOOL_HIGHLIGHT);
+    expect(hook.result.current.hand).toBe(false);
+    run(TOOL_HAND);
+    run(TOOL_SELECT);
+    expect(hook.result.current.hand).toBe(false);
+    expect(hook.result.current.actions[TOOL_SELECT]!.checked).toBe(true);
+    const viewing = tools({ marking: false });
+    viewing.run(TOOL_HAND);
+    expect(viewing.hook.result.current.hand).toBe(true);
+  });
+
+  it('is taken by H in every mode, and put down by V or Escape', () => {
+    const { hook } = tools({ marking: false });
+    const press = (name: string, more: Partial<KeyboardEvent<HTMLElement>> = {}) => {
+      let taken = false;
+      act(() => {
+        taken = hook.result.current.onKey(key({ key: name, ...more }).event);
+      });
+      return taken;
+    };
+    expect(press('h', { shiftKey: true })).toBe(false);
+    expect(press('H')).toBe(true);
+    expect(hook.result.current.hand).toBe(true);
+    expect(press('h')).toBe(false);
+    expect(press('Escape')).toBe(true);
+    expect(hook.result.current.hand).toBe(false);
+    press('h');
+    expect(press('v')).toBe(true);
+    expect(hook.result.current.hand).toBe(false);
+  });
+});
+
 describe('the tools’ keys', () => {
   it('takes Highlight with U, cycles with ⇧U, and returns to Select with V or Escape', () => {
     const { hook } = tools();
