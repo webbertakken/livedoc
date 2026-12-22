@@ -35,6 +35,8 @@ export const OWNER_SCOPED_SEGMENTS = new Set([
   'custom-stamps',
   // A person's redaction code sets (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes").
   'redaction-codes',
+  // A person's header and footer presets (docs/specs/035-pdf-documents/document-tools.md "Presets").
+  'header-footer-presets',
   // A signing's time stamp, relayed for its owner (docs/specs/035-pdf-documents/signing.md "The relay").
   'pdf',
   'shape-libraries',

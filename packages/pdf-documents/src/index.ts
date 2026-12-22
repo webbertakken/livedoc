@@ -764,6 +764,13 @@ export {
 } from './redaction-codes';
 export { SHIPPED_REDACTION_CODES, type ShippedRedactionCodes } from './shipped-redaction-codes';
 export {
+  HeaderFooterPresets,
+  type HeaderFooterPresetInput,
+  type HeaderFooterPresetRecord,
+  type HeaderFooterPresetSettings,
+  type HeaderFooterPresetsRead,
+} from './header-footer-presets';
+export {
   markWords,
   readPdfForAgents,
   type AgentBookmark,

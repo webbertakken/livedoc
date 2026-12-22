@@ -210,6 +210,18 @@ const CUSTOM_STAMP = {
   required: ['id', 'name', 'category', 'picture', 'natural', 'createdAt', 'updatedAt'],
 } as const;
 
+/** A header and footer preset as kept (document-tools.md "Presets"); its settings are a set's, the package's. */
+const HEADER_FOOTER_PRESET = {
+  type: 'object',
+  properties: {
+    id: { type: 'string' },
+    name: { type: 'string' },
+    settings: { type: 'object' },
+    createdAt: { type: 'integer' },
+  },
+  required: ['id', 'name', 'settings'],
+} as const;
+
 /** A redaction code set as kept (redaction-and-protection.md "Redaction codes"); the record is the package's. */
 const REDACTION_CODE_SET = {
   type: 'object',
@@ -2803,6 +2815,44 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'redaction-codes',
     tag: 'Redaction codes',
     summary: 'Delete a redaction code set.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    statuses: [204, 400, 401, 404],
+  },
+
+  // ---- Header and footer presets (docs/specs/035-pdf-documents/document-tools.md "Presets") ----
+  {
+    method: 'GET',
+    path: '/header-footer-presets',
+    segment: 'header-footer-presets',
+    tag: 'Header and footer presets',
+    summary: "List the caller's header and footer presets, oldest first.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: {
+      type: 'object',
+      properties: { presets: { type: 'array', items: HEADER_FOOTER_PRESET } },
+    },
+    statuses: [200, 400, 401],
+  },
+  {
+    method: 'POST',
+    path: '/header-footer-presets',
+    segment: 'header-footer-presets',
+    tag: 'Header and footer presets',
+    summary: "Keep a header and footer preset: a name and a set's settings.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: HEADER_FOOTER_PRESET,
+    responseSchema: { type: 'object', properties: { preset: HEADER_FOOTER_PRESET } },
+    statuses: [201, 400, 401, 409],
+  },
+  {
+    method: 'DELETE',
+    path: '/header-footer-presets/{id}',
+    segment: 'header-footer-presets',
+    tag: 'Header and footer presets',
+    summary: 'Delete a header and footer preset.',
     auth: 'guest-or-session',
     tokenUsable: true,
     statuses: [204, 400, 401, 404],

@@ -1705,6 +1705,7 @@ export function PdfDocumentSurface({
       <PdfPropertiesDialog properties={documentProperties} pages={pages ?? NO_PAGES} />
       <PdfHeadingsDialog headings={headings} pages={pages ?? NO_PAGES} />
       <PdfHeaderFooterDialogs
+        ownerId={ownerId}
         headerFooters={headerFooters}
         engine={ready?.engine ?? null}
         pages={pages ?? NO_PAGES}

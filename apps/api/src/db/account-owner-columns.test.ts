@@ -48,6 +48,8 @@ const OWNER_COLUMNS: OwnerColumn[] = [
   // Redaction code sets (docs/specs/035-pdf-documents/redaction-and-protection.md "Redaction codes"): guests too.
   { table: 'redaction_code_sets', column: 'owner_id', migrate: { kind: 'moves' } },
   { table: 'redaction_code_owners', column: 'owner_id', migrate: { kind: 'moves' } },
+  // Header and footer presets (docs/specs/035-pdf-documents/document-tools.md "Presets"): guests too.
+  { table: 'header_footer_presets', column: 'owner_id', migrate: { kind: 'moves' } },
   // Shape libraries (docs/specs/013-workspace/shape-libraries.md): guests have them too.
   { table: 'shape_libraries', column: 'owner_id', migrate: { kind: 'moves' } },
   // Explorer Home's opens (docs/specs/013-workspace/explorer-home.md): guests open documents too.
@@ -248,6 +250,13 @@ function seedGuestHoldable(sql: DatabaseSync, id: string, peerDocument: string) 
     updated_at: T0,
   });
   insert(sql, 'redaction_code_owners', { owner_id: id, shipped_at: T0 });
+  insert(sql, 'header_footer_presets', {
+    id: `preset-${id}`,
+    owner_id: id,
+    name: 'Mine',
+    settings: '{}',
+    created_at: T0,
+  });
   insert(sql, 'tags', {
     id: `tag-${id}`,
     owner_id: id,

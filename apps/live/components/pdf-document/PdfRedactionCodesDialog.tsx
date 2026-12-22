@@ -5,7 +5,7 @@
 // makes the ticked codes, in their set's order, the mark's overlay words. Sets are made, renamed and deleted under the
 // sets, codes made under the codes and changed or deleted on their rows, each in a form in place; every change is
 // redaction-code-sets.ts', LiveDoc's at once, and one refused or failed is said under its form.
-import { useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import {
   PDF_REDACTION_CODE_MAX_CHARS,
   PDF_REDACTION_CODE_MEANING_MAX_CHARS,
@@ -15,6 +15,15 @@ import {
   type RedactionCodeSetRecord,
 } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
+import {
+  AskDelete,
+  FormButtons,
+  IN_PLACE_BUTTON,
+  IN_PLACE_FIELD,
+  NameForm,
+  focusField,
+  formKeys,
+} from './PdfInPlaceForm';
 import {
   REDACTION_CODES_COPY,
   deleteCode,
@@ -27,12 +36,6 @@ import {
   type CodeSetChanged,
 } from '@/lib/pdf-document/redaction-code-sets';
 
-const FIELD =
-  'h-field w-full min-w-0 rounded-control border border-(--office-line) bg-transparent px-2 text-body text-(--office-ink) outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) pointer-coarse:h-11 pointer-coarse:text-base';
-
-const BUTTON =
-  'h-field shrink-0 rounded-control px-2 text-body text-(--office-ink) outline-none hover:bg-(--office-menu-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) disabled:opacity-40 disabled:hover:bg-transparent pointer-coarse:h-11';
-
 /** A form asked for in place: one at a time. */
 type Asking =
   | { readonly kind: 'new-set' }
@@ -43,78 +46,6 @@ type Asking =
   | { readonly kind: 'delete-code'; readonly at: number }
   | null;
 
-/** A field asked for in place takes the caret as it appears; stable, so it is focused once. */
-const focusField = (field: HTMLInputElement | null) => field?.focus({ preventScroll: true });
-
-/** Enter saves a form in place, never the dialog's Use codes; Escape cancels it, never the dialog. */
-const formKeys = (save: () => void, cancel: () => void) => (event: KeyboardEvent) => {
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    save();
-  } else if (event.key === 'Escape') {
-    event.preventDefault();
-    event.stopPropagation();
-    cancel();
-  }
-};
-
-function FormButtons({
-  save,
-  cancel,
-  saveLabel = 'Save',
-}: {
-  save: () => void;
-  cancel: () => void;
-  saveLabel?: string;
-}) {
-  return (
-    <div className="flex justify-end gap-2">
-      <button type="button" className={BUTTON} onClick={cancel}>
-        Cancel
-      </button>
-      <button type="button" className={`${BUTTON} border border-(--office-line)`} onClick={save}>
-        {saveLabel}
-      </button>
-    </div>
-  );
-}
-
-/** A set's name asked for in place: New set, or Rename set. */
-function NameForm({
-  label,
-  shown,
-  onSave,
-  onCancel,
-}: {
-  label: string;
-  shown: string;
-  onSave: (typed: string) => void;
-  onCancel: () => void;
-}) {
-  const [typed, setTyped] = useState(shown);
-  const save = () => onSave(typed);
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex flex-col gap-2"
-      onKeyDown={formKeys(save, onCancel)}
-    >
-      <input
-        type="text"
-        aria-label="Set name"
-        ref={focusField}
-        value={typed}
-        maxLength={PDF_REDACTION_CODE_SET_NAME_MAX_CHARS}
-        onChange={(event) => setTyped(event.target.value)}
-        className={FIELD}
-      />
-      <FormButtons save={save} cancel={onCancel} />
-    </div>
-  );
-}
-
-/** A code's words and meaning asked for in place: New code, or Edit on its row. */
 function CodeForm({
   label,
   shown,
@@ -143,7 +74,7 @@ function CodeForm({
         value={code}
         maxLength={PDF_REDACTION_CODE_MAX_CHARS}
         onChange={(event) => setCode(event.target.value)}
-        className={FIELD}
+        className={IN_PLACE_FIELD}
       />
       <input
         type="text"
@@ -151,32 +82,9 @@ function CodeForm({
         value={meaning}
         maxLength={PDF_REDACTION_CODE_MEANING_MAX_CHARS}
         onChange={(event) => setMeaning(event.target.value)}
-        className={FIELD}
+        className={IN_PLACE_FIELD}
       />
       <FormButtons save={save} cancel={onCancel} />
-    </div>
-  );
-}
-
-/** A deletion asked first, in place. */
-function Ask({
-  body,
-  onDelete,
-  onCancel,
-}: {
-  body: string;
-  onDelete: () => void;
-  onCancel: () => void;
-}) {
-  return (
-    <div role="group" aria-label={body} className="flex flex-wrap items-center gap-2 py-1">
-      <span className="min-w-0 flex-1 text-body">{body}</span>
-      <button type="button" className={`${BUTTON} text-(--office-error)`} onClick={onDelete}>
-        Delete
-      </button>
-      <button type="button" className={BUTTON} onClick={onCancel}>
-        Cancel
-      </button>
     </div>
   );
 }
@@ -257,7 +165,7 @@ export function PdfRedactionCodesDialog({
     if (asking?.kind === 'delete-code' && asking.at === at)
       return (
         <li key={`${at}-delete`}>
-          <Ask
+          <AskDelete
             body={`Delete the code ${code.code}?`}
             onDelete={() => run(deleteCode(ownerId, inSet, at), () => setTicked(new Set()))}
             onCancel={() => ask(null)}
@@ -292,7 +200,7 @@ export function PdfRedactionCodesDialog({
         <button
           type="button"
           aria-label={`Edit ${code.code}`}
-          className={BUTTON}
+          className={IN_PLACE_BUTTON}
           onClick={() => ask({ kind: 'edit-code', at })}
         >
           Edit
@@ -300,7 +208,7 @@ export function PdfRedactionCodesDialog({
         <button
           type="button"
           aria-label={`Delete ${code.code}`}
-          className={BUTTON}
+          className={IN_PLACE_BUTTON}
           onClick={() => ask({ kind: 'delete-code', at })}
         >
           Delete
@@ -322,7 +230,7 @@ export function PdfRedactionCodesDialog({
                 type="button"
                 aria-pressed={kept.id === chosen?.id}
                 onClick={() => choose(kept.id)}
-                className={`${BUTTON} w-full truncate text-left aria-pressed:bg-(--office-pressed) aria-pressed:text-(--office-pressed-ink)`}
+                className={`${IN_PLACE_BUTTON} w-full truncate text-left aria-pressed:bg-(--office-pressed) aria-pressed:text-(--office-pressed-ink)`}
               >
                 {kept.name}
               </button>
@@ -332,6 +240,8 @@ export function PdfRedactionCodesDialog({
       )}
       {asking?.kind === 'new-set' ? (
         <NameForm
+          fieldLabel="Set name"
+          maxLength={PDF_REDACTION_CODE_SET_NAME_MAX_CHARS}
           label="New set"
           shown=""
           onSave={(typed) => run(makeCodeSet(ownerId, typed), () => setChosenId(null))}
@@ -339,25 +249,31 @@ export function PdfRedactionCodesDialog({
         />
       ) : asking?.kind === 'rename-set' && chosen ? (
         <NameForm
+          fieldLabel="Set name"
+          maxLength={PDF_REDACTION_CODE_SET_NAME_MAX_CHARS}
           label={`Rename ${chosen.name}`}
           shown={chosen.name}
           onSave={(typed) => run(renameCodeSet(ownerId, chosen, typed))}
           onCancel={() => ask(null)}
         />
       ) : asking?.kind === 'delete-set' && chosen ? (
-        <Ask
+        <AskDelete
           body={`Delete the set ${chosen.name} and its codes?`}
           onDelete={() => run(deleteCodeSet(ownerId, chosen), () => choose(null))}
           onCancel={() => ask(null)}
         />
       ) : (
         <div className="flex flex-wrap gap-1">
-          <button type="button" className={BUTTON} onClick={() => ask({ kind: 'new-set' })}>
+          <button
+            type="button"
+            className={IN_PLACE_BUTTON}
+            onClick={() => ask({ kind: 'new-set' })}
+          >
             New set
           </button>
           <button
             type="button"
-            className={BUTTON}
+            className={IN_PLACE_BUTTON}
             disabled={!chosen}
             onClick={() => ask({ kind: 'rename-set' })}
           >
@@ -365,7 +281,7 @@ export function PdfRedactionCodesDialog({
           </button>
           <button
             type="button"
-            className={BUTTON}
+            className={IN_PLACE_BUTTON}
             disabled={!chosen}
             onClick={() => ask({ kind: 'delete-set' })}
           >
@@ -394,7 +310,11 @@ export function PdfRedactionCodesDialog({
         />
       ) : (
         <div>
-          <button type="button" className={BUTTON} onClick={() => ask({ kind: 'new-code' })}>
+          <button
+            type="button"
+            className={IN_PLACE_BUTTON}
+            onClick={() => ask({ kind: 'new-code' })}
+          >
             New code
           </button>
         </div>
@@ -426,7 +346,7 @@ export function PdfRedactionCodesDialog({
           </p>
           <button
             type="button"
-            className={`${BUTTON} border border-(--office-line)`}
+            className={`${IN_PLACE_BUTTON} border border-(--office-line)`}
             onClick={() => retryRedactionCodeSets(ownerId)}
           >
             Try again

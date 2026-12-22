@@ -5,7 +5,7 @@
 // also offering All; and the set's fields beside the preview of the page in view, Add or Update dimmed while every box
 // is empty, a problem with the fields said under them. Another program's are one more choice, "Added by another
 // program"; Update on them opens empty fields whose set replaces theirs ("Another program's headers and footers").
-// What was done is said politely.
+// What was done is said politely. The person's presets head the fields (document-tools.md "Presets").
 import {
   HEADER_FOOTER_OTHERS,
   HeaderFooter,
@@ -19,13 +19,19 @@ import { PdfEditAnywayDialog } from './PdfEditAnywayDialog';
 import { PdfHeaderFooterFields } from './PdfHeaderFooterFields';
 import { PdfArtifactPreview } from './PdfArtifactPreview';
 import { PdfArtifactChooseDialog } from './PdfArtifactChooseDialog';
+import { PdfHeaderFooterPresets } from './PdfHeaderFooterPresets';
+import { pdfDefaultFont } from '@/lib/pdf-document/pdf-default-font';
+import { readUserPreferences } from '@/lib/user-preferences';
 
 export function PdfHeaderFooterDialogs({
+  ownerId,
   headerFooters,
   engine,
   pages,
   page,
 }: {
+  // Whose presets the dialog offers: the account's, or this browser's guest's.
+  ownerId: string;
   headerFooters: PdfHeaderFooters;
   engine: Pick<PdfEngine, 'drawPage'> | null;
   pages: readonly PageInfo[];
@@ -76,6 +82,13 @@ export function PdfHeaderFooterDialogs({
             data-pdf-header-dialog=""
           >
             <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <PdfHeaderFooterPresets
+                ownerId={ownerId}
+                form={view.form}
+                pages={pages.length}
+                font={pdfDefaultFont(readUserPreferences())}
+                onApply={headerFooters.change}
+              />
               {view.replacing ? (
                 <p className="text-body" data-pdf-header-replacing="">
                   {PdfHeaderFooterCopy.replaceNote}

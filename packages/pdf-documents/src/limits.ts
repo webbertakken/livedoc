@@ -610,6 +610,10 @@ export const PDF_HEADER_MAX_CHARS = 500;
 /** (default) The header and footer sets one document holds (document-tools.md "A set"); past it Add is refused, each
  *  set being drawn into every page it stands on. Safe range: 5 to 50. */
 export const PDF_HEADER_SETS_MAX = 20;
+/** (default) Header and footer presets one owner keeps (document-tools.md "Presets"). 10 to 500. */
+export const PDF_HEADER_PRESETS_MAX = 50;
+/** (default) A header and footer preset's name, in characters (document-tools.md "Presets"). 20 to 200. */
+export const PDF_HEADER_PRESET_NAME_MAX_CHARS = 80;
 /** (default) A set's smallest size, in points (document-tools.md "A set"). Safe range: 1 to 6. */
 export const PDF_HEADER_MIN_SIZE_PT = 4;
 /** (default) A set's largest size, in points. Safe range: 36 to PDF_TEXT_RUN_SIZE_MAX_PT. */

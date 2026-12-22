@@ -70,6 +70,7 @@ import { handleOpenapi } from './routes/openapi';
 import { handleCustomThemes } from './routes/custom-themes';
 import { handleCustomStamps } from './routes/custom-stamps';
 import { handleRedactionCodes } from './routes/redaction-codes';
+import { handleHeaderFooterPresets } from './routes/header-footer-presets';
 import { handlePdf } from './routes/pdf';
 import { handleShapeLibraries } from './routes/shape-libraries';
 import { handleUnfurl } from './routes/unfurl';
@@ -475,6 +476,8 @@ async function routeApiRequest(
       return await handleCustomStamps(ctx);
     case 'redaction-codes':
       return await handleRedactionCodes(ctx);
+    case 'header-footer-presets':
+      return await handleHeaderFooterPresets(ctx);
     case 'pdf':
       return await handlePdf(ctx);
     case 'shape-libraries':
