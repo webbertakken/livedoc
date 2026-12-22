@@ -1326,7 +1326,9 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|ToolColour':
     'Someone chose a colour, or reset it, for the mark tool in hand on a PDF document.',
   'Pdf|Changed|ToolLine':
-    'Someone chose a line width, line style or fill for the mark tool in hand on a PDF document.',
+    'Someone chose a line width, line style, fill or line end for the mark tool in hand on a PDF document.',
+  'Pdf|Changed|ToolLook':
+    'Someone chose an opacity, a font or a size for the mark tool in hand on a PDF document.',
   'Pdf|Changed|LookDefault.Highlight':
     "Someone made a mark's look the Highlight tool's own from its Properties on a PDF document.",
   'Pdf|Changed|LookDefault.Underline':

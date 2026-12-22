@@ -7,6 +7,8 @@ import {
   Mark,
   PDF_TEXT_BOX_WIDTH_PT,
   PDF_TEXT_PADDING_PT,
+  PDF_TEXT_SIZE_MAX_PT,
+  PDF_TEXT_SIZE_MIN_PT,
   PageReading,
   PageView,
   PdfChange,
@@ -28,6 +30,11 @@ import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 export const TYPED_LOOK: TextMarkLook = DRAWING_LOOK;
 /** (default) The size a Text's and a Callout's words are set at, in points. */
 export const TYPED_SIZE_PT = 12;
+/** The font a Text or a Callout is set in until one is chosen, as the Font menu names it (marks.md "Making a mark"). */
+export const FIRST_FONT = 'Helvetica';
+/** A size taken, held within the range a Text's words may be. */
+export const heldTypedSize = (pt: number): number =>
+  Math.min(PDF_TEXT_SIZE_MAX_PT, Math.max(PDF_TEXT_SIZE_MIN_PT, pt));
 
 /** The faces a Text's words are shown in on screen: Helvetica, or a face drawn to its widths. */
 export const TYPED_FACES = 'Helvetica, Arial, "Liberation Sans", sans-serif';

@@ -10,10 +10,7 @@
 // off nothing is bound.
 import { useMemo } from 'react';
 import {
-  MARK_FONTS,
   PDF_MAX_COORDINATE,
-  PDF_TEXT_SIZE_MAX_PT,
-  PDF_TEXT_SIZE_MIN_PT,
   type Box,
   type Mark,
   type MarkChange,
@@ -34,7 +31,6 @@ import {
   combedOf,
   END_ITEMS,
   fillOf,
-  FIRST_FONT,
   firstColour,
   takesColour,
   fontedLook,
@@ -53,9 +49,9 @@ import {
 } from './pdf-mark-restyle';
 import type { PdfChangeableStore } from './pdf-changeable-marks';
 import { usePdfChosenMarks } from './usePdfChosenMarks';
-import { addMarkFont } from './pdf-mark-faces';
+import { addMarkFontMenuFaces, MARK_FONT_MENU } from './pdf-mark-faces';
 import { FILL_COLOUR, TOOL_COLOUR } from './pdf-toolbar';
-import { pageBoxOf } from './pdf-typed';
+import { heldTypedSize, pageBoxOf } from './pdf-typed';
 import type { PdfDocumentOpen } from './usePdfDocument';
 import { fileOwnOf, type PdfMarksChosen } from './usePdfMarkSelection';
 
@@ -72,16 +68,6 @@ const NO_PAGE: Box = [
   PDF_MAX_COORDINATE,
   PDF_MAX_COORDINATE,
 ];
-
-/** A size taken, held within the range a Text's words may be. */
-const heldSize = (pt: number): number =>
-  Math.min(PDF_TEXT_SIZE_MAX_PT, Math.max(PDF_TEXT_SIZE_MIN_PT, pt));
-
-/** The Font menu's families: Helvetica, a separator, then the served menu families. */
-const FONT_FAMILIES = [FIRST_FONT, ...MARK_FONTS];
-const addFontFaces = () => {
-  for (const font of MARK_FONTS) addMarkFont(font);
-};
 
 /** The fill the shapes selected share: none as undefined, null where they differ. */
 function sharedFill(fills: readonly (string | null)[]): string | null | undefined {
@@ -178,15 +164,15 @@ export function usePdfMarkRestyle({
     const fontSize: OfficeFontSize | null = sized
       ? {
           read: () => sharedOf(selected, sizeOf),
-          set: (pt) => onPage('size', (box) => sizedLook(heldSize(pt), box)),
+          set: (pt) => onPage('size', (box) => sizedLook(heldTypedSize(pt), box)),
         }
       : null;
     const fontFamily: OfficeFontFamily | null = sized
       ? {
           read: () => sharedOf(selected, fontOf),
           set: (font) => onPage('font', (box) => fontedLook(font, box)),
-          families: FONT_FAMILIES,
-          onOpen: addFontFaces,
+          families: MARK_FONT_MENU,
+          onOpen: addMarkFontMenuFaces,
         }
       : null;
     const align = sharedOf(selected, alignOf);

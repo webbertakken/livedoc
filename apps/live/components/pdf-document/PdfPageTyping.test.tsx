@@ -180,6 +180,18 @@ describe('a Text opened by a press', () => {
     expect(area()).toBeNull();
   });
 
+  // marks.md "Making a mark": the tool's look is remembered, its font and size among it.
+  it('types and makes a Text in its tool’s font and size', () => {
+    const typing = typingOf({ font: 'Roboto Mono', size: 20 });
+    const { box, area } = layer(typing);
+    press(box, 72, 92);
+    fireEvent.change(area()!, { target: { value: 'Hello' } });
+    expect(area()!.style.font).toContain('LiveDoc Roboto Mono');
+    fireEvent.blur(area()!);
+    const [, , typed] = vi.mocked(typing.onTyped).mock.calls[0]!;
+    expect(typed).toMatchObject({ words: 'Hello', size: 20, font: 'Roboto Mono' });
+  });
+
   // live-editing-and-storage.md "A mark as it is made".
   it('hands over what the box makes with each change of its words, for everyone to see as typed', () => {
     const typing = typingOf();

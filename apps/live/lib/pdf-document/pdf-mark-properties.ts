@@ -18,13 +18,16 @@ import {
 import { colourName } from '@/components/colour/colour-options';
 import { adopting, changeAsOne, markIn } from './pdf-mark-change';
 import {
+  isEndedKind,
   isFilledKind,
   isLinedKind,
+  isSizedKind,
   setMarkColour,
   setMarkLine,
+  setMarkPart,
   type LookedKind,
 } from './pdf-mark-looks';
-import { fillOf, lineStyleOf, widthOf } from './pdf-mark-restyle';
+import { fillOf, fontOf, lineEndOf, lineStyleOf, sizeOf, widthOf } from './pdf-mark-restyle';
 import { pdfSizeText } from './pdf-pill';
 import { stampWhen } from './pdf-stamp';
 
@@ -149,10 +152,19 @@ export function changeSubject(
 export const mayDefaultLook = (mark: Mark): mark is Mark & { kind: LookedKind } =>
   mark.kind !== 'stamp';
 
-/** The mark's colour, and its width, line style and fill where its kind's tool keeps them, made its tool's look. */
+/**
+ * The mark's colour and opacity, and its width, line style, fill, last end, font and size where its kind's tool keeps
+ * them, made its tool's look.
+ */
 export function defaultLook(mark: Mark): void {
   if (!mayDefaultLook(mark)) return;
   setMarkColour(mark.kind, mark.colour);
+  setMarkPart(mark.kind, { opacity: mark.opacity });
+  if (isEndedKind(mark.kind)) setMarkPart(mark.kind, { lineEnd: lineEndOf(mark) ?? null });
+  if (isSizedKind(mark.kind)) {
+    setMarkPart(mark.kind, { font: fontOf(mark) ?? null });
+    setMarkPart(mark.kind, { size: sizeOf(mark) ?? null });
+  }
   if (!isLinedKind(mark.kind)) return;
   const width = widthOf(mark);
   if (width !== undefined) setMarkLine(mark.kind, { width });

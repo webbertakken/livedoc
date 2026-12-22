@@ -340,6 +340,53 @@ test('a tool keeps the line width, line style and fill chosen for it', async ({
   expectNoPageErrors(pageErrors);
 });
 
+// marks.md "Making a mark": A tool's other parts: with the Text tool in hand the toolbar's Font and size, and Format >
+// Opacity, set the tool's, which the next Text takes, kept across a reload.
+test('a Text tool keeps the font, size and opacity chosen for it', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Tool fonts.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const text = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="text"]`);
+  const toolbar = page.getByRole('toolbar', { name: 'Toolbar' });
+  const size = toolbar.getByRole('combobox', { name: 'Font size' });
+
+  await (await officeMenuItem(page, ['Insert', 'Text'])).click();
+  await toolbar.getByRole('button', { name: 'Font: Helvetica' }).click();
+  await page.getByRole('menuitemradio', { name: 'Lora' }).click();
+  await expect(size).toHaveValue('12');
+  await size.fill('20');
+  await size.press('Enter');
+  await (await officeMenuItem(page, ['Format', 'Opacity', '50%'])).click();
+  await expect(await officeMenuItem(page, ['Format', 'Opacity', '50%'])).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await drag(page, first, [0.1, 0.1], [0.4, 0.14]);
+  await page.keyboard.type('Due Friday');
+  await page.keyboard.press('Escape');
+  await expect(text).toHaveCount(1);
+  await expect(text.locator('text').first()).toHaveAttribute('font-size', '20');
+  await expect(text.locator('g[font-family]').first()).toHaveAttribute(
+    'font-family',
+    /^"LiveDoc Lora"/,
+  );
+  await expect(text).toHaveAttribute('opacity', '0.5');
+  await page.screenshot({ path: test.info().outputPath('pdf-tool-font.png') });
+
+  // Kept in this browser: after a reload the Text tool offers the same again.
+  await page.reload();
+  await pageOneDrawn(page);
+  await (await officeMenuItem(page, ['Insert', 'Text'])).click();
+  await expect(toolbar.getByRole('button', { name: 'Font: Lora' })).toBeVisible();
+  await expect(size).toHaveValue('20');
+  expectNoPageErrors(pageErrors);
+});
+
 // marks.md "Changing a mark": the toolbar's Font size is the selected Text's, its words wrapping again at the box's
 // width as the box grows down; Format > Align text sets its lines, Justified a piece a word; each one step of undo.
 test('a selected Text is given a size and an alignment', async ({ page, pageErrors }) => {

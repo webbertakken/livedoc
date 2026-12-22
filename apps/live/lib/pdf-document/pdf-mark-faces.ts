@@ -11,12 +11,13 @@ import {
   MARK_FACE_REGIONS_BEFORE,
   MARK_FACE_URLS,
   MARK_FONT_DATA,
+  MARK_FONTS,
   MarkFaceSlices,
   type MarkFaceRegion,
   type MarkWords,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
-import { TYPED_FACES } from './pdf-typed';
+import { FIRST_FONT, TYPED_FACES } from './pdf-typed';
 
 /** A region's family as the page knows it. */
 const regionFamily = (region: MarkFaceRegion): string =>
@@ -113,3 +114,11 @@ export async function addMarkFaces(
     );
   debugLog(`[pdf] faces-shown count=${slices.length}`);
 }
+
+/** The Font menu's families for a Text or a Callout: Helvetica, then the served families (marks.md "Changing a mark"). */
+export const MARK_FONT_MENU: readonly string[] = [FIRST_FONT, ...MARK_FONTS];
+
+/** Adds every served family's faces, as the Font menu opens, so each name shows in its own face. */
+export const addMarkFontMenuFaces = (fonts: FontFaceSet = document.fonts): void => {
+  for (const font of MARK_FONTS) addMarkFont(font, fonts);
+};

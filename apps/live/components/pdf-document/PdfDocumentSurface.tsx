@@ -1410,11 +1410,15 @@ export function PdfDocumentSurface({
           colours={textFormat.colours ?? lookColours}
           fontSize={
             textFormat.fontSize ??
-            (ready && tools.inHand === 'select' ? markRestyle.fontSize : null)
+            (ready ? (tools.inHand === 'select' ? markRestyle.fontSize : tools.lookFontSize) : null)
           }
           fontFamily={
             textFormat.fontFamily ??
-            (ready && tools.inHand === 'select' ? markRestyle.fontFamily : null)
+            (ready
+              ? tools.inHand === 'select'
+                ? markRestyle.fontFamily
+                : tools.lookFontFamily
+              : null)
           }
           mode={open.phase === 'ready' ? choice : null}
           contextMenu={ready ? reading.contextMenu : null}

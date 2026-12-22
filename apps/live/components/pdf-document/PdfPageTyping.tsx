@@ -9,6 +9,7 @@
 // its comb (fields.md "Comb spacing"). Enter on the pages opens the box at the page's centre (accessibility.md "Keyboard
 // alone": Placing by keyboard), through the opener.
 import {
+  useCallback,
   useContext,
   useEffect,
   useImperativeHandle,
@@ -91,7 +92,14 @@ export function PdfPageTyping({
 }) {
   const dark = useContext(PdfLookContext) === 'dark';
   const colour = dark ? DarkPages.hex(typing.colour) : typing.colour;
-  const [opening, setOpening] = useState<TypedOpening | null>(null);
+  const [opening, setOpened] = useState<TypedOpening | null>(null);
+  // A box opens in its tool's font where it has none of its own (marks.md "Making a mark": the tool's look).
+  const toolFont = typing.font;
+  const setOpening = useCallback(
+    (next: TypedOpening | null) =>
+      setOpened(next && !next.font && toolFont ? { ...next, font: toolFont } : next),
+    [toolFont],
+  );
   const [words, setWords] = useState('');
   // A text box being dragged open, in page space.
   const [dragged, setDragged] = useState<Box | null>(null);
@@ -134,7 +142,7 @@ export function PdfPageTyping({
         setWords('');
       },
     }),
-    [typing, index, page, reading],
+    [typing, index, page, reading, setOpening],
   );
 
   /** The box typed in ended, by its losing the keys: what it makes handed over. */

@@ -8,6 +8,7 @@ import {
   resetMarkLooks,
   setMarkColour,
   setMarkLine,
+  setMarkPart,
   markLooks,
   FIRST_LOOKS,
   useMarkLooks,
@@ -150,5 +151,66 @@ describe('a tool’s line', () => {
     const { result } = renderHook(() => useMarkLooks());
     act(() => void setMarkLine('drawing', { width: 12 }));
     expect(result.current.drawing.width).toBe(12);
+  });
+});
+
+// marks.md "Making a mark": the tool's opacity, a line's last end, and a Text's or a Callout's font and size.
+describe('a tool’s other parts', () => {
+  const PARTS = 'livedoc:v2:pdf-mark-parts';
+
+  it('keeps an opacity, a last end, a font and a size chosen for one kind, in this browser', () => {
+    expect(setMarkPart('highlight', { opacity: 0.25 })).toBe(true);
+    expect(setMarkPart('arrow', { lineEnd: 'circle' })).toBe(true);
+    expect(setMarkPart('text', { font: 'Lora' })).toBe(true);
+    expect(setMarkPart('text', { size: 18 })).toBe(true);
+    expect(markLooks().highlight.opacity).toBe(0.25);
+    expect(markLooks().arrow.lineEnd).toBe('circle');
+    expect(markLooks().text).toMatchObject({ font: 'Lora', size: 18 });
+    expect(markLooks().callout).toEqual(FIRST_LOOKS.callout);
+    expect(JSON.parse(localStorage.getItem(PARTS)!)).toEqual({
+      highlight: { opacity: 0.25 },
+      arrow: { lineEnd: 'circle' },
+      text: { font: 'Lora', size: 18 },
+    });
+  });
+
+  it('holds Helvetica and null as nothing kept, and lets the kind go once nothing is', () => {
+    setMarkPart('callout', { font: 'Lora' });
+    expect(setMarkPart('callout', { font: 'Helvetica' })).toBe(true);
+    setMarkPart('note', { opacity: 0.5 });
+    expect(setMarkPart('note', { opacity: null })).toBe(true);
+    expect(markLooks().callout).toEqual(FIRST_LOOKS.callout);
+    expect(markLooks().note).toEqual(FIRST_LOOKS.note);
+    expect(JSON.parse(localStorage.getItem(PARTS)!)).toEqual({});
+  });
+
+  it('takes no part a kind does not keep, nor one out of its range', () => {
+    expect(setMarkPart('rectangle', { lineEnd: 'circle' })).toBe(false);
+    expect(setMarkPart('line', { font: 'Lora' })).toBe(false);
+    expect(setMarkPart('text', { font: 'Comic Sans' })).toBe(false);
+    expect(setMarkPart('text', { size: 0 })).toBe(false);
+    expect(setMarkPart('drawing', { opacity: 0 })).toBe(false);
+    expect(setMarkPart('drawing', { opacity: 1.5 })).toBe(false);
+    expect(localStorage.getItem(PARTS)).toBeNull();
+  });
+
+  it('passes over each part kept that is not one, any kind it is not, and no JSON at all', () => {
+    localStorage.setItem(
+      PARTS,
+      JSON.stringify({
+        polyline: { lineEnd: 'square', opacity: 2 },
+        rectangle: { lineEnd: 'square', opacity: 0.75 },
+        callout: { font: 'Roboto', size: 'big' },
+        stamp: { opacity: 0.5 },
+        ellipse: 'faint',
+      }),
+    );
+    expect(markLooks().polyline).toEqual({ ...FIRST_LOOKS.polyline, lineEnd: 'square' });
+    expect(markLooks().rectangle).toEqual({ ...FIRST_LOOKS.rectangle, opacity: 0.75 });
+    expect(markLooks().callout).toEqual({ ...FIRST_LOOKS.callout, font: 'Roboto' });
+    expect(markLooks().ellipse).toEqual(FIRST_LOOKS.ellipse);
+    resetMarkLooks();
+    localStorage.setItem(PARTS, 'not json');
+    expect(markLooks().polyline).toEqual(FIRST_LOOKS.polyline);
   });
 });
