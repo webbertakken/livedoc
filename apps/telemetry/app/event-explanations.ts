@@ -1636,6 +1636,9 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone used Forget All Entries in Settings: the PDF form entries remembered in this browser emptied.',
   'Pdf|Toggled|ReadMode':
     'Someone turned on Read mode in a PDF document, hiding the menus, toolbar and panels for themselves.',
+  'Pdf|Toggled|MarksHidden':
+    'Someone hid every mark of a PDF document for themselves, from View > Marks.',
+  'Pdf|Toggled|MarksShown': 'Someone showed a PDF document’s marks again, from View > Marks.',
   'Pdf|Toggled|FullScreen': 'Someone showed a PDF document’s pages full screen, one page a screen.',
   'Pdf|Searched|Find':
     'Someone searched a PDF document’s text from its find field (never what they searched for).',

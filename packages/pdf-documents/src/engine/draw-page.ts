@@ -22,6 +22,8 @@ const PRINTING = 0x800;
 const WHITE = 0xffffffff;
 // The annotation flag that keeps a mark from being drawn.
 const HIDDEN = 2;
+// What View > Marks never hides: a link (FPDF_ANNOT_LINK) and a field's widget (FPDF_ANNOT_WIDGET).
+const NEVER_HIDDEN: ReadonlySet<number> = new Set([2, 20]);
 // The scale FPDF_PageToDevice is asked at, so its whole-number answers keep a thousandth of a point.
 const MATRIX_PRECISION = 1000;
 const MATRIX_PROBE = 1000;
@@ -88,17 +90,21 @@ export function drawnSize(
 const MAX_WHOLE_PX = 2 ** 30;
 
 /**
- * Draws with the file's own marks the file names hidden (marks.md "Changing a mark": one changed or deleted here) kept
- * from the picture: each is flagged hidden for the draw alone, and its own flags given back after it.
+ * Draws with the file's own marks the file names hidden (marks.md "Changing a mark": one changed or deleted here), or
+ * every one but its fields and links (View > Marks), kept from the picture: each is flagged hidden for the draw alone,
+ * and its own flags given back after it.
  */
 function withMarksHidden<T>(file: ReaderFile, page: number, draw: () => T): T {
-  const { p, marksHidden } = file;
-  if (marksHidden.size === 0) return draw();
+  const { p, marksHidden, everyMarkHidden } = file;
+  if (marksHidden.size === 0 && !everyMarkHidden) return draw();
   const held: { annotation: number; flags: number }[] = [];
   for (let n = 0, count = p.FPDFPage_GetAnnotCount(page); n < count; n += 1) {
     const annotation = p.FPDFPage_GetAnnot(page, n);
     if (!annotation) continue;
-    if (!marksHidden.has(idOf(file, annotation))) {
+    const hides = everyMarkHidden
+      ? !NEVER_HIDDEN.has(p.FPDFAnnot_GetSubtype(annotation))
+      : marksHidden.has(idOf(file, annotation));
+    if (!hides) {
       p.FPDFPage_CloseAnnot(annotation);
       continue;
     }

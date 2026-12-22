@@ -1,13 +1,13 @@
 import { textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import { dropPdf, pageOneDrawn } from './pdf-document-pages';
+import { dragAcrossFirstLine, dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
 
 // Edit > Take a snapshot (docs/specs/035-pdf-documents/reading-surface.md "Edit"): a box dragged on a page put on the
 // clipboard as a PNG the size the box shows at, the box kept a moment with "Snapshot copied", said politely; a box on
 // no page says so.
 
-/** The picture on the clipboard: its size, and how many of its pixels are dark. */
+/** The picture on the clipboard: its size, how many of its pixels are dark, and how many a highlight's yellow. */
 const clipboardPicture = (page: import('@playwright/test').Page) =>
   page.evaluate(async () => {
     const [item] = await navigator.clipboard.read();
@@ -18,8 +18,12 @@ const clipboardPicture = (page: import('@playwright/test').Page) =>
     context.drawImage(bitmap, 0, 0);
     const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
     let dark = 0;
-    for (let at = 0; at < data.length; at += 4) if (data[at]! < 128) dark += 1;
-    return { width: bitmap.width, height: bitmap.height, dark };
+    let yellow = 0;
+    for (let at = 0; at < data.length; at += 4) {
+      if (data[at]! < 128) dark += 1;
+      if (data[at]! > 200 && data[at + 1]! > 180 && data[at + 2]! < 150) yellow += 1;
+    }
+    return { width: bitmap.width, height: bitmap.height, dark, yellow };
   });
 
 test('Take a snapshot copies the area dragged over a page as a picture', async ({
@@ -97,5 +101,56 @@ test('Take a snapshot copies the area dragged over a page as a picture', async (
   await page.keyboard.press('v');
   await expect(pages).not.toHaveAttribute('data-pdf-area-tool');
 
+  expectNoPageErrors(pageErrors);
+});
+
+// reading-surface.md "Edit": the live marks are drawn over a snapshot only while View > Marks shows them.
+test('a snapshot leaves out the marks View > Marks hides', async ({
+  page,
+  context,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Marked.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const pages = page.locator('[data-pdf-pages]');
+
+  // A highlight across the first line.
+  await pages.focus();
+  await page.keyboard.press('u');
+  await dragAcrossFirstLine(page, first, { from: 2, to: 120 });
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark]`)).toHaveCount(1);
+  await page.keyboard.press('v');
+
+  const sheet = (await first.boundingBox())!;
+  const scale = sheet.width / 612;
+  const from = { x: Math.round(sheet.x + 50 * scale), y: Math.round(sheet.y + 40 * scale) };
+  const snap = async () => {
+    await (await officeMenuItem(page, ['Edit', 'Take a snapshot'])).click();
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 300, from.y + 70, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.locator('[data-pdf-snapshot-said]')).toHaveText('Snapshot copied');
+    const picture = await clipboardPicture(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-pdf-snapshot-said]')).toHaveText('', { timeout: 5_000 });
+    return picture!;
+  };
+
+  // Shown: the highlight is on the snapshot.
+  expect((await snap()).yellow).toBeGreaterThan(200);
+  // Hidden: the words are, the highlight is not.
+  await pages.focus();
+  await page.keyboard.press('ControlOrMeta+Shift+8');
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark]`)).toHaveCount(0);
+  const hidden = await snap();
+  expect(hidden.dark).toBeGreaterThan(50);
+  expect(hidden.yellow).toBe(0);
   expectNoPageErrors(pageErrors);
 });

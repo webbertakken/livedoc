@@ -17,7 +17,13 @@ import {
 } from '@livedoc/pdf-documents';
 import { pdfLinkName } from '@/lib/pdf-document/pdf-link';
 import { CSS_PER_POINT, type PdfPageLayout } from '@/lib/pdf-document/pdf-page-layout';
-import { changeableOnPage, type PdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
+import {
+  changeableOnPage,
+  type PdfChangeableByPage,
+  type PdfChangeableStore,
+} from '@/lib/pdf-document/pdf-changeable-marks';
+
+const NO_PAGES_MARKS: PdfChangeableByPage = new Map();
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
@@ -83,6 +89,7 @@ export function PdfPages({
   onKeyDown,
   hand = 'off',
   areaTool = null,
+  marksShown = true,
   pages,
   engine,
   drawer,
@@ -135,6 +142,8 @@ export function PdfPages({
   hand?: PdfHandState;
   // The tool in hand that drags a box (usePdfAreaDrag.ts): the Zoom tool or the snapshot tool, its cursor over the pages.
   areaTool?: 'zoom' | 'snapshot' | null;
+  // View > Marks: hidden, no page draws a mark of LiveDoc's, nor offers one to choose (usePdfMarksShown.ts).
+  marksShown?: boolean;
   pages: readonly PageInfo[];
   engine: Pick<
     PdfEngine,
@@ -313,7 +322,7 @@ export function PdfPages({
                   holding={held.store}
                   engine={engine}
                   drawer={drawer}
-                  marks={changeableOnPage(byPage, page.name)}
+                  marks={changeableOnPage(marksShown ? byPage : NO_PAGES_MARKS, page.name)}
                   onFileMarks={marks.putFileMarks}
                   tool={tool}
                   onMark={onMark}

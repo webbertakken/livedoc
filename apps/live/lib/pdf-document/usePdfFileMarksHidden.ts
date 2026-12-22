@@ -9,10 +9,12 @@ import type { PdfEngine } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { fileMarksGone } from './pdf-changeable-marks';
 
-/** The ids the pages are drawn without, as one key: empty while they are drawn with every mark of the file. */
+/** The ids the pages are drawn without, as one key: empty while they are drawn with every mark of the file; with
+ *  `every` (View > Marks), every one of them but its fields and links. */
 export function usePdfFileMarksHidden(
   engine: Pick<PdfEngine, 'hideMarks'> | null,
   doc: Y.Doc | null,
+  every = false,
 ): string {
   const [key, setKey] = useState('');
   useEffect(() => {
@@ -22,10 +24,10 @@ export function usePdfFileMarksHidden(
     let gone = false;
     const tell = () => {
       const ids = fileMarksGone(doc).toSorted();
-      const next = ids.join(' ');
+      const next = `${every ? '*' : ''}${ids.join(' ')}`;
       if (next === told) return;
       told = next;
-      void engine.hideMarks(ids).then(
+      void engine.hideMarks(ids, every).then(
         () => {
           if (!gone) setKey(next);
         },
@@ -38,6 +40,6 @@ export function usePdfFileMarksHidden(
       gone = true;
       removed.unobserveDeep(tell);
     };
-  }, [engine, doc]);
+  }, [engine, doc, every]);
   return key;
 }

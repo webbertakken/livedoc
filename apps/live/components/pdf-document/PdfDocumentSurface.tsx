@@ -152,6 +152,7 @@ import { usePdfHandPan } from '@/lib/pdf-document/usePdfHandPan';
 import { usePdfZoomArea } from '@/lib/pdf-document/usePdfZoomArea';
 import { usePdfTabOrder } from '@/lib/pdf-document/usePdfTabOrder';
 import { SNAPSHOT_COPIED_SAID, usePdfSnapshot } from '@/lib/pdf-document/usePdfSnapshot';
+import { usePdfMarksShown, usePdfMarksWake } from '@/lib/pdf-document/usePdfMarksShown';
 import { usePdfPagesInput } from '@/lib/pdf-document/usePdfPagesInput';
 import { usePdfColumnZoom } from '@/lib/pdf-document/usePdfColumnZoom';
 import { usePdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
@@ -343,7 +344,13 @@ export function PdfDocumentSurface({
     () => (ready && marks ? pdfChangeableStore(ready.binding.doc, marks) : null),
     [ready, marks],
   );
-  const marksHidden = usePdfFileMarksHidden(ready?.engine ?? null, ready?.binding.doc ?? null);
+  // reading-surface.md "View": Marks, every mark shown or hidden for this person.
+  const marksShown = usePdfMarksShown(ready !== null);
+  const marksHidden = usePdfFileMarksHidden(
+    ready?.engine ?? null,
+    ready?.binding.doc ?? null,
+    !marksShown.shown,
+  );
   // custom-stamps.md "Placing one": a custom stamp's picture, and a picture field's (fields.md
   // "Picture fields"), read from the document, as its stored file is.
   const readStampPicture = useCallback(
@@ -854,9 +861,11 @@ export function PdfDocumentSurface({
   const hand = usePdfHandPan(viewer, tools.pointer === 'hand');
   const { takePointer } = tools;
   const takeSnapshotTool = useCallback(() => takePointer('snapshot'), [takePointer]);
+  // reading-surface.md "Edit": a snapshot draws the live marks only while View > Marks shows them.
   const snapshotMarksOn = useCallback(
-    (page: PageInfo) => (marks ? marksOnPage(marks.get(), page.name) : []),
-    [marks],
+    (page: PageInfo) =>
+      marks && marksShown.shown ? marksOnPage(marks.get(), page.name) : [],
+    [marks, marksShown.shown],
   );
   const zoomArea = usePdfZoomArea({
     viewer,
@@ -1091,6 +1100,8 @@ export function PdfDocumentSurface({
     go: threads.go,
     onProblem: setProblem,
   });
+  // View > Marks: a mark tool taken, or a thread chosen, shows the marks again.
+  usePdfMarksWake(tools.inHand !== 'select' ? tools.inHand : threads.selected, marksShown.show);
   // "Printing", comments.md "Summary": Print, and the threads by page downloaded or printed after the pages.
   const { printing, summaryActions, panelSummary, panelImport } = usePdfSurfacePrint({
     ready,
@@ -1219,8 +1230,13 @@ export function PdfDocumentSurface({
   });
 
   const viewActions = useMemo(
-    () => ({ ...viewChrome.actions, ...zoomArea.actions, ...snapshot.actions }),
-    [viewChrome.actions, zoomArea.actions, snapshot.actions],
+    () => ({
+      ...viewChrome.actions,
+      ...zoomArea.actions,
+      ...snapshot.actions,
+      ...marksShown.actions,
+    }),
+    [viewChrome.actions, zoomArea.actions, snapshot.actions, marksShown.actions],
   );
   const surfaceActions = usePdfSurfaceActions({
     mode: modeActions,
@@ -1528,6 +1544,7 @@ export function PdfDocumentSurface({
                             ? tools.pointer
                             : null
                         }
+                        marksShown={marksShown.shown}
                         pages={ready.pages}
                         engine={ready.engine}
                         drawer={layerView.drawer ?? ready.drawer}
@@ -1575,15 +1592,18 @@ export function PdfDocumentSurface({
                           pageActions={pageOrganising.thumbnails}
                         />
                       ) : null}
-                      <PdfThreadMargin
-                        threads={threads}
-                        reading={threadReading}
-                        commenter={marking ? commenter : null}
-                        selfUserId={selfUserId}
-                        pages={pagesElement}
-                        view={viewer.viewStore}
-                        onExit={focusPagesElement}
-                      />
+                      {/* View > Marks: hidden, the margin's cards go with them. */}
+                      {marksShown.shown ? (
+                        <PdfThreadMargin
+                          threads={threads}
+                          reading={threadReading}
+                          commenter={marking ? commenter : null}
+                          selfUserId={selfUserId}
+                          pages={pagesElement}
+                          view={viewer.viewStore}
+                          onExit={focusPagesElement}
+                        />
+                      ) : null}
                       <PdfAreaBox box={zoomArea.box} tool="zoom" />
                       <PdfAreaBox box={snapshot.dragging} tool="snapshot" />
                       <PdfAreaBox

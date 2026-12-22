@@ -49,7 +49,7 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Print                                   | ⌘P                                    | The same                              | built     |
 | Properties                              | ⌘D                                    | The same                              | built     |
 | Dark pages on and off                   | ⌘⌥N `(default)`                       | None                                  | built     |
-| Show or hide marks                      | ⌘⇧8                                   | The same                              | specified |
+| Show or hide marks                      | ⌘⇧8                                   | The same                              | built     |
 
 - † A key Acrobat shows in its menus, not on its shortcut page (assumed, from the product as known; checked against
   Webber's captures when the parity is proven).

@@ -268,9 +268,11 @@ export class PdfReader {
     return { bounds, blank };
   }
 
-  /** The file's own marks its pages are drawn without from now on, by id; none again once another file opens. */
-  hideMarks(ids: readonly string[]): void {
+  /** The file's own marks its pages are drawn without from now on, by id, or every one but its fields and links; none
+   *  again once another file opens. */
+  hideMarks(ids: readonly string[], every = false): void {
     this.file.marksHidden = new Set(ids);
+    this.file.everyMarkHidden = every;
   }
 
   /** Sets text boxes' missing characters in the faces `rack` reads. */

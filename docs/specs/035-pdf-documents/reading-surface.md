@@ -169,6 +169,10 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 - Zoom's percentages are Acrobat's own levels from 50% `(default)`; the zoom field takes any value from 10% to 6400%.
 - **Zoom ▸ Zoom to selection** zooms the text selected to fill the view, its middle in the view's middle; it is dimmed
   while no text is selected `(default)`.
+- **Marks** (⌘⇧8) hides every mark for this person while the PDF is open: the file's own, but its fields and links,
+  and LiveDoc's, with the margin's cards. Nothing is selected or pressed on a mark hidden, and the comments panel
+  still lists every thread. Taking a mark tool, or choosing a thread, shows them again, so nothing is made or read
+  unseen `(default)`. The file is never changed.
 - **Go to ▸ Page…** puts the caret in [the page bar](#the-page-bar)'s page field, its number selected.
 
 ### Insert

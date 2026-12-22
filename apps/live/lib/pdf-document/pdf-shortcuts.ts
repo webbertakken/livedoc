@@ -22,6 +22,7 @@ import {
   PRINT,
   READ_MODE,
   SELECT_ALL,
+  SHOW_MARKS,
 } from './pdf-menus';
 
 /** Clear the comments panel's filters (keyboard-shortcuts.md "Selections, marks and comments"): no menu item's. */
@@ -115,6 +116,7 @@ const READING: readonly ShortcutRow[] = [
   reading(FULL_SCREEN, 'Full screen', 'Ctrl+Alt+F', '⌘+Option+F'),
   // ⌥⌘D shows and hides a Mac's Dock before a page hears it.
   reading(DARK_PAGES, 'Dark pages on and off', 'Ctrl+Alt+N', '⌘+Option+N'),
+  reading(SHOW_MARKS, 'Show or hide marks', 'Ctrl+Shift+8', '⌘+Shift+8'),
 ];
 
 /** Not a menu item's: the surface binds it under this id (keyboard-shortcuts.md "Panels"). */

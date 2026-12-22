@@ -180,6 +180,7 @@ import {
   ZOOM_TO_SELECTION,
   TAKE_A_SNAPSHOT,
   TOOL_SELECT,
+  SHOW_MARKS,
   TOOL_SQUIGGLY,
   TOOL_STRIKETHROUGH,
   TOOL_TEXT,
@@ -456,6 +457,8 @@ describe("a PDF document's menus and toolbar", () => {
     'mode-reviewing',
     'mode-editing',
     'mode-viewing',
+    // usePdfMarksShown.ts: View > Marks.
+    SHOW_MARKS,
     // pdf-view-actions.ts: View > Page display, Zoom and Go to.
     PAGE_DISPLAY_SINGLE,
     PAGE_DISPLAY_CONTINUOUS,
