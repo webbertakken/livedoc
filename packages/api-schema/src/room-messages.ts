@@ -459,6 +459,7 @@ export type LiveTabRefusalName = (typeof LIVE_TAB_REFUSAL_NAMES)[number];
 export const PDF_STORED_REASONS = [
   'budget',
   'flattened',
+  'scaled',
   'reduced',
   'protected',
   'unprotected',

@@ -28,6 +28,7 @@ function watermarksOf(patch: Partial<PdfWatermarks>): PdfWatermarks {
     draft: null,
     invalidating: null,
     said: '',
+    busy: false,
     change: vi.fn(),
     amend: vi.fn(),
     source: null,

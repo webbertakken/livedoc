@@ -4,23 +4,17 @@
 // unchanged; Redact this PDF makes the result the stored file for everyone, reason `redacted`, every earlier file
 // purged, the marks that left the file taking their threads. Either may also remove hidden information, the rows
 // Remove hidden information ticks first.
-import type * as Y from 'yjs';
-import type { BlobKey } from '@livedoc/document';
 import {
   HiddenInformation,
   PICTURE_UNCUT,
   PdfLiveChanges,
   PdfThreads,
-  replaceHearingRefusal,
-  untilSaved,
   type PdfEngine,
-  type PdfStoredRoom,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
-import { bakePictures, type ReadPicture } from './download-pdf';
-import { FLATTEN_SAVE_STEP_MS, FLATTEN_SAVE_WAIT_MS } from './pdf-flatten';
 import { HIDDEN_COPY } from './pdf-hidden-information';
 import type { PdfPagesDeps } from './pdf-pages-documents';
+import { bakeSaved, savedHere, storeRewrite, type PdfRewriteDeps } from './pdf-rewrite';
 
 const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
 
@@ -51,21 +45,11 @@ export const REDACT_APPLY_COPY = {
   made: (name: string) => `“${name} (redacted)” made, beside this one.`,
 } as const;
 
-export type PdfRedactDeps = PdfStoredRoom & {
-  tabId: string;
-  doc: Y.Doc;
-  storedFile: BlobKey;
-  pages: number;
+export type PdfRedactDeps = PdfRewriteDeps & {
   documentName: string;
   engine: Pick<PdfEngine, 'bake' | 'applyRedactions' | 'findHidden' | 'removeHidden'>;
   /** Stores bytes as a new PDF document of that name, beside this one. */
   storeCopy: PdfPagesDeps['store'];
-  readPicture?: ReadPicture;
-  /** Whether the room holds every change made here. */
-  isSaved: () => boolean;
-  /** The waits, Flattening's unless a test sizes them. */
-  saveWaitMs?: number;
-  saveStepMs?: number;
 };
 
 /** The origin this document's threads are taken with: sent as any change is, and no step of undo. */
@@ -95,16 +79,14 @@ const refused = (why: string, problem: string): RedactOutcome & { outcome: 'refu
   return { outcome: 'refused', problem };
 };
 
-const waits = (deps: PdfRedactDeps) =>
-  [deps.saveWaitMs ?? FLATTEN_SAVE_WAIT_MS, deps.saveStepMs ?? FLATTEN_SAVE_STEP_MS] as const;
-
 /** Every redaction applied to the bake of everything made here, once the room holds it all. */
 async function appliedBake(deps: PdfRedactDeps) {
-  if (!(await untilSaved(deps.isSaved, ...waits(deps))))
-    return refused('unsaved', REDACT_APPLY_COPY.unsaved);
-  const update = PdfLiveChanges.encode(deps.doc);
-  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
-  if (!baked.ok) return refused(`bake-${baked.refusal}`, REDACT_APPLY_COPY.failed);
+  const baked = await bakeSaved(deps);
+  if (!baked.ok)
+    return refused(
+      baked.why,
+      baked.why === 'unsaved' ? REDACT_APPLY_COPY.unsaved : REDACT_APPLY_COPY.failed,
+    );
   const applied = await deps.engine.applyRedactions(baked.bytes);
   if (applied.ok) return applied;
   if (applied.why === 'none') return refused('none', REDACT_APPLY_COPY.none);
@@ -156,20 +138,15 @@ export async function applyRedactionsAs(
     ? PdfThreads.read(doc).map((thread) => thread.mark)
     : applied.markIds;
   PdfThreads.removeAll(doc, gone, PDF_REDACT_ORIGIN);
-  if (!(await untilSaved(deps.isSaved, ...waits(deps))))
-    return refused('unsaved', REDACT_APPLY_COPY.unsaved);
-  const replaced = await replaceHearingRefusal(deps, {
-    tabId: deps.tabId,
-    storedFile: deps.storedFile,
-    pages: deps.pages,
+  if (!(await savedHere(deps))) return refused('unsaved', REDACT_APPLY_COPY.unsaved);
+  const stored = await storeRewrite(deps, {
     reason: 'redacted',
     bytes,
     at: await PdfLiveChanges.fingerprint(doc),
   });
-  if (replaced.outcome === 'stored') return { outcome: 'redacted' };
-  if (replaced.outcome !== 'refused') return refused(replaced.outcome, REDACT_APPLY_COPY.failed);
-  const name = replaced.refusal ?? 'unknown';
-  return name === 'live_changes_moved' || name === 'stored_file_changed'
-    ? refused(name, REDACT_APPLY_COPY.unsaved)
-    : refused(name, REDACT_APPLY_COPY.failed);
+  if (stored.outcome === 'stored') return { outcome: 'redacted' };
+  return refused(
+    stored.why,
+    stored.outcome === 'changed' ? REDACT_APPLY_COPY.unsaved : REDACT_APPLY_COPY.failed,
+  );
 }

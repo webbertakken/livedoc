@@ -39,6 +39,7 @@ function backgroundsOf(patch: Partial<PdfBackgrounds>): PdfBackgrounds {
     draft: null,
     invalidating: null,
     said: '',
+    busy: false,
     change: vi.fn(),
     amend: vi.fn(),
     source: null,

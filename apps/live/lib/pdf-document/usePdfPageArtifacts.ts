@@ -111,6 +111,8 @@ export type PdfPageArtifacts<S, F, O, A = void> = {
   readonly invalidating: string | null;
   /** What was done, said politely. */
   readonly said: string;
+  /** Whether a new one is being written another way than as a live change. */
+  readonly busy: boolean;
   readonly change: (form: F) => void;
   /** Changes the fields as they stand when it lands: for what is read or kept after a pause (a file chosen). */
   readonly amend: (patch: (form: F) => F) => void;
@@ -124,19 +126,30 @@ export type PdfPageArtifacts<S, F, O, A = void> = {
   readonly add: (asked: A) => void;
 };
 
+/**
+ * Writes a new one another way than as a live change, where its fields ask so: `written`, or the problem to say; `none`
+ * where it comes to nothing more than a live change, which is then made. Null where the fields do not ask.
+ */
+export type PdfArtifactWriteNew<S, F> = (
+  form: F,
+  made: { readonly id: string; readonly set: S },
+) => Promise<'written' | 'none' | { readonly problem: string }> | null;
+
 const CLOSED = { phase: 'closed' } as const;
 // What the dialog draws while it is open, under an id none takes.
-const DRAFT = 'draft';
+export const DRAFT_ARTIFACT = 'draft';
 
 export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, A = void>(
   kind: PdfArtifactKind<S, F, O, A>,
   {
     ready,
     editing,
+    writeNew = null,
   }: {
     ready: Ready | null;
     // An Editor in Editing.
     editing: boolean;
+    writeNew?: PdfArtifactWriteNew<S, F> | null;
   },
 ): PdfPageArtifacts<S, F, O, A> {
   const engine = ready?.engine ?? null;
@@ -153,6 +166,7 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
   const [drawn, setDrawn] = useState(0);
   const [held, setHeld] = useState<{ next: () => void; sentence: string } | null>(null);
   const [said, setSaid] = useState('');
+  const [busy, setBusy] = useState(false);
   // How many of the file's pages hold another program's, read once a file in Editing.
   const [found, setFound] = useState<{ engine: Ready['engine'] | null; pages: number }>({
     engine: null,
@@ -252,7 +266,7 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
       timer.current = setTimeout(() => {
         if (!ready) return;
         const read = kind.read(form, ready.pages.length, keptOf(id), ready.binding.doc);
-        setDraft(read.ok ? { id: id ?? DRAFT, set: read.set } : null);
+        setDraft(read.ok ? { id: id ?? DRAFT_ARTIFACT, set: read.set } : null);
       }, PDF_HEADER_PREVIEW_MS);
     },
     [ready, keptOf, kind],
@@ -403,31 +417,44 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
       return;
     }
     const home = ready.pages[0]?.name;
-    if (!home) return;
+    if (!home || busy) return;
     const id = view.id ?? kind.fresh();
-    // Replacing another program's: theirs taken out and this one added, one step.
-    const changes = [
-      ...(view.replacing ? [kind.remove(kind.others, true)] : []),
-      kind.put(id, read.set),
-    ];
-    const refusal = ready.undo.step({ page: home }, () => {
-      const result = PdfChangeset.apply(ready.binding.doc, changes, PDF_LOCAL_ORIGIN);
-      return result.ok ? null : result.refusal;
-    });
-    if (refusal) {
+    const updated = view.id !== null;
+    const done = () => {
+      debugLog(
+        `[pdf] ${kind.log} op=${updated ? 'updated' : 'added'} ${kind.count}=${sets.length + (updated ? 0 : 1)}`,
+      );
+      if (updated) trackChanged(kind.track);
+      else trackAdded(kind.track);
+      setSaid(view.replacing ? kind.copy.replaced : updated ? kind.copy.updated : kind.copy.added);
+      close();
+    };
+    const writeLive = () => {
+      // Replacing another program's: theirs taken out and this one added, one step.
+      const changes = [
+        ...(view.replacing ? [kind.remove(kind.others, true)] : []),
+        kind.put(id, read.set),
+      ];
+      const refusal = ready.undo.step({ page: home }, () => {
+        const result = PdfChangeset.apply(ready.binding.doc, changes, PDF_LOCAL_ORIGIN);
+        return result.ok ? null : result.refusal;
+      });
+      if (!refusal) return done();
       debugLog(`[pdf] ${kind.refused} reason=${refusal}`);
       setView({ ...view, problem: null });
-      return;
-    }
-    const updated = view.id !== null;
-    debugLog(
-      `[pdf] ${kind.log} op=${updated ? 'updated' : 'added'} ${kind.count}=${sets.length + (updated ? 0 : 1)}`,
-    );
-    if (updated) trackChanged(kind.track);
-    else trackAdded(kind.track);
-    setSaid(view.replacing ? kind.copy.replaced : updated ? kind.copy.updated : kind.copy.added);
-    close();
-  }, [ready, view, keptOf, sets.length, close, kind]);
+    };
+    const elsewhere =
+      updated || view.replacing ? null : writeNew?.(view.form, { id, set: read.set });
+    if (!elsewhere) return writeLive();
+    setBusy(true);
+    void elsewhere
+      .then((answer) => {
+        if (answer === 'written') return done();
+        if (answer === 'none') return writeLive();
+        setView((now) => (now.phase === 'editing' ? { ...now, problem: answer.problem } : now));
+      })
+      .finally(() => setBusy(false));
+  }, [ready, view, keptOf, sets.length, close, kind, busy, writeNew]);
 
   const editAnyway = useCallback(() => {
     if (!held || !ready) return;
@@ -459,6 +486,7 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
     draft: view.phase === 'editing' ? (draft?.set ?? null) : null,
     invalidating: held?.sentence ?? null,
     said,
+    busy,
     change,
     amend,
     write,

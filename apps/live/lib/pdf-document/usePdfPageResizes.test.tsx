@@ -10,13 +10,19 @@ import {
 import { PAGES_RESIZE } from './pdf-menus';
 import { PDF_POINTS_PER_MM } from './pdf-page-crop';
 import { pdfUndo } from './pdf-undo';
+import { scaleStoredPages } from './pdf-scale-pages';
 import { usePdfPageResizes } from './usePdfPageResizes';
+import { track } from '@/lib/telemetry';
 
 // docs/specs/035-pdf-documents/organising-pages.md "Rotating, cropping and resizing": Resize; "Errors"; signing.md
 // "Changes after a signature".
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+vi.mock('./pdf-scale-pages', async (original) => ({
+  ...(await original<typeof import('./pdf-scale-pages')>()),
+  scaleStoredPages: vi.fn(async () => 'scaled'),
+}));
 
 const NAMES = [3, 5, 8].map(PageName.ofObject);
 const MM = PDF_POINTS_PER_MM;
@@ -41,8 +47,10 @@ function readyOf() {
   return { doc, ready, pageBoxes, boxes: () => PdfLiveChanges.pageBoxes(doc) };
 }
 
-const resizes = (ready: never, { page = 0, editing = true, chosen = [] as PageName[] } = {}) =>
-  renderHook(() => usePdfPageResizes({ ready, editing, page, chosen }));
+const resizes = (
+  ready: never,
+  { page = 0, editing = true, chosen = [] as PageName[], scaling = null as never } = {},
+) => renderHook(() => usePdfPageResizes({ ready, editing, page, chosen, scaling }));
 
 describe('usePdfPageResizes', () => {
   it('opens Resize pages on the page in view, its size as shown', () => {
@@ -115,5 +123,46 @@ describe('usePdfPageResizes', () => {
     act(() => result.current.ask());
     act(() => result.current.editAnyway());
     expect(result.current.asking).toMatchObject({ page: 0 });
+  });
+
+  // "Scaling a page's content": in the stored file, never as a live change.
+  it('scales the pages to fit where asked, said and counted once written, and says what stopped it', async () => {
+    const { ready, boxes } = readyOf();
+    const scaling = { tabId: 't1' } as never;
+    const { result } = resizes(ready, { page: 1, scaling });
+    expect(result.current.fits).toBe(true);
+    act(() => result.current.ask());
+    vi.mocked(scaleStoredPages).mockResolvedValueOnce('changed');
+    const resized = async (size: readonly [number, number]) => {
+      let answer: string | null = 'unset';
+      await act(async () => {
+        answer = await result.current.resize(size, 'page', 'fit');
+      });
+      return answer;
+    };
+    expect(await resized([148, 210])).toMatch(/while its pages were being scaled\. Try again\.$/);
+    expect(result.current.asking).not.toBeNull();
+    expect(track).not.toHaveBeenCalledWith('Pdf', 'Changed', 'Pages.Scaled');
+    expect(await resized([148, 210])).toBeNull();
+    const [, scaled] = vi.mocked(scaleStoredPages).mock.lastCall!;
+    expect(scaled).toHaveLength(1);
+    expect(scaled[0]).toMatchObject({ page: 1 });
+    expect(scaled[0]!.to.scale).toBeCloseTo((148 * MM) / 612, 4);
+    expect(result.current.said).toBe('Page 2 resized.');
+    expect(result.current.asking).toBeNull();
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Pages.Scaled');
+    expect(boxes().size).toBe(0);
+  });
+
+  it('replaces nothing where every page would come out as it is', async () => {
+    const { ready } = readyOf();
+    const { result } = resizes(ready, { scaling: {} as never });
+    act(() => result.current.ask());
+    vi.mocked(scaleStoredPages).mockClear();
+    await act(async () => {
+      expect(await result.current.resize([612 / MM, 792 / MM], 'all', 'fit')).toBeNull();
+    });
+    expect(scaleStoredPages).not.toHaveBeenCalled();
+    expect(result.current.asking).toBeNull();
   });
 });

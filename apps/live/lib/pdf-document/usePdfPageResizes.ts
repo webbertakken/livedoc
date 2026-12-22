@@ -3,16 +3,20 @@
 // Resizing pages on a PDF's surface (docs/specs/035-pdf-documents/organising-pages.md "Rotating, cropping and
 // resizing": Resize): an Editor's, in Editing. Pages > Resize… and the organise view's Resize open Resize pages for
 // the pages selected there, or the page in view, its size that of the first page as shown; Resize gives each page
-// asked a sheet and crop box of that size, centred, the content kept at its size: one undo step, said politely. A
-// side out of a page's bounds is refused. On a signed file, Editing's question comes first (signing.md "Changes after
+// asked a sheet and crop box of that size, centred, the content kept at its size: one undo step, said politely. Scale
+// to fit scales the content with it, in the stored file ("Scaling a page's content"). A side out of a page's bounds is
+// refused. On a signed file, Editing's question comes first (signing.md "Changes after
 // a signature").
 import { useCallback, useMemo, useState } from 'react';
 import { PDF_MAX_PAGE_POINTS, PDF_MIN_PAGE_POINTS, type PageName } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
+import { debugLog } from '@/lib/debug-log';
+import { track } from '@/lib/telemetry';
 import { PdfEditAnyway } from './pdf-edit-anyway';
 import { PAGES_RESIZE } from './pdf-menus';
 import { PDF_POINTS_PER_MM, pdfCropIndexes, type PdfCropScope } from './pdf-page-crop';
 import { resizePdfPages } from './pdf-page-resize';
+import { pagesToFit, scaleStoredPages, SCALE_SAID, type PdfScaleDeps } from './pdf-scale-pages';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
@@ -29,12 +33,22 @@ export const PdfPageResizesCopy = {
   portrait: 'Portrait',
   landscape: 'Landscape',
   orientation: 'Orientation',
+  content: 'Content',
+  keep: 'Keep its size',
+  fit: 'Scale to fit',
   kept: 'The content keeps its size, centred on the page.',
+  scaled:
+    "Everything on the page is scaled with it. Undo can't take this back; version history can.",
+  scaledHere: "Everything on the page is scaled with it. Undo can't take this back.",
   action: 'Resize',
+  resizing: 'Resizing…',
   outOfBounds: "A page's sides are 1.1 to 5,080 mm.",
   resized: (count: number, first: number) =>
     count === 1 ? `Page ${first + 1} resized.` : `${count} pages resized.`,
 } as const;
+
+/** What becomes of the content of a page resized. */
+export type PdfResizeContent = 'keep' | 'fit';
 
 /** What Resize pages is asked with: the page it was opened on, the selection, and the page's size as shown, in points. */
 export type PdfResizeAsking = {
@@ -53,7 +67,13 @@ export type PdfPageResizes = {
   readonly said: string;
   readonly ask: () => void;
   /** Resizes to `size` in millimetres, as shown; answers what refused it, or null once made and the dialog closed. */
-  readonly resize: (size: readonly [number, number], scope: PdfCropScope) => Promise<string | null>;
+  readonly resize: (
+    size: readonly [number, number],
+    scope: PdfCropScope,
+    content?: PdfResizeContent,
+  ) => Promise<string | null>;
+  /** Whether Scale to fit is offered: where the stored file may be rewritten. */
+  readonly fits: boolean;
   readonly editAnyway: () => void;
   readonly cancel: () => void;
 };
@@ -66,6 +86,7 @@ export function usePdfPageResizes({
   editing,
   page,
   chosen = NONE,
+  scaling = null,
 }: {
   ready: Ready | null;
   // An Editor in Editing.
@@ -74,6 +95,8 @@ export function usePdfPageResizes({
   page: number;
   // The pages selected in the organise view, in the live order: what Resize pages acts on where any are.
   chosen?: readonly PageName[];
+  // How the stored file is rewritten, for Scale to fit; null where it may not be.
+  scaling?: PdfScaleDeps | null;
 }): PdfPageResizes {
   const [asking, setAsking] = useState<PdfResizeAsking | null>(null);
   const [held, setHeld] = useState<{
@@ -102,6 +125,7 @@ export function usePdfPageResizes({
     async (
       [width, height]: readonly [number, number],
       scope: PdfCropScope,
+      content: PdfResizeContent = 'keep',
     ): Promise<string | null> => {
       if (!ready || !asking) return null;
       const size = [width * PDF_POINTS_PER_MM, height * PDF_POINTS_PER_MM] as const;
@@ -112,17 +136,29 @@ export function usePdfPageResizes({
         count: ready.pages.length,
       }).filter((index) => ready.pages[index]);
       const reads = await ready.engine.pageBoxes(indexes);
+      const done = (count: number, first: number) => {
+        setAsking(null);
+        if (count > 0) setSaid(PdfPageResizesCopy.resized(count, first));
+        return null;
+      };
+      if (content === 'fit' && scaling) {
+        const scaled = pagesToFit(ready.pages, indexes, reads, size);
+        if (scaled.length === 0) return done(0, 0);
+        const outcome = await scaleStoredPages(scaling, scaled);
+        if (outcome !== 'scaled') return SCALE_SAID[outcome];
+        debugLog(`[pdf] pages op=resize-fit count=${scaled.length}`);
+        track('Pdf', 'Changed', 'Pages.Scaled');
+        return done(scaled.length, scaled[0]!.page);
+      }
       const count = resizePdfPages(
         { doc: ready.binding.doc, undo: ready.undo },
         indexes.map((index) => ready.pages[index]!),
         reads,
         size,
       );
-      setAsking(null);
-      if (count > 0) setSaid(PdfPageResizesCopy.resized(count, indexes[0]!));
-      return null;
+      return done(count, indexes[0]!);
     },
-    [ready, asking],
+    [ready, asking, scaling],
   );
 
   const actions: OfficeActions = useMemo(
@@ -149,6 +185,7 @@ export function usePdfPageResizes({
     said,
     ask,
     resize,
+    fits: scaling !== null,
     editAnyway,
     cancel,
   };

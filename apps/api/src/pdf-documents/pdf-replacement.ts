@@ -53,6 +53,7 @@ export type PdfStoredAsked = {
 const REASON_LEVEL: Record<PdfStoredReason, AccessLevel> = {
   budget: 'edit',
   flattened: 'edit',
+  scaled: 'edit',
   reduced: 'edit',
   // redaction-and-protection.md "Share roles": setting, changing and removing protection are an Editor's.
   protected: 'edit',

@@ -2,20 +2,17 @@
 // computer taken as the stored file, as `livedoc sync --take file` takes a repository's. The file is read before
 // anything is replaced; where the live changes are not empty, the bake of everything made here replaces the stored
 // file first, reason `budget`, so LiveDoc's side stays a previous version; then the file, reason `replaced`.
-import type * as Y from 'yjs';
 import { blobKeyOf, FILE_TAB_MAX_BYTES, type BlobKey } from '@livedoc/document';
 import {
   isPdfBytes,
   PdfLiveChanges,
   replaceHearingRefusal,
-  untilSaved,
   type PdfEngine,
-  type PdfStoredRoom,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
-import { BAKE_FAILED_COPY, bakePictures, type ReadPicture } from './download-pdf';
+import { BAKE_FAILED_COPY, bakePictures } from './download-pdf';
 import { PdfCombineFilesCopy } from './pdf-combine-files';
-import { FLATTEN_SAVE_STEP_MS, FLATTEN_SAVE_WAIT_MS } from './pdf-flatten';
+import { savedHere, type PdfRewriteDeps } from './pdf-rewrite';
 
 /** What Replace file says `(default)`. */
 export const PdfReplaceFileCopy = {
@@ -29,19 +26,8 @@ export const PdfReplaceFileCopy = {
   failed: BAKE_FAILED_COPY,
 } as const;
 
-export type PdfReplaceFileDeps = PdfStoredRoom & {
-  tabId: string;
-  /** The live changes, and the stored file they are on. */
-  doc: Y.Doc;
-  storedFile: BlobKey;
-  pages: number;
+export type PdfReplaceFileDeps = PdfRewriteDeps & {
   engine: Pick<PdfEngine, 'bake' | 'fileFacts'>;
-  readPicture?: ReadPicture;
-  /** Whether the room holds every change made here. */
-  isSaved: () => boolean;
-  /** The waits, Flattening's unless a test sizes them. */
-  saveWaitMs?: number;
-  saveStepMs?: number;
 };
 
 /** The file chosen, read: its bytes and pages. */
@@ -99,16 +85,9 @@ async function asked<T>(
     : { outcome: 'failed' };
 }
 
-const saved = (deps: PdfReplaceFileDeps) =>
-  untilSaved(
-    deps.isSaved,
-    deps.saveWaitMs ?? FLATTEN_SAVE_WAIT_MS,
-    deps.saveStepMs ?? FLATTEN_SAVE_STEP_MS,
-  );
-
 /** The bake of everything made here made the stored file, so it stays a previous version: its key once stored. */
 export async function keepLiveDocSide(deps: PdfReplaceFileDeps): Promise<PdfReplaceStep<BlobKey>> {
-  if (!(await saved(deps))) {
+  if (!(await savedHere(deps))) {
     debugLog(`[pdf] replace-file-refused why=unsaved tab=${deps.tabId}`);
     return { outcome: 'failed' };
   }
@@ -138,7 +117,7 @@ export async function storeReplacement(
   deps: PdfReplaceFileDeps,
   file: PdfReplacementFile,
 ): Promise<PdfReplaceStep<null>> {
-  if (!(await saved(deps))) {
+  if (!(await savedHere(deps))) {
     debugLog(`[pdf] replace-file-refused why=unsaved tab=${deps.tabId}`);
     return { outcome: 'failed' };
   }

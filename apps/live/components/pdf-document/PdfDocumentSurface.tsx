@@ -558,6 +558,7 @@ export function PdfDocumentSurface({
     sendFile: customStamps?.send ?? null,
     place: insertPlace,
     here: pagesHere,
+    scaling: rewriteDeps,
   });
   // files-print-and-sync.md "From an open PDF document": File > Open, and a PDF dropped on the pages.
   const pdfOpening = usePdfOpening({
@@ -799,7 +800,12 @@ export function PdfDocumentSurface({
   // "Making bookmarks from headings": Insert > Bookmarks from headings.
   const headings = usePdfBookmarksFromHeadings({ ready, editing: organising, revealOutline });
   // "Headers and footers": Insert > Header and footer.
-  const headerFooters = usePdfHeaderFooters({ ready, editing: organising, documentName });
+  const headerFooters = usePdfHeaderFooters({
+    ready,
+    editing: organising,
+    documentName,
+    scaling: rewriteDeps,
+  });
   // "Watermarks": Insert > Watermark.
   const watermarks = usePdfWatermarks({
     ...{ ready, editing: organising, readPicture: readStampPicture },
@@ -1705,7 +1711,7 @@ export function PdfDocumentSurface({
       <PdfFieldGridDialog grid={fieldBuilding.grid} />
       <PdfFieldsAcrossDialog across={fieldBuilding.across} />
       <PdfPageCropDialogs crops={pageOrganising.crops} />
-      <PdfPageResizeDialogs resizes={pageOrganising.resizes} />
+      <PdfPageResizeDialogs resizes={pageOrganising.resizes} keepsVersions={home === 'room'} />
       <PdfReplacePagesDialogs replace={pageOrganising.replace} />
       <PdfPageLabelsDialogs labels={pageOrganising.labels} />
       <PdfPageExtractDialogs extracts={extracts} />
@@ -1739,6 +1745,7 @@ export function PdfDocumentSurface({
         engine={ready?.engine ?? null}
         pages={pages ?? NO_PAGES}
         page={viewer.page}
+        keepsVersions={home === 'room'}
       />
       <PdfWatermarkDialogs
         watermarks={watermarks}

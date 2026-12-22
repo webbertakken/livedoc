@@ -1168,6 +1168,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone cropped pages of a PDF document by margins, hiding what lies outside, in Editing.',
   'Pdf|Changed|Pages.WhiteMarginsRemoved':
     'Someone cropped pages of a PDF document to what is drawn on them, by Remove white margins, in Editing.',
+  'Pdf|Changed|Pages.Scaled':
+    'Someone resized pages of a PDF document and scaled what is on them to fit, with Resize pages.',
   'Pdf|Changed|Pages.Resized':
     'Someone gave pages of a PDF document another size, the content kept at its size and centred, in Editing.',
   'Pdf|Changed|Pages.Replaced':

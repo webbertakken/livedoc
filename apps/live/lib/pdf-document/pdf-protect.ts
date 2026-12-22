@@ -2,15 +2,10 @@
 // here rewritten whole by the engine, protected as the dialog asks or plain, then made the stored file for everyone,
 // reason `protected` or `unprotected`. The open password set is handed to the engine that opens the new file, so its
 // setter is not asked it again; it is never logged, kept or sent.
-import type * as Y from 'yjs';
-import { blobKeyOf, type BlobKey } from '@livedoc/document';
+import { blobKeyOf } from '@livedoc/document';
 import {
-  PdfLiveChanges,
-  replaceHearingRefusal,
-  untilSaved,
   type PasswordStrengthWord,
   type PdfEngine,
-  type PdfStoredRoom,
   type ProtectionChanges,
   type ProtectionEncrypts,
   type ProtectionPrinting,
@@ -18,9 +13,8 @@ import {
   type ProtectionSettings,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
-import { bakePictures, type ReadPicture } from './download-pdf';
-import { FLATTEN_SAVE_STEP_MS, FLATTEN_SAVE_WAIT_MS } from './pdf-flatten';
 import { PdfPasswordHandoff } from './pdf-password-handoff';
+import { bakeSaved, storeRewrite, type PdfRewriteDeps } from './pdf-rewrite';
 
 /** The dialog's copy (default), as the spec words it. */
 export const PROTECT_COPY = {
@@ -101,18 +95,8 @@ export const PROTECT_OWNER = "That password doesn't change this PDF's protection
 /** The room refused because the document changed since the bake. */
 export const PROTECT_CHANGED = 'This PDF changed while it was being protected. Try again.';
 
-export type PdfProtectDeps = PdfStoredRoom & {
-  tabId: string;
-  doc: Y.Doc;
-  storedFile: BlobKey;
-  pages: number;
+export type PdfProtectDeps = PdfRewriteDeps & {
   engine: Pick<PdfEngine, 'bake' | 'protect' | 'protection'>;
-  readPicture?: ReadPicture;
-  /** Whether the room holds every change made here. */
-  isSaved: () => boolean;
-  /** The waits, Flattening's unless a test sizes them. */
-  saveWaitMs?: number;
-  saveStepMs?: number;
 };
 
 /** How a protection, a change or a removal ended. */
@@ -128,33 +112,22 @@ export async function protectStoredFile(
   deps: PdfProtectDeps,
   settings: ProtectionSettings,
 ): Promise<ProtectOutcome> {
-  const waitMs = deps.saveWaitMs ?? FLATTEN_SAVE_WAIT_MS;
-  const stepMs = deps.saveStepMs ?? FLATTEN_SAVE_STEP_MS;
-  if (!(await untilSaved(deps.isSaved, waitMs, stepMs))) return failed('unsaved');
-  const update = PdfLiveChanges.encode(deps.doc);
-  // Read with the update, before anything else can change the document: the changes the rewrite holds.
-  const at = await PdfLiveChanges.fingerprint(deps.doc);
-  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
-  if (!baked.ok) return failed(`bake-${baked.refusal}`);
+  const baked = await bakeSaved(deps);
+  if (!baked.ok) return failed(baked.why);
   const written = await deps.engine.protect(baked.bytes, settings);
   if (!written.ok) return written.why === 'owner' ? 'owner' : failed(written.why);
   const removing = settings.open === null && settings.permissions === null;
   // Held before the room is asked: the new file may be opened before the answer arrives.
   const blob = await blobKeyOf(written.bytes);
   if (settings.open !== null) PdfPasswordHandoff.give(blob, settings.open);
-  const replaced = await replaceHearingRefusal(deps, {
-    tabId: deps.tabId,
-    storedFile: deps.storedFile,
-    pages: deps.pages,
+  const stored = await storeRewrite(deps, {
     reason: removing ? 'unprotected' : 'protected',
     bytes: written.bytes,
-    at,
+    at: baked.at,
   });
-  if (replaced.outcome === 'stored') return 'stored';
+  if (stored.outcome === 'stored') return 'stored';
   PdfPasswordHandoff.drop(blob);
-  if (replaced.outcome !== 'refused') return failed(replaced.outcome);
-  debugLog(`[pdf] protection-refused name=${replaced.refusal ?? 'unknown'} tab=${deps.tabId}`);
-  return replaced.refusal === 'live_changes_moved' || replaced.refusal === 'stored_file_changed'
-    ? 'changed'
-    : 'failed';
+  if (!stored.refused) return failed(stored.why);
+  debugLog(`[pdf] protection-refused name=${stored.why} tab=${deps.tabId}`);
+  return stored.outcome;
 }

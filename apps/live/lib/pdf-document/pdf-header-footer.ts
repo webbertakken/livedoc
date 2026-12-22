@@ -54,6 +54,8 @@ export type PdfHeaderFooterForm = PdfArtifactPagesForm & {
   readonly underline: boolean;
   readonly margins: Readonly<Record<Side, string>>;
   readonly dateFormat: HeaderDateFormat;
+  /** Whether Add shrinks the pages to make room for the set: what one Add does, never part of a set or a preset. */
+  readonly shrink: boolean;
 };
 
 /** What the dialog's words make: a set, or what is wrong with them. */
@@ -134,6 +136,12 @@ export const PdfHeaderFooterCopy = {
   notARange: (pages: number) =>
     `Pages are numbers from 1 to ${pages}, the first no later than the last.`,
   tooMany: 'This PDF has as many headers and footers as it can hold.',
+  shrink: 'Shrink the page to make room',
+  shrinkNote:
+    "Everything on the page is made smaller. Undo can't take this back; version history can.",
+  shrinkNoteHere: "Everything on the page is made smaller. Undo can't take this back.",
+  adding: 'Adding…',
+  noRoom: (page: number) => `The header and footer leave too little of page ${page}.`,
   added: 'Header and footer added.',
   updated: 'Header and footer updated.',
   replaced: 'Header and footer replaced.',
@@ -222,6 +230,7 @@ export const PdfHeaderFooterForm = {
       },
       ...PdfArtifactPages.of(own.pages),
       dateFormat: own.dateFormat,
+      shrink: false,
     };
   },
   /** Whether any box holds words: Add and Update are dimmed until one does. */

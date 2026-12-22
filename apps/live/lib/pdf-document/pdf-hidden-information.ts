@@ -3,23 +3,17 @@
 // chose, baked again, rid of what was ticked, written whole and made the stored file for everyone, reason
 // `hidden-removed`, every earlier file purged. Marks removed take this document's comment threads with them; marks
 // flattened keep theirs, as Flattening does.
-import type * as Y from 'yjs';
-import type { BlobKey } from '@livedoc/document';
 import {
   PICTURE_UNCUT,
   PdfLiveChanges,
   PdfThreads,
-  replaceHearingRefusal,
-  untilSaved,
   type HiddenFound,
   type HiddenKind,
   type HiddenRemoval,
   type PdfEngine,
-  type PdfStoredRoom,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
-import { bakePictures, type ReadPicture } from './download-pdf';
-import { FLATTEN_SAVE_STEP_MS, FLATTEN_SAVE_WAIT_MS } from './pdf-flatten';
+import { bakeSaved, savedHere, storeRewrite, type PdfRewriteDeps } from './pdf-rewrite';
 
 /** The dialog's copy (default), as the spec words it. */
 export const HIDDEN_COPY = {
@@ -99,18 +93,8 @@ export function pagesText(pages: readonly number[], more: number): string | null
   return more > 0 ? `${listed}, and ${more} more` : listed;
 }
 
-export type PdfHiddenDeps = PdfStoredRoom & {
-  tabId: string;
-  doc: Y.Doc;
-  storedFile: BlobKey;
-  pages: number;
+export type PdfHiddenDeps = PdfRewriteDeps & {
   engine: Pick<PdfEngine, 'bake' | 'findHidden' | 'removeHidden'>;
-  readPicture?: ReadPicture;
-  /** Whether the room holds every change made here. */
-  isSaved: () => boolean;
-  /** The waits, Flattening's unless a test sizes them. */
-  saveWaitMs?: number;
-  saveStepMs?: number;
 };
 
 /** The origin this document's threads are taken or marked with: sent as any change is, and no step of undo. */
@@ -127,12 +111,8 @@ const failed = (why: string): null => {
 
 /** The bake of everything made here, once the room holds it all; null where it cannot be made. */
 async function bakeAll(deps: PdfHiddenDeps): Promise<Uint8Array<ArrayBuffer> | null> {
-  const waitMs = deps.saveWaitMs ?? FLATTEN_SAVE_WAIT_MS;
-  const stepMs = deps.saveStepMs ?? FLATTEN_SAVE_STEP_MS;
-  if (!(await untilSaved(deps.isSaved, waitMs, stepMs))) return failed('unsaved');
-  const update = PdfLiveChanges.encode(deps.doc);
-  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
-  return baked.ok ? baked.bytes : failed(`bake-${baked.refusal}`);
+  const baked = await bakeSaved(deps);
+  return baked.ok ? baked.bytes : failed(baked.why);
 }
 
 /** What the bake of everything made here holds that a reader does not see; null where it cannot be read. */
@@ -168,27 +148,20 @@ export async function removeHiddenInformation(
         PDF_HIDDEN_ORIGIN,
       );
   }
-  const waitMs = deps.saveWaitMs ?? FLATTEN_SAVE_WAIT_MS;
-  const stepMs = deps.saveStepMs ?? FLATTEN_SAVE_STEP_MS;
-  if (!(await untilSaved(deps.isSaved, waitMs, stepMs))) {
+  if (!(await savedHere(deps))) {
     failed('unsaved');
     return 'failed';
   }
-  const replaced = await replaceHearingRefusal(deps, {
-    tabId: deps.tabId,
-    storedFile: deps.storedFile,
-    pages: deps.pages,
+  const stored = await storeRewrite(deps, {
     reason: 'hidden-removed',
     bytes: removed.bytes,
     at: await PdfLiveChanges.fingerprint(doc),
   });
-  if (replaced.outcome === 'stored') return 'removed';
-  if (replaced.outcome !== 'refused') {
-    failed(replaced.outcome);
+  if (stored.outcome === 'stored') return 'removed';
+  if (!stored.refused) {
+    failed(stored.why);
     return 'failed';
   }
-  debugLog(`[pdf] hidden-refused name=${replaced.refusal ?? 'unknown'} tab=${deps.tabId}`);
-  return replaced.refusal === 'live_changes_moved' || replaced.refusal === 'stored_file_changed'
-    ? 'changed'
-    : 'failed';
+  debugLog(`[pdf] hidden-refused name=${stored.why} tab=${deps.tabId}`);
+  return stored.outcome;
 }

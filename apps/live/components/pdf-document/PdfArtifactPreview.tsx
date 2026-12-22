@@ -4,9 +4,10 @@
 // dialog", "A watermark"): the page in view as the engine draws it with the dialog's fields, small, drawn again each
 // time the pages are, beside its text equal, which says what the fields draw on that page.
 import { useEffect, useRef } from 'react';
-import type { HeaderFooterPage, PageInfo, PdfEngine } from '@livedoc/pdf-documents';
+import type { HeaderFooterPage, PageInfo, PageShrink, PdfEngine } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { PdfHeaderFooterCopy } from '@/lib/pdf-document/pdf-header-footer';
+import { DRAFT_ARTIFACT } from '@/lib/pdf-document/usePdfPageArtifacts';
 
 /** (default) The preview's width, in CSS pixels: a thumbnail a dialog column holds. */
 const PREVIEW_WIDTH_PX = 160;
@@ -17,8 +18,9 @@ export function PdfArtifactPreview({
   page,
   drawn,
   caption,
+  shrink = null,
 }: {
-  engine: Pick<PdfEngine, 'drawPage'>;
+  engine: Pick<PdfEngine, 'drawPage'> & Partial<Pick<PdfEngine, 'drawShrunkPage'>>;
   pages: readonly PageInfo[];
   // The page in view, by index.
   page: number;
@@ -26,6 +28,8 @@ export function PdfArtifactPreview({
   drawn: number;
   // What the fields draw on the page numbered so, in words; empty where nothing.
   caption: (at: HeaderFooterPage) => string;
+  // How the page is shrunk under what the fields draw; null where it is not.
+  shrink?: PageShrink | null;
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const shown = pages[page];
@@ -33,7 +37,12 @@ export function PdfArtifactPreview({
     if (!shown) return;
     let live = true;
     const ratio = window.devicePixelRatio || 1;
-    void engine.drawPage(page, (PREVIEW_WIDTH_PX / shown.width) * ratio).then(
+    const at = (PREVIEW_WIDTH_PX / shown.width) * ratio;
+    const drawing =
+      shrink && engine.drawShrunkPage
+        ? engine.drawShrunkPage(page, at, DRAFT_ARTIFACT, shrink)
+        : engine.drawPage(page, at);
+    void drawing.then(
       (bitmap) => {
         const element = canvas.current;
         const context = element?.getContext('2d');
@@ -47,7 +56,7 @@ export function PdfArtifactPreview({
     return () => {
       live = false;
     };
-  }, [engine, page, shown, drawn]);
+  }, [engine, page, shown, drawn, shrink]);
   if (!shown) return null;
   const at = { page: page + 1, pages: pages.length };
   const words = caption(at);

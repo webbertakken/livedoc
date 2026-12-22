@@ -404,7 +404,7 @@ export function pdfEngineClient(
     scalePages: (bytes, scaled, changes) =>
       ask<ScaledPages | null>({
         method: 'scalePages',
-        args: [bytes, scaled, ...(changes ? [changes] : [])],
+        args: changes ? [bytes, scaled, changes] : [bytes, scaled],
       }),
     reduceSize: (bytes, preset) =>
       ask<Reduced | null>({ method: 'reduceSize', args: [bytes, preset] }),

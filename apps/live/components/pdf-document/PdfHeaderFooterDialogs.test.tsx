@@ -50,6 +50,7 @@ function headerFootersOf(patch: Partial<PdfHeaderFooters>): PdfHeaderFooters {
     draft: null,
     invalidating: null,
     said: '',
+    busy: false,
     change: vi.fn(),
     amend: vi.fn(),
     write: vi.fn(),
@@ -61,7 +62,10 @@ function headerFootersOf(patch: Partial<PdfHeaderFooters>): PdfHeaderFooters {
   };
 }
 
-const engine = { drawPage: vi.fn(async () => null) };
+const engine = {
+  drawPage: vi.fn(async () => null),
+  drawShrunkPage: vi.fn(async () => null),
+};
 
 const shown = (headerFooters: PdfHeaderFooters) =>
   render(
@@ -71,6 +75,7 @@ const shown = (headerFooters: PdfHeaderFooters) =>
       engine={engine}
       pages={PAGES}
       page={1}
+      keepsVersions
     />,
   );
 
@@ -235,5 +240,63 @@ describe("another program's headers and footers", () => {
     expect(screen.getByText(PdfHeaderFooterCopy.replaceNote)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: PdfHeaderFooterCopy.replace }));
     expect(write).toHaveBeenCalled();
+  });
+
+  // "Shrinking the page to make room": Add's alone, off, saying what it does, and the preview shrunk with it.
+  describe('Shrink the page to make room', () => {
+    const editing = (
+      over: Partial<PdfHeaderFooterForm>,
+      id: string | null = null,
+      replacing = false,
+    ) => ({
+      view: {
+        phase: 'editing' as const,
+        id,
+        form: { ...PdfHeaderFooterForm.of(set(), 'Arimo'), ...over },
+        problem: null,
+        replacing,
+        date: '2026-12-20',
+        numbered: false,
+      },
+      draft: set(),
+    });
+    const tick = () =>
+      screen.queryByRole<HTMLInputElement>('checkbox', { name: PdfHeaderFooterCopy.shrink });
+
+    it('is a tick of Add, off, that shrinks the preview once ticked', () => {
+      const headerFooters = headerFootersOf(editing({}));
+      const { unmount } = shown(headerFooters);
+      expect(tick()?.checked).toBe(false);
+      expect(screen.queryByText(PdfHeaderFooterCopy.shrinkNote)).toBeNull();
+      fireEvent.click(tick()!);
+      expect(headerFooters.change).toHaveBeenCalledWith(expect.objectContaining({ shrink: true }));
+      unmount();
+      shown(headerFootersOf(editing({ shrink: true })));
+      expect(screen.getByText(PdfHeaderFooterCopy.shrinkNote)).toBeTruthy();
+      const room = HeaderFooter.room(
+        set(),
+        { box: [0, 0, 595, 842], turn: 0 },
+        { page: 2, pages: 2 },
+      );
+      expect(engine.drawShrunkPage).toHaveBeenCalledWith(1, expect.any(Number), 'draft', room);
+    });
+
+    it('is not offered by an update, or in place of another program’s', () => {
+      const { unmount } = shown(headerFootersOf(editing({ shrink: true }, 's1')));
+      expect(tick()).toBeNull();
+      unmount();
+      shown(headerFootersOf(editing({ shrink: true }, null, true)));
+      expect(tick()).toBeNull();
+    });
+
+    it('waits for the pages to be written, never closed over them', () => {
+      const headerFooters = headerFootersOf({ ...editing({ shrink: true }), busy: true });
+      shown(headerFooters);
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Adding…' }).disabled).toBe(
+        true,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(headerFooters.close).not.toHaveBeenCalled();
+    });
   });
 });

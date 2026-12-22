@@ -1975,6 +1975,7 @@ export const PDF_PAGES_CHANGED = chart(
       'Pages.CropReset',
       'Pages.BoxSet',
       'Pages.Resized',
+      'Pages.Scaled',
       'Pages.Replaced',
       'Pages.Labelled',
     ],

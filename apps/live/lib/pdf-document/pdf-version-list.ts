@@ -8,6 +8,7 @@ import { type OfficeVersion, VERSION_SOMEONE } from '@/lib/office/office-version
 export const PDF_VERSION_REASON_LINES: Readonly<Record<PdfStoredToldReason, string>> = {
   budget: 'Changes written into the file',
   flattened: 'Flattened',
+  scaled: 'Pages scaled',
   reduced: 'File size reduced',
   protected: 'Protected',
   unprotected: 'Protection removed',

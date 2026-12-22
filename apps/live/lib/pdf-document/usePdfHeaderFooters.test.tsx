@@ -23,11 +23,13 @@ import {
 } from './pdf-menus';
 import { PDF_HEADER_PREVIEW_MS, PdfHeaderFooterCopy } from './pdf-header-footer';
 import { pdfUndo } from './pdf-undo';
+import { addShrinking } from './pdf-scale-pages';
 import { usePdfHeaderFooters, withEveryPage } from './usePdfHeaderFooters';
 
 const { debugLog, track } = vi.hoisted(() => ({ debugLog: vi.fn(), track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog }));
 vi.mock('@/lib/telemetry', () => ({ track }));
+vi.mock('./pdf-scale-pages', () => ({ addShrinking: vi.fn() }));
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -310,5 +312,58 @@ describe('every page drawn again', () => {
     ]);
     const none = new Map([[0, 1]]);
     expect(withEveryPage(none, 2, 0)).toBe(none);
+  });
+});
+
+// "Shrinking the page to make room": Add ticked so writes the set over the pages in the stored file, never as a live
+// change; what stops it is said in the dialog, which stays open.
+describe('Add, shrinking the pages', () => {
+  const adding = (scaling: never) => {
+    const { doc, ready } = readyOf();
+    const hook = renderHook(() =>
+      usePdfHeaderFooters({ ready, editing: true, documentName: 'Report', scaling }),
+    );
+    act(() => hook.result.current.add(true));
+    const { view } = hook.result.current;
+    if (view.phase !== 'editing') throw new Error('not opened');
+    act(() => hook.result.current.change({ ...view.form, shrink: true }));
+    return { ...hook, doc };
+  };
+
+  it('writes the set over the pages shrunk, and says it was added', async () => {
+    vi.mocked(addShrinking).mockResolvedValueOnce('written');
+    const { result, doc } = adding({ tabId: 't1' } as never);
+    await act(async () => result.current.write());
+    const [, pages, made] = vi.mocked(addShrinking).mock.lastCall!;
+    expect(pages).toHaveLength(2);
+    expect(made.set.boxes).toEqual({ footerCentre: '<<page>>' });
+    expect(result.current.said).toBe('Header and footer added.');
+    expect(result.current.view.phase).toBe('closed');
+    expect(PdfLiveChanges.headerFooters(doc).size).toBe(0);
+  });
+
+  it('says what stopped it, the dialog kept, and is busy until it knows', async () => {
+    let answer: (problem: { problem: string }) => void = () => {};
+    vi.mocked(addShrinking).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const { result } = adding({} as never);
+    act(() => result.current.write());
+    expect(result.current.busy).toBe(true);
+    // Pressed again while it is written, it is asked once.
+    vi.mocked(addShrinking).mockClear();
+    act(() => result.current.write());
+    expect(addShrinking).not.toHaveBeenCalled();
+    await act(async () => answer({ problem: 'No room.' }));
+    expect(result.current.busy).toBe(false);
+    expect(result.current.view).toMatchObject({ phase: 'editing', problem: 'No room.' });
+  });
+
+  it('adds it as a live change where it shrinks no page, or the file may not be rewritten', async () => {
+    vi.mocked(addShrinking).mockResolvedValueOnce('none');
+    const none = adding({} as never);
+    await act(async () => none.result.current.write());
+    expect(PdfLiveChanges.headerFooters(none.doc).size).toBe(1);
+    const never = adding(null as never);
+    await act(async () => never.result.current.write());
+    expect(PdfLiveChanges.headerFooters(never.doc).size).toBe(1);
   });
 });
