@@ -175,6 +175,8 @@ import {
   TOOL_FILL_LINE,
   TOOL_FILL_TEXT,
   TOOL_HAND,
+  TOOL_ZOOM,
+  ZOOM_TO_SELECTION,
   TOOL_SELECT,
   TOOL_SQUIGGLY,
   TOOL_STRIKETHROUGH,
@@ -301,8 +303,11 @@ describe("a PDF document's menus and toolbar", () => {
     UNDO,
     REDO,
     TOOL_SELECT,
-    // usePdfMarkTools.ts: Tools > Hand (reading-surface.md "The toolbar").
+    // usePdfMarkTools.ts: Tools > Hand and Zoom (reading-surface.md "The toolbar").
     TOOL_HAND,
+    TOOL_ZOOM,
+    // usePdfZoomArea.ts: View > Zoom > Zoom to selection.
+    ZOOM_TO_SELECTION,
     // usePdfMarkSelection.ts: Edit > Delete, Format > Group and Ungroup (marks.md "Changing a mark").
     DELETE_MARKS,
     GROUP_MARKS,
@@ -663,6 +668,7 @@ describe("a PDF document's menus and toolbar", () => {
     expect(PDF_TOOL_KEYS).toEqual({
       select: 'v',
       hand: 'h',
+      zoom: 'z',
       highlight: 'u',
       drawing: 'd',
       text: 'x',

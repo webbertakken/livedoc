@@ -82,6 +82,7 @@ export function PdfPages({
   sized,
   onKeyDown,
   hand = 'off',
+  zooming = false,
   pages,
   engine,
   drawer,
@@ -132,6 +133,8 @@ export function PdfPages({
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   // The Hand (usePdfHandPan.ts): off, or its cursor's open or closed hand over the pages.
   hand?: PdfHandState;
+  // The Zoom tool in hand (usePdfZoomArea.ts): its cursor over the pages.
+  zooming?: boolean;
   pages: readonly PageInfo[];
   engine: Pick<
     PdfEngine,
@@ -285,6 +288,7 @@ export function PdfPages({
       data-region="document"
       data-pdf-pages={pages.length}
       data-pdf-hand={hand === 'off' ? undefined : hand}
+      data-pdf-zoom-tool={zooming ? '' : undefined}
       onKeyDown={onKeyDown}
       // One finger scrolls; two pinch and pan the pages themselves, never the page around them (usePdfTouchZoom.ts).
       className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) focus-visible:ring-inset"

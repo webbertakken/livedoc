@@ -59,3 +59,10 @@
   cursor: grabbing !important;
   user-select: none;
 }
+
+/* The Zoom tool (reading-surface.md "The toolbar"): a magnifier over everything on the pages; nothing under it selected. */
+[data-pdf-zoom-tool],
+[data-pdf-zoom-tool] * {
+  cursor: zoom-in !important;
+  user-select: none;
+}

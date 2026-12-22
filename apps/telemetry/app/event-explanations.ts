@@ -1403,6 +1403,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Exported|PinnedFile': 'Someone saved the file a Pinned file holds from a PDF document.',
   'Pdf|Selected|Tool.Insert': 'Someone took the Insert text tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Select': 'Someone took the Select tool in hand on a PDF document.',
+  'Pdf|Selected|Tool.Zoom':
+    'Someone took the Zoom tool on a PDF document, to zoom to an area they drag.',
   'Pdf|Selected|Tool.Hand': 'Someone took the Hand on a PDF document, to drag its pages.',
   'Pdf|Selected|Tool.Highlight': 'Someone took the Highlight tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Underline': 'Someone took the Underline tool in hand on a PDF document.',
@@ -1675,6 +1677,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Opened|Fields.Xfa':
     'A PDF document opened whose form is an older XFA form, shown by the static pages it carries.',
   'Pdf|Opened|Fields.None': 'A PDF document opened with no form.',
+  'Pdf|Zoomed|Area': 'Someone zoomed a PDF to an area they dragged with the Zoom tool.',
+  'Pdf|Zoomed|Selection': 'Someone zoomed a PDF to the text they selected, from View > Zoom.',
   'Pdf|Zoomed|Custom':
     'Someone zoomed a PDF document to a percentage of their own: typed, chosen, or with the wheel or a pinch.',
   'Sheet|Opened|Find': 'Someone opened Find on a Sheet, to search its cells.',

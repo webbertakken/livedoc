@@ -137,6 +137,8 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 
 - Every View item is seen by every level and changes one person's view only.
 - Zoom's percentages are Acrobat's own levels from 50% `(default)`; the zoom field takes any value from 10% to 6400%.
+- **Zoom ▸ Zoom to selection** zooms the text selected to fill the view, its middle in the view's middle; it is dimmed
+  while no text is selected `(default)`.
 - **Go to ▸ Page…** puts the caret in [the page bar](#the-page-bar)'s page field, its number selected.
 
 ### Insert
@@ -241,7 +243,7 @@ Each is Editing's but Extract…, Split… and Combine files…, which a Partici
 
 | Item                    | Does                                                                                   | Level       | Mode      |
 | ----------------------- | -------------------------------------------------------------------------------------- | ----------- | --------- |
-| Select, Hand            | The pointer's tool, one of a set ([The toolbar](#the-toolbar))                         | view        | Viewing   |
+| Select, Hand, Zoom      | The pointer's tool, one of a set ([The toolbar](#the-toolbar))                         | view        | Viewing   |
 | Fill in ▸               | Highlight fields; Next field; Clear all fields; Import field data; Export field data   | participate | Reviewing |
 | Recognise text          | [Scans](scans.md)                                                                      | participate | Reviewing |
 | Review recognised text  | [Scans](scans.md#reviewing-recognised-text): low-confidence words, corrected           | participate | Reviewing |
@@ -254,7 +256,8 @@ Each is Editing's but Extract…, Split… and Combine files…, which a Partici
 | Include recognised text | [Scans](scans.md#writing-it-into-the-file): the recognised words written into the file | edit        | Editing   |
 | Compare                 | Two versions, or this PDF and another ([Document tools](document-tools.md#comparing))  | view        | Viewing   |
 
-- Select and Hand are in a menu so the keyboard and the tool finder reach them `(default)`.
+- Select, Hand and Zoom are in a menu so the keyboard and the tool finder reach them `(default)`; Zoom is not on the
+  toolbar `(default)`.
 
 ### Help
 
@@ -318,6 +321,10 @@ rest are the mode's own. A control past the width goes into the shell's overflow
   - **Space** held on the pages is the Hand until it is let go, whatever tool is in hand. Let go without a drag, it
     turns a screen, ⇧Space back, as Page Down and Page Up do; held, it repeats nothing `(default)`.
   - A screen is `PDF_SCREEN_STEP` of the view's height, so a line of the last one shows at the top `(default)`.
+- **The Zoom tool** (Z, Tools > Zoom) is taken and put down as the Hand is `(default)`. A mouse or a pen dragged on
+  the pages draws a box, and on release the box is zoomed to fill the view, its middle in the view's middle; a press
+  that moves less than `PDF_HAND_DRAG_PX` zooms a step in, about the place pressed. Nothing on the pages hears it, and
+  the zoom stays within `PDF_ZOOM_MIN` and `PDF_ZOOM_MAX`.
 - A mark or page content tool **stays in hand** until Escape or another tool is chosen; pressing V returns to Select.
 - A tool's colour and width are remembered per tool, per person, in this browser.
 - The toolbar never changes height between modes, so the pages do not jump when a person switches.
@@ -799,7 +806,7 @@ pan-y`); **two fingers** pan, what was under their middle staying under it, at t
 
 `Pdf · Changed · PageDisplay.<Single|Continuous|Two|TwoContinuous|CoverShown|CoverHidden>`,
 `Pdf · Changed · RotateView.<Clockwise|Counterclockwise>` `(default)`,
-`Pdf · Zoomed · <FitWidth|FitPage|Actual|In|Out|Custom>` (a wheel's or a pinch's zoom once, as `Custom`, when it settles;
+`Pdf · Zoomed · <FitWidth|FitPage|Actual|In|Out|Custom|Area|Selection>` (a wheel's or a pinch's zoom once, as `Custom`, when it settles;
 a double tap's as `Custom`),
 `Pdf · Searched · Find`, `Pdf · Copied · Text`,
 `Pdf · Toggled · <MarksShown|MarksHidden|ReadMode|FullScreen|Layer.Shown|Layer.Hidden>`, `Pdf · Selected · Tool.<Name>`, and the shell's own
