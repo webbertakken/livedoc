@@ -146,6 +146,7 @@ import { PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
 import { pdfPillTitle } from '@/lib/pdf-document/pdf-pill';
 import { pdfToolbar } from '@/lib/pdf-document/pdf-toolbar';
 import { pdfViewActions } from '@/lib/pdf-document/pdf-view-actions';
+import { usePdfHandPan } from '@/lib/pdf-document/usePdfHandPan';
 import { usePdfPagesInput } from '@/lib/pdf-document/usePdfPagesInput';
 import { usePdfColumnZoom } from '@/lib/pdf-document/usePdfColumnZoom';
 import { usePdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
@@ -840,6 +841,8 @@ export function PdfDocumentSurface({
     engine: ready?.engine ?? null,
     toContent: objects.toContent,
   });
+  // reading-surface.md "The toolbar": the Hand, taken or Space held, drags the pages.
+  const hand = usePdfHandPan(viewer, tools.hand);
   // redaction-and-protection.md "Marking": Tools > Redact > Mark pages…, an Editor's in Editing.
   const redactPages = usePdfRedactPages({
     ready,
@@ -1465,6 +1468,7 @@ export function PdfDocumentSurface({
                         viewStore={viewer.viewStore}
                         sized={viewer.viewport.width > 0}
                         onKeyDown={pagesInput.onKeyDown}
+                        hand={hand}
                         pages={ready.pages}
                         engine={ready.engine}
                         drawer={layerView.drawer ?? ready.drawer}

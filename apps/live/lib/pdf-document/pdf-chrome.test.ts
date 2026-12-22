@@ -170,6 +170,7 @@ import {
   TOOL_CIRCLE,
   TOOL_FILL_LINE,
   TOOL_FILL_TEXT,
+  TOOL_HAND,
   TOOL_SELECT,
   TOOL_SQUIGGLY,
   TOOL_STRIKETHROUGH,
@@ -296,6 +297,8 @@ describe("a PDF document's menus and toolbar", () => {
     UNDO,
     REDO,
     TOOL_SELECT,
+    // usePdfMarkTools.ts: Tools > Hand (reading-surface.md "The toolbar").
+    TOOL_HAND,
     // usePdfMarkSelection.ts: Edit > Delete, Format > Group and Ungroup (marks.md "Changing a mark").
     DELETE_MARKS,
     GROUP_MARKS,
@@ -617,6 +620,7 @@ describe("a PDF document's menus and toolbar", () => {
       PRINT,
       FIND,
       TOOL_SELECT,
+      TOOL_HAND,
       PAGE_DISPLAY_CONTROL,
       ROTATE_VIEW_CLOCKWISE,
       DARK_PAGES,
@@ -627,6 +631,7 @@ describe("a PDF document's menus and toolbar", () => {
       PRINT,
       FIND,
       TOOL_SELECT,
+      TOOL_HAND,
       INSERT_COMMENT,
       TEXT_MARK_TOOLS,
       TYPED_TOOLS,
@@ -652,6 +657,7 @@ describe("a PDF document's menus and toolbar", () => {
   it('keeps the tools’ own keys and the modes’ shared ones', () => {
     expect(PDF_TOOL_KEYS).toEqual({
       select: 'v',
+      hand: 'h',
       highlight: 'u',
       drawing: 'd',
       text: 'x',

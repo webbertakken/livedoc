@@ -310,6 +310,14 @@ rest are the mode's own. A control past the width goes into the shell's overflow
   the caret, its controls dimmed while none does, so the toolbar keeps its height `(default)`. **Dark pages** is offered in the dark scheme only.
 - **Select** selects text and whatever the mode may change; **Hand** drags the view. Holding Space is the hand for as
   long as it is held.
+  - **The Hand** is in every mode, for every level, and taken by H, Tools > Hand or the toolbar; taking it puts the
+    mark tool in hand down, and taking any other tool, V or Escape puts it down.
+  - With the Hand in hand, a mouse or a pen dragged on the pages moves them with the pointer, the cursor a closed hand
+    while it drags; nothing on the pages is selected, marked or moved. A press that moves less than
+    `PDF_HAND_DRAG_PX` is a click: a link still follows `(default)`. A finger scrolls as it always does.
+  - **Space** held on the pages is the Hand until it is let go, whatever tool is in hand. Let go without a drag, it
+    turns a screen, ⇧Space back, as Page Down and Page Up do; held, it repeats nothing `(default)`.
+  - A screen is `PDF_SCREEN_STEP` of the view's height, so a line of the last one shows at the top `(default)`.
 - A mark or page content tool **stays in hand** until Escape or another tool is chosen; pressing V returns to Select.
 - A tool's colour and width are remembered per tool, per person, in this browser.
 - The toolbar never changes height between modes, so the pages do not jump when a person switches.
@@ -746,6 +754,8 @@ pan-y`); **two fingers** pan, what was under their middle staying under it, at t
 | `PDF_DOUBLE_TAP_MS`            | 300                                                                                                    | `(default)` How long a tap is down, and the pause between a double tap's two; safe range 200 to 500                                      |
 | `PDF_LONG_PRESS_MS`            | 500                                                                                                    | `(default)` How long a finger is held still to select a word, Android's own; safe range 400 to 800                                       |
 | `PDF_DOUBLE_TAP_PX`            | 24                                                                                                     | `(default)` How far a tap moves while down, and how far apart a double tap's two are; safe range 10 to 40                                |
+| `PDF_HAND_DRAG_PX`             | 4                                                                                                      | `(default)` How far a press with the Hand moves before it drags, not clicks; safe range 2 to 10                                          |
+| `PDF_SCREEN_STEP`              | 0.875                                                                                                  | `(default)` The share of the view's height Space and the Page keys turn; Chromium's own; safe range 0.75 to 0.95                         |
 | `PDF_EMBEDDED_FILE_MAX_BYTES`  | 100,000,000 (100 MB)                                                                                   | `(default)` The most of an embedded file read out to be saved or opened: a stored file's cap, `FILE_TAB_MAX_BYTES`                       |
 | `PDF_THUMBNAIL_BOX_PX`         | 160                                                                                                    | `(default)` CSS pixels a side of the square a thumbnail is fitted into; safe range 96 to 224                                             |
 | `PDF_VIEW_HISTORY_MAX`         | 100                                                                                                    | `(default)` Places Previous view keeps, the oldest let go first; safe range 20 to 1,000                                                  |
@@ -806,7 +816,8 @@ Fingerprints: `[pdf] view-display display=<name>`, `[pdf] view-zoomed zoom=<zoom
 `[pdf] page-text-failed page=<n>`, `[pdf] view-history way=<back|forward> page=<n>`,
 `[pdf] find-searched pages=<n> results=<n>`,
 `[pdf] view-double-tapped column=<yes|no> back=<yes|no>`, `[pdf] text-long-pressed page=<n> selected=<yes|no>`,
-`[pdf] read-mode on=<yes|no>`, `[pdf] full-screen on=<yes|no>`, `[pdf] full-screen-refused`.
+`[pdf] read-mode on=<yes|no>`, `[pdf] full-screen on=<yes|no>`, `[pdf] full-screen-refused`, `[pdf] hand-drag` (once a drag of
+the Hand moves the pages).
 `Pdf · Toggled · ReadMode` and `FullScreen` are sent on entering, never on leaving `(default)`.
 
 ## Errors

@@ -1,7 +1,7 @@
 'use client';
 
 // The tools that mark a PDF's text (docs/specs/035-pdf-documents/marks.md "Making a mark"; reading-surface.md "The
-// toolbar"): the tool in hand, Select, one of the four text marks, the Drawing, a shape tool, Text or Callout, and
+// toolbar"): the tool in hand, Select or the Hand, one of the four text marks, the Drawing, a shape tool, Text or Callout, and
 // what takes it; the Highlight control and the tools behind its chevron (the Shape and Text controls' are
 // usePdfToolControl's, the Stamp control's usePdfStampTool's); the selection's mark items of the context menu and the selection bar; the tools' keys; and the
 // making of a mark, one step of the person's undo. Marks are Reviewing's: while `marking` is off the tool in
@@ -31,6 +31,7 @@ import {
   UNDERLINE_SELECTION,
 } from './pdf-context-menu';
 import {
+  TOOL_HAND,
   TOOL_HIGHLIGHT,
   TOOL_NOTE,
   TOOL_INSERT_TEXT,
@@ -205,6 +206,8 @@ export function usePdfMarkTools({
   toContent?: ((index: number, shape: ToolShape, look: ToolLook) => boolean) | null;
 }) {
   const [tool, setTool] = useState<PdfPageTool>('select');
+  // The Hand (reading-surface.md "The toolbar"): every mode's, beside Select; the pages under it take no tool.
+  const [hand, setHand] = useState(false);
   const inHand: PdfPageTool = marking && (tool !== 'redaction' || redacting) ? tool : 'select';
   const pick = useTextMarkPick();
   const looks = useMarkLooks();
@@ -258,6 +261,7 @@ export function usePdfMarkTools({
   const pickTool = useCallback(
     (next: PdfPageTool) => {
       setTool(next);
+      setHand(false);
       letGo();
       letGoPoly();
       track('Pdf', 'Selected', `Tool.${toolName(next)}`);
@@ -269,6 +273,13 @@ export function usePdfMarkTools({
     },
     [letGo, letGoPoly],
   );
+
+  /** The Hand taken: the mark tool in hand put down. */
+  const takeHand = useCallback(() => {
+    pickTool('select');
+    setHand(true);
+    track('Pdf', 'Selected', 'Tool.Hand');
+  }, [pickTool]);
 
   /** A text tool chosen: the selection marked at once, the tool in hand left as it was; else the tool taken. */
   const take = useCallback(
@@ -372,7 +383,8 @@ export function usePdfMarkTools({
   const actions = useMemo<OfficeActions>(() => {
     if (!ready) return {};
     const select = {
-      [TOOL_SELECT]: { run: () => pickTool('select'), checked: inHand === 'select' },
+      [TOOL_SELECT]: { run: () => pickTool('select'), checked: inHand === 'select' && !hand },
+      [TOOL_HAND]: { run: takeHand, checked: hand },
     };
     if (!marking) return select;
     const note = {
@@ -414,9 +426,11 @@ export function usePdfMarkTools({
     ready,
     marking,
     inHand,
+    hand,
     pick,
     selected,
     pickTool,
+    takeHand,
     take,
     shapeTools.actions,
     typedTools.actions,
@@ -495,7 +509,7 @@ export function usePdfMarkTools({
     [inHand, looks, focusPages, line.colours],
   );
 
-  /** The tools' own keys, outside a field: U, ⇧U, D, ⇧D, Q, X, ⇧X, K, G, ⇧Y, V and Escape, and a corner tool's Enter,
+  /** The tools' own keys, outside a field: U, ⇧U, D, ⇧D, Q, X, ⇧X, K, G, ⇧Y, H, V and Escape, and a corner tool's Enter,
    *  Backspace and Escape while its shape is in the making; true where one was taken. */
   const onKey = (event: KeyboardEvent<HTMLElement>): boolean => {
     if (poly.onKey(event)) return true;
@@ -516,7 +530,8 @@ export function usePdfMarkTools({
       redaction.take();
     else if (key === PDF_TOOL_KEYS.sign && marking && !event.shiftKey) {
       if (!signTool.takeByKey()) return false;
-    } else if ((key === PDF_TOOL_KEYS.select || key === 'escape') && inHand !== 'select')
+    } else if (key === PDF_TOOL_KEYS.hand && !event.shiftKey && ready && !hand) takeHand();
+    else if ((key === PDF_TOOL_KEYS.select || key === 'escape') && (inHand !== 'select' || hand))
       pickTool('select');
     else return false;
     event.preventDefault();
@@ -525,6 +540,8 @@ export function usePdfMarkTools({
 
   return {
     inHand,
+    // Whether the Hand is in hand: the pages then move under a drag (usePdfHandPan.ts).
+    hand,
     pickTool,
     make,
     // A drag begun on no text with Mark for redaction in hand: the area it spans marked; null with any other tool.

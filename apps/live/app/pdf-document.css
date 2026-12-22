@@ -43,3 +43,19 @@
   --pdf-text-selection: #344b68;
   --pdf-reading-caret: #b8c4df;
 }
+
+/*
+ * The Hand (docs/specs/035-pdf-documents/reading-surface.md "The toolbar"): its open hand over everything on the pages
+ * while it is in hand or Space is held, a closed one while it drags; nothing under it is selected.
+ */
+[data-pdf-hand='ready'],
+[data-pdf-hand='ready'] * {
+  cursor: grab !important;
+  user-select: none;
+}
+
+[data-pdf-hand='dragging'],
+[data-pdf-hand='dragging'] * {
+  cursor: grabbing !important;
+  user-select: none;
+}

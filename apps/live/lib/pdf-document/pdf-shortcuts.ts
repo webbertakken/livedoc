@@ -250,6 +250,7 @@ export const PDF_SHORTCUTS: readonly ShortcutRow[] = [
 /** The tools' own keys, heard on the pages and never in a text field ("Tools"). */
 export const PDF_TOOL_KEYS = {
   select: 'v',
+  hand: 'h',
   highlight: 'u',
   drawing: 'd',
   text: 'x',

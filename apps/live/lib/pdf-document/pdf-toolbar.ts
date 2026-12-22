@@ -127,7 +127,7 @@ const EVERY_MODE: OfficeToolbar = [
   ]),
   group('pointer', 'Pointer', [
     toggle(TOOL_SELECT, 'Select', 'view', lucideMousePointer2, BUILT),
-    toggle(TOOL_HAND, 'Hand', 'view', lucideHand),
+    toggle(TOOL_HAND, 'Hand', 'view', lucideHand, BUILT),
   ]),
 ];
 

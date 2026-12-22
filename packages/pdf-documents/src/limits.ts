@@ -356,6 +356,12 @@ export const PDF_DOUBLE_TAP_MS = 300;
 /** (default) How far, in CSS pixels, a tap moves while down, and how far apart a double tap's two are. Safe range: 10
  *  to 40. */
 export const PDF_DOUBLE_TAP_PX = 24;
+/** (default) How far, in CSS pixels, a press with the Hand moves before it drags the pages rather than clicks
+ *  (reading-surface.md "The toolbar"). Safe range: 2 to 10. */
+export const PDF_HAND_DRAG_PX = 4;
+/** (default) The share of the view's height a screen is, as Space turns it: Chromium's own for Page Down. Safe range:
+ *  0.75 to 0.95. */
+export const PDF_SCREEN_STEP = 0.875;
 /** (default) How long, in milliseconds, a finger is held still to select a word, Android's own (reading-surface.md
  *  "Phone and tablet"). Safe range: 400 to 800. */
 export const PDF_LONG_PRESS_MS = 500;
