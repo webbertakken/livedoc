@@ -29,7 +29,7 @@ const PAPER = 'fill-white stroke-slate-200 dark:fill-[#1e1f20] dark:stroke-slate
 const SHELL = 'fill-white dark:fill-slate-950';
 const BAND = 'fill-slate-100 dark:fill-slate-800';
 const GLYPH = 'fill-slate-400 dark:fill-slate-500';
-// Share's filled pill.
+// Share's filled button.
 const SHARE = 'fill-sky-700 dark:fill-sky-400';
 
 /** A page, its top at `y`; `h` may run past the stage's foot, as a page scrolls. */
@@ -128,18 +128,19 @@ export function DocShellArt() {
       >
         Editing
       </text>
-      <rect className={SHARE} x="262" y="5" width="30" height="9" rx="4.5" fill="#0369a1" />
-      <text
-        className="fill-white dark:fill-slate-950"
-        x="277"
-        y="11.2"
-        textAnchor="middle"
-        fontSize="4.8"
-        fontWeight="600"
+      {/* Share, the shell's round icon button (share-button.md). */}
+      <circle className={SHARE} cx="282" cy="9.5" r="5.4" fill="#0369a1" />
+      <g
+        className="fill-white stroke-white dark:fill-sky-950 dark:stroke-sky-950"
+        strokeWidth="0.7"
         fill="#fff"
+        stroke="#fff"
       >
-        Share
-      </text>
+        <path d="M280.4 9.5l3-1.7M280.4 9.5l3 1.7" fill="none" />
+        <circle cx="280.2" cy="9.5" r="0.8" />
+        <circle cx="283.6" cy="7.6" r="0.8" />
+        <circle cx="283.6" cy="11.4" r="0.8" />
+      </g>
 
       {/* The toolbar, a rounded band across the window: zoom, style, font, size, then B I U and lists. */}
       <rect className={BAND} x="8" y="28" width="284" height="10" rx="5" fill="#f1f5f9" />

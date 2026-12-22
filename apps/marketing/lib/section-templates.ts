@@ -10,9 +10,10 @@ import { toGallery, type GalleryTemplate } from '@/lib/template-gallery';
 
 export const SECTION_TEMPLATES_MAX = 9;
 
-// The categories no canvas template starts: Slide decks (a deck is made from what you drew) and Documents (a text
-// document's templates are in its own gallery, docs/specs/034-text-documents/starting-and-finding.md).
-export const SECTIONS_WITHOUT_TEMPLATES: readonly string[] = ['slides', 'documents'];
+// The categories no canvas template starts: Slide decks (a deck is made from what you drew), Documents (a text
+// document's templates are in its own gallery, docs/specs/034-text-documents/starting-and-finding.md) and PDFs (a PDF
+// is one you already have).
+export const SECTIONS_WITHOUT_TEMPLATES: readonly string[] = ['slides', 'documents', 'pdfs'];
 
 export const SECTION_TEMPLATE_KINDS: Readonly<Record<string, readonly TemplateKind[]>> = {
   collaboration: [
@@ -48,9 +49,10 @@ export const SECTION_TEMPLATE_KINDS: Readonly<Record<string, readonly TemplateKi
     'doodle-warmup',
     'whiteboard',
   ],
-  // A deck is made from what you drew and a text document from its own gallery, so neither has a band.
+  // A deck is made from what you drew, a text document from its own gallery and a PDF is one you have: no band.
   slides: [],
   documents: [],
+  pdfs: [],
   plan: [
     'kanban',
     'project-planner',

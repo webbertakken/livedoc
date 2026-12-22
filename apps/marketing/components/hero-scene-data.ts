@@ -10,12 +10,21 @@ import type { TabDef } from './hero-editor-window';
 import type { HeroMode } from './hero-mode-palette';
 import type { PlanTab } from './hero-plan-bars';
 
-// What a scene's window draws: the canvas editor in one of the openings, or a text document, which has no mode and no
-// canvas chrome (docs/specs/034-text-documents/editing-surface.md).
-export type HeroSurface = HeroMode | 'text-document';
+// What a scene's window draws: the canvas editor in one of the openings, or an office kind's shell, which has no mode
+// and no canvas chrome (docs/specs/004-interface-design/office-shell.md).
+export type HeroSurface = HeroMode | 'text-document' | 'pdf-document';
 
 export type HeroSceneKey =
-  'diagram' | 'draw' | 'mindmap' | 'slides' | 'document' | 'plan' | 'sheet' | 'form' | 'townhall';
+  | 'diagram'
+  | 'draw'
+  | 'mindmap'
+  | 'slides'
+  | 'document'
+  | 'pdf'
+  | 'plan'
+  | 'sheet'
+  | 'form'
+  | 'townhall';
 
 export type HeroSceneData = {
   key: HeroSceneKey;
@@ -30,7 +39,7 @@ export type HeroSceneData = {
   // Where its Build yours button goes: the template step narrowed to this kind
   // (docs/specs/007-editor/new-document-route.md "?mode= and ?q=").
   build: string;
-  // The opening its window wears, or a text document's office shell (hero-text-document-window.tsx).
+  // The opening its window wears, or an office kind's shell (hero-office-window.tsx).
   mode: HeroSurface;
   // A Plan scene's tab, whose own bar the window draws where the Palette would be.
   planTab?: PlanTab;
@@ -114,6 +123,18 @@ export const HERO_SCENE_DATA: HeroSceneData[] = [
     label: 'Document: write on pages together, with suggestions and comments beside the writing',
     mode: 'text-document',
     tabs: [{ name: 'Field notes', color: '#0ea5e9', active: true }],
+    shared: true,
+    portraitViewBox: PORTRAIT,
+  },
+  {
+    key: 'pdf',
+    word: 'PDF',
+    build: '/new?kind=pdf-document',
+    short: 'PDF',
+    title: 'Rental agreement',
+    label: 'PDF: mark up, change, fill in and sign the file itself, together',
+    mode: 'pdf-document',
+    tabs: [{ name: 'Rental agreement', color: '#0ea5e9', active: true }],
     shared: true,
     portraitViewBox: PORTRAIT,
   },

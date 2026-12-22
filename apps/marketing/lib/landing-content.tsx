@@ -73,6 +73,15 @@ import {
   NotesArt,
   PalmRejectionArt,
   PathToolArt,
+  PdfCompareArt,
+  PdfDarkPagesArt,
+  PdfEditTextArt,
+  PdfFillArt,
+  PdfMarksArt,
+  PdfOrganiseArt,
+  PdfRedactArt,
+  PdfScanArt,
+  PdfSignArt,
   PencilArt,
   PlanBoardArt,
   PivotTableArt,
@@ -1007,6 +1016,88 @@ export const LANDING_SECTIONS: LandingSection[] = [
         title: 'Every version kept',
         description:
           'Version history shows the document as it was at any point, and who changed what. Name the versions that matter and go back to one in a click.',
+      },
+    ],
+  },
+  {
+    id: 'pdfs',
+    label: 'PDFs',
+    scene: 'pdf',
+    cta: 'Explore PDFs',
+    title: 'Edit the PDF itself, together',
+    description:
+      'Open any PDF and work on it with your team, live. Mark it up, comment, fill it in and sign it, or change the text and pages themselves. It stays a PDF the whole way, and what you download opens in any reader.',
+    metaDescription:
+      'Open any PDF and work on it together: mark up, comment, fill in, sign, and edit its text and pages. It stays a PDF that opens in any reader.',
+    highlights: [
+      'Highlight, draw and comment',
+      'Change the words on the page',
+      'Fill in any form',
+      'Sign, and see who signed',
+    ],
+    items: [
+      {
+        art: <PdfMarksArt />,
+        href: '/help/tabs/pdf-documents/pdf-marks-and-comments/',
+        title: 'Highlight, draw and comment',
+        description:
+          'Mark the words you mean, add a note, a drawing, a shape or a stamp, and talk it over in the margin. Every mark is written into the file, so other PDF readers show it too.',
+      },
+      {
+        art: <PdfEditTextArt />,
+        href: '/help/tabs/pdf-documents/editing-pdfs/',
+        title: 'Change the words on the page',
+        description:
+          'Switch to Editing, press a line and type: the change is made in the PDF, in its own font. Move and resize its pictures, add links, and find and replace across every page.',
+      },
+      {
+        art: <PdfFillArt />,
+        href: '/help/tabs/pdf-documents/filling-and-signing-pdfs/',
+        title: 'Fill in any form',
+        description:
+          'Type straight into a form and tick its boxes, live for everyone. A form that is only print takes ticks and text wherever you press, and Detect fields can turn its blanks into real fields.',
+      },
+      {
+        art: <PdfSignArt />,
+        href: '/help/tabs/pdf-documents/filling-and-signing-pdfs/#a-drawn-signature',
+        title: 'Sign, and see who signed',
+        description:
+          'Draw your signature, type it or upload it, then press where it goes. Or sign with a certificate, and see for every signature whether the file has changed since.',
+      },
+      {
+        art: <PdfOrganiseArt />,
+        href: '/help/tabs/pdf-documents/editing-pdfs/#pages',
+        title: 'Put the pages in order',
+        description:
+          'See every page at once, then drag, turn, crop, delete or insert them. Join several files into one PDF, or split one into many.',
+      },
+      {
+        art: <PdfRedactArt />,
+        href: '/help/tabs/pdf-documents/pdf-tools/#redact',
+        title: 'Redact for good',
+        description:
+          'Mark a name, every phone number or a whole page, then apply. The words leave the file, not just the view, and LiveDoc keeps no earlier version that still holds them.',
+      },
+      {
+        art: <PdfScanArt />,
+        href: '/help/tabs/pdf-documents/pdf-tools/#recognise-text',
+        title: 'Read a scan',
+        description:
+          'A scanned page is only a picture until Recognise text reads it, in your own browser. From then on its words can be found, selected, copied and read aloud.',
+      },
+      {
+        art: <PdfCompareArt />,
+        href: '/help/tabs/pdf-documents/pdf-tools/#compare',
+        title: 'Compare two PDFs',
+        description:
+          'Set two files side by side and step through every word, picture and mark that differs. Save the comparison as a report to send on.',
+      },
+      {
+        art: <PdfDarkPagesArt />,
+        href: '/help/tabs/pdf-documents/reading-pdfs/',
+        title: 'Dark pages at night',
+        description:
+          'In the dark scheme the pages turn dark as well, with photographs left as they are. Only your view changes: the file, its download and its print stay as they were.',
       },
     ],
   },

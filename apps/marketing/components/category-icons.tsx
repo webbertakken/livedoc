@@ -56,6 +56,14 @@ export const CATEGORY_ICONS: Record<string, Icon> = {
       <path d="M9.5 1.5v3h3M5.5 7.5h5M5.5 9.75h5M5.5 12h3" />
     </>,
   ),
+  // PDFs: a page with a signature on its line.
+  pdfs: glyph(
+    <>
+      <path d="M3.5 1.5h6l3 3v10h-9z" />
+      <path d="M9.5 1.5v3h3M5.5 6h2.5M5.5 12.5h5" />
+      <path d="M5.75 10.5c.5-2 1.75-2.5 1.75-1.25s1 1.25 1.4.25.85-.75 1.35 0" />
+    </>,
+  ),
   // Plans and boards: three columns of cards.
   plan: glyph(
     <>

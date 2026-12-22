@@ -46,7 +46,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
     items: [
       {
         q: 'What is LiveDoc?',
-        a: 'A free, real-time workspace for diagrams, whiteboards, documents and plans. Every document is a stack of tabs. A canvas tab is worked on in one of two modes, Sketch for freehand whiteboarding and Structured for shapes and arrows, and a text document tab holds pages of writing, as in Google Docs. The Workshop control brings timers, votes and polls into any of them for a session with your team, and Plan tabs hold boards of cards, spreadsheets, dashboards and forms. Your team can join any of them live.',
+        a: 'A free, real-time workspace for diagrams, whiteboards, documents and plans. Every document is a stack of tabs. A canvas tab is worked on in one of two modes, Sketch for freehand whiteboarding and Structured for shapes and arrows, a text document tab holds pages of writing, as in Google Docs, and a PDF tab holds a PDF you mark up, sign and edit. The Workshop control brings timers, votes and polls into any of them for a session with your team, and Plan tabs hold boards of cards, spreadsheets, dashboards and forms. Your team can join any of them live.',
       },
       {
         q: 'Do I need an account to use LiveDoc?',
@@ -284,6 +284,20 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         ),
         aText:
           'Yes. A text document works the way Google Docs does: menus, a toolbar and a ruler over real pages. Write at the same time as your team, suggest changes for someone to accept, comment beside the writing, add tables and pictures, and go back to any version. It is kept as a Word (.docx) or OpenDocument (.odt) file, so it opens in any office suite. See Text Documents.',
+      },
+      {
+        q: 'Can I edit a PDF?',
+        a: (
+          <>
+            Yes. Drop a PDF on the Explorer and it opens as a document that stays a PDF. Highlight,
+            draw, comment, fill in its fields and sign it, or switch to Editing to change its text,
+            pictures and pages, all live with your team. It can also redact, compare two PDFs, read
+            a scan and set passwords, and a PDF you never changed downloads exactly as it arrived.
+            See <a href="/help/tabs/pdf-documents/">PDF Documents</a>.
+          </>
+        ),
+        aText:
+          'Yes. Drop a PDF on the Explorer and it opens as a document that stays a PDF. Highlight, draw, comment, fill in its fields and sign it, or switch to Editing to change its text, pictures and pages, all live with your team. It can also redact, compare two PDFs, read a scan and set passwords, and a PDF you never changed downloads exactly as it arrived. See PDF Documents.',
       },
       {
         q: 'Can I use it as a whiteboard?',
