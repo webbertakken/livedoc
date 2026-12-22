@@ -67,60 +67,60 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 
 ## Tools
 
-| Action                                               | Keys             | Acrobat's                | Mode      | Status    |
-| ---------------------------------------------------- | ---------------- | ------------------------ | --------- | --------- |
-| Select                                               | V                | The same                 | Every     | built     |
-| Hand; the hand while held                            | H; Space         | The same                 | Every     | built     |
-| Zoom to a dragged area                               | Z                | The same                 | Every     | built     |
-| Return to Select                                     | Escape           | The same                 | Every     | built     |
-| Comment (a note)                                     | S                | The same                 | Reviewing | built     |
-| Highlight; cycle Highlight, Underline, Strikethrough | U; ⇧U            | The same                 | Reviewing | built     |
-| Text; the other of Text and Callout                  | X; ⇧X            | X; none                  | Reviewing | built     |
-| Drawing                                              | D                | The same                 | Reviewing | built     |
-| Cycle the shapes                                     | ⇧D               | The same                 | Reviewing | built     |
-| Cloud                                                | Q                | The same                 | Reviewing | built     |
-| Stamp                                                | K                | K or J                   | Reviewing | built     |
-| Sign                                                 | G `(default)`    | None                     | Reviewing | built     |
-| Place the tool's mark at the caret or page's centre  | Enter            | None                     | Reviewing | built     |
-| Edit text                                            | T                | The same                 | Editing   | built     |
-| Object tool                                          | O                | R, O                     | Editing   | built     |
-| Link                                                 | L                | The same                 | Editing   | built     |
-| Crop                                                 | C                | The same                 | Editing   | built     |
-| Text field; cycle the field types                    | F; ⇧F            | The same                 | Editing   | built     |
-| Mark for redaction                                   | ⇧Y               | The same                 | Editing   | built     |
-| Insert blank page                                    | ⌘⌥B `(default)`  | ⌘⇧T                      | Editing   | built     |
-| Insert pages from a file                             | ⌘⇧I `(default)`  | The same                 | Editing   | built     |
-| Delete pages                                         | ⌘⇧D              | The same                 | Editing   | built     |
-| Add a bookmark                                       | ⌘⇧B `(default)`  | ⌘B                       | Editing   | built     |
-| Editing mode: Viewing, Reviewing, Editing            | ⌘⌥⇧C, ⌘⌥⇧X, ⌘⌥⇧Z | None (a text document's) | Every     | built     |
+| Action                                               | Keys             | Acrobat's                | Mode      | Status |
+| ---------------------------------------------------- | ---------------- | ------------------------ | --------- | ------ |
+| Select                                               | V                | The same                 | Every     | built  |
+| Hand; the hand while held                            | H; Space         | The same                 | Every     | built  |
+| Zoom to a dragged area                               | Z                | The same                 | Every     | built  |
+| Return to Select                                     | Escape           | The same                 | Every     | built  |
+| Comment (a note)                                     | S                | The same                 | Reviewing | built  |
+| Highlight; cycle Highlight, Underline, Strikethrough | U; ⇧U            | The same                 | Reviewing | built  |
+| Text; the other of Text and Callout                  | X; ⇧X            | X; none                  | Reviewing | built  |
+| Drawing                                              | D                | The same                 | Reviewing | built  |
+| Cycle the shapes                                     | ⇧D               | The same                 | Reviewing | built  |
+| Cloud                                                | Q                | The same                 | Reviewing | built  |
+| Stamp                                                | K                | K or J                   | Reviewing | built  |
+| Sign                                                 | G `(default)`    | None                     | Reviewing | built  |
+| Place the tool's mark at the caret or page's centre  | Enter            | None                     | Reviewing | built  |
+| Edit text                                            | T                | The same                 | Editing   | built  |
+| Object tool                                          | O                | R, O                     | Editing   | built  |
+| Link                                                 | L                | The same                 | Editing   | built  |
+| Crop                                                 | C                | The same                 | Editing   | built  |
+| Text field; cycle the field types                    | F; ⇧F            | The same                 | Editing   | built  |
+| Mark for redaction                                   | ⇧Y               | The same                 | Editing   | built  |
+| Insert blank page                                    | ⌘⌥B `(default)`  | ⌘⇧T                      | Editing   | built  |
+| Insert pages from a file                             | ⌘⇧I `(default)`  | The same                 | Editing   | built  |
+| Delete pages                                         | ⌘⇧D              | The same                 | Editing   | built  |
+| Add a bookmark                                       | ⌘⇧B `(default)`  | ⌘B                       | Editing   | built  |
+| Editing mode: Viewing, Reviewing, Editing            | ⌘⌥⇧C, ⌘⌥⇧X, ⌘⌥⇧Z | None (a text document's) | Every     | built  |
 
 - Insert pages from a file is Ctrl+Alt+I on Windows, Linux and ChromeOS: Ctrl+Shift+I there, and ⌘⌥I on a Mac, open
   the browser's developer tools before a page hears them `(default)`.
 
 ## Selections, marks and comments
 
-| Action                                               | Keys                          | Acrobat's                | Status    |
-| ---------------------------------------------------- | ----------------------------- | ------------------------ | --------- |
-| Place the text caret, with Select in hand            | Enter or F7 on the pages      | None                     | built     |
-| Move the text caret                                  | Arrow keys; ⌥ by word         | Arrow keys               | built     |
-| Extend the text selection                            | ⇧ with the caret keys         | The same                 | built     |
-| Copy; select all                                     | ⌘C; ⌘A                        | The same                 | built     |
-| Comment on the selection                             | ⌘⌥M                           | None (a text document's) | built     |
-| Next, previous mark, link or field                   | Tab, ⇧Tab                     | The same                 | built     |
-| Open the focused mark's comment                      | Enter                         | The same                 | built     |
-| Reply to the comment in focus                        | R                             | The same                 | built     |
-| Resolve the thread in focus                          | E                             | None                     | built     |
-| Tick the thread in focus (a person's own check mark) | ⇧K                            | The same                 | built     |
-| Clear the comments panel's filters                   | ⌘8                            | The same                 | built     |
-| Leave the thread                                     | Escape                        | The same                 | built     |
-| Move the selected mark                               | Arrow keys; ⇧ by 10           | Arrow keys               | built     |
-| Move the selected object                             | Arrow keys; ⇧ by 10           | Arrow keys               | built     |
-| Resize the selected mark                             | ⌥ with arrow keys `(default)` | None                     | built     |
-| Resize the selected object                           | ⌥ with arrow keys `(default)` | None                     | built     |
-| Delete the selected mark                             | Delete or Backspace           | The same                 | built     |
-| Delete the selected object                           | Delete or Backspace           | The same                 | built     |
-| Undo, redo                                           | ⌘Z, ⌘⇧Z                       | The same †               | built     |
-| The comments panel                                   | ⌘⌥⇧A                          | None (a text document's) | built     |
+| Action                                               | Keys                          | Acrobat's                | Status |
+| ---------------------------------------------------- | ----------------------------- | ------------------------ | ------ |
+| Place the text caret, with Select in hand            | Enter or F7 on the pages      | None                     | built  |
+| Move the text caret                                  | Arrow keys; ⌥ by word         | Arrow keys               | built  |
+| Extend the text selection                            | ⇧ with the caret keys         | The same                 | built  |
+| Copy; select all                                     | ⌘C; ⌘A                        | The same                 | built  |
+| Comment on the selection                             | ⌘⌥M                           | None (a text document's) | built  |
+| Next, previous mark, link or field                   | Tab, ⇧Tab                     | The same                 | built  |
+| Open the focused mark's comment                      | Enter                         | The same                 | built  |
+| Reply to the comment in focus                        | R                             | The same                 | built  |
+| Resolve the thread in focus                          | E                             | None                     | built  |
+| Tick the thread in focus (a person's own check mark) | ⇧K                            | The same                 | built  |
+| Clear the comments panel's filters                   | ⌘8                            | The same                 | built  |
+| Leave the thread                                     | Escape                        | The same                 | built  |
+| Move the selected mark                               | Arrow keys; ⇧ by 10           | Arrow keys               | built  |
+| Move the selected object                             | Arrow keys; ⇧ by 10           | Arrow keys               | built  |
+| Resize the selected mark                             | ⌥ with arrow keys `(default)` | None                     | built  |
+| Resize the selected object                           | ⌥ with arrow keys `(default)` | None                     | built  |
+| Delete the selected mark                             | Delete or Backspace           | The same                 | built  |
+| Delete the selected object                           | Delete or Backspace           | The same                 | built  |
+| Undo, redo                                           | ⌘Z, ⌘⇧Z                       | The same †               | built  |
+| The comments panel                                   | ⌘⌥⇧A                          | None (a text document's) | built  |
 
 ## Editing text
 
