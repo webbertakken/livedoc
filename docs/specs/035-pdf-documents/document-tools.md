@@ -605,7 +605,11 @@ Read only, for everyone who reads the document `(default)`:
   was being flattened. Try again." `(default)`.
 - **Download > PDF, flattened** flattens a copy, marks and fields on every page without asking `(default)`, and leaves
   the document as it is ([Files, print and sync](files-print-and-sync.md#downloading)).
-- PDF layers are flattened only by that same download's "Merge layers as shown" tick; authoring layers is left out.
+- PDF layers are merged as shown only by that same download, which asks nothing, so there is no tick `(default)`: the
+  layers as this person sees them ([Reading surface](reading-surface.md#layers)), a layer hidden going with what it
+  draws and the shown ones becoming the pages' own content, before marks and fields are flattened; no layer is left.
+  Tools > Flatten keeps the layers. Authoring layers is left out. Logged `[pdf] layers-merged hidden=<n>`, or
+  `[pdf] layers-merge-failed`, when the download then says it could not be written.
 
 ## Reducing file size
 

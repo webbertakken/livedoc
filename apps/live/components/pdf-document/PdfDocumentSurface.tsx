@@ -644,6 +644,7 @@ export function PdfDocumentSurface({
     documentName,
     readStored,
     readPicture: readStampPicture,
+    layersHidden: layerView.hidden,
     onProblem: setProblem,
   });
   // files-print-and-sync.md "Other kinds meeting a PDF": File > Open as a text document, a copy.

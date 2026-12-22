@@ -297,7 +297,7 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 | Reorder PDF layers       | Authoring PDF layers                                                                   |         | left out (F14)                                                                                        | [Reading surface](reading-surface.md#the-left-panel) |
 | Edit layer properties    | Authoring PDF layers                                                                   |         | left out (F14)                                                                                        | [Reading surface](reading-surface.md#the-left-panel) |
 | Add layer navigation     | An action that sets a PDF layer's state is never performed                             |         | left out (F14)                                                                                        | [Security](security.md#links-and-actions)            |
-| Merge and flatten layers | A flattened download merges PDF layers as shown                                        | Editing | specified, in part (Phase 21)                                                                         | [Document tools](document-tools.md#flattening)       |
+| Merge and flatten layers | A flattened download merges PDF layers as shown                                        | Editing | built (`merge-layers.test.ts`, `engine.test.ts`, `usePdfDownload.test.tsx`)                           | [Document tools](document-tools.md#flattening)       |
 
 ## Geospatial PDFs
 

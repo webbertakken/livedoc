@@ -70,6 +70,7 @@ export function usePdfDownloads({
   documentName,
   readStored,
   readPicture,
+  layersHidden = null,
   onProblem,
 }: {
   // The open file's engine and live changes; null where none was read.
@@ -82,6 +83,8 @@ export function usePdfDownloads({
   // The stored file's bytes; null where there is no stored file, and nothing downloads.
   readStored: (() => Promise<Uint8Array<ArrayBuffer>>) | null;
   readPicture?: ReadPicture;
+  // The PDF layers hidden for this person: PDF, flattened merges them as shown.
+  layersHidden?: readonly string[] | null;
   onProblem: (problem: string | null) => void;
 }): PdfDownloads {
   const download = usePdfDownload({
@@ -90,6 +93,7 @@ export function usePdfDownloads({
     documentName,
     readStored,
     ...(readPicture ? { readPicture } : {}),
+    layersHidden,
     onProblem,
   });
   // scans.md "Writing it into the file": a download asks first where pages hold recognised words.

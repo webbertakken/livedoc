@@ -46,6 +46,7 @@ import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
 import { reduceSize } from './reduce-size';
 import { protectFile, readProtection } from './protect-file';
+import { mergeLayersAsShown } from './merge-layers';
 import { findHidden, removeHidden } from './remove-hidden';
 import { applyRedactions } from './apply-redactions';
 import { HiddenInformation } from '../hidden-information';
@@ -1067,6 +1068,13 @@ export function pdfEngineOver(
           : '[pdf] hidden-failed why=unreadable',
       );
       return found;
+    },
+    mergeLayers: async (bytes, hidden) => {
+      const merged = await mergeLayersAsShown(pdfium, bytes, hidden, password);
+      log(
+        merged ? `[pdf] layers-merged hidden=${hidden?.length ?? 0}` : '[pdf] layers-merge-failed',
+      );
+      return merged;
     },
     removeHidden: async (bytes, removal) => {
       const removed = await removeHidden(pdfium, bytes, removal, password);

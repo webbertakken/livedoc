@@ -336,6 +336,25 @@ describe("drawing with a person's layers", () => {
     await logged.close();
   });
 
+  // document-tools.md "Flattening": PDF, flattened merges the layers as the person sees them.
+  it("merges a bake's layers as shown, and logs how many were hidden for the person, or the failure", async () => {
+    const lines: string[] = [];
+    const logged = pdfEngineOver(await startReader(readerWasm()), undefined, (line) =>
+      lines.push(line),
+    );
+    const layered = layeredDrawingPdf();
+    await logged.open(layered);
+    const [planLayer] = await logged.layers();
+    const merged = await logged.mergeLayers(layered, [planLayer!.id]);
+    expect((await PDF.load(merged!)).getLayers()).toEqual([]);
+    expect(await logged.mergeLayers(new Uint8Array([1]), null)).toBeNull();
+    expect(lines.filter((line) => line.startsWith('[pdf] layers-merge'))).toEqual([
+      '[pdf] layers-merged hidden=1',
+      '[pdf] layers-merge-failed',
+    ]);
+    await logged.close();
+  });
+
   // organising-pages.md "Deleting, extracting and replacing": an extracted document's pages, and its fingerprint.
   it('keeps the pages asked for of a bake as a new PDF, and logs how many of how many', async () => {
     const lines: string[] = [];

@@ -17,7 +17,12 @@ vi.mock('@/lib/download-blob', () => ({ downloadBlob: vi.fn() }));
 const STORED = Uint8Array.of(37, 80, 68, 70);
 
 const NO_FLATTEN = async () => null;
-const NO_COPIES = { withoutComments: async () => null, keepPages: async () => null };
+const NO_COPIES = {
+  withoutComments: async () => null,
+  keepPages: async () => null,
+  // A file without layers: merged as shown, it is itself.
+  mergeLayers: async (bytes: Uint8Array) => new Uint8Array(bytes),
+};
 
 const changed = () => {
   const doc = PdfLiveChanges.load();
@@ -29,10 +34,11 @@ function downloading(
   readStored: (() => Promise<Uint8Array<ArrayBuffer>>) | null = async () => STORED,
   engine = null as Parameters<typeof usePdfDownload>[0]['engine'],
   doc = PdfLiveChanges.load(),
+  layersHidden: readonly string[] | null = null,
 ) {
   const onProblem = vi.fn();
   const { result } = renderHook(() =>
-    usePdfDownload({ engine, doc, documentName: 'Lease', readStored, onProblem }),
+    usePdfDownload({ engine, doc, documentName: 'Lease', readStored, layersHidden, onProblem }),
   );
   return {
     run: (
@@ -130,6 +136,45 @@ describe('usePdfDownload', () => {
     expect(name).toBe('Lease.pdf');
     expect(new Uint8Array(await blob.arrayBuffer())).toEqual(FLAT);
     expect(track).toHaveBeenCalledWith('Pdf', 'Exported', 'Flattened');
+  });
+
+  // document-tools.md "Flattening": PDF, flattened merges the layers as this person sees them before it flattens.
+  it('merges the layers as shown first, the ones hidden for this person going', async () => {
+    const MERGED = Uint8Array.of(37, 80, 68, 70, 2);
+    const mergeLayers = vi.fn(async () => MERGED);
+    const flatten = vi.fn(async (bytes: Uint8Array) => ({
+      bytes: new Uint8Array(bytes),
+      marks: 0,
+      fields: 0,
+      markIds: [],
+    }));
+    const engine = {
+      bake: async () => ({ ok: false as const, refusal: 'unreadable' as const }),
+      flatten,
+      ...NO_COPIES,
+      mergeLayers,
+    };
+    const { run } = downloading(async () => STORED, engine, PdfLiveChanges.load(), ['7 0']);
+    await run('flattened');
+    expect(mergeLayers).toHaveBeenCalledWith(STORED, ['7 0']);
+    expect(flatten).toHaveBeenCalledWith(MERGED, 'both');
+    // Layers merging nothing else: PDF itself keeps them.
+    await run('pdf');
+    expect(mergeLayers).toHaveBeenCalledTimes(1);
+  });
+
+  it('says layers that cannot be merged, and saves nothing', async () => {
+    const flatten = vi.fn(NO_FLATTEN);
+    const { run, onProblem } = downloading(async () => STORED, {
+      bake: async () => ({ ok: false, refusal: 'unreadable' }),
+      flatten,
+      ...NO_COPIES,
+      mergeLayers: async () => null,
+    });
+    await run('flattened');
+    expect(flatten).not.toHaveBeenCalled();
+    expect(onProblem).toHaveBeenLastCalledWith(BAKE_FAILED_COPY);
+    expect(downloadBlob).not.toHaveBeenCalled();
   });
 
   it('says a flattening that cannot be written, and saves nothing', async () => {
