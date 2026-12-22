@@ -9,7 +9,7 @@
 // editor's other dialogs.
 import { useMemo, useState, type ReactNode } from 'react';
 import { defaultCopyFolder } from '@livedoc/api-schema';
-import { isTextDocumentTab } from '@livedoc/document';
+import { isPdfTab, isTextDocumentTab } from '@livedoc/document';
 import { useBackTarget } from '@/components/chrome/lines/BrandBack';
 import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
 import { MoveDocumentDialog } from '@/components/dialogs/MoveDocumentDialog';
@@ -65,12 +65,17 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
   } = ctx;
   const selectTab = useSelectTab();
   const isOffline = useIsOfflineDocument(documentId);
-  // A text document's or a spreadsheet's copy asks its name, folder and review first; every other kind copies at once.
+  // A text document's, a spreadsheet's or a PDF's copy asks its name, folder and review first; every other kind copies at
+  // once.
   const copyKind: OfficeCopyKind | null = isTextDocumentTab(activeTab)
     ? 'text-document'
     : ctx.documentWorkbook !== null
       ? 'spreadsheet'
-      : null;
+      : isPdfTab(activeTab)
+        ? 'pdf-document'
+        : null;
+  // A PDF whose file is signed says its signatures come with the copy (live-editing-and-storage.md "Copies").
+  const signed = documentList.find((d) => d.id === documentId)?.pdf?.signed === true;
   // Where a copy, or a spreadsheet's new form, is filed by default: the document's own folder when its owner keeps it.
   const copyFolderId = defaultCopyFolder({
     isOwner,
@@ -90,6 +95,7 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
     folders,
     viewer: can.level === 'view',
     onCreateFolder: ctx.createFolder,
+    signed,
   });
   const openCopy = copyKind && hydrated ? copier.open : null;
 

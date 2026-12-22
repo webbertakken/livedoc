@@ -299,6 +299,10 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Document|Duplicated|Copy': 'A document was duplicated into a new one.',
   'Document|Duplicated|TextDocument':
     'Someone made a copy of a text document from File > Make a copy, choosing its name, folder and review.',
+  'Document|Duplicated|Spreadsheet':
+    'Someone made a copy of a spreadsheet from File > Make a copy, choosing its name, folder and review.',
+  'Document|Duplicated|PdfDocument':
+    'Someone made a copy of a PDF document from File > Make a copy, choosing its name, folder and whether its comments come.',
   'Document|Duplicated|TextDocumentVersionCopy':
     'An Editor made a new text document from one of a text document’s versions, in its version history.',
   'Document|Opened|TextDocumentVersionHistory':
@@ -2196,6 +2200,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'UI|Copied|LiveImage':
     "Someone copied a live-updating image URL from the Share dialog's Live Image menu.",
   'UI|Copied|ShareLink': 'Someone copied a share link to the clipboard.',
+  'UI|Copied|DocumentLink':
+    'Someone copied a document’s own address from File > Share > Copy link.',
   'UI|Copied|TeamInviteLink': "Someone copied a team's shareable invite link to their clipboard.",
   'UI|Ended|TourCompleted':
     "Someone reached the end of the Diagram tour (the welcome tour until October 2026), or a step's target never appeared on screen and the tour finished early.",

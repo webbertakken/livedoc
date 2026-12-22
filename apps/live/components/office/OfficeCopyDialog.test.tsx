@@ -140,3 +140,29 @@ describe('OfficeCopyDialog', () => {
     expect(screen.getByRole('alert').textContent).toBe('The copy couldn’t be made. Try again.');
   });
 });
+
+// docs/specs/035-pdf-documents/live-editing-and-storage.md "Copies, the Trash and versions": a PDF's copy offers Copy
+// comments, and a signed file's says its signatures come with it.
+describe('OfficeCopyDialog for a PDF', () => {
+  it('offers Copy comments and Include resolved comments, and says what it keeps where told', () => {
+    const { dialog, copy, onCopy } = draw({
+      kind: 'pdf-document',
+      note: 'The copy keeps the file’s signatures, and they stay valid.',
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Copy comments' }));
+    expect(screen.getByRole('checkbox', { name: 'Include resolved comments' })).toBeTruthy();
+    expect(dialog.querySelector('[data-office-copy-note]')?.textContent).toBe(
+      'The copy keeps the file’s signatures, and they stay valid.',
+    );
+    copy();
+    expect(onCopy).toHaveBeenLastCalledWith({
+      name: 'Copy of Plan',
+      review: { comments: true, resolved: false },
+      share: false,
+    });
+    cleanup();
+    expect(
+      draw({ kind: 'pdf-document' }).dialog.querySelector('[data-office-copy-note]'),
+    ).toBeNull();
+  });
+});

@@ -59,6 +59,14 @@ async function reviewed(state: Uint8Array, review: CopiedReviewChoice | null | u
   return CopiedReview.applied(state, review);
 }
 
+// A PDF tab's live changes as the copy keeps its threads (035-pdf-documents/live-editing-and-storage.md "Copies, the
+// Trash and versions"); the whole of them without a choice. The package loads only then.
+async function pdfReviewed(state: Uint8Array, review: CopiedReviewChoice | null | undefined) {
+  if (!review) return state;
+  const { PdfThreads } = await import('@livedoc/pdf-documents');
+  return PdfThreads.copied(state, review);
+}
+
 // The source's recorded creation intent, carried unchanged; none when it is unknown.
 // The copy's kept content sent after its create; a refusal moves the half-made copy to the Bin and fails the copy.
 async function keptSent(
@@ -166,9 +174,15 @@ export async function duplicateDocument(
       );
       // Each PDF tab's live changes too (docs/specs/035-pdf-documents/live-editing-and-storage.md "Duplicate"): the
       // copy's tab names the same key, so no byte is copied.
-      const pdfDocuments = (source?.pdfDocuments ?? [])
-        .filter((t) => tabIdMap.has(t.tabId))
-        .map((t) => ({ ...t, tabId: tabIdMap.get(t.tabId)! }));
+      const pdfDocuments = await Promise.all(
+        (source?.pdfDocuments ?? [])
+          .filter((t) => tabIdMap.has(t.tabId))
+          .map(async (t) => ({
+            ...t,
+            tabId: tabIdMap.get(t.tabId)!,
+            state: await pdfReviewed(t.state, as.review),
+          })),
+      );
       // A spreadsheet's kept content (sheet-store.md "Copies and exports"), anchored to the sheet ids the copy keeps.
       const kept = source?.kept;
       if (
@@ -256,7 +270,9 @@ export async function duplicateDocument(
           const scope = { ownerId, documentId: src.id, tabId: t.id, shareCode: null };
           return {
             tabId: tabIdMap.get(t.id)!,
-            state: base64OfBytes((await apiLoadPdfState(scope)).update),
+            state: base64OfBytes(
+              await pdfReviewed((await apiLoadPdfState(scope)).update, as.review),
+            ),
           };
         }),
     );

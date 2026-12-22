@@ -44,6 +44,7 @@ const CATALOGUE: OfficeCatalogue = [
         level: 'edit',
         status: 'built',
       },
+      { kind: 'item', id: 'copy-link', label: 'Copy link', level: 'edit', status: 'built' },
       {
         kind: 'item',
         id: 'convert-to-word',
@@ -254,6 +255,23 @@ describe('OfficeTitleRow, the document parts', () => {
       within(screen.getByRole('menu')).getByRole('menuitem', { name: /Share with others/ }),
     );
     expect(chrome.share!.onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  // reading-surface.md "File": Share > Copy link, the shell's for who may share.
+  it('copies the document’s address from File > Copy link, for who may share alone', () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    render(<Row chrome={chromeOf()} />);
+    openFile();
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: /Copy link/ }));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${window.location.pathname}`);
+    cleanup();
+    render(<Row chrome={chromeOf({ share: null })} />);
+    openFile();
+    expect(
+      within(screen.getByRole('menu')).queryByRole('menuitem', { name: /Copy link/ }),
+    ).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it("shows Make a copy in Share's place for one who may not share, and leaves their File menu without them", () => {

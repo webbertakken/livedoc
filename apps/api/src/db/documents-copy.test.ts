@@ -6,6 +6,8 @@ import { upsertTab } from './tabs';
 import { Body, LiveThreads, TextDocumentState, ViewerCopy } from '@livedoc/text-documents';
 import { appendLiveTabUpdate, readLiveTabState } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
+import { PdfLiveChanges, PdfThreads } from '@livedoc/pdf-documents';
+import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 
 // copyDocument re-points a copied tab's internal links at the copy's own tabs.
 describe('remapTabDataLinks', () => {
@@ -220,6 +222,35 @@ describe('copyDocument', () => {
     expect(TextDocumentState.paragraphs(TextDocumentState.load([state]))).toEqual(
       Body.of('Kept in the copy'),
     );
+  });
+
+  // 035-pdf-documents/live-editing-and-storage.md "Copies, the Trash and versions": a PDF's copy keeps its threads as
+  // the copy's review choice says.
+  it('copies a PDF with its open threads alone when asked', async () => {
+    const db = await source();
+    await upsertTab(
+      db.env,
+      'd1',
+      { id: 't4', name: 'Lease', kind: 'pdf', elements: [] } as never,
+      2,
+    );
+    const doc = PdfLiveChanges.load();
+    const remark = (id: string) => ({
+      id,
+      text: `remark ${id}`,
+      at: 1,
+      author: { key: 'k', name: 'Ada', colour: '#123456' },
+    });
+    PdfThreads.begin(doc, 'm1', remark('c1'), null);
+    PdfThreads.begin(doc, 'm2', remark('c2'), null);
+    PdfThreads.resolve(doc, 'm2', true, null);
+    await appendLiveTabUpdate(db.env, PDF_LIVE_TAB, 't4', PdfLiveChanges.encode(doc));
+    await copyDocument(db.env, 'd1', 'd2', 'o', 'Copy', null, null, false, {
+      review: { comments: true, resolved: false },
+    });
+    const copied = tabsOf(db, 'd2').find((t) => t.name === 'Lease')!;
+    const state = PdfLiveChanges.load([await readLiveTabState(db.env, PDF_LIVE_TAB, copied.id)]);
+    expect(PdfThreads.read(state).map((thread) => thread.mark)).toEqual(['m1']);
   });
 
   it("refuses a Viewer's copy whose text document cannot be copied so", async () => {

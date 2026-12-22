@@ -272,6 +272,7 @@ export const SHELL_BOUND_ITEMS: readonly string[] = [
   'move-to-trash',
   'make-a-copy',
   'share-with-others',
+  'copy-link',
   'search-the-menus',
   'keyboard-shortcuts',
 ];

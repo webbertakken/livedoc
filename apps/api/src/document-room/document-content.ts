@@ -24,6 +24,8 @@ import { chunkStatements, readLiveTabState } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { viewerStateOf } from '../text-documents/room-viewer-copies';
 import { CopiedReview, type CopiedReviewChoice } from '@livedoc/text-documents';
+import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
+import { PdfThreads } from '@livedoc/pdf-documents';
 import { contentSummaryOf } from './content-summary';
 
 // What a document read takes from the room: its tabs in order (no body), its slide deck and its item type
@@ -505,16 +507,21 @@ export async function importDocumentCopy(
   return contentSummaryOf(env, documentId);
 }
 
-// A text document tab's live state as the copy's review choice keeps it (files-and-print.md "Make a copy"); any
-// other tab, or no choice, as it is.
+// A text document's or a PDF's live state as the copy's review choice keeps it (files-and-print.md "Make a copy";
+// 035-pdf-documents/live-editing-and-storage.md "Copies, the Trash and versions"); any other tab, or no choice, as it
+// is.
 function withReviewCopied(
   live: { tabId: string; state: Uint8Array },
   tabs: readonly { id: string; kind: string | null }[],
   review: CopiedReviewChoice | null,
 ): { tabId: string; state: Uint8Array } {
   if (!review) return live;
-  if (tabs.find((t) => t.id === live.tabId)?.kind !== TEXT_DOCUMENT_LIVE_TAB.tabKind) return live;
-  return { tabId: live.tabId, state: CopiedReview.applied(live.state, review) };
+  const kind = tabs.find((t) => t.id === live.tabId)?.kind;
+  if (kind === TEXT_DOCUMENT_LIVE_TAB.tabKind)
+    return { tabId: live.tabId, state: CopiedReview.applied(live.state, review) };
+  if (kind === PDF_LIVE_TAB.tabKind)
+    return { tabId: live.tabId, state: PdfThreads.copied(live.state, review) };
+  return live;
 }
 
 // A live tab's state as a Viewer may take it (docs/specs/034-text-documents/review.md "What a Viewer receives"): a

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Tab } from '@livedoc/document';
+import { bytesOfBase64 } from '@livedoc/office-packages';
 
 // Mock the api-client boundary so the test exercises only the pure
 // remapping logic inside duplicateDocument, not the network.
@@ -313,6 +314,48 @@ describe('duplicateDocument', () => {
     expect(vi.mocked(apiLoadPdfState)).toHaveBeenCalledWith(
       expect.objectContaining({ documentId: 'src', tabId: 't1', shareCode: null }),
     );
+  });
+
+  // "Copies, the Trash and versions": the dialog's Copy comments chooses which threads come with the copy.
+  it('seeds and records a PDF copy with the threads its review choice keeps', async () => {
+    const { PdfLiveChanges, PdfThreads } = await import('@livedoc/pdf-documents');
+    const live = PdfLiveChanges.load();
+    const remark = {
+      id: 'c1',
+      text: 'A remark',
+      at: 1,
+      author: { name: 'Ada', colour: '#123456' },
+    };
+    PdfThreads.begin(live, 'm1', remark, null);
+    const update = PdfLiveChanges.encode(live);
+    const threadsOf = (state: Uint8Array) => PdfThreads.read(PdfLiveChanges.load([state]));
+    const none = { review: { comments: false, resolved: false } };
+
+    mLoadDocument.mockResolvedValue(sourceDocument([{ id: 't1' }]));
+    mLoadTab.mockResolvedValue({
+      ...tab('t1'),
+      kind: 'pdf',
+      blob: 'a'.repeat(64),
+      size: 9,
+    } as never);
+    vi.mocked(apiLoadPdfState).mockResolvedValue({ update } as never);
+    await duplicateDocument('owner', 'src', undefined, none);
+    const seeded = mCreate.mock.calls.at(-1)![1].pdfDocuments![0]!.state;
+    expect(threadsOf(bytesOfBase64(seeded)!)).toEqual([]);
+
+    vi.mocked(isOfflineId).mockImplementation(async (id) => id === 'src');
+    vi.mocked(offlineGetRecord).mockImplementation(async (id) =>
+      id === 'src'
+        ? ({ id: 'src', pdfDocuments: [{ tabId: 't1', state: update, savedAt: 2 }] } as never)
+        : ({ id, name: 'Flow copy', tabs: [] } as never),
+    );
+    await duplicateDocument('owner', 'src', undefined, none);
+    const written = vi.mocked(offlinePutRecord).mock.calls.at(-1)![0];
+    expect(threadsOf(written.pdfDocuments![0]!.state)).toEqual([]);
+    await duplicateDocument('owner', 'src', undefined, { review: null });
+    const whole = vi.mocked(offlinePutRecord).mock.calls.at(-1)![0];
+    expect(threadsOf(whole.pdfDocuments![0]!.state).map((t) => t.mark)).toEqual(['m1']);
+    vi.mocked(isOfflineId).mockImplementation(async () => false);
   });
 
   it("makes no copy when a PDF tab's live changes cannot be read", async () => {

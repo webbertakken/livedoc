@@ -327,14 +327,14 @@ export const TEXT_DOCUMENT_FILE_NEW = chart(
   { types: ['TextDocumentFileNew', 'TextDocumentFileNewFromGallery'], rising: 'good' },
 );
 
-// A copy made through a text document's Copy document dialog (docs/specs/034-text-documents/files-and-print.md
-// "Make a copy").
+// A copy made through the Copy document dialog of a text document, a spreadsheet or a PDF
+// (docs/specs/034-text-documents/files-and-print.md "Make a copy"; 035-pdf-documents/live-editing-and-storage.md).
 export const TEXT_DOCUMENT_COPIED = chart(
   'Document',
   'Duplicated',
-  'Text Documents Copied',
-  'Someone made a copy of a text document from File > Make a copy, choosing its name, folder and review.',
-  { types: ['TextDocument'], rising: 'good' },
+  'Office Documents Copied',
+  'Someone made a copy of a text document, a spreadsheet or a PDF from File > Make a copy, choosing its name, folder and review.',
+  { types: ['TextDocument', 'Spreadsheet', 'PdfDocument'], rising: 'good' },
 );
 
 // Spelling in a text document (docs/specs/034-text-documents/tools.md "Spelling and grammar"): never the word.
