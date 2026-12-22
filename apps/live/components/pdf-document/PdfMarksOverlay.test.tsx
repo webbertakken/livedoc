@@ -393,7 +393,7 @@ describe('the find tints, the text selected and a mark’s preview over a page',
         width={100}
         height={100}
         marks={[]}
-        found={{ found: [QUAD, QUAD], current: [QUAD] }}
+        found={{ found: [QUAD, QUAD], current: [QUAD], spans: { found: [], current: [] } }}
         preview={[QUAD]}
         selected={[QUAD]}
       />,

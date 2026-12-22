@@ -3,6 +3,7 @@
 // page's own, joined as Copy joins it, so the tree and the selection never disagree. Pure: text and numbers only.
 import { PageText } from './page-text';
 import { TextRange, type TextSpan } from './text-range';
+import { TracedText } from './traced-text';
 
 /** The standard types read inline, inside the element around them: a link, a span, a label, an emphasis. */
 export const INLINE_TAG_TYPES: ReadonlySet<string> = new Set([
@@ -41,20 +42,25 @@ export type PageTags = {
   readonly cut: boolean;
 };
 
-/** An element as read: its kids are elements and text. */
-export type TagNode = {
+/** An element as read: its kids are elements and text, plain or traced to the page's text. */
+export type TagNode<Text = string> = {
   readonly type: string;
   readonly alt: string;
   readonly lang: string;
-  readonly kids: readonly (TagNode | string)[];
+  readonly kids: readonly (TagNode<Text> | Text)[];
 };
 
 /** Why a page reads from geometry rather than its tags. */
 export type TagsUnused = 'absent' | 'partial' | 'cut';
 
-export type TagReading =
-  | { readonly source: 'tags'; readonly nodes: readonly TagNode[]; readonly count: number }
+export type TagReading<Text = string> =
+  | { readonly source: 'tags'; readonly nodes: readonly TagNode<Text>[]; readonly count: number }
   | { readonly source: 'geometry'; readonly why: TagsUnused };
+
+const plainOf = (node: TagNode<TracedText>): TagNode => ({
+  ...node,
+  kids: node.kids.map((kid) => ('origins' in kid ? kid.text : plainOf(kid))),
+});
 
 const drawn = (page: PageText, at: number): boolean => {
   const box = PageText.boxAt(page, at)!;
@@ -100,6 +106,11 @@ function covers(page: PageText, marked: Int32Array, ids: Set<number>): boolean {
 export const PageTags = {
   /** The page read from its tags where they cover it, else why it reads from geometry. */
   read: (tags: PageTags | null, page: PageText | null): TagReading => {
+    const reading = PageTags.readTraced(tags, page);
+    return reading.source === 'tags' ? { ...reading, nodes: reading.nodes.map(plainOf) } : reading;
+  },
+  /** `read`, each text traced to the page's units it came from; replacement text has none behind it. */
+  readTraced: (tags: PageTags | null, page: PageText | null): TagReading<TracedText> => {
     if (!tags || tags.elements.length === 0 || (page && !page.marked)) {
       return { source: 'geometry', why: 'absent' };
     }
@@ -110,17 +121,22 @@ export const PageTags = {
     }
     const runs = page ? runsOf(page, marked) : new Map<number, TextSpan[]>();
     let count = 0;
-    const textOf = (id: number): string => {
+    const textOf = (id: number): TracedText => {
       const spans = runs.get(id);
-      return spans ? TextRange.copied(page!, spans).replace(/\s+/g, ' ').trim() : '';
+      return spans
+        ? TracedText.trim(TracedText.collapseSpaces(TextRange.copiedTraced(page!, spans)))
+        : TracedText.written('');
     };
-    const nodeOf = ({ type, alt, actual, lang, kids }: TagElement): TagNode => {
+    const nodeOf = ({ type, alt, actual, lang, kids }: TagElement): TagNode<TracedText> => {
       count += 1;
-      const read: (TagNode | string)[] = [];
+      const read: (TagNode<TracedText> | TracedText)[] = [];
       for (const kid of actual ? [actual] : kids) {
-        const text = typeof kid === 'number' ? textOf(kid) : typeof kid === 'string' ? kid : '';
-        if (typeof kid === 'object') read.push(nodeOf(kid));
-        else if (text) {
+        if (typeof kid === 'object') {
+          read.push(nodeOf(kid));
+          continue;
+        }
+        const text = typeof kid === 'number' ? textOf(kid) : TracedText.written(kid);
+        if (text.text) {
           count += 1;
           read.push(text);
         }

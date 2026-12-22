@@ -35,6 +35,7 @@ import {
   type PdfEngine,
   type Quad,
   type TextSelection,
+  type TextSpan,
 } from '@livedoc/pdf-documents';
 import type { PdfChangeableMarks } from '@/lib/pdf-document/pdf-changeable-marks';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
@@ -117,6 +118,7 @@ const NO_ADDED_LINKS: readonly PdfAddedLink[] = [];
 const NO_REMOVED_LINKS: ReadonlySet<string> = new Set();
 /** Nobody typing in a text box of the page. */
 const NO_PEER_TYPING: readonly PdfPeerTyping[] = [];
+const NO_SPANS: readonly TextSpan[] = [];
 
 export const PdfPage = memo(function PdfPage({
   index,
@@ -142,6 +144,7 @@ export const PdfPage = memo(function PdfPage({
   stamping,
   erasing,
   selected,
+  selectedSpans = NO_SPANS,
   caret = null,
   handles,
   chosen,
@@ -213,6 +216,8 @@ export const PdfPage = memo(function PdfPage({
   typing: Typing | null;
   // The text selected on this page, and where a press, a drag or presses in a row go while Select is in hand.
   selected: readonly Quad[];
+  // The same selection as spans of the page's text, for the accessible tree to mark (accessibility.md).
+  selectedSpans?: readonly TextSpan[];
   // The text caret placed by keyboard on this page; null where it is not here.
   caret?: Quad | null;
   // A finger made the selection: it has handles (reading-surface.md "Phone and tablet").
@@ -582,7 +587,14 @@ export const PdfPage = memo(function PdfPage({
         aria-hidden="true"
         className={`block h-full w-full ${drawn && !current ? 'invisible' : ''}`}
       />
-      <PdfPageReading index={index} name={page.name} texts={texts} wanted={wanted} />
+      <PdfPageReading
+        index={index}
+        name={page.name}
+        texts={texts}
+        wanted={wanted}
+        selected={selectedSpans}
+        found={found?.spans ?? null}
+      />
       {current && wanted ? (
         <PdfPageTiles
           index={index}

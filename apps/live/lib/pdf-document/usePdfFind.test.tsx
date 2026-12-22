@@ -87,6 +87,9 @@ describe('finding in a PDF', () => {
     expect(jump).toHaveBeenLastCalledWith(0, { across: 0, down: 368 / 792 });
     expect(hook.result.current.tints.get(0)?.current).toHaveLength(1);
     expect(hook.result.current.tints.get(1)?.found).toHaveLength(1);
+    // accessibility.md "The accessible tree": the tree marks the matches in the page's text by their spans.
+    expect(hook.result.current.tints.get(0)?.spans).toEqual({ found: [], current: [[2, 5]] });
+    expect(hook.result.current.tints.get(1)?.spans).toEqual({ found: [[0, 3]], current: [] });
   });
 
   it('steps through the results round the ends, by the actions too', async () => {
@@ -273,6 +276,10 @@ describe('finding with the Replace row', () => {
     await settle();
     expect(hook.result.current.current).toBe(1);
     expect(hook.result.current.progress?.results).toHaveLength(3);
+    // A match in a box's words is tinted, but is not the pages' text the tree marks.
+    expect(hook.result.current.tints.get(0)?.found).toHaveLength(1);
+    expect(hook.result.current.tints.get(0)?.current).toHaveLength(1);
+    expect(hook.result.current.tints.get(0)?.spans).toEqual({ found: [], current: [] });
     expect(jump.mock.calls.length).toBe(jumps);
     expect(track).toHaveBeenCalledTimes(1);
     // Fewer matches than the current: the last; none: none.

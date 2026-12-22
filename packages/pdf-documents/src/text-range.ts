@@ -8,6 +8,7 @@ import type { PagePoint } from './engine-contract';
 import type { Quad } from './mark';
 import { PDF_TREE_MAX_NODES_A_PAGE } from './limits';
 import { PageText, type CharacterBox } from './page-text';
+import { TracedText } from './traced-text';
 
 /** A run of the text, `[start, end)` in units of `PageText.text`. */
 export type TextSpan = readonly [start: number, end: number];
@@ -63,21 +64,22 @@ const quadOf = ({ left, bottom, right, top }: CharacterBox): Quad => [
   bottom,
 ];
 
-/** One line of a span: its text and the box of its drawn characters (null where it has none). */
-type SpanLine = { text: string; box: CharacterBox | null };
+/** One line of a span: its text, the page unit each of its units is, and the box of its drawn characters. */
+type SpanLine = { text: string; units: number[]; box: CharacterBox | null };
 
 function linesOf(page: PageText, [start, end]: TextSpan): SpanLine[] {
-  const lines: SpanLine[] = [{ text: '', box: null }];
+  const lines: SpanLine[] = [{ text: '', units: [], box: null }];
   for (let at = start; at < end; at += 1) {
     const unit = page.text[at]!;
     const line = lines[lines.length - 1]!;
     if (isBreak(unit)) {
       // A `\r\n` is one break: a new line starts once, at its first unit.
       if (!(unit === '\n' && page.text[at - 1] === '\r' && at > start))
-        lines.push({ text: '', box: null });
+        lines.push({ text: '', units: [], box: null });
       continue;
     }
     line.text += unit;
+    line.units.push(at);
     const box = boxOf(page, at);
     if (box) line.box = union(line.box, box);
   }
@@ -151,18 +153,22 @@ function columnFrom(seed: CharacterBox, lines: readonly CharacterBox[]): Charact
   };
 }
 
-function copiedSpan(page: PageText, span: TextSpan): string {
+function copiedSpan(page: PageText, span: TextSpan): TracedText {
   const lines = linesOf(page, span);
   const rightOf = (at: number) => lines[at]?.box?.right ?? -Infinity;
-  return lines
-    .map(
-      (line, at) =>
-        line.text.replaceAll(BROKEN_WORD, '') +
-        (at < lines.length - 1
-          ? joint(line, lines[at + 1]!, Math.max(rightOf(at - 1), rightOf(at), rightOf(at + 1)))
-          : ''),
-    )
-    .join('');
+  const parts: TracedText[] = [];
+  lines.forEach((line, at) => {
+    const kept: number[] = [];
+    for (let place = 0; place < line.text.length; place += 1) {
+      if (line.text[place] !== BROKEN_WORD) kept.push(line.units[place]!);
+    }
+    parts.push({ text: line.text.replaceAll(BROKEN_WORD, ''), origins: Int32Array.from(kept) });
+    if (at < lines.length - 1) {
+      const rightEnd = Math.max(rightOf(at - 1), rightOf(at), rightOf(at + 1));
+      parts.push(TracedText.written(joint(line, lines[at + 1]!, rightEnd)));
+    }
+  });
+  return TracedText.concat(parts);
 }
 
 export const TextRange = {
@@ -271,15 +277,27 @@ export const TextRange = {
    * The page's text as paragraphs, joined exactly as Copy joins the whole page, none empty; past `most` the rest joins
    * the last (accessibility.md "The accessible tree").
    */
-  paragraphs: (page: PageText, most = PDF_TREE_MAX_NODES_A_PAGE): string[] => {
-    const parts = TextRange.copied(page, [TextRange.all(page)])
-      .split('\n')
-      .map((part) => part.trim())
-      .filter((part) => part.length > 0);
-    return parts.length <= most
-      ? parts
-      : [...parts.slice(0, most - 1), parts.slice(most - 1).join(' ')];
+  paragraphs: (page: PageText, most = PDF_TREE_MAX_NODES_A_PAGE): string[] =>
+    TextRange.paragraphsTraced(page, most).map((paragraph) => paragraph.text),
+  /** `paragraphs`, each unit traced to the page's unit it came from. */
+  paragraphsTraced: (page: PageText, most = PDF_TREE_MAX_NODES_A_PAGE): TracedText[] => {
+    const parts = TracedText.split(TextRange.copiedTraced(page, [TextRange.all(page)]), '\n')
+      .map(TracedText.trim)
+      .filter((part) => part.text.length > 0);
+    if (parts.length <= most) return parts;
+    const space = TracedText.written(' ');
+    const rest = parts.slice(most - 1).flatMap((part, at) => (at > 0 ? [space, part] : [part]));
+    return [...parts.slice(0, most - 1), TracedText.concat(rest)];
   },
   copied: (page: PageText, spans: readonly TextSpan[]): string =>
-    spans.map((span) => copiedSpan(page, span)).join('\n'),
+    TextRange.copiedTraced(page, spans).text,
+  /** `copied`, each unit traced to the page's unit it came from. */
+  copiedTraced: (page: PageText, spans: readonly TextSpan[]): TracedText => {
+    const newLine = TracedText.written('\n');
+    return TracedText.concat(
+      spans.flatMap((span, at) =>
+        at > 0 ? [newLine, copiedSpan(page, span)] : [copiedSpan(page, span)],
+      ),
+    );
+  },
 } as const;

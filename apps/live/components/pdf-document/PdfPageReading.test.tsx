@@ -175,3 +175,123 @@ describe('a scanned page’s reading', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] tree source=none page=1 nodes=1 tags=absent');
   });
 });
+
+// accessibility.md "The accessible tree": the tree's own selection mirrors the canvas selection and the find highlight,
+// each run a `mark` described "Selected", "Found" or "Current match", in paragraphs, tags and recognised words alike.
+describe('what the tree marks', () => {
+  const marked = (container: HTMLElement) =>
+    [...container.querySelectorAll('mark')].map((mark) => [
+      mark.textContent,
+      mark.getAttribute('aria-description'),
+    ]);
+
+  it('marks the selection in a page’s paragraphs, across the line it runs over, and logs it', async () => {
+    // "Pay by" then "Friday" on the next line: one paragraph apart, as Copy joins them.
+    const texts = textsOf(lines('Pay by', 'Friday'));
+    const view = render(<PdfPageReading index={0} texts={texts} wanted selected={[[4, 11]]} />);
+    await act(async () => {});
+    expect(marked(view.container)).toEqual([
+      ['by', 'Selected'],
+      ['Fri', 'Selected'],
+    ]);
+    expect(view.container.querySelectorAll('p')[0]!.textContent).toBe('Pay by');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] tree-marked page=1 selected=1 found=0 current=0');
+    // The selection gone, nothing is marked.
+    view.rerender(<PdfPageReading index={0} texts={texts} wanted />);
+    expect(view.container.querySelectorAll('mark')).toHaveLength(0);
+  });
+
+  it('marks find’s matches and the current one, the selection over a match', async () => {
+    const texts = textsOf(lines('fox and fox and fox'));
+    const found = { found: [[0, 3] as const, [16, 19] as const], current: [[8, 11] as const] };
+    const view = render(
+      <PdfPageReading index={0} texts={texts} wanted found={found} selected={[[16, 17]]} />,
+    );
+    await act(async () => {});
+    expect(marked(view.container)).toEqual([
+      ['fox', 'Found'],
+      ['fox', 'Current match'],
+      ['f', 'Selected'],
+      ['ox', 'Found'],
+    ]);
+    expect(view.container.querySelector('mark')!.dataset.pdfTreeMark).toBe('found');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] tree-marked page=1 selected=1 found=2 current=1');
+  });
+
+  it('marks a selection over unreadable text as the words said in its place', async () => {
+    const page = { ...lines('Pay by Friday'), unmapped: [4, 5] };
+    const view = render(
+      <PdfPageReading index={0} texts={textsOf(page)} wanted selected={[[4, 6]]} />,
+    );
+    await act(async () => {});
+    expect(marked(view.container)).toEqual([['unreadable text', 'Selected']]);
+  });
+
+  it('marks the selection in a page read from its tags, never in replacement text', async () => {
+    const page = PageText.of(
+      [72, 105, 79, 75],
+      [0, 700, 6, 708, 6, 700, 12, 708, 12, 700, 18, 708, 18, 700, 24, 708],
+      {
+        marked: [0, 0, 1, 1],
+      },
+    );
+    const el = (type: string, kids: number[], actual = '') => ({
+      type,
+      alt: '',
+      actual,
+      lang: '',
+      kids,
+    });
+    const tags = { elements: [el('H1', [0]), el('P', [1], 'Okay')], cut: false };
+    const view = render(
+      <PdfPageReading index={0} texts={textsOf(page, tags)} wanted selected={[[0, 4]]} />,
+    );
+    await act(async () => {});
+    expect(marked(view.container)).toEqual([['Hi', 'Selected']]);
+    expect(view.getByRole('heading', { level: 1 }).textContent).toBe('Hi');
+    expect(view.container.textContent).toContain('Okay');
+  });
+
+  it('marks unreadable text in a page read from its tags', async () => {
+    const page = PageText.of([72, 105], [0, 700, 6, 708, 6, 700, 12, 708], {
+      marked: [0, 0],
+      unmapped: [1],
+    });
+    const tags = {
+      elements: [{ type: 'P', alt: '', actual: '', lang: '', kids: [0] }],
+      cut: false,
+    };
+    const view = render(
+      <PdfPageReading index={0} texts={textsOf(page, tags)} wanted selected={[[1, 2]]} />,
+    );
+    await act(async () => {});
+    expect(marked(view.container)).toEqual([['unreadable text', 'Selected']]);
+  });
+
+  it('marks a match in a scanned page’s recognised words', async () => {
+    render(
+      <PdfScanReadingContext.Provider
+        value={{ waiting: new Set(), recognised: new Set(['p:3' as const]) }}
+      >
+        <PdfPageReading
+          index={0}
+          name="p:3"
+          texts={textsOf(lines('Scanned words'))}
+          wanted
+          found={{ found: [], current: [[8, 13]] }}
+        />
+      </PdfScanReadingContext.Provider>,
+    );
+    await act(async () => {});
+    const group = screen.getByRole('group', { name: 'Recognised text' });
+    expect(group.querySelector('mark')!.textContent).toBe('words');
+  });
+
+  it('marks nothing on a page with no text', async () => {
+    const view = render(
+      <PdfPageReading index={0} texts={textsOf(null)} wanted selected={[[0, 2]]} />,
+    );
+    await act(async () => {});
+    expect(view.container.innerHTML).toBe('');
+  });
+});
