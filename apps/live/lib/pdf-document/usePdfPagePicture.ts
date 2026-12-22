@@ -4,7 +4,8 @@
 // again once its size has settled on another scale, at once for another turn or for its text typed in
 // (editing-text.md "Typing": the page under the caret is drawn again at once); let go once it is far from view. The
 // picture there stays until the new one is painted over it. A page that cannot be drawn is refused alone, in its own
-// frame (opening.md "Refusals"), and drawn once more on Try again.
+// frame (opening.md "Refusals"), and drawn once more on Try again. A picture softer than the screen, which the tiles
+// sharpen, is compared with the one before it, so a change draws again only the tiles it touched (pdf-picture-changes).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   Mark,
@@ -17,6 +18,7 @@ import type {
 import { debugLog } from '@/lib/debug-log';
 import { paintPicture, REDRAW_SETTLE_MS } from './pdf-paint';
 import { pictureScale, type PdfPageDrawer } from './pdf-page-drawer';
+import { PdfPictureChanges, type PdfPicturePrint } from './pdf-picture-changes';
 import { useCanvasRelease } from './useCanvasRelease';
 
 export type DrawnPicture = {
@@ -29,6 +31,8 @@ export type DrawnPicture = {
   drawing: number;
   // How many times Try again had been pressed.
   tries: number;
+  // Where the picture changed since it was first drawn, for the tiles over it.
+  changes: PdfPictureChanges;
 };
 
 export function usePdfPagePicture({
@@ -59,6 +63,8 @@ export function usePdfPagePicture({
   const [failed, setFailed] = useState(false);
   // Try again's presses: each one draws the page once more, whatever is shown there.
   const [tries, setTries] = useState(0);
+  // The last picture painted that the tiles sharpen, as compared.
+  const printed = useRef<PdfPicturePrint | null>(null);
   const tryAgain = useCallback(() => {
     debugLog(`[pdf] page-try-again page=${index + 1}`);
     setFailed(false);
@@ -72,7 +78,10 @@ export function usePdfPagePicture({
       return;
     }
     if (!wanted) return;
-    const scale = pictureScale(page, cssPerPoint, window.devicePixelRatio || 1);
+    const pixelRatio = window.devicePixelRatio || 1;
+    const scale = pictureScale(page, cssPerPoint, pixelRatio);
+    // Softer than the screen: the tiles sharpen it (reading-surface.md "The pages").
+    const tiled = scale < cssPerPoint * pixelRatio;
     // A picture let go leaves its canvas empty: drawn again once the page is held again.
     if (
       drawn &&
@@ -96,6 +105,13 @@ export function usePdfPagePicture({
           const fileMarks = await engine.fileMarks(index);
           if (cancelled || !canvas.current) return drawer.givePixels(bitmap);
           paintPicture(canvas.current, bitmap);
+          const print = tiled ? PdfPictureChanges.print(bitmap, turns) : null;
+          const differ = print ? PdfPictureChanges.differing(printed.current, print) : null;
+          printed.current = print;
+          const before = drawn?.changes ?? PdfPictureChanges.none;
+          const changes = differ ? PdfPictureChanges.counted(before, differ) : before;
+          if (differ?.length)
+            debugLog(`[pdf] picture-changed page=${index + 1} cells=${differ.length}`);
           // On its canvas: the pixels go back for the next page to be drawn into (reading-surface.md "The pages").
           drawer.givePixels(bitmap);
           debugLog(`[pdf] page-painted page=${index + 1} drawing=${drawing}`);
@@ -113,6 +129,7 @@ export function usePdfPagePicture({
             by: drawer,
             drawing,
             tries,
+            changes,
           });
         });
       },

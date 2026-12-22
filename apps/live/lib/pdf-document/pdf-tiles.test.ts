@@ -2,6 +2,7 @@
 // the screen; the part of the page in view and one tile around it; PDF_TILE_PX CSS pixels a side, cut at the edge.
 import { describe, expect, it } from 'vitest';
 import { PDF_TILE_PX } from '@livedoc/pdf-documents';
+import { PdfPictureChanges } from './pdf-picture-changes';
 import { PdfTiles, type PdfTiledPage } from './pdf-tiles';
 
 // US Letter at 400% on a screen of two device pixels a CSS pixel: 4,896 by 6,336 device pixels.
@@ -46,11 +47,17 @@ describe('the tiles in view', () => {
     expect(corner.share.top + corner.share.height).toBeCloseTo(1, 9);
   });
 
-  // editing-text.md "Typing": a page drawn again for its text typed in has other tiles.
-  it('names a page’s tiles anew each time it is drawn again for its text typed in', () => {
-    const view = { left: 24, top: 1000, width: 100, height: 100 };
-    expect(PdfTiles.inView({ ...PAGE, drawing: 3 }, BOX, view)[0]!.key).toBe('2:8:0:0:0:3');
-    expect(PdfTiles.inView({ ...PAGE, drawing: 0 }, BOX, view)[0]!.key).toBe('2:8:0:0:0');
+  // "A tile is redrawn alone when a change touches it": a tile with a change under it is named anew, the others not.
+  it('names anew only the tiles a change of the picture touched', () => {
+    // A change in the top-left cell of the page's grid: under the first tile, nowhere near the second.
+    const changes = PdfPictureChanges.counted(PdfPictureChanges.none, [0]);
+    const view = { left: 24, top: 1000, width: SIDE * 3, height: 100 };
+    const [touched, , far] = PdfTiles.inView({ ...PAGE, changes }, BOX, view).filter(
+      (tile) => tile.rect.y === 0,
+    );
+    expect(touched!.key).toBe('2:8:0:0:0:1');
+    expect(far!.key).toBe('2:8:0:2:0');
+    expect(PdfTiles.inView(PAGE, BOX, view)[0]!.key).toBe('2:8:0:0:0');
   });
 
   it('places each tile as a share of the page, so it grows and shrinks with it', () => {

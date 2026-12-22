@@ -65,6 +65,41 @@ describe('a page’s picture', () => {
     expect(givePixels).toHaveBeenCalledWith(BITMAP);
   });
 
+  // reading-surface.md "The pages": a tile is redrawn alone when a change touches it.
+  it('counts where a picture softer than the screen changed, drawn again at the same size', async () => {
+    vi.useFakeTimers();
+    // Ten times US Letter: its picture is cut to PDF_PAGE_PICTURE_MAX_PIXELS, softer than the screen.
+    const large: PageInfo = { ...PAGE, width: 6120, height: 7920 };
+    const white = () => ({
+      ...BITMAP,
+      width: 64,
+      height: 64,
+      rgba: new Uint8ClampedArray(64 * 64 * 4),
+    });
+    const dotted = white();
+    dotted.rgba.fill(255, 0, 4);
+    draw.mockResolvedValueOnce(white()).mockResolvedValueOnce(dotted);
+    const view = renderHook(
+      ({ drawing }) => {
+        const picture = usePdfPagePicture({
+          ...{ index: 0, page: large, cssPerPoint: 1, turns: 0, wanted: true, held: true },
+          ...{ drawer: DRAWER, engine: ENGINE, onFileMarks, drawing },
+        });
+        if (!picture.canvas.current) picture.canvas.current = document.createElement('canvas');
+        return picture;
+      },
+      { initialProps: { drawing: 0 } },
+    );
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    expect(view.result.current.drawn?.changes.counts.every((count) => count === 0)).toBe(true);
+    view.rerender({ drawing: 1 });
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+    const { counts } = view.result.current.drawn!.changes;
+    expect(counts[0]).toBe(1);
+    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(1);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] picture-changed page=1 cells=1');
+  });
+
   // opening.md "Refusals": one page that cannot be drawn is refused in its own frame, logged, and drawn once more on
   // Try again, whatever it showed before.
   it('is refused alone where it cannot be drawn, and drawn once more on Try again', async () => {
