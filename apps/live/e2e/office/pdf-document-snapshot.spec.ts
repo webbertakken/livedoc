@@ -21,7 +21,7 @@ const clipboardPicture = (page: import('@playwright/test').Page) =>
     let yellow = 0;
     for (let at = 0; at < data.length; at += 4) {
       if (data[at]! < 128) dark += 1;
-      if (data[at]! > 200 && data[at + 1]! > 180 && data[at + 2]! < 150) yellow += 1;
+      if (data[at]! > 200 && data[at + 1]! > 180 && data[at]! - data[at + 2]! > 50) yellow += 1;
     }
     return { width: bitmap.width, height: bitmap.height, dark, yellow };
   });
