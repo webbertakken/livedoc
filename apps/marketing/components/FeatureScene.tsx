@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { PREFERS_REDUCED_MOTION, useMediaQuery } from '@livedoc/ui';
 import { EditorWindow } from './hero-editor-window';
+import { PdfDocumentWindow } from './hero-pdf-window';
 import { TextDocumentWindow } from './hero-text-document-window';
 import { heroSceneData, type HeroSceneKey } from './hero-scene-data';
 
@@ -26,6 +27,7 @@ const BOARD_LOADERS: Record<HeroSceneKey, () => Promise<ComponentType>> = {
   mindmap: () => import('./hero-mindmap-board').then((m) => m.MindMapBoard),
   slides: () => import('./hero-slides-board').then((m) => m.SlidesBoard),
   document: () => import('./hero-text-document-board').then((m) => m.TextDocumentBoard),
+  pdf: () => import('./hero-pdf-board').then((m) => m.PdfBoard),
   plan: () => import('./hero-plan-board').then((m) => m.PlanBoard),
   sheet: () => import('./hero-sheet-board').then((m) => m.SheetBoard),
   form: () => import('./hero-form-board').then((m) => m.FormBoard),
@@ -37,6 +39,7 @@ const BOARDS: Record<HeroSceneKey, ComponentType> = {
   mindmap: dynamic(BOARD_LOADERS.mindmap, { ssr: false }),
   slides: dynamic(BOARD_LOADERS.slides, { ssr: false }),
   document: dynamic(BOARD_LOADERS.document, { ssr: false }),
+  pdf: dynamic(BOARD_LOADERS.pdf, { ssr: false }),
   plan: dynamic(BOARD_LOADERS.plan, { ssr: false }),
   sheet: dynamic(BOARD_LOADERS.sheet, { ssr: false }),
   form: dynamic(BOARD_LOADERS.form, { ssr: false }),
@@ -107,19 +110,25 @@ export function FeatureScene({ scene: key }: { scene: HeroSceneKey }) {
   const veil = playing ? (cycle === 0 ? VEIL_FIRST : VEIL_REPLAY) : VEIL_NONE;
   const Board = BOARDS[key];
   const document = drawn ? <Board /> : null;
+  const office = {
+    title: scene.title,
+    shared: scene.shared,
+    playing,
+    veil,
+    document,
+    canvasClassName: CANVAS_ASPECT,
+  };
   if (scene.mode === 'text-document') {
     return (
       <div ref={ref} aria-hidden>
-        <TextDocumentWindow
-          key={cycle}
-          title={scene.title}
-          format="DOCX"
-          shared={scene.shared}
-          playing={playing}
-          veil={veil}
-          document={document}
-          canvasClassName={CANVAS_ASPECT}
-        />
+        <TextDocumentWindow key={cycle} format="DOCX" {...office} />
+      </div>
+    );
+  }
+  if (scene.mode === 'pdf-document') {
+    return (
+      <div ref={ref} aria-hidden>
+        <PdfDocumentWindow key={cycle} {...office} />
       </div>
     );
   }

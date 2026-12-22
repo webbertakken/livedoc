@@ -6,8 +6,12 @@ import { HERO_SCENES } from './hero-scenes';
 // searches for a template shows the mode that template opens in (a town hall opens in Workshop,
 // docs/specs/012-collaboration/workshop-mode.md), so the mock never wears a mode the editor
 // would not show.
+
+/** The office kinds, whose windows show no mode. */
+const KINDS: readonly string[] = ['text-document', 'pdf-document'];
+
 describe('hero scenes', () => {
-  it.each(HERO_SCENES.filter((s) => s.mode !== 'text-document').map((s) => [s.key, s] as const))(
+  it.each(HERO_SCENES.filter((s) => !KINDS.includes(s.mode)).map((s) => [s.key, s] as const))(
     '%s links to the mode its window shows',
     (_, scene) => {
       const url = new URL(scene.build, 'https://docs.nu');
@@ -16,11 +20,14 @@ describe('hero scenes', () => {
     },
   );
 
-  // docs/specs/034-text-documents/starting-and-finding.md "Starting one": a text document has no mode.
-  it('links a text document scene to a new text document', () => {
-    const scenes = HERO_SCENES.filter((s) => s.mode === 'text-document');
-    expect(scenes.map((s) => s.key)).toEqual(['document']);
-    for (const scene of scenes) expect(scene.build).toBe('/new?kind=text-document');
+  // "Starting one" of docs/specs/034-text-documents/starting-and-finding.md and its PDF twin: neither has a mode.
+  it.each([
+    ['document', 'text-document'],
+    ['pdf', 'pdf-document'],
+  ])('links the %s scene to a new document of its kind', (key, kind) => {
+    const scenes = HERO_SCENES.filter((s) => s.mode === kind);
+    expect(scenes.map((s) => s.key)).toEqual([key]);
+    for (const scene of scenes) expect(scene.build).toBe(`/new?kind=${kind}`);
   });
 
   it.each(

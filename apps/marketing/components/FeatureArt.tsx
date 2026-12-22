@@ -37,6 +37,9 @@ export * from './feature-art/plan';
 export * from './feature-art/plan-views';
 export * from './feature-art/plan-dashboard';
 export * from './feature-art/text-document';
+// PDFs (docs/specs/035-pdf-documents/pdf-document.md): the pages worked on, then the tools for the whole file.
+export * from './feature-art/pdf';
+export * from './feature-art/pdf-more';
 // Sheets on a Plan tab, two tabs side by side, and boards brought in from other tools.
 export * from './feature-art/sheet';
 export * from './feature-art/spreadsheet';

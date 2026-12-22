@@ -1,0 +1,44 @@
+/* The PDF scene's own keyframes and classes (components/hero-pdf-board.tsx); the shared hm-* build lives in
+   ../hero-mode-animations.css. */
+
+/* What a teammate's edit takes away: there until --d, then gone. Settled, the edit has been made. */
+.hp-out {
+  animation: hp-out 0.15s linear var(--d, 0s) both;
+}
+@keyframes hp-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* A teammate's hold on the box they are editing: from --d for --dur, then let go. */
+.hp-hold {
+  opacity: 0;
+  animation: hp-hold var(--dur, 1.6s) linear var(--d, 0s) both;
+}
+@keyframes hp-hold {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  6%,
+  92% {
+    opacity: 1;
+  }
+}
+
+.hero-static .hp-out,
+.hero-static .hp-hold {
+  animation: none;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-out,
+  .hp-hold {
+    animation: none;
+    opacity: 0;
+  }
+}

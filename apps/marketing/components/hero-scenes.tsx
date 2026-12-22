@@ -8,6 +8,7 @@ import { DiagramBoard } from './hero-diagram-board';
 import { DrawBoard } from './hero-draw-board';
 import { FormBoard } from './hero-form-board';
 import { MindMapBoard } from './hero-mindmap-board';
+import { PdfBoard } from './hero-pdf-board';
 import { PlanBoard } from './hero-plan-board';
 import { SheetBoard } from './hero-sheet-board';
 import { SlidesBoard } from './hero-slides-board';
@@ -26,6 +27,7 @@ const BOARDS: Record<HeroSceneKey, ComponentType<{ portrait?: boolean }>> = {
   mindmap: MindMapBoard,
   slides: SlidesBoard,
   document: TextDocumentBoard,
+  pdf: PdfBoard,
   plan: PlanBoard,
   sheet: SheetBoard,
   form: FormBoard,
