@@ -14,7 +14,9 @@ import {
   type PageMatrix,
   type PagePoint,
 } from '@livedoc/pdf-documents';
-import { markControlName } from '@/lib/pdf-document/pdf-mark-change';
+import { markReadName } from '@/lib/pdf-document/pdf-mark-change';
+
+const NO_THREADS: ReadonlyMap<string, readonly { text: string }[]> = new Map();
 import { turnedViewBox } from '@/lib/pdf-document/pdf-rotate-handle';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import { linkBox } from './PdfPageLinks';
@@ -37,6 +39,7 @@ export function PdfPageMarks({
   choosing,
   onNudge,
   onResize,
+  threads = NO_THREADS,
 }: {
   index: number;
   // Page space to view space, as the picture under it was drawn.
@@ -53,6 +56,8 @@ export function PdfPageMarks({
   onNudge: (step: PagePoint) => void;
   // ⌥ with an arrow key: the mark of `id` resized from its right or foot this far in view space, in points.
   onResize: (id: string, step: PagePoint) => void;
+  // Each mark's open thread's comments, by its id: what its name reads of them (accessibility.md "The accessible tree").
+  threads?: ReadonlyMap<string, readonly { text: string }[]>;
 }) {
   const onKeyDown = (id: string) => (event: KeyboardEvent<HTMLButtonElement>) => {
     if (!choosing || event.ctrlKey || event.metaKey) return;
@@ -84,7 +89,7 @@ export function PdfPageMarks({
       <button
         key={mark.id}
         type="button"
-        aria-label={markControlName(mark)}
+        aria-label={markReadName(mark, threads.get(mark.id) ?? null)}
         aria-pressed={choosing?.mayChange(mark) ? selected : undefined}
         data-pdf-mark-control={mark.id}
         className="pointer-events-none absolute rounded-control outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)"

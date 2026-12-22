@@ -248,3 +248,106 @@ describe('a finger’s selection', () => {
     expect(hook.result.current.selected?.touch).toBe(false);
   });
 });
+
+// accessibility.md "Keyboard alone": Enter or F7 places a text caret at the start of a page's text; the arrows move
+// it by character and line, ⌥ by word; ⇧ extends a selection from where it began; Escape removes it; each move said.
+describe('the text caret', () => {
+  async function placed() {
+    const { hook } = selection();
+    act(() => hook.result.current.placeCaret(0));
+    await waitFor(() => expect(hook.result.current.caret).toMatchObject({ page: 0, at: 0 }));
+    return hook;
+  }
+
+  it('is placed at the start of the page’s text, drawn there and said, nothing selected', async () => {
+    const hook = await placed();
+    expect(hook.result.current.caret?.quad?.[0]).toBeCloseTo(100, 0);
+    expect(hook.result.current.selected).toBeNull();
+    expect(hook.result.current.said).toBe('Caret at the start of page 1: Hello world');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] caret-placed page=1 chars=16');
+  });
+
+  it('says so on a page with no text', async () => {
+    const { hook } = selection();
+    act(() => hook.result.current.placeCaret(1));
+    await waitFor(() =>
+      expect(hook.result.current.said).toBe('Caret on page 2, which has no text'),
+    );
+    expect(hook.result.current.caret).toMatchObject({ page: 1, at: 0, quad: null });
+  });
+
+  it('moves by character, word and line, saying what it passed', async () => {
+    const hook = await placed();
+    act(() => void hook.result.current.moveCaret('character', 1, false));
+    await waitFor(() => expect(hook.result.current.caret?.at).toBe(1));
+    expect(hook.result.current.said).toBe('H');
+    act(() => void hook.result.current.moveCaret('word', 1, false));
+    await waitFor(() => expect(hook.result.current.caret?.at).toBe(5));
+    expect(hook.result.current.said).toBe('ello');
+    act(() => void hook.result.current.moveCaret('line', 1, false));
+    await waitFor(() => expect(hook.result.current.caret?.at).toBe(16));
+    expect(hook.result.current.said).toBe('Bye');
+    act(() => void hook.result.current.moveCaret('line', 1, false));
+    await waitFor(() => expect(hook.result.current.said).toBe('End of page'));
+    expect(hook.result.current.selected).toBeNull();
+  });
+
+  it('says the start of the page where it cannot go back', async () => {
+    const hook = await placed();
+    act(() => void hook.result.current.moveCaret('character', -1, false));
+    await waitFor(() => expect(hook.result.current.said).toBe('Start of page'));
+  });
+
+  it('extends a selection from where it began with Shift, and says what is selected', async () => {
+    const hook = await placed();
+    act(() => void hook.result.current.moveCaret('word', 1, true));
+    await waitFor(() => expect(hook.result.current.selected?.text).toBe('Hello'));
+    expect(hook.result.current.said).toBe('Selected: Hello');
+    act(() => void hook.result.current.moveCaret('word', 1, true));
+    await waitFor(() => expect(hook.result.current.selected?.text).toBe('Hello world'));
+    act(() => void hook.result.current.moveCaret('word', -1, true));
+    act(() => void hook.result.current.moveCaret('word', -1, true));
+    await waitFor(() => expect(hook.result.current.said).toBe('Nothing selected'));
+    expect(hook.result.current.selected).toBeNull();
+    // A move without Shift drops the selection and starts again from the caret.
+    act(() => void hook.result.current.moveCaret('character', 1, true));
+    await waitFor(() => expect(hook.result.current.selected?.text).toBe('H'));
+    act(() => void hook.result.current.moveCaret('character', 1, false));
+    await waitFor(() => expect(hook.result.current.selected).toBeNull());
+    expect(hook.result.current.caret?.at).toBe(2);
+  });
+
+  it('is not moved where none is placed, and goes with Escape', async () => {
+    const { hook } = selection();
+    expect(hook.result.current.moveCaret('character', 1, false)).toBe(false);
+    expect(hook.result.current.dropCaret()).toBe(false);
+    act(() => hook.result.current.placeCaret(0));
+    await waitFor(() => expect(hook.result.current.caret).not.toBeNull());
+    let dropped = false;
+    act(() => {
+      dropped = hook.result.current.dropCaret();
+    });
+    expect(dropped).toBe(true);
+    expect(hook.result.current.caret).toBeNull();
+    expect(hook.result.current.said).toBe('Caret removed');
+  });
+
+  it('gives way to a pointer’s selection, and stays when the selection is cleared', async () => {
+    const hook = await placed();
+    act(() => hook.result.current.clear());
+    expect(hook.result.current.caret).not.toBeNull();
+    act(() =>
+      hook.result.current.gesture(0, { kind: 'press', at: at(101), shift: false, alt: false }),
+    );
+    expect(hook.result.current.caret).toBeNull();
+  });
+
+  it('goes with the pages it was placed on', async () => {
+    const { hook } = selection();
+    act(() => hook.result.current.placeCaret(0));
+    await waitFor(() => expect(hook.result.current.caret).not.toBeNull());
+    hook.rerender({ pages: pagesOf(3) });
+    expect(hook.result.current.caret).toBeNull();
+    expect(hook.result.current.moveCaret('character', 1, false)).toBe(false);
+  });
+});

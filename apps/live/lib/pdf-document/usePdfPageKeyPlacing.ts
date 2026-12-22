@@ -1,7 +1,7 @@
 'use client';
 
 // One page's part in placing by keyboard (docs/specs/035-pdf-documents/accessibility.md "Keyboard alone"): its placer,
-// offered while it is drawn, placing the tool in hand's mark at its centre (a Text's or a Callout's box opened there,
+// offered while it is drawn, placing the tool in hand's mark at the text caret or else its centre (a Text's or a Callout's box opened there,
 // any other tool's press made there); a signature field's control placing the Sign tool's signature into it; and the
 // control of a mark placed by keyboard focused once it shows with Select in hand, which selects it.
 import { useEffect, useRef } from 'react';
@@ -47,10 +47,10 @@ export function usePdfPageKeyPlacing({
 
   useEffect(() => {
     if (!keys) return;
-    keys.register(index, () => {
+    keys.register(index, (spot) => {
       const page = reading();
       if (!page) return null;
-      const at = boxCentre(page.page);
+      const at = spot ?? boxCentre(page.page);
       if (typing) {
         if (!opener.current) return null;
         opener.current.openAt(at);

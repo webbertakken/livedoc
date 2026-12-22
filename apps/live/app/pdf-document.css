@@ -19,6 +19,8 @@
   /* The caret at 3:1 against the page, and the selection a tint the words read through (editing-text.md "Typing"). */
   --pdf-text-caret: #2563eb;
   --pdf-text-selection: #bfdbfe;
+  /* The text caret read by keyboard, in the pages' own ink (accessibility.md "A text caret"). */
+  --pdf-reading-caret: #0f172a;
 }
 
 /*
@@ -39,4 +41,5 @@
   --pdf-text-box-hover: #4283ff;
   --pdf-text-caret: #4283ff;
   --pdf-text-selection: #344b68;
+  --pdf-reading-caret: #b8c4df;
 }

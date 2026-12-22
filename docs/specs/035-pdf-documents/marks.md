@@ -777,7 +777,8 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   ([Accessibility](accessibility.md#the-accessible-tree)); a selected mark is moved by arrow keys, resized with ⌥,
   deleted with Delete.
 - **Each mark made here is a control** over it, in the page's tab sequence in the order marks are drawn, named for
-  its kind and author, "Highlight by Ada Lovelace", and pressed while selected; Tab to one selects it alone
+  its kind and author, "Highlight by Ada Lovelace", then its words and replies as the accessible tree reads them
+  ([Accessibility](accessibility.md#the-accessible-tree)), and pressed while selected; Tab to one selects it alone
   `(default)`. A press of the pointer that selects a mark puts the keys on it.
 - A mark's colour is never its only sign: its kind is named, and the comments panel lists it by kind.
 - Handles are 24 px targets (44 on touch); a drag has a keyboard equal for every change but freehand drawing.

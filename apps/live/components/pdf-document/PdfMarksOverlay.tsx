@@ -281,6 +281,7 @@ export function PdfMarksOverlay({
   preview = [],
   draft = null,
   selected = [],
+  caret = null,
   found = null,
   chosen = [],
   outline = 0,
@@ -305,6 +306,8 @@ export function PdfMarksOverlay({
   draft?: { shape: MarkShape; colour: string; opacity: number; turn?: number } | null;
   // The text selected on the page, in the shell's focus colour (reading-surface.md "The pages": Selecting text).
   selected?: readonly Quad[];
+  // The text caret placed by keyboard, in the pages' ink (accessibility.md "Keyboard alone"); null where it is not here.
+  caret?: Quad | null;
   // Find's results on the page, the current one stronger (reading-surface.md "Find").
   found?: PdfFindTints | null;
   // The marks selected, outlined `outline` points out from them (marks.md "Changing a mark").
@@ -377,6 +380,13 @@ export function PdfMarksOverlay({
             <polygon key={at} points={pointsOf(matrix, quad)} />
           ))}
         </g>
+      ) : null}
+      {caret ? (
+        <polygon
+          data-pdf-text-caret="true"
+          className="fill-(--pdf-reading-caret)"
+          points={pointsOf(matrix, caret)}
+        />
       ) : null}
       {chosen.length > 0 ? (
         <g data-pdf-mark-outlines="true" className="stroke-(--office-focus)">

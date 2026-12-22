@@ -35,7 +35,11 @@ import type { PdfPageStamping } from '@/lib/pdf-document/usePdfStampTool';
 import type { PdfPageErasing } from '@/lib/pdf-document/usePdfErase';
 import type { PdfPageTyping } from '@/lib/pdf-document/usePdfTyping';
 import { PdfPage } from './PdfPage';
-import type { PdfTextGesture, PdfTextSelected } from '@/lib/pdf-document/usePdfTextSelection';
+import type {
+  PdfTextCaret,
+  PdfTextGesture,
+  PdfTextSelected,
+} from '@/lib/pdf-document/usePdfTextSelection';
 import type { RedactionCovered } from '@/lib/pdf-document/pdf-redaction-mark';
 import type { PdfFindTints } from '@/lib/pdf-document/usePdfFind';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
@@ -87,6 +91,7 @@ export function PdfPages({
   erasing,
   typing,
   selection,
+  caret = null,
   chosen,
   choosing,
   onText,
@@ -143,6 +148,8 @@ export function PdfPages({
   typing: PdfPageTyping | null;
   // The person's text selection, and where a page's gestures go (usePdfTextSelection.ts).
   selection: PdfTextSelected | null;
+  // The text caret placed by keyboard (accessibility.md "Keyboard alone"); null where none is.
+  caret?: PdfTextCaret | null;
   // The marks selected, and where a press on a mark goes (usePdfMarkSelection.ts); null while marks may not change.
   chosen: PdfMarksChosen | null;
   choosing: PdfPageChoosing | null;
@@ -307,6 +314,7 @@ export function PdfPages({
                   typing={typing}
                   selected={selection?.page === box.index ? selection.quads : NOTHING_SELECTED}
                   handles={selection?.page === box.index && selection.touch}
+                  caret={caret?.page === box.index ? caret.quad : null}
                   chosen={chosen?.page === box.index ? chosen.ids : NO_MARKS_CHOSEN}
                   choosing={choosing}
                   onText={onText}

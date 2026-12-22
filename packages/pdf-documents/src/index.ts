@@ -584,6 +584,7 @@ export {
   type FillTextOpening,
 } from './fill-mark';
 export { TextRange, type TextSpan } from './text-range';
+export { TextCaret, type CaretWay } from './text-caret';
 export { PageAddresses, type FoundAddress } from './page-addresses';
 export { InsertPlace, type InsertPlacing } from './insert-place';
 export { TextFind, type TextFindOptions } from './text-find';

@@ -57,6 +57,12 @@ describe('the PDF’s own colours', () => {
     expect(contrastRatio(dark['paper-ink']!, dark['text-selection']!)).toBeGreaterThanOrEqual(3);
   });
 
+  // accessibility.md "A text caret": the keyboard's caret is in the pages' own ink, at 3:1 and more in both looks.
+  it('draws the keyboard’s text caret at 3:1 against the page in both looks', () => {
+    for (const look of [pdf, dark])
+      expect(contrastRatio(look['reading-caret']!, look.paper!)).toBeGreaterThanOrEqual(3);
+  });
+
   // dark-pages.md "The recolouring": what LiveDoc draws on a Dark page is its paper colour as the step shows it.
   it('shows each token under Dark pages as the step shows its paper colour, words still at 4.5:1', () => {
     expect(Object.keys(dark).toSorted()).toEqual(Object.keys(pdf).toSorted());

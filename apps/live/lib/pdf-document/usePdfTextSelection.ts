@@ -5,7 +5,9 @@
 // with and the text they copy. One person's, never shared, cleared when the pages change.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  TextCaret,
   TextRange,
+  type CaretWay,
   type PageInfo,
   type PagePoint,
   type PageText,
@@ -28,6 +30,12 @@ export type PdfTextGesture =
   | { kind: 'long-press'; at: PagePoint }
   /** A handle of a finger's selection dragged: that end to the caret place under the finger, the other staying. */
   | { kind: 'handle'; end: 'start' | 'end'; at: PagePoint };
+
+/** How a key moves the text caret (accessibility.md "Keyboard alone"): by character, word or line. */
+export type PdfCaretMove = 'character' | 'word' | 'line';
+
+/** The text caret placed by keyboard: its place in the page's text, and where it is drawn (null where nothing is). */
+export type PdfTextCaret = { page: number; at: number; quad: Quad | null };
 
 export type PdfTextSelected = {
   page: number;
@@ -52,20 +60,42 @@ export function usePdfTextSelection(
   // A change of the pages reads them anew and clears what was selected on the old ones.
   const texts = useMemo(() => (engine && pages ? pdfPageTexts(engine) : null), [engine, pages]);
   // What is selected, on the pages it was selected on: on other pages nothing is.
-  const [held, setHeld] = useState<{ on: PdfPageTexts | null; selected: PdfTextSelected | null }>({
-    on: null,
-    selected: null,
-  });
+  // And the text caret placed by keyboard, on the same pages.
+  const [held, setHeld] = useState<{
+    on: PdfPageTexts | null;
+    selected: PdfTextSelected | null;
+    caret: PdfTextCaret | null;
+  }>({ on: null, selected: null, caret: null });
   const selected = held.on === texts ? held.selected : null;
+  const caret = held.on === texts ? held.caret : null;
   const setSelected = useCallback(
-    (next: PdfTextSelected | null) => setHeld({ on: texts, selected: next }),
+    (next: PdfTextSelected | null) =>
+      setHeld((was) => ({ on: texts, selected: next, caret: was.on === texts ? was.caret : null })),
     [texts],
   );
+  // The caret as last placed, for a key's move to read from between renders.
+  const caretNow = useRef<PdfTextCaret | null>(null);
+  const setCaret = useCallback(
+    (next: PdfTextCaret | null) => {
+      caretNow.current = next;
+      setHeld((was) => ({
+        on: texts,
+        selected: was.on === texts ? was.selected : null,
+        caret: next,
+      }));
+    },
+    [texts],
+  );
+  // The caret's moves, one after another.
+  const moving = useRef<Promise<void>>(Promise.resolve());
+  // What the caret's last move said, for the polite announcement.
+  const [said, setSaid] = useState('');
   const start = useRef<Start | null>(null);
   const current = useRef(texts);
   useEffect(() => {
     current.current = texts;
     start.current = null;
+    caretNow.current = null;
   }, [texts]);
 
   // Runs `pick` on the page's text once it is read, unless the pages changed meanwhile.
@@ -102,6 +132,8 @@ export function usePdfTextSelection(
 
   const gesture = useCallback(
     (page: number, done: PdfTextGesture) => {
+      // A pointer's selection takes over from the keyboard's caret.
+      if (caretNow.current) setCaret(null);
       if (done.kind === 'presses') {
         if (done.count < 2) return;
         return onText(page, (text) => {
@@ -163,7 +195,78 @@ export function usePdfTextSelection(
         show(page, text, [TextRange.between(from.anchor, caret)]);
       });
     },
-    [onText, show],
+    [onText, show, setCaret],
+  );
+
+  /** Enter or F7 on the pages: the caret at the start of the page's text, nothing selected. */
+  const placeCaret = useCallback(
+    (page: number) => {
+      onText(page, (text) => {
+        start.current = { page, anchor: 0 };
+        shown.current = null;
+        setSelected(null);
+        setCaret({ page, at: 0, quad: TextCaret.quad(text, 0) });
+        const line = TextCaret.lineAt(text, 0);
+        setSaid(
+          line
+            ? `Caret at the start of page ${page + 1}: ${line}`
+            : `Caret on page ${page + 1}, which has no text`,
+        );
+        debugLog(`[pdf] caret-placed page=${page + 1} chars=${text.text.length}`);
+      });
+    },
+    [onText, setSelected, setCaret],
+  );
+
+  /**
+   * An arrow key with the caret placed: the caret moved by character, word or line, Shift extending the selection from
+   * where it began; false with no caret to move.
+   */
+  const moveCaret = useCallback(
+    (move: PdfCaretMove, way: CaretWay, extend: boolean): boolean => {
+      if (!caretNow.current || !texts) return false;
+      const on = texts;
+      // Keys pressed faster than a page's text is read wait their turn, each moving from where the last left it.
+      moving.current = moving.current.then(async () => {
+        const was = caretNow.current;
+        if (!was || current.current !== on) return;
+        const text = await on.read(was.page);
+        if (!text || current.current !== on || caretNow.current !== was) return;
+        const at =
+          move === 'line'
+            ? TextCaret.byLine(text, was.at, way)
+            : move === 'word'
+              ? TextCaret.byWord(text, was.at, way)
+              : TextCaret.byCharacter(text, was.at, way);
+        const begun = start.current;
+        const anchor =
+          begun && 'anchor' in begun && begun.page === was.page && begun.anchor >= 0
+            ? begun.anchor
+            : was.at;
+        setCaret({ page: was.page, at, quad: TextCaret.quad(text, at) });
+        if (extend) {
+          start.current = { page: was.page, anchor };
+          show(was.page, text, [TextRange.between(anchor, at)]);
+          const chosen = TextRange.copied(text, [TextRange.between(anchor, at)]);
+          setSaid(chosen.trim() ? `Selected: ${chosen.trim()}` : 'Nothing selected');
+          return;
+        }
+        start.current = { page: was.page, anchor: at };
+        shown.current = null;
+        setSelected(null);
+        setSaid(
+          at === was.at
+            ? way > 0
+              ? 'End of page'
+              : 'Start of page'
+            : move === 'line'
+              ? TextCaret.lineAt(text, at) || 'Blank line'
+              : TextCaret.passed(text, was.at, at),
+        );
+      });
+      return true;
+    },
+    [texts, setCaret, setSelected, show],
   );
 
   const selectAll = useCallback(
@@ -180,5 +283,27 @@ export function usePdfTextSelection(
     setSelected(null);
   }, [setSelected]);
 
-  return { selected, gesture, selectAll, clear, texts };
+  /** Escape with the caret placed: the caret goes, with what it selected; false with none placed. */
+  const dropCaret = useCallback((): boolean => {
+    if (!caretNow.current) return false;
+    start.current = null;
+    shown.current = null;
+    setSelected(null);
+    setCaret(null);
+    setSaid('Caret removed');
+    return true;
+  }, [setSelected, setCaret]);
+
+  return {
+    selected,
+    caret,
+    said,
+    gesture,
+    selectAll,
+    placeCaret,
+    moveCaret,
+    dropCaret,
+    clear,
+    texts,
+  };
 }

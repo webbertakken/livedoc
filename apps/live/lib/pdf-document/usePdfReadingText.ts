@@ -4,15 +4,23 @@
 // Selecting text, Copy, Previous view, The context menu; "Find"): the selection, Copy and Select all, Find, the
 // page's context menu, and the keys that reach them outside a field. Composed by the surface, which hands it the view.
 import { useCallback, useMemo, type KeyboardEvent } from 'react';
-import type { LinkTarget, PageInfo, PageTurns, PdfEngine } from '@livedoc/pdf-documents';
+import type { CaretWay, LinkTarget, PageInfo, PageTurns, PdfEngine } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { FIND } from './pdf-menus';
 import { usePdfContextMenu } from './usePdfContextMenu';
 import type { PdfReplaceSource } from './pdf-replace';
 import { usePdfFind } from './usePdfFind';
 import { usePdfTextActions } from './usePdfTextActions';
-import { usePdfTextSelection } from './usePdfTextSelection';
+import { usePdfTextSelection, type PdfCaretMove } from './usePdfTextSelection';
 import type { PdfSpot } from './usePdfView';
+
+// The arrows that move the text caret: by character across, by line up and down.
+const CARET_KEYS: Record<string, readonly [PdfCaretMove, CaretWay]> = {
+  ArrowLeft: ['character', -1],
+  ArrowRight: ['character', 1],
+  ArrowUp: ['line', -1],
+  ArrowDown: ['line', 1],
+};
 
 type Engine = Pick<PdfEngine, 'pageText' | 'pageTags' | 'fileMarks' | 'outline' | 'pageMatrix'>;
 
@@ -73,8 +81,34 @@ export function usePdfReadingText({
     [text.actions, find.actions, contextMenu.actions],
   );
 
-  /** The keys it hears outside a field: ⌘A on the pages, ⌘C, ⌥← and ⌥→, Escape; true where one was taken. */
-  const onKey = (event: KeyboardEvent<HTMLElement>): boolean => {
+  /**
+   * The text caret's keys on the pages (accessibility.md "Keyboard alone"): Enter or F7 with Select in hand places it,
+   * the arrows move it by character and line, ⌥ by word, ⇧ extending the selection; Escape removes it.
+   */
+  const caretKey = (event: KeyboardEvent<HTMLElement>, caretTool: boolean): boolean => {
+    if (event.ctrlKey || event.metaKey) return false;
+    const bare = !event.altKey && !event.shiftKey;
+    if (caretTool && bare && (event.key === 'Enter' || event.key === 'F7')) {
+      event.preventDefault();
+      selection.placeCaret(page);
+      return true;
+    }
+    if (event.key === 'Escape' && bare) return selection.dropCaret();
+    const move = CARET_KEYS[event.key];
+    if (!move || !selection.caret) return false;
+    const [unit, way] = move;
+    const by = unit === 'character' && event.altKey ? 'word' : unit;
+    if (!selection.moveCaret(by, way, event.shiftKey)) return false;
+    event.preventDefault();
+    return true;
+  };
+
+  /**
+   * The keys it hears outside a field: the text caret's on the pages, ⌘A on the pages, ⌘C, ⌥← and ⌥→, Escape; true
+   * where one was taken. `caretTool`: whether Select is in hand, so Enter or F7 places the caret.
+   */
+  const onKey = (event: KeyboardEvent<HTMLElement>, caretTool = false): boolean => {
+    if (pages && event.target === pagesElement && caretKey(event, caretTool)) return true;
     const key = event.key.toLowerCase();
     const command = (event.ctrlKey || event.metaKey) && !event.altKey;
     // ⌘A on the pages selects the page in view's text; elsewhere it is the browser's.
