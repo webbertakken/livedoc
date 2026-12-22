@@ -438,15 +438,15 @@ export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
     setView(next);
   }, []);
 
-  // The view kept for the tab as the surface closes; one never laid out keeps what was kept before.
-  useEffect(() => {
+  // The view kept for the tab: as the surface closes, or for another surface about to open on it. One never laid out
+  // keeps what was kept before.
+  const keepView = useCallback(() => {
     if (!tabId) return;
-    return () => {
-      const now = latest.current;
-      const place = restore.current ?? PdfPageLayout.placeInView(now.layout, scroll.current);
-      if (place) KeptPdfViews.keep(tabId, { view: now.view, shownRow: now.shownRow, place });
-    };
+    const now = latest.current;
+    const place = restore.current ?? PdfPageLayout.placeInView(now.layout, scroll.current);
+    if (place) KeptPdfViews.keep(tabId, { view: now.view, shownRow: now.shownRow, place });
   }, [tabId]);
+  useEffect(() => () => keepView(), [keepView]);
 
   const attach = useCallback((node: HTMLDivElement | null) => {
     scroller.current = node;
@@ -484,6 +484,8 @@ export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
       /** Whether the surface opened afresh, on no view kept for its tab: where the initial view is honoured. */
       opensAfresh,
       openAt,
+      /** Keeps the view for its tab now: the next surface to show the tab opens on it. */
+      keepView,
     }),
     [
       view,
@@ -509,6 +511,7 @@ export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
       viewStore,
       opensAfresh,
       openAt,
+      keepView,
     ],
   );
 }

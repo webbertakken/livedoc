@@ -22,7 +22,7 @@ import { FieldTabOrder, PageTabOrders, type PageTabs } from '../field-tab-order'
 import { FileFieldChanges, type FileFieldPlaceId } from '../file-field-change';
 import type { FileFieldProperties } from '../file-field-options';
 import { storedObjectCount } from './stored-objects';
-import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
+import { PDF_MAX_SIGNATURES_CHECKED } from '../limits';
 import type { FileThread } from '../file-threads';
 import type { FieldValue } from '../field-value';
 import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
@@ -74,6 +74,8 @@ import { checkSignatures, signedContent } from './check-signature';
 import { DOCUMENT_TIME_STAMP, timeStampOf } from './time-stamp-check';
 import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
+import { engineLines } from './engine-lines';
+import type { ReadingHeld } from './reading-engine';
 import { pictureFieldsOf } from './picture-fields';
 import { textLimitsOf } from './text-limits';
 import { readFileFieldProperties } from './file-field-properties';
@@ -98,7 +100,8 @@ import { LaterChanges } from '../later-changes';
 /**
  * The engine over a started reader; `write` is the writer, the engine's own unless a test hands another, and `log`
  * takes what the engine decides: fingerprints of its own words, never a file's. `faces` answers the mark faces' files
- * (marks.md "Loading"); with none, a bake whose marks need a face is refused.
+ * (marks.md "Loading"); with none, a bake whose marks need a face is refused. `held`: the reader that has read the
+ * file so far, taken over with the file open in it (reading-engine.ts).
  */
 export function pdfEngineOver(
   pdfium: Pdfium,
@@ -106,25 +109,13 @@ export function pdfEngineOver(
   log: PdfEngineLog = () => {},
   faces: MarkFaceSource | null = null,
   jpeg: JpegEncode | null = null,
+  held: ReadingHeld | null = null,
 ): PdfEngine {
-  const reader = new PdfReader(pdfium);
+  const reader = held?.reader ?? new PdfReader(pdfium);
+  const lines = engineLines(log);
   /** An answer on its way out: what was held back in reading it is logged, once a call (security.md "The boundary"). */
-  const said = <T>(answer: T): T => {
-    for (const [what, count] of reader.takeClamped())
-      log(`[pdf] value-clamped what=${what} count=${count}`);
-    return answer;
-  };
-  // Dark pages (dark-pages.md "Telemetry and observability"): a step's time logged for the first and then one in
-  // DARK_PAGES_LOG_EVERY; a failed step always.
-  let darkSteps = 0;
-  const stepped = <T>(drawer: PdfReader, drawn: T): T => {
-    for (const line of drawer.takePaginationLines()) log(line);
-    const step = drawer.takeDarkStep();
-    if (step && 'failed' in step) log('[pdf] dark-pages step-failed');
-    else if (step && darkSteps++ % DARK_PAGES_LOG_EVERY === 0)
-      log(`[pdf] dark-pages step ms=${Math.round(step.ms)} pictures=${step.pictures}`);
-    return drawn;
-  };
+  const said = <T>(answer: T): T => lines.said(reader, answer);
+  const { stepped } = lines;
   let stored: Uint8Array<ArrayBuffer> | null = null;
   // How many objects the stored file holds: a place past them is LiveDoc's own addition.
   let storedObjects: number | null = null;
@@ -371,8 +362,8 @@ export function pdfEngineOver(
     return view?.reader ?? reader;
   };
 
-  const opening = (bytes: Uint8Array<ArrayBuffer>, given: string | null): PdfOpened => {
-    const opened = reader.open(bytes, given ?? '');
+  // The file the reader opened, or that waits for its password, from here on: nothing of one before it stays.
+  const hold = (bytes: Uint8Array<ArrayBuffer>, given: string | null, opened: PdfOpened) => {
     stored = opened.ok ? bytes : null;
     storedObjects = opened.ok ? storedObjectCount(bytes) : null;
     password = opened.ok ? given : null;
@@ -409,6 +400,10 @@ export function pdfEngineOver(
     arranged = null;
     shown = null;
     insertFiles = new Map();
+  };
+  const opening = (bytes: Uint8Array<ArrayBuffer>, given: string | null): PdfOpened => {
+    const opened = reader.open(bytes, given ?? '');
+    hold(bytes, given, opened);
     // security.md "Scripts": counted and never run.
     if (opened.ok && opened.document.scripts > 0)
       log(`[pdf] script-ignored count=${opened.document.scripts}`);
@@ -563,10 +558,16 @@ export function pdfEngineOver(
       : { ok: false, refusal: 'reopen' };
   }
 
+  const asksPassword = (opened: PdfOpened) => !opened.ok && opened.needsPassword === true;
+  if (held?.file) {
+    hold(held.file.bytes, null, held.file.opened);
+    opensAsked = asksPassword(held.file.opened);
+  }
+
   return {
     open: async (bytes) => {
       const opened = opening(bytes, null);
-      opensAsked = !opened.ok && opened.needsPassword === true;
+      opensAsked = asksPassword(opened);
       return opened;
     },
     unlock: async (given) => {

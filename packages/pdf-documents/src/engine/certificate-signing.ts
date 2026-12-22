@@ -23,7 +23,8 @@ import { StampPictureBytes, type StampPictureType } from '../custom-stamp';
 import type { Certification, SignerCertificate } from '../file-signature';
 import type { Box } from '../mark';
 import { MarkTurn } from '../mark-turn';
-import { LOCKED, streamOf, type MarkFaceWriting } from './annotate';
+import { streamOf, type MarkFaceWriting } from './annotate';
+import { LOCKED } from './annotation-entries';
 import {
   certificateAppearance,
   certificateLayout,

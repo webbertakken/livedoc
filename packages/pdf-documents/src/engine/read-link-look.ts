@@ -2,7 +2,7 @@
 // border's width and style and its `C`, read as LiveDoc offers them; its Locked flag; and whether the file holds an
 // appearance for it, which the page then draws itself.
 import { LinkLook, type LinkLineStyle } from '../link-look';
-import { LOCKED } from './annotate';
+import { LOCKED } from './annotation-entries';
 import { colourOf } from './read-marks';
 import type { ReaderFile } from './reader-file';
 

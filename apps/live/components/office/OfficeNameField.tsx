@@ -4,10 +4,9 @@
 // field that reads as text until hovered or focused. Enter or blur renames, Escape puts the name back, an empty name
 // is refused. The name stays the page's level-one heading, read once by a screen reader's heading list.
 import { useEffect, useRef, useState } from 'react';
+import { OFFICE_NAME_TEXT } from './office-title-look';
 
 export const OFFICE_NAME_EMPTY = 'Give the document a name';
-
-const TEXT = 'text-name text-(--office-ink)';
 
 export function OfficeNameField({
   name,
@@ -45,7 +44,7 @@ export function OfficeNameField({
 
   if (!onRename)
     return (
-      <h1 data-office-name="" className={`min-w-0 truncate px-2 ${TEXT}`}>
+      <h1 data-office-name="" className={`min-w-0 truncate px-2 ${OFFICE_NAME_TEXT}`}>
         {name}
       </h1>
     );
@@ -73,7 +72,7 @@ export function OfficeNameField({
       <span className="grid min-w-0">
         <span
           aria-hidden
-          className={`invisible col-start-1 row-start-1 whitespace-pre border border-transparent pr-2 pl-2 ${TEXT}`}
+          className={`invisible col-start-1 row-start-1 whitespace-pre border border-transparent pr-2 pl-2 ${OFFICE_NAME_TEXT}`}
         >
           {draft || ' '}
         </span>
@@ -113,7 +112,7 @@ export function OfficeNameField({
             settled.current = true;
             commit();
           }}
-          className={`col-start-1 row-start-1 w-full min-w-0 truncate rounded-control border border-transparent bg-transparent px-2 outline-none pointer-coarse:-my-2 pointer-coarse:py-2 hover:border-(--office-line) focus:border-(--office-focus) focus:ring-1 focus:ring-(--office-focus) ${TEXT}`}
+          className={`col-start-1 row-start-1 w-full min-w-0 truncate rounded-control border border-transparent bg-transparent px-2 outline-none pointer-coarse:-my-2 pointer-coarse:py-2 hover:border-(--office-line) focus:border-(--office-focus) focus:ring-1 focus:ring-(--office-focus) ${OFFICE_NAME_TEXT}`}
         />
       </span>
       {refused ? (

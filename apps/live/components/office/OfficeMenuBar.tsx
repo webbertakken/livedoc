@@ -8,11 +8,11 @@ import type { MenuInitialFocus } from '@livedoc/ui';
 import type { OfficeActions, OfficeMenu } from '@/lib/office/office-catalogue';
 import type { ShortcutText } from '@/lib/office/shortcut-notation';
 import { OfficeMenuPanel } from './OfficeMenuPanel';
+import { OFFICE_MENU_NAME } from './office-title-look';
 
 export type OpenMenu = { id: string; focus: MenuInitialFocus } | null;
 
-const NAME =
-  'rounded-control px-2 py-0.5 text-body text-(--office-ink) outline-none hover:bg-(--office-hover) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--office-focus) aria-expanded:bg-(--office-hover)';
+const NAME = `${OFFICE_MENU_NAME} text-(--office-ink) outline-none hover:bg-(--office-hover) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--office-focus) aria-expanded:bg-(--office-hover)`;
 
 export function OfficeMenuBar({
   menus,

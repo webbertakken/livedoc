@@ -20,6 +20,8 @@ How the editor, the tab strip, split view and the Explorer host a tab kind that 
   tab's surface before its body loads: the room keeps it in the tab row's `kind` column, written from the body by
   the row's own triggers on every write, so no writer can leave it behind.
 - A surface is loaded on demand (its own chunk), so a canvas document's first load carries none of it.
+  A PDF's loads in two parts, the pages before all that works them
+  ([The first pages](../035-pdf-documents/performance.md#the-first-pages)).
 - Its code is asked for **at the open** too, when the tab opened first has a surface: as soon as the open read names
   the tab, alongside the editor's own code, as a canvas tab's asks for the canvas's code
   ([Web performance](../016-platform/web-performance.md) "At the open"). Both ask through one loader per surface

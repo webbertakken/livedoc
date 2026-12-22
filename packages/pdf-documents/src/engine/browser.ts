@@ -3,8 +3,9 @@
 // worker asks the network for nothing else but the mark faces and their shaper, LiveDoc's own assets too, and only
 // when a bake's marks need them (marks.md "Loading").
 import type { PdfEngine, PdfEngineLog } from '../engine-contract';
-import { createPdfEngine } from './index';
 import { fetchMarkFace } from './fetch-mark-face';
+import { startReader } from './reader';
+import { readingEngine } from './reading-engine';
 import type { JpegEncode } from './reduce-pictures';
 
 export { fetchMarkFace } from './fetch-mark-face';
@@ -26,16 +27,20 @@ export class ReaderNotLoaded extends Error {
 }
 
 /**
- * Starts the engine where it runs: fetches the reader's binary, then starts the reader from it. `log` takes what
- * the engine decides.
+ * Starts the engine where it runs: fetches the reader's binary, then starts the reader from it. Until its first page
+ * is drawn it is the reader alone (reading-engine.ts); what else it does is code of its own, loaded then. `log` takes
+ * what the engine decides.
  */
 export async function startPdfEngine(log?: PdfEngineLog): Promise<PdfEngine> {
   const answer = await fetch(new URL('@embedpdf/pdfium/pdfium.wasm', import.meta.url));
   if (!answer.ok) throw new ReaderNotLoaded(`the reader's binary did not load: ${answer.status}`);
-  return createPdfEngine({
-    wasm: await answer.arrayBuffer(),
+  const pdfium = await startReader(await answer.arrayBuffer());
+  return readingEngine(
+    pdfium,
+    async () => {
+      const { pdfEngineOver } = await import('./engine');
+      return (held) => pdfEngineOver(pdfium, undefined, log, fetchMarkFace, canvasJpeg, held);
+    },
     log,
-    faces: fetchMarkFace,
-    jpeg: canvasJpeg,
-  });
+  );
 }

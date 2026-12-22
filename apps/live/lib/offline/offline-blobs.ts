@@ -6,7 +6,7 @@ import { indexedDbBlobBytes, indexedDbBlobIndex } from '../blob-store/local-blob
 import { opfsBlobBytes } from '../blob-store/local-blob-opfs';
 import { localBlobStore, type LocalBlobBytes } from '../blob-store/local-blob-store';
 import { localBlobs, type LocalBlobs } from '../blob-store/local-blobs';
-import { offlineBackend, type OfflineDocumentRecord } from './offline-store';
+import type { OfflineDocumentRecord } from './offline-store';
 
 /**
  * The keys a record's PDF tabs name: each tab's file, and each picture its marks name (a custom stamp's), read by a
@@ -21,8 +21,9 @@ export async function blobKeysOfRecord(
   return [...rec.tabs.flatMap((tab) => pdfTabOf(tab)?.blob ?? []), ...pictures];
 }
 
-/** Every key a This Browser document names, in the local Trash too. */
+/** Every key a This Browser document names, in the local Trash too. The records' code loads when it is asked. */
 export async function offlineNamedBlobKeys(): Promise<Set<BlobKey>> {
+  const { offlineBackend } = await import('./offline-store');
   const records = await offlineBackend().all();
   return new Set((await Promise.all(records.map(blobKeysOfRecord))).flat());
 }

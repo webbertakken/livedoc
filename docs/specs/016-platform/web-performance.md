@@ -198,7 +198,8 @@ alongside the editor's code, so a template link waits for nothing extra.
   session settings, and the landing of another tool's board (`@livedoc/board-scene`, `lib/board-scene-import`)
   that a paste, a drop or an import runs. Fetched once the opened tab's content is drawn (a text document's
   writing, a spreadsheet's sheet, a PDF's first page, the board; `lib/open-path/opened-content.ts`, or at most
-  `OPENED_CONTENT_MAX_WAIT_MS = 15000` after it asks) and the page has then gone quiet (no long task for
+  `OPENED_CONTENT_MAX_WAIT_MS = 15000` after it asks, begun again while a surface says its content is on its way, as a
+  PDF does while its engine downloads) and the page has then gone quiet (no long task for
   `QUIET_MS = 500`, or at most `QUIET_MAX_WAIT_MS = 10000` after; `prefetchOnceQuiet`), then on idle, the canvas's own only for a document with a canvas tab; a paste or an opening before then waits for
   it. Evaluating that code runs as long tasks of its own: fetched at the first idle moment, they landed among the
   opening's last tasks and kept a large board from settling (docs/specs/008-canvas/canvas-performance.md). Waiting

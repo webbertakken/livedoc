@@ -14,7 +14,6 @@ import {
   PAGES_DELETE,
   INSERT_BOOKMARK,
   PAGES_INSERT_BLANK,
-  PANEL_COMMENTS,
   FIND,
   FULL_SCREEN,
   GO_TO_NEXT_VIEW,
@@ -24,6 +23,7 @@ import {
   SELECT_ALL,
   SHOW_MARKS,
 } from './pdf-menus';
+import { PANEL_COMMENTS } from './pdf-panel-specs';
 
 /** Clear the comments panel's filters (keyboard-shortcuts.md "Selections, marks and comments"): no menu item's. */
 export const CLEAR_COMMENT_FILTERS = 'clear-comment-filters';

@@ -24,18 +24,14 @@ import {
   type PdfOpened,
   type UnconfirmedChange,
 } from '@livedoc/pdf-documents';
-import { apiReadBlob } from '@/lib/api/files';
-import { apiLoadPdfState, type PdfDocumentScope, type PdfStateRead } from '@/lib/api/pdf-documents';
+import type { PdfDocumentScope, PdfStateRead } from '@/lib/api/pdf-documents';
 import { ApiError } from '@/lib/api-client';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { carryPdfChanges } from './pdf-carry';
-import {
-  startPdfEngineWorker,
-  type PdfEngineClient,
-  type PdfEngineStop,
-} from './pdf-engine-client';
+import type { PdfEngineClient } from './pdf-engine-client';
 import type { PdfDocumentRefusal } from './pdf-document-bus';
+import type { PdfDocumentDeps, PdfFileRead } from './pdf-document-deps';
 import type { BindPdfLiveChanges, PdfLiveBinding } from './pdf-live-binding';
 import { pdfPageDrawer, type PdfPageDrawer } from './pdf-page-drawer';
 import { PdfFileLabels, pdfLabelsShown, relabelled } from './pdf-page-labels';
@@ -110,18 +106,6 @@ export type PdfDocumentOpen =
   // The surface could not reach what it needs: "This tab couldn't load."
   | { phase: 'failed' };
 
-export type PdfDocumentDeps = {
-  loadState: (scope: PdfDocumentScope) => Promise<PdfStateRead>;
-  readBlob: (scope: PdfDocumentScope, key: BlobKey) => Promise<Uint8Array<ArrayBuffer>>;
-  startEngine: (onStopped: (reason: PdfEngineStop) => void) => PdfEngineClient;
-};
-
-const BROWSER: PdfDocumentDeps = {
-  loadState: apiLoadPdfState,
-  readBlob: apiReadBlob,
-  startEngine: startPdfEngineWorker,
-};
-
 const OPENING: PdfDocumentOpen = { phase: 'opening' };
 
 const codeOf = (error: unknown): string | null => (error instanceof ApiError ? error.code : null);
@@ -137,7 +121,7 @@ export function usePdfDocument(
   bind: BindPdfLiveChanges,
   // Bumped to read once more ("Try again").
   attempt: number,
-  deps: PdfDocumentDeps = BROWSER,
+  deps: PdfDocumentDeps,
 ): PdfDocumentOpen {
   const { ownerId, documentId, tabId, shareCode } = scope;
   // What the open of this tab, at this attempt, has come to; until it says, the PDF is opening.
@@ -239,9 +223,9 @@ export function usePdfDocument(
         if (!shown && !cancelled) track('Pdf', 'Opened', pdfOpenedType(outcome));
       };
       const storedFile = read.storedFile;
-      let bytes: Uint8Array<ArrayBuffer>;
+      let file: PdfFileRead;
       try {
-        bytes = await from.readBlob(where, storedFile);
+        file = await from.readFile(where, storedFile);
       } catch (error) {
         const code = codeOf(error);
         if (code === 'blob_missing' || code === 'files_unavailable') {
@@ -251,13 +235,13 @@ export function usePdfDocument(
         return ending(show({ phase: 'failed' }));
       }
       if (cancelled) return ending(undefined);
-      const size = bytes.byteLength;
+      const size = file.bytes;
       const fetched = Date.now();
-      const client = from.startEngine(() => {
+      const { engine: client, opened: opening } = file.open(() => {
         // Only the engine whose pages are shown says so: one ended for its successor stopped on purpose.
         if (engine === client) show({ phase: 'refused', refusal: 'pdf_stopped', storedFile });
       });
-      const first = await client.open(bytes);
+      const first = await opening;
       if (cancelled) return ending(client.terminate());
       engine = client;
       const opened = asksPassword(first)

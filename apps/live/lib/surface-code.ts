@@ -5,6 +5,7 @@
 import type { ComponentProps, ComponentType } from 'react';
 import type { TabSurface } from '@livedoc/document';
 import type { PdfDocumentSurface } from '@/components/pdf-document/PdfDocumentSurface';
+import type { PdfFirstPages } from '@/components/pdf-document/PdfFirstPages';
 import type { SpreadsheetSurface } from '@/components/spreadsheet/SpreadsheetSurface';
 import type { TextDocumentSurface } from '@/components/text-document/TextDocumentSurface';
 import { debugLog } from '@/lib/debug-log';
@@ -14,7 +15,7 @@ import { reportTabCodeFailure, type TabCodeKind } from '@/lib/tab-code-failure';
 type Surfaces = {
   'text-document': typeof TextDocumentSurface;
   spreadsheet: typeof SpreadsheetSurface;
-  pdf: typeof PdfDocumentSurface;
+  pdf: typeof PdfFirstPages;
 };
 
 // Each surface's code as the open path asks it ahead of the host: a failure there is only logged, the host asks again.
@@ -30,8 +31,8 @@ const LOAD_SURFACE: {
       (m) => m.SpreadsheetSurface,
     ),
   pdf: () =>
-    afterPageScripts(() => import('@/components/pdf-document/PdfDocumentSurface')).then(
-      (m) => m.PdfDocumentSurface,
+    afterPageScripts(() => import('@/components/pdf-document/PdfFirstPages')).then(
+      (m) => m.PdfFirstPages,
     ),
 };
 
@@ -55,6 +56,19 @@ export const SURFACE_CODE: typeof LOAD_SURFACE = {
   spreadsheet: recorded('spreadsheet', LOAD_SURFACE.spreadsheet),
   pdf: recorded('pdf', LOAD_SURFACE.pdf),
 };
+
+// A PDF's workspace, behind its first pages (docs/specs/035-pdf-documents/performance.md "The first pages").
+let pdfWorkspace: typeof PdfDocumentSurface | null = null;
+
+/** Loads a PDF's workspace; a load that fails is recorded as the surface's own, then thrown. */
+export const loadPdfWorkspace: () => Promise<typeof PdfDocumentSurface> = recorded('pdf', () =>
+  import('@/components/pdf-document/PdfDocumentSurface').then(
+    (m) => (pdfWorkspace = m.PdfDocumentSurface),
+  ),
+);
+
+/** The PDF workspace where its code is in already; null until then. */
+export const loadedPdfWorkspace = (): typeof PdfDocumentSurface | null => pdfWorkspace;
 
 /** Asks for a surface's code ahead of its host; a load that fails is the host's to show when it mounts. */
 export function loadSurfaceCode(surface: TabSurface, reason: 'open'): void {

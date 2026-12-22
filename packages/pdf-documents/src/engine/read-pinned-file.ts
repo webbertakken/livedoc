@@ -6,7 +6,7 @@ import { sha256Fallback } from '@livedoc/items';
 import type { FileMark } from '../engine-contract';
 import { PDF_NAME_MAX_CHARS, PDF_PINNED_FILE_MAX_BYTES } from '../limits';
 import type { Box, PinnedFile } from '../mark';
-import { PINNED_FILE_KEY } from './annotate';
+import { PINNED_FILE_KEY } from './annotation-entries';
 import { attachmentBytes } from './read-embedded-files';
 import type { ReaderFile } from './reader-file';
 

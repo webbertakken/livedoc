@@ -13,7 +13,7 @@ import {
 } from '@libpdf/core';
 import { PDF_LINK_DASH_PT } from '../limits';
 import { LinkLook } from '../link-look';
-import { LOCKED } from './annotate';
+import { LOCKED } from './annotation-entries';
 import { channelOf } from './appearance';
 import type { AddedLinkEdited } from '../live-changes';
 import type { PageName } from '../page-name';

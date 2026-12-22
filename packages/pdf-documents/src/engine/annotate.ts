@@ -46,6 +46,7 @@ import { Stamps } from '../stamps';
 import { StampLayout } from '../stamp-layout';
 import { MarkTurn } from '../mark-turn';
 import { PageView } from '../page-view';
+import { AREA_HIGHLIGHT_KEY, COMB_STYLE, LOCKED, PINNED_FILE_KEY } from './annotation-entries';
 import {
   APPEARANCE_BOLD_FONT,
   APPEARANCE_FONT,
@@ -80,10 +81,6 @@ function rotateOf(dict: PdfDict, turn: number | undefined): void {
 
 /** The annotation flag that prints it (marks.md "In the file": the print flag set). */
 const PRINT = 4;
-/** The standard's Locked flag (`F` bit 8): the annotation is not moved, changed or deleted. */
-export const LOCKED = 128;
-/** The `DS` property a combed Text's comb rides, in points (fields.md "Comb spacing"). */
-export const COMB_STYLE = '-livedoc-comb';
 
 /** Each kind of text mark as the writer adds it to a page: the standard's own subtype, with its appearance. */
 const ANNOTATE_TEXT = {
@@ -430,9 +427,6 @@ function annotateDragged(
   return annotation;
 }
 
-/** LiveDoc's private entry on an Area highlight's `Square` (marks.md "In the file"): any other is a Rectangle. */
-export const AREA_HIGHLIGHT_KEY = 'LDh';
-
 /**
  * An Area highlight's `Square` (marks.md "In the file"): `Rect` its box, no border (`BS` `W` 0), its colour as `C` and
  * `IC`, and an appearance that darkens what is under it, so words and a picture's lines stay readable.
@@ -513,10 +507,6 @@ function annotateRedaction(
   if (overlay) dict.set('RO', overlay);
   return listed(pdf, page, dict);
 }
-
-/** LiveDoc's private entry on a Pinned file's `FileAttachment`: the key of the bytes it embeds (marks.md "In the
- *  file"), so it is read back as LiveDoc's only where the bytes are those. */
-export const PINNED_FILE_KEY = 'LDk';
 
 /**
  * A Pinned file's `FileAttachment` (marks.md "In the file"): `Name` `Paperclip`, `Rect` its box, `C` its colour, its

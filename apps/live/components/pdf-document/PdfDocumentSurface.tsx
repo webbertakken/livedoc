@@ -126,11 +126,12 @@ import {
   PDF_PANELS,
   SIGNATURES_PANEL,
   THUMBNAILS_PANEL,
-} from '@/lib/pdf-document/pdf-panels';
+} from '@/lib/pdf-document/pdf-panel-specs';
 import { signatureChip, signedNotice } from '@/lib/pdf-document/pdf-signatures';
 import { usePdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
 import { usePdfSignedVersion } from '@/lib/pdf-document/usePdfSignedVersion';
 import { PdfSignedFieldsContext, usePdfSignedFields } from '@/lib/pdf-document/pdf-signed-fields';
+import type { PdfDocumentDeps } from '@/lib/pdf-document/pdf-document-deps';
 import type { PdfVersion } from '@/lib/pdf-document/pdf-version';
 import { PdfSignedVersionView } from './PdfSignedVersionView';
 import { usePdfVersionHistory } from './usePdfVersionHistory';
@@ -248,7 +249,7 @@ import {
 import { usePdfChangeRefusals } from '@/lib/pdf-document/pdf-certified-refusals';
 import { usePdfUndoSteps } from '@/lib/pdf-document/usePdfUndoSteps';
 import { usePdfReplace, usePdfReplaceSource } from '@/lib/pdf-document/usePdfReplace';
-import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
+import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panel-specs';
 
 const NO_PAGES: readonly PageInfo[] = [];
 const NO_IDS: readonly string[] = [];
@@ -277,6 +278,7 @@ export function PdfDocumentSurface({
   sequence,
   home = 'room',
   version = null,
+  early = null,
   titleRow = true,
   versionChanges = null,
   documents = NO_DOCUMENTS,
@@ -311,6 +313,8 @@ export function PdfDocumentSurface({
   home?: PdfHome;
   // A version read in place of the tab's state and stored file, shown read-only (signing.md "View signed version").
   version?: PdfVersion | null;
+  // The PDF as the first pages opened it (performance.md "The first pages"), taken over rather than opened again.
+  early?: PdfDocumentDeps | null;
   // Whether the title row is drawn: none inside version history's own frame (version-history.md "The mode").
   titleRow?: boolean;
   // What the version drawn changed, and where its keys' step goes (version-history.md "Show changes"); none elsewhere.
@@ -325,7 +329,7 @@ export function PdfDocumentSurface({
   const abusePlace = useOfficeAbusePlace(home === 'this-browser' ? null : scope, () => tabName);
   // Where its live changes and stored file come from, and what reads them.
   const { bind, deps, live } = usePdfSurfaceBinding({
-    ...{ scope, home, version },
+    ...{ scope, home, version, early },
     ...{ canReview, sequence, level },
   });
   useZoomablePage('pdf');

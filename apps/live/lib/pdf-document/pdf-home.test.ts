@@ -10,7 +10,8 @@ import { PDF_BLOB, pdfStateWith, pdfTab, markIdsIn } from '@/lib/offline/offline
 import { offlineSavePdfState } from '@/lib/offline/offline-pdf-documents';
 import { __setOfflineBackend, offlinePutRecord } from '@/lib/offline/offline-store';
 import { memBackend, testRecord } from '@/lib/offline/offline-test-utils';
-import { keptBlobRead, pdfBlobSendOf, pdfReadsOf, thisBrowserBlobRead } from './pdf-home';
+import { pdfBlobSendOf, pdfReadsOf, thisBrowserBlobRead } from './pdf-home';
+import { keptBlobRead } from './pdf-room-reads';
 
 const scope = { ownerId: 'ada', documentId: 'D', tabId: 't1', shareCode: null };
 const file = async (text: string) => {

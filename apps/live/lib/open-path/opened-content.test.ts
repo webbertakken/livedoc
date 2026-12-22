@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   afterOpenedContent,
   noteOpenedContentDrawn,
+  openedContentComing,
   OPENED_CONTENT_MAX_WAIT_MS,
   resetOpenedContentForTests,
 } from './opened-content';
@@ -42,5 +43,21 @@ describe('the opened content', () => {
 
     expect(run).toHaveBeenCalledOnce();
     expect(cancelled).not.toHaveBeenCalled();
+  });
+
+  it('waits past its longest wait while a surface says its content is on its way, and no longer', () => {
+    vi.useFakeTimers();
+    const run = vi.fn();
+    afterOpenedContent(run);
+    const ended = openedContentComing();
+
+    vi.advanceTimersByTime(OPENED_CONTENT_MAX_WAIT_MS * 2);
+    expect(run).not.toHaveBeenCalled();
+
+    // Said twice, as an effect cleaned up after the surface has said so itself.
+    ended();
+    ended();
+    vi.advanceTimersByTime(OPENED_CONTENT_MAX_WAIT_MS);
+    expect(run).toHaveBeenCalledOnce();
   });
 });

@@ -9,7 +9,6 @@ import type { HelpArticleKey } from '@/lib/help-articles';
 import type { AccessLevel } from '@livedoc/api-schema';
 import { Tooltip, useMediaQuery } from '@livedoc/ui';
 import { lazyPart } from '@/lib/lazy-part';
-import { BrandBack } from '@/components/chrome/lines/BrandBack';
 import { PHONE_MEDIA_QUERY } from '@/lib/responsive';
 import { OfficePhoneMore } from './OfficePhoneMore';
 import {
@@ -27,6 +26,7 @@ import { shortcutTextOf } from '@/lib/office/shortcut-notation';
 import { track } from '@/lib/telemetry';
 import type { OfficeChrome, OfficePerson } from './office-chrome';
 import { OfficeMoveIcon, OfficeStarIcon } from './office-icons';
+import { OfficeMark } from './OfficeMark';
 import { OfficeMenuBar, type OpenMenu } from './OfficeMenuBar';
 import { OfficeModeSwitch, type OfficeModeChoice } from './OfficeModeSwitch';
 import { OfficeNameField } from './OfficeNameField';
@@ -43,6 +43,7 @@ import {
 } from '@/lib/office/office-toolbar';
 import type { OfficeSaveStatusSource } from './office-save-status';
 import { OfficeSaveStatusShown } from './OfficeSaveStatus';
+import { OFFICE_FORMAT_PILL, OFFICE_NAME_LINE, OFFICE_TITLE_LINE } from './office-title-look';
 import { OfficeIconButton, OfficeTitleActions } from './OfficeTitleActions';
 import { OfficeContextMenu, type OfficeContextMenuSource } from './OfficeContextMenu';
 import { useOfficeContextMenu, type OfficeTelemetryKind } from './useOfficeContextMenu';
@@ -371,13 +372,10 @@ export function OfficeTitleRow({
 
   return (
     <header data-region="header" className="office-shell bg-(--office-chrome) text-(--office-ink)">
-      <div
-        className="flex items-start gap-1 pt-2 pr-4 pl-2 phone:items-center phone:py-1 phone:pr-1"
-        hidden={compact && !finding}
-      >
+      <div className={OFFICE_TITLE_LINE} hidden={compact && !finding}>
         {chrome ? <OfficeMark back={chrome.back} /> : null}
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <div className="flex h-(--text-name--line-height) min-w-0 items-center gap-1">
+          <div className={OFFICE_NAME_LINE}>
             <OfficeNameField
               name={name}
               onRename={chrome?.rename ?? null}
@@ -389,16 +387,12 @@ export function OfficeTitleRow({
                   type="button"
                   aria-label={`${format}, ${formatTitle}: ${formatPress.label}`}
                   onClick={() => formatPress.run()}
-                  className="shrink-0 rounded-control border border-(--office-line) px-2 text-supporting text-(--office-muted) hover:bg-(--office-hover) phone:hidden"
+                  className={`${OFFICE_FORMAT_PILL} hover:bg-(--office-hover)`}
                 >
                   {format}
                 </button>
               ) : (
-                <span
-                  role="img"
-                  aria-label={formatTitle}
-                  className="shrink-0 rounded-control border border-(--office-line) px-2 text-supporting text-(--office-muted) phone:hidden"
-                >
+                <span role="img" aria-label={formatTitle} className={OFFICE_FORMAT_PILL}>
                   {format}
                 </span>
               )}
@@ -523,13 +517,4 @@ export function OfficeTitleRow({
       {abuseReport.dialog}
     </header>
   );
-}
-
-// Back, where Google has its Docs icon: the canvas editor's Back (caret and mark, its names, hover card and targets),
-// in a pill the title row's height with the office hover fill (office-shell.md "Title row").
-const OFFICE_BACK_HIT_AREA =
-  'relative flex h-10 shrink-0 items-center gap-2 rounded-full pl-2 pr-2 text-(--office-muted) outline-none touch-target hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
-
-function OfficeMark({ back }: { back: OfficeChrome['back'] }) {
-  return <BrandBack target={back} hitArea={OFFICE_BACK_HIT_AREA} />;
 }
