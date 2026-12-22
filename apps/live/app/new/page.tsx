@@ -35,6 +35,7 @@ import {
 } from '@/lib/new-document/create-failure';
 import { isOfflineLocation } from '@/lib/save-locations';
 import { useNewDocumentLocation } from './useNewDocumentLocation';
+import { useNewDocumentStepRefusals } from './useNewDocumentStepRefusals';
 import { randomColor, randomName, type Participant } from '@/lib/identity';
 import { titleCaseType, track } from '@/lib/telemetry';
 import { trackDailyReturn } from '@/lib/daily-return';
@@ -184,6 +185,8 @@ export default function NewDocumentPage() {
   // Where a new document is stored: This Browser for a guest (docs/specs/006-document/save-locations.md), decided at
   // commit.
   const { resolveSaveLocation } = useNewDocumentLocation({ authLoaded, accountId });
+  // The choices dimmed with their reason: PDF document kept on LiveDoc where the host stores no files (D852).
+  const refusals = useNewDocumentStepRefusals({ authLoaded, accountId });
   useLayoutEffect(() => {
     if (!bypassKindFromUrl()) document.documentElement.removeAttribute('data-just-draw');
   }, []);
@@ -583,6 +586,7 @@ export default function NewDocumentPage() {
           <NewDocumentWizard
             busy={submitting || preparing}
             initialMode={presetMode}
+            refusals={refusals}
             // A mode chosen after a Start Blank link (`?start=blank`) opens its blank with the start closed.
             onCreate={(kind) =>
               void createByDefault(kind, wizardStartsBlank(window.location.search))

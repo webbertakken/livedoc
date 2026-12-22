@@ -8,7 +8,13 @@ import { NewDocumentWizard } from './NewDocumentWizard';
 // mode creates the document at once; it never asks where the document goes or what it is called.
 afterEach(cleanup);
 
-function wizard(over: { busy?: boolean; initialMode?: TabOpening | null } = {}) {
+function wizard(
+  over: {
+    busy?: boolean;
+    initialMode?: TabOpening | null;
+    refusals?: Partial<Record<'pdf-document', string>>;
+  } = {},
+) {
   const props = {
     onCreate: vi.fn(),
     onCreateKind: vi.fn(),
@@ -50,6 +56,19 @@ describe('NewDocumentWizard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open a PDF file' }));
     expect(p.onCreateKind).toHaveBeenLastCalledWith('pdf-document', 'file');
     expect(p.onCreate).not.toHaveBeenCalled();
+  });
+
+  // new-document-menu.md "PDF document without file storage" (D852).
+  it('dims a refused kind with its reason; its card and number key make nothing', () => {
+    const p = wizard({ refusals: { 'pdf-document': 'This server has no file storage.' } });
+    const card = screen.getByRole('button', { name: /^PDF document:/ });
+    expect(card.getAttribute('aria-disabled')).toBe('true');
+    expect(card.textContent).toContain('This server has no file storage.');
+    expect(screen.queryByRole('button', { name: 'Open a PDF file' })).toBeNull();
+    fireEvent.click(card);
+    fireEvent.keyDown(screen.getByRole('group', { name: 'What are you making?' }), { key: '7' });
+    expect(p.onCreateKind).not.toHaveBeenCalled();
+    expect(card.getAttribute('aria-pressed')).toBe('false');
   });
 
   it("creates the preset mode's blank from Create, else a Blank Diagram", () => {

@@ -165,7 +165,8 @@ a cloud document's once they were read whole.
 A self-host without the `FILES` bucket has no blob store. Everything else works:
 
 - every route answers `503 files_unavailable`; a dropped file is answered "This server has no file storage.";
-- file tabs and PDF documents cannot be made; the Explorer and the add menu do not offer them;
+- file tabs and PDF documents kept on LiveDoc cannot be made: the add menu does not offer PDF from a file, and New
+  Document dims PDF document with the reason ([New Document menu](../013-workspace/new-document-menu.md), D852);
 - a browser asks first: `GET /api/capabilities` says `filesEnabled`, and where it says no, a file that would be sent
   is refused before a byte of it is read. Where the answer is not known (the request failed, an older api), the
   file is read and the upload's own answer says it `(default)`. A file kept in This Browser asks nothing;

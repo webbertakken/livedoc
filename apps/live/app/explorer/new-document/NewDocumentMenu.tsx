@@ -22,6 +22,7 @@ import { NewDocumentPane, paneCountsFor, spotAttr } from './NewDocumentPane';
 import { digitRow, moveInMenu, paneRowsFor, type MenuSpot } from './new-document-keys';
 import { useMenuAim } from './useMenuAim';
 import type { NewDocumentChoice } from './start-new-document';
+import type { NewDocumentRefusals } from './useNewDocumentRefusals';
 
 const ChevronLeftIcon = lucideGlyph(lucideChevronLeft, 12);
 
@@ -42,9 +43,13 @@ export type NewDocumentMenuProps = {
   onClose: () => void;
   folderLabel?: string | undefined;
   onCreateFolder?: (() => void) | undefined;
+  /** The blanks dimmed, each with its reason: they select and show their pane, and make nothing. */
+  refusals?: NewDocumentRefusals | undefined;
 };
 
 const listSpot = (row: number) => `list:${row}`;
+/** The id of a dimmed row's reason, which describes it. */
+const refusedId = (id: NewDocumentBlankId) => `new-document-refused-${id}`;
 
 export default function NewDocumentMenu({
   anchor,
@@ -53,6 +58,7 @@ export default function NewDocumentMenu({
   onClose,
   folderLabel,
   onCreateFolder,
+  refusals = {},
 }: NewDocumentMenuProps) {
   const [selected, setSelected] = useState<NewDocumentBlankId>(initial);
   const root = useRef<HTMLDivElement>(null);
@@ -102,7 +108,7 @@ export default function NewDocumentMenu({
     if (digit !== null) {
       event.preventDefault();
       const b = NEW_DOCUMENT_BLANKS[digit]!;
-      onChoose(b.id, 'blank', b.blank);
+      if (!refusals[b.id]) onChoose(b.id, 'blank', b.blank);
       return;
     }
     const at = where(document.activeElement);
@@ -140,6 +146,7 @@ export default function NewDocumentMenu({
         <div className="w-[14.5rem] shrink-0 px-1 py-0.5">
           {NEW_DOCUMENT_BLANKS.map((b, row) => {
             const isSelected = b.id === selected;
+            const refused = refusals[b.id];
             return (
               <button
                 key={b.id}
@@ -150,10 +157,14 @@ export default function NewDocumentMenu({
                 data-selected={isSelected || undefined}
                 aria-label={`${b.name}, blank`}
                 aria-keyshortcuts={String(row + 1)}
+                aria-disabled={refused ? true : undefined}
+                aria-describedby={refused ? refusedId(b.id) : undefined}
                 onPointerMove={(e) => aim.onRowPointerMove(b.id, e)}
                 onFocus={() => setSelected(b.id)}
-                onClick={() => onChoose(b.id, 'blank', b.blank)}
-                className={`flex min-h-row w-full items-center gap-2 rounded-control px-2 text-left outline-none transition focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 ${
+                onClick={() => {
+                  if (!refused) onChoose(b.id, 'blank', b.blank);
+                }}
+                className={`flex min-h-row w-full items-center gap-2 rounded-control px-2 text-left outline-none transition aria-disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 ${
                   isSelected
                     ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white'
                     : 'text-slate-700 dark:text-slate-300'
@@ -163,7 +174,12 @@ export default function NewDocumentMenu({
                   {isSelected ? <ChevronLeftIcon /> : null}
                 </span>
                 <BlankGlyph id={b.id} />
-                <span className="flex-1 text-body">{b.name}</span>
+                <span className={`flex-1 text-body ${refused ? 'opacity-60' : ''}`}>{b.name}</span>
+                {refused ? (
+                  <span id={refusedId(b.id)} className="sr-only">
+                    {refused}
+                  </span>
+                ) : null}
                 <span
                   aria-hidden
                   className="rounded-control border border-slate-300 px-1 py-0.5 text-glyph leading-none text-slate-500 dark:border-slate-600 dark:text-slate-400"
@@ -205,6 +221,7 @@ export default function NewDocumentMenu({
             key={blank.id}
             blank={blank}
             groups={paneGroups}
+            refused={refusals[blank.id]}
             onChoose={(template) => onChoose(blank.id, 'template', template)}
             onChooseKind={(choice) => onChoose(blank.id, choice, blank.blank)}
             onChooseTextTemplate={(id) => onChoose(blank.id, 'template', blank.blank, id)}
