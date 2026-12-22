@@ -1,6 +1,6 @@
 # Accessibility
 
-**Status: specified; partly built.** Built: one landmark a page, named with its label; each page near view reading
+**Status: built.** Built: one landmark a page, named with its label; each page near view reading
 the file's tags where they cover it, else its text as paragraphs rebuilt from the file's order, the same text Copy
 gives; a scanned page's words, and a scanned page waiting to be recognised; reading by keyboard alone, F6 between the
 surface's regions included; the text caret, its selection said aloud; marks read by their words; placing at the

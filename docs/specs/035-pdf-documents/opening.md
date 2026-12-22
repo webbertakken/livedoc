@@ -1,6 +1,6 @@
 # Opening any PDF
 
-**Status: specified; a first slice is built.** Built: a file read whole by the engine in a worker thread, every page's
+**Status: built.** Built: a file read whole by the engine in a worker thread, every page's
 size read before any is drawn, the refusals shown by name with their glyph and Download, the open password's screen,
 the permissions password's notice and dialog, the repaired notice and its Details. The engine reads a file's
 version, properties, page labels, what its permissions ask, and whether it has fields or a structure tree, a page's

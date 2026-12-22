@@ -1,6 +1,6 @@
 # Keyboard shortcuts
 
-**Status: specified; a first slice is built.** A row reads `specified` until its test names it, then `built`.
+**Status: built.** Every row names the test that proves it; a new row reads `specified` until its test does.
 
 Every keyboard shortcut of a [PDF document](pdf-document.md), in one registry the office shell's
 [shortcut layer](../004-interface-design/office-shell.md) reads for its menus, tooltips and shortcuts dialog. The

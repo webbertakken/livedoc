@@ -1,6 +1,6 @@
 # Reading surface
 
-**Status: specified; the first slices of reading are built.** Built:
+**Status: built.** Built:
 
 - The title row with its PDF pill and its tooltip.
 - The menus and the toolbar, declared whole as data and held to this page's tables by their test: what is built is
@@ -49,8 +49,7 @@ is [Rendering](../../research/pdf-documents/rendering.md) and
 
 - The ground behind the pages is the shell's surface colour in both schemes; a PDF page is drawn as its file says, on
   its own paper, with a hairline edge in the shell's outline colour so a white page is told from a white ground.
-- In the dark scheme the chrome is dark and the pages are as the file says until the person turns on
-  [Dark pages](dark-pages.md) (ruling C3).
+- In the dark scheme the chrome is dark and so are the pages, until the person turns [Dark pages](dark-pages.md) off.
 - The document group floats at the bottom right as over a text document
   ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#the-tab-strip)), above the page bar's line.
 

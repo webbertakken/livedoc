@@ -1,6 +1,6 @@
 # Comments
 
-**Status: specified; partly built.** Built: how a thread is kept and judged, commenting on selected text, every open
+**Status: built.** Built: how a thread is kept and judged, commenting on selected text, every open
 thread's card and the draft's in the margin, stacked, a count on each mark with a thread and a press on it opening
 the thread, a thread begun on any mark from its card, the Note (a point's anchor, its glyph), Insert text and Replace text, a group answered as one, the comments panel's
 list with its whose and which filters, its search, its filters by author, kind, colour and page range, its sorts and

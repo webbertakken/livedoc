@@ -1,7 +1,6 @@
 # Files, print and sync
 
-**Status: specified; built but for what is named below.** Built: every way in of [Opening](#opening) but the
-Drive mirror and an agent; File > Download's every item (PDF; PDF, flattened; PDF without comments; PDF, pages…;
+**Status: built.** Built: every way in of [Opening](#opening) but the Drive mirror; File > Download's every item (PDF; PDF, flattened; PDF without comments; PDF, pages…;
 Pages as pictures…; Text; Field data; the comments summary); Print with or without a comments summary.
 A file sent to LiveDoc is sent before the document opens.
 Built of [Other kinds meeting a PDF](#other-kinds-meeting-a-pdf): Keep a PDF copy in LiveDoc, a tab's Export > PDF,
@@ -9,7 +8,6 @@ the one writer with a guard that finds a second, and Open as a text document.
 Repository sync is built as [Repository sync](#repository-sync) says, its bake on the person's machine.
 Built: File > Replace file, as [Replacing](#replacing) says.
 Later: the Drive mirror for PDFs, with the text documents' and the spreadsheets' (Webber, 2026-12-22).
-Not built: an agent's `pdf.import` ([Agents](agents.md)).
 
 How a PDF arrives as a [PDF document](pdf-document.md), how it leaves by Download and print, how a repository
 link and the Drive mirror keep it as a file, and how the other kinds meet it. Every file that leaves is a bake
