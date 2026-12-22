@@ -36,6 +36,9 @@ function parseReading(text: string): PdfFileReading | null {
   }
 }
 
+/** A room answers one thing at a time: between two pages, what waits (an open of this document) is answered. */
+const answerWhatWaits = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 /**
  * The stored file's reading: the room's own row where it has one, else read now, `most` pages at a time, and kept; a
  * row still `reading` reads its next slice. Null where it cannot be read now and may be later (no file storage, the
@@ -77,7 +80,7 @@ export async function pdfFileReading(
       return null;
     }
     const read = await withAgentEngine((engine, { readStoredText }) =>
-      readStoredText(engine, bytes, { from: sofar?.next ?? 0, most }),
+      readStoredText(engine, bytes, { from: sofar?.next ?? 0, most, between: answerWhatWaits }),
     );
     if (!read.ok)
       return keep({ state: read.refusal === 'pdf_protected' ? 'protected' : 'unreadable' });

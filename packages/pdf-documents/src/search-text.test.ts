@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createPdfEngine } from './engine/index';
 import type { PdfEngine } from './engine-contract';
 import { PdfLiveChanges } from './live-changes';
@@ -99,7 +99,9 @@ describe('readStoredText', () => {
 
   // live-editing-and-storage.md "What the servers make": a drain reads at most a slice of the pages.
   it('reads a slice of the pages, and says where the next one starts', async () => {
-    const first = await readStoredText(engine, await textPdf(3), { from: 0, most: 2 });
+    const between = vi.fn(() => Promise.resolve());
+    const first = await readStoredText(engine, await textPdf(3), { from: 0, most: 2, between });
+    expect(between).toHaveBeenCalledTimes(1);
     if (!first.ok) throw new Error(first.refusal);
     expect(first.names).toHaveLength(3);
     expect(first.texts.map((t) => t.replace(/\s+/g, ' '))).toEqual([

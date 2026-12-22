@@ -579,6 +579,8 @@ A thumbnail, search text, an agent's preview and a baked file for a sync each ne
     at a time: a 1,008-page file read whole held its room 19 s, and the document's own open waited on it. A file
     with more is kept as `reading`, its texts so far and the page to read next, and its tab stays owed, so the next
     drain reads on from there; its search text meanwhile holds the pages read.
+  - Between two pages of a slice the room answers what waits, so an open of the document waits a page, never the
+    slice.
   - The next drain comes at the room's own pace, at most once a minute
     ([Document storage](../006-document/document-storage.md#the-outbox)), so a 1,000-page file is searchable whole
     in about 20 minutes and its first 50 pages after the first drain `(default)`: draining it straight after would

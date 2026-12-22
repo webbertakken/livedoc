@@ -1,6 +1,7 @@
 # Performance
 
-**Status: specified.** The budgets below hold for what is built; each later area keeps to them.
+**Status: built; three budgets are missed** ("Measured again" below): the surface's chunk, memory scrolling a
+1,000-page file, and the longest task scrolling at 4x CPU.
 
 How fast a [PDF document](pdf-document.md) opens, how its pages scroll, what it holds in memory, and what it adds to
 what the editor downloads. Measured on the tracer bullet (plan 0022, Phase 4) and held to the platform's
@@ -44,6 +45,25 @@ what the editor downloads. Measured on the tracer bullet (plan 0022, Phase 4) an
   One run of the 93 MB file was ended by the machine's low-memory guard, the page's process at 588 MiB, while other
   work had left the machine under a tenth of its memory; the run recorded here was made with 15 GB free. A quiet run
   is still to be recorded.
+
+## Measured again
+
+Measured 2026-12-22 on the production build of `main` with every Phase-20 change in, under load 12 to 18; the table
+above keeps the tracer's numbers.
+
+- **Held:** the engine's binary (2,088 KiB gzipped), the document route's first load (794 KiB of 1,051), first pages
+  (one page 455 to 809 ms, 14 pages 586 to 1,116 ms, the A1 plan 1,252 to 1,377 ms, 93 MB 1,663 to 2,089 ms),
+  scrolling unthrottled (no task over 50 ms, frames 17 ms at p95), a jump to the end (92 to 127 ms; 259 ms at 4x CPU),
+  and the 93 MB file's memory (929 MiB at its peak).
+- **Layout shift while opening** is 0.001: the comment margin stays out of sight until a card has its place. It was
+  0.26 on every open of a PDF with threads.
+- **Opening a 1,000-page file** is ready in 619 to 1,162 ms: the room reads its search text 50 pages a drain and
+  answers between pages ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)). Read whole
+  in one drain, it held the open 19 s.
+- **Missed: the surface's chunk** is 450 KiB gzipped of its 48, everything the surface does loaded with its first
+  page; a cold open fetches 3,534 KiB gzipped beyond the first load, 2,088 of it the engine.
+- **Missed: memory scrolling a 1,000-page file** peaks at 680 to 780 MiB of its 640; canvases hold 9 MiB of it.
+- **Missed: the longest task scrolling at 4x CPU** is 181 to 194 ms of its 100, frames 100 ms at p95.
 
 ## How it is measured
 

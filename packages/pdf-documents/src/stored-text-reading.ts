@@ -15,8 +15,15 @@ export type StoredTextRead =
     } & StoredText)
   | { readonly ok: false; readonly refusal: StoredTextRefusal };
 
-/** Which pages to read: `most` of them from index `from`; every page where none is given. */
-export type StoredTextSlice = { readonly from: number; readonly most: number };
+/**
+ * Which pages to read: `most` of them from index `from`; every page where none is given. `between` runs after each page
+ * but the last: where the reader shares its thread, what waits is answered there.
+ */
+export type StoredTextSlice = {
+  readonly from: number;
+  readonly most: number;
+  readonly between?: () => Promise<void>;
+};
 
 /** The file's page names, and the texts of the pages `slice` names, in order. */
 export async function readStoredText(
@@ -28,8 +35,10 @@ export async function readStoredText(
   if (isReadRefusal(opened)) return opened;
   const end = Math.min(opened.names.length, slice.from + slice.most);
   const texts: string[] = [];
-  for (let index = slice.from; index < end; index += 1)
+  for (let index = slice.from; index < end; index += 1) {
+    if (index > slice.from) await slice.between?.();
     texts.push((await engine.pageText(index))?.text ?? '');
+  }
   const signed = (await engine.signatures()).length > 0;
   return {
     ok: true,
