@@ -71,7 +71,7 @@ describe('pdfUndo', () => {
   it('makes what is changed within the group’s time one step, and what follows it another', () => {
     const time = clock();
     const doc = PdfLiveChanges.load();
-    const undo = pdfUndo(doc, time.now);
+    const undo = pdfUndo(doc, { now: time.now });
     add(doc, 'a');
     time.pass(PDF_UNDO_GROUP_MS - 1);
     add(doc, 'b');
@@ -135,7 +135,7 @@ describe('pdfUndo', () => {
   it('makes a carried change no step', () => {
     const { doc, undo } = person();
     PdfChange.apply(doc, PdfChange.addMark(highlight('carried')), PDF_CARRY_ORIGIN);
-    expect(undo.get()).toEqual({ canUndo: false, canRedo: false });
+    expect(undo.get()).toEqual({ canUndo: false, canRedo: false, replaced: false });
     undo.undo();
     expect(ids(doc)).toEqual(['carried']);
   });
@@ -155,6 +155,44 @@ describe('pdfUndo', () => {
     off();
     undo.redo();
     expect(returned).toHaveLength(5);
+  });
+
+  it('puts back what was selected as a step began, when it is taken back and made again', () => {
+    const { undo, mark } = person();
+    // A surface's selection: the marks selected, kept by page name, put back on the page's index as it now is.
+    let selected: { page: PageName; ids: string[] } = { page: other, ids: ['x'] };
+    const putBack: { index: number; ids: string[] }[] = [];
+    undo.keep(() => {
+      const held = selected;
+      return (indexOf) => putBack.push({ index: indexOf(held.page), ids: held.ids });
+    });
+    undo.onReturn((_, selection) => selection((name) => (name === other ? 1 : 0)));
+    mark('a');
+    selected = { page, ids: ['a'] };
+    mark('b');
+    selected = { page, ids: ['b'] };
+    undo.undo();
+    undo.undo();
+    undo.redo();
+    expect(putBack).toEqual([
+      { index: 0, ids: ['a'] },
+      { index: 1, ids: ['x'] },
+      { index: 1, ids: ['x'] },
+    ]);
+  });
+
+  it('reads what is selected as an open step opens, and no longer from a keeper let go', () => {
+    const { doc, undo } = person();
+    const kept = vi.fn(() => () => {});
+    const letGo = vi.fn(() => () => {});
+    undo.keep(kept);
+    undo.keep(letGo)();
+    const open = undo.open({ page });
+    add(doc, 'a');
+    add(doc, 'b');
+    open.close();
+    expect(kept).toHaveBeenCalledTimes(1);
+    expect(letGo).not.toHaveBeenCalled();
   });
 
   it('says nowhere for a change made outside a step', () => {
@@ -190,24 +228,34 @@ describe('pdfUndo', () => {
     const told = vi.fn();
     const off = undo.subscribe(told);
     const none = undo.get();
-    expect(none).toEqual({ canUndo: false, canRedo: false });
+    expect(none).toEqual({ canUndo: false, canRedo: false, replaced: false });
     mark('a');
-    expect(undo.get()).toEqual({ canUndo: true, canRedo: false });
+    expect(undo.get()).toEqual({ canUndo: true, canRedo: false, replaced: false });
     const one = undo.get();
     mark('b');
     expect(undo.get()).toBe(one);
     expect(told).toHaveBeenCalledTimes(1);
     undo.undo();
-    expect(undo.get()).toEqual({ canUndo: true, canRedo: true });
+    expect(undo.get()).toEqual({ canUndo: true, canRedo: true, replaced: false });
     undo.undo();
-    expect(undo.get()).toEqual({ canUndo: false, canRedo: true });
+    expect(undo.get()).toEqual({ canUndo: false, canRedo: true, replaced: false });
     // A new change ends what could be made again.
     mark('c');
-    expect(undo.get()).toEqual({ canUndo: true, canRedo: false });
+    expect(undo.get()).toEqual({ canUndo: true, canRedo: false, replaced: false });
     off();
     const calls = told.mock.calls.length;
     undo.undo();
     expect(told).toHaveBeenCalledTimes(calls);
+  });
+
+  it('says it follows a replacement of the stored file, with a step and without', () => {
+    const doc = PdfLiveChanges.load();
+    const undo = pdfUndo(doc, { replaced: true });
+    expect(undo.get().replaced).toBe(true);
+    undo.step({ page }, () => add(doc, 'a'));
+    expect(undo.get()).toEqual({ canUndo: true, canRedo: false, replaced: true });
+    undo.undo();
+    expect(undo.get()).toEqual({ canUndo: false, canRedo: true, replaced: true });
   });
 
   it('watches nothing once destroyed', () => {
@@ -227,7 +275,7 @@ describe('pdfUndo, an open step', () => {
   it('joins every change made while open into one step, past the group’s time', () => {
     const time = clock();
     const doc = PdfLiveChanges.load();
-    const undo = pdfUndo(doc, time.now);
+    const undo = pdfUndo(doc, { now: time.now });
     add(doc, 'a');
     const open = undo.open({ page });
     add(doc, 'b');
@@ -244,7 +292,7 @@ describe('pdfUndo, an open step', () => {
   it('groups again by the group’s time once closed', () => {
     const time = clock();
     const doc = PdfLiveChanges.load();
-    const undo = pdfUndo(doc, time.now);
+    const undo = pdfUndo(doc, { now: time.now });
     undo.open({ page }).close();
     add(doc, 'a');
     time.pass(PDF_UNDO_GROUP_MS);
@@ -271,7 +319,7 @@ describe('pdfUndo, an open step', () => {
     add(doc, 'b');
     PdfChange.apply(doc, PdfChange.removeMark('b'), PDF_LOCAL_ORIGIN);
     open.discard();
-    expect(undo.get()).toEqual({ canUndo: true, canRedo: false });
+    expect(undo.get()).toEqual({ canUndo: true, canRedo: false, replaced: false });
     undo.undo();
     expect(ids(doc)).toEqual([]);
     expect(undo.get().canUndo).toBe(false);

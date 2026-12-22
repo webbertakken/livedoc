@@ -90,6 +90,10 @@ test('a mark made here is selected, moved by a drag and the arrow keys, and dele
   await expect(outlines).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+z');
   await expect(page.locator(`${PAGE_ONE} [data-pdf-mark]`)).toHaveCount(2);
+  // live-editing-and-storage.md "Undo": the undo puts the selection back, both selected as they were deleted.
+  await expect(outlines).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(outlines).toHaveCount(0);
 
   // Tab reaches a mark's control and selects it; a press on nothing lets it go.
   await page.locator('[data-pdf-pages]').focus();

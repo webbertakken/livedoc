@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { PageInfo, PageName } from '@livedoc/pdf-documents';
 import type { PdfPlace } from './pdf-page-layout';
-import type { PdfUndo } from './pdf-undo';
+import type { PdfUndoPlace } from './pdf-undo';
 import type { PdfSpot } from './usePdfView';
 
 export type PdfFollowedView = {
@@ -30,7 +30,8 @@ export function usePdfPageFollow({
   deleted,
   onGone,
 }: {
-  undo: Pick<PdfUndo, 'onReturn'> | null;
+  // Hears where a step taken back or made again was made.
+  undo: { onReturn: (listener: (place: PdfUndoPlace) => void) => () => void } | null;
   pages: readonly Pick<PageInfo, 'name'>[] | null;
   view: PdfFollowedView;
   /** Whether a page is deleted: a page no longer shown for another reason (a stored file replaced) moves nothing. */

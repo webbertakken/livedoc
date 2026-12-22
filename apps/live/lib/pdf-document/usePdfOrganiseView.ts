@@ -51,6 +51,8 @@ export type PdfOrganiseView = {
   readonly selectBox: (names: readonly PageName[], adding: boolean) => void;
   /** Selects the pages a typed range names; answers what to say where it names none. */
   readonly selectRange: (text: string) => string | null;
+  /** A step taken back or made again puts back the pages selected as it began, while the view is open. */
+  readonly putBack: (selection: PageSelection) => void;
 };
 
 export function usePdfOrganiseView({
@@ -123,6 +125,12 @@ export function usePdfOrganiseView({
     },
     [pages, order],
   );
+  const putBack = useCallback(
+    (back: PageSelection) => {
+      if (open) setSelection(back);
+    },
+    [open],
+  );
   const setBoxPx = useCallback(
     (px: number) =>
       setBox(Math.min(PDF_ORGANISE_MAX_BOX_PX, Math.max(PDF_ORGANISE_MIN_BOX_PX, Math.round(px)))),
@@ -149,5 +157,6 @@ export function usePdfOrganiseView({
     selectAll,
     selectBox,
     selectRange,
+    putBack,
   };
 }

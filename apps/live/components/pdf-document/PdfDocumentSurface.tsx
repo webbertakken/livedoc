@@ -97,6 +97,7 @@ import { usePdfPaste } from '@/lib/pdf-document/usePdfPaste';
 import { usePdfFieldClipboard } from '@/lib/pdf-document/usePdfFieldClipboard';
 import { usePdfTextBoxClipboard } from '@/lib/pdf-document/usePdfTextBoxClipboard';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
+import { usePdfUndoSelection } from '@/lib/pdf-document/usePdfUndoSelection';
 import { usePdfMarkTools } from '@/lib/pdf-document/usePdfMarkTools';
 import { isFillTool } from '@/lib/pdf-document/pdf-fill-pick';
 import { usePdfNoFieldsNotice } from '@/lib/pdf-document/usePdfNoFieldsNotice';
@@ -975,6 +976,18 @@ export function PdfDocumentSurface({
     page: viewer.page,
     pages: pagesElement,
     pickTool: tools.pickTool,
+  });
+  // live-editing-and-storage.md "Undo": a step taken back or made again puts back what was selected as it began, the
+  // marks' keys on the first of them, as a press would leave them.
+  usePdfUndoSelection({
+    undo,
+    pages,
+    selecting: {
+      marks: { ...markSelection, focus: marking ? keyPlacing.keys.placed : null },
+      objects: objects.edits.selection,
+      textBox: textEdits.selection,
+      organise: pageOrganising.organise,
+    },
   });
   // "Changing a mark": the selected marks' colour, fill, size and Format menu looks.
   // "Presence": the page in view, the mode and the mark held, said for the tab this person is on; the others' held marks.

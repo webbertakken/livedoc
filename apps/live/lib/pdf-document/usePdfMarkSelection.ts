@@ -202,6 +202,14 @@ export function usePdfMarkSelection({
     },
     [clearText],
   );
+  // A step taken back or made again puts back the marks selected as it began (live-editing-and-storage.md "Undo").
+  const putBack = useCallback(
+    (back: PdfMarksChosen | null) => {
+      if (back) clearText();
+      setHeld(back);
+    },
+    [clearText],
+  );
   const leave = useCallback(() => {
     setHeld(null);
     focusPages();
@@ -330,5 +338,5 @@ export function usePdfMarkSelection({
     [changing, remove, group, ungroup, lock, chosen, grouped, allLocked],
   );
 
-  return { chosen, choosing, actions, select };
+  return { chosen, choosing, actions, select, putBack };
 }

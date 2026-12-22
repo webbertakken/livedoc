@@ -165,6 +165,8 @@ binding serves both; a control of its own (the zoom) is bound by its id the same
   the [colour picker](colour-picker.md) in its swatch-button skin.
 - A `comingSoon` control is drawn dimmed (`aria-disabled`), its tooltip saying "Coming soon"; a `built` control left
   unbound for the session, or above its level, is not drawn; a group left empty is not drawn, nor its divider.
+- A control its binding dims with a **hint** says the hint in its tooltip, and as its description, in place of its
+  shortcut, as a menu row does (see "Modes").
 - **Overflow**: the controls that do not fit move, from the right, behind a ⋮ button ("More") at the bar's end; it
   opens a second row under the bar holding them in the same order. The order never changes; the second row closes
   with Escape, a press outside, or once everything fits again. A **pinned** group, the kind's last (a text document's

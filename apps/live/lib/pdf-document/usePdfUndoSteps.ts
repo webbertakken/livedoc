@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import type { PdfUndo, PdfUndoState } from './pdf-undo';
 
-const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false };
+const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false, replaced: false };
 const neverChanges = () => () => {};
 
 export function usePdfUndoSteps(undo: Pick<PdfUndo, 'subscribe' | 'get'> | null): PdfUndoState {
