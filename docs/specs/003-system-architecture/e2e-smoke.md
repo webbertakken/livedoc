@@ -285,6 +285,12 @@ limiter, no `EMAIL` binding, no AI key, telemetry off and sign-in off.
   two items are dimmed (Unavailable, its hint saying why); an import, once allowed, is `#N/A` as the server does not
   fetch; and the only failing api answers are the same `images_unavailable`
   ([Images over cells](../029-sheets/inserted-objects.md), [Imports](../029-sheets/imports.md)).
+- No PDF document is kept there: New Document's PDF document row and its cards are dimmed with "This server has no
+  file storage." and make nothing, as the wizard's card is; a dropped PDF is refused by name with nothing made and no
+  request to file storage; `/new?kind=pdf-document` shows the error card with that reason; a canvas's add menu has
+  no PDF from a file; and the only failing api answers are the same `images_unavailable`
+  ([Blob store](../006-document/blob-store.md#without-object-storage),
+  [New Document menu](../013-workspace/new-document-menu.md)).
 
 ## Office files
 

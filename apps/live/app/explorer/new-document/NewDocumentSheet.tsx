@@ -27,6 +27,7 @@ export default function NewDocumentSheet({
   onClose,
   folderLabel,
   onCreateFolder,
+  refusals = {},
 }: NewDocumentMenuProps) {
   const [shown, setShown] = useState<NewDocumentBlankId | null>(null);
   const { attach, tree, surfaceProps } = useMenu({
@@ -61,6 +62,7 @@ export default function NewDocumentSheet({
                 <NewDocumentPane
                   blank={blank}
                   groups={paneGroupsFor(blank)}
+                  refused={refusals[blank.id]}
                   onChoose={(template) => onChoose(blank.id, 'template', template)}
                   onChooseKind={(choice) => onChoose(blank.id, choice, blank.blank)}
                   onChooseTextTemplate={(id) => onChoose(blank.id, 'template', blank.blank, id)}
@@ -69,47 +71,67 @@ export default function NewDocumentSheet({
             </>
           ) : (
             <>
-              {NEW_DOCUMENT_BLANKS.map((b) => (
-                <div key={b.id} className="flex items-stretch">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    tabIndex={-1}
-                    aria-label={`${b.name}, blank`}
-                    onClick={() => onChoose(b.id, 'blank', b.blank)}
-                    className={`${ROW} flex-1 text-body text-slate-800 pointer-coarse:text-[15px] dark:text-slate-100`}
-                  >
-                    <BlankGlyph id={b.id} />
-                    {b.name}
-                  </button>
-                  {/* A kind without templates has no Templates; PDF document opens a file instead. */}
-                  {b.kind === 'pdf-document' ? (
+              {NEW_DOCUMENT_BLANKS.map((b) => {
+                const refused = refusals[b.id];
+                return (
+                  <div key={b.id} className="flex items-stretch">
                     <button
                       type="button"
                       role="menuitem"
                       tabIndex={-1}
-                      aria-label="Open a PDF file"
-                      onClick={() => onChoose(b.id, 'file', b.blank)}
-                      className={`${ROW} text-body text-slate-500 dark:text-slate-400`}
+                      aria-label={`${b.name}, blank`}
+                      aria-disabled={refused ? true : undefined}
+                      aria-describedby={refused ? `new-document-sheet-refused-${b.id}` : undefined}
+                      onClick={() => {
+                        if (!refused) onChoose(b.id, 'blank', b.blank);
+                      }}
+                      className={`${ROW} flex-1 text-body text-slate-800 pointer-coarse:text-[15px] aria-disabled:cursor-not-allowed dark:text-slate-100`}
                     >
-                      <FileUpIcon aria-hidden />
-                      Open file
+                      <BlankGlyph id={b.id} />
+                      {/* A dimmed blank says why on its second line (new-document-menu.md, D852). */}
+                      {refused ? (
+                        <span className="flex min-w-0 flex-col py-1">
+                          <span className="opacity-60">{b.name}</span>
+                          <span
+                            id={`new-document-sheet-refused-${b.id}`}
+                            className="text-supporting text-slate-600 dark:text-slate-300"
+                          >
+                            {refused}
+                          </span>
+                        </span>
+                      ) : (
+                        b.name
+                      )}
                     </button>
-                  ) : b.templates ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      aria-label={`${b.name} templates`}
-                      onClick={() => setShown(b.id)}
-                      className={`${ROW} text-body text-slate-500 dark:text-slate-400`}
-                    >
-                      <GridIcon aria-hidden />
-                      Templates
-                    </button>
-                  ) : null}
-                </div>
-              ))}
+                    {/* A kind without templates has no Templates; PDF document opens a file instead, where offered. */}
+                    {refused ? null : b.kind === 'pdf-document' ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        tabIndex={-1}
+                        aria-label="Open a PDF file"
+                        onClick={() => onChoose(b.id, 'file', b.blank)}
+                        className={`${ROW} text-body text-slate-500 dark:text-slate-400`}
+                      >
+                        <FileUpIcon aria-hidden />
+                        Open file
+                      </button>
+                    ) : b.templates ? (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        tabIndex={-1}
+                        aria-label={`${b.name} templates`}
+                        onClick={() => setShown(b.id)}
+                        className={`${ROW} text-body text-slate-500 dark:text-slate-400`}
+                      >
+                        <GridIcon aria-hidden />
+                        Templates
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })}
               {onCreateFolder ? (
                 <>
                   <div

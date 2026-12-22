@@ -32,6 +32,9 @@ export const NEW_DOCUMENT_MODES: readonly TabOpening[] = TAB_OPENINGS;
 /** A choice of the step: an opening, or a document kind. */
 export type NewDocumentStepChoice = TabOpening | NewDocumentKind;
 
+/** The choices dimmed, each with its reason (new-document-menu.md, D852); a choice not named is offered. */
+export type NewDocumentStepRefusals = Partial<Record<NewDocumentStepChoice, string>>;
+
 // The openings, then the kinds: Text document, Spreadsheet, PDF document.
 export const NEW_DOCUMENT_CHOICES: readonly NewDocumentStepChoice[] = [
   ...NEW_DOCUMENT_MODES,
@@ -74,12 +77,15 @@ function ModeCard({
   index,
   selected,
   creating,
+  refused,
   onChoose,
   register,
 }: {
   choice: NewDocumentStepChoice;
   index: number;
   selected: boolean;
+  // Why the card is dimmed: its line says it, and it makes nothing.
+  refused: string | undefined;
   // This card's document is being made: its key gives way to a spinner.
   creating: boolean;
   onChoose: (source: NewDocumentSource) => void;
@@ -93,7 +99,7 @@ function ModeCard({
     // frame (a button never holds another).
     <div
       data-mode-card=""
-      className={`group relative flex flex-col overflow-hidden rounded-surface border bg-white transition duration-micro ease-out hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-xl hover:shadow-brand-900/10 focus-within:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:bg-slate-900 dark:hover:border-brand-400 dark:hover:shadow-black/40 ${modeCardSpan(index)} ${
+      className={`group relative flex flex-col overflow-hidden rounded-surface border bg-white transition duration-micro ease-out motion-reduce:transition-none dark:bg-slate-900 ${refused ? '' : 'hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-xl hover:shadow-brand-900/10 focus-within:-translate-y-0.5 motion-reduce:hover:translate-y-0 dark:hover:border-brand-400 dark:hover:shadow-black/40'} ${modeCardSpan(index)} ${
         selected
           ? 'border-brand-500 ring-2 ring-brand-500/30 dark:border-brand-400'
           : 'border-slate-200 dark:border-slate-700'
@@ -106,11 +112,14 @@ function ModeCard({
         aria-pressed={selected}
         aria-busy={creating || undefined}
         aria-keyshortcuts={String(index + 1)}
+        aria-disabled={refused ? true : undefined}
         onClick={() => onChoose('blank')}
-        className="flex flex-1 cursor-pointer flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
+        className="flex flex-1 cursor-pointer flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 aria-disabled:cursor-not-allowed"
       >
         {/* The work it leads to: its templates fanned on a plate, wider on hover; a kind's own blank page. */}
-        <span className="relative shrink-0 bg-gradient-to-br from-brand-50 via-slate-50 to-white px-3 py-1.5 dark:from-brand-500/10 dark:via-slate-900 dark:to-slate-900">
+        <span
+          className={`relative shrink-0 bg-gradient-to-br ${refused ? 'opacity-60' : ''} from-brand-50 via-slate-50 to-white px-3 py-1.5 dark:from-brand-500/10 dark:via-slate-900 dark:to-slate-900`}
+        >
           {kind ? (
             <KindPlate kind={kind} />
           ) : (
@@ -152,11 +161,11 @@ function ModeCard({
             </kbd>
           </span>
           <span className="text-supporting text-slate-600 dark:text-slate-300">
-            {pitchOf(choice)}
+            {refused ?? pitchOf(choice)}
           </span>
         </span>
       </button>
-      {kind === 'pdf-document' ? (
+      {kind === 'pdf-document' && !refused ? (
         <button
           type="button"
           onClick={() => onChoose('file')}
@@ -175,12 +184,15 @@ const FileUpIcon = lucideGlyph(lucideFileUp, 16);
 export function NewDocumentModeStep({
   selected,
   creating = false,
+  refusals = {},
   onChoose,
 }: {
   // The choice picked so far: a `?mode=` preset, or the one being created.
   selected: NewDocumentStepChoice | null;
   // The chosen choice's document is being made.
   creating?: boolean;
+  // The choices dimmed with their reason; the wizard makes nothing of them.
+  refusals?: NewDocumentStepRefusals;
   onChoose: (choice: NewDocumentStepChoice, source: NewDocumentSource) => void;
 }) {
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
@@ -226,6 +238,7 @@ export function NewDocumentModeStep({
             index={i}
             selected={selected === choice}
             creating={creating && selected === choice}
+            refused={refusals[choice]}
             onChoose={(source) => onChoose(choice, source)}
             register={(el) => {
               cards.current[i] = el;
