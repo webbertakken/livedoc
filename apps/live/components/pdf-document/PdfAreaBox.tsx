@@ -29,7 +29,7 @@ export function PdfAreaBox({
       style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
     >
       {done ? (
-        <span className="absolute top-full left-0 mt-1 rounded-sm bg-(--office-primary) px-2 py-1 text-supporting whitespace-nowrap text-(--office-primary-ink) shadow-sm">
+        <span className="absolute top-full left-0 mt-1 rounded-control bg-(--office-primary) px-2 py-1 text-supporting whitespace-nowrap text-(--office-primary-ink) shadow-sm">
           {done}
         </span>
       ) : null}
