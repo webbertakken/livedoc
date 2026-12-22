@@ -220,8 +220,8 @@ role line.
 - Fingerprints, each with the document and tab ids and never content or names: `[pdf] arrived` (bytes, whether
   they were held already), `[pdf] opened` (pages, bytes, whether read by range, how long the read and the engine
   took), `[pdf] surface` (each state the surface shows, a refusal with its name), `[pdf] refused` (with the
-  refusal's name), `[pdf] limit-refused` (with the limit's name), `[pdf] drop failed` (a drop the Explorer could not
-  open), `[pdf] add failed` (a file the add menu could not take).
+  refusal's name), `[pdf] limit-refused` (with the limit's name), `[explorer-file-drop] refused kind=pdf reason=<name>` (a drop the
+  Explorer could not open, its own line), `[pdf] add failed` (a file the add menu could not take).
 
 ## Non-goals
 
