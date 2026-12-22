@@ -56,6 +56,19 @@ describe('a page’s reading order', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] tree source=geometry page=3 nodes=2 tags=absent');
   });
 
+  // "Text whose font maps no characters is announced as unreadable text once per run, never as garbage."
+  it('says text whose font maps no characters as unreadable text, once a run, and logs that it did', async () => {
+    const mapped = lines('Pay by Friday');
+    // "by" was drawn in a font that maps no characters: what the reader hands over there is a guess.
+    const page = { ...mapped, unmapped: [4, 5] };
+    const view = render(<PdfPageReading index={0} texts={textsOf(page)} wanted />);
+    await act(async () => {});
+    expect(view.container.querySelector('p')!.textContent).toBe('Pay unreadable text Friday');
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] tree source=geometry page=1 nodes=1 tags=absent unreadable=true',
+    );
+  });
+
   it('holds nothing for a page far from view, and lets it go when the page leaves', async () => {
     const texts = textsOf(lines('Heading'));
     const view = render(<PdfPageReading index={0} texts={texts} wanted={false} />);

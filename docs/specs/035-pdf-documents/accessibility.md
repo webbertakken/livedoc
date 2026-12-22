@@ -5,8 +5,8 @@ the file's tags where they cover it, else its text as paragraphs rebuilt from th
 gives; a scanned page's words, and a scanned page waiting to be recognised; reading by keyboard alone, F6 between the
 surface's regions included; the text caret, its selection said aloud; marks read by their words; placing at the
 caret, else at the centre of the page in view, and signing by keyboard; fields and links are real controls, each
-named; a PDF's surface lets the page zoom. Not built: the tree's selection, unreadable text, and a PDF/UA or PDF/A
-claim removed with a notice where a change cannot keep it.
+named; a PDF's surface lets the page zoom; text whose font maps no characters said as unreadable text. Not
+built: the tree's selection, and a PDF/UA or PDF/A claim removed with a notice where a change cannot keep it.
 
 A PDF page is a picture to a browser. This spec says what makes a [PDF document](pdf-document.md) readable by a
 screen reader and usable by keyboard alone, and what a written file keeps of its own accessibility. The bar is
@@ -58,7 +58,7 @@ Each page has real DOM behind its canvas, hidden from sight and exposed to assis
 - The selection and the find highlight are drawn by LiveDoc on the canvas; the tree's own selection mirrors them, so
   a screen reader follows what is selected and what was found.
 - Text whose font maps no characters (flagged by the engine) is announced as "unreadable text" once per run, never as
-  garbage.
+  garbage; the space inside a run is part of it, and the words stand apart from the text beside them.
 - The tree is built from the same text the pages' selection uses, so the two never disagree; it is rebuilt for a
   page when a live change touches it.
 
@@ -176,7 +176,8 @@ none is pointer-only for one level and not another.
 ## Telemetry and observability
 
 - No telemetry tells whether a person uses assistive technology.
-- Fingerprints: `[pdf] tree source=<tags|geometry|recognised|none> page=<n> nodes=<n> tags=<used|absent|partial|cut>`,
+- Fingerprints: `[pdf] tree source=<tags|geometry|recognised|none> page=<n> nodes=<n> tags=<used|absent|partial|cut>`
+  (with `unreadable=true` where the page holds text whose font maps no characters),
   once a page's tree is built (`tags` says why a page did or did not read from its tags);
   `[pdf] page-tags-failed page=<n>` where the engine could not read a page's tags (the page reads from geometry);
   `[viewport] zoomable for pdf` as a PDF's surface drops the editor's viewport pin, the editor's own line;
