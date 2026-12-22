@@ -1272,6 +1272,12 @@ export async function fieldNamesOf(bytes: Uint8Array): Promise<string[]> {
   );
 }
 
+/** The PDF layers a file names, by their names, as the writer reads them. */
+export async function layerNamesOf(bytes: Uint8Array): Promise<string[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getLayers().map((layer) => layer.name);
+}
+
 /** A field's value as the writer reads it, or undefined where the PDF holds no field of that name. */
 export async function fieldValueOf(bytes: Uint8Array, name: string): Promise<unknown> {
   const pdf = await PDF.load(bytes.slice());
