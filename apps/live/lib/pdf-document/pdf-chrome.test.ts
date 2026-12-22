@@ -15,7 +15,11 @@ import { catalogueFaults, catalogueItems, visibleMenus } from '@/lib/office/offi
 import { levelInMode, modesFor, startingMode } from '@/lib/office/office-mode';
 import { visibleToolbar } from '@/lib/office/office-toolbar';
 import { SHELL_BOUND_ITEMS } from '@/lib/office/office-catalogue';
-import { OFFICE_HELP_ITEMS, OFFICE_REPORT_ABUSE_ITEM } from '@/lib/office/office-help-pages';
+import {
+  OFFICE_HELP_IMPROVE_ITEM,
+  OFFICE_HELP_ITEMS,
+  OFFICE_REPORT_ABUSE_ITEM,
+} from '@/lib/office/office-help-pages';
 import {
   COPY,
   CUT,
@@ -436,7 +440,9 @@ describe("a PDF document's menus and toolbar", () => {
     FIND,
     // usePdfFind.ts: Edit > Find and replace, in Editing (editing-text.md "Find and replace").
     FIND_AND_REPLACE,
+    // useOfficeMode.ts: View > Mode, one item a mode (editing-modes.md "Switching").
     'mode-reviewing',
+    'mode-editing',
     'mode-viewing',
     // pdf-view-actions.ts: View > Page display, Zoom and Go to.
     PAGE_DISPLAY_SINGLE,
@@ -541,15 +547,14 @@ describe("a PDF document's menus and toolbar", () => {
     const built = catalogueItems(PDF_MENUS)
       .filter(({ item }) => item.status === 'built')
       .map(({ item }) => item.id);
-    // File > Open is the shell's, handed a PDF's opening (usePdfOpening.ts). File > Move to trash is the shell's for every kind (files-and-print.md "Trash"); a PDF's stays coming soon
-    // until its lane builds it. File > Make a copy is the shell's where a kind asks before copying (files-and-print.md
-    // "Make a copy"); a PDF's waits on its lane too. Help's pages are the shell's for every kind (office-shell.md
-    // "Help's pages"); a PDF's wait on its lane as well, but Report abuse, the shell's in every kind's Help
-    // (abuse-reports.md "Where").
+    // File > Open is the shell's, handed a PDF's opening (usePdfOpening.ts); so are Move to trash, Help, Report a bug
+    // (the shell's help-improve) and Report abuse. File > Make a copy is the shell's where a kind asks before copying
+    // (files-and-print.md "Make a copy"): a PDF's waits on its dialog. Help's other pages are a text document's alone.
     const waiting = new Set([
-      'move-to-trash',
       'make-a-copy',
-      ...OFFICE_HELP_ITEMS.filter((id) => id !== OFFICE_REPORT_ABUSE_ITEM),
+      ...OFFICE_HELP_ITEMS.filter(
+        (id) => !['help', OFFICE_HELP_IMPROVE_ITEM, OFFICE_REPORT_ABUSE_ITEM].includes(id),
+      ),
     ]);
     expect(built.toSorted()).toEqual(BOUND.filter((id) => !waiting.has(id)).toSorted());
   });

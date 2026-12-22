@@ -10,7 +10,7 @@ import {
   type OfficeItem,
   type OfficeMenu,
 } from '@/lib/office/office-catalogue';
-import { officeReportAbuseItem } from '@/lib/office/office-help-pages';
+import { OFFICE_HELP_IMPROVE_ITEM, officeReportAbuseItem } from '@/lib/office/office-help-pages';
 
 type ItemOptions = Partial<
   Pick<OfficeItem, 'shortcut' | 'keywords' | 'checkable' | 'status' | 'copyOut'>
@@ -421,7 +421,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     SEPARATOR,
     item('rename', 'Rename', 'edit', BUILT),
     item('move', 'Move', 'edit', { keywords: ['folder'], status: 'built' }),
-    item('move-to-trash', 'Move to trash', 'edit', { keywords: ['delete'] }),
+    item('move-to-trash', 'Move to trash', 'edit', { keywords: ['delete'], status: 'built' }),
     SEPARATOR,
     // version-history.md "The mode": a Participant sees them; an Editor names them, whatever the mode.
     submenu('version-history', 'Version history', [
@@ -481,6 +481,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       item('mode-editing', 'Editing', 'view', {
         shortcut: 'switch-to-editing',
         checkable: 'radio',
+        status: 'built',
       }),
       item('mode-viewing', 'Viewing', 'view', {
         shortcut: 'switch-to-viewing',
@@ -1041,8 +1042,9 @@ export const PDF_MENUS: OfficeCatalogue = [
       status: 'built',
     }),
     SEPARATOR,
-    item('help', 'Help', 'view'),
-    item('report-a-bug', 'Report a bug', 'view'),
+    // The shell's own (office-shell.md "Help's pages"): Help opens the PDF landing, Report a bug the app's form.
+    item('help', 'Help', 'view', BUILT),
+    item(OFFICE_HELP_IMPROVE_ITEM, 'Report a bug', 'view', { keywords: ['feedback'], ...BUILT }),
     // Where the deployment takes abuse reports (docs/specs/016-platform/abuse-reports.md "Where"); anyone's.
     officeReportAbuseItem(),
     SEPARATOR,
