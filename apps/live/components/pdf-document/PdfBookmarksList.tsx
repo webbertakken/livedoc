@@ -31,6 +31,7 @@ import {
 import { usePdfBookmarkDrag } from '@/lib/pdf-document/usePdfBookmarkDrag';
 import { usePdfOutline } from '@/lib/pdf-document/usePdfOutline';
 import type { PdfUndo } from '@/lib/pdf-document/pdf-undo';
+import { PdfBookmarkAddressDialog } from './PdfBookmarkAddressDialog';
 import { BookmarkDeleteAsk, BookmarkLookDialog, BookmarkRowMenu } from './PdfBookmarkMenus';
 import {
   BookmarkDropLine,
@@ -88,6 +89,8 @@ export function PdfBookmarksList({
   const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(new Set());
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<BookmarkId | null>(null);
+  // Set web address…: the bookmark whose address is asked for.
+  const [addressing, setAddressing] = useState<BookmarkId | null>(null);
   const [menu, setMenu] = useState<{ at: number; point: Point } | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [styling, setStyling] = useState<BookmarkId | null>(null);
@@ -376,12 +379,25 @@ export function PdfBookmarksList({
           point={menu.point}
           onRename={() => setRenaming(menuItem.id)}
           onSetDestination={() => setDestination(menu.at)}
+          onSetAddress={() => setAddressing(menuItem.id)}
           onDelete={() => remove(menu.at)}
           onLook={() => setStyling(menuItem.id)}
           onMove={(move) => moveBy(menu.at, move)}
           onClose={() => setMenu(null)}
         />
       ) : null}
+      <PdfBookmarkAddressDialog
+        bookmark={items.find((item) => item.id !== null && item.id === addressing) ?? null}
+        onClose={() => setAddressing(null)}
+        onApply={(typed) => {
+          if (!editing || !addressing) return null;
+          const set = editing.setAddress(addressing, typed);
+          if ('problem' in set) return set.problem;
+          changing?.onSaid(PDF_BOOKMARK_COPY.addressSet(set.address));
+          setAddressing(null);
+          return null;
+        }}
+      />
       <BookmarkLookDialog
         bookmark={stylingItem}
         onClose={() => setStyling(null)}

@@ -87,6 +87,48 @@ test('bookmarks are added, renamed and deleted in Editing, and leave in the file
   expectNoPageErrors(pageErrors);
 });
 
+// Set web address… ("Changing bookmarks"): a bookmark led to an address typed as a link's; the file's bookmark leads
+// there by a URI action.
+test('a bookmark is led to a web address, and leads there in the file', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Address.pdf', outlinePdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  const outlineButton = page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Outline' });
+  if ((await outlineButton.getAttribute('aria-pressed')) !== 'true') await outlineButton.click();
+  const tree = page.getByRole('tree', { name: 'Bookmarks' });
+
+  await tree.getByRole('treeitem', { name: /Chapter 1/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Set web address…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Bookmark web address' });
+  const field = dialog.getByRole('textbox', { name: 'Web address' });
+  await field.fill('javascript:alert(1)');
+  await field.press('Enter');
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'Links can go to web addresses (http, https) and email addresses.',
+  );
+  await field.fill('example.com/terms');
+  await page.screenshot({
+    path: test.info().outputPath('pdf-bookmark-address.png'),
+    animations: 'disabled',
+  });
+  await field.press('Enter');
+  await expect(dialog).toBeHidden();
+
+  const written = new TextDecoder('latin1').decode(new Uint8Array(await downloadedPdf(page)));
+  expect(written).toContain('/URI (https://example.com/terms)');
+  expectNoPageErrors(pageErrors);
+});
+
 // Moving bookmarks ("Changing bookmarks": Move, Drag, Expand all): ⌥→ indents the bookmark focused under the one
 // before, which unfolds; a drag onto the top quarter of another puts it before; Collapse all folds every one; the
 // downloaded file's outline is the one shown.

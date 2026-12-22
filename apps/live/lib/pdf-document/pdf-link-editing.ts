@@ -176,15 +176,30 @@ export function pdfLinkApplied(
       ? { kind: 'to', to: { page: named.name } }
       : { kind: 'refused', reason: 'scheme', problem: PDF_LINK_REFUSED };
   }
-  if (text.length > PDF_LINK_MAX_CHARS)
-    return { kind: 'refused', reason: 'length', problem: PDF_LINK_TOO_LONG };
-  // A bare domain becomes https://, a bare email address mailto:, as the text document's editor makes them.
+  const read = pdfAddressOf(text);
+  return 'address' in read
+    ? { kind: 'to', to: { address: read.address } }
+    : { kind: 'refused', reason: read.reason, problem: read.problem };
+}
+
+/**
+ * An address typed for a link or a bookmark (objects.md "Links"; document-tools.md "Changing bookmarks"), as a reader
+ * opens it: a bare domain becomes https://, a bare email address mailto:, as the text document's editor makes them;
+ * or what is said where it is refused, too long or of a scheme a reader never opens.
+ */
+export function pdfAddressOf(
+  typed: string,
+):
+  | { readonly address: string }
+  | { readonly reason: 'length' | 'scheme'; readonly problem: string } {
+  const text = typed.trim();
+  if (text.length > PDF_LINK_MAX_CHARS) return { reason: 'length', problem: PDF_LINK_TOO_LONG };
   const written = linkAddress(text);
   const target = 'href' in written ? LinkTarget.ofAddress(written.href) : null;
-  if (target?.kind === 'address') return { kind: 'to', to: { address: target.address } };
+  if (target?.kind === 'address') return { address: target.address };
   return target?.kind === 'refused' && target.reason === 'link_too_long'
-    ? { kind: 'refused', reason: 'length', problem: PDF_LINK_TOO_LONG }
-    : { kind: 'refused', reason: 'scheme', problem: PDF_LINK_REFUSED };
+    ? { reason: 'length', problem: PDF_LINK_TOO_LONG }
+    : { reason: 'scheme', problem: PDF_LINK_REFUSED };
 }
 
 /** Where a link goes, as telemetry names it (objects.md "Telemetry and observability"). */

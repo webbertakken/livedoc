@@ -79,16 +79,30 @@ describe('a bookmark’s id and entry', () => {
     expect(Bookmarks.parseEntry({ bold: 'yes', italic: 1, colour: 'red' })).toEqual({});
   });
 
+  it('reads an address it leads to as a reader opens it, and leads there', () => {
+    expect(Bookmarks.parseTo({ address: 'https://example.com/a' })).toEqual({
+      address: 'https://example.com/a',
+    });
+    expect(Bookmarks.targetOf({ address: 'mailto:ada@example.com' })).toEqual({
+      kind: 'address',
+      address: 'mailto:ada@example.com',
+    });
+    for (const address of ['javascript:alert(1)', ' https://a.b', 'x'.repeat(3000), 3])
+      expect(Bookmarks.parseTo({ address })).toBeNull();
+    expect(Bookmarks.parseEntry({ to: { address: 'file:///etc' } })).toEqual({});
+  });
+
   it('takes a title of 1 to 255 characters, not all spaces', () => {
     expect(Bookmarks.isTitle('x'.repeat(255))).toBe(true);
     expect(Bookmarks.isTitle('x'.repeat(256))).toBe(false);
     expect(Bookmarks.isTitle(' ')).toBe(false);
   });
 
-  it('offers a destination to one going to a place or nowhere, never one running an action', () => {
+  it('offers a destination to one going to a place, an address or nowhere, never one running an action', () => {
     expect(Bookmarks.takesDestination(null)).toBe(true);
     expect(Bookmarks.takesDestination(to(3))).toBe(true);
-    expect(Bookmarks.takesDestination({ kind: 'address', address: 'https://a.b' })).toBe(false);
+    expect(Bookmarks.takesDestination({ kind: 'address', address: 'https://a.b' })).toBe(true);
+    expect(Bookmarks.takesDestination({ kind: 'file', path: 'x.pdf' })).toBe(false);
     expect(Bookmarks.takesDestination({ kind: 'action', action: 'launch' })).toBe(false);
   });
 });

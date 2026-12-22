@@ -27,6 +27,7 @@ import {
   BOOKMARK_LOOK,
   BOOKMARK_MOVES,
   BOOKMARK_RENAME,
+  BOOKMARK_SET_ADDRESS,
   BOOKMARK_SET_DESTINATION,
   PDF_BOOKMARK_COPY,
   pdfBookmarkMenu,
@@ -39,6 +40,7 @@ export function BookmarkRowMenu({
   point,
   onRename,
   onSetDestination,
+  onSetAddress,
   onDelete,
   onLook,
   onMove,
@@ -50,6 +52,7 @@ export function BookmarkRowMenu({
   point: Point;
   onRename: () => void;
   onSetDestination: () => void;
+  onSetAddress: () => void;
   onDelete: () => void;
   onLook: () => void;
   onMove: (move: BookmarkMove) => void;
@@ -65,6 +68,7 @@ export function BookmarkRowMenu({
       actions={{
         [BOOKMARK_RENAME]: { run: onRename },
         [BOOKMARK_SET_DESTINATION]: { run: onSetDestination },
+        [BOOKMARK_SET_ADDRESS]: { run: onSetAddress },
         [BOOKMARK_DELETE]: { run: onDelete },
         [BOOKMARK_LOOK]: { run: onLook },
         ...Object.fromEntries(
