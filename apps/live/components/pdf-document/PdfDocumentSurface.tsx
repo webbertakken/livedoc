@@ -54,7 +54,7 @@ import { pdfBlobSendOf, type PdfHome } from '@/lib/pdf-document/pdf-home';
 import { useCapabilities } from '@/hooks/persistence/useCapabilities';
 import { lookControls } from '@/lib/pdf-document/pdf-look-controls';
 import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
-import { pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
+import { marksOnPage, pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
 import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden';
 import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
 import { usePdfPageFollow } from '@/lib/pdf-document/usePdfPageFollow';
@@ -148,6 +148,7 @@ import { pdfToolbar } from '@/lib/pdf-document/pdf-toolbar';
 import { pdfViewActions } from '@/lib/pdf-document/pdf-view-actions';
 import { usePdfHandPan } from '@/lib/pdf-document/usePdfHandPan';
 import { usePdfZoomArea } from '@/lib/pdf-document/usePdfZoomArea';
+import { SNAPSHOT_COPIED_SAID, usePdfSnapshot } from '@/lib/pdf-document/usePdfSnapshot';
 import { usePdfPagesInput } from '@/lib/pdf-document/usePdfPagesInput';
 import { usePdfColumnZoom } from '@/lib/pdf-document/usePdfColumnZoom';
 import { usePdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
@@ -223,7 +224,7 @@ import { PdfLinkPropertiesPanel } from './PdfLinkPropertiesPanel';
 import { PdfTextSpacingPanel } from './PdfTextSpacingPanel';
 import { PdfCommentsPanel } from './PdfCommentsPanel';
 import { PdfThreadMargin } from './PdfThreadMargin';
-import { PdfZoomAreaBox } from './PdfZoomAreaBox';
+import { PdfAreaBox } from './PdfAreaBox';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { ArrivingThread } from '@/lib/office/review/useArrivingThread';
 import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
@@ -846,10 +847,29 @@ export function PdfDocumentSurface({
   // reading-surface.md "The toolbar": the Hand, taken or Space held, drags the pages; the Zoom tool's drag zooms, as
   // does View > Zoom > Zoom to selection.
   const hand = usePdfHandPan(viewer, tools.pointer === 'hand');
+  const { takePointer } = tools;
+  const takeSnapshotTool = useCallback(() => takePointer('snapshot'), [takePointer]);
+  const snapshotMarksOn = useCallback(
+    (page: PageInfo) => (marks ? marksOnPage(marks.get(), page.name) : []),
+    [marks],
+  );
   const zoomArea = usePdfZoomArea({
     viewer,
     active: tools.pointer === 'zoom',
     textSelected: textSelection.selected !== null,
+  });
+  // reading-surface.md "Edit": Take a snapshot copies a dragged area of a page as a picture.
+  const snapshot = usePdfSnapshot({
+    element: viewer.element,
+    taken: tools.pointer === 'snapshot',
+    take: takeSnapshotTool,
+    mayCopy: ready?.permissions.copy ?? false,
+    engine: ready?.engine ?? null,
+    pages: shownPages?.pages ?? null,
+    turns: viewer.view.turns,
+    hidden: layerView.hidden,
+    marksOn: snapshotMarksOn,
+    onProblem: setProblem,
   });
   // redaction-and-protection.md "Marking": Tools > Redact > Mark pages…, an Editor's in Editing.
   const redactPages = usePdfRedactPages({
@@ -1194,8 +1214,8 @@ export function PdfDocumentSurface({
   });
 
   const viewActions = useMemo(
-    () => ({ ...viewChrome.actions, ...zoomArea.actions }),
-    [viewChrome.actions, zoomArea.actions],
+    () => ({ ...viewChrome.actions, ...zoomArea.actions, ...snapshot.actions }),
+    [viewChrome.actions, zoomArea.actions, snapshot.actions],
   );
   const actions = usePdfSurfaceActions({
     mode: modeActions,
@@ -1481,7 +1501,7 @@ export function PdfDocumentSurface({
                         sized={viewer.viewport.width > 0}
                         onKeyDown={pagesInput.onKeyDown}
                         hand={hand}
-                        zooming={tools.pointer === 'zoom'}
+                        areaTool={tools.pointer === 'zoom' || tools.pointer === 'snapshot' ? tools.pointer : null}
                         pages={ready.pages}
                         engine={ready.engine}
                         drawer={layerView.drawer ?? ready.drawer}
@@ -1538,7 +1558,9 @@ export function PdfDocumentSurface({
                         view={viewer.viewStore}
                         onExit={focusPagesElement}
                       />
-                      <PdfZoomAreaBox box={zoomArea.box} />
+                      <PdfAreaBox box={zoomArea.box} tool="zoom" />
+                      <PdfAreaBox box={snapshot.dragging} tool="snapshot" />
+                      <PdfAreaBox box={snapshot.copied} tool="snapshot" done={SNAPSHOT_COPIED_SAID} />
                       <PdfSelectionBar
                         selected={textSelection.selected}
                         actions={actions}
@@ -1643,6 +1665,9 @@ export function PdfDocumentSurface({
       </p>
       <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-caret-said="">
         {textSelection.said}
+      </p>
+      <p aria-live="polite" aria-atomic="true" className="sr-only" data-pdf-snapshot-said="">
+        {snapshot.copied ? SNAPSHOT_COPIED_SAID : ''}
       </p>
       <PdfFlattenDialog
         flattening={flatten.flattening}

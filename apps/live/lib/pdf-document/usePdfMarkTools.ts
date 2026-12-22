@@ -88,10 +88,17 @@ import type { PdfTextSelected } from './usePdfTextSelection';
 /** What a page does with a press or a drag: select text, mark it with a kind, draw, or drag a line or shape. */
 export type PdfPageTool = 'select' | MarkKind | 'erase' | FillTool | 'sign';
 
-/** A tool that moves the view and touches nothing on the pages (reading-surface.md "The toolbar"): every mode's. */
-export type PdfPointerTool = 'hand' | 'zoom';
+/**
+ * A tool that touches nothing on the pages, every mode's (reading-surface.md "The toolbar", "Edit"): the Hand and the
+ * Zoom tool move the view, the snapshot tool copies a dragged area.
+ */
+export type PdfPointerTool = 'hand' | 'zoom' | 'snapshot';
 
-const POINTER_NAMES: Readonly<Record<PdfPointerTool, string>> = { hand: 'Hand', zoom: 'Zoom' };
+const POINTER_NAMES: Readonly<Record<PdfPointerTool, string>> = {
+  hand: 'Hand',
+  zoom: 'Zoom',
+  snapshot: 'Snapshot',
+};
 
 /** What a page draws a stroke with, while the Drawing tool is in hand. */
 export type PdfPageInk = {
@@ -554,10 +561,12 @@ export function usePdfMarkTools({
 
   return {
     inHand,
-    // The Hand or the Zoom tool in hand: the pages then move or zoom under a drag (usePdfHandPan.ts,
-    // usePdfZoomArea.ts); null with any other tool.
+    // The Hand, the Zoom tool or the snapshot tool in hand: the pages then move, zoom or are copied under a drag
+    // (usePdfHandPan.ts, usePdfZoomArea.ts, usePdfSnapshot.ts); null with any other tool.
     pointer,
     pickTool,
+    // Takes a pointer tool in hand, the mark tool in hand put down: Edit > Take a snapshot's (usePdfSnapshot.ts).
+    takePointer,
     make,
     // A drag begun on no text with Mark for redaction in hand: the area it spans marked; null with any other tool.
     markArea: inHand === 'redaction' ? redaction.markArea : null,

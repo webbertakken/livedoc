@@ -60,9 +60,19 @@
   user-select: none;
 }
 
-/* The Zoom tool (reading-surface.md "The toolbar"): a magnifier over everything on the pages; nothing under it selected. */
-[data-pdf-zoom-tool],
-[data-pdf-zoom-tool] * {
-  cursor: zoom-in !important;
+/* The Zoom tool and the snapshot tool (reading-surface.md "The toolbar", "Edit"): a magnifier or a crosshair over
+   everything on the pages; nothing under it selected. */
+[data-pdf-area-tool],
+[data-pdf-area-tool] * {
   user-select: none;
+}
+
+[data-pdf-area-tool='zoom'],
+[data-pdf-area-tool='zoom'] * {
+  cursor: zoom-in !important;
+}
+
+[data-pdf-area-tool='snapshot'],
+[data-pdf-area-tool='snapshot'] * {
+  cursor: crosshair !important;
 }
