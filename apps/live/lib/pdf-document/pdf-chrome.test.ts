@@ -562,10 +562,9 @@ describe("a PDF document's menus and toolbar", () => {
       .filter(({ item }) => item.status === 'built')
       .map(({ item }) => item.id);
     // File > Open is the shell's, handed a PDF's opening (usePdfOpening.ts); so are Move to trash, Help, Report a bug
-    // (the shell's help-improve) and Report abuse. File > Make a copy is the shell's where a kind asks before copying
-    // (files-and-print.md "Make a copy"): a PDF's waits on its dialog. Help's other pages are a text document's alone.
+    // (the shell's help-improve) and Report abuse. File > Make a copy is the shell's, a PDF's asking first
+    // (live-editing-and-storage.md "Copies, the Trash and versions"). Help's other pages are a text document's alone.
     const waiting = new Set([
-      'make-a-copy',
       ...OFFICE_HELP_ITEMS.filter(
         (id) => !['help', OFFICE_HELP_IMPROVE_ITEM, OFFICE_REPORT_ABUSE_ITEM].includes(id),
       ),

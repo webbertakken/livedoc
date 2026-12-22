@@ -376,7 +376,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     item('open', 'Open', 'view', BUILT),
     // Copying out (docs/specs/013-workspace/copy-out.md): Make a copy, Email, Download, Open as a text document,
     // Print, Copy.
-    copiesOut(item('make-a-copy', 'Make a copy', 'view')),
+    copiesOut(item('make-a-copy', 'Make a copy', 'view', BUILT)),
     SEPARATOR,
     submenu('share', 'Share', [
       item('share-with-others', 'Share with others', 'edit', BUILT),
