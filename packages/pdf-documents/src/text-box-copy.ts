@@ -70,6 +70,10 @@ function placedAt(start: PagePoint, width: number, size: number, turn: number): 
   return { x: middle.x - half.x, y: middle.y - half.y };
 }
 
+/** How far apart a box's lines are, a multiple of single to a thousandth. */
+const spacingOf = ({ leading, size }: TextBoxShape): number =>
+  Math.round((leading / (size * PDF_TEXT_SINGLE_LEADING)) * 1000) / 1000;
+
 /** A run as an added box holds it: what it changes of the box's own look, as the page or a person set it. */
 function runOf(
   { text, format }: Pick<BoxText[number], 'text' | 'format'>,
@@ -111,7 +115,7 @@ export const TextBoxCopy = {
       lineSpacing:
         format?.lineSpacing ??
         // A box of one line says nothing of how its lines are spaced.
-        (lines > 1 ? shape.leading / (shape.size * PDF_TEXT_SINGLE_LEADING) : null),
+        (lines > 1 ? spacingOf(shape) : null),
       before: format?.before,
       after: format?.after,
       fallback: format?.fallback,
