@@ -23,6 +23,7 @@ import { roomBake } from '@livedoc/pdf-documents/room';
 import { readCertificateFile, signWithCertificate } from '@livedoc/pdf-documents/signing';
 import {
   annotationAppended,
+  claimingPdf,
   markFaceFiles,
   pageNamesOf,
   pngOf,
@@ -135,6 +136,7 @@ async function signedBake(
     pictures: new Map(),
     faces: markFaceFiles,
     reader: nodeReader,
+    unclaimed: true,
   });
   if (!baked.ok) throw new Error(baked.refusal);
   const signed = await signWithCertificate(baked.bytes, signer, { reason: 'I approve', now: NOW });
@@ -197,6 +199,21 @@ describe('a Participant’s signed file', () => {
         new RegExp(`^\\[pdf\\] signature-checked bytes=${signed.byteLength} ms=\\d+$`),
       ),
     );
+  });
+
+  // saving.md "Conformance claims": the room takes the claims out of a file nobody changed, as the signer's browser.
+  it('is taken over a file nobody changed that claims a conformance, signed claiming none', async () => {
+    const stored = claimingPdf();
+    const { blob: from, pages } = await documentOf(stored);
+    await liveChanges(from, pages, []);
+    const { bake, signed } = await signedBake(stored, from, []);
+    expect(bake.byteLength).toBeGreaterThan(stored.byteLength);
+    // Signed with its claims left in, it does not begin with the room's own bake.
+    const claiming = await signWithCertificate(stored, signer, { reason: 'I approve', now: NOW });
+    if (!claiming.ok) throw new Error(claiming.reason);
+    const refused = await askSigned(from, claiming.bytes, pages);
+    expect(refused.told).toEqual([refusedBy('not_the_bake')]);
+    expect((await askSigned(from, signed, pages)).replaced).toBe(true);
   });
 
   // editing-text.md "In the file": the room writes an edited text box with the reader's own binary, as the browser.

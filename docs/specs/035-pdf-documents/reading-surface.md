@@ -370,18 +370,19 @@ they queue in this order:
 - The bar spans the pages' width under the toolbar: an info glyph, the sentence, its action, and **Dismiss** (×) at
   its end; a polite status, drawn in the shell's tokens `(default)`.
 
-| Notice                                                                                   | When                                                                                    | Action                                |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------- |
-| "This PDF was damaged. LiveDoc repaired it to show it; the file itself is unchanged."    | A repaired file                                                                         | **Details**                           |
-| "This PDF asks not to be changed."                                                       | Permissions forbid changes                                                              | **Enter permissions password**        |
-| "This PDF limits what can be done with it."                                              | Other permissions                                                                       | **Enter permissions password**        |
-| "This PDF is signed. Reviewing keeps its signatures valid."                              | Certificate signatures, all intact                                                      | **Signatures**                        |
-| "This PDF has changed since it was signed."                                              | A signature covers an earlier state                                                     | **Signatures**                        |
-| "This PDF has no fields. Use Text and Tick to fill it in."                               | A fill mark tool first taken on a PDF with no fields, once per document in this browser | **Text** (takes the fill marks' Text) |
-| "This PDF has fields you can fill in."                                                   | Fields, opened in Viewing                                                               | **Fill in** (enters Reviewing)        |
-| "This form was made with XFA, an older form technology. LiveDoc shows its static pages." | XFA                                                                                     | **Learn more**                        |
-| "These pages are scans. Recognise their text to find and mark words."                    | Scanned pages without text                                                              | **Recognise text**                    |
-| "Some of this PDF isn't shown: <what>."                                                  | Portfolio, rich media, 3D                                                               | **Details**                           |
+| Notice                                                                                   | When                                                                                                        | Action                                |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| "This PDF was damaged. LiveDoc repaired it to show it; the file itself is unchanged."    | A repaired file                                                                                             | **Details**                           |
+| "This PDF asks not to be changed."                                                       | Permissions forbid changes                                                                                  | **Enter permissions password**        |
+| "This PDF limits what can be done with it."                                              | Other permissions                                                                                           | **Enter permissions password**        |
+| "This PDF is signed. Reviewing keeps its signatures valid."                              | Certificate signatures, all intact                                                                          | **Signatures**                        |
+| "This PDF has changed since it was signed."                                              | A signature covers an earlier state                                                                         | **Signatures**                        |
+| "This PDF claims <standards>. Changing it removes the claim."                            | A conformance claim, in a mode that can change the PDF ([Conformance claims](saving.md#conformance-claims)) | **Learn more**                        |
+| "This PDF has no fields. Use Text and Tick to fill it in."                               | A fill mark tool first taken on a PDF with no fields, once per document in this browser                     | **Text** (takes the fill marks' Text) |
+| "This PDF has fields you can fill in."                                                   | Fields, opened in Viewing                                                                                   | **Fill in** (enters Reviewing)        |
+| "This form was made with XFA, an older form technology. LiveDoc shows its static pages." | XFA                                                                                                         | **Learn more**                        |
+| "These pages are scans. Recognise their text to find and mark words."                    | Scanned pages without text                                                                                  | **Recognise text**                    |
+| "Some of this PDF isn't shown: <what>."                                                  | Portfolio, rich media, 3D                                                                                   | **Details**                           |
 
 - The two signed notices show only where no signature is changed or can't be checked; changed since, where any
   signature covers an earlier state, takes the place of signed `(default)`.

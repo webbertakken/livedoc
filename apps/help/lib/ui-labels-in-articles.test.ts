@@ -72,23 +72,38 @@ function articles(): { path: string; source: string }[] {
   return out;
 }
 
-// Every string the editor could print, as one lowercase haystack. Deliberately
-// cruder than uiLabels(): the check below asks only "does this name exist at
-// all", so a control named in a tooltip, a JSX text node or a catalogue entry
-// counts as evidence. A narrower corpus would flag correct articles.
-function editorSource(): string {
+// Every source the editor could print a string from, in lower case, a file
+// each. Deliberately cruder than uiLabels(): the check below asks only "does
+// this name exist at all", so a control named in a tooltip, a JSX text node or
+// a catalogue entry counts as evidence. A narrower corpus would flag correct
+// articles. A test prints nothing, so it is no evidence.
+function editorSources(): string[] {
   const skip = new Set(['node_modules', '.next', '.next-dev', 'out', 'dist', '.turbo', 'coverage']);
-  let all = '';
+  const sources: string[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir)) {
       if (skip.has(entry)) continue;
       const full = `${dir}/${entry}`;
       if (statSync(full).isDirectory()) walk(full);
-      else if (/\.tsx?$/.test(entry)) all += readFileSync(full, 'utf8');
+      else if (/\.tsx?$/.test(entry) && !entry.includes('.test.'))
+        sources.push(readFileSync(full, 'utf8').toLowerCase());
     }
   };
   for (const root of ['apps/live', 'apps/mcp', 'packages']) walk(`${ROOT}/${root}`);
-  return all.toLowerCase();
+  return sources;
+}
+
+// Which of the names no source holds. Most are a literal whole, found without
+// a search; the sources, tens of megabytes, are read once for the rest, since
+// searching them for every name an article makes ran past the test's time.
+function unheldBy(sources: readonly string[], names: Iterable<string>): Set<string> {
+  const printed = new Set([...LITERALS].map((literal) => literal.toLowerCase()));
+  const unfound = new Set([...names].filter((name) => !printed.has(name)));
+  for (const source of sources) {
+    if (unfound.size === 0) break;
+    for (const name of unfound) if (source.includes(name)) unfound.delete(name);
+  }
+  return unfound;
 }
 
 // Every string literal the editor holds, spelled as written. Two surfaces may print one name in different case (the
@@ -111,9 +126,10 @@ function editorLiterals(): Set<string> {
   return out;
 }
 
+const LITERALS = editorLiterals();
+
 describe('bold control names in articles match the editor', () => {
   const labels = uiLabels();
-  const literals = editorLiterals();
   const pages = articles();
 
   it('reads both sides (guard against this test going blind)', () => {
@@ -135,7 +151,7 @@ describe('bold control names in articles match the editor', () => {
         // Those are lowercase, and a control name a reader hunts for is not.
         if (labels.has(bold.toLowerCase()) === false) continue;
         const real = labels.get(bold.toLowerCase())!;
-        if (real.has(bold) || literals.has(bold) || bold === bold.toLowerCase()) continue;
+        if (real.has(bold) || LITERALS.has(bold) || bold === bold.toLowerCase()) continue;
         wrong.push(
           `${path.replace(`${ROOT}/apps/help/app/`, '')}: **${bold}** but the UI says "${[...real].join('" / "')}"`,
         );
@@ -167,17 +183,21 @@ const CONTROL_CLAIMS = [
   /\*\*([A-Z][^*]{2,28})\*\*\s+(?:chooses|controls|sets|picks|offers|turns|opens|toggles|shows|hides)\b/g,
 ];
 
+// A name as the source holds it: in lower case, a number and what follows it
+// left off, since a control prints those from the document ("Group rows 2 - 4").
+const asHeld = (name: string): string => name.toLowerCase().replace(/ \d.*$/, '');
+
 describe('bold control names in articles exist in the editor', () => {
-  const source = editorSource();
+  const sources = editorSources();
   const pages = articles();
 
   it('reads both sides (guard against this test going blind)', () => {
-    expect(source.length).toBeGreaterThan(1_000_000);
+    expect(sources.join('').length).toBeGreaterThan(1_000_000);
     expect(pages.length).toBeGreaterThan(100);
   });
 
   it('names no control the editor never prints', () => {
-    const phantom: string[] = [];
+    const claimed: { path: string; claim: string; parts: string[] }[] = [];
     for (const { path, source: page } of pages) {
       for (const re of CONTROL_CLAIMS) {
         for (const m of page.matchAll(re)) {
@@ -189,16 +209,22 @@ describe('bold control names in articles exist in the editor', () => {
             .replace(/[.,:]$/, '');
           // A menu PATH is checked a segment at a time: "Tools › Session" is
           // two real names and never one string in the source.
-          const parts = claim.split(/\s*[›>→]\s*/);
-          const missing = parts.filter((part) => !source.includes(part.toLowerCase()));
-          if (missing.length > 0) {
-            phantom.push(
-              `${path.replace(`${ROOT}/apps/help/app/`, '')}: **${claim}** (no "${missing[0]}" in the editor)`,
-            );
-          }
+          claimed.push({ path, claim, parts: claim.split(/\s*[›>→]\s*/) });
         }
       }
     }
+    const unheld = unheldBy(
+      sources,
+      claimed.flatMap(({ parts }) => parts.map(asHeld)),
+    );
+    const phantom = claimed.flatMap(({ path, claim, parts }) => {
+      const missing = parts.find((part) => unheld.has(asHeld(part)));
+      return missing === undefined
+        ? []
+        : [
+            `${path.replace(`${ROOT}/apps/help/app/`, '')}: **${claim}** (no "${missing}" in the editor)`,
+          ];
+    });
     expect([...new Set(phantom)]).toEqual([]);
   });
 });

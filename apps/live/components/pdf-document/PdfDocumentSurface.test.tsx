@@ -97,6 +97,7 @@ async function ready(): Promise<PdfDocumentOpen & { phase: 'ready' }> {
     permissions: PdfPermissions.all(),
     liftLimits: async () => false,
     repaired: false,
+    conformanceClaims: [],
     engine: {} as never,
     drawer: {
       draw: async () => null,

@@ -158,6 +158,7 @@ const STOPPED = {
   hideMarks: undefined,
   showFieldValues: 0,
   canAppend: false,
+  conformanceClaims: [] as readonly string[],
   calculationOrder: [] as readonly CalculatedField[],
   fileFieldProperties: new Map() as ReadonlyMap<FileFieldPlaceId, FileFieldProperties>,
   repaired: false,
@@ -339,6 +340,7 @@ export function pdfEngineClient(
         args: pictures ? [values, pictures] : [values],
       }),
     canAppend: () => ask<boolean>({ method: 'canAppend', args: [] }),
+    conformanceClaims: () => ask<readonly string[]>({ method: 'conformanceClaims', args: [] }),
     calculationOrder: () =>
       ask<readonly CalculatedField[]>({ method: 'calculationOrder', args: [] }),
     fileFieldProperties: () =>

@@ -7,6 +7,7 @@ import type { BakeGuard, BakeRefusal } from '../engine-contract';
 import { PdfLiveChanges } from '../live-changes';
 import { MARK_FACE_HASHES } from '../mark-face-hashes';
 import { bakeLiveChanges, type LiveBakeInputs } from './bake-live-changes';
+import { withoutClaims } from './conformance-claims';
 import { textRewriteBy, type ReaderLoad } from './text-rewrite';
 import type { MarkFaceSource } from './typesetter';
 
@@ -68,18 +69,25 @@ export async function roomBake(
   inputs: Omit<LiveBakeInputs, 'reckon' | 'password' | 'write' | 'rewrite'> & {
     /** How the runtime starts the reader, for a bake holding an edited text box (editing-text.md "In the file"). */
     readonly reader?: ReaderLoad;
+    /** Whether a file nobody changed claims nothing either, as one to be signed (saving.md "Conformance claims"). */
+    readonly unclaimed?: boolean;
   },
 ): Promise<RoomBake> {
   if (!PdfLiveChanges.decodes(inputs.liveChanges)) return { ok: false, refusal: 'unreadable' };
   const fills = PdfLiveChanges.fieldValues(PdfLiveChanges.load([inputs.liveChanges])).length > 0;
   const cannot = await cannotBake(inputs.stored, fills);
   if (cannot) return { ok: false, refusal: cannot };
-  const { reader, ...rest } = inputs;
+  const { reader, unclaimed, ...rest } = inputs;
   const baked = await bakeLiveChanges({
     ...rest,
     ...(reader ? { rewrite: textRewriteBy(reader) } : {}),
   });
-  return baked.ok ? { ok: true, bytes: baked.bytes } : baked;
+  if (!baked.ok) return baked;
+  if (!unclaimed || baked.kind !== 'unchanged') return { ok: true, bytes: baked.bytes };
+  return {
+    ok: true,
+    bytes: (await withoutClaims(baked.bytes, null, rest.log ?? (() => {}))).bytes,
+  };
 }
 
 /** How many pages a file holds; null where it does not open as a PDF (a repository file folded back). */

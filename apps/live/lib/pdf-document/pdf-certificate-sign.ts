@@ -85,12 +85,16 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
     );
   if (!(await saved())) return refused('failed', 'unsaved');
   const update = PdfLiveChanges.encode(doc);
-  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
+  // A signature changes the file: one nobody else changed is baked claiming no conformance (saving.md "Conformance
+  // claims"), as the room bakes it to check.
+  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture), {
+    unclaimed: true,
+  });
   if (!baked.ok)
     return refused(baked.refusal === 'cannot-append' ? 'damaged' : 'failed', baked.refusal);
   // A rewrite the live changes ask for (a page turned, a text box edited) the room bakes too, and compares; any other
   // is a file only an Editor may write anew (signing.md "The signed file is checked by the room").
-  if (deps.participant && baked.kind !== 'addition' && !PdfLiveChanges.rewrites(doc))
+  if (deps.participant && baked.kind === 'rewrite' && !PdfLiveChanges.rewrites(doc))
     return refused('not_an_addition');
   if (deps.participant && !(await storeFaces(deps, update, baked.boxFaces)))
     return refused('failed', 'faces');

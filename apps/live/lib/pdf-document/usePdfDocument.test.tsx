@@ -57,6 +57,7 @@ function engineThat(opens: PdfOpened, unlocks: PdfOpened[] = []) {
     open: vi.fn(async () => opens),
     unlock: vi.fn(async () => unlocks.shift()!),
     repaired: vi.fn(async () => false),
+    conformanceClaims: vi.fn(async (): Promise<readonly string[]> => []),
     pageLabels: vi.fn(async () => []),
     drawPage: vi.fn(async () => null),
     selectText: vi.fn(async () => null),
@@ -459,6 +460,18 @@ describe('usePdfDocument', () => {
         ['Pdf', 'Opened', 'Read'],
         ['Pdf', 'Opened', 'Repaired'],
       ]);
+    });
+
+    // saving.md "Conformance claims": read with whether the file was repaired, once the first page shows.
+    it('is known to claim a conformance once its first page shows', async () => {
+      const o = opening();
+      vi.mocked(o.engine.conformanceClaims).mockResolvedValue(['PDF/A-2b']);
+      await waitFor(() => expect(phase(o)).toBe('ready'));
+      expect(readyOf(o).conformanceClaims).toEqual([]);
+      expect(o.engine.conformanceClaims).not.toHaveBeenCalled();
+      await drawFirst(o);
+      await waitFor(() => expect(readyOf(o).conformanceClaims).toEqual(['PDF/A-2b']));
+      expect(logged()).toContain('[pdf] conformance-claimed tab=t1 claims=1');
     });
 
     it('says nothing of a file read whole', async () => {

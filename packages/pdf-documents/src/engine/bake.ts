@@ -63,6 +63,9 @@ import { embeddedFaces } from './embedded-faces';
 import type { Typesetter } from './typesetter';
 import { pictureFieldsOf, placePicture } from './picture-fields';
 import { openWriter } from './writer';
+import { removeClaims } from './conformance-claims';
+import { identify } from './file-identifier';
+import type { ConformanceClaim } from '../xmp-metadata';
 import { writeRecognisedText, type RecognisedTextWritten } from './recognised-text-file';
 import type { RecognisedPage } from '../recognised-page';
 
@@ -133,6 +136,8 @@ export type Written =
       readonly fieldsLost: number;
       /** Whether a value written would contradict the file's XFA data, which was removed (fields.md "XFA"). */
       readonly xfaRemoved: boolean;
+      /** The conformance claims the stored file made, taken out (saving.md "Conformance claims"). */
+      readonly claimsRemoved: readonly ConformanceClaim[];
       /** Characters no mark face has, set as the missing box (marks.md "Words in every script"). */
       readonly glyphsMissing: number;
       /** The threads written into the file, their replies, and those whose mark it lacks. */
@@ -170,22 +175,6 @@ const startsWith = (bytes: Uint8Array, prefix: Uint8Array): boolean =>
   bytes.length >= prefix.length && prefix.every((byte, at) => bytes[at] === byte);
 
 type Pages = ReadonlyMap<PageName, PDFPage>;
-
-/** The bytes of a file identifier (ISO 32000-2, 14.4): sixteen. */
-const FILE_ID_BYTES = 16;
-
-/**
- * Gives a file with no identifier one (saving.md "A file with no identifier"): the first bytes of the stored file's
- * SHA-256, twice, where the writer would draw random ones and the bake would differ wherever it runs.
- */
-async function identify(pdf: PDF, stored: Uint8Array<ArrayBuffer>): Promise<void> {
-  const { trailer } = pdf.context.info;
-  const ids = trailer.getArray('ID');
-  if (ids && ids.length >= 2 && ids.toArray().every((id) => id instanceof PdfString)) return;
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', stored));
-  const id = digest.slice(0, FILE_ID_BYTES);
-  trailer.set('ID', PdfArray.of(new PdfString(id, 'hex'), new PdfString(id, 'hex')));
-}
 
 /** The writer's pages under the names the live changes use: the stored file's own, in the stored file's order. */
 const pagesOf = (pdf: PDF, order: readonly PageName[]): Pages =>
@@ -492,6 +481,7 @@ export async function bakeChanges(
   const first = await openWriter(stored, password);
   if (!first) return { ok: false, refusal: 'unreadable' };
   await identify(first, stored);
+  const claimsRemoved = removeClaims(first);
   const own = pageNamesOf(first, changes.names ?? new Map());
   const held = new Set(own);
   // The stored file's own pages stand at their own ranks; an inserted page, written at the end, at its entry's.
@@ -661,6 +651,7 @@ export async function bakeChanges(
     anchorsLost,
     fieldsLost,
     xfaRemoved,
+    claimsRemoved,
     glyphsMissing,
     threadsWritten,
     linksWritten,

@@ -21,6 +21,7 @@ import { WATERMARK_OTHERS, Watermark, type ShownWatermark } from '../watermark';
 import type { ArtifactKind } from './artifact-sections';
 import { readPageArtifacts } from './artifacts-file';
 import { openWriter } from './writer';
+import { logClaimsRemoved } from './conformance-claims';
 import type { HeaderFootersWrite, TextRewrite } from './text-rewrite';
 import {
   loadTypesetter,
@@ -342,6 +343,7 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   }
   if (baked.glyphsMissing > 0) log(`[pdf] glyphs-missing count=${baked.glyphsMissing}`);
   if (baked.xfaRemoved) log('[pdf] xfa-removed');
+  logClaimsRemoved(log, baked.claimsRemoved);
   if (baked.recognisedWritten) {
     const { pages, words, dropped } = baked.recognisedWritten;
     log(`[pdf] recognised-text-written pages=${pages} words=${words} dropped=${dropped}`);

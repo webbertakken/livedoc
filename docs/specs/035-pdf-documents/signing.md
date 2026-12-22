@@ -222,6 +222,8 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
     byte for byte. So every mark, field value and removal, and each one's appearance, is the room's own; a held
     mark's id with another appearance is no match. An edited text box is written by the reader's own binary, the one
     the browser runs, loaded by the room only for a bake that holds one ([Editing text](editing-text.md#in-the-file)).
+    A stored file that claims a conformance and holds no live change is baked too, its claims taken out, in the browser
+    as in the room ([Conformance claims](saving.md#conformance-claims)).
     Where the live changes ask a rewrite (a page turned, a text box edited), the bake is a rewrite: the signed file
     begins with it, not with the stored file, and is signed by a Participant as any other.
   - **What follows the bake is a signature and nothing else**, at most `PDF_SIGNATURE_ADDITION_MAX_REVISIONS`

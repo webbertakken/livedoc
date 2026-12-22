@@ -28,6 +28,8 @@ export async function bakeInRoom(
   documentId: string,
   stored: Uint8Array<ArrayBuffer>,
   liveChanges: ReturnType<typeof PdfLiveChanges.load>,
+  /** For a signature: a file nobody changed is baked claiming no conformance (saving.md "Conformance claims"). */
+  { unclaimed = false }: { readonly unclaimed?: boolean } = {},
 ): Promise<RoomBake> {
   const pictures = new Map<string, Uint8Array>();
   for (const key of pdfDigest(liveChanges).blobKeys) {
@@ -49,6 +51,7 @@ export async function bakeInRoom(
     faces,
     harfbuzz,
     reader,
+    unclaimed,
     log: (line) => console.log(line),
   });
 }

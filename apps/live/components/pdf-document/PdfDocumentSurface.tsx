@@ -1451,6 +1451,7 @@ export function PdfDocumentSurface({
           permissions={ready.permissions}
           liftLimits={ready.liftLimits}
           repaired={ready.repaired}
+          claims={ready.conformanceClaims}
           canChange={marking}
           noFields={noFields}
           xfa={pdfXfaNotice(ready.form, fields.listing.read.fields)}
