@@ -1,7 +1,7 @@
 // Measures a PDF document's surface in Chromium (docs/specs/035-pdf-documents/performance.md "Budgets";
 // docs/specs/016-platform/web-performance.md "Measuring"): a PDF dropped on the Explorer, then opened cold (a new
 // browser, nothing cached) and warm (a reload), scrolled through, and jumped to its end. For each: when the surface
-// was ready and page one drawn, what the engine weighed on the wire, every main-thread task over 50 ms, the frames,
+// was ready and page one drawn, every script and binary the cold open fetched (the engine's worker included), every main-thread task over 50 ms, the frames,
 // how often the middle of the view showed a page not yet drawn, and the memory of the page's process. Dark mode, as
 // every capture is.
 // Usage: node pdf-document-measure.mjs <base-url> <file.pdf>... [--cpu <rate>] [--json <out.json>] [--shots <dir>]
@@ -131,17 +131,6 @@ async function readOpen(page, browser, logs) {
   // The paint after the picture, and the engine's last answers.
   await page.waitForTimeout(500);
   const seen = await page.evaluate(() => window.__pdf);
-  const engine = await page.evaluate(() =>
-    performance
-      .getEntriesByType('resource')
-      .filter((entry) => /pdfium.*\.wasm|pdf-engine|PdfDocumentSurface/.test(entry.name))
-      .map((entry) => ({
-        name: entry.name.split('/').pop(),
-        transfer: entry.transferSize,
-        decoded: entry.decodedBodySize,
-        ms: Math.round(entry.duration),
-      })),
-  );
   const opened = logs.findLast((line) => line.includes('[pdf] opened')) ?? null;
   const pictures = await page.evaluate(() =>
     [...document.querySelectorAll('[data-pdf-page] canvas')].reduce(
@@ -156,7 +145,6 @@ async function readOpen(page, browser, logs) {
     cls: Math.round(seen.cls * 1000) / 1000,
     longTasks: seen.longTasks,
     opened,
-    engine,
     picturesMiB: mib(pictures),
     memoryMiB: mib(await rendererMemory(browser)),
   };
@@ -188,11 +176,21 @@ async function measure(file) {
     dataTransfer.items.add(document.querySelector('#measure-file').files[0]);
     return dataTransfer;
   });
+  // The Explorer takes a drop once its pane has said where files land; a drop selects what it made and opens nothing
+  // (docs/specs/013-workspace/explorer-file-drop.md), so the upload list's link opens it once the list says Added.
+  await page.locator('html[data-explorer-takes-files]').waitFor({ state: 'attached' });
   const dropped = Date.now();
   await page.dispatchEvent('body', 'dragover', { dataTransfer: transfer });
   await page.dispatchEvent('body', 'drop', { dataTransfer: transfer });
-  await page.waitForURL(/\/document\//, { timeout: OPEN_TIMEOUT_MS });
+  const added = page
+    .getByRole('region', { name: 'Uploads' })
+    .getByRole('listitem')
+    .filter({ hasText: basename(file) })
+    .filter({ hasText: 'Added' });
+  await added.waitFor({ timeout: OPEN_TIMEOUT_MS });
   result.storedMs = Date.now() - dropped;
+  await added.getByRole('link').first().click();
+  await page.waitForURL(/\/document\//, { timeout: OPEN_TIMEOUT_MS });
   await page.waitForSelector('[data-pdf-page="1"][data-pdf-page-drawn="true"]', {
     timeout: OPEN_TIMEOUT_MS,
   });
@@ -210,8 +208,14 @@ async function measure(file) {
   if (cpuRate !== 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
   const readerLogs = [];
   reader.on('console', (message) => readerLogs.push(message.text()));
+  // The context sees a worker's requests too, which the page's resource timings never list.
+  const fetched = new Set();
+  cold.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (/\.(js|wasm)$/.test(pathname)) fetched.add(pathname);
+  });
   await reader.goto(url);
-  result.cold = await readOpen(reader, browser, readerLogs);
+  result.cold = { ...(await readOpen(reader, browser, readerLogs)), fetched: [...fetched] };
   if (shots) await reader.screenshot({ path: `${shots}/${name}-cold.png` });
 
   // 3. Opened warm: a reload, the scripts and the engine in the browser's cache.
