@@ -15,6 +15,13 @@ import { PdfHeaderFooterCopy, PdfHeaderFooterForm } from '@/lib/pdf-document/pdf
 import type { PdfHeaderFooters } from '@/lib/pdf-document/usePdfHeaderFooters';
 import { PdfHeaderFooterDialogs } from './PdfHeaderFooterDialogs';
 
+// The person's presets are read from LiveDoc; none here (PdfHeaderFooterPresets.test.tsx reads some).
+vi.mock('@/lib/api/header-footer-presets', () => ({
+  apiListHeaderFooterPresets: vi.fn(async () => []),
+  apiCreateHeaderFooterPreset: vi.fn(),
+  apiDeleteHeaderFooterPreset: vi.fn(),
+}));
+
 const PAGES = [3, 5].map((n) => ({
   name: PageName.ofObject(n),
   rotation: 0 as const,
@@ -58,7 +65,13 @@ const engine = { drawPage: vi.fn(async () => null) };
 
 const shown = (headerFooters: PdfHeaderFooters) =>
   render(
-    <PdfHeaderFooterDialogs headerFooters={headerFooters} engine={engine} pages={PAGES} page={1} />,
+    <PdfHeaderFooterDialogs
+      ownerId="ada"
+      headerFooters={headerFooters}
+      engine={engine}
+      pages={PAGES}
+      page={1}
+    />,
   );
 
 describe('the header and footer fields', () => {

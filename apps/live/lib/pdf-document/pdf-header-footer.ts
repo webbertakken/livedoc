@@ -13,6 +13,7 @@ import {
   type HeaderFooterBox,
   type HeaderFooterBoxes,
   type HeaderFooterPages,
+  type HeaderFooterPresetSettings,
   type HeaderNumberStyle,
   type HeaderFooterSet,
   type HeaderFooterToken,
@@ -196,9 +197,9 @@ export const PdfArtifactPages = {
 } as const;
 
 export const PdfHeaderFooterForm = {
-  /** The fields of a set: an update's, or a new one's from the defaults in the person's Default font. */
-  of: (set: HeaderFooterSet | null, font: string): PdfHeaderFooterForm => {
-    const own: Omit<HeaderFooterSet, 'date' | 'name' | 'title' | 'added'> = set ?? {
+  /** The fields of a set or a preset: an update's, a preset's, or a new one's from the Default font's defaults. */
+  of: (set: HeaderFooterPresetSettings | null, font: string): PdfHeaderFooterForm => {
+    const own: HeaderFooterPresetSettings = set ?? {
       ...HeaderFooter.defaults(font),
       boxes: {},
     };

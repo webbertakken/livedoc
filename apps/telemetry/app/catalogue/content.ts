@@ -2355,6 +2355,23 @@ export const PDF_HEADER_FOOTERS_REMOVED = chart(
   { types: ['HeaderFooter'], rising: 'neutral' },
 );
 
+// document-tools.md "Presets": a header and footer preset kept, and one chosen to start a set from.
+export const PDF_HEADER_PRESETS = chart(
+  'Pdf',
+  'Changed',
+  'PDF Header and Footer Presets Saved',
+  'Header and footer settings kept as a named preset with Save as preset…, in the header and footer dialog.',
+  { types: ['HeaderFooter.PresetSaved'], rising: 'good' },
+);
+
+export const PDF_HEADER_PRESETS_CHOSEN = chart(
+  'Pdf',
+  'Selected',
+  'PDF Header and Footer Presets Chosen',
+  'A kept header and footer preset chosen to fill the header and footer dialog.',
+  { types: ['HeaderFooter.Preset'], rising: 'good' },
+);
+
 // document-tools.md "A watermark": a watermark added, updated or removed, in Editing.
 export const PDF_WATERMARKS = chart(
   'Pdf',
@@ -2942,6 +2959,8 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_HEADER_FOOTERS,
     PDF_HEADER_FOOTERS_CHANGED,
     PDF_HEADER_FOOTERS_REMOVED,
+    PDF_HEADER_PRESETS,
+    PDF_HEADER_PRESETS_CHOSEN,
     PDF_WATERMARKS,
     PDF_WATERMARKS_CHANGED,
     PDF_WATERMARKS_REMOVED,

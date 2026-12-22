@@ -1484,6 +1484,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone added a set of headers and footers to a PDF document with Insert > Header and footer, in Editing.',
   'Pdf|Changed|HeaderFooter':
     'Someone updated a set of headers and footers of a PDF document, in Editing.',
+  'Pdf|Changed|HeaderFooter.PresetSaved':
+    'Someone kept the header and footer dialog’s settings as a named preset, with Save as preset….',
+  'Pdf|Selected|HeaderFooter.Preset':
+    'Someone chose a kept header and footer preset, filling the header and footer dialog with it.',
   'Pdf|Removed|HeaderFooter':
     'Someone took a set of headers and footers out of a PDF document, in Editing.',
   'Pdf|Added|Watermark':
