@@ -44,7 +44,11 @@ export function snapshotCut(
   const top = Math.max(dragged.top, page.top);
   const right = Math.min(dragged.left + dragged.width, page.left + page.width);
   const bottom = Math.min(dragged.top + dragged.height, page.top + page.height);
-  return { index: under.index, cut: { left, top, width: right - left, height: bottom - top }, page };
+  return {
+    index: under.index,
+    cut: { left, top, width: right - left, height: bottom - top },
+    page,
+  };
 }
 
 /**

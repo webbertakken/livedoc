@@ -1501,7 +1501,11 @@ export function PdfDocumentSurface({
                         sized={viewer.viewport.width > 0}
                         onKeyDown={pagesInput.onKeyDown}
                         hand={hand}
-                        areaTool={tools.pointer === 'zoom' || tools.pointer === 'snapshot' ? tools.pointer : null}
+                        areaTool={
+                          tools.pointer === 'zoom' || tools.pointer === 'snapshot'
+                            ? tools.pointer
+                            : null
+                        }
                         pages={ready.pages}
                         engine={ready.engine}
                         drawer={layerView.drawer ?? ready.drawer}
@@ -1560,7 +1564,11 @@ export function PdfDocumentSurface({
                       />
                       <PdfAreaBox box={zoomArea.box} tool="zoom" />
                       <PdfAreaBox box={snapshot.dragging} tool="snapshot" />
-                      <PdfAreaBox box={snapshot.copied} tool="snapshot" done={SNAPSHOT_COPIED_SAID} />
+                      <PdfAreaBox
+                        box={snapshot.copied}
+                        tool="snapshot"
+                        done={SNAPSHOT_COPIED_SAID}
+                      />
                       <PdfSelectionBar
                         selected={textSelection.selected}
                         actions={actions}

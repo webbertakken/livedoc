@@ -129,7 +129,7 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
     when View > Marks shows them; nothing a person holds and nobody's presence `(default)`.
   - It is drawn at the view's scale times the screen's pixel ratio, the whole page within `PDF_PICTURE_MAX_PIXELS`,
     so it is as sharp as the screen shows it `(default)`.
-  - The copied box stays on the pages for `PDF_SNAPSHOT_SHOWN_MS` with "Snapshot copied" on it, also said politely
+  - The copied box stays on the pages for `PDF_SNAPSHOT_SHOWN_MS` with "Snapshot copied" under it, also said politely
     `(default)`.
   - A box whose middle is on no page says "Drag over a page to take a snapshot." and copies nothing; a clipboard the
     browser refuses says "The snapshot couldn't be copied." `(default)`.

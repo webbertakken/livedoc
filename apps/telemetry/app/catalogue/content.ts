@@ -1839,6 +1839,7 @@ export const PDF_TOOLS_SELECTED = chart(
       'Tool.Select',
       'Tool.Hand',
       'Tool.Zoom',
+      'Tool.Snapshot',
       'Tool.Highlight',
       'Tool.Underline',
       'Tool.Strikethrough',
@@ -2817,9 +2818,9 @@ export const PDF_ROOM_TOGGLED = chart(
 export const PDF_TEXT_COPIED = chart(
   'Pdf',
   'Copied',
-  'PDF Text Copied',
-  'Text selected on a PDF document’s pages and copied, from Edit or by its key.',
-  { types: ['Text'] },
+  'PDF Text And Snapshots Copied',
+  'Text selected on a PDF document’s pages and copied, from Edit or by its key; or a dragged area copied as a picture.',
+  { types: ['Text', 'Snapshot'] },
 );
 
 export const PDF_SEARCHES = chart(

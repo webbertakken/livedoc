@@ -2,8 +2,9 @@
 
 // The box a dragged area draws (docs/specs/035-pdf-documents/reading-surface.md "The toolbar": the Zoom tool; "Edit":
 // Take a snapshot): dashed while dragged, where the tool acts on release; solid once a snapshot is copied, with what
-// was done on it. It sits in the window's own place, over the pages, and takes no press. What it says on it is said
-// to a screen reader by the surface's own polite line, so the box itself is hidden from one.
+// was done just under it, so what was copied stays in sight. It sits in the window's own place, over the pages, and
+// takes no press. What it says is said to a screen reader by the surface's own polite line, so the box is hidden from
+// one.
 import type { PdfWindowBox } from '@/lib/pdf-document/usePdfAreaDrag';
 
 export function PdfAreaBox({
@@ -22,13 +23,13 @@ export function PdfAreaBox({
       aria-hidden="true"
       data-pdf-area-box={tool}
       data-pdf-area-done={done ? '' : undefined}
-      className={`pointer-events-none fixed z-10 flex items-center justify-center border-2 border-(--office-focus) bg-(--office-focus)/10 ${
+      className={`pointer-events-none fixed z-10 border-2 border-(--office-focus) bg-(--office-focus)/10 ${
         done ? 'border-solid' : 'border-dashed'
       }`}
       style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
     >
       {done ? (
-        <span className="rounded-sm bg-(--office-primary) px-2 py-1 text-supporting whitespace-nowrap text-(--office-primary-ink) shadow-sm">
+        <span className="absolute top-full left-0 mt-1 rounded-sm bg-(--office-primary) px-2 py-1 text-supporting whitespace-nowrap text-(--office-primary-ink) shadow-sm">
           {done}
         </span>
       ) : null}
