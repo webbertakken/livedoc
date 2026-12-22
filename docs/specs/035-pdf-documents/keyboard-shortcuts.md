@@ -82,9 +82,9 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Stamp                                                | K                | K or J                   | Reviewing | built     |
 | Sign                                                 | G `(default)`    | None                     | Reviewing | built     |
 | Place the tool's mark at the caret or page's centre  | Enter            | None                     | Reviewing | built     |
-| Edit text                                            | T                | The same                 | Editing   | specified |
-| Object tool                                          | O                | R, O                     | Editing   | specified |
-| Link                                                 | L                | The same                 | Editing   | specified |
+| Edit text                                            | T                | The same                 | Editing   | built     |
+| Object tool                                          | O                | R, O                     | Editing   | built     |
+| Link                                                 | L                | The same                 | Editing   | built     |
 | Crop                                                 | C                | The same                 | Editing   | built     |
 | Text field; cycle the field types                    | F; ⇧F            | The same                 | Editing   | built     |
 | Mark for redaction                                   | ⇧Y               | The same                 | Editing   | built     |

@@ -119,6 +119,7 @@ import {
   CREATE_ADDRESS_LINKS,
   LINK_PROPERTIES,
   EDIT_OBJECTS,
+  EDIT_TEXT,
   INSERT_PICTURE,
   REPLACE_PICTURE,
   CROP_PICTURE,
@@ -518,6 +519,8 @@ describe("a PDF document's menus and toolbar", () => {
     LINK_PROPERTIES,
     // usePdfObjectActions.ts: the Object tool and Format > Flip (objects.md "Selecting", "Placing").
     EDIT_OBJECTS,
+    // pdf-edit-text.ts: Edit > Edit text, the toolbar's Edit text (reading-surface.md "Edit").
+    EDIT_TEXT,
     ...Object.keys(FLIP_ITEMS),
     // usePdfObjectClipboard.ts: Edit > Cut, Paste and Duplicate of the objects selected (objects.md "Arranging").
     CUT,

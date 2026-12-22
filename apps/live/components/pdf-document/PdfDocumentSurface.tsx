@@ -143,6 +143,7 @@ import {
 import { PdfSignatureChip } from './PdfSignatureChip';
 import type { PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
 import { isSingleKey, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
+import { editingKeyItem, editTextActions } from '@/lib/pdf-document/pdf-edit-text';
 import { useShortcutsEnabled } from '@/hooks/ui/useShortcutsEnabled';
 import { pdfPillTitle } from '@/lib/pdf-document/pdf-pill';
 import { pdfToolbar } from '@/lib/pdf-document/pdf-toolbar';
@@ -1218,7 +1219,7 @@ export function PdfDocumentSurface({
     () => ({ ...viewChrome.actions, ...zoomArea.actions, ...snapshot.actions }),
     [viewChrome.actions, zoomArea.actions, snapshot.actions],
   );
-  const actions = usePdfSurfaceActions({
+  const surfaceActions = usePdfSurfaceActions({
     mode: modeActions,
     downloads: copyingOut,
     ready: ready !== null,
@@ -1272,6 +1273,12 @@ export function PdfDocumentSurface({
     undo: marking ? undo : null,
     steps,
   });
+  // reading-surface.md "Edit": Edit text, checked while no other tool is in hand, puts each down.
+  const editing = mode === 'editing' && drawnLevel === 'edit';
+  const actions = useMemo(
+    () => ({ ...surfaceActions, ...editTextActions(surfaceActions, editing) }),
+    [surfaceActions, editing],
+  );
 
   // The colours the toolbar offers now: the selected shape's, the tool in hand's, or the selected marks' with Select in
   // hand; and the look controls Format opens or repeats (marks.md "Changing a mark").
@@ -1314,6 +1321,14 @@ export function PdfDocumentSurface({
     if (!fieldPreview.previewing && fieldBuilding.onKey(event)) return;
     if (keyPlacing.onKey(event, caretSpot(textSelection.caret))) return;
     if (pageOrganising.crops.onKey(event)) return;
+    if (editing) {
+      const item = editingKeyItem(event);
+      const action = item ? actions[item] : undefined;
+      if (action && !action.disabled) {
+        event.preventDefault();
+        return action.run();
+      }
+    }
     tools.onKey(event);
   };
 

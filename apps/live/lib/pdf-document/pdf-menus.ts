@@ -467,7 +467,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       status: 'built',
     }),
     SEPARATOR,
-    item(EDIT_TEXT, 'Edit text', 'edit'),
+    item(EDIT_TEXT, 'Edit text', 'edit', { ...BUILT, ...CHECK, keywords: ['text tool', 'type'] }),
     item(EDIT_OBJECTS, 'Edit objects', 'edit', { ...BUILT, ...CHECK, keywords: ['object tool'] }),
     item(CREATE_ADDRESS_LINKS, 'Create links from addresses…', 'edit', {
       ...BUILT,
