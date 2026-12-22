@@ -192,6 +192,20 @@ describe('PdfThreadMargin', () => {
     expect(cardTop(container, 'm2').style.top).toBe('300px');
   });
 
+  // performance.md "Layout shift while opening": the column moves nothing in sight while it finds its place.
+  it('keeps the column out of sight until a card has its place beside the pages', () => {
+    const undrawn = draw(state({ threads: [threadOn('m1')] }), pagesWith(''));
+    flush();
+    const waiting = undrawn.container.querySelector<HTMLElement>('[data-pdf-thread-margin]')!;
+    expect(waiting.className).toContain('invisible');
+    undrawn.unmount();
+    const { container } = draw(state({ threads: [threadOn('m1')] }), pagesWithMarks({ m1: 60 }));
+    const column = container.querySelector<HTMLElement>('[data-pdf-thread-margin]')!;
+    expect(column.className).toContain('invisible');
+    flush();
+    expect(column.className).not.toContain('invisible');
+  });
+
   it('raises the selected thread level with its mark, the one above making room; a press selects', () => {
     const pages = pagesWithMarks({ m1: 60, m2: 70 });
     const threads = state({ threads: [threadOn('m1'), threadOn('m2')], selected: 'm2' });

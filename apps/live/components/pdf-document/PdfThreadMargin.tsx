@@ -165,11 +165,15 @@ export function PdfThreadMargin({
       ? { className: 'invisible absolute', style: { top: 0, width: PDF_MARGIN_WIDTH_PX } }
       : { className: 'absolute', style: { top, width: PDF_MARGIN_WIDTH_PX } };
   };
+  // Out of sight until a card has its place: a mark is drawn only once the pages are laid out, and before then the
+  // column stands where the pages' side is not yet known; its move in sight would shift the layout (performance.md
+  // "Layout shift while opening").
+  const placed = layout.tops.size > 0;
   return (
     <div
       ref={column}
       data-pdf-thread-margin=""
-      className="pointer-events-none absolute inset-y-0 z-20"
+      className={`pointer-events-none absolute inset-y-0 z-20${placed ? '' : ' invisible'}`}
       style={{ left: layout.left, width: PDF_MARGIN_WIDTH_PX }}
     >
       {drafting ? (
