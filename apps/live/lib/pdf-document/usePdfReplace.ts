@@ -20,6 +20,7 @@ import {
 } from './pdf-replace';
 import {
   PDF_REPLACE_FULL,
+  PDF_REPLACE_TOO_MANY,
   pdfReplaceFacesNotices,
   pdfReplacedMessage,
 } from './pdf-replace-messages';
@@ -172,6 +173,11 @@ export function usePdfReplace({
         if (find.query.trim().length === 0) return;
         const started = performance.now();
         const plan = await planReplaceAll(from, find.query, replacement, find.options);
+        if (plan.tooMany) {
+          debugLog(`[pdf] replace-all-refused reason=too-many count=${plan.count}`);
+          toast.info(PDF_REPLACE_TOO_MANY);
+          return;
+        }
         if (!latest.current || !stillStanding(latest.current.words, plan.words)) {
           debugLog(`[pdf] replace-failed reason=changed`);
           toast.warning(PDF_REPLACE_CHANGED);

@@ -8,6 +8,7 @@ import {
   BoxText,
   outOfFrame,
   PDF_FIND_MAX_RESULTS,
+  PDF_REPLACE_ALL_MAX,
   PDF_TEXT_BOX_MAX_CHARS,
   TextFind,
   type BoxFormat,
@@ -76,6 +77,8 @@ export type PdfReplacePlan = {
   readonly count: number;
   readonly skipped: PdfReplaceSkipped;
   readonly faces: PdfReplaceFaces;
+  /** More matches than one Replace all makes: nothing is planned, and the search is to be narrowed. */
+  readonly tooMany: boolean;
 };
 
 /** The edit that lays a box out with `words`. */
@@ -254,12 +257,16 @@ export async function replaceIn(
   return { words, faces: facesNeeded(before, after, spans.length) };
 }
 
-/** Every match of every page replaced by `put`, as one plan: the boxes' new words, and what was skipped and why. */
+/**
+ * Every match of every page replaced by `put`, as one plan: the boxes' new words, and what was skipped and why; none
+ * where there are more than `most` matches to replace (editing-text.md "Limits").
+ */
 export async function planReplaceAll(
   source: PdfReplaceSource,
   query: string,
   put: string,
   options: TextFindOptions,
+  most = PDF_REPLACE_ALL_MAX,
 ): Promise<PdfReplacePlan> {
   const words: PdfReplacedWords[] = [];
   let count = 0;
@@ -270,6 +277,14 @@ export async function planReplaceAll(
     if (found.scan) skipped.scans += 1;
     skipped.unreadable += found.unreadable;
     for (const each of found.boxes) {
+      if (count + each.spans.length > most)
+        return {
+          words: [],
+          count: count + each.spans.length,
+          skipped,
+          faces: NO_FACES,
+          tooMany: true,
+        };
       const before = await source.layTextBox(boxEditOf(each, each.words));
       if (!reachable(each, before)) {
         skipped.pictures += 1;
@@ -285,5 +300,5 @@ export async function planReplaceAll(
       faces = facesTogether(faces, replaced.faces);
     }
   }
-  return { words, count, skipped, faces };
+  return { words, count, skipped, faces, tooMany: false };
 }
