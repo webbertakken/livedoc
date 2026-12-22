@@ -445,6 +445,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     SEPARATOR,
     item(DOCUMENT_PROPERTIES, 'Properties', 'view', {
       keywords: ['fonts', 'security', 'size', 'title', 'author', 'metadata'],
+      shortcut: DOCUMENT_PROPERTIES,
       status: 'built',
     }),
     copiesOut(item(PRINT, 'Print', 'view', { shortcut: PRINT, status: 'built' })),

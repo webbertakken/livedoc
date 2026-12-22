@@ -45,8 +45,11 @@ test('File > Properties shows the file, and an Editor’s changes leave in the f
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 
+  // keyboard-shortcuts.md "Reading": ⌘D opens Properties too, never the browser's bookmark.
   await chooseEditing(page);
-  await (await officeMenuItem(page, ['File', 'Properties'])).click();
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('ControlOrMeta+d');
+  await expect(dialog).toBeVisible();
   const title = dialog.getByRole('textbox', { name: 'Title', exact: true });
   const before = await title.inputValue();
   await title.fill('Quarterly report');
