@@ -741,6 +741,7 @@ export function pdfEngineOver(
     },
     pageObjects: async (index) => said(reader.pageObjects(index)),
     objectPicture: async (index, object) => said(reader.objectPicture(index, object)),
+    objectShape: async (index, object) => said(reader.objectShape(index, object)),
     showObjectEdits: async (edits, added = [], handed) => {
       objectEdits = [...edits];
       addedObjects = [...added];

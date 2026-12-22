@@ -7,6 +7,7 @@ import type { PagePoint } from './engine-contract';
 import type { StampPicture } from './custom-stamp';
 import type { ObjectBounds, ObjectPlace } from './object-place';
 import type { ShapeLook, ShapeRestyle } from './shape-look';
+import type { ShapePath } from './shape-path';
 import type { ObjectName } from './text-box-entry';
 
 /** What an object is: an image is a picture; a path, a form object or a shading is a shape. */
@@ -68,6 +69,8 @@ export type AddedShapeEdit = {
   readonly place: ObjectPlace;
   readonly points: readonly PagePoint[];
   readonly closed: boolean;
+  /** Its path over the points, where it is no Shape tool's outline of corners. */
+  readonly path?: ShapePath;
   readonly look: ShapeRestyle;
   readonly order?: number;
 };

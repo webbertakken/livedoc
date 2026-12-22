@@ -98,6 +98,7 @@ function objectOf(value: unknown): ClipboardObject | null {
     shape: shape.shape,
     points: shape.points.flatMap(({ x, y }) => [x, y]),
     closed: shape.closed,
+    ...(shape.path ? { path: shape.path } : {}),
     ...shape.look,
     ...shape.place,
   };
@@ -107,9 +108,7 @@ function objectOf(value: unknown): ClipboardObject | null {
 function placedOf(object: ClipboardObject): { box: ObjectBounds; place: ObjectPlace } {
   const place = ObjectPlace.parse({ ...object, kind: 'object' }) ?? {};
   if (object.kind === 'picture') return { box: object.box, place };
-  const xs = object.points.filter((_, at) => at % 2 === 0);
-  const ys = object.points.filter((_, at) => at % 2 === 1);
-  return { box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], place };
+  return { box: AddedShape.parse(object)?.box ?? [0, 0, 0, 0], place };
 }
 
 /** The box around an object's outline as it stands. */

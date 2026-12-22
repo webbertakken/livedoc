@@ -32,6 +32,21 @@ const PAGES = [
 ] as unknown as PageInfo[];
 const FILE_PICTURE: PageObject = { name: 'o:4', kind: 'picture', bounds: [300, 300, 400, 350] };
 const FILE_SHAPE: PageObject = { name: 'o:2', kind: 'shape', bounds: [0, 0, 10, 10] };
+const FILE_PATH: PageObject = {
+  ...FILE_SHAPE,
+  look: { fill: '#00ff00', lineWidth: 1, opacity: 1 },
+};
+/** What the engine makes of FILE_PATH for a copy: its outline a point in from its bounds on the left. */
+const COPIED_PATH: AddedShapeEntry = {
+  kind: 'shape',
+  shape: 'path',
+  points: [2, 0, 10, 0, 10, 10],
+  closed: false,
+  path: { segments: 'MLLZ' },
+  stroke: 'none',
+  fill: '#00ff00',
+  opacity: 1,
+};
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const LINE: AddedShapeEntry = {
   kind: 'shape',
@@ -53,13 +68,19 @@ function clipboardOf(): SystemClipboard & { text: () => string | null } {
   };
 }
 
-function setUp({ tab = 'tab-1', mayCopy = true, send = vi.fn(async () => {}) } = {}) {
+function setUp({
+  tab = 'tab-1',
+  mayCopy = true,
+  send = vi.fn(async () => {}),
+  shape = COPIED_PATH as AddedShapeEntry | null,
+} = {}) {
   const doc = PdfLiveChanges.load();
   const undo = pdfUndo(doc);
   const engine: Pick<
     PdfEngine,
-    'pageMatrix' | 'pageObjects' | 'objectPicture' | 'showObjectEdits'
+    'pageMatrix' | 'pageObjects' | 'objectPicture' | 'objectShape' | 'showObjectEdits'
   > = {
+    objectShape: async () => shape,
     pageMatrix: async () => [1, 0, 0, -1, 0, 792],
     pageObjects: async () => ({ objects: [FILE_SHAPE, FILE_PICTURE], count: 5, cut: false }),
     objectPicture: async () => ({ type: 'image/jpeg', bytes: new Uint8Array(JPEG) }),
@@ -219,14 +240,54 @@ describe('copying objects', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves out a shape of the file’s own, dimming Cut and Duplicate with only such shapes', () => {
+  it('copies a shape of the file’s own as an added shape, a person’s look and place over it', async () => {
+    const { doc, view } = setUp();
+    act(() => {
+      view.result.current.edits.selection.set({ page: 0, object: FILE_PATH });
+      view.result.current.edits.tool.set(true);
+      view.result.current.edits.place(0, FILE_PATH, { moveX: 40, scaleX: 2 }, 'moved');
+      view.result.current.edits.restyle(0, FILE_PATH, { lineStyle: 'dashed' });
+    });
+    await run(view, CUT);
+    await run(view, PASTE);
+    const [copy] = added(doc).filter(({ kind }) => kind === 'shape');
+    expect(copy).toMatchObject({
+      ...COPIED_PATH,
+      stroke: '#000000',
+      lineStyle: 'dashed',
+      scaleX: 2,
+    });
+    // Sized about the middle of its bounds with its line, 5 across; its outline's own middle is at 6.
+    expect(copy!.moveX).toBeCloseTo(40 + 1, 6);
+    expect([...PdfLiveChanges.removed(doc).values()]).toEqual(['object']);
+    expect(copy!.order).toBeDefined();
+  });
+
+  it('leaves out a shape an added one cannot hold, dimming Cut and Duplicate with only such shapes', async () => {
     const { view } = setUp();
-    act(() => view.result.current.edits.tool.set(true));
-    act(() => view.result.current.edits.selection.set({ page: 0, object: FILE_SHAPE }));
-    const { actions } = view.result.current.objects;
-    expect(actions[COPY]).toBeUndefined();
-    expect(actions[CUT]?.disabled).toBe(true);
-    expect(actions[DUPLICATE]?.disabled).toBe(true);
+    const picked = (object: PageObject) => {
+      act(() => {
+        view.result.current.edits.selection.set({ page: 0, object });
+        view.result.current.edits.tool.set(true);
+      });
+      const { actions } = view.result.current.objects;
+      return [actions[CUT]?.disabled, actions[DUPLICATE]?.disabled];
+    };
+    // One a form or a shading draws has no look; a pattern is no colour.
+    expect(picked(FILE_SHAPE)).toEqual([true, true]);
+    expect(picked({ ...FILE_PATH, look: { ...FILE_PATH.look!, fill: 'pattern' } })).toEqual([
+      true,
+      true,
+    ]);
+    expect(picked(FILE_PATH)).toEqual([false, false]);
+    // Past an added shape's limits, which only the engine knows: nothing is copied, and said.
+    const large = setUp({ shape: null });
+    act(() => {
+      large.view.result.current.edits.selection.set({ page: 0, object: FILE_PATH });
+      large.view.result.current.edits.tool.set(true);
+    });
+    await run(large.view, COPY);
+    expect(large.onProblem).toHaveBeenCalledWith(COPY_NOT_MADE);
   });
 
   it('leaves out a picture of the file’s own where the file asks not to be copied', () => {

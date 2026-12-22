@@ -561,6 +561,13 @@ export const PDF_PICTURE_PAGE_MARGIN_PT = 36;
 
 /** (default) An added shape's corners (objects.md "Limits"): an ellipse drawn as the marks draw it fits. */
 export const PDF_SHAPE_MAX_POINTS = 1_000;
+/** (default) A copied path's points (objects.md "Limits"): a detailed drawing's; under 100 KB in the live changes. Safe
+ *  range: 1,000 to 20,000. */
+export const PDF_SHAPE_PATH_MAX_POINTS = 5_000;
+/** (default) Lengths in a copied path's dash. Safe range: 8 to 64. */
+export const PDF_SHAPE_PATH_MAX_DASHES = 16;
+/** (default) A copied path's widest line, in points: past any page's. Safe range: 100 to 14,400. */
+export const PDF_SHAPE_PATH_WIDTH_MAX_PT = 1_000;
 /** (default) A link drawn with a press alone, across, in points: two inches (objects.md "Limits"). Safe range: 36 to
  *  288. */
 export const PDF_LINK_NEW_WIDTH_PT = 144;

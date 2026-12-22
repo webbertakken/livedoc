@@ -53,7 +53,7 @@ const browserKeep = pageCopyKeep(
 
 /** The open file as the clipboard reaches it. */
 export type PdfObjectClipboardLive = {
-  readonly engine: Pick<PdfEngine, 'pageMatrix' | 'pageObjects' | 'objectPicture'>;
+  readonly engine: Pick<PdfEngine, 'pageMatrix' | 'pageObjects' | 'objectPicture' | 'objectShape'>;
   readonly binding: { readonly doc: Y.Doc };
   readonly pages: readonly PageInfo[];
 };
@@ -138,6 +138,7 @@ export function usePdfObjectClipboard({
         mayCopy,
         readPicture,
         filePicture: (index, object) => live.engine.objectPicture(index, object),
+        fileShape: (index, object) => live.engine.objectShape(index, object),
         encodePng: pngOf,
         keep,
       },

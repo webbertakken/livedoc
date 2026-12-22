@@ -62,6 +62,7 @@ import type {
   TextBoxLaidOut,
   TextLook,
   CopiedTextBox,
+  AddedShapeEntry,
   PageText,
   PdfEngine,
   PdfLayer,
@@ -145,6 +146,7 @@ const STOPPED = {
   pageObjects: null,
   showObjectEdits: undefined,
   objectPicture: null,
+  objectShape: null,
   layTextBox: null,
   copyTextBox: null,
   textLookAt: null,
@@ -324,6 +326,8 @@ export function pdfEngineClient(
     pageObjects: (index) => ask<PageObjects | null>({ method: 'pageObjects', args: [index] }),
     showObjectEdits: (edits, added, pictures) =>
       ask<void>({ method: 'showObjectEdits', args: [edits, added, pictures] }),
+    objectShape: (index, object) =>
+      ask<AddedShapeEntry | null>({ method: 'objectShape', args: [index, object] }),
     objectPicture: (index, object) =>
       ask<PagePictureBytes | null>({ method: 'objectPicture', args: [index, object] }),
     textLookAt: (index, at) => ask<TextLook | null>({ method: 'textLookAt', args: [index, at] }),

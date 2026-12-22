@@ -23,6 +23,7 @@ import { altOf, describe, newPicture, pictureBytesOf, putPicture } from './objec
 import { clipBoxOf, clipped } from './object-crop';
 import { readPageTags } from './read-tags';
 import { readShapeLook, restyleShape } from './shape-looks';
+import { dashShapePath, newShapePath } from './shape-paths';
 import { drawInOrder, forgetTextFragments, ownRanks, type DrawRanks } from './draw-order';
 import { ObjectOrder } from '../object-order';
 import type { ReaderFile } from './reader-file';
@@ -38,6 +39,8 @@ const KINDS: Readonly<Record<number, PageObjectKind>> = {
 const OBJECT_PATH = 2;
 const OBJECT_IMAGE = 3;
 const FIGURE = 'Figure';
+// How many half widths a pointed corner may reach, as the reader draws it: PDF's own default (ISO 32000-2, 8.4.3.5).
+const MITER_LIMIT = 10;
 
 /** The box around what an object draws, as the reader reckons it, cut by its clip; null where it gives none. */
 function boundsOf(file: ReaderFile, object: number, at: number): ObjectBounds | null {
@@ -207,11 +210,16 @@ function addObjects(
     rank(object, at, order);
     guarded.push(guardedOf(place, box));
   }
-  for (const [at, { box, place, points, closed, look, order }] of shapes.entries()) {
-    const drawn = newPath(file, points, closed);
+  for (const [at, { box, place, points, closed, path, look, order }] of shapes.entries()) {
+    const drawn = path ? newShapePath(file, path, points) : newPath(file, points, closed);
     if (!drawn) continue;
-    const reach = restyleShape(file, drawn, look) * scaleOf(place);
-    const object = cuts(place) ? clipped(file, drawn, ObjectPlace.box(place, box)) : drawn;
+    const half = restyleShape(file, drawn, look);
+    // A pointed corner reaches further than its line is wide, as far as the reader's miter limit lets it.
+    const reach = half * scaleOf(place) * (path && !path.join ? MITER_LIMIT : 1);
+    // A line style set since the copy was made is the shape's own over the dash it came with.
+    if (path && !look.lineStyle) dashShapePath(file, drawn, path);
+    const cut = cuts(place) ? ObjectPlace.box(place, box) : path?.clip;
+    const object = cut ? clipped(file, drawn, cut) : drawn;
     if (!object) continue;
     placed(file, object, place, box);
     file.p.FPDFPage_InsertObject(page, object);

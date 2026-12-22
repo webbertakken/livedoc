@@ -6,6 +6,7 @@ import {
   objectsPdf,
   overlappingObjectsPdf,
   pngOf,
+  ringPdf,
   TINY_JPEG,
 } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
@@ -573,5 +574,58 @@ test('a shape is copied, pasted and duplicated a step on, written and undone', a
   await chooseMode(page, 'Reviewing');
   for (const _ of [1, 2, 3]) await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(async () => sha256(await downloadedPdf(page))).toBe(sha256(bytes));
+  expectNoPageErrors(pageErrors);
+});
+
+// objects.md "A copied shape": a shape the file came with, of curves and with a hole no Shape tool draws, is copied as
+// the page draws it, onto its own page and into another PDF.
+test('a shape the file came with is pasted on its page and into another PDF', async ({
+  page,
+  context,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const opened = async (name: string, bytes: Uint8Array) => {
+    await page.goto('/explorer/all');
+    await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+    await dropPdf(page, name, bytes);
+    await page.waitForURL(/\/document\//, { timeout: 30_000 });
+    await pageOneDrawn(page);
+    await chooseEditing(page);
+  };
+  const shapes = page.getByRole('button', { name: 'Shape, page 1' });
+  await opened('Ring.pdf', ringPdf());
+  await (await officeMenuItem(page, ['View', 'Edit objects'])).click();
+  await expect(shapes).toHaveCount(1);
+  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
+  const perPoint = sheet.width / 612;
+  await page.mouse.click(sheet.x + 275 * perPoint, sheet.y + (792 - 500) * perPoint);
+  await expect(shapes.first()).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('ControlOrMeta+c');
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('"shape":"path"');
+  await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
+  await expect(shapes).toHaveCount(2);
+
+  // A step right and down: its right edge past the ring's own, both holes still seen through where they meet.
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 306, 490)).toEqual(RED);
+  const pasted = await downloadedPdf(page);
+  expect(colourAt(pasted, 205, 495)).toEqual(WHITE);
+  expect(colourAt(pasted, 105, 500)).toEqual(RED);
+  await page.waitForTimeout(1_000);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-own-shape-pasted.png'),
+    animations: 'disabled',
+  });
+
+  // Another PDF: at the same place on its page.
+  await opened('Objects.pdf', objectsPdf());
+  await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
+  await expect(shapes).toHaveCount(2);
+  await expect.poll(async () => colourAt(await downloadedPdf(page), 275, 500)).toEqual(RED);
+  expect(colourAt(await downloadedPdf(page), 200, 500)).toEqual(WHITE);
   expectNoPageErrors(pageErrors);
 });
