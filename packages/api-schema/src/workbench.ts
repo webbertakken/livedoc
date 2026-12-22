@@ -360,6 +360,7 @@ const WORKSPACE_ROUTES: readonly RouteShape[] = [
     'custom-themes',
     'custom-stamps',
     'redaction-codes',
+    'header-footer-presets',
     'shape-libraries',
   ].map((resource) => shape(ALL_METHODS, `${resource}/**`)),
   shape('GET', 'teams'),
