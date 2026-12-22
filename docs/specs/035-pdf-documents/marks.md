@@ -10,15 +10,12 @@ and the Replace text, made on a selection, each with its thread's first comment;
 placed by a press, saved again from it; each live in the document's changes once made, drawn over the page, written into the file as
 standard annotations under their own ids and read back by them; each tool's colour, chosen from the one colour picker
 and remembered; and the engine reads every mark a file holds, of any kind, as the file says it; a stroke shown to others as it is
-drawn and words as they are typed; a face for every script; and the room's own-marks check. A tool's other looks,
-snapping, every other kind made here and Manage stamps are not built; custom stamps are made and placed
-([Custom stamps](custom-stamps.md)).
-Of changing a mark, selecting, moving, resizing, locking and deleting a mark made here, and restyling its colour, opacity, line
-width, line style, fill and line end, and a Text's and a Callout's size and alignment, Format > Colour and Fill
-colour, the toolbar's Line width and a tool's remembered width, style and fill are built, and so are they for the
-file's own marks of the kinds LiveDoc makes, as are a Text's and a Callout's font and grouping (answered as one with Phase 9's threads); a tool's remembered
-opacity, font and size, rotating, arranging, copying, Properties, Erase and the file's own marks of other
-kinds are not.
+drawn and words as they are typed; a face for every script; the room's own-marks check; the fill marks
+([Fields](fields.md#placing-a-fill-mark)); and custom stamps and Manage stamps ([Custom stamps](custom-stamps.md)).
+Changing a mark is built: selecting, moving, resizing, turning, locking, deleting, arranging, copying and pasting,
+grouping and Properties, and restyling its colour, opacity, line width, line style, fill and line end, and a Text's and
+a Callout's font, size and alignment, for marks made here and the file's own of the kinds LiveDoc makes.
+Not built: snapping, the Area highlight, and a tool's remembered opacity, line ends, font and size.
 
 A **mark** is something placed on top of a PDF page that leaves the page's own content alone: a highlight, a note, a
 piece of text, a drawing, a shape, a stamp. Marks are Reviewing's ([Editing modes](editing-modes.md)); a mark with

@@ -17,13 +17,11 @@
 - The notice bar, with the permissions notices.
 - Read mode and Full screen.
 
-Bound today: Download as PDF, Undo, Redo, Copy, Select all, Find, the editing modes, Highlight, Select and Help; Page display, Zoom but for
-Zoom to selection, Go to, Rotate view, Thumbnails, Outline, Embedded files and Layers, Read mode and Full screen.
+Every menu item is bound but File > Email this file and Make available offline, both asked of Webber; the side panels,
+Signatures and Fields among them, and the phone and tablet layout are built.
 
-Not built: a tile redrawn alone when a change touches it (a change draws its page again),
-Signatures and Fields, and of the phone layout all but a pinch and two fingers on the pages and reduced motion
-([Accessibility](accessibility.md) holds the accessible tree). The pill's lock glyph waits on the shell, whose pill takes
-words alone: a protected file's pill says "Protected" in its tooltip and name.
+Not built: a tile redrawn alone when a change touches it (a change draws its page again). The pill's lock glyph waits
+on the shell, whose pill takes words alone: a protected file's pill says "Protected" in its tooltip and name.
 
 The chrome of a [PDF document](pdf-document.md) and how its pages are read: the title row, menus, toolbar, the left
 panel, the pages, zoom, find and the phone layout, with final copy. It fills the
@@ -723,7 +721,6 @@ Bottom centre, floating over the pages, in the shell's tokens: a group named "Pa
   under "Page 3" (the page's label where it has one); a press goes to it and makes it current.
 - Every role finds ([Share roles](#share-roles)). Logged `[pdf] find-searched pages=<n> results=<n>`; counted as
   `Pdf · Searched · Find` once a search starts, never with its query.
-- Not built: recognised text, and the scans' sentence, which wait on [Scans](scans.md).
 
 ## Phone and tablet
 

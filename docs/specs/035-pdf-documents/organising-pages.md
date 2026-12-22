@@ -16,8 +16,8 @@ Resize, the content kept at its size and centred; Extract, as one PDF document o
 top-level bookmarks, file size and after pages; Combine files, of this PDF, PDF files from the computer, and other PDF
 documents, canvas tabs and spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as
 pages move, shown in the thumbnails, the page field and Print's Pages, and written in the bake; Replace, by pages of a
-PDF file, of a LiveDoc document or a picture, shown and baked. Text documents in Combine files and everything else below
-are not built.
+PDF file, of a LiveDoc document or a picture, shown and baked. Not built: text documents in Combine files and Scale to
+fit, both asked of Webber.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
