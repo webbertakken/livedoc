@@ -39,6 +39,13 @@ export type PdfOp =
     }
   | { readonly op: 'pages-delete'; readonly pages: PdfPageList }
   | { readonly op: 'pages-insert-blank'; readonly side: 'before' | 'after'; readonly at: number }
+  | {
+      readonly op: 'pages-insert-from';
+      /** The id of the PDF document whose pages are inserted. */
+      readonly document: string;
+      readonly side: 'before' | 'after';
+      readonly at: number;
+    }
   | { readonly op: 'bookmark-add'; readonly title: string; readonly page: number }
   | { readonly op: 'bookmark-rename'; readonly title: string; readonly to: string }
   | { readonly op: 'bookmark-delete'; readonly title: string }
@@ -65,6 +72,7 @@ export const EDITING_OPS: ReadonlySet<PdfOp['op']> = new Set([
   'pages-move',
   'pages-delete',
   'pages-insert-blank',
+  'pages-insert-from',
   'bookmark-add',
   'bookmark-rename',
   'bookmark-delete',

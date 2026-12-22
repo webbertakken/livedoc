@@ -29,8 +29,8 @@ export const PDF_OP_USAGE: Readonly<Record<PdfOpName, string>> = {
   remove: 'remove <ref>',
   'replace-text': 'replace-text "<old>" "<new>" [--page <n>]',
   pages:
-    'pages rotate <pages> 90|180|270|-90, pages move <pages> before|after <n>, pages delete <pages>, or ' +
-    'pages insert-blank before|after <n>',
+    'pages rotate <pages> 90|180|270|-90, pages move <pages> before|after <n>, pages delete <pages>, ' +
+    'pages insert-blank before|after <n>, or pages insert-from <document> before|after <n>',
   bookmark:
     'bookmark add "<title>" page <n>, bookmark rename "<title>" "<new>", bookmark delete "<title>", or ' +
     'bookmark move "<title>" before|after|inside "<title>"',
@@ -115,7 +115,11 @@ const oneOf = <T extends string>(
 const TURNS = { '90': 90, '180': 180, '270': 270, '-90': 270 } as const;
 
 function pagesOperation(all: readonly LineWord[]): PdfOp {
-  const what = oneOf(all[0], ['rotate', 'move', 'delete', 'insert-blank'] as const, 'pages');
+  const what = oneOf(
+    all[0],
+    ['rotate', 'move', 'delete', 'insert-blank', 'insert-from'] as const,
+    'pages',
+  );
   switch (what) {
     case 'rotate':
       done(all, 3);
@@ -141,6 +145,14 @@ function pagesOperation(all: readonly LineWord[]): PdfOp {
         op: 'pages-insert-blank',
         side: oneOf(all[1], ['before', 'after'] as const, 'where'),
         at: pageNumber(all[2]),
+      };
+    case 'insert-from':
+      done(all, 4);
+      return {
+        op: 'pages-insert-from',
+        document: bare(all[1], 'the document’s id'),
+        side: oneOf(all[2], ['before', 'after'] as const, 'where'),
+        at: pageNumber(all[3]),
       };
   }
 }

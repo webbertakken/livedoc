@@ -68,6 +68,8 @@ export type PdfChangesetInput = {
   readonly signed: boolean;
   /** The pages' own text boxes by stored page name, for replace-text; absent where the changeset holds none. */
   readonly boxes?: ReadonlyMap<PageName, readonly PdfChangesetBox[]>;
+  /** The PDF documents insert-from names, by id, each as its bake was kept. */
+  readonly insertFiles?: EditingContext['insertFiles'];
   readonly now: number;
   readonly newId: () => string;
 };

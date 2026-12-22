@@ -783,6 +783,7 @@ export {
   type PdfChangesetPage,
   type PdfChangesetRefused,
 } from './agent-changesets/apply';
+export type { PdfInsertFile } from './agent-changesets/editing';
 export { parsePdfOps, PDF_OP_USAGE } from './agent-changesets/parse';
 export {
   EDITING_OPS,

@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseStoredLevel } from '@livedoc/api-schema';
 import type { BlobKey } from '@livedoc/document';
 import { PdfLiveChanges, PdfThreads } from '@livedoc/pdf-documents';
-import { signedPdf, textPdf } from '@livedoc/pdf-documents/testing';
+import { protectedPdf, signedPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
+import { heldBlob } from '../db';
 import { createShareLink } from '../db/share';
+import { documentRpc } from '../document-room/document-rpc';
 import { appendLiveTabUpdate, storedUpdates } from '../live-tabs/live-tab-store';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
 import { makePdfDocument, storeBlob } from '../pdf-documents/pdf-room-test-kit';
@@ -59,6 +61,9 @@ function withRoom() {
         if (outcome === 'stands-elsewhere') return new Response(null, { status: 412 });
         return new Response(null, { status: outcome === 'stored' ? 204 : 404 });
       },
+      // Another document's room answers as its RPC does: one SQLite holds every document here.
+      pdfInsertFile: (documentId: string) =>
+        documentRpc(db.env, undefined).pdfInsertFile(documentId),
     }),
   };
 }
@@ -218,6 +223,118 @@ describe('submitting a PDF changeset', () => {
       edit.kind === 'text' ? edit.runs.map((run) => run.text).join('') : '',
     );
     expect(edits).toEqual(['Page Two']);
+  });
+
+  // agents.md "How a changeset is written": pages insert-from, another PDF document's bake kept as the owner's blob.
+  describe('inserting another PDF document', () => {
+    let bake: BlobKey;
+
+    beforeEach(async () => {
+      const bytes = await textPdf(3);
+      const other = await storeBlob(db.env, bytes);
+      expect(await makePdfDocument(db.env, other, bytes.byteLength, 'E')).toBe(201);
+      // A change of its own, so the bake is a file nobody holds yet.
+      const retitled = await call('POST', '/api/documents/E/tabs/E-t1/changesets', {
+        body: { ops: 'properties title "Annex"' },
+        token: true,
+      });
+      expect(retitled.status).toBe(200);
+      const read = await documentRpc(db.env, undefined).pdfInsertFile('E');
+      if (!read.ok) throw new Error(read.refusal);
+      expect(read.pages).toBe(3);
+      expect(read.key).not.toBe(other);
+      bake = read.key;
+    });
+
+    const inserted = async () =>
+      [...PdfLiveChanges.pagePlaces(await live()).values()].flatMap(({ from }) =>
+        from && 'file' in from ? [from] : [],
+      );
+
+    it('inserts every page beside the page named, the bake kept only once it applies', async () => {
+      const dry = await submit({ ops: 'pages insert-from E after 1' }, { query: '?dryRun=1' });
+      expect((await dry.json<Answer>()).results).toEqual(['inserted pages 2-4']);
+      expect(await heldBlob(db.env, 'ada', bake)).toBeNull();
+      const res = await submit({ ops: 'pages insert-from E after 1' });
+      expect(res.status).toBe(200);
+      expect((await res.json<Answer>()).changeset?.counts).toEqual({
+        added: 1,
+        changed: 0,
+        removed: 0,
+      });
+      expect(await heldBlob(db.env, 'ada', bake)).not.toBeNull();
+      expect(await inserted()).toEqual([0, 1, 2].map((index) => ({ file: bake, index })));
+    });
+
+    it('refuses this document, one not the owner’s, one without a PDF, and past the allowance', async () => {
+      const refused = async (ops: string) => (await submit({ ops })).json();
+      expect(await refused('pages insert-from D after 1')).toMatchObject({
+        error: 'invalid_operation',
+        line: 1,
+      });
+      expect(await refused('pages insert-from Z after 1')).toMatchObject({
+        error: 'document_not_found',
+      });
+      const theirs = await handleDocuments(
+        makeTestRouteContext('POST', '/api/documents', {
+          env: db.env,
+          owner: 'bob',
+          body: {
+            id: 'B',
+            name: 'Theirs',
+            tabs: [{ id: 'b1', name: 'Notes', kind: 'text-document', elements: [] }],
+          },
+        }),
+      );
+      expect(theirs.status).toBe(201);
+      expect(await refused('pages insert-from B after 1')).toMatchObject({
+        error: 'document_not_found',
+      });
+      const notes = await call('POST', '/api/documents', {
+        body: {
+          id: 'N',
+          name: 'Notes',
+          tabs: [{ id: 'n1', name: 'Notes', kind: 'text-document', elements: [] }],
+        },
+      });
+      expect(notes.status).toBe(201);
+      expect(await refused('pages insert-from N after 1')).toMatchObject({
+        error: 'not_a_pdf_document',
+      });
+      (db.env as { FILE_MAX_BYTES_PER_OWNER?: string }).FILE_MAX_BYTES_PER_OWNER = '1';
+      expect(await refused('pages insert-from E after 1')).toMatchObject({
+        error: 'usage_exceeded',
+      });
+      expect(await inserted()).toEqual([]);
+    });
+
+    it('refuses a document whose file asks a password, and one whose room is out of reach', async () => {
+      const locked = await protectedPdf({ userPassword: 'secret', ownerPassword: 'owner' });
+      const lockedKey = await storeBlob(db.env, locked);
+      expect(await makePdfDocument(db.env, lockedKey, locked.byteLength, 'L')).toBe(201);
+      expect(await (await submit({ ops: 'pages insert-from L after 1' })).json()).toMatchObject({
+        error: 'pdf_protected',
+        message: 'the document L asks a password, or its changes cannot be baked into it',
+      });
+      const rooms = db.env as unknown as { DOCUMENT_ROOM: { get: () => Record<string, unknown> } };
+      const get = rooms.DOCUMENT_ROOM.get;
+      rooms.DOCUMENT_ROOM.get = () => ({
+        ...get(),
+        pdfInsertFile: () => Promise.reject(new Error('gone')),
+      });
+      const res = await submit({ ops: 'pages insert-from E after 1' });
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ error: 'room_unavailable' });
+    });
+
+    it('reads nothing for a Participant, refused as every Editing operation is', async () => {
+      const info = vi.mocked(console.info);
+      info.mockClear();
+      const res = await submit({ ops: 'pages insert-from E after 1' }, { code: 'PARTCODE' });
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({ error: 'level_too_low' });
+      expect(info.mock.calls.flat().join('\n')).not.toMatch(/insert-read/);
+    });
   });
 
   it('refuses an Editing operation on a signed file unless the changeset allows it', async () => {

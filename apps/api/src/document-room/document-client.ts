@@ -26,6 +26,7 @@ import type { CreateOutcome, DocumentSeed } from './document-create';
 import { roomUnavailable, type RouteIdentity } from './document-route';
 import { askOnceMore, roomFailureMarks } from '../safe-read-retry';
 import type { DocumentRoomRpc } from './document-rpc';
+import type { PdfInsertRead } from '../pdf-documents/pdf-insert-read';
 import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
 import type { SheetRoomRestore } from '../sheets-migration/sheet-migration-restore';
 import type { SheetRoomRun, SplitSpreadsheet } from '../sheets-migration/sheet-migration-run';
@@ -55,6 +56,8 @@ export type DocumentRoomClient = {
   respondToForm(request: Request, identity: RouteIdentity): Promise<Response>;
   // A range of this spreadsheet for another's IMPORTRANGE, read as `identity` (routes/sheet-range-read.ts).
   readRange(query: RangeReadQuery, identity: RouteIdentity): Promise<ImportAnswer>;
+  // This PDF document baked for another's changeset to insert (pdf-documents/pdf-insert-read.ts).
+  pdfInsertFile(): Promise<PdfInsertRead>;
   // A form's sheet in this spreadsheet (forms/spreadsheet-response.ts): whether it holds, and a row written.
   formSheetThere(ask: SpreadsheetFormAsk): Promise<boolean>;
   writeFormResponse(row: SpreadsheetFormRow): Promise<SheetRowOutcome>;
@@ -141,6 +144,7 @@ export function documentRoom(
     item: (itemId) => room.item(documentId, itemId),
     respondToForm: (request, identity) => room.respondToForm(documentId, request, identity),
     readRange: (query, identity) => room.readRange(documentId, query, identity),
+    pdfInsertFile: () => room.pdfInsertFile(documentId),
     formSheetThere: (ask) => room.formSheetThere(documentId, ask),
     writeFormResponse: (row) => room.writeFormResponse(documentId, row),
     fileReport: (tabId, report) => room.fileReport(documentId, tabId, report),

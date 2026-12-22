@@ -23,6 +23,12 @@ export type PdfChangesetBox = {
   readonly readable: boolean;
 };
 
+const pushOnto = (map: Map<PageName, BoxLines[]>, page: PageName, lines: BoxLines) => {
+  const list = map.get(page);
+  if (list) list.push(lines);
+  else map.set(page, [lines]);
+};
+
 /** Every page's own text boxes by the stored page's name; the stored file is the one the engine holds open. */
 export async function readChangesetBoxes(
   engine: Pick<PdfEngine, 'pageTextBoxes'>,
@@ -34,11 +40,10 @@ export async function readChangesetBoxes(
   for (const { page, object, edit } of PdfLiveChanges.textBoxEdits(doc)) {
     if (edit.kind !== 'text') continue;
     edits.set(ObjectKey.of(page, object), edit);
-    edited.set(page, [...(edited.get(page) ?? []), TextBoxEntry.lines(edit)]);
+    pushOnto(edited, page, TextBoxEntry.lines(edit));
   }
   const grouped = new Map<PageName, BoxLines[]>();
-  for (const { page, lines } of PdfLiveChanges.textBoxGroups(doc))
-    grouped.set(page, [...(grouped.get(page) ?? []), lines]);
+  for (const { page, lines } of PdfLiveChanges.textBoxGroups(doc)) pushOnto(grouped, page, lines);
 
   const read = new Map<PageName, PdfChangesetBox[]>();
   for (const [index, name] of names.entries()) {

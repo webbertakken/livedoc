@@ -103,6 +103,50 @@ describe('the page operations', () => {
     expect(places.get(now[0]!)?.from).toEqual(PageSource.blank(612, 792));
     expect(refusedBy('pages insert-blank after 9')).toMatchObject({ error: 'page_not_found' });
   });
+
+  // agents.md "How a changeset is written": insert-from puts every page of another PDF document's bake, kept as a blob.
+  const KEPT = 'b'.repeat(64) as BlobKey;
+  const insertFiles = new Map([['d-7', { file: KEPT, pages: 2 }]]);
+
+  it('inserts every page of another PDF document under one copy number, beside the page named', () => {
+    const { doc, results } = applied(
+      'pages insert-blank after 3\npages insert-from d-7 after 1\npages insert-from d-7 before 1',
+      { insertFiles },
+    );
+    expect(results).toEqual(['inserted page 4', 'inserted pages 2-3', 'inserted pages 1-2']);
+    const now = order(doc);
+    const places = PdfLiveChanges.pagePlaces(doc);
+    expect(now).toHaveLength(8);
+    expect(now.slice(0, 5).map((page) => places.get(page)?.from)).toEqual([
+      { file: KEPT, index: 0 },
+      { file: KEPT, index: 1 },
+      undefined,
+      { file: KEPT, index: 0 },
+      { file: KEPT, index: 1 },
+    ]);
+    expect(now[2]).toBe(P1);
+    const copies = new Set([now[3], now[4]].map((page) => places.get(page!)?.copy));
+    expect(copies.size).toBe(1);
+    expect(places.get(now[0]!)?.copy).toBe([...copies][0]! + 1);
+  });
+
+  it('inserts a one-page document as a page, and refuses a document not read, a page past the end and too many', () => {
+    const one = new Map([['d-7', { file: KEPT, pages: 1 }]]);
+    expect(applied('pages insert-from d-7 after 3', { insertFiles: one }).results).toEqual([
+      'inserted page 4',
+    ]);
+    expect(refusedBy('pages insert-from d-8 after 1', { insertFiles })).toMatchObject({
+      error: 'invalid_operation',
+      message: 'the PDF document d-8 was not read',
+    });
+    expect(refusedBy('pages insert-from d-7 after 4', { insertFiles })).toMatchObject({
+      error: 'page_not_found',
+    });
+    const huge = new Map([['d-7', { file: KEPT, pages: 100_000 }]]);
+    expect(refusedBy('pages insert-from d-7 after 1', { insertFiles: huge })).toMatchObject({
+      error: 'too_many_pages',
+    });
+  });
 });
 
 describe('the bookmark operations', () => {

@@ -1,6 +1,6 @@
 # Agents
 
-**Status: specified; a first slice is built.** Built: the views, read in the api Worker at the PDF tab's own door
+**Status: built.** Built: the views, read in the api Worker at the PDF tab's own door
 (`packages/pdf-documents/src/agent-reading.ts`, `packages/document-views/src/pdf/pdf-views.ts`,
 `apps/api/src/routes/pdf-view-route.ts`).
 Built: `pdf.view`, `pdf.preview` and `pdf.download` (`livedoc pdf view|preview|download`,
@@ -9,7 +9,9 @@ Built: `pdf.view`, `pdf.preview` and `pdf.download` (`livedoc pdf view|preview|d
 The CLI's download bakes as a repository sync does (`apps/cli/src/commands/pdf-download.ts`).
 Built: `pdf.import` and `import_pdf` (`packages/agent-verbs/src/pdf-documents/import-pdf.ts`), `download_pdf`, and
 the CLI reading a file past the server's cap (`apps/cli/src/commands/pdf-read-here.ts`).
-Not built yet: changesets.
+Built: changesets, every operation below, `pdf.edit` and `edit_pdf`, applied in the PDF tab's room
+(`packages/pdf-documents/src/agent-changesets/`, `apps/api/src/pdf-changesets/`); `pages insert-from` reads the other
+document in its own room (`apps/api/src/pdf-documents/pdf-insert-read.ts`).
 
 How agents read and change a [PDF document](pdf-document.md) through the MCP server and the CLI. People with the
 document open see an agent's change arrive at once, as anyone's. An agent never receives a PDF's bytes to work out
@@ -159,13 +161,23 @@ attributed to the token, and revertable. Its operations:
   - `pages delete <pages>` deletes them as Delete does, their label ranges passed on; deleting every page is refused,
     `last_page`.
   - `pages insert-blank before|after <n>` inserts a blank page the size of the page before it as shown.
+  - `pages insert-from <document> before|after <n>` inserts every page of another PDF document, as Insert ▸ From a
+    LiveDoc document inserts it ([Organising pages](organising-pages.md#inserting)): `<document>` is its id, one the
+    token's owner owns, else `document_not_found`; this document itself is `invalid_operation`. Its first PDF tab
+    is baked as Download bakes it, and the bake is kept as a blob of this document's owner, counted against their
+    allowance (`file_too_large`, `usage_exceeded`), kept only once the changeset applies; a dry run keeps nothing.
+    Its pages take the document's next copy number; its bookmarks are left out `(default)`. A document with no PDF
+    tab is `not_a_pdf_document`; a stored file that asks a password is `pdf_protected`, one whose changes cannot be
+    baked into it `pdf_unreadable`, and a stored file past `PDF_SERVER_READ_MAX_BYTES` or a bake past
+    `PDF_INSERT_FROM_MAX_BYTES` `pdf_too_large_for_server`. The other document's room reads and bakes it; a room out
+    of reach is `room_unavailable`.
   - `<pages>` is a page, a range `3-7` or a list `1,3-4`, by the pages' numbers before the operation.
   - `bookmark add "<title>" page <n>` adds a bookmark at the end of the outline, to the top of page `n`.
   - `bookmark rename "<title>" "<new>"`, `bookmark delete "<title>"`, and `bookmark move "<title>"
 before|after|inside "<title>"`: a bookmark is named by its title, found once in the outline as it stands, case
     ignored; none is `bookmark_not_found`, more than one `bookmark_ambiguous`.
   - `properties title|author|subject|keywords "<value>"` sets the property, as Description does; `""` empties it.
-  - Results: `rotated <pages>`, `moved <pages>`, `deleted <pages>`, `inserted page <n>`, `added bookmark "<title>"`,
+  - Results: `rotated <pages>`, `moved <pages>`, `deleted <pages>`, `inserted page <n>`, `inserted pages <n>-<m>`, `added bookmark "<title>"`,
     `renamed bookmark "<title>"`, `deleted bookmark "<title>"`, `moved bookmark "<title>"`, `set <property>`.
   - `allow-invalidating-signatures`, a line of its own, says the changeset may invalidate the file's certificate
     signatures; without it an Editing operation on a file holding one is refused, `would_invalidate_signatures`.
@@ -189,7 +201,7 @@ before|after|inside "<title>"`: a bookmark is named by its title, found once in 
 - Named rejections, each writing nothing: `text_not_found`, `text_ambiguous` (with each occurrence's page and line),
   `text_not_editable`, `text_too_long`, `page_not_found`, `field_not_found`, `field_value_invalid` (with why),
   `field_read_only`, `ref_not_found`,
-  `not_a_pdf_document`, `stale_tab`, `stored_file_changed`, `pdf_protected`, `pdf_too_large_for_server`,
+  `not_a_pdf_document`, `document_not_found`, `file_too_large`, `usage_exceeded`, `stale_tab`, `stored_file_changed`, `pdf_protected`, `pdf_too_large_for_server`,
   `level_too_low`, `would_invalidate_signatures`, `signature_is_a_persons`, and the limits' own names.
 
 ## Verbs, tools and commands
@@ -241,6 +253,7 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
 | ------------------------------ | ------- | ------------------------------------------------------------------------------------------- |
 | `PDF_VIEW_MAX_CHARS`           | 60,000  | `(default)` One view's answer; more is asked for by page range                              |
 | `PDF_SERVER_READ_MAX_BYTES`    | 32 MiB  | `(default)` A stored file the api reads whole within a Worker's 128 MB ([Servers][servers]) |
+| `PDF_INSERT_FROM_MAX_BYTES`    | 30 MiB  | `(default)` A bake `pages insert-from` carries between rooms, under one room call's 32 MiB  |
 | `PDF_PREVIEW_MAX_PX`           | 2,000   | `(default)` A preview's longer side                                                         |
 | `PDF_PREVIEW_WIDTH_PX`         | 1,000   | `(default)` A preview's width where none is asked                                           |
 | `PDF_CHANGESET_MAX_OPERATIONS` | 500     | `(default)` One changeset; a larger job is several                                          |

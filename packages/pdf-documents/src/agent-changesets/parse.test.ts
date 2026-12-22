@@ -104,13 +104,15 @@ describe('parsePdfOps, the Editing operations', () => {
   it('reads the page operations, a list of pages in order and once each', () => {
     expect(
       ops(
-        'pages rotate 3-4,1 -90\npages move 2 after 5\npages delete 1,1-2\npages insert-blank before 1',
+        'pages rotate 3-4,1 -90\npages move 2 after 5\npages delete 1,1-2\npages insert-blank before 1\n' +
+          'pages insert-from d-7 after 2',
       ),
     ).toEqual([
       { op: 'pages-rotate', pages: { numbers: [1, 3, 4], written: '3-4,1' }, turn: 270 },
       { op: 'pages-move', pages: { numbers: [2], written: '2' }, side: 'after', at: 5 },
       { op: 'pages-delete', pages: { numbers: [1, 2], written: '1,1-2' } },
       { op: 'pages-insert-blank', side: 'before', at: 1 },
+      { op: 'pages-insert-from', document: 'd-7', side: 'after', at: 2 },
     ]);
   });
 
@@ -140,7 +142,7 @@ describe('parsePdfOps, the Editing operations', () => {
 
   it('names what each wanted', () => {
     expect(refused('pages turn 1 90').message).toMatch(
-      /^pages: rotate, move, delete, insert-blank: /,
+      /^pages: rotate, move, delete, insert-blank, insert-from: /,
     );
     expect(refused('pages rotate 1 45').message).toMatch(/^a turn: 90, 180, 270, -90: /);
     expect(refused('pages delete 0').message).toMatch(/^pages from 1, each range rising: /);
@@ -148,6 +150,8 @@ describe('parsePdfOps, the Editing operations', () => {
     expect(refused('pages delete 1-999999').message).toMatch(/^at most 100000 pages: /);
     expect(refused('pages delete two').message).toMatch(/^pages as 3, 3-7 or 1,3-4: /);
     expect(refused('pages move 1 above 2').message).toMatch(/^where: before, after: /);
+    expect(refused('pages insert-from "d-7" after 2').message).toMatch(/^the document’s id: /);
+    expect(refused('pages insert-from d-7 after 2 now').message).toMatch(/^nothing after word 5: /);
     expect(refused('bookmark add "Fees" at 2').message).toMatch(/^then: page: /);
     expect(refused('bookmark add Fees page 2').message).toMatch(
       /^the bookmark’s title as a quoted/,

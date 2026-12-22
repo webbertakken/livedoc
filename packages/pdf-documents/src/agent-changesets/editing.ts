@@ -1,5 +1,5 @@
 // A PDF changeset's Editing operations (docs/specs/035-pdf-documents/agents.md "How a changeset is written"): pages
-// turned, moved, deleted and inserted blank, bookmarks added, renamed, moved and deleted, and properties set, each made
+// turned, moved, deleted, inserted blank and inserted from another PDF document, bookmarks added, renamed, moved and deleted, and properties set, each made
 // as a person's in the surface makes it (organising-pages.md, document-tools.md), on the live changes as the operations
 // before it left them. Page numbers count the pages as they stand before the operation.
 import type * as Y from 'yjs';
@@ -12,6 +12,7 @@ import { PdfLiveChanges } from '../live-changes';
 import { labelsPassedOn } from '../page-label-passing';
 import type { PageLabelStarts } from '../page-labels';
 import type { PageName } from '../page-name';
+import { PageCopy } from '../page-copy';
 import { PageOrder } from '../page-order';
 import type { PageTurn } from '../page-reading';
 import { PageSource } from '../page-source';
@@ -43,7 +44,12 @@ export type EditingContext = {
   readonly author: { readonly name: string };
   /** The stored file the live changes stand on: named the first time anything is changed. */
   readonly stored: { readonly blob: BlobKey; readonly pages: number };
+  /** The PDF documents insert-from names, by id, each as its bake was kept; absent where none is named. */
+  readonly insertFiles?: ReadonlyMap<string, PdfInsertFile>;
 };
+
+/** Another PDF document's bake, as insert-from inserts it: the blob it is kept as, and its pages. */
+export type PdfInsertFile = { readonly file: BlobKey; readonly pages: number };
 
 type EditingOp = Extract<PdfOp, { op: `pages-${string}` | `bookmark-${string}` | 'properties' }>;
 
@@ -174,6 +180,41 @@ function insertBlank(
   return write(ctx, changes, `inserted page ${gap + 1}`);
 }
 
+/** Every page of another PDF document's bake, beside page `at`, under the document's next copy number. */
+function insertFrom(
+  ctx: EditingContext,
+  op: Extract<PdfOp, { op: 'pages-insert-from' }>,
+  newId: () => string,
+): Outcome {
+  const inserted = ctx.insertFiles?.get(op.document);
+  if (!inserted)
+    return refused('invalid_operation', `the PDF document ${op.document} was not read`);
+  const order = orderOf(ctx);
+  if (op.at > order.length)
+    return refused(
+      'page_not_found',
+      `the PDF has ${order.length} ${order.length === 1 ? 'page' : 'pages'}; page ${op.at} is none of them`,
+    );
+  if (order.length + inserted.pages > PDF_MAX_PAGES)
+    return refused('too_many_pages', `a PDF holds at most ${PDF_MAX_PAGES} pages`);
+  const gap = op.at - 1 + (op.side === 'after' ? 1 : 0);
+  const copy = PageCopy.nextCopy(PdfLiveChanges.pagePlaces(ctx.doc));
+  const { ranks, moved } = PageOrder.insertRanks(ranked(ctx), inserted.pages, gap);
+  const changes: PdfChange[] = ranks.map((rank, index) =>
+    PdfChange.insertPage(`n:${newId()}`, { rank, from: { file: inserted.file, index }, copy }),
+  );
+  for (const [page, rank] of moved) {
+    const change = PdfChange.movePage(page, PdfLiveChanges.pageEntry(ctx.doc, page), rank);
+    if (change) changes.push(change);
+  }
+  const [first, last] = [gap + 1, gap + inserted.pages];
+  return write(
+    ctx,
+    changes,
+    first === last ? `inserted page ${first}` : `inserted pages ${first}-${last}`,
+  );
+}
+
 /** The bookmarks shown now. */
 const outlineOf = (ctx: EditingContext) =>
   Bookmarks.shown(ctx.outline, PdfLiveChanges.bookmarks(ctx.doc));
@@ -294,6 +335,8 @@ export function applyEditing(ctx: EditingContext, op: EditingOp, newId: () => st
       return remove(ctx, op);
     case 'pages-insert-blank':
       return insertBlank(ctx, op, newId);
+    case 'pages-insert-from':
+      return insertFrom(ctx, op, newId);
     case 'properties':
       return properties(ctx, op);
     default:

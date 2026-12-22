@@ -762,6 +762,11 @@ export const PDF_VERSION_NAME_MAX_CHARS = 100;
  * a Worker's 128 MB (docs/research/pdf-documents/servers.md). Safe range 8 to 48 MiB.
  */
 export const PDF_SERVER_READ_MAX_BYTES = 32 * 1024 * 1024;
+/**
+ * (default) The largest bake of another PDF document a changeset's pages insert-from carries between two rooms: one
+ * room RPC carries at most 32 MiB serialised (developers.cloudflare.com/workers/runtime-apis/rpc). Safe range 1 to 31 MiB.
+ */
+export const PDF_INSERT_FROM_MAX_BYTES = 30 * 1024 * 1024;
 /** (default) A page's picture for an agent at most, its longer side in pixels. Safe range 500 to 4,000. */
 export const PDF_PREVIEW_MAX_PX = 2000;
 /** (default) The width a page's picture for an agent is drawn at where none is asked, in pixels. */

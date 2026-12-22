@@ -460,6 +460,7 @@ Review it with a changeset, all or nothing; text is found as find finds it, once
     pages move 5 before 2                    or after
     pages delete 4                           a PDF keeps one page
     pages insert-blank after 3               the size of the page before it
+    pages insert-from <doc> after 3          every page of another PDF document of yours
     bookmark add "Fees" page 2               also rename "<title>" "<new>", delete, move "<title>" inside "<title>"
     properties title "Lease 2026"            or author, subject, keywords
     allow-invalidating-signatures            a line of its own, where the PDF is signed
