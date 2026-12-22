@@ -60,6 +60,17 @@ export async function documentBlobHold(
   return markedHold(env, documentId, key, tabScope);
 }
 
+/** The document's PDF tabs, in its order. */
+export async function pdfTabIdsOf(env: DocumentEnv, documentId: string): Promise<string[]> {
+  const tabs = await env.DOCUMENT_DB.prepare(
+    `SELECT t.id FROM tabs t JOIN document_tabs dt ON dt.tab_id = t.id
+      WHERE dt.document_id = ? AND t.kind = 'pdf' ORDER BY dt.order_index`,
+  )
+    .bind(documentId)
+    .all<{ id: string }>();
+  return tabs.results.map(({ id }) => id);
+}
+
 /**
  * The PDF tab whose marks name the key as a picture, read from its live changes as they stand (never a digest that
  * trails them), with the size of the bytes the document's owner holds; null where no mark names it or the owner
@@ -71,13 +82,7 @@ async function markedHold(
   key: BlobKey,
   tabScope: string | null,
 ): Promise<{ tabId: string; size: number } | null> {
-  const tabs = await env.DOCUMENT_DB.prepare(
-    `SELECT t.id FROM tabs t JOIN document_tabs dt ON dt.tab_id = t.id
-      WHERE dt.document_id = ? AND t.kind = 'pdf' ORDER BY dt.order_index`,
-  )
-    .bind(documentId)
-    .all<{ id: string }>();
-  for (const { id } of tabs.results) {
+  for (const id of await pdfTabIdsOf(env, documentId)) {
     if (tabScope !== null && id !== tabScope) continue;
     const changes = PdfLiveChanges.load(await storedUpdates(env, PDF_LIVE_TAB, id));
     if (!pdfDigest(changes).blobKeys.includes(key)) continue;

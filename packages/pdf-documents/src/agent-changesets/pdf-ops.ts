@@ -29,6 +29,7 @@ export type PdfOp =
   | { readonly op: 'resolve' | 'reopen'; readonly ref: string }
   | { readonly op: 'remove'; readonly ref: string }
   | { readonly op: 'fill'; readonly field: string; readonly value: string }
+  | { readonly op: 'replace-text'; readonly target: PdfTextTarget; readonly to: string }
   | { readonly op: 'pages-rotate'; readonly pages: PdfPageList; readonly turn: 90 | 180 | 270 }
   | {
       readonly op: 'pages-move';
@@ -38,6 +39,13 @@ export type PdfOp =
     }
   | { readonly op: 'pages-delete'; readonly pages: PdfPageList }
   | { readonly op: 'pages-insert-blank'; readonly side: 'before' | 'after'; readonly at: number }
+  | {
+      readonly op: 'pages-insert-from';
+      /** The id of the PDF document whose pages are inserted. */
+      readonly document: string;
+      readonly side: 'before' | 'after';
+      readonly at: number;
+    }
   | { readonly op: 'bookmark-add'; readonly title: string; readonly page: number }
   | { readonly op: 'bookmark-rename'; readonly title: string; readonly to: string }
   | { readonly op: 'bookmark-delete'; readonly title: string }
@@ -59,10 +67,12 @@ export type PdfPropertyKey = (typeof PDF_PROPERTY_KEYS)[number];
 
 /** The operations an Editor alone runs (agents.md "Changesets": Least level). */
 export const EDITING_OPS: ReadonlySet<PdfOp['op']> = new Set([
+  'replace-text',
   'pages-rotate',
   'pages-move',
   'pages-delete',
   'pages-insert-blank',
+  'pages-insert-from',
   'bookmark-add',
   'bookmark-rename',
   'bookmark-delete',
@@ -80,6 +90,7 @@ export type PdfOpName =
   | 'reopen'
   | 'fill'
   | 'remove'
+  | 'replace-text'
   | 'pages'
   | 'bookmark'
   | 'properties'
@@ -92,6 +103,8 @@ export type PdfOpError =
   | 'invalid_operation'
   | 'text_not_found'
   | 'text_ambiguous'
+  | 'text_not_editable'
+  | 'text_too_long'
   | 'page_not_found'
   | 'field_not_found'
   | 'field_value_invalid'

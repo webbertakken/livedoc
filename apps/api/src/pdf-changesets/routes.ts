@@ -37,6 +37,7 @@ import {
   type TextChangesetRecord,
 } from '../db/text-changesets';
 import { loadPdfTab, withAgentEngine } from '../pdf-documents/pdf-agent-views';
+import { keepInsertFiles, readInsertFiles, type InsertFromRefusal } from './insert-from';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { readLiveTabState } from '../live-tabs/live-tab-store';
 import { forbidden, json, notFound } from '../responses';
@@ -55,6 +56,7 @@ export type PdfChangesetResult = { status: number; body: unknown };
 /** Every refusal of a PDF changeset by name: the operations', the file's and the room's. */
 type Refusal =
   | PdfOpError
+  | InsertFromRefusal
   | 'invalid_body'
   | 'invalid_value'
   | 'not_found'
@@ -72,6 +74,12 @@ const STATUS: Readonly<Record<Refusal, number>> = {
   invalid_value: 400,
   text_not_found: 422,
   text_ambiguous: 422,
+  text_not_editable: 422,
+  text_too_long: 413,
+  document_not_found: 404,
+  not_a_pdf_document: 422,
+  file_too_large: 413,
+  usage_exceeded: 403,
   page_not_found: 422,
   field_not_found: 422,
   field_value_invalid: 422,
@@ -113,7 +121,7 @@ function refuse(
 }
 
 const ADDED =
-  /^(?:highlighted|underlined|struck through|noted|commented|inserted page|added bookmark) /;
+  /^(?:highlighted|underlined|struck through|noted|commented|inserted pages?|added bookmark) /;
 const UNCHANGED = /^(?:already |allowing invalidating signatures$)/;
 
 /** A PDF changeset's counts: marks, pages and bookmarks it made, and its other operations that changed something. */
@@ -286,13 +294,26 @@ export async function submitPdfChangeset(
       'stored_file_changed',
       'the stored file was replaced meanwhile; read it again',
     );
+  const insertFrom = { env: ctx.env, into: { id: document.id, ownerId: document.ownerId }, owner };
+  // Only an Editor inserts pages: a Participant's insert-from is refused level_too_low below, nothing read for it.
+  const inserts = edits
+    ? await readInsertFiles(insertFrom, parsed.ops)
+    : ({ ok: true, files: new Map(), keep: [] } as const);
+  if (!inserts.ok) {
+    const { ok: _, error, message, line, operation } = inserts;
+    return refuse(where, error, message, { line, operation });
+  }
   const read = await withAgentEngine((engine, { readPdfForChangeset }) =>
-    readPdfForChangeset(engine, {
-      stored: loaded.stored,
-      file: loaded.file,
-      baked: loaded.file !== loaded.stored,
-      liveChanges: loaded.live,
-    }),
+    readPdfForChangeset(
+      engine,
+      {
+        stored: loaded.stored,
+        file: loaded.file,
+        baked: loaded.file !== loaded.stored,
+        liveChanges: loaded.live,
+      },
+      { textBoxes: parsed.ops.some(({ op }) => op.op === 'replace-text') },
+    ),
   );
   if (!read.ok) return refuse(where, read.refusal, `the PDF could not be read: ${read.refusal}`);
   const applied = applyPdfChangeset({
@@ -305,6 +326,8 @@ export async function submitPdfChangeset(
     outline: read.reading.outline,
     fileLabels: read.reading.fileLabels,
     signed: read.reading.signed,
+    ...(read.reading.boxes ? { boxes: read.reading.boxes } : {}),
+    insertFiles: inserts.files,
     ops: parsed.ops,
     author: { key: adderKey, name: author.name, colour: author.color },
     edits,
@@ -337,6 +360,13 @@ export async function submitPdfChangeset(
     console.info(`[pdf] changeset nothing ${fields}`);
     return answer(null);
   }
+  // The bakes insert-from names are kept before the room holds a page naming them.
+  if (!(await keepInsertFiles(insertFrom, inserts.keep)))
+    return refuse(
+      where,
+      'files_unavailable',
+      'a PDF inserted could not be kept; nothing was changed',
+    );
   const refused = await postPdfUpdate(ctx, where, applied.update, {
     edits,
     adderKey,

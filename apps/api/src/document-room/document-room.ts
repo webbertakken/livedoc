@@ -99,6 +99,7 @@ import type { CreateOutcome, DocumentSeed } from './document-create';
 import type { RouteIdentity } from './document-route';
 import type { ImportAnswer } from '@livedoc/sheets';
 import type { RangeReadQuery } from '../routes/sheet-range-read';
+import type { PdfInsertRead } from '../pdf-documents/pdf-insert-read';
 import { RoomWake } from './room-wake';
 import { roomIsolate, ServerTiming, withServerTiming } from '../server-timing';
 import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
@@ -1571,6 +1572,10 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     identity: RouteIdentity,
   ): Promise<ImportAnswer> {
     return (await this.content.rpc(documentId)).readRange(documentId, query, identity);
+  }
+
+  async pdfInsertFile(documentId: string): Promise<PdfInsertRead> {
+    return (await this.content.rpc(documentId)).pdfInsertFile(documentId);
   }
 
   async respondToForm(

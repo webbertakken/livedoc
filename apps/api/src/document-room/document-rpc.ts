@@ -22,6 +22,7 @@ import {
 } from '../forms/spreadsheet-response';
 import type { ReportFileOutcome, RoomReport } from '../reports/report-kinds';
 import { fileReportInRoom } from '../reports/room-file';
+import { readPdfForInsert, type PdfInsertRead } from '../pdf-documents/pdf-insert-read';
 import type { DocumentEnv } from '../types';
 import { answerDocumentImage } from './document-image-request';
 import {
@@ -76,6 +77,9 @@ export type DocumentRoomRpc = {
     query: RangeReadQuery,
     identity: RouteIdentity,
   ): Promise<ImportAnswer>;
+  // This PDF document baked for another's changeset to insert (docs/specs/035-pdf-documents/agents.md "pages
+  // insert-from"), whose owner the asker checked; never reachable as an API path.
+  pdfInsertFile(documentId: string): Promise<PdfInsertRead>;
   // A form's sheet in this spreadsheet (docs/specs/029-sheets/plan-links.md "Form responses"): whether its rows may
   // land, and one written, through the form's connection; never reachable as an API path.
   formSheetThere(documentId: string, ask: SpreadsheetFormAsk): Promise<boolean>;
@@ -123,6 +127,7 @@ export function documentRpc(
       const ctx = documentRouteContext(env, request, identity, waitUntil);
       return answerRangeRead(ctx, documentId, query, nestedFrom(ctx));
     },
+    pdfInsertFile: (documentId) => readPdfForInsert(env, documentId),
     formSheetThere: (documentId, ask) => spreadsheetFormSheetThere(env, documentId, ask),
     writeFormResponse: (documentId, row) =>
       writeSpreadsheetFormRow(env, waitUntil, documentId, row),
