@@ -17,6 +17,7 @@ import type {
 import { debugLog } from '@/lib/debug-log';
 import { paintPicture, REDRAW_SETTLE_MS } from './pdf-paint';
 import { pictureScale, type PdfPageDrawer } from './pdf-page-drawer';
+import { useCanvasRelease } from './useCanvasRelease';
 
 export type DrawnPicture = {
   toView: PageMatrix;
@@ -138,6 +139,8 @@ export function usePdfPagePicture({
     drawing,
     tries,
   ]);
+  // A page unmounted, gone far from view, gives its canvas's pixels up at once rather than when it is collected.
+  useCanvasRelease(canvas);
   // A page far from view shows no picture.
   return { canvas, drawn: held ? drawn : null, failed, tryAgain };
 }

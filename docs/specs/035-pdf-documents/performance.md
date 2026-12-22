@@ -1,7 +1,6 @@
 # Performance
 
-**Status: built; two budgets are missed** ("Measured again" below): the surface's chunk and memory scrolling a
-1,000-page file.
+**Status: built; one budget is missed** ("Measured again" below): the surface's chunk.
 
 How fast a [PDF document](pdf-document.md) opens, how its pages scroll, what it holds in memory, and what it adds to
 what the editor downloads. Measured on the tracer bullet (plan 0022, Phase 4) and held to the platform's
@@ -65,9 +64,13 @@ above keeps the tracer's numbers.
 - **Scrolling at 4x CPU** has no task over 79 ms, frames 50 to 67 ms at p95. It was 181 to 194 ms: every page was
   laid out again whenever a page was drawn or the view moved, as what every page is handed changed with it
   ([Reading surface](reading-surface.md#the-pages)).
-- **Missed: memory scrolling a 1,000-page file** peaks at 643 to 685 MiB of its 640 (680 to 780 before pictures'
-  pixels went back to the worker); canvases hold 9 to 36 MiB of it. A collection brings the page's process back to
-  about 470 MiB: what is left is memory not yet collected, much of it the engine worker's and the reload's.
+- **Memory scrolling a 1,000-page file** peaks at 584 to 637 MiB of its 640, and the reload holds 462 to 476 MiB
+  (`main` beside it on the same machine: 634 to 686 at its peak, 558 to 560 reloaded). It missed while every page
+  was a whole page: a page component, its state and its picture's canvas for each of a thousand, all rendered again
+  as any page came near view or was first drawn. Now a page far from view is its named region alone
+  ([Reading surface](reading-surface.md#the-pages)), only a page that crosses the margin renders, and a canvas
+  leaving gives its pixels up at once rather than when it is collected. The page's JavaScript allocates 76 MiB
+  over the two scrolls where it allocated 268.
 
 ## How it is measured
 

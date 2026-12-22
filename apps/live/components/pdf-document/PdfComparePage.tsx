@@ -9,6 +9,7 @@ import { tintQuads, type CompareTint } from '@/lib/pdf-document/pdf-compare-tint
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import { usePdfThumbnailPicture } from '@/lib/pdf-document/usePdfThumbnailPicture';
 import { pointsOf } from './PdfMarksOverlay';
+import { useWithinHas, type WithinStore } from '@/lib/pdf-document/useWithin';
 
 const COLOURS = COMPARE_TINT;
 const TINT_OPACITY = COMPARE_TINT.opacity;
@@ -54,8 +55,9 @@ export function PdfComparePage({
   tints,
   width,
   drawer,
-  wanted,
-  held,
+  row,
+  near,
+  holding,
   outline,
 }: {
   side: Side;
@@ -66,11 +68,15 @@ export function PdfComparePage({
   /** Its width in CSS pixels. */
   width: number;
   drawer: PdfPageDrawer;
-  wanted: boolean;
-  held: boolean;
+  /** Its row in the view, by which the rows near view and held are known. */
+  row: number;
+  near: WithinStore;
+  holding: WithinStore;
   /** A page added or removed is outlined in its side's colour. */
   outline: boolean;
 }) {
+  const wanted = useWithinHas(near, row);
+  const held = useWithinHas(holding, row);
   const picture = usePdfThumbnailPicture({
     index,
     page,

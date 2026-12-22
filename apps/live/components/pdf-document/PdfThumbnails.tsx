@@ -28,7 +28,13 @@ import { usePdfPresencePeers, type PdfPresencePeer } from '@/lib/pdf-document/pd
 import { PdfThumbnailCopy, thumbnailSize } from '@/lib/pdf-document/pdf-thumbnails';
 import { usePdfThumbnailPicture } from '@/lib/pdf-document/usePdfThumbnailPicture';
 import { usePdfPageDrag, type PdfPageDragActions } from '@/lib/pdf-document/usePdfPageDrag';
-import { HELD_MARGIN, NEAR_MARGIN, useWithin } from '@/lib/pdf-document/useWithin';
+import {
+  HELD_MARGIN,
+  NEAR_MARGIN,
+  useWithin,
+  useWithinHas,
+  type WithinStore,
+} from '@/lib/pdf-document/useWithin';
 import { PdfVersionChangesContext } from '@/lib/pdf-document/pdf-version-changes';
 import { PdfThumbnailPicture } from './PdfThumbnailPicture';
 
@@ -186,8 +192,8 @@ export function PdfThumbnails({
             index={index}
             page={info}
             current={index === page}
-            wanted={near.within.has(index)}
-            held={held.within.has(index)}
+            near={near.store}
+            holding={held.store}
             drawer={drawer}
             drawing={drawings?.get(index) ?? 0}
             marks={marksOnPage(byPage, info.name)}
@@ -207,8 +213,8 @@ const PdfThumbnail = memo(function PdfThumbnail({
   index,
   page,
   current,
-  wanted,
-  held,
+  near,
+  holding,
   drawer,
   drawing,
   marks,
@@ -221,9 +227,9 @@ const PdfThumbnail = memo(function PdfThumbnail({
   index: number;
   page: PageInfo;
   current: boolean;
-  // Near the panel's view: drawn. Held: its picture is kept though it left view.
-  wanted: boolean;
-  held: boolean;
+  // Those near the panel's view, drawn, and those held, whose pictures are kept though they left view.
+  near: WithinStore;
+  holding: WithinStore;
   drawer: PdfPageDrawer;
   drawing: number;
   marks: readonly Mark[];
@@ -235,6 +241,8 @@ const PdfThumbnail = memo(function PdfThumbnail({
   onDragEnd: () => void;
 }) {
   const describedBy = useId();
+  const wanted = useWithinHas(near, index);
+  const held = useWithinHas(holding, index);
   const size = thumbnailSize(page);
   const picture = usePdfThumbnailPicture({
     index,

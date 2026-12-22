@@ -45,8 +45,7 @@ export function changeableMarks(
   return { marks: [...live, ...own], fileOwn: new Set(own.map((mark) => mark.id)) };
 }
 
-const sameMarks = (one: readonly Mark[] | undefined, other: readonly Mark[]): boolean =>
-  one !== undefined &&
+const sameMarks = (one: readonly Mark[], other: readonly Mark[]): boolean =>
   one.length === other.length &&
   one.every((mark, at) => JSON.stringify(mark) === JSON.stringify(other[at]));
 
@@ -89,7 +88,9 @@ export function pdfChangeableStore(doc: Y.Doc, live: PdfMarksStore): PdfChangeab
       };
     },
     putFileMarks: (page, marks) => {
-      if (sameMarks(fileMarks.get(page), marks)) return;
+      // A page not read yet holds none: a page painted with no marks of its own changes nothing, so the pages are not
+      // all rendered again as each one is drawn (performance.md "Measured again").
+      if (sameMarks(fileMarks.get(page) ?? [], marks)) return;
       fileMarks.set(page, marks);
       renew();
     },

@@ -49,6 +49,11 @@ describe('pdfChangeableStore', () => {
     const store = pdfChangeableStore(doc, pdfMarksStore(doc));
     let renewed = 0;
     const stop = store.subscribe(() => (renewed += 1));
+    // A page drawn with no marks of its own changes nothing.
+    const before = store.get();
+    store.putFileMarks(other, []);
+    expect(store.get()).toBe(before);
+    expect(renewed).toBe(0);
     store.putFileMarks(page, [shape('o:1')]);
     expect(changeableOnPage(store.get(), page).marks.map((mark) => mark.id)).toEqual(['o:1']);
     const first = store.get();

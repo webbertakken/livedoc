@@ -29,7 +29,13 @@ import { PageSelection } from '@/lib/pdf-document/pdf-page-selection';
 import { usePdfPresencePeers, type PdfPresencePeer } from '@/lib/pdf-document/pdf-presence-store';
 import { PdfThumbnailCopy, thumbnailSize } from '@/lib/pdf-document/pdf-thumbnails';
 import type { PdfOrganiseView } from '@/lib/pdf-document/usePdfOrganiseView';
-import { HELD_MARGIN, NEAR_MARGIN, useWithin } from '@/lib/pdf-document/useWithin';
+import {
+  HELD_MARGIN,
+  NEAR_MARGIN,
+  useWithin,
+  useWithinHas,
+  type WithinStore,
+} from '@/lib/pdf-document/useWithin';
 import { usePdfPageDrag } from '@/lib/pdf-document/usePdfPageDrag';
 import { usePdfThumbnailPicture } from '@/lib/pdf-document/usePdfThumbnailPicture';
 import type { PdfThumbnailActions } from './PdfThumbnails';
@@ -314,8 +320,8 @@ export function PdfOrganiseGrid({
                     gap === index + 1 &&
                     (index % columns === columns - 1 || index === pages.length - 1)
                   }
-                  wanted={near.within.has(index)}
-                  held={held.within.has(index)}
+                  near={near.store}
+                  holding={held.store}
                   drawer={drawer}
                   drawing={drawings?.get(index) ?? 0}
                   marks={marksOnPage(byPage, info.name)}
@@ -355,8 +361,8 @@ function PdfOrganiseCell({
   focused,
   gapBefore,
   gapAfter,
-  wanted,
-  held,
+  near,
+  holding,
   drawer,
   drawing,
   marks,
@@ -380,8 +386,9 @@ function PdfOrganiseCell({
   /** The drag's gap is before it, or after it at the end of its row. */
   gapBefore: boolean;
   gapAfter: boolean;
-  wanted: boolean;
-  held: boolean;
+  /** The cells near the grid's view, drawn, and those held, whose pictures are kept though they left view. */
+  near: WithinStore;
+  holding: WithinStore;
   drawer: PdfPageDrawer;
   drawing: number;
   marks: ReturnType<typeof marksOnPage>;
@@ -395,6 +402,8 @@ function PdfOrganiseCell({
   onDrop: (event: DragEvent<HTMLElement>) => void;
   onDragEnd: () => void;
 }) {
+  const wanted = useWithinHas(near, index);
+  const held = useWithinHas(holding, index);
   const size = thumbnailSize(page, boxPx);
   const picture = usePdfThumbnailPicture({
     index,

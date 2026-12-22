@@ -96,8 +96,9 @@ function Rows({
         tints={tintsOf(shown.differences, side, index, current)}
         width={column}
         drawer={drawers[side]}
-        wanted={near.within.has(row)}
-        held={held.within.has(row)}
+        row={row}
+        near={near.store}
+        holding={held.store}
         outline={!shown.textOnly && kind === (side === 'left' ? 'removed' : 'added')}
       />
     );

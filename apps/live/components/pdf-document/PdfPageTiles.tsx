@@ -12,6 +12,7 @@ import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import type { PdfTileCache } from '@/lib/pdf-document/pdf-tile-cache';
 import { PdfTiles, type PdfLayoutRect, type PdfTile } from '@/lib/pdf-document/pdf-tiles';
 import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
+import { useCanvasRelease } from '@/lib/pdf-document/useCanvasRelease';
 
 /** What a page's tiles are drawn with, shared by every page of a surface. */
 export type PdfTileSource = {
@@ -36,6 +37,7 @@ const PdfTileCanvas = memo(function PdfTileCanvas({
   source: PdfTileSource;
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
+  useCanvasRelease(canvas);
   const [shown, setShown] = useState(false);
   const { key, rect } = tile;
   const { x, y, width, height } = rect;

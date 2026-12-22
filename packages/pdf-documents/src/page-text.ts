@@ -182,7 +182,9 @@ export const PageText = {
   /** The box of the unit at `index` of the text, or null past its end. */
   boxAt: (page: PageText, index: number): CharacterBox | null => {
     if (!Number.isInteger(index) || index < 0 || index >= page.text.length) return null;
-    const [left, bottom, right, top] = page.boxes.subarray(index * 4, index * 4 + 4);
-    return { left: left!, bottom: bottom!, right: right!, top: top! };
+    // Read in place: a page's text is read box by box, so no view or iterator is made for one.
+    const at = index * 4;
+    const { boxes } = page;
+    return { left: boxes[at]!, bottom: boxes[at + 1]!, right: boxes[at + 2]!, top: boxes[at + 3]! };
   },
 } as const;

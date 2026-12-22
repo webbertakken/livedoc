@@ -6,7 +6,6 @@
 // the file reaches the page as markup: pixels, and geometry LiveDoc draws itself.
 import { noteOpenedContentDrawn } from '@/lib/open-path/opened-content';
 import {
-  memo,
   useCallback,
   useContext,
   useEffect,
@@ -92,6 +91,7 @@ import { PdfPageSignedFields } from './PdfPageSignedFields';
 import { usePdfPageFields } from '@/lib/pdf-document/usePdfPageFields';
 import { usePdfPageLinks } from '@/lib/pdf-document/usePdfPageLinks';
 import { usePdfPagePicture } from '@/lib/pdf-document/usePdfPagePicture';
+import { useWithinHas, type WithinStore } from '@/lib/pdf-document/useWithin';
 import { PdfPageRefused } from './PdfPageRefused';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
@@ -121,7 +121,11 @@ const NO_REMOVED_LINKS: ReadonlySet<string> = new Set();
 const NO_PEER_TYPING: readonly PdfPeerTyping[] = [];
 const NO_SPANS: readonly TextSpan[] = [];
 
-export const PdfPage = memo(function PdfPage({
+/**
+ * A page held near view: drawn, read, marked and edited (reading-surface.md "The pages"). A page far from view is
+ * its slot alone (PdfPageSlot.tsx), so a long file holds one of these for the few pages around the view.
+ */
+export function PdfHeldPage({
   index,
   count,
   page,
@@ -130,8 +134,8 @@ export const PdfPage = memo(function PdfPage({
   top,
   turns,
   tiles,
-  wanted,
-  held,
+  near,
+  holding,
   engine,
   drawer,
   marks: changeable,
@@ -187,9 +191,10 @@ export const PdfPage = memo(function PdfPage({
   turns: PageTurns;
   // What its sharp tiles are drawn with (reading-surface.md "The pages").
   tiles: PdfTileSource;
-  // Near view: its picture is drawn. Held: its picture is kept though it left view.
-  wanted: boolean;
-  held: boolean;
+  // The pages near view, whose pictures are drawn, and those held, whose pictures are kept though they left view:
+  // read by the page itself, so the pages around it never render again as it comes and goes (useWithin.ts).
+  near: WithinStore;
+  holding: WithinStore;
   engine: Pick<
     PdfEngine,
     'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes' | 'layTextBox' | 'pageObjects'
@@ -275,6 +280,8 @@ export const PdfPage = memo(function PdfPage({
   // Field building, and where its fields go; null while it is off (building-fields.md "The field tools").
   building?: PdfPageBuilding | null;
 }) {
+  const wanted = useWithinHas(near, index);
+  const held = useWithinHas(holding, index);
   // The mark being typed is its box's while it is typed (live-editing-and-storage.md "A mark as it is made").
   const typingId = typing?.id ?? null;
   const marks = useMemo(
@@ -869,7 +876,7 @@ export const PdfPage = memo(function PdfPage({
       {failed ? <PdfPageRefused onTryAgain={tryAgain} /> : null}
     </div>
   );
-});
+}
 
 /** A page with no field built on it. */
 const NO_BUILT: readonly PdfBuiltFieldEntry[] = [];
@@ -880,3 +887,6 @@ const NO_FILE_LINKS: readonly PageLink[] = [];
 // No Object tool to watch: never in hand.
 const NO_SUBSCRIBE = () => () => {};
 const NOT_IN_HAND = () => false;
+
+/** What a page is handed. */
+export type PdfPageProps = Parameters<typeof PdfHeldPage>[0];
