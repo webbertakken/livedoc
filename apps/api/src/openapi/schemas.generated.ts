@@ -12848,7 +12848,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "redacted",
       "recognised",
       "signed",
-      "sync"
+      "sync",
+      "replaced"
     ],
     "type": "string"
   },
