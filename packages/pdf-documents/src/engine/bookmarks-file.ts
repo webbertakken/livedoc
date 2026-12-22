@@ -18,7 +18,7 @@ import {
   type BookmarkEntry,
   type BookmarkId,
   type BookmarkLook,
-  type BookmarkTo,
+  type BookmarkDestination,
   type FileBookmark,
 } from '../bookmarks';
 import { PDF_MAX_TREE_DEPTH, PDF_NAME_MAX_CHARS, PDF_OUTLINE_MAX_ITEMS } from '../limits';
@@ -132,7 +132,7 @@ export function withBookmarkIds(
 }
 
 /** An explicit destination to `to` on `page`: its top and zoom where set. */
-function destinationOf(page: PDFPage, { top, zoom }: BookmarkTo): PdfArray {
+function destinationOf(page: PDFPage, { top, zoom }: BookmarkDestination): PdfArray {
   const ref = page.ref;
   return PdfArray.of(
     ref ?? PdfNull.instance,
@@ -188,10 +188,17 @@ export function writeBookmarks(
       entry?.bold !== undefined || entry?.italic !== undefined || entry?.colour !== undefined;
     if (changesLook) setLook(dict, bookmark.look);
     if (entry?.to) {
-      const page = pages.get(entry.to.page);
       dict.delete('A');
-      if (page) dict.set('Dest', destinationOf(page, entry.to));
-      else dict.delete('Dest');
+      dict.delete('Dest');
+      if ('address' in entry.to)
+        dict.set(
+          'A',
+          PdfDict.of({ S: PdfName.of('URI'), URI: PdfString.fromString(entry.to.address) }),
+        );
+      else {
+        const page = pages.get(entry.to.page);
+        if (page) dict.set('Dest', destinationOf(page, entry.to));
+      }
     }
     const placed: Placed = { ref: at, dict, depth: bookmark.depth, children: [] };
     stack.length = Math.min(bookmark.depth, stack.length);

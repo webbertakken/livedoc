@@ -24,6 +24,7 @@ import {
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
+import { pdfAddressOf } from './pdf-link-editing';
 import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
 
 /** Where the view is: the page in view, its title for a new bookmark, and where on it a bookmark would lead. */
@@ -42,6 +43,11 @@ export type PdfBookmarkEditing = {
   readonly rename: (id: BookmarkId, typed: string) => void;
   /** Leads a bookmark to the view; answers the page it now leads to, by its title, null where it was not set. */
   readonly setDestination: (id: BookmarkId) => Promise<string | null>;
+  /** Leads a bookmark to the address typed, read as a link's; answers the address set, or why it was refused. */
+  readonly setAddress: (
+    id: BookmarkId,
+    typed: string,
+  ) => { readonly address: string } | { readonly problem: string };
   /** Deletes a bookmark, and every bookmark under it. */
   readonly remove: (id: BookmarkId) => void;
   /** Sets a bookmark's look, writing only what differs from the look it has; answers whether it changed. */
@@ -141,6 +147,14 @@ export function usePdfBookmarkEditing({
           return null;
         track('Pdf', 'Changed', 'Bookmark.Retargeted');
         return spot.pageTitle;
+      },
+      setAddress: (id, typed) => {
+        const read = pdfAddressOf(typed);
+        if (!('address' in read)) return { problem: read.problem };
+        const to = { address: read.address };
+        if (write(pageOf(id), [PdfChange.bookmark(id, held(id), { to })], 'retargeted'))
+          track('Pdf', 'Changed', 'Bookmark.Retargeted');
+        return to;
       },
       remove: (id) => {
         if (write(pageOf(id), [PdfChange.bookmark(id, held(id), { deleted: true })], 'deleted'))

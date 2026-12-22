@@ -610,6 +610,7 @@ export {
   type BookmarkEntry,
   type BookmarkLook,
   type BookmarkId,
+  type BookmarkDestination,
   type BookmarkTo,
   type FileBookmark,
   type ShownBookmark,

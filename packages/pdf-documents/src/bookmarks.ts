@@ -4,7 +4,7 @@
 // surface shows what this answers, and the bake writes it.
 import { compareRank, rankBetween } from '@livedoc/items';
 import type { OutlineItem } from './engine-contract';
-import type { LinkTarget } from './link-target';
+import { LinkTarget } from './link-target';
 import { PDF_MAX_COORDINATE, PDF_MAX_TREE_DEPTH, PDF_NAME_MAX_CHARS } from './limits';
 import { PageName } from './page-name';
 import { PageOrder } from './page-order';
@@ -12,12 +12,15 @@ import { PageOrder } from './page-order';
 /** A bookmark of the stored file by its object number, or one added here. */
 export type BookmarkId = `o:${number}` | `n:${string}`;
 
-/** Where a bookmark set here leads: a page by its name, the height on it in page points, and a zoom. */
-export type BookmarkTo = {
+/** A bookmark's destination on a page: the page by its name, the height on it in page points, and a zoom. */
+export type BookmarkDestination = {
   readonly page: PageName;
   readonly top: number | null;
   readonly zoom: number | null;
 };
+
+/** Where a bookmark set here leads: a place on a page, or an address a reader may open, as a link's. */
+export type BookmarkTo = BookmarkDestination | { readonly address: string };
 
 /** A bookmark's look: bold, italic, and its own colour (`#rrggbb`), or none (Automatic). */
 export type BookmarkLook = {
@@ -106,6 +109,14 @@ export const Bookmarks = {
   /** Where a bookmark leads, as an entry holds it; null where it is malformed or out of its limits. */
   parseTo: (value: unknown): BookmarkTo | null => {
     if (!isRecord(value)) return null;
+    if ('address' in value) {
+      if (typeof value.address !== 'string') return null;
+      // An address is held as a reader opens it, as an added link's: one written otherwise was never this app's.
+      const target = LinkTarget.ofAddress(value.address);
+      return target.kind === 'address' && target.address === value.address
+        ? { address: target.address }
+        : null;
+    }
     const page = PageName.parse(value.page);
     const { top, zoom } = value;
     const topOk = top === null || (isFinite(top) && Math.abs(top) <= PDF_MAX_COORDINATE);
@@ -141,10 +152,19 @@ export const Bookmarks = {
     colour: entry.colour !== undefined ? entry.colour : look.colour,
   }),
   /** Where a bookmark set here leads, as a link of the document would. */
-  targetOf: ({ page, top }: BookmarkTo): LinkTarget => ({ kind: 'place', page, x: null, y: top }),
-  /** Whether a bookmark leading to `target` may be given a destination: none that runs another action. */
+  targetOf: (to: BookmarkTo): LinkTarget =>
+    'address' in to
+      ? { kind: 'address', address: to.address }
+      : { kind: 'place', page: to.page, x: null, y: to.top },
+  /**
+   * Whether a bookmark leading to `target` may be given a destination or an address: one leading to a place, to an
+   * address or nowhere; never one that runs another action.
+   */
   takesDestination: (target: LinkTarget | null): boolean =>
-    target === null || target.kind === 'place' || target.kind === 'place-deleted',
+    target === null ||
+    target.kind === 'place' ||
+    target.kind === 'place-deleted' ||
+    target.kind === 'address',
 
   /**
    * The outline shown: the file's bookmarks, each entry over its own, those added placed under their parents, every

@@ -327,8 +327,8 @@ every mode; Editing changes them.
 ### Changing bookmarks
 
 - **Where** `(default)`: in Editing, the Bookmarks tab shows **Add bookmark** above the tree, and each bookmark a
-  **More** menu (⋯, and the context menu): Rename, Set destination, Look…, Move up, Move down, Indent, Outdent
-  and Delete.
+  **More** menu (⋯, and the context menu): Rename, Set destination, Set web address…, Look…, Move up, Move down,
+  Indent, Outdent and Delete.
   F2 renames the bookmark focused and Delete deletes it; the empty tab's "Add a bookmark" adds the first.
 - **Add** puts the new bookmark last under the bookmark focused in the tree, or last at the top level where none is,
   and opens it for renaming; its title is the text selected on the page, its first line cut to `PDF_NAME_MAX_CHARS`,
@@ -336,7 +336,13 @@ every mode; Editing changes them.
 - **Rename** turns the title into a field: Enter or leaving it keeps the words, Escape keeps the title as it was; an
   empty title, or one of spaces, keeps it as it was. A title is at most `PDF_NAME_MAX_CHARS`.
 - **Set destination** leads the bookmark to the page in view at the view's top and zoom, said politely ("Bookmark
-  set to page 3."); a bookmark that runs another action is never offered it, and keeps its action.
+  set to page 3."); a bookmark that runs another action than going to a place or an address is never offered it, and
+  keeps its action.
+- **Set web address…** `(default)` opens "Bookmark web address" with a **Web address** field, the bookmark's own address
+  first where it leads to one, and **Apply** (or Enter): the address is read as the Link tool reads one
+  ([Objects](objects.md#links)), a bare domain taking https:// and a bare email address mailto:, and the bookmark
+  leads there, said politely ("Bookmark set to https://example.com/terms."). One refused is said under the field and
+  the dialog stays open. It is offered where Set destination is.
 - **Delete** asks first where the bookmark has bookmarks under it ("Delete "Part A" and the 4 bookmarks under it?"),
   and takes them with it; a bookmark with none under it goes at once. Undo brings either back.
 - **Move** `(default)`: Move up (⌥↑) and Move down (⌥↓) swap a bookmark with the one before or after it under the
@@ -363,7 +369,8 @@ every mode; Editing changes them.
 - **The live change**: the `document` root's entry `bookmark:<id>`, `<id>` a bookmark of the stored file's object
   number (`o:12`) or a fresh one (`n:<id>`) for one added: `title`, `parent` (a bookmark's id, or `null` for the top
   level), `rank` (a rank among its parent's bookmarks, as a page's), `to` (`{ page, top, zoom }`, a page by its page
-  name, `top` the height in page points or `null`, `zoom` a share of the page's own size or `null`), `bold` and
+  name, `top` the height in page points or `null`, `zoom` a share of the page's own size or `null`; or `{ address }`, an
+  address as a reader opens it, as an added link's), `bold` and
   `italic` (`true` or `false`), `colour` (`#rrggbb`, or `null` for Automatic), and `deleted` `true`. A bookmark of the stored file holds only what changed of it, and stands at its own place among its parent's
   until its `rank` is set; one added holds all but `deleted` `(default)`. An entry naming no bookmark, a parent that
   is none or is under it, or a property out of its limits is read as no change, the property as none.
@@ -373,8 +380,9 @@ every mode; Editing changes them.
   is changed, the outline is written anew in the order shown; a bookmark of the file keeps its own object, its
   action and every entry the outline does not order, with its title, destination and look as changed (its style
   flags `/F`, bold 2 and italic 1, other bits kept; its colour `/C` as RGB, taken away for Automatic); one added is a new
-  object leading by an explicit destination (`/XYZ`); one deleted leaves the outline. A bookmark that leads to a page
-  no longer in the document is written with no destination.
+  object leading by an explicit destination (`/XYZ`); one led to an address leads by a `URI` action in place of its
+  destination, and one led to a page again by a destination in place of its action; one deleted leaves the outline.
+  A bookmark that leads to a page no longer in the document is written with no destination.
 
 ### Making bookmarks from headings
 

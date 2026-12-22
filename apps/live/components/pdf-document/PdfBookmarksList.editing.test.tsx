@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/document-tools.md "Changing bookmarks": in Editing, Add bookmark puts one last under the
 // bookmark focused and opens it to rename; F2 renames, Escape keeps the title; Delete takes a bookmark at once, or asks
-// first where bookmarks are under it; the menu offers Set destination only to one going to a place; Insert > Bookmark
+// first where bookmarks are under it; the menu offers Set destination and Set web address… to one going to a place or
+// an address, an address read as a link's and a refused one said; Insert > Bookmark
 // adds through the tab; another person's change shows at once; outside Editing nothing is offered.
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -84,12 +85,8 @@ describe('changing bookmarks', () => {
     expect(screen.queryAllByRole('treeitem')).toHaveLength(0);
   });
 
-  it('offers Set destination only to a bookmark going to a place, and says where it leads', async () => {
+  it('leads a bookmark to the view with Set destination, and says where it leads', async () => {
     const { doc, full } = await shown();
-    const website = screen.getByRole('treeitem', { name: /Website/ });
-    fireEvent.contextMenu(website);
-    expect(screen.queryByRole('menuitem', { name: 'Set destination' })).toBeNull();
-    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     fireEvent.contextMenu(screen.getByRole('treeitem', { name: /Chapter 1/ }));
     await act(async () => {
       fireEvent.click(screen.getByRole('menuitem', { name: 'Set destination' }));
@@ -100,6 +97,35 @@ describe('changing bookmarks', () => {
       zoom: 1.5,
     });
     expect(full!.onSaid).toHaveBeenCalledWith('Bookmark set to page 2.');
+  });
+
+  it('leads a bookmark to an address with Set web address…, a refused one said, its own shown first', async () => {
+    const { doc, full } = await shown();
+    fireEvent.contextMenu(screen.getByRole('treeitem', { name: /Website/ }));
+    expect(screen.getByRole('menuitem', { name: 'Set destination' })).toBeDefined();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Set web address…' }));
+    const dialog = screen.getByRole('dialog', { name: PDF_BOOKMARK_COPY.addressTitle });
+    const field = within(dialog).getByRole('textbox', { name: PDF_BOOKMARK_COPY.address });
+    expect((field as HTMLInputElement).value).toBe('https://a.b');
+    fireEvent.change(field, { target: { value: 'javascript:alert(1)' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: PDF_BOOKMARK_COPY.apply }));
+    expect(within(dialog).getByRole('alert').textContent).toBe(
+      'Links can go to web addresses (http, https) and email addresses.',
+    );
+    expect(PdfLiveChanges.bookmarks(doc).get('o:8')).toBeUndefined();
+    fireEvent.change(field, { target: { value: 'example.com/terms' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(PdfLiveChanges.bookmarks(doc).get('o:8')?.to).toEqual({
+      address: 'https://example.com/terms',
+    });
+    expect(full!.onSaid).toHaveBeenCalledWith('Bookmark set to https://example.com/terms.');
+    expect(screen.queryByRole('dialog', { name: PDF_BOOKMARK_COPY.addressTitle })).toBeNull();
+    // A bookmark leading to a page starts from an empty field.
+    fireEvent.contextMenu(screen.getByRole('treeitem', { name: /Chapter 1/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Set web address…' }));
+    expect(
+      (screen.getByRole('textbox', { name: PDF_BOOKMARK_COPY.address }) as HTMLInputElement).value,
+    ).toBe('');
   });
 
   it('adds one when Insert > Bookmark asks', async () => {

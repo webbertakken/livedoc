@@ -129,6 +129,25 @@ describe('bookmarks in the bake', () => {
     expect(dict.get('A')).toBeUndefined();
   });
 
+  it('writes an address as a URI action in place of a destination, and a page again in place of it', async () => {
+    const { result } = await baked((pages) => [
+      PdfChange.bookmark('o:6', false, { to: { address: 'https://example.com/terms' } }),
+      PdfChange.bookmark('o:8', false, { to: { page: pages[0] as never, top: null, zoom: null } }),
+    ]);
+    expect(result.kind).toBe('addition');
+    const opened = await engine.open(result.bytes);
+    if (!opened.ok) throw new Error('did not reopen');
+    const { items } = await engine.outline();
+    expect(items[0]!.target).toEqual({ kind: 'address', address: 'https://example.com/terms' });
+    expect(items[2]!.target).toMatchObject({ kind: 'place', page: opened.pages[0]!.name });
+    const pdf = (await openWriter(result.bytes, null))!;
+    const [chapter, , website] = heldBookmarks(pdf).map(
+      ({ ref }) => pdf.getObject(ref as PdfRef) as PdfDict,
+    );
+    expect(chapter!.get('Dest')).toBeUndefined();
+    expect(website!.get('A')).toBeUndefined();
+  });
+
   it('leaves the outline as the file has it where no bookmark changed', async () => {
     const { stored, result } = await baked(() => [
       PdfChange.bookmark('o:6', false, { title: 'Chapter 1' }),
