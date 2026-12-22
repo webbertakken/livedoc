@@ -61,6 +61,7 @@ import type {
   PageTextBoxes,
   TextBoxLaidOut,
   TextLook,
+  CopiedTextBox,
   PageText,
   PdfEngine,
   PdfLayer,
@@ -145,6 +146,7 @@ const STOPPED = {
   showObjectEdits: undefined,
   objectPicture: null,
   layTextBox: null,
+  copyTextBox: null,
   textLookAt: null,
   selectText: null,
   fileMarks: [] as readonly FileMark[],
@@ -318,6 +320,7 @@ export function pdfEngineClient(
     headerFooters: () => ask<HeaderFootersRead | null>({ method: 'headerFooters', args: [] }),
     artifactsFound: () => ask<ArtifactsFound | null>({ method: 'artifactsFound', args: [] }),
     layTextBox: (edit) => ask<TextBoxLaidOut | null>({ method: 'layTextBox', args: [edit] }),
+    copyTextBox: (edit) => ask<CopiedTextBox | null>({ method: 'copyTextBox', args: [edit] }),
     pageObjects: (index) => ask<PageObjects | null>({ method: 'pageObjects', args: [index] }),
     showObjectEdits: (edits, added, pictures) =>
       ask<void>({ method: 'showObjectEdits', args: [edits, added, pictures] }),

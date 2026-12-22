@@ -3,17 +3,16 @@
 // starts on its baseline, its width, its size and its family, and its words as runs that take the box's own look,
 // each with what its format changes of it. It has no fragments: every run's look is the box's own, `ADDED_LOOK`. Pure:
 // plain values, checked as they arrive, since they come from other people's browsers.
+import { DocumentFonts } from '@livedoc/document';
 import { PDF_TEXT_ASCENT_EM, PDF_TEXT_DESCENT_EM } from './box-layout';
 import { BoxText } from './box-text';
 import type { PagePoint, TextBoxEdit } from './engine-contract';
 import type { TextBox } from './text-boxes';
 import { PDF_MAX_COORDINATE, PDF_TEXT_BOX_MAX_CHARS } from './limits';
-import { MarkFonts } from './mark-fonts';
 import {
   BoxFormat,
   PDF_TEXT_BOX_MIN_WIDTH_PT,
   PDF_TEXT_BOX_PLACE_MAX_PT,
-  PDF_TEXT_DEFAULT_FAMILY,
   PDF_TEXT_RUN_SIZE_MAX_PT,
   PDF_TEXT_RUN_SIZE_MIN_PT,
   RunFormat,
@@ -68,9 +67,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const within = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 
-/** A family an added box may be set in: Arimo, or a served family of the Font control's. */
-const familyOf = (value: unknown): string | null =>
-  value === PDF_TEXT_DEFAULT_FAMILY ? value : MarkFonts.of(value);
+/** A family an added box may be set in: any LiveDoc serves, the Font control's and the stand-ins of others. */
+const familyOf = (value: unknown): string | null => {
+  const font = typeof value === 'string' ? DocumentFonts.find(value) : undefined;
+  return font?.served ? font.name : null;
+};
 
 function runsOf(value: unknown): AddedTextBoxRun[] | null {
   if (!Array.isArray(value)) return null;

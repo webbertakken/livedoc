@@ -516,6 +516,7 @@ export { TextBoxClipboard, type ClipboardTextBox } from './text-box-clipboard';
 export { ShapeLook, SHAPE_RESTYLE_KEYS, type ShapeColour, type ShapeRestyle } from './shape-look';
 export { PageRules } from './page-rules';
 export { TextLook, type TextFace } from './text-look';
+export { TextBoxCopy, type CopiedTextBox } from './text-box-copy';
 export { intoFrame, outOfFrame, TextFragment, type TextFragmentRead } from './text-fragment';
 export { turnedPoint } from './turn-geometry';
 export {

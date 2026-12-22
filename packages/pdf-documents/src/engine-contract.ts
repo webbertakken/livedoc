@@ -44,6 +44,7 @@ import type { PageTags } from './page-tags';
 import type { PagePictureBytes, PagePictures } from './page-pictures';
 import type { PageRules } from './page-rules';
 import type { TextLook } from './text-look';
+import type { CopiedTextBox } from './text-box-copy';
 import type { PageTextBoxes } from './text-boxes';
 import type { PageClaims } from './text-box-grouping';
 import type { PdfPermissions } from './permissions';
@@ -697,6 +698,12 @@ export type PdfEngine = {
    * box is changed); null where its page or fragments are not there.
    */
   layTextBox(edit: TextBoxEdit): Promise<TextBoxLaidOut | null>;
+  /**
+   * A box of the file's own as a copy takes it, standing as `edit` has it (editing-text.md "Boxes as objects": A box of
+   * the file's own): an added box in the LiveDoc font nearest its own; null where its page or fragments are not there,
+   * or it is past an added box's limits.
+   */
+  copyTextBox(edit: TextBoxEdit): Promise<CopiedTextBox | null>;
   /**
    * The size and kind of face of the page's own text nearest a place (fields.md "Placing a fill mark": Text); null
    * where the page has no text, or there is no such page.

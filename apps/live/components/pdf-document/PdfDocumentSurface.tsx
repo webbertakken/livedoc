@@ -964,6 +964,7 @@ export function PdfDocumentSurface({
     edits: textEdits,
     ...{ tab: tabId, page: viewer.page },
     editing: mode === 'editing' && drawnLevel === 'edit',
+    mayCopy: ready?.permissions.copy ?? false,
     onProblem: setProblem,
   });
   // signing.md "Certificate signatures", "A time stamp alone": signing with a certificate, a time stamp alone, and a
