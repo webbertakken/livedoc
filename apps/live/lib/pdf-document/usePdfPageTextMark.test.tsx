@@ -148,6 +148,31 @@ describe('usePdfPageTextMark', () => {
       expect(onArea).not.toHaveBeenCalled();
     });
 
+    // marks.md "Making a mark": the gap between two words is no text, and the line is still what is meant.
+    it.each([true, false])(
+      'marks the text a level drag begun between two words covers (an area over text: %s)',
+      async (overText) => {
+        const { engine, asked } = slowEngine();
+        const onMark = vi.fn();
+        const onArea = vi.fn();
+        const hook = renderHook(() =>
+          usePdfPageTextMark({ index: 1, engine, onMark, texts, areas: marking(onArea, overText) }),
+        );
+        act(() => hook.result.current.begin({ x: 97, y: 706 }));
+        await settle();
+        act(() => hook.result.current.move({ x: 112, y: 706 }));
+        const selection = { text: 'Ad', quads: [quadAt(100)] };
+        asked[0]!.answer(selection);
+        await settle();
+        expect(hook.result.current.preview).toEqual([quadAt(100)]);
+        act(() => hook.result.current.end({ x: 112, y: 706 }));
+        asked.at(-1)!.answer(selection);
+        await settle();
+        expect(onMark).toHaveBeenCalledExactlyOnceWith(1, selection);
+        expect(onArea).not.toHaveBeenCalled();
+      },
+    );
+
     // marks.md "Kinds": Highlight's area is where there is no text to mark.
     it('marks the text once an area that may hold none meets it, and the area again once it leaves', async () => {
       const { engine, asked } = slowEngine();

@@ -207,7 +207,8 @@ written into the file as a standard annotation, so any reader shows it. The rese
 - **An Area highlight** is made with the Highlight tool dragged where there is no text: on a scan not recognised, a
   picture, a drawing. A drag begun on no text shows the box it spans in the tool's colour; while text lies in that box
   the text is marked instead, as it is where the drag began on text, so a drag begun beside a line still marks the
-  line `(default)`. Underline, Strikethrough and Squiggly underline mark text alone.
+  line `(default)`. A drag too flat to span a box marks the text it covers, so a level one begun between two words
+  marks the line. Underline, Strikethrough and Squiggly underline mark text alone.
   - **Its look** is the Highlight tool's own colour and opacity, with no line. It darkens what is under it, on the page
     and in the file, so a scan's words stay readable `(default)`.
   - It is moved and resized as a Rectangle is, by its handles and the arrow keys; it is never turned, and has no line
