@@ -8,10 +8,10 @@ Built of [Other kinds meeting a PDF](#other-kinds-meeting-a-pdf): Keep a PDF cop
 the one writer with a guard that finds a second, and Open as a text document.
 Repository sync is built as [Repository sync](#repository-sync) says, its bake on the person's machine.
 Built: File > Replace file, as [Replacing](#replacing) says.
-Not built: Email (it waits on the shared Email of copying out), the Drive mirror, and an
-agent's `pdf.import` ([Agents](agents.md)).
+Later: the Drive mirror for PDFs, with the text documents' and the spreadsheets' (Webber, 2026-12-22).
+Not built: an agent's `pdf.import` ([Agents](agents.md)).
 
-How a PDF arrives as a [PDF document](pdf-document.md), how it leaves by Download, print and email, how a repository
+How a PDF arrives as a [PDF document](pdf-document.md), how it leaves by Download and print, how a repository
 link and the Drive mirror keep it as a file, and how the other kinds meet it. Every file that leaves is a bake
 ([Saving](saving.md)); a PDF nobody changed leaves as its stored file, byte for byte.
 
@@ -232,8 +232,8 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
   - past `FILE_TAB_MAX_BYTES`: Combine files' "<name> is larger than 100 MB, the most LiveDoc holds for one file.";
   - locked by a password `(default)`: "<name> is protected. Choose a PDF without a password."
 - **What LiveDoc holds is kept** `(default)`: where the live changes are not empty, the bake of everything made here
-  first replaces the stored file, reason `budget`, so LiveDoc's side stays a previous version to restore. Carrying the
-  live changes onto the new file where their anchors hold is not built `(default)`: they are in that previous version.
+  first replaces the stored file, reason `budget`, so LiveDoc's side stays a previous version to restore. The
+  live changes are never carried onto the new file (Webber, 2026-12-22): they are in that previous version.
   A bake that cannot be made replaces nothing and says the bake's failure.
 - Then the chosen file replaces the stored file, reason `replaced`; the comment threads stay, by their marks' ids, and
   those whose mark the new file lacks are listed under "On deleted content" ([Comments](comments.md)).
@@ -247,10 +247,8 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
 
 ## Email
 
-File > Email > **Email this file**, where the host has email configured: the bake as an attachment (or, past the
-host's attachment limit, a link to the document), to addresses, with a message, as a text document's
-([Files and print](../034-text-documents/files-and-print.md#email)). Where email is not configured the item is not
-drawn.
+**Email this file is left out** (Webber, 2026-12-22): File has no such item. A person downloads the PDF, or copies a
+link from the share dialog, and sends it from their own mail.
 
 ## Other kinds meeting a PDF
 
@@ -339,9 +337,8 @@ written over` `(default)`, settled by `--take`.
     `! <path>: changed here and in LiveDoc; nothing sent or written. Keep one whole: livedoc sync --take file <path>,
 or --take livedoc <path>` `(default)`.
   - **`--take file <path>`** `(default)`: LiveDoc's bake first replaces the stored file, so LiveDoc's side stays a
-    previous version to restore; then the file's bytes replace it. Carrying the live changes onto the new file where
-    their anchors hold ([Saving](saving.md#when-the-stored-file-is-replaced)) is not built: they are in that
-    previous version. A PDF the command line cannot bake is not taken this way: `? <path>: not sent: …`.
+    previous version to restore; then the file's bytes replace it. The live changes are never carried onto the new
+    file ([Saving](saving.md#when-the-stored-file-is-replaced)): they are in that previous version. A PDF the command line cannot bake is not taken this way: `? <path>: not sent: …`.
   - **`--take livedoc <path>`** writes LiveDoc's bake over the file.
   - Moved on meanwhile (the room answers `stored_file_changed` or `live_changes_moved`): kept, and judged again at
     the next sync. A file that is not a PDF, or does not open: `? <path>: does not read as a PDF document (not a PDF);
@@ -360,12 +357,16 @@ kept, never written over`.
 
 ## The Drive mirror
 
+Later, built with the text documents' and the spreadsheets' (Webber, 2026-12-22); until then a PDF document is not
+mirrored.
+
 - A PDF document is mirrored to Google Drive as `<name>.pdf` (`application/pdf`), its bake, renewed when the
   document's live changes or stored file change, at the mirror's own cadence
   ([Drive mirror](../022-drive-mirror/drive-mirror.md)) `(default)`.
 - A PDF put into the mirrored folder in Drive is adopted as a PDF document; a mirrored PDF whose bytes change in
   Drive is bytes arriving from outside.
-- A PDF the server cannot bake is mirrored as its stored file, with the note in the mirror's status, never silently.
+- The bake is made by the browser that runs the mirror; one it cannot make is mirrored as the stored file, with the
+  note in the mirror's status, never silently.
 
 ## Limits
 
@@ -380,11 +381,11 @@ kept, never written over`.
 
 ## Share roles
 
-| Role            | May                                                                                                              |
-| --------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Editor**      | Everything here: add a PDF tab, replace the file, download every form, print, email; fold a repository file back |
-| **Participant** | Download, print and email, unless the owner turned those off; import and export field data                       |
-| **Viewer**      | Download and print, unless the owner turned those off                                                            |
+| Role            | May                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------- |
+| **Editor**      | Everything here: add a PDF tab, replace the file, download every form, print; fold a repository file back |
+| **Participant** | Download and print, unless the owner turned those off; import and export field data                       |
+| **Viewer**      | Download and print, unless the owner turned those off                                                     |
 
 Making a PDF document in a folder asks what making any document there asks.
 
@@ -397,7 +398,7 @@ Making a PDF document in a folder asks what making any document there asks.
 ## Telemetry and observability
 
 - `Pdf · Imported · <Way>`; `Pdf · Exported · <Pdf|Flattened|WithoutComments|Pages|Pictures|Text|FieldData|
-CommentsSummary|Print|Email|TextDocument>`;
+CommentsSummary|Print|TextDocument>`;
   `Pdf · Changed · StoredFile.Arrived` for a replace.
 - A PDF copy kept from another kind is counted by its source: `Document · Exported · TextDocumentPdfCopy`,
   `Spreadsheet · Exported · PdfCopy`, and `Document · Exported · TabPdfCopy` for a tab's.

@@ -159,11 +159,15 @@ const documentOf = (id: string, name: string, savedAt: number) =>
 const tabOf = (id: string, name: string) => ({ id, name }) as TabSummary;
 
 describe('Add a LiveDoc document…', () => {
-  const open = async (extra: Partial<PdfCombineFiles> = {}) => {
+  const open = async (
+    extra: Partial<PdfCombineFiles> = {},
+    others: readonly DocumentSummary[] = [],
+  ) => {
     listDocuments.mockResolvedValue([
       documentOf('this', 'Contract', 3),
       documentOf('roadmap', 'Roadmap', 2),
       documentOf('flows', 'Flows', 1),
+      ...others,
     ]);
     const combines = combinesOf([row('Contract', { own: true })], extra);
     render(<PdfCombineFilesDialogs combines={combines} />);
@@ -228,6 +232,18 @@ describe('Add a LiveDoc document…', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Nothing in this document can be combined.')).toBeTruthy();
+  });
+
+  // Webber, 2026-12-22: a text document joins as the PDF copy kept of it first.
+  it('points a text document to the PDF copy kept of it', async () => {
+    const report: DocumentSummary = { ...documentOf('report', 'Report', 0), textDocument: true };
+    await open({ documentTabs: vi.fn(async () => []) }, [report]);
+    fireEvent.click(screen.getByRole('button', { name: /Report/ }));
+    expect(
+      await screen.findByText(
+        'A text document joins as a PDF copy. Open it, choose File > Keep a PDF copy in LiveDoc, then add the copy here.',
+      ),
+    ).toBeTruthy();
   });
 
   it('reads Reading… and waits while a document is written', () => {

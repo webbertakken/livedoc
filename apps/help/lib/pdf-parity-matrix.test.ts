@@ -18,7 +18,7 @@ const STATUSES: Record<string, RegExp> = {
   '`specified`': /^specified(?: \(Phases? [\d, and]+\))?$/,
   '`specified, in part`':
     /^specified, in part(?: \((?:Phases? [\d, and]+|waits on the shared [A-Za-z ]+ slice, after Phase \d+)\))?$/,
-  '`left out (<ruling>)`': /^left out \((?:C4|F5|F10|F12|F14)\)$/,
+  '`left out (<ruling>)`': /^left out \((?:C4|F5|F10|F12|F14|Webber, \d{4}-\d{2}-\d{2})\)$/,
   '`not a function`': /^not a function$/,
   '`built (<test>)`': /^built \(`[^)]+`\)$/,
   '`built, in part (<test>)`': /^built, in part \(`[^)]+`\)$/,

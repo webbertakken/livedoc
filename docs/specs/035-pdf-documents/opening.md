@@ -7,7 +7,7 @@ version, properties, page labels, what its permissions ask, and whether it has f
 text with each character's box, the outline and a page's links (none followed), a page's marks and fields as the file holds them, its certificate signatures, embedded files and
 PDF layers, and opens and writes a protected file given its password; the engine is ended when it answers nothing
 for too long or holds too much memory, and the PDF then shows as stopped; one page the engine cannot draw is refused
-in its own frame while the rest read on. Reading by range and the notice for pages missing are not built.
+in its own frame while the rest read on. Later: reading a large file by range (Webber, 2026-12-22). Not built: the notice for pages missing.
 
 What LiveDoc reads of a PDF, what it says when it cannot, and how damaged, protected and very large files are met.
 "Any PDF" is every PDF a common reader opens: PDF 1.0 to 2.0, linearised, encrypted, with damaged cross-references,
@@ -36,9 +36,9 @@ with a named reason; none is changed by being opened, and none is opened by conv
 
 - The file is read by **one reader**, the engine in a worker thread ([Security](security.md#the-boundary)); nothing of
   it is read on the page's own thread, and no second reader's opinion decides whether it is open.
-- **A file under `FILE_WHOLE_READ_MAX_BYTES` (8 MiB) is fetched whole; a larger one is read by range**, the first
-  page's blocks first, so page one shows before the rest arrives
-  ([Bytes](../../research/pdf-documents/bytes.md#getting-the-bytes-out)).
+- **A file is fetched whole**, whatever its size. Reading a large one by range, page one's blocks first, is later
+  (Webber, 2026-12-22; [Later](../005-project-roadmap/prototype-scope.md#later),
+  [Bytes](../../research/pdf-documents/bytes.md#getting-the-bytes-out)).
 - **A page's pictures** are handed over whole, for a caller that moves them into another document (the text
   documents' PDF import, [Files and print](../034-text-documents/files-and-print.md)): every image XObject drawn on
   the page, those inside form XObjects too (walked to `PDF_MAX_TREE_DEPTH`), in the order the page's content draws
@@ -62,8 +62,6 @@ with a named reason; none is changed by being opened, and none is opened by conv
   on the surface's ground.
 - Every page's size is read before any is drawn, so the scrollbar is true from the first frame; page one then draws,
   as a whole-page picture first and sharp tiles behind it ([Reading surface](reading-surface.md#the-pages)).
-- A file read by range shows "Loading page 1 of 240" under the placeholder after `PDF_OPEN_NOTICE_MS` (800 ms), with
-  the part fetched as a progress bar; reduced motion shows the numbers only.
 - The view a person left (page, zoom, panel) is restored
   ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#switching-tabs)), clamped to the pages
   there now.
@@ -178,10 +176,7 @@ as for any document.
 | Constant                        | Value                | Why                                                                                                                                                          |
 | ------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `FILE_TAB_MAX_BYTES`            | 100,000,000 (100 MB) | The file tab's cap (F6, ruled): a phone holds such a file by range without loading it whole ([Bytes](../../research/pdf-documents/bytes.md))                 |
-| `FILE_WHOLE_READ_MAX_BYTES`     | 8,388,608 (8 MiB)    | `(default)` Under it one request is the simplest path; above it page one must not wait for the file                                                          |
-| `PDF_RANGE_BLOCK_BYTES`         | 65,536               | `(default)` The block the engine's reader is fed; a paper's first page is 4 blocks of 16                                                                     |
 | `PDF_ENGINE_TIMEOUT_MS`         | 30,000               | `(default)` The engine answering nothing while a call waits: an open, a draw, a bake. Measured on a 93 MB file: 0.03 s, 0.7 s, 0.5 s; safe range 10 to 120 s |
-| `PDF_OPEN_NOTICE_MS`            | 800                  | `(default)` Past it a person wonders; before it a notice would flash                                                                                         |
 | `PDF_MAX_PAGE_PIXELS`           | 268,435,456          | `(default)` One draw of one page; a decompression bomb draws at most this                                                                                    |
 | `PDF_PAGE_PICTURES_MAX`         | 500                  | `(default)` One page's pictures handed over at once, a catalogue page's thumbnails many times over; past it the first ones and a cut                         |
 | `PDF_PICTURE_HANDED_MAX_PIXELS` | 33,554,432           | `(default)` One picture's pixels decoded (128 MiB as RGBA), an 8K photograph four times over; past it the picture is listed without bytes                    |

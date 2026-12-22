@@ -16,8 +16,8 @@ Resize, the content kept at its size and centred; Extract, as one PDF document o
 top-level bookmarks, file size and after pages; Combine files, of this PDF, PDF files from the computer, and other PDF
 documents, canvas tabs and spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as
 pages move, shown in the thumbnails, the page field and Print's Pages, and written in the bake; Replace, by pages of a
-PDF file, of a LiveDoc document or a picture, shown and baked. Not built: text documents in Combine files and Scale to
-fit, both asked of Webber.
+PDF file, of a LiveDoc document or a picture, shown and baked. A text document joins Combine files
+as the PDF copy kept of it first (Webber, 2026-12-22). Not built: Scale to fit, asked of Webber.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -115,7 +115,7 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Blank page**              | A page of the size of the one before it, as shown, where chosen: before or after the page in view, at the start, at the end; at the start, the first page's size |
 | **From a PDF**              | A file chosen or dropped: all its pages or a range, where chosen                                                                                                 |
-| **From a LiveDoc document** | Another PDF document's pages; or a text document, a spreadsheet or a canvas tab, written as PDF first                                                            |
+| **From a LiveDoc document** | Another PDF document's pages; or a spreadsheet or a canvas tab, written as PDF first                                                                             |
 | **From the clipboard**      | A copied picture becomes a page fitted to it; copied text becomes pages of that text in the default font                                                         |
 
 - Pages > Insert ▸ Blank page, or ⌘⌥B, asks where `(default)`: "Insert a blank page", with **After page 3**
@@ -151,7 +151,8 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   keeps the PDF written as From a PDF… keeps a file, and inserts its pages so.
 - A PDF document whose stored file is protected asks its password in the row, and is baked once it is given; one
   that cannot be read or written says so by its name, as Combine files says it `(default)`. While a document is read
-  and written, the dialog reads "Reading…" and waits. Text documents join once Combine files takes them.
+  and written, the dialog reads "Reading…" and waits. A text document is
+  pointed to its PDF copy, as Combine files points it.
 - Pages > Insert ▸ From the clipboard, or Insert ▸ From the clipboard in the organise view's toolbar, asks where as a
   blank page does `(default)`: "Insert from the clipboard", with the same four places, and **Insert** and **Cancel**.
   Insert reads the clipboard then, the browser asking leave where it asks for it.
@@ -256,7 +257,8 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   ("Roadmap, 3 pages"), and From page asks a page of it; a PDF document whose stored file is protected asks its
   password in the row, and is baked once it is given. The button reads **Choose another document…** while a document's
   row shows, and Choose a PDF… reads Choose another PDF… only while a file's does. While a document is read and
-  written, both buttons read "Reading…" and wait. Text documents join once Combine files takes them.
+  written, both buttons read "Reading…" and wait. A text document is
+  pointed to its PDF copy, as Combine files points it.
 - **A picture** asks one as Add picture takes one ([Objects](objects.md#pictures)) `(default)`: **Choose a picture…**,
   a PNG, JPEG, GIF, WebP, AVIF or SVG, or one dropped on the dialog; its row once read, its name and size ("logo.png,
   1,200 × 800 pixels"), with **Choose another picture…**. Each page replaced takes that one picture. A picture too
@@ -384,7 +386,7 @@ An office file joins once it is open in LiveDoc.
 
 - Pages > Combine files… opens **Combine files** `(default)`: the list of files, this PDF first with every page;
   **Add PDF files…**, the computer's file chooser for PDFs, several at once; **Add a LiveDoc document…**, another PDF
-  document, or a text document, a spreadsheet or a canvas tab written as PDF first, as Insert takes them; under the
+  document, or a spreadsheet or a canvas tab written as PDF first, as Insert takes them; under the
   list, what it makes, "Makes a PDF document of 23 pages."; the words "These files stay as they are."; and **Combine**
   and **Cancel**. PDF files dropped on the dialog join as Add PDF files… adds them.
 - Each file is a row `(default)`: its name, and its pages, "14 pages"; **Pages**, a range as Print takes ("1-3, 8"),
@@ -396,18 +398,18 @@ An office file joins once it is open in LiveDoc.
   with **Back** to the files and no Combine.
 - A press on a document reads its tabs `(default)`. Where one of them may be combined, it joins at once; where
   several may, they are listed in the tab list's order with Back to the documents, and a press on one joins it;
-  where none may, "Nothing in this document can be combined.". A list or a document that cannot be read says so,
+  where none may, "Nothing in this document can be combined.", and for a text document "A text document joins as a PDF
+  copy. Open it, choose File > Keep a PDF copy in LiveDoc, then add the copy here." (Webber, 2026-12-22). A list or a document that cannot be read says so,
   with **Try again**. Once a tab joins, the files show again, focus on Add a LiveDoc document….
 - **What may be combined** `(default)`: a PDF document's tab; a canvas tab, a Diagram or Event Storming tab, never a
-  drawing tab; a text document's tab; and a spreadsheet, every sheet of it at once. Never a tab outside the person's
+  drawing tab; and a spreadsheet, every sheet of it at once. Never a tab outside the person's
   share, nor one of another kind. A spreadsheet's sheets are one row, and its other tabs none.
 - A row joined from a document is named for it, "Roadmap"; one of several tabs of it, for both, "Roadmap, Overview"
   `(default)`.
 - **Each is written as PDF as it joins** `(default)`, and counts against `PDF_COMBINE_MAX_FILES` and
   `PDF_COMBINE_MAX_BYTES` as a file does, its size the PDF written. A PDF document is its bake, every live change in
   it, as Download writes it; one nobody changed is its stored file as it came. A canvas tab is as File > Download >
-  PDF writes it: one page, its pictures and its tab windows drawn. A text document is as its Download > PDF document
-  writes it, its pages as laid out; a spreadsheet as its Download > PDF writes Print's Workbook: every sheet not hidden, in the sheet bar's
+  PDF writes it: one page, its pictures and its tab windows drawn. A spreadsheet is as its Download > PDF writes Print's Workbook: every sheet not hidden, in the sheet bar's
   order, in the first sheet's print settings `(default)`. One with no sheet to print does not join, as one not written.
 - A PDF document whose stored file is protected asks in its row as a file does, and is baked once its password is
   given `(default)`; the password is used for this combine only, and kept nowhere. One that cannot be written says

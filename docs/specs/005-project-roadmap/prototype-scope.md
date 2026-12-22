@@ -132,8 +132,14 @@ These are the meaningful gaps between today and "full product":
 
 - **Opening a document with no connection (candidate for its own plan).** A cloud document keeps going through a
   dropped connection, but the editor cannot start without one: no service worker caches it
-  ([Load recovery](../007-editor/load-recovery.md#out-of-scope)). A text document's File > Make available offline is
-  left out until it does ([Live editing and storage](../034-text-documents/live-editing-and-storage.md#offline)).
+  ([Load recovery](../007-editor/load-recovery.md#out-of-scope)). File > Make available offline is left
+  out of every kind until it does ([Live editing and storage](../034-text-documents/live-editing-and-storage.md#offline)).
+
+- **Reading a large PDF by range** (Webber, 2026-12-22): a PDF past 8 MiB read block by block, page one's first, so it
+  shows before the rest arrives ([Bytes](../../research/pdf-documents/bytes.md#getting-the-bytes-out)).
+- **The Drive mirror for the office kinds** (Webber, 2026-12-22): text documents, spreadsheets and PDF documents
+  mirrored as their own files, together
+  ([PDF: the Drive mirror](../035-pdf-documents/files-print-and-sync.md#the-drive-mirror)).
 
 - **Plan tabs, next steps**: custom item types with their own fields, a text `board` view for agents, item
   history, and connectors that fill items from GitHub Issues, Jira or Linear (deliberately not in the first cut).

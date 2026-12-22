@@ -14,8 +14,9 @@ owner, a PDF tab never shared between documents, the Trash, and This Browser: a 
 there, synced, taken offline, copied and purged, its stored file replaced for the budget there, and a cloud PDF's file
 kept once read; the copy dialog; versions ([Version history](version-history.md)); of what the servers make, search
 text, an agent's views and a browser's thumbnail; and of presence, a mark, an object, a text box or a field held.
-Not built: opening a cloud PDF without a connection, branches, the servers' thumbnail and bake, and a browser's upload
-of search text.
+Not built: branches.
+Left out (Webber, 2026-12-22): opening a cloud PDF without a connection, the servers' thumbnail and bake, and a
+browser's upload of search text.
 
 How a [PDF document](pdf-document.md) is changed by people and agents at once, stored, kept offline, branched,
 copied, versioned, searched and listed, when the thing they share is a file of bytes only an engine reads. The
@@ -567,17 +568,18 @@ Explorer and search through the room's outbox ([Document storage](../006-documen
 
 ## What the servers make
 
-A thumbnail, search text, an agent's preview and a baked file for a sync each need the engine where no reader is.
+The api's engine reads a PDF where no reader is; a picture for a list and a baked file are never the servers' to make
+(Webber, 2026-12-22).
 
-| Made                                             | By the api Worker                                                             | Otherwise                                                                                       |
-| ------------------------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| The first page, for the thumbnail and share card | When the stored file is at most `PDF_SERVER_BAKE_MAX_BYTES` and not protected | A browser that has the file open uploads one, used for display only                             |
-| Search text                                      | The same, by the room, once a stored file (see below)                         | The words of its marks and comments alone; a browser's upload is specified, not built           |
-| A page's picture and text for an agent           | The same                                                                      | Refused by name: `pdf_too_large_for_server`, `pdf_protected`                                    |
-| A baked file for a sync, the mirror, email       | The same                                                                      | The stored file with a note of how many changes it lacks; the CLI bakes on the person's machine |
+| Made                                              | By                                                                                          | Otherwise                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| The first page, for the thumbnail and share card  | An Editor's browser that has the file open ([A browser's thumbnail](#a-browsers-thumbnail)) | The document's glyph                                         |
+| Search text                                       | The room, once a stored file (see below)                                                    | The words of its marks and comments alone                    |
+| A page's picture and text for an agent            | The api                                                                                     | Refused by name: `pdf_too_large_for_server`, `pdf_protected` |
+| A baked file for a download, a sync or the mirror | The person's browser, or the CLI                                                            | The stored file with a note of how many changes it lacks     |
 
-- **What a browser uploads is for display, never the file.** A thumbnail or search text from a browser is stored
-  marked as such, replaced by the server's own when it can make one, and never read back into the document.
+- **What a browser uploads is for display, never the file**: its thumbnail alone, stored marked as a browser's and
+  never read back into the document. A browser never uploads search text (Webber, 2026-12-22): the room reads the file.
 - The engine in the Worker is a module of its own, loaded on first use, so it adds nothing to the api's start-up for
   any other request ([Web performance](../016-platform/web-performance.md)).
 - The room runs the engine only off its write path: for an agent's read, and to read a stored file for search once.
@@ -602,12 +604,10 @@ A thumbnail, search text, an agent's preview and a baked file for a sync each ne
     kept `[pdf] file-read blob=<8> state=<state> pages=<n> ms=<n>`, `pages` the pages read so far.
 - Thumbnails follow the snapshot rules that exist: drawn on read, cached, **always light paper**, marks included,
   Dark pages never ([Document snapshots](../006-document/document-snapshots.md)).
-- A self-host on a plan without the CPU time to draw a page (Workers Free) falls to the browser for all four, and
-  the self-hosting notes say so.
 
 ### A browser's thumbnail
 
-The engine is not in the api Worker yet, so the first page a list shows is the one a browser drew.
+The first page a list shows is the one a browser drew.
 
 - **Who sends one**: an Editor's open surface `(default)`. A Participant's and a Viewer's never do, so nobody below
   an Editor decides what a document's preview shows; their marks reach it when an Editor next has the PDF open.
@@ -858,8 +858,7 @@ of [Editing modes](editing-modes.md#errors), or "You can change your own marks."
   `[pdf] stored-file-moved-here tab=<id>`, `[pdf] replacement-forget-failed tab=<id>` (in This Browser: replaced,
   heard by a browser tab, and the old bytes not forgotten),
   `[pdf] replacement-refused name=<name>`, `[pdf] save-kept-stored-file`,
-  `[pdf] server-made what=<thumbnail|text|preview|bake> ms=<n>`, `[pdf] server-declined what=<what> reason=<reason>`,
-  `[pdf] browser-upload what=<thumbnail|text> bytes=<n>`, `[pdf] browser-upload-refused name=<name>`,
+  `[pdf] browser-upload what=<thumbnail> bytes=<n>`, `[pdf] browser-upload-refused name=<name>`,
   `[pdf] browser-thumbnail unreadable` (a stored picture that is no JPEG, never drawn),
   `[pdf] thumbnail-sent bytes=<n> quality=<q>`, `[pdf] thumbnail-skipped reason=<reason>`,
   `[pdf] changes-carried count=<n> already=<n>`, `[pdf] anchors-lost count=<n>`, `[pdf] local-copy on-another`,

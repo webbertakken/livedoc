@@ -2,8 +2,8 @@
 
 // Add a LiveDoc document… in Combine files (docs/specs/035-pdf-documents/organising-pages.md "Combining files"): the
 // person's own documents, this one left out, with Back to the files; a press on one reads its tabs that may be
-// combined: one joins at once, several are listed with Back to the documents, none is said. A document that cannot
-// be read says so, with Try again.
+// combined: one joins at once, several are listed with Back to the documents, none is said, a text
+// document pointed to the PDF copy kept of it first. A document that cannot be read says so, with Try again.
 import { useCallback, useEffect, useState } from 'react';
 import type { DocumentSummary, TabSummary } from '@livedoc/api-schema';
 import { OfficeDialogMessage } from '@/components/office/OfficeDialogFields';
@@ -133,7 +133,7 @@ function DocumentTabs({
         </OfficeDialogMessage>
       ) : tabs.tabs.length === 0 ? (
         <OfficeDialogMessage>
-          <p role="status">{nothing}</p>
+          <p role="status">{document.textDocument ? PdfCombineFilesCopy.textDocument : nothing}</p>
         </OfficeDialogMessage>
       ) : (
         <ul

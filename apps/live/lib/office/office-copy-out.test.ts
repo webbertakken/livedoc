@@ -79,7 +79,7 @@ describe('copy out in the office shell', () => {
     [
       'a PDF document',
       PDF_MENUS,
-      ['make-a-copy', 'download-pdf', 'email-this-file', 'open-as-text-document', 'print', 'copy'],
+      ['make-a-copy', 'download-pdf', 'open-as-text-document', 'print', 'copy'],
     ],
   ])('marks what copies %s out', (_kind, catalogue, expected) => {
     const marked = copyOutIds(catalogue);
