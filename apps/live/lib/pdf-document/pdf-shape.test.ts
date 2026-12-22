@@ -232,3 +232,24 @@ describe('a shape on a page the file turns', () => {
     expect(made('e1')).not.toHaveProperty('turn');
   });
 });
+
+// marks.md "Making a mark": a new mark takes its tool's look, a Line's last end and its opacity among it.
+describe('addShape with a tool’s other parts', () => {
+  it('gives a Line its tool’s last end and opacity, and an Arrow its own end where the tool keeps that', () => {
+    const doc = PdfLiveChanges.load();
+    const look = { ...SHAPE_LOOK, opacity: 0.5, lineEnd: 'circle' as const };
+    addShape(doc, { page, stored }, shapeOf('line', { x: 0, y: 0 }, { x: 90, y: 9 }, 2), {
+      ...by('l2'),
+      look,
+    });
+    addShape(doc, { page, stored }, shapeOf('arrow', { x: 0, y: 0 }, { x: 90, y: 9 }, 2), {
+      ...by('a2'),
+      look: { ...SHAPE_LOOK, lineEnd: 'open-arrow' as const },
+    });
+    const marks = PdfLiveChanges.marks(doc);
+    const line = marks.find((mark) => mark.id === 'l2');
+    const arrow = marks.find((mark) => mark.id === 'a2');
+    expect(line).toMatchObject({ kind: 'line', opacity: 0.5, lineEnd: 'circle' });
+    expect(arrow).not.toHaveProperty('lineEnd');
+  });
+});

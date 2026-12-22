@@ -19,7 +19,6 @@ import {
   alignOf,
   END_ITEMS,
   fillOf,
-  FIRST_FONT,
   firstColour,
   fontedLook,
   fontOf,
@@ -34,6 +33,7 @@ import {
   WIDTH_ITEMS,
   widthOf,
 } from './pdf-mark-restyle';
+import { FIRST_FONT } from './pdf-typed';
 import { STAMP_COLOURS } from './pdf-stamp';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 import { PDF_MENUS } from './pdf-menus';

@@ -163,6 +163,30 @@ describe('changeSubject', () => {
 });
 
 describe('defaultLook', () => {
+  it('gives a Line’s tool its last end, and a Text’s its font and size', () => {
+    const line = Mark.line('line', {
+      ...BASE,
+      id: 'l',
+      line: [0, 0, 10, 10],
+      width: 2,
+      lineEnd: 'diamond',
+    })!;
+    defaultLook(line);
+    expect(markLooks().line).toMatchObject({ opacity: 0.5, lineEnd: 'diamond' });
+    const text = Mark.text({
+      ...BASE,
+      id: 't',
+      rect: [0, 0, 50, 20],
+      words: 'Hi',
+      size: 20,
+      font: 'Lora',
+    })!;
+    defaultLook(text);
+    expect(markLooks().text).toMatchObject({ font: 'Lora', size: 20 });
+    defaultLook(Mark.text({ ...BASE, id: 'u', rect: [0, 0, 50, 20], words: 'Hi', size: 12 })!);
+    expect(markLooks().text.font).toBeUndefined();
+  });
+
   it('gives a shape’s tool its colour, width, line style and fill', () => {
     defaultLook(box);
     expect(markLooks().rectangle).toMatchObject({
@@ -173,9 +197,11 @@ describe('defaultLook', () => {
     });
   });
 
-  it('gives a text tool its colour alone, and is not offered for a stamp', () => {
+  it('gives a text tool its colour and opacity alone, and is not offered for a stamp', () => {
     defaultLook(highlight);
     expect(markLooks().highlight.colour).toBe(BLUE.hex.toLowerCase());
+    expect(markLooks().highlight.opacity).toBe(0.5);
+    expect(markLooks().highlight.lineEnd).toBeUndefined();
     expect(mayDefaultLook(stamp)).toBe(false);
     expect(mayDefaultLook(box)).toBe(true);
   });

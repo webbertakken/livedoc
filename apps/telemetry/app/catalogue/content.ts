@@ -2690,11 +2690,12 @@ export const PDF_TOOL_LOOKS = chart(
   'Pdf',
   'Changed',
   'PDF Tool Looks Chosen',
-  "A colour chosen or reset, or a line width, line style or fill chosen, for the mark tool in hand on a PDF document; or a mark's look made its tool's from Properties.",
+  "A colour chosen or reset; a line width, line style, fill or line end; or an opacity, font or size chosen, for the mark tool in hand on a PDF document; or a mark's look made its tool's from Properties.",
   {
     types: [
       'ToolColour',
       'ToolLine',
+      'ToolLook',
       ...[
         'Highlight',
         'Underline',

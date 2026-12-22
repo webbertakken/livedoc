@@ -1,6 +1,13 @@
 import { MARK_FACE_DATA, MARK_FONT_DATA, MarkFaceSlices } from '@livedoc/pdf-documents';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addMarkFaces, addMarkFont, facesStackOf, markFacesStack } from './pdf-mark-faces';
+import {
+  addMarkFaces,
+  addMarkFont,
+  addMarkFontMenuFaces,
+  facesStackOf,
+  MARK_FONT_MENU,
+  markFacesStack,
+} from './pdf-mark-faces';
 import { TYPED_FACES } from './pdf-typed';
 
 /** The FontFace a browser makes, as the test needs it: what it was made with. */
@@ -106,5 +113,16 @@ describe('a chosen font on the surface', () => {
     expect(added(add)[0]!.source).toMatch(/lora-latin-400-normal.*\.woff"\) format\("woff"\)$/);
     addMarkFont('Caveat', fonts);
     expect(added(add).at(-1)!.family).toBe('LiveDoc Caveat');
+  });
+
+  // marks.md "Changing a mark": the Font menu lists Helvetica, then the served families, each in its own face.
+  it('adds every served family of the Font menu as it opens, Helvetica first in the menu', () => {
+    vi.stubGlobal('FontFace', FakeFontFace);
+    const add = vi.fn();
+    addMarkFontMenuFaces({ add } as unknown as FontFaceSet);
+    expect(new Set(added(add).map((face) => face.family))).toEqual(
+      new Set(MARK_FONT_MENU.slice(1).map((family) => `LiveDoc ${family}`)),
+    );
+    expect(MARK_FONT_MENU[0]).toBe('Helvetica');
   });
 });

@@ -20,7 +20,7 @@ import type { BlobKey } from '@livedoc/document';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { FIRST_LOOKS } from './pdf-mark-looks';
-import { addMarkFont } from './pdf-mark-faces';
+import { addMarkFontMenuFaces, MARK_FONT_MENU } from './pdf-mark-faces';
 import { pdfChangeableStore } from './pdf-changeable-marks';
 import { pdfMarksStore } from './pdf-marks-store';
 import { FILL_COLOUR, TOOL_COLOUR } from './pdf-toolbar';
@@ -32,7 +32,7 @@ vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 vi.mock('./pdf-mark-faces', async (actual) => ({
   ...(await actual<typeof import('./pdf-mark-faces')>()),
-  addMarkFont: vi.fn(),
+  addMarkFontMenuFaces: vi.fn(),
 }));
 
 const PAGES = [PageName.ofObject(3), PageName.ofObject(4)].map(
@@ -409,9 +409,10 @@ describe('the Font menu', () => {
 
   it('lists Helvetica and the served menu families, and adds their faces as it opens', () => {
     const font = restyling({ chosen: { page: 0, ids: ['t'] } }).hook.result.current.fontFamily!;
-    expect(font.families).toEqual(['Helvetica', ...MARK_FONTS]);
+    expect(font.families).toBe(MARK_FONT_MENU);
+    expect(MARK_FONT_MENU).toEqual(['Helvetica', ...MARK_FONTS]);
     font.onOpen!();
-    expect(vi.mocked(addMarkFont).mock.calls.map(([name]) => name)).toEqual([...MARK_FONTS]);
+    expect(addMarkFontMenuFaces).toHaveBeenCalledOnce();
   });
 
   it('reads the font the selected Texts share, Helvetica until one is chosen', () => {

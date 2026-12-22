@@ -26,14 +26,12 @@ import {
 } from '@livedoc/pdf-documents';
 import { adopting, changeAsOne, markIn, NO_FILE_MARKS } from './pdf-mark-change';
 import { FIRST_LOOKS } from './pdf-mark-looks';
+import { FIRST_FONT } from './pdf-typed';
 import { STAMP_COLOURS } from './pdf-stamp';
 
 /** What a restyle sets, as `[pdf] marks-restyled look=<…>` names it. */
 export type RestyledLook =
   'colour' | 'opacity' | 'width' | 'style' | 'fill' | 'end' | 'size' | 'align' | 'comb' | 'font';
-
-/** The font a Text or a Callout is set in until one is chosen, as the Font menu names it (marks.md "Making a mark"). */
-export const FIRST_FONT = 'Helvetica';
 
 /** Format > Opacity's steps (reading-surface.md "Format"), by item id. */
 export const OPACITY_ITEMS: Readonly<Record<string, number>> = {

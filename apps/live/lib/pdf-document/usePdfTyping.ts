@@ -41,6 +41,8 @@ export type PdfPageTyping = {
   readonly colour: string;
   readonly opacity: number;
   readonly size: number;
+  // The tool's font, by its Font menu name; absent for Helvetica.
+  readonly font?: string;
   // A Callout's first press, on the page it landed on; null before one.
   readonly tip: { readonly index: number; readonly at: PagePoint } | null;
   // A Callout's first press made, or, null, let go.
@@ -91,10 +93,14 @@ export function usePdfTyping({
   fill?: ((index: number, at: PagePoint, reading: PageReading) => Promise<FillTextOpening>) | null;
 }) {
   const filling = fill !== null;
-  // The look a box is typed and made in: a fill Text's a form's ink, opaque; else its tool's.
+  // The look a box is typed and made in: a fill Text's a form's ink, opaque, in the field's font and size alone; else
+  // its tool's.
   const lookOf = useCallback(
-    (kind: TypedMarkKind) =>
-      filling ? { ...looks[kind], colour: PDF_FILL_MARK_COLOUR, opacity: 1 } : looks[kind],
+    (kind: TypedMarkKind) => {
+      if (!filling) return looks[kind];
+      const { font: _font, size: _size, ...look } = looks[kind];
+      return { ...look, colour: PDF_FILL_MARK_COLOUR, opacity: 1 };
+    },
     [filling, looks],
   );
   const [tip, setTip] = useState<PdfPageTyping['tip']>(null);
@@ -201,7 +207,7 @@ export function usePdfTyping({
         ? {
             kind: inHand,
             ...lookOf(inHand),
-            size: TYPED_SIZE_PT,
+            size: lookOf(inHand).size ?? TYPED_SIZE_PT,
             tip,
             onTip,
             onWords,

@@ -15,7 +15,8 @@ drawn and words as they are typed; a face for every script; the room's own-marks
 Changing a mark is built: selecting, moving, resizing, turning, locking, deleting, arranging, copying and pasting,
 grouping and Properties, and restyling its colour, opacity, line width, line style, fill and line end, and a Text's and
 a Callout's font, size and alignment, for marks made here and the file's own of the kinds LiveDoc makes.
-Not built: snapping, the Area highlight, and a tool's remembered opacity, line ends, font and size.
+A tool's whole look is remembered: colour, opacity, width, line style, fill, last end, font and size.
+Not built: snapping and the Area highlight.
 
 A **mark** is something placed on top of a PDF page that leaves the page's own content alone: a highlight, a note, a
 piece of text, a drawing, a shape, a stamp. Marks are Reviewing's ([Editing modes](editing-modes.md)); a mark with
@@ -73,6 +74,11 @@ written into the file as a standard annotation, so any reader shows it. The rese
   Ellipse tool in hand the toolbar's Fill, led by **None**, sets its fill; each is kept for the kind as its colour is,
   the next mark of it takes them, and a mark already made keeps its own. The tool's step is checked, and a pick gives
   the pages the keys again.
+- **A tool's other parts** `(default)`, as its line: with any tool whose colour is chosen in hand, Format > Opacity
+  sets its opacity; with the Line, Arrow or Connected lines tool in hand, Format > Line ends sets its last end, its
+  kind's own checked until another is chosen; with the Text or Callout tool in hand, the toolbar's Font and size set
+  its font and size, Helvetica at 12 points until others are, a size held to the range a Text's may be. A box opens
+  in its tool's font and size; a fill mark's Text keeps its field's own.
 - **A highlight's first look** is the colour picker's soft Yellow for light paper, at full opacity `(default)`. A
   highlight is drawn multiplied onto the page, so the words under it keep their own colour, here as in the file's
   appearance stream.
@@ -455,8 +461,9 @@ written into the file as a standard annotation, so any reader shows it. The rese
     changes the mark, one step of undo; emptied, the mark goes back to its kind's name; Escape puts the field back
     `(default)`. A Viewer, or a Participant on another's mark, never reaches it: only marks this session may change
     are selected.
-  - **"Make this look the default"** gives the mark's kind's tool the mark's colour, and its width, line style and
-    fill where the tool keeps them; offered for every kind but a stamp, whose colour is its own `(default)`.
+  - **"Make this look the default"** gives the mark's kind's tool the mark's colour and opacity, and its width, line
+    style, fill, last end, font and size where the tool keeps them; offered for every kind but a stamp, whose colour is
+    its own `(default)`.
 - **A Note's glyph** is one of the standard's: comment (default), note, help, key, insert, paragraph, new paragraph.
 - **Erase** (on the Drawing control) rubs out the strokes of a Drawing it passes over, whole strokes at a time; a
   Drawing with no strokes left is deleted.
@@ -790,7 +797,7 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   `Pdf · Deleted · Mark.<Kind>`, `Pdf · Added · Stamp.<Standard|Dynamic|Custom>`,
   `Pdf · Created · CustomStamp`, `Pdf · Changed · StampIdentity.<Title|Organisation|Unit|Email>` (a field kept, counted
   before it is kept; never its words), `Pdf · Changed · ToolColour` (a tool's colour chosen or reset), `Pdf · Changed · ToolLine` (a tool's line
-  width, line style or fill chosen). A stamp placed is
+  width, line style, fill or last end chosen), `Pdf · Changed · ToolLook` (a tool's opacity, font or size chosen). A stamp placed is
   counted as `Stamp.<…>` alone, never also as `Mark.Stamp`; a Pinned file saved as `Pdf · Exported · PinnedFile`; a Replace text once, as `Mark.Replace`, never also as its
   Strikethrough and Insert text; the tool taken in hand is `Tool.Stamp`. Never a mark's
   words, a stamp's name or a file's name.
@@ -800,7 +807,7 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
 - Fingerprints: `[pdf] mark-added kind=<kind>`, `[pdf] mark-refused name=<name>`,
   `[pdf] marks-moved count=<n>` (a drag or a key press), `[pdf] marks-boxed count=<n>` (a box drawn from empty space), `[pdf] mark-resized kind=<kind>`,
   `[pdf] marks-restyled count=<n> look=<colour|opacity|width|style|fill|end|size|align|comb|font|glyph>` (a pick or a choice),
-  `[pdf] marks-deleted count=<n>`, `[pdf] marks-grouped count=<n>`, `[pdf] marks-ungrouped count=<n>`, `[pdf] marks-copied count=<n> left=<n>`, `[pdf] marks-copy-failed`, `[pdf] marks-pasted page=<n> count=<n> at=<pointer|source>`, `[pdf] marks-duplicated page=<n> count=<n>`, `[pdf] marks-paste-refused reason=<mode|pictures|limit|failed>`, `[pdf] marks-arranged count=<n> step=<front|forward|backward|back> taken=<n>`, `[pdf] tool-look kind=<kind> look=<width|style|fill>` (a tool's line chosen),
+  `[pdf] marks-deleted count=<n>`, `[pdf] marks-grouped count=<n>`, `[pdf] marks-ungrouped count=<n>`, `[pdf] marks-copied count=<n> left=<n>`, `[pdf] marks-copy-failed`, `[pdf] marks-pasted page=<n> count=<n> at=<pointer|source>`, `[pdf] marks-duplicated page=<n> count=<n>`, `[pdf] marks-paste-refused reason=<mode|pictures|limit|failed>`, `[pdf] marks-arranged count=<n> step=<front|forward|backward|back> taken=<n>`, `[pdf] tool-look kind=<kind> look=<opacity|width|style|fill|end|font|size>` (a part of a tool's look chosen),
   `[pdf] drawing-joined strokes=<n>` (a stroke joined to a
   Drawing), `[pdf] typing-dropped kind=<kind>` (a Note, an Insert text, a Replace text, a Text or a Callout ended with nothing typed),
   `[pdf] insert-refused reason=no_text page=<n>` (an Insert text pressed where the page has no text),

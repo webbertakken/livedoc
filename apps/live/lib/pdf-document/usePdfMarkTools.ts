@@ -74,7 +74,7 @@ import { usePdfErase } from './usePdfErase';
 import { usePdfFillTool, type PdfRulesReader } from './usePdfFillTool';
 import { usePdfPolyTool } from './usePdfPolyTool';
 import { usePdfShapes } from './usePdfShapes';
-import { usePdfToolLine } from './usePdfToolLine';
+import { usePdfToolLook } from './usePdfToolLook';
 import type { PdfCustomStampsHome } from './usePdfCustomStamps';
 import type { PdfStampIdentity } from './usePdfStampIdentity';
 import { usePdfPinnedFileTool } from './usePdfPinnedFileTool';
@@ -503,7 +503,7 @@ export function usePdfMarkTools({
   // "A tool's colour": the one colour picker, for the mark tool in hand; with Select in hand there is none, nor with
   // the Stamp tool: a stamp's colour is its own (marks.md "Stamps"); nor with a fill mark's (fields.md "Placing a
   // fill mark").
-  const line = usePdfToolLine({ inHand, looks, focusPages });
+  const line = usePdfToolLook({ inHand, looks, focusPages });
   const colours = useMemo<OfficeColours>(
     (): OfficeColours =>
       inHand === 'select' ||
@@ -582,6 +582,8 @@ export function usePdfMarkTools({
     actions,
     // The tool in hand's line (marks.md "A tool's line"), over the selected marks' restyle of the same items.
     lineActions: line.actions,
+    lookFontSize: line.fontSize,
+    lookFontFamily: line.fontFamily,
     choices,
     colours,
     onKey,
