@@ -220,9 +220,9 @@ holds back a merge.
 The pull request's coverage report is ours, not Codecov's (`comment: false`): the organisation's
 free Developer plan is Codecov's team tier, which writes a fixed, patch-only comment whatever
 `codecov.yml` asks for. After CI succeeds, `coverage-report.yml` runs
-`scripts/coverage-report.mjs`, which waits until Codecov has processed all four uploads of the
-head commit (riding out up to three dropped connections; every failure names the URL and the network
-cause), reads its numbers from Codecov's public API and writes the report into the pull request's
+`scripts/coverage-report.mjs`, which waits until Codecov has processed all five uploads of the
+head commit and of its base (riding out up to three dropped connections; every failure names the URL and
+the network cause; a stacked pull request whose base is still in CI gets no report from that run), reads its numbers from Codecov's public API and writes the report into the pull request's
 description, never a comment: a comment emails every watcher, a description edit notifies no one.
 
 The report fills the description's `coverage-report` slot ([Preview deployments](../016-platform/preview-deployments.md#in-the-pull-request)), below a `---`
