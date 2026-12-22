@@ -549,6 +549,14 @@ export function PdfHeldPage({
   };
 
   const matrix = current?.toView;
+  // Enter on a mark's control opens its thread as a press does: any mark for one who comments, else one with a thread.
+  const openThread = threads
+    ? (id: string) => {
+        if (!threads.commenting && !threads.counts.has(id)) return false;
+        threads.press(id);
+        return true;
+      }
+    : null;
   return (
     <div
       ref={attach}
@@ -703,6 +711,7 @@ export function PdfHeldPage({
           onNudge={markPress.nudge}
           onResize={resizeBy}
           threads={threads?.comments}
+          onOpen={openThread}
         />
       ) : null}
       {matrix && tool === 'sign' && stamping && pageFields ? (

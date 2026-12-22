@@ -106,8 +106,8 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Extend the text selection                            | ⇧ with the caret keys         | The same                 | built     |
 | Copy; select all                                     | ⌘C; ⌘A                        | The same                 | built     |
 | Comment on the selection                             | ⌘⌥M                           | None (a text document's) | built     |
-| Next, previous mark, link or field                   | Tab, ⇧Tab                     | The same                 | specified |
-| Open the focused mark's comment                      | Enter                         | The same                 | specified |
+| Next, previous mark, link or field                   | Tab, ⇧Tab                     | The same                 | built     |
+| Open the focused mark's comment                      | Enter                         | The same                 | built     |
 | Reply to the comment in focus                        | R                             | The same                 | built     |
 | Resolve the thread in focus                          | E                             | None                     | built     |
 | Tick the thread in focus (a person's own check mark) | ⇧K                            | The same                 | built     |

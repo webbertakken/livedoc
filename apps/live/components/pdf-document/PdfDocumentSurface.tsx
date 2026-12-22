@@ -150,6 +150,7 @@ import { pdfToolbar } from '@/lib/pdf-document/pdf-toolbar';
 import { pdfViewActions } from '@/lib/pdf-document/pdf-view-actions';
 import { usePdfHandPan } from '@/lib/pdf-document/usePdfHandPan';
 import { usePdfZoomArea } from '@/lib/pdf-document/usePdfZoomArea';
+import { usePdfTabOrder } from '@/lib/pdf-document/usePdfTabOrder';
 import { SNAPSHOT_COPIED_SAID, usePdfSnapshot } from '@/lib/pdf-document/usePdfSnapshot';
 import { usePdfPagesInput } from '@/lib/pdf-document/usePdfPagesInput';
 import { usePdfColumnZoom } from '@/lib/pdf-document/usePdfColumnZoom';
@@ -444,6 +445,8 @@ export function PdfDocumentSurface({
   // "The pages", "The page bar": the person's own view of the pages, and what moves it.
   const viewer = usePdfView(pages ?? NO_PAGES, tabId);
   const pagesInput = usePdfPagesInput(viewer);
+  // accessibility.md "Keyboard": Tab walks each page's marks and links in reading order, then its fields.
+  usePdfTabOrder(viewer.element);
   usePdfInitialView(ready, viewer);
   const pageField = useRef<HTMLInputElement | null>(null);
   const labels = useMemo(() => (pages ?? NO_PAGES).map((page) => page.label), [pages]);
