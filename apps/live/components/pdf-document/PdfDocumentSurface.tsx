@@ -142,7 +142,8 @@ import {
 } from '@/lib/pdf-document/usePdfVersionChangeSteps';
 import { PdfSignatureChip } from './PdfSignatureChip';
 import type { PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
-import { PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
+import { isSingleKey, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
+import { useShortcutsEnabled } from '@/hooks/ui/useShortcutsEnabled';
 import { pdfPillTitle } from '@/lib/pdf-document/pdf-pill';
 import { pdfToolbar } from '@/lib/pdf-document/pdf-toolbar';
 import { pdfViewActions } from '@/lib/pdf-document/pdf-view-actions';
@@ -1290,6 +1291,7 @@ export function PdfDocumentSurface({
     [actions, looked],
   );
 
+  const { enabled: shortcutsOn } = useShortcutsEnabled();
   // The tools' own keys, heard anywhere on the surface but a text field (keyboard-shortcuts.md "Tools").
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (certificatePlace && event.key === 'Escape') {
@@ -1299,6 +1301,8 @@ export function PdfDocumentSurface({
     }
     if (printing.onKey(event)) return;
     if (typesText(event.target)) return;
+    // keyboard-shortcuts.md "Rules": Settings > Keyboard off, no key of one character is a shortcut.
+    if (!shortcutsOn && isSingleKey(event)) return;
     if (readMode.onKey(event)) return;
     if (textBoxClipboard.onKey(event)) return;
     if (objects.onKey(event)) return;

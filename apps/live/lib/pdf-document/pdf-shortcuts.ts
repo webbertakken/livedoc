@@ -273,3 +273,10 @@ export const PDF_PAGE_KEYS = {
   firstPage: 'Home',
   lastPage: 'End',
 } as const;
+
+/**
+ * A key of one character with neither ⌘, ⌃ nor ⌥ held, ⇧ or not: what Settings > Keyboard turns off ("Rules", as WCAG
+ * 2.1.4 asks). Space is no such key: it only scrolls, or drags with the pointer.
+ */
+export const isSingleKey = (event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey'>) =>
+  event.key.length === 1 && event.key !== ' ' && !event.metaKey && !event.ctrlKey && !event.altKey;

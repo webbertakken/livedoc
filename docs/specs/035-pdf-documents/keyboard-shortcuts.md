@@ -11,8 +11,12 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 
 - ⌘ is Ctrl and ⌥ is Alt on Windows and Linux; a row gives the Mac's keys.
 - **Single-key tools** (H, V, U, …) work while focus is on the pages and no text is being typed: never in a field, a
-  text box, a comment or a dialog. They can be turned off in Settings > Accessibility ("Single-key shortcuts"), as
-  WCAG 2.1.4 asks.
+  text box, a comment or a dialog. They are off while Settings > Keyboard > "Keyboard Shortcuts" is off on this
+  device, as WCAG 2.1.4 asks ([User preferences](../007-editor/user-preferences.md)).
+  - Off, no key of one character fires with neither ⌘, ⌃ nor ⌥ held, ⇧ or not: tools, modes, objects, fields and
+    marks alike `(default)`.
+  - Space, the arrows, Home, End, the Page keys, Escape, Delete and every ⌘ key still work, as a browser's own page
+    keys do: none is a single character a voice could say by mistake, and Space only scrolls or drags `(default)`.
 - A key of a tool the person's level does not allow does nothing and is not listed for them.
 - A tool key works in the editing mode that lists its tool; in another mode it does nothing
   ([Editing modes](editing-modes.md#switching)).
@@ -175,4 +179,4 @@ horizontally ⇧H, vertically ⇧V; show tab order ⇧N; preview P. They apply o
 
 - Every row is a test that presses the keys on the surface and asserts the action, on each platform's notation.
 - The registry's test refuses two actions on one key within one scope, and a key the browser reserves.
-- With "Single-key shortcuts" off, no single-key tool fires.
+- With "Keyboard Shortcuts" off, no single-key tool fires.
