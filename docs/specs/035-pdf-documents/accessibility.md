@@ -57,7 +57,7 @@ Each page has real DOM behind its canvas, hidden from sight and exposed to assis
 - The selection and the find highlight are drawn by LiveDoc on the canvas; the tree's own selection mirrors them, so
   a screen reader follows what is selected and what was found.
 - Text whose font maps no characters (flagged by the engine) is announced as "unreadable text" once per run, never as
-  garbage.
+  garbage; the space inside a run is part of it, and the words stand apart from the text beside them.
 - The tree is built from the same text the pages' selection uses, so the two never disagree; it is rebuilt for a
   page when a live change touches it.
 
@@ -176,7 +176,8 @@ none is pointer-only for one level and not another.
 ## Telemetry and observability
 
 - No telemetry tells whether a person uses assistive technology.
-- Fingerprints: `[pdf] tree source=<tags|geometry|recognised|none> page=<n> nodes=<n> tags=<used|absent|partial|cut>`,
+- Fingerprints: `[pdf] tree source=<tags|geometry|recognised|none> page=<n> nodes=<n> tags=<used|absent|partial|cut>`
+  (with `unreadable=true` where the page holds text whose font maps no characters),
   once a page's tree is built (`tags` says why a page did or did not read from its tags);
   `[pdf] page-tags-failed page=<n>` where the engine could not read a page's tags (the page reads from geometry);
   `[pdf] viewport zoomable` as a PDF's surface drops the editor's viewport pin;

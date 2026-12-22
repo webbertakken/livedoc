@@ -30,6 +30,12 @@ export type CharacterBox = {
 
 const REPLACEMENT = '\uFFFD';
 
+/** What the accessible tree says for a run of text whose font maps no characters (accessibility.md). */
+export const UNREADABLE_TEXT = 'unreadable text';
+
+const isSpace = (unit: string | undefined): boolean => unit !== undefined && /\s/.test(unit);
+const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff;
+
 const characterOf = (code: number): string =>
   code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
     ? String.fromCodePoint(code)
@@ -76,6 +82,51 @@ export const PageText = {
       unmapped: unmapped.flatMap((at) => (at < starts.length ? [starts[at]!] : [])),
       cut,
       marked: marks,
+    };
+  },
+  /**
+   * The page as the accessible tree reads it (accessibility.md "The accessible tree"): each run of text whose font maps
+   * no characters, with the space inside it, is `UNREADABLE_TEXT` once, never the guess that shows there. The words
+   * take the run's first box and marked content, so tags and paragraphs read them where the run was.
+   */
+  readAloud: (page: PageText): PageText => {
+    if (page.unmapped.length === 0) return page;
+    const { text } = page;
+    const garbled = new Uint8Array(text.length);
+    for (const at of page.unmapped) {
+      garbled[at] = 1;
+      if (isHighSurrogate(text.charCodeAt(at)) && at + 1 < text.length) garbled[at + 1] = 1;
+    }
+    const units: string[] = [];
+    const boxes: number[] = [];
+    const marks: number[] = [];
+    const push = (unit: string, from: number) => {
+      units.push(unit);
+      for (let side = 0; side < 4; side += 1) boxes.push(page.boxes[from * 4 + side] ?? 0);
+      marks.push(page.marked?.[from] ?? PageText.UNMARKED);
+    };
+    let at = 0;
+    while (at < text.length) {
+      if (!garbled[at]) {
+        push(text[at]!, at);
+        at += 1;
+        continue;
+      }
+      let end = at + 1;
+      for (let next = at + 1; next < text.length; next += 1) {
+        if (garbled[next]) end = next + 1;
+        else if (!isSpace(text[next])) break;
+      }
+      const words = `${at > 0 && !isSpace(text[at - 1]) ? ' ' : ''}${UNREADABLE_TEXT}${end < text.length && !isSpace(text[end]) ? ' ' : ''}`;
+      for (const unit of words) push(unit, at);
+      at = end;
+    }
+    return {
+      text: units.join(''),
+      boxes: new Float32Array(boxes),
+      unmapped: [],
+      cut: page.cut,
+      marked: page.marked ? new Int32Array(marks) : null,
     };
   },
   /** A unit drawn in no marked content, or the reader's own. */

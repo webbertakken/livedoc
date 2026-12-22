@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PageText } from './page-text';
+import { PageText, UNREADABLE_TEXT } from './page-text';
 
 // opening.md "What is read": Text. A reader hands characters over one code point at a time, each with its box; the
 // surface reads text, where one character outside the basic plane is two units.
@@ -75,5 +75,52 @@ describe('PageText', () => {
   it('points an unmapped character at its place in the text, past wider characters before it', () => {
     const page = PageText.of([0x1f3e0, 0x41], new Array<number>(8).fill(0), { unmapped: [1] });
     expect(page.unmapped).toEqual([2]);
+  });
+
+  // accessibility.md "The accessible tree": text whose font maps no characters is said once a run, never as garbage.
+  describe('readAloud', () => {
+    const codes = (text: string) => [...text].map((c) => c.codePointAt(0)!);
+    const boxesOf = (n: number) => Array.from({ length: n * 4 }, (_, i) => Math.floor(i / 4) + 1);
+
+    it('is the page itself where every character is mapped', () => {
+      const page = PageText.of(codes('Plain'), boxesOf(5));
+      expect(PageText.readAloud(page)).toBe(page);
+    });
+
+    it('says each run once, the space inside it included, apart from the words beside it', () => {
+      // "Due XyZ q Friday": X, y, Z and q are guesses; the space between Z and q is inside the run.
+      const page = PageText.of(codes('Due XyZ q Friday'), boxesOf(16), { unmapped: [4, 5, 6, 8] });
+      const read = PageText.readAloud(page);
+      expect(read.text).toBe(`Due ${UNREADABLE_TEXT} Friday`);
+      expect(read.unmapped).toEqual([]);
+      expect(read.boxes).toHaveLength(read.text.length * 4);
+      // The words take the run's first box: the fifth character's.
+      expect(PageText.boxAt(read, 4)).toEqual({ left: 5, bottom: 5, right: 5, top: 5 });
+      expect(PageText.boxAt(read, read.text.length - 1)).toEqual({
+        left: 16,
+        bottom: 16,
+        right: 16,
+        top: 16,
+      });
+    });
+
+    it('sets the words apart from letters it touches, and says two runs twice', () => {
+      const page = PageText.of(codes('abXcdY'), boxesOf(6), { unmapped: [2, 5] });
+      expect(PageText.readAloud(page).text).toBe(`ab ${UNREADABLE_TEXT} cd ${UNREADABLE_TEXT}`);
+    });
+
+    it('takes both halves of a guess outside the basic plane, and keeps the marked content', () => {
+      const page = PageText.of([0x41, 0x1f3e0, 0x42], boxesOf(3), {
+        unmapped: [1],
+        marked: [7, 8, 9],
+        cut: true,
+      });
+      const read = PageText.readAloud(page);
+      expect(read.text).toBe(`A ${UNREADABLE_TEXT} B`);
+      expect(read.cut).toBe(true);
+      expect(read.marked![0]).toBe(7);
+      expect(read.marked![2]).toBe(8);
+      expect(read.marked!.at(-1)).toBe(9);
+    });
   });
 });

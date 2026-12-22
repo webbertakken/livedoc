@@ -6,7 +6,7 @@
 // selection never disagree. Hidden from sight; gone with the page's picture, so a long file's tree stays small.
 // A scanned page reads its recognised words in a group named for them, or, waiting to be recognised, says so.
 import { useContext, useEffect, useState } from 'react';
-import { PageTags, TextRange, type PageName, type TagNode } from '@livedoc/pdf-documents';
+import { PageTags, PageText, TextRange, type PageName, type TagNode } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
 import { PdfScanReadingContext } from '@/lib/pdf-document/pdf-scan-reading';
@@ -52,8 +52,11 @@ export function PdfPageReading({
       debugLog(`[pdf] tree source=none ${where} nodes=1 tags=absent`);
       return;
     }
-    void Promise.all([texts.read(index), texts.tags(index)]).then(([page, tags]) => {
+    void Promise.all([texts.read(index), texts.tags(index)]).then(([held, tags]) => {
       if (gone) return;
+      // Text whose font maps no characters reads as "unreadable text", once a run, never as the guess shown there.
+      const page = held ? PageText.readAloud(held) : null;
+      const unreadable = held && held.unmapped.length > 0 ? ' unreadable=true' : '';
       if (recognised) {
         const paragraphs = page ? TextRange.paragraphs(page) : [];
         debugLog(`[pdf] tree source=recognised ${where} nodes=${paragraphs.length} tags=absent`);
@@ -62,14 +65,14 @@ export function PdfPageReading({
       }
       const reading = PageTags.read(tags, page);
       if (reading.source === 'tags') {
-        debugLog(`[pdf] tree source=tags ${where} nodes=${reading.count} tags=used`);
+        debugLog(`[pdf] tree source=tags ${where} nodes=${reading.count} tags=used${unreadable}`);
         setRead({ from: texts, read: { tags: reading.nodes } });
         return;
       }
       const paragraphs = page ? TextRange.paragraphs(page) : [];
       const source = paragraphs.length > 0 ? 'geometry' : 'none';
       debugLog(
-        `[pdf] tree source=${source} ${where} nodes=${paragraphs.length} tags=${reading.why}`,
+        `[pdf] tree source=${source} ${where} nodes=${paragraphs.length} tags=${reading.why}${unreadable}`,
       );
       setRead({ from: texts, read: { paragraphs } });
     });
