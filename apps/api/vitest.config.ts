@@ -39,6 +39,7 @@ const GATE_KEEPERS = [
   'src/blob-store/blob-parts.ts',
   'src/blob-store/blob-retention.ts',
   'src/blob-store/blob-store.ts',
+  'src/blob-store/keep-blob.ts',
   'src/blob-store/tab-blobs.ts',
   'src/db/blobs.ts',
   'src/db/blob-gives.ts',
