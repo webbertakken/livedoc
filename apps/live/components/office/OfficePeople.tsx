@@ -2,7 +2,8 @@
 
 // Presence in the office title row (docs/specs/034-text-documents/editing-surface.md "The title row"): everyone else
 // in the document, up to OFFICE_PEOPLE_SHOWN avatars, then "+n" opening the rest. A press on one follows them: their
-// caret into view on this tab, or the tab they are on.
+// caret into view on this tab, or the tab they are on. A kind that knows what a person is doing names it after their
+// name ("Ada, editing", docs/specs/035-pdf-documents/editing-modes.md "What the others see").
 import { useRef, useState } from 'react';
 import { HoverCard, useClickOutside, useEscape } from '@livedoc/ui';
 import { ParticipantAvatar } from '@/components/primitives/ParticipantAvatar';
@@ -14,12 +15,19 @@ export const OFFICE_PEOPLE_SHOWN = 4;
 const AVATAR_PX = 28;
 const RING = 'rounded-full outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
+/** A person's name, with what they are doing after it where it is known. */
+export const personLabel = (person: OfficePerson, doing: string | null): string =>
+  doing ? `${person.participant.name}, ${doing}` : person.participant.name;
+
 export function OfficePeople({
   people,
   onFollow,
+  doingOf = () => null,
 }: {
   people: readonly OfficePerson[];
   onFollow: (person: OfficePerson) => void;
+  /** What a person is doing, as a word or two ("editing"); null where the kind does not know. */
+  doingOf?: (person: OfficePerson) => string | null;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const more = useRef<HTMLDivElement>(null);
@@ -31,10 +39,10 @@ export function OfficePeople({
   return (
     <div role="group" aria-label="People here" className="flex items-center gap-2 px-1">
       {shown.map((person) => (
-        <HoverCard key={person.participant.id} title={person.participant.name}>
+        <HoverCard key={person.participant.id} title={personLabel(person, doingOf(person))}>
           <button
             type="button"
-            aria-label={person.participant.name}
+            aria-label={personLabel(person, doingOf(person))}
             data-office-person=""
             onClick={() => onFollow(person)}
             className={`relative touch-target ${RING}`}
@@ -67,7 +75,7 @@ export function OfficePeople({
                     className="flex h-row w-full items-center gap-2 px-3 text-left outline-none hover:bg-(--office-menu-hover) focus-visible:bg-(--office-menu-hover)"
                   >
                     <ParticipantAvatar participant={person.participant} size={20} />
-                    <span className="truncate">{person.participant.name}</span>
+                    <span className="truncate">{personLabel(person, doingOf(person))}</span>
                   </button>
                 </li>
               ))}

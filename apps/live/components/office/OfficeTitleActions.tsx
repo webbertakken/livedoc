@@ -51,12 +51,15 @@ export function OfficeIconButton({
 export function OfficeTitleActions({
   chrome,
   onFollow,
+  doingOf,
   mode = null,
   comments = null,
   tourOffer = false,
 }: {
   chrome: OfficeChrome;
   onFollow: (person: OfficePerson) => void;
+  // What a person is doing, named after their name in the people's row; none where the kind does not know.
+  doingOf?: (person: OfficePerson) => string | null;
   // The person's editing mode, between Settings and Share.
   mode?: OfficeModeChoice | null;
   // Comment history: opens and closes the comments panel, first in the row (editing-surface.md "The title row").
@@ -98,7 +101,11 @@ export function OfficeTitleActions({
         </HoverCard>
       ) : null}
       <div className="contents phone:hidden">
-        <OfficePeople people={chrome.people} onFollow={onFollow} />
+        <OfficePeople
+          people={chrome.people}
+          onFollow={onFollow}
+          {...(doingOf ? { doingOf } : {})}
+        />
         <AccountControls look="office" onOpenAccount={chrome.onOpenAccount} />
       </div>
     </div>

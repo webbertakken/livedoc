@@ -50,6 +50,15 @@ test('a Viewer’s page is seen by an Editor, who goes to it; a late joiner hear
   const viewer = await peerOn(browser, baseURL!, code);
   await pageOneDrawn(viewer);
   await expect(page.locator(PEOPLE)).toHaveCount(1);
+  // editing-modes.md "What the others see": the avatar names the Viewer's mode, "<name>, viewing".
+  await expect(page.locator(PEOPLE)).toHaveAccessibleName(/, viewing$/);
+  await page.locator(PEOPLE).hover();
+  await expect(page.getByRole('tooltip')).toContainText(/, viewing$/);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-presence-mode.png'),
+    animations: 'disabled',
+  });
+  await page.mouse.move(0, 0);
   await expect(page.locator(PAGE_TWO)).not.toBeInViewport();
   await viewer
     .locator('[data-pdf-pages]')

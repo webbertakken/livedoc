@@ -352,7 +352,8 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
   name for `PDF_PRESENCE_FRESH_MS` after it moves and on hover; the mark or object they hold outlined in their colour,
   its name shown the same way (it moves when they hold another, or the mark moves or changes size); the field they
   are in outlined in their colour, their name its tooltip ([Fields](fields.md#together)), in every mode;
-  the title row's avatars, a press on one scrolling to that person's page.
+  the title row's avatars, each named with their mode ("Ada, editing") in its tooltip and to a screen reader, a press on
+  one scrolling to that person's page.
 - **Sent** at the cursor's rate, the last place always following: the page in view while the tab is the one the
   person is on, what is held while focus is within the surface (its pages, panels and toolbar) `(default)`.
 - A field that has the keys is held before any mark selected `(default)`. Of several marks selected, the first is
