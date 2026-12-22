@@ -92,7 +92,7 @@ function placesOn(file: ReaderFile, page: number, index: number): Placed[] {
     const placed = compose(own, outer);
     // An object's clip is held where the object is drawn: on the page, or in the form around it.
     const clip = clipBoxOf(file, object);
-    const left = clip ? cutTo(visible, around(clip as Box, outer)) : visible;
+    const left = clip ? cutTo(visible, around(clip, outer)) : visible;
     if (type === OBJECT_FORM) {
       const count = p.FPDFFormObj_CountObjects(object);
       for (let child = 0; child < count; child += 1)
@@ -148,10 +148,10 @@ export function partlyShown(file: ReaderFile): PartlyShownRead {
     }
     const key = pictureKey(raw);
     const held = pictures.get(key);
-    pictures.set(key, {
-      shown: held ? joined(held.shown, place.shown) : place.shown,
-      places: [...(held?.places ?? []), place],
-    });
+    if (held) {
+      held.shown = joined(held.shown, place.shown);
+      held.places.push(place);
+    } else pictures.set(key, { shown: place.shown, places: [place] });
   }
   return {
     pictures: new Map(
@@ -173,7 +173,9 @@ export function liftInline(file: ReaderFile, places: readonly PicturePlace[]): b
   const pages = new Map<number, number[]>();
   for (const { page, path } of places) {
     if (path.length > 1) return false;
-    pages.set(page, [...(pages.get(page) ?? []), path[0]!]);
+    const objects = pages.get(page);
+    if (objects) objects.push(path[0]!);
+    else pages.set(page, [path[0]!]);
   }
   return [...pages].every(
     ([index, objects]) =>
