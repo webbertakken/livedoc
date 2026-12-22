@@ -16,6 +16,7 @@ export const PDF_VERSION_REASON_LINES: Readonly<Record<PdfStoredToldReason, stri
   recognised: 'Recognised text included',
   signed: 'Signed',
   sync: 'Replaced from the repository',
+  replaced: 'Replaced with another file',
   restored: 'Restored an earlier file',
 };
 

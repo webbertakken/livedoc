@@ -7,7 +7,8 @@ A file sent to LiveDoc is sent before the document opens.
 Built of [Other kinds meeting a PDF](#other-kinds-meeting-a-pdf): Keep a PDF copy in LiveDoc, a tab's Export > PDF,
 the one writer with a guard that finds a second, and Open as a text document.
 Repository sync is built as [Repository sync](#repository-sync) says, its bake on the person's machine.
-Not built: File > Replace file, Email (it waits on the shared Email of copying out), the Drive mirror, and an
+Built: File > Replace file, as [Replacing](#replacing) says.
+Not built: Email (it waits on the shared Email of copying out), the Drive mirror, and an
 agent's `pdf.import` ([Agents](agents.md)).
 
 How a PDF arrives as a [PDF document](pdf-document.md), how it leaves by Download, print and email, how a repository
@@ -222,9 +223,27 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
 ## Replacing
 
 - **File > Replace file** (an Editor's) takes another PDF's bytes as the stored file: bytes arriving from outside
-  ([Saving](saving.md#when-the-stored-file-is-replaced)). Live changes are carried across where their anchors hold,
-  and the ones that do not are reported and kept in the previous version.
-- A replace with a file that is not a PDF is refused: "Choose a PDF file."
+  ([Saving](saving.md#when-the-stored-file-is-replaced)), as `livedoc sync --take file` takes a repository's file.
+- In This Browser it is dimmed `(default)`: no version history keeps the earlier file there.
+- It opens the computer's file picker for one PDF at once `(default)`; on a signed file Editing's question comes first
+  ([Signing](signing.md)). Choosing nothing changes nothing.
+- The file is read before anything is replaced, each refusal said in the title row `(default)`:
+  - not a PDF, or a PDF the engine cannot read: "Choose a PDF file.";
+  - past `FILE_TAB_MAX_BYTES`: Combine files' "<name> is larger than 100 MB, the most LiveDoc holds for one file.";
+  - locked by a password `(default)`: "<name> is protected. Choose a PDF without a password."
+- **What LiveDoc holds is kept** `(default)`: where the live changes are not empty, the bake of everything made here
+  first replaces the stored file, reason `budget`, so LiveDoc's side stays a previous version to restore. Carrying the
+  live changes onto the new file where their anchors hold is not built `(default)`: they are in that previous version.
+  A bake that cannot be made replaces nothing and says the bake's failure.
+- Then the chosen file replaces the stored file, reason `replaced`; the comment threads stay, by their marks' ids, and
+  those whose mark the new file lacks are listed under "On deleted content" ([Comments](comments.md)).
+- While it runs, the notice bar says "Replacing with <name>…" `(default)`; done, it says "Replaced with <name>. The
+  earlier file is in version history." with **Previous versions** and Dismiss `(default)`.
+- The room refusing because the document changed meanwhile (`stored_file_changed`, `live_changes_moved`) says
+  "This PDF changed while it was being replaced. Try again." `(default)`; any other failure, the bake's failure copy.
+- Logged `[pdf] replace-file-kept`, `[pdf] replace-file-stored` and `[pdf] replace-file-refused why=<why>`; counted
+  `Pdf · Changed · Replaced.File`.
+- Built in `apps/live/lib/pdf-document/pdf-replace-file.ts` and `usePdfReplaceFile.ts`.
 
 ## Email
 

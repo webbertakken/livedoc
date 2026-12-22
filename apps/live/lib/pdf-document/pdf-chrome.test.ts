@@ -46,6 +46,7 @@ import {
   PROTECT_REMOVE_HIDDEN,
   PROTECT_REMOVE_PROTECTION,
   PROTECT_SET_PASSWORDS,
+  REPLACE_FILE,
   COMPARE,
   RECOGNISE_TEXT,
   DOWNLOAD_SUMMARY_PDF,
@@ -292,6 +293,8 @@ describe("a PDF document's menus and toolbar", () => {
     PROTECT_REMOVE_PROTECTION,
     // usePdfHiddenInformation.ts: Tools > Protect > Remove hidden information.
     PROTECT_REMOVE_HIDDEN,
+    // usePdfReplaceFile.ts: File > Replace file (files-print-and-sync.md "Replacing").
+    REPLACE_FILE,
     // usePdfCompare.ts: Tools > Compare (document-tools.md "Comparing").
     COMPARE,
     // usePdfRecognition.ts: Tools > Recognise text (scans.md "Recognising").
