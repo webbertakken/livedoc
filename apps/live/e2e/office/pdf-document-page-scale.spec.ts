@@ -47,16 +47,9 @@ async function commented(page: Page, first: Awaited<ReturnType<typeof pageOneDra
   await expect(highlights(page)).toHaveCount(1);
 }
 
-/** Where the highlight stands on page one, and how wide, as shares of the page. */
-async function highlightPlace(page: Page) {
-  const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
-  const mark = (await highlights(page).first().boundingBox())!;
-  return {
-    left: (mark.x - sheet.x) / sheet.width,
-    top: (mark.y - sheet.y) / sheet.height,
-    width: mark.width / sheet.width,
-  };
-}
+/** The highlight once it is the file's own: a control over the picture the file draws of it. */
+const fileHighlight = (page: Page) =>
+  page.locator(PAGE_ONE).getByRole('button', { name: /^Highlight/ });
 
 /** Page one, or every page, resized to A5 with its content scaled to fit. */
 async function scaledToA5(page: Page, every: boolean, shot: string) {
@@ -82,17 +75,13 @@ test('Scale to fit makes a page and all on it smaller, for everyone, its comment
   test.setTimeout(180_000);
   const first = await openedPdf(page, 'Letter.pdf', await textPdf(2));
   await commented(page, first);
-  const before = await highlightPlace(page);
   await chooseEditing(page);
   await scaledToA5(page, false, 'pdf-scale-to-fit-dialog.png');
   await expect(page.locator('[data-pdf-pages-resized-said]')).toHaveText('Page 1 resized.');
 
-  // A Letter page's content fills an A5's width: its marks stand at the same share of it across.
-  await expect(highlights(page)).toHaveCount(1, { timeout: 30_000 });
-  await expect
-    .poll(async () => (await highlightPlace(page)).width, { timeout: 30_000 })
-    .toBeCloseTo(before.width, 2);
-  expect((await highlightPlace(page)).left).toBeCloseTo(before.left, 2);
+  // The highlight is the file's own now, scaled with the page it is on.
+  await expect(highlights(page)).toHaveCount(0, { timeout: 30_000 });
+  await expect(fileHighlight(page)).toHaveCount(1, { timeout: 30_000 });
 
   const scaled = Uint8Array.from(await downloadedPdf(page));
   expect(rounded(await pageMediaBoxesOf(scaled))).toEqual([
@@ -105,7 +94,7 @@ test('Scale to fit makes a page and all on it smaller, for everyone, its comment
   // The comment is on its mark still, after a reload too, and a page scaled is not undone.
   await page.reload();
   await pageOneDrawn(page);
-  await expect(highlights(page)).toHaveCount(1);
+  await expect(fileHighlight(page)).toHaveCount(1);
   const panel = page.getByRole('complementary', { name: 'Comments' });
   if (!(await panel.isVisible())) {
     await page.locator('[data-pdf-pages]').first().focus();
@@ -186,7 +175,7 @@ test('Scale to fit in This Browser replaces the file kept here, promising no ver
   await resizing(page).getByRole('button', { name: 'Cancel' }).click();
 
   await scaledToA5(page, false, 'pdf-scale-this-browser-dialog.png');
-  await expect(highlights(page)).toHaveCount(1, { timeout: 30_000 });
+  await expect(fileHighlight(page)).toHaveCount(1, { timeout: 30_000 });
   await expect
     .poll(() => keptFiles(page), { timeout: 30_000 })
     .toEqual([expect.not.stringMatching(sha256(stored))]);

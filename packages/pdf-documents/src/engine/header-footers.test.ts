@@ -12,6 +12,7 @@ import {
   markFaceFiles,
   otherHeadersPdf,
   pageNamesOf,
+  rawPdf,
   readerWasm,
   textPdf,
 } from '../testing/fixtures';
@@ -99,6 +100,27 @@ async function footerInk(): Promise<number> {
 }
 
 describe('a header and footer set written', () => {
+  it('stands within the box a page inherits, its sheet or its crop box', async () => {
+    const page = '<< /Type /Page /Parent 2 0 R /Resources << >> >>';
+    for (const [boxes, right] of [
+      ['/MediaBox [0 0 600 800]', 528],
+      ['/MediaBox [0 0 600 800] /CropBox [50 100 500 700]', 428],
+    ] as const) {
+      const stored = rawPdf([
+        '<< /Type /Catalog /Pages 2 0 R >>',
+        `<< /Type /Pages /Kids [3 0 R] /Count 1 ${boxes} >>`,
+        page,
+      ]);
+      const set = footer({ boxes: { footerRight: 'Folio' } });
+      const bytes = await baked(stored, PdfChange.headerFooter('s1', set));
+      expect((await engine.open(bytes)).ok).toBe(true);
+      const { boxes: read } = (await engine.pageTextBoxes(0))!;
+      expect(read.map(({ text }) => text)).toEqual(['Folio']);
+      // Its margin in from the right side of the page as shown.
+      expect(read[0]!.corners[1].x).toBeCloseTo(right, 0);
+    }
+  });
+
   it('draws its words on every page, numbered, as pagination artifacts naming the set', async () => {
     const bytes = await baked(await textPdf(3), PdfChange.headerFooter('s1', footer()));
     const texts = textsOf(bytes);

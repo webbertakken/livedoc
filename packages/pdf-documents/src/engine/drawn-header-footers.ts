@@ -33,6 +33,7 @@ import { drawHeldEdits, type HeldArtifact, type HeldTextEdit } from './drawn-tex
 import { drawSheet, sheetOf, type HeldSheet } from './watermark-sheets';
 import { backgroundsOn, drawFill, type HeldFill } from './drawn-backgrounds';
 import { Background, type ShownBackground } from '../background';
+import { shownBox } from './page-boxes-read';
 import type { ReaderFile } from './reader-file';
 import { boxFaceNeeds, layTextEdit, type BoxFaceSupply } from './text-edits';
 
@@ -94,29 +95,11 @@ const FIGURES = '0123456789';
 // And every letter a page number written in roman numerals or letters may take.
 const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-/** A box of the page's own dictionary, read by `get`; null where it names none. */
-function boxOf(
-  file: ReaderFile,
-  page: number,
-  get: (page: number, l: number, b: number, r: number, t: number) => boolean,
-): Box | null {
-  const sides = file.alloc(16);
-  try {
-    if (!get(page, sides, sides + 4, sides + 8, sides + 12)) return null;
-    const at = (n: number) => file.runtime.getValue(sides + n * 4, 'float');
-    const [l, b, r, t] = [at(0), at(1), at(2), at(3)];
-    return [Math.min(l, r), Math.min(b, t), Math.max(l, r), Math.max(b, t)];
-  } finally {
-    file.free(sides);
-  }
-}
-
-/** The page as shown: its crop box (its sheet where it names none) and its turn. */
+/** The page as shown: the box it is shown within, its own or what it inherits, and its turn. */
 export function frameOf(file: ReaderFile, page: number): PageFrame | null {
-  const { p } = file;
-  const box = boxOf(file, page, p.FPDFPage_GetCropBox) ?? boxOf(file, page, p.FPDFPage_GetMediaBox);
+  const box = shownBox(file, page);
   if (!box) return null;
-  const turn = (((p.FPDFPage_GetRotation(page) % 4) + 4) % 4) * 90;
+  const turn = (((file.p.FPDFPage_GetRotation(page) % 4) + 4) % 4) * 90;
   return { box, turn: turn as PageFrame['turn'] };
 }
 
