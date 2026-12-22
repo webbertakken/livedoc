@@ -167,3 +167,20 @@ describe('PdfThreads.markFlattened', () => {
     expect(updates).toBe(1);
   });
 });
+
+// live-editing-and-storage.md "Copies, the Trash and versions": a copy keeps no thread without Copy comments, the open
+// ones alone without Include resolved, and every one with both.
+describe('PdfThreads.copied', () => {
+  it('keeps the threads the review choice keeps', () => {
+    const doc = PdfLiveChanges.load();
+    PdfThreads.begin(doc, 'm1', comment('c1', 1), null);
+    PdfThreads.begin(doc, 'm2', comment('c2', 2), null);
+    PdfThreads.resolve(doc, 'm2', true, null);
+    const state = PdfLiveChanges.encode(doc);
+    const marksOf = (choice: { comments: boolean; resolved: boolean }) =>
+      PdfThreads.read(PdfLiveChanges.load([PdfThreads.copied(state, choice)])).map((t) => t.mark);
+    expect(marksOf({ comments: false, resolved: false })).toEqual([]);
+    expect(marksOf({ comments: true, resolved: false })).toEqual(['m1']);
+    expect(marksOf({ comments: true, resolved: true })).toEqual(['m1', 'm2']);
+  });
+});

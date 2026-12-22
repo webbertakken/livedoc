@@ -20,10 +20,14 @@ const OfficeCopyDialog = dynamic(
   { ssr: false },
 );
 
-// Each kind's log prefix.
-const COPY_KIND: Record<OfficeCopyKind, { log: string }> = {
-  'text-document': { log: '[text-document]' },
-  spreadsheet: { log: '[spreadsheet]' },
+/** What a signed PDF's copy says it keeps (035-pdf-documents/live-editing-and-storage.md "Copies, the Trash and versions"). */
+export const COPY_KEEPS_SIGNATURES = 'The copy keeps the file’s signatures, and they stay valid.';
+
+// Each kind's log prefix and its telemetry type.
+const COPY_KIND: Record<OfficeCopyKind, { log: string; telemetry: string }> = {
+  'text-document': { log: '[text-document]', telemetry: 'TextDocument' },
+  spreadsheet: { log: '[spreadsheet]', telemetry: 'Spreadsheet' },
+  'pdf-document': { log: '[pdf]', telemetry: 'PdfDocument' },
 };
 
 export type OfficeCopySource = {
@@ -41,6 +45,8 @@ export type OfficeCopySource = {
   folders: readonly Folder[];
   // A Viewer is offered no review choice: they receive no comment or suggestion.
   viewer: boolean;
+  // A PDF whose file holds certificate signatures: the dialog says the copy keeps them, still valid.
+  signed?: boolean;
   onCreateFolder?: (input: { name: string; parentId: string | null }) => Promise<Folder | void>;
 };
 
@@ -88,8 +94,7 @@ export function useOfficeCopy(source: OfficeCopySource): {
       setPhase({ kind: 'open', picking: false, copying: false, failure });
       return;
     }
-    if (source.kind === 'spreadsheet') track('Document', 'Duplicated', 'Spreadsheet');
-    else track('Document', 'Duplicated', 'TextDocument');
+    track('Document', 'Duplicated', COPY_KIND[source.kind].telemetry);
     // Made, but left private: said, as the copy opens.
     if (made.shared === false) {
       console.warn(`${COPY_KIND[source.kind].log} copy not shared`);
@@ -125,6 +130,7 @@ export function useOfficeCopy(source: OfficeCopySource): {
           offerShare={isOwner && !local}
           copying={phase.copying}
           failure={phase.failure}
+          note={source.signed ? COPY_KEEPS_SIGNATURES : null}
           onCopy={(choice) => void copy(choice)}
           onClose={close}
         />

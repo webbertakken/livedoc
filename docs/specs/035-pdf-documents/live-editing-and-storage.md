@@ -750,6 +750,15 @@ Comments on a branch are the branch's own, as for every kind. This Browser has n
 - **Make a copy** makes a document whose PDF tab names the same `blob` (the bytes are stored once) with the live
   changes copied; the dialog offers "Copy comments" and, where the file has certificate signatures, says the copy
   keeps them and their validity.
+  - **The dialog** is every kind's Copy document dialog ([Files and print](../034-text-documents/files-and-print.md#make-a-copy)):
+    the name, the folder, Share it with the same people, then **Copy comments** and, under it, **Include resolved
+    comments**, both off as Google's are `(default)`. A Viewer is offered neither, and their copy keeps every thread
+    the room serves them `(default)`.
+  - **What Copy comments keeps** `(default)`: off, the copy holds no thread of LiveDoc's; on without Include
+    resolved, the open threads alone. The marks always come, and the file's own comments stay as its bytes have
+    them. A thread left out is gone from the copy's bytes, never only hidden (`PdfThreads.copied`).
+  - **A signed file** (the document's facts say `signed`) adds "The copy keeps the file’s signatures, and they stay
+    valid." under the choices `(default)`. Counted as `Document · Duplicated · PdfDocument`.
   - **A copy of one's own document** is made by the editor: the new document's PDF tab names the same `blob`, and
     the create carries each PDF tab's live changes (`pdfDocuments: [{ tabId, state }]`, a Yjs update as base64),
     stored as the tab's state before anyone opens it. A state that cannot be read fails the copy rather than leave

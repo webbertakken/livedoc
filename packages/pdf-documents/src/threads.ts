@@ -6,6 +6,8 @@ import type { OfficeComment } from '@livedoc/document';
 import {
   byFirstComment,
   CommentThreads,
+  CopiedThreads,
+  type CopiedReviewChoice,
   THREAD_COMMENTS_MAX,
   type CommentThreadBody,
   type CommentThreadsRoot,
@@ -52,6 +54,13 @@ const bodyOf = (thread: LiveThread): PdfThreadBody | null => {
 const threadsOf = (doc: Y.Doc): CommentThreadsRoot => doc.getMap<LiveThread>('threads');
 
 export const PdfThreads = {
+  /**
+   * A tab's live changes as a copy keeps them (live-editing-and-storage.md "Copies, the Trash and versions"): no
+   * thread without Copy comments, the open ones alone without Include resolved; marks and the rest as they are.
+   */
+  copied: (state: Uint8Array, choice: CopiedReviewChoice): Uint8Array =>
+    CopiedThreads.applied(state, choice),
+
   /** Every thread with comments, by its first comment's time, then its mark's id. */
   read: (doc: Y.Doc): PdfThread[] => {
     const threads: PdfThread[] = [];

@@ -1088,6 +1088,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
       'DocumentLoad.Late',
     ],
   },
+  // The Copy document dialog counts each kind it copies (useOfficeCopy.tsx COPY_KIND).
+  'apps/live/app/document/[id]/useOfficeCopy.tsx Document·Duplicated': {
+    values: ['TextDocument', 'Spreadsheet', 'PdfDocument'],
+  },
   'apps/live/app/document/[id]/useIdentityBootstrap.ts Error·Client': {
     values: ['DocumentLoad.TypeError', 'DocumentLoad.Error'],
     open: 'DocumentLoad.<ErrorName>',

@@ -30,7 +30,7 @@ vi.mock('next/dynamic', () => ({
   },
 }));
 
-const { useOfficeCopy } = await import('./useOfficeCopy');
+const { useOfficeCopy, COPY_KEEPS_SIGNATURES } = await import('./useOfficeCopy');
 await import('@/components/office/OfficeCopyDialog');
 await new Promise((resolve) => setTimeout(resolve, 0));
 type Source = Parameters<typeof useOfficeCopy>[0];
@@ -226,6 +226,17 @@ describe('useOfficeCopy', () => {
       await flush();
       expect(trackMock).toHaveBeenCalledExactlyOnceWith('Document', 'Duplicated', 'Spreadsheet');
       expect(console.warn).toHaveBeenCalledWith('[spreadsheet] copy not shared');
+    });
+
+    it("says a signed PDF's signatures come with it, and counts it as a PDF's", async () => {
+      const dialog = openDialog({ kind: 'pdf-document', signed: true });
+      expect(dialog.querySelector('[data-office-copy-note]')?.textContent).toBe(
+        COPY_KEEPS_SIGNATURES,
+      );
+      copyMock.mockResolvedValueOnce({ ok: true, id: 'd2', shared: null });
+      fireEvent.click(screen.getByRole('button', { name: 'Make a copy' }));
+      await flush();
+      expect(trackMock).toHaveBeenCalledExactlyOnceWith('Document', 'Duplicated', 'PdfDocument');
     });
 
     it('offers Copy comments for a stored one, never in This Browser, which holds none (D656)', () => {

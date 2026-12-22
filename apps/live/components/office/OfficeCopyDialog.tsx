@@ -1,7 +1,8 @@
 'use client';
 
 // File > Make a copy's dialog (docs/specs/034-text-documents/files-and-print.md "Make a copy"; a spreadsheet's,
-// docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing"), Google's Copy document: the copy's
+// docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing"; a PDF's, 035-pdf-documents/
+// live-editing-and-storage.md "Copies, the Trash and versions"), Google's Copy document: the copy's
 // name, its folder, and what it keeps of the review. The page owns where the copy goes and making it; this
 // draws the choices and says how the copy went.
 import { useEffect, useId, useRef, useState } from 'react';
@@ -14,8 +15,8 @@ const FIELD =
 const CHANGE =
   'touch-target relative rounded-control px-3 py-1 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
-/** What is copied: a text document or a spreadsheet, whose review holds no suggestion. */
-export type OfficeCopyKind = 'text-document' | 'spreadsheet';
+/** What is copied: a text document, or a spreadsheet or a PDF, whose review holds no suggestion. */
+export type OfficeCopyKind = 'text-document' | 'spreadsheet' | 'pdf-document';
 
 // The two review choices' words, by kind (D703 for a spreadsheet's, after Google Sheets').
 const REVIEW_LABELS: Record<OfficeCopyKind, { comments: string; resolved: string }> = {
@@ -24,6 +25,7 @@ const REVIEW_LABELS: Record<OfficeCopyKind, { comments: string; resolved: string
     resolved: 'Include resolved comments and suggestions',
   },
   spreadsheet: { comments: 'Copy comments', resolved: 'Include resolved comments' },
+  'pdf-document': { comments: 'Copy comments', resolved: 'Include resolved comments' },
 };
 
 /** What the person chose: the name as typed, the review where it was offered, and whether to share it alike. */
@@ -42,6 +44,7 @@ export function OfficeCopyDialog({
   offerShare,
   copying,
   failure,
+  note,
   onCopy,
   onClose,
 }: {
@@ -58,6 +61,8 @@ export function OfficeCopyDialog({
   copying: boolean;
   // What the last refusal said; null while nothing was refused.
   failure: string | null;
+  // What the copy keeps that is worth saying (a PDF's signatures); none unless given.
+  note?: string | null;
   onCopy: (choice: OfficeCopyChoice) => void;
   onClose: () => void;
 }) {
@@ -158,6 +163,11 @@ export function OfficeCopyDialog({
             />
             {labels.resolved}
           </label>
+        ) : null}
+        {note ? (
+          <p data-office-copy-note="" className="text-supporting text-(--office-muted)">
+            {note}
+          </p>
         ) : null}
         {failure ? (
           <p role="alert" className="text-body text-(--office-error)">
