@@ -1,8 +1,8 @@
 # PDF document
 
-**Status: specified; a first slice is built.** Built: the tab kind `pdf` and its surface, a PDF dropped on the Explorer
-becoming a PDF document, the add menu's PDF from a file, its stored file in the blob store, its pages read and
-drawn, a highlight, and Download as PDF. Everything else here is specified, not built.
+**Status: built.** The tab kind `pdf`, its surface, what becomes one and its stored file in the blob store are built.
+Each spec of this folder says in its status what of it is still unbuilt, and the [parity matrix](parity-matrix.md)
+gives each Acrobat function's status and test.
 
 A **PDF document** is a tab of the `pdf` [tab kind](../006-document/document.md#domain-language): one PDF, read,
 reviewed and really edited by people together, live, and **always a PDF**. The file that leaves LiveDoc is a PDF any

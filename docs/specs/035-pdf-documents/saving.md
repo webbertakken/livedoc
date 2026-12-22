@@ -5,7 +5,11 @@ nothing was changed, else the stored file with one addition holding the highligh
 of the file's own marks that were deleted, deterministic, reopened before it is handed out, and proven a prefix; and
 a rewrite, for a page turned, for an edited text box (written by the reader, the same bytes in the browser, the room
 and the command line) and for a file that cannot take an addition, with what Reviewing added appended to it.
-The guard on a rewrite's untouched pages, replacing the stored file, previous versions and versions are not built.
+Built too: the validators' check that a rewrite draws a page nobody touched as before; replacing the stored file for
+every trigger below; previous versions and version history ([Version history](version-history.md)).
+Not built: live changes carried onto bytes arriving from outside (they stay in the previous version), a bake's own
+time limit `PDF_BAKE_TIMEOUT_MS` (a bake is held to the engine's `PDF_ENGINE_TIMEOUT_MS`), and a bake by the servers
+(`PDF_SERVER_BAKE_MAX_BYTES`).
 
 LiveDoc has no Save button. A [PDF document](pdf-document.md) is saved as it is worked on, live, for everyone on it.
 "Saved" means the document's file is always whole and current: every way a file leaves LiveDoc hands out a valid PDF

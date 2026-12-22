@@ -1,6 +1,6 @@
 # Security
 
-**Status: specified; a first slice is built.** Built: the boundary (a PDF's bytes are parsed only in WebAssembly, in a
+**Status: built.** Built: the boundary (a PDF's bytes are parsed only in WebAssembly, in a
 worker thread with no script runtime, and only typed, bounded values leave it), guarded by a test that no code outside
 the engine names the libraries beneath it; and what the engine answers of links, bookmarks and actions: a place in
 the document, an address of an opened scheme, or a named refusal, with circular and over-deep outlines stopped; and
@@ -8,8 +8,8 @@ embedded files listed by a cleaned name, never opened, with the ones that run on
 time limit and memory ceiling, held by the page that started it; values clamped on the way out and logged; and every
 abuse case the engine and its worker meet, each a test; and the surface's handling of links (an address asked
 before it opens, every other action said and never performed) and of embedded files (listed, saved, an embedded PDF
-opened as a new PDF document). What File > Properties > Security lists, and the abuse cases of signing, redaction,
-comments and the servers are not built: each is a test of the phase that builds it.
+opened as a new PDF document); what File > Properties > Security lists; and the abuse cases of signing, redaction and
+comments, each a test.
 
 A PDF is untrusted input: it can carry code, ask for the network, hide content, lie about its authors and exhaust a
 parser. This spec is the trust boundary of a [PDF document](pdf-document.md) and the rule for every abuse case; each

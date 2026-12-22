@@ -9,8 +9,9 @@ paragraph spacing, character spacing and scale from the Spacing panel; a charact
 set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
 control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
 and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted; a box typed in held for its
-typist; Split box and Join boxes; the guards at a bake; lists; spelling in the file's languages. Show changes in
-version history (with version history itself) is not built yet.
+typist; Split box and Join boxes; the guards at a bake; lists; spelling in the file's languages; edited boxes in
+version history's Show changes ([Version history](version-history.md#show-changes)). Not built: the limits
+`PDF_REPLACE_ALL_MAX` and `PDF_FONT_SUBSET_MAX_BYTES`.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
