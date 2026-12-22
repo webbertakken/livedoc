@@ -78,6 +78,8 @@ export type TextRewriteOptions = {
   readonly names?: ReadonlyMap<number, PageName>;
   /** The header and footer sets standing, written on every page they stand on (document-tools.md "In the file"). */
   readonly headerFooters?: HeaderFootersWrite;
+  /** The most bytes one face's subset may take; `PDF_FONT_SUBSET_MAX_BYTES` where not given. */
+  readonly subsetMaxBytes?: number;
 };
 
 /**
@@ -202,6 +204,7 @@ export async function rewriteTextBoxes(
     pictures = new Map(),
     names = new Map(),
     headerFooters,
+    subsetMaxBytes,
   }: TextRewriteOptions,
 ): Promise<TextRewritten | null> {
   const file = new ReaderFile(pdfium);
@@ -243,6 +246,7 @@ export async function rewriteTextBoxes(
       await rack.load(needs.wanted);
       needs = boxFaceNeeds(file, asked, rack);
     }
+    rack.refuseOversized(needs.used, subsetMaxBytes);
     const [failed] = rack.failed;
     if (failed) return { faceFailed: failed };
     const supply = { rack, used: needs.used };

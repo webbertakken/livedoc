@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  PDF_REPLACE_ALL_MAX,
   PDF_TEXT_BOX_MAX_CHARS,
   type BoxText,
   type TextBox,
@@ -12,7 +13,7 @@ import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import type { PdfFindProgress, PdfFindResult } from './pdf-find';
 import type { PdfReplaceSource } from './pdf-replace';
-import { PDF_REPLACE_FULL } from './pdf-replace-messages';
+import { PDF_REPLACE_FULL, PDF_REPLACE_TOO_MANY } from './pdf-replace-messages';
 import { PDF_REPLACE_CHANGED, PDF_REPLACE_FAILED, usePdfReplace } from './usePdfReplace';
 import type { PdfFind } from './usePdfFind';
 import type { PdfTextEdits } from './usePdfTextEdits';
@@ -220,6 +221,29 @@ describe('Replace all', () => {
     expect(toast.info).toHaveBeenCalledWith('2 replacements use Arimo.');
     expect(debugLog).toHaveBeenCalledWith(
       expect.stringMatching(/^\[pdf\] replace-all count=2 boxes=1 scans=0 skipped=0 ms=\d+$/),
+    );
+  });
+
+  // editing-text.md "Limits": more matches than one Replace all makes replace nothing and ask to narrow the search.
+  it('writes nothing past the most matches one Replace all makes, and asks to narrow the search', async () => {
+    const rewrite = vi.fn(() => null);
+    const source = sourceOf();
+    const many = boxOf(1, 'cat '.repeat(PDF_REPLACE_ALL_MAX + 1));
+    source.pageTextBoxes = vi.fn(async (index: number) => ({
+      source: 'geometry' as const,
+      boxes: index === 0 ? [many] : [],
+      cut: false,
+    }));
+    const view = hookOf({ find: findOf([]), source, rewrite });
+    await act(() => view.result.current.replaceAll());
+    expect(rewrite).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
+    expect(toast.info).toHaveBeenCalledWith(PDF_REPLACE_TOO_MANY);
+    expect(PDF_REPLACE_TOO_MANY).toBe(
+      'More than 10,000 matches. Narrow the search to replace them.',
+    );
+    expect(debugLog).toHaveBeenCalledWith(
+      `[pdf] replace-all-refused reason=too-many count=${PDF_REPLACE_ALL_MAX + 1}`,
     );
   });
 

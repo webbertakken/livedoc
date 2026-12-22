@@ -1,6 +1,6 @@
 # Editing text
 
-**Status: specified; first slices are built.** Built: entering Editing groups each page's text into text boxes,
+**Status: built.** Built: entering Editing groups each page's text into text boxes,
 outlined over the page, and leaving it shows the page as written; a press in a box places a caret, and typing,
 deleting and replacing reflow the box, drawn by the engine; each box's edit is shared live, undone as a step, and
 written into every bake, the same bytes in the browser, the room and the command line; a run's size, colour,
@@ -10,8 +10,7 @@ set in a document font, with its notice, and embedded as a subset; a run set in 
 control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
 and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted; a box typed in held for its
 typist; Split box and Join boxes; the guards at a bake; lists; spelling in the file's languages; edited boxes in
-version history's Show changes ([Version history](version-history.md#show-changes)). Not built: the limits
-`PDF_REPLACE_ALL_MAX` and `PDF_FONT_SUBSET_MAX_BYTES`.
+version history's Show changes ([Version history](version-history.md#show-changes)); and the limits.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -290,7 +289,8 @@ replace it silently.
   after it; a bake that needs one refuses by name, as a mark's `(default)`.
 - **What is added is subset**: only the glyphs used are embedded, and one subset serves the whole document: a bake
   writes each face its boxes use once, holding the glyphs every box uses of it and a character map of them
-  `(default)`.
+  `(default)`. A subset past `PDF_FONT_SUBSET_MAX_BYTES` is a face that does not load: the bake refuses by name,
+  `faces-unavailable`, and logs `[pdf] font-subset-refused face=<file> bytes=<n>` `(default)`.
 - **The notice** is shown once each time a box first needs a face in place of a file's font, as a message, and is
   the box's description while it holds the caret `(default)`.
 - **A font whose licence flags forbid editing is never written with**: a box's characters in it, typed or as read,
@@ -400,6 +400,8 @@ replace it silently.
 - **Replace all is one undo step** and one live change, across every page; each replacement reflows its box by the
   rules above. It reads every page, never only the matches Find listed; a message then says how many it replaced:
   "Replaced 14 matches.", or "No matches to replace." `(default)`.
+- **More than `PDF_REPLACE_ALL_MAX` matches** replace nothing: the reading stops at the first box past it, and it
+  says "More than 10,000 matches. Narrow the search to replace them." `(default)`.
 - Words being typed are written first, so a replacement never races them. **Words that change while a replacing reads
   them** (another person typing) are never written over: nothing is replaced, and it says "The text changed while it
   was being replaced. Nothing was replaced. Try again." Where the engine fails, it says "The text couldn't be
@@ -415,7 +417,8 @@ replace it silently.
   text box drawn as pictures was skipped."); a box that can't be edited as text ("1 text box that can't be edited as
   text was skipped."); and a box the replacing would take past `PDF_TEXT_BOX_MAX_CHARS` ("1 text box would be too
   full and was skipped.").
-- Logged `[pdf] replace-all count=<n> boxes=<n> scans=<n> skipped=<n> ms=<n>` and
+- Logged `[pdf] replace-all count=<n> boxes=<n> scans=<n> skipped=<n> ms=<n>`,
+  `[pdf] replace-all-refused reason=too-many count=<n>` (the matches counted when the reading stopped) and
   `[pdf] replace-failed reason=<refusal|moved|changed|engine>` (the live change refused, as `pdf_certified`; the match
   moved; the words changed meanwhile; the engine failed: nothing replaced); counted
   as `Pdf · Changed · ReplaceAll` and `Pdf · Changed · Text.ReplacedOne`, never with the words `(default)`.
@@ -555,7 +558,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   values), `[pdf] edit-guard failed reason=<pixels|readback> share=<n>`,
   `[pdf] glyph-missing count=<n> answered=<family|substitute|default|script|none>` (characters typed that the
   file's font lacks, a line for each answer), `[pdf] font-subset bytes=<n> glyphs=<n>` (a face a bake embeds),
-  `[pdf] faces-failed face=<file>` (a face that did not load), `[pdf] font-notice page=<n>` (a box's notice shown),
+  `[pdf] faces-failed face=<file>` (a face that did not load), `[pdf] font-subset-refused face=<file> bytes=<n>` (a
+  subset past its limit), `[pdf] font-notice page=<n>` (a box's notice shown),
   `[pdf] text-place page=<n> change=<moved|resized|rotated|deleted>` (a box moved, resized, turned or deleted),
   `[pdf] text-added page=<n>` (a new box's first words written), `[pdf] text-box-held page=<n>` (a press in a box
   another person holds), `[pdf] text-group page=<n> change=<split|joined> boxes=<n>` (a box split or boxes joined),

@@ -277,6 +277,17 @@ describe('a Replace all', () => {
       count: 0,
       skipped: { scans: 0, pictures: 0, unreadable: 0, full: 0 },
       faces: { replacements: 0, families: [], none: false },
+      tooMany: false,
     });
+  });
+
+  // editing-text.md "Limits": more matches than `PDF_REPLACE_ALL_MAX` asks to narrow the search, replacing nothing.
+  it('plans nothing where there are more matches than one Replace all makes', async () => {
+    const source = sourceOf([[boxOf(1, 'cat cat')], [boxOf(2, 'cat')]]);
+    const plan = await planReplaceAll(source, 'cat', 'x', {}, 2);
+    expect(plan.tooMany).toBe(true);
+    expect(plan.words).toEqual([]);
+    expect(plan.count).toBe(3);
+    expect((await planReplaceAll(source, 'cat', 'x', {}, 3)).tooMany).toBe(false);
   });
 });

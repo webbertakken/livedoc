@@ -41,6 +41,12 @@ export const PDF_PAGE_FRAGMENTS_MAX = 20_000;
 /** (default) Characters one text box holds as it is typed in (editing-text.md "Limits"); a page of dense text is about
  *  5,000. Safe range: 10,000 to 200,000. */
 export const PDF_TEXT_BOX_MAX_CHARS = 50_000;
+/** (default) Replacements one Replace all makes (editing-text.md "Limits"); more asks to narrow the search, so one
+ *  change never holds the words of every box of a long file. Safe range: 1,000 to 100,000. */
+export const PDF_REPLACE_ALL_MAX = 10_000;
+/** (default) Bytes of one face embedded as a subset of the glyphs edited text uses (editing-text.md "Limits"); a
+ *  large CJK subset is under a megabyte, so past it a bake refuses by name. Safe range: 1 MiB to 16 MiB. */
+export const PDF_FONT_SUBSET_MAX_BYTES = 2_097_152;
 /** (default) One page's pictures handed over at once (opening.md "What is read"); past it the first ones and a cut.
  *  Safe range: 100 to 10,000. */
 export const PDF_PAGE_PICTURES_MAX = 500;

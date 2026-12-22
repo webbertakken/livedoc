@@ -198,6 +198,25 @@ describe('rewriting edited text boxes', () => {
       faceFailed: 'arimo/files/arimo-latin-ext-400-normal.woff',
     });
   });
+
+  // editing-text.md "Limits": a face whose subset passes `PDF_FONT_SUBSET_MAX_BYTES` is left out, so the bake refuses.
+  it('answers a face whose subset passes the most a subset may take, never a box written with it', async () => {
+    const stored = await textPdf(1);
+    const box = await edited(stored, 'Hello ő');
+    const logs: string[] = [];
+    const answer = await rewriteTextBoxes(pdfium, stored, [box], {
+      ...OPTIONS,
+      log: (line) => logs.push(line),
+      subsetMaxBytes: 100,
+    });
+    expect(answer).toEqual({ faceFailed: 'arimo/files/arimo-latin-ext-400-normal.woff' });
+    expect(logs).toContainEqual(
+      expect.stringMatching(
+        /^\[pdf\] font-subset-refused face=arimo\/files\/arimo-latin-ext-400-normal\.woff bytes=\d+$/,
+      ),
+    );
+    expect('faceFailed' in (await rewritten(stored, [box]))).toBe(false);
+  });
 });
 
 // editing-text.md "Boxes as objects": a box's place is part of its format, written as an edited box is.

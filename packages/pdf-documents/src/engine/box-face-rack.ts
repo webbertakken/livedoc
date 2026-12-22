@@ -5,6 +5,7 @@
 // browser, the room and the command line answer each character alike. A face is loaded into a file as the reader's
 // font: whole where pages are only drawn, cut to the glyphs used where the file is written.
 import type { PdfEngineLog } from '../engine-contract';
+import { PDF_FONT_SUBSET_MAX_BYTES } from '../limits';
 import type { BoxFaceStep } from '../box-faces';
 import type { ReaderFile } from './reader-file';
 import { Sfnt, type SfntTables } from './sfnt';
@@ -25,6 +26,7 @@ export type FaceAnswer =
 export class BoxFaceRack {
   private readonly faces = new Map<string, ReadFace>();
   private readonly failures = new Set<string>();
+  private readonly subsets = new Map<string, Uint8Array>();
 
   private readonly source: MarkFaceSource | null;
   private readonly log: PdfEngineLog;
@@ -71,6 +73,43 @@ export class BoxFaceRack {
     );
   }
 
+  /**
+   * Leaves out each face whose subset of `used` passes `most` bytes, as a face that did not load (editing-text.md
+   * "Missing glyphs": what is added is subset), so a bake that needs it refuses by name.
+   */
+  refuseOversized(
+    used: ReadonlyMap<string, ReadonlySet<number>>,
+    most = PDF_FONT_SUBSET_MAX_BYTES,
+  ): void {
+    for (const [file, codes] of used) {
+      const bytes = this.subsetOf(file, codes);
+      if (!bytes || bytes.length <= most) continue;
+      this.failures.add(file);
+      this.log(`[pdf] font-subset-refused face=${file} bytes=${bytes.length}`);
+    }
+  }
+
+  /** A read face cut to the glyphs of `used`, with a character map of them alone, made once; null where unread. */
+  private subsetOf(file: string, used: ReadonlySet<number>): Uint8Array | null {
+    const key = `${file}:${[...used].sort((a, b) => a - b).join(',')}`;
+    const held = this.subsets.get(key);
+    if (held) return held;
+    const face = this.faces.get(file);
+    if (!face) return null;
+    const bytes = subsetFace(
+      face.tables,
+      [...used].flatMap((code) => face.characters.get(code) ?? []),
+      new Map(
+        [...used].flatMap((code) => {
+          const glyph = face.characters.get(code);
+          return glyph === undefined ? [] : [[code, glyph] as const];
+        }),
+      ),
+    );
+    this.subsets.set(key, bytes);
+    return bytes;
+  }
+
   /** The glyph a read face draws a character with; undefined where it was not read or holds none. */
   glyphOf(file: string, code: number): number | undefined {
     return this.faces.get(file)?.characters.get(code);
@@ -86,18 +125,7 @@ export class BoxFaceRack {
     const face = this.faces.get(file);
     let font = 0;
     if (face) {
-      const bytes = used
-        ? subsetFace(
-            face.tables,
-            [...used].flatMap((code) => face.characters.get(code) ?? []),
-            new Map(
-              [...used].flatMap((code) => {
-                const glyph = face.characters.get(code);
-                return glyph === undefined ? [] : [[code, glyph] as const];
-              }),
-            ),
-          )
-        : Sfnt.build(face.tables);
+      const bytes = used ? this.subsetOf(file, used)! : Sfnt.build(face.tables);
       font = loadFont(reader, bytes);
       if (used && font) {
         const glyphs = new Set([...used].flatMap((code) => face.characters.get(code) ?? []));

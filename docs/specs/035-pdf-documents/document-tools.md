@@ -967,7 +967,7 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 | `PDF_BACKGROUND_DEFAULT_COLOUR`     | #f2f2f2 | `(default)` A new background's colour: a light grey that shows on white paper           |
 | `PDF_WATERMARK_MAX_FITTED_SIZE_PT`  | 720     | `(default)` A text watermark's largest size fitted to the page: 10 inches               |
 | `PDF_WATERMARK_MAX_NAME_CHARS`      | 255     | `(default)` The file's name a picture or page watermark keeps                           |
-| `PDF_MAX_BOOKMARKS`                 | 20,000  | `(default)` Bookmarks shown and written; a file arriving with more keeps them all       |
+| `PDF_OUTLINE_MAX_ITEMS`             | 20,000  | `(default)` Bookmarks shown and changed; a file arriving with more keeps them all       |
 | `PDF_BOOKMARK_MAX_DEPTH`            | 32      | `(default)` Nesting made here; deeper ones a file brings are shown                      |
 | `PDF_FONTS_MAX`                     | 1,000   | `(default)` Fonts listed under Properties > Fonts                                       |
 | `PDF_ACTIONS_READ_MAX`              | 10,000  | `(default)` Actions read for Properties > Security                                      |
