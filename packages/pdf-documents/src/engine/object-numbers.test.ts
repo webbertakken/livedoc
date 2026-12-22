@@ -113,7 +113,7 @@ describe("a rewrite keeps every object's number", () => {
     const { bytes } = await baked(spoiled(unnamedPdf()), (doc, first) => {
       PdfChange.apply(
         doc,
-        PdfChange.insertPage('n:abcdefgh' as never, { rank: 'zz', from: { size: [612, 792] } }),
+        PdfChange.insertPage('n:abcdefgh', { rank: 'zz', from: { size: [612, 792] } }),
       );
       turn(doc, first);
     });
