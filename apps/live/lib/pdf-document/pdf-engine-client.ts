@@ -331,7 +331,7 @@ export function pdfEngineClient(
     embeddedFile: (at) => ask<EmbeddedFileRead>({ method: 'embeddedFile', args: [at] }),
     layers: () => ask<readonly PdfLayer[]>({ method: 'layers', args: [] }),
     layerView: (hidden) => ask<boolean>({ method: 'layerView', args: [hidden] }),
-    hideMarks: (ids) => ask<void>({ method: 'hideMarks', args: [ids] }),
+    hideMarks: (ids, every = false) => ask<void>({ method: 'hideMarks', args: [ids, every] }),
     showFieldValues: (values, pictures) =>
       ask<number>({
         method: 'showFieldValues',

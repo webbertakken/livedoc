@@ -186,6 +186,8 @@ export function pdfEngineOver(
   let view: { key: string; reader: PdfReader | null; layered: boolean } | null = null;
   // The file's own marks the pages are drawn without (marks.md "Changing a mark"), for every reader that draws them.
   let marksHidden: readonly string[] = [];
+  // Every mark of the file hidden but its fields and links (View > Marks), for every reader that draws them.
+  let everyMarkHidden = false;
   // The text boxes typed in and the faces they are set in, drawn by both readers.
   const textEdits = new ShownTextEdits(reader, faces, log);
   // The header and footer sets, in the text boxes' faces, drawn by both readers.
@@ -351,7 +353,7 @@ export function pdfEngineOver(
       const drawer = copy?.bytes ? new PdfReader(pdfium) : null;
       const read = drawer?.open(copy!.bytes!, password ?? '', shown?.names);
       if (drawer && read?.ok && (!arranged || drawer.arrange(arranged.order, arranged.standing))) {
-        drawer.hideMarks(marksHidden);
+        drawer.hideMarks(marksHidden, everyMarkHidden);
         textEdits.drawnBy(drawer);
         headerFooters.drawnBy(drawer);
         drawer.showObjectEdits(objectEdits, addedObjects, objectPictures);
@@ -378,6 +380,7 @@ export function pdfEngineOver(
     dropView();
     // Another file hides none of its marks until asked.
     marksHidden = [];
+    everyMarkHidden = false;
     reader.hideMarks(marksHidden);
     textEdits.forget();
     headerFooters.forget();
@@ -482,7 +485,7 @@ export function pdfEngineOver(
       if (arranged) reader.arrange(arranged.order, arranged.standing);
     }
     dropView();
-    reader.hideMarks(marksHidden);
+    reader.hideMarks(marksHidden, everyMarkHidden);
     textEdits.drawnBy(reader);
     headerFooters.drawnBy(reader);
     reader.showObjectEdits(objectEdits, addedObjects, objectPictures);
@@ -843,11 +846,12 @@ export function pdfEngineOver(
       await drawerFor(hidden);
       return view?.reader !== null && view?.layered === true;
     },
-    hideMarks: async (ids) => {
+    hideMarks: async (ids, every = false) => {
       marksHidden = [...new Set(ids)];
-      reader.hideMarks(marksHidden);
-      view?.reader?.hideMarks(marksHidden);
-      log(`[pdf] marks-hidden count=${marksHidden.length}`);
+      everyMarkHidden = every;
+      reader.hideMarks(marksHidden, every);
+      view?.reader?.hideMarks(marksHidden, every);
+      log(`[pdf] marks-hidden count=${marksHidden.length} every=${every ? 'yes' : 'no'}`);
     },
     showFieldValues: async (values, pictures = new Map()) => {
       fieldValues = [...values];

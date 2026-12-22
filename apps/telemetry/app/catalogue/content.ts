@@ -2824,6 +2824,14 @@ export const PDF_ROOM_TOGGLED = chart(
   { types: ['ReadMode', 'FullScreen'], rising: 'neutral' },
 );
 
+export const PDF_MARKS_TOGGLED = chart(
+  'Pdf',
+  'Toggled',
+  'PDF Marks Hidden And Shown',
+  'A person hid or showed every mark of a PDF document for themselves, from View > Marks or its key.',
+  { types: ['MarksHidden', 'MarksShown'], rising: 'neutral' },
+);
+
 export const PDF_TEXT_COPIED = chart(
   'Pdf',
   'Copied',
@@ -2963,6 +2971,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_ZOOMS,
     PDF_LAYERS_TOGGLED,
     PDF_ROOM_TOGGLED,
+    PDF_MARKS_TOGGLED,
     PDF_TEXT_COPIED,
     PDF_SEARCHES,
     PDF_OPENS,

@@ -304,6 +304,8 @@ export const PAGES_INSERT_CLIPBOARD = 'pages-insert-from-the-clipboard';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
 export const DARK_PAGES = 'dark-pages';
+/** View > Marks: every mark shown or hidden, for this person (reading-surface.md "View"). */
+export const SHOW_MARKS = 'show-marks';
 /** Tools > Fill in (fields.md "Filling"): Highlight fields, Next field and Clear all fields. */
 export const FILL_IN_HIGHLIGHT_FIELDS = 'fill-in-highlight-fields';
 export const FILL_IN_NEXT_FIELD = 'fill-in-next-field';
@@ -550,7 +552,12 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(PANEL_FIELDS, 'Fields', 'view', { ...BUILT, ...CHECK, keywords: ['form'] }),
     SEPARATOR,
     item(PANEL_COMMENTS, 'Comments', 'view', { ...BUILT, ...CHECK, shortcut: PANEL_COMMENTS }),
-    item('show-marks', 'Marks', 'view', { ...CHECK, keywords: ['annotations', 'hide'] }),
+    item(SHOW_MARKS, 'Marks', 'view', {
+      ...CHECK,
+      ...BUILT,
+      shortcut: SHOW_MARKS,
+      keywords: ['annotations', 'hide', 'comments'],
+    }),
     item(DARK_PAGES, 'Dark pages', 'view', {
       ...BUILT,
       ...CHECK,

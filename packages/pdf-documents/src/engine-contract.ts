@@ -713,10 +713,11 @@ export type PdfEngine = {
   layerView(hidden: readonly string[]): Promise<boolean>;
   /**
    * The file's own marks every page, tile and thumbnail is drawn without from now on, by id: each one changed or
-   * deleted here (marks.md "Changing a mark"). None until asked, and none again for a file opened after. The file is
-   * never changed: a bake still reads every mark it holds.
+   * deleted here (marks.md "Changing a mark"); with `every`, every mark of the file but its fields and links, as View >
+   * Marks hides them for one person. None until asked, and none again for a file opened after. The file is never
+   * changed: a bake still reads every mark it holds.
    */
-  hideMarks(ids: readonly string[]): Promise<void>;
+  hideMarks(ids: readonly string[], every?: boolean): Promise<void>;
   /**
    * The values people filled in (fields.md "Filling"), drawn into their fields on every page, tile and thumbnail
    * from now on, each field given none as the stored file holds it; answers how many values the file's fields do not

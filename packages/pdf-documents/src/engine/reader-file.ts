@@ -67,6 +67,8 @@ export class ReaderFile {
   darkStep: DarkStep | null = null;
   /** The file's own marks its pages are drawn without, by id (marks.md "Changing a mark"). */
   marksHidden: ReadonlySet<string> = new Set();
+  /** Every mark of the file drawn hidden but its fields and links (reading-surface.md "View": Marks). */
+  everyMarkHidden = false;
   /** The text boxes typed in, by page index, as its pages are drawn (editing-text.md "Typing"). */
   textEdits: ReadonlyMap<number, readonly HeldTextEdit[]> = new Map();
   /** The pictures and shapes placed or deleted, by page index, as its pages are drawn (objects.md "Placing"). */
@@ -319,6 +321,7 @@ export class ReaderFile {
   forget(): void {
     this.photographs.clear();
     this.marksHidden = new Set();
+    this.everyMarkHidden = false;
     this.textEdits = new Map();
     this.objectEdits = new Map();
     this.boxFonts.clear();

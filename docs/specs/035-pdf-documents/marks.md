@@ -707,7 +707,8 @@ question mark. The research is [Every script in a mark's words](../../research/p
   the later write winning per property.
 - **Who made a mark** is its author: a LiveDoc person for a mark made here (their name, colour and picture), or
   "From the file" with the file's own name for a mark that arrived ([Comments](comments.md#authors)).
-- View > Marks hides every mark for one person; a filter in the comments panel shows marks by kind, author and page.
+- View > Marks hides every mark for one person ([Reading surface](reading-surface.md#view)); a filter in the comments
+  panel shows marks by kind, author and page.
 
 ## Limits
 
@@ -810,7 +811,8 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   `[pdf] pinned-file-chosen bytes=<n>`, `[pdf] pinned-file-let-go` (the tool let go holding a file), `[pdf] pinned-file-refused reason=<too_large|files_full|failed>`,
   `[pdf] pinned-file-saved` (Save file), `[pdf] pinned-file-send-failed` and `[pdf] pinned-file-save-failed` (with the
   error),
-  `[pdf] marks-hidden count=<n>` (the file's own marks the pages are drawn without, each time they change),
+  `[pdf] marks-hidden count=<n> every=<yes|no>` (the file's own marks the pages are drawn without, each time they
+  change; `every` while View > Marks hides them all), `[pdf] marks-shown on=<yes|no> by=<choice|wake>` (View > Marks),
   `[pdf] marks-hidden-failed reason=<reason>` (the engine was not told), `[pdf] poly-ended kind=<kind> corners=<n>`
   (a Polygon, a Cloud or Connected lines ended, before it is made), `[pdf] poly-let-go kind=<kind>` (one let go by
   Escape), `[pdf] strokes-erased strokes=<n> marks=<n> deleted=<n>` (a drag of Erase let go that rubbed out any),

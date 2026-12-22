@@ -31,25 +31,25 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 
 ## Reading
 
-| Action                                  | Keys                                  | Acrobat's                             | Status    |
-| --------------------------------------- | ------------------------------------- | ------------------------------------- | --------- |
-| Scroll up, down                         | ↑, ↓                                  | The same                              | built     |
-| Previous screen, next screen            | Page Up or ⇧Space, Page Down or Space | Page Up or ⇧Enter, Page Down or Enter | built     |
-| Previous page, next page                | ←, →                                  | ←, → (or ⌘Page Up, ⌘Page Down)        | built     |
-| First page, last page                   | Home, End                             | The same                              | built     |
-| Go to page                              | ⌘⌥G `(default)`                       | ⌘⇧N                                   | built     |
-| Previous view, next view                | ⌥←, ⌥→                                | The same                              | built     |
-| Zoom in, zoom out                       | ⌘=, ⌘-                                | The same                              | built     |
-| Actual size, fit page, fit width        | ⌘1, ⌘0, ⌘2                            | The same †                            | built     |
-| Rotate view clockwise, counterclockwise | ⌘⇧+, ⌘⇧-                              | The same †                            | built     |
-| Read mode                               | ⌘⌥R `(default)`                       | Ctrl H †                              | built     |
-| Full screen                             | ⌘⌥F `(default)`                       | ⌘L †                                  | built     |
-| Find                                    | ⌘F                                    | The same                              | built     |
-| Next result, previous result            | ⌘G or Enter, ⌘⇧G or ⇧Enter            | F3 or ⌘G                              | built     |
-| Print                                   | ⌘P                                    | The same                              | built     |
-| Properties                              | ⌘D                                    | The same                              | built     |
-| Dark pages on and off                   | ⌘⌥N `(default)`                       | None                                  | built     |
-| Show or hide marks                      | ⌘⇧8                                   | The same                              | specified |
+| Action                                  | Keys                                  | Acrobat's                             | Status |
+| --------------------------------------- | ------------------------------------- | ------------------------------------- | ------ |
+| Scroll up, down                         | ↑, ↓                                  | The same                              | built  |
+| Previous screen, next screen            | Page Up or ⇧Space, Page Down or Space | Page Up or ⇧Enter, Page Down or Enter | built  |
+| Previous page, next page                | ←, →                                  | ←, → (or ⌘Page Up, ⌘Page Down)        | built  |
+| First page, last page                   | Home, End                             | The same                              | built  |
+| Go to page                              | ⌘⌥G `(default)`                       | ⌘⇧N                                   | built  |
+| Previous view, next view                | ⌥←, ⌥→                                | The same                              | built  |
+| Zoom in, zoom out                       | ⌘=, ⌘-                                | The same                              | built  |
+| Actual size, fit page, fit width        | ⌘1, ⌘0, ⌘2                            | The same †                            | built  |
+| Rotate view clockwise, counterclockwise | ⌘⇧+, ⌘⇧-                              | The same †                            | built  |
+| Read mode                               | ⌘⌥R `(default)`                       | Ctrl H †                              | built  |
+| Full screen                             | ⌘⌥F `(default)`                       | ⌘L †                                  | built  |
+| Find                                    | ⌘F                                    | The same                              | built  |
+| Next result, previous result            | ⌘G or Enter, ⌘⇧G or ⇧Enter            | F3 or ⌘G                              | built  |
+| Print                                   | ⌘P                                    | The same                              | built  |
+| Properties                              | ⌘D                                    | The same                              | built  |
+| Dark pages on and off                   | ⌘⌥N `(default)`                       | None                                  | built  |
+| Show or hide marks                      | ⌘⇧8                                   | The same                              | built  |
 
 - † A key Acrobat shows in its menus, not on its shortcut page (assumed, from the product as known; checked against
   Webber's captures when the parity is proven).
