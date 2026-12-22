@@ -5,7 +5,7 @@
 // change the room refused was dropped; "A change carried across a replacement": what it says of changes that could
 // not be placed; "Undo": the person's own steps, from the menu's keys and the toolbar; "Presence": the page in view
 // and the mode, said for the tab the person is on, and a press on a person going to their page; "Offline and This
-// Browser": a PDF kept here is read from this browser, and its stored file is not replaced for the budget.
+// Browser": a PDF kept here is read from this browser, and its stored file is replaced for the budget here too.
 import type { OfficeChrome } from '@/components/office/office-chrome';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -273,14 +273,14 @@ describe('a PDF document’s surface', () => {
     __setThisBrowserBlobs(null);
   });
 
-  // "The stored file is not replaced for the budget here"
-  it('watches the budget for a PDF in its room, and never for one in This Browser', async () => {
+  // "The stored file is replaced for the budget here too, in this browser's own store"
+  it('watches the budget for a PDF in its room, and for one in This Browser', async () => {
     vi.mocked(watchPdfBudget).mockClear();
     const here = show(await ready(), 'edit', true, 'this-browser');
-    expect(watchPdfBudget).not.toHaveBeenCalled();
+    expect(watchPdfBudget).toHaveBeenCalledTimes(1);
     here.unmount();
     show(await ready());
-    expect(watchPdfBudget).toHaveBeenCalledTimes(1);
+    expect(watchPdfBudget).toHaveBeenCalledTimes(2);
   });
 
   // live-editing-and-storage.md "A browser's thumbnail"

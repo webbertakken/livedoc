@@ -402,12 +402,12 @@ export function PdfDocumentSurface({
     }),
     [ownerId, documentId, shareCode, tabId, live],
   );
-  usePdfBudgetWatch(ready, home === 'room' ? storedRoom : null, {
+  // document-tools.md "Flattening": Tools > Flatten, an Editor's; in This Browser the stored file is replaced here
+  // (live-editing-and-storage.md "Flattening here replaces the stored file"), and so it is for the budget.
+  const localStoredRoom = useMemo(() => pdfLocalStoredRoom({ documentId }), [documentId]);
+  usePdfBudgetWatch(ready, home === 'room' ? storedRoom : localStoredRoom, {
     ...{ tabId, readPicture: readStampPicture, live },
   });
-  // document-tools.md "Flattening": Tools > Flatten, an Editor's; in This Browser the stored file is replaced here
-  // (live-editing-and-storage.md "Flattening here replaces the stored file").
-  const localStoredRoom = useMemo(() => pdfLocalStoredRoom({ documentId }), [documentId]);
   // document-tools.md "Reducing file size": Tools > Reduce file size, an Editor's rewrite as Flattening is.
   const rewriteDeps = useMemo(
     () =>
