@@ -71,7 +71,7 @@ so a version taken before a replacement still reads, and restoring it brings tha
 - **The panel**: Current version first, then every version newest first, grouped by day, each with its time or name,
   its editors, "Restored from <name or time>" for one from a restore, and the reason line for one a replacement
   opened (below); **Only show named versions**; **Show changes**.
-- **Reason lines** `(default)`: `budget` "Changes written into the file", `flattened` "Flattened", `reduced` "File
+- **Reason lines** `(default)`: `budget` "Changes written into the file", `flattened` "Flattened", `scaled` "Pages scaled", `reduced` "File
   size reduced", `protected` "Protected", `unprotected` "Protection removed", `hidden-removed` "Hidden information
   removed", `redacted` "Redactions applied", `recognised` "Recognised text included", `signed` "Signed", `sync`
   "Replaced from the repository", `replaced` "Replaced with another file", `restored` "Restored an earlier file".

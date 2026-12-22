@@ -17,7 +17,7 @@ top-level bookmarks, file size and after pages; Combine files, of this PDF, PDF 
 documents, canvas tabs and spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as
 pages move, shown in the thumbnails, the page field and Print's Pages, and written in the bake; Replace, by pages of a
 PDF file, of a LiveDoc document or a picture, shown and baked. A text document joins Combine files
-as the PDF copy kept of it first (Webber, 2026-12-22). Not built: Scale to fit, asked of Webber.
+as the PDF copy kept of it first (Webber, 2026-12-22); and scaling the content of a page resized to fit.
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's
@@ -329,7 +329,11 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   centred on the box it was shown within: the content keeps its size and place on the page, cut where the page is
   smaller and white around it where larger. Marks, text and objects stay where they were on the content. Reset in
   Crop pages gives the page its own sheet back too.
-- **Scale to fit** is not built: it is asked of Webber `(default)`.
+- **Content** `(default)`, a choice of two under Apply to: **Keep its size**, chosen first, as said above; or **Scale to
+  fit**, which scales the content with its marks, fields and links to the largest size that fits the new page, its
+  proportions kept, centred ([Scaling a page's content](#scaling-a-pages-content)). The words under the choice say
+  which: "The content keeps its size, centred on the page." or "Everything on the page is scaled with it. Undo can't
+  take this back; version history can.", its last clause left out in This Browser, which keeps no version.
 - A resize is one undo step, said politely ("Page 3 resized.", "12 pages resized.") `(default)`, the view staying on
   its page. A side outside 1.1 to 5,080 mm (`PDF_MIN_PAGE_POINTS` to `PDF_MAX_PAGE_POINTS`) reads "A page's sides
   are 1.1 to 5,080 mm." under its field; nothing is resized.
@@ -338,6 +342,38 @@ pages in Editing's toolbar is pressed while it is open, and a second press of ei
   margins then set the box chosen, filled with that box's as it stands, the crop box's where the file has none, and
   Crop reads **Set box**; Remove white margins sets the crop box only. Said as "Trim box set on page 3.", "Trim box
   set on 12 pages.". The trim, bleed and art boxes change nothing shown.
+
+### Scaling a page's content
+
+One mechanism, for Resize pages' **Scale to fit** and for "Shrink the page to make room"
+([Document tools](document-tools.md#shrinking-the-page-to-make-room)) (Webber, 2026-12-22).
+
+- **It rewrites the file and replaces the stored file** ([Saving](saving.md#when-the-stored-file-is-replaced)), as
+  [Flattening](document-tools.md#flattening) does: everything not yet saved is saved first, the live changes are baked
+  in, the pages chosen are scaled in the bake, and the room makes it the stored file for everyone, the old one kept as
+  a version, its reason line "Pages scaled". ⌘Z does not reach it; scaling a page back is another resize `(default)`.
+- **A page is scaled by one number both ways** and moved, in the page's own space, whatever its turn.
+- **What is scaled with the page**:
+  - its content, what recognition read and any header, watermark or background on it included, with the page's own
+    patterns and gradients;
+  - every mark, field and link: where it stands, its points, its line's width and dashes, the size of its words;
+  - what leads to a spot on it: bookmarks, links, named places, the open action, an article's beads;
+  - its measuring regions, whose scale is corrected so that a distance measured on the drawing reads as before;
+  - where the structure says a figure or a table stands.
+- **What keeps its size**: a comment's note and any mark the file says does not zoom, its top left corner moved with the
+  page `(default)`; a field whose words size themselves.
+- **A resized page's boxes**: its sheet and crop box are the new page; its trim, bleed and art boxes are scaled with the
+  content and cut to it. A page shrunk for a header keeps its boxes as they are.
+- **What was cropped off stays hidden**: where the page shows more than the content now covers, the content is cut to
+  the box it was shown within. A mark that lay wholly in what was cropped off may show `(default)`.
+- **The page's thumbnail stored in the file** is dropped; a reader makes its own.
+- **A page that would come out as it is** is left alone; where every page would, nothing is replaced `(default)`.
+- **A change another person made while offline** to a page scaled meanwhile lands where it was made, unscaled
+  `(default)`.
+- A scaling that cannot be written says "This PDF couldn't be written. Your changes are safe." and changes nothing; one
+  the room refuses because the document changed meanwhile says "This PDF changed while its pages were being scaled. Try
+  again." `(default)`.
+- On a signed file Editing's question is asked first ([Signing](signing.md#changes-after-a-signature)).
 
 ## Splitting
 
@@ -611,7 +647,7 @@ any byte is written, with the size it would have.
 
 ## Telemetry and observability
 
-- `Pdf · Changed · Pages.<Moved|Duplicated|Rotated|Cropped|WhiteMarginsRemoved|CropReset|BoxSet|Resized|Replaced|
+- `Pdf · Changed · Pages.<Moved|Duplicated|Rotated|Cropped|WhiteMarginsRemoved|CropReset|BoxSet|Resized|Scaled|Replaced|
 Labelled|Reversed>`,
   `Pdf · Added · Pages.<Blank|Pdf|LiveDoc|Clipboard>`, `Pdf · Deleted · Pages`, a cut and paste is `Pages.Moved` and a
   copy and paste `Pages.Duplicated`,
@@ -630,6 +666,8 @@ Labelled|Reversed>`,
     for one made before the file's own ranges are read;
   - `[pdf] page-labels-refused reason=<not-a-number|no-page|backwards>` for what Page labels cannot take;
   - the engine, as a bake writes them, `[pdf] page-labels-written ranges=<n>`;
+  - `[pdf] pages-scaled count=<n> marks=<n> patterns=<n> places=<n> ms=<n>` as the engine scales pages' content, and
+    `[pdf] pages-scale-failed` with why where it cannot; `[pdf] pages-scale-refused name=<name>` for the room's refusal;
   - `[pdf] pages-refused reason=<reason>`: `last-page` for deleting every page, `too-many` past `PDF_MAX_PAGES`,
     `nothing-held` for a paste with nothing to put, `not-copied-out`, `protected` and `unread` for a paste from another
     PDF document that may not or cannot be read, `source-closed` for a cut whose document did not answer,

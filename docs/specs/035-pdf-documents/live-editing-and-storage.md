@@ -489,7 +489,7 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 - **A client replaces it**: it bakes the stored file with the live changes it holds, stores the result in the
   [blob store](../006-document/blob-store.md), and sends the room
   `{ kind: 'pdf-stored', tabId, from, blob, size, pages, reason, at }`: the key it replaces, the new file's key,
-  bytes and page count, why (`budget`, `flattened`, `reduced`, `protected`, `unprotected`, `hidden-removed`,
+  bytes and page count, why (`budget`, `flattened`, `scaled`, `reduced`, `protected`, `unprotected`, `hidden-removed`,
   `recognised`, `signed`, `sync`, `replaced`; the other triggers join with their phases), and the
   **fingerprint** of the live changes the new file holds.
 - **The fingerprint** `(default)` is the SHA-256 of what every root of the layout holds, written with its keys in
@@ -510,7 +510,7 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 | `cannot_check_calculated` | A Participant's `signed` file: the form calculates or formats, so the room cannot bake                                                                       |
 | `files_unavailable`       | The server has no file storage                                                                                                                               |
 
-- **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened`, `reduced`, `protected`,
+- **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened`, `scaled`, `reduced`, `protected`,
   `unprotected`, `hidden-removed`, `recognised`, `sync` and `replaced` an Editor's,
   `signed` a Participant's. The level is judged first, so a Participant's `sync` is refused `level_too_low` before
   the room reads anything of its file; only a Participant's `signed` file is checked as an addition and a signature.

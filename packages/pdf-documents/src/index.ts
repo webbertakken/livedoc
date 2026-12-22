@@ -42,6 +42,8 @@ export {
   type PageBoxSet,
   type PageMargins,
 } from './page-boxes';
+export type { PageFrame } from './page-frame';
+export { PageScale, type PageScaled, type PageShrink } from './page-scale';
 export { PageCopy } from './page-copy';
 export { pageCopyChanges, type PageCopyInputs } from './page-copy-changes';
 export { pageReplaceChanges } from './page-replace-changes';
@@ -223,6 +225,7 @@ export type {
   EmbeddedFileRead,
   FileMark,
   Flattened,
+  ScaledPages,
   FlattenOptions,
   FlattenTarget,
   Reduced,
@@ -656,7 +659,6 @@ export {
   type HeaderFooterBox,
   type HeaderFooterBoxes,
   type HeaderFooterEntry,
-  type HeaderFooterFrame,
   type HeaderFooterId,
   type HeaderFooterMargins,
   type HeaderFooterNumbers,

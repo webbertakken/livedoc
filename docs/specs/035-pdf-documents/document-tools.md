@@ -72,9 +72,7 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
 - **Different on even pages** `(default)`: a tick; ticked, the set holds a second six boxes, which the pages with even
   numbers take, and the first six the odd. A box empty in the even six draws nothing on an even page.
 - **Built so far**: everything above, and [Another program's](#another-programs-headers-and-footers);
-  presets as [Presets](#presets) says. "Shrink the page to make room" is asked of Webber with Resize's Scale to
-  fit, the same scaling of the page's content, marks, fields and links `(default)`
-  ([Organising pages](organising-pages.md#rotating-cropping-and-resizing)).
+  presets as [Presets](#presets) says; and [Shrinking the page](#shrinking-the-page-to-make-room).
 
 ### Where a set stands on a page
 
@@ -106,6 +104,26 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
   (`PDF_HEADER_PREVIEW_MS`) `(default)`. Nothing is written until Add or Update; Cancel and Escape leave the document
   as it was.
 - **Add and Update are one step each** of the person's undo, live for everyone; Remove too.
+
+### Shrinking the page to make room
+
+- **"Shrink the page to make room"** is a tick in the dialog, off, under Margins `(default)`: ticked, Add scales what is
+  on each page the set stands on, with its marks, fields and links, so that it lies between the header and the footer
+  ([Scaling a page's content](organising-pages.md#scaling-a-pages-content)) (Webber, 2026-12-22).
+- **Only Add offers it** `(default)`: a set updated would shrink the page a second time. Replacing another program's
+  offers it no more than Update does.
+- **The room on a page** `(default)` is the page as shown less the header's band and the footer's: from the page's edge
+  over the set's margin and its lines, counted by their own line breaks, to `PDF_HEADER_ROOM_GAP_PT` past them. A page
+  the set draws no header on keeps its top, one with no footer its bottom.
+- **The content** is scaled to the room's height, its proportions kept, and centred across `(default)`. The page stays its
+  size, and the set is written at its own size.
+- **The set is written with it**, in the same replacement: ⌘Z takes back neither, version history both `(default)`. The
+  words under the tick say so: "Everything on the page is made smaller. Undo can't take this back; version history can.",
+  its last clause left out in This Browser.
+- **The preview** shows the page shrunk, the set at its size `(default)`.
+- **A room under `PDF_HEADER_ROOM_MIN_SHARE`** of the page's height is refused: "The header and footer leave too little of
+  page 3." `(default)`.
+- **A preset does not hold the tick** `(default)`: it is what one Add does, not how a set looks.
 
 ### Presets
 
@@ -951,6 +969,8 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 | `PDF_HEADER_DEFAULT_TOP_PT`         | 36      | `(default)` A new set's top margin: half an inch, Acrobat's own                         |
 | `PDF_HEADER_DEFAULT_BOTTOM_PT`      | 36      | `(default)` A new set's bottom margin: half an inch, Acrobat's own                      |
 | `PDF_HEADER_DEFAULT_SIDE_PT`        | 72      | `(default)` A new set's left and right margins: an inch, Acrobat's own                  |
+| `PDF_HEADER_ROOM_GAP_PT`            | 6       | `(default)` Between a header or footer and the page shrunk to make room for it          |
+| `PDF_HEADER_ROOM_MIN_SHARE`         | 0.25    | `(default)` The least of a page's height a header and footer may leave it               |
 | `PDF_HEADER_PREVIEW_MS`             | 300     | `(default)` The pause after a change before the preview is drawn again                  |
 | `PDF_ARTIFACT_SECTIONS_MAX`         | 10,000  | `(default)` Another program's artifact sections read from one page                      |
 | `PDF_ARTIFACT_PROPERTIES_MAX_DEPTH` | 32      | `(default)` Nesting read in a section's properties                                      |

@@ -44,6 +44,7 @@ import { combinePdfs } from './combine-pdfs';
 import { PageScan } from '../page-scan';
 import { pdfFileFacts, pdfFilePlain } from './pdf-file-facts';
 import { flatten } from './flatten';
+import { scalePages } from './scale-pages';
 import { reduceSize } from './reduce-size';
 import { protectFile, readProtection } from './protect-file';
 import { mergeLayersAsShown } from './merge-layers';
@@ -89,6 +90,7 @@ import { readInitialView } from './initial-view-file';
 import { heldBookmarks, withBookmarkIds } from './bookmarks-file';
 import { readFonts, readSecurity } from './properties-tabs-file';
 import { readSize } from './size-file';
+import { sheetOf } from './page-box-file';
 import { withPagesWritten } from './pages-written';
 import { namedByDss } from './dss-names';
 import { artifactsFound, readPageArtifacts, type PageArtifacts } from './artifacts-file';
@@ -584,6 +586,8 @@ export function pdfEngineOver(
       const drawer = await drawerFor(hidden);
       return stepped(drawer, drawer.drawPage(index, scale, undefined, turns, look));
     },
+    drawShrunkPage: async (index, scale, set, shrink) =>
+      stepped(reader, reader.drawShrunkPage(index, scale, set, shrink)),
     drawTile: async (index, scale, turns, rect, hidden, look) => {
       const drawer = await drawerFor(hidden);
       return stepped(drawer, drawer.drawTile(index, scale, turns, rect, look));
@@ -1042,6 +1046,42 @@ export function pdfEngineOver(
       );
       return flattened;
     },
+    scalePages: async (bytes, scaled, changes) => {
+      const started = Date.now();
+      const pages = await scalePages(await unclaimed(bytes), scaled, password);
+      if (!pages) {
+        log('[pdf] pages-scale-failed reason=unwritten');
+        return null;
+      }
+      const written = changes
+        ? await bakeLiveChanges({
+            stored: pages.bytes,
+            liveChanges: changes,
+            pictures: new Map(),
+            faces,
+            password,
+            log,
+            write,
+            rewrite: textRewriteBy(pdfium),
+          })
+        : ({ ok: true, bytes: pages.bytes } as const);
+      if (!written.ok) {
+        log(`[pdf] pages-scale-failed reason=changes refusal=${written.refusal}`);
+        return null;
+      }
+      // Handed out only once the reader has opened it again (saving.md "The validators' claim").
+      const check = new PdfReader(pdfium);
+      const reopened = check.open(written.bytes, password ?? '');
+      check.close();
+      if (!reopened.ok) {
+        log('[pdf] pages-scale-failed reason=reopen');
+        return null;
+      }
+      log(
+        `[pdf] pages-scaled count=${scaled.length} marks=${pages.marks} patterns=${pages.patterns} places=${pages.places} ms=${Date.now() - started}`,
+      );
+      return { ...pages, bytes: written.bytes };
+    },
     compareTexts: async (left, right) => {
       const started = Date.now();
       const compared = compareTexts(left, right);
@@ -1136,15 +1176,17 @@ export function pdfEngineOver(
     exportComments: async (bytes, format, marks, pdfName) =>
       exportComments(bytes, format, marks, pdfName, password),
     importComments: async (bytes, format) => {
-      const boxes = (await writer())?.getPages() ?? [];
+      const file = await writer();
+      const sheets = file?.getPages() ?? [];
       const laid = pages.map((info, at): ImportPage => {
-        const box = boxes[storedIndex(at)]?.getMediaBox();
+        const page = sheets[storedIndex(at)];
         const turned = info.rotation === 90 || info.rotation === 270;
         return {
           info,
-          box: box
-            ? [box.x, box.y, box.x + box.width, box.y + box.height]
-            : [0, 0, turned ? info.height : info.width, turned ? info.width : info.height],
+          box:
+            file && page
+              ? sheetOf(file, page.dict)
+              : [0, 0, turned ? info.height : info.width, turned ? info.width : info.height],
         };
       });
       const held = new Set(pages.flatMap((_, at) => reader.fileMarks(at).map((mark) => mark.id)));

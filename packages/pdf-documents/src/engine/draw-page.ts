@@ -8,15 +8,18 @@ import {
   type TileRect,
 } from '../engine-contract';
 import { PDF_MAX_PAGE_PIXELS, PDF_PIXEL_POOL_BUFFERS, PDF_PIXEL_POOL_BYTES } from '../limits';
+import type { HeaderFooterId } from '../header-footer';
+import type { PageShrink } from '../page-scale';
 import { pixelPool } from './pixel-pool';
 import { idOf } from './read-marks';
 import { clampSide, type ReaderFile } from './reader-file';
 import { applyPageEdits } from './drawn-object-edits';
-import { layHeaderFooters } from './drawn-header-footers';
+import { layHeaderFooters, setOf } from './drawn-header-footers';
 
 // FPDFBitmap_BGRA; FPDF_ANNOT draws the file's own marks, FPDF_REVERSE_BYTE_ORDER answers RGBA.
 const BITMAP_BGRA = 4;
-const RENDER_FLAGS = 0x01 | 0x10;
+const ANNOTATIONS = 0x01;
+const RENDER_FLAGS = ANNOTATIONS | 0x10;
 // FPDF_PRINTING: drawn as it prints, the file's own print-only content and marks with it.
 const PRINTING = 0x800;
 const WHITE = 0xffffffff;
@@ -206,6 +209,55 @@ export function drawPage(
       // The reader leaves a file's fields to its form: without this a filled form shows empty boxes.
       if (form) p.FPDF_FFLDraw(form, bitmap, page, 0, 0, width, height, turns, flags);
     });
+    const rgba = pictureOf(file, bitmap, width, height);
+    return { width, height, rgba, toView: matrixOf(file, page, view) };
+  });
+}
+
+/**
+ * Draws a page on paper, all on it shrunk as `shrink` says of the page as shown, but what the header and footer set
+ * `set` draws: that stands over it at its own size (document-tools.md "Shrinking the page to make room").
+ */
+export function drawShrunkPage(
+  file: ReaderFile,
+  index: number,
+  scale: number,
+  set: HeaderFooterId,
+  shrink: PageShrink,
+): PageBitmap | null {
+  const { p } = file;
+  layHeaderFooters(file, index);
+  return file.withFormPage(index, (page, form) => {
+    const view = turnedView(
+      clampSide(p.FPDF_GetPageWidthF(page)),
+      clampSide(p.FPDF_GetPageHeightF(page)),
+      0,
+    );
+    const { width, height } = drawnSize(view.width, view.height, scale);
+    const bitmap = p.FPDFBitmap_CreateEx(width, height, BITMAP_BGRA, 0, 0);
+    if (!bitmap) return null;
+    p.FPDFBitmap_FillRect(bitmap, 0, 0, width, height, WHITE);
+    applyPageEdits(file, index, page);
+    const objects = Array.from({ length: p.FPDFPage_CountObjects(page) }, (_, at) =>
+      p.FPDFPage_GetObject(page, at),
+    );
+    const drawnBySet = new Set(objects.filter((object) => setOf(file, object) === set));
+    // The page is closed after it is drawn, and what is set here with it.
+    const show = (ofSet: boolean) => {
+      for (const object of objects)
+        p.FPDFPageObj_SetIsActive(object, drawnBySet.has(object) === ofSet);
+    };
+    const left = Math.round((shrink.left / view.width) * width);
+    const top = Math.round((shrink.top / view.height) * height);
+    const across = Math.round(width * shrink.scale);
+    const down = Math.round(height * shrink.scale);
+    show(false);
+    withMarksHidden(file, page, () => {
+      p.FPDF_RenderPageBitmap(bitmap, page, left, top, across, down, 0, RENDER_FLAGS);
+      if (form) p.FPDF_FFLDraw(form, bitmap, page, left, top, across, down, 0, RENDER_FLAGS);
+    });
+    show(true);
+    p.FPDF_RenderPageBitmap(bitmap, page, 0, 0, width, height, 0, RENDER_FLAGS & ~ANNOTATIONS);
     const rgba = pictureOf(file, bitmap, width, height);
     return { width, height, rgba, toView: matrixOf(file, page, view) };
   });

@@ -5,7 +5,6 @@
 import { ADDED_LOOK, type AddedTextBoxLook } from './added-text-box';
 import { PDF_TEXT_ASCENT_EM, PDF_TEXT_DESCENT_EM } from './box-layout';
 import type { BoxText } from './box-text';
-import type { Box } from './mark';
 import {
   PDF_HEADER_DEFAULT_BOTTOM_PT,
   PDF_HEADER_DEFAULT_SIDE_PT,
@@ -15,13 +14,17 @@ import {
   PDF_HEADER_MAX_MARGIN_PT,
   PDF_HEADER_MAX_SIZE_PT,
   PDF_HEADER_MIN_SIZE_PT,
+  PDF_HEADER_ROOM_GAP_PT,
+  PDF_HEADER_ROOM_MIN_SHARE,
   PDF_MAX_PAGES,
   PDF_NAME_MAX_CHARS,
   PDF_PAGE_LABEL_MAX_START,
   PDF_PROPERTY_MAX_CHARS,
 } from './limits';
 import { MarkFonts } from './mark-fonts';
+import { ownPoint, turnOf, type PageFrame } from './page-frame';
 import { PageLabels } from './page-labels';
+import { PageScale, type PageShrink } from './page-scale';
 import { PDF_TEXT_SINGLE_LEADING } from './text-box-shape';
 import { PDF_TEXT_BOX_MIN_WIDTH_PT, PDF_TEXT_DEFAULT_FAMILY, type BoxFormat } from './text-format';
 
@@ -119,9 +122,6 @@ export type HeaderFootersRead = {
 
 /** A set standing in the document, by its id. */
 export type ShownHeaderFooter = { readonly id: HeaderFooterId; readonly set: HeaderFooterSet };
-
-/** The page as shown: its crop box in its own space, and its turn clockwise. */
-export type HeaderFooterFrame = { readonly box: Box; readonly turn: 0 | 90 | 180 | 270 };
 
 /** What a page's number words stand for: its number among the pages standing, and how many stand. */
 export type HeaderFooterPage = { readonly page: number; readonly pages: number };
@@ -237,29 +237,6 @@ export function pagesOf(value: unknown): HeaderFooterPages | null {
 
 /** Two digits. */
 const two = (value: number): string => String(value).padStart(2, '0');
-
-/** Where a point of the page as shown, from its bottom left, stands in the page's own space. */
-export function ownPoint(
-  { box, turn }: HeaderFooterFrame,
-  x: number,
-  y: number,
-): { x: number; y: number } {
-  const [left, bottom, right, top] = box;
-  switch (turn) {
-    case 90:
-      return { x: right - y, y: bottom + x };
-    case 180:
-      return { x: right - x, y: top - y };
-    case 270:
-      return { x: left + y, y: top - x };
-    default:
-      return { x: left + x, y: bottom + y };
-  }
-}
-
-/** The turn a box takes, anticlockwise, to read upright on a page turned `turn` clockwise; none where upright. */
-export const turnOf = (turn: HeaderFooterFrame['turn']): number | undefined =>
-  turn === 0 ? undefined : turn === 270 ? -90 : turn;
 
 export const HeaderFooter = {
   /** The `document` entry's key of a set. */
@@ -435,11 +412,7 @@ export const HeaderFooter = {
    * bottom the bottom margin above its bottom, by its own line breaks; turned to read upright as the page is shown.
    * A box the side margins leave too narrow for stands nowhere.
    */
-  placed: (
-    set: HeaderFooterSet,
-    frame: HeaderFooterFrame,
-    at: HeaderFooterPage,
-  ): PlacedHeaderFooter[] => {
+  placed: (set: HeaderFooterSet, frame: PageFrame, at: HeaderFooterPage): PlacedHeaderFooter[] => {
     const [left, bottom, right, top] = frame.box;
     const sideways = frame.turn === 90 || frame.turn === 270;
     const width = sideways ? top - bottom : right - left;
@@ -484,5 +457,38 @@ export const HeaderFooter = {
       });
     }
     return placed;
+  },
+  /**
+   * How a page is shrunk to lie between a set's header and its footer (document-tools.md "Shrinking the page to make
+   * room"), by their own line breaks: undefined where the set draws neither on it, null where they leave it too little.
+   */
+  room: (
+    set: HeaderFooterSet,
+    frame: PageFrame,
+    at: HeaderFooterPage,
+  ): PageShrink | null | undefined => {
+    if (!HeaderFooter.standsOn(set, at)) return undefined;
+    const drawn = HeaderFooter.placed(set, frame, at);
+    // How far a band reaches from the page's edge: its margin, its lines and the gap past them; none where empty.
+    const band = (subtype: PlacedHeaderFooter['subtype'], margin: number): number => {
+      const lines = drawn
+        .filter((each) => each.subtype === subtype)
+        .map(({ text }) => text[0]!.text.split('\n').length);
+      if (lines.length === 0) return 0;
+      const leadings = (Math.max(...lines) - 1) * PDF_TEXT_SINGLE_LEADING;
+      return (
+        margin +
+        set.size * (PDF_TEXT_ASCENT_EM + PDF_TEXT_DESCENT_EM + leadings) +
+        PDF_HEADER_ROOM_GAP_PT
+      );
+    };
+    const top = band('Header', set.margins[0]);
+    const bottom = band('Footer', set.margins[1]);
+    if (top + bottom === 0) return undefined;
+    const [width, height] = PageScale.shownSize(frame);
+    const scale = (height - top - bottom) / height;
+    return scale < PDF_HEADER_ROOM_MIN_SHARE
+      ? null
+      : { scale, left: (width * (1 - scale)) / 2, top };
   },
 } as const;

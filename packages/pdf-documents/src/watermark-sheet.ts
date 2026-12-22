@@ -4,7 +4,7 @@
 // turned again to read upright as the page is shown. Pure: the engine and the bake place every sheet through here.
 import { PDF_PICTURE_POINTS_PER_PIXEL } from './added-picture';
 import type { PageMatrix } from './engine-contract';
-import { ownPoint, turnOf, type HeaderFooterFrame } from './header-footer';
+import { ownPoint, turnOf, type PageFrame } from './page-frame';
 import type { WatermarkPlacing, WatermarkSheetSource } from './watermark';
 
 /** A sheet's own size, in points. */
@@ -31,7 +31,7 @@ export const WatermarkSheet = {
    * The matrix drawing a sheet of `size`, its lower left corner at its origin, on a page framed `frame`: scaled, its
    * middle at the frame's middle moved by the offset, and turned about it by its turn and the page's.
    */
-  placed: (set: SheetWatermark, frame: HeaderFooterFrame, size: SheetSize): PageMatrix => {
+  placed: (set: SheetWatermark, frame: PageFrame, size: SheetSize): PageMatrix => {
     const [left, bottom, right, top] = frame.box;
     const sideways = frame.turn === 90 || frame.turn === 270;
     const width = sideways ? top - bottom : right - left;

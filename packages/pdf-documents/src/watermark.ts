@@ -7,17 +7,9 @@ import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { ADDED_LOOK, type AddedTextBoxLook } from './added-text-box';
 import { PDF_TEXT_ASCENT_EM, PDF_TEXT_DESCENT_EM } from './box-layout';
 import type { BoxText } from './box-text';
-import {
-  HeaderFooter,
-  isRecord,
-  ownPoint,
-  pagesOf,
-  turnOf,
-  within,
-  type HeaderFooterFrame,
-  type HeaderFooterPages,
-} from './header-footer';
+import { HeaderFooter, isRecord, pagesOf, within, type HeaderFooterPages } from './header-footer';
 import { CustomStamp, type StampPicture } from './custom-stamp';
+import { ownPoint, turnOf, type PageFrame } from './page-frame';
 import {
   PDF_MAX_PAGES,
   PDF_PICTURE_MAX_SIDE_PX,
@@ -297,7 +289,7 @@ export const Watermark = {
    * `widest` line, so words fitted past the page break none; its words' middle at the frame's middle moved by its
    * offset, turned about that middle, and turned again to read upright as the page is shown.
    */
-  placed: (set: WatermarkTextSet, frame: HeaderFooterFrame, widest = 0): PlacedWatermark => {
+  placed: (set: WatermarkTextSet, frame: PageFrame, widest = 0): PlacedWatermark => {
     const [left, bottom, right, top] = frame.box;
     const sideways = frame.turn === 90 || frame.turn === 270;
     const width = sideways ? top - bottom : right - left;
@@ -336,7 +328,7 @@ export const Watermark = {
    */
   fittedSize: (
     set: WatermarkTextSet,
-    frame: HeaderFooterFrame,
+    frame: PageFrame,
     measured: { readonly width: number; readonly height: number },
   ): number => {
     if (!set.scale || measured.width <= 0 || measured.height <= 0) return set.size;

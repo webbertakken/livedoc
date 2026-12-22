@@ -18,6 +18,7 @@ import { channelOf } from './appearance';
 import type { AddedLinkEdited } from '../live-changes';
 import type { PageName } from '../page-name';
 import { holdList } from './page-annotations';
+import { shownBoxOf } from './page-box-file';
 import type { PlaceNameOf } from './write-places';
 
 /** The links written into the file, and those whose page, page to go to or place to go to the file does not hold. */
@@ -67,13 +68,13 @@ export function writeLinks(
     holdList(pdf, page);
     const [left, bottom, right, top] = link.rect;
     const rect = { x: left, y: bottom, width: right - left, height: top - bottom };
-    const crop = goesTo?.getCropBox();
+    const shown = goesTo ? shownBoxOf(pdf, goesTo.dict) : null;
     const annotation = page.addLinkAnnotation(
-      goesTo && crop
+      goesTo && shown
         ? {
             rect,
             borderWidth: 0,
-            destination: { page: goesTo, type: 'XYZ', left: crop.x, top: crop.y + crop.height },
+            destination: { page: goesTo, type: 'XYZ', left: shown[0], top: shown[3] },
           }
         : { rect, borderWidth: 0, uri: 'address' in link.to ? link.to.address : '' },
     ).dict;

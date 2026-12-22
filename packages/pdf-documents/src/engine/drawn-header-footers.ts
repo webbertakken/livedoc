@@ -19,12 +19,12 @@ import { BoxLayout } from '../box-layout';
 import { WatermarkSheet } from '../watermark-sheet';
 import {
   HeaderFooter,
-  type HeaderFooterFrame,
   type HeaderFooterId,
   type HeaderFooterPage,
   type ShownHeaderFooter,
 } from '../header-footer';
 import type { Box } from '../mark';
+import type { PageFrame } from '../page-frame';
 import { artifactKindOf, type ArtifactKind, type ArtifactSection } from './artifact-sections';
 import type { PageArtifacts } from './artifacts-file';
 import type { BoxFaceRack } from './box-face-rack';
@@ -112,12 +112,12 @@ function boxOf(
 }
 
 /** The page as shown: its crop box (its sheet where it names none) and its turn. */
-export function frameOf(file: ReaderFile, page: number): HeaderFooterFrame | null {
+export function frameOf(file: ReaderFile, page: number): PageFrame | null {
   const { p } = file;
   const box = boxOf(file, page, p.FPDFPage_GetCropBox) ?? boxOf(file, page, p.FPDFPage_GetMediaBox);
   if (!box) return null;
   const turn = (((p.FPDFPage_GetRotation(page) % 4) + 4) % 4) * 90;
-  return { box, turn: turn as HeaderFooterFrame['turn'] };
+  return { box, turn: turn as PageFrame['turn'] };
 }
 
 /**
@@ -183,7 +183,7 @@ function fittedOn(
   shown: HeaderFootersShown,
   index: number,
   set: WatermarkTextSet,
-  frame: HeaderFooterFrame,
+  frame: PageFrame,
 ): { readonly set: WatermarkTextSet; readonly widest: number } {
   if (!set.scale) return { set, widest: 0 };
   const { text, format, look } = Watermark.placed(set, frame);
@@ -289,7 +289,7 @@ export function layHeaderFooters(file: ReaderFile, index: number): readonly Held
 }
 
 /** The set a page object is drawn for, as its artifact names it; null for any other object. */
-function setOf(file: ReaderFile, object: number): string | null {
+export function setOf(file: ReaderFile, object: number): string | null {
   const { p } = file;
   const length = file.alloc(4);
   try {

@@ -30,7 +30,8 @@ import { PageName } from '../page-name';
 import { readPageBoxes, setCropBox, setMediaBox, sheetOf, whiteMarginsOf } from './page-boxes-read';
 import type { HeldTextEdit } from './drawn-text-edits';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
-import type { ShownHeaderFooter } from '../header-footer';
+import type { HeaderFooterId, ShownHeaderFooter } from '../header-footer';
+import type { PageShrink } from '../page-scale';
 import type { ShownWatermark } from '../watermark';
 import {
   headerFooterFacesWanted,
@@ -51,7 +52,7 @@ import type { TextLook } from '../text-look';
 import type { PageRules } from '../page-rules';
 import type { PageText } from '../page-text';
 import { darkened, pagePlace } from './dark-step';
-import { drawPage, drawTile, pageMatrix } from './draw-page';
+import { drawPage, drawShrunkPage, drawTile, pageMatrix } from './draw-page';
 import { readDocument, readPages } from './read-document';
 import { readEmbeddedFile, readEmbeddedFiles } from './read-embedded-files';
 import { readFields } from './read-fields';
@@ -414,6 +415,16 @@ export class PdfReader {
     const drawn = drawPage(file, index, scale, ceiling, turns);
     if (!drawn || look === 'paper') return drawn;
     return darkened(file, index, drawn, pagePlace(file, index, turns, drawn.width));
+  }
+
+  /** The page on paper, all on it shrunk but what the set `set` draws. */
+  drawShrunkPage(
+    index: number,
+    scale: number,
+    set: HeaderFooterId,
+    shrink: PageShrink,
+  ): PageBitmap | null {
+    return drawShrunkPage(this.file, index, scale, set, shrink);
   }
 
   drawTile(

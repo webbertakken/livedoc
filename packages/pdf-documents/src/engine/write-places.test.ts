@@ -6,7 +6,7 @@ import { AddedName } from '../added-text-box';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfChange, PdfChangeset } from '../pdf-change';
 import { PageName } from '../page-name';
-import { placesPdf, rawPdf, readerWasm, textPdf } from '../testing/fixtures';
+import { boxedPdf, placesPdf, rawPdf, readerWasm, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 
 // objects.md "In the file": named places are written as an addition, the catalogue's `Names` `Dests` tree anew; a
@@ -175,5 +175,17 @@ describe('the named places, baked', () => {
       ]),
     );
     expect(added).toHaveLength(2);
+  });
+
+  // organising-pages.md "Rotating, cropping and resizing": a page is shown within its crop box, wherever that begins.
+  it('puts a place with no point at the top left of what is shown of a cropped page', async () => {
+    const [, two] = pagesOf(await engine.open(boxedPdf()));
+    const result = await baked([
+      PdfChange.addPlace('n:cropped', { name: 'Cropped', page: two!.name, at: null }),
+    ]);
+    const opened = pagesOf(await engine.open(result.bytes));
+    expect(opened).toHaveLength(3);
+    const { places } = await engine.places();
+    expect(places.find(({ name }) => name === 'Cropped')).toMatchObject({ x: 50, y: 750 });
   });
 });

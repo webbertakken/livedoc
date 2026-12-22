@@ -143,6 +143,7 @@ step for everyone on the document; every client reloads the pages it shows, keep
 | A certificate signature is placed                               | The signature covers bytes, which must exist                                |
 | Redaction, removing hidden information or protection is applied | The removed content must leave the stored file, not only the handed-out one |
 | Marks or fields are flattened                                   | Flattened content is the page's own, which only the stored file holds       |
+| Pages' content is scaled                                        | Everything on the page moves at once, more than live changes can hold       |
 | File size is reduced, and the result kept                       | The smaller file is the rewrite itself, which only the stored file can be   |
 | Bytes arrive from outside: a sync, a Drive change, **Replace**  | The file changed elsewhere; the new bytes are the stored file               |
 | The live changes pass `PDF_LIVE_CHANGES_MAX_BYTES`              | Opening replays them; long ones make every open slower                      |
