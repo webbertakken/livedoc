@@ -8,6 +8,7 @@ import { PDF_SPLIT_MAX_PARTS, type PdfEngine } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { bakeForDownload, bakeProblemOf, type PdfDownload, type ReadPicture } from './download-pdf';
 import { openPdfFile, PDF_ARRIVAL_COPY, type PdfArrivalRefusal } from './open-pdf-file';
+import { pdfFileOf } from './pdf-file-of';
 import type { PdfHome } from './pdf-home';
 
 /** What making the documents says `(default)` (organising-pages.md "Errors"). */
@@ -111,7 +112,7 @@ export const pdfPagesStore =
   async (name, bytes) => {
     const opened = await openPdfFile(
       ownerId,
-      { name: `${name}.pdf`, size: bytes.byteLength, arrayBuffer: async () => bytes.buffer },
+      pdfFileOf(`${name}.pdf`, bytes),
       { beside },
       home === 'this-browser' ? 'browser' : 'livedoc',
     );

@@ -37,7 +37,7 @@ export function checkPdfThumbnail(
   if (header?.mediaType !== 'image/jpeg' || !sideOk(header.width) || !sideOk(header.height))
     return { ok: false, name: 'thumbnail_invalid' };
   try {
-    return { ok: true, jpeg: new Uint8Array(stripJpegMetadata(bytes.buffer)) };
+    return { ok: true, jpeg: new Uint8Array(stripJpegMetadata(bytes.slice().buffer)) };
   } catch {
     return { ok: false, name: 'thumbnail_invalid' };
   }
