@@ -51,7 +51,7 @@ describe('pdfTabSearchText', () => {
         createdAt: 1,
       })!,
     );
-    const text = await pdfTabSearchText(db.env, 'D', file, live);
+    const text = await pdfTabSearchText(db.env, 'D', 't1', file, live);
     expect(flat(text)).toBe(
       `${F}The quick brown fox jumps over the lazy dog. Page 1${F}The quick brown fox jumps over the lazy dog. Page 2 trace trees`,
     );
@@ -60,11 +60,47 @@ describe('pdfTabSearchText', () => {
     ]);
   });
 
+  // live-editing-and-storage.md "What the servers make": a drain reads at most a slice, the tab owed until the last.
+  it('reads a slice each drain, the pages read searchable meanwhile, the tab owed until the last', async () => {
+    const file = await pdfDocument(await textPdf(3));
+    const kept = async () =>
+      JSON.parse(
+        (await db.env.DOCUMENT_DB.prepare('SELECT reading FROM pdf_file_readings WHERE blob = ?')
+          .bind(file.blob)
+          .first<{ reading: string }>())!.reading,
+      ) as { state: string; next?: number; texts?: string[] };
+    const owed = async () =>
+      (
+        await db.env.DOCUMENT_DB.prepare(
+          "SELECT id FROM outbox WHERE document_id = 'D' AND kind = 'tab' AND key = 't1'",
+        ).all()
+      ).results.length;
+    const drained = () =>
+      db.env.DOCUMENT_DB.prepare("DELETE FROM outbox WHERE document_id = 'D'").run();
+
+    await drained();
+    const first = await pdfTabSearchText(db.env, 'D', 't1', file, PdfLiveChanges.load(), 2);
+    expect(flat(first)).toContain('Page 2');
+    expect(flat(first)).not.toContain('Page 3');
+    expect(await kept()).toMatchObject({ state: 'reading', next: 2 });
+    expect((await kept()).texts).toHaveLength(2);
+    expect(await owed()).toBe(1);
+    const prefix = `[pdf] file-read blob=${file.blob.slice(0, 8)} state=reading pages=2 ms=`;
+    expect(logs.some((line) => line.startsWith(prefix))).toBe(true);
+
+    await drained();
+    const read = await pdfTabSearchText(db.env, 'D', 't1', file, PdfLiveChanges.load(), 2);
+    expect(flat(read)).toContain('Page 3');
+    expect(await kept()).toMatchObject({ state: 'read' });
+    expect((await kept()).texts).toHaveLength(3);
+    expect(await owed()).toBe(0);
+  });
+
   it('finds a protected PDF by its name only', async () => {
     const file = await pdfDocument(
       await protectedPdf({ userPassword: 'secret', ownerPassword: 'owner' }),
     );
-    expect(await pdfTabSearchText(db.env, 'D', file, PdfLiveChanges.load())).toBe('');
+    expect(await pdfTabSearchText(db.env, 'D', 't1', file, PdfLiveChanges.load())).toBe('');
     expect(await pdfFileReading(db.env, 'D', file)).toEqual({ state: 'protected' });
   });
 

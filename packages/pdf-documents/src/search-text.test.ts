@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createPdfEngine } from './engine/index';
 import type { PdfEngine } from './engine-contract';
 import { PdfLiveChanges } from './live-changes';
@@ -97,9 +97,27 @@ describe('readStoredText', () => {
     expect(read.signed).toBe(false);
   });
 
+  // live-editing-and-storage.md "What the servers make": a drain reads at most a slice of the pages.
+  it('reads a slice of the pages, and says where the next one starts', async () => {
+    const between = vi.fn(() => Promise.resolve());
+    const first = await readStoredText(engine, await textPdf(3), { from: 0, most: 2, between });
+    expect(between).toHaveBeenCalledTimes(1);
+    if (!first.ok) throw new Error(first.refusal);
+    expect(first.names).toHaveLength(3);
+    expect(first.texts.map((t) => t.replace(/\s+/g, ' '))).toEqual([
+      `${FIXTURE_LINE} Page 1`,
+      `${FIXTURE_LINE} Page 2`,
+    ]);
+    expect(first.next).toBe(2);
+    const last = await readStoredText(engine, await textPdf(3), { from: 2, most: 2 });
+    if (!last.ok) throw new Error(last.refusal);
+    expect(last.texts.map((t) => t.replace(/\s+/g, ' '))).toEqual([`${FIXTURE_LINE} Page 3`]);
+    expect(last.next).toBeNull();
+  });
+
   it('reads a page with no text as empty', async () => {
     const read = await readStoredText(engine, blankPagePdf());
-    expect(read).toMatchObject({ ok: true, names: ['p:3'], texts: [''] });
+    expect(read).toMatchObject({ ok: true, names: ['p:3'], texts: [''], next: null });
   });
 
   it('names a protected file, and one that does not open', async () => {
