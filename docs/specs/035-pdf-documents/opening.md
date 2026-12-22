@@ -6,8 +6,8 @@ the permissions password's notice and dialog, the repaired notice and its Detail
 version, properties, page labels, what its permissions ask, and whether it has fields or a structure tree, a page's
 text with each character's box, the outline and a page's links (none followed), a page's marks and fields as the file holds them, its certificate signatures, embedded files and
 PDF layers, and opens and writes a protected file given its password; the engine is ended when it answers nothing
-for too long or holds too much memory, and the PDF then shows as stopped. Reading by range and the notice for pages
-missing are not built, nor one page refused in its own frame while the rest read on.
+for too long or holds too much memory, and the PDF then shows as stopped; one page the engine cannot draw is refused
+in its own frame while the rest read on. Reading by range and the notice for pages missing are not built.
 
 What LiveDoc reads of a PDF, what it says when it cannot, and how damaged, protected and very large files are met.
 "Any PDF" is every PDF a common reader opens: PDF 1.0 to 2.0, linearised, encrypted, with damaged cross-references,
@@ -164,8 +164,10 @@ as for any document.
   ([The standard](../../research/pdf-documents/the-standard.md#in-the-wild)).
 - After `pdf_stopped` the worker is ended and a fresh one started for the next file; **Try again** reads once more, and
   a second stop is final for that open.
-- **One page that cannot be drawn** does not refuse the file: the page shows "This page is too large to show." (past
-  `PDF_MAX_PAGE_PIXELS`) or "This page couldn't be drawn." in its own frame, and the rest read on.
+- **One page that cannot be drawn** does not refuse the file: the page shows a warning triangle, "This page couldn't
+  be drawn." and **Try again** in its own frame, on its paper, and the rest read on. Try again draws it once more.
+- A page is never too large to show: past `PDF_MAX_PAGE_PIXELS` it is drawn at the scale that fits within it, so the
+  page still shows, less sharp ([Reading surface](reading-surface.md#the-pages)).
 - An XFA form is not refused: its static pages show, with a notice ([Fields](fields.md#xfa)).
 - Portfolios, rich media, 3D and geospatial pages are not refused: their pages draw as any reader's fallback draws
   them, their data is kept untouched, and the notice says what is not shown
@@ -213,5 +215,7 @@ as for any document.
 - Fingerprints with the document and tab ids: `[pdf] opened pages=<n> bytes=<n> ranged=<bool>`, `[pdf] repaired`
   (with `ms`, `read` and `engine`: how long the open, the read and the engine took),
   `[pdf] refused name=<name>`, `[pdf] password-asked`, `[pdf] password-wrong`,
-  `[pdf] limits-lifted`, `[pdf] limits-wrong`, `[pdf] page-refused reason=<reason>` (not built),
+  `[pdf] limits-lifted`, `[pdf] limits-wrong`,
+  `[pdf] page-refused page=<n> reason=draw_failed` as one page is refused in its own frame,
+  `[pdf] page-try-again page=<n>` as its Try again is pressed,
   `[pdf] worker-restarted reason=<trap|timeout|memory>`.

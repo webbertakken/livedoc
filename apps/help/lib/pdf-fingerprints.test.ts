@@ -20,7 +20,6 @@ const NOT_BUILT: Record<string, string> = {
   'server-declined': 'the engine in the api Worker',
   'claim-removed':
     'a PDF/UA or PDF/A claim removed with a notice (accessibility.md "What a written file keeps")',
-  'page-refused': 'one page refused in its own frame (opening.md "Refusals")',
 };
 
 /** A fingerprint's name: its words before the first value (`bytes=<n>`), as `saved in this browser`. */

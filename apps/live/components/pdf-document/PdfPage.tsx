@@ -91,6 +91,7 @@ import { PdfPageSignedFields } from './PdfPageSignedFields';
 import { usePdfPageFields } from '@/lib/pdf-document/usePdfPageFields';
 import { usePdfPageLinks } from '@/lib/pdf-document/usePdfPageLinks';
 import { usePdfPagePicture } from '@/lib/pdf-document/usePdfPagePicture';
+import { PdfPageRefused } from './PdfPageRefused';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import type { PdfObjectEdits } from '@/lib/pdf-document/usePdfObjectEdits';
 import { PdfPageTextEditing } from './PdfPageTextEditing';
@@ -292,7 +293,7 @@ export const PdfPage = memo(function PdfPage({
     NOT_IN_HAND,
   );
   // Its picture, drawn again at once for its text typed in and its objects placed (editing-text.md "Typing").
-  const { canvas, drawn, failed } = usePdfPagePicture({
+  const { canvas, drawn, failed, tryAgain } = usePdfPagePicture({
     ...{ index, page, cssPerPoint, turns, wanted, held, drawer, engine, onFileMarks },
     drawing:
       (textEdits?.drawings.get(index) ?? 0) + (objectEdits?.drawings.get(index) ?? 0) + everyDrawn,
@@ -853,11 +854,7 @@ export const PdfPage = memo(function PdfPage({
           filling={filling}
         />
       ) : null}
-      {failed ? (
-        <p className="absolute inset-0 flex items-center justify-center text-body text-(--pdf-paper-ink)">
-          This page couldn’t be drawn.
-        </p>
-      ) : null}
+      {failed ? <PdfPageRefused onTryAgain={tryAgain} /> : null}
     </div>
   );
 });
