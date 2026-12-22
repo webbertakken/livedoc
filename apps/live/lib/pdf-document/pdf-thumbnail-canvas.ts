@@ -78,11 +78,27 @@ function setWords(context: CanvasRenderingContext2D, toView: PageMatrix, mark: M
   }
 }
 
+/** A part of a picture, in its pixels. */
+export type PictureCrop = { x: number; y: number; width: number; height: number };
+
+/** A part of a canvas on a canvas of its own; null where the browser gives no context. */
+function cropped(canvas: HTMLCanvasElement, crop: PictureCrop): HTMLCanvasElement | null {
+  const part = document.createElement('canvas');
+  part.width = crop.width;
+  part.height = crop.height;
+  const context = part.getContext('2d');
+  if (!context) return null;
+  context.drawImage(canvas, crop.x, crop.y, crop.width, crop.height, 0, 0, crop.width, crop.height);
+  return part;
+}
+
 export async function encodePdfThumbnail(
   { bitmap, marks, page: size }: PdfThumbnailPicture,
   quality: number,
   // A JPEG unless asked: Pages as pictures may ask for a PNG (files-print-and-sync.md "Pages as pictures").
   type: 'image/jpeg' | 'image/png' = 'image/jpeg',
+  // The part of the picture kept, in its pixels: a snapshot's box (reading-surface.md "Edit"); the whole unless asked.
+  crop?: PictureCrop,
 ): Promise<Uint8Array<ArrayBuffer> | null> {
   await loadMarkFaces(marks);
   const page = document.createElement('canvas');
@@ -134,6 +150,8 @@ export async function encodePdfThumbnail(
     }
     setWords(context, toView, mark);
   }
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+  const kept = crop ? cropped(canvas, crop) : canvas;
+  if (!kept) return null;
+  const blob = await new Promise<Blob | null>((resolve) => kept.toBlob(resolve, type, quality));
   return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
 }

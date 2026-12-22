@@ -362,6 +362,9 @@ export const PDF_HAND_DRAG_PX = 4;
 /** (default) The share of the view's height a screen is, as Space turns it: Chromium's own for Page Down. Safe range:
  *  0.75 to 0.95. */
 export const PDF_SCREEN_STEP = 0.875;
+/** (default) How long, in milliseconds, a snapshot's box stays on the pages with "Snapshot copied" on it
+ *  (reading-surface.md "Edit"). Safe range: 800 to 2500. */
+export const PDF_SNAPSHOT_SHOWN_MS = 1500;
 /** (default) How long, in milliseconds, a finger is held still to select a word, Android's own (reading-surface.md
  *  "Phone and tablet"). Safe range: 400 to 800. */
 export const PDF_LONG_PRESS_MS = 500;

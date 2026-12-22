@@ -119,6 +119,26 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 | Remove all links             | Every link of the pages, asked first ([Objects](objects.md#links))                    | edit        |
 | Take a snapshot              | Copies a dragged area of the page as a picture                                        | view        |
 
+- **Take a snapshot** is a pointer tool, taken and put down as the Hand is ([The toolbar](#the-toolbar)); it has no
+  key, and it stays in hand after a snapshot until Escape, V or another tool `(default)`.
+  - A mouse or a pen dragged on the pages draws a box; on release the box is cut to the page under its middle, and
+    that part of the page is put on the clipboard as a PNG. A press that moves less than `PDF_HAND_DRAG_PX` copies
+    nothing. A finger scrolls as it always does `(default)`.
+  - The page is drawn as the view shows it, turned and with the layers shown, on light paper, never Dark pages, with
+    the live marks over it as a page's picture draws them ([Pages as pictures](files-print-and-sync.md#pages-as-pictures)),
+    when View > Marks shows them; nothing a person holds and nobody's presence `(default)`.
+  - It is drawn at the view's scale times the screen's pixel ratio, the whole page within `PDF_PICTURE_MAX_PIXELS`,
+    so it is as sharp as the screen shows it `(default)`.
+  - The copied box stays on the pages for `PDF_SNAPSHOT_SHOWN_MS` with "Snapshot copied" under it, also said politely
+    `(default)`.
+  - A box whose middle is on no page says "Drag over a page to take a snapshot." and copies nothing; a clipboard the
+    browser refuses says "The snapshot couldn't be copied." `(default)`.
+  - A file that asks not to be copied dims it as "Take a snapshot (this PDF asks not to be copied)"; it copies out,
+    so it is hidden where the document's sharing lets nobody copy out ([Copy out](../013-workspace/copy-out.md))
+    `(default)`.
+  - Logged `[pdf] snapshot-copied page=<n> width=<px> height=<px>`, `[pdf] snapshot-refused reason=no-page`,
+    `[pdf] snapshot-failed`; counted as `Pdf · Copied · Snapshot`.
+
 ### View
 
 | Item                                                            | Does                                                                                                                                                       | Level |
@@ -808,7 +828,7 @@ pan-y`); **two fingers** pan, what was under their middle staying under it, at t
 `Pdf · Changed · RotateView.<Clockwise|Counterclockwise>` `(default)`,
 `Pdf · Zoomed · <FitWidth|FitPage|Actual|In|Out|Custom|Area|Selection>` (a wheel's or a pinch's zoom once, as `Custom`, when it settles;
 a double tap's as `Custom`),
-`Pdf · Searched · Find`, `Pdf · Copied · Text`,
+`Pdf · Searched · Find`, `Pdf · Copied · <Text|Snapshot>`,
 `Pdf · Toggled · <MarksShown|MarksHidden|ReadMode|FullScreen|Layer.Shown|Layer.Hidden>`, `Pdf · Selected · Tool.<Name>`, and the shell's own
 menu, tool finder and panel events (`UI · Opened · PdfDocumentPanel<Thumbnails|Outline|EmbeddedFiles|Layers|Fields>`).
 Never a query, a page's text or a name.
@@ -823,8 +843,9 @@ Fingerprints: `[pdf] view-display display=<name>`, `[pdf] view-zoomed zoom=<zoom
 `[pdf] page-text-failed page=<n>`, `[pdf] view-history way=<back|forward> page=<n>`,
 `[pdf] find-searched pages=<n> results=<n>`,
 `[pdf] view-double-tapped column=<yes|no> back=<yes|no>`, `[pdf] text-long-pressed page=<n> selected=<yes|no>`,
-`[pdf] read-mode on=<yes|no>`, `[pdf] full-screen on=<yes|no>`, `[pdf] full-screen-refused`, `[pdf] hand-drag` (once a drag of
-the Hand moves the pages).
+`[pdf] read-mode on=<yes|no>`, `[pdf] full-screen on=<yes|no>`, `[pdf] full-screen-refused`,
+`[pdf] snapshot-copied page=<n> width=<px> height=<px>`, `[pdf] snapshot-refused reason=no-page`,
+`[pdf] snapshot-failed`, `[pdf] hand-drag` (once a drag of the Hand moves the pages).
 `Pdf · Toggled · ReadMode` and `FullScreen` are sent on entering, never on leaving `(default)`.
 
 ## Errors

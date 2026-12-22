@@ -1406,6 +1406,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Selected|Tool.Zoom':
     'Someone took the Zoom tool on a PDF document, to zoom to an area they drag.',
   'Pdf|Selected|Tool.Hand': 'Someone took the Hand on a PDF document, to drag its pages.',
+  'Pdf|Selected|Tool.Snapshot':
+    'Someone took the snapshot tool on a PDF document, to copy an area they drag as a picture.',
   'Pdf|Selected|Tool.Highlight': 'Someone took the Highlight tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Underline': 'Someone took the Underline tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Strikethrough':
@@ -1635,6 +1637,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone searched a PDF document’s text from its find field (never what they searched for).',
   'Pdf|Copied|Text':
     'Someone copied text they selected on a PDF document’s pages, from Edit or by its key.',
+  'Pdf|Copied|Snapshot':
+    'Someone copied a dragged area of a PDF page as a picture, with Edit > Take a snapshot.',
   'Pdf|Toggled|Layer.Hidden':
     'Someone hid a PDF layer for themselves, in a PDF document’s Layers panel.',
   'Pdf|Opened|Read': 'A PDF document opened, its pages read as they came.',

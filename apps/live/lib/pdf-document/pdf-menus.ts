@@ -180,6 +180,8 @@ export const TOOL_HAND = 'tool-hand';
 export const TOOL_ZOOM = 'tool-zoom';
 /** View > Zoom > Zoom to selection: the text selected zoomed to fill the view. */
 export const ZOOM_TO_SELECTION = 'zoom-to-selection';
+/** Edit > Take a snapshot: a dragged area of a page copied as a picture (reading-surface.md "Edit"). */
+export const TAKE_A_SNAPSHOT = 'take-a-snapshot';
 export const TOOL_HIGHLIGHT = 'tool-highlight';
 export const TOOL_UNDERLINE = 'tool-underline';
 export const TOOL_STRIKETHROUGH = 'tool-strikethrough';
@@ -473,7 +475,13 @@ export const PDF_MENUS: OfficeCatalogue = [
     }),
     item(REMOVE_ALL_LINKS, 'Remove all links', 'edit', { ...BUILT, keywords: ['links'] }),
     SEPARATOR,
-    item('take-a-snapshot', 'Take a snapshot', 'view', { keywords: ['screenshot', 'picture'] }),
+    copiesOut(
+      item(TAKE_A_SNAPSHOT, 'Take a snapshot', 'view', {
+        ...BUILT,
+        ...CHECK,
+        keywords: ['screenshot', 'picture', 'snapshot tool'],
+      }),
+    ),
   ]),
   menu('view', 'View', [
     submenu('mode', 'Mode', [

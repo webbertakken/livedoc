@@ -177,6 +177,7 @@ import {
   TOOL_HAND,
   TOOL_ZOOM,
   ZOOM_TO_SELECTION,
+  TAKE_A_SNAPSHOT,
   TOOL_SELECT,
   TOOL_SQUIGGLY,
   TOOL_STRIKETHROUGH,
@@ -308,6 +309,8 @@ describe("a PDF document's menus and toolbar", () => {
     TOOL_ZOOM,
     // usePdfZoomArea.ts: View > Zoom > Zoom to selection.
     ZOOM_TO_SELECTION,
+    // usePdfSnapshot.ts: Edit > Take a snapshot (reading-surface.md "Edit").
+    TAKE_A_SNAPSHOT,
     // usePdfMarkSelection.ts: Edit > Delete, Format > Group and Ungroup (marks.md "Changing a mark").
     DELETE_MARKS,
     GROUP_MARKS,

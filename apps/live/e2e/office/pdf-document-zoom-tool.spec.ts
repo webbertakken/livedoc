@@ -43,16 +43,16 @@ test('the Zoom tool zooms to a dragged box, and Zoom to selection to the text se
   await expect.poll(() => percent(page)).toBe(100);
   await pages.focus();
   await page.keyboard.press('z');
-  await expect(pages).toHaveAttribute('data-pdf-zoom-tool', '');
+  await expect(pages).toHaveAttribute('data-pdf-area-tool', 'zoom');
   const box = (await pages.boundingBox())!;
   await page.mouse.move(box.x + 330, box.y + 90);
   await page.mouse.down();
   await page.mouse.move(box.x + 480, box.y + 120, { steps: 5 });
-  await expect(page.locator('[data-pdf-zoom-box]')).toBeVisible();
+  await expect(page.locator('[data-pdf-area-box="zoom"]')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('pdf-zoom-box-dark.png') });
   await page.mouse.move(box.x + 640, box.y + 150, { steps: 5 });
   await page.mouse.up();
-  await expect(page.locator('[data-pdf-zoom-box]')).toHaveCount(0);
+  await expect(page.locator('[data-pdf-area-box="zoom"]')).toHaveCount(0);
   await expect.poll(() => percent(page)).toBeGreaterThan(300);
   await page.emulateMedia({ colorScheme: 'light' });
   await page.screenshot({ path: test.info().outputPath('pdf-zoomed-light.png') });
@@ -63,7 +63,7 @@ test('the Zoom tool zooms to a dragged box, and Zoom to selection to the text se
   await page.mouse.click(box.x + 300, box.y + 300);
   await expect.poll(() => percent(page)).toBeGreaterThan(before);
   await page.keyboard.press('v');
-  await expect(pages).not.toHaveAttribute('data-pdf-zoom-tool');
+  await expect(pages).not.toHaveAttribute('data-pdf-area-tool');
 
   expectNoPageErrors(pageErrors);
 });
