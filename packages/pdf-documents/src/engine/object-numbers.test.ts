@@ -1,7 +1,7 @@
 // docs/specs/035-pdf-documents/saving.md "Addition or rewrite": a rewrite keeps every object's number, so what is named
 // by its object (a page; a mark or link the file gives no name) is the same one in the file written, whatever the
 // rewrite leaves out. The writer's own save counted objects anew, which the repo's patch of it changes.
-import { PDF } from '@libpdf/core';
+import { PDF, PdfName } from '@libpdf/core';
 import { describe, expect, it } from 'vitest';
 import type { OfficeComment } from '@livedoc/document';
 import type { PdfEngine } from '../engine-contract';
@@ -75,6 +75,13 @@ async function answered(bytes: Uint8Array) {
   return mark && `${mark.dict.getName('Subtype')?.value} o:${mark.ref?.objectNumber}`;
 }
 
+/** The file written whole: its catalogue set again, since the writer hands back a file nothing changed as it read it. */
+async function writtenWhole(bytes: Uint8Array): Promise<Uint8Array> {
+  const pdf = await PDF.load(bytes.slice());
+  pdf.getCatalog().set('Type', PdfName.of('Catalog'));
+  return pdf.save();
+}
+
 describe("a rewrite keeps every object's number", () => {
   it('so a mark with no name is the one deleted, a page turned in the same bake', async () => {
     const { bytes, kind } = await baked(unnamedPdf(), (doc, first) => {
@@ -115,7 +122,7 @@ describe("a rewrite keeps every object's number", () => {
   });
 
   it('listing the numbers left between them as free, in one table from 0', async () => {
-    const saved = Buffer.from(await (await PDF.load(unnamedPdf())).save()).toString('latin1');
+    const saved = Buffer.from(await writtenWhole(unnamedPdf())).toString('latin1');
     const [, first, count] = /xref\n(\d+) (\d+)\n/.exec(saved)!;
     expect([first, count]).toEqual(['0', '12']);
     const rows = saved.slice(saved.indexOf('xref\n')).split('\n').slice(2, 14);
@@ -125,8 +132,7 @@ describe("a rewrite keeps every object's number", () => {
   it('listing none free where the numbers lie far apart, so a small file asks for no large table', async () => {
     const apart = Buffer.from(unnamedPdf()).toString('latin1');
     const far = apart.replace('9 0 R 10', '900000 0 R 10').replace('9 0 obj', '900000 0 obj');
-    const pdf = await PDF.load(new Uint8Array(Buffer.from(far, 'latin1')));
-    const saved = await pdf.save();
+    const saved = await writtenWhole(Buffer.from(far, 'latin1'));
     expect(saved.byteLength).toBeLessThan(10_000);
     const again = await PDF.load(saved.slice());
     expect(
