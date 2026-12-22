@@ -80,6 +80,7 @@ export function OfficeVersionHistory({
   onClose,
   showChanges = null,
   writes = null,
+  onCompare = null,
   changes = null,
   said = '',
   note = null,
@@ -99,6 +100,8 @@ export function OfficeVersionHistory({
   onClose: () => void;
   showChanges?: OfficeShowChanges | null;
   writes?: OfficeVersionWrites | null;
+  /** Compares a version with the document now, for everyone who sees the mode; null where the kind offers none. */
+  onCompare?: ((id: string) => void) | null;
   changes?: OfficeVersionChanges | null;
   /** Said to a screen reader as it happens (a change gone to). */
   said?: string;
@@ -168,16 +171,23 @@ export function OfficeVersionHistory({
     const version = versions?.find((v) => v.id === id);
     return version ? versionLabel(version, now) : CURRENT_VERSION_LABEL;
   };
-  const itemsOf = (id: string): VersionMenuItem[] => {
+  const writtenBy = (id: string): VersionMenuItem[] => {
+    if (!writes) return [];
     if (id === CURRENT_VERSION) return versionMenuItems('current');
     const version = versions?.find((v) => v.id === id);
     const items = versionMenuItems({
       named: version?.kind === 'named',
       pinned: version?.pinned ?? false,
     });
-    return writes?.copy ? items : items.filter((item) => item !== 'copy');
+    return writes.copy ? items : items.filter((item) => item !== 'copy');
   };
+  // What a row's menu holds: the writes a person may make, and comparing, which only reads. A row with none has no ⋮.
+  const itemsOf = (id: string): VersionMenuItem[] =>
+    onCompare && id !== CURRENT_VERSION ? [...writtenBy(id), 'compare'] : writtenBy(id);
+  const menuOf = (id: string) =>
+    itemsOf(id).length > 0 ? (anchor: DOMRect) => openMenu(id, anchor) : null;
   const choose = (id: string, item: VersionMenuItem) => {
+    if (item === 'compare') return onCompare?.(id);
     if (!writes) return;
     if (item === 'name' || item === 'rename') setNaming(id);
     else if (item === 'remove-name') writes.name(id, '');
@@ -190,7 +200,10 @@ export function OfficeVersionHistory({
   };
   const onListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // Shift+F10 or the menu key opens the selected row's menu (review-surfaces.md "The keys").
-    if (writes && (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))) {
+    if (
+      itemsOf(selected).length > 0 &&
+      (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))
+    ) {
       event.preventDefault();
       const row = document.getElementById(optionId(list, selected));
       if (row) setMenu({ id: selected, anchor: row.getBoundingClientRect() });
@@ -270,7 +283,7 @@ export function OfficeVersionHistory({
               id={optionId(list, CURRENT_VERSION)}
               selected={selected === CURRENT_VERSION}
               onSelect={() => onSelect(CURRENT_VERSION)}
-              more={writes ? (anchor) => openMenu(CURRENT_VERSION, anchor) : null}
+              more={menuOf(CURRENT_VERSION)}
             >
               {writes && naming === CURRENT_VERSION ? (
                 <OfficeVersionNameField
@@ -308,7 +321,7 @@ export function OfficeVersionHistory({
                     id={optionId(list, row.id)}
                     selected={selected === row.id}
                     onSelect={() => onSelect(row.id)}
-                    more={writes ? (anchor) => openMenu(row.id, anchor) : null}
+                    more={menuOf(row.id)}
                   >
                     {writes && naming === row.id ? (
                       <OfficeVersionNameField
@@ -350,7 +363,7 @@ export function OfficeVersionHistory({
             </label>
           ) : null}
         </section>
-        {menu && writes ? (
+        {menu ? (
           <OfficeVersionRowMenu
             title={titleOf(menu.id)}
             items={itemsOf(menu.id)}

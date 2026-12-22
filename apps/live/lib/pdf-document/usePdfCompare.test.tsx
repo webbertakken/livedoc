@@ -4,7 +4,14 @@
 // its password; too different or unreadable is said in the dialog; the view opens counted; closing ends both engines.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PdfLiveChanges, type FileSignature, type PdfComparison } from '@livedoc/pdf-documents';
+import {
+  PageName,
+  PdfChange,
+  PdfChangeset,
+  PdfLiveChanges,
+  type FileSignature,
+  type PdfComparison,
+} from '@livedoc/pdf-documents';
 import type { TabSummary } from '@livedoc/api-schema';
 import type { CombineDocumentDeps } from './pdf-combine-documents';
 import { track } from '@/lib/telemetry';
@@ -12,6 +19,7 @@ import { bakeForDownload } from './download-pdf';
 import { PDF_COMPARE_COPY, PDF_COMPARE_OPTIONS_KEY } from './pdf-compare';
 import { writeLocalStorageValue } from '@/hooks/ui/useLocalStorageValue';
 import { COMPARE } from './pdf-menus';
+import type { PdfVersion } from './pdf-version';
 import { usePdfCompare, type CompareEngineClient, type CompareNow } from './usePdfCompare';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -265,6 +273,50 @@ describe('usePdfCompare', () => {
     );
     expect(track).toHaveBeenCalledWith('Pdf', 'Opened', 'Compare.Signed');
     expect(comparing(NOW).result.current.comparing.compareSigned).toBeNull();
+  });
+
+  // version-history.md "Comparing with now": the version's own live changes baked into its own stored file.
+  it('compares a version as it stood with this PDF now', async () => {
+    const changed = PdfLiveChanges.load();
+    PdfChangeset.apply(changed, [PdfChange.turnPage(PageName.ofObject(3), null, 90)!]);
+    const update = PdfLiveChanges.encode(changed);
+    const bake = vi.fn(async () => ({ ok: true, bytes: new Uint8Array([8]) }));
+    const { result, engines } = comparing(NOW, {
+      documents: { bake } as unknown as CombineDocumentDeps,
+    });
+    const version = (stored: () => Promise<Uint8Array>) =>
+      ({
+        deps: { loadState: async () => ({ update, storedFile: 'k' }), readBlob: stored },
+      }) as unknown as PdfVersion;
+    act(() =>
+      result.current.comparing.compareVersion(
+        'Draft',
+        version(async () => new Uint8Array([7])),
+      ),
+    );
+    expect(result.current.comparing.asking).toEqual({ step: 'comparing' });
+    await waitFor(() => expect(result.current.comparing.shown).not.toBeNull());
+    expect(bake).toHaveBeenCalledWith(
+      expect.objectContaining({ stored: new Uint8Array([7]) }),
+      null,
+    );
+    expect(engines[0]!.open).toHaveBeenCalledWith(new Uint8Array([8]));
+    expect(result.current.comparing.shown?.line).toBe('Draft with this PDF now');
+    expect(track).toHaveBeenCalledWith('Pdf', 'Opened', 'Compare.Version');
+
+    act(() => result.current.comparing.close());
+    act(() =>
+      result.current.comparing.compareVersion(
+        'Draft',
+        version(async () => Promise.reject(new Error('blob_missing'))),
+      ),
+    );
+    await waitFor(() =>
+      expect(result.current.comparing.asking).toEqual({
+        step: 'choosing',
+        problem: PDF_COMPARE_COPY.unreadable,
+      }),
+    );
   });
 
   it('lists only a document’s PDF tabs, and compares the one chosen as written', async () => {

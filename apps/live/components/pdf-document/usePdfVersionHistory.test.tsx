@@ -110,10 +110,12 @@ function Harness({
   local = false,
   level = 'edit',
   onClosed = () => {},
+  onCompare = null,
 }: {
   local?: boolean;
   level?: AccessLevel;
   onClosed?: () => void;
+  onCompare?: ((name: string, version: PdfVersion) => void) | null;
 }) {
   const history = usePdfVersionHistory({
     scope: where,
@@ -123,6 +125,7 @@ function Harness({
       <Drawn key={key} shown={shown} id={key} changes={changes} />
     ),
     onClosed,
+    onCompare,
   });
   const [details, setDetails] = useState(false);
   const button = (id: string, label: string) => {
@@ -267,6 +270,35 @@ describe('usePdfVersionHistory', () => {
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowDown' });
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ContextMenu' });
     expect(screen.queryByRole('menuitem')).toBeNull();
+  });
+
+  // version-history.md "Comparing with now": it reads only, so whoever sees the mode may.
+  it('hands a version, under its name and as it stood, to be compared with now, by a Participant too', async () => {
+    const onCompare = vi.fn();
+    render(<Harness level="participate" onCompare={onCompare} />);
+    fireEvent.click(screen.getByRole('button', { name: 'See version history' }));
+    await waitFor(() => expect(drawn()).toBe('current:b:later'));
+    const listbox = screen.getByRole('listbox');
+    fireEvent.keyDown(listbox, { key: 'ContextMenu' });
+    expect(screen.queryByRole('menuitem')).toBeNull();
+    fireEvent.keyDown(listbox, { key: 'End' });
+    fireEvent.keyDown(listbox, { key: 'ContextMenu' });
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Compare with now',
+    ]);
+    fireEvent.click(screen.getByRole('menuitem'));
+    await waitFor(() => expect(onCompare).toHaveBeenCalledOnce());
+    const [name, compared] = onCompare.mock.calls[0] as [string, PdfVersion];
+    expect(name).toBe('Draft');
+    const read = await compared.deps.loadState(where);
+    expect(read.storedFile).toBe(FIRST);
+    expect(PdfLiveChanges.load([read.update]).getMap('fieldValues').get('f1')).toBe('early');
+
+    api.read.mockRejectedValue(new Error('gone'));
+    fireEvent.keyDown(listbox, { key: 'ContextMenu' });
+    fireEvent.click(screen.getByRole('menuitem'));
+    await waitFor(() => expect(screen.getByText(PDF_VERSION_COPY.unreadable)).toBeTruthy());
+    expect(onCompare).toHaveBeenCalledOnce();
   });
 
   it('names in place, names the current version, and restores in the term and an earlier one', async () => {

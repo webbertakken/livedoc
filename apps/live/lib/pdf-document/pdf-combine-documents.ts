@@ -92,6 +92,30 @@ export type CombineDocumentDeps = {
   ) => Promise<Uint8Array<ArrayBuffer> | null>;
 };
 
+/** Where a PDF is read and written from: its state and its stored file, and an engine to bake them. */
+type PdfSource = Pick<CombineDocumentDeps, 'loadState' | 'readBlob' | 'bake'>;
+
+/**
+ * A PDF as it stands: its bake, every live change in it, or its stored file where nobody changed it; a protected one
+ * with changes waits for its password. What cannot be read throws.
+ */
+export async function writeStandingPdf(
+  scope: PdfDocumentScope,
+  source: PdfSource,
+): Promise<(CombineDocumentWritten & { readonly ok: true; readonly baked: boolean }) | null> {
+  const state = await source.loadState(scope);
+  const stored = await source.readBlob(scope, state.storedFile);
+  const doc = PdfLiveChanges.load([state.update]);
+  if (PdfLiveChanges.isEmpty(doc)) return { ok: true, bytes: stored, baked: false, waiting: null };
+  const update = PdfLiveChanges.encode(doc);
+  const pictures = await bakePictures(update, (key) => source.readBlob(scope, key));
+  const waiting = { stored, update, pictures };
+  const baked = await source.bake(waiting, null);
+  if (baked.ok) return { ok: true, bytes: baked.bytes, baked: true, waiting: null };
+  if (baked.reason === 'password') return { ok: true, bytes: stored, baked: false, waiting };
+  return null;
+}
+
 /** Writes the chosen tab as PDF; each one written, and each that could not be read or written, is logged. */
 export async function writeCombineDocument(
   source: CombineDocumentSource,
@@ -138,22 +162,12 @@ export async function writeCombineDocument(
     tabId: source.tab.id,
     shareCode: null,
   };
-  let stored: Uint8Array<ArrayBuffer>;
-  let state: PdfStateRead;
   try {
-    state = await deps.loadState(scope);
-    stored = await deps.readBlob(scope, state.storedFile);
+    const standing = await writeStandingPdf(scope, deps);
+    if (standing) return written(standing.bytes, standing.baked, standing.waiting);
   } catch (error) {
     return unread(error);
   }
-  const doc = PdfLiveChanges.load([state.update]);
-  if (PdfLiveChanges.isEmpty(doc)) return written(stored, false, null);
-  const update = PdfLiveChanges.encode(doc);
-  const pictures = await bakePictures(update, (key) => deps.readBlob(scope, key));
-  const waiting = { stored, update, pictures };
-  const baked = await deps.bake(waiting, null);
-  if (baked.ok) return written(baked.bytes, true, null);
-  if (baked.reason === 'password') return written(stored, false, waiting);
   debugLog('[pdf] combine-file-refused reason=unwritten');
   return { ok: false, reason: 'unwritten' };
 }

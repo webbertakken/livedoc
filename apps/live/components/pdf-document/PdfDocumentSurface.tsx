@@ -700,6 +700,7 @@ export function PdfDocumentSurface({
     author: { name: author },
     renderVersion,
     onClosed: focusPagesElement,
+    onCompare: compare.comparing.compareVersion,
   });
   // signing.md "Changes after a signature": the signed versions a rewrite left behind, read as the signatures panel
   // opens, each opening version history on itself; none in This Browser, which keeps no versions, nor in a version.
