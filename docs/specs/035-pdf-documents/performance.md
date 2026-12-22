@@ -140,7 +140,8 @@ How one becomes the other:
   a browser's own throttle leaves out what a worker fetches.
 - **Memory**: the resident memory of the page's process, which holds the engine's worker, read from the system.
 - **Code**: `node apps/live/scripts/pdf-first-pages-gate.mjs apps/live/out`, which the build runs: what the first pages
-  load beyond the document route's own scripts, and the workspace beyond them. Beside it the gzipped chunks in the export, and `node scripts/first-load.mjs live` against a build of `main`.
+  load beyond the document route's own scripts, and the workspace beyond them. Beside it the gzipped chunks in the
+  export, and `node scripts/first-load.mjs live` against a build of `main`.
 - Files: a one-page file of 840 bytes, a 14-page paper (1 MB), a 1,008-page file (1.1 MB), a one-page A1 plan (6 MB)
   and a 5-page file of pictures (93 MB), from the plan's corpus.
 - Measured 2026-11-22 on the developer workstation (assumed representative of a recent laptop, not of a phone).
