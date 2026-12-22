@@ -54,6 +54,30 @@ const between = (value: number, least: number, most: number): number =>
 const off = (at: number, start: number, length: number): number =>
   Math.max(start - at, 0, at - (start + length));
 
+type RowSpan = { top: number; bottom: number; left: PdfPageBox };
+
+// Each layout's rows, read once: the page in view is asked on every frame of a scroll.
+const rowSpans = new WeakMap<PdfPageLayout, readonly RowSpan[]>();
+
+/** A layout's rows, each from its highest page's top to its lowest page's bottom, with its leftmost page. */
+function rowSpansOf(layout: PdfPageLayout): readonly RowSpan[] {
+  const known = rowSpans.get(layout);
+  if (known) return known;
+  const spans = new Map<number, RowSpan>();
+  for (const box of layout.boxes) {
+    const span = spans.get(box.row);
+    if (!span) spans.set(box.row, { top: box.top, bottom: box.top + box.height, left: box });
+    else {
+      span.top = Math.min(span.top, box.top);
+      span.bottom = Math.max(span.bottom, box.top + box.height);
+      if (box.left < span.left.left) span.left = box;
+    }
+  }
+  const read = [...spans.values()];
+  rowSpans.set(layout, read);
+  return read;
+}
+
 export const PdfPageLayout = {
   rows: (count: number, { across, cover }: PdfPageDisplay): PdfRow[] => {
     if (across === 1 || count === 0) return Array.from({ length: count }, (_, index) => [index]);
@@ -183,20 +207,9 @@ export const PdfPageLayout = {
   /** The page in view: of the row nearest a point down the layout (the view's middle), its left page; null where no
    *  page is laid out (reading-surface.md "The page bar"). */
   pageInView: (layout: PdfPageLayout, middle: PdfPoint): number | null => {
-    // A row reaches from its highest page's top to its lowest page's bottom.
-    const spans = new Map<number, { top: number; bottom: number; left: PdfPageBox }>();
-    for (const box of layout.boxes) {
-      const span = spans.get(box.row);
-      if (!span) spans.set(box.row, { top: box.top, bottom: box.top + box.height, left: box });
-      else {
-        span.top = Math.min(span.top, box.top);
-        span.bottom = Math.max(span.bottom, box.top + box.height);
-        if (box.left < span.left.left) span.left = box;
-      }
-    }
     let best: PdfPageBox | null = null;
     let least = Infinity;
-    for (const span of spans.values()) {
+    for (const span of rowSpansOf(layout)) {
       const far = off(middle.y, span.top, span.bottom - span.top);
       if (far < least) {
         best = span.left;

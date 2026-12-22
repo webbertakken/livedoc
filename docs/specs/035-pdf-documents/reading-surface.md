@@ -590,6 +590,10 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
   - **Save picture** saves the picture under the pointer ([Objects](objects.md#pictures)).
   - From the keyboard it opens at the selection's first rectangle, or the middle of the pages with none `(default)`.
 - Memory is bounded: pages left behind are closed in the engine and tiles kept to `PDF_TILE_CACHE_BYTES`.
+- A page is whole only while it is held, near view (`HELD_MARGIN`): far from it, a page is its named region alone, the
+  size of the page, with nothing drawn or read in it, and what was waiting to draw it is let go `(default)`.
+- A page's or a tile's canvas gives its pixels up as it leaves, never waiting to be collected `(default)`.
+- Only a page that comes near view or leaves renders as the view moves; the pages around it do not `(default)`.
 - A page's or a thumbnail's pixels, once on its canvas, go back to the engine's worker, which draws the next picture
   into them: up to `PDF_PIXEL_POOL_BUFFERS` kept, `PDF_PIXEL_POOL_BYTES` in all, the oldest let go first, so scrolling
   draws into the same few buffers rather than leaving a picture's worth behind each page. A picture takes the

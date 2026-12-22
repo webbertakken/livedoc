@@ -37,7 +37,11 @@ import { NOTHING_REMEMBERED, type PdfPageFilling } from '@/lib/pdf-document/useP
 import type { PdfPageBuilding } from '@/lib/pdf-document/usePdfFieldBuilding';
 import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 
-import { PdfPage } from './PdfPage';
+import { PdfHeldPage as PdfPage } from './PdfPage';
+import type { WithinStore } from '@/lib/pdf-document/useWithin';
+
+// Every page near view and held.
+const ALL_WITHIN: WithinStore = { has: () => true, subscribe: () => () => {} };
 
 // No text typed in: the page is drawn as the file has it.
 const NO_TEXT_EDITS: PdfTextEdits = {
@@ -151,8 +155,8 @@ async function page(
       top={0}
       turns={0}
       tiles={{} as never}
-      wanted
-      held
+      near={ALL_WITHIN}
+      holding={ALL_WITHIN}
       engine={{
         selectText: async () => marked,
         fileMarks: async () => fileMarks,

@@ -35,7 +35,7 @@ import type { PdfPageShaping } from '@/lib/pdf-document/usePdfPageShape';
 import type { PdfPageStamping } from '@/lib/pdf-document/usePdfStampTool';
 import type { PdfPageErasing } from '@/lib/pdf-document/usePdfErase';
 import type { PdfPageTyping } from '@/lib/pdf-document/usePdfTyping';
-import { PdfPage } from './PdfPage';
+import { PdfPageSlot } from './PdfPageSlot';
 import type {
   PdfTextCaret,
   PdfTextGesture,
@@ -290,7 +290,7 @@ export function PdfPages({
           ? layout.boxes.map((box) => {
               const page = pages[box.index]!;
               return (
-                <PdfPage
+                <PdfPageSlot
                   key={page.name}
                   index={box.index}
                   count={pages.length}
@@ -300,8 +300,8 @@ export function PdfPages({
                   top={box.top}
                   turns={turns}
                   tiles={tiles}
-                  wanted={near.within.has(box.index)}
-                  held={held.within.has(box.index)}
+                  near={near.store}
+                  holding={held.store}
                   engine={engine}
                   drawer={drawer}
                   marks={changeableOnPage(byPage, page.name)}

@@ -64,25 +64,47 @@ const quadOf = ({ left, bottom, right, top }: CharacterBox): Quad => [
   bottom,
 ];
 
-/** One line of a span: its text, the page unit each of its units is, and the box of its drawn characters. */
-type SpanLine = { text: string; units: number[]; box: CharacterBox | null };
+/**
+ * One line of a span: its text, the page unit its first unit is (a line's units run on from it, as no break is in
+ * one), and the box of its drawn characters (null where it has none).
+ */
+type SpanLine = { text: string; from: number; box: CharacterBox | null };
 
+// A line's units run unbroken from its first: its text is sliced from the page's whole, and its box grown in place
+// from the page's numbers, so reading a page's lines makes no string or box a character.
 function linesOf(page: PageText, [start, end]: TextSpan): SpanLine[] {
-  const lines: SpanLine[] = [{ text: '', units: [], box: null }];
+  const { text, boxes } = page;
+  const lines: SpanLine[] = [];
+  let from = start;
+  let box: { left: number; bottom: number; right: number; top: number } | null = null;
+  const close = (to: number) => lines.push({ text: text.slice(from, to), from, box });
   for (let at = start; at < end; at += 1) {
-    const unit = page.text[at]!;
-    const line = lines[lines.length - 1]!;
+    const unit = text[at]!;
     if (isBreak(unit)) {
       // A `\r\n` is one break: a new line starts once, at its first unit.
-      if (!(unit === '\n' && page.text[at - 1] === '\r' && at > start))
-        lines.push({ text: '', units: [], box: null });
+      if (unit === '\n' && text[at - 1] === '\r' && at > start) {
+        from = at + 1;
+        continue;
+      }
+      close(at);
+      from = at + 1;
+      box = null;
       continue;
     }
-    line.text += unit;
-    line.units.push(at);
-    const box = boxOf(page, at);
-    if (box) line.box = union(line.box, box);
+    const left = boxes[at * 4]!;
+    const bottom = boxes[at * 4 + 1]!;
+    const right = boxes[at * 4 + 2]!;
+    const top = boxes[at * 4 + 3]!;
+    if (!(right > left || top > bottom)) continue;
+    if (!box) box = { left, bottom, right, top };
+    else {
+      box.left = Math.min(box.left, left);
+      box.bottom = Math.min(box.bottom, bottom);
+      box.right = Math.max(box.right, right);
+      box.top = Math.max(box.top, top);
+    }
   }
+  close(end);
   return lines;
 }
 
@@ -158,11 +180,12 @@ function copiedSpan(page: PageText, span: TextSpan): TracedText {
   const rightOf = (at: number) => lines[at]?.box?.right ?? -Infinity;
   const parts: TracedText[] = [];
   lines.forEach((line, at) => {
-    const kept: number[] = [];
-    for (let place = 0; place < line.text.length; place += 1) {
-      if (line.text[place] !== BROKEN_WORD) kept.push(line.units[place]!);
+    const text = line.text.replaceAll(BROKEN_WORD, '');
+    const origins = new Int32Array(text.length);
+    for (let place = 0, kept = 0; place < line.text.length; place += 1) {
+      if (line.text[place] !== BROKEN_WORD) origins[kept++] = line.from + place;
     }
-    parts.push({ text: line.text.replaceAll(BROKEN_WORD, ''), origins: Int32Array.from(kept) });
+    parts.push({ text, origins });
     if (at < lines.length - 1) {
       const rightEnd = Math.max(rightOf(at - 1), rightOf(at), rightOf(at + 1));
       parts.push(TracedText.written(joint(line, lines[at + 1]!, rightEnd)));
