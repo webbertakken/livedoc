@@ -250,4 +250,13 @@ describe('pictureScale', () => {
     expect(scale).toBeLessThan(16);
     expect(612 * 792 * scale * scale).toBeCloseTo(PDF_PAGE_PICTURE_MAX_PIXELS, -2);
   });
+
+  // reading-surface.md "The pages": a picture's pixels, once shown, go back to the engine to be drawn into again.
+  it('hands a picture’s pixels back to an engine that takes them, and to none that does not', () => {
+    const givePixels = vi.fn(async () => {});
+    const drawn = bitmap(1);
+    pdfPageDrawer({ ...engine(), givePixels }).givePixels(drawn);
+    expect(givePixels).toHaveBeenCalledWith(drawn.rgba);
+    expect(() => pdfPageDrawer(engine()).givePixels(drawn)).not.toThrow();
+  });
 });

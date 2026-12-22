@@ -25,7 +25,7 @@ import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { sharedComment } from '@/lib/office/review/office-comments';
 import { useCommentNotify, type CommentNotifySend } from '@/lib/office/review/useCommentNotify';
 import { track } from '@/lib/telemetry';
-import type { PdfChangeableStore } from './pdf-changeable-marks';
+import type { PdfChangeableByPage, PdfChangeableStore } from './pdf-changeable-marks';
 import { PDF_THREADS_ORIGIN } from './pdf-comment';
 import { pdfCommentRows } from './pdf-comment-rows';
 import { usePdfFileThreads } from './usePdfFileThreads';
@@ -47,6 +47,24 @@ const NO_SEND: CommentNotifySend = {};
 const countAssigned = () => track('Action', 'Created', 'PdfComment');
 
 type PdfReady = Extract<PdfDocumentOpen, { phase: 'ready' }>;
+
+/** Every mark of every page, by id. */
+function marksById(byPage: PdfChangeableByPage): ReadonlyMap<string, Mark> {
+  const out = new Map<string, Mark>();
+  for (const { marks: onPage } of byPage.values())
+    for (const mark of onPage) out.set(mark.id, mark);
+  return out;
+}
+
+/**
+ * marks.md "Changing a mark": a group answered as one. The mark whose thread a press on `id` shows: its group's
+ * head's where the head has one, else its own where it has one, else the head, where a thread would begin.
+ */
+function answeringMark(all: readonly Mark[], threads: readonly PdfThread[], id: string): string {
+  const head = MarkGroups.head(all, id);
+  const has = (mark: string) => threads.some((t) => t.mark === mark);
+  return has(head) || !has(id) ? head : id;
+}
 
 export function usePdfThreads({
   ready,
@@ -113,26 +131,15 @@ export function usePdfThreads({
     () => marks?.get() ?? NO_MARKS,
     () => NO_MARKS,
   );
-  const markById = useMemo(() => {
-    const out = new Map<string, Mark>();
-    for (const { marks: onPage } of byPage.values())
-      for (const mark of onPage) out.set(mark.id, mark);
-    return out;
-  }, [byPage]);
+  const markById = useMemo(() => marksById(byPage), [byPage]);
   const pages = ready?.pages;
   const pageIndex = useMemo(
     () => new Map((pages ?? []).map((page: PageInfo, at) => [page.name, at])),
     [pages],
   );
   const allMarks = useMemo(() => [...markById.values()], [markById]);
-  // marks.md "Changing a mark": a group answered as one. The mark whose thread a press on `id` shows: its group's
-  // head's where the head has one, else its own where it has one, else the head, where a thread would begin.
   const answering = useCallback(
-    (id: string) => {
-      const head = MarkGroups.head(allMarks, id);
-      const has = (mark: string) => threads.some((t) => t.mark === mark);
-      return has(head) || !has(id) ? head : id;
-    },
+    (id: string) => answeringMark(allMarks, threads, id),
     [allMarks, threads],
   );
   const onMade = useCallback(
@@ -236,7 +243,10 @@ export function usePdfThreads({
    *  thread for one who comments; a press on none drops a mark's draft nothing was typed in. */
   const press = useCallback(
     (pressed: string | null) => {
-      const mark = pressed === null ? null : answering(pressed);
+      // The marks are read from the store as the press lands: a page drawn puts its file's marks in the store, and a
+      // press made again with each would draw every page again with it (reading-surface.md "The pages").
+      const now = pressed === null ? [] : [...marksById(marks?.get() ?? NO_MARKS).values()];
+      const mark = pressed === null ? null : answeringMark(now, threads, pressed);
       const thread = mark === null ? undefined : threads.find((t) => t.mark === mark);
       if (mark === null || thread?.resolved || (!thread && !commenter)) {
         if (held && 'mark' in held && !typedIn) openDraft(null);
@@ -252,7 +262,7 @@ export function usePdfThreads({
       openDraft({ mark, focus: false });
       debugLog(`[pdf] thread-draft-opened mark=${mark}`);
     },
-    [answering, threads, commenter, held, typedIn, openDraft],
+    [marks, threads, commenter, held, typedIn, openDraft],
   );
 
   const send = useCallback(

@@ -87,7 +87,7 @@ export function usePdfFieldFilling({
   sendPicture,
   onProblem,
   drawing,
-  choose = choosePictureFile,
+  choose,
 }: {
   ready: Ready | null;
   // Whether this session changes what Reviewing changes, in a mode that does (editing-modes.md).
@@ -103,7 +103,9 @@ export function usePdfFieldFilling({
   // Sends a picture's bytes for the document; null where the deployment stores no files.
   sendPicture: FieldPictureSend | null;
   onProblem: (problem: string | null) => void;
-  // The browser's drawing of a picture, and its file picker (tests hand their own).
+  // The browser's drawing of a picture, and its file picker (tests hand their own). The picker is no default
+  // parameter: a bundler inlines a function used once into its default, a new one every render, and the fields'
+  // filling with it, which draws every page again.
   drawing?: PictureDrawing<unknown>;
   choose?: () => Promise<Uint8Array<ArrayBuffer> | null>;
 }): PdfPageFilling | null {
@@ -129,7 +131,7 @@ export function usePdfFieldFilling({
   const choosePicture = useCallback(
     async (index: number, field: PageField) => {
       if (!sendPicture) return;
-      const bytes = await choose();
+      const bytes = await (choose ?? choosePictureFile)();
       if (!bytes) return;
       drawn.current ??= browserPictureDrawing(startPdfEngineWorker) as PictureDrawing<unknown>;
       const kept = await keepFieldPicture(bytes, drawn.current, sendPicture);

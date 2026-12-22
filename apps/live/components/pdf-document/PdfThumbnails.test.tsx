@@ -51,10 +51,14 @@ class AllInView {
   disconnect() {}
 }
 
-function drawer(answer: PageBitmap | null = bitmap): PdfPageDrawer & { asked: unknown[] } {
+function drawer(
+  answer: PageBitmap | null = bitmap,
+): PdfPageDrawer & { asked: unknown[]; given: PageBitmap[] } {
   const asked: unknown[] = [];
+  const given: PageBitmap[] = [];
   return {
     asked,
+    given,
     draw: async () => null,
     forget: () => {},
     drawTile: async () => null,
@@ -64,6 +68,7 @@ function drawer(answer: PageBitmap | null = bitmap): PdfPageDrawer & { asked: un
       return answer;
     },
     forgetThumbnail: () => {},
+    givePixels: (shown) => given.push(shown),
     firstDrawn: () => new Promise<void>(() => {}),
   };
 }
@@ -165,6 +170,8 @@ describe('the thumbnails', () => {
     expect(lines.asked).toContainEqual([0, (160 / 792) * 2]);
     expect(lines.asked).toContainEqual([3, (160 / 842) * 2]);
     expect(document.querySelectorAll('[data-pdf-thumbnail-drawn="true"]').length).toBe(4);
+    // reading-surface.md "The pages": each one's pixels, once on its canvas, go back to be drawn into again.
+    expect(lines.given).toHaveLength(4);
   });
 
   // editing-text.md "Together": a page drawn again for its text edits has its thumbnail drawn again, alone.

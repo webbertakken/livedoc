@@ -135,6 +135,20 @@ describe('opening', () => {
 });
 
 // opening.md "Passwords"
+// reading-surface.md "The pages": a picture's pixels given back are drawn into again, all of them written anew.
+describe('drawing into pixels given back', () => {
+  it('draws the next picture into them, the same as one drawn into new pixels', async () => {
+    opened(await engine.open(stored));
+    const first = (await engine.drawPage(0, 0.25))!;
+    const fresh = first.rgba.slice();
+    first.rgba.fill(7);
+    await engine.givePixels(first.rgba);
+    const again = (await engine.drawPage(0, 0.25))!;
+    expect(again.rgba.buffer).toBe(first.rgba.buffer);
+    expect(again.rgba).toEqual(fresh);
+  });
+});
+
 describe('a protected file', () => {
   it('opens with its password, given to the engine that already holds the file', async () => {
     const locked = await protectedPdf({ userPassword: 'open', ownerPassword: 'owner' });

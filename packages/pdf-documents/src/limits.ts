@@ -381,6 +381,11 @@ export const PDF_PICTURE_JPEG_QUALITY = 0.92;
 export const PDF_TILE_PX = 512;
 /** (default) The tiles a desktop keeps, in bytes of their pictures; least lately shown let go first. */
 export const PDF_TILE_CACHE_BYTES = 134_217_728;
+/** (default) The pixel buffers the engine's worker keeps to draw the next picture into (reading-surface.md "The
+ *  pages"). Safe range: 2 to 8. */
+export const PDF_PIXEL_POOL_BUFFERS = 4;
+/** (default) Their bytes in all; a buffer larger is never kept. Safe range: 16 to 128 MiB. */
+export const PDF_PIXEL_POOL_BYTES = 67_108_864;
 /** (default) The tiles a phone keeps (reading-surface.md "Phone and tablet"). */
 export const PDF_TILE_PHONE_CACHE_BYTES = 50_331_648;
 /** (default) The most device pixels a CSS pixel a phone's tiles are drawn at. */

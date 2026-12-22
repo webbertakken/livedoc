@@ -1,7 +1,7 @@
 # Performance
 
-**Status: built; three budgets are missed** ("Measured again" below): the surface's chunk, memory scrolling a
-1,000-page file, and the longest task scrolling at 4x CPU.
+**Status: built; two budgets are missed** ("Measured again" below): the surface's chunk and memory scrolling a
+1,000-page file.
 
 How fast a [PDF document](pdf-document.md) opens, how its pages scroll, what it holds in memory, and what it adds to
 what the editor downloads. Measured on the tracer bullet (plan 0022, Phase 4) and held to the platform's
@@ -62,8 +62,12 @@ above keeps the tracer's numbers.
   in one drain, it held the open 19 s.
 - **Missed: the surface's chunk** is 450 KiB gzipped of its 48, everything the surface does loaded with its first
   page; a cold open fetches 3,534 KiB gzipped beyond the first load, 2,088 of it the engine.
-- **Missed: memory scrolling a 1,000-page file** peaks at 680 to 780 MiB of its 640; canvases hold 9 MiB of it.
-- **Missed: the longest task scrolling at 4x CPU** is 181 to 194 ms of its 100, frames 100 ms at p95.
+- **Scrolling at 4x CPU** has no task over 79 ms, frames 50 to 67 ms at p95. It was 181 to 194 ms: every page was
+  laid out again whenever a page was drawn or the view moved, as what every page is handed changed with it
+  ([Reading surface](reading-surface.md#the-pages)).
+- **Missed: memory scrolling a 1,000-page file** peaks at 643 to 685 MiB of its 640 (680 to 780 before pictures'
+  pixels went back to the worker); canvases hold 9 to 36 MiB of it. A collection brings the page's process back to
+  about 470 MiB: what is left is memory not yet collected, much of it the engine worker's and the reload's.
 
 ## How it is measured
 

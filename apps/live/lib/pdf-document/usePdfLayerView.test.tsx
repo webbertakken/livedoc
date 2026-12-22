@@ -16,6 +16,7 @@ function engine(can = true) {
     drawPage: vi.fn(async () => null),
     drawTile: vi.fn(async () => null),
     layerView: vi.fn(async () => can),
+    givePixels: vi.fn(async () => {}),
   };
 }
 
@@ -47,6 +48,15 @@ describe('a person’s layers', () => {
       ['o:6', 'o:5'],
       'paper',
     );
+    // reading-surface.md "The pages": its pictures' pixels go back to the same engine.
+    const pixels = new Uint8ClampedArray(4);
+    result.current.drawer!.givePixels({
+      width: 1,
+      height: 1,
+      rgba: pixels,
+      toView: [1, 0, 0, 1, 0, 0],
+    });
+    expect(pdf.givePixels).toHaveBeenCalledWith(pixels);
     await act(async () => {
       await result.current.setLayer('o:6', true, ['o:6', 'o:5']);
     });
