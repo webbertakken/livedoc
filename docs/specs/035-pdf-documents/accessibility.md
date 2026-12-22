@@ -90,6 +90,14 @@ Every function is reachable without a pointer ([Keyboard shortcuts](keyboard-sho
     it) leaves it where it was `(default)`.
 - **Marks, links and fields are a tab sequence** in reading order within each page; Enter opens a mark's thread or
   follows a link; arrow keys move a selected mark, ⌥ with arrows resizes it, Delete removes it.
+  - Within a page, its marks and links come in reading order as they show, lines from the top and each line from the
+    left, then its fields in the file's tab order; page after page, of the pages drawn near the view `(default)`.
+  - Tab from the pages themselves goes to the first stop of the page in view; past the last stop it leaves the pages
+    for what follows them, and ⇧Tab before the first returns to the pages. A field's own Tab is its own
+    ([Fields](fields.md#filling)) `(default)`.
+  - Enter opens a mark's thread for anyone who comments, and a thread already there for anyone; on a mark with neither
+    it does nothing `(default)`.
+  - Logged `[pdf] tab-moved to=<pages|mark|link|field|out>`.
 - **Marks are also a list**: the comments panel lists every mark with words, and a filter lists all marks; each row
   goes to its mark and offers its actions.
 - **Placing by keyboard**: with a tool in hand that places by a press (Note, Stamp, Sign, a fill mark's, Pinned file,

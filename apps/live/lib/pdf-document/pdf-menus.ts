@@ -445,6 +445,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     SEPARATOR,
     item(DOCUMENT_PROPERTIES, 'Properties', 'view', {
       keywords: ['fonts', 'security', 'size', 'title', 'author', 'metadata'],
+      shortcut: DOCUMENT_PROPERTIES,
       status: 'built',
     }),
     copiesOut(item(PRINT, 'Print', 'view', { shortcut: PRINT, status: 'built' })),
@@ -467,7 +468,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       status: 'built',
     }),
     SEPARATOR,
-    item(EDIT_TEXT, 'Edit text', 'edit'),
+    item(EDIT_TEXT, 'Edit text', 'edit', { ...BUILT, ...CHECK, keywords: ['text tool', 'type'] }),
     item(EDIT_OBJECTS, 'Edit objects', 'edit', { ...BUILT, ...CHECK, keywords: ['object tool'] }),
     item(CREATE_ADDRESS_LINKS, 'Create links from addresses…', 'edit', {
       ...BUILT,
@@ -919,6 +920,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       }),
       item(PAGES_INSERT_PDF, 'From a PDF…', 'edit', {
         ...BUILT,
+        shortcut: PAGES_INSERT_PDF,
         keywords: ['add pages', 'insert file', 'merge'],
       }),
       item(PAGES_INSERT_DOCUMENT, 'From a LiveDoc document…', 'edit', {

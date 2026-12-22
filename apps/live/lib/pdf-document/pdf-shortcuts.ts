@@ -6,6 +6,8 @@ import type { ShortcutRow } from '@/lib/office/shortcut-registry';
 import { TEXT_DOCUMENT_SHORTCUTS } from '@/lib/text-document/text-document-shortcuts';
 import { BOOKMARK_MOVES } from './pdf-bookmark-menu';
 import {
+  DOCUMENT_PROPERTIES,
+  PAGES_INSERT_PDF,
   COPY,
   DARK_PAGES,
   INSERT_COMMENT,
@@ -84,6 +86,8 @@ const READING: readonly ShortcutRow[] = [
   reading('page-keys', 'Previous page, next page', 'Left or Right', 'Left or Right'),
   reading('end-keys', 'First page, last page', 'Home or End', 'Home or End'),
   reading('go-to-page', 'Go to page', 'Ctrl+Alt+G', '⌘+Option+G'),
+  // File > Properties: the browser's own ⌘D bookmarks the page, so the surface's binding comes first.
+  reading(DOCUMENT_PROPERTIES, 'Properties', 'Ctrl+D', '⌘+D'),
   reading(FIND, 'Find', 'Ctrl+F', '⌘+F'),
   // Bound while the find field is open with results (usePdfFind.ts): Enter and ⇧Enter step in the field itself.
   reading(FIND_NEXT, 'Next result', 'Ctrl+G', '⌘+G'),
@@ -195,6 +199,14 @@ const PAGES: readonly ShortcutRow[] = [
     status: 'built',
   },
   {
+    id: PAGES_INSERT_PDF,
+    group: 'Pages',
+    action: 'Insert pages from a PDF',
+    // ⌘⌥I and Ctrl+Shift+I open the browser's developer tools before a page hears them.
+    keys: { pc: 'Ctrl+Alt+I', mac: '⌘+Shift+I', chromeos: 'Ctrl+Alt+I' },
+    status: 'built',
+  },
+  {
     id: INSERT_BOOKMARK,
     group: 'Pages',
     action: 'Add a bookmark',
@@ -273,3 +285,10 @@ export const PDF_PAGE_KEYS = {
   firstPage: 'Home',
   lastPage: 'End',
 } as const;
+
+/**
+ * A key of one character with neither ⌘, ⌃ nor ⌥ held, ⇧ or not: what Settings > Keyboard turns off ("Rules", as WCAG
+ * 2.1.4 asks). Space is no such key: it only scrolls, or drags with the pointer.
+ */
+export const isSingleKey = (event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey'>) =>
+  event.key.length === 1 && event.key !== ' ' && !event.metaKey && !event.ctrlKey && !event.altKey;

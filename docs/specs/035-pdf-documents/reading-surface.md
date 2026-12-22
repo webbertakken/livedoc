@@ -119,6 +119,12 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 | Remove all links             | Every link of the pages, asked first ([Objects](objects.md#links))                    | edit        |
 | Take a snapshot              | Copies a dragged area of the page as a picture                                        | view        |
 
+- **Edit text** (T, or the toolbar's Edit text) is Editing's own state: checked while no other tool is in hand, so a
+  press in a text box places a caret ([Editing text](editing-text.md)). Taking it puts down whichever is in hand: the
+  Text box tool, the Link tool, the Object tool, Prepare fields, and the Hand, Zoom or snapshot tool `(default)`.
+  - O takes or puts down the Object tool, as Edit objects does; L the Link tool, as the toolbar's Link does `(default)`.
+  - The three keys are Editing's alone, an Editor's, never with ⇧, and off with the other single keys
+    ([Keyboard shortcuts](keyboard-shortcuts.md#rules)).
 - **Take a snapshot** is a pointer tool, taken and put down as the Hand is ([The toolbar](#the-toolbar)); it has no
   key, and it stays in hand after a snapshot until Escape, V or another tool `(default)`.
   - A mouse or a pen dragged on the pages draws a box; on release the box is cut to the page under its middle, and

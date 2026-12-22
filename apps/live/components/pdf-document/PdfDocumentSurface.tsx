@@ -142,12 +142,15 @@ import {
 } from '@/lib/pdf-document/usePdfVersionChangeSteps';
 import { PdfSignatureChip } from './PdfSignatureChip';
 import type { PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
-import { PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
+import { isSingleKey, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
+import { editingKeyItem, editTextActions } from '@/lib/pdf-document/pdf-edit-text';
+import { useShortcutsEnabled } from '@/hooks/ui/useShortcutsEnabled';
 import { pdfPillTitle } from '@/lib/pdf-document/pdf-pill';
 import { pdfToolbar } from '@/lib/pdf-document/pdf-toolbar';
 import { pdfViewActions } from '@/lib/pdf-document/pdf-view-actions';
 import { usePdfHandPan } from '@/lib/pdf-document/usePdfHandPan';
 import { usePdfZoomArea } from '@/lib/pdf-document/usePdfZoomArea';
+import { usePdfTabOrder } from '@/lib/pdf-document/usePdfTabOrder';
 import { SNAPSHOT_COPIED_SAID, usePdfSnapshot } from '@/lib/pdf-document/usePdfSnapshot';
 import { usePdfPagesInput } from '@/lib/pdf-document/usePdfPagesInput';
 import { usePdfColumnZoom } from '@/lib/pdf-document/usePdfColumnZoom';
@@ -442,6 +445,8 @@ export function PdfDocumentSurface({
   // "The pages", "The page bar": the person's own view of the pages, and what moves it.
   const viewer = usePdfView(pages ?? NO_PAGES, tabId);
   const pagesInput = usePdfPagesInput(viewer);
+  // accessibility.md "Keyboard": Tab walks each page's marks and links in reading order, then its fields.
+  usePdfTabOrder(viewer.element);
   usePdfInitialView(ready, viewer);
   const pageField = useRef<HTMLInputElement | null>(null);
   const labels = useMemo(() => (pages ?? NO_PAGES).map((page) => page.label), [pages]);
@@ -1217,7 +1222,7 @@ export function PdfDocumentSurface({
     () => ({ ...viewChrome.actions, ...zoomArea.actions, ...snapshot.actions }),
     [viewChrome.actions, zoomArea.actions, snapshot.actions],
   );
-  const actions = usePdfSurfaceActions({
+  const surfaceActions = usePdfSurfaceActions({
     mode: modeActions,
     downloads: copyingOut,
     ready: ready !== null,
@@ -1271,6 +1276,12 @@ export function PdfDocumentSurface({
     undo: marking ? undo : null,
     steps,
   });
+  // reading-surface.md "Edit": Edit text, checked while no other tool is in hand, puts each down.
+  const editing = mode === 'editing' && drawnLevel === 'edit';
+  const actions = useMemo(
+    () => ({ ...surfaceActions, ...editTextActions(surfaceActions, editing) }),
+    [surfaceActions, editing],
+  );
 
   // The colours the toolbar offers now: the selected shape's, the tool in hand's, or the selected marks' with Select in
   // hand; and the look controls Format opens or repeats (marks.md "Changing a mark").
@@ -1290,6 +1301,7 @@ export function PdfDocumentSurface({
     [actions, looked],
   );
 
+  const { enabled: shortcutsOn } = useShortcutsEnabled();
   // The tools' own keys, heard anywhere on the surface but a text field (keyboard-shortcuts.md "Tools").
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (certificatePlace && event.key === 'Escape') {
@@ -1299,6 +1311,8 @@ export function PdfDocumentSurface({
     }
     if (printing.onKey(event)) return;
     if (typesText(event.target)) return;
+    // keyboard-shortcuts.md "Rules": Settings > Keyboard off, no key of one character is a shortcut.
+    if (!shortcutsOn && isSingleKey(event)) return;
     if (readMode.onKey(event)) return;
     if (textBoxClipboard.onKey(event)) return;
     if (objects.onKey(event)) return;
@@ -1310,6 +1324,14 @@ export function PdfDocumentSurface({
     if (!fieldPreview.previewing && fieldBuilding.onKey(event)) return;
     if (keyPlacing.onKey(event, caretSpot(textSelection.caret))) return;
     if (pageOrganising.crops.onKey(event)) return;
+    if (editing) {
+      const item = editingKeyItem(event);
+      const action = item ? actions[item] : undefined;
+      if (action && !action.disabled) {
+        event.preventDefault();
+        return action.run();
+      }
+    }
     tools.onKey(event);
   };
 
