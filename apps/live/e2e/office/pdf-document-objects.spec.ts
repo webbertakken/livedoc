@@ -597,7 +597,7 @@ test('a shape the file came with is pasted on its page and into another PDF', as
   };
   const shapes = page.getByRole('button', { name: 'Shape, page 1' });
   await opened('Ring.pdf', ringPdf());
-  await (await officeMenuItem(page, ['View', 'Edit objects'])).click();
+  await page.getByRole('button', { name: 'Object tool' }).click();
   await expect(shapes).toHaveCount(1);
   const sheet = (await page.locator(PAGE_ONE).boundingBox())!;
   const perPoint = sheet.width / 612;
