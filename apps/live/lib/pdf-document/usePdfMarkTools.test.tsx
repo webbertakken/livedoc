@@ -351,6 +351,43 @@ describe('the Highlight control', () => {
 
 // keyboard-shortcuts.md "Tools": U Highlight; ⇧U cycles Highlight, Underline, Strikethrough; V and Escape to Select.
 // reading-surface.md "The toolbar": the Hand, every mode's, beside Select; keyboard-shortcuts.md "Tools": H.
+// marks.md "Kinds": Area highlight, the Highlight tool dragged where there is no text.
+describe('the Highlight tool over an area', () => {
+  it('highlights it in the tool’s own look, one step on its page, no other text tool marking one', () => {
+    const { hook, run, doc, steps } = tools();
+    run(TOOL_UNDERLINE);
+    expect(hook.result.current.areas).toBeNull();
+    run(TOOL_HIGHLIGHT);
+    act(() => hook.result.current.colours[TOOL_COLOUR]!.set('#aecbfa'));
+    const areas = hook.result.current.areas!;
+    expect(areas).toMatchObject({ overText: false, look: { colour: '#aecbfa' } });
+    act(() => areas.mark(1, [100, 200, 300, 260], ''));
+    expect(PdfLiveChanges.marks(doc)).toMatchObject([
+      {
+        kind: 'area',
+        page: PAGES[1]!.name,
+        rect: [100, 200, 300, 260],
+        colour: '#aecbfa',
+        author: 'Ada',
+        authorKey: 'k-ada',
+      },
+    ]);
+    expect(steps).toEqual([{ page: PAGES[1]!.name }]);
+    expect(track).toHaveBeenLastCalledWith('Pdf', 'Added', 'Mark.AreaHighlight');
+    act(() => areas.mark(7, [100, 200, 300, 260], ''));
+    expect(steps).toHaveLength(1);
+  });
+
+  it('makes no mark past PDF_MAX_MARKS, which the title row says', () => {
+    const { hook, run, doc, onProblem } = tools();
+    run(TOOL_HIGHLIGHT);
+    vi.spyOn(PdfLiveChanges, 'addMark').mockReturnValueOnce('pdf_too_many_marks');
+    act(() => hook.result.current.areas!.mark(0, [100, 200, 300, 260], ''));
+    expect(PdfLiveChanges.marks(doc)).toEqual([]);
+    expect(onProblem).toHaveBeenLastCalledWith(TOO_MANY_MARKS_COPY);
+  });
+});
+
 describe('the Hand', () => {
   it('is taken in every mode, puts the mark tool down, and is put down by any other tool', () => {
     const { hook, run } = tools();
@@ -951,7 +988,7 @@ describe('Mark for redaction', () => {
     const { hook, run } = tools({ redacting: true });
     run(REDACT_MARK);
     expect(hook.result.current.inHand).toBe('redaction');
-    expect(hook.result.current.markArea).not.toBeNull();
+    expect(hook.result.current.areas).toMatchObject({ overText: true, look: null });
     expect(track).toHaveBeenLastCalledWith('Pdf', 'Selected', 'Tool.Redact');
     run(TOOL_SELECT);
     let taken = false;
@@ -968,7 +1005,7 @@ describe('Mark for redaction', () => {
     hook.rerender({ selected: null, marking: true, redacting: false });
     expect(hook.result.current.inHand).toBe('select');
     expect(hook.result.current.actions[REDACT_MARK]).toBeUndefined();
-    expect(hook.result.current.markArea).toBeNull();
+    expect(hook.result.current.areas).toBeNull();
     let taken = true;
     act(() => {
       taken = hook.result.current.onKey(key({ key: 'Y', shiftKey: true }).event);

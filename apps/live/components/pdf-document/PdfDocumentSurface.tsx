@@ -1587,7 +1587,7 @@ export function PdfDocumentSurface({
                         marks={changeable}
                         tool={pageTool}
                         onMark={tools.make}
-                        onMarkArea={tools.markArea}
+                        areas={tools.areas}
                         ink={certificatePlace ? null : tools.ink}
                         shaping={certificatePlace?.shaping ?? tools.shaping}
                         stamping={certificatePlace?.stamping ?? tools.stamping ?? threads.placing}

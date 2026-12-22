@@ -29,9 +29,11 @@ import { FIRST_FONT, TYPED_LOOK } from './pdf-typed';
 import { INSERT_LOOK } from './pdf-insert-text';
 import { REDACTION_LOOK } from './pdf-redaction-mark';
 
-/** The kinds a person chooses a look for: every kind but a stamp. */
-export type LookedKind = Exclude<MarkKind, 'stamp'>;
-export const LOOKED_KINDS = MARK_KINDS.filter((kind): kind is LookedKind => kind !== 'stamp');
+/** The kinds a person chooses a look for: every kind but a stamp, and an Area highlight, whose look is Highlight's. */
+export type LookedKind = Exclude<MarkKind, 'stamp' | 'area'>;
+export const LOOKED_KINDS = MARK_KINDS.filter(
+  (kind): kind is LookedKind => kind !== 'stamp' && kind !== 'area',
+);
 
 /** The kinds drawn with a line, whose tool keeps a width and a line style. */
 export const LINED_KINDS = [

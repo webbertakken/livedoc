@@ -189,7 +189,8 @@ export const takesColour = (mark: Mark): boolean => !(mark.kind === 'stamp' && m
 
 /** The colour Reset gives a mark: its kind's first look, a stamp its own; a stamp LiveDoc does not draw keeps its. */
 export function firstColour(mark: Mark): string {
-  if (mark.kind !== 'stamp') return FIRST_LOOKS[mark.kind].colour;
+  if (mark.kind !== 'stamp')
+    return FIRST_LOOKS[mark.kind === 'area' ? 'highlight' : mark.kind].colour;
   const known = Stamps.of(mark.stamp);
   return known ? STAMP_COLOURS[known.tone] : mark.colour;
 }

@@ -20,6 +20,7 @@ import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import { usePdfFillTool, type PdfRulesReader } from './usePdfFillTool';
+import { usePdfPageRules } from './usePdfPageRules';
 import type { PdfPageTool } from './usePdfMarkTools';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -54,9 +55,12 @@ function filling({
       },
     } as never,
   };
-  const hook = renderHook(() =>
-    usePdfFillTool({ ready, engine, author: 'Ada', authorKey: 'k-ada', inHand, onProblem }),
-  );
+  const hook = renderHook(() => {
+    const rulesOf = usePdfPageRules(engine);
+    return usePdfFillTool({
+      ...{ ready, engine, rulesOf, author: 'Ada', authorKey: 'k-ada', inHand, onProblem },
+    });
+  });
   const press = async (index: number, x: number, y: number, turn = 0) => {
     let placed: string | null = null;
     await act(async () => {

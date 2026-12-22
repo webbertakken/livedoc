@@ -24,6 +24,7 @@ import {
   PDF_GUIDE_SNAP_PX,
   PDF_MARK_REACH_PX,
   PDF_ROTATE_HANDLE_GAP_PX,
+  PDF_SNAP_PX,
   type LinkTarget,
   type PageLink,
   type Mark,
@@ -65,6 +66,7 @@ import type { PdfFindTints } from '@/lib/pdf-document/usePdfFind';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
 import { usePdfPageFingers } from '@/lib/pdf-document/usePdfPageFingers';
 import { PdfSelectionHandles } from './PdfSelectionHandles';
+import { PdfSnapLines } from './PdfSnapLines';
 import type { PdfPageTap } from '@/lib/pdf-document/usePdfColumnZoom';
 
 import type { PdfPageInk, PdfPageTool } from '@/lib/pdf-document/usePdfMarkTools';
@@ -106,7 +108,7 @@ import type { PdfPageCropping } from '@/lib/pdf-document/usePdfPageCrops';
 import { PdfPageCropTool } from './PdfPageCropTool';
 import { PdfRedactionApplied } from './PdfRedactionApplied';
 import { usePdfRedactionHover } from '@/lib/pdf-document/usePdfRedactionHover';
-import type { RedactionCovered } from '@/lib/pdf-document/pdf-redaction-mark';
+import type { PdfAreaMarking } from '@/lib/pdf-document/pdf-area-highlight';
 
 // `by`: the drawer that drew it. A replaced stored file comes with another, and the page is then drawn again,
 // its picture staying until the new one arrives (live-editing-and-storage.md "Replacing the stored file").
@@ -142,7 +144,7 @@ export function PdfHeldPage({
   onFileMarks,
   tool,
   onMark,
-  onMarkArea = null,
+  areas = null,
   ink,
   shaping,
   typing,
@@ -208,8 +210,8 @@ export function PdfHeldPage({
   tool: PdfPageTool;
   // A drag across the page's text with a text tool in hand: the text it covered, to mark.
   onMark: (index: number, selection: TextSelection) => void;
-  // A drag begun on no text with Mark for redaction in hand: the area it spans, to mark; null with any other tool.
-  onMarkArea?: ((index: number, covered: RedactionCovered) => void) | null;
+  // What marks the area a drag begun on no text spans, with Highlight or Mark for redaction in hand; null with any other.
+  areas?: PdfAreaMarking | null;
   // The Drawing tool's look and where its strokes go; null while another tool is in hand.
   ink: PdfPageInk | null;
   // A shape tool's kind and look and where its lines and shapes go; null while another tool is in hand.
@@ -423,8 +425,14 @@ export function PdfHeldPage({
     pointAt,
     reading,
     box,
+    snapReach: PDF_SNAP_PX / cssPerPoint,
   });
-  const textMark = usePdfPageTextMark({ index, engine, onMark, texts, onArea: onMarkArea });
+  const textMark = usePdfPageTextMark({ index, engine, onMark, texts, areas });
+  // An Area highlight as it is dragged, in the Highlight tool's look (marks.md "Kinds").
+  const areaDraft =
+    areas?.look && textMark.areaPreview
+      ? { shape: { kind: 'area', rect: textMark.areaPreview } as const, ...areas.look }
+      : null;
   // redaction-and-protection.md "A redaction mark": the one hovered drawn as it will look applied.
   const redactionHover = usePdfRedactionHover(marks);
   // A press on a mark with Select in hand: selected, dragged, or a drag from a text mark handed to the text.
@@ -662,7 +670,7 @@ export function PdfHeldPage({
           marks={marks}
           fileOwn={changeable.fileOwn}
           preview={textMark.preview}
-          draft={inking.draft ?? placedGhost}
+          draft={inking.draft ?? areaDraft ?? placedGhost}
           erased={erase.gone}
           selected={selected}
           caret={caret}
@@ -672,6 +680,14 @@ export function PdfHeldPage({
           moving={markPress.moving}
           reshaping={reshaping}
           peerDrafts={peerDrafts}
+        />
+      ) : null}
+      {matrix ? (
+        <PdfSnapLines
+          lines={inking.snapped}
+          matrix={matrix}
+          width={shown.width}
+          height={shown.height}
         />
       ) : null}
       {matrix && versionChanges ? (
@@ -750,7 +766,7 @@ export function PdfHeldPage({
           mark={redactionHover.hovered}
         />
       ) : null}
-      {matrix && textMark.areaPreview ? (
+      {matrix && textMark.areaPreview && !areaDraft ? (
         <div
           aria-hidden
           data-pdf-redaction-area

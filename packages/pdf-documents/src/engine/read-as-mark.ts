@@ -17,7 +17,7 @@ import {
 } from '../mark';
 import { MarkDrawing } from '../mark-drawing';
 import { NOTE_FILE_NAMES } from '../note-glyphs';
-import { COMB_STYLE, LOCKED } from './annotate';
+import { AREA_HIGHLIGHT_KEY, COMB_STYLE, LOCKED } from './annotate';
 import { pinnedValue, readPinnedFile } from './read-pinned-file';
 import { overlayRead } from './read-redaction';
 import type { PageName } from '../page-name';
@@ -421,6 +421,8 @@ function valueOf(
     const fill = insideColour(file, annotation);
     return { ...base, kind: cloudy ? 'cloud' : 'polygon', ...(fill ? { fill } : {}) };
   }
+  if (subtype === 'square' && p.FPDFAnnot_HasKey(annotation, AREA_HIGHLIGHT_KEY))
+    return { ...baseOf(mark, name, mark.colour), kind: 'area', rect: rect.map(thousandth) };
   if (subtype === 'square' || subtype === 'circle') {
     const lined = lineOf(file, annotation);
     const half = lined.width / 2;

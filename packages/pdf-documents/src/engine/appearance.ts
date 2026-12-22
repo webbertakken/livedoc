@@ -47,6 +47,8 @@ export type Appearance = {
   readonly box: Box;
   /** The opacity the graphics state carries; null where the mark is opaque. */
   readonly opacity: number | null;
+  /** Whether it darkens what is under it, as a highlighter's ink does; absent where it is painted over it. */
+  readonly multiplies?: true;
   /** The fonts its words are set in, each once, in the order first set. */
   readonly fonts: readonly AppearanceFont[];
   /** The mark faces its words are set in, each once, in the order first set. */
@@ -178,7 +180,7 @@ export function appearanceBox(
 }
 
 export function appearanceOf(
-  { fills, strokes, fill, ink }: MarkDrawing,
+  { fills, strokes, fill, ink, multiplies }: MarkDrawing,
   look: { readonly colour: string; readonly opacity: number },
   words: MarkWords | null = null,
   setter: RunSetter | null = null,
@@ -186,7 +188,7 @@ export function appearanceOf(
   const colour = rgbOf(look.colour);
   const opacity = look.opacity < 1 ? look.opacity : null;
   const lines = ['q'];
-  if (opacity !== null) lines.push(`/${APPEARANCE_STATE} gs`);
+  if (opacity !== null || multiplies) lines.push(`/${APPEARANCE_STATE} gs`);
   if (fill) lines.push(`${rgbOf(fill.colour)} rg`, `${path(fill.points)} h f`);
   if (fills.length > 0) lines.push(`${colour} rg`, ...fills.map((points) => `${path(points)} h f`));
   if (strokes.length > 0) lines.push(`${ink ? rgbOf(ink) : colour} RG`);
@@ -237,6 +239,7 @@ export function appearanceOf(
     content: lines.join('\n'),
     box: appearanceBox({ fills, strokes }, words?.box ?? null),
     opacity,
+    ...(multiplies ? { multiplies } : {}),
     fonts,
     faces,
   };

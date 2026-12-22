@@ -1,7 +1,7 @@
 // Which mark a press lands on (docs/specs/035-pdf-documents/marks.md "Changing a mark": what a press reaches): a text
 // mark by the glyphs it covers; a Drawing, a Line, an Arrow, a Rectangle and an Ellipse by their line, within a reach
 // and half the line's width, so a box drawn round a paragraph leaves its text to select; a Text, a Callout and a stamp
-// anywhere in their box, and a Callout's line as a line; a filled Rectangle or Ellipse anywhere inside it. Where marks
+// anywhere in their box, and a Callout's line as a line; a filled Rectangle or Ellipse, and an Area highlight, anywhere inside it. Where marks
 // overlap, the one drawn last. A turned mark is reached as it shows, turned with it. Pure geometry in page space,
 // read from the same drawing the page shows.
 import type { PagePoint } from './engine-contract';
@@ -64,15 +64,14 @@ function reaches(mark: Mark, p: PagePoint, reach: number): boolean {
     const [left, bottom, right, top] = mark.rect;
     return inBox(p, [left - reach, bottom - reach, right + reach, top + reach]);
   }
-  const boxed = mark.kind === 'stamp' || mark.kind === 'note' || mark.kind === 'pinned';
-  if (boxed && inBox(p, mark.rect)) return true;
   if (
-    mark.kind === 'text' ||
     mark.kind === 'stamp' ||
     mark.kind === 'note' ||
-    mark.kind === 'pinned'
+    mark.kind === 'pinned' ||
+    mark.kind === 'area'
   )
-    return false;
+    return inBox(p, mark.rect);
+  if (mark.kind === 'text') return false;
   const drawing = MarkDrawing.of(mark);
   if (drawing.fill && inOutline(p, drawing.fill.points)) return true;
   return drawing.strokes.some((stroke) => nearStroke(p, stroke, reach));

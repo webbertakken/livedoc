@@ -16,6 +16,7 @@ import { screenBoxOf } from './pdf-shape';
 import { usePdfPageInk } from './usePdfPageInk';
 import { usePdfPagePoly } from './usePdfPagePoly';
 import { usePdfPageShape, type PdfPageShaping } from './usePdfPageShape';
+import { usePdfPageSnap } from './usePdfPageSnap';
 import { usePdfPageStamp } from './usePdfPageStamp';
 import type { PdfPageStamping } from './usePdfStampTool';
 
@@ -39,6 +40,7 @@ export function usePdfPageDraft({
   pointAt,
   reading,
   box,
+  snapReach,
 }: {
   index: number;
   // The Drawing tool's look and where its strokes go; null while another tool is in hand.
@@ -53,16 +55,25 @@ export function usePdfPageDraft({
   reading: () => PageReading | null;
   // The page's box on screen; null before it is laid out.
   box: HTMLElement | null;
+  // PDF_SNAP_PX in the page's points.
+  snapReach: number;
 }) {
   const inking = usePdfPageInk({ index, ink, pointAt });
+  const snapping = usePdfPageSnap({
+    index,
+    rulesOf: shaping?.rulesOf ?? null,
+    reading,
+    reach: snapReach,
+  });
   const shape = usePdfPageShape({
     index,
     shaping,
     pointAt,
     screenBox: () => screenBoxOf(box),
     reading,
+    snap: snapping.to,
   });
-  const poly = usePdfPagePoly({ index, shaping, pointAt });
+  const poly = usePdfPagePoly({ index, shaping, pointAt, snap: snapping.to });
   const stamp = usePdfPageStamp({ index, stamping, pointAt, reading });
   const drawn = shape.draft ?? poly.draft;
   const draft: PdfPageDraft | null =
@@ -86,6 +97,8 @@ export function usePdfPageDraft({
         : null;
   return {
     draft,
+    // The page's own lines what is drawn is snapped to now.
+    snapped: snapping.lines,
     // Whether a press on the page is the Drawing's, a shape or corner tool's or the Stamp tool's.
     active: inking.active || shape.active || poly.active || stamp.active,
     // Each true where the pointer was the tool's.
@@ -93,8 +106,10 @@ export function usePdfPageDraft({
       inking.down(event) || shape.down(event) || poly.down(event) || stamp.down(event),
     move: (event: PointerEvent<HTMLElement>) =>
       inking.move(event) || shape.move(event) || poly.move(event),
-    up: (event: PointerEvent<HTMLElement>, made: boolean) =>
-      inking.up(event, made) || shape.up(event, made) || poly.active,
+    up: (event: PointerEvent<HTMLElement>, made: boolean) => {
+      snapping.done();
+      return inking.up(event, made) || shape.up(event, made) || poly.active;
+    },
     // Presses in a row: a double press ends a corner tool's shape; true where a corner tool is in hand.
     presses: poly.presses,
   };

@@ -93,7 +93,7 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
 - It is moved whole; one over an area or a page is resized by its box's handles, one over text is not.
 - Only an Editor in Editing selects, moves, changes or deletes one; everyone sees it.
 - With the tool in hand, a drag begun on text marks the text it covers, a drag begun on no text marks the area it
-  spans; taken with text selected, the tool marks the selection at once and the tool in hand stays as it was.
+  spans, or the text it covers where it is too flat to span one; taken with text selected, the tool marks the selection at once and the tool in hand stays as it was.
 - **Mark pages…** (Tools > Redact) opens the dialog "Mark pages for redaction": the pages as Print asks them,
   starting at Current page, and **Mark**, an Editor's in Editing.
 - Each page chosen takes one redaction mark over the page as shown, its crop box, holding the text under it; all of

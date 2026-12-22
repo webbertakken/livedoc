@@ -13,6 +13,7 @@ const TAKEN = new Set<Mark['kind']>([
   'arrow',
   'rectangle',
   'ellipse',
+  'area',
   'polygon',
   'cloud',
   'polyline',

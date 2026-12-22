@@ -5,7 +5,7 @@
 // press lands in or centred on it, one step of the person's undo. A page's lines and boxes are asked of the engine
 // once, as its first press needs them; a page whose could not be read places the mark as in no box. The tool in hand
 // is usePdfMarkTools'; the Fill mark control's actions are usePdfToolControl's.
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
   FILL_MARK_LABELS,
   FillMark,
@@ -23,6 +23,7 @@ import { addMadeMark } from './pdf-mark-add';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import type { PdfDocumentOpen } from './usePdfDocument';
 import type { PdfPageTool } from './usePdfMarkTools';
+import type { PdfRulesOf } from './usePdfPageRules';
 import type { PdfPageStamping } from './usePdfStampTool';
 
 type Ready = Pick<
@@ -36,45 +37,23 @@ export type PdfRulesReader = Pick<PdfEngine, 'pageRules' | 'textLookAt'>;
 export function usePdfFillTool({
   ready,
   engine,
+  rulesOf,
   author,
   authorKey,
   inHand,
   onProblem,
 }: {
   ready: Ready | null;
-  // The engine of the open PDF; null before it is, when every fill mark is placed as in no box.
-  engine: PdfRulesReader | null;
+  // The engine of the open PDF, for the look of a page's text; null before it is.
+  engine: Pick<PdfEngine, 'textLookAt'> | null;
+  // Each page's lines and boxes (usePdfPageRules.ts); null for a page whose could not be read, or before it is open.
+  rulesOf: PdfRulesOf;
   author: string;
   // The author key this session holds (marks.md "Share roles"): what makes a mark made here its own.
   authorKey: string | null;
   inHand: PdfPageTool;
   onProblem: (problem: string | null) => void;
 }) {
-  // Each page's lines and boxes as read, by its place, for the engine they were read from; null where they failed.
-  const read = useRef<{ by: PdfRulesReader | null; pages: Map<number, Promise<PageRules | null>> }>(
-    {
-      by: null,
-      pages: new Map(),
-    },
-  );
-
-  const rulesOf = useCallback(
-    (index: number): Promise<PageRules | null> => {
-      if (read.current.by !== engine) read.current = { by: engine, pages: new Map() };
-      const kept = read.current.pages.get(index);
-      if (kept) return kept;
-      const asked = engine
-        ? engine.pageRules(index).catch((error: unknown) => {
-            debugLog(`[pdf] page-rules-failed page=${index + 1} ${String(error)}`);
-            return null;
-          })
-        : Promise.resolve(null);
-      read.current.pages.set(index, asked);
-      return asked;
-    },
-    [engine],
-  );
-
   const onStamp = useCallback(
     (index: number, onPage: PagePoint, reading: PageReading): Promise<string | null> => {
       if (!isPlacedFillTool(inHand)) return Promise.resolve(null);

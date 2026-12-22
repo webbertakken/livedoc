@@ -4,6 +4,7 @@
 // that has none, and a stamp is drawn in LiveDoc's style. LibPDF 0.5 has no helper for a `FreeText`, so its dictionary is written here, by the standard.
 import {
   PdfArray,
+  PdfBool,
   PdfDict,
   PdfName,
   PdfNumber,
@@ -19,6 +20,7 @@ import {
 } from '@libpdf/core';
 import {
   Mark,
+  type AreaMark,
   type Box,
   type DrawingMark,
   type InsertMark,
@@ -108,6 +110,14 @@ const rectOf = ([left, bottom, right, top]: Box) => ({
   height: top - bottom,
 });
 
+/** `dict`, an annotation written here, added to its page's list. */
+function listed(pdf: PDF, page: PDFPage, dict: PdfDict): PdfDict {
+  const list = page.dict.getArray('Annots');
+  if (list) list.push(pdf.register(dict));
+  else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
+  return dict;
+}
+
 const boxArray = (box: Box): PdfArray => new PdfArray(box.map((n) => PdfNumber.of(n)));
 
 /** The bounds of `box` drawn through `matrix`: where a reader fits an appearance's `BBox` once its `Matrix` turns it. */
@@ -159,14 +169,15 @@ export function streamOf(
   ]);
   if (standard.length + faces.length > 0)
     resources.set('Font', PdfDict.of(Object.fromEntries([...standard, ...faces])));
-  if (appearance.opacity !== null)
+  if (appearance.opacity !== null || appearance.multiplies)
     resources.set(
       'ExtGState',
       PdfDict.of({
         [APPEARANCE_STATE]: PdfDict.of({
           Type: PdfName.of('ExtGState'),
-          CA: PdfNumber.of(appearance.opacity),
-          ca: PdfNumber.of(appearance.opacity),
+          CA: PdfNumber.of(appearance.opacity ?? 1),
+          ca: PdfNumber.of(appearance.opacity ?? 1),
+          ...(appearance.multiplies ? { BM: PdfName.of('Multiply') } : {}),
         }),
       }),
     );
@@ -292,10 +303,7 @@ function annotateTyped(
     dict.set('LE', PdfName.of('OpenArrow'));
     dict.set('RD', boxArray([boxLeft - left, boxBottom - bottom, right - boxRight, top - boxTop]));
   }
-  const list = page.dict.getArray('Annots');
-  if (list) list.push(pdf.register(dict));
-  else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
-  return dict;
+  return listed(pdf, page, dict);
 }
 
 /**
@@ -422,6 +430,29 @@ function annotateDragged(
   return annotation;
 }
 
+/** LiveDoc's private entry on an Area highlight's `Square` (marks.md "In the file"): any other is a Rectangle. */
+export const AREA_HIGHLIGHT_KEY = 'LDh';
+
+/**
+ * An Area highlight's `Square` (marks.md "In the file"): `Rect` its box, no border (`BS` `W` 0), its colour as `C` and
+ * `IC`, and an appearance that darkens what is under it, so words and a picture's lines stay readable.
+ */
+function annotateArea(pdf: PDF, page: PDFPage, mark: AreaMark): PdfDict {
+  const colour = [1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)));
+  const dict = PdfDict.of({
+    Type: PdfName.of('Annot'),
+    Subtype: PdfName.of('Square'),
+    Rect: boxArray(mark.rect),
+    C: new PdfArray(colour),
+    IC: new PdfArray(colour),
+    BS: PdfDict.of({ W: PdfNumber.of(0) }),
+    F: PdfNumber.of(PRINT),
+    [AREA_HIGHLIGHT_KEY]: PdfBool.TRUE,
+    AP: streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)),
+  });
+  return listed(pdf, page, dict);
+}
+
 /**
  * A Polygon's or a Cloud's `Polygon`, Connected lines' `PolyLine` (marks.md "In the file"): its corners as
  * `Vertices`, a Cloud's edge as `BE` `S` `C`, Connected lines' last end as `LE`; drawn as the page shows it, its
@@ -443,10 +474,7 @@ function annotatePoly(pdf: PDF, page: PDFPage, mark: PolyMark): PdfDict {
   if (mark.lineEnd)
     dict.set('LE', new PdfArray([PdfName.of('None'), PdfName.of(FILE_ENDS[mark.lineEnd])]));
   styleOf(dict, mark);
-  const list = page.dict.getArray('Annots');
-  if (list) list.push(pdf.register(dict));
-  else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
-  return dict;
+  return listed(pdf, page, dict);
 }
 
 /**
@@ -465,10 +493,7 @@ function annotateInsert(pdf: PDF, page: PDFPage, mark: InsertMark): PdfDict {
     AP: streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark), null, MarkTurn.matrix(mark)),
   });
   rotateOf(dict, mark.turn);
-  const list = page.dict.getArray('Annots');
-  if (list) list.push(pdf.register(dict));
-  else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
-  return dict;
+  return listed(pdf, page, dict);
 }
 
 /**
@@ -486,10 +511,7 @@ function annotateRedaction(
   const applied = appliedAppearance(mark, writing?.setter ?? null);
   const overlay = applied ? streamOf(pdf, applied, writing).get('N') : undefined;
   if (overlay) dict.set('RO', overlay);
-  const list = page.dict.getArray('Annots');
-  if (list) list.push(pdf.register(dict));
-  else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
-  return dict;
+  return listed(pdf, page, dict);
 }
 
 /** LiveDoc's private entry on a Pinned file's `FileAttachment`: the key of the bytes it embeds (marks.md "In the
@@ -529,10 +551,7 @@ function annotatePinned(pdf: PDF, page: PDFPage, mark: PinnedFileMark, bytes: Ui
     AP: streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark), null, MarkTurn.matrix(mark)),
   });
   rotateOf(dict, mark.turn);
-  const list = page.dict.getArray('Annots');
-  if (list) list.push(pdf.register(dict));
-  else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
-  return dict;
+  return listed(pdf, page, dict);
 }
 
 /** Each line end as the standard's `LE` names it. */
@@ -607,11 +626,13 @@ export function annotate(
             ? annotatePinned(pdf, page, mark, pictures.get(mark.file.key)!)
             : mark.kind === 'redaction'
               ? annotateRedaction(pdf, page, mark, writing)
-              : mark.kind === 'drawing'
-                ? annotateDrawing(pdf, page, mark, color)
-                : Mark.isPoly(mark)
-                  ? annotatePoly(pdf, page, mark)
-                  : annotateDragged(pdf, page, mark, color);
+              : mark.kind === 'area'
+                ? annotateArea(pdf, page, mark)
+                : mark.kind === 'drawing'
+                  ? annotateDrawing(pdf, page, mark, color)
+                  : Mark.isPoly(mark)
+                    ? annotatePoly(pdf, page, mark)
+                    : annotateDragged(pdf, page, mark, color);
   // marks.md "In the file": a locked mark carries the standard's Locked flag.
   if (mark.locked)
     annotation.set('F', PdfNumber.of((annotation.getNumber('F')?.value ?? 0) | LOCKED));

@@ -8,12 +8,10 @@ import {
   Mark,
   PageView,
   PdfLiveChanges,
-  PDF_SHAPE_MIN_PT,
   RedactionLook,
   type Box,
   type PageMatrix,
   type PageName,
-  type PagePoint,
   type PdfLimitRefusal,
   type Quad,
   type TextMarkLook,
@@ -35,18 +33,6 @@ export type RedactionCovered = { readonly quads: readonly Quad[]; readonly text:
 
 export type RedactionMade =
   { ok: true; mark: Mark } | { ok: false; reason: PdfLimitRefusal | 'nothing_covered' };
-
-/** The area a drag from `from` to `to` spans; null where it is too small to be one, as a press. */
-export function redactionArea(from: PagePoint, to: PagePoint): Box | null {
-  if (Math.abs(to.x - from.x) < PDF_SHAPE_MIN_PT || Math.abs(to.y - from.y) < PDF_SHAPE_MIN_PT)
-    return null;
-  return [
-    Math.min(from.x, to.x),
-    Math.min(from.y, to.y),
-    Math.max(from.x, to.x),
-    Math.max(from.y, to.y),
-  ];
-}
 
 /** An area as what a redaction mark covers, `text` the text under it. */
 export const areaCovered = (area: Box, text: string): RedactionCovered => ({

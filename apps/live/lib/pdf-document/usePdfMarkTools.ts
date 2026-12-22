@@ -68,10 +68,12 @@ import { TYPED_NAMES } from './pdf-typed';
 import { isTypedTool, setTypedPick, TYPED_CONTROL } from './pdf-typed-pick';
 import { TEXT_MARK_TOOLS, TOOL_COLOUR } from './pdf-toolbar';
 import type { PdfDocumentOpen } from './usePdfDocument';
+import { usePdfAreaHighlight } from './usePdfAreaHighlight';
 import { usePdfDrawing } from './usePdfDrawing';
 import type { PdfPageShaping } from './usePdfPageShape';
 import { usePdfErase } from './usePdfErase';
 import { usePdfFillTool, type PdfRulesReader } from './usePdfFillTool';
+import { usePdfPageRules } from './usePdfPageRules';
 import { usePdfPolyTool } from './usePdfPolyTool';
 import { usePdfShapes } from './usePdfShapes';
 import { usePdfToolLook } from './usePdfToolLook';
@@ -86,7 +88,7 @@ import { usePdfTyping } from './usePdfTyping';
 import type { PdfTextSelected } from './usePdfTextSelection';
 
 /** What a page does with a press or a drag: select text, mark it with a kind, draw, or drag a line or shape. */
-export type PdfPageTool = 'select' | MarkKind | 'erase' | FillTool | 'sign';
+export type PdfPageTool = 'select' | Exclude<MarkKind, 'area'> | 'erase' | FillTool | 'sign';
 
 /**
  * A tool that touches nothing on the pages, every mode's (reading-surface.md "The toolbar", "Edit"): the Hand and the
@@ -225,7 +227,8 @@ export function usePdfMarkTools({
   const inHand: PdfPageTool = marking && (tool !== 'redaction' || redacting) ? tool : 'select';
   const pick = useTextMarkPick();
   const looks = useMarkLooks();
-  const fillTool = usePdfFillTool({ ready, engine, author, authorKey, inHand, onProblem });
+  const rulesOf = usePdfPageRules(engine);
+  const fillTool = usePdfFillTool({ ready, engine, rulesOf, author, authorKey, inHand, onProblem });
   const typed = usePdfTyping({
     ready,
     author,
@@ -338,10 +341,11 @@ export function usePdfMarkTools({
             ...looks[inHand],
             width: looks[inHand].width ?? SHAPE_WIDTH_PT,
             onShape,
+            rulesOf,
             ...(polyShaping ? { poly: polyShaping } : {}),
           }
         : null,
-    [inHand, looks, onShape, polyShaping],
+    [inHand, looks, onShape, rulesOf, polyShaping],
   );
   const offered = { offered: ready !== null && marking, inHand, pickTool };
   const shapeTools = usePdfToolControl(SHAPE_CONTROL, offered);
@@ -386,6 +390,15 @@ export function usePdfMarkTools({
     onProblem,
     home: custom,
     engine,
+  });
+
+  const areaHighlight = usePdfAreaHighlight({
+    ready,
+    inHand: inHand === 'highlight',
+    author,
+    authorKey,
+    look: looks.highlight,
+    onProblem,
   });
 
   /** What a drag across a page's text makes with the text tool in hand. */
@@ -568,8 +581,8 @@ export function usePdfMarkTools({
     // Takes a pointer tool in hand, the mark tool in hand put down: Edit > Take a snapshot's (usePdfSnapshot.ts).
     takePointer,
     make,
-    // A drag begun on no text with Mark for redaction in hand: the area it spans marked; null with any other tool.
-    markArea: inHand === 'redaction' ? redaction.markArea : null,
+    // What marks the area a drag begun on no text spans, with Highlight or Mark for redaction in hand; null with any other.
+    areas: inHand === 'redaction' ? redaction.areas : areaHighlight,
     ink,
     shaping,
     typing: typed.typing,

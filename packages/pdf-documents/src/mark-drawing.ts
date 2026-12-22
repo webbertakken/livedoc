@@ -1,7 +1,7 @@
 // How a mark is drawn (docs/specs/035-pdf-documents/marks.md "Making a mark": How a text mark is drawn; A Drawing), in
 // page space: a text mark each glyph quadrilateral on its own, a fill for a Highlight, a line for the others; a Drawing
 // its strokes, round; a Line from end to end, an Arrow with an open head; a Rectangle round its box and an Ellipse
-// within it, each closed; a Callout its line, its head at what is meant, and its box's border (a Text's words and a
+// within it, each closed; an Area highlight its box, filled; a Callout its line, its head at what is meant, and its box's border (a Text's words and a
 // Callout's are TypedLayout's); a stamp its rounded border (its words StampLayout's); a Note its glyph (note-glyphs.ts); a line's style its pattern, a
 // fill inside a shape's line (marks.md "Changing a mark"). Pure geometry, so the surface's overlay, the canvas pictures
 // (a thumbnail, a print) and the appearance a bake writes draw one mark the same way.
@@ -15,6 +15,7 @@ import {
   PDF_SQUIGGLE_STEP_PT,
 } from './limits';
 import type {
+  AreaMark,
   Box,
   CalloutMark,
   DrawingMark,
@@ -46,6 +47,8 @@ import {
 /** What of a mark its drawing reads. */
 export type LineShape = Pick<LineMark, 'kind' | 'line' | 'width' | 'lineStyle' | 'lineEnd'>;
 export type BoxShape = Pick<ShapeMark, 'kind' | 'rect' | 'width' | 'lineStyle' | 'fill'>;
+/** An Area highlight as it draws: its box, filled in its colour. */
+export type AreaShape = Pick<AreaMark, 'kind' | 'rect'>;
 export type TypedShape =
   Pick<TextBoxMark, 'kind' | 'rect'> | Pick<CalloutMark, 'kind' | 'rect' | 'callout' | 'turn'>;
 export type StampShape = Pick<StampMark, 'kind' | 'rect' | 'lines'>;
@@ -58,6 +61,7 @@ export type MarkShape =
   | Pick<DrawingMark, 'kind' | 'strokes' | 'width' | 'lineStyle'>
   | LineShape
   | BoxShape
+  | AreaShape
   | TypedShape
   | StampShape
   | PolyShape
@@ -91,6 +95,8 @@ export type MarkDrawing = {
   readonly strokes: readonly MarkStroke[];
   /** A shape's inside, painted under its line in its own colour; absent where it has no fill. */
   readonly fill?: { readonly points: readonly PagePoint[]; readonly colour: string };
+  /** Whether it darkens what is under it, as a highlighter's ink does (an Area highlight's); else it is painted over it. */
+  readonly multiplies?: true;
   /** The colour its lines are drawn in, where not its own (a Note's ink). */
   readonly ink?: string;
 };
@@ -259,20 +265,20 @@ function outlined(
   };
 }
 
+/** A box's corners, around its edge. */
+const cornersOf = ([left, bottom, right, top]: Box): PagePoint[] => [
+  { x: left, y: bottom },
+  { x: right, y: bottom },
+  { x: right, y: top },
+  { x: left, y: top },
+];
+
 function shapeDrawing(shape: BoxShape): MarkDrawing {
   const {
     kind,
     rect: [left, bottom, right, top],
   } = shape;
-  if (kind === 'rectangle') {
-    const corners = [
-      { x: left, y: bottom },
-      { x: right, y: bottom },
-      { x: right, y: top },
-      { x: left, y: top },
-    ];
-    return outlined(corners, shape);
-  }
+  if (kind === 'rectangle') return outlined(cornersOf(shape.rect), shape);
   const centre = { x: (left + right) / 2, y: (bottom + top) / 2 };
   const outline = Array.from({ length: ELLIPSE_POINTS }, (_, at) => {
     const angle = (at / ELLIPSE_POINTS) * 2 * Math.PI;
@@ -399,6 +405,8 @@ export const MarkDrawing = {
     if (mark.kind === 'note') return { fills: [], ...noteDrawing(mark), ink: NOTE_INK };
     if (mark.kind === 'insert') return { fills: [caretOf(mark.rect)], strokes: [] };
     if (mark.kind === 'pinned') return { fills: [], ...pinnedDrawing(mark), ink: NOTE_INK };
+    if (mark.kind === 'area')
+      return { fills: [cornersOf(mark.rect)], strokes: [], multiplies: true };
     if ('rect' in mark) return shapeDrawing(mark);
     if (mark.kind === 'redaction')
       return {
