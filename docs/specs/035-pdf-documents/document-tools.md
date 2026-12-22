@@ -71,9 +71,9 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
   1 until chosen. `<<pages>>` stays how many pages stand.
 - **Different on even pages** `(default)`: a tick; ticked, the set holds a second six boxes, which the pages with even
   numbers take, and the first six the odd. A box empty in the even six draws nothing on an even page.
-- **Built so far**: everything above, and [Another program's](#another-programs-headers-and-footers); presets join in a
-  later slice. "Shrink the page to make room" is asked of Webber with Resize's Scale to fit, the same scaling of the
-  page's content, marks, fields and links `(default)`
+- **Built so far**: everything above, and [Another program's](#another-programs-headers-and-footers);
+  presets as [Presets](#presets) says. "Shrink the page to make room" is asked of Webber with Resize's Scale to
+  fit, the same scaling of the page's content, marks, fields and links `(default)`
   ([Organising pages](organising-pages.md#rotating-cropping-and-resizing)).
 
 ### Where a set stands on a page
@@ -106,6 +106,45 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
   (`PDF_HEADER_PREVIEW_MS`) `(default)`. Nothing is written until Add or Update; Cancel and Escape leave the document
   as it was.
 - **Add and Update are one step each** of the person's undo, live for everyone; Remove too.
+
+### Presets
+
+- **A preset** is a set's settings given a name, to start another set from `(default)`: its six boxes (and the even
+  six), page numbers, look, margins, pages and date format. What a set holds of its document (its date, the
+  document's name and the file's title, when it was added) is never in a preset: a set made from one takes them as
+  any set does.
+- **Kept in LiveDoc for their maker, owner-scoped as [custom stamps](custom-stamps.md#where-they-are-kept) are**: a
+  guest's under this browser's guest id, taken to the account on sign-up; an account's wherever they sign in;
+  deleting the account deletes them. Oldest first. At most `PDF_HEADER_PRESETS_MAX` an owner; a name at most
+  `PDF_HEADER_PRESET_NAME_MAX_CHARS` characters, not empty, and unique for its owner, case aside.
+- **In the dialog** `(default)`: a **Preset** menu at its top, "None" until one is chosen, then the owner's presets
+  by name. Choosing one puts its settings in the dialog, the preview with them; nothing is written until Add or
+  Update. Under it, **Save as preset…** opens a name field in place with **Save** (or Enter) and **Cancel** (or
+  Escape), dimmed while every box is empty; **Delete preset** deletes the one chosen, asking "Delete the preset
+  <name>?" with **Delete** and **Cancel**.
+- Said under the Preset menu `(default)`: "Give the preset a name.", "You have a preset with that name.", "You can
+  keep at most 50 presets.", "Couldn't read your presets." with **Try again**, "Couldn't save that change. Try
+  again."; while they are read the menu says "Reading presets…".
+- **Share roles**: presets are the person's own, so whoever may add a header and footer (an Editor) uses them.
+- `/api/header-footer-presets`, owner-scoped (`requireOwner`), guests included:
+
+| Request                                 | Body                     | Answer            |
+| --------------------------------------- | ------------------------ | ----------------- |
+| `GET /api/header-footer-presets`        |                          | `200 { presets }` |
+| `POST /api/header-footer-presets`       | `{ id, name, settings }` | `201 { preset }`  |
+| `DELETE /api/header-footer-presets/:id` |                          | `204`             |
+
+| Refusal                          | Status | When                                                                            |
+| -------------------------------- | ------ | ------------------------------------------------------------------------------- |
+| `header_footer_preset_invalid`   | 400    | An id not `preset-<uuid>`, a name empty or too long, settings no set's settings |
+| `header_footer_preset_exists`    | 409    | The id is taken (a create sent again), or the owner has a preset of that name   |
+| `too_many_header_footer_presets` | 409    | The owner keeps `PDF_HEADER_PRESETS_MAX` presets already                        |
+| `header_footer_preset_not_found` | 404    | No preset of that id is the owner's (another's reads as none)                   |
+
+- The api logs `[header-footer-presets] created id=<id>`, `deleted id=<id>` and `refused reason=<name>`, never a
+  preset's name nor its words. The browser logs `[pdf] header-presets-read presets=<n>`,
+  `[pdf] header-presets-changed how=<saved|deleted>` and `[pdf] header-presets-failed reason=<read|saved|deleted>`.
+  Saving one counts `Pdf · Changed · HeaderFooter.PresetSaved`, choosing one `Pdf · Selected · HeaderFooter.Preset`.
 
 ### Another program's headers and footers
 
@@ -895,6 +934,8 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 | ----------------------------------- | ------- | --------------------------------------------------------------------------------------- |
 | `PDF_HEADER_MAX_CHARS`              | 500     | `(default)` One header or footer box                                                    |
 | `PDF_HEADER_SETS_MAX`               | 20      | `(default)` Header and footer sets in a document                                        |
+| `PDF_HEADER_PRESETS_MAX`            | 50      | `(default)` Header and footer presets an owner keeps                                    |
+| `PDF_HEADER_PRESET_NAME_MAX_CHARS`  | 80      | `(default)` A preset's name                                                             |
 | `PDF_HEADER_MIN_SIZE_PT`            | 4       | `(default)` A set's smallest size                                                       |
 | `PDF_HEADER_MAX_SIZE_PT`            | 72      | `(default)` A set's largest size                                                        |
 | `PDF_HEADER_DEFAULT_SIZE_PT`        | 8       | `(default)` A new set's size, Acrobat's own                                             |
