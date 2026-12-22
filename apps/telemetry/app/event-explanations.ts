@@ -2196,6 +2196,7 @@ export const EXACT: Readonly<Record<string, string>> = {
   'UI|Copied|LiveImage':
     "Someone copied a live-updating image URL from the Share dialog's Live Image menu.",
   'UI|Copied|ShareLink': 'Someone copied a share link to the clipboard.',
+  'UI|Copied|DocumentLink': 'Someone copied a document’s own address from File > Share > Copy link.',
   'UI|Copied|TeamInviteLink': "Someone copied a team's shareable invite link to their clipboard.",
   'UI|Ended|TourCompleted':
     "Someone reached the end of the Diagram tour (the welcome tour until October 2026), or a step's target never appeared on screen and the tour finished early.",

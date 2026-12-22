@@ -380,7 +380,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     SEPARATOR,
     submenu('share', 'Share', [
       item('share-with-others', 'Share with others', 'edit', BUILT),
-      item('copy-link', 'Copy link', 'edit'),
+      item('copy-link', 'Copy link', 'edit', BUILT),
     ]),
     copiesOut(submenu('email', 'Email', [item('email-this-file', 'Email this file', 'view')])),
     copiesOut(

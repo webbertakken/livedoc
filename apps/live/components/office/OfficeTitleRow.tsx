@@ -31,6 +31,7 @@ import { OfficeMenuBar, type OpenMenu } from './OfficeMenuBar';
 import { OfficeModeSwitch, type OfficeModeChoice } from './OfficeModeSwitch';
 import { OfficeNameField } from './OfficeNameField';
 import { OfficeToolbar } from './OfficeToolbar';
+import { useOfficeCopyLink } from './useOfficeCopyLink';
 import type { OfficeZoom } from './OfficeZoomField';
 import type { OfficeFontSize } from './OfficeFontSizeField';
 import type { OfficeFontFamily } from './OfficeFontMenu';
@@ -172,6 +173,7 @@ export function OfficeTitleRow({
 
   const rename = chrome?.rename ?? null;
   const share = chrome?.share ?? null;
+  const copyLink = useOfficeCopyLink(share !== null);
   const move = chrome?.move ?? null;
   const trash = chrome?.trash ?? null;
   const copy = chrome?.copy ?? null;
@@ -209,6 +211,7 @@ export function OfficeTitleRow({
             ...(trash ? { 'move-to-trash': { run: trash } } : {}),
             ...(copy ? { 'make-a-copy': { run: copy } } : {}),
             ...(share ? { 'share-with-others': { run: share.onOpen } } : {}),
+            ...copyLink,
             'search-the-menus': { run: () => setFinding(true) },
             'keyboard-shortcuts': {
               run: () => {
@@ -231,6 +234,7 @@ export function OfficeTitleRow({
       fileOpening.actions,
       rename,
       share,
+      copyLink,
       openMove,
       trash,
       copy,

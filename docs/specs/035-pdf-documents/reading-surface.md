@@ -101,6 +101,10 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 | Properties                  | Description, Security, Fonts, Size ([Document tools](document-tools.md#properties))                                                                                                                 | view        |
 | Print                       | [Printing](files-print-and-sync.md#printing)                                                                                                                                                        | view        |
 
+- **Share ▸ Copy link** puts the document's own address on the clipboard, without the session's share code: it
+  opens for whoever the document is shared with, and asks anyone else for access. It says "Link copied", or "The link
+  couldn't be copied." where the browser refuses; drawn for who may share, as Share with others is `(default)`.
+
 ### Edit
 
 | Item                         | Does                                                                                  | Level       |
