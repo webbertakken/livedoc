@@ -3,6 +3,9 @@ import {
   fieldNamesOf,
   fileAnnotationsOf,
   fillablePdf,
+  layeredDrawingPdf,
+  layerNamesOf,
+  pageContentsOf,
   pageTextsOf,
   textPdf,
 } from '@livedoc/pdf-documents/testing';
@@ -259,5 +262,42 @@ test('Tools > Flatten in This Browser replaces the file kept here, for every bro
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: test.info().outputPath('pdf-flattened-this-browser.png') });
   await other.close();
+  expectNoPageErrors(pageErrors);
+});
+
+// document-tools.md "Flattening": PDF, flattened merges the layers as this person sees them; the document keeps them.
+test('PDF, flattened merges the layers as shown for this person', async ({ page, pageErrors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Layered.pdf', layeredDrawingPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  // Notes, hidden by the file, shown; Plan, shown by the file, hidden: for this person alone.
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Layers' })
+    .click();
+  const layers = page.getByRole('list', { name: 'Layers' });
+  await layers.getByRole('button', { name: 'Notes' }).click();
+  await layers.getByRole('button', { name: 'Plan' }).click();
+  await expect(layers.getByRole('button', { name: 'Plan' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+
+  const item = await officeMenuItem(page, ['File', 'Download', 'PDF, flattened']);
+  const [download] = await Promise.all([page.waitForEvent('download'), item.click()]);
+  const flattened = Uint8Array.from(readFileSync(await download.path()));
+  // Notes' red square is the page's own now; Plan's black one went with its layer, and no layer is left.
+  const [contents] = await pageContentsOf(flattened);
+  expect(contents).toMatch(/300 300 100 100 re/);
+  expect(contents).not.toMatch(/72 72 100 100 re/);
+  expect(await layerNamesOf(flattened)).toEqual([]);
+
+  // The document keeps its layers: Download > PDF is the file as it was.
+  expect(sha256(Uint8Array.from(await downloadedPdf(page)))).toBe(sha256(layeredDrawingPdf()));
   expectNoPageErrors(pageErrors);
 });

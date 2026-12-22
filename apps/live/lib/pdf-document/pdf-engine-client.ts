@@ -176,6 +176,7 @@ const STOPPED = {
   plainFile: null,
   combinePdfs: { ok: false, file: null } satisfies PdfsCombined,
   flatten: null,
+  mergeLayers: null,
   reduceSize: null,
   protection: null,
   protect: { ok: false, why: 'unreadable' } satisfies ProtectWritten,
@@ -398,6 +399,8 @@ export function pdfEngineClient(
     protect: (bytes, settings) =>
       ask<ProtectWritten>({ method: 'protect', args: [bytes, settings] }),
     findHidden: (bytes) => ask<HiddenFound | null>({ method: 'findHidden', args: [bytes] }),
+    mergeLayers: (bytes, hidden) =>
+      ask<Uint8Array<ArrayBuffer> | null>({ method: 'mergeLayers', args: [bytes, hidden] }),
     removeHidden: (bytes, removal) =>
       ask<HiddenRemoved | null>({ method: 'removeHidden', args: [bytes, removal] }),
     applyRedactions: (bytes) =>

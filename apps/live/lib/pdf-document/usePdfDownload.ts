@@ -2,8 +2,8 @@
 
 // File > Download's PDFs on a PDF's surface (docs/specs/035-pdf-documents/files-print-and-sync.md "Downloading"): the
 // bake, or the stored file itself where nobody changed it (download-pdf.ts), saved under the document's name; and a
-// copy of the bake: PDF, flattened, with marks and fields written into the page content (document-tools.md
-// "Flattening"); PDF without comments, its comments taken out ("PDF without comments"); and PDF, pages…, the pages
+// copy of the bake: PDF, flattened, its layers merged as the person sees them and marks and fields written into the
+// page content (document-tools.md "Flattening"); PDF without comments, its comments taken out ("PDF without comments"); and PDF, pages…, the pages
 // chosen kept as a new PDF ("PDF, pages"). A bake or a copy that cannot be made is said, and the person's changes stay
 // safe.
 import { useCallback } from 'react';
@@ -14,11 +14,15 @@ import { downloadBlob } from '@/lib/download-blob';
 import { track } from '@/lib/telemetry';
 import { BAKE_FAILED_COPY, bakeForDownload, bakeProblemOf, type ReadPicture } from './download-pdf';
 
-type DownloadEngine = Pick<PdfEngine, 'bake' | 'flatten' | 'withoutComments' | 'keepPages'>;
+type DownloadEngine = Pick<
+  PdfEngine,
+  'bake' | 'flatten' | 'mergeLayers' | 'withoutComments' | 'keepPages'
+>;
 
 const NO_ENGINE: DownloadEngine = {
   bake: async () => ({ ok: false, refusal: 'unreadable' }),
   flatten: async () => null,
+  mergeLayers: async () => null,
   withoutComments: async () => null,
   keepPages: async () => null,
 };
@@ -32,8 +36,12 @@ async function copyOf(
   baked: Uint8Array<ArrayBuffer>,
   as: PdfDownloadAs,
   pages: readonly number[],
+  layersHidden: readonly string[] | null,
 ): Promise<Uint8Array<ArrayBuffer> | null> {
-  if (as === 'flattened') return (await engine.flatten(baked, 'both'))?.bytes ?? null;
+  if (as === 'flattened') {
+    const merged = await engine.mergeLayers(baked, layersHidden);
+    return merged ? ((await engine.flatten(merged, 'both'))?.bytes ?? null) : null;
+  }
   if (as === 'without-comments') return engine.withoutComments(baked);
   if (as === 'pages') return engine.keepPages(baked, pages);
   return baked;
@@ -60,6 +68,7 @@ export function usePdfDownload({
   documentName,
   readStored,
   readPicture,
+  layersHidden = null,
   onProblem,
 }: {
   // The open file's engine and live changes; null where none was read.
@@ -70,6 +79,8 @@ export function usePdfDownload({
   readStored: (() => Promise<Uint8Array<ArrayBuffer>>) | null;
   // A picture a mark names (a custom stamp's), read from where the document holds it.
   readPicture?: ReadPicture;
+  // The PDF layers hidden for this person (usePdfLayerView.ts), merged so in PDF, flattened; null: as the file sets them.
+  layersHidden?: readonly string[] | null;
   onProblem: (problem: string | null) => void;
 }): PdfDownloadRun {
   return useCallback(
@@ -89,7 +100,7 @@ export function usePdfDownload({
           ...(readPicture ? { readPicture } : {}),
         });
         if (!baked.ok) return onProblem(bakeProblemOf(baked));
-        const bytes = await copyOf(using, baked.bytes, as, pages);
+        const bytes = await copyOf(using, baked.bytes, as, pages, layersHidden);
         if (!bytes) {
           debugLog('[pdf] download failed', as);
           return onProblem(BAKE_FAILED_COPY);
@@ -102,6 +113,6 @@ export function usePdfDownload({
         onProblem(BAKE_FAILED_COPY);
       }
     },
-    [engine, doc, documentName, readStored, readPicture, onProblem],
+    [engine, doc, documentName, readStored, readPicture, layersHidden, onProblem],
   );
 }

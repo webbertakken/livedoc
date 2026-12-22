@@ -45,6 +45,7 @@ const PAGES = [
 const engineOf = () => ({
   bake: vi.fn(async () => ({ ok: false as const, refusal: 'unreadable' as const })),
   flatten: vi.fn(async () => null),
+  mergeLayers: vi.fn(async (bytes: Uint8Array) => new Uint8Array(bytes)),
   withoutComments: vi.fn(async () => KEPT),
   keepPages: vi.fn(async () => KEPT),
   drawPage: vi.fn(async () => BITMAP as unknown as PageBitmap),

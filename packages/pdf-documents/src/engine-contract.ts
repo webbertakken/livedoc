@@ -816,6 +816,15 @@ export type PdfEngine = {
     options?: FlattenOptions,
   ): Promise<Flattened | null>;
   /**
+   * `bytes` (a bake of the open file) with its PDF layers merged as shown: `hidden` the layers hidden for the person
+   * (null: as the file sets them); a layer off goes with its content, the rest become the pages' own. `bytes` itself
+   * where the file has no layers; null where it cannot be read or written (document-tools.md "Flattening").
+   */
+  mergeLayers(
+    bytes: Uint8Array,
+    hidden: readonly string[] | null,
+  ): Promise<Uint8Array<ArrayBuffer> | null>;
+  /**
    * `bytes` (a bake of the open file) rewritten as `settings` ask, as a new file; null where it cannot be read or
    * written (document-tools.md "Reducing file size"). Whether it is smaller is the caller's to judge.
    */

@@ -15,10 +15,10 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
 | `specified`                                        | In, by the spec named                                                            | 0    |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 2    |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 1    |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 137  |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 138  |
 | `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 45   |
 | `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 5    |
 
@@ -297,7 +297,7 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 | Reorder PDF layers       | Authoring PDF layers                                                                   |         | left out (F14)                                                                                        | [Reading surface](reading-surface.md#the-left-panel) |
 | Edit layer properties    | Authoring PDF layers                                                                   |         | left out (F14)                                                                                        | [Reading surface](reading-surface.md#the-left-panel) |
 | Add layer navigation     | An action that sets a PDF layer's state is never performed                             |         | left out (F14)                                                                                        | [Security](security.md#links-and-actions)            |
-| Merge and flatten layers | A flattened download merges PDF layers as shown                                        | Editing | specified, in part (Phase 21)                                                                         | [Document tools](document-tools.md#flattening)       |
+| Merge and flatten layers | A flattened download merges PDF layers as shown                                        | Editing | built (`merge-layers.test.ts`, `engine.test.ts`, `usePdfDownload.test.tsx`)                           | [Document tools](document-tools.md#flattening)       |
 
 ## Geospatial PDFs
 
