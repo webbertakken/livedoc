@@ -46,7 +46,8 @@ export const HEADER_PRESETS_COPY = {
   deleted: (name: string) => `Preset ${name} deleted.`,
 } as const;
 
-export type PresetChanged = { readonly ok: true } | { readonly ok: false; readonly problem: string };
+export type PresetChanged =
+  { readonly ok: true } | { readonly ok: false; readonly problem: string };
 
 const IDLE: HeaderFooterPresetsRead = { phase: 'idle', presets: [] };
 const DONE: PresetChanged = { ok: true };
@@ -81,10 +82,7 @@ export function loadHeaderFooterPresets(ownerId: string): void {
 }
 
 /** An owner's presets, read once `enabled`; none before. */
-export function useHeaderFooterPresets(
-  ownerId: string,
-  enabled: boolean,
-): HeaderFooterPresetsRead {
+export function useHeaderFooterPresets(ownerId: string, enabled: boolean): HeaderFooterPresetsRead {
   useEffect(() => {
     if (enabled) loadHeaderFooterPresets(ownerId);
   }, [ownerId, enabled]);
@@ -126,7 +124,8 @@ export function saveHeaderFooterPreset(
   const name = HeaderFooterPresets.name(typed);
   const { presets } = headerFooterPresetsOf(ownerId);
   if (!name) return Promise.resolve(said(HEADER_PRESETS_COPY.noName));
-  if (HeaderFooterPresets.named(presets, name)) return Promise.resolve(said(HEADER_PRESETS_COPY.taken));
+  if (HeaderFooterPresets.named(presets, name))
+    return Promise.resolve(said(HEADER_PRESETS_COPY.taken));
   if (presets.length >= PDF_HEADER_PRESETS_MAX)
     return Promise.resolve(said(HEADER_PRESETS_COPY.tooMany));
   const id = HeaderFooterPresets.freshId();
