@@ -70,6 +70,23 @@ test('names a PDF’s version, shows it as it stood, and restores it', async ({
     animations: 'disabled',
   });
 
+  // "Comparing with now": the version beside this PDF now, over the mode, which its × returns to.
+  await history.getByRole('listbox', { name: 'Versions' }).press('ContextMenu');
+  await page.getByRole('menuitem', { name: 'Compare with now' }).click();
+  const compared = page.getByRole('dialog', { name: 'Compare' }).filter({ hasText: 'One shape' });
+  await expect(compared.getByText('One shape with this PDF now')).toBeVisible({ timeout: 30_000 });
+  await expect(compared.getByText(/1 mark added/)).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath('pdf-version-compared.png'),
+    animations: 'disabled',
+  });
+  await compared.getByRole('button', { name: 'Close' }).click();
+  await expect(compared).toBeHidden();
+  await expect(history.getByRole('option', { name: /One shape/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+
   await history.getByRole('checkbox', { name: 'Show changes' }).uncheck();
   await expect(changed).toHaveCount(0);
   await history.getByRole('listbox', { name: 'Versions' }).press('ContextMenu');

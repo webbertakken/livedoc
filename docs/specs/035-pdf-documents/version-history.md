@@ -5,7 +5,7 @@ the current term and an earlier one; a replacement opening a version and keeping
 signed file's version kept for good; the history cut by redaction, hidden information and protection; a named
 version holding its file; the api; the mode: its list with reason lines and signed titles, each version drawn
 read-only from its term, naming and restoring, Previous versions, Show changes and its keys, and the save status's
-"Last edit was …", and the signatures panel's rows.
+"Last edit was …", Compare with now, and the signatures panel's rows.
 
 A [PDF document](pdf-document.md)'s versions: what it held at a moment, who changed what since the one before, and a
 way back to it. The shell's version-history mode draws them
@@ -110,6 +110,18 @@ so a version taken before a replacement still reads, and restoring it brings tha
   boxes in the file's order, then its fields by name `(default)`; a field's page is read from the file on the first
   step. The keys are a text document's registry rows, heard inside the mode only, so Dark pages' ⌘⌥N stays the
   surface's.
+
+## Comparing with now
+
+- **Compare with now**, last in a version's menu, opens [Compare](document-tools.md#comparing)'s view over the mode: the
+  version as it stood on the left, its live changes in its own stored file, and this PDF now on the right. Closing the
+  view returns to the mode, on that version.
+- It only reads, so it is offered to everyone who sees the mode, a Participant's rows holding it alone. Current version
+  has none.
+- The version goes by its name, or by its date and time where it has none ("Yesterday, 14:05 with this PDF now").
+- A version that cannot be read says "This version can't be shown." in the panel, and nothing opens; one on a protected
+  file asks its password as any side of a comparison does.
+- Show changes says what one version changed since the one before; Compare with now says everything that differs since.
 
 ## Restoring a version
 

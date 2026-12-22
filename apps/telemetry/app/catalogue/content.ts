@@ -2634,8 +2634,11 @@ export const PDF_COMPARED = chart(
   'Pdf',
   'Opened',
   'PDFs Compared',
-  'A PDF document compared with another PDF with Tools > Compare, by what it was compared with.',
-  { types: ['Compare.File', 'Compare.Document', 'Compare.Signed'], rising: 'neutral' },
+  'A PDF document compared with another PDF, or with an earlier version of itself, by what it was compared with.',
+  {
+    types: ['Compare.File', 'Compare.Document', 'Compare.Signed', 'Compare.Version'],
+    rising: 'neutral',
+  },
 );
 
 export const PDF_CUSTOM_STAMPS_DELETED = chart(

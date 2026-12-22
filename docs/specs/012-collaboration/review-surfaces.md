@@ -47,7 +47,7 @@ A full-window mode of the shell, built once and generic over kinds, the text doc
   grouped by day (Today, Yesterday, then the date), each with its time or name, its editors (a dot of each
   one's colour and their name) and, for one from a restore, "Restored from …"; **Only show named versions**;
   **Show changes**; and each version's menu (Name this version, Rename, Remove name, Restore this version, Make a
-  copy), each item offered as the kind allows.
+  copy, Compare with now), each item offered as the kind allows.
 - **The keys**: ⌘⌥⇧H opens it; Ctrl+Alt+N then R (or Ctrl+Alt+K) and Ctrl+Alt+P then R (or Ctrl+Alt+J), Ctrl+⌘ on a
   Mac, go to the next and previous change ([Keyboard shortcuts](../034-text-documents/keyboard-shortcuts.md));
   Escape and Back leave it, on the current version. Arrow keys move through the list, Enter shows a version (a listbox).

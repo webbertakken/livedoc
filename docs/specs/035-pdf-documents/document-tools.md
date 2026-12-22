@@ -5,7 +5,7 @@
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
 and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced, Smallest and Advanced presets, and
 [Changing bookmarks](#changing-bookmarks) and [Making bookmarks from headings](#making-bookmarks-from-headings), and
-[Comparing](#comparing) this PDF now with a PDF file, a PDF document or a signed version, so far: pages matched,
+[Comparing](#comparing) this PDF now with a PDF file, a PDF document, one of its versions or a signed version: pages matched,
 word differences, pictures and marks, the summary, the list, Next and Previous, Ignore marks, Ignore headers and
 footers, Compare text only, and the report.
 
@@ -796,9 +796,9 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
 
 **Tools > Compare** shows what differs between two PDFs, changing neither; it is everyone's who may read both.
 
-- **What**: this PDF document now and one of its versions; two versions; a signed version and now
-  ([Signing](signing.md#the-signatures-panel)); this and another PDF document; or this and a PDF file from this
-  computer `(default)`.
+- **What**: this PDF document now, and one of its versions ([Version history](version-history.md#comparing-with-now)); a
+  signed version ([Signing](signing.md#the-signatures-panel)); another PDF document; or a PDF file from this computer
+  `(default)`. Two versions are not compared with each other: Show changes says what each changed `(default)`.
 - **The view**: the two side by side, pages matched, scrolling together, with differences tinted: text inserted,
   deleted and replaced (by word), pictures changed, marks added and removed, pages added, removed and moved.
 - **A summary** at the top counts each kind; a list at the side goes to each difference; Next and Previous step
@@ -816,8 +816,8 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
   and **A PDF file…** (the computer's file picker, PDF files, or one dropped on the dialog); its × closes it.
 - **A signed version** is compared from its row in the Signatures panel: **Compare with now**, beside View signed
   version, on every row that offers that.
-- **Versions** are compared from version history once it is built
-  ([Files, print and sync](files-print-and-sync.md)); until then Compare offers none.
+- **A version** is compared from its row's menu in version history: **Compare with now**
+  ([Version history](version-history.md#comparing-with-now)).
 - **The sides** `(default)`: the other, older one on the left, this PDF now on the right, so what was added reads
   on the right and what was taken away on the left.
 - **Each side is read as written** `(default)`: this PDF now is its bake, every live change in it, as Download >
@@ -825,7 +825,7 @@ Balanced at `PDF_REDUCE_SMALLEST_DPI` and JPEG quality `PDF_REDUCE_JPEG_MEDIUM`,
   bytes as they are. A protected one asks for its password as Combine files asks; one that cannot be read or written
   says "That PDF couldn't be read." and opens nothing.
 - **A side past `PDF_COMPARE_MAX_PAGES` pages** is compared up to it, and the summary says "Pages after 2,000 are not
-  compared." `(default)`; a page range comes later.
+  compared." `(default)`; no page range is offered `(default)`.
 - While both are read and compared, the dialog reads "Comparing…" and waits; its × stops it `(default)`.
 
 ### The compare view

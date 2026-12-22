@@ -40,11 +40,12 @@ import {
   combineDocumentRowName,
   readCombineDocumentTabs,
   writeCombineDocument,
+  writeStandingPdf,
   type CombineDocumentDeps,
   type CombineDocumentWritten,
 } from './pdf-combine-documents';
 import { signedVersionName } from './pdf-signatures';
-import { signedVersionBytes } from './pdf-version';
+import { signedVersionBytes, type PdfVersion } from './pdf-version';
 import type { PdfDocumentPlace } from './usePdfDocumentSource';
 import type { PdfCombineFiles } from './usePdfCombineFiles';
 import type { TabSummary } from '@livedoc/api-schema';
@@ -98,6 +99,8 @@ export type PdfComparing = {
   readonly documents: Pick<PdfCombineFiles, 'place' | 'documentTabs' | 'addDocument'>;
   /** Compare with now, from a signature's row; null where the stored file cannot be read. */
   readonly compareSigned: ((signature: FileSignature) => void) | null;
+  /** Compare with now, from a version's row in version history: the version by its name, as it stood. */
+  readonly compareVersion: (name: string, version: PdfVersion) => void;
   readonly unlock: (password: string) => void;
   /** The two read, too different to match page by page, compared again as text only. */
   readonly compareTextOnly: () => void;
@@ -111,7 +114,7 @@ export type CompareEngineClient = CompareEngine & Pick<PdfEngineClient, 'termina
 
 /** What this PDF is compared with: its kind (as it is counted), its name, its bytes, and its bake once a password. */
 type Other = {
-  readonly kind: 'File' | 'Signed' | 'Document';
+  readonly kind: 'File' | 'Signed' | 'Document' | 'Version';
   readonly name: string;
   readonly bytes: Promise<Uint8Array<ArrayBuffer> | null>;
   /** A protected PDF document with live changes: its stored file opened, its bake made once its password is given. */
@@ -132,6 +135,11 @@ type Run = {
 };
 
 const SIDES: readonly Side[] = ['left', 'right'];
+
+type StandingPdf = Extract<CombineDocumentWritten, { ok: true }>;
+
+/** A version reads itself, whatever scope it is asked with. */
+const VERSION_SCOPE = { ownerId: '', documentId: '', tabId: '', shareCode: null };
 
 export function usePdfCompare({
   now,
@@ -368,6 +376,27 @@ export function usePdfCompare({
     [readStored, compareWith],
   );
 
+  /** A PDF as it stands beside this one now: its bytes, or its stored file waiting for a password before its bake. */
+  const compareStanding = useCallback(
+    (kind: 'Document' | 'Version', name: string, written: StandingPdf | null) => {
+      const waiting = written?.waiting ?? null;
+      void compareWith({
+        kind,
+        name,
+        bytes: Promise.resolve(written?.bytes ?? null),
+        ...(waiting
+          ? {
+              bake: async (password: string) => {
+                const baked = await documents.bake(waiting, password);
+                return baked.ok ? baked.bytes : null;
+              },
+            }
+          : {}),
+      });
+    },
+    [documents, compareWith],
+  );
+
   // A PDF document chosen: written as Combine files writes it, its bake, or its stored file waiting for a password.
   const addDocument = useCallback(
     async (
@@ -386,22 +415,28 @@ export function usePdfCompare({
       ).catch(() => ({ ok: false, reason: 'unread' }) as const);
       // Cancelled while it was written: nothing is compared.
       if (runs.current !== asked) return;
-      const waiting = written.ok ? written.waiting : null;
-      void compareWith({
-        kind: 'Document',
-        name,
-        bytes: Promise.resolve(written.ok ? written.bytes : null),
-        ...(waiting
-          ? {
-              bake: async (password: string) => {
-                const baked = await documents.bake(waiting, password);
-                return baked.ok ? baked.bytes : null;
-              },
-            }
-          : {}),
-      });
+      compareStanding('Document', name, written.ok ? written : null);
     },
-    [place, documents, compareWith],
+    [place, documents, compareStanding],
+  );
+
+  // version-history.md "Comparing with now": the version as it stood, its live changes baked into its own stored file.
+  const compareVersion = useCallback(
+    async (name: string, version: PdfVersion) => {
+      const asked = runs.current;
+      setAsking({ step: 'comparing' });
+      const written = await writeStandingPdf(VERSION_SCOPE, {
+        loadState: version.deps.loadState,
+        readBlob: version.deps.readBlob,
+        bake: documents.bake,
+      }).catch((error: unknown) => {
+        debugLog('[pdf] compare-failed side=left reason=unread', String(error));
+        return null;
+      });
+      if (runs.current !== asked) return;
+      compareStanding('Version', name, written);
+    },
+    [documents, compareStanding],
   );
 
   const documentTabs = useCallback(
@@ -438,6 +473,7 @@ export function usePdfCompare({
         addDocument,
       },
       compareSigned: readStored ? compareSigned : null,
+      compareVersion: (name, version) => void compareVersion(name, version),
       unlock,
       compareTextOnly,
       cancel: () => {

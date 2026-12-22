@@ -41,6 +41,7 @@ function Harness({
   onClose = () => {},
   onRetry = () => {},
   writes = null,
+  onCompare = null,
   showChanges = null,
   note = null,
 }: {
@@ -49,6 +50,7 @@ function Harness({
   onClose?: () => void;
   onRetry?: () => void;
   writes?: OfficeVersionWrites | null;
+  onCompare?: ((id: string) => void) | null;
   showChanges?: OfficeShowChanges | null;
   note?: string | null;
 }) {
@@ -64,6 +66,7 @@ function Harness({
       onRetry={onRetry}
       onClose={onClose}
       writes={writes}
+      onCompare={onCompare}
       showChanges={showChanges}
       note={note}
     >
@@ -246,6 +249,29 @@ describe('OfficeVersionHistory', () => {
       render(<Harness writes={writes} />);
       fireEvent.click(document.querySelectorAll<HTMLElement>('[data-version-actions]')[1]!);
       expect(labels()).toEqual(['Rename', 'Remove name', 'Restore this version']);
+    });
+
+    it('compares any version but the current one, with or without writes', () => {
+      const onCompare = vi.fn();
+      const { copy: _copy, ...writes } = writesOf();
+      render(<Harness writes={writes} onCompare={onCompare} />);
+      const more = () => document.querySelectorAll<HTMLElement>('[data-version-actions]');
+      fireEvent.click(more()[0]!);
+      expect(labels()).toEqual(['Name this version']);
+      fireEvent.click(more()[1]!);
+      expect(labels()).toEqual([
+        'Rename',
+        'Remove name',
+        'Restore this version',
+        'Compare with now',
+      ]);
+      cleanup();
+      render(<Harness onCompare={onCompare} />);
+      expect(more()).toHaveLength(2);
+      fireEvent.click(more()[1]!);
+      expect(labels()).toEqual(['Compare with now']);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Compare with now' }));
+      expect(onCompare).toHaveBeenCalledExactlyOnceWith('v1');
     });
 
     it('closes a row’s menu on a press elsewhere, and offers none without writes', () => {

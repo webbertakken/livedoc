@@ -26,7 +26,7 @@ import { apiListPdfVersions, apiReadPdfVersion } from '@/lib/api/pdf-versions';
 import { apiReadBlob } from '@/lib/api/files';
 import type { VersionAuthorLabel } from '@/lib/api/text-document-versions';
 import { debugLog } from '@/lib/debug-log';
-import { CURRENT_VERSION, VERSION_FAILED } from '@/lib/office/office-version-list';
+import { CURRENT_VERSION, VERSION_FAILED, versionLabel } from '@/lib/office/office-version-list';
 import { PREVIOUS_VERSIONS, SEE_VERSION_HISTORY } from '@/lib/pdf-document/pdf-menus';
 import {
   pdfHistoryVersionOf,
@@ -103,6 +103,7 @@ export function usePdfVersionHistory({
   author,
   renderVersion,
   onClosed,
+  onCompare = null,
   now = () => Date.now(),
 }: {
   scope: PdfDocumentScope;
@@ -119,6 +120,8 @@ export function usePdfVersionHistory({
   ) => ReactNode;
   /** The mode left: the pages take the keyboard again. */
   onClosed: () => void;
+  /** Compares a version, by its name or its time, with this PDF now (document-tools.md "Comparing"); null for none. */
+  onCompare?: ((name: string, version: PdfVersion) => void) | null;
   now?: () => number;
 }): {
   actions: OfficeActions;
@@ -163,7 +166,25 @@ export function usePdfVersionHistory({
     [where],
   );
 
-  /** Shows one version: read whole, its term's state, then drawn. */
+  /** One version, read whole from its term's state; thrown where a part of it cannot be read. */
+  const readVersion = useCallback(
+    async (id: string, state: Uint8Array, list: PdfVersionListDto) => {
+      const read = await apiReadPdfVersion(where, id);
+      const earlier = read.version.term < list.term;
+      const term = earlier ? bytesOfBase64(read.changes ?? '') : state;
+      const snapshot = bytesOfBase64(read.snapshot);
+      const blob = read.version.blob;
+      if (!term || !snapshot || !isBlobKey(blob)) throw new Error('version: unreadable parts');
+      return {
+        earlier,
+        changes: changesOf(read, term, snapshot),
+        version: pdfHistoryVersionOf({ term, snapshot, blob, readBlob }),
+      };
+    },
+    [where, readBlob],
+  );
+
+  /** Shows one version, drawn once it is read. */
   const show = useCallback(
     (id: string, state: Uint8Array, list: PdfVersionListDto) => {
       setSelected(id);
@@ -175,20 +196,10 @@ export function usePdfVersionHistory({
         return;
       }
       const started = performance.now();
-      apiReadPdfVersion(where, id)
-        .then((read) => {
+      readVersion(id, state, list)
+        .then(({ earlier, changes, version }) => {
           if (ask !== asked.current) return;
-          const earlier = read.version.term < list.term;
-          const term = earlier ? bytesOfBase64(read.changes ?? '') : state;
-          const snapshot = bytesOfBase64(read.snapshot);
-          const blob = read.version.blob;
-          if (!term || !snapshot || !isBlobKey(blob)) throw new Error('version: unreadable parts');
-          const changes = changesOf(read, term, snapshot);
-          setShown({
-            id,
-            version: pdfHistoryVersionOf({ term, snapshot, blob, readBlob }),
-            changes,
-          });
+          setShown({ id, version, changes });
           debugLog(
             `[pdf] version-shown earlier=${earlier} changes=${changes ? pdfVersionDrawsChanges(changes) : 'none'} ms=${Math.round(performance.now() - started)}`,
           );
@@ -200,7 +211,7 @@ export function usePdfVersionHistory({
           debugLog(`[pdf] version-unreadable error=${String(error)}`);
         });
     },
-    [where, readBlob],
+    [readVersion],
   );
 
   /** Opens the mode: the list and the state now read, then the version asked for shown (the current one by default). */
@@ -262,6 +273,23 @@ export function usePdfVersionHistory({
       if (opened.state && opened.list) show(id, opened.state, opened.list);
     },
     [opened, show],
+  );
+
+  // document-tools.md "Comparing": the version, under its name or its time, beside this PDF now.
+  const compare = useCallback(
+    (id: string) => {
+      const version = opened.list?.versions.find((v) => v.id === id);
+      if (!onCompare || !opened.state || !opened.list || !version) return;
+      const name = versionLabel(pdfOfficeVersion(version), now());
+      readVersion(id, opened.state, opened.list).then(
+        (read) => onCompare(name, read.version),
+        (error: unknown) => {
+          setStatus(PDF_VERSION_COPY.unreadable);
+          debugLog(`[pdf] version-unreadable error=${String(error)}`);
+        },
+      );
+    },
+    [onCompare, opened, readVersion, now],
   );
 
   const termOf = useCallback(
@@ -341,6 +369,7 @@ export function usePdfVersionHistory({
           onRetry={() => load()}
           onClose={close}
           writes={opened.state ? versionWrites.writes : null}
+          onCompare={onCompare && opened.state ? compare : null}
           changes={changeKeys}
           said={said}
           note={changesNote}

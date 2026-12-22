@@ -144,7 +144,7 @@ export function versionGroups(
 }
 
 /** What a version's ⋮ menu offers (review-surfaces.md "Version history"). */
-export type VersionMenuItem = 'name' | 'rename' | 'remove-name' | 'restore' | 'copy';
+export type VersionMenuItem = 'name' | 'rename' | 'remove-name' | 'restore' | 'copy' | 'compare';
 
 export const VERSION_MENU_LABELS: Readonly<Record<VersionMenuItem, string>> = {
   name: 'Name this version',
@@ -152,6 +152,7 @@ export const VERSION_MENU_LABELS: Readonly<Record<VersionMenuItem, string>> = {
   'remove-name': 'Remove name',
   restore: 'Restore this version',
   copy: 'Make a copy',
+  compare: 'Compare with now',
 };
 
 /**
