@@ -35,6 +35,7 @@ import {
   TOOL_LINE,
   TOOL_RECTANGLE,
   TOOL_HAND,
+  TOOL_ZOOM,
   TOOL_SELECT,
   REDACT_MARK,
   TOOL_SQUIGGLY,
@@ -189,7 +190,11 @@ describe('the text tools', () => {
   it('binds nothing before the PDF is open, and only Select outside Reviewing', () => {
     expect(tools({ isOpen: false }).hook.result.current.actions).toEqual({});
     const viewing = tools({ marking: false });
-    expect(Object.keys(viewing.hook.result.current.actions)).toEqual([TOOL_SELECT, TOOL_HAND]);
+    expect(Object.keys(viewing.hook.result.current.actions)).toEqual([
+      TOOL_SELECT,
+      TOOL_HAND,
+      TOOL_ZOOM,
+    ]);
     expect(viewing.hook.result.current.choices).toEqual({});
     expect(viewing.hook.result.current.inHand).toBe('select');
   });
@@ -351,20 +356,20 @@ describe('the Hand', () => {
     const { hook, run } = tools();
     run(TOOL_UNDERLINE);
     run(TOOL_HAND);
-    expect(hook.result.current.hand).toBe(true);
+    expect(hook.result.current.pointer).toBe('hand');
     expect(hook.result.current.inHand).toBe('select');
     expect(hook.result.current.actions[TOOL_HAND]!.checked).toBe(true);
     expect(hook.result.current.actions[TOOL_SELECT]!.checked).toBe(false);
     expect(track).toHaveBeenLastCalledWith('Pdf', 'Selected', 'Tool.Hand');
     run(TOOL_HIGHLIGHT);
-    expect(hook.result.current.hand).toBe(false);
+    expect(hook.result.current.pointer).toBeNull();
     run(TOOL_HAND);
     run(TOOL_SELECT);
-    expect(hook.result.current.hand).toBe(false);
+    expect(hook.result.current.pointer).toBeNull();
     expect(hook.result.current.actions[TOOL_SELECT]!.checked).toBe(true);
     const viewing = tools({ marking: false });
     viewing.run(TOOL_HAND);
-    expect(viewing.hook.result.current.hand).toBe(true);
+    expect(viewing.hook.result.current.pointer).toBe('hand');
   });
 
   it('is taken by H in every mode, and put down by V or Escape', () => {
@@ -378,13 +383,30 @@ describe('the Hand', () => {
     };
     expect(press('h', { shiftKey: true })).toBe(false);
     expect(press('H')).toBe(true);
-    expect(hook.result.current.hand).toBe(true);
+    expect(hook.result.current.pointer).toBe('hand');
     expect(press('h')).toBe(false);
     expect(press('Escape')).toBe(true);
-    expect(hook.result.current.hand).toBe(false);
+    expect(hook.result.current.pointer).toBeNull();
     press('h');
     expect(press('v')).toBe(true);
-    expect(hook.result.current.hand).toBe(false);
+    expect(hook.result.current.pointer).toBeNull();
+  });
+});
+
+// reading-surface.md "The toolbar": the Zoom tool, taken and put down as the Hand is; keyboard-shortcuts.md "Tools": Z.
+describe('the Zoom tool', () => {
+  it('is taken by Z or its item, puts the Hand down, and is put down by V', () => {
+    const { hook, run } = tools({ marking: false });
+    run(TOOL_HAND);
+    act(() => void hook.result.current.onKey(key({ key: 'z' }).event));
+    expect(hook.result.current.pointer).toBe('zoom');
+    expect(hook.result.current.actions[TOOL_ZOOM]!.checked).toBe(true);
+    expect(hook.result.current.actions[TOOL_HAND]!.checked).toBe(false);
+    expect(track).toHaveBeenLastCalledWith('Pdf', 'Selected', 'Tool.Zoom');
+    act(() => void hook.result.current.onKey(key({ key: 'v' }).event));
+    expect(hook.result.current.pointer).toBeNull();
+    run(TOOL_ZOOM);
+    expect(hook.result.current.pointer).toBe('zoom');
   });
 });
 

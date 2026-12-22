@@ -147,6 +147,7 @@ import { pdfPillTitle } from '@/lib/pdf-document/pdf-pill';
 import { pdfToolbar } from '@/lib/pdf-document/pdf-toolbar';
 import { pdfViewActions } from '@/lib/pdf-document/pdf-view-actions';
 import { usePdfHandPan } from '@/lib/pdf-document/usePdfHandPan';
+import { usePdfZoomArea } from '@/lib/pdf-document/usePdfZoomArea';
 import { usePdfPagesInput } from '@/lib/pdf-document/usePdfPagesInput';
 import { usePdfColumnZoom } from '@/lib/pdf-document/usePdfColumnZoom';
 import { usePdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
@@ -222,6 +223,7 @@ import { PdfLinkPropertiesPanel } from './PdfLinkPropertiesPanel';
 import { PdfTextSpacingPanel } from './PdfTextSpacingPanel';
 import { PdfCommentsPanel } from './PdfCommentsPanel';
 import { PdfThreadMargin } from './PdfThreadMargin';
+import { PdfZoomAreaBox } from './PdfZoomAreaBox';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { ArrivingThread } from '@/lib/office/review/useArrivingThread';
 import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
@@ -841,8 +843,14 @@ export function PdfDocumentSurface({
     engine: ready?.engine ?? null,
     toContent: objects.toContent,
   });
-  // reading-surface.md "The toolbar": the Hand, taken or Space held, drags the pages.
-  const hand = usePdfHandPan(viewer, tools.hand);
+  // reading-surface.md "The toolbar": the Hand, taken or Space held, drags the pages; the Zoom tool's drag zooms, as
+  // does View > Zoom > Zoom to selection.
+  const hand = usePdfHandPan(viewer, tools.pointer === 'hand');
+  const zoomArea = usePdfZoomArea({
+    viewer,
+    active: tools.pointer === 'zoom',
+    textSelected: textSelection.selected !== null,
+  });
   // redaction-and-protection.md "Marking": Tools > Redact > Mark pages…, an Editor's in Editing.
   const redactPages = usePdfRedactPages({
     ready,
@@ -1185,6 +1193,10 @@ export function PdfDocumentSurface({
     setWholeView: viewer.setWholeView,
   });
 
+  const viewActions = useMemo(
+    () => ({ ...viewChrome.actions, ...zoomArea.actions }),
+    [viewChrome.actions, zoomArea.actions],
+  );
   const actions = usePdfSurfaceActions({
     mode: modeActions,
     downloads: copyingOut,
@@ -1193,7 +1205,7 @@ export function PdfDocumentSurface({
     flatten: flatten.actions,
     certificate: certificateSigning.actions,
     timeStamp: timeStamping.actions,
-    view: viewChrome.actions,
+    view: viewActions,
     panels: readMode.on ? null : panels.actions,
     revealLeft,
     history: history.actions,
@@ -1469,6 +1481,7 @@ export function PdfDocumentSurface({
                         sized={viewer.viewport.width > 0}
                         onKeyDown={pagesInput.onKeyDown}
                         hand={hand}
+                        zooming={tools.pointer === 'zoom'}
                         pages={ready.pages}
                         engine={ready.engine}
                         drawer={layerView.drawer ?? ready.drawer}
@@ -1525,6 +1538,7 @@ export function PdfDocumentSurface({
                         view={viewer.viewStore}
                         onExit={focusPagesElement}
                       />
+                      <PdfZoomAreaBox box={zoomArea.box} />
                       <PdfSelectionBar
                         selected={textSelection.selected}
                         actions={actions}

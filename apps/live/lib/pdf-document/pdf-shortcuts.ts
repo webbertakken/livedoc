@@ -251,6 +251,7 @@ export const PDF_SHORTCUTS: readonly ShortcutRow[] = [
 export const PDF_TOOL_KEYS = {
   select: 'v',
   hand: 'h',
+  zoom: 'z',
   highlight: 'u',
   drawing: 'd',
   text: 'x',

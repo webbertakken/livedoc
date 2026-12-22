@@ -176,6 +176,10 @@ export const FORMAT_COLOUR = 'format-colour';
 export const FORMAT_FILL_COLOUR = 'format-fill-colour';
 export const TOOL_SELECT = 'tool-select';
 export const TOOL_HAND = 'tool-hand';
+/** The Zoom tool: a dragged area zoomed to fill the view, a press a step in (reading-surface.md "The toolbar"). */
+export const TOOL_ZOOM = 'tool-zoom';
+/** View > Zoom > Zoom to selection: the text selected zoomed to fill the view. */
+export const ZOOM_TO_SELECTION = 'zoom-to-selection';
 export const TOOL_HIGHLIGHT = 'tool-highlight';
 export const TOOL_UNDERLINE = 'tool-underline';
 export const TOOL_STRIKETHROUGH = 'tool-strikethrough';
@@ -507,7 +511,10 @@ export const PDF_MENUS: OfficeCatalogue = [
         item(zoomPercentId(percent), `${percent}%`, 'view', { ...BUILT, ...ONE_OF }),
       ),
       SEPARATOR,
-      item('zoom-to-selection', 'Zoom to selection', 'view'),
+      item(ZOOM_TO_SELECTION, 'Zoom to selection', 'view', {
+        ...BUILT,
+        keywords: ['fit selection'],
+      }),
     ]),
     submenu('rotate-view', 'Rotate view', [
       item(ROTATE_VIEW_CLOCKWISE, 'Clockwise', 'view', {
@@ -965,6 +972,7 @@ export const PDF_MENUS: OfficeCatalogue = [
   menu('tools', 'Tools', [
     item(TOOL_SELECT, 'Select', 'view', { checkable: 'radio', status: 'built' }),
     item(TOOL_HAND, 'Hand', 'view', { ...ONE_OF, ...BUILT, keywords: ['pan', 'drag'] }),
+    item(TOOL_ZOOM, 'Zoom', 'view', { ...ONE_OF, ...BUILT, keywords: ['marquee', 'zoom to area'] }),
     SEPARATOR,
     submenu('fill-in', 'Fill in', [
       item(FILL_IN_HIGHLIGHT_FIELDS, 'Highlight fields', 'participate', { ...CHECK, ...BUILT }),

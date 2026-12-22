@@ -1,7 +1,7 @@
 'use client';
 
 // The tools that mark a PDF's text (docs/specs/035-pdf-documents/marks.md "Making a mark"; reading-surface.md "The
-// toolbar"): the tool in hand, Select or the Hand, one of the four text marks, the Drawing, a shape tool, Text or Callout, and
+// toolbar"): the tool in hand, Select, the Hand or the Zoom tool, one of the four text marks, the Drawing, a shape tool, Text or Callout, and
 // what takes it; the Highlight control and the tools behind its chevron (the Shape and Text controls' are
 // usePdfToolControl's, the Stamp control's usePdfStampTool's); the selection's mark items of the context menu and the selection bar; the tools' keys; and the
 // making of a mark, one step of the person's undo. Marks are Reviewing's: while `marking` is off the tool in
@@ -32,6 +32,7 @@ import {
 } from './pdf-context-menu';
 import {
   TOOL_HAND,
+  TOOL_ZOOM,
   TOOL_HIGHLIGHT,
   TOOL_NOTE,
   TOOL_INSERT_TEXT,
@@ -86,6 +87,11 @@ import type { PdfTextSelected } from './usePdfTextSelection';
 
 /** What a page does with a press or a drag: select text, mark it with a kind, draw, or drag a line or shape. */
 export type PdfPageTool = 'select' | MarkKind | 'erase' | FillTool | 'sign';
+
+/** A tool that moves the view and touches nothing on the pages (reading-surface.md "The toolbar"): every mode's. */
+export type PdfPointerTool = 'hand' | 'zoom';
+
+const POINTER_NAMES: Readonly<Record<PdfPointerTool, string>> = { hand: 'Hand', zoom: 'Zoom' };
 
 /** What a page draws a stroke with, while the Drawing tool is in hand. */
 export type PdfPageInk = {
@@ -206,8 +212,9 @@ export function usePdfMarkTools({
   toContent?: ((index: number, shape: ToolShape, look: ToolLook) => boolean) | null;
 }) {
   const [tool, setTool] = useState<PdfPageTool>('select');
-  // The Hand (reading-surface.md "The toolbar"): every mode's, beside Select; the pages under it take no tool.
-  const [hand, setHand] = useState(false);
+  // The Hand and the Zoom tool (reading-surface.md "The toolbar"): every mode's, beside Select; the pages under either
+  // take no tool.
+  const [pointer, setPointer] = useState<PdfPointerTool | null>(null);
   const inHand: PdfPageTool = marking && (tool !== 'redaction' || redacting) ? tool : 'select';
   const pick = useTextMarkPick();
   const looks = useMarkLooks();
@@ -261,7 +268,7 @@ export function usePdfMarkTools({
   const pickTool = useCallback(
     (next: PdfPageTool) => {
       setTool(next);
-      setHand(false);
+      setPointer(null);
       letGo();
       letGoPoly();
       track('Pdf', 'Selected', `Tool.${toolName(next)}`);
@@ -274,12 +281,15 @@ export function usePdfMarkTools({
     [letGo, letGoPoly],
   );
 
-  /** The Hand taken: the mark tool in hand put down. */
-  const takeHand = useCallback(() => {
-    pickTool('select');
-    setHand(true);
-    track('Pdf', 'Selected', 'Tool.Hand');
-  }, [pickTool]);
+  /** The Hand or the Zoom tool taken: the mark tool in hand put down. */
+  const takePointer = useCallback(
+    (next: PdfPointerTool) => {
+      pickTool('select');
+      setPointer(next);
+      track('Pdf', 'Selected', `Tool.${POINTER_NAMES[next]}`);
+    },
+    [pickTool],
+  );
 
   /** A text tool chosen: the selection marked at once, the tool in hand left as it was; else the tool taken. */
   const take = useCallback(
@@ -383,8 +393,9 @@ export function usePdfMarkTools({
   const actions = useMemo<OfficeActions>(() => {
     if (!ready) return {};
     const select = {
-      [TOOL_SELECT]: { run: () => pickTool('select'), checked: inHand === 'select' && !hand },
-      [TOOL_HAND]: { run: takeHand, checked: hand },
+      [TOOL_SELECT]: { run: () => pickTool('select'), checked: inHand === 'select' && !pointer },
+      [TOOL_HAND]: { run: () => takePointer('hand'), checked: pointer === 'hand' },
+      [TOOL_ZOOM]: { run: () => takePointer('zoom'), checked: pointer === 'zoom' },
     };
     if (!marking) return select;
     const note = {
@@ -426,11 +437,11 @@ export function usePdfMarkTools({
     ready,
     marking,
     inHand,
-    hand,
+    pointer,
     pick,
     selected,
     pickTool,
-    takeHand,
+    takePointer,
     take,
     shapeTools.actions,
     typedTools.actions,
@@ -509,7 +520,7 @@ export function usePdfMarkTools({
     [inHand, looks, focusPages, line.colours],
   );
 
-  /** The tools' own keys, outside a field: U, ⇧U, D, ⇧D, Q, X, ⇧X, K, G, ⇧Y, H, V and Escape, and a corner tool's Enter,
+  /** The tools' own keys, outside a field: U, ⇧U, D, ⇧D, Q, X, ⇧X, K, G, ⇧Y, H, Z, V and Escape, and a corner tool's Enter,
    *  Backspace and Escape while its shape is in the making; true where one was taken. */
   const onKey = (event: KeyboardEvent<HTMLElement>): boolean => {
     if (poly.onKey(event)) return true;
@@ -530,8 +541,11 @@ export function usePdfMarkTools({
       redaction.take();
     else if (key === PDF_TOOL_KEYS.sign && marking && !event.shiftKey) {
       if (!signTool.takeByKey()) return false;
-    } else if (key === PDF_TOOL_KEYS.hand && !event.shiftKey && ready && !hand) takeHand();
-    else if ((key === PDF_TOOL_KEYS.select || key === 'escape') && (inHand !== 'select' || hand))
+    } else if (key === PDF_TOOL_KEYS.hand && !event.shiftKey && ready && pointer !== 'hand')
+      takePointer('hand');
+    else if (key === PDF_TOOL_KEYS.zoom && !event.shiftKey && ready && pointer !== 'zoom')
+      takePointer('zoom');
+    else if ((key === PDF_TOOL_KEYS.select || key === 'escape') && (inHand !== 'select' || pointer))
       pickTool('select');
     else return false;
     event.preventDefault();
@@ -540,8 +554,9 @@ export function usePdfMarkTools({
 
   return {
     inHand,
-    // Whether the Hand is in hand: the pages then move under a drag (usePdfHandPan.ts).
-    hand,
+    // The Hand or the Zoom tool in hand: the pages then move or zoom under a drag (usePdfHandPan.ts,
+    // usePdfZoomArea.ts); null with any other tool.
+    pointer,
     pickTool,
     make,
     // A drag begun on no text with Mark for redaction in hand: the area it spans marked; null with any other tool.

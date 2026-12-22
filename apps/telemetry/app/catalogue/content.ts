@@ -1838,6 +1838,7 @@ export const PDF_TOOLS_SELECTED = chart(
     types: [
       'Tool.Select',
       'Tool.Hand',
+      'Tool.Zoom',
       'Tool.Highlight',
       'Tool.Underline',
       'Tool.Strikethrough',
@@ -2775,7 +2776,10 @@ export const PDF_ZOOMS = chart(
   'Zoomed',
   'PDF Zooms',
   'A PDF document zoomed, by how: fitted, actual size, a step, or a percentage of the person’s own.',
-  { types: ['FitWidth', 'FitPage', 'Actual', 'In', 'Out', 'Custom'], rising: 'neutral' },
+  {
+    types: ['FitWidth', 'FitPage', 'Actual', 'In', 'Out', 'Custom', 'Area', 'Selection'],
+    rising: 'neutral',
+  },
 );
 
 export const PDF_LAYERS_TOGGLED = chart(
