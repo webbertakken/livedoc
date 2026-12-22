@@ -3,8 +3,9 @@
 // A page's picture (docs/specs/035-pdf-documents/reading-surface.md "The pages"): drawn while the page is near view,
 // again once its size has settled on another scale, at once for another turn or for its text typed in
 // (editing-text.md "Typing": the page under the caret is drawn again at once); let go once it is far from view. The
-// picture there stays until the new one is painted over it.
-import { useEffect, useRef, useState } from 'react';
+// picture there stays until the new one is painted over it. A page that cannot be drawn is refused alone, in its own
+// frame (opening.md "Refusals"), and drawn once more on Try again.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   Mark,
   PageInfo,
@@ -25,6 +26,8 @@ export type DrawnPicture = {
   by: PdfPageDrawer;
   // How many times the page had been drawn again for its text typed in.
   drawing: number;
+  // How many times Try again had been pressed.
+  tries: number;
 };
 
 export function usePdfPagePicture({
@@ -53,6 +56,13 @@ export function usePdfPagePicture({
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [drawn, setDrawn] = useState<DrawnPicture | null>(null);
   const [failed, setFailed] = useState(false);
+  // Try again's presses: each one draws the page once more, whatever is shown there.
+  const [tries, setTries] = useState(0);
+  const tryAgain = useCallback(() => {
+    debugLog(`[pdf] page-try-again page=${index + 1}`);
+    setFailed(false);
+    setTries((was) => was + 1);
+  }, [index]);
   useEffect(() => {
     if (!held) {
       if (drawn) debugLog(`[pdf] page-let-go page=${index + 1}`);
@@ -69,6 +79,7 @@ export function usePdfPagePicture({
       drawn.by === drawer &&
       drawn.turns === turns &&
       drawn.drawing === drawing &&
+      drawn.tries === tries &&
       Math.abs(drawn.scale - scale) < 0.01
     )
       return;
@@ -77,7 +88,10 @@ export function usePdfPagePicture({
       () => {
         void drawer.draw(index, scale, turns).then(async (bitmap) => {
           if (cancelled) return bitmap && drawer.givePixels(bitmap);
-          if (!bitmap) return setFailed(true);
+          if (!bitmap) {
+            debugLog(`[pdf] page-refused page=${index + 1} reason=draw_failed`);
+            return setFailed(true);
+          }
           const fileMarks = await engine.fileMarks(index);
           if (cancelled || !canvas.current) return drawer.givePixels(bitmap);
           paintPicture(canvas.current, bitmap);
@@ -90,17 +104,40 @@ export function usePdfPagePicture({
             page.name,
             fileMarks.flatMap((mark) => (mark.mark ? [mark.mark] : [])),
           );
-          setDrawn({ toView: bitmap.toView, scale, turns, fileMarks: marks, by: drawer, drawing });
+          setDrawn({
+            toView: bitmap.toView,
+            scale,
+            turns,
+            fileMarks: marks,
+            by: drawer,
+            drawing,
+            tries,
+          });
         });
       },
       // A turn is drawn at once: the picture there is the page on its other side. Typed text is drawn at once.
-      drawn && drawn.turns === turns && drawn.drawing === drawing ? REDRAW_SETTLE_MS : 0,
+      drawn && drawn.turns === turns && drawn.drawing === drawing && drawn.tries === tries
+        ? REDRAW_SETTLE_MS
+        : 0,
     );
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [wanted, held, cssPerPoint, page, turns, index, drawer, engine, drawn, onFileMarks, drawing]);
+  }, [
+    wanted,
+    held,
+    cssPerPoint,
+    page,
+    turns,
+    index,
+    drawer,
+    engine,
+    drawn,
+    onFileMarks,
+    drawing,
+    tries,
+  ]);
   // A page far from view shows no picture.
-  return { canvas, drawn: held ? drawn : null, failed };
+  return { canvas, drawn: held ? drawn : null, failed, tryAgain };
 }
