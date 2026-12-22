@@ -1,6 +1,6 @@
 # Editing text
 
-**Status: specified; first slices are built.** Built: entering Editing groups each page's text into text boxes,
+**Status: built.** Built: entering Editing groups each page's text into text boxes,
 outlined over the page, and leaving it shows the page as written; a press in a box places a caret, and typing,
 deleting and replacing reflow the box, drawn by the engine; each box's edit is shared live, undone as a step, and
 written into every bake, the same bytes in the browser, the room and the command line; a run's size, colour,
@@ -10,8 +10,7 @@ set in a document font, with its notice, and embedded as a subset; a run set in 
 control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
 and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted; a box typed in held for its
 typist; Split box and Join boxes; the guards at a bake; lists; spelling in the file's languages; edited boxes in
-version history's Show changes ([Version history](version-history.md#show-changes)). Not built: the limits
-`PDF_REPLACE_ALL_MAX` and `PDF_FONT_SUBSET_MAX_BYTES`.
+version history's Show changes ([Version history](version-history.md#show-changes)); and the limits.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
