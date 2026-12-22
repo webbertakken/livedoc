@@ -22,10 +22,28 @@ export async function officeMenuItem(page: Page, path: readonly string[]): Promi
     .or(page.getByRole('menuitemcheckbox', { name: last, exact: true }));
 }
 
-// A text document's File > Open, to a file from the computer (docs/specs/034-text-documents/files-and-print.md
-// "Opening"): the Open a file dialog's Upload tab, then Browse. Returns the chooser, for the caller to give a file.
-export async function textDocumentFileChooser(page: Page): Promise<FileChooser> {
-  await (await officeMenuItem(page, ['File', 'Open'])).click();
+/** A menu's item as the device shows it: on the menu bar, or under the header's More where the bar is folded away. */
+export async function officeDeviceMenuItem(page: Page, path: readonly string[]): Promise<Locator> {
+  const bar = page.getByRole('menubar', { name: 'Menu bar' });
+  if (await bar.isVisible())
+    await bar.getByRole('menuitem', { name: path[0], exact: true }).click();
+  else {
+    await page
+      .locator('[data-region="header"]')
+      .getByRole('button', { name: 'More', exact: true })
+      .click();
+    await page.getByRole('menuitem', { name: path[0], exact: true }).click();
+  }
+  for (const submenu of path.slice(1, -1))
+    await page.getByRole('menuitem', { name: submenu, exact: true }).click();
+  return page.getByRole('menuitem', { name: path[path.length - 1], exact: true });
+}
+
+// A text document's or a PDF's File > Open, to a file from the computer (docs/specs/034-text-documents/
+// files-and-print.md "Opening", 035-pdf-documents/files-print-and-sync.md): the Open a file dialog's Upload tab, then
+// Browse. Returns the chooser, for the caller to give a file.
+export async function officeFileChooser(page: Page): Promise<FileChooser> {
+  await (await officeDeviceMenuItem(page, ['File', 'Open'])).click();
   const dialog = page.getByRole('dialog', { name: 'Open a file' });
   await dialog.getByRole('tab', { name: 'Upload' }).click();
   const [chooser] = await Promise.all([

@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
+import { officeDeviceMenuItem, officeFileChooser } from './office-menus';
 import { dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
 
 // A PDF document's journey in every engine and on every device it works on (docs/specs/035-pdf-documents/
@@ -9,20 +10,6 @@ import { dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
 // phone and a tablet in their own projects (E2E_ENGINES=1) before each quality gate.
 
 const highlights = (page: Page) => page.locator(`${PAGE_ONE} [data-pdf-mark-kind="highlight"]`);
-
-/** A menu's item as the device shows it: on the menu bar, or under More on a phone. */
-async function menuItem(page: Page, path: readonly string[]): Promise<Locator> {
-  const bar = page.getByRole('menubar', { name: 'Menu bar' });
-  if (await bar.isVisible())
-    await bar.getByRole('menuitem', { name: path[0], exact: true }).click();
-  else {
-    await page.locator('[data-region="header"]').getByRole('button', { name: 'More' }).click();
-    await page.getByRole('menuitem', { name: path[0], exact: true }).click();
-  }
-  for (const submenu of path.slice(1, -1))
-    await page.getByRole('menuitem', { name: submenu, exact: true }).click();
-  return page.getByRole('menuitem', { name: path[path.length - 1], exact: true });
-}
 
 test('is opened, found in, highlighted, undone, downloaded and opened again', async ({
   page,
@@ -36,7 +23,7 @@ test('is opened, found in, highlighted, undone, downloaded and opened again', as
   await pageOneDrawn(page);
 
   // Its text found.
-  await (await menuItem(page, ['Edit', 'Find'])).click();
+  await (await officeDeviceMenuItem(page, ['Edit', 'Find'])).click();
   const find = page.getByRole('search', { name: 'Find in this PDF' });
   await find.getByRole('searchbox').fill('the');
   await expect(find.getByRole('status')).toHaveText(/[1-9]/);
@@ -53,20 +40,21 @@ test('is opened, found in, highlighted, undone, downloaded and opened again', as
   await expect(highlights(page)).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+Shift+z');
   await expect(highlights(page)).toHaveCount(1);
+  const markId = await highlights(page).getAttribute('data-pdf-mark');
 
   // Downloaded, and that file opened again: the highlight is the file's own now.
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    (await menuItem(page, ['File', 'Download', 'PDF'])).click(),
+    (await officeDeviceMenuItem(page, ['File', 'Download', 'PDF'])).click(),
   ]);
   const file = test.info().outputPath('Journey.pdf');
   await download.saveAs(file);
   const before = page.url();
-  const open = await menuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
-  await chooser.setFiles(file);
+  await (await officeFileChooser(page)).setFiles(file);
   await page.waitForURL((url) => url.href !== before, { timeout: 60_000 });
-  await pageOneDrawn(page);
-  await expect(highlights(page)).toHaveCount(1);
+  // The engine draws the file's own marks into the page, under the id the download gave the highlight.
+  const reopened = await pageOneDrawn(page);
+  await expect(reopened).toHaveAttribute('data-pdf-file-marks', markId!);
+  await expect(highlights(page)).toHaveCount(0);
   expectNoPageErrors(pageErrors);
 });

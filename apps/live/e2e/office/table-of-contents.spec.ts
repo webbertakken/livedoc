@@ -7,7 +7,7 @@ import {
   type Block,
 } from '@livedoc/text-documents';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { officeMenuItem, textDocumentFileChooser } from './office-menus';
+import { officeMenuItem, officeFileChooser } from './office-menus';
 
 // docs/specs/034-text-documents/links-and-navigation.md "Table of contents": a file's table of contents opens as one
 // read-only block, its entries drawn with their dotted tab to the page numbers; a press selects it whole; it is
@@ -57,7 +57,7 @@ test('a file’s table of contents opens as one read-only block and is kept', as
   contentsFile(file);
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const chooser = await textDocumentFileChooser(page);
+  const chooser = await officeFileChooser(page);
   await chooser.setFiles(file);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Report');
 

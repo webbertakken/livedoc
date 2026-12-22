@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { listZip } from '@livedoc/office-packages';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { officeMenuItem, textDocumentFileChooser } from './office-menus';
+import { officeMenuItem, officeFileChooser } from './office-menus';
 
 // The exports (docs/specs/034-text-documents/files-and-print.md "Downloading"): a heading and a bulleted item typed
 // here leave as a line each in Plain Text, as Markdown's heading and list item, and in Rich Text; a Word file's pictures, read back
@@ -62,7 +62,7 @@ test('a text document’s pictures leave beside its Web Page and inside its EPUB
   test.setTimeout(120_000);
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const chooser = await textDocumentFileChooser(page);
+  const chooser = await officeFileChooser(page);
   await chooser.setFiles(PICTURES);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('VariousPictures');
   await expect(page.locator(BODY).getByRole('img', { name: 'tomcat.png' })).toBeVisible();

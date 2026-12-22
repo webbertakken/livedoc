@@ -1,7 +1,7 @@
 import { FIXTURE_LINE, textPdf } from '@livedoc/pdf-documents/testing';
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { officeMenuItem, textDocumentFileChooser } from './office-menus';
+import { officeMenuItem, officeFileChooser } from './office-menus';
 import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // files-print-and-sync.md "From an open PDF document": File > Open's Upload takes a PDF, and a PDF dropped on the
@@ -25,7 +25,7 @@ test('File > Open takes a PDF and opens it as a new PDF document', async ({ page
   test.setTimeout(120_000);
   await opened(page, 'First.pdf', 2);
   const first = page.url();
-  const chooser = await textDocumentFileChooser(page);
+  const chooser = await officeFileChooser(page);
   await chooser.setFiles({
     name: 'Second.pdf',
     mimeType: 'application/pdf',
