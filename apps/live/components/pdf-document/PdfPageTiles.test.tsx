@@ -148,7 +148,7 @@ describe("a page's tiles", () => {
     view.rerender(page(tiles, { changes: PdfPictureChanges.counted(PdfPictureChanges.none, [0]) }));
     await settle();
     expect(drawTile).toHaveBeenCalledTimes(10);
-    expect(drawTile.mock.calls[9]![4]).toEqual({ x: 0, y: 0, width: 512, height: 512 });
+    expect(drawTile.mock.calls[9]!.slice(4)).toEqual([{ x: 0, y: 0, width: 512, height: 512 }]);
   });
 
   it('asks for a tile that fails once more, and says so', async () => {
