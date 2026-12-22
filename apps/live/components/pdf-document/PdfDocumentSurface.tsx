@@ -863,8 +863,7 @@ export function PdfDocumentSurface({
   const takeSnapshotTool = useCallback(() => takePointer('snapshot'), [takePointer]);
   // reading-surface.md "Edit": a snapshot draws the live marks only while View > Marks shows them.
   const snapshotMarksOn = useCallback(
-    (page: PageInfo) =>
-      marks && marksShown.shown ? marksOnPage(marks.get(), page.name) : [],
+    (page: PageInfo) => (marks && marksShown.shown ? marksOnPage(marks.get(), page.name) : []),
     [marks, marksShown.shown],
   );
   const zoomArea = usePdfZoomArea({
