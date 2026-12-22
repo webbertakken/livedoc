@@ -74,7 +74,7 @@ export function watchPdfBudget(deps: PdfBudgetDeps): PdfBudgetWatch {
     const started = Date.now();
     const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
     if (!baked.ok) return skipped('bake');
-    // A rewrite renumbers the file's objects, so page names would not carry: left to an Editor's own act.
+    // A rewrite gives an inserted page a new name and ends a signature: left to an Editor's own act.
     if (baked.kind !== 'addition') return skipped('rewrite');
     // A change the bake could not place lives only in the live changes: replacing would lose it.
     if (baked.anchorsLost > 0 || baked.fieldsLost > 0) return skipped('lossy');

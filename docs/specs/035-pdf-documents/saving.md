@@ -99,6 +99,9 @@ kept and written back.
   in their own encoding (a JPEG is never re-encoded), colour spaces and output intents, PDF layers, embedded files,
   the structure tree, metadata streams, page labels, article threads, named destinations, the form's scripts as text,
   XFA data, portfolios' collections, rich media and 3D streams, and private data of other software.
+- **A rewrite keeps every object's number** `(default)`, those no longer used listed as free, so what is known by its object is the same one
+  in the file written: a page, and a mark, link, bookmark, field or PDF layer the file gives no name of its own. A
+  comment thread on such a mark stays on it, and a change made in the same bake lands on what it was made on.
 - **XFA data** is the one thing a change removes: where a value filled would contradict it ([Fields](fields.md#xfa)).
 - **A conformance claim** (PDF/A, PDF/UA, PDF/X) is the file's word that it meets a standard, and LiveDoc cannot
   prove a changed file still does. So any change removes it (Webber, 2026-12-22):

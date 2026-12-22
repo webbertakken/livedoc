@@ -313,7 +313,7 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
 | A mark made                                  | The mark; nothing where the new file already holds it under its id        | The new file has no page of its name   |
 | A mark changed                               | The properties that differ, on the mark; nothing where the mark is gone   | The mark is now the file's own         |
 | A mark removed                               | Its removal; a deletion of the file's mark where it is now the file's own | Never                                  |
-| A field of the file changed                  | The properties that differ, by its place's object name                    | A rewrite renumbered its object        |
+| A field of the file changed                  | The properties that differ, by its place's object name                    | The new file has no such place         |
 | A field filled                               | The value, by the field's full name                                       | Never                                  |
 | A field's value cleared                      | Its removal, where the new state holds a value                            | The value is now in the file           |
 | A page turned                                | The turn                                                                  | The new file has no page of its name   |
@@ -330,9 +330,9 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
 - **A lost change is said, never dropped in silence**: "1 change couldn't be placed on the new file." (or
   "<n> changes couldn't be placed on the new file.") `(default)`, logged `[pdf] anchors-lost count=<n>`; what was
   carried is logged `[pdf] changes-carried count=<n> already=<n>`.
-- A replacement that renumbers the file's objects (a rewrite) tells each page's new name by its place, so a change is
-  carried to the page it was made on; until a rewrite replaces a stored file, every replacement is an addition and
-  every name stands.
+- A rewrite keeps the file's object numbers ([Saving](saving.md#what-is-kept-untouched)), so the names of its pages,
+  marks and fields stand across one as across an addition; a page inserted before it is then the file's own, by a new
+  name.
 
 ## Presence
 
