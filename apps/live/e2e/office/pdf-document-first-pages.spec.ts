@@ -11,8 +11,9 @@ const FIRST_PAGE_ONE = '[data-pdf-first-page="1"][data-pdf-first-page-drawn="tru
 /** What the workspace alone draws: the chunk that carries it is the one held back. */
 const WORKSPACE_MARK = 'data-pdf-snapshot-said';
 
-/** Holds the workspace's code back until it is let through; what else loads is let through at once. */
-async function holdWorkspace(page: Page): Promise<() => void> {
+/** Holds the workspace's code back until it is let through; what else loads is let through at once. Let through, no
+ *  route is left: the code the editor fetches ahead would still be in one as the test ends. */
+async function holdWorkspace(page: Page): Promise<() => Promise<void>> {
   let letThrough = () => {};
   const held = new Promise<void>((resolve) => (letThrough = resolve));
   await page.route('**/_next/static/chunks/*.js', async (route) => {
@@ -21,7 +22,10 @@ async function holdWorkspace(page: Page): Promise<() => void> {
     if (body.includes(WORKSPACE_MARK)) await held;
     await route.fulfill({ response, body });
   });
-  return letThrough;
+  return async () => {
+    letThrough();
+    await page.unrouteAll({ behavior: 'wait' });
+  };
 }
 
 const boxOf = async (part: Locator) => {
@@ -55,7 +59,7 @@ for (const [name, size] of [
     const before = await boxOf(first);
     await page.screenshot({ path: test.info().outputPath('pdf-first-pages.png') });
 
-    letThrough();
+    await letThrough();
     await expect(page.locator(READY)).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-pdf-first-pages]')).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('pdf-first-pages-taken-over.png') });
@@ -93,7 +97,7 @@ test('the workspace opens where the first pages had been scrolled to', async ({
     .toBe(true);
   const before = await boxOf(last);
 
-  letThrough();
+  await letThrough();
   await expect(page.locator(READY)).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-pdf-first-pages]')).toHaveCount(0);
 
