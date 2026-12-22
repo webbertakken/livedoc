@@ -9,6 +9,7 @@ import { BAKE_FAILED_COPY } from './download-pdf';
 import {
   findHiddenInformation,
   HIDDEN_CHANGED,
+  HIDDEN_PICTURE_UNCUT,
   removeHiddenInformation,
   type PdfHiddenDeps,
 } from './pdf-hidden-information';
@@ -64,6 +65,7 @@ describe('usePdfHiddenInformation', () => {
 
   it.each([
     ['changed', HIDDEN_CHANGED],
+    ['picture-uncut', HIDDEN_PICTURE_UNCUT],
     ['failed', BAKE_FAILED_COPY],
   ] as const)('says a removal %s, counting nothing', async (outcome, said) => {
     vi.mocked(findHiddenInformation).mockResolvedValueOnce(HiddenInformation.none());

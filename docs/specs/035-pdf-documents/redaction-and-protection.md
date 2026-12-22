@@ -4,7 +4,7 @@
 but encrypting embedded files only. Removing hidden information is built, every row of its table.
 Of redaction, the redaction mark is built: marking text and areas with the tool, and pages by range, drawn outlined
 and hovered as applied, listed under Redactions, its look when applied chosen, in the file as a `Redact`; Find text
-to redact; redaction codes, kept with their owner and picked for a mark. Applying is not.
+to redact; redaction codes, kept with their owner and picked for a mark. Applying is built, a redacted copy or in place.
 
 Three tools that change what a file gives away: **redaction** removes content for good, **removing hidden
 information** strips what a reader does not see, and **protection** sets a PDF's passwords and permissions. All three
@@ -281,8 +281,9 @@ counts, and removes what is ticked:
 - **Hidden text**: text drawn invisible (render mode 3), white on white (filled at 0.98 or more of white, over
   nothing drawn but the white page), wholly off the crop box, or wholly under a picture drawn after it. Invisible
   text on a page that is one picture is recognised text, its own row. Removed: the text objects.
-- **Cropped-off content**: page objects wholly outside the crop box, or that their clip leaves nothing of. Removed.
-  A picture partly outside keeps its hidden part: cutting a picture to what shows is not built.
+- **Cropped-off content**: page objects wholly outside the crop box, or that their clip leaves nothing of; and each
+  picture that shows only in part. Removed: the objects, and the part of the picture that does not show
+  ([Cutting a picture to what shows](#cutting-a-picture-to-what-shows)).
 - **Content of earlier saves**: each incremental update after the first save. Always removed by the whole rewrite,
   with every object nothing reaches.
 - **Overlapping objects**: text objects under a picture or a filled shape drawn after them, but text wholly under a
@@ -293,6 +294,31 @@ counts, and removes what is ticked:
 - The rows drawn on pages read the objects of a page's own content: a form's objects are judged as the form, one
   object. Each object is counted under the first row of the table it is, so no object is counted twice.
 - White is each channel at `PDF_HIDDEN_WHITE_LEVEL` or above; text stroked only is judged by its stroke's colour.
+
+### Cutting a picture to what shows
+
+A picture may show in part only: a page cropped over a scan, a picture cropped where it stands. The rest of it is
+still in the file, so removing cropped-off content takes that out too (Webber, 2026-12-22).
+
+- **What shows** of a picture is the rectangle of it within the crop box and its own clip, widened by
+  `PDF_PICTURE_CUT_MARGIN_PX` of its pixels, over every place the pages and their forms draw it `(default)`. A picture a
+  mark or a pattern draws too is left whole: it shows there.
+- **Every pixel outside goes**, from the picture's own bytes, its soft mask and its stencil mask alike. Each takes the
+  colour of the nearest pixel kept, so the edge looks as it did and nothing tells what stood there `(default)`.
+- The picture's size in pixels and its place on the page stay, so no page's content is written again for it.
+- **How it is written**: a picture held as plain samples (packed without loss, or not at all) keeps its colour space,
+  its bits and every shown pixel exactly. Any other is decoded: a JPEG or JPEG 2000 is written as a JPEG at
+  `PDF_PICTURE_CUT_JPEG_QUALITY` where the runtime can make one, black and white stays black and white, and the rest is
+  written without loss `(default)`.
+- **A picture held in the page's own content** (an inline image) is first made an object of the file's, its page's
+  content written again for it.
+- **The file cut is read again**: a picture found to hold more than shows stops the removal.
+- **A picture cut says so**: its `LDCut` entry names the box of it kept, so a later search passes it over until less of
+  it shows `(default)`.
+- **A picture that cannot be cut stops the removal**: one the engine cannot decode, over `PDF_PICTURE_CUT_MAX_PIXELS`,
+  held in a form's own content, or a decoded one seen through by a colour or by an alpha of its own. Nothing is written, the
+  file is as it was, and the person may untick the row `(default)`: a file is never said to be rid of what it still
+  holds.
 
 ## Protection
 
@@ -392,21 +418,24 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 
 ## Limits
 
-| Constant                                | Value | Why                                                                    |
-| --------------------------------------- | ----- | ---------------------------------------------------------------------- |
-| `PDF_PASSWORD_MAX_BYTES`                | 127   | The standard's own limit for a revision 6 password, in UTF-8           |
-| `PDF_HIDDEN_PAGES_LISTED`               | 10    | `(default)` Pages a row of Remove hidden information names             |
-| `PDF_HIDDEN_WHITE_LEVEL`                | 250   | `(default)` 0.98 of white in each channel: text white on white         |
-| `PDF_REDACTION_FIND_MAX`                | 5,000 | `(default)` Results one Find text to redact lists; more asks to narrow |
-| `PDF_REDACTION_CODES_MAX`               | 500   | `(default)` Codes in one set                                           |
-| `PDF_REDACTION_CODE_SETS_MAX`           | 100   | `(default)` Sets one owner keeps                                       |
-| `PDF_REDACTION_CODE_SET_NAME_MAX_CHARS` | 80    | `(default)` A set's name                                               |
-| `PDF_REDACTION_CODE_MAX_CHARS`          | 60    | `(default)` A code's words                                             |
-| `PDF_REDACTION_CODE_MEANING_MAX_CHARS`  | 500   | `(default)` A code's meaning                                           |
-| `PDF_OVERLAY_TEXT_MAX_CHARS`            | 200   | `(default)` A redaction's overlay text                                 |
-| `PDF_REDACTION_OUTLINE_PT`              | 1.5   | `(default)` A redaction mark's outline, in points                      |
-| `PDF_REDACTION_OVERLAY_SIZE_PT`         | 10    | `(default)` A redaction's overlay words until chosen, in points        |
-| `PDF_REDACTION_PHRASE_MIN_CHARS`        | 3     | `(default)` The shortest text under a mark taken out of titles too     |
+| Constant                                | Value      | Why                                                                        |
+| --------------------------------------- | ---------- | -------------------------------------------------------------------------- |
+| `PDF_PASSWORD_MAX_BYTES`                | 127        | The standard's own limit for a revision 6 password, in UTF-8               |
+| `PDF_HIDDEN_PAGES_LISTED`               | 10         | `(default)` Pages a row of Remove hidden information names                 |
+| `PDF_HIDDEN_WHITE_LEVEL`                | 250        | `(default)` 0.98 of white in each channel: text white on white             |
+| `PDF_PICTURE_CUT_MARGIN_PX`             | 1          | `(default)` A picture's own pixels kept past what shows, for its smoothing |
+| `PDF_PICTURE_CUT_JPEG_QUALITY`          | 95         | `(default)` Of 100: a photograph cut is written once more, unseen          |
+| `PDF_PICTURE_CUT_MAX_PIXELS`            | 67,108,864 | `(default)` 2^26: an A4 sheet scanned at 800 dpi; 256 MB decoded           |
+| `PDF_REDACTION_FIND_MAX`                | 5,000      | `(default)` Results one Find text to redact lists; more asks to narrow     |
+| `PDF_REDACTION_CODES_MAX`               | 500        | `(default)` Codes in one set                                               |
+| `PDF_REDACTION_CODE_SETS_MAX`           | 100        | `(default)` Sets one owner keeps                                           |
+| `PDF_REDACTION_CODE_SET_NAME_MAX_CHARS` | 80         | `(default)` A set's name                                                   |
+| `PDF_REDACTION_CODE_MAX_CHARS`          | 60         | `(default)` A code's words                                                 |
+| `PDF_REDACTION_CODE_MEANING_MAX_CHARS`  | 500        | `(default)` A code's meaning                                               |
+| `PDF_OVERLAY_TEXT_MAX_CHARS`            | 200        | `(default)` A redaction's overlay text                                     |
+| `PDF_REDACTION_OUTLINE_PT`              | 1.5        | `(default)` A redaction mark's outline, in points                          |
+| `PDF_REDACTION_OVERLAY_SIZE_PT`         | 10         | `(default)` A redaction's overlay words until chosen, in points            |
+| `PDF_REDACTION_PHRASE_MIN_CHARS`        | 3          | `(default)` The shortest text under a mark taken out of titles too         |
 
 ## Share roles
 
@@ -432,6 +461,7 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
   `[pdf] redactions-failed why=<none|unreadable|unwritten>`, `[pdf] redactions-refused why=<name>`,
   `[pdf] redactions-copied applied=<n> hidden=<bool>`, `[pdf] redaction-verified text-left=<0|n>` (a non-zero count
   fails the apply and nothing is stored), `[pdf] hidden-found kinds=<n>`, `[pdf] hidden-removed kinds=<n>`,
+  `[pdf] pictures-cut count=<n>`, `[pdf] picture-cut-failed why=<unread|undecoded|too-large|see-through|unwritten>`,
   `[pdf] hidden-failed why=<name>`, `[pdf] hidden-refused name=<name>`, `[pdf] purged files=<n> versions=<n>`,
   `[pdf] protection set open=<bool> permissions=<bool>`, `[pdf] protection removed`,
   `[pdf] protection-failed why=<name>`, `[pdf] protection-refused name=<name>`, `[pdf] password-handed` (the setter's
@@ -440,13 +470,14 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 
 ## Errors
 
-| When                                               | A person sees                                                                       |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Verification finds removed text still in the file  | "The redactions couldn't be applied safely. Nothing was changed." Nothing is stored |
-| Someone has unconfirmed changes                    | "Wait until everyone's changes are saved, then apply."                              |
-| The two passwords are the same                     | "Use a different password for permissions."                                         |
-| The passwords do not match                         | "The passwords don't match."                                                        |
-| The permissions password is wrong                  | "That password doesn't change this PDF's protection."                               |
-| A password is longer than `PDF_PASSWORD_MAX_BYTES` | "This password is too long."                                                        |
-| The document changed while it was being protected  | "This PDF changed while it was being protected. Try again."                         |
-| A branch holds the earlier file                    | "2 branches still hold the content you are removing." **Delete them and apply**     |
+| When                                               | A person sees                                                                                                                                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Verification finds removed text still in the file  | "The redactions couldn't be applied safely. Nothing was changed." Nothing is stored                                                                                                                                                                    |
+| A cropped picture cannot be cut to what shows      | "A cropped picture couldn't be cut to what shows, so nothing was removed. Untick cropped-off content to remove the rest."; as redactions are applied, "… so nothing was changed. Untick Also remove hidden information to apply the redactions alone." |
+| Someone has unconfirmed changes                    | "Wait until everyone's changes are saved, then apply."                                                                                                                                                                                                 |
+| The two passwords are the same                     | "Use a different password for permissions."                                                                                                                                                                                                            |
+| The passwords do not match                         | "The passwords don't match."                                                                                                                                                                                                                           |
+| The permissions password is wrong                  | "That password doesn't change this PDF's protection."                                                                                                                                                                                                  |
+| A password is longer than `PDF_PASSWORD_MAX_BYTES` | "This password is too long."                                                                                                                                                                                                                           |
+| The document changed while it was being protected  | "This PDF changed while it was being protected. Try again."                                                                                                                                                                                            |
+| A branch holds the earlier file                    | "2 branches still hold the content you are removing." **Delete them and apply**                                                                                                                                                                        |

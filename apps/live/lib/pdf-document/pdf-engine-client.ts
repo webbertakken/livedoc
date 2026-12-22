@@ -69,6 +69,7 @@ import type {
   ProtectWritten,
   HiddenFound,
   HiddenRemoved,
+  HiddenRemovalRefusal,
   RedactionsApplied,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -404,7 +405,10 @@ export function pdfEngineClient(
     mergeLayers: (bytes, hidden) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'mergeLayers', args: [bytes, hidden] }),
     removeHidden: (bytes, removal) =>
-      ask<HiddenRemoved | null>({ method: 'removeHidden', args: [bytes, removal] }),
+      ask<HiddenRemoved | HiddenRemovalRefusal | null>({
+        method: 'removeHidden',
+        args: [bytes, removal],
+      }),
     applyRedactions: (bytes) =>
       ask<RedactionsApplied>({ method: 'applyRedactions', args: [bytes] }),
     appendPdf: (first, more) =>

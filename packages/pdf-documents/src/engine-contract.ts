@@ -49,7 +49,12 @@ import type { PageClaims } from './text-box-grouping';
 import type { PdfPermissions } from './permissions';
 import type { ReduceSettings } from './reduce-settings';
 import type { PdfProtectionRead, ProtectionSettings, ProtectWritten } from './protection';
-import type { HiddenFound, HiddenRemoval, HiddenRemoved } from './hidden-information';
+import type {
+  HiddenFound,
+  HiddenRemoval,
+  HiddenRemovalRefusal,
+  HiddenRemoved,
+} from './hidden-information';
 import type { RedactionsApplied } from './redactions-applied';
 import type { PdfComparison } from './compare-texts';
 import type { ComparedObjects } from './compare-objects';
@@ -853,8 +858,14 @@ export type PdfEngine = {
    * "Removing hidden information"); null where it cannot be read.
    */
   findHidden(bytes: Uint8Array): Promise<HiddenFound | null>;
-  /** `bytes` (a bake of the open file) with the rows ticked taken away, written whole; null where it cannot be. */
-  removeHidden(bytes: Uint8Array, removal: HiddenRemoval): Promise<HiddenRemoved | null>;
+  /**
+   * `bytes` (a bake of the open file) with the rows ticked taken away, written whole; null where it cannot be, or by
+   * name where a picture could not be cut to what shows (redaction-and-protection.md "Cutting a picture to what shows").
+   */
+  removeHidden(
+    bytes: Uint8Array,
+    removal: HiddenRemoval,
+  ): Promise<HiddenRemoved | HiddenRemovalRefusal | null>;
   /**
    * `bytes` (a bake of the open file) with every redaction applied, written whole and checked: text left under a mark
    * refuses it (redaction-and-protection.md "Applying", "The test of a redaction").

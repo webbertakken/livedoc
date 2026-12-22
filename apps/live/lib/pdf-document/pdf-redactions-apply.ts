@@ -8,6 +8,7 @@ import type * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
 import {
   HiddenInformation,
+  PICTURE_UNCUT,
   PdfLiveChanges,
   PdfThreads,
   replaceHearingRefusal,
@@ -45,6 +46,8 @@ export const REDACT_APPLY_COPY = {
   unsafe: "The redactions couldn't be applied safely. Nothing was changed.",
   unsaved: "Wait until everyone's changes are saved, then apply.",
   failed: "The redactions couldn't be applied. Nothing was changed.",
+  pictureUncut:
+    "A cropped picture couldn't be cut to what shows, so nothing was changed. Untick Also remove hidden information to apply the redactions alone.",
   made: (name: string) => `“${name} (redacted)” made, beside this one.`,
 } as const;
 
@@ -138,6 +141,7 @@ export async function applyRedactionsAs(
   const applied = await appliedBake(deps);
   if ('outcome' in applied) return applied;
   const hidden = alsoHidden ? await withoutHidden(deps, applied.bytes) : null;
+  if (hidden === PICTURE_UNCUT) return refused(hidden, REDACT_APPLY_COPY.pictureUncut);
   if (alsoHidden && !hidden) return refused('hidden', REDACT_APPLY_COPY.failed);
   const bytes = hidden?.bytes ?? applied.bytes;
   if (way === 'copy') {

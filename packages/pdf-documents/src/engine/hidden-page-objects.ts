@@ -51,9 +51,9 @@ type Fact = {
 };
 
 /** Whether an object shows a box: one clipped away, or the reader gave no bounds of, does not. */
-const shows = (box: Fact['box']): box is Box => box !== null && box !== 'clipped';
+export const shows = (box: Fact['box']): box is Box => box !== null && box !== 'clipped';
 
-const overlaps = (a: Box, b: Box): boolean =>
+export const overlaps = (a: Box, b: Box): boolean =>
   a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 const contains = (outer: Box, inner: Box): boolean =>
@@ -71,7 +71,7 @@ function isOff(file: ReaderFile, object: number): boolean {
 }
 
 /** The box of what an object shows: its bounds cut by its clip. */
-function boxOf(file: ReaderFile, object: number, at: number): Fact['box'] {
+export function boxOf(file: ReaderFile, object: number, at: number): Fact['box'] {
   if (!file.p.FPDFPageObj_GetBounds(object, at, at + 4, at + 8, at + 12)) return null;
   const [left, bottom, right, top] = [0, 4, 8, 12].map((offset) =>
     file.held(file.runtime.getValue(at + offset, 'float')),

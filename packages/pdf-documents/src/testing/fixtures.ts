@@ -1005,6 +1005,7 @@ export async function visiblySignedPdf(): Promise<Uint8Array<ArrayBuffer>> {
 export { taggedPdf } from './tagged';
 export { xmpPdf } from './metadata';
 export { claimingPdf } from './claims';
+export { croppedPicturesPdf, pictureStreamsOf, RED_BLUE_JPEG } from './cropped-pictures';
 export {
   testPki,
   TEST_PKI_CRL,

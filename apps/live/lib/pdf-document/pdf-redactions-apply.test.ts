@@ -56,7 +56,7 @@ function redacting(over: Partial<PdfRedactDeps> = {}) {
       ...HiddenInformation.none(),
       metadata: { count: 1, pages: [] },
     })),
-    removeHidden: vi.fn(async (): Promise<HiddenRemoved | null> => ({
+    removeHidden: vi.fn(async (): Promise<HiddenRemoved | 'picture-uncut' | null> => ({
       bytes: CLEAN,
       kinds: ['metadata', 'earlierSaves'],
       flattened: [],
@@ -200,6 +200,13 @@ describe('applyRedactionsAs', () => {
       outcome: 'refused',
     });
     expect(unhidden.deps.storeCopy).not.toHaveBeenCalled();
+    const uncut = redacting();
+    uncut.engine.removeHidden.mockResolvedValueOnce('picture-uncut');
+    expect(await applyRedactionsAs(uncut.deps, 'copy', true)).toEqual({
+      outcome: 'refused',
+      problem: COPY.pictureUncut,
+    });
+    expect(uncut.deps.storeCopy).not.toHaveBeenCalled();
     let saves = 0;
     const unsaved = redacting({ isSaved: () => (saves += 1) === 1 });
     expect(await applyRedactionsAs(unsaved.deps, 'in-place', false)).toEqual({

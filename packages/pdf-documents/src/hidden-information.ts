@@ -60,6 +60,10 @@ export type HiddenRemoved = {
   readonly flattened: readonly string[];
 };
 
+/** Why nothing was removed, where it is the person's to know: a picture that could not be cut to what shows. */
+export const PICTURE_UNCUT = 'picture-uncut';
+export type HiddenRemovalRefusal = typeof PICTURE_UNCUT;
+
 /** Listed only: overlapping objects are for a person to look at. */
 const LISTED_ONLY: ReadonlySet<HiddenKind> = new Set(['overlapping']);
 /** Always removed: the rewrite is whole. */
@@ -68,6 +72,10 @@ const ALWAYS: ReadonlySet<HiddenKind> = new Set(['earlierSaves']);
 const OFF_AT_FIRST: ReadonlySet<HiddenKind> = new Set(['links', 'recognisedText']);
 
 export const HiddenInformation = {
+  /** The file a removal answers with; null where it answered none, by name or not. */
+  file: (answer: HiddenRemoved | HiddenRemovalRefusal | null): HiddenRemoved | null =>
+    answer === PICTURE_UNCUT ? null : answer,
+
   /** Nothing found of any kind. */
   none: (): HiddenFound =>
     Object.fromEntries(

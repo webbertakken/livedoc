@@ -22,8 +22,8 @@ export const AREAS = [
   { name: 'Packages', paths: ['packages'] },
 ];
 
-/** Uploads CI makes per commit (codecov.yml `after_n_builds`): Tests and three editor shards. */
-export const EXPECTED_SESSIONS = 4;
+/** Uploads CI makes per commit (codecov.yml `after_n_builds`): Tests and four editor shards. */
+export const EXPECTED_SESSIONS = 5;
 
 const CODECOV_API = 'https://api.codecov.io/api/v2/github';
 const CODECOV_GRAPHQL = 'https://api.codecov.io/graphql/gh';
@@ -227,6 +227,16 @@ async function codecovPull(
   return { pull: repository?.pull ?? null, graphToken: repository?.graphToken ?? null };
 }
 
+/** Whether Codecov holds every upload of a commit, processed. */
+export function isWhole(
+  /** @type {{ state?: string, totals?: { sessions?: number } } | null} */ commit,
+) {
+  return commit?.state === 'complete' && (commit.totals?.sessions ?? 0) >= EXPECTED_SESSIONS;
+}
+
+const uploads = (/** @type {{ state?: string, totals?: { sessions?: number } } | null} */ commit) =>
+  `${commit?.state ?? '-'} uploads ${commit?.totals?.sessions ?? 0}/${EXPECTED_SESSIONS}`;
+
 async function totalsAt(
   /** @type {string} */ base,
   /** @type {string} */ sha,
@@ -255,16 +265,24 @@ async function main() {
   const [owner, repo] = GITHUB_REPOSITORY.split('/');
   const repoApi = `${CODECOV_API}/${owner}/repos/${repo}`;
 
-  // Codecov processes the uploads a little after CI ends: wait for this head, with every upload in.
+  // Codecov processes the uploads a little after CI ends: wait for this head and its base, each with every upload in.
   let pull = null;
+  let headWhole = false;
   let graphToken = null;
   // A dropped connection is one more attempt that was not ready, up to NETWORK_RETRIES of them.
   let networkFailures = 0;
   for (let attempt = 1; attempt <= POLL_ATTEMPTS; attempt += 1) {
-    let commit = null;
+    let head = null;
+    let base = null;
+    const commitAt = (/** @type {string} */ sha) =>
+      call(`${repoApi}/commits/${sha}/`).then((r) => (r.ok ? r.json() : null));
     try {
       ({ pull, graphToken } = await codecovPull(owner, repo, pr));
-      commit = await call(`${repoApi}/commits/${headSha}/`).then((r) => (r.ok ? r.json() : null));
+      const comparedTo = pull?.comparedTo?.commitid;
+      [head, base] = await Promise.all([
+        commitAt(headSha),
+        comparedTo ? commitAt(comparedTo) : null,
+      ]);
     } catch (error) {
       networkFailures += 1;
       if (networkFailures > NETWORK_RETRIES) throw error;
@@ -273,18 +291,18 @@ async function main() {
       await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
       continue;
     }
-    const sessions = commit?.totals?.sessions ?? 0;
-    const ready =
-      pull?.head?.commitid === headSha &&
-      commit?.state === 'complete' &&
-      sessions >= EXPECTED_SESSIONS &&
-      pull.comparedTo?.state === 'complete';
+    headWhole = pull?.head?.commitid === headSha && isWhole(head);
     console.log(
-      `[coverage-report] attempt ${attempt}: head ${pull?.head?.commitid?.slice(0, 7) ?? 'none'} ${commit?.state ?? '-'} sessions ${sessions}/${EXPECTED_SESSIONS}, base ${pull?.comparedTo?.commitid?.slice(0, 7) ?? 'none'} ${pull?.comparedTo?.state ?? '-'}`,
+      `[coverage-report] attempt ${attempt}: head ${pull?.head?.commitid?.slice(0, 7) ?? 'none'} ${uploads(head)}, base ${pull?.comparedTo?.commitid?.slice(0, 7) ?? 'none'} ${uploads(base)}`,
     );
-    if (ready) break;
+    if (headWhole && isWhole(base)) break;
     pull = null;
     await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+  }
+  // A stacked pull request's base is another's head, whose own CI may still run: there is nothing to compare with yet.
+  if (!pull && headWhole) {
+    console.warn(`[coverage-report] no report for #${pr}: its base has not every upload yet`);
+    return;
   }
   if (!pull) throw new Error(`Codecov never finished processing ${headSha} for #${pr}`);
   const baseSha = pull.comparedTo.commitid;

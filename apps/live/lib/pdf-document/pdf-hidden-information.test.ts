@@ -49,7 +49,7 @@ function removing(over: Partial<PdfHiddenDeps> = {}) {
       boxFaces: [],
     })),
     findHidden: vi.fn(async () => HiddenInformation.none()),
-    removeHidden: vi.fn(async (): Promise<HiddenRemoved | null> => ({
+    removeHidden: vi.fn(async (): Promise<HiddenRemoved | 'picture-uncut' | null> => ({
       bytes: CLEAN,
       kinds: ['metadata', 'earlierSaves'],
       flattened: ['m1'],
@@ -161,6 +161,9 @@ describe('removeHiddenInformation', () => {
     const unwritten = removing();
     unwritten.engine.removeHidden.mockResolvedValueOnce(null);
     expect(await removeHiddenInformation(unwritten.deps, removal())).toBe('failed');
+    const uncut = removing();
+    uncut.engine.removeHidden.mockResolvedValueOnce('picture-uncut');
+    expect(await removeHiddenInformation(uncut.deps, removal())).toBe('picture-uncut');
     let saves = 0;
     const unsaved = removing({ isSaved: () => (saves += 1) === 1 });
     expect(await removeHiddenInformation(unsaved.deps, removal())).toBe('failed');
