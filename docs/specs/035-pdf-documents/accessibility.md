@@ -5,8 +5,8 @@ the file's tags where they cover it, else its text as paragraphs rebuilt from th
 gives; a scanned page's words, and a scanned page waiting to be recognised; reading by keyboard alone, F6 between the
 surface's regions included; the text caret, its selection said aloud; marks read by their words; placing at the
 caret, else at the centre of the page in view, and signing by keyboard; fields and links are real controls, each
-named; a PDF's surface lets the page zoom. Not built: the tree's selection, unreadable text, and a PDF/UA or PDF/A
-claim removed with a notice where a change cannot keep it.
+named; a PDF's surface lets the page zoom; text whose font maps no characters said as unreadable text. Not
+built: the tree's selection, and a PDF/UA or PDF/A claim removed with a notice where a change cannot keep it.
 
 A PDF page is a picture to a browser. This spec says what makes a [PDF document](pdf-document.md) readable by a
 screen reader and usable by keyboard alone, and what a written file keeps of its own accessibility. The bar is
