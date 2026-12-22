@@ -88,7 +88,7 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Insert pages from a file                             | ⌘⌥I `(default)`  | ⌘⇧I                      | Editing   | specified |
 | Delete pages                                         | ⌘⇧D              | The same                 | Editing   | built     |
 | Add a bookmark                                       | ⌘⇧B `(default)`  | ⌘B                       | Editing   | built     |
-| Editing mode: Viewing, Reviewing, Editing            | ⌘⌥⇧C, ⌘⌥⇧X, ⌘⌥⇧Z | None (a text document's) | Every     | specified |
+| Editing mode: Viewing, Reviewing, Editing            | ⌘⌥⇧C, ⌘⌥⇧X, ⌘⌥⇧Z | None (a text document's) | Every     | built     |
 
 ## Selections, marks and comments
 
@@ -103,15 +103,15 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Open the focused mark's comment                      | Enter                         | The same                 | specified |
 | Reply to the comment in focus                        | R                             | The same                 | built     |
 | Resolve the thread in focus                          | E                             | None                     | built     |
-| Tick the thread in focus (a person's own check mark) | ⇧K                            | The same                 | specified |
+| Tick the thread in focus (a person's own check mark) | ⇧K                            | The same                 | built     |
 | Clear the comments panel's filters                   | ⌘8                            | The same                 | built     |
 | Leave the thread                                     | Escape                        | The same                 | built     |
 | Move the selected mark                               | Arrow keys; ⇧ by 10           | Arrow keys               | built     |
-| Move the selected object                             | Arrow keys; ⇧ by 10           | Arrow keys               | specified |
+| Move the selected object                             | Arrow keys; ⇧ by 10           | Arrow keys               | built     |
 | Resize the selected mark                             | ⌥ with arrow keys `(default)` | None                     | built     |
-| Resize the selected object                           | ⌥ with arrow keys `(default)` | None                     | specified |
+| Resize the selected object                           | ⌥ with arrow keys `(default)` | None                     | built     |
 | Delete the selected mark                             | Delete or Backspace           | The same                 | built     |
-| Delete the selected object                           | Delete or Backspace           | The same                 | specified |
+| Delete the selected object                           | Delete or Backspace           | The same                 | built     |
 | Undo, redo                                           | ⌘Z, ⌘⇧Z                       | The same †               | built     |
 | The comments panel                                   | ⌘⌥⇧A                          | None (a text document's) | built     |
 
