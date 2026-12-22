@@ -9,7 +9,7 @@ import {
 } from '@livedoc/text-documents';
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { officeMenuItem, textDocumentFileChooser } from './office-menus';
+import { officeMenuItem, officeFileChooser } from './office-menus';
 import { solidPng } from './office-pictures';
 
 // Placed pictures (docs/specs/034-text-documents/objects.md "In the editor"): a Word file's pictures placed out of
@@ -97,7 +97,7 @@ test('placed pictures are drawn at their place, the text kept clear as each wrap
 
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const chooser = await textDocumentFileChooser(page);
+  const chooser = await officeFileChooser(page);
   await chooser.setFiles(file);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Placed');
   const body = page.locator(BODY);

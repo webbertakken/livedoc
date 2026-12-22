@@ -235,10 +235,10 @@ export default defineConfig({
           },
         ]
       : []),
-    // Opt-in (E2E_ENGINES=1, after `playwright install firefox webkit`): a text document and a spreadsheet in Firefox,
-    // Safari, a phone and a tablet (docs/specs/034-text-documents/text-document.md, docs/specs/029-sheets/
-    // spreadsheet.md "Browsers and devices"): their journeys, accessibility audits and offline
-    // specs. Run on the reference workstation before each quality gate, never on CI.
+    // Opt-in (E2E_ENGINES=1, after `playwright install firefox webkit`): a text document, a spreadsheet and a PDF
+    // in Firefox, Safari, a phone and a tablet (docs/specs/034-text-documents/text-document.md, 029-sheets/
+    // spreadsheet.md, 035-pdf-documents/pdf-document.md "Browsers and devices"): their journeys, accessibility
+    // audits and offline specs. Run on the reference workstation before each quality gate, never on CI.
     ...(process.env.E2E_ENGINES === '1'
       ? (
           [
@@ -251,7 +251,7 @@ export default defineConfig({
           name,
           use: { ...device, colorScheme: 'dark' as const },
           testMatch:
-            /\/e2e\/office\/(text-document|spreadsheet)-(engines|accessibility-audit|offline)\.spec\.ts/,
+            /\/e2e\/office\/(text-document|spreadsheet|pdf-document)-(engines|accessibility-audit|offline)\.spec\.ts/,
         }))
       : []),
     // Opt-in (E2E_WEBKIT=1, after `playwright install webkit`): the image import

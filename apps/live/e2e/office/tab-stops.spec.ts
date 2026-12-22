@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { TextDocument, writeTextDocumentFile, type Paragraph } from '@livedoc/text-documents';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { textDocumentFileChooser } from './office-menus';
+import { officeFileChooser } from './office-menus';
 
 // Tab stops on a text document (docs/specs/034-text-documents/text-and-paragraphs.md "Writing", "Tab stops"): Tab types
 // a tab that reaches the next default stop, every half inch; a Word file's left, right and centre stops, with a dot
@@ -68,7 +68,7 @@ test('tabs reach their stops: typed at the default stops, and a Word file at its
   // A Word file's stops.
   const file = test.info().outputPath('tabs.docx');
   wordFile(file);
-  const chooser = await textDocumentFileChooser(page);
+  const chooser = await officeFileChooser(page);
   await chooser.setFiles(file);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('tabs');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();

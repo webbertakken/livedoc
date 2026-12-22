@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { TextDocument, writeTextDocumentFile } from '@livedoc/text-documents';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { textDocumentFileChooser } from './office-menus';
+import { officeFileChooser } from './office-menus';
 
 // docs/specs/034-text-documents/standard-mapping.md "Shown as it reads": smart chips are left out (C3); a content
 // control in an arriving Word file (a date picker, a dropdown, a chip) shows its text, read only, kept whole.
@@ -36,7 +36,7 @@ test('a Word content control shows its text, read only', async ({ page, pageErro
   controlFile(file);
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const chooser = await textDocumentFileChooser(page);
+  const chooser = await officeFileChooser(page);
   await chooser.setFiles(file);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Chips');
 

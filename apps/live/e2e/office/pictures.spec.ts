@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Pictures, readTextDocumentFile } from '@livedoc/text-documents';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
-import { officeMenuItem, textDocumentFileChooser } from './office-menus';
+import { officeMenuItem, officeFileChooser } from './office-menus';
 import { documentWithPicture, solidPng } from './office-pictures';
 
 // Pictures in line (docs/specs/034-text-documents/objects.md "In the editor", "In the formats"): a Word file's pictures
@@ -22,7 +22,7 @@ test('a Word file’s pictures are drawn, and leave as they came', async ({ page
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
 
-  const chooser = await textDocumentFileChooser(page);
+  const chooser = await officeFileChooser(page);
   await chooser.setFiles(FILE);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('VariousPictures');
   const body = page.locator(BODY);

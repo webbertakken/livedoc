@@ -1,5 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
+import { officeDeviceMenuItem } from './office-menus';
 import { selectCell } from './sheet-cells';
 
 // A spreadsheet's journey in every engine and on every device it works on (docs/specs/029-sheets/spreadsheet.md
@@ -8,20 +9,6 @@ import { selectCell } from './sheet-cells';
 // in their own projects (E2E_ENGINES=1) before each quality gate.
 
 const READY = '[data-spreadsheet-surface="ready"]';
-
-/** A menu's item as the device shows it: on the menu bar, or under More where the bar is folded away. */
-async function menuItem(page: Page, path: readonly string[]): Promise<Locator> {
-  const bar = page.getByRole('menubar', { name: 'Menu bar' });
-  if (await bar.isVisible())
-    await bar.getByRole('menuitem', { name: path[0], exact: true }).click();
-  else {
-    await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('menuitem', { name: path[0], exact: true }).click();
-  }
-  for (const submenu of path.slice(1, -1))
-    await page.getByRole('menuitem', { name: submenu, exact: true }).click();
-  return page.getByRole('menuitem', { name: path[path.length - 1], exact: true });
-}
 
 async function typeInto(page: Page, cell: string, input: string) {
   await selectCell(page, cell);
@@ -66,12 +53,12 @@ test('is opened, typed in, worked out, made bold, undone, downloaded and opened 
   // Downloaded as .ods, and that file opened again: its words, its sum and its bold come back.
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    (await menuItem(page, ['File', 'Download', 'OpenDocument (.ods)'])).click(),
+    (await officeDeviceMenuItem(page, ['File', 'Download', 'OpenDocument (.ods)'])).click(),
   ]);
   const file = test.info().outputPath('Journey.ods');
   await download.saveAs(file);
   const before = page.url();
-  const open = await menuItem(page, ['File', 'Open']);
+  const open = await officeDeviceMenuItem(page, ['File', 'Open']);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
   await chooser.setFiles(file);
   await page.waitForURL((url) => url.href !== before);

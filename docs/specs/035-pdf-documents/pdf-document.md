@@ -166,6 +166,18 @@ The add menu's **PDF from a file**
 - A session that may not add tabs is never offered it, and the act refuses the same session
   ([Share roles](#share-roles)).
 
+## Browsers and devices
+
+- A PDF document works in the current Chromium (Chrome, Edge), Firefox and Safari (WebKit), on a desktop, a phone and a
+  tablet `(default)`: opened, its text found, highlighted, undone and redone, downloaded and opened again from the file,
+  and offline and back with nothing lost; the engine runs in each as WebAssembly in a worker.
+- Proven by one journey through those, `pdf-document-engines.spec.ts`, with the accessibility audit and the offline
+  spec, in the projects a text document's run in (`office-firefox`, `office-webkit`, `office-phone`, `office-tablet`,
+  `E2E_ENGINES=1`), on the reference workstation before each quality gate `(default)`; Chromium runs them on every
+  push as part of `office`.
+- Where an engine differs, the spec of what differs says so; a difference found here is a bug in the kind, fixed in
+  every engine, never a test written around it.
+
 ## Limits
 
 | Constant             | Value                | Why                                                                                                           |
