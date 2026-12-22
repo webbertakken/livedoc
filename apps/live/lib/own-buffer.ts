@@ -1,6 +1,6 @@
 /**
  * A view's own bytes as an ArrayBuffer: its buffer where the view is all of it, else a copy of just the view. A view
- * onto part of a larger buffer (LibPDF's `save()` answers one onto 64 KiB) never hands on the rest of that buffer.
+ * onto part of a larger buffer (the engine's writer answers one onto 64 KiB) never hands on the rest of that buffer.
  */
 export function ownBuffer(bytes: Uint8Array): ArrayBuffer {
   const whole =

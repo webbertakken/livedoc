@@ -1,5 +1,5 @@
 // docs/specs/035-pdf-documents/pdf-document.md: a file LiveDoc makes is the bytes it wrote, never the spare room of
-// the buffer they were written into (LibPDF's `save()` answers a view onto a 64 KiB buffer).
+// the buffer they were written into (the engine's writer answers a view onto a 64 KiB buffer).
 import { describe, expect, it } from 'vitest';
 import { ownBuffer } from './own-buffer';
 
