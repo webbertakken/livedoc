@@ -108,7 +108,8 @@ test('signing with verification information, and saying where none came', async 
   await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   expect(asked).toEqual(['ocsp']);
-  await page.getByRole('button', { name: 'Signed: open Signatures' }).click();
+  // signing.md "Several signatures": the first now covers the earlier state; the chip says so once read again.
+  await page.getByRole('button', { name: 'Signed, changed since: open Signatures' }).click();
   const rows = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(rows).toHaveCount(2);
   for (const row of await rows.all())
@@ -144,7 +145,8 @@ test('a time stamp alone with verification information, and without any come', a
   await dialog.getByRole('button', { name: 'Add time stamp' }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   expect(asked).toEqual(['ocsp']);
-  await page.getByRole('button', { name: 'Signed: open Signatures' }).click();
+  // signing.md "Several signatures": the first now covers the earlier state; the chip says so once read again.
+  await page.getByRole('button', { name: 'Signed, changed since: open Signatures' }).click();
   await expect(
     page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]'),
   ).toHaveCount(2);
