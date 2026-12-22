@@ -446,7 +446,7 @@ async function pdfSearchTextOf(
     import('@livedoc/pdf-documents'),
   ]);
   const { state } = await readLiveTabStateAt(env, PDF_LIVE_TAB, tabId);
-  return pdfTabSearchText(env, documentId, file, PdfLiveChanges.load([state]));
+  return pdfTabSearchText(env, documentId, tabId, file, PdfLiveChanges.load([state]));
 }
 
 async function storedTextsOf(

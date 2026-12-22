@@ -575,11 +575,19 @@ A thumbnail, search text, an agent's preview and a baked file for a sync each ne
   stored file's text, page by page, read by the engine once and kept by the room in `pdf_file_readings` under the
   stored file's key, since a stored file never changes; with it, whether the file is signed or protected
   (`pdf-search-text.ts`).
+  - **A drain reads at most `PDF_SEARCH_READ_PAGES_A_DRAIN` pages** (50 `(default)`), since a room answers one thing
+    at a time: a 1,008-page file read whole held its room 19 s, and the document's own open waited on it. A file
+    with more is kept as `reading`, its texts so far and the page to read next, and its tab stays owed, so the next
+    drain reads on from there; its search text meanwhile holds the pages read.
+  - The next drain comes at the room's own pace, at most once a minute
+    ([Document storage](../006-document/document-storage.md#the-outbox)), so a 1,000-page file is searchable whole
+    in about 20 minutes and its first 50 pages after the first drain `(default)`: draining it straight after would
+    let each person's edit during a drain bring on another.
   - A file past `PDF_SERVER_READ_MAX_BYTES` is kept as `too-large`, one that needs a password as `protected`, one
     the engine cannot open as `unreadable`; none is read again.
   - One that cannot be reached now (no file storage, its bytes not found, the engine failing) is not kept, so the next
     drain tries again; each is logged `[pdf] file-read-failed blob=<8> reason=<missing|engine>`, and each reading
-    kept `[pdf] file-read blob=<8> state=<state> pages=<n> ms=<n>`.
+    kept `[pdf] file-read blob=<8> state=<state> pages=<n> ms=<n>`, `pages` the pages read so far.
 - Thumbnails follow the snapshot rules that exist: drawn on read, cached, **always light paper**, marks included,
   Dark pages never ([Document snapshots](../006-document/document-snapshots.md)).
 - A self-host on a plan without the CPU time to draw a page (Workers Free) falls to the browser for all four, and

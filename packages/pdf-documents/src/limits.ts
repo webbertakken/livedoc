@@ -761,6 +761,12 @@ export const PDF_VERSION_NAME_MAX_CHARS = 100;
  * (default) The largest stored file the api reads whole for an agent's view: the file, the engine and its work within
  * a Worker's 128 MB (docs/research/pdf-documents/servers.md). Safe range 8 to 48 MiB.
  */
+/**
+ * (default) The pages of a stored file one outbox drain reads for search: a room answers one thing at a time, and a
+ * page took about 19 ms to read on the developer workstation, so a slice holds its room about a second
+ * (live-editing-and-storage.md "What the servers make"). Safe range 10 to 200.
+ */
+export const PDF_SEARCH_READ_PAGES_A_DRAIN = 50;
 export const PDF_SERVER_READ_MAX_BYTES = 32 * 1024 * 1024;
 /** (default) A page's picture for an agent at most, its longer side in pixels. Safe range 500 to 4,000. */
 export const PDF_PREVIEW_MAX_PX = 2000;
