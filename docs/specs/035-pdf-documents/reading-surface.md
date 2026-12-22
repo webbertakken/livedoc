@@ -495,6 +495,8 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
     is logged `[pdf] draw-failed key=<page or tile>`, and the next is drawn, so one refusal never stalls the rest.
 - **Virtualised**: only pages near the viewport have canvases; the rest are boxes of their true size, read before
   anything is drawn.
+  - A page is laid out again only when something of its own changes: what every page is handed stays the same as
+    pages are drawn, marks arrive and the view scrolls, and reads the marks as it is used, never as it was made.
 - **Page display**: continuous (default) or one row at a time; one or two pages across, with or without a cover
   page; the gap between pages is the shell's.
   - A **row** is the pages side by side: one, or two. With **Show cover page** the first page stands alone on the
