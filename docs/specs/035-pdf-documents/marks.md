@@ -803,7 +803,7 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   `[pdf] marks-moved count=<n>` (a drag or a key press), `[pdf] marks-boxed count=<n>` (a box drawn from empty space), `[pdf] mark-resized kind=<kind>`,
   `[pdf] marks-restyled count=<n> look=<colour|opacity|width|style|fill|end|size|align|comb|font|glyph>` (a pick or a choice),
   `[pdf] marks-deleted count=<n>`, `[pdf] marks-grouped count=<n>`, `[pdf] marks-ungrouped count=<n>`, `[pdf] marks-copied count=<n> left=<n>`, `[pdf] marks-copy-failed`, `[pdf] marks-pasted page=<n> count=<n> at=<pointer|source>`, `[pdf] marks-duplicated page=<n> count=<n>`, `[pdf] marks-paste-refused reason=<mode|pictures|limit|failed>`, `[pdf] marks-arranged count=<n> step=<front|forward|backward|back> taken=<n>`, `[pdf] tool-look kind=<kind> look=<width|style|fill>` (a tool's line chosen),
-  `[pdf] marks-read count=<n> unknown=<n>` (per open), `[pdf] drawing-joined strokes=<n>` (a stroke joined to a
+  `[pdf] drawing-joined strokes=<n>` (a stroke joined to a
   Drawing), `[pdf] typing-dropped kind=<kind>` (a Note, an Insert text, a Replace text, a Text or a Callout ended with nothing typed),
   `[pdf] insert-refused reason=no_text page=<n>` (an Insert text pressed where the page has no text),
   `[pdf] marks-locked count=<n> locked=<bool>` (Format > Lock), `[pdf] mark-change-refused reason=pdf_mark_locked`,

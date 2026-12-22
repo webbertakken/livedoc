@@ -46,6 +46,7 @@ const KIND: PdfArtifactKind<WatermarkSet, PdfWatermarkForm, Opened> = {
   },
   track: 'Watermark',
   log: 'watermark',
+  refused: 'watermark-refused',
   count: 'count',
   copy: PdfWatermarkCopy,
   fileSets: (engine) => engine.watermarks(),

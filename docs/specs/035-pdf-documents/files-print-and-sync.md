@@ -386,7 +386,8 @@ CommentsSummary|Print|Email|TextDocument>`;
   is kept.
 - Fingerprints: `[pdf] arrived way=<way> bytes=<n> held=<bool>`, `[pdf] tab-refused why=<link|browser>`, `[pdf] upload ms=<n> parts=<n>`,
   `[pdf] download as=<as> ms=<n>`, `[pdf] download failed`, `[pdf] sync wrote=<bake|stored> lacking=<n>`,
-  `[pdf] sync folded anchors-lost=<n>`, `[pdf] drive wrote=<bake|stored>`.
+  `[pdf] stored-file-replaced reason=sync` for a repository file folded back, with `[pdf] anchors-lost count=<n>`
+  where live changes did not carry, `[pdf] drive wrote=<bake|stored>`.
 
 ## Errors
 

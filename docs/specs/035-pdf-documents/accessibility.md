@@ -4,8 +4,9 @@
 the file's tags where they cover it, else its text as paragraphs rebuilt from the file's order, the same text Copy
 gives; a scanned page's words, and a scanned page waiting to be recognised; reading by keyboard alone, F6 between the
 surface's regions included; the text caret, its selection said aloud; marks read by their words; placing at the
-caret, else at the centre of the page in view, and signing by keyboard. Not built: fields and links in the tree, the
-tree's selection, unreadable text.
+caret, else at the centre of the page in view, and signing by keyboard; fields and links are real controls, each
+named; a PDF's surface lets the page zoom. Not built: the tree's selection, unreadable text, and a PDF/UA or PDF/A
+claim removed with a notice where a change cannot keep it.
 
 A PDF page is a picture to a browser. This spec says what makes a [PDF document](pdf-document.md) readable by a
 screen reader and usable by keyboard alone, and what a written file keeps of its own accessibility. The bar is
@@ -115,7 +116,6 @@ Every function is reachable without a pointer ([Keyboard shortcuts](keyboard-sho
   canvas ([Live app](../007-editor/live-app.md)), so while a PDF's surface shows, the viewport drops that pin, and the
   pin comes back as the surface goes. On a phone a pinch on the chrome enlarges it; the pages' own pinch is handled
   inside the zoomable page ([Reading surface](reading-surface.md)).
-- **Open item**: the canvas routes still pin the viewport at scale 1; the director has raised it with Webber.
 - **Contrast** of the chrome is the shell's tokens, AA in both schemes. Dark pages keeps every text that met 4.5:1 on
   paper at or above it ([Dark pages](dark-pages.md#accessibility)).
 - **Marks never rely on colour alone**: each kind has its shape (a highlight a fill, an underline a line, a
@@ -180,10 +180,9 @@ none is pointer-only for one level and not another.
   (with `unreadable=true` where the page holds text whose font maps no characters),
   once a page's tree is built (`tags` says why a page did or did not read from its tags);
   `[pdf] page-tags-failed page=<n>` where the engine could not read a page's tags (the page reads from geometry);
-  `[pdf] viewport zoomable` as a PDF's surface drops the editor's viewport pin;
+  `[viewport] zoomable for pdf` as a PDF's surface drops the editor's viewport pin, the editor's own line;
   `[pdf] caret-placed page=<n> chars=<n>` as Enter or F7 places the text caret;
   `[pdf] placed-by-key tool=<tool> page=<n> at=<caret|centre>` as Enter places the tool in hand's mark, or
   `field=<name>` into a signature field; `[pdf] placed-by-key-refused reason=not_drawn page=<n>` where the page is
   not drawn yet;
-  `[pdf] claim-removed
-claim=<pdfua|pdfa> reason=<reason>`.
+  `[pdf] claim-removed claim=<pdfua|pdfa> reason=<reason>` (not built).

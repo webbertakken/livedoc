@@ -74,6 +74,7 @@ export function usePdfHeaderFooters({
       },
       track: 'HeaderFooter',
       log: 'header-footer',
+      refused: 'header-footer-refused',
       count: 'sets',
       copy: PdfHeaderFooterCopy,
       fileSets: (engine) => engine.headerFooters(),

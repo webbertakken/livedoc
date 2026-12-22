@@ -11,13 +11,16 @@ import { describe, expect, it } from 'vitest';
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const SPECS = 'docs/specs/035-pdf-documents/';
 
-/** The spec whose every fingerprint is built, or listed below. A phase adds its spec here as it lands. */
-const BUILT_SPECS = ['live-editing-and-storage.md'];
+/** Every PDF spec: each fingerprint one names is logged, or listed below as not built yet. */
+const BUILT_SPECS = readdirSync(`${ROOT}${SPECS}`).filter((name) => name.endsWith('.md'));
 
 /** Fingerprints a built spec names for what is not built yet: none may be logged until its phase takes it off here. */
 const NOT_BUILT: Record<string, string> = {
   'server-made': 'the engine in the api Worker',
   'server-declined': 'the engine in the api Worker',
+  'claim-removed':
+    'a PDF/UA or PDF/A claim removed with a notice (accessibility.md "What a written file keeps")',
+  'page-refused': 'one page refused in its own frame (opening.md "Refusals")',
 };
 
 /** A fingerprint's name: its words before the first value (`bytes=<n>`), as `saved in this browser`. */

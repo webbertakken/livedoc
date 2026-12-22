@@ -42,6 +42,7 @@ const KIND: PdfArtifactKind<BackgroundSet, PdfBackgroundForm, Opened> = {
   },
   track: 'Background',
   log: 'background',
+  refused: 'background-refused',
   count: 'count',
   copy: PdfBackgroundCopy,
   fileSets: (engine) => engine.backgrounds(),
