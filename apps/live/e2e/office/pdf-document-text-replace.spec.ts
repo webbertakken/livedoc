@@ -6,7 +6,6 @@ import {
   dropPdf,
   pageOneDrawn,
   sha256,
-  withEditing,
   expectPageShot,
   pageShot,
 } from './pdf-document-pages';
@@ -21,7 +20,6 @@ test('find and replace changes one match, then every page at once, as one step o
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = await textPdf(3);

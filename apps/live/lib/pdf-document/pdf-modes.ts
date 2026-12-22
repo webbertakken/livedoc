@@ -6,24 +6,7 @@ import type { OfficeModeInfo } from '@/lib/office/office-mode';
 
 export type PdfMode = 'reviewing' | 'editing' | 'viewing';
 
-/** The test-only switch that makes Editing choosable before it is switched on (editing-modes.md). */
-export const PDF_EDITING_TEST_SWITCH = 'livedoc:test:pdf-editing';
-
-/** Whether the session's test-only switch is set; never where there is no session storage, or it cannot be read. */
-export function editingTestSwitchSet(
-  storage: Pick<Storage, 'getItem'> | null = typeof sessionStorage === 'undefined'
-    ? null
-    : sessionStorage,
-): boolean {
-  try {
-    return storage?.getItem(PDF_EDITING_TEST_SWITCH) === '1';
-  } catch {
-    return false;
-  }
-}
-
-/** The modes, Editing choosable only where `editingOpen`. */
-export const pdfModes = (editingOpen: boolean): readonly OfficeModeInfo<PdfMode>[] => [
+export const PDF_MODES: readonly OfficeModeInfo<PdfMode>[] = [
   {
     mode: 'reviewing',
     label: 'Reviewing',
@@ -41,7 +24,7 @@ export const pdfModes = (editingOpen: boolean): readonly OfficeModeInfo<PdfMode>
     icon: lucidePencil,
     level: 'edit',
     drawnAt: 'edit',
-    status: editingOpen ? 'built' : 'comingSoon',
+    status: 'built',
     item: 'mode-editing',
   },
   {
@@ -55,5 +38,3 @@ export const pdfModes = (editingOpen: boolean): readonly OfficeModeInfo<PdfMode>
     item: 'mode-viewing',
   },
 ];
-
-export const PDF_MODES = pdfModes(editingTestSwitchSet());

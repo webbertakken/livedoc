@@ -10,7 +10,6 @@ import {
   dropPdf,
   PAGE_ONE,
   pageOneDrawn,
-  withEditing,
   expectPageShot,
   pageShot,
 } from './pdf-document-pages';
@@ -37,7 +36,6 @@ test('a text box set in a document font from the toolbar, drawn and written into
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Two columns.pdf', await columnsPdf());
@@ -79,7 +77,6 @@ test('a text box set in another of its page’s fonts, listed with its glyphs an
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const stored = await pageFontsPdf();
@@ -125,7 +122,6 @@ test('a text box set bold in its page’s own bold face, and italic in the docum
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const stored = await pageFontsPdf();

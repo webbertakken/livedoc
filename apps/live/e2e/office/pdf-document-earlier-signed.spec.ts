@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import { certificate, PASSWORD } from './pdf-document-certificates';
-import { chooseEditing, dropPdf, pageOneDrawn, withEditing } from './pdf-document-pages';
+import { chooseEditing, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Signed an earlier version (docs/specs/035-pdf-documents/signing.md "Changes after a signature"; version-history.md
 // "The signed versions on the signatures panel"): a PDF signed in LiveDoc, then rewritten by Flatten, lists the
@@ -27,7 +27,6 @@ test('a signed version a rewrite left behind is listed, and opens in version his
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1400, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await textPdf(1));

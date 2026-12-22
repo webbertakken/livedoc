@@ -1,14 +1,9 @@
 # Editing modes
 
-**Status: specified; a first slice is built.** Built: the three modes declared to the shell's switch, a person starting
-in Reviewing or Viewing, the switch and its keys for Reviewing and Viewing. Editing is listed as coming soon. Until the
-room checks what a Participant's update touches, it takes a PDF's changes from Editors alone, so a Participant is
-drawn Viewing; the ruling (F7: a Participant does all of Reviewing) stands.
-
-Until Editing is switched on, what it already holds (Tools > Flatten, a page's text shown as text boxes) is built
-and reachable only through a **test-only switch**: the browser session's `livedoc:test:pdf-editing`
-(`sessionStorage`) set to `1` before the page loads makes Editing choosable for an Editor, for the end-to-end tests
-alone. Nothing a person sees sets it.
+**Status: built.** The three modes on the shell's switch, each choosable where the person's role reaches it: a
+person starts in Reviewing, a Viewer in Viewing, and an Editor chooses Editing; the room judges a Participant's
+changes by what they touch ([Live editing and storage](live-editing-and-storage.md)), so a Participant does all of
+Reviewing (F7).
 
 How one person works on a [PDF document](pdf-document.md) right now. Webber asked for "a mode where you read, mark
 text, fill forms, place comments and sign, but also a mode for real editing"; ruling C2 names them **Reviewing** and

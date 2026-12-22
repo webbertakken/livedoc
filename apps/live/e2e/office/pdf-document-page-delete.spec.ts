@@ -2,13 +2,7 @@ import type { Page } from '@playwright/test';
 import { linksPdf, pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Deleting pages (docs/specs/035-pdf-documents/organising-pages.md "Deleting, extracting and replacing", "In the
 // file"): in Editing Pages > Delete deletes the page in view, Delete on a thumbnail its page, ⌘⇧D the page in view;
@@ -36,7 +30,6 @@ const shown = (page: Page) =>
 
 async function openWithThumbnails(page: Page, name: string, bytes: Uint8Array) {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, name, bytes);

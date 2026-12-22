@@ -470,17 +470,17 @@ describe('a PDF document’s surface', () => {
   describe('the mode switch', () => {
     const offered = () => screen.getAllByRole('menuitemradio').map((item) => item.textContent);
 
-    it('starts an Editor in Reviewing, with Editing dimmed and Viewing to choose', async () => {
+    it('starts an Editor in Reviewing, with Editing and Viewing to choose', async () => {
       show(await ready(), 'edit');
       fireEvent.click(screen.getByRole('button', { name: 'Mode: Reviewing' }));
       expect(offered()).toEqual([
         'ReviewingMark text, comment, fill in and sign',
-        'EditingComing soon',
+        'EditingChange the pages themselves',
         'ViewingRead or print the PDF',
       ]);
       expect(
         screen.getByRole('menuitemradio', { name: /Editing/ }).getAttribute('aria-disabled'),
-      ).toBe('true');
+      ).not.toBe('true');
     });
 
     // opening.md "Passwords": a file that forbids changes is drawn for Viewing, its notice saying so, until its

@@ -17,7 +17,6 @@ import {
   PAGE_ONE,
   pageOneDrawn,
   sha256,
-  withEditing,
 } from './pdf-document-pages';
 import { keptFiles, rowMenu, savedStates } from './pdf-this-browser';
 
@@ -98,7 +97,6 @@ test('Tools > Flatten writes marks into the stored file, keeping their threads o
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1400, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await textPdf(2));
@@ -153,7 +151,6 @@ test('Tools > Flatten writes the fields of the page chosen, leaving nothing to f
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Application form.pdf', fillablePdf());
@@ -189,7 +186,6 @@ test('Tools > Flatten in This Browser replaces the file kept here, for every bro
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1400, height: 900 });
-  await withEditing(page);
   const stored = await textPdf(2);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();

@@ -9,7 +9,6 @@ import {
   PAGE_ONE,
   pageOneDrawn,
   sha256,
-  withEditing,
 } from './pdf-document-pages';
 
 // Split and Join (docs/specs/035-pdf-documents/editing-text.md "Split and Join"): Format > Split box parts the caret's
@@ -24,7 +23,6 @@ test('a box is split at the caret and boxes chosen with ⇧ are joined, undone, 
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();

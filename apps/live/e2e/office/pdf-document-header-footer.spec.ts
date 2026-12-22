@@ -8,13 +8,7 @@ import {
 } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Headers and footers (docs/specs/035-pdf-documents/document-tools.md "Headers and footers", "The dialog"): in
 // Editing, Insert > Header and footer > Add… opens the six boxes; a token inserted at the caret, the preview says what
@@ -27,7 +21,6 @@ test('a footer is added, drawn, written numbered, updated and removed', async ({
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Report.pdf', await textPdf(3));
@@ -94,7 +87,6 @@ test('page numbers in a style from a start, the even pages their own', async ({
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Numbered.pdf', await textPdf(3));
@@ -136,7 +128,6 @@ test("another program's header and footer are replaced, then removed", async ({
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Acme.pdf', await otherHeadersPdf(2));

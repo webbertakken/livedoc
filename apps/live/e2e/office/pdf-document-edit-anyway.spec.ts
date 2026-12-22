@@ -1,7 +1,7 @@
 import { signedPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import { chooseEditing, dropPdf, pageOneDrawn, withEditing } from './pdf-document-pages';
+import { chooseEditing, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Editing a signed PDF (docs/specs/035-pdf-documents/signing.md "Changes after a signature", fork F8): entering Editing
 // says what a rewrite invalidates before anything is changed; Tools > Flatten asks first, Cancel changing nothing and
@@ -16,7 +16,6 @@ test('Editing a signed PDF says what it invalidates, and Flatten asks first', as
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1400, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Signed lease.pdf', await signedPdf());

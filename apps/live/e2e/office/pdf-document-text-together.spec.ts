@@ -1,13 +1,6 @@
 import { columnsPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
-import {
-  chooseEditing,
-  dropPdf,
-  joinOn,
-  PAGE_ONE,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, dropPdf, joinOn, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
 
 // Text edited together (docs/specs/035-pdf-documents/editing-text.md "Together"): a box someone types in is theirs
 // while they type, outlined in their colour with their name for the others, who place no caret in it; another box of
@@ -25,7 +18,6 @@ test('a text box typed in is its typist’s, and another box of the page is anyo
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Two columns.pdf', await columnsPdf());
@@ -47,7 +39,6 @@ test('a text box typed in is its typist’s, and another box of the page is anyo
     colorScheme: 'dark',
     viewport: { width: 1280, height: 900 },
   });
-  await ctx.addInitScript(() => sessionStorage.setItem('livedoc:test:pdf-editing', '1'));
   const peer = await joinOn(ctx, code);
   await pageOneDrawn(peer);
   await chooseEditing(page);

@@ -2,13 +2,7 @@ import type { Page } from '@playwright/test';
 import { pageTextsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Inserting, duplicating and reversing pages (docs/specs/035-pdf-documents/organising-pages.md "Moving and
 // duplicating", "Inserting", "In the file"): in Editing Pages > Duplicate copies the page in view after it, Pages >
@@ -35,7 +29,6 @@ test('pages are duplicated, inserted blank and reversed from the Pages menu, eac
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Three pages.pdf', await textPdf(3));
@@ -87,7 +80,6 @@ test('⌘X and ⌘V on the thumbnails move a page, ⌘C and ⌘V copy one', asyn
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Three pages.pdf', await textPdf(3));

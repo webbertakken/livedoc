@@ -1,13 +1,7 @@
 import { propertiesOf, textPdf, wantingPdf, xmpPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // File > Properties (docs/specs/035-pdf-documents/document-tools.md "Description"): read by everyone, every field read
 // only outside Editing; an Editor in Editing changes the title and keywords and adds a custom property, applied as one
@@ -19,7 +13,6 @@ test('File > Properties shows the file, and an Editor’s changes leave in the f
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Report.pdf', await textPdf(2));
@@ -159,7 +152,6 @@ test('File > Properties sets the initial view, which LiveDoc opens at', async ({
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Pages.pdf', await textPdf(3));

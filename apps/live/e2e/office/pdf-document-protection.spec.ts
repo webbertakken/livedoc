@@ -1,13 +1,7 @@
 import { textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Tools > Protect (docs/specs/035-pdf-documents/redaction-and-protection.md "Protection"): passwords and permissions
 // set in the dialog, the file rewritten with AES-256 and made the stored file; its setter not asked the open password
@@ -29,7 +23,6 @@ test('Tools > Protect sets passwords and permissions, and Remove protection take
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await textPdf(2));

@@ -12,7 +12,6 @@ import {
   PAGE_ONE,
   pageOneDrawn,
   sha256,
-  withEditing,
   expectPageShot,
   pageShot,
 } from './pdf-document-pages';
@@ -49,7 +48,6 @@ test('a text box is moved by its edge, turned by its handle and deleted, each wr
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
@@ -124,7 +122,6 @@ test('the Text box tool adds a box where it is dragged, typed in and written int
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
@@ -181,7 +178,6 @@ test('a text box is copied, pasted and duplicated a step on, written and undone'
   test.setTimeout(180_000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Two columns.pdf', await columnsPdf());

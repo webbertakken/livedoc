@@ -1,14 +1,7 @@
 import { balancedPdf, duplicatesPdf, pageTextsOf, taggedPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import {
-  chooseEditing,
-  downloadedPdf,
-  dropPdf,
-  pageOneDrawn,
-  sha256,
-  withEditing,
-} from './pdf-document-pages';
+import { chooseEditing, downloadedPdf, dropPdf, pageOneDrawn, sha256 } from './pdf-document-pages';
 
 // Tools > Reduce file size (docs/specs/035-pdf-documents/document-tools.md "Reducing file size", "The dialog"): what
 // takes the bytes and the Light preset; Reduce shows the result before it is kept; Cancel keeps the file as it was;
@@ -22,7 +15,6 @@ test('Tools > Reduce file size shows the result first, and Keep makes it the sto
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const stored = duplicatesPdf();
@@ -88,7 +80,6 @@ test('Tools > Reduce file size, Balanced, makes the pictures smaller', async ({
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const stored = balancedPdf();
@@ -121,7 +112,6 @@ test('Tools > Reduce file size, Balanced, makes the pictures smaller', async ({
 test('Tools > Reduce file size, Advanced, removes what is ticked', async ({ page, pageErrors }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Annual report.pdf', taggedPdf());

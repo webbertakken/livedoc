@@ -12,7 +12,6 @@ import {
   dropPdf,
   PAGE_ONE,
   pageOneDrawn,
-  withEditing,
 } from './pdf-document-pages';
 
 // Lists and spelling (docs/specs/035-pdf-documents/editing-text.md "Lists", "Typing"): Format > List bullets the
@@ -36,7 +35,6 @@ test('a list is bulleted, continued, indented and ended in a text box, and writt
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Two columns.pdf', await columnsPdf());
@@ -87,7 +85,6 @@ test('a text box is checked in the language its element gives, else the file’s
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Tagged.pdf', taggedPdf());

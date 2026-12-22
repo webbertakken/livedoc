@@ -11,7 +11,6 @@ import {
   dropPdf,
   PAGE_ONE,
   pageOneDrawn,
-  withEditing,
 } from './pdf-document-pages';
 import { officeMenuItem } from './office-menus';
 
@@ -32,7 +31,6 @@ test('a link is drawn to a page, followed, sent to an address in the file, and r
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Links.pdf', await textPdf(2));
@@ -131,7 +129,6 @@ test('a link of the file is sent to a page, and Remove all links takes every lin
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'File links.pdf', linksPdf());
@@ -181,7 +178,6 @@ test('a link is made visible and locked, drawn in every mode and written so', as
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Link look.pdf', await textPdf(2));
@@ -251,7 +247,6 @@ test('words selected in a text box are linked to a page by taking the Link tool 
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Text links.pdf', await textPdf(2));
@@ -314,7 +309,6 @@ test('the addresses written on the pages are listed, linked, and then found link
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Addresses.pdf', await addressesPdf());

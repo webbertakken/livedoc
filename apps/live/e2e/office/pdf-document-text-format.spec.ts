@@ -11,7 +11,6 @@ import {
   dropPdf,
   PAGE_ONE,
   pageOneDrawn,
-  withEditing,
   expectPageShot,
   pageShot,
 } from './pdf-document-pages';
@@ -45,7 +44,6 @@ test('formatting a text box from the toolbar, the menu and the keys, written int
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
@@ -137,7 +135,6 @@ test('spacing a text box from the Spacing panel, written into the file', async (
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const bytes = await columnsPdf();
