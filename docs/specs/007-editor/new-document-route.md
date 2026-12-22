@@ -341,6 +341,10 @@ browsed before signing up.
   which opens on its start; a kind's card makes that kind's blank, as `?kind=` does.
 - **PDF document's card** makes a Blank PDF (one empty A4 page); under its line it carries a second button, **Open a
   PDF file**, which opens the file chooser and makes the chosen PDF a document. A chooser left makes nothing.
+  Where the document would be kept on LiveDoc and the host stores no files, the card is dimmed, its line the reason,
+  "This server has no file storage.", without Open a PDF file, and neither it nor its number key makes anything
+  ([New Document menu](../013-workspace/new-document-menu.md), D852). `/new?kind=pdf-document` there shows the
+  error card with that reason, nothing made.
 - **Keyboard:** the chosen (else the first) card is focused on a fine pointer; the arrow keys move between cards,
   and 1 to 7 choose one straight away, wherever the focus is on the page (after a click on the backdrop too), except
   in a field being typed in or with Cmd, Ctrl or Alt held.

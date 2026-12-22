@@ -17,6 +17,7 @@ import {
   NewDocumentModeStep,
   type NewDocumentSource,
   type NewDocumentStepChoice,
+  type NewDocumentStepRefusals,
 } from './NewDocumentModeStep';
 import { FolderOpenIcon, SparkleIcon, Spinner } from './template-picker-icons';
 
@@ -27,6 +28,7 @@ import { FolderOpenIcon, SparkleIcon, Spinner } from './template-picker-icons';
 export function NewDocumentWizard({
   busy = false,
   initialMode = null,
+  refusals = {},
   onCreate,
   onCreateKind,
   onSkip,
@@ -37,6 +39,8 @@ export function NewDocumentWizard({
   busy?: boolean;
   // A `/new?mode=` preset: its card is chosen, and Create makes its blank.
   initialMode?: TabOpening | null;
+  // The choices dimmed with their reason (PDF document without file storage, D852): choosing one makes nothing.
+  refusals?: NewDocumentStepRefusals;
   // Make the document from a mode's blank.
   onCreate: (kind: TemplateKind) => void;
   // Make a document of a kind: its blank, or (PDF document) a file chosen.
@@ -52,7 +56,7 @@ export function NewDocumentWizard({
   const [chosen, setChosen] = useState<NewDocumentStepChoice | null>(null);
   const mode = chosen ?? initialMode;
   const create = (next: NewDocumentStepChoice | null, source: NewDocumentSource = 'blank') => {
-    if (busy) return;
+    if (busy || (next && refusals[next])) return;
     // Open a PDF file chooses no card: the chooser may be left, and nothing is made then.
     if (next && source === 'blank') setChosen(next);
     if (next && isNewDocumentKind(next)) return onCreateKind(next, source);
@@ -96,7 +100,12 @@ export function NewDocumentWizard({
         </div>
       </div>
       <div className="flex-1 overflow-y-auto px-6 pb-6 pt-4">
-        <NewDocumentModeStep selected={mode} creating={busy} onChoose={create} />
+        <NewDocumentModeStep
+          selected={mode}
+          creating={busy}
+          refusals={refusals}
+          onChoose={create}
+        />
       </div>
       <div className="flex items-center gap-2 border-t border-slate-100 px-6 py-4 dark:border-slate-800">
         {onOpenExisting ? (

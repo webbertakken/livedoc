@@ -8,6 +8,7 @@ import { blobKeyOf, FILE_TAB_MAX_BYTES, type BlobKey } from '@livedoc/document';
 import { isPdfBytes, newPdfTab, pdfNameFromFile } from '@livedoc/pdf-documents';
 import { LocalBlobRefused, type LocalBlobRefusal } from '@/lib/blob-store/local-blob-store';
 import { LOCAL_STORE_COPY } from './pdf-this-browser-copy';
+import { NO_FILE_STORAGE_COPY } from '@/lib/blob-store/no-file-storage';
 import { sendBlob } from '@/lib/blob-store/send-blob';
 import { ApiError, apiCreateDocument, apiLoadDocument } from '@/lib/api-client';
 import { createBeside, placementOf } from '@/lib/create-beside';
@@ -35,7 +36,7 @@ export type PdfArrivalRefusal =
 export const PDF_ARRIVAL_COPY: Record<PdfArrivalRefusal, string> = {
   not_a_pdf: 'Drop a PDF here to open it.',
   file_too_large: 'This file is larger than 100 MB, the most LiveDoc holds for one file.',
-  files_unavailable: 'This server has no file storage.',
+  files_unavailable: NO_FILE_STORAGE_COPY,
   usage_exceeded: "This file doesn't fit in the file storage that is left.",
   not_stored: "This PDF couldn't be stored. Try again.",
   ...LOCAL_STORE_COPY,

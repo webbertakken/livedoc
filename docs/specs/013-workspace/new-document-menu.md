@@ -63,6 +63,12 @@ In this order, each with its glyph and number key:
 - **PDF document**: its row, its number key and the face make a **Blank PDF**, one empty A4 page (default); its pane
   offers two cards, **Blank PDF** and **Open a PDF file**, which opens the file chooser and makes the chosen PDF a
   document, as a PDF dropped on the Explorer is ([Starting and finding](../035-pdf-documents/starting-and-finding.md)).
+- **PDF document without file storage** (default, D852): where the new document would be kept on LiveDoc and the host
+  says it stores no files ([Blob store](../006-document/blob-store.md#without-object-storage)), PDF document is dimmed
+  with its reason, "This server has no file storage.". Its row still selects and shows its pane, whose line under its
+  name is the reason; its row, its number key and its two cards make nothing. On a phone the reason is the row's second
+  line, and Open file is not offered. Kept in This Browser, it is offered as ever. Until the host answers it is
+  offered, and a refused file is said by a toast; so is the face whose last blank is PDF document.
 - **Blank Board** is a new blank: one Board tab holding a Blank board, which starts on Setup Board
   ([Plan board](../026-plan/plan-board.md)). Every other blank is an existing template.
 - **Dashboard is not a blank.** A dashboard shows a document's own boards and sheets, and a new document has none;
@@ -223,5 +229,7 @@ The code cites each by its id.
   at once would re-render it inside that frame (default).
 - **D227** A kind's pane without templates: its glyph, its name and one line on what it makes (default).
 - **D228** A Blank PDF's page: one empty A4 page, portrait (default).
+- **D852** PDF document on a host without file storage: dimmed with "This server has no file storage." in the menu,
+  the sheet and the wizard, where the document would be kept on LiveDoc; offered in This Browser (default).
 - **D222** Brainstorm's glyph and tint: The lightbulb (`lucideLightbulb`), rose (`text-rose-600`, `dark:text-rose-400`),
   the one hue no other blank wears (default).

@@ -39,12 +39,15 @@ export const paneCountsFor = (
 export function NewDocumentPane({
   blank,
   groups,
+  refused,
   onChoose,
   onChooseKind,
   onChooseTextTemplate,
 }: {
   blank: NewDocumentBlank;
   groups: readonly PaneGroup[];
+  /** Why the blank is dimmed: its pane says it, and its cards make nothing. */
+  refused?: string | undefined;
   onChoose: (template: TemplateKind) => void;
   /** A kind's pane: its blank, or PDF document's Open a PDF file. */
   onChooseKind: (choice: 'blank' | 'file') => void;
@@ -53,7 +56,8 @@ export function NewDocumentPane({
 }) {
   if (blank.kind === 'text-document')
     return <TextTemplatePane spotAttr={spotAttr} onChoose={onChooseTextTemplate} />;
-  if (isBareKind(blank)) return <KindPane blank={blank} onChoose={onChooseKind} />;
+  if (isBareKind(blank))
+    return <KindPane blank={blank} refused={refused} onChoose={onChooseKind} />;
   const spots = paneSpots(groups.map((g) => g.kinds.length));
   return (
     <div className="relative h-full min-w-0">
@@ -111,12 +115,17 @@ export function NewDocumentPane({
 // and what it makes; PDF document's holds its two cards, Blank PDF and Open a PDF file, on the pane's first row.
 function KindPane({
   blank,
+  refused,
   onChoose,
 }: {
   blank: NewDocumentBlank;
+  refused: string | undefined;
   onChoose: (choice: 'blank' | 'file') => void;
 }) {
   const pdf = blank.kind === 'pdf-document';
+  const choose = (choice: 'blank' | 'file') => {
+    if (!refused) onChoose(choice);
+  };
   return (
     <div
       role="group"
@@ -129,7 +138,9 @@ function KindPane({
         </span>
         <div className="min-w-0">
           <h3 className="text-body text-slate-900 dark:text-slate-50">{blank.name}</h3>
-          <p className="text-supporting text-slate-600 dark:text-slate-300">{blank.pitch}</p>
+          <p className="text-supporting text-slate-600 dark:text-slate-300">
+            {refused ?? blank.pitch}
+          </p>
         </div>
       </div>
       {pdf ? (
@@ -138,13 +149,15 @@ function KindPane({
             spot={spotAttr(0, 0)}
             label="Blank PDF"
             glyph={<FilePlusIcon />}
-            onClick={() => onChoose('blank')}
+            refused={!!refused}
+            onClick={() => choose('blank')}
           />
           <KindCard
             spot={spotAttr(0, 1)}
             label="Open a PDF file"
             glyph={<UploadIcon />}
-            onClick={() => onChoose('file')}
+            refused={!!refused}
+            onClick={() => choose('file')}
           />
         </div>
       ) : null}
@@ -156,11 +169,13 @@ function KindCard({
   spot,
   label,
   glyph,
+  refused,
   onClick,
 }: {
   spot: string;
   label: string;
   glyph: ReactNode;
+  refused: boolean;
   onClick: () => void;
 }) {
   return (
@@ -169,8 +184,9 @@ function KindCard({
       role="menuitem"
       tabIndex={-1}
       data-spot={spot}
+      aria-disabled={refused || undefined}
       onClick={onClick}
-      className="flex min-h-row items-center gap-2 rounded-menu border border-slate-200 bg-white px-3 py-2 text-left text-body text-slate-800 outline-none transition hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-100 dark:hover:border-brand-400 dark:focus-visible:outline-brand-400"
+      className="flex min-h-row items-center gap-2 rounded-menu border border-slate-200 bg-white px-3 py-2 text-left text-body text-slate-800 outline-none transition aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:border-slate-200 dark:aria-disabled:hover:border-slate-700 hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-100 dark:hover:border-brand-400 dark:focus-visible:outline-brand-400"
     >
       <span aria-hidden className="flex shrink-0 text-slate-500 dark:text-slate-400">
         {glyph}

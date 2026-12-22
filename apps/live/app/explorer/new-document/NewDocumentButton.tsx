@@ -13,6 +13,7 @@ import { useIsMobileViewport } from '@/hooks/ui/useIsMobileViewport';
 import { useLastBlank, writeLastBlank } from '@/lib/new-document/last-blank';
 import { track } from '@/lib/telemetry';
 import { useToast } from '@/hooks/ui/useToast';
+import { debugLog } from '@/lib/debug-log';
 import { BlankGlyph } from './blank-glyphs';
 import {
   prefetchNewDocumentOpen,
@@ -20,6 +21,7 @@ import {
   type NewDocumentChoice,
   type NewDocumentRequest,
 } from './start-new-document';
+import { useNewDocumentRefusals } from './useNewDocumentRefusals';
 
 // The menu and its previews are their own chunk, fetched when the pointer or focus reaches the button.
 const loadMenu = () => import('./NewDocumentMenu');
@@ -53,7 +55,8 @@ export function NewDocumentButton({
   const last = useLastBlank();
   const lastBlank = newDocumentBlankOf(last)!;
   const phone = useIsMobileViewport();
-  const toast = useToast();
+  const { error: sayError } = useToast();
+  const refusals = useNewDocumentRefusals(place);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
 
@@ -70,6 +73,13 @@ export function NewDocumentButton({
       template: TemplateKind,
       textTemplate?: TextDocumentTemplateId,
     ) => {
+      // The menu makes nothing of a dimmed blank; the face whose last blank it is says why (D852).
+      const refused = refusals[id];
+      if (refused) {
+        debugLog(`[new-document] refused blank=${id}`);
+        sayError(refused);
+        return;
+      }
       setOpen(false);
       writeLastBlank(id);
       track('UI', 'Used', CHOICE_TELEMETRY[choice]);
@@ -79,10 +89,10 @@ export function NewDocumentButton({
         template,
         ...(textTemplate ? { textTemplate } : {}),
         place,
-        say: toast.error,
+        say: sayError,
       });
     },
-    [place, toast.error],
+    [place, refusals, sayError],
   );
 
   const openMenu = () => {
@@ -138,6 +148,7 @@ export function NewDocumentButton({
           onChoose={choose}
           onClose={() => setOpen(false)}
           folderLabel={folderLabel}
+          refusals={refusals}
           onCreateFolder={
             onCreateFolder
               ? () => {

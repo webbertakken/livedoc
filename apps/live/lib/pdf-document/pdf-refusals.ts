@@ -12,6 +12,7 @@ import {
   lucideTriangleAlert,
 } from '@livedoc/icons/lucide';
 import type { PdfDocumentInfo, PdfRefusal } from '@livedoc/pdf-documents';
+import { NO_FILE_STORAGE_COPY } from '@/lib/blob-store/no-file-storage';
 
 /** Every named reason the pages' place shows instead of pages. */
 export type PdfSurfaceRefusal =
@@ -26,7 +27,7 @@ export const PDF_REFUSAL_COPY: Record<PdfSurfaceRefusal, string> = {
   pdf_rights_protected: "This PDF is protected by a rights service, which LiveDoc doesn't open.",
   pdf_stopped: 'LiveDoc stopped reading this PDF, because it asked for too much time or memory.',
   file_too_large: 'This file is larger than 100 MB, the most LiveDoc holds for one file.',
-  files_unavailable: 'This server has no file storage.',
+  files_unavailable: NO_FILE_STORAGE_COPY,
   blob_missing: "This PDF's file is missing from storage.",
 };
 

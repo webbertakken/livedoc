@@ -4,6 +4,16 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { NewDocumentButton } from './NewDocumentButton';
 import { prefetchNewDocumentOpen, startNewDocument } from './start-new-document';
 import { writeLastBlank } from '@/lib/new-document/last-blank';
+import { bindNewDocumentCreator } from '@/lib/new-document/new-document-creator';
+import { NO_FILE_STORAGE_COPY } from '@/lib/blob-store/no-file-storage';
+
+const host = vi.hoisted(() => ({ filesEnabled: null as boolean | null, phone: false }));
+vi.mock('@/hooks/persistence/useFilesEnabled', () => ({
+  useFilesEnabled: () => host.filesEnabled,
+}));
+vi.mock('@/hooks/ui/useIsMobileViewport', () => ({ useIsMobileViewport: () => host.phone }));
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/ui/useToast', () => ({ useToast: () => ({ error: toastError }) }));
 
 vi.mock('./start-new-document', () => ({
   startNewDocument: vi.fn(),
@@ -22,11 +32,15 @@ describe('NewDocumentButton', () => {
   // The menu is a lazy chunk: loaded once up front, so opening it never races the first import.
   beforeAll(async () => {
     await import('./NewDocumentMenu');
+    await import('./NewDocumentSheet');
   });
   beforeEach(() => {
     act(() => writeLastBlank('diagram'));
   });
   afterEach(() => {
+    host.filesEnabled = null;
+    host.phone = false;
+    toastError.mockClear();
     started.mockClear();
     sessionStorage.clear();
   });
@@ -182,6 +196,100 @@ describe('NewDocumentButton', () => {
     expect(started).toHaveBeenLastCalledWith(
       expect.objectContaining({ choice: 'file', blank: 'pdf-document', place: { folderId: 'f1' } }),
     );
+  });
+
+  // new-document-menu.md "PDF document without file storage" (D852).
+  describe('on a host without file storage', () => {
+    let unbind = () => {};
+    beforeEach(() => {
+      host.filesEnabled = false;
+      unbind = bindNewDocumentCreator({ ownerId: 'acct', signedIn: true });
+    });
+    afterEach(() => unbind());
+
+    it('dims PDF document with its reason; its row, number key and cards make nothing', async () => {
+      act(() => writeLastBlank('pdf-document'));
+      render(<NewDocumentButton place={{}} />);
+      const menu = await openMenu();
+      const row = screen.getByRole('menuitem', { name: 'PDF document, blank' });
+      expect(row.getAttribute('aria-disabled')).toBe('true');
+      expect(row.getAttribute('aria-describedby')).toBeTruthy();
+      expect(document.getElementById(row.getAttribute('aria-describedby')!)?.textContent).toBe(
+        NO_FILE_STORAGE_COPY,
+      );
+      const pane = screen.getByRole('group', { name: 'PDF document templates' });
+      expect(within(pane).getByText(NO_FILE_STORAGE_COPY)).toBeTruthy();
+      fireEvent.click(row);
+      fireEvent.keyDown(menu.querySelector('[data-spot="list:0"]')!, { key: '6' });
+      for (const name of ['Blank PDF', 'Open a PDF file']) {
+        const card = screen.getByRole('menuitem', { name });
+        expect(card.getAttribute('aria-disabled')).toBe('true');
+        fireEvent.click(card);
+      }
+      expect(started).not.toHaveBeenCalled();
+      expect(screen.getByRole('menu', { name: 'New Document' })).toBeTruthy();
+    });
+
+    it('says why from the face whose last blank is PDF document, making nothing', () => {
+      act(() => writeLastBlank('pdf-document'));
+      render(<NewDocumentButton place={{}} />);
+      fireEvent.click(screen.getByRole('button', { name: 'New PDF document' }));
+      expect(toastError).toHaveBeenCalledWith(NO_FILE_STORAGE_COPY);
+      expect(started).not.toHaveBeenCalled();
+    });
+
+    it('offers every other blank as ever', async () => {
+      render(<NewDocumentButton place={{}} />);
+      await openMenu();
+      const row = screen.getByRole('menuitem', { name: 'Spreadsheet, blank' });
+      expect(row.getAttribute('aria-disabled')).toBeNull();
+      fireEvent.click(row);
+      expect(started).toHaveBeenCalledWith(expect.objectContaining({ blank: 'spreadsheet' }));
+    });
+
+    it('offers PDF document where it is kept in This Browser', async () => {
+      unbind();
+      unbind = bindNewDocumentCreator({ ownerId: 'guest', signedIn: false });
+      // A guest on a host offering sign-in starts in This Browser.
+      const { publishSignInAvailability } = await import('@/lib/auth-config');
+      act(() => publishSignInAvailability(true));
+      render(<NewDocumentButton place={{}} />);
+      await openMenu();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'PDF document, blank' }));
+      expect(started).toHaveBeenCalledWith(expect.objectContaining({ blank: 'pdf-document' }));
+      const { resetAuthConfigForTests } = await import('@/lib/auth-config');
+      resetAuthConfigForTests();
+    });
+
+    it('dims it in a folder, a place on the server, whoever is making it', async () => {
+      unbind();
+      unbind = bindNewDocumentCreator({ ownerId: 'guest', signedIn: false });
+      render(<NewDocumentButton place={{ folderId: 'f1' }} />);
+      await openMenu();
+      const row = screen.getByRole('menuitem', { name: 'PDF document, blank' });
+      expect(row.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('says the reason on the phone sheet’s row, without Open file', async () => {
+      host.phone = true;
+      render(<NewDocumentButton place={{}} />);
+      await openMenu();
+      const row = screen.getByRole('menuitem', { name: 'PDF document, blank' });
+      expect(row.getAttribute('aria-disabled')).toBe('true');
+      expect(within(row).getByText(NO_FILE_STORAGE_COPY)).toBeTruthy();
+      expect(screen.queryByRole('menuitem', { name: 'Open a PDF file' })).toBeNull();
+      fireEvent.click(row);
+      expect(started).not.toHaveBeenCalled();
+    });
+  });
+
+  it('offers PDF document until the host answers', async () => {
+    const unbind = bindNewDocumentCreator({ ownerId: 'acct', signedIn: true });
+    render(<NewDocumentButton place={{}} />);
+    await openMenu();
+    const row = screen.getByRole('menuitem', { name: 'PDF document, blank' });
+    expect(row.getAttribute('aria-disabled')).toBeNull();
+    unbind();
   });
 
   it('no longer offers Page, Sheet or Slides', async () => {
