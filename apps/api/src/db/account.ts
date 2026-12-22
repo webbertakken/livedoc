@@ -129,6 +129,8 @@ export async function deleteAccount(
       env.DB.prepare(`DELETE FROM ${table} WHERE owner_id = ?`).bind(ownerId),
     ),
   );
+  // header_footer_presets (docs/specs/035-pdf-documents/document-tools.md "Presets"): this owner's presets go too.
+  await env.DB.prepare('DELETE FROM header_footer_presets WHERE owner_id = ?').bind(ownerId).run();
   // shape_libraries (docs/specs/013-workspace/shape-libraries.md): this owner's libraries go too.
   await env.DB.prepare('DELETE FROM shape_libraries WHERE owner_id = ?').bind(ownerId).run();
   // Workbench rows (docs/specs/013-workspace/workbench-embeds.md), before the tokens they were minted from.
@@ -410,6 +412,13 @@ export async function migrateOwnerId(
       fromOwnerId,
     ),
     codeOwnersDrop: move('DELETE FROM redaction_code_owners WHERE owner_id = ?', fromOwnerId),
+    // header_footer_presets (docs/specs/035-pdf-documents/document-tools.md "Presets"): the guest's presets go to the
+    // account, keeping their names where the account has the same.
+    headerPresets: move(
+      'UPDATE header_footer_presets SET owner_id = ? WHERE owner_id = ?',
+      toOwnerId,
+      fromOwnerId,
+    ),
   };
   const keys = Object.keys(statements) as (keyof typeof statements)[];
   const results = await env.DB.batch(keys.map((key) => statements[key]));

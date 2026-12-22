@@ -25,6 +25,7 @@ export * from './placement-defaults';
 export * from './custom-themes';
 export * from './custom-stamps';
 export * from './redaction-codes';
+export * from './header-footer-presets';
 export * from './shape-libraries';
 export * from './team-invites';
 export * from './teams';
