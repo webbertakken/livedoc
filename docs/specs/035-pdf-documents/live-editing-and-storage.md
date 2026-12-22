@@ -11,11 +11,11 @@ undo timeline a person, with the page and the selection it puts back and the lin
 the page a person is on: sent, said again to whoever joins, and reached by a press on their avatar in the title row,
 which names their mode, a copy with its live changes (one's own and someone else's), a document passing to another
 owner, a PDF tab never shared between documents, the Trash, and This Browser: a PDF kept and changed there, arriving
-there, synced, taken offline, copied and purged, and a cloud PDF's file kept once read; the copy dialog; versions
-([Version history](version-history.md)); of what the servers make, search text, an agent's views and a browser's
-thumbnail; and of presence, a mark, an object, a text box or a field held.
-Not built: opening a cloud PDF without a connection, the stored file replaced for the budget in This Browser, branches,
-the servers' thumbnail and bake, and a browser's upload of search text.
+there, synced, taken offline, copied and purged, its stored file replaced for the budget there, and a cloud PDF's file
+kept once read; the copy dialog; versions ([Version history](version-history.md)); of what the servers make, search
+text, an agent's views and a browser's thumbnail; and of presence, a mark, an object, a text box or a field held.
+Not built: opening a cloud PDF without a connection, branches, the servers' thumbnail and bake, and a browser's upload
+of search text.
 
 How a [PDF document](pdf-document.md) is changed by people and agents at once, stored, kept offline, branched,
 copied, versioned, searched and listed, when the thing they share is a file of bytes only an engine reads. The
@@ -678,7 +678,9 @@ The engine is not in the api Worker yet, so the first page a list shows is the o
   - In the Explorer's lists it always has content: a PDF tab holds a file `(default)`.
   - **A stored file this browser no longer holds** (its storage was cleared or taken back) is said as a file missing
     from storage is: "This PDF's file is missing from storage." Its live changes stay in the record.
-  - The stored file is not replaced for the budget here, so the live changes may pass `PDF_REPLACE_AT_BYTES`.
+  - **The stored file is replaced for the budget here too**: an idle Editor's surface bakes live changes past
+    `PDF_REPLACE_AT_BYTES` into the file and replaces it in this browser's own store, as flattening here does, keeping
+    the live changes a sync sends small.
   - <a id="replacing-here"></a>**Flattening here replaces the stored file in this browser's own store** `(default)`
     ([Flattening](document-tools.md#flattening)), and so does a kept
     [reduction](document-tools.md#reducing-file-size), as the room's replacement does, with no room:

@@ -3,8 +3,8 @@
 // kept here, the record replaced in one transaction, the old file's parting copies and bytes gone, every surface told;
 // a refusal told on its own and nothing changed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BlobKey } from '@livedoc/document';
-import { PdfLiveChanges, type PdfStoredAsking } from '@livedoc/pdf-documents';
+import { blobKeyOf, type BlobKey } from '@livedoc/document';
+import { PdfLiveChanges, type BakeResult, type PdfStoredAsking } from '@livedoc/pdf-documents';
 import { partingKey, type PartingStorage } from '@/lib/live-tab/live-tab-parting-keys';
 import { pdfStateWith, pdfTab, PDF_BLOB } from '@/lib/offline/offline-pdf-testing';
 import { offlinePdfStateRead, offlineSavePdfState } from '@/lib/offline/offline-pdf-documents';
@@ -14,6 +14,7 @@ import {
   offlinePutRecord,
 } from '@/lib/offline/offline-store';
 import { memBackend, testRecord } from '@/lib/offline/offline-test-utils';
+import { watchPdfBudget } from './pdf-budget-replacement';
 import { PdfStoredFiles } from './pdf-document-bus';
 import { pdfLocalStoredRoom } from './pdf-local-stored-room';
 
@@ -91,6 +92,40 @@ describe('the stored room of a PDF in This Browser', () => {
     expect(channel.close).toHaveBeenCalled();
     expect(storage.keys()).toEqual([partingKey('D', 't2', 'w1')]);
     expect(blobs.forgetUnnamed).toHaveBeenCalledWith([PDF_BLOB]);
+  });
+
+  // live-editing-and-storage.md "Offline and This Browser": the stored file is replaced for the budget here too.
+  it('replaces the file for the budget, as an idle Editor’s watch asks it', async () => {
+    vi.useFakeTimers();
+    try {
+      const { room } = setUp();
+      const read = await offlinePdfStateRead('D', 't1');
+      const bytes = Uint8Array.from(new TextEncoder().encode('%PDF-1.7 with an addition'));
+      const baked: BakeResult = {
+        ...{ ok: true, bytes, kind: 'addition', anchorsLost: 0, fieldsLost: 0, boxFaces: [] },
+      };
+      const watch = watchPdfBudget({
+        ...room,
+        tabId: 't1',
+        doc: PdfLiveChanges.load([read.update]),
+        storedFile: PDF_BLOB,
+        pages: 2,
+        engine: { bake: async () => baked },
+        canReplace: () => true,
+        isSaved: () => true,
+        atBytes: 1,
+        idleMs: 10,
+      });
+      await vi.advanceTimersByTimeAsync(10);
+      await watch.settled();
+      watch.stop();
+      expect((await offlineGetRecord('D'))?.tabs[0]).toMatchObject({
+        blob: await blobKeyOf(bytes),
+        size: bytes.byteLength,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('tells a refusal on its own, and changes nothing', async () => {
