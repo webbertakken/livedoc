@@ -5,10 +5,8 @@
 import { PdfArray, PdfBool, PdfDict, PdfName, PdfNumber, PdfString } from '@libpdf/core';
 import { Mark, type RedactionMark } from '../mark';
 import type { OverlayAlign } from '../redaction-look';
+import { OVERLAY_FONT_KEY } from './annotation-entries';
 import { channelOf, defaultAppearanceOf } from './appearance';
-
-/** LiveDoc's own entry on a `Redact`: its overlay's family where it is not Helvetica, which `DA` cannot name. */
-export const OVERLAY_FONT_KEY = 'LDo';
 
 /** Each alignment as `Q` numbers it. */
 export const OVERLAY_FILE_ALIGNS = { left: 0, centre: 1, right: 2 } as const satisfies Record<

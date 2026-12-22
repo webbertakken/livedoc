@@ -3,7 +3,7 @@
 // a size or colour its `DA` does not say takes the default. Its quadrilaterals, text and fill are read as any mark's.
 import { PDF_OVERLAY_TEXT_MAX_CHARS, PDF_REDACTION_OVERLAY_SIZE_PT } from '../limits';
 import { REDACTION_OVERLAY_COLOUR, type RedactionOverlay } from '../redaction-look';
-import { OVERLAY_FONT_KEY } from './redaction-annotation';
+import { OVERLAY_FONT_KEY } from './annotation-entries';
 import type { ReaderFile } from './reader-file';
 
 /** `Q` as the reader numbers it. */

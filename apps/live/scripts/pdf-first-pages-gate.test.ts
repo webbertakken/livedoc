@@ -26,7 +26,8 @@ function exported(chunks: Record<string, string>) {
 
 const PARTS = {
   'page.js': `load(${listOf('first.js', 'shared.js', 'page.js', 'look.css')})`,
-  'first.js': `"data-pdf-first-pages"; load(${listOf('work.js', 'shared.js', 'more.js')})`,
+  'first.js': `"data-pdf-first-pages"; load(${listOf('work.js', 'shared.js', 'more.js')}); worker(${listOf('engine.js', 'shared.js')})`,
+  'engine.js': '"whole-engine-asked"',
   'shared.js': 'shared',
   'work.js': '"data-pdf-snapshot-said"',
   'more.js': 'more',
@@ -34,19 +35,20 @@ const PARTS = {
 
 describe('what a PDF tab loads', () => {
   it('counts the first pages’ chunks beyond the page’s own scripts, and the workspace’s beyond both', () => {
-    const [first, workspace] = weighPdfParts(exported(PARTS));
+    const [first, worker, workspace] = weighPdfParts(exported(PARTS));
 
     expect(first).toMatchObject({ name: 'first pages', chunks: ['first.js', 'shared.js'] });
+    // A worker thread starts with nothing: what the page has it loads again.
+    expect(worker).toMatchObject({ name: 'engine worker', chunks: ['engine.js', 'shared.js'] });
     expect(workspace).toMatchObject({ name: 'workspace', chunks: ['work.js', 'more.js'] });
     expect(first!.bytes).toBeGreaterThan(0);
   });
 
   it('takes the heaviest list where several places load a part', () => {
-    const heavy = 'x'.repeat(50);
     const chunks = {
       ...PARTS,
-      'other.js': `load(${listOf('first.js', 'shared.js', 'heavy.js')})`,
-      'heavy.js': heavy,
+      'page.js': `${PARTS['page.js']}; load(${listOf('first.js', 'shared.js', 'heavy.js')})`,
+      'heavy.js': 'x'.repeat(50),
     };
 
     expect(weighPdfParts(exported(chunks))[0]!.chunks).toEqual([
@@ -56,14 +58,19 @@ describe('what a PDF tab loads', () => {
     ]);
   });
 
-  it('weighs a part no list names by its own chunk', () => {
-    const { 'page.js': _page, ...rest } = PARTS;
+  it('leaves out what another route’s page would load, though it draws the same', () => {
+    const chunks = {
+      ...PARTS,
+      'explorer.js': `load(${listOf('first-there.js', 'heavy.js')})`,
+      'first-there.js': PARTS['first.js'],
+      'heavy.js': 'x'.repeat(50),
+    };
 
-    expect(weighPdfParts(exported(rest))[0]!.chunks).toEqual(['first.js']);
+    expect(weighPdfParts(exported(chunks))[0]!.chunks).toEqual(['first.js', 'shared.js']);
   });
 
-  it('refuses an export where a part’s mark is gone, rather than pass it unweighed', () => {
-    expect(() => weighPdfParts(exported({ 'page.js': '' }))).toThrow('no chunk draws');
+  it('refuses an export where the page loads no such part, rather than pass it unweighed', () => {
+    expect(() => weighPdfParts(exported({ 'page.js': '' }))).toThrow('nothing the page has loads');
   });
 
   it('holds the first pages to 48 KiB', () => {

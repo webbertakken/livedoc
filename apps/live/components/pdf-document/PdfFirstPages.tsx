@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { OfficeOpeningTitleRow } from '@/components/office/OfficeOpeningTitleRow';
 import { debugLog } from '@/lib/debug-log';
+import { openedContentComing } from '@/lib/open-path/opened-content';
 import { readOfficePanelWidth, readOpenPanels } from '@/lib/office/office-panel-store';
 import { OFFICE_LEFT_PANEL_WIDTH } from '@/lib/office/office-panels';
 import { watchPdfHandOver, workspacePagesIn } from '@/lib/pdf-document/pdf-hand-over';
@@ -48,6 +49,9 @@ function PdfFirstPagesThenWorkspace(props: PdfSurfaceProps) {
     if (due === 'nothing-to-show') setGone(true);
   }, []);
   const { early, pages, Workspace, failure, onDrawn } = usePdfFirstPages(scope, home, onMounting);
+
+  // Until the workspace shows, what is fetched ahead for other surfaces waits: the engine has the network to itself.
+  useEffect(() => (gone ? undefined : openedContentComing()), [gone]);
 
   const lying = Workspace !== null && !gone;
   useEffect(() => {

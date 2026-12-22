@@ -221,5 +221,6 @@ as for any document.
   `[pdf] worker-restarted reason=<trap|timeout|memory>`.
 - Of the first pages: `[pdf] first-pages shown=<yes|no> why=<open|changed|locked|refused|unread> ms=<n>` once it is
   known whether they show, `[pdf] first-page-drawn page=<n> ms=<n>` once, `[pdf] workspace-mounted by=<drawn|wait|nothing-to-show> ms=<n>`,
-  `[pdf] first-pages-gone by=<drawn|state|act|wait> kept=<yes|no>` as the workspace takes their place, and
+  `[pdf] whole-engine-asked`, `[pdf] whole-engine-loaded ms=<n>` and `[pdf] whole-engine-failed` as the engine's other code
+  loads, `[pdf] first-pages-gone by=<drawn|state|act|wait> kept=<yes|no>` as the workspace takes their place, and
   `[pdf] early-open-dropped reason=<stopped|unused>` where what was opened early is not what the workspace shows.

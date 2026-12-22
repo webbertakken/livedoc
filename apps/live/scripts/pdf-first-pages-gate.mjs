@@ -2,8 +2,10 @@
 // performance.md "Budgets", "The first pages"): what stands between a person and page one beside the engine is their
 // code alone, and one import too many of the workspace's brings its whole weight back. Run after `next build` on `out/`.
 //
-// Each part is found by a mark its own component draws. What it loads is the chunk list its loader asks for, less what
-// is there already: the document page's own scripts, and for the workspace the first pages' too.
+// Each part is found by a mark its own code carries, in the chunk lists that what is there already can ask for: the
+// bundler makes a part once per route, and only the document page's own is what a person waits for. What a part loads
+// is its list less what is there: the page's own scripts, and for the workspace the first pages' too. A worker thread
+// starts with nothing, so its list counts whole.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +18,7 @@ const DOCUMENT_PAGE = 'document/placeholder.html';
 
 export const PDF_PARTS = [
   { name: 'first pages', mark: 'data-pdf-first-pages', kib: 48 },
+  { name: 'engine worker', mark: 'whole-engine-asked', kib: 200, worker: true },
   { name: 'workspace', mark: 'data-pdf-snapshot-said', kib: 840 },
 ];
 
@@ -31,25 +34,25 @@ export function weighPdfParts(out, parts = PDF_PARTS) {
   );
   const page = readFileSync(join(out, DOCUMENT_PAGE), 'utf8');
   const there = new Set(referencedAssets(page).scripts.map(nameOf));
-  const lists = [...sources.values()].flatMap((source) =>
-    [...source.matchAll(/\["static\/chunks\/[^\]]*\]/g)].map(([list]) =>
+  const listsIn = (file) =>
+    [...(sources.get(file) ?? '').matchAll(/\["static\/chunks\/[^\]]*\]/g)].map(([list]) =>
       JSON.parse(list).map(nameOf),
-    ),
-  );
+    );
   const bytesOf = (file) => gzipSync(sources.get(file), { level: 9 }).length;
 
-  return parts.map(({ name, mark, kib }) => {
-    const own = [...sources].find(([, source]) => source.includes(mark))?.[0];
-    if (!own)
-      throw new Error(`[pdf-first-pages] no chunk draws ${mark}: is it still the ${name}'s?`);
-    // Each place that loads a part has a list of its own; the heaviest is what a part can cost.
-    const loads = lists
-      .filter((list) => list.includes(own))
-      .map((list) => list.filter((file) => sources.has(file) && !there.has(file)));
-    const heaviest = (loads.length > 0 ? loads : [[own]])
+  return parts.map(({ name, mark, kib, worker = false }) => {
+    // Several places may load a part, each by a list of its own; the heaviest is what it can cost.
+    const heaviest = [...there]
+      .flatMap(listsIn)
+      .filter((list) => list.some((file) => sources.get(file)?.includes(mark)))
+      .map((list) => list.filter((file) => sources.has(file) && (worker || !there.has(file))))
       .map((chunks) => ({ chunks, bytes: chunks.reduce((sum, file) => sum + bytesOf(file), 0) }))
       .sort((a, b) => b.bytes - a.bytes)[0];
-    for (const file of heaviest.chunks) there.add(file);
+    if (!heaviest)
+      throw new Error(
+        `[pdf-first-pages] nothing the page has loads ${mark}: is it still the ${name}'s?`,
+      );
+    if (!worker) for (const file of heaviest.chunks) there.add(file);
     return { name, ...heaviest, budget: kib * KIB };
   });
 }

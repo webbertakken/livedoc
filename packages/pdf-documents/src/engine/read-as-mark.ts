@@ -17,7 +17,7 @@ import {
 } from '../mark';
 import { MarkDrawing } from '../mark-drawing';
 import { NOTE_FILE_NAMES } from '../note-glyphs';
-import { AREA_HIGHLIGHT_KEY, COMB_STYLE, LOCKED } from './annotate';
+import { AREA_HIGHLIGHT_KEY, COMB_STYLE, LOCKED } from './annotation-entries';
 import { pinnedValue, readPinnedFile } from './read-pinned-file';
 import { overlayRead } from './read-redaction';
 import type { PageName } from '../page-name';
