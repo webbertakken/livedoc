@@ -124,7 +124,7 @@ describe('changing bookmarks', () => {
     fireEvent.contextMenu(screen.getByRole('treeitem', { name: /Chapter 1/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Set web address…' }));
     expect(
-      (screen.getByRole('textbox', { name: PDF_BOOKMARK_COPY.address }) as HTMLInputElement).value,
+      screen.getByRole<HTMLInputElement>('textbox', { name: PDF_BOOKMARK_COPY.address }).value,
     ).toBe('');
   });
 
