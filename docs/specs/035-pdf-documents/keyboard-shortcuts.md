@@ -89,10 +89,13 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Text field; cycle the field types                    | F; ⇧F            | The same                 | Editing   | built     |
 | Mark for redaction                                   | ⇧Y               | The same                 | Editing   | built     |
 | Insert blank page                                    | ⌘⌥B `(default)`  | ⌘⇧T                      | Editing   | built     |
-| Insert pages from a file                             | ⌘⌥I `(default)`  | ⌘⇧I                      | Editing   | specified |
+| Insert pages from a file                             | ⌘⇧I `(default)`  | The same                 | Editing   | built     |
 | Delete pages                                         | ⌘⇧D              | The same                 | Editing   | built     |
 | Add a bookmark                                       | ⌘⇧B `(default)`  | ⌘B                       | Editing   | built     |
 | Editing mode: Viewing, Reviewing, Editing            | ⌘⌥⇧C, ⌘⌥⇧X, ⌘⌥⇧Z | None (a text document's) | Every     | built     |
+
+- Insert pages from a file is Ctrl+Alt+I on Windows, Linux and ChromeOS: Ctrl+Shift+I there, and ⌘⌥I on a Mac, open
+  the browser's developer tools before a page hears them `(default)`.
 
 ## Selections, marks and comments
 

@@ -7,6 +7,7 @@ import { TEXT_DOCUMENT_SHORTCUTS } from '@/lib/text-document/text-document-short
 import { BOOKMARK_MOVES } from './pdf-bookmark-menu';
 import {
   DOCUMENT_PROPERTIES,
+  PAGES_INSERT_PDF,
   COPY,
   DARK_PAGES,
   INSERT_COMMENT,
@@ -195,6 +196,14 @@ const PAGES: readonly ShortcutRow[] = [
     group: 'Pages',
     action: 'Insert blank page',
     keys: { pc: 'Ctrl+Alt+B', mac: '⌘+Option+B', chromeos: 'Ctrl+Alt+B' },
+    status: 'built',
+  },
+  {
+    id: PAGES_INSERT_PDF,
+    group: 'Pages',
+    action: 'Insert pages from a PDF',
+    // ⌘⌥I and Ctrl+Shift+I open the browser's developer tools before a page hears them.
+    keys: { pc: 'Ctrl+Alt+I', mac: '⌘+Shift+I', chromeos: 'Ctrl+Alt+I' },
     status: 'built',
   },
   {

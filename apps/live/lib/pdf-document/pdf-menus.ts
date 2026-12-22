@@ -920,6 +920,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       }),
       item(PAGES_INSERT_PDF, 'From a PDF…', 'edit', {
         ...BUILT,
+        shortcut: PAGES_INSERT_PDF,
         keywords: ['add pages', 'insert file', 'merge'],
       }),
       item(PAGES_INSERT_DOCUMENT, 'From a LiveDoc document…', 'edit', {

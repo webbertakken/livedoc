@@ -83,7 +83,9 @@ test('Insert from a PDF puts a file’s pages chosen after the page in view, kep
 
   // One undo step takes them away; the Thumbnails panel stays open across the reload.
   await chooseEditing(page);
-  await (await officeMenuItem(page, ['Pages', 'Insert', 'From a PDF…'])).click();
+  // keyboard-shortcuts.md "Tools": Ctrl+Alt+I off a Mac asks for the PDF too.
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('Control+Alt+i');
   await dialog.getByLabel('Choose a PDF…').setInputFiles({
     name: 'Scan.pdf',
     mimeType: 'application/pdf',
