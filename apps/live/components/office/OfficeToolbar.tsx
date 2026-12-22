@@ -414,7 +414,12 @@ function ControlView({
   const soon = control.status === 'comingSoon' || !action;
   const inert = soon || disabled;
   const pressed = look.kind === 'icon' && look.toggle ? on : undefined;
-  const description = soon ? 'Coming soon' : shortcut?.shown;
+  // A control its binding dims says why where its hint does (office-shell.md "Toolbar"), else its shortcut.
+  const description = soon
+    ? 'Coming soon'
+    : disabled && action?.hint
+      ? action.hint
+      : shortcut?.shown;
   return (
     <HoverCard title={control.label} description={description}>
       <button

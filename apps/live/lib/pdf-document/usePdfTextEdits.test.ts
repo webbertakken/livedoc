@@ -145,7 +145,7 @@ describe('the text boxes edited', () => {
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([
       { page: 'p:6', object: 'o:3', edit: TextBoxEntry.of([[3]], [{ text: 'Hi', look: 3 }]) },
     ]);
-    expect(undo.get()).toEqual({ canUndo: true, canRedo: false });
+    expect(undo.get()).toEqual({ canUndo: true, canRedo: false, replaced: false });
     await act(async () => answers.at(-1)!([LAID]));
     act(() => undo.undo());
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);

@@ -7,15 +7,15 @@ marks, the stored file in the blob store, and the surface bound to the room: sen
 unconfirmed changes, the save status, a refused change dropped, a Participant's changes judged by what they touch, the
 stored file replaced in the room for the budget, with its previous versions held, the rows of "Concurrent changes" whose
 roots are built (marks, field values, a page's turn and rank, a replacement), a change carried across a replacement, one
-undo timeline a person, and of presence the page a person is on: sent, said again to whoever joins, and reached by a
-press on their avatar in the title row, a copy with its live changes (one's own and someone else's), a document passing
-to another owner, a PDF tab never shared between documents, the Trash, and This Browser: a PDF kept and changed there,
-arriving there, synced, taken offline, copied and purged, and a cloud PDF's file kept once read; the copy dialog;
-versions ([Version history](version-history.md)); of what the servers make, search text, an agent's views and a
-browser's thumbnail; and of presence, a mark, an object, a text box or a field held.
+undo timeline a person, with the page and the selection it puts back and the line a dimmed Undo says, and of presence
+the page a person is on: sent, said again to whoever joins, and reached by a press on their avatar in the title row, a
+copy with its live changes (one's own and someone else's), a document passing to another owner, a PDF tab never shared
+between documents, the Trash, and This Browser: a PDF kept and changed there, arriving there, synced, taken offline,
+copied and purged, and a cloud PDF's file kept once read; the copy dialog; versions ([Version
+history](version-history.md)); of what the servers make, search text, an agent's views and a browser's thumbnail; and of
+presence, a mark, an object, a text box or a field held.
 Not built: opening a cloud PDF without a connection, the stored file replaced for the budget in This Browser, branches,
-the servers' thumbnail and bake, a browser's upload of search text, the selection an undo puts back, the line a dimmed
-Undo says, and the mode in an avatar's tooltip.
+the servers' thumbnail and bake, a browser's upload of search text, and the mode in an avatar's tooltip.
 
 How a [PDF document](pdf-document.md) is changed by people and agents at once, stored, kept offline, branched,
 copied, versioned, searched and listed, when the thing they share is a file of bytes only an engine reads. The
@@ -397,13 +397,21 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
 - One step is one act as the person saw it: a mark drawn, a drag ended, a field left, typing within
   `PDF_UNDO_GROUP_MS` (500 ms), a page operation however many pages it moved, a find and replace across the document.
 - Undoing puts the selection and the page back where the change was made.
+  The selection is the one held as the step began, read by page name from every surface that selects: the marks, the
+  pictures and shapes, the text box, and the organise view's pages while it is open.
+  Taking the step back or making it again puts each back on its page where that page now stands, once the pages are
+  drawn; what is gone since (a mark the step removed) is left out.
+  The marks put back take the keys on the first of them, as a press leaves them.
+  Logged `[pdf] undo-selection marks=<n> objects=<n> box=<bool> pages=<n>`.
 - **Every root of the layout but `stored` is on the timeline** `(default)`: naming the stored file is nobody's act, and
   taking a first change back leaves it named.
 - **Another person's change is never taken back or written over**: a step whose change someone else has since
   changed or removed is passed over, and the press takes back the step before it `(default)`.
 - **A replacement of the stored file ends the steps before it**: Undo is dimmed with "Changes before this point are in
   version history." Version history still reaches them ([Saving](saving.md#previous-versions-and-version-history)).
-  So does a change the room refused ([Limits](#limits)). A change carried across a replacement is on no timeline.
+  The line is the menu item's hint and the toolbar button's tooltip, said while Undo has no step left after one.
+  So does a change the room refused ([Limits](#limits)), with no line: what came before it stands in the document
+  `(default)`. A change carried across a replacement is on no timeline.
 - An agent's changeset is reverted as a changeset, never by a person's Undo ([Agents](agents.md#changesets)).
 - A page's recognised words are no step of Undo `(default)`: recognition changes nothing of the page
   ([Scans](scans.md#what-recognition-gives)).

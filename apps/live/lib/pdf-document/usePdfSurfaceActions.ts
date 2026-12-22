@@ -8,7 +8,7 @@ import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { GO_TO_PAGE, REDO, UNDO } from './pdf-menus';
 import { OPEN_LEFT_PANEL } from './pdf-shortcuts';
-import type { PdfUndo, PdfUndoState } from './pdf-undo';
+import { PDF_UNDO_REPLACED_HINT, type PdfUndo, type PdfUndoState } from './pdf-undo';
 
 export type PdfSurfaceActionSlices = {
   mode: OfficeActions;
@@ -129,6 +129,8 @@ export function usePdfSurfaceActions({
                 undo.undo();
               },
               disabled: !steps.canUndo,
+              // live-editing-and-storage.md "Undo": a replacement of the stored file ended the steps before it.
+              ...(!steps.canUndo && steps.replaced ? { hint: PDF_UNDO_REPLACED_HINT } : {}),
             },
             [REDO]: {
               run: () => {

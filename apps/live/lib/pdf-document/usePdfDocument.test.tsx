@@ -685,6 +685,9 @@ describe('usePdfDocument', () => {
     await waitFor(() => expect(readyOf(o).storedFile).toBe(other));
     expect(live.discard).toHaveBeenCalledTimes(1);
     expect(readyOf(o).binding).not.toBe(first.binding);
+    // live-editing-and-storage.md "Undo": the replacement ends the steps before it, and the new undo says so.
+    expect(first.undo.get().replaced).toBe(false);
+    expect(readyOf(o).undo.get().replaced).toBe(true);
     expect(o.engine.terminate).toHaveBeenCalledTimes(1);
     // A replacement drops nothing the person is told of: no change of theirs was refused.
     expect(dropped).not.toHaveBeenCalled();

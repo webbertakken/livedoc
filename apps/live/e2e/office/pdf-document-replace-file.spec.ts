@@ -71,6 +71,21 @@ test('File > Replace file takes another PDF, keeping what LiveDoc held as a vers
     .toBe(sha256(chosen));
   await page.screenshot({ path: test.info().outputPath('pdf-replace-file-done.png') });
 
+  // live-editing-and-storage.md "Undo": the replacement ended the steps before it; a dimmed Undo says where they are.
+  const undo = page.getByRole('toolbar', { name: 'Toolbar' }).getByRole('button', { name: 'Undo' });
+  await expect(undo).toHaveAttribute('aria-disabled', 'true');
+  await expect(undo).toHaveAccessibleDescription(
+    'Changes before this point are in version history.',
+  );
+  await undo.hover();
+  await expect(page.getByRole('tooltip')).toContainText(
+    'Changes before this point are in version history.',
+  );
+  await page.screenshot({
+    path: test.info().outputPath('pdf-undo-replaced.png'),
+    animations: 'disabled',
+  });
+
   // Previous versions: the file replaced, and LiveDoc's side kept before it.
   await notice.getByRole('button', { name: 'Previous versions' }).click();
   const history = page.getByRole('dialog', { name: 'Version history' });

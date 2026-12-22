@@ -445,7 +445,8 @@ export function usePdfDocument(
         pagesRoot.observeDeep(rearrange);
         fieldsRoot.observeDeep(rearrange);
         documentRoot.observe(reordered);
-        const steps = pdfUndo(bound.doc);
+        // Pages still shown from another stored file: this binding follows a replacement, which ended the steps before.
+        const steps = pdfUndo(bound.doc, { replaced: shown !== null });
         undo = steps;
         const offRefused = bound.onRefused((refusal) => {
           stopHearing();

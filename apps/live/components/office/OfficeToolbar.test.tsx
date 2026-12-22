@@ -68,6 +68,22 @@ describe('OfficeToolbar', () => {
     fireEvent.click(print);
   });
 
+  it('says why a control its binding dims is dimmed, where it gives a hint, in place of its shortcut', () => {
+    const hint = 'Changes before this point are in version history.';
+    render(
+      <OfficeToolbar
+        groups={GROUPS}
+        actions={{ undo: { run: vi.fn(), disabled: true, hint } }}
+        shortcutOf={shortcutOf}
+        zoom={null}
+      />,
+    );
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    expect(undo.getAttribute('aria-disabled')).toBe('true');
+    const described = undo.getAttribute('aria-describedby')!;
+    expect(document.getElementById(described)?.textContent).toBe(hint);
+  });
+
   it('shows a toggle pressed from its binding', () => {
     setup();
     expect(screen.getByRole('button', { name: 'Bold' }).getAttribute('aria-pressed')).toBe('true');
