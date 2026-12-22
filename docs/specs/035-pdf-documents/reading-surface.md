@@ -6,7 +6,8 @@
 - The menus and the toolbar, declared whole as data and held to this page's tables by their test: what is built is
   bound, the rest drawn dimmed, "Coming soon".
 - The pages: every page a box of its true size, a whole-page picture for pages near view, let go far from it, and
-  sharp tiles over the part in view where that picture is softer than the screen.
+  sharp tiles over the part in view where that picture is softer than the screen, a tile redrawn alone when a change
+  touches it.
 - Page display, zoom, Go to, the page bar and Rotate view.
 - The left panel's rail, Thumbnails, Outline, Embedded files and Layers; Go to page by a page's number or its label; following a bookmark.
 - Selecting text and copying it.
@@ -20,8 +21,8 @@
 Every menu item is bound but File > Email this file and Make available offline, both asked of Webber; the side panels,
 Signatures and Fields among them, and the phone and tablet layout are built.
 
-Not built: a tile redrawn alone when a change touches it (a change draws its page again). The pill's lock glyph waits
-on the shell, whose pill takes words alone: a protected file's pill says "Protected" in its tooltip and name.
+The pill's lock glyph waits on the shell, whose pill takes words alone: a protected file's pill says "Protected" in its
+tooltip and name.
 
 The chrome of a [PDF document](pdf-document.md) and how its pages are read: the title row, menus, toolbar, the left
 panel, the pages, zoom, find and the phone layout, with final copy. It fills the
@@ -538,6 +539,13 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
     from there, not drawn again.
   - During a zoom the tiles already there grow and shrink with the page at once; tiles at the new zoom are drawn once
     it has rested `REDRAW_SETTLE_MS` and take their place `(default)`.
+  - **A tile is redrawn alone when a change touches it**: a page's picture drawn again at the same size and turn
+    is compared with the one before it, cell by cell of a grid of `PDF_PICTURE_CELLS` a side laid over the page as it
+    shows, every pixel counted. Each cell that differs counts one more change, and a tile's name carries the changes
+    of the cells under it, so only the tiles over a change are drawn again, whatever made it (typed text, an object
+    moved, a header set). A picture at another size or turn is compared with nothing: its tiles are new anyway.
+    Only a picture the tiles sharpen is compared: at `PDF_PAGE_PICTURE_MAX_PIXELS` it costs about 14 ms of the page's
+    thread on a desktop, once a redraw. Logged `[pdf] picture-changed page=<n> cells=<n>`.
   - Pages and tiles are drawn one at a time, the latest asked first; a draw the engine refuses shows nothing there,
     is logged `[pdf] draw-failed key=<page or tile>`, and the next is drawn, so one refusal never stalls the rest.
 - **Virtualised**: only pages near the viewport have canvases; the rest are boxes of their true size, read before
@@ -777,6 +785,7 @@ pan-y`); **two fingers** pan, what was under their middle staying under it, at t
 | Constant                       | Value                                                                                                  | Why                                                                                                                                      |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `PDF_PAGE_PICTURE_MAX_PIXELS`  | 8,388,608                                                                                              | `(default)` A page's whole-page picture, drawn at the screen's scale up to this; sharper detail is the tiles'                            |
+| `PDF_PICTURE_CELLS`            | 32                                                                                                     | `(default)` Cells a side of the grid a page's picture is compared in; safe range 16 to 64                                                |
 | `PDF_TILE_PX`                  | 512                                                                                                    | `(default)` CSS pixels a side; safe range 256 to 1,024                                                                                   |
 | `PDF_TILE_CACHE_BYTES`         | 134,217,728 (128 MiB)                                                                                  | `(default)` Desktop. Set by measurement                                                                                                  |
 | `PDF_TILE_PHONE_CACHE_BYTES`   | 50,331,648 (48 MiB)                                                                                    | `(default)` A phone's tiles; a phone is a device that says it has 4 GB or less, or says nothing and is touched                           |
@@ -848,7 +857,7 @@ Fingerprints: `[pdf] view-display display=<name>`, `[pdf] view-zoomed zoom=<zoom
 `[pdf] view-went-to page=<n>`, `[pdf] view-kept page=<n> zoom=<zoom>`, `[pdf] view-turned turns=<0-3>`,
 `[pdf] view-place-kept page=<n> top=<px>`, `[pdf] view-place-dropped by=scroll`,
 `[pdf] page-painted page=<n> drawing=<n>`, `[pdf] page-let-go page=<n>`,
-`[pdf] tile-failed page=<n> again=<yes|no>`, `[pdf] thumbnail-failed page=<n>`,
+`[pdf] tile-failed page=<n> again=<yes|no>`, `[pdf] picture-changed page=<n> cells=<n>`, `[pdf] thumbnail-failed page=<n>`,
 `[pdf] outline-failed`, `[pdf] link-opened scheme=<scheme>`,
 `[pdf] link-refused kind=<kind>`, `[pdf] text-copied chars=<n>`, `[pdf] text-copy-refused`, `[pdf] text-copy-failed`,
 `[pdf] page-text-failed page=<n>`, `[pdf] view-history way=<back|forward> page=<n>`,

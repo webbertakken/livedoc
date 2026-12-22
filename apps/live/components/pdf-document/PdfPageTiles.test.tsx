@@ -5,6 +5,7 @@ import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PageBitmap } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
+import { PdfPictureChanges } from '@/lib/pdf-document/pdf-picture-changes';
 import { pdfTileCache } from '@/lib/pdf-document/pdf-tile-cache';
 import type { PdfLayoutRect } from '@/lib/pdf-document/pdf-tiles';
 import { PdfPageTiles, type PdfTileSource } from './PdfPageTiles';
@@ -57,8 +58,18 @@ function source(
 const BOX = { left: 0, top: 0, width: 3264, height: 4224 };
 const VIEW = { left: 0, top: 0, width: 1000, height: 800 };
 
-function show(tiles: PdfTileSource, over: { turns?: 0 | 1; pictureScale?: number } = {}) {
-  return render(
+function show(
+  tiles: PdfTileSource,
+  over: { turns?: 0 | 1; pictureScale?: number; changes?: PdfPictureChanges } = {},
+) {
+  return render(page(tiles, over));
+}
+
+function page(
+  tiles: PdfTileSource,
+  over: { turns?: 0 | 1; pictureScale?: number; changes?: PdfPictureChanges } = {},
+) {
+  return (
     <div>
       <PdfPageTiles
         index={0}
@@ -69,8 +80,9 @@ function show(tiles: PdfTileSource, over: { turns?: 0 | 1; pictureScale?: number
         pictureScale={over.pictureScale ?? 1.4}
         box={BOX}
         source={tiles}
+        {...(over.changes ? { changes: over.changes } : {})}
       />
-    </div>,
+    </div>
   );
 }
 
@@ -124,6 +136,19 @@ describe("a page's tiles", () => {
     scrollTo(VIEW);
     await settle();
     expect(drawTile.mock.calls.length).toBe(drawn);
+  });
+
+  // "A tile is redrawn alone when a change touches it".
+  it('draws again only the tile a change of the picture touched', async () => {
+    const { tiles, drawTile } = source(VIEW);
+    const view = show(tiles);
+    await settle();
+    expect(drawTile).toHaveBeenCalledTimes(9);
+    // A change in the page's top-left cell: under the first tile alone.
+    view.rerender(page(tiles, { changes: PdfPictureChanges.counted(PdfPictureChanges.none, [0]) }));
+    await settle();
+    expect(drawTile).toHaveBeenCalledTimes(10);
+    expect(drawTile.mock.calls[9]![4]).toEqual({ x: 0, y: 0, width: 512, height: 512 });
   });
 
   it('asks for a tile that fails once more, and says so', async () => {

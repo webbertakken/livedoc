@@ -619,7 +619,7 @@ export function PdfHeldPage({
           cssPerPoint={cssPerPoint}
           turns={turns}
           pictureScale={current.scale}
-          drawing={current.drawing}
+          changes={current.changes}
           box={{
             left,
             top,

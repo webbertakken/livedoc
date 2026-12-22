@@ -3,6 +3,7 @@
 // pixels a side. Pure: which tiles a view needs, each as pixels of the whole page for the engine and as a share of the
 // page for the screen, so a tile drawn at one zoom grows and shrinks with the page until its zoom's tiles arrive.
 import { PDF_TILE_PX, type TileRect } from '@livedoc/pdf-documents';
+import { PdfPictureChanges } from './pdf-picture-changes';
 
 /** A rectangle in CSS pixels of the pages' layout. */
 export type PdfLayoutRect = {
@@ -21,7 +22,7 @@ export type PdfPageShare = {
 };
 
 export type PdfTile = {
-  /** The tile's name: its page, its scale, its turn, its column and its row. */
+  /** The tile's name: its page, its scale, its turn, its column, its row, and the changes under it, where any. */
   readonly key: string;
   /** The pixels of the whole page, at `scale`, it is drawn from. */
   readonly rect: TileRect;
@@ -39,8 +40,8 @@ export type PdfTiledPage = {
   readonly turns: number;
   /** Device pixels a CSS pixel. */
   readonly pixelRatio: number;
-  /** How many times the page was drawn again for its text typed in: another count, other tiles. */
-  readonly drawing?: number;
+  /** Where the page's picture changed since it was first drawn: a tile with another change under it is another tile. */
+  readonly changes?: PdfPictureChanges;
 };
 
 // A scale this much over the picture's is sharper than it: under it, the picture already serves.
@@ -85,15 +86,17 @@ export const PdfTiles = {
         const y = row * side;
         const width = Math.min(side, whole.width - x);
         const height = Math.min(side, whole.height - y);
+        const share = {
+          left: x / whole.width,
+          top: y / whole.height,
+          width: width / whole.width,
+          height: height / whole.height,
+        };
+        const changed = page.changes ? PdfPictureChanges.under(page.changes, share) : 0;
         tiles.push({
-          key: `${page.index}:${page.scale}:${page.turns}:${column}:${row}${page.drawing ? `:${page.drawing}` : ''}`,
+          key: `${page.index}:${page.scale}:${page.turns}:${column}:${row}${changed ? `:${changed}` : ''}`,
           rect: { x, y, width, height },
-          share: {
-            left: x / whole.width,
-            top: y / whole.height,
-            width: width / whole.width,
-            height: height / whole.height,
-          },
+          share,
         });
       }
     return tiles;

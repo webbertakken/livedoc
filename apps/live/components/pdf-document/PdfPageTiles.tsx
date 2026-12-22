@@ -9,6 +9,7 @@ import type { PageTurns } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { paintPicture, REDRAW_SETTLE_MS } from '@/lib/pdf-document/pdf-paint';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
+import type { PdfPictureChanges } from '@/lib/pdf-document/pdf-picture-changes';
 import type { PdfTileCache } from '@/lib/pdf-document/pdf-tile-cache';
 import { PdfTiles, type PdfLayoutRect, type PdfTile } from '@/lib/pdf-document/pdf-tiles';
 import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
@@ -98,7 +99,7 @@ export function PdfPageTiles({
   pictureScale,
   box,
   source,
-  drawing = 0,
+  changes,
 }: {
   index: number;
   /** The page's size as it shows (turned), in points. */
@@ -111,8 +112,8 @@ export function PdfPageTiles({
   /** The page's box in the layout. */
   box: PdfLayoutRect;
   source: PdfTileSource;
-  /** How many times the page was drawn again for its text typed in (editing-text.md "Typing"). */
-  drawing?: number;
+  /** Where the page's picture changed since it was first drawn: only the tiles over a change are drawn again. */
+  changes?: PdfPictureChanges;
 }) {
   const scale = cssPerPoint * source.pixelRatio;
   const needed = PdfTiles.needed(pictureScale, scale);
@@ -135,7 +136,7 @@ export function PdfPageTiles({
     scale: settled.scale,
     turns: settled.turns,
     pixelRatio: source.pixelRatio,
-    drawing,
+    ...(changes ? { changes } : {}),
   };
   // The tiles in view, as one key, so a scroll that keeps the same tiles renders nothing.
   const inView = useSyncExternalStore(
