@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { PDF } from '@libpdf/core';
 import type { PdfEngine, PdfOpened } from '../engine-contract';
 import { PDF_MAX_TREE_DEPTH, PDF_PROPERTY_MAX_CHARS } from '../limits';
+import { HiddenInformation } from '../hidden-information';
 import { PdfLiveChanges } from '../live-changes';
 import { Mark } from '../mark';
 import { PageView } from '../page-view';
@@ -1046,11 +1047,13 @@ describe('removing hidden information from the open file', () => {
     opened(await engine.unlock('owner'));
     const found = await engine.findHidden(locked);
     expect(found?.metadata.count).toBeGreaterThan(0);
-    const removed = await engine.removeHidden(locked, {
-      kinds: new Set(['metadata']),
-      marks: 'remove',
-      keepTitle: false,
-    });
+    const removed = HiddenInformation.file(
+      await engine.removeHidden(locked, {
+        kinds: new Set(['metadata']),
+        marks: 'remove',
+        keepTitle: false,
+      }),
+    );
     if (!removed) throw new Error('not removed');
     expect(await engine.open(removed.bytes)).toEqual({ ok: false, needsPassword: true });
     expect(await engine.findHidden(new Uint8Array([1]))).toBeNull();

@@ -1,6 +1,7 @@
 // Layers merged as shown (docs/specs/035-pdf-documents/document-tools.md "Flattening"): the layers one person sees set
 // as the file's own view, then every layer off taken away with its content and the rest made the pages' own, as
 // Remove hidden information's "Hidden PDF layers" row does (remove-hidden.ts). A file with no layers is as it was.
+import { HiddenInformation } from '../hidden-information';
 import { removeHidden } from './remove-hidden';
 import type { Pdfium } from './reader-file';
 import { openWriter, setLayers } from './writer';
@@ -31,5 +32,6 @@ export async function mergeLayersAsShown(
     marks: 'remove',
     keepTitle: true,
   } as const;
-  return (await removeHidden(pdfium, source, removal, password))?.bytes ?? null;
+  const removed = await removeHidden(pdfium, source, removal, password);
+  return HiddenInformation.file(removed)?.bytes ?? null;
 }

@@ -714,6 +714,13 @@ export const PDF_HIDDEN_PAGES_LISTED = 10;
 /** (default) Text is white where each channel of its colour is at least this: 0.98 of white (redaction-and-protection.md
  *  "What each row reads and removes"). 240 to 255. */
 export const PDF_HIDDEN_WHITE_LEVEL = 250;
+/** (default) A picture's own pixels kept past what shows of it, for its smoothing (redaction-and-protection.md "Cutting a
+ *  picture to what shows"). 0 to 4. */
+export const PDF_PICTURE_CUT_MARGIN_PX = 1;
+/** (default) JPEG quality, of 100, a photograph cut is written once more at. 85 to 98. */
+export const PDF_PICTURE_CUT_JPEG_QUALITY = 95;
+/** (default) The most pixels a picture is decoded to be cut: 2^26, 256 MB as RGBA. 2^24 to 2^27. */
+export const PDF_PICTURE_CUT_MAX_PIXELS = 67_108_864;
 /** (default) A redaction's overlay words, in characters (redaction-and-protection.md "A redaction mark"). 20 to 1000. */
 export const PDF_OVERLAY_TEXT_MAX_CHARS = 200;
 /**

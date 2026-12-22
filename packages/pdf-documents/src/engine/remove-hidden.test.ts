@@ -3,7 +3,7 @@
 // overlapping objects), each counted with its pages and taken away only where ticked.
 import { PDF, PdfArray, PdfDict, PdfRef } from '@libpdf/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { HiddenKind, HiddenRemoval } from '../hidden-information';
+import { HiddenInformation, type HiddenKind, type HiddenRemoval } from '../hidden-information';
 import {
   HIDDEN_PAGE_WORDS as WORDS,
   hiddenInformationPdf,
@@ -44,7 +44,9 @@ const removal = (kinds: readonly HiddenKind[]): HiddenRemoval => ({
 
 /** `hiddenPagesPdf` with `kinds` removed, its pages' text and content, and the file's bytes as text. */
 async function removedFrom(kinds: readonly HiddenKind[]) {
-  const written = await removeHidden(pdfium, hiddenPagesPdf(), removal(kinds), null);
+  const written = HiddenInformation.file(
+    await removeHidden(pdfium, hiddenPagesPdf(), removal(kinds), null),
+  );
   if (!written) throw new Error('not written');
   return {
     written,
@@ -130,11 +132,13 @@ describe('removeHidden', () => {
   });
 
   it('draws the marks into the pages where they are flattened, and writes the file whole', async () => {
-    const written = await removeHidden(
-      pdfium,
-      hiddenInformationPdf(),
-      { kinds: new Set(['marks']), marks: 'flatten', keepTitle: true },
-      null,
+    const written = HiddenInformation.file(
+      await removeHidden(
+        pdfium,
+        hiddenInformationPdf(),
+        { kinds: new Set(['marks']), marks: 'flatten', keepTitle: true },
+        null,
+      ),
     );
     if (!written) throw new Error('not written');
     expect(written.kinds).toEqual(['marks', 'earlierSaves']);

@@ -12,11 +12,20 @@ import { BAKE_FAILED_COPY } from './download-pdf';
 import {
   findHiddenInformation,
   HIDDEN_CHANGED,
+  HIDDEN_PICTURE_UNCUT,
   removeHiddenInformation,
+  type HiddenOutcome,
   type PdfHiddenDeps,
 } from './pdf-hidden-information';
 import { PROTECT_REMOVE_HIDDEN } from './pdf-menus';
 import { usePdfSignedFirst } from './usePdfSignedFirst';
+
+/** What a removal that did not end says. */
+const PROBLEMS: Readonly<Record<Exclude<HiddenOutcome, 'removed'>, string>> = {
+  changed: HIDDEN_CHANGED,
+  'picture-uncut': HIDDEN_PICTURE_UNCUT,
+  failed: BAKE_FAILED_COPY,
+};
 
 /** Where the tool is: searching the bake, the dialog on what was found, or the removal under way. */
 export type HiddenPhase = 'finding' | 'choosing' | 'removing';
@@ -82,7 +91,7 @@ export function usePdfHiddenInformation({
         setPhase('removing');
         void removeHiddenInformation(deps, removal).then((outcome) => {
           if (outcome === 'removed') track('Pdf', 'Changed', 'HiddenInformationRemoved');
-          else onProblem(outcome === 'changed' ? HIDDEN_CHANGED : BAKE_FAILED_COPY);
+          else onProblem(PROBLEMS[outcome]);
           close();
         });
       },

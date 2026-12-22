@@ -7,11 +7,17 @@
 import {
   HIDDEN_KINDS,
   HiddenInformation,
+  PICTURE_UNCUT,
   type HiddenFound,
   type HiddenRemoval,
+  type HiddenRemovalRefusal,
   type HiddenRemoved,
 } from '../hidden-information';
 import { flatten } from './flatten';
+import { holdingMore, openCut } from './cut-pictures';
+import { partlyShown } from './shown-pictures';
+import type { JpegEncode } from './reduce-pictures';
+import type { PdfEngineLog } from '../engine-contract';
 import { findFileHidden, onPages, removeFileHidden } from './hidden-information-file';
 import { flattenLayersOff, markLayersOff } from './hidden-layers-file';
 import {
@@ -44,10 +50,17 @@ export async function findHidden(
   const layers = markLayersOff(pdf);
   // The reader is told of the layers off only where there are any: it reads the bake as it is otherwise.
   const judged = layers.count > 0 ? await saved(pdf) : bytes;
-  const pages = judged
-    ? withReaderFile(pdfium, judged, password, (reader) => findPageHidden(reader))
+  const read = judged
+    ? withReaderFile(pdfium, judged, password, (reader) => ({
+        pages: findPageHidden(reader),
+        partly: partlyShown(reader),
+      }))
     : null;
-  if (!pages) return null;
+  if (!read) return null;
+  const { pages, partly } = read;
+  // A picture that shows only in part is cropped-off content too, on each page that draws it.
+  for (const { places } of holdingMore(pdf, partly).values())
+    for (const { page } of places) pages.croppedContent[page]! += 1;
   const drawn = Object.fromEntries(
     PAGE_HIDDEN_KINDS.map((kind) => [kind, onPages(pages[kind])]),
   ) as Record<PageHiddenKind, ReturnType<typeof onPages>>;
@@ -69,7 +82,11 @@ export async function removeHidden(
   bytes: Uint8Array,
   removal: HiddenRemoval,
   password: string | null,
-): Promise<HiddenRemoved | null> {
+  {
+    jpeg = null,
+    log = () => {},
+  }: { readonly jpeg?: JpegEncode | null; readonly log?: PdfEngineLog } = {},
+): Promise<HiddenRemoved | HiddenRemovalRefusal | null> {
   const layers = removal.kinds.has('hiddenLayers');
   const onPage = new Set(PAGE_HIDDEN_KINDS.filter((kind) => removal.kinds.has(kind)));
   let source: Uint8Array | null = bytes;
@@ -93,7 +110,16 @@ export async function removeHidden(
       }
     });
   }
-  const pdf = source ? await openWriter(source, password) : null;
+  let pdf = source ? await openWriter(source, password) : null;
+  if (source && onPage.has('croppedContent')) {
+    const cut = await openCut(pdfium, source, password, jpeg);
+    if (!cut.ok) {
+      log(`[pdf] picture-cut-failed why=${cut.why}`);
+      return cut.why === 'unwritten' ? null : PICTURE_UNCUT;
+    }
+    if (cut.count > 0) log(`[pdf] pictures-cut count=${cut.count}`);
+    pdf = cut.pdf;
+  }
   if (!pdf) return null;
   if (layers) flattenLayersOff(pdf);
   removeFileHidden(pdf, removal.kinds, removal);

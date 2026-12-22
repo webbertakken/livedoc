@@ -2,6 +2,7 @@
 // makes none, the rest of its metadata as it was, whichever way it is written and whatever it is made into.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PdfEngine } from '../engine-contract';
+import { HiddenInformation } from '../hidden-information';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfChange, PdfChangeset } from '../pdf-change';
 import { PageName } from '../page-name';
@@ -102,12 +103,12 @@ describe('a file’s conformance claims', () => {
       kept: await engine.keepPages(bytes, [0]),
       cut: await engine.cutPages(bytes, [0]),
       appended: await engine.appendPdf(bytes, await textPdf(1)),
-      hidden: (
+      hidden: HiddenInformation.file(
         await engine.removeHidden(bytes, {
           kinds: new Set(['scripts']),
           marks: 'remove',
           keepTitle: true,
-        })
+        }),
       )?.bytes,
     };
     for (const [name, file] of Object.entries(made)) {

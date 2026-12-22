@@ -155,7 +155,7 @@ function objectAt(file: ReaderFile, page: number, [first, ...rest]: number[]): n
 }
 
 /** RGBA pixels as grey or RGB ones, grey where every pixel is. */
-function coloursOf(rgba: Uint8Array, width: number, height: number): Pixels {
+export function coloursOf(rgba: Uint8Array, width: number, height: number): Pixels {
   let grey = true;
   for (let at = 0; at < rgba.length && grey; at += 4)
     grey = rgba[at] === rgba[at + 1] && rgba[at] === rgba[at + 2];
@@ -166,7 +166,8 @@ function coloursOf(rgba: Uint8Array, width: number, height: number): Pixels {
   return { data, width, height, channels };
 }
 
-const rgbaOf = ({ data, width, height, channels }: Pixels): Uint8Array => {
+/** Grey or RGB pixels as opaque RGBA ones. */
+export const rgbaOf = ({ data, width, height, channels }: Pixels): Uint8Array => {
   const out = new Uint8Array(width * height * 4);
   for (let pixel = 0; pixel < width * height; pixel += 1) {
     for (let c = 0; c < 3; c += 1)
@@ -176,13 +177,13 @@ const rgbaOf = ({ data, width, height, channels }: Pixels): Uint8Array => {
   return out;
 };
 
-/** Grey pixels as black and white, one bit a pixel packed from the left of each row: white where light. */
-function oneBit({ data, width, height }: Pixels): Uint8Array {
+/** Grey pixels a bit each, packed from the left of each row: set where light, or where dark if `inverted`. */
+export function oneBit({ data, width, height }: Pixels, inverted = false): Uint8Array {
   const row = Math.ceil(width / 8);
   const out = new Uint8Array(row * height);
   for (let y = 0; y < height; y += 1)
     for (let x = 0; x < width; x += 1)
-      if (data[y * width + x]! >= 128) out[y * row + (x >> 3)]! |= 0x80 >> (x & 7);
+      if (data[y * width + x]! >= 128 !== inverted) out[y * row + (x >> 3)]! |= 0x80 >> (x & 7);
   return out;
 }
 

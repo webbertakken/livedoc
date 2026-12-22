@@ -6,6 +6,7 @@
 import type * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
 import {
+  PICTURE_UNCUT,
   PdfLiveChanges,
   PdfThreads,
   replaceHearingRefusal,
@@ -40,6 +41,10 @@ export const HIDDEN_COPY = {
 export const HIDDEN_CHANGED =
   'This PDF changed while hidden information was being removed. Try again.';
 
+/** A picture could not be cut to what shows, so nothing was removed. */
+export const HIDDEN_PICTURE_UNCUT =
+  "A cropped picture couldn't be cut to what shows, so nothing was removed. Untick cropped-off content to remove the rest.";
+
 /** Each row's name and what removing it does, as the table says them. */
 export const HIDDEN_ROWS: Readonly<
   Record<HiddenKind, { readonly name: string; readonly does: string }>
@@ -64,7 +69,10 @@ export const HIDDEN_ROWS: Readonly<
     does: 'Removed.',
   },
   recognisedText: { name: 'Recognised text of a scan', does: 'Removed; kept unless ticked.' },
-  croppedContent: { name: 'Cropped-off content', does: 'Removed.' },
+  croppedContent: {
+    name: 'Cropped-off content, and the hidden parts of cropped pictures',
+    does: 'Removed.',
+  },
   earlierSaves: {
     name: "Content of earlier saves still in the file's bytes",
     does: 'Removed: the file is rewritten whole.',
@@ -109,7 +117,7 @@ export type PdfHiddenDeps = PdfStoredRoom & {
 export const PDF_HIDDEN_ORIGIN = Symbol('pdf-hidden-information');
 
 /** How a removal ended. */
-export type HiddenOutcome = 'removed' | 'changed' | 'failed';
+export type HiddenOutcome = 'removed' | 'changed' | 'picture-uncut' | 'failed';
 
 /** Logs why a search or a removal failed; answers nothing, for the caller to say. */
 const failed = (why: string): null => {
@@ -144,6 +152,10 @@ export async function removeHiddenInformation(
   if (!removed) {
     failed('unwritten');
     return 'failed';
+  }
+  if (removed === PICTURE_UNCUT) {
+    failed(removed);
+    return removed;
   }
   const { doc } = deps;
   if (removal.kinds.has('marks')) {

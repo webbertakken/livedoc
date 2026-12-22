@@ -1,8 +1,11 @@
 import {
+  croppedPicturesPdf,
   HIDDEN_PAGE_WORDS,
   hiddenInformationPdf,
   hiddenPagesPdf,
   pageTextsOf,
+  pictureStreamsOf,
+  RED_BLUE_JPEG,
 } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
@@ -97,5 +100,57 @@ test('Remove hidden information lists what pages hide, and takes hidden text and
   const texts = await pageTextsOf(await downloadedPdf(page));
   expect(texts[0]).toContain(HIDDEN_PAGE_WORDS.shown);
   expect(texts[1]).toContain(HIDDEN_PAGE_WORDS.recognised);
+  expectNoPageErrors(pageErrors);
+});
+
+// "Cutting a picture to what shows": a photograph half red and half blue, its page cropped to the red.
+test('Remove hidden information cuts a cropped photograph to what its page shows', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = croppedPicturesPdf(
+    [{ content: 'q 100 0 0 100 0 0 cm /Pic Do Q', crop: '0 0 45 100' }],
+    RED_BLUE_JPEG,
+  );
+  await dropPdf(page, 'Photo.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+
+  await (await officeMenuItem(page, ['Tools', 'Protect', 'Remove hidden information'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Remove hidden information' });
+  const row = dialog.locator('[data-pdf-hidden-row="croppedContent"]');
+  await expect(row).toContainText('1 found. On page 1.', { timeout: 30_000 });
+  await expect(row.getByRole('checkbox')).toBeChecked();
+  await row.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-hidden-cropped-picture.png') });
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+
+  // The photograph is a JPEG still, made by the browser, and cut: named so, and no pixel of it blue.
+  await expect
+    .poll(async () => (await downloadedPdf(page)).toString('latin1').includes('/LDCut'), {
+      timeout: 30_000,
+    })
+    .toBe(true);
+  const [photo] = await pictureStreamsOf(await downloadedPdf(page));
+  expect(photo!.getName('Filter')?.value).toBe('DCTDecode');
+  const blue = await page.evaluate(
+    async (bytes) => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(bytes)]));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const pen = canvas.getContext('2d')!;
+      pen.drawImage(bitmap, 0, 0);
+      const { data } = pen.getImageData(0, 0, bitmap.width, bitmap.height);
+      return data.some((n, at) => at % 4 === 2 && n > 150);
+    },
+    [...photo!.data],
+  );
+  expect(blue).toBe(false);
   expectNoPageErrors(pageErrors);
 });
