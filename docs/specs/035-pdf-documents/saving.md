@@ -202,8 +202,11 @@ Every role downloads the same bake: the file holds every live change, whoever ma
 
 ## Telemetry and observability
 
-- `Pdf · Changed · StoredFile.<Signed|Redacted|Protected|Flattened|Reduced|Arrived|Budget|Restored>` when the stored file is
-  replaced; `Pdf · Exported · <As>` carries no size.
+- Each act that replaces the stored file tracks its own event, named by its spec: flattening and reducing
+  ([Document tools](document-tools.md#telemetry-and-observability)), redaction and protection
+  ([Redaction and protection](redaction-and-protection.md)), a signature ([Signing](signing.md)), Replace file
+  ([Files, print and sync](files-print-and-sync.md)) and a version restored ([Version history](version-history.md)). A
+  replacement for the budget is nobody's act and tracks nothing `(default)`. `Pdf · Exported · <As>` carries no size.
 - Fingerprints with the document and tab ids: `[pdf] baked kind=<unchanged|addition|rewrite> bytes=<n> ms=<n>
 where=<browser|api|cli>`, `[pdf] bake-refused reason=<reopen|timeout|cannot-append>`,
   `[pdf] stored-file-replaced reason=<reason> from=<key prefix> to=<key prefix>`,
