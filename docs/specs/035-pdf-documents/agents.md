@@ -272,6 +272,13 @@ update ([Live editing and storage](live-editing-and-storage.md#the-rooms-op-kind
   `[pdf] view name=<view> pages=<n> chars=<n> ms=<n>`, `[pdf] view-refused name=<refusal> found=<what>`,
   `[pdf] preview page=<n> width=<px> bytes=<n> ms=<n>`, `[pdf] import bytes=<n> held=<yes|no> door=<cli|mcp>`,
   `[pdf] import-refused name=<refusal>`.
+- Fingerprints of `pages insert-from`, in the other document's room:
+  `[pdf] insert-read document=<id> tab=<id> pages=<n> bytes=<n>`,
+  `[pdf] insert-read-refused name=<refusal> found=<what>`; in this one:
+  `[pdf] insert-from refused name=<refusal> document=<id> line=<n>`,
+  `[pdf] insert-from room-failed document=<id> error=<error>`,
+  `[pdf] insert-from kept document=<id> from=<id> key=<key> bytes=<n>`,
+  `[pdf] insert-from unkept name=<refusal> document=<id> key=<key>`.
 
 ## Tests
 
