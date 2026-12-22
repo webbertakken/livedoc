@@ -15,7 +15,7 @@ import { bakePictures } from './download-pdf';
 import { startPdfEngineWorker } from './pdf-engine-client';
 import { pdfReadsOf } from './pdf-home';
 
-/** How a tab is written as PDF to join (text documents join in a later slice). */
+/** How a tab is written as PDF to join (a text document joins as the PDF copy kept of it). */
 export type CombineDocumentKind = 'pdf' | 'canvas' | 'spreadsheet';
 
 const KINDS: Readonly<Record<string, CombineDocumentKind>> = {

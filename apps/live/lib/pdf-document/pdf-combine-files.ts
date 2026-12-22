@@ -33,6 +33,8 @@ export const PdfCombineFilesCopy = {
   documentTabs: (name: string) => `Tabs in ${name}`,
   loadingTabs: 'Reading its tabs…',
   nothingToCombine: 'Nothing in this document can be combined.',
+  textDocument:
+    'A text document joins as a PDF copy. Open it, choose File > Keep a PDF copy in LiveDoc, then add the copy here.',
   documentUnread: "This document couldn't be read.",
   tryAgain: 'Try again',
   unwritten: (name: string) => `${name} couldn't be written as a PDF.`,

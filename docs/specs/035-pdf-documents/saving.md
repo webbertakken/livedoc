@@ -7,9 +7,7 @@ a rewrite, for a page turned, for an edited text box (written by the reader, the
 and the command line) and for a file that cannot take an addition, with what Reviewing added appended to it.
 Built too: the validators' check that a rewrite draws a page nobody touched as before; replacing the stored file for
 every trigger below; previous versions and version history ([Version history](version-history.md)).
-Not built: live changes carried onto bytes arriving from outside (they stay in the previous version), a bake's own
-time limit `PDF_BAKE_TIMEOUT_MS` (a bake is held to the engine's `PDF_ENGINE_TIMEOUT_MS`), and a bake by the servers
-(`PDF_SERVER_BAKE_MAX_BYTES`).
+Ruled out (Webber, 2026-12-22): live changes carried onto bytes arriving from outside, and a bake by the servers.
 
 LiveDoc has no Save button. A [PDF document](pdf-document.md) is saved as it is worked on, live, for everyone on it.
 "Saved" means the document's file is always whole and current: every way a file leaves LiveDoc hands out a valid PDF
@@ -22,7 +20,7 @@ holding every change, and a PDF nobody changed leaves byte for byte as it came. 
   store under their SHA-256) and the **live changes** (what people changed since, in the document's room). Nothing
   else is "the file".
 - **Handed out** is a **bake**: the stored file with the live changes written in. Download, print, repository sync,
-  the Drive mirror, email and an agent's download each hand out a bake
+  the Drive mirror and an agent's download each hand out a bake
   ([Files, print and sync](files-print-and-sync.md)).
 - **A bake starts from the stored file every time.** A file does not grow by one section per download: it is the
   stored file plus one addition, however often it is handed out.
@@ -124,9 +122,9 @@ step for everyone on the document; every client reloads the pages it shows, keep
 
 - Between replacements nothing is rewritten, so undo, version history and concurrent work all stay in the live
   changes.
-- **Bytes arriving from outside** carry the live changes across where their anchors still hold (the same page by its
-  content, the same text under a highlight) and report those that do not: "3 marks couldn't be placed on the new file.
-  They are kept in the previous version." ([Files, print and sync](files-print-and-sync.md#repository-sync))
+- **Bytes arriving from outside** replace the stored file as they are; the live changes are never carried onto them
+  (Webber, 2026-12-22). They are baked into a previous version first, which holds them whole
+  ([Files, print and sync](files-print-and-sync.md#replacing)).
 - Replacing for the budget is done by the first client that is able and idle, as an ordinary change: undo history
   before it is no longer steppable, and version history still reaches it. How a replacement is made, checked and
   told is [Live editing and storage](live-editing-and-storage.md#replacing-the-stored-file).
@@ -177,18 +175,16 @@ step for everyone on the document; every client reloads the pages it shows, keep
   document font and made a list is baked as a rewrite and drawn by the engine and by PDF.js, within the same
   tolerance, adding under half of it to what the two differ on for the file as stored
   ([Editing text](editing-text.md#in-the-file)). Measured: 0.12% before the edit and after it.
-- A bake LiveDoc's servers make is the same code as a browser's; a file past `PDF_SERVER_BAKE_MAX_BYTES`, or a
-  protected one, is baked only where a person or the CLI is
-  ([Live editing and storage](live-editing-and-storage.md#what-the-servers-make)).
+- A bake is made in a browser or by the CLI, never by LiveDoc's servers (Webber, 2026-12-22), but for the pages an
+  agent's changeset takes from another PDF document ([Agents](agents.md)). It is held to the engine's own time limit,
+  `PDF_ENGINE_TIMEOUT_MS` ([Opening](opening.md#limits)).
 
 ## Limits
 
-| Constant                     | Value               | Why                                                                                           |
-| ---------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
-| `PDF_LIVE_CHANGES_MAX_BYTES` | 4,194,304 (4 MiB)   | `(default)` Past it the stored file is replaced; measured: about 6,200 three-line highlights  |
-| `PDF_SERVER_BAKE_MAX_BYTES`  | 33,554,432 (32 MiB) | `(default)` What a Worker's 128 MB holds whole beside the engine                              |
-| `PDF_BAKE_TIMEOUT_MS`        | 120,000             | `(default)` A bake past it stops with "This PDF couldn't be written."; safe range 30 to 600 s |
-| Previous versions            | 30 days             | The file tab's own, as the Trash keeps a deleted document                                     |
+| Constant                     | Value             | Why                                                                                          |
+| ---------------------------- | ----------------- | -------------------------------------------------------------------------------------------- |
+| `PDF_LIVE_CHANGES_MAX_BYTES` | 4,194,304 (4 MiB) | `(default)` Past it the stored file is replaced; measured: about 6,200 three-line highlights |
+| Previous versions            | 30 days           | The file tab's own, as the Trash keeps a deleted document                                    |
 
 ## Share roles
 

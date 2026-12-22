@@ -378,7 +378,7 @@ export const LINE_WIDTH_MENU = choices(
 export const PDF_MENUS: OfficeCatalogue = [
   menu('file', 'File', [
     item('open', 'Open', 'view', BUILT),
-    // Copying out (docs/specs/013-workspace/copy-out.md): Make a copy, Email, Download, Open as a text document,
+    // Copying out (docs/specs/013-workspace/copy-out.md): Make a copy, Download, Open as a text document,
     // Print, Copy.
     copiesOut(item('make-a-copy', 'Make a copy', 'view', BUILT)),
     SEPARATOR,
@@ -386,7 +386,6 @@ export const PDF_MENUS: OfficeCatalogue = [
       item('share-with-others', 'Share with others', 'edit', BUILT),
       item('copy-link', 'Copy link', 'edit', BUILT),
     ]),
-    copiesOut(submenu('email', 'Email', [item('email-this-file', 'Email this file', 'view')])),
     copiesOut(
       submenu('download', 'Download', [
         item(DOWNLOAD_PDF, 'PDF', 'view', { status: 'built', keywords: ['save', 'export'] }),
@@ -443,9 +442,6 @@ export const PDF_MENUS: OfficeCatalogue = [
       }),
       item(PREVIOUS_VERSIONS, 'Previous versions', 'participate', BUILT),
     ]),
-    item('make-available-offline', 'Make available offline', 'view', {
-      keywords: ['this browser'],
-    }),
     SEPARATOR,
     item(DOCUMENT_PROPERTIES, 'Properties', 'view', {
       keywords: ['fonts', 'security', 'size', 'title', 'author', 'metadata'],

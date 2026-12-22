@@ -16,8 +16,6 @@ const BUILT_SPECS = readdirSync(`${ROOT}${SPECS}`).filter((name) => name.endsWit
 
 /** Fingerprints a built spec names for what is not built yet: none may be logged until its phase takes it off here. */
 const NOT_BUILT: Record<string, string> = {
-  'server-made': 'the engine in the api Worker',
-  'server-declined': 'the engine in the api Worker',
   'claim-removed':
     'a PDF/UA or PDF/A claim removed with a notice (accessibility.md "What a written file keeps")',
 };

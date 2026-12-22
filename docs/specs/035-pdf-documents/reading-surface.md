@@ -18,8 +18,10 @@
 - The notice bar, with the permissions notices.
 - Read mode and Full screen.
 
-Every menu item is bound but File > Email this file and Make available offline, both asked of Webber; the side panels,
-Signatures and Fields among them, and the phone and tablet layout are built.
+Every menu item is bound; the side panels, Signatures and Fields among them, and the phone and tablet layout are built.
+Left out (Webber, 2026-12-22): File > Email this file ([Files, print and sync](files-print-and-sync.md#email)), and
+Make available offline, as for the other kinds
+([Live editing and storage](../034-text-documents/live-editing-and-storage.md)).
 
 The pill's lock glyph waits on the shell, whose pill takes words alone: a protected file's pill says "Protected" in its
 tooltip and name.
@@ -90,13 +92,11 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 | Open                        | A LiveDoc document, or a PDF from the computer as a new PDF document                                                                                                                                | view        |
 | Make a copy                 | [Copies](live-editing-and-storage.md#copies-the-trash-and-versions)                                                                                                                                 | view        |
 | Share ▸                     | Share with others; Copy link. Drawn for who may share the document                                                                                                                                  | edit        |
-| Email ▸                     | Email this file. Where the host has email ([Files, print and sync](files-print-and-sync.md#email))                                                                                                  | view        |
 | Download ▸                  | PDF; PDF, flattened; PDF without comments; PDF, pages…; Pages as pictures…; Text; Field data; Comments summary as PDF; Comments summary as text. [Downloading](files-print-and-sync.md#downloading) | view        |
 | Replace file                | Another PDF's bytes become the stored file ([Files, print and sync](files-print-and-sync.md#replacing))                                                                                             | edit        |
 | Open as a text document     | A copy, through the text document's import                                                                                                                                                          | view        |
 | Rename, Move, Move to trash | The document's own                                                                                                                                                                                  | edit        |
 | Version history ▸           | Name current version (an Editor's); See version history; Previous versions                                                                                                                          | participate |
-| Make available offline      | Keeps the stored file in this browser                                                                                                                                                               | view        |
 | Properties                  | Description, Security, Fonts, Size ([Document tools](document-tools.md#properties))                                                                                                                 | view        |
 | Print                       | [Printing](files-print-and-sync.md#printing)                                                                                                                                                        | view        |
 

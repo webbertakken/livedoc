@@ -2,8 +2,8 @@
 
 **Status: specified; built in part.** Built: adding a tab's PDF from a file, a PDF arriving by a drop on the Explorer,
 New Document's Blank PDF and Open a PDF file, the Kind, the default folder, the glyph, the row menu's Download,
-content search and the Details view. Not built yet: a browser's upload of what it read, for a file the server does not
-read.
+content search and the Details view. A file the room cannot read is found by its name
+and the words of its marks and comments alone (Webber, 2026-12-22).
 
 How a [PDF document](pdf-document.md) comes to be in the Explorer and is found again.
 
