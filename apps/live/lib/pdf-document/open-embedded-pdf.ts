@@ -5,6 +5,7 @@ import { assignAppLocation } from '@/lib/app-location';
 import type { SaveLocationId } from '@/lib/save-locations';
 import { track } from '@/lib/telemetry';
 import { openPdfFile, PDF_ARRIVAL_COPY } from './open-pdf-file';
+import { pdfFileOf } from './pdf-file-of';
 import type { PdfHome } from './pdf-home';
 
 /** (default) Said of an embedded file that turns out to be no PDF. */
@@ -22,11 +23,7 @@ export async function openEmbeddedPdf(
   const { bytes } = file;
   const opened = await openPdfFile(
     ownerId,
-    {
-      name: file.name || `${UNNAMED_EMBEDDED_FILE}.pdf`,
-      size: bytes.byteLength,
-      arrayBuffer: async () => bytes.buffer,
-    },
+    pdfFileOf(file.name || `${UNNAMED_EMBEDDED_FILE}.pdf`, bytes),
     undefined,
     where,
   );

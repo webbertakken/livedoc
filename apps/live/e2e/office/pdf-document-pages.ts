@@ -259,7 +259,11 @@ export async function downloadedPdf(page: Page): Promise<Buffer> {
   const [download] = await Promise.all([page.waitForEvent('download'), downloadItem.click()]);
   const file = join(mkdtempSync(join(tmpdir(), 'pdf-downloaded-')), 'baked.pdf');
   await download.saveAs(file);
-  return readFileSync(file);
+  const bytes = readFileSync(file);
+  // pdf-document.md: a file that leaves is a PDF any reader opens, and readers look for %%EOF at its very end, not
+  // after a buffer's spare room.
+  expect(bytes.subarray(-1024).toString('latin1')).toMatch(/%%EOF\s*$/);
+  return bytes;
 }
 
 export async function replaceStoredFile(

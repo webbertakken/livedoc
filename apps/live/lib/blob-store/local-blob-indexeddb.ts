@@ -4,6 +4,7 @@
 // transaction and closes it, so no tab of the browser holds it between calls.
 import type { BlobKey } from '@livedoc/document';
 import type { LocalBlobBytes, LocalBlobEntry, LocalBlobIndex } from './local-blob-store';
+import { ownBuffer } from '@/lib/own-buffer';
 
 export const LOCAL_BLOBS_DB = 'livedoc-blobs';
 const VERSION = 1;
@@ -84,11 +85,7 @@ export const indexedDbBlobIndex = (): LocalBlobIndex => ({
 export const indexedDbBlobBytes = (): LocalBlobBytes => ({
   where: 'indexeddb',
   async write(key: BlobKey, bytes) {
-    // The view's own bytes: a view onto part of a larger buffer is copied out of it.
-    const whole = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength;
-    await run(BYTES, 'readwrite', (store) =>
-      store.put(whole ? bytes.buffer : bytes.slice().buffer, key),
-    );
+    await run(BYTES, 'readwrite', (store) => store.put(ownBuffer(bytes), key));
   },
   async read(key) {
     const found = await run<unknown>(BYTES, 'readonly', (store) => store.get(key));

@@ -3,6 +3,7 @@
 // the source, kept where the source is, in the folder the person's new documents go to. A copy: later changes to the
 // source do not reach it. What stores the file loads with the first copy kept.
 import type { openPdfFile, OpenedPdf } from './open-pdf-file';
+import { pdfFileOf } from './pdf-file-of';
 
 export const KEEP_PDF_COPY_ITEM = 'keep-pdf-copy';
 export const KEEP_PDF_COPY_LABEL = 'Keep a PDF copy in LiveDoc';
@@ -29,7 +30,7 @@ export async function keepPdfCopy(
   const store = keep ?? (await import('./open-pdf-file')).openPdfFile;
   return store(
     source.ownerId,
-    { name: `${source.name}.pdf`, size: bytes.byteLength, arrayBuffer: async () => bytes.buffer },
+    pdfFileOf(`${source.name}.pdf`, bytes),
     undefined,
     source.local ? 'browser' : 'livedoc',
   );

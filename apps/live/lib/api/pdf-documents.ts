@@ -5,6 +5,7 @@ import { PDF_STORED_FILE_HEADER, TEXT_DOCUMENT_STATE_VECTOR_HEADER } from '@live
 import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { base64OfBytes, bytesOfBase64 } from '@livedoc/office-packages';
 import { API_BASE, apiFetch, apiHeaders, expectOk, expectOkVoid } from './core';
+import { ownBuffer } from '@/lib/own-buffer';
 
 export type PdfDocumentScope = {
   ownerId: string;
@@ -86,7 +87,7 @@ export async function apiSendPdfThumbnail(
       ...(await apiHeaders(scope.ownerId, { share: scope.shareCode })),
       'Content-Type': 'image/jpeg',
     },
-    body: jpeg.buffer,
+    body: ownBuffer(jpeg),
   });
   await expectOkVoid(res, 'PDF thumbnail');
 }
