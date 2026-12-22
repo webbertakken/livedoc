@@ -4,9 +4,11 @@
 import { describe, expect, it } from 'vitest';
 import { FieldBehaviour, PdfPermissions, type PageField } from '@livedoc/pdf-documents';
 import {
+  PDF_CLAIMS_COPY,
   PDF_NO_FIELDS_COPY,
   PDF_REPAIRED_COPY,
   PDF_XFA_COPY,
+  claimedStandards,
   pdfFileNotices,
   pdfXfaNotice,
 } from './pdf-notices';
@@ -55,6 +57,51 @@ describe('pdfFileNotices', () => {
         action: 'Enter permissions password',
       },
     ]);
+  });
+});
+
+// saving.md "Conformance claims": said before any change, where the mode can change the PDF.
+describe('the conformance notice', () => {
+  const claiming = (claims: readonly string[], canChange = true) =>
+    pdfFileNotices({ repaired: false, permissions: PdfPermissions.all(), canChange, claims });
+
+  it('names what the file claims, and what a change does', () => {
+    expect(claiming(['PDF/A-2b'])).toEqual([
+      {
+        id: 'claims',
+        sentence: 'This PDF claims PDF/A-2b. Changing it removes the claim.',
+        action: 'Learn more',
+      },
+    ]);
+    expect(claiming(['PDF/A-2a', 'PDF/UA-1'])[0]!.sentence).toBe(
+      'This PDF claims PDF/A-2a and PDF/UA-1. Changing it removes the claims.',
+    );
+  });
+
+  it('is not said where the mode cannot change the PDF, nor of a file that claims nothing', () => {
+    expect(claiming(['PDF/A-2b'], false)).toEqual([]);
+    expect(claiming([])).toEqual([]);
+  });
+
+  it('comes after the signed notice, before the XFA one', () => {
+    expect(
+      pdfFileNotices({
+        repaired: false,
+        permissions: PdfPermissions.all(),
+        canChange: true,
+        claims: ['PDF/A-2b'],
+        signed: 'signed',
+        xfa: { fillable: false },
+      }).map(({ id }) => id),
+    ).toEqual(['signed', 'claims', 'xfa']);
+  });
+
+  it('says what each standard claimed is for', () => {
+    expect(claimedStandards(['PDF/UA-1', 'PDF/A-2a'])).toEqual([
+      PDF_CLAIMS_COPY.standards['PDF/A'],
+      PDF_CLAIMS_COPY.standards['PDF/UA'],
+    ]);
+    expect(claimedStandards(['PDF/X-4'])).toEqual([PDF_CLAIMS_COPY.standards['PDF/X']]);
   });
 });
 

@@ -145,7 +145,8 @@ describe('properties in the bake', () => {
       keywords: 'rent, law',
     });
     expect(read.custom).toEqual([{ name: 'Matter', value: '42' }]);
-    expect(read.conformance).toEqual(['PDF/A-2u']);
+    // saving.md "Conformance claims": a changed file claims nothing.
+    expect(read.conformance).toEqual([]);
     const pdf = (await openWriter(baked.bytes, null))!;
     const xmp = new TextDecoder().decode(
       (

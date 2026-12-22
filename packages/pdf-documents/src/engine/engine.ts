@@ -82,6 +82,7 @@ import { readBackgrounds, readHeaderFooters, readWatermarks } from './header-foo
 import { ShownHeaderFooters } from './shown-header-footers';
 import { readPageLabels } from './page-labels-file';
 import { readDocumentProperties, readXmpTree } from './document-properties-file';
+import { claimsOf, withoutClaims } from './conformance-claims';
 import { readInitialView } from './initial-view-file';
 import { heldBookmarks, withBookmarkIds } from './bookmarks-file';
 import { readFonts, readSecurity } from './properties-tabs-file';
@@ -494,6 +495,21 @@ export function pdfEngineOver(
     return opened?.ok === true;
   }
 
+  async function conformanceClaims(): Promise<readonly string[]> {
+    const pdf = await writer();
+    return pdf ? claimsOf(pdf) : [];
+  }
+
+  /**
+   * A bake of the stored file as it is changed further (saving.md "Conformance claims"): claiming nothing, whether the
+   * bake took the claims out or changed nothing.
+   */
+  async function unclaimed(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
+    const own = bytes as Uint8Array<ArrayBuffer>;
+    if ((await conformanceClaims()).length === 0) return own;
+    return (await withoutClaims(own, password, log)).bytes;
+  }
+
   async function bake(
     liveChanges: Uint8Array,
     pictures: ReadonlyMap<string, Uint8Array> = new Map(),
@@ -518,7 +534,15 @@ export function pdfEngineOver(
     });
     if (!baked.ok) return baked;
     if (baked.kind === 'unchanged')
-      return { ...baked, anchorsLost: 0, fieldsLost: 0, boxFaces: [] };
+      return {
+        ok: true,
+        ...(options.unclaimed
+          ? await withoutClaims(baked.bytes, password, log)
+          : { bytes: baked.bytes, kind: baked.kind }),
+        anchorsLost: 0,
+        fieldsLost: 0,
+        boxFaces: [],
+      };
     const { turns, order, pagesRemoved, pagesInserted } = baked;
     // Handed out only once the reader has opened it again with the pages it had, each turned page standing as it
     // was turned (saving.md "The validators' claim").
@@ -893,6 +917,7 @@ export function pdfEngineOver(
     },
     canAppend: async () => (await writer())?.canSaveIncrementally() === null,
     repaired: async () => (await writer())?.recoveredViaBruteForce ?? false,
+    conformanceClaims,
     pageLabels: async () => {
       const started = Date.now();
       const pdf = await writer();
@@ -979,14 +1004,14 @@ export function pdfEngineOver(
       return view;
     },
     bake,
-    cutPages: async (bytes, indexes) => cutPages(bytes, indexes, password),
+    cutPages: async (bytes, indexes) => cutPages(await unclaimed(bytes), indexes, password),
     keepPages: async (bytes, indexes) => {
-      const kept = await keepPages(bytes, indexes, password);
+      const kept = await keepPages(await unclaimed(bytes), indexes, password);
       if (kept) log(`[pdf] pages-kept count=${new Set(indexes).size} of=${kept.of}`);
       return kept?.bytes ?? null;
     },
     withoutComments: async (bytes) => {
-      const left = await withoutComments(bytes, password);
+      const left = await withoutComments(await unclaimed(bytes), password);
       if (left)
         log(
           `[pdf] comments-left-out notes=${left.notes} replies=${left.replies} words=${left.words}`,
@@ -1008,7 +1033,7 @@ export function pdfEngineOver(
       return combined;
     },
     flatten: async (bytes, target, options) => {
-      const flattened = await flatten(bytes, target, password, options);
+      const flattened = await flatten(await unclaimed(bytes), target, password, options);
       log(
         flattened
           ? `[pdf] flatten marks=${flattened.marks} fields=${flattened.fields}`
@@ -1036,12 +1061,13 @@ export function pdfEngineOver(
     },
     reduceSize: async (bytes, settings) => {
       const started = Date.now();
+      const source = await unclaimed(bytes);
       const targets = targetsOf(settings);
       const rewrites =
         targets.colour || targets.grey || targets.mono !== null
-          ? await picturesToRewrite(pdfium, bytes, password, targets, jpeg)
+          ? await picturesToRewrite(pdfium, source, password, targets, jpeg)
           : new Map();
-      const reduced = rewrites ? await reduceSize(bytes, settings, password, rewrites) : null;
+      const reduced = rewrites ? await reduceSize(source, settings, password, rewrites) : null;
       log(
         reduced
           ? `[pdf] reduce before=${bytes.length} after=${reduced.bytes.length} preset=${settings.preset} duplicates=${reduced.duplicates} pictures=${reduced.pictures} thumbnails=${reduced.thumbnails} private=${reduced.private} destinations=${reduced.destinations} fonts=${reduced.fonts} unembedded=${reduced.unembedded} removed=${reduced.removed.join('+') || 'none'} ms=${Date.now() - started}`
@@ -1054,7 +1080,7 @@ export function pdfEngineOver(
       return pdf ? readProtection(pdf, opensAsked) : null;
     },
     protect: async (bytes, settings) => {
-      const written = await protectFile(bytes, settings, password);
+      const written = await protectFile(await unclaimed(bytes), settings, password);
       log(
         written.ok
           ? settings.open === null && settings.permissions === null
@@ -1081,7 +1107,7 @@ export function pdfEngineOver(
       return merged;
     },
     removeHidden: async (bytes, removal) => {
-      const removed = await removeHidden(pdfium, bytes, removal, password);
+      const removed = await removeHidden(pdfium, await unclaimed(bytes), removal, password);
       log(
         removed
           ? `[pdf] hidden-removed kinds=${removed.kinds.length}`
@@ -1090,7 +1116,7 @@ export function pdfEngineOver(
       return removed;
     },
     applyRedactions: async (bytes) => {
-      const applied = await applyRedactions(pdfium, bytes, password);
+      const applied = await applyRedactions(pdfium, await unclaimed(bytes), password);
       if (applied.ok) {
         log('[pdf] redaction-verified text-left=0');
         log(
@@ -1101,7 +1127,7 @@ export function pdfEngineOver(
       else log(`[pdf] redactions-failed why=${applied.why}`);
       return applied;
     },
-    appendPdf: async (first, more) => appendPdf(first, more, password),
+    appendPdf: async (first, more) => appendPdf(await unclaimed(first), more, password),
     exportComments: async (bytes, format, marks, pdfName) =>
       exportComments(bytes, format, marks, pdfName, password),
     importComments: async (bytes, format) => {

@@ -177,6 +177,19 @@ describe('signStoredFile', () => {
     expect(await signStoredFile(editors.deps, editors.sign)).toBe('signed');
   });
 
+  // saving.md "Conformance claims": a signature changes a file nobody else changed, and it is a Participant's to sign.
+  it('signs a file nobody changed, a Participant’s too, asking for it to claim nothing', async () => {
+    const unchanged = signing(
+      { participant: true },
+      { ok: true, bytes: BAKED, kind: 'unchanged', anchorsLost: 0, fieldsLost: 0, boxFaces: [] },
+    );
+    expect(await signStoredFile(unchanged.deps, unchanged.sign)).toBe('signed');
+    expect(unchanged.sign).toHaveBeenCalledWith(BAKED);
+    expect(unchanged.engine.bake).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+      unclaimed: true,
+    });
+  });
+
   // signing.md "The signed file is checked by the room": a rewrite the live changes ask for is the room's bake too.
   // editing-text.md "Missing glyphs": the faces its text boxes were set in are stored for the room too.
   it('signs a Participant’s rewrite where the live changes edit a text box, its faces stored', async () => {

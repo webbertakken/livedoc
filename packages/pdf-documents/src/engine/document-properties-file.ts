@@ -21,11 +21,13 @@ import {
   type PropertiesSet,
 } from '../document-properties';
 import type { PdfPropertiesRead } from '../engine-contract';
-import { PDF_CUSTOM_PROPERTIES_MAX, PDF_PROPERTY_MAX_CHARS, PDF_XMP_MAX_BYTES } from '../limits';
+import { PDF_CUSTOM_PROPERTIES_MAX, PDF_PROPERTY_MAX_CHARS } from '../limits';
 import { Xmp, type XmpFacts } from '../xmp-metadata';
 import { XmpTree, type PdfXmpRead } from '../xmp-tree';
+import { claimsOf } from './conformance-claims';
 import { infoDictOf } from './info-entries';
 import { readInitialView } from './initial-view-file';
+import { xmpTextOf } from './metadata-stream';
 
 /** What writing the properties did: the information dictionary's entries set or taken away, and the XMP's fate. */
 export type PropertiesWritten = {
@@ -47,25 +49,6 @@ const cut = (text: string): string => text.slice(0, PDF_PROPERTY_MAX_CHARS);
 /** An entry's value, followed where it is a reference. */
 const resolved = (pdf: PDF, entry: PdfObject | undefined): PdfObject | null | undefined =>
   entry instanceof PdfRef ? pdf.getObject(entry) : entry;
-
-/** The catalogue's metadata stream; null where it has none. */
-function metadataOf(pdf: PDF): PdfStream | null {
-  const stream = resolved(pdf, pdf.getCatalog().get('Metadata'));
-  return stream instanceof PdfStream ? stream : null;
-}
-
-/** The XMP metadata as text: null where there is none; undefined where it is too large or no UTF-8 text. */
-function xmpTextOf(pdf: PDF): string | null | undefined {
-  const stream = metadataOf(pdf);
-  if (!stream) return null;
-  try {
-    const bytes = stream.getDecodedData();
-    if (bytes.length > PDF_XMP_MAX_BYTES) return undefined;
-    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
-  } catch {
-    return undefined;
-  }
-}
 
 /** Properties' Additional metadata: the stored file's XMP as a tree, or why there is none (document-tools.md). */
 export function readXmpTree(pdf: PDF): PdfXmpRead {
@@ -110,7 +93,7 @@ export function readDocumentProperties(pdf: PDF, bytes: Uint8Array): PdfProperti
     created: fact('created', 'CreationDate'),
     modified: fact('modified', 'ModDate'),
     tagged: catalog.has('StructTreeRoot') && marked instanceof PdfBool && marked.value,
-    conformance: xmp?.conformance ?? [],
+    conformance: claimsOf(pdf),
     linearised: isLinearised(bytes),
     xmp: text === null ? 'none' : xmp ? 'read' : 'unreadable',
     initialView,

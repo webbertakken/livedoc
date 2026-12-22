@@ -75,6 +75,8 @@ export type PdfDocumentOpen =
       liftLimits: (password: string) => Promise<boolean>;
       /** Whether the file was read only by rebuilding it, known once the first page shows (opening.md "Damaged files"). */
       repaired: boolean;
+      /** The conformance claims the file makes, known once the first page shows (saving.md "Conformance claims"). */
+      conformanceClaims: readonly string[];
       engine: PdfEngineClient;
       drawer: PdfPageDrawer;
       binding: PdfLiveBinding;
@@ -418,6 +420,7 @@ export function usePdfDocument(
       let permissions = opened.document.permissions;
       let current: Extract<PdfDocumentOpen, { phase: 'ready' }> | null = null;
       let repaired = false;
+      let conformanceClaims: readonly string[] = [];
       const liftLimits = async (password: string): Promise<boolean> => {
         const answer = await client.unlock(password);
         if (!answer.ok || !PdfPermissions.asksNothing(answer.document.permissions)) {
@@ -476,6 +479,7 @@ export function usePdfDocument(
           permissions,
           liftLimits,
           repaired,
+          conformanceClaims,
           engine: client,
           drawer,
           binding: bound,
@@ -543,6 +547,13 @@ export function usePdfDocument(
         fileLabels = (await client.pageLabels()) ?? null;
         if (cancelled || engine !== client) return;
         if (binding) void arrangeFor(binding.doc);
+      }
+      const claims = await client.conformanceClaims();
+      if (cancelled || engine !== client) return;
+      if (claims.length > 0) {
+        debugLog(`[pdf] conformance-claimed tab=${tabId} claims=${claims.length}`);
+        conformanceClaims = claims;
+        show((current = { ...current!, conformanceClaims }));
       }
       if (!(await client.repaired()) || cancelled || engine !== client) return;
       debugLog(`[pdf] repaired tab=${tabId}`);

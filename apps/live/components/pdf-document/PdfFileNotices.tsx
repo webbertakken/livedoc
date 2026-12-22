@@ -3,12 +3,13 @@
 // The notice bar's notices about a PDF's file (docs/specs/035-pdf-documents/reading-surface.md "Notices";
 // opening.md "Damaged files", "Passwords"): one bar, showing the first notice not dismissed in the table's order;
 // dismissing one shows the next, for this open. Each notice's action opens its dialog: a repaired file's Details,
-// the permissions password, an XFA form's Learn more; the no-fields notice's takes the Text tool and goes (fields.md "A
+// the permissions password, a conformance claim's and an XFA form's Learn more; the no-fields notice's takes the Text tool and goes (fields.md "A
 // PDF with no fields"); the signed notice's opens the Signatures panel (signing.md "The signatures panel").
 import { useState } from 'react';
 import type { PdfPermissions } from '@livedoc/pdf-documents';
 import { pdfFileNotices, type PdfFileNoticeId } from '@/lib/pdf-document/pdf-notices';
 import type { PdfSignedNotice } from '@/lib/pdf-document/pdf-signatures';
+import { PdfClaimsDialog } from './PdfClaimsDialog';
 import { PdfLimitsDialog } from './PdfLimitsDialog';
 import { PdfNoticeBar } from './PdfNoticeBar';
 import { PdfRepairDialog } from './PdfRepairDialog';
@@ -26,6 +27,7 @@ export function PdfFileNotices({
   onSignatures,
   scans = false,
   onRecognise,
+  claims = [],
 }: {
   permissions: PdfPermissions;
   liftLimits: (password: string) => Promise<boolean>;
@@ -46,6 +48,8 @@ export function PdfFileNotices({
   scans?: boolean;
   /** Opens Recognise text: the scans notice's action. */
   onRecognise?: () => void;
+  /** The conformance claims the file makes (saving.md "Conformance claims"). */
+  claims?: readonly string[];
 }) {
   const [dismissed, setDismissed] = useState<ReadonlySet<PdfFileNoticeId>>(new Set());
   const [asking, setAsking] = useState<PdfFileNoticeId | null>(null);
@@ -57,6 +61,7 @@ export function PdfFileNotices({
     xfa,
     signed,
     scans,
+    claims,
   }).find((notice) => !dismissed.has(notice.id));
   const close = () => setAsking(null);
   const dismiss = (id: PdfFileNoticeId) => setDismissed((was) => new Set(was).add(id));
@@ -79,6 +84,7 @@ export function PdfFileNotices({
       ) : null}
       {asking === 'limits' ? <PdfLimitsDialog liftLimits={liftLimits} onClose={close} /> : null}
       {asking === 'repaired' ? <PdfRepairDialog canChange={canChange} onClose={close} /> : null}
+      {asking === 'claims' ? <PdfClaimsDialog claims={claims} onClose={close} /> : null}
       {asking === 'xfa' ? (
         <PdfXfaDialog filling={canChange && (xfa?.fillable ?? false)} onClose={close} />
       ) : null}

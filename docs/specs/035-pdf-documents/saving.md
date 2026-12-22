@@ -6,7 +6,8 @@ of the file's own marks that were deleted, deterministic, reopened before it is 
 a rewrite, for a page turned, for an edited text box (written by the reader, the same bytes in the browser, the room
 and the command line) and for a file that cannot take an addition, with what Reviewing added appended to it.
 Built too: the validators' check that a rewrite draws a page nobody touched as before; replacing the stored file for
-every trigger below; previous versions and version history ([Version history](version-history.md)).
+every trigger below; previous versions and version history ([Version history](version-history.md)); a changed file's
+conformance claims removed.
 Ruled out (Webber, 2026-12-22): live changes carried onto bytes arriving from outside, and a bake by the servers.
 
 LiveDoc has no Save button. A [PDF document](pdf-document.md) is saved as it is worked on, live, for everyone on it.
@@ -99,10 +100,33 @@ kept and written back.
   the structure tree, metadata streams, page labels, article threads, named destinations, the form's scripts as text,
   XFA data, portfolios' collections, rich media and 3D streams, and private data of other software.
 - **XFA data** is the one thing a change removes: where a value filled would contradict it ([Fields](fields.md#xfa)).
-- **A conformance claim** (PDF/A, PDF/UA) is kept while it holds. A change that breaks one removes the claim, with the
-  notice "This change means the file no longer claims PDF/A." before the change; LiveDoc never claims a conformance
-  for a file it changed unless a validator agrees in tests ([Accessibility](accessibility.md#what-a-written-file-keeps)).
+- **A conformance claim** (PDF/A, PDF/UA, PDF/X) is the file's word that it meets a standard, and LiveDoc cannot
+  prove a changed file still does. So any change removes it (Webber, 2026-12-22):
+  [Conformance claims](#conformance-claims).
 - **Scripts a file carries** are kept as text and never run ([Security](security.md#scripts)).
+
+## Conformance claims
+
+- **What a claim is**: the XMP metadata's PDF/A (`pdfaid`), PDF/UA (`pdfuaid`) and PDF/X (`pdfxid`, and the older
+  `GTS_PDFXVersion` and `GTS_PDFXConformance`, in the information dictionary too), as
+  File > Properties lists them ([Description](document-tools.md#description)).
+- **An unchanged file keeps its claims**, as it keeps every byte.
+- **A file written otherwise than the stored one makes none** (Webber, 2026-12-22): a bake that writes anything,
+  whatever the change and in both ways of writing it, takes each claim out of the metadata and leaves the rest of it as
+  it was. So does every file made from a bake: flattened, reduced, redacted, protected, without comments, some pages
+  alone, or signed with a certificate. PDF/X goes with the two Webber named, for the same reason `(default)`.
+- **A signature removes them too**: it changes the bytes. A file nobody else changed is first given the addition that
+  takes its claims out, then signed; the room, checking a Participant's signature, makes the same addition
+  ([Signing](signing.md#certificate-signatures)).
+- **It is said before anything is changed**, by the notice bar, to a person whose mode can change the PDF
+  ([Notices](reading-surface.md#notices)): "This PDF claims PDF/A-2b. Changing it removes the claim.", or "This PDF
+  claims PDF/A-2a and PDF/UA-1. Changing it removes the claims." `(default)`
+- **Learn more** opens the dialog "Conformance claims" `(default)`: what each standard claimed is for, that LiveDoc
+  can't prove a changed file still meets it, and that an unchanged PDF downloads exactly as it came.
+- The claims are read once the first page shows, with whether the file was repaired; metadata LiveDoc cannot read is
+  kept as it is, and no claim is seen in it `(default)`.
+- **Evidence**: Acrobat opens a file that claims PDF/A read-only, under a bar that says so, and takes the claim out by a
+  Preflight fixup, "Remove PDF/A information"; LiveDoc keeps the file open to change and says what a change does.
 
 ## When the stored file is replaced
 
@@ -206,7 +230,9 @@ Every role downloads the same bake: the file holds every live change, whoever ma
 - Fingerprints with the document and tab ids: `[pdf] baked kind=<unchanged|addition|rewrite> bytes=<n> ms=<n>
 where=<browser|api|cli>`, `[pdf] bake-refused reason=<reopen|timeout|cannot-append>`,
   `[pdf] stored-file-replaced reason=<reason> from=<key prefix> to=<key prefix>`,
-  `[pdf] anchors-lost count=<n>`, `[pdf] fields-lost count=<n>`.
+  `[pdf] anchors-lost count=<n>`, `[pdf] fields-lost count=<n>`,
+  `[pdf] claim-removed claim=<pdfa|pdfua|pdfx>`, one line a claim taken out of a file written;
+  `[pdf] conformance-claimed tab=<id> claims=<n>` as a file opened is found to claim one.
 
 ## Errors
 

@@ -15,10 +15,7 @@ const SPECS = 'docs/specs/035-pdf-documents/';
 const BUILT_SPECS = readdirSync(`${ROOT}${SPECS}`).filter((name) => name.endsWith('.md'));
 
 /** Fingerprints a built spec names for what is not built yet: none may be logged until its phase takes it off here. */
-const NOT_BUILT: Record<string, string> = {
-  'claim-removed':
-    'a PDF/UA or PDF/A claim removed with a notice (accessibility.md "What a written file keeps")',
-};
+const NOT_BUILT: Record<string, string> = {};
 
 /** A fingerprint's name: its words before the first value (`bytes=<n>`), as `saved in this browser`. */
 function nameOf(fingerprint: string): string {

@@ -54,6 +54,46 @@ describe('reading XMP metadata', () => {
   });
 });
 
+describe('taking the conformance claims out of XMP metadata (saving.md "Conformance claims")', () => {
+  it('cuts each claim, written as attributes or elements, and keeps the rest as written', () => {
+    const { text, claims } = Xmp.withoutClaims(FILE)!;
+    expect(claims).toEqual(['pdfa', 'pdfua']);
+    expect(Xmp.read(text)).toEqual({ ...Xmp.read(FILE), conformance: [] });
+    expect(text).toBe(
+      FILE.replace(' pdfaid:part="2" pdfaid:conformance="B"', '').replace(
+        '<pdfuaid:part>1</pdfuaid:part>',
+        '',
+      ),
+    );
+  });
+
+  it('cuts all a claim says: its amendment, revision and level', () => {
+    const { text, claims } = Xmp.withoutClaims(
+      packet(
+        '<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/" pdfaid:part="4"><pdfaid:rev>2020</pdfaid:rev><pdfaid:conformance>E</pdfaid:conformance></rdf:Description>',
+      ),
+    )!;
+    expect(claims).toEqual(['pdfa']);
+    expect(text).not.toContain('pdfaid:');
+  });
+
+  it('cuts PDF/X, as its own metadata and as the older extension properties', () => {
+    const { text, claims } = Xmp.withoutClaims(
+      packet(
+        '<rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/" xmlns:pdfx="http://ns.adobe.com/pdfx/1.3/" pdfxid:GTS_PDFXVersion="PDF/X-4" pdfx:GTS_PDFXVersion="PDF/X-1:2001" pdfx:GTS_PDFXConformance="PDF/X-1a:2001" pdfx:Client="Ada"/>',
+      ),
+    )!;
+    expect(claims).toEqual(['pdfx']);
+    expect(text).not.toContain('GTS_PDFX');
+    expect(text).toContain('pdfx:Client="Ada"');
+  });
+
+  it('answers null for metadata that claims nothing, and for what is no XMP', () => {
+    expect(Xmp.withoutClaims(packet('<rdf:Description rdf:about=""/>'))).toBeNull();
+    expect(Xmp.withoutClaims('not xml')).toBeNull();
+  });
+});
+
 describe('writing XMP metadata', () => {
   it('cuts out the old values, puts the new in one description, keeps the rest', () => {
     const written = Xmp.write(FILE, {

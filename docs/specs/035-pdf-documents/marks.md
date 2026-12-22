@@ -696,8 +696,9 @@ question mark. The research is [Every script in a mark's words](../../research/p
 - **What other readers cannot hold** (a mark's group beyond the standard's own, its lock beyond the standard's
   flag) rides a private entry of LiveDoc's own in the annotation, which other readers ignore and
   keep.
-- A file that claims PDF/UA has each new mark added to its structure tree
-  ([Accessibility](accessibility.md#what-a-written-file-keeps)).
+- A mark is not added to a tagged file's structure tree; its words are its contents, which other readers announce
+  ([Accessibility](accessibility.md#what-a-written-file-keeps)). A file that claims PDF/UA no longer does
+  ([Conformance claims](saving.md#conformance-claims)).
 - **Flattening** writes marks into the page content and removes them as marks: an Editor's tool, a rewrite
   ([Document tools](document-tools.md#flattening)).
 

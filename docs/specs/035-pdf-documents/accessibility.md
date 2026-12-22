@@ -6,8 +6,7 @@ gives; a scanned page's words, and a scanned page waiting to be recognised; read
 surface's regions included; the text caret, its selection said aloud; marks read by their words; placing at the
 caret, else at the centre of the page in view, and signing by keyboard; fields and links are real controls, each
 named; a PDF's surface lets the page zoom; text whose font maps no characters said as unreadable text; the tree's
-selection, marking what is selected and found. Not built: a PDF/UA or PDF/A claim removed with a notice where a change
-cannot keep it.
+selection, marking what is selected and found; a changed file's PDF/UA claim removed, said before the change.
 
 A PDF page is a picture to a browser. This spec says what makes a [PDF document](pdf-document.md) readable by a
 screen reader and usable by keyboard alone, and what a written file keeps of its own accessibility. The bar is
@@ -149,18 +148,16 @@ Every function is reachable without a pointer ([Keyboard shortcuts](keyboard-sho
 
 ## What a written file keeps
 
-| Change                              | The file's own accessibility                                                                                                       |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Marks, comments, field values       | Untouched: an addition. Each new mark carries its words as its contents, so other readers announce it                              |
-| A mark on a file that claims PDF/UA | The mark is added to the structure tree, so the claim still holds; where it cannot be, the claim is removed with a notice          |
-| Edited text                         | The structure tree's link to the text is kept; where the engine cannot keep it, the claim is removed with a notice, never silently |
-| Page operations                     | A deleted page takes its structure with it; a moved page keeps its own; an inserted page brings its own                            |
-| Pictures added in Editing           | Offered alternative text when placed ([Objects](objects.md#pictures)); written as the figure's alternative text in a tagged file   |
-| Built fields                        | Each field's tooltip is its accessible name; the builder asks for it ([Building fields](building-fields.md))                       |
-| Flattening, redaction               | The flattened or removed content leaves the structure tree too                                                                     |
+| Change                                | The file's own accessibility                                                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Marks, comments, field values         | Untouched: an addition. Each new mark carries its words as its contents, so other readers announce it                            |
+| Any change, on a file claiming PDF/UA | The claim is removed, said before the change ([Conformance claims](saving.md#conformance-claims)); the tags stay                 |
+| Page operations                       | A deleted page takes its structure with it; a moved page keeps its own; an inserted page brings its own                          |
+| Pictures added in Editing             | Offered alternative text when placed ([Objects](objects.md#pictures)); written as the figure's alternative text in a tagged file |
+| Built fields                          | Each field's tooltip is its accessible name; the builder asks for it ([Building fields](building-fields.md))                     |
+| Flattening, redaction                 | The flattened or removed content leaves the structure tree too                                                                   |
 
-- LiveDoc **never claims** PDF/UA or PDF/A for a file it changed unless a validator agrees in tests
-  ([Saving](saving.md#what-is-kept-untouched)).
+- LiveDoc **never claims** PDF/UA or PDF/A for a file it changed ([Saving](saving.md#conformance-claims)).
 - **Authoring accessibility** (adding tags, a reading order or a structure to an untagged file) is left out
   ([Parity matrix](parity-matrix.md#left-out)); alternative text for pictures is in.
 
@@ -187,7 +184,7 @@ none is pointer-only for one level and not another.
 - An automated accessibility scan of the surface passes in both schemes, in each editing mode.
 - A keyboard-only run opens a PDF, highlights a sentence, comments on it, fills a field, places a drawn signature and
   downloads the file.
-- A baked file from a tagged corpus file still passes the validator for the claim it kept.
+- A baked file claims no conformance, its other metadata and its tags as they were; an unchanged one keeps its claims.
 
 ## Telemetry and observability
 
@@ -201,5 +198,4 @@ none is pointer-only for one level and not another.
   `[pdf] tree-marked page=<n> selected=<n> found=<n> current=<0|1>` as the runs a page's tree marks change;
   `[pdf] placed-by-key tool=<tool> page=<n> at=<caret|centre>` as Enter places the tool in hand's mark, or
   `field=<name>` into a signature field; `[pdf] placed-by-key-refused reason=not_drawn page=<n>` where the page is
-  not drawn yet;
-  `[pdf] claim-removed claim=<pdfua|pdfa> reason=<reason>` (not built).
+  not drawn yet.

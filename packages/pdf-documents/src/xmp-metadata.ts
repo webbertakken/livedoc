@@ -67,6 +67,18 @@ export type XmpWriting = {
   readonly custom: ReadonlyMap<string, string | null>;
 };
 
+/** A standard a file claims to meet: PDF/A, PDF/UA or PDF/X (saving.md "Conformance claims"). */
+export type ConformanceClaim = 'pdfa' | 'pdfua' | 'pdfx';
+
+/** The claim a property of the metadata makes; null for any other property. */
+function claimOf(uri: string, local: string): ConformanceClaim | null {
+  if (uri === XMP_NS.pdfaid) return 'pdfa';
+  if (uri === XMP_NS.pdfuaid) return 'pdfua';
+  // The older PDF/X files write theirs among the extension properties.
+  if (uri === XMP_NS.pdfxid || (uri === XMP_NS.pdfx && local.startsWith('GTS_PDFX'))) return 'pdfx';
+  return null;
+}
+
 const descriptionsOf = (rdf: XmlElement): XmlElement[] =>
   childElements(rdf).filter((child) => child.uri === XMP_NS.rdf && child.local === 'Description');
 
@@ -118,7 +130,10 @@ function conformanceOf(descriptions: readonly XmlElement[]): string[] {
     );
   const ua = find(descriptions, XMP_NS.pdfuaid, 'part');
   if (ua) claims.push(`PDF/UA-${ua}`);
-  const x = find(descriptions, XMP_NS.pdfxid, 'GTS_PDFXVersion');
+  const x =
+    find(descriptions, XMP_NS.pdfxid, 'GTS_PDFXVersion') ??
+    find(descriptions, XMP_NS.pdfx, 'GTS_PDFXConformance') ??
+    find(descriptions, XMP_NS.pdfx, 'GTS_PDFXVersion');
   if (x) claims.push(x);
   return claims;
 }
@@ -139,6 +154,41 @@ function startTagEnd(source: string, from: number): number {
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 type Splice = { readonly from: number; readonly to: number; readonly text: string };
+
+/** The cuts that take every property `isCut` names out of the descriptions, written as an element or an attribute. */
+function cutsOf(
+  source: string,
+  descriptions: readonly XmlElement[],
+  isCut: (uri: string, local: string) => boolean,
+): Splice[] {
+  const cuts: Splice[] = [];
+  for (const description of descriptions) {
+    const end = startTagEnd(source, description.start);
+    const attributes = description.attributes.filter(({ uri, local }) => isCut(uri, local));
+    if (attributes.length > 0) {
+      let tag = source.slice(description.start, end);
+      for (const { prefix, local } of attributes)
+        tag = tag.replace(
+          new RegExp(
+            `\\s+${escapeRegExp(prefix)}:${escapeRegExp(local)}\\s*=\\s*("[^"]*"|'[^']*')`,
+          ),
+          '',
+        );
+      cuts.push({ from: description.start, to: end, text: tag });
+    }
+    for (const child of childElements(description))
+      if (isCut(child.uri, child.local)) cuts.push({ from: child.start, to: child.end, text: '' });
+  }
+  return cuts;
+}
+
+/** `source` with each splice put in its place. */
+function spliced(source: string, splices: readonly Splice[]): string {
+  let out = source;
+  for (const { from, to, text } of [...splices].sort((a, b) => b.from - a.from))
+    out = out.slice(0, from) + text + out.slice(to);
+  return out;
+}
 
 function alt(value: string): string {
   return `<rdf:Alt><rdf:li xml:lang="x-default">${escapeXmlText(value)}</rdf:li></rdf:Alt>`;
@@ -231,27 +281,9 @@ export const Xmp = {
       ...(Object.keys(writing.standard) as PdfStandardProperty[]).flatMap((key) => HOMES[key]),
       ...[...writing.custom.keys()].map((name) => [XMP_NS.pdfx, name] as const),
     ];
-    const isWritten = (uri: string, local: string) =>
-      written.some(([u, l]) => u === uri && l === local);
-    const splices: Splice[] = [];
-    for (const description of descriptionsOf(rdf)) {
-      const end = startTagEnd(source, description.start);
-      const attributes = description.attributes.filter(({ uri, local }) => isWritten(uri, local));
-      if (attributes.length > 0) {
-        let tag = source.slice(description.start, end);
-        for (const { prefix, local } of attributes)
-          tag = tag.replace(
-            new RegExp(
-              `\\s+${escapeRegExp(prefix)}:${escapeRegExp(local)}\\s*=\\s*("[^"]*"|'[^']*')`,
-            ),
-            '',
-          );
-        splices.push({ from: description.start, to: end, text: tag });
-      }
-      for (const child of childElements(description))
-        if (isWritten(child.uri, child.local))
-          splices.push({ from: child.start, to: child.end, text: '' });
-    }
+    const splices = cutsOf(source, descriptionsOf(rdf), (uri, local) =>
+      written.some(([u, l]) => u === uri && l === local),
+    );
     const added = descriptionXml(writing);
     const rdfStartEnd = startTagEnd(source, rdf.start);
     if (rdfStartEnd >= rdf.end && source.slice(rdf.start, rdf.end).endsWith('/>')) {
@@ -267,9 +299,27 @@ export const Xmp = {
       const close = source.lastIndexOf('</', rdf.end - 1);
       splices.push({ from: close, to: close, text: added });
     }
-    let out = source;
-    for (const { from, to, text: put } of splices.sort((a, b) => b.from - a.from))
-      out = out.slice(0, from) + put + out.slice(to);
-    return out;
+    return spliced(source, splices);
+  },
+
+  /**
+   * The metadata with its conformance claims cut out and the rest kept as written, and which they were; null where it
+   * makes none, or is no XMP this reads.
+   */
+  withoutClaims: (
+    text: string,
+  ): { readonly text: string; readonly claims: readonly ConformanceClaim[] } | null => {
+    const parsed = parseXml(text, 'XMP');
+    const rdf = parsed.ok ? rdfOf(parsed.root) : null;
+    if (!parsed.ok || !rdf) return null;
+    const found = new Set<ConformanceClaim>();
+    const cuts = cutsOf(parsed.source, descriptionsOf(rdf), (uri, local) => {
+      const claim = claimOf(uri, local);
+      if (claim) found.add(claim);
+      return claim !== null;
+    });
+    if (found.size === 0) return null;
+    const claims = (['pdfa', 'pdfua', 'pdfx'] as const).filter((claim) => found.has(claim));
+    return { text: spliced(parsed.source, cuts), claims };
   },
 } as const;

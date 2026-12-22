@@ -327,8 +327,12 @@ export type BakeRefusal =
 /** The page a guard refused a bake for, from 1, and which guard failed (editing-text.md "Guards"). */
 export type BakeGuard = { readonly page: number; readonly reason: 'pixels' | 'readback' };
 
-/** How a bake is made: `recognised` false leaves the recognised words out (scans.md "Writing it into the file"). */
-export type BakeOptions = { readonly recognised?: boolean };
+/**
+ * How a bake is made: `recognised` false leaves the recognised words out (scans.md "Writing it into the file");
+ * `unclaimed` takes the conformance claims out of a file nobody changed too, for a signature to be appended to it
+ * (saving.md "Conformance claims").
+ */
+export type BakeOptions = { readonly recognised?: boolean; readonly unclaimed?: boolean };
 
 export type BakeResult =
   | {
@@ -749,6 +753,11 @@ export type PdfEngine = {
    * files"); false where it read it whole, or cannot read it at all. Asking reads the whole file a second time.
    */
   repaired(): Promise<boolean>;
+  /**
+   * The conformance claims the stored file makes, as "PDF/A-2b" (saving.md "Conformance claims"); none where it makes
+   * none, or its metadata cannot be read. Asking reads the whole file a second time.
+   */
+  conformanceClaims(): Promise<readonly string[]>;
   /**
    * The open stored file's own page label ranges, each at its first page's place there, from 0 (organising-pages.md
    * "Page labels"); null where the writer cannot read the file. Asking reads the whole file a second time.

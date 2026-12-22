@@ -51,7 +51,9 @@ export async function checkParticipantSignature(
     return refused('cannot_check_size', `bytes-${stored.size}`);
   const storedBytes = await documentBlobBytes(env, documentId, stored.blob);
   if (!storedBytes) return refused('not_the_bake', 'stored-file-missing');
-  const baked = await bakeInRoom(env, documentId, storedBytes, asked.liveChanges);
+  const baked = await bakeInRoom(env, documentId, storedBytes, asked.liveChanges, {
+    unclaimed: true,
+  });
   const { judgeSignatureTail } = await import('@livedoc/pdf-documents/room');
   if (!baked.ok) {
     if (baked.refusal === 'protected') return refused('cannot_check_protected', 'encrypt');

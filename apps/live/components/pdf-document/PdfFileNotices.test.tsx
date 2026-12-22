@@ -129,6 +129,31 @@ describe('a repaired file', () => {
   });
 });
 
+// saving.md "Conformance claims": the notice, and Learn more saying what each standard is for and why a claim goes.
+describe('a file that claims a conformance', () => {
+  it('says what a change does, and why in Learn more', () => {
+    render(
+      <PdfFileNotices
+        permissions={PdfPermissions.all()}
+        liftLimits={async () => false}
+        repaired={false}
+        canChange
+        claims={['PDF/A-2b']}
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toContain(
+      'This PDF claims PDF/A-2b. Changing it removes the claim.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Learn more' }));
+    const dialog = screen.getByRole('dialog', { name: 'Conformance claims' });
+    expect(dialog.textContent).toContain('PDF/A is a standard for files kept in archives');
+    expect(dialog.textContent).not.toContain('PDF/UA');
+    expect(dialog.textContent).toContain('a changed PDF no longer claims to');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
 // fields.md "A PDF with no fields": the no-fields notice, its Text taking the Text tool and letting the notice go.
 describe('the no-fields notice', () => {
   it('says the PDF has no fields, and Text takes the Text tool', () => {

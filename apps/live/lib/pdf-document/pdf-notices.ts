@@ -1,7 +1,8 @@
 // The notices about a PDF's file, in the notice bar's order (docs/specs/035-pdf-documents/reading-surface.md
 // "Notices"): repaired first, then what its permissions ask, then that it is signed (signing.md "Changes after a
-// signature"), then that it has no fields (fields.md "A PDF with no
-// fields"), then that its form is an XFA form (fields.md "XFA"), then that its pages are scans (scans.md). Each is one or two sentences and one action.
+// signature"), then the conformance claims a change removes (saving.md "Conformance claims"), then that it has no
+// fields (fields.md "A PDF with no fields"), then that its form is an XFA form (fields.md "XFA"), then that its pages are
+// scans (scans.md). Each is one or two sentences and one action.
 import type { PdfDocumentInfo, PdfPermissions } from '@livedoc/pdf-documents';
 import { PDF_LIMITS_COPY, pdfLimitsNotice } from './pdf-limits';
 import { isFillable } from './pdf-field-tabbing';
@@ -40,7 +41,34 @@ export const PDF_XFA_COPY = {
     'Filling a field removes the XFA data from the file written, so every reader shows the values you filled in.',
 } as const;
 
-export type PdfFileNoticeId = 'repaired' | 'limits' | 'signed' | 'no-fields' | 'xfa' | 'scans';
+const listed = new Intl.ListFormat('en-GB', { style: 'long', type: 'conjunction' });
+
+/** saving.md "Conformance claims": the notice before any change, and Learn more's dialog. */
+export const PDF_CLAIMS_COPY = {
+  /** What the notice says of a file claiming `claims`, as "PDF/A-2b". */
+  notice: (claims: readonly string[]) =>
+    `This PDF claims ${listed.format(claims)}. Changing it removes the ${claims.length === 1 ? 'claim' : 'claims'}.`,
+  action: 'Learn more',
+  title: 'Conformance claims',
+  /** What each standard is for, by how its claims begin. */
+  standards: {
+    'PDF/A': 'PDF/A is a standard for files kept in archives, to be read the same for decades.',
+    'PDF/UA': 'PDF/UA is a standard for files that screen readers and other aids can read.',
+    'PDF/X': 'PDF/X is a standard for files a print shop prints.',
+  },
+  removed:
+    "LiveDoc can't prove that a changed PDF still meets a standard, so a changed PDF no longer claims to.",
+  unchanged: 'A PDF nobody changes downloads exactly as it came, with its claims.',
+} as const;
+
+/** What each standard among `claims` is for, in the table's order. */
+export const claimedStandards = (claims: readonly string[]): readonly string[] =>
+  Object.entries(PDF_CLAIMS_COPY.standards)
+    .filter(([standard]) => claims.some((claim) => claim.startsWith(standard)))
+    .map(([, purpose]) => purpose);
+
+export type PdfFileNoticeId =
+  'repaired' | 'limits' | 'signed' | 'claims' | 'no-fields' | 'xfa' | 'scans';
 
 export type PdfFileNotice = {
   readonly id: PdfFileNoticeId;
@@ -57,6 +85,7 @@ export function pdfFileNotices({
   xfa = null,
   signed = null,
   scans = false,
+  claims = [],
 }: {
   repaired: boolean;
   permissions: PdfPermissions;
@@ -69,6 +98,8 @@ export function pdfFileNotices({
   signed?: PdfSignedNotice | null;
   /** Whether pages wait to be recognised and the person may recognise them (scans.md "Knowing a scanned page"). */
   scans?: boolean;
+  /** The conformance claims the file makes, said where the person may remove them by a change. */
+  claims?: readonly string[];
 }): PdfFileNotice[] {
   const notices: PdfFileNotice[] = [];
   if (repaired)
@@ -91,6 +122,12 @@ export function pdfFileNotices({
             ? PDF_SIGNATURES_COPY.signedNotice
             : PDF_SIGNATURES_COPY.changedNotice,
       action: PDF_SIGNATURES_COPY.action,
+    });
+  if (canChange && claims.length > 0)
+    notices.push({
+      id: 'claims',
+      sentence: PDF_CLAIMS_COPY.notice(claims),
+      action: PDF_CLAIMS_COPY.action,
     });
   if (noFields)
     notices.push({
