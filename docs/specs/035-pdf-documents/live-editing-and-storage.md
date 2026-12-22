@@ -8,14 +8,14 @@ unconfirmed changes, the save status, a refused change dropped, a Participant's 
 stored file replaced in the room for the budget, with its previous versions held, the rows of "Concurrent changes" whose
 roots are built (marks, field values, a page's turn and rank, a replacement), a change carried across a replacement, one
 undo timeline a person, with the page and the selection it puts back and the line a dimmed Undo says, and of presence
-the page a person is on: sent, said again to whoever joins, and reached by a press on their avatar in the title row, a
-copy with its live changes (one's own and someone else's), a document passing to another owner, a PDF tab never shared
-between documents, the Trash, and This Browser: a PDF kept and changed there, arriving there, synced, taken offline,
-copied and purged, and a cloud PDF's file kept once read; the copy dialog; versions ([Version
-history](version-history.md)); of what the servers make, search text, an agent's views and a browser's thumbnail; and of
-presence, a mark, an object, a text box or a field held.
+the page a person is on: sent, said again to whoever joins, and reached by a press on their avatar in the title row,
+which names their mode, a copy with its live changes (one's own and someone else's), a document passing to another
+owner, a PDF tab never shared between documents, the Trash, and This Browser: a PDF kept and changed there, arriving
+there, synced, taken offline, copied and purged, and a cloud PDF's file kept once read; the copy dialog; versions
+([Version history](version-history.md)); of what the servers make, search text, an agent's views and a browser's
+thumbnail; and of presence, a mark, an object, a text box or a field held.
 Not built: opening a cloud PDF without a connection, the stored file replaced for the budget in This Browser, branches,
-the servers' thumbnail and bake, a browser's upload of search text, and the mode in an avatar's tooltip.
+the servers' thumbnail and bake, and a browser's upload of search text.
 
 How a [PDF document](pdf-document.md) is changed by people and agents at once, stored, kept offline, branched,
 copied, versioned, searched and listed, when the thing they share is a file of bytes only an engine reads. The
@@ -352,7 +352,8 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
   name for `PDF_PRESENCE_FRESH_MS` after it moves and on hover; the mark or object they hold outlined in their colour,
   its name shown the same way (it moves when they hold another, or the mark moves or changes size); the field they
   are in outlined in their colour, their name its tooltip ([Fields](fields.md#together)), in every mode;
-  the title row's avatars, a press on one scrolling to that person's page.
+  the title row's avatars, each named with their mode ("Ada, editing") in its tooltip and to a screen reader, a press on
+  one scrolling to that person's page.
 - **Sent** at the cursor's rate, the last place always following: the page in view while the tab is the one the
   person is on, what is held while focus is within the surface (its pages, panels and toolbar) `(default)`.
 - A field that has the keys is held before any mark selected `(default)`. Of several marks selected, the first is

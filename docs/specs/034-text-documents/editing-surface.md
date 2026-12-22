@@ -91,8 +91,9 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
   its place, an outlined pill that copies the document into their own files and opens the copy. File > Share > Share
   with others opens the same dialog; File > Make a copy is its own dialog ([Files and print](files-and-print.md)).
 - **Presence**: everyone else in the document, up to four avatars, then "+n"; each avatar's name is its tooltip and
-  accessible name. A press on one in this text document brings their caret into view (the page scrolls, nobody's
-  selection moves); a press on one elsewhere in the document opens the tab they are on.
+  accessible name, with what the person is doing after it where the kind knows it (a PDF's mode: "Ada, editing").
+  A press on one in this text document brings their caret into view (the page scrolls, nobody's selection moves); a
+  press on one elsewhere in the document opens the tab they are on.
 - **Settings** (a gear glyph, "Settings"), before Share: LiveDoc's own settings (appearance, preferences), for every
   role (Webber, 2026-11-21). Google's Tools > Preferences is the document's, a different dialog.
 - **Account**: LiveDoc's account control at the far right, as Google's account picture: "Sign in" for a guest where

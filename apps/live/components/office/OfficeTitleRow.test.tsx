@@ -99,7 +99,9 @@ function Row({
   tourOffer = false,
   proposals = null,
   formatItem,
+  peopleDoing = null,
 }: {
+  peopleDoing?: ReadonlyMap<string, string> | null;
   formatItem?: string;
   tourOffer?: boolean;
   chrome: OfficeChrome | null;
@@ -128,6 +130,7 @@ function Row({
         chrome={chrome}
         tabId="t1"
         onFollow={onFollow}
+        peopleDoing={peopleDoing}
         proposals={proposals}
         formatItem={formatItem}
       />
@@ -368,6 +371,24 @@ describe('OfficeTitleRow, the document parts', () => {
     expect(within(group).queryByRole('button', { name: 'Eve' })).toBeNull();
     fireEvent.click(within(group).getByRole('button', { name: '2 more people' }));
     expect(within(group).getByRole('button', { name: /Fay/ })).toBeTruthy();
+  });
+
+  // docs/specs/035-pdf-documents/editing-modes.md "What the others see": "Ada, editing".
+  it('names what a person on this tab is doing after their name, and nothing for one elsewhere', () => {
+    const people = [
+      { participant: person('a', 'Ada'), tabId: 't1' },
+      { participant: person('b', 'Ben'), tabId: 't2' },
+      { participant: person('c', 'Cy'), tabId: 't1' },
+    ];
+    const doing = new Map([
+      ['a', 'editing'],
+      ['b', 'reviewing'],
+    ]);
+    render(<Row chrome={chromeOf({ people })} peopleDoing={doing} />);
+    const group = screen.getByRole('group', { name: 'People here' });
+    expect(within(group).getByRole('button', { name: 'Ada, editing' })).toBeTruthy();
+    expect(within(group).getByRole('button', { name: 'Ben' })).toBeTruthy();
+    expect(within(group).getByRole('button', { name: 'Cy' })).toBeTruthy();
   });
 
   it('follows a person here to their caret, and one elsewhere to their tab', () => {

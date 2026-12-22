@@ -1005,6 +1005,11 @@ export function PdfDocumentSurface({
     box: boxHeld,
   });
   const peers = usePdfPresencePeers(tabId);
+  // editing-modes.md "What the others see": each person's avatar names their mode ("Ada, editing").
+  const peopleDoing = useMemo(
+    () => new Map(peers.map((peer) => [peer.id, peer.place.mode])),
+    [peers],
+  );
   const drafts = usePdfDraftPeers(tabId);
   // A stroke ended stays until the marks next change: its finished mark has arrived.
   useEffect(() => changeable?.subscribe(() => settlePdfDrafts(tabId)), [changeable, tabId]);
@@ -1407,6 +1412,7 @@ export function PdfDocumentSurface({
           chrome={chrome}
           tabId={scope.tabId}
           onFollow={goToPerson}
+          peopleDoing={peopleDoing}
           saveStatus={shownSaveStatus}
           toolbar={pdfToolbar(mode)}
           choices={

@@ -83,6 +83,7 @@ export function OfficeTitleRow({
   chrome = null,
   tabId,
   onFollow,
+  peopleDoing = null,
   saveStatus = null,
   toolbar = NO_TOOLBAR,
   zoom = null,
@@ -127,6 +128,8 @@ export function OfficeTitleRow({
   // The tab this surface shows, and how it brings a person's selection here into view (false: not found).
   tabId?: string;
   onFollow?: (personId: string) => boolean;
+  // What each person on this tab is doing, by their id ("editing"), named after their name; null where it is not known.
+  peopleDoing?: ReadonlyMap<string, string> | null;
   // The kind's save status; none for a session that saves nothing.
   saveStatus?: OfficeSaveStatusSource | null;
   // The kind's toolbar, and the zoom its zoom field works (null: no zoom field).
@@ -290,6 +293,11 @@ export function OfficeTitleRow({
   );
   const shortcutOf = useMemo(() => shortcutTextOf(shortcuts, currentOfficePlatform()), [shortcuts]);
 
+  const doingOf = useCallback(
+    (person: OfficePerson) =>
+      person.tabId === tabId ? (peopleDoing?.get(person.participant.id) ?? null) : null,
+    [peopleDoing, tabId],
+  );
   const follow = useCallback(
     (person: OfficePerson) => {
       if (telemetryKind) track('UI', 'Used', `${telemetryKind}Follow`);
@@ -465,6 +473,7 @@ export function OfficeTitleRow({
             <OfficeTitleActions
               chrome={chrome}
               onFollow={follow}
+              doingOf={doingOf}
               mode={mode}
               comments={commentHistoryItem ? (allActions[commentHistoryItem] ?? null) : null}
               tourOffer={tourOffer}
