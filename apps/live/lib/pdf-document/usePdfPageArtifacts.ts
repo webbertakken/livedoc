@@ -57,6 +57,8 @@ export type PdfArtifactKind<S extends { readonly added: number }, F, O, A = void
   /** The telemetry type, and the fingerprint's name and count word: `[pdf] <log> op=… <count>=<n>`. */
   readonly track: 'HeaderFooter' | 'Watermark' | 'Background';
   readonly log: string;
+  /** The fingerprint of a refusal, as its spec names it (document-tools.md "Telemetry and observability"). */
+  readonly refused: string;
   readonly count: string;
   readonly copy: {
     readonly added: string;
@@ -303,7 +305,7 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
         return result.ok ? null : result.refusal;
       });
       if (refusal) {
-        debugLog(`[pdf] ${kind.log}-refused reason=${refusal}`);
+        debugLog(`[pdf] ${kind.refused} reason=${refusal}`);
         return;
       }
       debugLog(`[pdf] ${kind.log} op=removed ${kind.count}=${ids.length}`);
@@ -316,7 +318,7 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
   const add = useCallback(
     (asked: A) => {
       if (sets.length >= kind.max) {
-        debugLog(`[pdf] ${kind.log}-refused reason=too-many`);
+        debugLog(`[pdf] ${kind.refused} reason=too-many`);
         setSaid(kind.copy.tooMany);
         return;
       }
@@ -413,7 +415,7 @@ export function usePdfPageArtifacts<S extends { readonly added: number }, F, O, 
       return result.ok ? null : result.refusal;
     });
     if (refusal) {
-      debugLog(`[pdf] ${kind.log}-refused reason=${refusal}`);
+      debugLog(`[pdf] ${kind.refused} reason=${refusal}`);
       setView({ ...view, problem: null });
       return;
     }

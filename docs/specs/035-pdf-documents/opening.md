@@ -7,7 +7,7 @@ version, properties, page labels, what its permissions ask, and whether it has f
 text with each character's box, the outline and a page's links (none followed), a page's marks and fields as the file holds them, its certificate signatures, embedded files and
 PDF layers, and opens and writes a protected file given its password; the engine is ended when it answers nothing
 for too long or holds too much memory, and the PDF then shows as stopped. Reading by range and the notice for pages
-missing are not built.
+missing are not built, nor one page refused in its own frame while the rest read on.
 
 What LiveDoc reads of a PDF, what it says when it cannot, and how damaged, protected and very large files are met.
 "Any PDF" is every PDF a common reader opens: PDF 1.0 to 2.0, linearised, encrypted, with damaged cross-references,
@@ -213,5 +213,5 @@ as for any document.
 - Fingerprints with the document and tab ids: `[pdf] opened pages=<n> bytes=<n> ranged=<bool>`, `[pdf] repaired`
   (with `ms`, `read` and `engine`: how long the open, the read and the engine took),
   `[pdf] refused name=<name>`, `[pdf] password-asked`, `[pdf] password-wrong`,
-  `[pdf] limits-lifted`, `[pdf] limits-wrong`, `[pdf] page-refused reason=<reason>`,
+  `[pdf] limits-lifted`, `[pdf] limits-wrong`, `[pdf] page-refused reason=<reason>` (not built),
   `[pdf] worker-restarted reason=<trap|timeout|memory>`.

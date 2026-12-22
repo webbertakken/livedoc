@@ -202,7 +202,7 @@ Every role downloads the same bake: the file holds every live change, whoever ma
   replaced; `Pdf · Exported · <As>` carries no size.
 - Fingerprints with the document and tab ids: `[pdf] baked kind=<unchanged|addition|rewrite> bytes=<n> ms=<n>
 where=<browser|api|cli>`, `[pdf] bake-refused reason=<reopen|timeout|cannot-append>`,
-  `[pdf] stored-file-replaced reason=<reason> from=<key prefix> to=<key prefix>`, `[pdf] unchanged-streamed`,
+  `[pdf] stored-file-replaced reason=<reason> from=<key prefix> to=<key prefix>`,
   `[pdf] anchors-lost count=<n>`, `[pdf] fields-lost count=<n>`.
 
 ## Errors
