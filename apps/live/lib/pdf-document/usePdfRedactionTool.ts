@@ -10,7 +10,13 @@ import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { REDACT_MARK } from './pdf-menus';
-import { addRedaction, type RedactionCovered, type RedactionHow } from './pdf-redaction-mark';
+import type { PdfAreaMarking } from './pdf-area-highlight';
+import {
+  addRedaction,
+  areaCovered,
+  type RedactionCovered,
+  type RedactionHow,
+} from './pdf-redaction-mark';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import type { PdfDocumentOpen } from './usePdfDocument';
 import type { PdfPageTool } from './usePdfMarkTools';
@@ -96,8 +102,12 @@ export function usePdfRedactionTool({
       [mark],
     ),
     /** A drag begun on no text with the tool in hand: the area it spans marked, with the text under it. */
-    markArea: useCallback(
-      (index: number, covered: RedactionCovered) => mark(index, covered, 'Area'),
+    areas: useMemo<PdfAreaMarking>(
+      () => ({
+        overText: true,
+        look: null,
+        mark: (index, area, text) => mark(index, areaCovered(area, text), 'Area'),
+      }),
       [mark],
     ),
   };

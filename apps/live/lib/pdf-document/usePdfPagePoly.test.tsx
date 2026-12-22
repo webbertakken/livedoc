@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PDF_MARK_REACH_PX } from '@livedoc/pdf-documents';
 import type { PolyDraft } from './pdf-poly';
 import type { PdfPageShaping } from './usePdfPageShape';
+import type { SnapTo } from './usePdfPageSnap';
 import { usePdfPagePoly } from './usePdfPagePoly';
 
 // Page space is screen space halved, y up from the foot of a 400-point page.
@@ -20,7 +21,11 @@ const pointer = (x: number, y: number, button = 0) =>
     preventDefault: vi.fn(),
   }) as unknown as PointerEvent<HTMLElement>;
 
-function page(kind: PdfPageShaping['kind'], draft: PolyDraft | null = null) {
+function page(
+  kind: PdfPageShaping['kind'],
+  draft: PolyDraft | null = null,
+  snap: SnapTo = (at) => at,
+) {
   const press = vi.fn();
   const end = vi.fn();
   const shaping: PdfPageShaping = {
@@ -31,7 +36,7 @@ function page(kind: PdfPageShaping['kind'], draft: PolyDraft | null = null) {
     onShape: vi.fn(),
     poly: { draft, press, end },
   };
-  const hook = renderHook(() => usePdfPagePoly({ index: 1, shaping, pointAt }));
+  const hook = renderHook(() => usePdfPagePoly({ index: 1, shaping, pointAt, snap }));
   return { hook, press, end };
 }
 
@@ -57,6 +62,21 @@ describe('a corner tool on a page', () => {
     // Another button takes the press yet adds no corner.
     expect(hook.result.current.down(pointer(100, 200, 2))).toBe(true);
     expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  it('snaps a corner, and never the press that closes the shape on its first', () => {
+    const snap = vi.fn<SnapTo>(() => ({ x: 10, y: 10 }));
+    const corners = [
+      { x: 50, y: 300 },
+      { x: 90, y: 300 },
+      { x: 90, y: 200 },
+    ];
+    const { hook, press } = page('polygon', { kind: 'polygon', page: 1, corners }, snap);
+    act(() => void hook.result.current.down(pointer(300, 200)));
+    expect(press.mock.calls[0]![0]).toMatchObject({ at: { x: 10, y: 10 } });
+    act(() => void hook.result.current.down(pointer(101, 200)));
+    expect(press.mock.calls[1]![0]).toMatchObject({ at: { x: 50.5, y: 300 } });
+    expect(snap).toHaveBeenCalledOnce();
   });
 
   it('shows the shape so far on to the pointer, on its own page only', () => {

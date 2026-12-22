@@ -70,6 +70,8 @@ function markOf(kind: MarkKind, page: PageName, n: number): Mark | null {
     case 'rectangle':
     case 'ellipse':
       return Mark.shape(kind, { ...base, rect, width: 2, fill: '#fdf1a9', turn: 15 });
+    case 'area':
+      return Mark.area({ ...base, rect });
     case 'polygon':
     case 'cloud':
     case 'polyline':

@@ -3,10 +3,10 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { textPdf } from '@livedoc/pdf-documents/testing';
+import { flatFormPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import { dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
+import { downloadedPdf, dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
 
 // Lines and shapes end to end (docs/specs/035-pdf-documents/marks.md "Making a mark": Line, Arrow, Rectangle, Ellipse,
 // the shape tools, a press makes nothing; "In the file"; keyboard-shortcuts.md "Tools": ⇧D): each made by a drag,
@@ -192,5 +192,59 @@ test('a polygon, a cloud and connected lines are made a corner a press and leave
   const added = readFileSync(file).subarray(stored.length).toString('latin1');
   for (const entry of ['/Polygon', '/PolyLine', '/Vertices', '/BE']) expect(added).toContain(entry);
   execFileSync('qpdf', ['--check', file], { stdio: 'pipe' });
+  expectNoPageErrors(pageErrors);
+});
+
+// "Snapping": a box of 100 points stands at 72, 600 on the flat form; a Rectangle dragged near its corners takes them.
+test('a rectangle dragged near a box the page draws snaps to its sides, and with ⌘ held does not', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = flatFormPdf();
+  await dropPdf(page, 'Flat form.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  await (await officeMenuItem(page, ['Insert', 'Shape', 'Rectangle'])).click();
+  const box = (await first.boundingBox())!;
+  const at = (x: number, y: number) =>
+    [box.x + (box.width * x) / 612, box.y + (box.height * (792 - y)) / 792] as const;
+  // The page's lines are read once the tool is in hand: a press on the box's corner shows them.
+  const lines = page.locator(`${PAGE_ONE} [data-pdf-snap-line]`);
+  await expect(async () => {
+    await page.mouse.move(...at(74, 698));
+    await page.mouse.down();
+    const count = await lines.count();
+    if (count === 0) await page.mouse.up();
+    expect(count).toBe(2);
+  }).toPass({ timeout: 15_000 });
+  await page.mouse.move(...at(170, 602), { steps: 6 });
+  await expect(lines).toHaveCount(2);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-snapped.png'),
+    clip: { x: box.x, y: Math.max(box.y, 0), width: box.width / 2, height: box.width / 2 },
+  });
+  await page.mouse.up();
+  await expect(lines).toHaveCount(0);
+  await page.keyboard.down('ControlOrMeta');
+  await page.mouse.move(...at(302, 612));
+  await page.mouse.down();
+  await page.mouse.move(...at(340, 560), { steps: 6 });
+  await expect(lines).toHaveCount(0);
+  await page.mouse.up();
+  await page.keyboard.up('ControlOrMeta');
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-kind="rectangle"]`)).toHaveCount(2);
+  // The first's `Rect` is the box, grown by half its line all round.
+  const written = (await downloadedPdf(page)).subarray(stored.length).toString('latin1');
+  const rects = [...written.matchAll(/\/Rect \[([^\]]+)\]/g)].map((found) =>
+    found[1]!.trim().split(/\s+/).map(Number),
+  );
+  const half = 100 + (rects[0]![2]! - rects[0]![0]! - 100);
+  expect(rects[0]![0]! + (half - 100) / 2).toBeCloseTo(72, 1);
+  expect(rects[0]![1]! + (half - 100) / 2).toBeCloseTo(600, 1);
+  expect(rects[1]![0]).not.toBeCloseTo(300, 1);
   expectNoPageErrors(pageErrors);
 });

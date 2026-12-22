@@ -1,6 +1,6 @@
 # Marks
 
-**Status: specified; a first slice is built.** Built: the four text marks (Highlight, Underline, Strikethrough,
+**Status: built.** Built: the four text marks (Highlight, Underline, Strikethrough,
 Squiggly underline), made with the tool in hand by dragging across a line's text or from a text selection; the
 Drawing, made by freehand strokes, and Erase; the Line, Arrow, Rectangle and Ellipse, made by a drag; the Polygon,
 Cloud and Connected lines, made a corner a press; the Text and Callout,
@@ -16,7 +16,8 @@ Changing a mark is built: selecting, moving, resizing, turning, locking, deletin
 grouping and Properties, and restyling its colour, opacity, line width, line style, fill and line end, and a Text's and
 a Callout's font, size and alignment, for marks made here and the file's own of the kinds LiveDoc makes.
 A tool's whole look is remembered: colour, opacity, width, line style, fill, last end, font and size.
-Not built: snapping and the Area highlight.
+Lines and shapes snap to the page's own lines as they are drawn, and the Highlight tool highlights an area where there is
+no text.
 
 A **mark** is something placed on top of a PDF page that leaves the page's own content alone: a highlight, a note, a
 piece of text, a drawing, a shape, a stamp. Marks are Reviewing's ([Editing modes](editing-modes.md)); a mark with
@@ -191,6 +192,27 @@ written into the file as a standard annotation, so any reader shows it. The rese
   are typed turned with the page `(default)`.
 - **Snapping**: a line or shape snaps to the page's own lines and edges within `PDF_SNAP_PX`; ⌘ held turns snapping
   off for the drag.
+  - **What snaps** `(default)`: where a Line, an Arrow, a Rectangle or an Ellipse is pressed and where its drag goes,
+    and each corner of a Polygon, a Cloud or Connected lines; as a mark and as page content in Editing alike. Moving,
+    resizing and the arrow keys never snap.
+  - **To what** `(default)`: the level and upright lines the page's content draws and its boxes' sides
+    ([The page's lines and boxes](fields.md#the-pages-lines-and-boxes)), and the page's edges. Across and up are
+    snapped apart, each to the nearest line that runs past the point, so a point by a corner takes the corner.
+  - **Each line snapped to shows** as a thin line in the focus colour until the drag ends, as a smart guide does
+    `(default)`.
+  - ⌘, or Ctrl, turns it off for as long as it is held. A box kept square with ⇧ does not snap its far corner, which
+    would leave it square no more; a corner that closes a shape is its first corner, wherever a line runs
+    `(default)`.
+  - A page whose lines are not read yet, or cannot be, snaps to its edges alone `(default)`.
+- **An Area highlight** is made with the Highlight tool dragged where there is no text: on a scan not recognised, a
+  picture, a drawing. A drag begun on no text shows the box it spans in the tool's colour; while text lies in that box
+  the text is marked instead, as it is where the drag began on text, so a drag begun beside a line still marks the
+  line `(default)`. Underline, Strikethrough and Squiggly underline mark text alone.
+  - **Its look** is the Highlight tool's own colour and opacity, with no line. It darkens what is under it, on the page
+    and in the file, so a scan's words stay readable `(default)`.
+  - It is moved and resized as a Rectangle is, by its handles and the arrow keys; it is never turned, and has no line
+    width, style or fill of its own `(default)`. A press anywhere in it reaches it.
+  - A press, or a drag under `PDF_SHAPE_MIN_PT` either way, makes nothing.
 - A mark may not leave its page: a drag past the edge stops at it, so a line or shape dragged off the page ends on its
   edge.
 - A mark is made on [the page as it reads](#on-a-page-the-file-turns), whatever the person's own rotated view or
@@ -254,7 +276,7 @@ written into the file as a standard annotation, so any reader shows it. The rese
 - **Arrow keys** move the selected marks `PDF_MARK_NUDGE_PT` the way the arrow points on screen, whatever the page's
   turn, ⇧ `PDF_MARK_NUDGE_FAR_PT`, held on their page; each press one step of undo `(default)`.
 - **Handles**: one selected mark shows them, a text mark none: a box's eight, its corners and sides, round a
-  Rectangle, an Ellipse, a Text, a Callout's box, a stamp and a Drawing; a Line's and an Arrow's two ends; a Polygon's,
+  Rectangle, an Ellipse, an Area highlight, a Text, a Callout's box, a stamp and a Drawing; a Line's and an Arrow's two ends; a Polygon's,
   a Cloud's and Connected lines' corners; and a
   Callout's tip and knee besides its box's; each a small square in the shell's focus colour `(default)`.
 - **Dragging a box's handle** moves the sides it sits on, as they show on screen; ⇧ with a corner keeps the box's
@@ -407,7 +429,7 @@ written into the file as a standard annotation, so any reader shows it. The rese
 - **Copy, cut, paste, duplicate**: within a page, across pages and across PDF documents; a paste lands where the
   pointer is, or offset from its source.
   - **What a copy takes** `(default)`: with Select in hand and marks selected, Edit > Copy and ⌘C put on the
-    clipboard every Drawing, Line, Arrow, Rectangle, Ellipse, Polygon, Cloud, Connected lines, Text, Callout and stamp
+    clipboard every Drawing, Line, Arrow, Rectangle, Ellipse, Area highlight, Polygon, Cloud, Connected lines, Text, Callout and stamp
     selected, as it stands, and a custom stamp's picture; Edit > Cut and ⌘X copy them, then delete them, one step of
     undo. **Left out, by name**: the text marks, an Insert text and a Replace text, which mark the page's own words; a
     Note, whose words are its thread's; a Pinned file; and a drawn signature or initials, placed only by its signer.
@@ -671,6 +693,9 @@ question mark. The research is [Every script in a mark's words](../../research/p
   thread's. A file's `FileAttachment` is read as a Pinned file only where LiveDoc's entry names the key of the bytes
   it embeds; any other is the file's own, drawn as the file says and its file listed in the Embedded files panel
   `(default)`.
+- **An Area highlight** is written as a `Square` with `Rect` its box, its colour as `C` and `IC`, no border (`BS` `W` 0)
+  and an appearance blended by `Multiply`; LiveDoc's private entry (`LDh`) tells it from a Rectangle when it is read
+  back. A `Square` without it is a Rectangle `(default)`.
 - **A stamp** is written as a `Stamp` with `Name` the standard's name for it (`Approved`, `NotApproved`, `Draft`,
   `Final`, `Confidential`, `ForComment`, `ForPublicRelease`, `NotForPublicRelease`, `AsIs`, `Expired`,
   `Experimental`, `Departmental`, `Sold`, `TopSecret`), or LiveDoc's own name for the rest (`SignHere`,

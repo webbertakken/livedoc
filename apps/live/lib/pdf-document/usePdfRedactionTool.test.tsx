@@ -101,7 +101,7 @@ describe('usePdfRedactionTool', () => {
     const { hook, undo, marks } = toolHook();
     act(() => hook.result.current.markText(0, { quads: [QUAD], text: 'Lovelace' }));
     const area = Mark.quadOf([300, 400, 420, 460]);
-    act(() => hook.result.current.markArea(0, { quads: [area], text: '' }));
+    act(() => hook.result.current.areas.mark(0, [300, 400, 420, 460], ''));
     expect(marks()).toHaveLength(2);
     expect(marks().map((mark) => [mark.kind, 'quads' in mark ? mark.quads : null])).toEqual(
       expect.arrayContaining([

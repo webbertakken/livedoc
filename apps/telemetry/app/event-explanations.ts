@@ -1090,6 +1090,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Added|Mark.Arrow': 'Someone drew an arrow on a PDF page.',
   'Pdf|Added|Mark.Rectangle': 'Someone drew a rectangle on a PDF page.',
   'Pdf|Added|Mark.Ellipse': 'Someone drew an ellipse on a PDF page.',
+  'Pdf|Added|Mark.AreaHighlight':
+    'Someone highlighted an area of a PDF page where there is no text, as on a scan.',
   'Pdf|Added|Mark.Polygon': 'Someone drew a polygon on a PDF page.',
   'Pdf|Added|Mark.Cloud': 'Someone drew a cloud on a PDF page.',
   'Pdf|Added|Mark.ConnectedLines': 'Someone drew connected lines on a PDF page.',
@@ -1385,6 +1387,7 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Deleted|Mark.Arrow': 'Someone deleted an arrow from a PDF page.',
   'Pdf|Deleted|Mark.Rectangle': 'Someone deleted a rectangle from a PDF page.',
   'Pdf|Deleted|Mark.Ellipse': 'Someone deleted an ellipse from a PDF page.',
+  'Pdf|Deleted|Mark.AreaHighlight': 'Someone deleted an area highlight from a PDF page.',
   'Pdf|Deleted|Mark.Polygon': 'Someone deleted a polygon from a PDF page.',
   'Pdf|Deleted|Mark.Cloud': 'Someone deleted a cloud from a PDF page.',
   'Pdf|Deleted|Mark.ConnectedLines': 'Someone deleted connected lines from a PDF page.',

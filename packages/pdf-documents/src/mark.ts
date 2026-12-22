@@ -55,6 +55,7 @@ export const MARK_KINDS = [
   'drawing',
   ...LINE_MARK_KINDS,
   ...SHAPE_MARK_KINDS,
+  'area',
   ...POLY_MARK_KINDS,
   ...TYPED_MARK_KINDS,
   'stamp',
@@ -122,6 +123,7 @@ export const MARK_KIND_LABELS = {
   arrow: 'Arrow',
   rectangle: 'Rectangle',
   ellipse: 'Ellipse',
+  area: 'Area highlight',
   polygon: 'Polygon',
   cloud: 'Cloud',
   polyline: 'Connected lines',
@@ -206,6 +208,13 @@ export type ShapeMark = MarkBase &
     /** Its angle (`MarkTurnDegrees`); absent upright. */
     readonly turn?: number;
   };
+
+/** An Area highlight (marks.md "Kinds"): the highlight's colour over a box where there is no text to mark. */
+export type AreaMark = MarkBase & {
+  readonly kind: 'area';
+  /** The box it covers. */
+  readonly rect: Box;
+};
 
 export type PolyMark = MarkBase &
   Lined & {
@@ -340,6 +349,7 @@ export type Mark =
   | DrawingMark
   | LineMark
   | ShapeMark
+  | AreaMark
   | PolyMark
   | TypedMark
   | StampMark
@@ -404,6 +414,7 @@ export type HighlightInput = Omit<TextMark, 'kind' | 'modifiedAt'>;
 export type DrawingInput = Omit<DrawingMark, 'kind' | 'modifiedAt'>;
 export type LineInput = Omit<LineMark, 'kind' | 'modifiedAt'>;
 export type ShapeInput = Omit<ShapeMark, 'kind' | 'modifiedAt'>;
+export type AreaInput = Omit<AreaMark, 'kind' | 'modifiedAt'>;
 export type PolyInput = Omit<PolyMark, 'kind' | 'modifiedAt'>;
 export type TextBoxInput = Omit<TextBoxMark, 'kind' | 'modifiedAt'>;
 export type CalloutInput = Omit<CalloutMark, 'kind' | 'modifiedAt'>;
@@ -531,6 +542,14 @@ function shapeOf(base: MarkBase, v: Record<string, unknown>): ShapeMark | null {
     ...(typeof fill === 'string' ? { fill } : {}),
     ...turned,
   };
+}
+
+function areaOf(base: MarkBase, v: Record<string, unknown>): AreaMark | null {
+  if (!isFour(v.rect)) return null;
+  const [left, bottom, right, top] = v.rect;
+  return left < right && bottom < top
+    ? { ...base, kind: 'area', rect: [left, bottom, right, top] }
+    : null;
 }
 
 function polyOf(base: MarkBase, v: Record<string, unknown>): PolyMark | null {
@@ -694,6 +713,7 @@ const KIND_OF: Readonly<
   arrow: lineOf,
   rectangle: shapeOf,
   ellipse: shapeOf,
+  area: areaOf,
   polygon: polyOf,
   cloud: polyOf,
   polyline: polyOf,
@@ -768,6 +788,10 @@ export const Mark = {
   /** A Rectangle or an Ellipse along a box, or null when what is given is no such mark. */
   shape: (kind: ShapeMarkKind, input: ShapeInput): ShapeMark | null =>
     Mark.parse({ ...input, kind, modifiedAt: input.createdAt }) as ShapeMark | null,
+
+  /** An Area highlight over a box, or null when what is given is no such mark. */
+  area: (input: AreaInput): AreaMark | null =>
+    Mark.parse({ ...input, kind: 'area', modifiedAt: input.createdAt }) as AreaMark | null,
 
   /** A Polygon, a Cloud or Connected lines through its corners, or null when what is given is no such mark. */
   poly: (kind: PolyMarkKind, input: PolyInput): PolyMark | null =>

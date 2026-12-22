@@ -11,9 +11,13 @@ import type {
   PagePoint,
   PageReading,
 } from '@livedoc/pdf-documents';
-import { dragShape, shapeOf, type ScreenBox, type ToolShape } from './pdf-shape';
+import { dragShape, isBox, shapeOf, type ScreenBox, type ToolShape } from './pdf-shape';
 import { isPolyTool, type ShapeToolKind } from './pdf-shape-pick';
+import type { PdfRulesOf } from './usePdfPageRules';
+import type { SnapTo } from './usePdfPageSnap';
 import type { PdfPolyShaping } from './usePdfPolyTool';
+
+const unsnapped: SnapTo = (at) => at;
 
 /** What a page draws a line or shape with, while a shape tool is in hand. */
 export type PdfPageShaping = {
@@ -33,6 +37,8 @@ export type PdfPageShaping = {
   ) => void;
   // A corner tool's shape in the making (usePdfPolyTool); absent for a tool made by a drag.
   readonly poly?: PdfPolyShaping;
+  // The page's own lines, which what is drawn snaps to; absent for a box that is no mark (a certificate's place).
+  readonly rulesOf?: PdfRulesOf;
 };
 
 type Client = { x: number; y: number };
@@ -43,6 +49,7 @@ export function usePdfPageShape({
   pointAt,
   screenBox,
   reading = () => null,
+  snap = unsnapped,
 }: {
   index: number;
   // The shape tool's kind, look and where its marks go; null while another tool is in hand.
@@ -53,6 +60,8 @@ export function usePdfPageShape({
   screenBox: () => ScreenBox | null;
   // The page as it reads; null before the page is drawn.
   reading?: () => PageReading | null;
+  // Snaps a point of what is drawn to the page's own lines.
+  snap?: SnapTo;
 }) {
   // A corner tool is no drag: its presses are usePdfPagePoly's.
   const kind = shaping && !isPolyTool(shaping.kind) ? shaping.kind : null;
@@ -79,8 +88,9 @@ export function usePdfPageShape({
       return true;
     }
     const from = { x: event.clientX, y: event.clientY };
-    const start = event.button === 0 ? pointAt(from) : null;
-    if (!start) return true;
+    const pressed = event.button === 0 ? pointAt(from) : null;
+    if (!pressed) return true;
+    const start = snap(pressed, event);
     event.preventDefault();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     dragging.current = { pointer: event.pointerId, from, start, shape: null };
@@ -92,7 +102,9 @@ export function usePdfPageShape({
     const box = now && kind ? screenBox() : null;
     if (!now || !shaping || !kind || now.pointer !== event.pointerId || !box) return kind !== null;
     const client = { x: event.clientX, y: event.clientY };
-    const to = pointAt(dragShape(kind, now.from, client, box, event.shiftKey));
+    const at = pointAt(dragShape(kind, now.from, client, box, event.shiftKey));
+    // A box kept square is no longer square once a side of it snaps.
+    const to = at && !(event.shiftKey && isBox(kind)) ? snap(at, event) : at;
     now.shape = to ? shapeOf(kind, now.start, to, shaping.width) : null;
     setDraft(now.shape);
     return true;

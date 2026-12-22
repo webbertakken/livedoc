@@ -2,9 +2,10 @@
 
 // A drag across one page's text with a text tool in hand (docs/specs/035-pdf-documents/marks.md "Making a mark"): the
 // text under the drag shown as it goes, asked of the engine one place at a time so the latest place always follows,
-// and the text it covered handed over to be marked once let go. With Mark for redaction in hand
-// (redaction-and-protection.md "Marking"), a drag begun on no text spans an area instead: its box shown as it goes, and
-// the area, with the text under it, handed over once let go.
+// and the text it covered handed over to be marked once let go. With a tool that marks areas in hand, a drag begun on
+// no text spans an area instead, shown as it goes and handed over once let go: Mark for redaction's with the text under
+// it (redaction-and-protection.md "Marking"), Highlight's only while no text is under it (marks.md "Kinds": Area
+// highlight).
 import { useRef, useState } from 'react';
 import {
   PageText,
@@ -15,7 +16,7 @@ import {
   type TextSelection,
 } from '@livedoc/pdf-documents';
 import type { PdfPageTexts } from './pdf-page-texts';
-import { areaCovered, redactionArea, type RedactionCovered } from './pdf-redaction-mark';
+import { areaBetween, type PdfAreaMarking } from './pdf-area-highlight';
 
 type Drag = {
   from: PagePoint;
@@ -23,8 +24,12 @@ type Drag = {
   next: PagePoint | null;
   // Where the pointer last was: an area's box shown there once the page's text says it is one.
   last: PagePoint;
-  // Whether the drag spans an area: null until the page's text says whether it began on any.
-  area: Promise<boolean> | boolean;
+  // Whether the drag began on text, which it then marks; null until the page's text says so.
+  onText: boolean | null;
+  // The page's text, null where it has none.
+  text: PageText | null;
+  // The page's text read; settled at once where no area is marked.
+  read: Promise<void>;
 };
 
 export function usePdfPageTextMark({
@@ -32,7 +37,7 @@ export function usePdfPageTextMark({
   engine,
   onMark,
   texts = null,
-  onArea = null,
+  areas = null,
 }: {
   index: number;
   engine: Pick<PdfEngine, 'selectText'>;
@@ -40,22 +45,35 @@ export function usePdfPageTextMark({
   onMark: (index: number, selection: TextSelection) => void;
   // The pages' text, which says whether a drag began on any; null where none is read.
   texts?: PdfPageTexts | null;
-  // The area a drag begun on no text spans, to mark; null where no tool marks an area.
-  onArea?: ((index: number, covered: RedactionCovered) => void) | null;
+  // What marks the area a drag begun on no text spans; null where the tool in hand marks none.
+  areas?: PdfAreaMarking | null;
 }) {
   const [preview, setPreview] = useState<readonly Quad[]>([]);
   const [areaPreview, setAreaPreview] = useState<Box | null>(null);
   const drag = useRef<Drag | null>(null);
 
-  // The text under the drag so far, asked one at a time: the latest place always follows.
+  /** The area a drag from where it began to `to` spans; null where it marks text instead, or spans too little. */
+  const areaTo = (dragging: Drag, to: PagePoint): { area: Box; text: string } | null | 'text' => {
+    if (!areas || dragging.onText !== false) return 'text';
+    const area = areaBetween(dragging.from, to);
+    if (!area) return null;
+    const text = dragging.text ? PageText.within(dragging.text, area) : '';
+    return text === '' || areas.overText ? { area, text } : 'text';
+  };
+
+  // What the drag spans so far: an area, or the text under it, asked one place at a time so the latest always follows.
   const previewTo = (to: PagePoint) => {
     const dragging = drag.current;
     if (!dragging) return;
     dragging.last = to;
-    if (dragging.area === true) {
-      setAreaPreview(redactionArea(dragging.from, to));
+    const spanned = areaTo(dragging, to);
+    if (spanned !== 'text') {
+      dragging.next = null;
+      setPreview([]);
+      setAreaPreview(spanned?.area ?? null);
       return;
     }
+    setAreaPreview(null);
     if (dragging.asking) {
       dragging.next = to;
       return;
@@ -64,19 +82,12 @@ export function usePdfPageTextMark({
     void engine.selectText(index, dragging.from, to).then((selection) => {
       if (drag.current !== dragging) return;
       dragging.asking = false;
-      setPreview(selection?.quads ?? []);
+      // An answer that comes once the drag spans an area again is for a place it left.
+      if (areaTo(dragging, dragging.last) === 'text') setPreview(selection?.quads ?? []);
       const next = dragging.next;
       dragging.next = null;
       if (next) previewTo(next);
     });
-  };
-
-  /** The area from `from` to `to` handed over, with the text under it. */
-  const markArea = async (from: PagePoint, to: PagePoint) => {
-    const area = redactionArea(from, to);
-    if (!area || !onArea) return;
-    const text = texts ? await texts.read(index) : null;
-    onArea(index, areaCovered(area, text ? PageText.within(text, area) : ''));
   };
 
   return {
@@ -86,16 +97,15 @@ export function usePdfPageTextMark({
     // Whether a drag is under way.
     dragging: () => drag.current !== null,
     begin: (from: PagePoint) => {
-      const dragging: Drag = { from, asking: false, next: null, last: from, area: false };
-      if (onArea)
-        dragging.area = (texts ? texts.read(index) : Promise.resolve(null)).then((text) => {
-          const area = !text || !PageText.covers(text, from);
-          dragging.area = area;
-          if (area && drag.current === dragging) {
-            setPreview([]);
-            setAreaPreview(redactionArea(from, dragging.last));
-          }
-          return area;
+      const dragging: Drag = {
+        ...{ from, last: from, asking: false, next: null },
+        ...{ onText: areas ? null : true, text: null, read: Promise.resolve() },
+      };
+      if (areas)
+        dragging.read = (texts ? texts.read(index) : Promise.resolve(null)).then((text) => {
+          dragging.text = text;
+          dragging.onText = text !== null && PageText.covers(text, from);
+          if (!dragging.onText && drag.current === dragging) previewTo(dragging.last);
         });
       drag.current = dragging;
     },
@@ -107,15 +117,16 @@ export function usePdfPageTextMark({
       setPreview([]);
       setAreaPreview(null);
       if (!dragging || !to) return;
-      const markText = () =>
-        engine.selectText(index, dragging.from, to).then((selection) => {
+      const mark = () => {
+        const spanned = areaTo(dragging, to);
+        if (spanned === null) return;
+        if (spanned !== 'text') return areas?.mark(index, spanned.area, spanned.text);
+        void engine.selectText(index, dragging.from, to).then((selection) => {
           if (selection) onMark(index, selection);
         });
-      if (dragging.area === false) void markText();
-      else
-        void Promise.resolve(dragging.area).then((area) =>
-          area ? markArea(dragging.from, to) : markText(),
-        );
+      };
+      if (dragging.onText === null) void dragging.read.then(mark);
+      else mark();
     },
   };
 }

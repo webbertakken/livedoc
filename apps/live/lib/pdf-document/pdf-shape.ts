@@ -60,7 +60,7 @@ export function screenBoxOf(element: HTMLElement | null): ScreenBox | null {
 }
 
 /** The shapes a drag spans as a box, which ⇧ keeps square or round. */
-const isBox = (kind: DragShapeKind): boolean => kind === 'rectangle' || kind === 'ellipse';
+export const isBox = (kind: DragShapeKind): boolean => kind === 'rectangle' || kind === 'ellipse';
 
 const within = (n: number, low: number, high: number): number => Math.min(high, Math.max(low, n));
 

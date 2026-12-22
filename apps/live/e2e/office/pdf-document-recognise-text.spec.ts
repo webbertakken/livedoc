@@ -4,7 +4,7 @@ import { readerWasm, scannedPdf } from '@livedoc/pdf-documents/testing';
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import { chooseEditing, dropPdf, pageOneDrawn } from './pdf-document-pages';
+import { chooseEditing, dropPdf, pageOneDrawn, scannedWords } from './pdf-document-pages';
 
 // Text recognition (docs/specs/035-pdf-documents/scans.md "Knowing a scanned page", "Recognising", "What recognition
 // gives"): a scan says so in the notice bar; Recognise text reads it in the browser, the engine and English's data
@@ -55,24 +55,6 @@ async function textOf(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return text;
 }
 
-/** A Letter page of black words on white, at 150 dots an inch, as a PNG drawn by the browser. */
-async function scanPicture(page: Page): Promise<Buffer> {
-  const base64 = await page.evaluate((words) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1275;
-    canvas.height = 1650;
-    const context = canvas.getContext('2d')!;
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = '#000';
-    context.font = '56px serif';
-    context.fillText(words.join(' '), 150, 250);
-    context.fillText('Paid in full on delivery', 150, 350);
-    return canvas.toDataURL('image/png').split(',')[1]!;
-  }, WORDS);
-  return Buffer.from(base64, 'base64');
-}
-
 test('a scanned PDF’s text is recognised in the browser, then found', async ({
   page,
   pageErrors,
@@ -83,7 +65,11 @@ test('a scanned PDF’s text is recognised in the browser, then found', async ({
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   const asked: string[] = [];
   page.on('request', (request) => asked.push(request.url()));
-  await dropPdf(page, 'Scanned invoice.pdf', await scannedPdf([await scanPicture(page)]));
+  await dropPdf(
+    page,
+    'Scanned invoice.pdf',
+    await scannedPdf([await scannedWords(page, [WORDS.join(' '), 'Paid in full on delivery'])]),
+  );
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
 

@@ -29,6 +29,7 @@ export const MARK_KIND_NAMES = {
   arrow: 'Arrow',
   rectangle: 'Rectangle',
   ellipse: 'Ellipse',
+  area: 'AreaHighlight',
   polygon: 'Polygon',
   cloud: 'Cloud',
   polyline: 'ConnectedLines',

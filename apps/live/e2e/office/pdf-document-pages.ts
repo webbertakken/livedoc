@@ -387,3 +387,20 @@ export const tapReaches = (page: Page): Promise<TapReach[]> =>
       ];
     });
   });
+
+/** A Letter page at 150 dpi as a scanner gives it, a PNG with a line of black words for each of `lines`. */
+export async function scannedWords(page: Page, lines: readonly string[]): Promise<Buffer> {
+  const base64 = await page.evaluate((words) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1275;
+    canvas.height = 1650;
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#000';
+    context.font = '56px serif';
+    words.forEach((line, at) => context.fillText(line, 150, 250 + at * 100));
+    return canvas.toDataURL('image/png').split(',')[1]!;
+  }, lines);
+  return Buffer.from(base64, 'base64');
+}

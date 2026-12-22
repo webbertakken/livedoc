@@ -122,6 +122,14 @@ describe('a mark saved here, opened again', () => {
       },
       {
         ...base,
+        id: 'ah',
+        kind: 'area',
+        colour: '#fdf1a9',
+        opacity: 0.5,
+        rect: [100, 100, 220, 160],
+      },
+      {
+        ...base,
         id: 're',
         kind: 'rectangle',
         colour: '#188038',

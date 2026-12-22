@@ -124,6 +124,8 @@ export const PDF_DRAG_SLOP_PX = 3;
 /** (default) How near a moved box snaps to a smart guide, in CSS pixels (objects.md "Arranging": Smart guides; "Limits"):
  *  the canvas's own. Safe range: 3 to 12. */
 export const PDF_GUIDE_SNAP_PX = 6;
+/** (default) How near a line or shape drawn snaps to the page's own lines, in CSS pixels (marks.md "Limits"). 3 to 12. */
+export const PDF_SNAP_PX = 6;
 /** (default) Points an arrow key moves a selected mark, and with ⇧ (marks.md "Limits"). */
 export const PDF_MARK_NUDGE_PT = 1;
 export const PDF_MARK_NUDGE_FAR_PT = 10;
