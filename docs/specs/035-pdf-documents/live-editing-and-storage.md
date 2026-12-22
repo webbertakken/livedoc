@@ -510,10 +510,10 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 | `cannot_check_calculated` | A Participant's `signed` file: the form calculates or formats, so the room cannot bake                                                                       |
 | `files_unavailable`       | The server has no file storage                                                                                                                               |
 
-- **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened`, `scaled`, `reduced`, `protected`,
-  `unprotected`, `hidden-removed`, `recognised`, `sync` and `replaced` an Editor's,
-  `signed` a Participant's. The level is judged first, so a Participant's `sync` is refused `level_too_low` before
-  the room reads anything of its file; only a Participant's `signed` file is checked as an addition and a signature.
+- **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened`, `scaled`, `reduced`,
+  `protected`, `unprotected`, `hidden-removed`, `recognised`, `sync` and `replaced` an Editor's, `signed` a
+  Participant's. The level is judged first, so a Participant's `sync` is refused `level_too_low` before the room reads
+  anything of its file; only a Participant's `signed` file is checked as an addition and a signature.
 - **Without a socket** (the command line's [repository sync](files-print-and-sync.md#repository-sync)), the same
   asking goes by `POST /api/documents/:id/pdf-documents/:tabId/stored`, its body
   `{ from, blob, size, pages, reason, at }` with `blob` stored for the document first

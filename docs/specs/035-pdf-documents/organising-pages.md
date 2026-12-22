@@ -12,12 +12,12 @@ Insert ▸ From the clipboard; cutting, copying, pasting and dragging pages on t
 between two in this browser; reversing every page's order by Pages > Reverse order; the organise view, its selection and
 its toolbar, the Pages menu taking the selection, and the Thumbnails panel widened into it; cropping by Pages > Crop…
 and the organise view's Crop: margins, Remove white margins, Reset and Advanced's boxes, shown and baked; the Crop tool;
-Resize, the content kept at its size and centred; Extract, as one PDF document or one a page; Split by number of pages,
+Resize, the content kept at its size and centred, or scaled to fit with all that is on it; Extract, as one PDF document or one a page; Split by number of pages,
 top-level bookmarks, file size and after pages; Combine files, of this PDF, PDF files from the computer, and other PDF
 documents, canvas tabs and spreadsheets added as LiveDoc documents; Page labels, their ranges kept to their places as
 pages move, shown in the thumbnails, the page field and Print's Pages, and written in the bake; Replace, by pages of a
 PDF file, of a LiveDoc document or a picture, shown and baked. A text document joins Combine files
-as the PDF copy kept of it first (Webber, 2026-12-22); and scaling the content of a page resized to fit.
+as the PDF copy kept of it first (Webber, 2026-12-22).
 
 Changing which PDF pages a [PDF document](pdf-document.md) has and how they lie: inserting, deleting, moving,
 duplicating, rotating, cropping, resizing, replacing, splitting, extracting, merging and labelling. It is Editing's

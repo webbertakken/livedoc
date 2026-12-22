@@ -21,7 +21,8 @@ one undo step, live for everyone. [Building fields](building-fields.md) and
   text and tokens from a menu: page number, page count, date (in a format chosen), the document's name, the file's
   title.
 - **Look**: font from the document fonts, size, colour, underline; margins from each edge; "Shrink the page to make
-  room" scales the page content away from the header and footer.
+  room" scales what is on the page into the room between them
+  ([Shrinking the page](#shrinking-the-page-to-make-room)).
 - **Pages**: all, a range, odd or even only, "Not on the first page"; different text for odd and even pages.
 - **A live preview** on the page in view; presets are named and kept with the account.
 - **Page numbers** (Insert > Page numbers) is the same dialog opened on one box with the page number token: its
