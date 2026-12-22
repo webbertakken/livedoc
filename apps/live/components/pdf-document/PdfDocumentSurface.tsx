@@ -34,6 +34,7 @@ import { usePdfRedactFind } from '@/lib/pdf-document/usePdfRedactFind';
 import { usePdfReduce } from '@/lib/pdf-document/usePdfReduce';
 import { usePdfProtect } from '@/lib/pdf-document/usePdfProtect';
 import { usePdfHiddenInformation } from '@/lib/pdf-document/usePdfHiddenInformation';
+import { usePdfReplaceFile } from '@/lib/pdf-document/usePdfReplaceFile';
 import { usePdfRedactionsApply } from '@/lib/pdf-document/usePdfRedactionsApply';
 import { pdfPagesStore } from '@/lib/pdf-document/pdf-pages-documents';
 import { usePdfCompare } from '@/lib/pdf-document/usePdfCompare';
@@ -113,7 +114,7 @@ import { usePdfPresencePlace } from '@/lib/pdf-document/usePdfPresencePlace';
 import { usePdfTextBoxHold } from '@/lib/pdf-document/usePdfTextBoxHold';
 import { settlePdfDrafts, usePdfDraftPeers } from '@/lib/pdf-document/pdf-draft-store';
 import { usePdfDraftSend } from '@/lib/pdf-document/usePdfDraftSend';
-import { ORGANISE_PAGES, PDF_MENUS } from '@/lib/pdf-document/pdf-menus';
+import { ORGANISE_PAGES, PDF_MENUS, PREVIOUS_VERSIONS } from '@/lib/pdf-document/pdf-menus';
 import { usePdfSurfaceActions } from '@/lib/pdf-document/usePdfSurfaceActions';
 import { pdfLimitedLevel } from '@/lib/pdf-document/pdf-limits';
 import { PDF_MODES } from '@/lib/pdf-document/pdf-modes';
@@ -170,6 +171,7 @@ import { useZoomablePage } from '@/lib/zoomable-page';
 import { track } from '@/lib/telemetry';
 import { PdfFileNotices } from './PdfFileNotices';
 import { PdfNoticeBar } from './PdfNoticeBar';
+import { PdfReplaceFile } from './PdfReplaceFile';
 import { PdfRecognitionProgress } from './PdfRecognitionProgress';
 import { PdfRecogniseDialog } from './PdfRecogniseDialog';
 import { PdfFieldDataDialog } from './PdfFieldDataDialog';
@@ -424,6 +426,11 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
   });
   const hidden = usePdfHiddenInformation({ deps: rewriteDeps, onProblem: setProblem });
+  // files-print-and-sync.md "Replacing": File > Replace file, in the room alone, where version history keeps the earlier file.
+  const replaceFile = usePdfReplaceFile({
+    deps: home === 'room' ? rewriteDeps : null,
+    onProblem: setProblem,
+  });
   // redaction-and-protection.md "Applying": a redacted copy filed beside this one, or this PDF redacted.
   const redactDeps = useMemo(
     () =>
@@ -1252,6 +1259,7 @@ export function PdfDocumentSurface({
       ...recognisedReview.actions,
       ...protect.actions,
       ...hidden.actions,
+      ...replaceFile.actions,
       ...redact.actions,
       ...compare.actions,
       ...recognition.actions,
@@ -1420,6 +1428,10 @@ export function PdfDocumentSurface({
         />
       ) : null}
       <PdfRecognitionProgress recognising={recognition.recognising} />
+      <PdfReplaceFile
+        replacing={replaceFile.replacing}
+        onPreviousVersions={() => versionHistory.actions[PREVIOUS_VERSIONS]?.run()}
+      />
       {certificatePlace ? (
         <PdfNoticeBar
           sentence={CHOOSE_PLACE_COPY}

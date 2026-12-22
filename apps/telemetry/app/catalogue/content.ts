@@ -2222,6 +2222,15 @@ export const PDF_REDUCED = chart(
   },
 );
 
+// files-print-and-sync.md "Replacing": File > Replace file, another PDF taken as the stored file.
+export const PDF_FILE_REPLACED = chart(
+  'Pdf',
+  'Changed',
+  'PDFs Replaced',
+  'PDF documents whose stored file was replaced with another PDF from the computer, with File > Replace file.',
+  { types: ['Replaced.File'], rising: 'neutral' },
+);
+
 // scans.md "Telemetry and observability": text recognition started, and how each run ended.
 export const PDF_RECOGNITION_STARTED = chart(
   'Pdf',
@@ -2909,6 +2918,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
     PDF_REDUCED,
+    PDF_FILE_REPLACED,
     PDF_RECOGNITION_STARTED,
     PDF_RECOGNITION_ENDED,
     PDF_RECOGNISED_INCLUDED,

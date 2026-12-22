@@ -15,8 +15,9 @@ export function PdfNoticeBar({
   sentence: string;
   /** What a screen reader is told, where it is told less often than the sentence changes. */
   spoken?: string;
-  action: string;
-  onAction: () => void;
+  /** None for a notice that only tells, as one of work under way. */
+  action?: string;
+  onAction?: () => void;
   /** None for a notice that stays while what it says goes on. */
   onDismiss?: () => void;
 }) {
@@ -33,13 +34,15 @@ export function PdfNoticeBar({
         {sentence}
       </p>
       {spoken === undefined ? null : <span className="sr-only">{spoken}</span>}
-      <button
-        type="button"
-        onClick={onAction}
-        className="relative shrink-0 rounded-control px-2 py-1 touch-target-y text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
-      >
-        {action}
-      </button>
+      {action && onAction ? (
+        <button
+          type="button"
+          onClick={onAction}
+          className="relative shrink-0 rounded-control px-2 py-1 touch-target-y text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+        >
+          {action}
+        </button>
+      ) : null}
       {onDismiss ? (
         <Tooltip label="Dismiss">
           <button

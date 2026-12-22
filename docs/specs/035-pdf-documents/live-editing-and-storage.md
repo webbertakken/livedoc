@@ -479,7 +479,7 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
   [blob store](../006-document/blob-store.md), and sends the room
   `{ kind: 'pdf-stored', tabId, from, blob, size, pages, reason, at }`: the key it replaces, the new file's key,
   bytes and page count, why (`budget`, `flattened`, `reduced`, `protected`, `unprotected`, `hidden-removed`,
-  `recognised`, `signed`, `sync`; the other triggers join with their phases), and the
+  `recognised`, `signed`, `sync`, `replaced`; the other triggers join with their phases), and the
   **fingerprint** of the live changes the new file holds.
 - **The fingerprint** `(default)` is the SHA-256 of what every root of the layout holds, written with its keys in
   order: two states that show the same changes have the same fingerprint, whatever order their updates arrived in.
@@ -500,7 +500,7 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 | `files_unavailable`       | The server has no file storage                                                                                                                               |
 
 - **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened`, `reduced`, `protected`,
-  `unprotected`, `hidden-removed`, `recognised` and `sync` an Editor's,
+  `unprotected`, `hidden-removed`, `recognised`, `sync` and `replaced` an Editor's,
   `signed` a Participant's. The level is judged first, so a Participant's `sync` is refused `level_too_low` before
   the room reads anything of its file; only a Participant's `signed` file is checked as an addition and a signature.
 - **Without a socket** (the command line's [repository sync](files-print-and-sync.md#repository-sync)), the same

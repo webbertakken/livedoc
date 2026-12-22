@@ -92,6 +92,8 @@ export const INCLUDE_RECOGNISED_TEXT = 'include-recognised-text';
 export const PROTECT_SET_PASSWORDS = 'protect-set-passwords-and-permissions';
 export const PROTECT_REMOVE_PROTECTION = 'protect-remove-protection';
 export const PROTECT_REMOVE_HIDDEN = 'protect-remove-hidden-information';
+/** File > Replace file: another PDF taken as the stored file (files-print-and-sync.md "Replacing"). */
+export const REPLACE_FILE = 'replace-file';
 /** Tools > Compare: what differs between this PDF now and another, changing neither (document-tools.md "Comparing"). */
 export const COMPARE = 'compare';
 /** Tools > Recognise text: a scan's words read in the browser, for finding and marking (scans.md "Recognising"). */
@@ -417,7 +419,7 @@ export const PDF_MENUS: OfficeCatalogue = [
         }),
       ]),
     ),
-    item('replace-file', 'Replace file', 'edit'),
+    item(REPLACE_FILE, 'Replace file', 'edit', BUILT),
     copiesOut(
       item(OPEN_AS_TEXT_DOCUMENT, 'Open as a text document', 'view', {
         keywords: ['convert', 'word'],

@@ -68,6 +68,8 @@ const REASON_LEVEL: Record<PdfStoredReason, AccessLevel> = {
   // A repository file folded back (files-print-and-sync.md "Repository sync"): an Editor's alone, judged here before
   // anything of the file, so it never reaches the checks a Participant's signed file passes.
   sync: 'edit',
+  // File > Replace file (files-print-and-sync.md "Replacing"): another PDF taken as the stored file, an Editor's.
+  replaced: 'edit',
 };
 
 const isCount = (value: unknown, most: number): value is number =>

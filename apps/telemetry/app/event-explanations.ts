@@ -1545,6 +1545,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone flattened the fields of a PDF document into its pages with Tools > Flatten, replacing its stored file.',
   'Pdf|Changed|Flattened.Both':
     'Someone flattened the marks and fields of a PDF document into its pages with Tools > Flatten.',
+  'Pdf|Changed|Replaced.File':
+    'Someone replaced a PDF document’s stored file with another PDF from their computer, with File > Replace file.',
   'Pdf|Changed|Reduced.Light':
     'Someone kept a PDF document rewritten smaller with Tools > Reduce file size, Light, replacing its stored file.',
   'Pdf|Changed|Reduced.Balanced':

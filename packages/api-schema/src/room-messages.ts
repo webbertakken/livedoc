@@ -467,6 +467,7 @@ export const PDF_STORED_REASONS = [
   'recognised',
   'signed',
   'sync',
+  'replaced',
 ] as const;
 export type PdfStoredReason = (typeof PDF_STORED_REASONS)[number];
 
