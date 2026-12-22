@@ -18,13 +18,15 @@ const BITMAP = {
   toView: [1, 0, 0, 1, 0, 0],
 } as PageBitmap;
 const draw = vi.fn(async () => BITMAP);
-const DRAWER = { draw, forget: vi.fn() } as unknown as PdfPageDrawer;
+const givePixels = vi.fn();
+const DRAWER = { draw, forget: vi.fn(), givePixels } as unknown as PdfPageDrawer;
 const ENGINE: Pick<PdfEngine, 'fileMarks'> = { fileMarks: async () => [] };
 const onFileMarks = vi.fn();
 
 afterEach(() => {
   vi.useRealTimers();
   draw.mockClear();
+  givePixels.mockClear();
 });
 
 describe('a page’s picture', () => {
@@ -56,5 +58,8 @@ describe('a page’s picture', () => {
     await act(async () => vi.advanceTimersByTimeAsync(0));
     expect(draw).toHaveBeenCalledTimes(2);
     expect(view.result.current.drawn?.drawing).toBe(1);
+    // reading-surface.md "The pages": each picture's pixels, once on the canvas, go back to be drawn into again.
+    expect(givePixels).toHaveBeenCalledTimes(2);
+    expect(givePixels).toHaveBeenCalledWith(BITMAP);
   });
 });

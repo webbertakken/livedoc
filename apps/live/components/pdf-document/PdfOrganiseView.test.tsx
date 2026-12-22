@@ -74,6 +74,7 @@ const drawer = (): PdfPageDrawer => ({
   forgetTile: () => {},
   drawThumbnail: async () => bitmap,
   forgetThumbnail: () => {},
+  givePixels: () => {},
   firstDrawn: () => new Promise<void>(() => {}),
 });
 

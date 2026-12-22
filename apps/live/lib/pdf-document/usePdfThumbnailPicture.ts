@@ -66,8 +66,9 @@ export function usePdfThumbnailPicture({
         debugLog(`[pdf] thumbnail-failed page=${index + 1}`);
         return;
       }
-      if (!canvas.current) return;
+      if (!canvas.current) return drawer.givePixels(bitmap);
       paintPicture(canvas.current, bitmap);
+      drawer.givePixels(bitmap);
       letGo.current = false;
       setDrawn({ toView: bitmap.toView, by: drawer, drawing, width });
     });

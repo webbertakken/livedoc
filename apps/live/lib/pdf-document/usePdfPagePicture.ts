@@ -76,11 +76,13 @@ export function usePdfPagePicture({
     const timer = setTimeout(
       () => {
         void drawer.draw(index, scale, turns).then(async (bitmap) => {
-          if (cancelled) return;
+          if (cancelled) return bitmap && drawer.givePixels(bitmap);
           if (!bitmap) return setFailed(true);
           const fileMarks = await engine.fileMarks(index);
-          if (cancelled || !canvas.current) return;
+          if (cancelled || !canvas.current) return drawer.givePixels(bitmap);
           paintPicture(canvas.current, bitmap);
+          // On its canvas: the pixels go back for the next page to be drawn into (reading-surface.md "The pages").
+          drawer.givePixels(bitmap);
           debugLog(`[pdf] page-painted page=${index + 1} drawing=${drawing}`);
           setFailed(false);
           const marks = fileMarks.map((mark) => mark.id);

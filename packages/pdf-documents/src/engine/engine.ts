@@ -31,6 +31,7 @@ import { bakeChanges } from './bake';
 import { bakeLiveChanges } from './bake-live-changes';
 import { textRewriteBy } from './text-rewrite';
 import { appendPdf } from './append-pdf';
+import { drawnPixels } from './draw-page';
 import { exportComments } from './comments-export';
 import { importComments, type ImportPage } from './comments-import';
 import { calculationOrder } from './calculation-order';
@@ -1106,6 +1107,7 @@ export function pdfEngineOver(
       const held = new Set(pages.flatMap((_, at) => reader.fileMarks(at).map((mark) => mark.id)));
       return said(await importComments(bytes, format, laid, pdfium, held));
     },
+    givePixels: async (pixels) => drawnPixels.give(pixels),
     heldBytes: async () => reader.heldBytes(),
     close: async () => {
       dropView();

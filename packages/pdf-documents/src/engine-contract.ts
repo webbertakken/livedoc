@@ -873,6 +873,11 @@ export type PdfEngine = {
    */
   importComments(bytes: Uint8Array, format: CommentsFileFormat): Promise<CommentsImported>;
   /**
+   * Gives a picture's pixels back once they are shown, for the next picture to be drawn into (reading-surface.md "The
+   * pages"); they are the engine's from here on.
+   */
+  givePixels(pixels: Uint8ClampedArray<ArrayBuffer>): Promise<void>;
+  /**
    * How many bytes of memory the engine's reader holds. It grows as a file asks and never shrinks, so whoever
    * started the engine ends it past a ceiling (opening.md "Limits").
    */

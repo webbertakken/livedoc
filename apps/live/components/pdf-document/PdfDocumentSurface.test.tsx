@@ -105,6 +105,7 @@ async function ready(): Promise<PdfDocumentOpen & { phase: 'ready' }> {
       forgetTile: () => {},
       drawThumbnail: async () => null,
       forgetThumbnail: () => {},
+      givePixels: () => {},
       firstDrawn: () => new Promise<void>(() => {}),
     },
     binding,

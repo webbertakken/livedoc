@@ -188,6 +188,7 @@ const STOPPED = {
   appendPdf: null,
   exportComments: null,
   importComments: { ok: false, refusal: 'format' } satisfies CommentsImported,
+  givePixels: undefined,
   heldBytes: 0,
   close: undefined,
 } as const;
@@ -410,6 +411,11 @@ export function pdfEngineClient(
       }),
     importComments: (bytes, format) =>
       ask<CommentsImported>({ method: 'importComments', args: [bytes, format] }),
+    // Handed over, not copied: the page keeps nothing of them. Pixels already handed over are not sent again.
+    givePixels: async (pixels) => {
+      if (pixels.buffer.byteLength === 0) return;
+      await ask<void>({ method: 'givePixels', args: [pixels] }, [pixels.buffer]);
+    },
     heldBytes: () => ask<number>({ method: 'heldBytes', args: [] }),
     close: () => ask<void>({ method: 'close', args: [] }),
     terminate: () => stop(null),

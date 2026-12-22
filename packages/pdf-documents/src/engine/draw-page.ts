@@ -7,7 +7,8 @@ import {
   type PageTurns,
   type TileRect,
 } from '../engine-contract';
-import { PDF_MAX_PAGE_PIXELS } from '../limits';
+import { PDF_MAX_PAGE_PIXELS, PDF_PIXEL_POOL_BUFFERS, PDF_PIXEL_POOL_BYTES } from '../limits';
+import { pixelPool } from './pixel-pool';
 import { idOf } from './read-marks';
 import { clampSide, type ReaderFile } from './reader-file';
 import { applyPageEdits } from './drawn-object-edits';
@@ -125,6 +126,9 @@ function turnedView(pageWidth: number, pageHeight: number, turns: PageTurns): Tu
   };
 }
 
+/** The buffers pictures are drawn into: a picture's pixels given back once shown are drawn into again. */
+export const drawnPixels = pixelPool(PDF_PIXEL_POOL_BUFFERS, PDF_PIXEL_POOL_BYTES);
+
 /** Puts the reader's bitmap into a picture of its own, and lets the bitmap go. */
 function pictureOf(
   file: ReaderFile,
@@ -135,7 +139,8 @@ function pictureOf(
   const { p } = file;
   const buffer = p.FPDFBitmap_GetBuffer(bitmap);
   const stride = p.FPDFBitmap_GetStride(bitmap);
-  const rgba = new Uint8ClampedArray(width * height * 4);
+  // Every byte of it is written below: pixels drawn into again keep nothing of their last picture.
+  const rgba = drawnPixels.take(width * height * 4);
   for (let row = 0; row < height; row += 1)
     rgba.set(
       file.heap.subarray(buffer + row * stride, buffer + row * stride + width * 4),

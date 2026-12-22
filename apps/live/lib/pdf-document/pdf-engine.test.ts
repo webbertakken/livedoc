@@ -169,6 +169,35 @@ describe('the engine over a worker thread', () => {
   });
 
   // opening.md "Passwords": the password is given to the engine that already holds the file.
+  // reading-surface.md "The pages": a picture's pixels go back to the worker, handed over, never copied.
+  it('hands pixels given back over to the worker, and never sends pixels already handed over', async () => {
+    const sent: { message: PdfEngineRequest; transfer: Transferable[] }[] = [];
+    const worker: PdfEngineWorker = {
+      onmessage: null,
+      onerror: null,
+      terminate: vi.fn(),
+      postMessage: (message, transfer) => {
+        sent.push({ message, transfer });
+        queueMicrotask(() =>
+          worker.onmessage?.({ data: { id: message.id, ok: true, value: undefined, held: 0 } }),
+        );
+      },
+    };
+    const engine = pdfEngineClient(worker);
+    const pixels = new Uint8ClampedArray(16);
+    await engine.givePixels(pixels);
+    expect(sent).toEqual([
+      {
+        message: expect.objectContaining({ method: 'givePixels', args: [pixels] }),
+        transfer: [pixels.buffer],
+      },
+    ]);
+    const gone = new Uint8ClampedArray(16);
+    structuredClone(gone.buffer, { transfer: [gone.buffer] });
+    await engine.givePixels(gone);
+    expect(sent).toHaveLength(1);
+  });
+
   it('gives a password to the worker that holds the file', async () => {
     const { worker } = joined(() => createPdfEngine({ wasm: wasm() }));
     const engine = pdfEngineClient(worker);

@@ -23,7 +23,7 @@ export type PdfLayerView = {
 };
 
 export function usePdfLayerView(
-  engine: Pick<PdfEngine, 'drawPage' | 'drawTile' | 'layerView'> | null,
+  engine: Pick<PdfEngine, 'drawPage' | 'drawTile' | 'layerView' | 'givePixels'> | null,
   fileDrawer: PdfPageDrawer | null,
   // Dark pages (dark-pages.md): the look the pages are drawn in, the file's own unless the person has it on.
   look: PageLook = 'paper',
@@ -41,6 +41,7 @@ export function usePdfLayerView(
               engine.drawPage(index, scale, turns, hidden ?? undefined, look),
             drawTile: (index, scale, turns, rect) =>
               engine.drawTile(index, scale, turns, rect, hidden ?? undefined, look),
+            givePixels: (pixels) => engine.givePixels(pixels),
           }),
     [hidden, look, engine, fileDrawer, drawnKey],
   );

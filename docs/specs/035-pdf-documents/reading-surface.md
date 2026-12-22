@@ -590,6 +590,10 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
   - **Save picture** saves the picture under the pointer ([Objects](objects.md#pictures)).
   - From the keyboard it opens at the selection's first rectangle, or the middle of the pages with none `(default)`.
 - Memory is bounded: pages left behind are closed in the engine and tiles kept to `PDF_TILE_CACHE_BYTES`.
+- A page's or a thumbnail's pixels, once on its canvas, go back to the engine's worker, which draws the next picture
+  into them: up to `PDF_PIXEL_POOL_BUFFERS` kept, `PDF_PIXEL_POOL_BYTES` in all, the oldest let go first, so scrolling
+  draws into the same few buffers rather than leaving a picture's worth behind each page. A picture takes the
+  smallest buffer kept that holds it and is at most twice its size `(default)`; with none, a new one.
 
 ## The page bar
 
@@ -726,6 +730,8 @@ pan-y`); **two fingers** pan, what was under their middle staying under it, at t
 | `PDF_TILE_PX`                  | 512                                                                                                    | `(default)` CSS pixels a side; safe range 256 to 1,024                                                                                   |
 | `PDF_TILE_CACHE_BYTES`         | 134,217,728 (128 MiB)                                                                                  | `(default)` Desktop. Set by measurement                                                                                                  |
 | `PDF_TILE_PHONE_CACHE_BYTES`   | 50,331,648 (48 MiB)                                                                                    | `(default)` A phone's tiles; a phone is a device that says it has 4 GB or less, or says nothing and is touched                           |
+| `PDF_PIXEL_POOL_BUFFERS`       | 4                                                                                                      | `(default)` The pixel buffers the engine's worker keeps to draw into again; safe range 2 to 8                                            |
+| `PDF_PIXEL_POOL_BYTES`         | 67,108,864 (64 MiB)                                                                                    | `(default)` Their bytes in all; a buffer larger than this is never kept; safe range 16 to 128 MiB                                        |
 | `PDF_PHONE_PIXEL_RATIO`        | 2                                                                                                      | `(default)` Past it a phone's canvas limits bite                                                                                         |
 | `PDF_ZOOM_MIN`, `PDF_ZOOM_MAX` | 0.1, 64                                                                                                | Acrobat's range, 10% to 6400%                                                                                                            |
 | `PDF_ZOOM_STEPS`               | 10, 12.5, 25, 33.3, 50, 66.7, 75, 100, 125, 150, 200, 300, 400, 600, 800, 1200, 1600, 2400, 3200, 6400 | `(default)` Per cent: where Zoom in and Zoom out stop, Acrobat's own steps within the range (assumed, from the product as known)         |

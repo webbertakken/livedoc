@@ -49,6 +49,11 @@ export type PdfPageDrawer = {
   ) => Promise<PageBitmap | null>;
   /** Gives up a thumbnail of `line` still waiting its turn. */
   forgetThumbnail: (index: number, line: PdfThumbnailLine) => void;
+  /**
+   * Hands a picture's pixels back to the engine once they are on a canvas, or will never be: the next picture is drawn
+   * into them, and nothing of `bitmap` is read after.
+   */
+  givePixels: (bitmap: PageBitmap) => void;
   /** Settles once a page's picture has been drawn: what waits for the first page to show (opening.md). */
   firstDrawn: () => Promise<void>;
 };
@@ -67,7 +72,9 @@ export function pictureScale(page: PageInfo, cssScale: number, pixelRatio: numbe
 
 const PAGE_KEY = 'page:';
 
-export function pdfPageDrawer(engine: Pick<PdfEngine, 'drawPage' | 'drawTile'>): PdfPageDrawer {
+export function pdfPageDrawer(
+  engine: Pick<PdfEngine, 'drawPage' | 'drawTile'> & Partial<Pick<PdfEngine, 'givePixels'>>,
+): PdfPageDrawer {
   const waiting: Waiting[] = [];
   const thumbnails: Waiting[] = [];
   let drawing = false;
@@ -120,6 +127,7 @@ export function pdfPageDrawer(engine: Pick<PdfEngine, 'drawPage' | 'drawTile'>):
     drawThumbnail: (index, scale, line) =>
       askIn(thumbnails, thumbnailKey(index, line), () => engine.drawPage(index, scale, 0)),
     forgetThumbnail: (index, line) => forgetIn(thumbnails, thumbnailKey(index, line)),
+    givePixels: (bitmap) => void engine.givePixels?.(bitmap.rgba),
     firstDrawn: () => firstPicture,
   };
 }
