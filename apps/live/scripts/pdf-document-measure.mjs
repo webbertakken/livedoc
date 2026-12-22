@@ -49,7 +49,15 @@ function watchPage(pageOne) {
   localStorage.setItem('livedoc:v2:ui-mode', 'dark');
   localStorage.setItem('livedoc:v2:name-confirmed', '1');
   localStorage.setItem('livedoc:debug', 'pdf');
-  const seen = { title: null, ready: null, firstPage: null, longTasks: [], lcp: null, cls: 0 };
+  const seen = {
+    name: null,
+    menus: null,
+    ready: null,
+    firstPage: null,
+    longTasks: [],
+    lcp: null,
+    cls: 0,
+  };
   window.__pdf = seen;
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) seen.longTasks.push(Math.round(entry.duration));
@@ -63,8 +71,13 @@ function watchPage(pageOne) {
   const look = () => {
     if (seen.ready === null && document.querySelector('[data-pdf-surface="ready"]'))
       seen.ready = Math.round(performance.now());
-    if (seen.title === null && document.querySelector('[data-pdf-surface] header'))
-      seen.title = Math.round(performance.now());
+    if (
+      seen.name === null &&
+      document.querySelector('[data-pdf-first-pages], [data-pdf-surface] header')
+    )
+      seen.name = Math.round(performance.now());
+    if (seen.menus === null && document.querySelector('[data-pdf-surface] header'))
+      seen.menus = Math.round(performance.now());
     if (seen.firstPage === null && document.querySelector(pageOne))
       seen.firstPage = Math.round(performance.now());
   };
@@ -149,7 +162,8 @@ async function readOpen(page, browser, logs) {
     ),
   );
   return {
-    titleRowMs: seen.title,
+    nameMs: seen.name,
+    menusMs: seen.menus,
     readyMs: seen.ready,
     firstPageMs: seen.firstPage,
     lcpMs: seen.lcp,
@@ -187,7 +201,8 @@ async function measureOpens(url, storageState) {
     opens: measured,
     median: {
       firstPageMs: median(over('firstPageMs')),
-      titleRowMs: median(over('titleRowMs')),
+      nameMs: median(over('nameMs')),
+      menusMs: median(over('menusMs')),
       readyMs: median(over('readyMs')),
       cls: Math.max(...over('cls')),
       longestTaskMs: median(measured.map(({ longTasks }) => Math.max(0, ...longTasks))),

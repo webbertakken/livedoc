@@ -1,6 +1,6 @@
 # Performance
 
-**Status: built; one budget is missed** ("Measured again" below): the engine's worker chunk.
+**Status: built; every budget is held** ("Measured again" below).
 
 How fast a [PDF document](pdf-document.md) opens, how its pages scroll, what it holds in memory, and what it adds to
 what the editor downloads. Measured on the tracer bullet (plan 0022, Phase 4) and held to the platform's
@@ -18,7 +18,7 @@ what the editor downloads. Measured on the tracer bullet (plan 0022, Phase 4) an
 | The mark faces' table (their advances), gzipped          | Under 44 KiB `(default)`, in the PDF tab's model chunk, a region of CJK as one face                | About 39 KiB of that chunk's 47 KiB                             |
 | A region's table of slices, gzipped                      | Under 40 KiB, loaded only where a mark in that region is drawn or baked                            | 26 KiB (KR) to 33 KiB (SC, JP)                                  |
 | The first pages' code                                    | Under 48 KiB gzipped, loaded only with a PDF tab; a gate of the build                              | 19 KiB                                                          |
-| The workspace's code                                     | Under 840 KiB gzipped `(default)`, everything it loads beyond the first pages; a gate of the build | 824 KiB                                                         |
+| The workspace's code                                     | Under 840 KiB gzipped `(default)`, everything it loads beyond the first pages; a gate of the build | 783 KiB                                                         |
 | The document route's first load                          | Within its budget in `apps/live/first-load-budget.json`; no engine, surface or model code          | 1,036 KiB of 1,064 (then 1,060); 2 KiB over `main` without PDFs |
 | The engine started and the file open, local stack        | Under 500 ms for a file read whole                                                                 | 165 to 331 ms, from 840 bytes to 93 MB                          |
 | Opening a short file, local stack, unthrottled           | Surface ready under 1,000 ms; page one drawn under 1,500 ms                                        | Ready 485 to 944 ms; page one 580 to 1,001 ms                   |
@@ -62,12 +62,22 @@ above keeps the tracer's numbers.
   in one drain, it held the open 19 s.
 - **What a PDF tab loads before page one** is the first pages' 19 KiB, where it was the whole surface: 824 KiB, 450 of
   it the surface's own chunk. The table's 28 KiB was the tracer's, before the surface had its tools.
-- **Missed: the engine's worker chunk** is 608 KiB gzipped of its 320: checking signatures and writing a file came with
-  reading one.
-- **On a slow network** page one of a 14-page paper is drawn 27.4 s after the address is opened over slow 4G, where it
-  took 33.0 s, and 6.1 s over fast 4G, where it took 7.5 s; of an A1 plan 53.9 s (60.1) and 11.6 s (13.6). The whole
-  surface is ready 31.0 s and 7.0 s after, where it was 32.7 s and 7.3 s. The engine's binary is 12 s of a slow 4G
-  open. Medians of three, 2026-12-22, load 40 to 60.
+- **The engine's worker starts with** 158 KiB gzipped, where it was 608 of the 320 allowed then: checking signatures and
+  writing a file came with reading one. They are code of their own now ([The first pages](#the-first-pages)).
+- **On a slow network** page one shows about a quarter sooner than with the surface loaded whole. Medians of three
+  opens in new browsers, 2026-12-22, load 35 to 60, in seconds after the address is opened, before and now:
+
+  | File                | Page one, slow 4G | Page one, fast 4G | Whole surface, slow 4G | Whole surface, fast 4G |
+  | ------------------- | ----------------- | ----------------- | ---------------------- | ---------------------- |
+  | One page, 840 bytes | 27.0, now 19.7    | 6.5, now 4.9      | 27.0, now 23.9         | 6.4, now 6.0           |
+  | 14 pages, 1 MB      | 33.0, now 23.5    | 7.5, now 5.1      | 32.7, now 27.4         | 7.3, now 6.0           |
+  | An A1 plan, 6 MB    | 60.1, now 50.9    | 13.6, now 10.1    | 59.2, now 54.1         | 12.8, now 10.3         |
+
+  The document's name shows 5.4 s after on slow 4G, where it took 10.4 s; the menus come with the whole surface, where they
+  stood over an empty page from 10.4 s. The engine's binary alone is 12 s of a slow 4G open.
+
+- **On the local stack, unthrottled**, page one of the three is drawn in 320, 761 and 1,465 ms, where it was 1,003, 1,191
+  and 1,642; at 4x CPU over fast 4G, the 14-page paper's in 6.4 s, where it was 8.6 s.
 - **Scrolling at 4x CPU** has no task over 79 ms, frames 50 to 67 ms at p95. It was 181 to 194 ms: every page was
   laid out again whenever a page was drawn or the view moved, as what every page is handed changed with it
   ([Reading surface](reading-surface.md#the-pages)).
