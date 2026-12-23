@@ -17,7 +17,7 @@ import { pdfUndo } from './pdf-undo';
 import { COPY, CUT, DUPLICATE, PASTE } from './pdf-menus';
 import { COPY_NOT_MADE, usePdfObjectClipboard } from './usePdfObjectClipboard';
 import { COPY_IN_ITS_WINDOW, usePdfPaste } from './usePdfPaste';
-import { usePdfObjectEdits } from './usePdfObjectEdits';
+import { objectKey, usePdfObjectEdits } from './usePdfObjectEdits';
 import type { PdfObjectPage } from './usePdfObjectPage';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -272,6 +272,8 @@ describe('copying objects', () => {
     const { view } = setUp();
     const picked = (object: PageObject) => {
       act(() => {
+        // Let go first: one name is one object, so another look under it is no new selection.
+        view.result.current.edits.selection.set(null);
         view.result.current.edits.selection.set({ page: 0, object });
         view.result.current.edits.tool.set(true);
       });
@@ -293,6 +295,23 @@ describe('copying objects', () => {
     });
     await run(large.view, COPY);
     expect(large.onProblem).toHaveBeenCalledWith(COPY_NOT_MADE);
+  });
+
+  it('cuts only what it copied: a shape too detailed to copy stays on its page', async () => {
+    const { view } = setUp({ shape: null });
+    act(() => {
+      view.result.current.edits.selection.set({
+        page: 0,
+        object: FILE_PICTURE,
+        objects: [FILE_PICTURE, FILE_PATH],
+      });
+      view.result.current.edits.tool.set(true);
+    });
+    await run(view, CUT);
+    await waitFor(() => expect(view.result.current.edits.removed.size).toBeGreaterThan(0));
+    expect([...view.result.current.edits.removed]).toEqual([objectKey(0, FILE_PICTURE.name)]);
+    // What stayed is still selected.
+    expect(view.result.current.edits.selection.get()?.object.name).toBe(FILE_PATH.name);
   });
 
   it('leaves out a picture of the file’s own where the file asks not to be copied', () => {

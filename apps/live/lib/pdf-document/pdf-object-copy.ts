@@ -65,8 +65,8 @@ export type ObjectCopy = {
   readonly pictures: ReadonlyMap<BlobKey, Uint8Array<ArrayBuffer>>;
   /** The pictures already kept for the document copied from: a paste there sends none of them again. */
   readonly stored: ReadonlySet<BlobKey>;
-  /** How many objects selected were left out. */
-  readonly left: number;
+  /** The objects of the page it took: what a cut deletes. */
+  readonly from: readonly PageObject[];
 };
 
 /**
@@ -94,6 +94,7 @@ export async function copyObjects(
   const pictures = new Map<BlobKey, Uint8Array<ArrayBuffer>>();
   const stored = new Set<BlobKey>();
   const kept: ClipboardObject[] = [];
+  const from: PageObject[] = [];
   /** A picture the document holds already, its bytes read by its key. */
   const storedPicture = async (picture: StampPicture) => {
     if (!pictures.has(picture.key))
@@ -103,14 +104,17 @@ export async function copyObjects(
   try {
     for (const object of taken) {
       const copied = await copyOne(source, object, storedPicture, pictures);
-      if (copied) kept.push(copied);
+      if (copied) {
+        kept.push(copied);
+        from.push(object);
+      }
       // A shape past an added shape's limits is left out; a picture not read ends the copy.
       else if (object.kind === 'picture') return null;
     }
   } catch {
     return null;
   }
-  return { objects: kept, pictures, stored, left: objects.length - kept.length };
+  return { objects: kept, pictures, stored, from };
 }
 
 /** What a person's restyle sets over a shape of the file's own: a width or a style draws the outline it had none of. */

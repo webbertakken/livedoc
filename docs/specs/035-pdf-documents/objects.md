@@ -185,6 +185,7 @@ added shape whose `shape` is `path` (Webber, 2026-12-22).
 - **Left out of a copy** `(default)`: a shape coloured by a pattern or a shading, one a form object draws, a shading, and
   one past `PDF_SHAPE_PATH_MAX_POINTS`. Copy, Cut and Duplicate are dimmed where only such shapes are selected; a shape
   too detailed is known as it is copied, and says "That couldn't be copied. Try again." where it is all there was.
+  A Cut deletes only what it copied: a shape left out stays on its page, selected.
 - Editing a path's own points is not offered `(default)`: a shape is changed as a whole.
 
 ## Arranging

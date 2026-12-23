@@ -160,7 +160,8 @@ export function usePdfObjectClipboard({
       if (!chosen || taken.length === 0) return false;
       const id = PdfClipboard.freshId();
       const source = { tab, page: chosen.page };
-      const made = copySelected().then((copied): ObjectClip | null =>
+      const copying = copySelected();
+      const made = copying.then((copied): ObjectClip | null =>
         copied
           ? {
               id,
@@ -190,10 +191,10 @@ export function usePdfObjectClipboard({
       void clipboard.write(text).catch((error: unknown) => {
         debugLog('[pdf] objects-copy-failed', String(error));
       });
-      const clip = await made;
-      if (!clip) return false;
+      const copied = await copying;
+      if (!copied) return false;
       track('Pdf', 'Copied', 'Objects');
-      if (cut) edits.removeEach(chosen.page, taken);
+      if (cut) edits.removeEach(chosen.page, copied.from);
       return true;
     },
     [chosen, taken, tab, copySelected, clipboard, edits, picked],
