@@ -73,7 +73,10 @@ Canvas Performance is left out; it reports through its own issue.
   commit, its title, the failed jobs (each linked) and the run.
 - **A green run closes it**, with a comment naming the commit and run, but only when the green commit is still the tip
   of `main`: an older commit's run finishing late never closes an issue a newer failure opened.
-- **A cancelled or skipped run** reports nothing.
+- **A job stopped at its time limit is a timeout.** GitHub concludes it, and often its run, `cancelled`, and only the
+  job's annotation says the time limit stopped it. Such a run is reported as timed out, naming that job
+  (`scripts/main-red-report.mjs`).
+- **Any other cancelled run, and a skipped one,** reports nothing.
 - Runs report one at a time per workflow, in the order they finish, so two reports never race on one issue. Each
   report logs one `main-red:` line saying what it did.
 - A pull request's runs never report: its checks already show its author what is red.
