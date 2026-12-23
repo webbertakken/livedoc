@@ -72,7 +72,12 @@ function setUp({
   tab = 'tab-1',
   mayCopy = true,
   send = vi.fn(async () => {}),
-  shape = COPIED_PATH as AddedShapeEntry | null,
+  shape = COPIED_PATH,
+}: {
+  tab?: string;
+  mayCopy?: boolean;
+  send?: () => Promise<void>;
+  shape?: AddedShapeEntry | null;
 } = {}) {
   const doc = PdfLiveChanges.load();
   const undo = pdfUndo(doc);
