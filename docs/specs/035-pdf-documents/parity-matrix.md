@@ -740,7 +740,7 @@ feature held back: what is left out is left out for everyone.
 | Measuring tools (distance, perimeter, area)                                                  | A drawing-office tool                                           | Measurement marks draw as the file has them          | F5  |
 | Editing a path's points; editing a picture in another program                                | A drawing program's work                                        | Shapes are changed as wholes                         | F5  |
 
-F11 stands as its default: a form's standard format, check and calculation functions are LiveDoc's own, and no script
+F11 is ruled (Webber, 2026-12-23): a form's standard format, check and calculation functions are LiveDoc's own, and no script
 of the file runs ([Fields](fields.md#formats-and-calculations)).
 
 ## Beyond the inventory

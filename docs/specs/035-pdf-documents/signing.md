@@ -373,7 +373,7 @@ those and marks.
 
 - **Reviewing never breaks a signature.** The notice bar says so on a signed file: "This PDF is signed. Reviewing
   keeps its signatures valid."
-- **Editing breaks them, and says so first** (fork F8 `(default)`). The first rewriting change on a stored file that
+- **Editing breaks them, and says so first** (fork F8; Webber, 2026-12-23). The first rewriting change on a stored file that
   carries certificate signatures opens a dialog: "Editing will invalidate 2 signatures. The signed version stays in
   version history." with **Edit anyway** and **Cancel**. It is asked once per stored file per person; entering
   Editing shows the same line as a notice before anything is changed.
