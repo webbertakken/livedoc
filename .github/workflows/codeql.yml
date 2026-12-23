@@ -26,7 +26,8 @@ jobs:
   analyze:
     name: Analyze
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # A full scan of `main` takes up to about 20 minutes; the limit leaves half as much again.
+    timeout-minutes: 30
     permissions:
       contents: read
       security-events: write

@@ -22,6 +22,8 @@ on:
 
 permissions:
   actions: read
+  checks: read
+  contents: read
   issues: write
 
 # One report per workflow at a time, in the order the runs finish, so two reports never race on
@@ -40,6 +42,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/main-red-report.mjs
+          sparse-checkout-cone-mode: false
       - name: Open, update or close the workflow's issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,21 +64,22 @@ jobs:
           issue=$(gh issue list --label main-red --state open --limit 100 --json number,title \
             | jq -r --arg t "$title" '[.[] | select(.title == $t)][0].number // empty')
 
-          case "$CONCLUSION" in
+          # The run's conclusion, except that a run cancelled by a job's time limit is `timed_out`.
+          report=$(node scripts/main-red-report.mjs)
+          conclusion=$(head -n 1 <<<"$report")
+          case "$conclusion" in
             failure | timed_out | startup_failure)
-              failed=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" \
-                --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | "- [\(.name)](\(.html_url))"' \
-                || true)
+              failed=$(tail -n +2 <<<"$report")
               [ -n "$failed" ] || failed='- (no job named; see the run)'
               body=$(printf "\`%s\` (%s) on \`main\` ended **%s** (%s).\n\nFailed jobs:\n%s\n\nRun: %s\n" \
-                "$short" "$COMMIT_TITLE" "$CONCLUSION" "$RUN_EVENT" "$failed" "$RUN_URL")
+                "$short" "$COMMIT_TITLE" "$conclusion" "$RUN_EVENT" "$failed" "$RUN_URL")
               gh label create main-red --color B60205 --description 'A workflow on main is red' --force
               if [ -n "$issue" ]; then
                 gh issue comment "$issue" --body "$body"
-                echo "main-red: commented on #$issue ($WORKFLOW, $CONCLUSION at $short)"
+                echo "main-red: commented on #$issue ($WORKFLOW, $conclusion at $short)"
               else
                 url=$(gh issue create --title "$title" --label main-red --body "$body")
-                echo "main-red: opened $url ($WORKFLOW, $CONCLUSION at $short)"
+                echo "main-red: opened $url ($WORKFLOW, $conclusion at $short)"
               fi
               printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
               ;;
@@ -90,6 +97,6 @@ jobs:
               fi
               ;;
             *)
-              echo "main-red: $WORKFLOW ended $CONCLUSION at $short; nothing to report"
+              echo "main-red: $WORKFLOW ended $conclusion at $short; nothing to report"
               ;;
           esac
