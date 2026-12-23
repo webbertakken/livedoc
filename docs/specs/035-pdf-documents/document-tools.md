@@ -1,6 +1,6 @@
 # Document tools
 
-**Status: built, but for "Shrink the page to make room".** Built: [Headers and footers](#headers-and-footers) so far as
+**Status: built.** Built: [Headers and footers](#headers-and-footers) so far as
 [A set](#a-set) says, [Flattening](#flattening), Properties' [Description](#description) with its
 [Additional metadata](#additional-metadata) and [Initial view](#initial-view), [Security](#security), [Fonts](#fonts)
 and [Size](#size), [Reducing file size](#reducing-file-size) with its Light, Balanced, Smallest and Advanced presets, and

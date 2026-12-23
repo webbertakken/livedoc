@@ -1,6 +1,6 @@
 # Organising pages
 
-**Status: built, but for Scale to fit.** Built: the page order as a rank a page, shown and baked in it, and moving
+**Status: built.** Built: the page order as a rank a page, shown and baked in it, and moving
 pages by a thumbnail's drag and by Pages > Move to…, each one undo step, live for everyone, the view kept on its page;
 deleting the page in view by Pages > Delete, ⌘⇧D or Delete on its thumbnail, asked first where bookmarks or links point
 to it, its marks and threads kept for an undo, and its content gone from the baked file; rotating the page in view in
