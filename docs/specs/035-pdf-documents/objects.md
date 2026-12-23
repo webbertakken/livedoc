@@ -525,7 +525,7 @@ Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Sha
 - Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|restyled|arranged|aligned|distributed|matched|deleted>`,
   `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] objects-failed page=<n>`,
   `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
-  `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|readback>`, `[pdf] picture-added bytes=<n>
+  `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|colours|readback>`, `[pdf] picture-added bytes=<n>
 type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|failed>`,
   `[pdf] picture-saved type=<jpeg|png>`, `[pdf] shape-added kind=<line|rectangle|ellipse|polygon>`,
   `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,

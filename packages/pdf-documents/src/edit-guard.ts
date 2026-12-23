@@ -1,7 +1,7 @@
 // The guards a rewrite runs on each page it regenerates (docs/specs/035-pdf-documents/editing-text.md "Guards"): the
 // page as the engine draws it with its edits, before its regeneration, and as written, after, may differ only within
-// the edited boxes' new lines; and the written page reads back every character each box draws. Pure: pictures, page
-// text and numbers.
+// the edited boxes' new lines; every object is drawn in the colours it had (object-colours.ts); and the written page
+// reads back every character each box draws. Pure: pictures, page text and numbers.
 import type { PageBitmap, PagePoint } from './engine-contract';
 import { PageText } from './page-text';
 import { PageView } from './page-view';
@@ -31,8 +31,11 @@ export type GuardedBounds = {
 /** A box as written: its new lines' bounds, and the characters it draws. */
 export type GuardedBox = GuardedBounds & { readonly text: string };
 
-/** Which guard failed, and the share of pixels differing (0 for a read back). */
-export type GuardFailure = { readonly reason: 'pixels' | 'readback'; readonly share: number };
+/** Which guard failed, and the share of pixels differing (0 for the colours and a read back). */
+export type GuardFailure = {
+  readonly reason: 'pixels' | 'colours' | 'readback';
+  readonly share: number;
+};
 
 /** Whether `point` lies within the convex polygon `corners`, either way round. */
 function within(corners: readonly PagePoint[], point: PagePoint): boolean {

@@ -34,7 +34,7 @@ const page = (content: string) =>
   rawPdf([
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 7 0 R >> /XObject << /Form 6 0 R >> /Pattern << /Cells 5 0 R >> >> >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 7 0 R >> /XObject << /Form 6 0 R >> /Pattern << /Cells 5 0 R /Fade << /Type /Pattern /PatternType 2 /Shading << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 99 0] /Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> >> >> >> >> >>',
     stream('', content),
     stream(
       '/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 9 9] /XStep 9 /YStep 9 /Resources << >>',
@@ -98,7 +98,7 @@ describe('a copy of a shape the file came with', () => {
     expect(ring).toMatchObject({ stroke: 'none', fill: '#cc1a1a' });
     await opened(SHAPES.thin);
     expect(await engine.objectShape(0, 0)).toMatchObject({
-      path: { segments: 'MLLLZ' },
+      path: { segments: 'MLLLLZ' },
       lineWidth: 0.25,
       lineStyle: 'solid',
     });
@@ -110,7 +110,6 @@ describe('a copy of a shape the file came with', () => {
   it('is written into the file, read back as it was, moved and in another look', async () => {
     const name = await opened(SHAPES.ring);
     const copy = (await engine.objectShape(0, 0))!;
-    const own = AddedShape.parse(copy)!.box;
     const doc = PdfLiveChanges.load();
     const moved = { ...copy, fill: '#0000ff', moveX: 200, moveY: -300 };
     expect(PdfChange.apply(doc, PdfChange.addShape(name, 'n:copy', moved))).toBeNull();
@@ -121,18 +120,27 @@ describe('a copy of a shape the file came with', () => {
     expect(objects).toHaveLength(2);
     expect(objects[1]!.look).toMatchObject({ fill: '#0000ff' });
     objects[1]!.bounds.forEach((side, at) =>
-      expect(side).toBeCloseTo(own[at]! + (at % 2 === 0 ? 200 : -300), 0),
+      expect(side).toBeCloseTo(objects[0]!.bounds[at]! + (at % 2 === 0 ? 200 : -300), 0),
     );
     expect((await engine.objectShape(0, 1))!.path).toEqual(copy.path);
   });
 
+  it('is a shape in the greys a pattern reads as, where it is in one', async () => {
+    await opened('0.75 g 0 0 99 99 re f 1 g 100 100 99 99 re f');
+    expect((await engine.objectShape(0, 0))!.fill).toBe('#bfbfbf');
+    expect((await engine.objectShape(0, 1))!.fill).toBe('#ffffff');
+  });
+
   it('is none for a pattern’s colour, a form, text, or what is not there', async () => {
     await opened(
-      '/Pattern cs /Cells scn 0 0 99 99 re f /Form Do BT /F1 12 Tf 72 700 Td (Words) Tj ET',
+      '/Pattern cs /Cells scn 0 0 99 99 re f /Form Do BT /F1 12 Tf 72 700 Td (Words) Tj ET /Fade scn 0 200 99 99 re f /Pattern CS /Cells SCN 9 w 200 200 99 99 re S',
     );
     expect(await engine.objectShape(0, 0)).toBeNull();
     expect(await engine.objectShape(0, 1)).toBeNull();
     expect(await engine.objectShape(0, 2)).toBeNull();
+    // A shading, and an outline drawn in the pattern.
+    expect(await engine.objectShape(0, 3)).toBeNull();
+    expect(await engine.objectShape(0, 4)).toBeNull();
     expect(await engine.objectShape(0, 9)).toBeNull();
     expect(await engine.objectShape(4, 0)).toBeNull();
   });

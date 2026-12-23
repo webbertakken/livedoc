@@ -10,6 +10,7 @@ import { ShapePath, type ShapeCap, type ShapeJoin } from '../shape-path';
 import { clipBoxOf } from './object-crop';
 import { matrixOf } from './object-matrix';
 import type { ReaderFile } from './reader-file';
+import { setCropBox } from './page-boxes-read';
 import { readShapeLook } from './shape-looks';
 
 // FPDF_PAGEOBJ_PATH; FPDF_SEGMENT_BEZIERTO and FPDF_SEGMENT_MOVETO.
@@ -23,6 +24,12 @@ const CAPS: readonly (ShapeCap | undefined)[] = [undefined, 'round', 'square'];
 const JOINS: readonly (ShapeJoin | undefined)[] = [undefined, 'round', 'bevel'];
 // The least opacity an added shape holds.
 const OPACITY_MIN = 0.1;
+// What the reader says of a colour that is a pattern (a repeated drawing, a shading): no colour of the page's own.
+const PATTERN_READS: readonly string[] = ['#bfbfbf', '#ffffff'];
+// FPDFBitmap_BGRA, white, and the side of the picture a colour is tried in, in pixels.
+const BITMAP_BGRA = 4;
+const WHITE = 0xffffffff;
+const TRIED_PX = 128;
 // How far past a clip a path may reach before it is said to be cut by it, in points.
 const CUT_PAST_PT = 0.01;
 
@@ -81,6 +88,49 @@ function dashOf(file: ReaderFile, object: number, scale: number) {
   }
 }
 
+/** What `page` draws within its crop box, stretched to a square of TRIED_PX. */
+function pictureOf(file: ReaderFile, page: number): Uint8Array {
+  const { p } = file;
+  const bitmap = p.FPDFBitmap_CreateEx(TRIED_PX, TRIED_PX, BITMAP_BGRA, 0, 0);
+  if (!bitmap) return new Uint8Array();
+  try {
+    p.FPDFBitmap_FillRect(bitmap, 0, 0, TRIED_PX, TRIED_PX, WHITE);
+    p.FPDF_RenderPageBitmap(bitmap, page, 0, 0, TRIED_PX, TRIED_PX, 0, 0);
+    const pixels = p.FPDFBitmap_GetBuffer(bitmap);
+    return file.heap.slice(pixels, pixels + p.FPDFBitmap_GetStride(bitmap) * TRIED_PX);
+  } finally {
+    p.FPDFBitmap_Destroy(bitmap);
+  }
+}
+
+/**
+ * Whether a path is coloured by a pattern. The reader gives one's colour as a plain grey or white, so where it says
+ * either the path is given that colour outright: a path that was not in it draws differently. Changes the page as
+ * loaded, which closing it drops.
+ */
+function inPattern(
+  file: ReaderFile,
+  page: number,
+  path: number,
+  look: ShapeLook,
+  at: number,
+): boolean {
+  const { p } = file;
+  const said = (colour: string | undefined) => !!colour && PATTERN_READS.includes(colour);
+  if (!said(look.fill) && !said(look.stroke)) return false;
+  if (!p.FPDFPageObj_GetBounds(path, at, at + 4, at + 8, at + 12)) return false;
+  const [left, bottom, right, top] = [0, 4, 8, 12].map((offset) =>
+    file.held(file.runtime.getValue(at + offset, 'float')),
+  ) as [number, number, number, number];
+  setCropBox(file, page, [left - 1, bottom - 1, right + 1, top + 1]);
+  const before = pictureOf(file, page);
+  const alpha = Math.round(look.opacity * 255);
+  if (look.fill) p.FPDFPageObj_SetFillColor(path, ...ShapeLook.channels(look.fill), alpha);
+  if (look.stroke) p.FPDFPageObj_SetStrokeColor(path, ...ShapeLook.channels(look.stroke), alpha);
+  const after = pictureOf(file, page);
+  return before.some((value, index) => Math.abs(value - after[index]!) > 2);
+}
+
 /**
  * The shape at `object` of the page as a copy holds it, an added shape; null where it is no path, is coloured by a
  * pattern, or is past an added shape's limits.
@@ -103,6 +153,7 @@ export function readFileShape(
       // An outline's colour not read is a pattern's too.
       if (look.fill === 'pattern' || (stroked && !look.stroke) || (!stroked && !look.fill))
         return null;
+
       const matrix = matrixOf(file, path, at);
       const read = matrix && segmentsOf(file, path, matrix, at);
       if (!matrix || !read) return null;
@@ -122,6 +173,8 @@ export function readFileShape(
         ...(join ? { join } : {}),
       };
       const clip = clipBoxOf(file, path)?.map(held) as unknown as ShapePath['clip'];
+      // Last: it changes the page as loaded.
+      if (inPattern(file, page, path, look, at)) return null;
       return {
         kind: 'shape',
         shape: 'path',

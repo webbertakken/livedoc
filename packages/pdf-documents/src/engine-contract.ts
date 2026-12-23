@@ -333,7 +333,10 @@ export type BakeRefusal =
   | 'edit-guard';
 
 /** The page a guard refused a bake for, from 1, and which guard failed (editing-text.md "Guards"). */
-export type BakeGuard = { readonly page: number; readonly reason: 'pixels' | 'readback' };
+export type BakeGuard = {
+  readonly page: number;
+  readonly reason: 'pixels' | 'colours' | 'readback';
+};
 
 /**
  * How a bake is made: `recognised` false leaves the recognised words out (scans.md "Writing it into the file");

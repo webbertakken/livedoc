@@ -328,7 +328,7 @@ describe('the guards over a rewrite', () => {
       pdfium,
       stored,
       null,
-      new Map([[0, picture]]),
+      new Map([[0, { drawn: picture, colours: [] }]]),
       new Map([[0, [{ ...bounds, text: FIXTURE_LINE }]]]),
       log,
     );
@@ -340,7 +340,7 @@ describe('the guards over a rewrite', () => {
       pdfium,
       stored,
       null,
-      new Map([[0, own]]),
+      new Map([[0, { drawn: own, colours: [] }]]),
       new Map([[0, [{ ...bounds, text: 'Never written' }]]]),
       log,
     );
@@ -350,7 +350,7 @@ describe('the guards over a rewrite', () => {
         pdfium,
         stored,
         null,
-        new Map([[0, own]]),
+        new Map([[0, { drawn: own, colours: [] }]]),
         new Map([[0, [{ ...bounds, text: FIXTURE_LINE }]]]),
         log,
       ),
@@ -358,7 +358,14 @@ describe('the guards over a rewrite', () => {
     expect(logged[0]).toMatch(/^\[pdf\] edit-guard failed reason=pixels share=0\.\d+$/);
     expect(logged[1]).toBe('[pdf] edit-guard failed reason=readback share=0');
     expect(
-      guardWritten(pdfium, new Uint8Array(8), null, new Map([[0, own]]), new Map(), log),
+      guardWritten(
+        pdfium,
+        new Uint8Array(8),
+        null,
+        new Map([[0, { drawn: own, colours: [] }]]),
+        new Map(),
+        log,
+      ),
     ).toMatchObject({ reason: 'pixels', share: 1 });
   });
 });
