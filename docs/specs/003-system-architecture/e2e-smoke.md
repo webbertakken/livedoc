@@ -256,6 +256,11 @@ which depends on `chromium` and is never part of a smoke shard: CI runs it with 
 report and results under `-budget`) on shard 1's build once that shard has finished, whatever its outcome. Their
 budgets and assertions are the specs' own; only when they run differs.
 
+A smoke spec that guards against a held-up page never reads the time on the clock.
+It asserts the order things happen in, holding back what it must not wait on (`held-sheet-engine.ts`).
+Where a duration is the point, it reads the CPU time the main thread used (`main-thread-cpu.ts`).
+It then records no Playwright trace, whose snapshots run on the thread it measures.
+
 ## Armed guest signatures
 
 Every stack enforces guest signatures (above), so every spec runs as production does once armed.
@@ -405,6 +410,8 @@ tests where it's cheap.
   wizard's category step and so never exercises template creation.
 - `apps/live/e2e/fixtures/`: drawn wall photos for the photo import; `audit-screens.ts`, `contrast.ts`,
   `optical.ts` and `optical-discover.ts`: the screens and measurements the dark-mode audits share.
+- `apps/live/e2e/held-sheet-engine.ts` and `main-thread-cpu.ts`: the sheet engine's answers held back, and the main
+  thread's longest task in CPU time ([Timing budgets](#timing-budgets)).
 - `scripts/e2e-stack.mjs`: the stack boot + static serve (live, help, telemetry, marketing).
 - `.github/workflows/e2e.yml`: the sharded workflow, run on every pull request;
   `.github/actions/e2e-setup/`: the setup its jobs share (pnpm, Node, install, image check).
