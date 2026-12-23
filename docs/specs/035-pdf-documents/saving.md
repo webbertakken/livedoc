@@ -136,8 +136,9 @@ file, and put back after `(default)`:
 A page that holds none of these is written as it is. The file is prepared and written whole, or the change is refused:
 no file with a stand-in in it is ever kept.
 
-What the reader still loses, an edit's guard refuses ([Editing text](editing-text.md#guards)): text used as a clip, an
-outline around text that is sized by its matrix, and a colour set in no space
+What the reader still loses, an edit's guard refuses ([Editing text](editing-text.md#guards)): text used as a clip,
+the outline of text on a scaled part of the page, and a colour set before any space is. Applying a redaction and
+removing hidden information compare no pictures, so they lose these three unsaid
 ([#1584](https://github.com/webbertakken/livedoc/issues/1584)).
 
 ## Conformance claims
