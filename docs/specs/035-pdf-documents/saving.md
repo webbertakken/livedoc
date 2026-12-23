@@ -102,11 +102,43 @@ kept and written back.
 - **A rewrite keeps every object's number** `(default)`, those no longer used listed as free, so what is known by its object is the same one
   in the file written: a page, and a mark, link, bookmark, field or PDF layer the file gives no name of its own. A
   comment thread on such a mark stays on it, and a change made in the same bake lands on what it was made on.
+- **A rewrite writes a number as the file had it**, to ten significant digits, more than a reader keeps `(default)`: a
+  font or a drawing counted in small units keeps its size.
 - **XFA data** is the one thing a change removes: where a value filled would contradict it ([Fields](fields.md#xfa)).
 - **A conformance claim** (PDF/A, PDF/UA, PDF/X) is the file's word that it meets a standard, and LiveDoc cannot
   prove a changed file still does. So any change removes it (Webber, 2026-12-22):
   [Conformance claims](#conformance-claims).
 - **Scripts a file carries** are kept as text and never run ([Security](security.md#scripts)).
+
+## A page written anew
+
+Where a change reaches a page's own content, the engine's reader writes that page's content and resources again: an edit
+of its text, pictures or shapes, a header, footer, watermark or background, a redaction applied, hidden information
+removed. The reader draws more than it writes, so what it would lose is made something it writes before it opens the
+file, and put back after `(default)`:
+
+- **A pattern or gradient written straight into the page's resources** is made an object of the file, which the reader
+  names by its number.
+- **What draws from the page's resources, having none of its own** (a form, a tiling pattern, a soft mask, a Type 3
+  font) is given a copy that names what it draws with and nothing else: what the page no longer draws is held by no
+  copy. Pages that lend it the same share one copy.
+- **A list of resources the file shares**, with a form or another page, is copied for the page: the reader takes what
+  the page no longer names out of the list itself, wherever else it is used.
+- **A graphics state** the page builds up in parts is made whole wherever it is named: opacity, blending and soft masks
+  set before, the miter limit and the rendering intent with them, a line's width and dashes as operators. A soft mask
+  is set where the page's own matrix stands, so it stays where it was.
+- **A colour in a space the reader does not write** (a spot colour, several inks, a calibrated, Lab or indexed colour,
+  a pattern painted in a colour) has a colour of its own stand in for it while the reader has the page. Once the page is
+  written, what the content said is put back in its own space, so a printer's spot colour stays one. A shape moved or a
+  word typed in such a colour keeps it. No stand-in is a colour the page or the change names.
+- **A page's default colour spaces** are named again: the reader draws without them, other readers with them.
+
+A page that holds none of these is written as it is. The file is prepared and written whole, or the change is refused:
+no file with a stand-in in it is ever kept.
+
+What the reader still loses, an edit's guard refuses ([Editing text](editing-text.md#guards)): text used as a clip, an
+outline around text that is sized by its matrix, and a colour set in no space
+([#1584](https://github.com/webbertakken/livedoc/issues/1584)).
 
 ## Conformance claims
 
@@ -235,6 +267,7 @@ Every role downloads the same bake: the file holds every live change, whoever ma
 where=<browser|api|cli>`, `[pdf] bake-refused reason=<reopen|timeout|cannot-append>`,
   `[pdf] stored-file-replaced reason=<reason> from=<key prefix> to=<key prefix>`,
   `[pdf] anchors-lost count=<n>`, `[pdf] fields-lost count=<n>`,
+  `[pdf] drawing-kept pages=<n> colours=<n>` (the pages made ready to be written anew, those with colours to put back),
   `[pdf] claim-removed claim=<pdfa|pdfua|pdfx>`, one line a claim taken out of a file written;
   `[pdf] conformance-claimed tab=<id> claims=<n>` as a file opened is found to claim one.
 

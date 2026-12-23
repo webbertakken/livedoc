@@ -9,13 +9,13 @@ import {
   PdfDict,
   PdfName,
   PdfRef,
-  PdfStream,
   PdfString,
   type PDF,
   type PdfObject,
 } from '@libpdf/core';
 import { Watermark, type ShownWatermark } from '../watermark';
 import { HEADER_SET_KEY } from './header-artifacts';
+import { contentStreamsOf } from './page-content';
 
 /** The name a layered watermark's group goes by in a page's `/Properties`. */
 const PROPERTY = 'LdWm';
@@ -190,7 +190,7 @@ export function layerWatermarks(pdf: PDF, watermarks: readonly ShownWatermark[])
   const names = new Map([...refs.keys()].map((id, at) => [id, `${PROPERTY}${at}`]));
   for (const page of pdf.getPages()) {
     let touched = false;
-    for (const stream of streamsOf(pdf, page.dict)) {
+    for (const stream of contentStreamsOf(pdf, page.dict)) {
       const text = LATIN1.decode(stream.getDecodedData());
       const wrapped = layered(text, names);
       if (wrapped === text) continue;
@@ -206,14 +206,4 @@ export function layerWatermarks(pdf: PDF, watermarks: readonly ShownWatermark[])
     page.dict.set('Resources', resources);
   }
   return standing.length;
-}
-
-/** The content streams a page draws from. */
-function streamsOf(pdf: PDF, page: PdfDict): PdfStream[] {
-  const contents = resolved(pdf, page.get('Contents'));
-  const list = contents instanceof PdfArray ? [...contents] : [contents];
-  return list.flatMap((each) => {
-    const stream = resolved(pdf, each);
-    return stream instanceof PdfStream ? [stream] : [];
-  });
 }

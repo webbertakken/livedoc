@@ -15,19 +15,15 @@ import {
 } from '@libpdf/core';
 import type { Box } from '../mark';
 import { PageScale } from '../page-scale';
+import { copyOf, type ResourceLender } from './borrowed-resources';
+import { written } from './content-operations';
 import { ContentScanner } from './content-scanner';
 import { inherited } from './inherited';
+import { joinedContent, resolved } from './page-content';
 import { numbersOf } from './scale-annotations';
 
 const SPACE = 0x20;
-const NEW_LINE = 0x0a;
 const ascii = new TextEncoder();
-
-const resolved = (pdf: PDF, value: PdfObject | undefined): PdfObject | undefined =>
-  value instanceof PdfRef ? (pdf.getObject(value) ?? undefined) : value;
-
-/** A number as content writes it: no exponent, no trailing zeros. */
-const written = (value: number): string => String(+value.toFixed(6));
 
 /** The graphics states a content stream leaves open, and where it closes one it never opened. */
 export function statesOf(content: Uint8Array): {
@@ -49,24 +45,6 @@ export function statesOf(content: Uint8Array): {
   return { open, surplus };
 }
 
-/** The content's streams joined, a white byte between each, as a reader reads them; null where one cannot be read. */
-function joined(streams: readonly PdfStream[]): Uint8Array | null {
-  try {
-    const parts = streams.map((stream) => stream.getDecodedData());
-    const whole = new Uint8Array(parts.reduce((sum, part) => sum + part.length + 1, 0));
-    let at = 0;
-    for (const part of parts) {
-      whole.set(part, at);
-      whole[at + part.length] = NEW_LINE;
-      at += part.length + 1;
-    }
-    return whole;
-  } catch {
-    // A stream no filter reads draws nothing in any reader: it is left as it is, taken to open and close alike.
-    return null;
-  }
-}
-
 /** The page's content drawn at its new scale; `cut`, the box it is cut to, null where all of it may show. */
 export function scaleContent(pdf: PDF, page: PdfDict, to: PageScale, cut: Box | null): void {
   const named = page.get('Contents');
@@ -78,7 +56,7 @@ export function scaleContent(pdf: PDF, page: PdfDict, to: PageScale, cut: Box | 
     return stream instanceof PdfStream ? [stream] : [];
   });
   if (streams.length === 0) return;
-  const whole = joined(streams);
+  const whole = joinedContent(streams);
   const { open, surplus } = whole ? statesOf(whole) : { open: 0, surplus: [] };
   const clip = cut
     ? `${[cut[0], cut[1], cut[2] - cut[0], cut[3] - cut[1]].map(written).join(' ')} re W n\n`
@@ -94,32 +72,30 @@ export function scaleContent(pdf: PDF, page: PdfDict, to: PageScale, cut: Box | 
   page.set('Contents', new PdfArray([streamOf(before), ...drawn, streamOf(after)]));
 }
 
-/** What was copied for one page serves every page scaled alike: by the object copied and the scale. */
-export type ScaledCopies = Map<string, PdfRef>;
-
-/** A copy of a dictionary or a stream, its entries its own. */
-const copyOf = (value: PdfDict): PdfDict =>
-  value instanceof PdfStream ? new PdfStream(value, value.data) : value.clone();
+/** What was copied for one page serves every page scaled alike: patterns by the one copied and the scale. */
+export type ScaledCopies = {
+  readonly patterns: Map<string, PdfRef>;
+  readonly lender: ResourceLender;
+};
 
 /** A pattern's copy standing where the page's scale puts it. */
 function patternTo(pdf: PDF, pattern: PdfDict, { scale, x, y }: PageScale): PdfDict {
   const copy = copyOf(pattern);
   const [a, b, c, d, e, f] = numbersOf(pdf, pattern.get('Matrix')) ?? [1, 0, 0, 1, 0, 0];
-  // Eight places: a pattern's cell is repeated across the page, and its rounding with it.
   const matrix = [a! * scale, b! * scale, c! * scale, d! * scale, e! * scale + x, f! * scale + y];
-  copy.set('Matrix', new PdfArray(matrix.map((value) => PdfNumber.of(+value.toFixed(8)))));
+  copy.set('Matrix', new PdfArray(matrix.map((value) => PdfNumber.of(value))));
   return copy;
 }
 
 /**
  * The page's own patterns and gradients scaled, in resources of its own; answers how many. A form that names none of
- * its own resources draws from the page's: it keeps the patterns as they were, since it scales what it draws itself.
+ * its own resources draws from the page's: it keeps the patterns as they were, since it stands by its own matrix.
  */
 export function scalePatterns(
   pdf: PDF,
   page: PdfDict,
   to: PageScale,
-  copies: ScaledCopies,
+  { patterns: copies, lender }: ScaledCopies,
 ): number {
   const resources = resolved(pdf, inherited(pdf, page, 'Resources'));
   const patterns =
@@ -135,9 +111,10 @@ export function scalePatterns(
     if (key) copies.set(key, made);
     return made;
   };
-  const own = resources.clone();
+  const own = lender.lent(resources).clone();
+  const named = resolved(pdf, own.get('Pattern'));
   const scaled = new PdfDict();
-  for (const [name, entry] of patterns) {
+  for (const [name, entry] of named instanceof PdfDict ? named : patterns) {
     const pattern = resolved(pdf, entry);
     scaled.set(
       name,
@@ -145,28 +122,6 @@ export function scalePatterns(
     );
   }
   own.set('Pattern', scaled);
-  const drawn = resolved(pdf, resources.get('XObject'));
-  if (drawn instanceof PdfDict) {
-    const forms = new PdfDict();
-    for (const [name, entry] of drawn) {
-      const form = resolved(pdf, entry);
-      const borrows =
-        form instanceof PdfStream &&
-        form.getName('Subtype')?.value === 'Form' &&
-        !form.has('Resources');
-      forms.set(
-        name,
-        borrows
-          ? once(entry, () => {
-              const copy = copyOf(form);
-              copy.set('Resources', resources.clone());
-              return copy;
-            })
-          : entry,
-      );
-    }
-    own.set('XObject', forms);
-  }
   page.set('Resources', own);
   return patterns.size;
 }

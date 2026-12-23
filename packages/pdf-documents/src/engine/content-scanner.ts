@@ -3,6 +3,7 @@
 
 const WHITE = new Set([0x00, 0x09, 0x0a, 0x0c, 0x0d, 0x20]);
 const DELIMITERS = new Set([0x28, 0x29, 0x3c, 0x3e, 0x5b, 0x5d, 0x7b, 0x7d, 0x2f, 0x25]);
+const UTF8 = new TextDecoder();
 const OTHER: ContentValue = { kind: 'other' };
 
 /** An operand as far as a content stream is read here: a name, or anything else. */
@@ -23,7 +24,8 @@ export class ContentScanner {
     this.bytes = bytes;
   }
 
-  #skipSpace(): void {
+  /** Steps over white bytes and comments, to where the next token starts. */
+  skipSpace(): void {
     const { bytes } = this;
     while (this.at < bytes.length) {
       const byte = bytes[this.at]!;
@@ -44,15 +46,20 @@ export class ContentScanner {
       !DELIMITERS.has(bytes[this.at]!)
     )
       this.at += 1;
-    return String.fromCharCode(...bytes.subarray(start, this.at));
+    let word = '';
+    for (let at = start; at < this.at; at += 1) word += String.fromCharCode(bytes[at]!);
+    return word;
   }
 
-  /** A name, its `#xx` escapes read. */
+  /** A name as the writer reads one: each byte a character, or, where any is escaped (`#xx`), all of it as UTF-8. */
   #name(): string {
     this.at += 1;
-    return this.#regular().replace(/#([0-9A-Fa-f]{2})/g, (_, hex: string) =>
+    const name = this.#regular();
+    if (!name.includes('#')) return name;
+    const bytes = name.replace(/#([0-9A-Fa-f]{2})/g, (_, hex: string) =>
       String.fromCharCode(parseInt(hex, 16)),
     );
+    return UTF8.decode(Uint8Array.from(bytes, (char) => char.charCodeAt(0)));
   }
 
   /** Steps over a literal string, its nesting and escapes. */
@@ -88,7 +95,7 @@ export class ContentScanner {
   }
 
   next(): ContentToken | null {
-    this.#skipSpace();
+    this.skipSpace();
     const { bytes } = this;
     if (this.at >= bytes.length) return null;
     const byte = bytes[this.at]!;

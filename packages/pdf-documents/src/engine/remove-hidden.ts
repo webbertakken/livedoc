@@ -23,9 +23,11 @@ import { flattenLayersOff, markLayersOff } from './hidden-layers-file';
 import {
   PAGE_HIDDEN_KINDS,
   findPageHidden,
-  removePageHidden,
+  objectsToTake,
+  takeObjects,
   type PageHiddenKind,
 } from './hidden-page-objects';
+import { keepDrawing } from './kept-drawing';
 import { withReaderFile, type Pdfium } from './reader-file';
 import { openWriter } from './writer';
 
@@ -73,6 +75,34 @@ export async function findHidden(
   };
 }
 
+/** `bytes` with the objects of the rows `kinds` taken out of its pages; null where one could not be, or be written. */
+async function withoutPageHidden(
+  pdfium: Pdfium,
+  bytes: Uint8Array,
+  kinds: ReadonlySet<PageHiddenKind>,
+  password: string | null,
+  log: PdfEngineLog,
+): Promise<Uint8Array | null> {
+  // Judged on the file as it is: what is white on it is hidden text, whatever colour stands in for its own after.
+  const gone = withReaderFile(pdfium, bytes, password, (file) => objectsToTake(file, kinds));
+  if (!gone) return null;
+  if (gone.size === 0) return bytes;
+  try {
+    // saving.md "A page written anew": what the page still draws stays as it is.
+    const kept = await keepDrawing(bytes as Uint8Array<ArrayBuffer>, {
+      password,
+      anew: (index) => gone.has(index),
+      log,
+    });
+    const written = withReaderFile(pdfium, kept.bytes, password, (file) =>
+      takeObjects(file, gone) ? file.writtenWhole() : null,
+    );
+    return written && (await kept.restored(written));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * `bytes` (a bake of the open file) with the rows ticked taken away, written whole; null where it cannot be read or
  * written. Marks to flatten are drawn into the pages first, as Flattening draws them.
@@ -99,17 +129,8 @@ export async function removeHidden(
   const flattening = removal.kinds.has('marks') && removal.marks === 'flatten';
   const flat = flattening && source ? await flatten(source, 'marks', password) : null;
   if (flattening) source = flat?.bytes ?? null;
-  if (source && onPage.size > 0) {
-    const read: Uint8Array = source;
-    source = withReaderFile(pdfium, read, password, (file) => {
-      if (removePageHidden(file, onPage) === null) return null;
-      try {
-        return file.writtenWhole();
-      } catch {
-        return null;
-      }
-    });
-  }
+  if (source && onPage.size > 0)
+    source = await withoutPageHidden(pdfium, source, onPage, password, log);
   let pdf = source ? await openWriter(source, password) : null;
   if (source && onPage.has('croppedContent')) {
     const cut = await openCut(pdfium, source, password, jpeg);

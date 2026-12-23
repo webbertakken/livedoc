@@ -8,6 +8,7 @@ import type { Box } from '../mark';
 import { PageScale, type PageScaled } from '../page-scale';
 import { boxOf, boxWithin, shownBoxOf } from './page-box-file';
 import { arrayOf, measureTo, scaleAnnotations, scaleBox } from './scale-annotations';
+import { ResourceLender } from './borrowed-resources';
 import { scaleContent, scalePatterns, type ScaledCopies } from './scale-content';
 import { scaleDestinations, scaleStructure } from './scale-places';
 import { openWriter } from './writer';
@@ -71,7 +72,7 @@ export async function scalePages(
     const all = pdf.getPages();
     if (scaled.length === 0 || scaled.some(({ page }) => !all[page])) return null;
     const scales = new Map<number, PageScale>();
-    const copies: ScaledCopies = new Map();
+    const copies: ScaledCopies = { patterns: new Map(), lender: new ResourceLender(pdf) };
     const annotations = new Set<PdfObject>();
     let marks = 0;
     let patterns = 0;

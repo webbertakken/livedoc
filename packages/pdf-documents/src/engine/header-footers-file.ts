@@ -4,7 +4,7 @@
 // Watermarks are kept beside them, under `/Watermarks`, and drawn the same way ("A watermark in the file").
 // The reader writes a mark's properties as text only, so the bake writes `/Type` and `/Subtype` again as the names
 // the format asks for. Read and written with the writer.
-import { PdfArray, PdfDict, PdfRef, PdfStream, PdfString, type PDF } from '@libpdf/core';
+import { PdfArray, PdfDict, PdfRef, PdfString, type PDF } from '@libpdf/core';
 import {
   HeaderFooter,
   type HeaderFooterSet,
@@ -25,6 +25,7 @@ import {
   type WatermarksRead,
 } from '../watermark';
 import { HEADER_SET_KEY } from './header-artifacts';
+import { contentStreamsOf } from './page-content';
 import { layerWatermarks } from './watermark-layers-file';
 
 /** The page-piece dictionary's entry LiveDoc keeps its data under, and its sets' key there. */
@@ -108,16 +109,6 @@ function named(bytes: Uint8Array): Uint8Array | null {
   return fixed === text ? null : Uint8Array.from(fixed, (character) => character.charCodeAt(0));
 }
 
-/** The content streams a page draws from. */
-function streamsOf(pdf: PDF, page: PdfDict): PdfStream[] {
-  const contents = resolved(pdf, page.get('Contents'));
-  const list = contents instanceof PdfArray ? [...contents] : [contents];
-  return list.flatMap((each) => {
-    const stream = resolved(pdf, each);
-    return stream instanceof PdfStream ? [stream] : [];
-  });
-}
-
 /**
  * The sets, watermarks and backgrounds standing written into the catalog's page-piece dictionary, in place of those it kept (none
  * where none stands), and every artifact the pages draw one in named as the format asks.
@@ -130,7 +121,7 @@ export function writeHeaderFooters(
 ): HeaderFootersWritten {
   let streams = 0;
   for (const page of pdf.getPages())
-    for (const stream of streamsOf(pdf, page.dict)) {
+    for (const stream of contentStreamsOf(pdf, page.dict)) {
       const fixed = named(stream.getDecodedData());
       if (!fixed) continue;
       stream.setData(fixed);

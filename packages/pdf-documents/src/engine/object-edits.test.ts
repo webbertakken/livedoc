@@ -107,17 +107,17 @@ describe('a page’s pictures and shapes', () => {
     reader.close();
   });
 
-  // editing-text.md "Guards": the reader draws a spot colour and writes none, and the change is within the shape's box.
+  // editing-text.md "Guards": a colour set in no space, which the reader draws and writes none of, within the shape's box.
   it('refuses a shape moved whose colour the reader would not write, naming its page', async () => {
-    const spot = rawPdf([
+    const unnamed = rawPdf([
       '<< /Type /Catalog /Pages 2 0 R >>',
       '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /ColorSpace << /Spot [/Separation /Brand /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 1 1 0] /N 1 >>] >> >> >>',
-      stream('', '/Spot cs 1 scn 72 600 100 50 re f'),
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << >> >>',
+      stream('', '0.9 0.2 0.2 scn 72 600 100 50 re f'),
     ]);
-    const [page] = await pageNamesOf(spot);
+    const [page] = await pageNamesOf(unnamed);
     const logged: string[] = [];
-    const written = await rewriteTextBoxes(pdfium, spot, [], {
+    const written = await rewriteTextBoxes(pdfium, unnamed, [], {
       password: null,
       faces: null,
       objects: [{ page: page!, object: ObjectName.of(0), place: { moveX: 20 } }],

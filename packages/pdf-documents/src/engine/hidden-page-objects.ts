@@ -200,32 +200,43 @@ export function findPageHidden(file: ReaderFile): Record<PageHiddenKind, number[
   return found;
 }
 
+/** Each page's objects to take out, the last drawn first, by the page's place. */
+export type ObjectsToTake = ReadonlyMap<number, readonly number[]>;
+
 /**
- * Takes the objects of the rows `kinds` out of every page, and writes each page changed again; overlapping objects
- * are listed only, never taken. Answers how many were taken; null where a page's content could not be written.
+ * The objects of the rows `kinds` on every page that has any; overlapping objects are listed only, never taken. Null
+ * where a page does not load.
  */
-export function removePageHidden(
+export function objectsToTake(
   file: ReaderFile,
   kinds: ReadonlySet<PageHiddenKind>,
-): number | null {
-  const { p } = file;
-  let taken = 0;
+): ObjectsToTake | null {
+  const all = new Map<number, readonly number[]>();
   for (let index = 0; index < file.count; index += 1) {
-    const written = file.withPage(index, (page) => {
-      const gone = [...judgePage(file, page)]
+    const gone = file.withPage(index, (page) =>
+      [...judgePage(file, page)]
         .filter(([, kind]) => kind !== 'overlapping' && kinds.has(kind))
         .map(([object]) => object)
-        .toSorted((a, b) => b - a);
-      if (gone.length === 0) return true;
-      for (const object of gone) {
-        const handle = p.FPDFPage_GetObject(page, object);
-        if (!handle || !p.FPDFPage_RemoveObject(page, handle)) return false;
-        p.FPDFPageObj_Destroy(handle);
-        taken += 1;
-      }
-      return p.FPDFPage_GenerateContent(page);
-    });
-    if (!written) return null;
+        .toSorted((a, b) => b - a),
+    );
+    if (!gone) return null;
+    if (gone.length > 0) all.set(index, gone);
   }
-  return taken;
+  return all;
+}
+
+/** Takes objects out of their pages and writes each page again; false where one could not be. */
+export function takeObjects(file: ReaderFile, objects: ObjectsToTake): boolean {
+  const { p } = file;
+  return [...objects].every(
+    ([index, gone]) =>
+      file.withPage(index, (page) => {
+        for (const object of gone) {
+          const handle = p.FPDFPage_GetObject(page, object);
+          if (!handle || !p.FPDFPage_RemoveObject(page, handle)) return false;
+          p.FPDFPageObj_Destroy(handle);
+        }
+        return p.FPDFPage_GenerateContent(page);
+      }) === true,
+  );
 }
