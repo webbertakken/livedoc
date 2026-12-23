@@ -764,6 +764,7 @@ export function pdfEngineOver(
       log(`[pdf] object-edits count=${objectEdits.length} removed=${removed}`);
     },
     layTextBox: async (edit) => said(await textEdits.lay(edit)),
+    copyTextBox: async (edit) => said(await textEdits.copy(edit)),
     textLookAt: async (index, at) => said(reader.textLookAt(index, at)),
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),
     fileMarks: async (index) => said(reader.fileMarks(index)),

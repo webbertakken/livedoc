@@ -229,3 +229,66 @@ test('a text box is copied, pasted and duplicated a step on, written and undone'
   await expect(page.locator(BOXES)).toHaveCount(5);
   expectNoPageErrors(pageErrors);
 });
+
+// "Boxes as objects": A box of the file's own. Its copy is an added box in the nearest LiveDoc font, said once, its
+// words the size they were; cut, it goes and comes back where it stood.
+test('a box of the file’s own is copied in the nearest LiveDoc font, and cut', async ({
+  page,
+  context,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const bytes = await columnsPdf();
+  await dropPdf(page, 'Two columns.pdf', bytes);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await chooseEditing(page);
+  await expect(page.locator(BOXES)).toHaveCount(3);
+  const underWords = (file: Uint8Array) => wordsOf(file).filter(({ word }) => word === 'under');
+  const [own] = underWords(bytes);
+
+  const heading = page.locator(BOXES).first();
+  await heading.click();
+  await page.keyboard.press('Escape');
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+c');
+  const said = page.getByText('The copy uses Arimo, because a PDF’s own fonts can’t be copied');
+  await expect(said).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('livedoc.pdf-content');
+  await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
+  await expect(page.locator(BOXES)).toHaveCount(4);
+  await page.waitForTimeout(1_000);
+  await page.screenshot({
+    path: test.info().outputPath('pdf-text-box-own-copied.png'),
+    animations: 'disabled',
+  });
+
+  // Both headings are in the file: as large as each other, the copy a step down.
+  const copied = underWords(await downloadedPdf(page)).toSorted((a, b) => a.top - b.top);
+  expect(copied).toHaveLength(2);
+  expect(Math.abs(copied[1]!.wide - own!.wide)).toBeLessThan(1);
+  expect(copied[1]!.top - copied[0]!.top).toBeGreaterThan(5);
+
+  // Undone, the box cut goes from the page, and pasted stands where it stood.
+  await page.locator(BOXES).last().press('ControlOrMeta+z');
+  await expect(page.locator(BOXES)).toHaveCount(3);
+  await heading.click();
+  await page.keyboard.press('Escape');
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+x');
+  await expect(page.locator(BOXES)).toHaveCount(2);
+  await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
+  await expect(page.locator(BOXES)).toHaveCount(3);
+  const pasted = underWords(await downloadedPdf(page));
+  expect(pasted).toHaveLength(1);
+  // By the foot of the word: how far a font reaches above its line is its own.
+  const foot = ({ top, high }: { top: number; high: number }) => top + high;
+  expect(Math.abs(foot(pasted[0]!) - foot(own!))).toBeLessThan(1);
+  expectNoPageErrors(pageErrors);
+});

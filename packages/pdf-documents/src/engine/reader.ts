@@ -30,6 +30,8 @@ import { PageName } from '../page-name';
 import { readPageBoxes, setCropBox, setMediaBox, sheetOf, whiteMarginsOf } from './page-boxes-read';
 import type { HeldTextEdit } from './drawn-text-edits';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
+import { readCopiedLooks } from './read-text-box-copy';
+import type { CopiedLook } from '../text-box-copy';
 import type { HeaderFooterId, ShownHeaderFooter } from '../header-footer';
 import type { PageShrink } from '../page-scale';
 import type { ShownWatermark } from '../watermark';
@@ -378,6 +380,11 @@ export class PdfReader {
   /** A box laid out as it would be typed in, nothing drawn; null where its page or fragments are not there. */
   layTextBox(edit: TextBoxEdit): TextBoxLaidOut | null {
     return layTextEdit(this.file, edit, this.faces ? { rack: this.faces } : null)?.laidOut ?? null;
+  }
+
+  /** Each look the words of a box laid out as `laid` are in, for a copy of it; null where one is not there. */
+  copiedLooks(edit: TextBoxEdit, laid: TextBoxLaidOut): ReadonlyMap<number, CopiedLook> | null {
+    return readCopiedLooks(this.file, edit, laid);
   }
 
   /**

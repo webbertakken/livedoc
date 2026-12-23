@@ -1,6 +1,13 @@
 // The text boxes typed in (editing-text.md "Typing"), drawn by every reader that draws the pages, and the faces their
 // characters the file's fonts lack are set in ("Missing glyphs"), read round by round before a box is laid out.
+import { AddedTextBox, type AddedTextBoxEntry } from '../added-text-box';
+import { BoxFaces } from '../box-faces';
+import { BoxLayout } from '../box-layout';
 import type { PdfEngineLog, TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
+import { TextBoxClipboard } from '../text-box-clipboard';
+import { PDF_TEXT_BOX_COPY_ROOM_PT, TextBoxCopy, type CopiedTextBox } from '../text-box-copy';
+import { outOfFrame } from '../text-fragment';
+import { PDF_TEXT_BOX_PLACE_MAX_PT } from '../text-format';
 import { BoxFaceRack } from './box-face-rack';
 import type { PdfReader } from './reader';
 import type { MarkFaceSource } from './typesetter';
@@ -56,6 +63,42 @@ export class ShownTextEdits {
   async lay(edit: TextBoxEdit): Promise<TextBoxLaidOut | null> {
     await this.#readFaces([edit]);
     return this.#reader.layTextBox(edit);
+  }
+
+  /**
+   * A box of the file's own as a copy takes it (editing-text.md "Boxes as objects": A box of the file's own); a box of
+   * one line stays one, wider where the font it is copied in sets it longer.
+   */
+  async copy(edit: TextBoxEdit): Promise<CopiedTextBox | null> {
+    const laid = await this.lay(edit);
+    const looks = laid && this.#reader.copiedLooks(edit, laid);
+    if (!looks) return null;
+    const lines = laid.layout.lines.length;
+    const as = (entry: AddedTextBoxEntry) => this.lay(AddedTextBox.edit(edit.page, entry));
+    let entry = TextBoxCopy.of(edit, { shape: laid.shape, lines, looks });
+    let set = entry && (await as(entry));
+    if (entry && set && lines === 1 && set.layout.lines.length > 1) {
+      const [line] =
+        (await as(TextBoxCopy.widened(entry, PDF_TEXT_BOX_PLACE_MAX_PT - entry.width)))?.layout
+          .lines ?? [];
+      const length = line ? line.x.at(-1)! - line.x[0]! : 0;
+      entry = TextBoxCopy.widened(
+        entry,
+        Math.max(0, length + PDF_TEXT_BOX_COPY_ROOM_PT - entry.width),
+      );
+      set = await as(entry);
+    }
+    if (!entry || !set) return null;
+    const { angle } = set.layout;
+    const { left, right, bottom, top } = BoxLayout.bounds(set.layout, set.shape);
+    const corners = [
+      { x: left, y: bottom },
+      { x: right, y: bottom },
+      { x: right, y: top },
+      { x: left, y: top },
+    ].map((corner) => outOfFrame(corner, angle));
+    const kept = [...looks.values()].every(({ font }) => BoxFaces.serves(font.family));
+    return { box: TextBoxClipboard.of(entry, corners), font: kept ? null : entry.font };
   }
 
   /** Reads every face the edits' characters ask for, round by round, until each is answered or left out. */

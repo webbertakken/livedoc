@@ -11,6 +11,7 @@ import {
   PDF_TEXT_DEFAULT_FAMILY,
   type AddedName,
   type AddedTextBoxEntry,
+  type CopiedTextBox,
   type PageInfo,
   type PdfEngine,
   type TextBox,
@@ -18,11 +19,18 @@ import {
 import { PdfClipboard, type SystemClipboard } from './pdf-clipboard';
 import { COPY, CUT, DUPLICATE, PASTE } from './pdf-menus';
 import { pdfUndo } from './pdf-undo';
-import { TEXT_BOXES_NOT_PASTED, usePdfTextBoxClipboard } from './usePdfTextBoxClipboard';
+import { COPY_NOT_MADE } from './usePdfObjectClipboard';
+import {
+  boxCopiedInFont,
+  TEXT_BOXES_NOT_PASTED,
+  usePdfTextBoxClipboard,
+} from './usePdfTextBoxClipboard';
 import { usePdfPaste } from './usePdfPaste';
 import { usePdfTextEdits } from './usePdfTextEdits';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+const toast = { info: vi.fn() };
+vi.mock('@/hooks/ui/useToast', () => ({ useToast: () => toast }));
 const { track } = await import('@/lib/telemetry');
 
 // editing-text.md "Boxes as objects": Copy, Cut, Paste, Duplicate, What travels, A box of the file's own.
@@ -51,6 +59,16 @@ const FILE_BOX = {
   runs: [{ text: 'Own', look: 3 }],
   readable: true,
 } as unknown as TextBox;
+/** What the engine makes of FILE_BOX for a copy. */
+const COPIED: CopiedTextBox = {
+  box: {
+    entry: AddedTextBox.of({ at: { x: 40, y: 600 }, width: 90, size: 10, font: 'Tinos' }, [
+      { text: 'Own', look: -1 },
+    ]),
+    bounds: [40, 598, 130, 608],
+  },
+  font: 'Tinos',
+};
 
 function clipboardOf(): SystemClipboard & { text: () => string | null } {
   let text: string | null = null;
@@ -69,11 +87,16 @@ const addedIn = (doc: ReturnType<typeof PdfLiveChanges.load>) =>
     edit.kind === 'added' ? [{ page, object, at: edit.at, runs: edit.runs }] : [],
   );
 
-function setUp({ editing = true } = {}) {
+function setUp({
+  editing = true,
+  mayCopy = true,
+  copyTextBox = vi.fn<PdfEngine['copyTextBox']>(async () => COPIED),
+} = {}) {
   const doc = PdfLiveChanges.load();
   PdfChange.apply(doc, PdfChange.addTextBox('p:1', NAME, ENTRY));
   const undo = pdfUndo(doc);
-  const engine: Pick<PdfEngine, 'pageMatrix' | 'showTextEdits'> = {
+  const engine: Pick<PdfEngine, 'pageMatrix' | 'showTextEdits' | 'copyTextBox'> = {
+    copyTextBox,
     pageMatrix: async () => [1, 0, 0, -1, 0, 792],
     showTextEdits: async (edits) => edits.map(() => null),
   };
@@ -84,7 +107,7 @@ function setUp({ editing = true } = {}) {
     ({ page }) => {
       const edits = usePdfTextEdits(live, true);
       const boxes = usePdfTextBoxClipboard({
-        ...{ live, edits, tab: 'tab-1', page, editing },
+        ...{ live, edits, tab: 'tab-1', page, editing, mayCopy },
         onProblem,
         clipboard,
       });
@@ -111,12 +134,13 @@ function setUp({ editing = true } = {}) {
       view.result.current.paste[PASTE]!.run();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-  return { doc, undo, view, clipboard, onProblem, added, select, run, paste };
+  return { doc, undo, view, clipboard, onProblem, added, select, run, paste, copyTextBox };
 }
 
 afterEach(() => {
   PdfClipboard.forget();
   vi.mocked(track).mockClear();
+  toast.info.mockClear();
 });
 
 describe('copying a text box', () => {
@@ -182,16 +206,70 @@ describe('copying a text box', () => {
     expect(track).toHaveBeenCalledWith('Pdf', 'Duplicated', 'TextBoxes');
   });
 
-  it('leaves out a box of the file’s own: Copy, Cut and Duplicate dimmed', async () => {
-    const { view, select, added } = setUp();
+  it('copies a box of the file’s own as the engine makes it, its font said once', async () => {
+    const { doc, view, clipboard, copyTextBox, select, run, paste, added } = setUp();
     await waitFor(() => expect(added()).toBeDefined());
     select(FILE_BOX);
-    const { actions } = view.result.current.boxes;
-    expect([COPY, CUT, DUPLICATE].map((item) => actions[item]?.disabled)).toEqual([
-      true,
-      true,
-      true,
+    await run(COPY);
+    expect(copyTextBox).toHaveBeenCalledWith({ page: 0, lines: [[3]], text: FILE_BOX.runs });
+    const read = ObjectClipboard.read(clipboard.text());
+    expect(read?.kind === 'clip' && read.clip.boxes).toEqual([COPIED.box]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Copied', 'TextBoxes');
+    expect(toast.info).toHaveBeenCalledWith(boxCopiedInFont('Tinos'));
+    view.rerender({ page: 1 });
+    await paste();
+    expect(addedIn(doc).find(({ page }) => page === 'p:2')).toMatchObject({
+      at: [40, 600],
+      runs: [{ text: 'Own' }],
+    });
+    view.rerender({ page: 0 });
+    select(FILE_BOX);
+    await run(DUPLICATE);
+    expect(addedIn(doc).map(({ at }) => at)).toContainEqual([
+      40 + PDF_PASTE_OFFSET_PT,
+      600 - PDF_PASTE_OFFSET_PT,
     ]);
+    expect(toast.info).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing of a font the copy keeps', async () => {
+    const kept = setUp({ copyTextBox: vi.fn(async () => ({ ...COPIED, font: null })) });
+    await waitFor(() => expect(kept.added()).toBeDefined());
+    kept.select(FILE_BOX);
+    await kept.run(COPY);
+    expect(kept.clipboard.text()).not.toBeNull();
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it('cuts a box of the file’s own once it is copied, and keeps one the engine makes no copy of', async () => {
+    const cut = setUp();
+    await waitFor(() => expect(cut.added()).toBeDefined());
+    cut.select(FILE_BOX);
+    await cut.run(CUT);
+    expect(PdfLiveChanges.textBoxEdits(cut.doc).map(({ object }) => object)).toContain('o:3');
+    const none = setUp({ copyTextBox: vi.fn(async () => null) });
+    await waitFor(() => expect(none.added()).toBeDefined());
+    none.select(FILE_BOX);
+    await none.run(CUT);
+    expect(none.onProblem).toHaveBeenCalledWith(COPY_NOT_MADE);
+    expect(PdfLiveChanges.textBoxEdits(none.doc)).toHaveLength(1);
+  });
+
+  it('dims all three where the file may not be copied from, or the box’s words are not known', async () => {
+    const dimmed = async (setup: ReturnType<typeof setUp>, box: TextBox) => {
+      await waitFor(() => expect(setup.added()).toBeDefined());
+      setup.select(box);
+      const { actions } = setup.view.result.current.boxes;
+      return [COPY, CUT, DUPLICATE].map((item) => actions[item]?.disabled);
+    };
+    expect(await dimmed(setUp({ mayCopy: false }), FILE_BOX)).toEqual([true, true, true]);
+    expect(await dimmed(setUp(), { ...FILE_BOX, readable: false })).toEqual([true, true, true]);
+    expect(await dimmed(setUp(), { ...FILE_BOX, runs: [] })).toEqual([true, true, true]);
+    // What was added here is the person's own to copy.
+    const own = setUp({ mayCopy: false });
+    await waitFor(() => expect(own.added()).toBeDefined());
+    own.select();
+    expect(own.view.result.current.boxes.actions[COPY]?.disabled).toBe(false);
   });
 
   it('offers nothing with no box selected, or outside Editing', async () => {

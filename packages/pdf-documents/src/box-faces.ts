@@ -10,6 +10,7 @@ import {
   type DocumentFontStyle,
 } from '@livedoc/document';
 import { BOX_FACE_RANGES } from './box-face-ranges';
+import type { TextFace } from './text-look';
 import { MARK_FACE_DATA } from './mark-face-data';
 
 /** Which step of the chain answered a character, or `none` where no face holds it. */
@@ -178,6 +179,13 @@ const servedAs = (name: string): DocumentFont | undefined => {
   return font?.served ? font : DocumentFonts.find(font?.standIn ?? '');
 };
 
+/** The served family a copy takes for a font the catalogue does not know, by the kind of face it is. */
+const BY_FACE: Readonly<Record<TextFace, string>> = {
+  serif: 'Tinos',
+  mono: 'Cousine',
+  sans: 'Arimo',
+};
+
 /** A document font style of a weight and slant. */
 const styleOf = ({ bold, italic }: FaceStyle): DocumentFontStyle =>
   `${bold ? 700 : 400}-${italic ? 'italic' : 'normal'}`;
@@ -194,6 +202,13 @@ export const BoxFaces = {
       return 'page';
     return servedAs(family)?.served?.styles.includes(styleOf(style)) ? 'served' : null;
   },
+  /**
+   * The served family nearest a file's font (editing-text.md "Boxes as objects": A box of the file's own): the family
+   * itself where LiveDoc serves it, its stand-in, else the one for the kind of face it is.
+   */
+  nearest: (family: string, face: TextFace): string => servedAs(family)?.name ?? BY_FACE[face],
+  /** Whether LiveDoc serves the family a file's font is of, itself and no stand-in. */
+  serves: (family: string): boolean => catalogued(family)?.served !== undefined,
   /**
    * The steps a character the file's font lacks is looked for in: the same family where LiveDoc serves it, its
    * stand-in, the default family (the box's fallback where it has one), then the mark faces; a step that names the

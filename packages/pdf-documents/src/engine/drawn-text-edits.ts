@@ -95,7 +95,8 @@ function colourOf(colour: string | undefined, own: readonly number[] | null): Rg
   return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff, own?.[3] ?? 255];
 }
 
-function lookOf(file: ReaderFile, object: number, matrix: number): Look | null {
+/** How a text object is drawn; `matrix` 24 bytes of the reader's memory. Null where it has no font. */
+export function textLookOf(file: ReaderFile, object: number, matrix: number): Look | null {
   const { p } = file;
   const font = p.FPDFTextObj_GetFont(object);
   const read = matrixOf(file, object, matrix);
@@ -162,7 +163,7 @@ export function drawHeldEdits(
       looks.set(
         at,
         object && p.FPDFPageObj_GetType(object) === OBJECT_TEXT
-          ? lookOf(file, object, matrix)
+          ? textLookOf(file, object, matrix)
           : null,
       );
     }

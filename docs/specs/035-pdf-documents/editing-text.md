@@ -9,7 +9,7 @@ paragraph spacing, character spacing and scale from the Spacing panel; a charact
 set in a document font, with its notice, and embedded as a subset; a run set in a document font from the Font
 control, and the Default font setting; a run set in another of its page's own fonts; Bold and Italic; licence flags
 and Type 3 fonts; a box added with the Text box tool, moved, resized, turned and deleted; a box typed in held for its
-typist; Split box and Join boxes; the guards at a bake; lists; spelling in the file's languages; edited boxes in
+typist; Split box and Join boxes; copying a box, the file's own in the nearest LiveDoc font; the guards at a bake; lists; spelling in the file's languages; edited boxes in
 version history's Show changes ([Version history](version-history.md#show-changes)); and the limits.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
@@ -368,11 +368,23 @@ replace it silently.
   box under `boxes`, as an added box holds it, with the box around its outline as it stood. Its family is Arimo or a
   served family, which every PDF document draws and embeds, so its font travels with it. A box past an added box's
   limits is left out.
-- **A box of the file's own** is not copied `(default)`, asked of Webber: its font is the file's embedded subset,
-  which cannot travel. Copy, Cut and Duplicate are dimmed with one selected.
+- **A box of the file's own** is copied as an added box (Webber, 2026-12-22), since its font is the file's embedded
+  subset, which cannot travel. The copy keeps its words as they stand, each in the size, colour, weight and slant the
+  file or a person gave it, and the box's width, direction, place, alignment and line spacing. A first line's indent,
+  letters drawn as outlines and the text's transparency are not kept `(default)`.
+  - **Its font is the nearest LiveDoc font** (Webber, 2026-12-22): the family itself where LiveDoc serves it, else its
+    stand-in ([Missing glyphs](#missing-glyphs)), else by the kind of face the file's font is, Tinos for one with a
+    serif, Cousine for one of a fixed pitch, Arimo for any other `(default)`.
+  - **A box of one line stays one line**: the copy is wider where its font sets the words longer
+    (`PDF_TEXT_BOX_COPY_ROOM_PT` past them). A paragraph's lines break anew at the box's width `(default)`.
+  - **It is said once** while the document is open, the first time a copy takes another font: "The copy uses Arimo,
+    because a PDF's own fonts can't be copied out of it." `(default)`.
+  - **Copy, Cut and Duplicate are dimmed** with a box that can't be edited as text, or where the file asks not to be
+    copied from ([Security](security.md)). One that can't be made says "That couldn't be copied. Try again." and, asked
+    by Cut, leaves the box where it is `(default)`.
 - Copies are counted `Pdf · Copied · TextBoxes`, `Pdf · Added · TextBoxesPasted` and `Pdf · Duplicated · TextBoxes`,
-  and logged `[pdf] text-boxes-copied count=<n>`, `[pdf] text-boxes-pasted page=<n> count=<n>`,
-  `[pdf] text-boxes-duplicated page=<n>`, `[pdf] text-boxes-copy-failed` (the clipboard refused the write) and
+  and logged `[pdf] text-boxes-copied count=<n> from=<added|file>`, `[pdf] text-boxes-pasted page=<n> count=<n>`,
+  `[pdf] text-boxes-duplicated page=<n>`, `[pdf] text-boxes-copy-failed` (the clipboard refused the write, or no copy was made) and
   `[pdf] text-boxes-paste-refused reason=<mode|failed>` `(default)`.
 - **Arrange, align, distribute** with other objects ([Objects](objects.md#arranging)).
 - A box's text is selectable and found by Find as before; its place in the page's reading order is where the box it
@@ -516,6 +528,7 @@ share=<n>` where it fails, the share of pixels differing (0 for a read back), ne
 | `PDF_TEXT_BOX_MIN_WIDTH_PT`                              | 12          | `(default)` A box's narrowest width, about two letters at 10 points                                                                               |
 | `PDF_TEXT_BOX_PLACE_MAX_PT`                              | 14,400      | The farthest a box moves and its widest width: the largest page side PDF allows                                                                   |
 | `PDF_TEXT_BOX_NEW_WIDTH_PT`                              | 200         | `(default)` A new box's width from a press with no drag, in points                                                                                |
+| `PDF_TEXT_BOX_COPY_ROOM_PT`                              | 0.5         | `(default)` Room past its words for a one-line copy whose font sets it longer, in points                                                          |
 | `PDF_TEXT_BOX_NEW_SIZE_PT`                               | 12          | `(default)` A new box's size, in points: a document's usual body text                                                                             |
 | `PDF_TEXT_TAB_EM`                                        | 1.5         | `(default)` A tab stop's step, in ems of the box's size: 18 points at 12, a usual list indent; safe range 0.5 to 4                                |
 | `PDF_TEXT_LIST_LEVELS`                                   | 8           | `(default)` A list's levels; a text document's lists have 9, and few go past 4                                                                    |
