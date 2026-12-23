@@ -31,10 +31,10 @@ function plain(pdf: PDF, read: PdfObject | null | undefined): unknown {
 const pageOf = (pdf: PDF, at = 0) => pdf.getPages()[at]!.dict;
 
 /** The objects of the file whose entries `is` finds, plain: a save numbers its objects anew. */
-function found(pdf: PDF, is: (dict: PdfDict) => boolean): Record<string, any>[] {
+function found(pdf: PDF, is: (dict: PdfDict) => boolean): Record<string, unknown>[] {
   return Array.from({ length: 60 }, (_, at) => pdf.getObject(PdfRef.of(at + 1)))
     .filter((each): each is PdfDict => each instanceof PdfDict && is(each))
-    .map((each) => plain(pdf, each) as Record<string, any>);
+    .map((each) => plain(pdf, each) as Record<string, unknown>);
 }
 
 const kindIs = (kind: string) => (dict: PdfDict) => dict.getName('Type')?.value === kind;
@@ -164,28 +164,27 @@ describe('scalePages', () => {
 
   it('leads links, bookmarks, named places and the open action to where the spot now is', async () => {
     const pdf = await PDF.load(half.slice());
-    const catalog = plain(pdf, pdf.getCatalog()) as Record<string, any>;
+    const catalog = plain(pdf, pdf.getCatalog()) as Record<string, unknown>;
     const [one, two] = pdf.getPages().map((page) => page.ref.objectNumber);
     expect(catalog.OpenAction).toEqual([one, 'FitR', 200, 300, 300, 400]);
-    expect(catalog.Dests.Old).toEqual([one, 'FitH', 550]);
+    expect(catalog).toHaveProperty('Dests.Old', [one, 'FitH', 550]);
     // What a destination leaves to the reader stays left to it, its zoom with it.
-    expect(catalog.Names.Dests.Names[1].D).toEqual([one, 'XYZ', 170, null, 2]);
+    expect(catalog).toHaveProperty('Names.Dests.Names[1].D', [one, 'XYZ', 170, null, 2]);
     const marks = await marksOf(half);
     expect(marks['link']).toMatchObject({ A: { D: [one, 'XYZ', 170, 580, 0] }, BS: { W: 0.5 } });
     const others = Object.values(await marksOf(half, 1));
     expect(others.find((each) => each.Dest)?.Dest).toEqual([one, 'FitV', 300]);
     const [bookmark] = found(pdf, (dict) => dict.getString('Title')?.asString() === 'Drawing');
-    expect(bookmark?.A.D).toEqual([one, 'FitBH', 520]);
+    expect(bookmark).toHaveProperty('A.D', [one, 'FitBH', 520]);
     // One that leads to a page not scaled is as it was.
-    expect(bookmark?.A.Next.D).toEqual([two, 'XYZ', 10, 20, 0]);
+    expect(bookmark).toHaveProperty('A.Next.D', [two, 'XYZ', 10, 20, 0]);
   });
 
   it('keeps what is measured on the page true, and says where its figure and its article stand', async () => {
     const pdf = await PDF.load(half.slice());
-    const page = plain(pdf, pageOf(pdf)) as Record<string, any>;
-    expect(page.VP[0]).toMatchObject({
-      BBox: [170, 360, 270, 400],
-      Measure: { X: [{ U: 'm', C: 0.1 }], D: [{ C: 1 }] },
+    const page = plain(pdf, pageOf(pdf)) as Record<string, unknown>;
+    expect(page).toMatchObject({
+      VP: [{ BBox: [170, 360, 270, 400], Measure: { X: [{ U: 'm', C: 0.1 }], D: [{ C: 1 }] } }],
     });
     expect(found(pdf, kindIs('Bead'))[0]?.R).toEqual([170, 360, 270, 440]);
     const two = pdf.getPages()[1]!.ref.objectNumber;
@@ -197,7 +196,7 @@ describe('scalePages', () => {
       0,
       { O: 'Table', RowSpan: 2 },
     ]);
-    expect(other?.A.BBox).toEqual([0, 0, 10, 10]);
+    expect(other).toHaveProperty('A.BBox', [0, 0, 10, 10]);
   });
 
   it('leaves the pages not chosen, and the bytes handed in, as they were', async () => {

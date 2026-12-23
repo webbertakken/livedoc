@@ -74,7 +74,7 @@ describe('a set written over the page shrunk for it', () => {
     logged.length = 0;
     const written = (await engine.scalePages(
       stored,
-      [{ page: 0, to: PageScale.shrunk(LETTER, room!) }],
+      [{ page: 0, to: PageScale.shrunk(LETTER, room) }],
       updateOf(PdfChange.headerFooter('s1', set)),
     ))!;
     expect(logged.join('\n')).toMatch(
@@ -89,7 +89,7 @@ describe('a set written over the page shrunk for it', () => {
     // Found again as any set is, to be updated or removed.
     expect((await engine.headerFooters())?.sets.get('s1')).toEqual(set);
     // The words of the set are of its size, the page's are smaller by the scale.
-    expect((await lineOf(FIXTURE_LINE)).height / before.height).toBeCloseTo(room!.scale, 3);
+    expect((await lineOf(FIXTURE_LINE)).height / before.height).toBeCloseTo(room.scale, 3);
     expect((await lineOf('Site report')).size).toBeCloseTo(10, 3);
   });
 
@@ -97,11 +97,11 @@ describe('a set written over the page shrunk for it', () => {
     const stored = await textPdf(2);
     await engine.open(stored.slice());
     await engine.showHeaderFooters([{ id: 'draft', set }], []);
-    const preview = (await engine.drawShrunkPage(0, 2, 'draft', room!))!;
+    const preview = (await engine.drawShrunkPage(0, 2, 'draft', room))!;
     const unshrunk = (await engine.drawPage(0, 2))!;
     const written = (await engine.scalePages(
       stored,
-      [{ page: 0, to: PageScale.shrunk(LETTER, room!) }],
+      [{ page: 0, to: PageScale.shrunk(LETTER, room) }],
       updateOf(PdfChange.headerFooter('s1', set)),
     ))!;
     await engine.showHeaderFooters([], []);
@@ -118,7 +118,7 @@ describe('a set written over the page shrunk for it', () => {
   it('is written nowhere where the changes cannot be', async () => {
     await engine.open(await textPdf(1));
     logged.length = 0;
-    const to = PageScale.shrunk(LETTER, room!);
+    const to = PageScale.shrunk(LETTER, room);
     expect(
       await engine.scalePages(await textPdf(1), [{ page: 0, to }], new Uint8Array([9])),
     ).toBeNull();
