@@ -1,6 +1,6 @@
 # Building fields
 
-**Status: specified, being built.** The field tools make and delete a field, shown live and fillable, and written into
+**Status: built.** The field tools make and delete a field, shown live and fillable, and written into
 the file ([In the file](#in-the-file)); a field built here takes its General properties, its Look and its Options;
 its Format, Validate and Calculate; it is moved, resized, aligned and centred, alone or with others, copied and
 pasted, with smart guides; the tab order and the calculation order are set; Detect fields proposes a flat form's

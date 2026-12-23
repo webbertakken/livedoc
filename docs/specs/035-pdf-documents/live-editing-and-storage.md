@@ -1,6 +1,6 @@
 # Live editing and storage
 
-**Status: specified; a first slice is built.** Built: the layout's `stored` and `marks` roots, a change and what takes
+**Status: built, but for branches.** Built: the layout's `stored` and `marks` roots, a change and what takes
 it back for marks, field values, a page's turn, a page's rank in the page order and what was deleted of the stored file,
 the room storing a PDF's live changes as a live tab kind (`pdf`, `pdf-refused`), its two doors, the digest's pages and
 marks, the stored file in the blob store, and the surface bound to the room: sending, reconnecting, the local copy of
@@ -14,7 +14,7 @@ owner, a PDF tab never shared between documents, the Trash, and This Browser: a 
 there, synced, taken offline, copied and purged, its stored file replaced for the budget there, and a cloud PDF's file
 kept once read; the copy dialog; versions ([Version history](version-history.md)); of what the servers make, search
 text, an agent's views and a browser's thumbnail; and of presence, a mark, an object, a text box or a field held.
-Not built: branches.
+Not built: branches, which no kind has yet ([Document branches](../006-document/document-branches.md)).
 Left out (Webber, 2026-12-22): opening a cloud PDF without a connection, the servers' thumbnail and bake, and a
 browser's upload of search text.
 

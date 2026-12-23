@@ -28,6 +28,13 @@ The editor is real:
 - **Editor modes**: every general tab switches between **Sketch**, **Structured** and **Pages** from a plain dropdown; the **Workshop** control brings the session kit into any of them ([Workshop control](../012-collaboration/workshop-mode.md)), and Plan is tabs of their own from **+**; whiteboarding is a mode, not a tab kind ([Editor modes](../007-editor/editor-modes.md)).
 - **Whiteboards** (Sketch mode): plain freehand whiteboarding on a general tab: three preset pressure markers, text, the Path tool, an eraser and shapes in one dock, on a plain, dotted or grid board, light or dark. See [Sketch mode](../023-draw-mode/draw-mode.md).
 - **Plan** ([Working in Plan](../026-plan/plan-mode.md)): running work on boards, once an editor mode and now Plan tabs added from +. A
+- **Text documents** ([Text documents](../034-text-documents/README.md)): writing on real pages, edited together live and
+  worked on as Google Docs is, kept as the `.odt` or `.docx` it is; every function in a
+  [parity matrix](../034-text-documents/parity-matrix.md).
+- **PDF documents** ([PDF documents](../035-pdf-documents/README.md)): a PDF as a document of its own that stays a PDF: read in
+  light or dark, marked, commented, filled in and signed in Reviewing, its text, objects, pages and fields changed in
+  Editing, together and live; also compared, redacted, protected and read from a scan. Every topic of Acrobat's help has
+  its row in a [parity matrix](../035-pdf-documents/parity-matrix.md), built or left out by a ruling.
   **Plan board** draws a document's **items** (tasks, bugs, notes, ideas, kept in their own D1 table with an open
   field bag, or inside an offline document) as columns of cards: drag between columns and rows, WIP limits, Add Card
   (pick a card type, then name it in the item panel), an item panel, voting and hide-writing for retros, presence on cards, one undo
@@ -111,8 +118,6 @@ The editor is real:
 
 - **Document content in Durable Objects** ([Document storage](../006-document/document-storage.md), [Moving content into rooms](../006-document/document-storage-move.md), [Content search](../013-workspace/content-search.md)): specified; each document's content moves into its own room, D1 keeps the listing, and the Explorer finds documents by what they hold.
 - **Pages and wikis** ([Markdown tab](../031-markdown/markdown-tab.md), [File tab](../006-document/file-tab.md), [Native files](../027-repositories/native-files.md), [Wiki](../032-wikis/wiki.md), [Links](../032-wikis/links.md)): specified, nothing built. Markdown as a native tab kind edited together live and synced byte for byte, any file as a document, and global and project wikis synced both ways with their repositories.
-- **Text documents on open standards** ([Text documents](../034-text-documents/README.md)): specified, nothing built. Writing as a document kind of its own, on ODF and OOXML, working as Google Docs does, every function in a [parity matrix](../034-text-documents/parity-matrix.md); Pages mode retired, its articles migrated (plan 0019).
-- **PDF documents** ([PDF documents](../035-pdf-documents/README.md)): specified, nothing built. A PDF as a document kind of its own: opened, read, reviewed and really edited together, live, and always a PDF, with every function of Acrobat's help in a [parity matrix](../035-pdf-documents/parity-matrix.md). Three editing modes a person (Viewing, Reviewing, Editing), Dark pages, drawn and certificate signatures, and the [blob store](../006-document/blob-store.md) the file tab shares.
 - **Documents in repositories, in three outcomes, in this order** ([Repository link](../027-repositories/repository-link.md), [Native files](../027-repositories/native-files.md), [Branch binding](../027-repositories/branch-binding.md), [Document branches](../006-document/document-branches.md), [Committed files](../027-repositories/committed-files.md)): specified; native files are built for text documents, spreadsheets and PDF documents on main (written, adopted, folded back, moved, deleted, `[git] commit` and the hooks), pages, file documents and branches ahead.
   1. **Local copies** ([Local copy](../027-repositories/local-copy.md)): a live two-way sync between LiveDoc and a folder of plain files, without git. The global wiki moves into LiveDoc and is edited there and in its files alike.
   2. **Committed main**: main's snapshots committed on the main git branch, the pre-commit and pre-push hooks and the CI check. Project wikis show on GitHub as the plain files people edit live.

@@ -1,6 +1,6 @@
 # Saving
 
-**Status: specified; a first slice is built.** Built: a bake in the browser for Download: the stored file itself when
+**Status: built.** Built: a bake in the browser for Download: the stored file itself when
 nothing was changed, else the stored file with one addition holding the highlights, the field values and the removal
 of the file's own marks that were deleted, deterministic, reopened before it is handed out, and proven a prefix; and
 a rewrite, for a page turned, for an edited text box (written by the reader, the same bytes in the browser, the room

@@ -1,7 +1,6 @@
 # Redaction and protection
 
-**Status: built, in part.** Protection is built: setting, changing and removing passwords and permissions,
-but encrypting embedded files only. Removing hidden information is built, every row of its table.
+**Status: built.** Protection is built: setting, changing and removing passwords and permissions. Removing hidden information is built, every row of its table.
 Of redaction, the redaction mark is built: marking text and areas with the tool, and pages by range, drawn outlined
 and hovered as applied, listed under Redactions, its look when applied chosen, in the file as a `Redact`; Find text
 to redact; redaction codes, kept with their owner and picked for a mark. Applying is built, a redacted copy or in place.
@@ -334,7 +333,7 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
 | **Printing**                  | Allowed; low resolution only; not allowed                                                          |
 | **Changes**                   | Any; marks, filling and signing; filling and signing; inserting, deleting and rotating pages; none |
 | **Copying text and pictures** | Allowed; not allowed (text for screen readers stays allowed, always)                               |
-| **What is encrypted**         | Everything; everything but the metadata (so search engines read the title); embedded files only    |
+| **What is encrypted**         | Everything; everything but the metadata (so search engines read the title)                         |
 
 ### The dialog
 
@@ -386,8 +385,7 @@ Fork F9 `(default)`. A PDF's protection is its **open password** and its **permi
   extension, as Acrobat writes it `(default)`. The dialog says so: "Encrypted with AES-256. Acrobat X and later,
   and every current browser, open it."
 - **Everything but the metadata** leaves the XMP metadata stream readable (`EncryptMetadata` false).
-- **Embedded files only** is not built: the writer cannot yet encrypt attached files alone. The dialog offers the
-  other two until it is (asked of Webber).
+- **Encrypting embedded files alone** is left out (Webber, 2026-12-22): the pages would stay readable by anyone.
 - **Applying protection** bakes the document, rewrites the bake whole, protected, and replaces the stored file
   ([Saving](saving.md#when-the-stored-file-is-replaced)), reason `protected`; on a signed file Editing's question
   comes first ([Signing](signing.md#changes-after-a-signature)), since the rewrite ends its signatures.

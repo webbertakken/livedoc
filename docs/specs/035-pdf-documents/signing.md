@@ -213,7 +213,7 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   replaced, and the row then shows no button.
 - **Several signatures**: a signed file is signed again as an addition; each earlier signature stays valid and covers
   the state it signed.
-- **The signed file is checked by the room**: an Editor may replace the stored file by any trigger; a Participant's
+- <a id="the-signed-file-is-checked-by-the-room"></a>**The signed file is checked by the room**: an Editor may replace the stored file by any trigger; a Participant's
   signed file must hold the live changes the room holds and a signature, and nothing else, since an addition could
   otherwise change pages, marks or the catalogue under the name of a signature
   ([Live editing and storage](live-editing-and-storage.md#replacing-the-stored-file)):

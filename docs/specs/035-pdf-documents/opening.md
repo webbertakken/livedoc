@@ -1,13 +1,14 @@
 # Opening any PDF
 
-**Status: specified; a first slice is built.** Built: a file read whole by the engine in a worker thread, every page's
+**Status: built.** Built: a file read whole by the engine in a worker thread, every page's
 size read before any is drawn, the refusals shown by name with their glyph and Download, the open password's screen,
 the permissions password's notice and dialog, the repaired notice and its Details. The engine reads a file's
 version, properties, page labels, what its permissions ask, and whether it has fields or a structure tree, a page's
 text with each character's box, the outline and a page's links (none followed), a page's marks and fields as the file holds them, its certificate signatures, embedded files and
 PDF layers, and opens and writes a protected file given its password; the engine is ended when it answers nothing
 for too long or holds too much memory, and the PDF then shows as stopped; one page the engine cannot draw is refused
-in its own frame while the rest read on. Later: reading a large file by range (Webber, 2026-12-22). Not built: the notice for pages missing.
+in its own frame while the rest read on. Later: reading a large file by range (Webber, 2026-12-22). Not built: the
+notice for pages missing.
 
 What LiveDoc reads of a PDF, what it says when it cannot, and how damaged, protected and very large files are met.
 "Any PDF" is every PDF a common reader opens: PDF 1.0 to 2.0, linearised, encrypted, with damaged cross-references,

@@ -1,11 +1,11 @@
 # Objects
 
-**Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
-replacing, describing, cropping and saving a picture; restyling and adding a shape; copying objects, the file's own
-pictures and shapes too; selecting several, ordering, aligning, distributing and matching their sizes; adding a link to a page, a web address or a LiveDoc document with
-the Link tool; changing where a link goes, the file's own or one added, moving, resizing or removing it, Remove
-all links, a link's look and lock, named places, linking the text selected, and creating links from
-addresses.**
+**Status: built.** Moving, resizing, turning, flipping and deleting pictures and shapes; adding, replacing, describing,
+cropping and saving a picture; restyling and adding a shape; copying objects, the file's own pictures and shapes too;
+selecting several, ordering, aligning, distributing and matching their sizes; adding a link to a page, a web address or
+a LiveDoc document with the Link tool; changing where a link goes, the file's own or one added, moving, resizing or
+removing it, Remove all links, a link's look and lock, named places, linking the text selected, and creating links from
+addresses.
 
 The pieces of a PDF page's content other than its text: **pictures**, **shapes** and **links**, changed in Editing
 ([Editing modes](editing-modes.md)). An **object** here is page content, what the author drew; a
