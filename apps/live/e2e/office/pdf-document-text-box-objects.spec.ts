@@ -280,12 +280,15 @@ test('a box of the file’s own is copied in the nearest LiveDoc font, and cut',
   await expect(page.locator(BOXES)).toHaveCount(3);
   await heading.click();
   await page.keyboard.press('Escape');
+  await expect(heading).toBeFocused();
   await page.keyboard.press('ControlOrMeta+x');
   await expect(page.locator(BOXES)).toHaveCount(2);
   await (await officeMenuItem(page, ['Edit', 'Paste'])).click();
   await expect(page.locator(BOXES)).toHaveCount(3);
   const pasted = underWords(await downloadedPdf(page));
   expect(pasted).toHaveLength(1);
-  expect(Math.abs(pasted[0]!.top - own!.top)).toBeLessThan(2);
+  // By the foot of the word: how far a font reaches above its line is its own.
+  const foot = ({ top, high }: { top: number; high: number }) => top + high;
+  expect(Math.abs(foot(pasted[0]!) - foot(own!))).toBeLessThan(1);
   expectNoPageErrors(pageErrors);
 });
