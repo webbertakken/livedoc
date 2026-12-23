@@ -178,9 +178,9 @@ The left panel's **Fields** ([Reading surface](reading-surface.md#the-left-panel
 
 ## Formats and calculations
 
-Fork F11 (Webber, 2026-12-23): **no script from a file ever runs.** A form's behaviour is usually written by Acrobat's own
-dialogs as calls to named functions with literal arguments. LiveDoc recognises those calls **as text** and answers
-them with its own functions of the same names:
+Fork F11 (Webber, 2026-12-23): **no script from a file ever runs.** A form's behaviour is usually written by
+Acrobat's own dialogs as calls to named functions with literal arguments. LiveDoc recognises those calls **as text**
+and answers them with its own functions of the same names:
 
 | Recognised                                                         | Does                                                                            |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
