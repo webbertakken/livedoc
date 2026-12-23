@@ -16,6 +16,7 @@ import type {
   ArtifactsFound,
   CommentsExported,
   Flattened,
+  ScaledPages,
   Reduced,
   PdfComparison,
   ComparedObjects,
@@ -121,6 +122,7 @@ const STOPPED = {
   pointingAt: { bookmarks: 0, links: [] } satisfies PagesPointedAt,
   drawPage: null,
   drawTile: null,
+  drawShrunkPage: null,
   pageMatrix: null,
   outline: { items: [], cut: false } satisfies Outline,
   headings: { source: 'none', headings: [], cut: false } satisfies HeadingsRead,
@@ -178,6 +180,7 @@ const STOPPED = {
   plainFile: null,
   combinePdfs: { ok: false, file: null } satisfies PdfsCombined,
   flatten: null,
+  scalePages: null,
   mergeLayers: null,
   reduceSize: null,
   protection: null,
@@ -283,6 +286,8 @@ export function pdfEngineClient(
     pointingAt: (pages) => ask<PagesPointedAt>({ method: 'pointingAt', args: [pages] }),
     drawPage: (index, scale, turns, hidden, look) =>
       ask<PageBitmap | null>({ method: 'drawPage', args: [index, scale, turns, hidden, look] }),
+    drawShrunkPage: (index, scale, set, shrink) =>
+      ask<PageBitmap | null>({ method: 'drawShrunkPage', args: [index, scale, set, shrink] }),
     drawTile: (index, scale, turns, rect, hidden, look) =>
       ask<PageBitmap | null>({
         method: 'drawTile',
@@ -395,6 +400,11 @@ export function pdfEngineClient(
       ask<Extract<PdfComparison, { ok: true }> | null>({
         method: 'compareWholeTexts',
         args: [left, right],
+      }),
+    scalePages: (bytes, scaled, changes) =>
+      ask<ScaledPages | null>({
+        method: 'scalePages',
+        args: changes ? [bytes, scaled, changes] : [bytes, scaled],
       }),
     reduceSize: (bytes, preset) =>
       ask<Reduced | null>({ method: 'reduceSize', args: [bytes, preset] }),

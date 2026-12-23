@@ -31,7 +31,7 @@ import type { PdfSecurityRead } from './file-security';
 import type { PdfXmpRead } from './xmp-tree';
 import type { InitialView } from './initial-view';
 import type { BookmarkId, BookmarkLook } from './bookmarks';
-import type { HeaderFootersRead, ShownHeaderFooter } from './header-footer';
+import type { HeaderFooterId, HeaderFootersRead, ShownHeaderFooter } from './header-footer';
 import type { ShownWatermark, WatermarksRead } from './watermark';
 import type { BackgroundsRead, ShownBackground } from './background';
 import type { InsertedPage } from './page-order';
@@ -59,6 +59,7 @@ import type { RedactionsApplied } from './redactions-applied';
 import type { PdfComparison } from './compare-texts';
 import type { ComparedObjects } from './compare-objects';
 import type { PageScan } from './page-scan';
+import type { PageScaled, PageShrink } from './page-scale';
 
 /** A named reason a PDF is not opened (opening.md "Refusals"). */
 export type PdfRefusal =
@@ -367,6 +368,14 @@ export type FlattenOptions = {
   readonly onlyPrinting?: boolean;
 };
 
+/** A file with pages' content scaled: how many marks, fields and links moved with it, patterns, and places led anew. */
+export type ScaledPages = {
+  readonly bytes: Uint8Array<ArrayBuffer>;
+  readonly marks: number;
+  readonly patterns: number;
+  readonly places: number;
+};
+
 /** A flattened file, with how many marks were drawn and how many fields flattened. */
 export type Flattened = {
   readonly bytes: Uint8Array<ArrayBuffer>;
@@ -551,6 +560,16 @@ export type PdfEngine = {
     turns?: PageTurns,
     hidden?: readonly string[],
     look?: PageLook,
+  ): Promise<PageBitmap | null>;
+  /**
+   * The page at that place on paper at `scale`, all on it shrunk as `shrink` says but what the header and footer set
+   * `set` draws, which stands at its own size (document-tools.md "Shrinking the page to make room").
+   */
+  drawShrunkPage(
+    index: number,
+    scale: number,
+    set: HeaderFooterId,
+    shrink: PageShrink,
   ): Promise<PageBitmap | null>;
   /**
    * `first` (the open file, or a bake or cut of it) with every page of `more` after its own, as a new PDF; null where
@@ -829,6 +848,17 @@ export type PdfEngine = {
     target: FlattenTarget,
     options?: FlattenOptions,
   ): Promise<Flattened | null>;
+  /**
+   * `bytes` (a bake of the open file) with the content of the pages of `scaled` drawn at its new scale, their marks,
+   * fields and links with it, as a new file; `changes`, live changes written into it after, at their own size: a header
+   * and footer set. Null where it cannot be read or written, or a page asked for is not there (organising-pages.md
+   * "Scaling a page's content").
+   */
+  scalePages(
+    bytes: Uint8Array,
+    scaled: readonly PageScaled[],
+    changes?: Uint8Array,
+  ): Promise<ScaledPages | null>;
   /**
    * `bytes` (a bake of the open file) with its PDF layers merged as shown: `hidden` the layers hidden for the person
    * (null: as the file sets them); a layer off goes with its content, the rest become the pages' own. `bytes` itself

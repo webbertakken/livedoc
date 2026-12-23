@@ -6,6 +6,7 @@
 // is empty, a problem with the fields said under them. Another program's are one more choice, "Added by another
 // program"; Update on them opens empty fields whose set replaces theirs ("Another program's headers and footers").
 // What was done is said politely. The person's presets head the fields (document-tools.md "Presets").
+import { useMemo } from 'react';
 import {
   HEADER_FOOTER_OTHERS,
   HeaderFooter,
@@ -29,16 +30,34 @@ export function PdfHeaderFooterDialogs({
   engine,
   pages,
   page,
+  keepsVersions,
 }: {
   // Whose presets the dialog offers: the account's, or this browser's guest's.
   ownerId: string;
   headerFooters: PdfHeaderFooters;
-  engine: Pick<PdfEngine, 'drawPage'> | null;
+  engine: Pick<PdfEngine, 'drawPage' | 'drawShrunkPage'> | null;
   pages: readonly PageInfo[];
   // The page in view, by index.
   page: number;
+  // Whether version history can take back pages shrunk: in the room, not in This Browser.
+  keepsVersions: boolean;
 }) {
-  const { view } = headerFooters;
+  const { view, busy, draft } = headerFooters;
+  // Only Add shrinks the pages: an update would shrink them again.
+  const adding = view.phase === 'editing' && !view.id && !view.replacing;
+  const shown = pages[page];
+  const shrink = useMemo(
+    () =>
+      adding && view.form.shrink && draft && shown
+        ? // The page as shown: what a preview draws, whatever its own space is.
+          (HeaderFooter.room(
+            draft,
+            { box: [0, 0, shown.width, shown.height], turn: 0 },
+            { page: page + 1, pages: pages.length },
+          ) ?? null)
+        : null,
+    [adding, view, draft, shown, page, pages.length],
+  );
   return (
     <>
       <PdfEditAnywayDialog
@@ -61,7 +80,9 @@ export function PdfHeaderFooterDialogs({
           helpArticle="pdfEditing"
           open
           wide
-          onClose={headerFooters.close}
+          onClose={() => {
+            if (!busy) headerFooters.close();
+          }}
           title={
             view.id || view.replacing
               ? PdfHeaderFooterCopy.updateTitle
@@ -72,9 +93,11 @@ export function PdfHeaderFooterDialogs({
               ? PdfHeaderFooterCopy.replace
               : view.id
                 ? PdfHeaderFooterCopy.update
-                : PdfHeaderFooterCopy.add,
+                : busy
+                  ? PdfHeaderFooterCopy.adding
+                  : PdfHeaderFooterCopy.add,
             onPress: headerFooters.write,
-            disabled: !PdfHeaderFooterForm.hasWords(view.form),
+            disabled: busy || !PdfHeaderFooterForm.hasWords(view.form),
           }}
         >
           <div
@@ -87,7 +110,7 @@ export function PdfHeaderFooterDialogs({
                 form={view.form}
                 pages={pages.length}
                 font={pdfDefaultFont(readUserPreferences())}
-                onApply={headerFooters.change}
+                onApply={(form) => headerFooters.change({ ...form, shrink: view.form.shrink })}
               />
               {view.replacing ? (
                 <p className="text-body" data-pdf-header-replacing="">
@@ -98,6 +121,13 @@ export function PdfHeaderFooterDialogs({
                 form={view.form}
                 date={view.date}
                 numbered={view.numbered}
+                shrinkNote={
+                  !adding
+                    ? null
+                    : keepsVersions
+                      ? PdfHeaderFooterCopy.shrinkNote
+                      : PdfHeaderFooterCopy.shrinkNoteHere
+                }
                 onChange={headerFooters.change}
               />
               {view.problem ? (
@@ -111,6 +141,7 @@ export function PdfHeaderFooterDialogs({
               pages={pages}
               page={page}
               drawn={headerFooters.drawn}
+              shrink={shrink}
               caption={(at) => {
                 const set = headerFooters.draft;
                 return set && HeaderFooter.standsOn(set, at) ? HeaderFooter.textEqual(set, at) : '';

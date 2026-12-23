@@ -12841,6 +12841,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     "enum": [
       "budget",
       "flattened",
+      "scaled",
       "reduced",
       "protected",
       "unprotected",

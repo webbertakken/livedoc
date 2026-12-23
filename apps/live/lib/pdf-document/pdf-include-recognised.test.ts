@@ -12,7 +12,8 @@ import {
   type PdfStoredAsking,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
-import { includeRecognisedText, type PdfIncludeRecognisedDeps } from './pdf-include-recognised';
+import { includeRecognisedText } from './pdf-include-recognised';
+import type { PdfRewriteDeps } from './pdf-rewrite';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
@@ -24,7 +25,7 @@ const words = RecognisedPage.of(
   150,
 )!;
 
-function including(over: Partial<PdfIncludeRecognisedDeps> = {}, recognised = true) {
+function including(over: Partial<PdfRewriteDeps> = {}, recognised = true) {
   const doc = PdfLiveChanges.load();
   if (recognised) PdfChange.apply(doc, PdfChange.recognise('p:3', words));
   let listener: ((refusal: PdfReplacementRefusalName) => void) | null = null;
@@ -83,7 +84,7 @@ describe('includeRecognisedText', () => {
     const { deps, engine } = including();
     engine.bake.mockResolvedValueOnce({ ok: false, refusal: 'unreadable' });
     expect(await includeRecognisedText(deps)).toBe('failed');
-    expect(debugLog).toHaveBeenCalledWith('[pdf] recognised-include-failed', 'bake unreadable');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] recognised-include-failed', 'bake-unreadable');
     const unstored = including({ store: vi.fn(async () => Promise.reject(new Error('no'))) });
     expect(await includeRecognisedText(unstored.deps)).toBe('failed');
   });

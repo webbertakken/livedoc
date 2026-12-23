@@ -14,6 +14,7 @@ import { browserPagesHeld } from './pdf-pages-held';
 import { usePdfPagesBetween } from './usePdfPagesBetween';
 import { usePdfPageCrops, type PdfPageCrops } from './usePdfPageCrops';
 import { usePdfPageResizes, type PdfPageResizes } from './usePdfPageResizes';
+import type { PdfScaleDeps } from './pdf-scale-pages';
 import { usePdfPageReplace, type PdfPageReplace } from './usePdfPageReplace';
 import { usePdfPageLabels, type PdfPageLabels } from './usePdfPageLabels';
 import { usePdfPageDeletes, type PdfPageDeletes } from './usePdfPageDeletes';
@@ -59,6 +60,7 @@ export function usePdfPageOrganising({
   sendFile = null,
   place = null,
   here,
+  scaling = null,
 }: {
   ready: Ready | null;
   // An Editor in Editing.
@@ -79,6 +81,8 @@ export function usePdfPageOrganising({
   place?: { readonly ownerId: string; readonly documentId: string } | null;
   // This PDF document, as pages cut or copied here name where they came from.
   here?: PdfPagesHere;
+  // How the stored file is rewritten, for a page's content scaled; null where it may not be.
+  scaling?: PdfScaleDeps | null;
 }): PdfPageOrganising {
   const organise = usePdfOrganiseView({ pages: ready?.pages ?? null, editing, page, onOpenPage });
   const { chosen } = organise;
@@ -86,7 +90,7 @@ export function usePdfPageOrganising({
   const deletes = usePdfPageDeletes({ ready, editing, page, author, places, onLanded, chosen });
   const turns = usePdfPageTurns({ ready, editing, page, chosen });
   const crops = usePdfPageCrops({ ready, editing, page, chosen });
-  const resizes = usePdfPageResizes({ ready, editing, page, chosen });
+  const resizes = usePdfPageResizes({ ready, editing, page, chosen, scaling });
   const replace = usePdfPageReplace({ ready, editing, page, chosen, send: sendFile, place });
   const labels = usePdfPageLabels({ ready, editing, page, chosen });
   const inserts = usePdfPageInserts({ ready, editing, page, onLanded, chosen });

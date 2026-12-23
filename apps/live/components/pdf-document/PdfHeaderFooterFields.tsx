@@ -2,7 +2,7 @@
 
 // The header and footer dialog's fields (docs/specs/035-pdf-documents/document-tools.md "The dialog"): the boxes
 // (PdfHeaderFooterBoxes.tsx); Page number's Style and Start at; Font, Size, Colour and Underline; the margins in
-// millimetres; and the pages (PdfArtifactPagesFields.tsx).
+// millimetres; for a new set, whether the page is shrunk to make room; and the pages (PdfArtifactPagesFields.tsx).
 import { useId } from 'react';
 import { HEADER_NUMBER_STYLES, type HeaderNumberStyle } from '@livedoc/pdf-documents';
 import { OfficeDialogSelect } from '@/components/office/OfficeDialogFields';
@@ -27,6 +27,7 @@ export function PdfHeaderFooterFields({
   form,
   date,
   numbered = false,
+  shrinkNote = null,
   onChange,
 }: {
   // Opened by Page numbers: the caret starts after the footer's page number.
@@ -34,6 +35,8 @@ export function PdfHeaderFooterFields({
   form: PdfHeaderFooterForm;
   // The set's own date, `yyyy-mm-dd`, which each date format is shown as.
   date: string;
+  // What shrinking the page to make room does, under its tick; null where it is not offered.
+  shrinkNote?: string | null;
   onChange: (form: PdfHeaderFooterForm) => void;
 }) {
   const id = useId();
@@ -118,6 +121,25 @@ export function PdfHeaderFooterFields({
           ))}
         </div>
       </fieldset>
+      {shrinkNote !== null ? (
+        <div data-pdf-header-shrink="">
+          <label className={PANEL_CHECK_ROW}>
+            <input
+              type="checkbox"
+              className={PANEL_CHECK}
+              checked={form.shrink}
+              aria-describedby={form.shrink ? `${id}-shrink` : undefined}
+              onChange={(event) => set({ shrink: event.target.checked })}
+            />
+            {PdfHeaderFooterCopy.shrink}
+          </label>
+          {form.shrink ? (
+            <p id={`${id}-shrink`} className="mt-1 text-supporting text-(--office-muted)">
+              {shrinkNote}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <PdfArtifactPagesFields form={form} onChange={set} />
     </div>
   );

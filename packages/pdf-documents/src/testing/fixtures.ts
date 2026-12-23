@@ -1002,6 +1002,7 @@ export async function visiblySignedPdf(): Promise<Uint8Array<ArrayBuffer>> {
   if (!made.ok) throw new Error(made.reason);
   return made.bytes;
 }
+export { scalingPdf } from './scaling';
 export { taggedPdf } from './tagged';
 export { xmpPdf } from './metadata';
 export { claimingPdf } from './claims';

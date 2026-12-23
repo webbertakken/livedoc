@@ -3,8 +3,9 @@
 // Headers and footers on a PDF's surface (docs/specs/035-pdf-documents/document-tools.md "Headers and footers"): the
 // page artifacts of `usePdfPageArtifacts.ts` whose fields are six boxes. Insert > Header and footer ▸ Add… opens them
 // empty, Insert > Page numbers with the footer's centre holding the page number; each set is stamped with the day, the
-// document's name and the file's title as Add or Update writes it.
-import { useMemo } from 'react';
+// document's name and the file's title as Add or Update writes it. Add ticked to shrink the pages writes the set over
+// them in the stored file (pdf-scale-pages.ts).
+import { useCallback, useMemo } from 'react';
 import {
   HEADER_FOOTER_OTHERS,
   HeaderFooter,
@@ -28,6 +29,7 @@ import {
   type PdfArtifactView,
   type PdfPageArtifacts,
 } from './usePdfPageArtifacts';
+import { addShrinking, type PdfScaleDeps } from './pdf-scale-pages';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 export { withEveryPage } from './usePdfPageArtifacts';
@@ -56,11 +58,14 @@ export function usePdfHeaderFooters({
   ready,
   editing,
   documentName,
+  scaling = null,
 }: {
   ready: Ready | null;
   // An Editor in Editing.
   editing: boolean;
   documentName: string;
+  // How the stored file is rewritten, for pages shrunk to make room; null where they are not.
+  scaling?: PdfScaleDeps | null;
 }): PdfHeaderFooters {
   const kind = useMemo(
     (): PdfArtifactKind<HeaderFooterSet, PdfHeaderFooterForm, Opened, boolean | undefined> => ({
@@ -106,7 +111,13 @@ export function usePdfHeaderFooters({
     }),
     [documentName],
   );
-  const artifacts = usePdfPageArtifacts(kind, { ready, editing });
+  const pages = ready?.pages;
+  const writeNew = useCallback(
+    (form: PdfHeaderFooterForm, made: { readonly id: string; readonly set: HeaderFooterSet }) =>
+      form.shrink && scaling && pages ? addShrinking(scaling, pages, made) : null,
+    [scaling, pages],
+  );
+  const artifacts = usePdfPageArtifacts(kind, { ready, editing, writeNew });
   const { add } = artifacts;
   const actions = useMemo(
     () =>

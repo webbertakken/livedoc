@@ -3,7 +3,8 @@
 // in marked content `/Artifact` of `/Subtype /Background` naming it, at its opacity. Nothing is written here: closing
 // the page drops it.
 import { Background, type ShownBackground } from '../background';
-import type { HeaderFooterFrame, HeaderFooterPage } from '../header-footer';
+import type { HeaderFooterPage } from '../header-footer';
+import type { PageFrame } from '../page-frame';
 import { WatermarkSheet } from '../watermark-sheet';
 import { marked, type HeldArtifact } from './drawn-text-edits';
 import type { ReaderFile } from './reader-file';
@@ -26,7 +27,7 @@ export function backgroundsOn(
   file: ReaderFile,
   backgrounds: readonly ShownBackground[],
   at: HeaderFooterPage,
-  frame: HeaderFooterFrame,
+  frame: PageFrame,
 ): (HeldSheet | HeldFill)[] {
   return backgrounds
     .filter(({ set }) => Background.standsOn(set, at))

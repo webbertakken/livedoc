@@ -5,7 +5,7 @@ import { AddedName } from '../added-text-box';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfChange, PdfChangeset } from '../pdf-change';
 import { PageName } from '../page-name';
-import { linksPdf, readerWasm, textPdf } from '../testing/fixtures';
+import { boxedPdf, linksPdf, readerWasm, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 
 // objects.md "In the file": a link added in Editing is written as a `Link` annotation, an addition.
@@ -52,6 +52,24 @@ describe('the links added in Editing, baked', () => {
     expect(byTop[0]!.rect.map(Math.round)).toEqual([72, 700, 216, 718]);
     expect(byTop[0]!.target).toMatchObject({ kind: 'place', page: reopened[1]!.name });
     expect(byTop[1]!.target).toEqual({ kind: 'address', address: 'https://example.com/a' });
+  });
+
+  // organising-pages.md "Rotating, cropping and resizing": a page is shown within its crop box, wherever that begins.
+  it('leads to the top left of what is shown of a cropped page', async () => {
+    const [one, two] = pagesOf(await engine.open(boxedPdf()));
+    const doc = PdfLiveChanges.load();
+    PdfChangeset.apply(doc, [
+      PdfChange.addLink(
+        one!.name,
+        AddedName.fresh(),
+        AddedLink.of([72, 700, 216, 718], { page: two!.name }),
+      ),
+    ]);
+    const baked = await engine.bake(PdfLiveChanges.encode(doc));
+    if (!baked.ok) throw new Error(`not baked: ${baked.refusal}`);
+    pagesOf(await engine.open(baked.bytes));
+    const [link] = await engine.links(0);
+    expect(link!.target).toMatchObject({ kind: 'place', page: two!.name, x: 50, y: 750 });
   });
 
   it('writes no link whose page the file does not hold, counting it lost', async () => {

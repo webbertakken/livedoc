@@ -71,10 +71,11 @@ so a version taken before a replacement still reads, and restoring it brings tha
 - **The panel**: Current version first, then every version newest first, grouped by day, each with its time or name,
   its editors, "Restored from <name or time>" for one from a restore, and the reason line for one a replacement
   opened (below); **Only show named versions**; **Show changes**.
-- **Reason lines** `(default)`: `budget` "Changes written into the file", `flattened` "Flattened", `reduced` "File
-  size reduced", `protected` "Protected", `unprotected` "Protection removed", `hidden-removed` "Hidden information
-  removed", `redacted` "Redactions applied", `recognised` "Recognised text included", `signed` "Signed", `sync`
-  "Replaced from the repository", `replaced` "Replaced with another file", `restored` "Restored an earlier file".
+- **Reason lines** `(default)`: `budget` "Changes written into the file", `flattened` "Flattened", `scaled` "Pages
+  scaled", `reduced` "File size reduced", `protected` "Protected", `unprotected` "Protection removed", `hidden-removed`
+  "Hidden information removed", `redacted` "Redactions applied", `recognised` "Recognised text included", `signed`
+  "Signed", `sync` "Replaced from the repository", `replaced` "Replaced with another file", `restored` "Restored an
+  earlier file".
 - **A version on an earlier file** is drawn from that file's bytes, read from the document as any previous version's
   ([Blob store](../006-document/blob-store.md#holds-and-retention)), in an engine of its own, opened and closed with
   the version; one that can't be read says "This version can't be shown." `(default)`.

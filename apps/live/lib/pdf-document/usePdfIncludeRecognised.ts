@@ -12,8 +12,8 @@ import {
   includeRecognisedText,
   INCLUDE_RECOGNISED_CHANGED,
   NO_RECOGNISED_TEXT,
-  type PdfIncludeRecognisedDeps,
 } from './pdf-include-recognised';
+import type { PdfRewriteDeps } from './pdf-rewrite';
 import { INCLUDE_RECOGNISED_TEXT } from './pdf-menus';
 import { usePdfSignedFirst } from './usePdfSignedFirst';
 
@@ -34,7 +34,7 @@ export function usePdfIncludeRecognised({
   onProblem,
 }: {
   // The room, or This Browser's, and the open file, for an Editor; null where including is not offered.
-  deps: PdfIncludeRecognisedDeps | null;
+  deps: PdfRewriteDeps | null;
   // Whether any page holds recognised words.
   holdsRecognised: boolean;
   onProblem: (problem: string | null) => void;

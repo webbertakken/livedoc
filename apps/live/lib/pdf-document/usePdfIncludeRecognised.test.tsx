@@ -12,8 +12,8 @@ import {
   INCLUDE_RECOGNISED_CHANGED,
   NO_RECOGNISED_TEXT,
   type IncludeRecognisedOutcome,
-  type PdfIncludeRecognisedDeps,
 } from './pdf-include-recognised';
+import type { PdfRewriteDeps } from './pdf-rewrite';
 import { INCLUDE_RECOGNISED_TEXT } from './pdf-menus';
 import { usePdfIncludeRecognised } from './usePdfIncludeRecognised';
 
@@ -25,9 +25,9 @@ vi.mock('./pdf-include-recognised', async (actual) => ({
 }));
 
 const deps = (doc = PdfLiveChanges.load()) =>
-  ({ tabId: 't1', doc, storedFile: 'sha256-a' }) as unknown as PdfIncludeRecognisedDeps;
+  ({ tabId: 't1', doc, storedFile: 'sha256-a' }) as unknown as PdfRewriteDeps;
 
-function including(given: PdfIncludeRecognisedDeps | null = deps(), holdsRecognised = true) {
+function including(given: PdfRewriteDeps | null = deps(), holdsRecognised = true) {
   const onProblem = vi.fn();
   const { result } = renderHook(() =>
     usePdfIncludeRecognised({ deps: given, holdsRecognised, onProblem }),

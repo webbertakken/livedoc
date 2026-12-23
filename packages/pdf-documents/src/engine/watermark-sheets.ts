@@ -10,6 +10,7 @@ import type { Box } from '../mark';
 import { WatermarkSheet, type SheetSize, type SheetWatermark } from '../watermark-sheet';
 import { marked, type HeldArtifact } from './drawn-text-edits';
 import { newPicture } from './object-pictures';
+import { shownBox } from './page-boxes-read';
 import type { ReaderFile } from './reader-file';
 
 /** A sheet made in the open file: its form, and its own size in points. */
@@ -45,23 +46,6 @@ function loaded(file: ReaderFile, bytes: Uint8Array): { doc: number; close: () =
       file.free(memory);
     },
   };
-}
-
-/** A page's box, read by `get`, its corners in order; null where it names none. */
-function boxOf(
-  file: ReaderFile,
-  page: number,
-  get: (page: number, l: number, b: number, r: number, t: number) => boolean,
-): Box | null {
-  const sides = file.alloc(16);
-  try {
-    if (!get(page, sides, sides + 4, sides + 8, sides + 12)) return null;
-    const at = (n: number) => file.runtime.getValue(sides + n * 4, 'float');
-    const [l, b, r, t] = [at(0), at(1), at(2), at(3)];
-    return [Math.min(l, r), Math.min(b, t), Math.max(l, r), Math.max(b, t)];
-  } finally {
-    file.free(sides);
-  }
 }
 
 /**
@@ -127,7 +111,7 @@ function drawSource(
     let box: Box | null;
     let quarter: number;
     try {
-      box = boxOf(file, own, p.FPDFPage_GetCropBox) ?? boxOf(file, own, p.FPDFPage_GetMediaBox);
+      box = shownBox(file, own);
       quarter = p.FPDFPage_GetRotation(own);
     } finally {
       p.FPDF_ClosePage(own);

@@ -19,6 +19,7 @@ import { PDF_MAX_TREE_DEPTH, PDF_PLACES_MAX } from '../limits';
 import { PlaceId, type PlaceEntry } from '../named-place';
 import type { PageName } from '../page-name';
 import type { RemovedKind } from '../pdf-change';
+import { shownBoxOf } from './page-box-file';
 
 /** Whether the tree was written, the places it holds, and those left out: no destination, or a page not held. */
 export type PlacesWritten = {
@@ -85,9 +86,9 @@ function reachesPage(pdf: PDF, value: PdfObject, pages: ReadonlySet<number>): bo
 }
 
 /** An added place's destination: its point, else its page's crop box's top left corner; the reader's zoom kept. */
-function destinationOf(page: PDFPage, at: readonly [number, number] | null): PdfArray {
-  const crop = page.getCropBox();
-  const [x, y] = at ?? [crop.x, crop.y + crop.height];
+function destinationOf(pdf: PDF, page: PDFPage, at: readonly [number, number] | null): PdfArray {
+  const shown = shownBoxOf(pdf, page.dict);
+  const [x, y] = at ?? [shown[0], shown[3]];
   return PdfArray.of(
     page.ref,
     PdfName.of('XYZ'),
@@ -137,7 +138,7 @@ export function writePlaces(
     leaves.push({
       id,
       key: PdfString.fromString(entry.name),
-      value: page ? destinationOf(page, entry.at) : null,
+      value: page ? destinationOf(pdf, page, entry.at) : null,
     });
   }
 

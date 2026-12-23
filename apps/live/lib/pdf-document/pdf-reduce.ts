@@ -1,21 +1,10 @@
 // Tools > Reduce file size (docs/specs/035-pdf-documents/document-tools.md "Reducing file size", "The dialog"): the
 // bake of everything made here rewritten smaller by a preset, shown before it is kept; Keep asks the room to make it
 // the stored file, for everyone (saving.md "When the stored file is replaced"), on the live changes the bake holds.
-import type * as Y from 'yjs';
-import type { BlobKey } from '@livedoc/document';
-import {
-  PdfLiveChanges,
-  replaceHearingRefusal,
-  untilSaved,
-  type PdfEngine,
-  type PdfStoredRoom,
-  type ReducePreset,
-  type ReduceSettings,
-} from '@livedoc/pdf-documents';
+import type { PdfEngine, ReducePreset, ReduceSettings } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { pdfSizeText } from './pdf-pill';
-import { bakePictures, type ReadPicture } from './download-pdf';
-import { FLATTEN_SAVE_STEP_MS, FLATTEN_SAVE_WAIT_MS } from './pdf-flatten';
+import { bakeSaved, storeRewrite, type PdfRewriteDeps } from './pdf-rewrite';
 
 /** The dialog's title (default). */
 export const REDUCE_TITLE = 'Reduce file size';
@@ -67,20 +56,10 @@ export const REDUCE_CHANGED = 'This PDF changed while it was being reduced. Try 
 export const reducedText = (before: number, after: number): string =>
   `${pdfSizeText(before)} becomes ${pdfSizeText(after)}.`;
 
-export type PdfReduceDeps = PdfStoredRoom & {
-  tabId: string;
-  doc: Y.Doc;
-  storedFile: BlobKey;
+export type PdfReduceDeps = PdfRewriteDeps & {
   /** The stored file's bytes, as the title row's pill gives them. */
   storedBytes: number;
-  pages: number;
   engine: Pick<PdfEngine, 'bake' | 'reduceSize'>;
-  readPicture?: ReadPicture;
-  /** Whether the room holds every change made here. */
-  isSaved: () => boolean;
-  /** The waits, Flattening's unless a test sizes them. */
-  saveWaitMs?: number;
-  saveStepMs?: number;
 };
 
 /** A rewrite made: smaller, to keep or throw away, or no smaller; or none, where it could not be made. */
@@ -110,14 +89,8 @@ export async function reduceStoredFile(
   settings: ReduceSettings,
 ): Promise<ReduceAttempt> {
   const { preset } = settings;
-  const waitMs = deps.saveWaitMs ?? FLATTEN_SAVE_WAIT_MS;
-  const stepMs = deps.saveStepMs ?? FLATTEN_SAVE_STEP_MS;
-  if (!(await untilSaved(deps.isSaved, waitMs, stepMs))) return failed('unsaved');
-  const update = PdfLiveChanges.encode(deps.doc);
-  // Read with the update, before anything else can change the document: the changes the rewrite holds.
-  const at = await PdfLiveChanges.fingerprint(deps.doc);
-  const baked = await deps.engine.bake(update, await bakePictures(update, deps.readPicture));
-  if (!baked.ok) return failed(`bake ${baked.refusal}`);
+  const baked = await bakeSaved(deps);
+  if (!baked.ok) return failed(baked.why);
   const reduced = await deps.engine.reduceSize(baked.bytes, settings);
   if (!reduced) return failed('engine');
   const before = deps.storedBytes;
@@ -126,7 +99,7 @@ export async function reduceStoredFile(
     debugLog(`[pdf] reduce-not-smaller before=${before} after=${after} preset=${preset}`);
     return { outcome: 'not-smaller', before, after };
   }
-  return { outcome: 'smaller', preset, before, after, bytes: reduced.bytes, at };
+  return { outcome: 'smaller', preset, before, after, bytes: reduced.bytes, at: baked.at };
 }
 
 /** Keep: the rewrite made the stored file, unless the document changed since it was made. */
@@ -134,24 +107,19 @@ export async function keepReduced(
   deps: PdfReduceDeps,
   attempt: Extract<ReduceAttempt, { outcome: 'smaller' }>,
 ): Promise<KeepOutcome> {
-  const replaced = await replaceHearingRefusal(deps, {
-    tabId: deps.tabId,
-    storedFile: deps.storedFile,
-    pages: deps.pages,
+  const stored = await storeRewrite(deps, {
     reason: 'reduced',
     bytes: attempt.bytes,
     at: attempt.at,
   });
-  if (replaced.outcome === 'stored') {
+  if (stored.outcome === 'stored') {
     debugLog(`[pdf] reduce-kept before=${attempt.before} after=${attempt.after}`);
     return 'kept';
   }
-  if (replaced.outcome !== 'refused') {
-    failed(replaced.outcome);
+  if (!stored.refused) {
+    failed(stored.why);
     return 'failed';
   }
-  debugLog(`[pdf] reduce-refused name=${replaced.refusal ?? 'unknown'} tab=${deps.tabId}`);
-  return replaced.refusal === 'live_changes_moved' || replaced.refusal === 'stored_file_changed'
-    ? 'changed'
-    : 'failed';
+  debugLog(`[pdf] reduce-refused name=${stored.why} tab=${deps.tabId}`);
+  return stored.outcome;
 }

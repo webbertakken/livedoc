@@ -6,7 +6,14 @@ import {
   type HeaderFooterEntry,
   type HeaderFooterSet,
 } from './header-footer';
-import { PDF_HEADER_MAX_CHARS, PDF_HEADER_MAX_MARGIN_PT, PDF_HEADER_MAX_SIZE_PT } from './limits';
+import { PDF_TEXT_ASCENT_EM, PDF_TEXT_DESCENT_EM } from './box-layout';
+import {
+  PDF_HEADER_MAX_CHARS,
+  PDF_HEADER_MAX_MARGIN_PT,
+  PDF_HEADER_MAX_SIZE_PT,
+  PDF_HEADER_ROOM_GAP_PT,
+} from './limits';
+import { PDF_TEXT_SINGLE_LEADING } from './text-box-shape';
 import { PdfLiveChanges } from './live-changes';
 import { PdfChange } from './pdf-change';
 
@@ -271,6 +278,46 @@ describe('HeaderFooter.placed', () => {
 });
 
 // live-editing-and-storage.md "The layout": a set is the `document` root's entry `headerFooter:<id>`.
+// document-tools.md "Shrinking the page to make room": the page as shown less the header's band and the footer's.
+describe('HeaderFooter.room', () => {
+  const frame = { box: [0, 0, 600, 800] as const, turn: 0 as const };
+  const at = { page: 1, pages: 2 };
+  // A line of 10 points: its ascent and descent.
+  const line = 10 * (PDF_TEXT_ASCENT_EM + PDF_TEXT_DESCENT_EM);
+  const both = set({
+    boxes: { headerLeft: 'One', headerRight: 'One\nTwo', footerCentre: 'Foot' },
+    size: 10,
+    margins: [40, 20, 72, 72],
+  });
+
+  it('lies between the header’s last line and the footer’s first, a gap from each, centred across', () => {
+    const room = HeaderFooter.room(both, frame, at)!;
+    const top = 40 + line + 10 * PDF_TEXT_SINGLE_LEADING + PDF_HEADER_ROOM_GAP_PT;
+    const bottom = 20 + line + PDF_HEADER_ROOM_GAP_PT;
+    expect(room.top).toBeCloseTo(top, 6);
+    expect(room.scale).toBeCloseTo((800 - top - bottom) / 800, 6);
+    expect(room.left).toBeCloseTo((600 * (1 - room.scale)) / 2, 6);
+  });
+
+  it('keeps the top of a page with a footer alone, by the page as shown', () => {
+    const room = HeaderFooter.room(
+      set({ boxes: { footerLeft: 'Foot' }, size: 10, margins: [40, 20, 72, 72] }),
+      { ...frame, turn: 90 },
+      at,
+    )!;
+    expect(room.top).toBe(0);
+    expect(room.scale).toBeCloseTo((600 - 20 - line - PDF_HEADER_ROOM_GAP_PT) / 600, 6);
+  });
+
+  it('is none asked where the set draws nothing, and none left where it takes too much', () => {
+    expect(HeaderFooter.room({ ...both, pages: { from: 2 } }, frame, at)).toBeUndefined();
+    expect(
+      HeaderFooter.room({ ...both, evenBoxes: {} }, frame, { page: 2, pages: 2 }),
+    ).toBeUndefined();
+    expect(HeaderFooter.room({ ...both, margins: [360, 260, 72, 72] }, frame, at)).toBeNull();
+  });
+});
+
 describe('a set in the live changes', () => {
   it('is put whole, read back, and makes the bake a rewrite', () => {
     const doc = PdfLiveChanges.load();

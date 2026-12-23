@@ -636,6 +636,12 @@ export const PDF_HEADER_DEFAULT_TOP_PT = 36;
 export const PDF_HEADER_DEFAULT_BOTTOM_PT = 36;
 /** (default) A new set's left and right margins, in points: an inch, Acrobat's own. Safe range: as the top's. */
 export const PDF_HEADER_DEFAULT_SIDE_PT = 72;
+/** (default) Between a header or footer and the page shrunk to make room for it, in points (document-tools.md
+ *  "Shrinking the page to make room"). Safe range: 0 to 36. */
+export const PDF_HEADER_ROOM_GAP_PT = 6;
+/** (default) The least of a page's height a header and footer may leave it, as a share (document-tools.md "Shrinking the
+ *  page to make room"). Safe range: 0.1 to 0.9. */
+export const PDF_HEADER_ROOM_MIN_SHARE = 0.25;
 /** (default) Artifact sections another program marked, read from one page's content (document-tools.md "Another
  *  program's headers and footers"); more are not matched. Safe range: 100 to 100,000. */
 export const PDF_ARTIFACT_SECTIONS_MAX = 10_000;
