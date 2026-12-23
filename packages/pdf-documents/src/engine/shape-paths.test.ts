@@ -119,10 +119,12 @@ describe('a copy of a shape the file came with', () => {
     const { objects } = (await engine.pageObjects(0))!;
     expect(objects).toHaveLength(2);
     expect(objects[1]!.look).toMatchObject({ fill: '#0000ff' });
-    objects[1]!.bounds.forEach((side, at) =>
-      expect(side).toBeCloseTo(objects[0]!.bounds[at]! + (at % 2 === 0 ? 200 : -300), 0),
+    const written = (await engine.objectShape(0, 1))!;
+    expect(written.path).toEqual(copy.path);
+    const own = AddedShape.parse(copy)!.box;
+    AddedShape.parse(written)!.box.forEach((side, at) =>
+      expect(side).toBeCloseTo(own[at]! + (at % 2 === 0 ? 200 : -300), 1),
     );
-    expect((await engine.objectShape(0, 1))!.path).toEqual(copy.path);
   });
 
   it('is a shape in the greys a pattern reads as, where it is in one', async () => {
