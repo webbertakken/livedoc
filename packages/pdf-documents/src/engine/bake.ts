@@ -505,14 +505,14 @@ export async function bakeChanges(
   let pdf = first;
   let anchorsLost = 0;
   let pagesRemoved: PagesRemoved | null = null;
-  // document-tools.md "Changing bookmarks": written where the stored file's objects still bear their numbers, which a
-  // rewrite renumbers; before the pages go, so a bookmark to one removed goes nowhere as the file's own do.
+  // document-tools.md "Changing bookmarks": written before the pages go, so a bookmark to one removed goes nowhere as
+  // the file's own do.
   let bookmarksWritten: BookmarksWritten | null = null;
   // document-tools.md "In the file": the pages' artifacts named and the sets kept, written whole with the pages.
   const headerFootersWritten = changes.headerFooters
     ? writeHeaderFooters(first, changes.headerFooters, changes.watermarks, changes.backgrounds)
     : null;
-  // building-fields.md "A field of the file": written where the stored file's objects still bear their numbers.
+  // building-fields.md "A field of the file": a page removed takes its fields with it as they now are.
   const fileFieldsRemoved = new Set(
     [...changes.removed].flatMap(([id, kind]) =>
       kind === 'field' && FileFieldChanges.isId(id) ? [id] : [],
