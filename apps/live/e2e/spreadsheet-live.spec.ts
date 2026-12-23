@@ -10,6 +10,13 @@ import {
   pageOwnerHeaders,
   test,
 } from './fixtures';
+import {
+  heldEngineAnswers,
+  holdEngineAnswers,
+  installEngineHold,
+  releaseEngineAnswers,
+} from './held-sheet-engine';
+import { longestTaskCpuWhile } from './main-thread-cpu';
 
 // A spreadsheet live and offline (plan 0020 Phase 5 box 8; docs/specs/029-sheets/sheet-store.md "Changing the
 // workbook", "Live for everyone", "Offline documents"): a sheet added through the api reaches every open editor, a
@@ -184,8 +191,17 @@ test('a This Browser spreadsheet keeps its edits across a reload', async ({ page
 
 // formulas.md "Recalculation", performance.md "Rules": the engine works in a Web Worker, so a long chain worked out
 // again never holds up the page. 10,000 links, each also summing 400 cells (4 million reads), changed at its head.
-test('a long chain worked out again never holds up typing', async ({ page, pageErrors }) => {
+// Read from the order things happen in and the CPU the page used, never the time on the clock: a busy runner slows
+// the test and changes nothing it asserts.
+test('a long chain worked out again never holds up typing', async ({
+  browser,
+  page,
+  pageErrors,
+}) => {
+  // A limit for a hung run only.
+  test.setTimeout(120_000);
   const owner = await mintSignedGuest(page.request);
+  await installEngineHold(page);
   await page.addInitScript(
     ({ id, sig }) => {
       localStorage.setItem('livedoc:v2:self-id', id);
@@ -247,37 +263,32 @@ test('a long chain worked out again never holds up typing', async ({ page, pageE
   ]);
   await page.goto(`/document/${id}`);
   await expect(page.locator(READY)).toBeVisible();
-  const grid = page.getByRole('grid', { name: 'Sheet1 grid' });
+  const drawn = page.getByRole('grid', { name: 'Sheet1 grid' }).locator('[data-sheet-cells]');
+  const shown = (text: string) => drawn.getByText(text, { exact: true });
   // Its first workout in: the third link is 1 + 2 × 400.
-  await expect(grid.locator('[data-sheet-cells]')).toContainText('801');
+  await expect(shown('801')).toBeVisible();
 
-  // Every task the page's main thread runs past 50 ms, from the change on.
-  await page.evaluate(() => {
-    const w = window as unknown as { longTasks: number[] };
-    w.longTasks = [];
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries()) w.longTasks.push(e.duration);
-    }).observe({ type: 'longtask' });
+  const longest = await longestTaskCpuWhile(browser, page, async () => {
+    await holdEngineAnswers(page);
+    await typeInto(page, 'A1', '2');
+    // Typed while the chain is still being worked out: it shows, the third link still its last value.
+    await typeInto(page, 'D1', 'typed');
+    await expect(shown('typed')).toBeVisible();
+    await expect(shown('801')).toBeVisible();
+    await expect.poll(() => heldEngineAnswers(page)).toBeGreaterThan(0);
+
+    await releaseEngineAnswers(page);
+    await expect(shown('802')).toBeVisible();
+    // The chain's last link, once the Worker is done.
+    const nameBox = page.getByRole('textbox', { name: 'Name box' });
+    await nameBox.fill(`A${LINKS}`);
+    await nameBox.press('Enter');
+    await expect(shown(String(2 + (LINKS - 1) * SUMMED))).toBeVisible({ timeout: 30_000 });
   });
-  await typeInto(page, 'A1', '2');
-  // Typed while the Worker works the chain out again: it shows straight away.
-  await typeInto(page, 'D1', 'typed');
-  await expect(grid.locator('[data-sheet-cells]')).toContainText('typed');
-  await expect(grid.locator('[data-sheet-cells]')).toContainText('802');
-  // The chain's last link, once the Worker is done.
-  const nameBox = page.getByRole('textbox', { name: 'Name box' });
-  await nameBox.fill(`A${LINKS}`);
-  await nameBox.press('Enter');
-  await expect(grid.locator('[data-sheet-cells]')).toContainText(String(2 + (LINKS - 1) * SUMMED), {
-    timeout: 30_000,
-  });
-  const longest = await page.evaluate(() =>
-    Math.max(0, ...(window as unknown as { longTasks: number[] }).longTasks),
-  );
   console.info(
-    `[sheets perf] longest main-thread task while recalculating ${longest.toFixed(0)} ms`,
+    `[sheets perf] longest main-thread task while recalculating ${longest.toFixed(0)} ms of CPU`,
   );
-  // performance.md "Budgets": no keystroke past 100 ms; a runner's headroom on top.
+  // performance.md "Budgets": no keystroke past 100 ms; a slower machine's headroom on top.
   expect(longest).toBeLessThan(250);
   expectNoPageErrors(pageErrors);
 });

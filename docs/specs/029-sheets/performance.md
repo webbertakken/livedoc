@@ -185,11 +185,15 @@ whose cells just pass a power of two holds up to twice what it uses (inferred).
 
 A long chain worked out again holds the page up for no longer than a frame or two, as the engine runs in a Web
 Worker: 10,000 links each summing 400 cells, changed at its head, measured as the longest main-thread task from the
-change until the last link's value arrives (`apps/live/e2e/spreadsheet-live.spec.ts`, held under 250 ms):
+change until the last link's value arrives:
 
 | Measure (Chromium, local stack, 2026-11-20)  | The engine on the page | The engine in its Worker |
 | -------------------------------------------- | ---------------------- | ------------------------ |
 | Longest main-thread task while recalculating | 640 ms                 | 55 ms                    |
+
+`apps/live/e2e/spreadsheet-live.spec.ts` holds the page to it on any machine, however busy.
+It holds the Worker's answers back and types: the word shows while the chain's cells still show their last values.
+It then lets the answers land, and no main-thread task may use 250 ms of CPU or more.
 
 ## Rules
 
