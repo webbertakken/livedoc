@@ -16,9 +16,8 @@
 // reads. Miniflare is wrangler's own, so the two never drift apart.
 
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -81,13 +80,13 @@ function bundle(outdir) {
   });
 }
 
-const outdir = mkdtempSync(path.join(tmpdir(), 'livedoc-e2e-api-'));
+// One folder per port, emptied as the worker starts: Playwright kills its servers, so none can count on cleaning up.
+const outdir = path.join(API_DIR, '.wrangler', `e2e-api-${port}`);
 let mf = null;
 async function shutdown(code) {
   try {
     await mf?.dispose();
   } finally {
-    rmSync(outdir, { recursive: true, force: true });
     process.exit(code);
   }
 }
@@ -96,6 +95,7 @@ process.on('SIGTERM', () => void shutdown(0));
 
 try {
   console.log('[e2e-api] bundling the api worker…');
+  rmSync(outdir, { recursive: true, force: true });
   await bundle(outdir);
   const config = wrangler.unstable_readConfig({ config: CONFIG });
   const derived = wrangler.unstable_getMiniflareWorkerOptions(config).workerOptions;

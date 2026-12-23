@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 // standard-mapping.md "The corpus").
 export default defineConfig({
   test: {
+    globalSetup: ['@livedoc/vitest-config/run-folder'],
     include: ['corpus/**/*.make.ts'],
     testTimeout: 1_800_000,
   },
