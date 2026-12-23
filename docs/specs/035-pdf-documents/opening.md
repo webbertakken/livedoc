@@ -7,7 +7,8 @@ version, properties, page labels, what its permissions ask, and whether it has f
 text with each character's box, the outline and a page's links (none followed), a page's marks and fields as the file holds them, its certificate signatures, embedded files and
 PDF layers, and opens and writes a protected file given its password; the engine is ended when it answers nothing
 for too long or holds too much memory, and the PDF then shows as stopped; one page the engine cannot draw is refused
-in its own frame while the rest read on. Later: reading a large file by range (Webber, 2026-12-22). Not built: the notice for pages missing.
+in its own frame while the rest read on. Later: reading a large file by range (Webber, 2026-12-22). Not built: the
+notice for pages missing.
 
 What LiveDoc reads of a PDF, what it says when it cannot, and how damaged, protected and very large files are met.
 "Any PDF" is every PDF a common reader opens: PDF 1.0 to 2.0, linearised, encrypted, with damaged cross-references,
