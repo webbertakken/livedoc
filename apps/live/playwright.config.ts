@@ -78,6 +78,8 @@ export default defineConfig({
   testMatch: /\.spec\.ts$/,
   // Each invocation keeps its own artefacts: a run clears its output folder when it starts.
   outputDir: `test-results${runName}`,
+  // A run's temporary folders go with the run (docs/specs/003-system-architecture/testing.md).
+  globalSetup: '@livedoc/vitest-config/run-folder',
   // The whole point is the smoke alarm, not a slow exhaustive suite:
   // fail fast rather than burn CI minutes on a hung run.
   timeout: 30_000,

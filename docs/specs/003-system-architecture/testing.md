@@ -93,6 +93,10 @@ export default defineProject({ test: { environment: 'jsdom' } });
   and broke the rest of the file with it.
 - **A test never waits out a real delay.** A retry pause, backoff or flush
   timer runs under `vi.useFakeTimers()`, settled with `vi.runAllTimersAsync()`.
+- **A run's temporary folders go with the run.** The shared config's `globalSetup`
+  (`@livedoc/vitest-config/run-folder`, Playwright's too) points `os.tmpdir()` at a folder of the
+  run's own under `livedoc-tests-<user>` and removes it at the end, so a test may call `mkdtemp`
+  and leave the folder. A killed run's folder goes with the first run a day later.
 - **A guard that scans source files filters by text before parsing.** It
   skips a file that lacks a token every violation needs, and parses each file
   once per test file, never once per test.

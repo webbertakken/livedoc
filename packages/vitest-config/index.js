@@ -5,6 +5,9 @@ import { UNDER_COVERAGE_ENV } from './cpu-time.js';
 // The monorepo root: this file sits at packages/vitest-config/index.js.
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
+/** Gives every run a temporary folder of its own, gone when the run ends (run-folder.js). */
+const RUN_FOLDER = fileURLToPath(new URL('./run-folder.js', import.meta.url));
+
 /**
  * Shared Vitest defaults for every workspace. Workspaces extend this
  * via `defineProject` so coverage, reporters, and conventions stay
@@ -21,6 +24,7 @@ export const baseConfig = defineConfig({
     environment: 'node',
     include: ['**/*.{test,spec}.{ts,tsx}'],
     clearMocks: true,
+    globalSetup: [RUN_FOLDER],
     // A coverage run tells its workers so, and speed tests widen their CPU budgets for the instrumentation
     // (cpu-time.js cpuBudgetMs; docs/specs/003-system-architecture/testing.md).
     env: process.argv.includes('--coverage') ? { [UNDER_COVERAGE_ENV]: '1' } : {},

@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 // a second renderer fetched into a cache, so it runs on its own, in CI's Office files job, never in the unit suite.
 export default defineConfig({
   test: {
+    globalSetup: ['@livedoc/vitest-config/run-folder'],
     include: ['src/validation/**/*.validate.ts'],
     testTimeout: 120_000,
     // The first run on a machine fetches the wider corpus: some sixty files and the second renderer's packages.

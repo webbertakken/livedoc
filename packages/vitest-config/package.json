@@ -19,6 +19,10 @@
       "types": "./inline-script.d.ts",
       "default": "./inline-script.js"
     },
+    "./run-folder": {
+      "types": "./run-folder.d.ts",
+      "default": "./run-folder.js"
+    },
     "./sent-request": {
       "types": "./sent-request.d.ts",
       "default": "./sent-request.js"
