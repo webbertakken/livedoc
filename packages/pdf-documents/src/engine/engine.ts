@@ -1163,7 +1163,7 @@ export function pdfEngineOver(
       return removed;
     },
     applyRedactions: async (bytes) => {
-      const applied = await applyRedactions(pdfium, await unclaimed(bytes), password);
+      const applied = await applyRedactions(pdfium, await unclaimed(bytes), password, log);
       if (applied.ok) {
         log('[pdf] redaction-verified text-left=0');
         log(

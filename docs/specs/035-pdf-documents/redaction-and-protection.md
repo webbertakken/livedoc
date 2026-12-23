@@ -191,6 +191,8 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
 - **The test of a redaction** is the file, not the page: text extracted from a redacted area of the baked file is
   empty, a search of the file's bytes for the removed text finds nothing, and the picture's removed pixels are gone
   from its stream.
+- **What no mark covers stays as it is drawn**, its colours in their own spaces
+  ([A page written anew](saving.md#a-page-written-anew)).
 - Glyphs are removed by their boxes, whatever their font's character map: a glyph a mark only touches is removed
   whole, so a mark can remove more than it covers. A page that loses text outside every mark counts its marks as
   widened, and the dialog says so before applying: "2 redactions remove more than was marked, to be safe."
@@ -290,6 +292,8 @@ counts, and removes what is ticked:
 - **Unreferenced data and private data**: page thumbnails, and other programs' private entries (page-piece
   dictionaries, the catalogue's). Removed.
 - **Links**: each link annotation. Removed where ticked.
+- What a page still draws once objects are taken out of it stays as it was
+  ([A page written anew](saving.md#a-page-written-anew)).
 - The rows drawn on pages read the objects of a page's own content: a form's objects are judged as the form, one
   object. Each object is counted under the first row of the table it is, so no object is counted twice.
 - White is each channel at `PDF_HIDDEN_WHITE_LEVEL` or above; text stroked only is judged by its stroke's colour.

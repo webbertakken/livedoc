@@ -18,6 +18,7 @@ import {
   type Part,
 } from './picture-streams';
 import type { Pdfium } from './reader';
+import { keepDrawing } from './kept-drawing';
 import { withReaderFile } from './reader-file';
 import { pixelsOf } from './read-pictures';
 import { coloursOf, oneBit, rgbaOf, type JpegEncode } from './reduce-pictures';
@@ -195,15 +196,23 @@ async function opened(
 }
 
 /** `bytes` with the pictures drawn at `places` from within the pages' content made objects; null where one was not. */
-const lifted = (
+async function lifted(
   pdfium: Pdfium,
   { bytes, partly }: Opened,
   password: string | null,
-): Uint8Array | null =>
-  withReaderFile(pdfium, bytes, password, (reader) => {
-    const places = [...partly.values()].flatMap((picture) => picture.places);
-    return liftInline(reader, places) ? reader.writtenWhole() : null;
+): Promise<Uint8Array | null> {
+  const places = [...partly.values()].flatMap((picture) => picture.places);
+  const pages = new Set(places.map(({ page }) => page));
+  // saving.md "A page written anew": what the page draws beside its pictures stays as it is.
+  const kept = await keepDrawing(bytes as Uint8Array<ArrayBuffer>, {
+    password,
+    anew: (index) => pages.has(index),
   });
+  const written = withReaderFile(pdfium, kept.bytes, password, (reader) =>
+    liftInline(reader, places) ? reader.writtenWhole() : null,
+  );
+  return written && kept.restored(written);
+}
 
 /**
  * `bytes` as the writer holds it with every picture that shows only in part cut to what shows; or why one could not
@@ -224,7 +233,7 @@ export async function openCut(
   const second = await opened(pdfium, cut.bytes, password);
   if (!second) return { ok: false, why: 'unread' };
   if (second.partly.size === 0) return { ok: true, pdf: second.pdf, count: cut.count };
-  const own = lifted(pdfium, second, password);
+  const own = await lifted(pdfium, second, password);
   const third = own && (await opened(pdfium, own, password));
   if (!third) return { ok: false, why: 'unread' };
   const again = await cutPictures(pdfium, third, password, jpeg);

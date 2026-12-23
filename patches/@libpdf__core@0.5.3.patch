@@ -53,10 +53,27 @@ index 8c2d0cd698e4e3b0b549bb4e14b904b506d1f955..55273fdfbf3165147e86ad3e5de05ba4
    rotate?: Degrees;
  }
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed0842dc72c61 100644
+index 3becfdee05549f3e180d1b6787a3c523c1c71828..bc168e70f70c033f7cca5cc556f75c041a5bbd05 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -21006,7 +21006,7 @@ function parseDAString(da) {
+@@ -683,11 +683,14 @@ const TRAILING_ZERO_REGEX = /\.?0+$/;
+ *
+ * - Integers are written without decimal point
+ * - Reals use minimal precision (no trailing zeros)
+-* - PDF spec recommends up to 5 decimal places
++* - Ten significant digits, more than a reader keeps: a number read from a file is written as it was, however small
+ */
+ function formatPdfNumber(value) {
+ 	if (Number.isInteger(value)) return value.toString();
+-	let str = value.toFixed(5);
++	const kept = Number(value.toPrecision(10));
++	if (Math.abs(kept) >= 1e-6) return kept.toString();
++	// No exponent: a PDF has none.
++	let str = kept.toFixed(16);
+ 	str = str.replace(TRAILING_ZERO_REGEX, "");
+ 	if (str === "" || str === "-") return "0";
+ 	return str;
+@@ -21006,7 +21009,7 @@ function parseDAString(da) {
  /**
  * Generate operators for background fill and border stroke.
  */
@@ -65,7 +82,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	const ops = [];
  	if (bgColor && bgColor.length > 0) {
  		ops.push(pushGraphicsState());
-@@ -21016,17 +21016,70 @@ function generateBackgroundAndBorder(width, height, bgColor, borderColor, border
+@@ -21016,17 +21019,70 @@ function generateBackgroundAndBorder(width, height, bgColor, borderColor, border
  		ops.push(popGraphicsState());
  	}
  	if (borderColor && borderColor.length > 0 && borderWidth > 0) {
@@ -137,7 +154,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  * Create operators to set fill color based on color array length.
  */
  function setFillColor$1(color) {
-@@ -21210,7 +21263,7 @@ function generateCheckboxAppearance(_ctx, _field, widget, _onValue) {
+@@ -21210,7 +21266,7 @@ function generateCheckboxAppearance(_ctx, _field, widget, _onValue) {
  	const bs = widget.getBorderStyle();
  	const borderColor = mk?.borderColor;
  	const borderWidth = borderColor ? bs?.width ?? 1 : 0;
@@ -146,7 +163,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	const size = Math.min(width, height) * .7;
  	const fontSize = size;
  	const x = (width - size) / 2;
-@@ -21222,7 +21275,7 @@ function generateCheckboxAppearance(_ctx, _field, widget, _onValue) {
+@@ -21222,7 +21278,7 @@ function generateCheckboxAppearance(_ctx, _field, widget, _onValue) {
  		setFont("/ZaDb", fontSize),
  		setNonStrokingGray(0),
  		moveText(x, y),
@@ -155,7 +172,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		endText(),
  		popGraphicsState()
  	]);
-@@ -21252,7 +21305,7 @@ function generateRadioAppearance(_ctx, _field, widget, _value) {
+@@ -21252,7 +21308,7 @@ function generateRadioAppearance(_ctx, _field, widget, _value) {
  	const bs = widget.getBorderStyle();
  	const borderColor = mk?.borderColor;
  	const borderWidth = borderColor ? bs?.width ?? 1 : 0;
@@ -164,7 +181,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	const size = Math.min(width, height) * .6;
  	const fontSize = size;
  	const x = (width - size) / 2;
-@@ -21264,7 +21317,7 @@ function generateRadioAppearance(_ctx, _field, widget, _value) {
+@@ -21264,7 +21320,7 @@ function generateRadioAppearance(_ctx, _field, widget, _value) {
  		setFont("/ZaDb", fontSize),
  		setNonStrokingGray(0),
  		moveText(x, y),
@@ -173,7 +190,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		endText(),
  		popGraphicsState()
  	]);
-@@ -21351,6 +21404,19 @@ function generateButtonAppearance(ctx, field, widget) {
+@@ -21351,6 +21407,19 @@ function generateButtonAppearance(ctx, field, widget) {
  * - List boxes
  */
  /**
@@ -193,7 +210,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  * Generate appearance stream for a dropdown (combo box).
  */
  function generateDropdownAppearance(ctx, field, widget) {
-@@ -21366,12 +21432,14 @@ function generateDropdownAppearance(ctx, field, widget) {
+@@ -21366,12 +21435,14 @@ function generateDropdownAppearance(ctx, field, widget) {
  	const textColor = field.getTextColor();
  	const metrics = getFontMetrics(font);
  	const y = (height - metrics.capHeight * fontSize) / 2 + Math.abs(metrics.descent * fontSize);
@@ -210,7 +227,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		clip(),
  		endPath(),
  		beginText(),
-@@ -21412,13 +21480,15 @@ function generateListBoxAppearance(ctx, field, widget) {
+@@ -21412,13 +21483,15 @@ function generateListBoxAppearance(ctx, field, widget) {
  	const topIndex = field.getTopIndex();
  	const lineHeight = (metrics.ascent - metrics.descent) * fontSize;
  	const ascent = metrics.ascent * fontSize;
@@ -230,7 +247,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		beginMarkedContent("/Tx"),
  		pushGraphicsState(),
  		rectangle(paddingEdge.x, paddingEdge.y, paddingEdge.width, paddingEdge.height),
-@@ -21444,7 +21514,7 @@ function generateListBoxAppearance(ctx, field, widget) {
+@@ -21444,7 +21517,7 @@ function generateListBoxAppearance(ctx, field, widget) {
  	for (let i = topIndex; i < options.length; i++) {
  		const option = options[i];
  		if (y < paddingEdge.y - lineHeight) break;
@@ -239,7 +256,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		else content.add(moveText(0, -lineHeight));
  		content.add(showText(encodeTextForFont(option.display, font)));
  		y -= lineHeight;
-@@ -21514,7 +21584,7 @@ function generateSingleLineAppearance(ctx, value, width, height, font, fontName,
+@@ -21514,7 +21587,7 @@ function generateSingleLineAppearance(ctx, value, width, height, font, fontName,
  	const bgColor = existingStyle?.backgroundColor ?? mk?.backgroundColor;
  	const borderColor = existingStyle?.borderColor ?? mk?.borderColor;
  	const borderWidth = borderColor ? existingStyle?.borderWidth ?? bs?.width ?? 1 : 0;
@@ -248,7 +265,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	const clipX = padding;
  	const clipY = padding;
  	const clipWidth = width - 2 * padding;
-@@ -21522,7 +21592,7 @@ function generateSingleLineAppearance(ctx, value, width, height, font, fontName,
+@@ -21522,7 +21595,7 @@ function generateSingleLineAppearance(ctx, value, width, height, font, fontName,
  	const contentPadding = padding;
  	const contentX = clipX + contentPadding;
  	const contentWidth = clipWidth - 2 * contentPadding;
@@ -257,7 +274,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	const x = calculateXPosition(metrics.getTextWidth(value, fontSize), contentWidth, alignment, contentX);
  	const y = clipY + (clipHeight - metrics.capHeight * fontSize) / 2;
  	const encodedText = encodeTextForFont(value, font);
-@@ -21540,7 +21610,8 @@ function generateSingleLineAppearance(ctx, value, width, height, font, fontName,
+@@ -21540,7 +21613,8 @@ function generateSingleLineAppearance(ctx, value, width, height, font, fontName,
  		showText(encodedText),
  		endText(),
  		popGraphicsState(),
@@ -267,7 +284,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	]), width, height, font, fontName, widget);
  }
  /**
-@@ -21552,7 +21623,7 @@ function generateMultilineAppearance(ctx, value, width, height, font, fontName,
+@@ -21552,7 +21626,7 @@ function generateMultilineAppearance(ctx, value, width, height, font, fontName,
  	const bgColor = existingStyle?.backgroundColor ?? mk?.backgroundColor;
  	const borderColor = existingStyle?.borderColor ?? mk?.borderColor;
  	const borderWidth = borderColor ? existingStyle?.borderWidth ?? bs?.width ?? 1 : 0;
@@ -276,7 +293,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	const clipX = padding;
  	const clipY = padding;
  	const clipWidth = width - 2 * padding;
-@@ -21560,7 +21631,7 @@ function generateMultilineAppearance(ctx, value, width, height, font, fontName,
+@@ -21560,7 +21634,7 @@ function generateMultilineAppearance(ctx, value, width, height, font, fontName,
  	const contentPadding = padding;
  	const contentX = clipX + contentPadding;
  	const contentWidth = clipWidth - 2 * contentPadding;
@@ -285,7 +302,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	const lineHeight = fontSize * 1.2;
  	const lines = wrapText(value, contentWidth, fontSize, metrics);
  	const ascent = metrics.ascent * fontSize;
-@@ -21589,7 +21660,7 @@ function generateMultilineAppearance(ctx, value, width, height, font, fontName,
+@@ -21589,7 +21663,7 @@ function generateMultilineAppearance(ctx, value, width, height, font, fontName,
  		content.add(showText(encodeTextForFont(line, font)));
  		currentY -= lineHeight;
  	}
@@ -294,7 +311,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	return buildFormXObject(ctx, content, width, height, font, fontName, widget);
  }
  /**
-@@ -21601,7 +21672,8 @@ function generateCombAppearance(ctx, value, width, height, font, fontName, fontS
+@@ -21601,7 +21675,8 @@ function generateCombAppearance(ctx, value, width, height, font, fontName, fontS
  	const bs = widget.getBorderStyle();
  	const bgColor = existingStyle?.backgroundColor ?? mk?.backgroundColor;
  	const borderColor = existingStyle?.borderColor ?? mk?.borderColor;
@@ -304,7 +321,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	const y = (height - metrics.capHeight * fontSize) / 2 + Math.abs(metrics.descent * fontSize);
  	const content = ContentStreamBuilder.from([
  		...bgBorderOps,
-@@ -21632,7 +21704,7 @@ function generateCombAppearance(ctx, value, width, height, font, fontName, fontS
+@@ -21632,7 +21707,7 @@ function generateCombAppearance(ctx, value, width, height, font, fontName, fontS
  		content.add(showText(encodeTextForFont(char, font)));
  		lastX = charX;
  	}
@@ -313,7 +330,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	return buildFormXObject(ctx, content, width, height, font, fontName, widget);
  }
  function calculateXPosition(textWidth, contentWidth, alignment, contentOffset) {
-@@ -22507,7 +22579,7 @@ var CheckboxField = class extends TerminalField {
+@@ -22507,7 +22582,7 @@ var CheckboxField = class extends TerminalField {
  	* Get the primary "on" value (for single checkboxes).
  	*/
  	getOnValue() {
@@ -322,7 +339,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	}
  	/**
  	* Get current value.
-@@ -27703,6 +27775,11 @@ var PDFPage = class PDFPage {
+@@ -27703,6 +27778,11 @@ var PDFPage = class PDFPage {
  			mk.set("BC", bc);
  			hasMk = true;
  		}
@@ -334,7 +351,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		const r = fieldDict.getNumber("_R");
  		if (r) {
  			mk.set("R", r);
-@@ -27711,10 +27788,12 @@ var PDFPage = class PDFPage {
+@@ -27711,10 +27791,12 @@ var PDFPage = class PDFPage {
  		if (hasMk) widgetDict.set("MK", mk);
  		const bw = fieldDict.getNumber("_BW");
  		if (bw) {
@@ -348,7 +365,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  			widgetDict.set("BS", bs);
  		}
  		if (field instanceof RadioField && options.option) {
-@@ -35053,6 +35132,13 @@ function collectReachableRefs(registry, root, info, encrypt) {
+@@ -35053,6 +35135,13 @@ function collectReachableRefs(registry, root, info, encrypt) {
  	return visited;
  }
  /**
@@ -362,7 +379,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  * Write a complete PDF from scratch.
  *
  * Structure:
-@@ -35094,7 +35180,8 @@ function writeComplete(registry, options) {
+@@ -35094,7 +35183,8 @@ function writeComplete(registry, options) {
  	for (const [ref] of registry.entries()) {
  		const key = `${ref.objectNumber} ${ref.generation}`;
  		if (!reachableKeys.has(key)) continue;
@@ -372,7 +389,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	}
  	const renumberedRoot = renumberRef(options.root, renumberMap);
  	const renumberedInfo = options.info ? renumberRef(options.info, renumberMap) : void 0;
-@@ -35130,6 +35217,12 @@ function writeComplete(registry, options) {
+@@ -35130,6 +35220,12 @@ function writeComplete(registry, options) {
  		type: "inuse",
  		offset: info.offset
  	});
@@ -385,7 +402,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  	if (options.useXRefStream) {
  		const xrefObjNum = nextNum;
  		entries.push({
-@@ -38351,6 +38444,7 @@ var PDFForm = class PDFForm {
+@@ -38351,6 +38447,7 @@ var PDFForm = class PDFForm {
  			V: PdfName.of(isChecked ? onValue : "Off")
  		});
  		if (isChecked) fieldDict.set("DV", PdfName.of(onValue));
@@ -393,7 +410,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		if (options.symbol) fieldDict.set("_Symbol", PdfName.of(options.symbol));
  		this.storeFieldStyling(fieldDict, options);
  		const fieldRef = this._ctx.registry.register(fieldDict);
-@@ -38620,6 +38714,7 @@ var PDFForm = class PDFForm {
+@@ -38620,6 +38717,7 @@ var PDFForm = class PDFForm {
  			fieldDict.set("_BC", PdfArray.of(...bc.map((v) => PdfNumber.of(v))));
  		}
  		if (options.borderWidth !== void 0) fieldDict.set("_BW", PdfNumber.of(options.borderWidth));
@@ -401,7 +418,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		if (options.rotate) fieldDict.set("_R", PdfNumber.of(options.rotate.angle));
  	}
  	/**
-@@ -42417,7 +42512,8 @@ var PDFSignature = class {
+@@ -42417,7 +42515,8 @@ var PDFSignature = class {
  			pageRef: firstPageRef,
  			valueRef: signatureRef,
  			namePrefix: "Signature_",
@@ -411,7 +428,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		});
  		const pdfBytes = await this.pdf.save({ incremental: true });
  		const placeholders = findPlaceholders(pdfBytes);
-@@ -42439,7 +42535,7 @@ var PDFSignature = class {
+@@ -42439,7 +42538,7 @@ var PDFSignature = class {
  		await this.pdf.reload(pdfBytes);
  		let ltvData;
  		if (resolved.longTermValidation) {
@@ -420,7 +437,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  			for (const warning of ltvData.warnings) warnings.push({
  				code: warning.code,
  				message: warning.message
-@@ -42478,7 +42574,7 @@ var PDFSignature = class {
+@@ -42478,7 +42577,7 @@ var PDFSignature = class {
  	*   `<namePrefix>N`
  	*/
  	prepareSignatureField(options) {
@@ -429,7 +446,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		const form = this.pdf.getOrCreateForm();
  		const existingNames = /* @__PURE__ */ new Set();
  		let fieldDict;
-@@ -42497,6 +42593,10 @@ var PDFSignature = class {
+@@ -42497,6 +42596,10 @@ var PDFSignature = class {
  		}
  		if (!fieldDict) fieldDict = form.createSignatureField(fieldName ?? generateUniqueName(existingNames, namePrefix)).getDict();
  		fieldDict.set("V", valueRef);
@@ -440,7 +457,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		this.removeWidgetKidsFromPages(fieldDict);
  		fieldDict.delete("Kids");
  		fieldDict.set("Type", PdfName.of("Annot"));
-@@ -42649,7 +42749,7 @@ var PDFSignature = class {
+@@ -42649,7 +42752,7 @@ var PDFSignature = class {
  			fieldName: options.fieldName
  		});
  		if (longTermValidation) {
@@ -449,7 +466,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  			if (ltvData) await this.addDss(ltvData);
  		}
  		return {
-@@ -42686,17 +42786,17 @@ var PDFSignature = class {
+@@ -42686,17 +42789,17 @@ var PDFSignature = class {
  	*/
  	async addValidationData(options = {}) {
  		this.ensureIncrementalSave("addValidationData()");
@@ -471,7 +488,7 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..84015ea76783e33b35f29148672ed084
  		if (signedFields.length === 0) return {
  			bytes: await this.saveAndReload(),
  			warnings,
-@@ -42856,10 +42956,11 @@ var PDFSignature = class {
+@@ -42856,10 +42959,11 @@ var PDFSignature = class {
  	* no embedded signature timestamps, so the shared gatherer's
  	* `gatherTimestampLtv: true` default has no effect here.
  	*/

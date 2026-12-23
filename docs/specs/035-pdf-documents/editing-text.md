@@ -489,10 +489,12 @@ replace it silently.
   `PDF_EDIT_GUARD_MARGIN_PX`, are not compared: more than `PDF_EDIT_GUARD_TOLERANCE` of the page's pixels differing
   outside them means the regeneration lost something. The old fragments are taken out in both pictures, so one the
   regeneration left in is caught too `(default)`.
-- **Colours**: every object the written page draws is in the colours it had, by `PDF_EDIT_GUARD_CHANNEL_DELTA` a channel.
-  The engine draws a spot, calibrated or Lab colour and writes none, so a shape in one would turn black where the
-  pictures are not compared `(default)`. Writing such colours back is not built
-  ([#1584](https://github.com/webbertakken/livedoc/issues/1584)).
+- **Colours**: every object the written page draws is in the colours it had, by `PDF_EDIT_GUARD_CHANNEL_DELTA` a
+  channel, so a shape whose colour the engine did not write is refused where the pictures are not compared
+  `(default)`. A spot, calibrated or Lab colour is written ([A page written anew](saving.md#a-page-written-anew)).
+- **Written once more**: a page whose pictures differ is written a second time before it is refused, since an engine just
+  started draws a font the file lacks one way in the first file it opens and another in every file after `(default)`.
+  Logged `[pdf] edit-guard again page=<n>`.
 - **Read back**: the written page's characters whose middles lie within an edited box's new bounds are read again, and
   hold every character the box draws (what was typed, less any left out as no font draws them), whitespace aside and
   in any order, since a shaped script reads back in its own order; text the box now overlaps may lie there too

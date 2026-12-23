@@ -24,6 +24,7 @@ import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
 import { drawPage } from './draw-page';
 import { readPageText } from './read-text';
+import { keepDrawing } from './kept-drawing';
 import { objectColours, sameColours, type ObjectColours } from './object-colours';
 import type { MarkFaceSource } from './typesetter';
 import {
@@ -200,8 +201,24 @@ function failure(
   return { page: index + 1, reason, share };
 }
 
-/** The edited boxes written into `stored` by the reader `pdfium`; null where it does not open the file. */
+/**
+ * The edited boxes written into `stored` by the reader `pdfium`; null where it does not open the file. A page that
+ * looks different is written once more: a reader just started draws a font the file lacks one way in the first file it
+ * opens and another in every file after.
+ */
 export async function rewriteTextBoxes(
+  pdfium: Pdfium,
+  stored: Uint8Array<ArrayBuffer>,
+  edits: readonly TextBoxEdited[],
+  options: TextRewriteOptions,
+): Promise<TextRewritten | null> {
+  const first = await writtenOnce(pdfium, stored, edits, options);
+  if (!first || !('guardFailed' in first) || first.guardFailed.reason !== 'pixels') return first;
+  options.log?.(`[pdf] edit-guard again page=${first.guardFailed.page}`);
+  return writtenOnce(pdfium, stored, edits, options);
+}
+
+async function writtenOnce(
   pdfium: Pdfium,
   stored: Uint8Array<ArrayBuffer>,
   edits: readonly TextBoxEdited[],
@@ -217,11 +234,20 @@ export async function rewriteTextBoxes(
     subsetMaxBytes,
   }: TextRewriteOptions,
 ): Promise<TextRewritten | null> {
+  // saving.md "A page written anew": the pages changed; every page a set of headers may stand on, where one does.
+  const changed = new Set([...edits, ...objects, ...added].map(({ page }) => page));
+  const kept = await keepDrawing(stored, {
+    password,
+    anew: (_, number) =>
+      headerFooters !== undefined || changed.has(names.get(number) ?? PageName.ofObject(number)),
+    drawn: [edits, objects, added, headerFooters],
+    ...(log ? { log } : {}),
+  });
   const file = new ReaderFile(pdfium);
   // A file holds every watermark, each in its optional content: none is left out for the screen or a print.
   file.drawIntent = null;
   try {
-    if (!file.load(stored, password ?? '')) return null;
+    if (!file.load(kept.bytes, password ?? '')) return null;
     file.count = pdfium.FPDF_GetPageCount(file.doc);
     file.names = names;
     const indexOf = new Map<PageName, number>();
@@ -363,7 +389,7 @@ export async function rewriteTextBoxes(
     const guard = guardWritten(pdfium, bytes, password, before, guarded, log);
     if (guard) return { guardFailed: guard };
     return {
-      bytes,
+      bytes: await kept.restored(bytes),
       count,
       lost,
       faces: used,

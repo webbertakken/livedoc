@@ -2,15 +2,7 @@
 // program's headers and footers"): each page's own content streams read for their artifact sections, a section's
 // properties named from the page's `/Properties` looked up there. Read with the writer, so the surface and the bake
 // read the same; a page with none is left out.
-import {
-  PdfArray,
-  PdfDict,
-  PdfName,
-  PdfRef,
-  PdfStream,
-  type PDF,
-  type PdfObject,
-} from '@libpdf/core';
+import { PdfDict, PdfName, type PDF, type PdfObject } from '@libpdf/core';
 import type { ArtifactsFound } from '../engine-contract';
 import { PageName } from '../page-name';
 import {
@@ -20,14 +12,12 @@ import {
   type ArtifactValue,
 } from './artifact-sections';
 import { inherited } from './inherited';
+import { contentStreamsOf, joinedContent, resolved } from './page-content';
 
 /** Each page's artifact sections another program marked, by name; pages with none left out. */
 export type PageArtifacts = ReadonlyMap<PageName, readonly ArtifactSection[]>;
 
 const LATIN1 = new TextDecoder('latin1');
-
-const resolved = (pdf: PDF, value: PdfObject | undefined): PdfObject | undefined =>
-  value instanceof PdfRef ? (pdf.getObject(value) ?? undefined) : value;
 
 /** A properties value as a section is judged by it: names, and dictionaries of them; references followed once. */
 function valueOf(pdf: PDF, value: PdfObject | undefined, depth = 0): ArtifactValue {
@@ -41,33 +31,15 @@ function valueOf(pdf: PDF, value: PdfObject | undefined, depth = 0): ArtifactVal
   return { kind: 'other' };
 }
 
-/** The content streams a page draws from, in order. */
-function streamsOf(pdf: PDF, page: PdfDict): PdfStream[] {
-  const contents = resolved(pdf, page.get('Contents'));
-  const list = contents instanceof PdfArray ? [...contents] : [contents];
-  return list.flatMap((each) => {
-    const stream = resolved(pdf, each);
-    return stream instanceof PdfStream ? [stream] : [];
-  });
-}
-
 /** One page's artifact sections, its content streams read as one. */
 function sectionsOn(pdf: PDF, page: PdfDict): ArtifactSection[] {
-  const parts = streamsOf(pdf, page).map((stream) => stream.getDecodedData());
-  // A stream without the tag holds no section: most pages are passed over without being read token by token.
-  if (!parts.some((part) => LATIN1.decode(part).includes('/Artifact'))) return [];
-  const joined = new Uint8Array(parts.reduce((sum, part) => sum + part.length + 1, 0));
-  let at = 0;
-  for (const part of parts) {
-    joined.set(part, at);
-    // The streams are read as one, a white byte between each (ISO 32000-2, 7.8.2).
-    joined[at + part.length] = 0x0a;
-    at += part.length + 1;
-  }
+  const content = joinedContent(contentStreamsOf(pdf, page));
+  // Content without the tag holds no section: most pages are passed over without being read token by token.
+  if (!content || !LATIN1.decode(content).includes('/Artifact')) return [];
   const resources = resolved(pdf, inherited(pdf, page, 'Resources'));
   const properties =
     resources instanceof PdfDict ? resolved(pdf, resources.get('Properties')) : undefined;
-  return artifactSectionsOf(joined, (name) => {
+  return artifactSectionsOf(content, (name) => {
     if (!(properties instanceof PdfDict)) return null;
     const value = valueOf(pdf, properties.get(name));
     return value.kind === 'dict' ? value.entries : null;

@@ -7,6 +7,7 @@
 // refuses it. Text outside every box that the page lost counts its redactions as widened. The text that lay under
 // each box is taken out of the bookmarks and alternative text too (redaction-words-file.ts).
 import type { Box } from '../mark';
+import type { PdfEngineLog } from '../engine-contract';
 import type { RedactionsApplied } from '../redactions-applied';
 import { APPLIED_REDACTION_KEY } from './redaction-applied';
 import { PDF_REDACTION_PHRASE_MIN_CHARS } from '../limits';
@@ -14,6 +15,7 @@ import { cutShapes } from './redaction-shapes';
 import { removeRedactedWords } from './redaction-words-file';
 import { clearUnderRedactions, type RedactionPages } from './redaction-annotations-file';
 import { withReaderFile, type Pdfium, type ReaderFile } from './reader-file';
+import { keepDrawing } from './kept-drawing';
 import { openWriter } from './writer';
 
 /** A page's characters, spaces aside, by where their middles fall: under a box, or outside every one. */
@@ -155,20 +157,29 @@ export async function applyRedactions(
   pdfium: Pdfium,
   bytes: Uint8Array,
   password: string | null,
+  log?: PdfEngineLog,
 ): Promise<RedactionsApplied> {
   const pdf = await openWriter(bytes, password);
   if (!pdf) return { ok: false, why: 'unreadable' };
   const { pages, count, markIds } = clearUnderRedactions(pdf);
   if (count === 0) return { ok: false, why: 'none' };
-  let cleared: Uint8Array;
+  let applied: ReturnType<typeof appliedWhole>;
+  let whole: Uint8Array<ArrayBuffer>;
   try {
-    cleared = await pdf.save();
+    const cleared = (await pdf.save()) as Uint8Array<ArrayBuffer>;
+    // saving.md "A page written anew": what the page draws beside its redactions stays as it is.
+    const kept = await keepDrawing(cleared, {
+      password,
+      anew: (index) => pages.has(index),
+      ...(log ? { log } : {}),
+    });
+    applied = withReaderFile(pdfium, kept.bytes, password, (file) => appliedWhole(file, pages));
+    if (!applied) return { ok: false, why: 'unwritten' };
+    whole = await kept.restored(applied.bytes);
   } catch {
     return { ok: false, why: 'unwritten' };
   }
-  const applied = withReaderFile(pdfium, cleared, password, (file) => appliedWhole(file, pages));
-  if (!applied) return { ok: false, why: 'unwritten' };
-  const written = await withoutWords(applied.bytes, applied.phrases, password);
+  const written = await withoutWords(whole, applied.phrases, password);
   if (!written) return { ok: false, why: 'unwritten' };
   const after = withReaderFile(pdfium, written, password, (file) => countedPages(file, pages));
   if (!after) return { ok: false, why: 'unreadable' };
