@@ -35,15 +35,18 @@ export const FACES_FAILED_COPY =
 export const PICTURES_FAILED_COPY =
   "Some of this PDF's stamps need a picture that couldn't be read. Check your connection, then try again. Your changes are safe.";
 
+/** What each guard says as its Details (editing-text.md "Guards"). */
+const GUARD_DETAILS: Readonly<Record<BakeGuard['reason'], string>> = {
+  pixels: 'Other parts of the page would look different.',
+  colours: 'Something on it would lose its colour.',
+  readback: 'The edited text would read back differently.',
+};
+
 /**
  * A page that failed a guard (editing-text.md "Guards"): the page named, which guard as its Details, the edit kept.
  */
 export const pdfEditGuardProblem = ({ page, reason }: BakeGuard): string =>
-  `Page ${page} couldn't be written without changing other parts of it. ${
-    reason === 'pixels'
-      ? 'Other parts of the page would look different.'
-      : 'The edited text would read back differently.'
-  } Your changes are safe.`;
+  `Page ${page} couldn't be written without changing other parts of it. ${GUARD_DETAILS[reason]} Your changes are safe.`;
 
 /** What a person is told of a bake that was not handed out. */
 export const bakeProblemOf = ({

@@ -1,8 +1,8 @@
 # Objects
 
 **Status: specified; moving, resizing, turning, flipping and deleting pictures and shapes are built; so are adding,
-replacing, describing, cropping and saving a picture; restyling and adding a shape; selecting several, ordering,
-aligning, distributing and matching their sizes; adding a link to a page, a web address or a LiveDoc document with
+replacing, describing, cropping and saving a picture; restyling and adding a shape; copying objects, the file's own
+pictures and shapes too; selecting several, ordering, aligning, distributing and matching their sizes; adding a link to a page, a web address or a LiveDoc document with
 the Link tool; changing where a link goes, the file's own or one added, moving, resizing or removing it, Remove
 all links, a link's look and lock, named places, linking the text selected, and creating links from
 addresses.**
@@ -163,6 +163,29 @@ The pieces of a PDF page's content other than its text: **pictures**, **shapes**
   around its corners. Restyling it sets its look's keys; deleting it removes its entry.
 - **In the file**, an added shape is a path above the page's own content, drawn after the pictures added, in the
   order of their names.
+
+### A copied shape
+
+A shape the file came with is any path a page may draw, where a Shape tool draws an outline of corners. Its copy is an
+added shape whose `shape` is `path` (Webber, 2026-12-22).
+
+- **It keeps** its outline, of as many runs as it has, straight and curved; its fill rule; its outline's and inside's
+  colours, width, dash, line ends and corners; its opacity; and the box its clip cuts it to, where that cuts it. A
+  person's changes to its look and place travel with it.
+- **It does not keep** `(default)`: a clip that is no rectangle, which becomes the box around it; a soft mask; a blend
+  mode; or an outline and an inside of two opacities, which take the inside's.
+- **How it is held** `(default)`: `points`, every point of its path in page space, to a thousandth of a point, at most
+  `PDF_SHAPE_PATH_MAX_POINTS`; and `path`: `segments`, a letter a segment over those points (`M` a move, `L` a line,
+  `C` a curve with its two handles, `Z` a close); `evenOdd` where it is filled so; `dash` and `phase`, where its dash is
+  none of the line styles'; `cap` `round` or `square` and `join` `round` or `bevel`, where they are not flat and pointed;
+  `clip`. Its line may be 0 to `PDF_SHAPE_PATH_WIDTH_MAX_PT` wide. An entry of any other form is no shape.
+- **Its box** is around what it outlines, a curve as far as it reaches; its place is about that box, so a copy lands and
+  is sized as the shape stood.
+- **A line style given to it** takes the place of its dash `(default)`.
+- **Left out of a copy** `(default)`: a shape coloured by a pattern or a shading, one a form object draws, a shading, and
+  one past `PDF_SHAPE_PATH_MAX_POINTS`. Copy, Cut and Duplicate are dimmed where only such shapes are selected; a shape
+  too detailed is known as it is copied, and says "That couldn't be copied. Try again." where it is all there was.
+  A Cut deletes only what it copied: a shape left out stays on its page, selected.
 - Editing a path's own points is not offered `(default)`: a shape is changed as a whole.
 
 ## Arranging
@@ -242,13 +265,14 @@ For any selection of text boxes, pictures and shapes on one page:
 - **A copy too large to leave its window** `(default)`: past `PDF_CLIPBOARD_MAX_CHARS`, the clipboard holds a
   marker naming the copy, and only the window that made it pastes it, as the canvas does
   ([Clipboard](../008-canvas/canvas-and-palette.md#clipboard)).
-- **A shape of the file's own** is not copied `(default)`, asked of Webber: Copy, Cut and Duplicate leave it out of
-  what they take, and are dimmed where only such shapes are selected.
+- **A shape of the file's own** is copied as an added shape of the path and look the page draws it with (Webber,
+  2026-12-22): [A copied shape](#a-copied-shape).
 - **What a paste refuses** `(default)`: a text that is no `livedoc.pdf-content` of a version this reads, or holds
   no object, is no object paste: a picture on the clipboard is pasted as one, and anything else does nothing. A
   picture whose bytes are not its key's, or that is no PNG or JPEG within the limits, is left out. A paste whose
   pictures cannot be kept for the document is refused whole, nothing written, in the words of a picture added.
-- **Copying out of a file that asks not**: a picture of the file's own is copied only where the file allows copying,
+- **Copying out of a file that asks not**: a picture or a shape of the file's own is copied only where the file allows
+  copying,
   as its text is ([Security](security.md)); where it asks not, Copy, Cut and Duplicate leave it out.
 
 ## Links
@@ -441,27 +465,30 @@ its catalogue's `Dests`; LiveDoc reads both, the tree winning where a name is in
 
 ## Limits
 
-| Constant                     | Value      | Why                                                                                   |
-| ---------------------------- | ---------- | ------------------------------------------------------------------------------------- |
-| `PDF_PICTURE_MAX_BYTES`      | 10,485,760 | `(default)` One added picture, the gallery's own cap                                  |
-| `PDF_PICTURE_MAX_SIDE_PX`    | 4,096      | `(default)` An added picture's longer side, in pixels: 64 MB of pixels decoded        |
-| `PDF_PICTURE_PAGE_MARGIN_PT` | 36         | `(default)` Half an inch: the margin an added picture is held within                  |
-| `PDF_SHAPE_MAX_POINTS`       | 1,000      | `(default)` An added shape's corners: an ellipse drawn as the marks draw it fits      |
-| `PDF_PAGE_MAX_OBJECTS_SHOWN` | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered         |
-| `PDF_LINK_MAX_CHARS`         | 2,048      | An address ([Security](security.md#limits))                                           |
-| `PDF_LINK_NEW_WIDTH_PT`      | 144        | `(default)` Two inches: a link drawn with a press alone, across                       |
-| `PDF_LINK_NEW_HEIGHT_PT`     | 18         | `(default)` A line of 12-point text and its leading: a press's link, up               |
-| `PDF_LINK_LINE_WIDTHS_PT`    | 1, 2, 3    | `(default)` A visible link's Thin, Medium and Thick: Acrobat's own                    |
-| `PDF_LINK_DASH_PT`           | 3          | `(default)` A dashed link's dash and gap, Acrobat's own                               |
-| `PDF_ADDRESS_LINKS_MAX`      | 1,000      | `(default)` Addresses Create links from addresses lists: past it, the first that many |
-| `PDF_PLACE_NAME_MAX`         | 127        | `(default)` A place's name: a PDF name's implementation limit (ISO 32000, Annex C)    |
-| `PDF_PLACES_MAX`             | 10,000     | `(default)` Places listed; past it the first that many, and the tab says so           |
-| `PDF_GUIDE_SNAP_PX`          | 6          | `(default)` How near a moved box snaps to a guide, on screen: the canvas's own        |
-| `PDF_OBJECT_MIN_SIZE_PT`     | 4          | `(default)` An object's narrowest side after a resize                                 |
-| `PDF_OBJECT_SCALE_MAX`       | 100        | `(default)` The most an object is sized up, each way                                  |
-| `PDF_OBJECT_MOVE_MAX_PT`     | 14,400     | `(default)` How far an object is moved, each way: a page's largest side               |
-| `PDF_PASTE_OFFSET_PT`        | 10         | `(default)` How far a paste on its source page lands from it, each way                |
-| `PDF_CLIPBOARD_MAX_CHARS`    | 16,777,216 | `(default)` A copy's text on the clipboard: past it, the copy stays in its window     |
+| Constant                      | Value      | Why                                                                                        |
+| ----------------------------- | ---------- | ------------------------------------------------------------------------------------------ |
+| `PDF_PICTURE_MAX_BYTES`       | 10,485,760 | `(default)` One added picture, the gallery's own cap                                       |
+| `PDF_PICTURE_MAX_SIDE_PX`     | 4,096      | `(default)` An added picture's longer side, in pixels: 64 MB of pixels decoded             |
+| `PDF_PICTURE_PAGE_MARGIN_PT`  | 36         | `(default)` Half an inch: the margin an added picture is held within                       |
+| `PDF_SHAPE_PATH_MAX_POINTS`   | 5,000      | `(default)` A copied path's points: a detailed drawing's, under 100 KB in the live changes |
+| `PDF_SHAPE_PATH_MAX_DASHES`   | 16         | `(default)` Lengths in a copied path's dash                                                |
+| `PDF_SHAPE_PATH_WIDTH_MAX_PT` | 1,000      | `(default)` A copied path's widest line, past any page's                                   |
+| `PDF_SHAPE_MAX_POINTS`        | 1,000      | `(default)` An added shape's corners: an ellipse drawn as the marks draw it fits           |
+| `PDF_PAGE_MAX_OBJECTS_SHOWN`  | 5,000      | `(default)` Past it, only the first that many of a page's objects are offered              |
+| `PDF_LINK_MAX_CHARS`          | 2,048      | An address ([Security](security.md#limits))                                                |
+| `PDF_LINK_NEW_WIDTH_PT`       | 144        | `(default)` Two inches: a link drawn with a press alone, across                            |
+| `PDF_LINK_NEW_HEIGHT_PT`      | 18         | `(default)` A line of 12-point text and its leading: a press's link, up                    |
+| `PDF_LINK_LINE_WIDTHS_PT`     | 1, 2, 3    | `(default)` A visible link's Thin, Medium and Thick: Acrobat's own                         |
+| `PDF_LINK_DASH_PT`            | 3          | `(default)` A dashed link's dash and gap, Acrobat's own                                    |
+| `PDF_ADDRESS_LINKS_MAX`       | 1,000      | `(default)` Addresses Create links from addresses lists: past it, the first that many      |
+| `PDF_PLACE_NAME_MAX`          | 127        | `(default)` A place's name: a PDF name's implementation limit (ISO 32000, Annex C)         |
+| `PDF_PLACES_MAX`              | 10,000     | `(default)` Places listed; past it the first that many, and the tab says so                |
+| `PDF_GUIDE_SNAP_PX`           | 6          | `(default)` How near a moved box snaps to a guide, on screen: the canvas's own             |
+| `PDF_OBJECT_MIN_SIZE_PT`      | 4          | `(default)` An object's narrowest side after a resize                                      |
+| `PDF_OBJECT_SCALE_MAX`        | 100        | `(default)` The most an object is sized up, each way                                       |
+| `PDF_OBJECT_MOVE_MAX_PT`      | 14,400     | `(default)` How far an object is moved, each way: a page's largest side                    |
+| `PDF_PASTE_OFFSET_PT`         | 10         | `(default)` How far a paste on its source page lands from it, each way                     |
+| `PDF_CLIPBOARD_MAX_CHARS`     | 16,777,216 | `(default)` A copy's text on the clipboard: past it, the copy stays in its window          |
 
 ## Share roles
 
@@ -499,7 +526,7 @@ Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Sha
 - Fingerprints: `[pdf] object-place page=<n> kind=<picture|shape> change=<moved|resized|rotated|flipped|cropped|restyled|arranged|aligned|distributed|matched|deleted>`,
   `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] objects-failed page=<n>`,
   `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
-  `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|readback>`, `[pdf] picture-added bytes=<n>
+  `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|colours|readback>`, `[pdf] picture-added bytes=<n>
 type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|failed>`,
   `[pdf] picture-saved type=<jpeg|png>`, `[pdf] shape-added kind=<line|rectangle|ellipse|polygon>`,
   `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,

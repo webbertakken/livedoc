@@ -1676,6 +1676,33 @@ export function objectsPdf(clip: readonly number[] = [300, 600, 120, 80]): Uint8
 }
 
 /**
+ * One US Letter page of one shape no Shape tool draws (objects.md "A copied shape"): a red ring (object 0), 200 points
+ * across about 200, 500, its middle cut out 100 across by the even-odd rule; then a line of text (object 1).
+ */
+export function ringPdf(): Uint8Array<ArrayBuffer> {
+  const circle = (r: number) => {
+    const k = r * 0.5523;
+    return [
+      `${200 + r} 500 m`,
+      `${200 + r} ${500 + k} ${200 + k} ${500 + r} 200 ${500 + r} c`,
+      `${200 - k} ${500 + r} ${200 - r} ${500 + k} ${200 - r} 500 c`,
+      `${200 - r} ${500 - k} ${200 - k} ${500 - r} 200 ${500 - r} c`,
+      `${200 + k} ${500 - r} ${200 + r} ${500 - k} ${200 + r} 500 c h`,
+    ].join(' ');
+  };
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    stream(
+      '',
+      `1 0 0 rg ${circle(100)} ${circle(50)} f*\nBT /F1 12 Tf 72 720 Td (${OBJECTS_LINE}) Tj ET`,
+    ),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]);
+}
+
+/**
  * `objectsPdf`'s blue picture alone, tagged (objects.md "Pictures": Read back): drawn as the marked content of a
  * `Figure` whose alternative text is "A blue square", at 300, 600, 120 by 80.
  */

@@ -45,6 +45,7 @@ import type { PagePictureBytes, PagePictures } from './page-pictures';
 import type { PageRules } from './page-rules';
 import type { TextLook } from './text-look';
 import type { CopiedTextBox } from './text-box-copy';
+import type { AddedShapeEntry } from './added-shape';
 import type { PageTextBoxes } from './text-boxes';
 import type { PageClaims } from './text-box-grouping';
 import type { PdfPermissions } from './permissions';
@@ -332,7 +333,10 @@ export type BakeRefusal =
   | 'edit-guard';
 
 /** The page a guard refused a bake for, from 1, and which guard failed (editing-text.md "Guards"). */
-export type BakeGuard = { readonly page: number; readonly reason: 'pixels' | 'readback' };
+export type BakeGuard = {
+  readonly page: number;
+  readonly reason: 'pixels' | 'colours' | 'readback';
+};
 
 /**
  * How a bake is made: `recognised` false leaves the recognised words out (scans.md "Writing it into the file");
@@ -693,6 +697,11 @@ export type PdfEngine = {
    * holds it: a JPEG as its own bytes, any other as its pixels; null where it is no picture or is not read.
    */
   objectPicture(index: number, object: number): Promise<PagePictureBytes | null>;
+  /**
+   * One shape of a page's own content, by its index in the page, as a copy of it holds it (objects.md "Shapes": A shape
+   * of the file's own); null where it is no path, is coloured by a pattern, or is past an added shape's limits.
+   */
+  objectShape(index: number, object: number): Promise<AddedShapeEntry | null>;
   /**
    * A box laid out as it would be typed in, nothing drawn (editing-text.md "Typing": where the caret stands before a
    * box is changed); null where its page or fragments are not there.

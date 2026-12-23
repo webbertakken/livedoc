@@ -191,6 +191,20 @@ export const ObjectPlace = {
     return steps.reduce((inner, outer) => PageView.compose(inner, outer));
   },
 
+  /**
+   * The place that carries an object bounded by `to` as `place` carries one bounded by `from`: sized, turned and
+   * flipped alike, moved as far as its own middle goes. A place that crops is another's to give.
+   */
+  about: (place: ObjectPlace, from: ObjectBounds, to: ObjectBounds): ObjectPlace => {
+    const middle = middleOf(to);
+    const [a, b, c, d, e, f] = ObjectPlace.matrix(place, from);
+    return trimmed({
+      ...place,
+      moveX: a * middle.x + c * middle.y + e - middle.x,
+      moveY: b * middle.x + d * middle.y + f - middle.y,
+    });
+  },
+
   /** The object's outline where its place puts it: its bounds' corners from the bottom left, anticlockwise. */
   corners: (place: ObjectPlace | undefined, bounds: ObjectBounds): readonly PagePoint[] => {
     const matrix = ObjectPlace.matrix(place, bounds);

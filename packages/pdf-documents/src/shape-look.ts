@@ -75,18 +75,20 @@ export const ShapeLook = {
       );
     }),
 
-  /** A restyle as an entry holds it; empty where it holds none; null where a property is outside its limits. */
-  parse: (value: Record<string, unknown>): ShapeRestyle | null => {
+  /**
+   * A restyle as an entry holds it; empty where it holds none; null where a property is outside its limits. `widths`:
+   * the least and the most its line may be wide, in points.
+   */
+  parse: (
+    value: Record<string, unknown>,
+    widths: readonly [number, number] = [PDF_MARK_WIDTH_MIN_PT, PDF_MARK_WIDTH_MAX_PT],
+  ): ShapeRestyle | null => {
     const { stroke, fill, lineWidth, lineStyle, opacity } = value;
     if (stroke !== undefined && !colour(stroke)) return null;
     if (fill !== undefined && !colour(fill)) return null;
     if (
       lineWidth !== undefined &&
-      !(
-        typeof lineWidth === 'number' &&
-        lineWidth >= PDF_MARK_WIDTH_MIN_PT &&
-        lineWidth <= PDF_MARK_WIDTH_MAX_PT
-      )
+      !(typeof lineWidth === 'number' && lineWidth >= widths[0] && lineWidth <= widths[1])
     )
       return null;
     if (lineStyle !== undefined && !LINE_STYLES.includes(lineStyle as LineStyle)) return null;

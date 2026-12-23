@@ -24,6 +24,7 @@ import type { AddedObjectEdit, ObjectEdit } from '../page-objects';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
 import { drawPage } from './draw-page';
 import { readPageText } from './read-text';
+import { objectColours, sameColours, type ObjectColours } from './object-colours';
 import type { MarkFaceSource } from './typesetter';
 import {
   HeaderFooter,
@@ -149,16 +150,23 @@ function guardedOf({ layout, shape }: TextBoxLaidOut, drawn: HeldTextEdit): Guar
   };
 }
 
+/** A page as it is to be written: its picture, and the colours its objects are drawn in. */
+export type PageBefore = {
+  readonly drawn: PageBitmap | null;
+  readonly colours: readonly ObjectColours[];
+};
+
 /**
  * The guards over the written file (editing-text.md "Guards"): each page regenerated, drawn again from what was
- * written, differs from its picture before only within its boxes' new lines, and reads back every character they
- * draw. The first page failing either is answered; none, null. Each failure is logged.
+ * written, differs from its picture before only within its boxes' new lines, draws every object in the colours it
+ * had, and reads back every character the boxes draw. The first page failing one is answered; none, null. Each
+ * failure is logged.
  */
 export function guardWritten(
   pdfium: Pdfium,
   bytes: Uint8Array<ArrayBuffer>,
   password: string | null,
-  before: ReadonlyMap<number, PageBitmap | null>,
+  before: ReadonlyMap<number, PageBefore>,
   guarded: ReadonlyMap<number, readonly GuardedBox[]>,
   log: PdfEngineLog | undefined,
 ): (GuardFailure & { page: number }) | null {
@@ -166,11 +174,13 @@ export function guardWritten(
   try {
     if (!check.load(bytes, password ?? '')) return failure(0, 'pixels', 1, log);
     check.count = pdfium.FPDF_GetPageCount(check.doc);
-    for (const [index, drawn] of before) {
+    for (const [index, { drawn, colours }] of before) {
       const boxes = guarded.get(index) ?? [];
       const after = drawPage(check, index, PDF_EDIT_GUARD_SCALE);
       const share = drawn && after ? PdfEditGuard.differing(drawn, after, boxes) : 1;
       if (PdfEditGuard.fails(share)) return failure(index, 'pixels', share, log);
+      const written = check.withPage(index, (page) => objectColours(check, page));
+      if (!written || !sameColours(colours, written)) return failure(index, 'colours', 0, log);
       const text = readPageText(check, index);
       if (!text || !PdfEditGuard.readsBack(text, boxes)) return failure(index, 'readback', 0, log);
     }
@@ -332,7 +342,10 @@ export async function rewriteTextBoxes(
     ].sort((a, b) => a - b);
     // editing-text.md "Guards": each page as the engine draws it with its edits, before its regeneration.
     const before = new Map(
-      pages.map((index) => [index, drawPage(file, index, PDF_EDIT_GUARD_SCALE)]),
+      pages.map((index): [number, { drawn: PageBitmap | null; colours: ObjectColours[] }] => [
+        index,
+        { drawn: drawPage(file, index, PDF_EDIT_GUARD_SCALE), colours: [] },
+      ]),
     );
     for (const index of pages)
       file.withPage(index, (page) => {
@@ -340,6 +353,7 @@ export async function rewriteTextBoxes(
         const boxes = guarded.get(index) ?? [];
         for (const bounds of placed) boxes.push({ ...bounds, text: '' });
         if (placed.length > 0) guarded.set(index, boxes);
+        before.get(index)!.colours = objectColours(file, page);
         if (!pdfium.FPDFPage_GenerateContent(page))
           throw new Error('the reader did not regenerate the page');
       });

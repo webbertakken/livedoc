@@ -4,7 +4,14 @@ import { PdfLiveChanges } from '../live-changes';
 import { PdfChange } from '../pdf-change';
 import { ObjectName } from '../text-box-entry';
 import type { AddedName } from '../added-text-box';
-import { OBJECTS_LINE, objectsPdf, pageNamesOf, readerWasm } from '../testing/fixtures';
+import {
+  OBJECTS_LINE,
+  objectsPdf,
+  pageNamesOf,
+  rawPdf,
+  readerWasm,
+  stream,
+} from '../testing/fixtures';
 import { PdfReader, startReader } from './reader';
 import type { Pdfium } from './reader-file';
 import { rewriteTextBoxes } from './text-rewrite';
@@ -98,6 +105,26 @@ describe('a page’s pictures and shapes', () => {
     ]);
     expect(reader.pageText(0)!.text).toContain(OBJECTS_LINE);
     reader.close();
+  });
+
+  // editing-text.md "Guards": the reader draws a spot colour and writes none, and the change is within the shape's box.
+  it('refuses a shape moved whose colour the reader would not write, naming its page', async () => {
+    const spot = rawPdf([
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /ColorSpace << /Spot [/Separation /Brand /DeviceCMYK << /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [0 1 1 0] /N 1 >>] >> >> >>',
+      stream('', '/Spot cs 1 scn 72 600 100 50 re f'),
+    ]);
+    const [page] = await pageNamesOf(spot);
+    const logged: string[] = [];
+    const written = await rewriteTextBoxes(pdfium, spot, [], {
+      password: null,
+      faces: null,
+      objects: [{ page: page!, object: ObjectName.of(0), place: { moveX: 20 } }],
+      log: (line) => logged.push(line),
+    });
+    expect(written).toEqual({ guardFailed: { page: 1, reason: 'colours', share: 0 } });
+    expect(logged).toContain('[pdf] edit-guard failed reason=colours share=0');
   });
 
   it('writes a turned, sized and flipped picture about its middle', async () => {

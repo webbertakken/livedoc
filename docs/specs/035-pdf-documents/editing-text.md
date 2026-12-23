@@ -489,17 +489,22 @@ replace it silently.
   `PDF_EDIT_GUARD_MARGIN_PX`, are not compared: more than `PDF_EDIT_GUARD_TOLERANCE` of the page's pixels differing
   outside them means the regeneration lost something. The old fragments are taken out in both pictures, so one the
   regeneration left in is caught too `(default)`.
+- **Colours**: every object the written page draws is in the colours it had, by `PDF_EDIT_GUARD_CHANNEL_DELTA` a channel.
+  The engine draws a spot, calibrated or Lab colour and writes none, so a shape in one would turn black where the
+  pictures are not compared `(default)`. Writing such colours back is not built
+  ([#1584](https://github.com/webbertakken/livedoc/issues/1584)).
 - **Read back**: the written page's characters whose middles lie within an edited box's new bounds are read again, and
   hold every character the box draws (what was typed, less any left out as no font draws them), whitespace aside and
   in any order, since a shaped script reads back in its own order; text the box now overlaps may lie there too
   `(default)`.
-- **Both run at a bake**, where the page is regenerated (Webber, 2026-12-17): a page that fails either refuses the
+- **All run at a bake**, where the page is regenerated (Webber, 2026-12-17): a page that fails one refuses the
   bake, which names the page: "Page <n> couldn't be written without changing other parts of it." with **Details**.
   The edit is kept in the live changes, so it can be changed or undone and the bake tried again.
 - **Details** are the message's second sentence, as the shell's problem line holds no disclosure: "Other parts of the
-  page would look different." for the pictures, "The edited text would read back differently." for the read back;
-  then "Your changes are safe." `(default)`. Each run is logged `[pdf] edit-guard failed reason=<pixels|readback>
-share=<n>` where it fails, the share of pixels differing (0 for a read back), never the text.
+  page would look different." for the pictures, "Something on it would lose its colour." for the colours, "The edited
+  text would read back differently." for the read back; then "Your changes are safe." `(default)`. Each run that
+  fails is logged `[pdf] edit-guard failed reason=<name> share=<n>`: which guard, `pixels`, `colours` or `readback`, and
+  the share of pixels differing (0 for the other two), never the text.
 - **Where a bake is refused so**, Download, Print, sync and the room's own bake say so by the refusal's name,
   `edit-guard`, as they do the bake's other refusals `(default)`.
 

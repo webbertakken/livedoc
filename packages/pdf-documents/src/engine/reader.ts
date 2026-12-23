@@ -31,6 +31,8 @@ import { readPageBoxes, setCropBox, setMediaBox, sheetOf, whiteMarginsOf } from 
 import type { HeldTextEdit } from './drawn-text-edits';
 import { boxFaceNeeds, layTextEdit } from './text-edits';
 import { readCopiedLooks } from './read-text-box-copy';
+import { readFileShape } from './shape-paths';
+import type { AddedShapeEntry } from '../added-shape';
 import type { CopiedLook } from '../text-box-copy';
 import type { HeaderFooterId, ShownHeaderFooter } from '../header-footer';
 import type { PageShrink } from '../page-scale';
@@ -516,6 +518,11 @@ export class PdfReader {
   /** One picture of a page's own content, as the file holds it (objects.md "Pictures": Save picture). */
   objectPicture(index: number, object: number): PagePictureBytes | null {
     return readObjectPicture(this.file, index, object);
+  }
+
+  /** One shape of a page's own content, as a copy of it holds it (objects.md "Shapes": A shape of the file's own). */
+  objectShape(index: number, object: number): AddedShapeEntry | null {
+    return readFileShape(this.file, index, object);
   }
 
   pageRules(index: number, most?: number): PageRules | null {
