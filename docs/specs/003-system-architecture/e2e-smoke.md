@@ -259,6 +259,7 @@ budgets and assertions are the specs' own; only when they run differs.
 A smoke spec that guards against a held-up page never reads the time on the clock.
 It asserts the order things happen in, holding back what it must not wait on (`held-sheet-engine.ts`).
 Where a duration is the point, it reads the CPU time the main thread used (`main-thread-cpu.ts`).
+It then records no Playwright trace, whose snapshots run on the thread it measures.
 
 ## Armed guest signatures
 

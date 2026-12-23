@@ -191,9 +191,9 @@ change until the last link's value arrives:
 | -------------------------------------------- | ---------------------- | ------------------------ |
 | Longest main-thread task while recalculating | 640 ms                 | 55 ms                    |
 
-`apps/live/e2e/spreadsheet-live.spec.ts` holds the page to it on any machine, however busy.
+`apps/live/e2e/spreadsheet-long-chain.spec.ts` holds the page to it on any machine, however busy.
 It holds the Worker's answers back and types: the word shows while the chain's cells still show their last values.
-It then lets the answers land, and no main-thread task may use 250 ms of CPU or more.
+It then lets the answers land: no task that takes in a keystroke or an answer may use 250 ms of CPU or more.
 
 ## Rules
 

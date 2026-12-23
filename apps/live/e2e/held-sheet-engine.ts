@@ -7,9 +7,12 @@ import type { Page } from '@playwright/test';
 type EngineHold = { holding: boolean; answers: (() => void)[] };
 type HoldWindow = { __sheetEngineHold: EngineHold };
 
+/** The mark the page leaves in the browser's trace in each task that takes in an answer. */
+export const ENGINE_ANSWER_MARK = 'sheet-engine-answer';
+
 /** Lets a spec hold the engine's answers; installed before the page loads, holding nothing yet. */
 export async function installEngineHold(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+  await page.addInitScript((mark) => {
     const hold: EngineHold = { holding: false, answers: [] };
     (window as unknown as HoldWindow).__sheetEngineHold = hold;
     const listen = Worker.prototype.addEventListener;
@@ -24,12 +27,20 @@ export async function installEngineHold(page: Page): Promise<void> {
       const heldBack = (event: Event) => {
         const { data } = event as MessageEvent<{ scope?: unknown; out?: unknown } | null>;
         const fromEngine = typeof data === 'object' && data !== null && 'out' in data;
-        if (fromEngine && hold.holding) hold.answers.push(() => listener.call(this, event));
-        else listener.call(this, event);
+        if (!fromEngine) {
+          listener.call(this, event);
+          return;
+        }
+        const takeIn = () => {
+          performance.mark(mark);
+          listener.call(this, event);
+        };
+        if (hold.holding) hold.answers.push(takeIn);
+        else takeIn();
       };
       return listen.call(this, type, heldBack, options);
     };
-  });
+  }, ENGINE_ANSWER_MARK);
 }
 
 /** From now on the engine's answers wait. */
