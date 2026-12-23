@@ -96,7 +96,7 @@ Damage is ordinary: a broken trailer, a spoiled cross-reference, a file cut shor
 
 ## Passwords
 
-Fork F9 `(default)`.
+Fork F9 (Webber, 2026-12-23).
 
 - **An open password** is asked on the pages' place, never as a browser prompt: "This PDF is protected. Enter its
   password to open it.", a password field, **Open**. A wrong one answers "That password didn't open this PDF." and

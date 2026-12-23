@@ -165,7 +165,7 @@ by=<words|list|patterns>` and `[pdf] mark-added kind=redaction how=found marks=<
 ## Applying
 
 - **Apply redactions** (Tools > Redact) opens a dialog that says exactly what will happen, and nothing proceeds
-  without it. It offers two ways (fork F15 `(default)`):
+  without it. It offers two ways (fork F15; Webber, 2026-12-23):
   - **Make a redacted copy** (the default button, as Acrobat saves a redacted file beside the one it came from): a
     new PDF document, "<name> (redacted)", in the same folder, holding the redacted file and nothing of this
     document's history. This document is unchanged, and the dialog says so: "This PDF still holds what you
@@ -325,7 +325,7 @@ still in the file, so removing cropped-off content takes that out too (Webber, 2
 
 ## Protection
 
-Fork F9 `(default)`. A PDF's protection is its **open password** and its **permissions password**
+Fork F9 (Webber, 2026-12-23). A PDF's protection is its **open password** and its **permissions password**
 ([Opening](opening.md#passwords) says how a protected file is read).
 
 - **Tools > Protect > Set passwords and permissions** opens the dialog "Passwords and permissions" `(default)`:
