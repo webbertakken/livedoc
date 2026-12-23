@@ -189,7 +189,7 @@ test('a header added with the page shrunk to make room stands over it', async ({
   pageErrors,
 }) => {
   test.setTimeout(150_000);
-  await openedPdf(page, 'Report.pdf', scalingPdf());
+  await openedPdf(page, 'Report.pdf', await textPdf(2));
   await chooseEditing(page);
   await (await officeMenuItem(page, ['Insert', 'Header and footer', 'Add…'])).click();
   const dialog = page.getByRole('dialog', { name: 'Add header and footer' });
@@ -215,8 +215,11 @@ test('a header added with the page shrunk to make room stands over it', async ({
   });
 
   const written = Uint8Array.from(await downloadedPdf(page));
-  // The pages keep their sheet, which this file names for all of them at once.
-  expect(await pageMediaBoxesOf(written)).toEqual([null, null]);
+  // The pages keep their sheet.
+  expect(rounded(await pageMediaBoxesOf(written))).toEqual([
+    [612, 792],
+    [612, 792],
+  ]);
   const texts = await pageTextsOf(written);
   expect(texts[0]).toContain('Annual report');
   expect(texts[1]).toContain('Page 2');
