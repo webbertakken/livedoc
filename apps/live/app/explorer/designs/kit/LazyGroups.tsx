@@ -1,0 +1,61 @@
+'use client';
+
+// A long grouped list that draws only the groups near the view (docs/specs/013-workspace/explorer-structure.md "Long
+// lists"): the rest are room of exactly their height, so the scrollbar and a jump to any group are right from the first
+// frame. A group once drawn stays, so focus and pictures are never lost. A big group is cut into blocks.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+
+/** The most entries of one group drawn as one block. */
+export const BLOCK_ENTRIES = 48;
+/** Room past each edge of the view in which blocks are drawn. */
+const OVERSCAN_PX = 900;
+
+export type Block<D> = { key: string; items: D[]; first: boolean; last: boolean };
+
+/** A group's entries as blocks of at most `size`, so one busy month never draws all at once. */
+export function blocksOf<D>(key: string, items: readonly D[], size = BLOCK_ENTRIES): Block<D>[] {
+  const blocks: Block<D>[] = [];
+  for (let i = 0; i < items.length; i += size)
+    blocks.push({
+      key: `${key}:${i / size}`,
+      items: items.slice(i, i + size),
+      first: i === 0,
+      last: i + size >= items.length,
+    });
+  return blocks;
+}
+
+/** Draws `children` once near the view; until then, room of `height` px. */
+export function LazyBlock({
+  height,
+  eager,
+  children,
+  className,
+}: {
+  height: number;
+  /** In the first screenful: drawn at once. */
+  eager: boolean;
+  children: () => ReactNode;
+  className?: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(eager);
+  const drawn = near || eager;
+  useEffect(() => {
+    const el = box.current;
+    if (drawn || !el) return;
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setNear(true);
+      },
+      { rootMargin: `${OVERSCAN_PX}px 0px` },
+    );
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [drawn]);
+  return (
+    <div ref={box} className={className} style={drawn ? undefined : { height }}>
+      {drawn ? children() : null}
+    </div>
+  );
+}

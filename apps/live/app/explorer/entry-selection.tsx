@@ -107,9 +107,12 @@ export function entrySelectionHandlers(selection: EntrySelection | undefined) {
 export function SelectionCheckbox({
   name,
   selection,
+  className = '',
 }: {
   name: string;
   selection: EntrySelection | undefined;
+  /** Where a design puts it; over a picture it needs a ground of its own. */
+  className?: string;
 }) {
   if (!selection) return null;
   const shown = selection.anySelected
@@ -118,7 +121,7 @@ export function SelectionCheckbox({
   return (
     // The label is the target: 24 px, 44 px on touch, the box inside it.
     <label
-      className={`inline-flex size-chip shrink-0 cursor-pointer items-center justify-center pointer-coarse:size-11 ${shown}`}
+      className={`inline-flex size-chip shrink-0 cursor-pointer items-center justify-center pointer-coarse:size-11 ${shown} ${className}`}
     >
       <input
         type="checkbox"

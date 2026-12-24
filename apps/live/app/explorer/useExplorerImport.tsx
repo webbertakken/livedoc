@@ -13,7 +13,7 @@ import type {
 } from '@/hooks/persistence/useDrawioFileImport';
 import { useShapeLibraries } from '@/components/primitives/ShapeLibraryProvider';
 import { ImportFromToolbar } from './ImportFromToolbar';
-import { IMPORT_SOURCES, type ImportSourceId } from './import-sources';
+import { IMPORT_SOURCES, type ImportSourceId, type ImportSource } from './import-sources';
 
 /**
  * The Explorer page's imports (docs/specs/013-workspace/folders.md "Import from"): the header's
@@ -24,7 +24,12 @@ export function useExplorerImport(opts: {
   ownerId: string | null;
   folderId: string | null;
   onDocumentsCreated: () => void;
-}): { toolbar: ReactNode; dialogs: ReactNode } {
+}): {
+  sources: readonly ImportSource[];
+  open: (id: ImportSourceId) => void;
+  toolbar: ReactNode;
+  dialogs: ReactNode;
+} {
   const { ownerId, folderId, onDocumentsCreated } = opts;
   const importScenes = useCallback<ImportScenes>(
     async (scenes, onProgress) => {
@@ -114,6 +119,9 @@ export function useExplorerImport(opts: {
   };
   const sources = IMPORT_SOURCES.filter((s) => openers[s.id]);
   return {
+    // The same sources for a host with a menu rather than a toolbar.
+    sources,
+    open: (id: ImportSourceId) => openers[id]?.(),
     toolbar: sources.length ? (
       <ImportFromToolbar sources={sources} onImport={(id) => openers[id]?.()} />
     ) : null,

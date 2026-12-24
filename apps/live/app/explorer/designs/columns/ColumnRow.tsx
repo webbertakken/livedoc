@@ -1,0 +1,119 @@
+'use client';
+
+// A document in a column: one line in a folder's column, two in a list of many places. A press shows it in the
+// preview; a double press, Enter, or a touch opens it.
+import type { MouseEvent } from 'react';
+import { SELECTED_ROW } from '../../document-row-shared';
+import { SelectionCheckbox } from '../../entry-selection';
+import type { DocumentEntryProps } from '../../explorer-view-props';
+import { assignAppLocation } from '@/lib/app-location';
+import { useDesignData } from '../kit/DesignData';
+import { DocumentName, DocumentPicture, useDesignEntry } from '../kit/entry';
+import { DocumentMarks } from '../kit/Marks';
+import { touchedLabel } from '../kit/time-groups';
+import type { Place } from '../kit/places';
+import { setActiveDocument, useIsActiveDocument } from './active';
+
+export const COLUMN_ROW_PX = 32;
+export const LIST_ROW_PX = 52;
+
+const coarse = () => window.matchMedia('(pointer: coarse)').matches;
+
+export function ColumnRow({
+  entry,
+  place,
+  now,
+  onSelect,
+}: {
+  entry: DocumentEntryProps;
+  /** Where it lives, in a list of many places; none in its own folder's column. */
+  place?: Place;
+  now: number;
+  /** Before it is shown: a row of an earlier column makes that column the last. */
+  onSelect?: () => void;
+}) {
+  const { document: doc, ownerId, selected, selection } = entry;
+  const active = useIsActiveDocument(doc.id);
+  const others = useDesignData().activityOf(doc.id);
+  const { href, root, menu, menuButton } = useDesignEntry(entry);
+  const { onClick: select, ...rest } = root;
+  const show = () => {
+    onSelect?.();
+    setActiveDocument(doc.id);
+  };
+  const onClick = (e: MouseEvent<HTMLElement>) => {
+    const link = (e.target as Element).closest('a[href^="/document/"]');
+    const picks = e.shiftKey || e.ctrlKey || e.metaKey;
+    // Enter on the link (no pointer behind the click) and a touch open it, as any link does.
+    if (link && !picks && e.detail !== 0 && !coarse()) {
+      e.preventDefault();
+      show();
+      selection?.only();
+      return;
+    }
+    select?.(e);
+    if (!picks && !(e.target as Element).closest('button, input, label, a')) show();
+  };
+  const twoLines = place !== undefined;
+  return (
+    <li
+      {...rest}
+      onClick={onClick}
+      onDoubleClick={(e) => {
+        if (!(e.target as Element).closest('button, input, label')) assignAppLocation(href);
+      }}
+      onFocus={(e) => {
+        if ((e.target as Element).matches('a[href^="/document/"]')) setActiveDocument(doc.id);
+      }}
+      data-column-row=""
+      data-name={doc.name}
+      data-current={active}
+      style={{ height: twoLines ? LIST_ROW_PX : COLUMN_ROW_PX }}
+      className={`group relative flex cursor-default items-center gap-2.5 rounded-control px-2 ${
+        active ? '' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+      } ${selected && !active ? SELECTED_ROW : ''}`}
+    >
+      <span className="relative shrink-0">
+        <DocumentPicture
+          document={doc}
+          ownerId={ownerId}
+          className={`${twoLines ? 'h-9 w-14' : 'h-5 w-8'} block overflow-hidden rounded-sm border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950`}
+        />
+        <SelectionCheckbox
+          name={doc.name}
+          selection={selection}
+          className={`design-check ${twoLines ? '' : '-left-0.5! -top-0.5! max-md:hidden'}`}
+        />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <DocumentName
+            entry={entry}
+            href={href}
+            className={`flex min-w-0 text-body outline-none ${active ? 'text-brand-800 dark:text-brand-50' : 'text-slate-900 dark:text-slate-50'}`}
+          />
+          <DocumentMarks document={doc} favourite={twoLines && entry.favourite === true} />
+        </span>
+        {place ? (
+          <span
+            className={`truncate text-supporting ${others?.isNew ? 'text-brand-700 dark:text-brand-300' : 'text-slate-600 dark:text-slate-400'}`}
+          >
+            {others ? others.sentence : place.label}
+          </span>
+        ) : null}
+      </span>
+      <span className="absolute right-1.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:static pointer-coarse:opacity-100">
+        {menuButton}
+      </span>
+      {twoLines ? (
+        <time
+          dateTime={new Date(doc.savedAt).toISOString()}
+          className="shrink-0 text-supporting tabular-nums text-slate-600 transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:opacity-100! dark:text-slate-400"
+        >
+          {touchedLabel(doc.savedAt, now)}
+        </time>
+      ) : null}
+      {menu}
+    </li>
+  );
+}

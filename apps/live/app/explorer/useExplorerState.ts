@@ -489,6 +489,7 @@ export function useExplorerState() {
   const shownLens = useDeferredValue(lens.parsed.lens);
   const {
     documentsByFolder,
+    everything,
     offlineDocuments,
     paneContent,
     lensResult,
@@ -589,6 +590,7 @@ export function useExplorerState() {
     childrenByParent,
     rootFolders,
     documentsByFolder,
+    everything,
     offlineDocuments,
     paneContent,
     // The lens and what it did to the current view (docs/specs/013-workspace/explorer-filters.md).

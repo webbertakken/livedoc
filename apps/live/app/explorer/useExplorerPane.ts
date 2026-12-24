@@ -217,6 +217,7 @@ export function useExplorerPane({
 
   return {
     documentsByFolder,
+    everything,
     offlineDocuments,
     paneContent,
     lensResult,

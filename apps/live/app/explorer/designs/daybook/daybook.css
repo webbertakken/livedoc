@@ -1,0 +1,98 @@
+/* Daybook (docs/specs/013-workspace/explorer-designs.md "Daybook"): sage paper, pine ink, a marigold mark for today.
+ * Tokens only, on the document root, so menus and dialogs wear them too. Contrast is held by palettes.test.ts. */
+:root[data-explorer-design='daybook'] {
+  --color-slate-50: #f3f6f2;
+  --color-slate-100: #e8eee8;
+  --color-slate-200: #d5dfd7;
+  --color-slate-300: #b6c5ba;
+  --color-slate-400: #869a8c;
+  --color-slate-500: #56695d;
+  --color-slate-600: #42544a;
+  --color-slate-700: #304037;
+  --color-slate-800: #1f2d26;
+  --color-slate-900: #14211b;
+  --color-slate-950: #0a130e;
+  --color-brand-50: #e9f4ec;
+  --color-brand-100: #d2e8d8;
+  --color-brand-200: #aad3b6;
+  --color-brand-300: #78b58c;
+  --color-brand-400: #479466;
+  --color-brand-500: #2e7b53;
+  --color-brand-600: #246a47;
+  --color-brand-700: #1c5839;
+  --color-brand-800: #17482f;
+  --color-brand-900: #123926;
+  --color-brand-950: #092116;
+  --daybook-today: #d98e04;
+  --daybook-generated: #6b9c7d;
+}
+
+.dark[data-explorer-design='daybook'] {
+  --color-slate-950: #0b120e;
+  --color-slate-900: #111a15;
+  --color-slate-800: #18241d;
+  --color-slate-700: #27372e;
+  --color-slate-600: #3c5145;
+  --color-slate-500: #6d8476;
+  --color-slate-400: #9cb0a4;
+  --color-slate-300: #c3d1c8;
+  --color-slate-200: #dbe5de;
+  --color-slate-100: #ecf2ee;
+  --color-slate-50: #f4f8f5;
+  --color-brand-50: #edf7f0;
+  --color-brand-100: #d5ebdc;
+  --color-brand-200: #b7dcc3;
+  --color-brand-300: #9ccfad;
+  --color-brand-400: #82c198;
+  --color-brand-500: #4f9b6c;
+  --color-brand-600: #2d6e4b;
+  --color-brand-700: #245c3e;
+  --color-brand-800: #1d4b33;
+  --color-brand-900: #163a28;
+  --color-brand-950: #0e271b;
+  --daybook-today: #f0b03f;
+  --daybook-generated: #55806a;
+}
+
+.daybook {
+  --daybook-margin: 7.5rem;
+  --daybook-ribbon: 9rem;
+}
+
+/* The date is the page's title, a step over any other title on the page. */
+.daybook-title {
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+  letter-spacing: -0.015em;
+}
+
+/* Rows arrive with their list, once, and settle within the cascade's budget. */
+.daybook-stream .daybook-row {
+  animation: daybook-settle var(--transition-duration-micro) ease-out backwards;
+  animation-delay: min(calc(var(--row, 0) * var(--motion-cascade-step)), var(--motion-cascade-cap));
+}
+
+@keyframes daybook-settle {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* A week jumped to says where it is. */
+.daybook-landed {
+  animation: daybook-landed var(--transition-duration-long) ease-out;
+}
+
+@keyframes daybook-landed {
+  from {
+    background-color: color-mix(in srgb, var(--daybook-today) 30%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daybook-stream .daybook-row,
+  .daybook-landed {
+    animation: none;
+  }
+}
