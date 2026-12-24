@@ -618,6 +618,8 @@ to track _last here_. `timeline_scope_state.last_seen_at` does:
 - And only **once per 60-second visit window**. Without that, a client
   that fetches twice on mount — React's development double-effect does
   exactly this — wipes the markers before anyone has read them.
+- **Never for a read-only token**: a program reading the feed is not its owner having looked
+  ([Public API and API tokens](../015-api/public-api-and-tokens.md) §3.4).
 - Events past the watermark wear a **New** pill. A collapsed stack wears
   one if _any_ member is unseen, or the marker would hide inside the
   thing that collapsed it.

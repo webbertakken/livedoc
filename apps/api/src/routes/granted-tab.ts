@@ -46,7 +46,8 @@ export function recordTabRead(
     );
   }
   // A resync, a duplicate, Take Offline, the Drive mirror and an embed read the same tab and are not opens.
-  if (readDocumentOpen(request.headers.get(DOCUMENT_OPEN_HEADER))) {
+  // Nor is any read made with an API token, whatever it declares.
+  if (!ctx.token && readDocumentOpen(request.headers.get(DOCUMENT_OPEN_HEADER))) {
     ctx.waitUntil?.(recordDocumentOpen(env, document, reader, Date.now()));
   }
 }

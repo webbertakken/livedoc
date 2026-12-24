@@ -22,12 +22,17 @@ function seed() {
   `);
 }
 
-async function readTab(owner: string, headers: Record<string, string> = {}) {
+async function readTab(
+  owner: string,
+  headers: Record<string, string> = {},
+  token: { id: string; readOnly: boolean } | null = null,
+) {
   const res = await handleDocuments(
     makeTestRouteContext('GET', '/api/documents/d1/tabs/t1', {
       env: db.env,
       owner,
       headers,
+      token,
       waitUntil: (p) => void pending.push(p),
     }),
   );
@@ -57,6 +62,14 @@ describe('the tab read and opens', () => {
     const res = await readTab('owner', { [DOCUMENT_OPEN_HEADER]: '1' });
     expect(res.status).toBe(200);
     expect(opens()).toEqual([{ owner_id: 'owner', last_open_day: expect.any(String) }]);
+  });
+
+  it("records nothing for an API token's marked read: a program's read is not its owner's open", async () => {
+    const marked = { [DOCUMENT_OPEN_HEADER]: '1' };
+    for (const readOnly of [true, false]) {
+      expect((await readTab('owner', marked, { id: 'tok-1', readOnly })).status).toBe(200);
+      expect(opens()).toEqual([]);
+    }
   });
 
   it('records nothing for an unmarked read: a resync, a duplicate, an embed', async () => {

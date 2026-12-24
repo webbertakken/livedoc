@@ -80,7 +80,7 @@ export type Env = {
     import('./worker-issues/ledger').WorkerIssuesLedger
   >;
   // Cloudflare Workers Rate Limiting API binding. Caps per-owner
-  // writes (POST / PUT / DELETE) at the configured limit/period in
+  // writes (request-method.ts) at the configured limit/period in
   // wrangler.toml. Optional so self-host deployments without the
   // feature flag still serve (the check helper returns "allowed"
   // when the binding is absent).

@@ -20,7 +20,12 @@ import {
   type SharePasswordAttempt,
 } from '../auth/share-access';
 import { redactDocumentForReader, redactDocumentForScope } from '../redact-document';
-import { sharePasswordOf, type DocumentRouteContext, type RouteContext } from './context';
+import {
+  readsCountAsOwners,
+  sharePasswordOf,
+  type DocumentRouteContext,
+  type RouteContext,
+} from './context';
 import { DOCUMENT_OPEN_HEADER, readDocumentOpen } from '@livedoc/api-schema';
 import { askRoom, documentRoom } from '../document-room/document-client';
 import { openSharedForVisitor } from './share-open';
@@ -76,7 +81,7 @@ export async function handleShare(ctx: RouteContext): Promise<Response> {
       // resolving the share code is the user-visible thing,
       // tracking is a nice-to-have.
       const visitor = resolveOwner();
-      if (visitor && visitor !== d.ownerId) {
+      if (visitor && visitor !== d.ownerId && readsCountAsOwners(ctx)) {
         const firstVisit = await recordSharedAccess(
           env,
           visitor,

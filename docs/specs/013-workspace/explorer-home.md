@@ -247,6 +247,7 @@ can be marked.
 - A person who has never looked sees none: marking a whole history new would be noise.
 - The mark is the one the first read of the visit reports; a retry does not move what is marked.
 - The sidebar's Home badge clears when Home has been read.
+- A read-only token reading Home moves no mark ([Public API and API tokens](../015-api/public-api-and-tokens.md) §3.4).
 
 ## Opens
 

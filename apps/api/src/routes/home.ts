@@ -19,7 +19,7 @@ import { groupRecentActivity } from '../home/recent-activity';
 import { parseTimeZone } from '../home/local-day';
 import { json, missingAuth, notFound, rateLimited } from '../responses';
 import { userScope } from '../timeline';
-import type { RouteContext } from './context';
+import { readsCountAsOwners, type RouteContext } from './context';
 import { DAY_MS } from '@livedoc/items';
 
 function rejected(reason: HomeRejection): Response {
@@ -63,7 +63,7 @@ export async function handleHome(ctx: RouteContext): Promise<Response> {
   // Viewing Home is having looked (docs/specs/013-workspace/explorer-home.md "Unread"): the
   // Timeline's unread mark moves by the Timeline's own visit rule, after the read has captured it.
   const lastSeenAt = scopeState?.lastSeenAt ?? null;
-  if (isNewVisit(lastSeenAt, now)) {
+  if (isNewVisit(lastSeenAt, now) && readsCountAsOwners(ctx)) {
     ctx.waitUntil?.(
       markScopeSeen(env, scope)
         .then(() => console.info('home: seen-marked'))

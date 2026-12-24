@@ -94,6 +94,12 @@ export function viaOf(ctx: Pick<RouteContext, 'token'>): TimelineVia {
   return ctx.token ? 'automation' : 'person';
 }
 
+// Whether reading counts as the owner having looked: the unread mark and their Shared list move with a read. A
+// read-only token's read moves neither (docs/specs/015-api/public-api-and-tokens.md §3.4).
+export function readsCountAsOwners(ctx: Pick<RouteContext, 'token'>): boolean {
+  return !ctx.token?.readOnly;
+}
+
 // Visitor share code carried on edit/view-link requests so a non-owner
 // can authorise against a document they don't own.
 //

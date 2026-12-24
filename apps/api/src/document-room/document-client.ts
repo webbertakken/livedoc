@@ -24,6 +24,7 @@ import type { MoveOutcome } from './content-move';
 import type { DocumentCopy, DocumentOutline } from './document-content';
 import type { CreateOutcome, DocumentSeed } from './document-create';
 import { roomUnavailable, type RouteIdentity } from './document-route';
+import { isWriteMethod } from '../request-method';
 import { askOnceMore, roomFailureMarks } from '../safe-read-retry';
 import type { DocumentRoomRpc } from './document-rpc';
 import type { PdfInsertRead } from '../pdf-documents/pdf-insert-read';
@@ -174,9 +175,10 @@ export async function askRoom(
   call: () => Promise<Response>,
   wait?: () => Promise<void>,
 ): Promise<Response> {
-  const read = request.method === 'GET' || request.method === 'HEAD';
   try {
-    return read ? await askOnceMore('room', call, roomFailureMarks, wait) : await call();
+    return isWriteMethod(request.method)
+      ? await call()
+      : await askOnceMore('room', call, roomFailureMarks, wait);
   } catch (error) {
     return roomUnavailable(request, error);
   }

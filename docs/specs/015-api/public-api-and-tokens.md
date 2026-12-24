@@ -179,7 +179,7 @@ source changes.
 A token grants its owner's **full** access — read AND write, the same surface
 the app has — **unless** it was minted **read-only** (the one scope that
 exists): a `read_only` column (migration 0039) that, when set, restricts the
-token to `GET`/`HEAD`; the api worker rejects every write it presents at a
+token to reading; the api worker rejects every write it presents at a
 single dispatch choke point with `403 read_only_token`
 ([MCP server §4.11](mcp-server.md)). The same choke point refuses it the one read that is a
 credential rather than content: `GET /api/documents/:id/share`, whose links and password would let it
@@ -189,6 +189,26 @@ let an AI tool VIEW their documents without granting edit. There is still no
 finer-grained scope vocabulary (per-resource, per-verb); that remains deferred
 ([§7](#7-out-of-scope-for-now)) — `read_only` is a single boolean, not a general
 scopes system.
+
+**What is not a read is a write.**
+
+- The methods that read are named: `GET`, `HEAD` and `OPTIONS`, the preflight, which is answered before any gate.
+- Every other method is a write, one that no route answers included.
+- One module says so (`apps/api/src/request-method.ts`), and everything that asks reads it there: the read-only
+  refusal, the write limit, the outer cap on a body's size, and a view session's refusal
+  ([Workbench embeds](../013-workspace/workbench-embeds.md)).
+- A read-only token may still revoke itself (`DELETE /api/tokens/current`), and open or pair a workbench, whose frame
+  it caps to view. No other write passes.
+- A test walks every published route with a read-only token, so a new route or method is held without a test of its
+  own.
+
+**A read-only token's read leaves its owner's account as it was.** A program reading is not its owner having looked,
+so neither of these moves:
+
+- the unread mark, by the Timeline or by Home;
+- the owner's Shared with you list, and the notice a first visit through a share link sends.
+
+No token's read is an open, read-only or full ([Explorer Home](../013-workspace/explorer-home.md#opens)).
 
 **Team content counts as "the same surface".** A token's owner is always an
 account ([§3.3](#33-resolution)), and both credentials — session token and
