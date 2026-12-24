@@ -53,6 +53,8 @@ describe.skipIf(!hasGit)('git', () => {
   sh(repo, 'init', '-q', '-b', 'main');
   sh(repo, 'config', 'user.email', 'agent@example.org');
   sh(repo, 'config', 'user.name', 'Agent');
+  // Whatever the machine signs its own commits with stays out of it.
+  sh(repo, 'config', 'commit.gpgsign', 'false');
   writeFileSync(join(repo, 'tracked.json'), '{}');
   writeFileSync(join(repo, 'untracked.json'), '{}');
   sh(repo, 'add', 'tracked.json');
