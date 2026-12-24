@@ -47,7 +47,11 @@ export function DaybookRow({
             className="block h-11 w-[4.5rem] overflow-hidden rounded-control border border-slate-200 bg-white transition-colors group-hover:border-slate-300 dark:border-slate-700 dark:bg-slate-950 dark:group-hover:border-slate-600"
           />
         </Link>
-        <SelectionCheckbox name={doc.name} selection={selection} className="design-check" />
+        <SelectionCheckbox
+          name={doc.name}
+          selection={selection}
+          className={`design-check ${selection?.anySelected ? '' : 'max-sm:hidden'}`}
+        />
       </span>
       <div className="flex min-w-0 flex-1 flex-col justify-center">
         <span className="flex min-w-0 items-center gap-2">

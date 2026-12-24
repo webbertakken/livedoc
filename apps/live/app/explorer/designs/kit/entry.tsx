@@ -8,6 +8,7 @@ import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerBu
 import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { useRowMenu } from '@/components/primitives/useRowMenu';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
+import { useIsMobileViewport } from '@/hooks/ui/useIsMobileViewport';
 import { documentGlyphOf } from '@/lib/document-glyph';
 import { OFFLINE_OWNER_ID } from '@/lib/offline/offline-store';
 import {
@@ -66,6 +67,7 @@ export function useDesignEntry(entry: DocumentEntryProps, menuBeside?: () => HTM
   const { document: doc, renaming, selection, selected = false } = entry;
   const menu = useRowMenu({ disabled: renaming });
   const select = entrySelectionHandlers(selection);
+  const phone = useIsMobileViewport();
   return {
     href: hrefForDocument(doc),
     menuOpen: menu.open,
@@ -86,6 +88,7 @@ export function useDesignEntry(entry: DocumentEntryProps, menuBeside?: () => HTM
         anchor={menu.triggerRef.current}
         beside={menuBeside?.() ?? null}
         onClose={menu.close}
+        {...(phone && selection ? { onSelect: () => selection.toggle('Pointer') } : {})}
       />
     ) : null,
   };
