@@ -2,7 +2,7 @@
 
 // The column of a place with no folders in it (docs/specs/013-workspace/explorer-designs.md "Columns"): Recent, the two
 // halves by whose hand, Favourites, Shared With Me or a search, in groups named as people remember time.
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useRelativeNow } from '@/lib/relative-time';
 import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
@@ -43,6 +43,10 @@ export function ListColumn({
   const { title } = usePlaceCrumbs(list);
   const scroller = useRef<HTMLDivElement>(null);
   const active = useActiveDocument();
+  // Another origin is another list: it starts at its top.
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [list.origin]);
   const glide = useGlide(scroller, '[data-current="true"]', `${active} ${list.documents.length}`);
   const ranked = list.narrowed && lensResult.text.length > 0;
   const groups = useMemo(

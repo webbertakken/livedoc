@@ -3,7 +3,7 @@
 // The last column (docs/specs/013-workspace/explorer-designs.md "Columns"): the document shown, large, with its facts;
 // with none shown, what the place holds.
 import Link from 'next/link';
-import { Button, ChevronLeftIcon } from '@livedoc/ui';
+import { Button } from '@livedoc/ui';
 import { FolderSolidIcon, ShareIcon } from '@/components/primitives/explorer-icons';
 import { assignAppLocation } from '@/lib/app-location';
 import { documentEntryPropsFor } from '../../explorer-view-props';
@@ -19,20 +19,17 @@ import { DocumentMarks } from '../kit/Marks';
 import { countOrigins } from '../kit/origin';
 import type { DesignList } from '../kit/useDesignList';
 import { TeamPageLink } from '../kit/TeamPageLink';
-import { setActiveDocument, useActiveDocument } from './active';
+import { useActiveDocument } from './active';
 import type { FolderColumn } from './useColumns';
 
 export function Preview({
   list,
   columns,
   pane,
-  back,
 }: {
   list: DesignList;
   columns: FolderColumn[] | null;
   pane: PaneModel;
-  /** What the preview stands in for, and gives its place back to. */
-  back?: string;
 }) {
   const active = useActiveDocument();
   const byId = useExplorerDocumentsById();
@@ -44,16 +41,6 @@ export function Preview({
       aria-label="Preview"
       className="hidden min-w-[22rem] flex-1 overflow-y-auto bg-white px-6 py-6 lg:block dark:bg-slate-900"
     >
-      {doc && back ? (
-        <button
-          type="button"
-          onClick={() => setActiveDocument(null)}
-          className="-ml-2 mb-3 inline-flex min-h-row items-center gap-1 rounded-control px-2 text-body text-brand-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-brand-300 dark:hover:bg-slate-800"
-        >
-          <ChevronLeftIcon size={14} />
-          {back}
-        </button>
-      ) : null}
       {doc ? (
         <ShownDocument key={doc.id} entry={documentEntryPropsFor(pane.documentViewProps, doc)} />
       ) : leaf ? (

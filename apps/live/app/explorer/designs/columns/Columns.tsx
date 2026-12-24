@@ -23,15 +23,14 @@ import { SectionPage } from '../kit/SectionPage';
 import { SelectionDock } from '../kit/SelectionDock';
 import { useDesignList, type DesignList } from '../kit/useDesignList';
 import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
-import { hasPreview, setActiveDocument, useActiveDocument } from './active';
+import { hasPreview, setActiveDocument } from './active';
 import { columnKeys, focusFirstRow } from './column-keys';
 import { FolderColumnView } from './FolderColumnView';
 import { ListColumn } from './ListColumn';
-import { Home, MostUsed } from './Home';
 import { inLibrary } from './library';
 import { LibraryColumn } from './LibraryColumn';
 import { PlacesMenu } from './PlacesMenu';
-import { useQuickView } from './quick-view';
+import { MostUsedLine } from './MostUsedLine';
 import { Preview } from './Preview';
 import { useFolderColumns } from './useColumns';
 
@@ -43,11 +42,7 @@ export function Columns() {
   // Arrived by a link, they start from the folder itself when the menu already shows it.
   const [from, setFrom] = useState<string | null | undefined>(undefined);
   if (from === undefined && !loading) setFrom(folderShownInMenu(selected, folderById, expanded));
-  const onPick = () => {
-    setFrom(folderInAddress());
-    // Home pressed again is Home as it opens.
-    if (selected.kind === 'home') setActiveDocument(null);
-  };
+  const onPick = () => setFrom(folderInAddress());
   const columns = useFolderColumns(list, from ?? null);
   const leaf = columns?.at(-1);
   const documents = leaf ? leaf.documents : list.documents;
@@ -68,13 +63,10 @@ export function Columns() {
   );
   const placeKey = `${selected.kind}:${'id' in selected ? (selected.id ?? '') : ''}:${list.teamFolderId ?? ''}`;
   const work = useRef<HTMLDivElement>(null);
-  const active = useActiveDocument();
 
   // A list opens on its first document, so the landing shows something at once; a folder opens on itself.
-  const view = homeView();
   const home = selected.kind === 'home' && !list.narrowed;
-  const first = leaf || (home && view !== 'line') ? null : (documents[0]?.id ?? null);
-  const quick = useQuickView(list, 0, 16);
+  const first = leaf ? null : (documents[0]?.id ?? null);
   const shownFor = useRef('');
   useEffect(() => {
     const key = `${placeKey}:${list.origin}`;
@@ -126,53 +118,36 @@ export function Columns() {
         >
           <AreaErrorBoundary area="ExplorerPane" fallback="panel" resetKey={placeKey}>
             {inLibrary(selected.kind) ? <LibraryColumn /> : null}
-            {home && view === 'pictures' ? (
-              <Home list={list} pane={pane} state={state} />
-            ) : home && view === 'line' && !state ? (
-              <div className="flex min-w-0 flex-1 flex-col">
-                <MostUsed documents={quick.mostUsed} pane={pane} look="line" />
-                <div className="flex min-h-0 flex-1">
-                  <ListColumn list={list} pane={pane} state={state} />
-                  <Preview list={list} columns={columns} pane={pane} />
-                </div>
-              </div>
-            ) : !list.lists ? (
+            {!list.lists ? (
               <div className="min-w-0 flex-1 overflow-y-auto">
                 <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
                   <SectionPage pane={pane} />
                 </div>
               </div>
             ) : (
-              <>
-                {columns ? (
-                  <div
-                    data-strip=""
-                    className="flex min-w-0 shrink-0 overflow-x-auto max-md:w-full md:max-w-[calc(100%-22rem)] max-lg:md:max-w-full"
-                  >
-                    {columns.map((column, i) => (
-                      <FolderColumnView
-                        key={column.key}
-                        column={column}
-                        pane={pane}
-                        last={i === columns.length - 1}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <ListColumn key={placeKey} list={list} pane={pane} state={state} />
-                )}
-                {home && active === null && !state ? (
-                  <div className="hidden min-w-0 flex-1 overflow-y-auto lg:block">
-                    <MostUsed documents={quick.mostUsed} pane={pane} look="grid" />
-                  </div>
-                ) : null}
-                <Preview
-                  list={list}
-                  columns={columns}
-                  pane={pane}
-                  {...(home ? { back: 'Most Used' } : {})}
-                />
-              </>
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                {home && !state ? <MostUsedLine documents={list.documents} pane={pane} /> : null}
+                <div className="flex min-h-0 flex-1">
+                  {columns ? (
+                    <div
+                      data-strip=""
+                      className="flex min-w-0 shrink-0 overflow-x-auto max-md:w-full max-lg:md:max-w-full md:max-w-[calc(100%-22rem)]"
+                    >
+                      {columns.map((column, i) => (
+                        <FolderColumnView
+                          key={column.key}
+                          column={column}
+                          pane={pane}
+                          last={i === columns.length - 1}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <ListColumn key={placeKey} list={list} pane={pane} state={state} />
+                  )}
+                  <Preview list={list} columns={columns} pane={pane} />
+                </div>
+              </div>
             )}
           </AreaErrorBoundary>
           <FileDropZone />
@@ -205,12 +180,6 @@ function folderShownInMenu(
     parent = folderById.get(parent)?.parentId ?? null;
   }
   return selected.id;
-}
-
-/** TEMPORARY, until one is chosen: which quick view Home draws. */
-function homeView(): 'pictures' | 'beside' | 'line' {
-  const view = window.localStorage.getItem('livedoc:v2:columns-home');
-  return view === 'pictures' || view === 'line' ? view : 'beside';
 }
 
 function ColumnsBar({ pane }: { pane: PaneModel }) {
