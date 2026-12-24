@@ -20,7 +20,7 @@ import { SectionPage } from '../kit/SectionPage';
 import { SelectionDock } from '../kit/SelectionDock';
 import { useDesignList, type DesignList } from '../kit/useDesignList';
 import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
-import { setActiveDocument } from './active';
+import { hasPreview, setActiveDocument } from './active';
 import { columnKeys, focusFirstRow } from './column-keys';
 import { FolderColumnView } from './FolderColumnView';
 import { ListColumn } from './ListColumn';
@@ -58,7 +58,7 @@ export function Columns() {
     const key = `${placeKey}:${list.origin}`;
     if (loading || shownFor.current === key) return;
     shownFor.current = key;
-    setActiveDocument(first);
+    setActiveDocument(hasPreview() ? first : null);
   }, [placeKey, list.origin, loading, first]);
 
   // The column a folder opened comes into view, and takes the focus the folder had.

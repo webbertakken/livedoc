@@ -2,8 +2,9 @@
 
 // Peek (docs/specs/013-workspace/explorer-designs.md "Peek"): a large picture of a document and its facts over the
 // list, the arrows moving to the next one the list shows.
-import { useCallback, useId, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId } from 'react';
 import { Button, ChevronLeftIcon, ChevronRightIcon, CloseIcon, Dialog, Tooltip } from '@livedoc/ui';
+import { useLatest } from '@/hooks/ui/useLatest';
 import { useRelativeNow } from '@/lib/relative-time';
 import { assignAppLocation } from '@/lib/app-location';
 import { hrefForDocument } from '../../document-row-shared';
@@ -59,17 +60,25 @@ function PeekDialog({ document: doc }: { document: PaneDocument }) {
     next.scrollIntoView({ block: 'nearest' });
     openPeek(nextId);
   };
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === ' ' && !(e.target as Element).closest('button, a')) {
+  const onKey = (e: KeyboardEvent) => {
+    const onControl = (e.target as Element).closest('button, a') !== null;
+    if (e.key === ' ' && !onControl) {
       e.preventDefault();
       close();
     } else if (STEP[e.key]) {
       e.preventDefault();
       step(STEP[e.key]!);
-    } else if (e.key === 'Enter' && !(e.target as Element).closest('button, a')) {
+    } else if (e.key === 'Enter' && !onControl) {
       assignAppLocation(hrefForDocument(doc));
     }
   };
+  // Wherever the focus is: the dialog's own panel holds it as it opens.
+  const latest = useLatest(onKey);
+  useEffect(() => {
+    const listen = (e: KeyboardEvent) => latest.current(e);
+    window.addEventListener('keydown', listen);
+    return () => window.removeEventListener('keydown', listen);
+  }, [latest]);
   return (
     <Dialog
       open
@@ -80,8 +89,7 @@ function PeekDialog({ document: doc }: { document: PaneDocument }) {
       backdrop="desktop-light"
       className="design-peek flex flex-col overflow-hidden p-0!"
     >
-      {/* The keys work wherever the focus is in the dialog, its panel included. */}
-      <div onKeyDown={onKeyDown} className="flex min-h-0 flex-1 flex-col" tabIndex={-1}>
+      <div className="flex min-h-0 flex-1 flex-col">
         <DocumentPicture
           key={doc.id}
           document={doc}

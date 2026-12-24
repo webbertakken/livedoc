@@ -12,12 +12,13 @@ import { DocumentName, DocumentPicture, useDesignEntry } from '../kit/entry';
 import { DocumentMarks } from '../kit/Marks';
 import { rowTime, type TimeGroup } from '../kit/time-groups';
 import type { Place } from '../kit/places';
-import { setActiveDocument, useIsActiveDocument } from './active';
+import { hasPreview, setActiveDocument, useIsActiveDocument } from './active';
 
 export const COLUMN_ROW_PX = 32;
 export const LIST_ROW_PX = 52;
 
-const coarse = () => window.matchMedia('(pointer: coarse)').matches;
+/** A touch opens a document, and so does any press where there is no preview to show it in. */
+const opensAtOnce = () => window.matchMedia('(pointer: coarse)').matches || !hasPreview();
 
 export function ColumnRow({
   entry,
@@ -42,7 +43,7 @@ export function ColumnRow({
   const selected = several && entry.selected === true;
   const active = useIsActiveDocument(doc.id);
   const others = useDesignData().activityOf(doc.id);
-  const { href, root, menu, menuButton } = useDesignEntry(entry);
+  const { href, root, menu, menuButton } = useDesignEntry(entry, false);
   const { onClick: select, ...rest } = root;
   const show = () => {
     onSelect?.();
@@ -52,7 +53,7 @@ export function ColumnRow({
     const link = (e.target as Element).closest('a[href^="/document/"]');
     const picks = e.shiftKey || e.ctrlKey || e.metaKey;
     // Enter on the link (no pointer behind the click) and a touch open it, as any link does.
-    if (link && !picks && e.detail !== 0 && !coarse()) {
+    if (link && !picks && e.detail !== 0 && !opensAtOnce()) {
       e.preventDefault();
       show();
       selection?.only();
@@ -89,7 +90,7 @@ export function ColumnRow({
         <SelectionCheckbox
           name={doc.name}
           selection={selection && { ...selection, selected, anySelected: several }}
-          className={`design-check ${twoLines ? '' : '-left-0.5! -top-0.5! max-md:hidden'}`}
+          className={`design-check ${several ? '' : 'max-md:hidden'} ${twoLines ? '' : '-left-0.5! -top-0.5!'}`}
         />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">

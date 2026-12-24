@@ -15,7 +15,7 @@ import { FolderStack } from './FolderStack';
 import { Print, type Edge } from './Print';
 import { readOut } from './readout';
 import type { PaneDocument } from '../../views';
-import { EDGE_PX, gapAt, wallHeight, type WallGrid } from './wall';
+import { EDGE_PX, gapAt, ROW_GAP_PX, wallHeight, type WallGrid } from './wall';
 
 /** Enough to fill any screen at the smallest size. */
 const FIRST_TILES = 60;
@@ -55,8 +55,8 @@ export function Wall({
     display: 'grid',
     gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
     columnGap: gap,
-    rowGap: gap,
-    paddingBottom: gap,
+    rowGap: ROW_GAP_PX,
+    paddingBottom: ROW_GAP_PX,
   } as const;
   const idOf = (e: PointerEvent) =>
     (e.target as Element).closest(`[${ENTRY_ATTRIBUTE}]`)?.getAttribute(ENTRY_ATTRIBUTE) ?? null;
@@ -116,7 +116,11 @@ function WallSkeleton({ grid, style }: { grid: WallGrid; style: React.CSSPropert
     <div aria-hidden>
       <div style={style}>
         {Array.from({ length: grid.columns * 3 }, (_, i) => (
-          <span key={i} className="block" style={{ height: grid.row - 16, paddingTop: EDGE_PX }}>
+          <span
+            key={i}
+            className="block"
+            style={{ height: grid.row - ROW_GAP_PX, paddingTop: EDGE_PX }}
+          >
             <span
               className="block rounded-control bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800"
               style={{ height: grid.picture }}

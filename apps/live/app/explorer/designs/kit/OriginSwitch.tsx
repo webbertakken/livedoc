@@ -68,8 +68,10 @@ export function OriginSwitch({
             className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-body transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 pointer-coarse:min-h-11 ${look.choice} ${
               chosen
                 ? look.chosen
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
-            } ${none ? 'opacity-60' : ''}`}
+                : none
+                  ? 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-50'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50'
+            }`}
           >
             {ORIGIN_LABELS[choice]}
             <span className={`tabular-nums ${look.count}`}>{counts[choice]}</span>

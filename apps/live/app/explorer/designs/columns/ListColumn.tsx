@@ -51,7 +51,7 @@ export function ListColumn({
     <section
       data-column=""
       aria-label={title}
-      className={`columns-column flex min-h-0 shrink-0 flex-col border-r border-slate-200 max-lg:flex-1 dark:border-slate-700 ${
+      className={`columns-column flex min-h-0 min-w-0 shrink-0 flex-col border-r border-slate-200 max-lg:flex-1 max-lg:shrink dark:border-slate-700 ${
         state ? 'flex-1' : 'lg:w-[26rem]'
       }`}
     >

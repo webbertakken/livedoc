@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useAppNavigation } from '@/hooks/navigation/useAppNavigation';
 import { useMemo } from 'react';
 import { useExplorerDesign } from './explorer-design';
 
@@ -15,7 +15,7 @@ const ADDRESS_ONLY: ExplorerRouter = {
 };
 
 export function useExplorerRouter(): ExplorerRouter {
-  const router = useRouter();
+  const router = useAppNavigation();
   const design = useExplorerDesign();
   return useMemo(() => (design === 'classic' ? router : ADDRESS_ONLY), [design, router]);
 }

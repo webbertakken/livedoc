@@ -4,6 +4,10 @@
 // React's tree, so moving down a list redraws two rows and the preview, never the list.
 import { useSyncExternalStore } from 'react';
 
+/** Below this width there is no preview, so a press opens a document rather than showing it. */
+const PREVIEWS = '(min-width: 1024px)';
+export const hasPreview = () => window.matchMedia(PREVIEWS).matches;
+
 let current: string | null = null;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {

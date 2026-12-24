@@ -3,7 +3,7 @@
 import { use, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { browser } from 'react-dom';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useAppNavigation } from '@/hooks/navigation/useAppNavigation';
+import { useExplorerRouter } from './designs/useExplorerRouter';
 import { useAccountApiBootstrap } from '@/hooks/persistence/useAccountApiBootstrap';
 import { usePublishPicture } from '@/hooks/persistence/usePublishedPicture';
 import {
@@ -64,7 +64,7 @@ import { rememberExplorerPlace } from '@/lib/explorer-return';
 
 export function useExplorerState() {
   // Full page loads once a newer build is live (docs/specs/016-platform/stale-builds.md).
-  const router = useAppNavigation();
+  const router = useExplorerRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   // What the tree highlights + the right pane shows, derived from the

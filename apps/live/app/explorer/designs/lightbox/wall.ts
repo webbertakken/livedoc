@@ -4,6 +4,8 @@
 /** The least a picture is wide at each step, in px: a contact sheet first, two across a desktop last. */
 export const WALL_STEPS = [104, 156, 236, 348, 560] as const;
 export const WALL_GAP_PX = 16;
+/** Between one row and the next, whose edge line parts them already. */
+export const ROW_GAP_PX = 6;
 /** A picture is as wide as a screen is. */
 const PICTURE_RATIO = 10 / 16;
 /** The name's line under a picture. */

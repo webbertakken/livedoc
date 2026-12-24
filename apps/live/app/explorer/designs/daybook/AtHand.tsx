@@ -11,7 +11,7 @@ import { useAtHand } from '../kit/useAtHand';
 import { MarginSection } from './DaybookStream';
 
 const AT_HAND = 6;
-const GRID = 'grid grid-cols-3 gap-x-4 gap-y-3 md:grid-cols-6';
+const GRID = 'grid grid-cols-3 gap-x-4 gap-y-3 lg:grid-cols-6';
 const PICTURE =
   'block h-[4.75rem] w-full overflow-hidden rounded-control border bg-white dark:bg-slate-950';
 

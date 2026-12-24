@@ -80,11 +80,11 @@ export function DaybookRow({
               {place.label}
             </button>
           ) : null}
+          {others && showPlace ? <span aria-hidden>·</span> : null}
           {others ? (
             <span
               className={`min-w-0 shrink-[2] truncate ${others.isNew ? 'text-brand-700 dark:text-brand-300' : ''}`}
             >
-              {showPlace ? '· ' : ''}
               {others.sentence}
               {others.quote ? `: “${others.quote}”` : ''}
             </span>

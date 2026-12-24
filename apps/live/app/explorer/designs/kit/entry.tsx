@@ -37,7 +37,11 @@ export function focusToward(from: Element, key: string): boolean {
 }
 
 /** The entry's own keys, then the selection's: arrows move, Space peeks, X selects, F2 renames, Delete bins. */
-function entryKeys(entry: DocumentEntryProps, select: ReturnType<typeof entrySelectionHandlers>) {
+function entryKeys(
+  entry: DocumentEntryProps,
+  select: ReturnType<typeof entrySelectionHandlers>,
+  arrows: boolean,
+) {
   return (e: KeyboardEvent<HTMLElement>) => {
     const target = e.target as Element;
     const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -54,7 +58,7 @@ function entryKeys(entry: DocumentEntryProps, select: ReturnType<typeof entrySel
         act();
         return;
       }
-      if (PLAIN_ARROWS.has(e.key) && focusToward(e.currentTarget, e.key)) {
+      if (arrows && PLAIN_ARROWS.has(e.key) && focusToward(e.currentTarget, e.key)) {
         e.preventDefault();
         return;
       }
@@ -63,7 +67,11 @@ function entryKeys(entry: DocumentEntryProps, select: ReturnType<typeof entrySel
   };
 }
 
-export function useDesignEntry(entry: DocumentEntryProps, menuBeside?: () => HTMLElement | null) {
+export function useDesignEntry(
+  entry: DocumentEntryProps,
+  /** False where the list moves its own focus: a column, whose folders are rows too. */
+  arrows = true,
+) {
   const { document: doc, renaming, selection, selected = false } = entry;
   const menu = useRowMenu({ disabled: renaming });
   const select = entrySelectionHandlers(selection);
@@ -75,7 +83,7 @@ export function useDesignEntry(entry: DocumentEntryProps, menuBeside?: () => HTM
     root: {
       ...documentEntryAttributes(doc.id, selected),
       onClick: select.onClick as ((e: MouseEvent<HTMLElement>) => void) | undefined,
-      onKeyDown: entryKeys(entry, select),
+      onKeyDown: entryKeys(entry, select, arrows),
       onContextMenu: menu.onContextMenu,
       ...documentDragProps(doc, renaming, selection?.together),
     },
@@ -86,7 +94,6 @@ export function useDesignEntry(entry: DocumentEntryProps, menuBeside?: () => HTM
       <DocumentEntryMenu
         entry={entry}
         anchor={menu.triggerRef.current}
-        beside={menuBeside?.() ?? null}
         onClose={menu.close}
         {...(phone && selection ? { onSelect: () => selection.toggle('Pointer') } : {})}
       />
@@ -152,8 +159,8 @@ export function DocumentName({
   tabIndex?: number;
 }) {
   const { document: doc } = entry;
-  if (entry.renaming)
-    return (
+  if (entry.renaming) {
+    const field = (
       <InlineRenameInput
         initial={doc.name}
         ariaLabel={`Rename ${doc.name}`}
@@ -162,6 +169,18 @@ export function DocumentName({
         className="min-w-0 flex-1 rounded-control border border-brand-500 bg-white px-1 py-0 text-body text-slate-900 dark:bg-slate-900 dark:text-slate-100"
       />
     );
+    // The picture stays while its name is written.
+    return before ? (
+      <div className={className}>
+        {before}
+        <span className="flex min-w-0 items-center" style={nameStyle}>
+          {field}
+        </span>
+      </div>
+    ) : (
+      field
+    );
+  }
   return (
     <Link href={href} className={className} {...(tabIndex === undefined ? {} : { tabIndex })}>
       {before}
