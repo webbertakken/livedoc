@@ -10,6 +10,7 @@ import {
   SparkleIcon,
   TeamIcon,
 } from '@/components/primitives/explorer-icons';
+import { GridSkeleton } from '@/components/panels/home/HomeSkeletons';
 import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
 import { useExplorer } from '../../ExplorerContext';
 import { EmptyPane } from '../../ExplorerEmptyState';
@@ -50,7 +51,7 @@ export function useListState(list: DesignList, importToolbar: ReactNode): ReactN
     return <LoadFailed onRetry={() => (ownerId ? void refreshPersonal(ownerId) : undefined)} />;
   if (firstRun && selected.kind === 'home')
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<GridSkeleton />}>
         <HomeWelcome offerSignIn={offerSignIn} importToolbar={importToolbar} />
       </Suspense>
     );

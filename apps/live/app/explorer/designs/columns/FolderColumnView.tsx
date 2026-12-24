@@ -11,7 +11,7 @@ import type { PaneModel } from '../../usePaneModel';
 import { useExplorerDropTarget } from '../../useExplorerDropTarget';
 import { useExplorer } from '../../ExplorerContext';
 import { useDesignFolder } from '../kit/folder-entry';
-import { blocksOf, LazyBlock } from '../kit/LazyGroups';
+import { blocksOf, inFirstScreen, LazyBlock } from '../kit/LazyGroups';
 import type { ListedFolder } from '../kit/useDesignList';
 import { useGlide } from '../kit/useGlide';
 import { useActiveDocument } from './active';
@@ -19,7 +19,6 @@ import { ColumnBack } from './Columns';
 import { COLUMN_ROW_PX, ColumnRow } from './ColumnRow';
 import type { FolderColumn } from './useColumns';
 
-const FIRST_ROWS = 40;
 export const COLUMN_MARK =
   'pointer-events-none absolute left-0 top-0 -z-10 rounded-control bg-brand-100 opacity-0 motion-safe:transition-[transform,opacity] motion-safe:duration-micro motion-safe:ease-out dark:bg-brand-500/30';
 
@@ -82,7 +81,7 @@ export function FolderColumnView({
               key={block.key}
               root={scroller}
               height={block.items.length * COLUMN_ROW_PX}
-              eager={block.start < FIRST_ROWS}
+              eager={inFirstScreen(block.start, COLUMN_ROW_PX)}
             >
               {() => (
                 <ul>

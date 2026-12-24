@@ -46,7 +46,8 @@ export function OriginSwitch({
       role="radiogroup"
       aria-label="Whose documents"
       onKeyDown={move}
-      className={`relative isolate flex items-center ${look.host}`}
+      // With nothing to split, its place is kept and it says nothing.
+      className={`relative isolate flex items-center ${look.host} ${counts.all === 0 && origin === 'all' ? 'invisible' : ''}`}
     >
       <span
         ref={glide}

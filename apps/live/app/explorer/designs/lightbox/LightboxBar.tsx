@@ -2,8 +2,7 @@
 
 // The Lightbox's one toolbar: where you are (which opens every place), whose documents, the search, the size.
 import { useRef, useState } from 'react';
-import { Brand, ChevronDownIcon, Tooltip, useClickOutside } from '@livedoc/ui';
-import { ImageIcon } from '@/components/primitives/explorer-icons';
+import { Brand, ChevronDownIcon, useClickOutside } from '@livedoc/ui';
 import { useExplorer } from '../../ExplorerContext';
 import { NewDocumentButton } from '../../new-document/NewDocumentButton';
 import { ExplorerSidebar } from '../../sidebar/ExplorerSidebar';
@@ -17,7 +16,7 @@ import { OverviewRows } from '../kit/OverviewRows';
 import type { DesignList } from '../kit/useDesignList';
 import { TeamPageLink } from '../kit/TeamPageLink';
 import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
-import { WALL_STEPS } from './wall';
+import { WallSlider } from './WallSlider';
 
 const ORIGIN_LOOK = {
   host: 'h-field gap-0.5 rounded-control bg-slate-200 p-0.5 dark:bg-slate-950',
@@ -55,7 +54,12 @@ export function LightboxBar({
             <FilterToggle open={filters.open} onToggle={filters.toggle} />
           </div>
         ) : null}
-        {list.lists ? <WallSlider step={step} setStep={setStep} /> : null}
+        {/* On a phone there is no readout to hold it. */}
+        {list.lists ? (
+          <span className="max-md:order-3 md:hidden">
+            <WallSlider step={step} setStep={setStep} />
+          </span>
+        ) : null}
         <div
           className={`w-56 max-md:order-2 max-md:w-auto max-md:grow max-md:basis-1/2 ${list.lists ? 'max-xl:order-last max-xl:ml-auto' : 'ml-auto'}`}
         >
@@ -135,31 +139,5 @@ function PlaceMenu({ list }: { list: DesignList }) {
         </div>
       ) : null}
     </div>
-  );
-}
-
-function WallSlider({ step, setStep }: { step: number; setStep: (step: number) => void }) {
-  const end = 'shrink-0 text-slate-600 dark:text-slate-300';
-  return (
-    <Tooltip label="Picture size">
-      <label className="flex items-center gap-2 max-md:order-3">
-        <span aria-hidden className={end}>
-          <ImageIcon size={11} />
-        </span>
-        <input
-          type="range"
-          aria-label="Picture size"
-          min={0}
-          max={WALL_STEPS.length - 1}
-          step={1}
-          value={step}
-          onChange={(e) => setStep(Number(e.target.value))}
-          className="lightbox-zoom w-24 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-        />
-        <span aria-hidden className={end}>
-          <ImageIcon size={17} />
-        </span>
-      </label>
-    </Tooltip>
   );
 }

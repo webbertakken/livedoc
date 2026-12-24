@@ -60,7 +60,9 @@ export function Lightbox() {
         </div>
         <FileDropZone />
       </main>
-      {list.lists && !state ? <Readout list={list} /> : null}
+      {list.lists && !state ? (
+        <Readout list={list} step={size.step} setStep={size.setStep} />
+      ) : null}
       <SelectionDock pane={pane} />
       <DropShelf />
       <PaneHistoryDialog pane={pane} />

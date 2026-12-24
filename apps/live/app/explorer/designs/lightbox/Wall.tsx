@@ -8,7 +8,7 @@ import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
 import { ENTRY_ATTRIBUTE } from '../../useExplorerSelection';
 import type { PaneModel } from '../../usePaneModel';
-import { blocksOf, LazyBlock } from '../kit/LazyGroups';
+import { blocksOf, inFirstScreen, LazyBlock } from '../kit/LazyGroups';
 import { groupByTime } from '../kit/time-groups';
 import type { DesignList } from '../kit/useDesignList';
 import { FolderStack } from './FolderStack';
@@ -16,9 +16,6 @@ import { Print, type Edge } from './Print';
 import { readOut } from './readout';
 import type { PaneDocument } from '../../views';
 import { EDGE_PX, gapAt, ROW_GAP_PX, wallHeight, type WallGrid } from './wall';
-
-/** Enough to fill any screen at the smallest size. */
-const FIRST_TILES = 60;
 
 export function Wall({
   list,
@@ -50,7 +47,7 @@ export function Wall({
   }, [ranked, list.documents, now]);
   const gap = gapAt(step);
   // A block ends on a full row, so its height is exact and the next one starts at the left.
-  const size = Math.max(grid.columns, Math.floor(60 / grid.columns) * grid.columns);
+  const size = Math.max(1, Math.floor(12 / grid.columns)) * grid.columns;
   const style = {
     display: 'grid',
     gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
@@ -87,7 +84,7 @@ export function Wall({
           <LazyBlock
             key={block.key}
             height={wallHeight(block.items.length, grid)}
-            eager={block.start < FIRST_TILES}
+            eager={inFirstScreen(block.start, grid.row, grid.columns)}
           >
             {() => (
               <ul aria-label="Documents" style={style}>

@@ -26,6 +26,7 @@ import { useScrollPlaces } from '../kit/useScrollPlaces';
 import { IndexPreview } from './IndexPreview';
 import { IndexRail } from './IndexRail';
 import { IndexTable } from './IndexTable';
+import { NothingCalled } from './NothingCalled';
 import { useIndexRows } from './useIndexRows';
 import { useTypeAnywhere } from './useTypeAnywhere';
 
@@ -57,7 +58,15 @@ export function IndexDesign() {
     window.scrollTo(0, 0);
   }, [lens.input]);
   const pane = usePaneModel({ documents: index.documents, ...(place ? { place } : {}) });
-  const state = useListState(list, pane.imports.toolbar);
+  const listState = useListState(list, pane.imports.toolbar);
+  // The words as typed: what a document nobody has made yet would be called.
+  const called = lens.parsed.terms.flatMap((t) => (t.kind === 'text' ? t.raw : [])).join(' ');
+  const state =
+    !loading && called && list.narrowed && list.counts.all === 0 ? (
+      <NothingCalled name={called} place={pane.newDocumentPlace ?? {}} />
+    ) : (
+      listState
+    );
   const placeKey = `${selected.kind}:${'id' in selected ? (selected.id ?? '') : ''}:${list.teamFolderId ?? ''}`;
   const root = useRef<HTMLDivElement>(null);
   useScrollPlaces(placeKey, !loading);

@@ -8,7 +8,7 @@ import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
 import type { PaneDocument } from '../../views';
-import { blocksOf, LazyBlock, startsOf } from '../kit/LazyGroups';
+import { blocksOf, inFirstScreen, LazyBlock, startsOf } from '../kit/LazyGroups';
 import { useListState } from '../kit/ListState';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
 import { OriginSwitch } from '../kit/OriginSwitch';
@@ -23,8 +23,6 @@ import { YearRibbon } from './YearRibbon';
 
 /** A row's height, its gap included; the CSS of DaybookRow draws exactly this. */
 export const DAYBOOK_ROW_PX = 60;
-/** How many rows are drawn at once on arrival: more than any screen shows. */
-const FIRST_ROWS = 24;
 /** Fewer documents than this need no ribbon to find one's way. */
 const RIBBON_FROM = 12;
 
@@ -127,7 +125,7 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
                       <LazyBlock
                         key={block.key}
                         height={block.items.length * DAYBOOK_ROW_PX}
-                        eager={block.start < FIRST_ROWS}
+                        eager={inFirstScreen(block.start, DAYBOOK_ROW_PX)}
                       >
                         {() => (
                           <ul>

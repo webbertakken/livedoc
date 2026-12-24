@@ -11,8 +11,17 @@ import { DocumentMarks } from '../kit/Marks';
 import { usePlaceOf } from '../kit/places';
 import type { DesignList } from '../kit/useDesignList';
 import { useReadOut } from './readout';
+import { WallSlider } from './WallSlider';
 
-export function Readout({ list }: { list: DesignList }) {
+export function Readout({
+  list,
+  step,
+  setStep,
+}: {
+  list: DesignList;
+  step: number;
+  setStep: (step: number) => void;
+}) {
   const { loading, favouriteIds } = useExplorer();
   const id = useReadOut();
   const byId = useExplorerDocumentsById();
@@ -42,6 +51,7 @@ export function Readout({ list }: { list: DesignList }) {
         <span className="flex-1" />
       )}
       <span className="shrink-0 max-lg:hidden">Space peeks, + and - resize</span>
+      <WallSlider step={step} setStep={setStep} />
     </div>
   );
 }

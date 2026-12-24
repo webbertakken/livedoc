@@ -8,7 +8,7 @@ import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
-import { blocksOf, LazyBlock, startsOf } from '../kit/LazyGroups';
+import { blocksOf, inFirstScreen, LazyBlock, startsOf } from '../kit/LazyGroups';
 import { ORIGIN_LABELS } from '../kit/origin';
 import { usePlaceOf } from '../kit/places';
 import { groupByTime } from '../kit/time-groups';
@@ -18,8 +18,6 @@ import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
 import { useActiveDocument } from './active';
 import { ColumnRow, LIST_ROW_PX } from './ColumnRow';
 import { COLUMN_MARK, ColumnSkeleton } from './FolderColumnView';
-
-const FIRST_ROWS = 24;
 
 export function ListColumn({
   list,
@@ -89,7 +87,7 @@ export function ListColumn({
                       key={block.key}
                       root={scroller}
                       height={block.items.length * LIST_ROW_PX}
-                      eager={block.start < FIRST_ROWS}
+                      eager={inFirstScreen(block.start, LIST_ROW_PX)}
                     >
                       {() => (
                         <ul>

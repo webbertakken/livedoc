@@ -9,7 +9,7 @@ import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
-import { blocksOf, LazyBlock } from '../kit/LazyGroups';
+import { blocksOf, inFirstScreen, LazyBlock } from '../kit/LazyGroups';
 import { OriginSwitch } from '../kit/OriginSwitch';
 import type { DesignList } from '../kit/useDesignList';
 import { TeamPageLink } from '../kit/TeamPageLink';
@@ -20,7 +20,6 @@ import type { IndexColumn } from './table';
 import type { IndexRows } from './useIndexRows';
 
 export const INDEX_ROW_PX = 40;
-const FIRST_ROWS = 40;
 /** A row farther than this fades in where it lands: gliding past a screenful says nothing. */
 const GLIDE_ROWS = 14;
 const GLIDE_MS = 160;
@@ -135,7 +134,7 @@ export function IndexTable({
               <LazyBlock
                 key={block.key}
                 height={block.items.length * INDEX_ROW_PX}
-                eager={block.start < FIRST_ROWS}
+                eager={inFirstScreen(block.start, INDEX_ROW_PX)}
               >
                 {() => (
                   <ul>

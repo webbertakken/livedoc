@@ -123,8 +123,8 @@ white text at 4.5:1, marks at 3:1, in light and dark.
 
 One stream of days.
 
-- **Frame.** A top bar: the mark, Daybook, Folders, Shared, Inbox with its count, Library, then search, New, More and the
-  account. On a phone the places sit in a bar along the bottom edge.
+- **Frame.** A top bar: the mark, Daybook, Folders, Shared, Inbox with its count, Library, then search, New, More and
+  the account. On a phone the places sit in a bar along the bottom edge.
 - **Landing.** The date as the title, the origin switch at its end, At Hand (six pictures), then the stream.
 - **The margin** names each group beside its rows: a day for the last two weeks, then a week, then a month.
 - **A row** is a picture, the name, one quiet line (where it lives, who else did what) and the time.
@@ -171,11 +171,12 @@ A field that always listens.
 
 A wall of pictures.
 
-- **Frame.** One toolbar: the mark, the place, the origin switch, search, the size slider, New, More and the account.
+- **Frame.** One toolbar: the mark, the place, the origin switch, search, New, More and the account.
   The place opens the list of places.
 - **The wall** runs edge to edge and unbroken, newest first; the day, week or month is written over the first picture it
   holds, as on the edge of a contact sheet.
-- **The size slider** has five steps, from a contact sheet with no names to two pictures across.
+- **The size slider** stands at the end of the readout, on a phone in the toolbar.
+  It has five steps, from a contact sheet with no names to two pictures across.
   Ctrl or Cmd with the wheel, and `+` and `-`, move it; the step is kept in this browser.
 - **The readout** is one line at the bottom edge: how many documents there are, and the name, place, change and maker of
   the one under the pointer or the focus.

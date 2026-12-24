@@ -1,6 +1,7 @@
 'use client';
 
 import { LocalMovePrompt } from '@/components/dialogs/LocalMovePrompt';
+import dynamic from 'next/dynamic';
 import { useEffect, type ReactNode } from 'react';
 import { useAccessEndedToast } from './useAccessEndedToast';
 import { useSearchShortcut } from '@/hooks/ui/useSearchShortcut';
@@ -10,8 +11,8 @@ import { CustomThemeProvider } from '@/components/primitives/CustomThemeProvider
 import { ShapeLibraryProvider } from '@/components/primitives/ShapeLibraryProvider';
 import { DocumentTagsProvider } from '@/components/tags/DocumentTagsProvider';
 import { ClassicFrame } from './ClassicFrame';
-import { DesignSurface } from './designs/DesignSurface';
-import { useExplorerDesign } from './designs/explorer-design';
+import { fetchDesignCode, loadDesignSurface } from './designs/design-code';
+import { currentExplorerDesign, useExplorerDesign } from './designs/explorer-design';
 import { ExplorerProvider, useExplorer } from './ExplorerContext';
 import { EXPLORER_SEARCH_CODE } from './explorer-search-code';
 import { FileDropProvider } from './file-drop/FileDropContext';
@@ -19,6 +20,9 @@ import { ShellOverlays } from './ShellOverlays';
 import { useExplorerState } from './useExplorerState';
 import { explorerSurfaceFlags, useExplorerSurface } from './explorer-surface';
 import { bindNewDocumentCreator } from '@/lib/new-document/new-document-creator';
+
+const DesignSurface = dynamic(loadDesignSurface, { ssr: false });
+if (typeof window !== 'undefined') fetchDesignCode(currentExplorerDesign());
 
 // The Explorer's shell (docs/specs/013-workspace/folders.md): the state every design draws from
 // (docs/specs/013-workspace/explorer-designs.md), the frame of the design in use, and the

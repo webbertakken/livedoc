@@ -5,8 +5,8 @@
 // frame. A group once drawn stays, so focus and pictures are never lost. A big group is cut into blocks.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
-/** The most entries of one group drawn as one block. */
-export const BLOCK_ENTRIES = 48;
+/** The most entries drawn as one block: under a screenful, so a place opens with what is seen and little more. */
+export const BLOCK_ENTRIES = 12;
 /** Room past each edge of the view in which blocks are drawn. */
 const OVERSCAN_PX = 900;
 
@@ -38,6 +38,10 @@ export function blocksOf<D>(
     blocks.push({ key: `${key}:${i / size}`, items: items.slice(i, i + size), start: start + i });
   return blocks;
 }
+
+/** Whether an entry stands in the first screenful, which is drawn with the place itself. */
+export const inFirstScreen = (start: number, entryPx: number, perRow = 1) =>
+  Math.floor(start / perRow) * entryPx < window.innerHeight;
 
 /** Draws `children` once near the view; until then, room of `height` px. */
 export function LazyBlock({
