@@ -26,7 +26,7 @@ export const DAYBOOK_ROW_PX = 60;
 /** Fewer documents than this need no ribbon to find one's way. */
 const RIBBON_FROM = 12;
 
-const BEST_MATCHES: TimeGroup = { key: 'best', kind: 'month', label: 'Best matches', date: null };
+const BEST_MATCHES: TimeGroup = { key: 'best', kind: 'month', label: 'Best matches', date: null, from: 0 };
 
 const ORIGIN_LOOK = {
   host: 'h-row gap-4',

@@ -15,6 +15,8 @@ export type TimeGroup = {
   label: string;
   /** The date beside a day's name, for a day not named by its date. */
   date: string | null;
+  /** The earliest instant it holds. */
+  from: number;
 };
 
 const startOfDay = (at: number) => new Date(at).setHours(0, 0, 0, 0);
@@ -27,9 +29,18 @@ const daysBefore = (at: number, days: number) => {
 export const startOfWeek = (at: number) =>
   daysBefore(startOfDay(at), (new Date(at).getDay() + 6) % 7);
 
-const format = (at: number, options: Intl.DateTimeFormatOptions) =>
-  new Date(at).toLocaleDateString('en-GB', options);
-const dayAndMonth = (at: number) => format(at, { day: 'numeric', month: 'short' });
+// One formatter each: making one costs more than a hundred uses of it, and a list has a thousand rows.
+const format = (options: Intl.DateTimeFormatOptions) => {
+  const formatter = new Intl.DateTimeFormat('en-GB', options);
+  return (at: number) => formatter.format(at);
+};
+const weekdayOf = format({ weekday: 'long' });
+const shortWeekdayOf = format({ weekday: 'short' });
+const dayAndMonth = format({ day: 'numeric', month: 'short' });
+const monthOf = format({ month: 'long' });
+const monthAndYearOf = format({ month: 'long', year: 'numeric' });
+const shortMonthAndYearOf = format({ month: 'short', year: 'numeric' });
+const clock = format({ hour: '2-digit', minute: '2-digit' });
 
 export function timeGroupOf(at: number, now: number): TimeGroup {
   const today = startOfDay(now);
@@ -37,9 +48,8 @@ export function timeGroupOf(at: number, now: number): TimeGroup {
   // A clock ahead of this one still files under today.
   const age = Math.max(0, Math.round((today - day) / DAY_MS));
   if (age < DAY_GROUPS_REACH) {
-    const weekday = format(at, { weekday: 'long' });
-    const label = age === 0 ? 'Today' : age === 1 ? 'Yesterday' : weekday;
-    return { key: dateKey(day), kind: 'day', label, date: dayAndMonth(at) };
+    const label = age === 0 ? 'Today' : age === 1 ? 'Yesterday' : weekdayOf(at);
+    return { key: dateKey(day), kind: 'day', label, date: dayAndMonth(at), from: day };
   }
   if (age < WEEK_GROUPS_REACH) {
     const monday = startOfWeek(at);
@@ -48,6 +58,7 @@ export function timeGroupOf(at: number, now: number): TimeGroup {
       kind: 'week',
       label: `Week of ${dayAndMonth(monday)}`,
       date: null,
+      from: monday,
     };
   }
   const d = new Date(at);
@@ -55,8 +66,9 @@ export function timeGroupOf(at: number, now: number): TimeGroup {
   return {
     key: `m${d.getFullYear()}-${d.getMonth()}`,
     kind: 'month',
-    label: format(at, sameYear ? { month: 'long' } : { month: 'long', year: 'numeric' }),
+    label: (sameYear ? monthOf : monthAndYearOf)(at),
     date: null,
+    from: new Date(d.getFullYear(), d.getMonth(), 1).getTime(),
   };
 }
 
@@ -67,8 +79,13 @@ export function groupByTime<D extends { savedAt: number }>(
 ): (TimeGroup & { items: D[] })[] {
   const groups: (TimeGroup & { items: D[] })[] = [];
   for (const doc of docs) {
-    const group = timeGroupOf(doc.savedAt, now);
     const last = groups.at(-1);
+    // Newest first, so a row no older than the heading's first instant stands under it: no date is worked out for it.
+    if (last && doc.savedAt >= last.from) {
+      last.items.push(doc);
+      continue;
+    }
+    const group = timeGroupOf(doc.savedAt, now);
     if (last?.key === group.key) last.items.push(doc);
     else groups.push({ ...group, items: [doc] });
   }
@@ -81,16 +98,13 @@ export function rowTime(at: number, kind: TimeGroup['kind'] | null, now: number)
   return touchedLabel(at, now);
 }
 
-const clock = (at: number) =>
-  new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-
 /** When a row changed, as short as its heading allows: a clock time today, else the day. */
 export function touchedLabel(at: number, now: number): string {
   const today = startOfDay(now);
   if (at >= today) return clock(at);
   const age = Math.round((today - startOfDay(at)) / DAY_MS);
   if (age === 1) return 'Yesterday';
-  if (age < 7) return format(at, { weekday: 'short' });
+  if (age < 7) return shortWeekdayOf(at);
   if (new Date(at).getFullYear() === new Date(now).getFullYear()) return dayAndMonth(at);
-  return format(at, { month: 'short', year: 'numeric' });
+  return shortMonthAndYearOf(at);
 }
