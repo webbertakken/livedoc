@@ -4,6 +4,7 @@
 // opened in it, each with its own folders and documents.
 import { useMemo } from 'react';
 import { useExplorer } from '../../ExplorerContext';
+import { SIDEBAR_LABELS } from '../../sidebar/sidebar-structure';
 import type { PaneDocument } from '../../views';
 import type { DesignList, ListedFolder } from '../kit/useDesignList';
 import { useOpenTeamFolder } from '../useOpenTeamFolder';
@@ -20,7 +21,11 @@ export type FolderColumn = {
 };
 
 /** The columns of a space, or null when the place is one list with no folders to open in it. */
-export function useFolderColumns(list: DesignList): FolderColumn[] | null {
+export function useFolderColumns(
+  list: DesignList,
+  /** The folder picked in the menu, whose own column comes first; none starts at the space. */
+  from: string | null,
+): FolderColumn[] | null {
   const {
     selected,
     folderById,
@@ -32,7 +37,7 @@ export function useFolderColumns(list: DesignList): FolderColumn[] | null {
     go,
   } = useExplorer();
   const openTeamFolder = useOpenTeamFolder();
-  return useMemo(() => {
+  const columns = useMemo(() => {
     if (list.narrowed) return null;
     if (selected.kind === 'all' || selected.kind === 'folder') {
       const chain: (string | null)[] = [];
@@ -46,7 +51,7 @@ export function useFolderColumns(list: DesignList): FolderColumn[] | null {
       chain.unshift(null);
       return chain.map((folderId, i): FolderColumn => ({
         key: folderId ?? 'root',
-        title: folderId ? (folderById.get(folderId)?.name ?? 'Folder') : 'My Documents',
+        title: folderId ? (folderById.get(folderId)?.name ?? 'Folder') : SIDEBAR_LABELS.myDocuments,
         folders: (childrenByParent.get(folderId) ?? []).map((f) => ({
           id: f.id,
           name: f.name,
@@ -114,4 +119,9 @@ export function useFolderColumns(list: DesignList): FolderColumn[] | null {
     go,
     openTeamFolder,
   ]);
+  // The menu already shows the folders above the one picked in it.
+  return useMemo(() => {
+    const at = from === null || !columns ? 0 : columns.findIndex((c) => c.key === from);
+    return at > 0 ? columns!.slice(at) : columns;
+  }, [columns, from]);
 }

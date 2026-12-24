@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react';
 import { isInThisBrowser } from '@/lib/document-space';
 import { useExplorer } from '../../ExplorerContext';
 import { teamFolderPath } from '../../routes';
+import { SIDEBAR_LABELS } from '../../sidebar/sidebar-structure';
 import type { PaneDocument } from '../../views';
 import { useExplorerRouter } from '../useExplorerRouter';
 
@@ -43,7 +44,7 @@ export function usePlaceOf(): (doc: PaneDocument) => Place {
       if (doc.folderId === null) {
         return isInThisBrowser(doc)
           ? place(['This Browser'], () => go({ kind: 'offline' }))
-          : place(['My Documents'], () => go({ kind: 'all' }));
+          : place([SIDEBAR_LABELS.myDocuments], () => go({ kind: 'all' }));
       }
       const path: string[] = [];
       const seen = new Set<string>();
@@ -53,7 +54,7 @@ export function usePlaceOf(): (doc: PaneDocument) => Place {
         f = f.parentId ? folderById.get(f.parentId) : undefined;
       }
       const folderId = doc.folderId;
-      return place(path.length > 0 ? path : ['My Documents'], () =>
+      return place(path.length > 0 ? path : [SIDEBAR_LABELS.myDocuments], () =>
         go({ kind: 'folder', id: folderId }),
       );
     },

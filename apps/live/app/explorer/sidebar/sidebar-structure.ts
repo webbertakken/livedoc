@@ -19,7 +19,7 @@ export const SIDEBAR_LABELS = {
   inbox: 'Inbox',
   timeline: 'Timeline',
   shared: 'Shared With Me',
-  myDocuments: 'My Documents',
+  myDocuments: 'Documents',
   invites: 'Invites',
   newTeam: 'New Team',
   thisBrowser: 'This Browser',
@@ -113,7 +113,8 @@ export const TAGS_EXPAND_KEY = 'more:tags';
 
 // Computed before first paint, so nothing expands after load.
 export function initialExpanded(selected: SelectedNode): Set<string> {
-  const keys = new Set([MY_DOCUMENTS_EXPAND_KEY]);
+  // Every space starts closed, so the menu is as long as the person makes it.
+  const keys = new Set<string>();
   if (isLibraryView(selected.kind)) keys.add(LIBRARY_EXPAND_KEY);
   // A Tags page opens Library, where Tags lives, and Tags itself.
   if (selected.kind === 'tags') {

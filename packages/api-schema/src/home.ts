@@ -8,6 +8,9 @@ import { DAY_MS } from '@livedoc/items';
 
 /** N of Jump back in's Within reach set: 8 most used and 8 recent, a desktop's four rows (spec). */
 export const HOME_WITHIN_REACH_PER_GROUP = 8;
+/** N of the set the api answers: enough for a design with a quick view of its own (docs/specs/013-workspace/
+ *  explorer-designs.md "Columns"); a smaller set is always within it (within-reach.md "The rule"). */
+export const HOME_WITHIN_REACH_SENT = 16;
 /** N of a phone's own Within reach set: its strip's 8 places, alternating (spec). */
 export const HOME_PHONE_PER_GROUP = 4;
 /** How many UTC days back, today included, a use day counts towards most used (spec). */

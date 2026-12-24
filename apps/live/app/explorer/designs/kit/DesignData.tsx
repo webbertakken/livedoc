@@ -30,6 +30,8 @@ type DesignData = {
   /** Everything that happened lately to a document, the person's own work included, newest first. */
   historyOf: (documentId: string) => readonly HomeGroup[];
   atHand: readonly JumpBackInItem[];
+  /** Everything the read holds to reach for, each with how much and how lately it was used. */
+  withinReach: readonly JumpBackInItem[];
   retry: () => void;
 };
 
@@ -62,7 +64,7 @@ function othersIn(group: HomeGroup, lastSeenAt: number | undefined): OthersActiv
 export function DesignDataProvider({ children }: { children: ReactNode }) {
   const { ownerId, timelineUnread } = useExplorer();
   const home = useHome(ownerId, timelineUnread.clear);
-  const { status, jumpBackIn, recentActivity, lastSeenAt, retry } = home;
+  const { status, jumpBackIn, withinReach, recentActivity, lastSeenAt, retry } = home;
   useEffect(() => {
     if (status !== 'loading') markExplorerSettled();
   }, [status]);
@@ -82,8 +84,9 @@ export function DesignDataProvider({ children }: { children: ReactNode }) {
       activityOf: (id) => others.get(id),
       historyOf: (id) => history.get(id) ?? [],
       atHand: [...jumpBackIn.mostUsed, ...jumpBackIn.recent],
+      withinReach: [...withinReach.mostUsed, ...withinReach.recent],
       retry,
     };
-  }, [status, jumpBackIn, recentActivity, lastSeenAt, retry]);
+  }, [status, jumpBackIn, withinReach, recentActivity, lastSeenAt, retry]);
   return <DesignDataContext value={value}>{children}</DesignDataContext>;
 }

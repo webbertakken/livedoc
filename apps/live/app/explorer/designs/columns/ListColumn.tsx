@@ -9,7 +9,7 @@ import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
 import { blocksOf, inFirstScreen, LazyBlock, startsOf } from '../kit/LazyGroups';
-import { ORIGIN_LABELS } from '../kit/origin';
+import { OriginSwitch } from '../kit/OriginSwitch';
 import { usePlaceOf } from '../kit/places';
 import { groupByTime } from '../kit/time-groups';
 import type { DesignList } from '../kit/useDesignList';
@@ -18,6 +18,14 @@ import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
 import { useActiveDocument } from './active';
 import { ColumnRow, LIST_ROW_PX } from './ColumnRow';
 import { COLUMN_MARK, ColumnSkeleton } from './FolderColumnView';
+
+export const ORIGIN_LOOK = {
+  host: 'gap-0.5',
+  choice: 'h-chip rounded-control px-2',
+  chosen: 'text-brand-800 dark:text-brand-50',
+  mark: 'rounded-control bg-brand-100 dark:bg-brand-500/30',
+  count: 'text-supporting text-slate-600 dark:text-slate-300',
+} as const;
 
 export function ListColumn({
   list,
@@ -54,15 +62,13 @@ export function ListColumn({
       }`}
     >
       <div className="flex h-12 shrink-0 items-center gap-2 pl-4 pr-2">
-        <h1 className="truncate text-panel-title">
-          {selected.kind === 'home' && list.origin !== 'all' ? ORIGIN_LABELS[list.origin] : title}
-        </h1>
-        <span className="text-supporting tabular-nums text-slate-600 dark:text-slate-400">
-          {list.documents.length}
-        </span>
+        <h1 className="truncate text-panel-title">{selected.kind === 'home' ? 'Recent' : title}</h1>
         <span className="ml-auto">
           <FilterToggle open={filters.open} onToggle={filters.toggle} />
         </span>
+      </div>
+      <div className="shrink-0 overflow-x-auto px-3 pb-2">
+        <OriginSwitch origin={list.origin} counts={list.counts} look={ORIGIN_LOOK} />
       </div>
       {filters.open ? (
         <div className="shrink-0 px-3">

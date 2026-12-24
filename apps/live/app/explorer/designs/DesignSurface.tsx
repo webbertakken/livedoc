@@ -39,7 +39,8 @@ export function DesignSurface({ design }: { design: DrawnDesign }) {
           total={lensResult.total}
           muted={lens.view === null || selected.kind === 'team'}
         />
-        {mobileNavOpen ? (
+        {/* Columns has a menu of its own, and draws its own drawer. */}
+        {mobileNavOpen && design !== 'columns' ? (
           <SectionsDrawer onClose={() => setMobileNavOpen(false)}>
             <ExplorerSidebar overview={<OverviewRows />} />
           </SectionsDrawer>

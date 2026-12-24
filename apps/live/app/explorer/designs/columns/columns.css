@@ -12,12 +12,13 @@
   }
 }
 
-/* Every place is flat here, so no row keeps room for a chevron. */
+/* The menu keeps no room before an icon for a chevron: a space that opens has its chevron at the end of the row, so
+ * every icon and every folder starts at one edge. */
 [data-places] [data-tree-toggle] {
-  display: none;
+  order: 99;
 }
-[data-places] [data-tree-row] {
-  padding-inline-start: 0.5rem !important;
+[data-places] li:not([aria-expanded]) > [data-tree-row] > [data-tree-toggle] {
+  display: none;
 }
 
 /* The preview changes as the selection does: a short fade, so moving fast down a list never flickers. */

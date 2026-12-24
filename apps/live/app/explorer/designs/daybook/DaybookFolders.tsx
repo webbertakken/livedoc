@@ -5,6 +5,7 @@
 import { useMemo } from 'react';
 import { FolderSolidIcon, PlusIcon } from '@/components/primitives/explorer-icons';
 import { useExplorer } from '../../ExplorerContext';
+import { SIDEBAR_LABELS } from '../../sidebar/sidebar-structure';
 import { useDesignFolder } from '../kit/folder-entry';
 import type { DesignList, ListedFolder } from '../kit/useDesignList';
 import { useOpenTeamFolder } from '../useOpenTeamFolder';
@@ -67,7 +68,7 @@ export function DaybookFolders({ list }: { list: DesignList }) {
   return (
     <>
       {list.folders.length > 0 ? (
-        <MarginSection label={root ? 'My Documents' : 'Folders'}>
+        <MarginSection label={root ? SIDEBAR_LABELS.myDocuments : 'Folders'}>
           <ul className={GRID}>
             {list.folders.map((folder) => (
               <FolderBlock key={folder.id} folder={folder} inner={inner(folder)} />

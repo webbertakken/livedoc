@@ -12,6 +12,7 @@ import {
 import { draggedDocumentIds, explorerDragKind } from '@/components/panels/explorer-drag-mime';
 import { track } from '@/lib/telemetry';
 import { useExplorer } from '../../ExplorerContext';
+import { SIDEBAR_LABELS } from '../../sidebar/sidebar-structure';
 import { useExplorerDragging } from '../../useExplorerDragging';
 import { useExplorerDropTarget } from '../../useExplorerDropTarget';
 
@@ -39,7 +40,7 @@ function Shelf() {
       >
         <PlaceTarget
           icon={<MyDocumentsIcon />}
-          label="My Documents"
+          label={SIDEBAR_LABELS.myDocuments}
           teamId={null}
           folderId={null}
         />
