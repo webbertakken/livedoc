@@ -36,7 +36,7 @@ import { getDocumentMeta, getMembership } from '../db';
 import { backfillUserScope } from '../timeline';
 import { isNewVisit } from '../timeline/seen';
 import { badRequest, forbidden, json, missingAuth, noContent, notFound } from '../responses';
-import { gateRead, type RouteContext } from './context';
+import { gateRead, readsCountAsOwners, type RouteContext } from './context';
 
 // The seed endpoint costs a scope-state write and, on a first call, a
 // walk of the caller's library. Throttled so a scripted caller can't
@@ -102,7 +102,7 @@ export async function handleTimeline(ctx: RouteContext): Promise<Response> {
     // has no single "here" to be last at.
     const isFirstPage = !url.searchParams.get('cursor');
     const staleEnough = isNewVisit(state?.lastSeenAt, Date.now());
-    if (scope.scopeType === 'user' && isFirstPage && staleEnough) {
+    if (scope.scopeType === 'user' && isFirstPage && staleEnough && readsCountAsOwners(ctx)) {
       ctx.waitUntil?.(markScopeSeen(env, scope));
     }
 

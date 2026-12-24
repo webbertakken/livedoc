@@ -118,6 +118,7 @@ import { withServerRelease } from './server-release-header';
 import { apiIsolate, ServerTiming, withServerTiming } from './server-timing';
 import { backgroundWaitUntil } from './background';
 import type { Env } from './types';
+import { isWriteMethod } from './request-method';
 import { discardUnreadBody } from './unread-body';
 
 export { DocumentRoom, LegacyDocumentRoom, ProbeAnswers, WorkerIssuesLedger };
@@ -268,7 +269,7 @@ async function routeApiRequest(
     }
   }
 
-  // Per-owner write rate limit. Gates POST / PUT / DELETE at a
+  // Per-owner write rate limit. Gates every write (request-method.ts) at a
   // generous ceiling (wrangler.toml WRITE_RATE_LIMITER) so a bot
   // pacing under Cloudflare's DDoS threshold still can't spam
   // document / image creation through to D1 / R2 quota
@@ -280,8 +281,7 @@ async function routeApiRequest(
   // must never compete with a user's real document writes for the
   // per-owner write budget (docs/specs/017-telemetry/telemetry.md). Client-side batching keeps
   // its volume low instead.
-  const isWrite =
-    request.method === 'POST' || request.method === 'PUT' || request.method === 'DELETE';
+  const isWrite = isWriteMethod(request.method);
   // Read-only token enforcement (docs/specs/015-api/mcp-server.md §4.11): a token minted read-only may
   // only GET/HEAD. Reject every write it presents at this single choke point
   // — so no write route can be reached, present or future, with no per-route
@@ -381,10 +381,10 @@ async function routeApiRequest(
         : (resolveOwner() ?? `anonymous:${clientRateKey(request)}`);
     if (await isWriteRateLimited(env, key)) return rateLimited();
   }
-  // Token-authed READS (docs/specs/015-api/public-api-and-tokens.md §3.5): GETs under a token aren't covered by
+  // Token-authed READS (docs/specs/015-api/public-api-and-tokens.md §3.5): reads under a token aren't covered by
   // the write limiter, so an external integration's reads get their own
   // per-token throttle. Optional binding → allow when absent (self-host).
-  if (tokenAuth && request.method === 'GET' && env.API_TOKEN_READ_RATE_LIMITER) {
+  if (tokenAuth && !isWrite && env.API_TOKEN_READ_RATE_LIMITER) {
     const ok = await env.API_TOKEN_READ_RATE_LIMITER.limit({ key: `token:${tokenAuth.tokenId}` });
     if (!ok.success) return rateLimited();
   }
@@ -395,7 +395,7 @@ async function routeApiRequest(
   // write limiter above. Per-IP. Absent binding → allow (self-host).
   // A link preview's two reads (docs/specs/013-workspace/share-link-previews.md) take their own bucket, so a room
   // of people opening one link together never spends the editor's share resolve on previews.
-  if (request.method === 'GET' && segments[1] === 'share' && env.SHARE_RATE_LIMITER) {
+  if (!isWrite && segments[1] === 'share' && env.SHARE_RATE_LIMITER) {
     const ip = clientRateKey(request);
     const key = isSharePreviewPath(segments) ? `share-preview:${ip}` : ip;
     if (!(await env.SHARE_RATE_LIMITER.limit({ key })).success) return rateLimited();

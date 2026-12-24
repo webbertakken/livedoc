@@ -279,6 +279,17 @@ describe('handleTimeline read', () => {
     expect(store.markScopeSeen).not.toHaveBeenCalled();
   });
 
+  // docs/specs/015-api/public-api-and-tokens.md §3.4: a program reading is not its owner having looked.
+  it('does not move the watermark for a read-only token', async () => {
+    const ctx = makeCtx('GET', '/api/timeline');
+    ctx.token = { id: 'tok-1', readOnly: true };
+    const scheduled: Promise<unknown>[] = [];
+    ctx.waitUntil = (p) => scheduled.push(p);
+    expect((await handleTimeline(ctx)).status).toBe(200);
+    await Promise.all(scheduled);
+    expect(store.markScopeSeen).not.toHaveBeenCalled();
+  });
+
   it('does not move the watermark when paging', async () => {
     const ctx = makeCtx('GET', '/api/timeline?cursor=100:abc');
     const scheduled: Promise<unknown>[] = [];

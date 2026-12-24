@@ -104,12 +104,17 @@ function at(time: number) {
   vi.setSystemTime(time);
 }
 
-async function get(path: string, opts: { owner?: string; env?: Env } = {}) {
+async function get(
+  path: string,
+  opts: { owner?: string; env?: Env; token?: { id: string; readOnly: boolean } } = {},
+) {
   const res = await handleHome(
     makeTestRouteContext('GET', path, {
       env: opts.env ?? db.env,
       owner: opts.owner ?? ME,
-      sessionAccountId: opts.owner ?? ME,
+      ...(opts.token
+        ? { token: opts.token, verifiedAccountId: opts.owner ?? ME }
+        : { sessionAccountId: opts.owner ?? ME }),
       waitUntil: (p) => void pending.push(p),
     }),
   );
@@ -490,6 +495,16 @@ describe('the read', () => {
       .prepare(`SELECT COUNT(*) AS n FROM timeline_events WHERE event_type = 'document_created'`)
       .get() as { n: number };
     expect(created.n).toBe(0);
+  });
+
+  // docs/specs/015-api/public-api-and-tokens.md §3.4: a program reading is not its owner having looked.
+  it('leaves the unread mark where it stood for a read-only token', async () => {
+    const stood = NOW - 2 * HOUR;
+    db.sql.exec(`UPDATE timeline_scope_state SET last_seen_at = ${stood}`);
+    const res = await get('/api/home', { token: { id: 'tok-1', readOnly: true } });
+    expect((await res.json<HomeResponse>()).lastSeenAt).toBe(stood);
+    await Promise.all(pending);
+    expect((await home()).lastSeenAt).toBe(stood);
   });
 
   it('moves the unread mark once per visit and says where it stood', async () => {

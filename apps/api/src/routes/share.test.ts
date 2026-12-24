@@ -526,6 +526,22 @@ describe('GET /api/share/<code> (docs/specs/013-workspace/share-password.md + do
     expect(recordSharedAccessMock).not.toHaveBeenCalled();
   });
 
+  // docs/specs/015-api/public-api-and-tokens.md §3.4: a read-only token adds nothing to its owner's Shared list,
+  // and says nothing in their name.
+  it('answers a read-only token without recording a visit or telling the owner', async () => {
+    recordSharedAccessMock.mockResolvedValue(true);
+    const { ctx, settled } = resolveCtx({ visitor: 'visitor-1', signedIn: true });
+    const res = await handleShare({
+      ...ctx,
+      sessionAccountId: null,
+      token: { id: 'tok-1', readOnly: true },
+    });
+    await settled();
+    expect(res.status).toBe(200);
+    expect(recordSharedAccessMock).not.toHaveBeenCalled();
+    expect(notifyDocumentJoinMock).not.toHaveBeenCalled();
+  });
+
   it('records the visit for an identified non-owner, at the link’s role', async () => {
     const { ctx } = resolveCtx({ visitor: 'visitor-1' });
     await handleShare(ctx);

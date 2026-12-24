@@ -310,7 +310,6 @@ export async function handleItemRoutes(ctx: DocumentRouteContext): Promise<Respo
     return method === 'POST' ? tally(ctx, documentId) : methodNotAllowed();
   const itemId = segments[4]!;
   if (segments.length === 5) {
-    // A field patch is a POST: the api's CORS (responses.ts) admits GET, POST, PUT and DELETE.
     if (method === 'POST') return patch(ctx, documentId, itemId);
     if (method === 'DELETE') return remove(ctx, documentId, itemId);
     return methodNotAllowed();

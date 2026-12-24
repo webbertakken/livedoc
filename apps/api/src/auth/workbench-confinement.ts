@@ -4,11 +4,10 @@
 // which re-gates with the owner's identity.
 
 import { apiRouteLabel, workbenchAmbientHeaders, workbenchRouteVerdict } from '@livedoc/api-schema';
+import { isWriteMethod } from '../request-method';
 import { forbidden, notFound } from '../responses';
 import type { WorkbenchContext } from '../routes/context';
 import { sessionPrefixOf } from './workbench-session';
-
-const WRITE_METHODS = new Set(['POST', 'PUT', 'DELETE', 'PATCH']);
 
 // A view session may still join the room, end itself (WB9), report a bug and report abuse, which write nothing it is
 // confined from (docs/specs/016-platform/bug-reports.md "From an embed", docs/specs/016-platform/abuse-reports.md
@@ -47,8 +46,7 @@ export function workbenchRefusal(
     return forbidden('workbench_confined');
   }
   const readOnlyRefused =
-    (WRITE_METHODS.has(method) && !isViewExempt(method, segments)) ||
-    isShareLinkList(method, segments);
+    (isWriteMethod(method) && !isViewExempt(method, segments)) || isShareLinkList(method, segments);
   if (workbench.level === 'view' && readOnlyRefused) {
     console.warn('[workbench] read-only-refused', { scope, method, route, sessionPrefix });
     return forbidden('workbench_read_only');
