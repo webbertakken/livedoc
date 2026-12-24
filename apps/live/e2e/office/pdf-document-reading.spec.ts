@@ -13,7 +13,7 @@ test('a PDF’s page reads its text as paragraphs to assistive technology', asyn
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Field guide.pdf', await textPdf(2));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -32,7 +32,7 @@ test('a PDF’s page landmark carries the label the file gives it', async ({ pag
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Labelled.pdf', labelledPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -50,7 +50,7 @@ test('a tagged PDF’s page reads its headings, list, table and figure from the 
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 1800 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Annual report.pdf', taggedPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -116,7 +116,7 @@ test('a PDF’s page that cannot be drawn is refused alone, and Try again draws 
   });
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Field guide.pdf', await textPdf(3));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

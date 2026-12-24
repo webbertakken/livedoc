@@ -42,7 +42,7 @@ const FILE_DROP_TYPES: Readonly<Record<FileDropOn, 'Pane' | 'Folder' | 'Paste'>>
 export type FileDropController = {
   queue: UploadQueue;
   arrivals: FileDropArrivals | null;
-  /** What a drop on My Documents' root is said to add to: This Browser where it keeps them there. */
+  /** What a drop on Documents' root is said to add to: This Browser where it keeps them there. */
   rootLabel: string;
   /**
    * Whether a batch's arrivals are still to be selected, or followed to This Browser, once each for the page: true the

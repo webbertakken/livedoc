@@ -126,13 +126,13 @@ export function subscribePendingDocuments(listener: () => void): () => void {
   };
 }
 
-// Try again (the same place) or Save to My Documents (none), under the same ids: a create that reached the server
+// Try again (the same place) or Save to Documents (none), under the same ids: a create that reached the server
 // but whose answer was lost is taken as the re-commit of an id its owner already has.
 export function retryPendingDocument(id: string, opts: { withoutPlacement: boolean }): void {
   const entry = entries.get(id);
   if (!entry || entry.doc.create.status !== 'failed') return;
   debugLog(`[new-document] retry placement=${opts.withoutPlacement ? 'none' : 'same'}`);
-  // Saved to My Documents: no longer filed in a team.
+  // Saved to Documents: no longer filed in a team.
   if (opts.withoutPlacement) entry.doc = { ...entry.doc, teamId: null };
   setCreate(id, { status: 'creating' });
   runWrite(id, opts.withoutPlacement ? {} : entry.place);

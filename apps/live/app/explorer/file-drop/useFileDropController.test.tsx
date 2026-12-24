@@ -177,9 +177,9 @@ describe('useFileDropController', () => {
     expect(hook.result.current.rootLabel).toBe('This Browser');
   });
 
-  it('names My Documents for a drop on the root kept in LiveDoc', () => {
+  it('names Documents for a drop on the root kept in LiveDoc', () => {
     const { hook } = setUp();
-    expect(hook.result.current.rootLabel).toBe('My Documents');
+    expect(hook.result.current.rootLabel).toBe('Documents');
   });
 
   // A pane drawn again never selects, or follows, the same batch twice.

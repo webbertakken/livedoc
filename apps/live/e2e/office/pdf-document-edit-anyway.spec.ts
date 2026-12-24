@@ -17,7 +17,7 @@ test('Editing a signed PDF says what it invalidates, and Flatten asks first', as
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Signed lease.pdf', await signedPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

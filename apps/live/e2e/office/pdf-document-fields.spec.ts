@@ -27,7 +27,7 @@ test('an Editor and a Participant fill a PDF’s fields, each seeing the other�
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Application form.pdf', fillablePdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -119,7 +119,7 @@ test('a PDF’s own formats, checks and calculations answer as Acrobat’s do, a
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Order form.pdf', scriptedPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -165,7 +165,7 @@ test('Tab moves through a PDF’s fields in the page’s order, across pages, an
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contact form.pdf', tabbedPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -216,7 +216,7 @@ test('the Fields panel lists a PDF’s fields, and Clear all fields empties them
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contact form.pdf', tabbedPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -292,7 +292,7 @@ test('a picture field takes a picture, drawn on the page and in the downloaded P
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Badge form.pdf', picturePdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

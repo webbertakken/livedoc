@@ -37,7 +37,7 @@ describe('document move', () => {
     expect(documentMove.json!(output)).toEqual({ id: DOC_C, folderId: FOLDER });
   });
 
-  it('files it at the top of My documents with root', async () => {
+  it('files it at the top of Documents with root', async () => {
     const { api, sent } = placing();
     const output = await documentMove.run!(contextOf(api), { doc: 'Shop', to: 'root' });
     expect(sent).toEqual([{ folderId: null, teamId: null }]);

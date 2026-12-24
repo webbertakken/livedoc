@@ -27,7 +27,7 @@ test('the organise view selects pages and turns, moves and deletes the selection
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Five pages.pdf', await textPdf(5));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

@@ -18,7 +18,7 @@ test('PDFs, a spreadsheet and a text document dropped on the pane are added, sel
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const previews = page.waitForResponse(
     (r) =>
       r.request().method() === 'PUT' &&
@@ -34,7 +34,7 @@ test('PDFs, a spreadsheet and a text document dropped on the pane are added, sel
   const pane = page.locator('[data-explorer-pane]');
   await dragOnto(pane, transfer);
   await expect(page.getByTestId('explorer-file-drop-zone')).toContainText(
-    'Drop files to add them to My Documents',
+    'Drop files to add them to Documents',
   );
   await page.screenshot({ path: test.info().outputPath('explorer-drop-zone-dark.png') });
   await pane.dispatchEvent('drop', { dataTransfer: transfer });
@@ -83,7 +83,7 @@ test('a file dropped on a folder lands in that folder', async ({ page, baseURL, 
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   // The guest the page settled, once it has: the folder is theirs.
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('livedoc:v2:self-sig')), {

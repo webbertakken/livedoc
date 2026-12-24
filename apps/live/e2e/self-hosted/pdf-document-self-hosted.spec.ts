@@ -39,7 +39,7 @@ test('PDF document is dimmed with why, and a PDF is kept nowhere', async ({ page
   // New Document: PDF document's row selects and says why in its pane; nothing is made of it.
   const answered = capabilitiesAnswered(page);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await answered;
   await page.getByRole('button', { name: 'More new document choices' }).click();
   const row = page.getByRole('menuitem', { name: 'PDF document, blank' });

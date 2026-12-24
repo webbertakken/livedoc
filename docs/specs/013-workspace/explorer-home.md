@@ -58,7 +58,7 @@ Jump Back In and Recent Activity:
     sign in and your documents come back with you." with a small brand **Sign In** button. A signed-out person who expected
     their work finds the way back first.
   - **Bring It With You**: "Import boards from Miro, draw.io, Excalidraw or Microsoft Whiteboard; each becomes its own
-    document." with the Explorer's own **Import From** control, filing into My Documents as it does there.
+    document." with the Explorer's own **Import From** control, filing into Documents as it does there.
 
 The welcome's previews are loaded only for a person with nothing yet, so everyone else's Home pays nothing for
 them. It follows the share-role rule trivially: it is the person's own Home, with no shared document in reach.
@@ -225,7 +225,7 @@ A phone shows the set of 4: its 4 most used and 4 most recent, which the set of 
 - A one-person entry is a link that opens the document. A comment or reply shows its words beneath, an action its
   name, on one line; then where the document lives and the time.
 - "Where the document lives" reads the team's name for a document in a team (whoever reaches it, its owner included)
-  or **My Documents**, then `›` and the folder when it has one; a
+  or **Documents**, then `›` and the folder when it has one; a
   document shared with the person reads **Shared by** and the owner's name.
 - A person without a known name is **Someone**. **You** leads a summary that includes the person ("You, Priya
   and Sam edited"). A summary names at most three people, then "and N others".

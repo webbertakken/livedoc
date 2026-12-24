@@ -222,7 +222,7 @@ async function measure(file) {
   const logs = [];
   page.on('console', (message) => logs.push(message.text()));
   await page.goto(`${base}/explorer/all`);
-  await page.getByRole('heading', { name: 'My Documents' }).first().waitFor();
+  await page.getByRole('heading', { name: 'Documents' }).first().waitFor();
   await page.evaluate(() => {
     const input = document.createElement('input');
     input.type = 'file';

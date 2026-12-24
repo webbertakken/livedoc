@@ -18,7 +18,7 @@ One string means the lens fits a URL as it is, and a saved view later is that st
 
 Two different things narrow a list, and they never mix:
 
-- The **scope** is where you are: a folder, a team, My Documents. It is the **breadcrumb**, never a chip and never a
+- The **scope** is where you are: a folder, a team, Documents. It is the **breadcrumb**, never a chip and never a
   token. A scoped view lists what lives in its scope.
 - The **lens** narrows whatever the current view lists.
 
@@ -30,13 +30,13 @@ An **aggregate view** lists documents from every place at once: **Recent**, **Fa
 
 | View                                                     | Route                                                                              | Lens                              |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------- |
-| My Documents, and each of its folders                    | `/explorer/all`, `/explorer/folder?id=<id>`                                        | Scoped                            |
+| Documents, and each of its folders                       | `/explorer/all`, `/explorer/folder?id=<id>`                                        | Scoped                            |
 | A team, at its root or in one of its folders             | `/explorer/team?id=<id>`                                                           | Scoped                            |
 | This Browser                                             | `/explorer/offline`                                                                | Scoped                            |
 | Recent, Favourites, Search results, Shared With Me       | `/explorer/recent`, `/explorer/favourites`, `/explorer/search`, `/explorer/shared` | Aggregate                         |
 | Home, Inbox, Timeline, the Library pages, Trash, Invites | Their own                                                                          | None: typing opens Search results |
 
-- **Search results** (`/explorer/search`) lists every document the reader can open: their own (My Documents and this
+- **Search results** (`/explorer/search`) lists every document the reader can open: their own (Documents and this
   browser), every team's they have joined, and Shared With Me, newest first, with no cap. It has no sidebar row; its
   page title is **Search results**.
 - A view that lists no documents has no lens of its own. Typing into the field there takes the reader to Search
@@ -78,7 +78,7 @@ general diagram tab's environment.
 | Made by   | `made-by`  | Made by     | `you` You: the reader made it by hand; `ai` Generated: its `source` is the AI assistant, the MCP server or the CLI                                                                               |
 | Edited    | `edited`   | Edited      | `today` Today, `7d` Last 7 days, `30d` Last 30 days, `12m` Last 12 months, `this-year` This year                                                                                                 |
 | People    | `people`   | People      | `me` Me, `others` Others: the owner of a document; the actor of a Timeline event                                                                                                                 |
-| Space     | `space`    | Space       | `mine` My Documents, `shared` Shared With Me, `team:<id>` the team's name. Aggregate views only                                                                                                  |
+| Space     | `space`    | Space       | `mine` Documents, `shared` Shared With Me, `team:<id>` the team's name. Aggregate views only                                                                                                     |
 
 - **Opens in**, **Kind** and **Template** read the creation intent recorded on the document
   (Default folders: `opensIn`, `tabKind`, `templateFamily` on the document
@@ -96,7 +96,7 @@ general diagram tab's environment.
   1 January. A save in the future (a skewed clock) counts as edited.
 - **People** on a document is its owner: `me` when the reader owns it, `others` otherwise. Every row of Shared With Me
   is `others`.
-- **Space** on a document is `mine` for one in My Documents or in this browser ([Offline Mode](../006-document/offline-mode.md),
+- **Space** on a document is `mine` for one in Documents or in this browser ([Offline Mode](../006-document/offline-mode.md),
   the documents the sidebar marks "This Browser"), `team:<id>` for one in a team, `shared` for a row of Shared With Me. A
   token names a team by id; every label shows the team's **name**, never the id.
 - A row that cannot answer a dimension (a Shared With Me row carries no provenance, mode, kind or family) matches no
@@ -302,7 +302,7 @@ The code cites each by its id.
   (default).
 - **D44** What "Last 12 months" counts back to: The same local date and time one calendar year before now; 29 February
   rolls on to 1 March (default).
-- **D46** The order of space suggestions: My Documents, Shared With Me, then teams by name A to Z (default).
+- **D46** The order of space suggestions: Documents, Shared With Me, then teams by name A to Z (default).
 - **D47** Which values a typed value start offers: Those whose value or label starts with it, case-insensitive
   (default).
 - **D48** Spacing and caret after an accepted value: One space after the token, caret after it; the rest of the field is
@@ -333,7 +333,7 @@ The code cites each by its id.
 - **D87** Where the field sits on a phone: Its own full-width row under the header (default).
 - **D88** The field's placeholder: "Search or filter documents" (default).
 - **D89** The Generated badge's look: A sparkle and the word, violet, built like the This Browser pill (default).
-- **D90** Where the retired Dynamic view goes: The My Documents root, as Unsorted does (default).
+- **D90** Where the retired Dynamic view goes: The Documents root, as Unsorted does (default).
 - **D91** What the personal root tile of the placement browser says under its name: "Top level", in place of "Unsorted"
   (default).
 - **D92** How a failed list read shows: Failed on the views that read it; a toast when the shared read alone failed, as

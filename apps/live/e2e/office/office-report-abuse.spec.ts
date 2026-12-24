@@ -73,7 +73,7 @@ test('a PDF’s Help reports abuse of its tab', async ({ page, context, baseURL,
   await giveOwnClientAddress(context, baseURL!);
   const sent = watchReports(page);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Reported.pdf', flatFormPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

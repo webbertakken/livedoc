@@ -20,7 +20,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('documentExplorerPath', () => {
-  it("names a document's own place: its folder, its team's library, This Browser or My Documents", () => {
+  it("names a document's own place: its folder, its team's library, This Browser or Documents", () => {
     expect(documentExplorerPath({ folderId: 'f 1', teamId: 't1', local: false })).toBe(
       '/explorer/folder?id=f%201',
     );

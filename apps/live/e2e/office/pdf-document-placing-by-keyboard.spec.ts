@@ -20,7 +20,7 @@ test('a stamp and a Text are placed by Enter at the page’s centre, the stamp m
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 1400 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Notes.pdf', await textPdf(2));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);
@@ -71,7 +71,7 @@ test('a drawn signature is placed by G and Enter, and into a signature field by 
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 1400 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Form.pdf', formPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

@@ -45,7 +45,7 @@ These hold in Daybook, Columns, Index and Lightbox alike.
 - The mark says who made it, for good: editing it by hand never takes the mark away.
 - **The origin switch** splits every list of documents in one press: **All**, **By You**, **Generated**, **Others**.
   Each names its count, and an origin with nothing in it is dimmed, never hidden.
-- By You is a document the person owns, in My Documents, a team or this browser, that no tool made.
+- By You is a document the person owns, in Documents, a team or this browser, that no tool made.
 - Generated is a document the person owns that a tool made.
 - Others is a document someone else owns, shared or in a team, whether or not a tool made it.
 - The switch is a view of the list, so it never leaves the place; it stays as the person moves between places.
@@ -60,7 +60,7 @@ These hold in Daybook, Columns, Index and Lightbox alike.
 ### Marks
 
 - A row says only what differs from the usual.
-  A private document in My Documents says nothing about its access; a shared one, a team's and one in This Browser do.
+  A private document in Documents says nothing about its access; a shared one, a team's and one in This Browser do.
 - A document's kind shows as its picture.
 - Every row carries the document menu (`⋯`, right-click, Shift+F10), the star and the tags as in Classic.
 
@@ -77,7 +77,7 @@ These hold in Daybook, Columns, Index and Lightbox alike.
 - The bar docks over the list, so nothing moves for it.
 - On a phone no check box waits on a row: **Select** in the document's menu begins a selection.
 - In a design with no places on screen, picking up a document raises the **drop shelf** from the bottom edge:
-  My Documents, the folders and teams, and the Trash.
+  Documents, the folders and teams, and the Trash.
 - Files from the computer drop as in Classic ([File drop](explorer-file-drop.md)).
 
 ### Moving

@@ -77,7 +77,7 @@ async function step(name, run) {
 
 const row = (name) => page.getByText(name, { exact: true }).first();
 
-// The editor's Explorer panel: a document open, the panel on My Documents, its Archive card the folder to open.
+// The editor's Explorer panel: a document open, the panel on Documents, its Archive card the folder to open.
 const inPanel = view === 'panel';
 const folder = () =>
   inPanel
@@ -91,7 +91,7 @@ if (inPanel) {
   await page.getByRole('button', { name: 'Explorer', exact: true }).click();
   await page
     .getByRole('navigation', { name: 'Explorer sections' })
-    .getByRole('button', { name: /My Documents/ })
+    .getByRole('button', { name: /Documents/ })
     .click();
 } else {
   await page.goto(`${base}/explorer/all`);

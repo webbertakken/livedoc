@@ -295,7 +295,7 @@ export async function duplicateDocument(
       ...(textDocuments.length ? { textDocuments } : {}),
       ...(pdfDocuments.length ? { pdfDocuments } : {}),
     });
-  // Beside the source, or at the root of My Documents where the person may not file there.
+  // Beside the source, or at the root of Documents where the person may not file there.
   try {
     await createBeside(create, placement ?? { teamId: src.teamId, folderId: src.folderId });
   } catch {

@@ -161,8 +161,8 @@ export function usePaneModel({
   });
 
   // Files dropped on the pane land where a new document goes here (docs/specs/013-workspace/explorer-file-drop.md
-  // "Where it lands"); a view that takes no document takes no files. My Documents' root names where they will be kept.
-  const rootDropLabel = useFileDrop()?.rootLabel ?? 'My Documents';
+  // "Where it lands"); a view that takes no document takes no files. Documents' root names where they will be kept.
+  const rootDropLabel = useFileDrop()?.rootLabel ?? 'Documents';
   const dropLabel = newDocumentPlace
     ? folderId
       ? (folderById.get(folderId)?.name ?? 'this folder')

@@ -57,7 +57,7 @@ async function hostWithPki(page: Page, answering: { now: boolean }) {
 async function openPdf(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Minutes.pdf', await textPdf(1));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

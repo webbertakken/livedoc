@@ -36,7 +36,7 @@ async function seed(page: Page, owner: string, origin: string): Promise<void> {
   }
 }
 
-/** The seeded guest arrives on My Documents in one view and scheme, kept across the page's own reloads. */
+/** The seeded guest arrives on Documents in one view and scheme, kept across the page's own reloads. */
 async function arrive(page: Page, view: 'list' | 'card' | 'details', scheme: 'dark' | 'light') {
   await page.emulateMedia({ colorScheme: scheme });
   await page.addInitScript(
@@ -129,7 +129,7 @@ test('moves a selection with one toast and one Undo, and trashes one the same wa
 
   await bar(page).getByRole('button', { name: 'Move to…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Move to folder' });
-  await dialog.getByRole('radio', { name: /^My Documents/ }).click();
+  await dialog.getByRole('radio', { name: /^Documents/ }).click();
   await dialog.getByRole('radio', { name: /^Archive/ }).click();
   await dialog.getByRole('button', { name: 'Move Here' }).click();
   await expect(toasts(page).getByText('2 documents moved to “Archive”')).toBeVisible();

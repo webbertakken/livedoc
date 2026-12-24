@@ -14,7 +14,7 @@ test('a PDF’s single keys are off while Keyboard Shortcuts is off', async ({
   await page.addInitScript(() => localStorage.setItem('livedoc:v2:shortcuts-enabled', 'false'));
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Keys.pdf', await textPdf(5));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

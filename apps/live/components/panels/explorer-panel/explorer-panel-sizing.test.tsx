@@ -31,7 +31,7 @@ describe('the floating Explorer on the sizing scale', () => {
   it('draws the rail on row steps, medium only on the current section', () => {
     showRail(false);
 
-    const current = screen.getByRole('button', { name: 'My Documents' });
+    const current = screen.getByRole('button', { name: 'Documents' });
     const other = screen.getByRole('button', { name: 'Timeline' });
     expect(current.className).toContain('h-row');
     expect(current.className).toContain('text-body');

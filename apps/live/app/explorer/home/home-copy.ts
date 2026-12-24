@@ -127,7 +127,7 @@ export function locationLabel(
 ): string {
   if (doc.via === 'shared') return doc.ownerName ? `Shared by ${doc.ownerName}` : 'Shared with you';
   // A team document lives in its team whoever reaches it.
-  const space = doc.teamName ?? 'My Documents';
+  const space = doc.teamName ?? 'Documents';
   return doc.folderName ? `${space} › ${doc.folderName}` : space;
 }
 

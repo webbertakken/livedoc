@@ -240,7 +240,7 @@ describe('create_document with kind text-document', () => {
     expect(made.structuredContent).toMatchObject({
       name: 'Plan',
       tabCount: 1,
-      folder: 'My Documents',
+      folder: 'Documents',
       lint: [],
     });
     const [post] = seen.filter((s) => s.method === 'POST');

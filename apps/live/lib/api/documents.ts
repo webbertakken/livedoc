@@ -493,7 +493,7 @@ export async function apiCopyDocument(
     name?: string;
     shareCode?: string | null;
     // The Copy document dialog's choices (docs/specs/034-text-documents/files-and-print.md "Make a copy"): the
-    // copier's own folder (null: My Documents) and what a text document keeps of its review. Absent: all of it.
+    // copier's own folder (null: Documents) and what a text document keeps of its review. Absent: all of it.
     folderId?: string | null;
     comments?: boolean;
     resolved?: boolean;

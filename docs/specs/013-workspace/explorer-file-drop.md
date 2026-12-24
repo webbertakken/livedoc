@@ -39,9 +39,9 @@ dropped, with a progress list while they upload; they are selected, not opened.
 ## Where it lands
 
 - **On a folder target**: in that folder.
-- **Anywhere else on the page**: in the folder in view; on My Documents, at its root.
+- **Anywhere else on the page**: in the folder in view; on Documents, at its root.
 - A place is offered only where New document is offered ([New document menu](new-document-menu.md 'Where it goes')):
-  My Documents and the person's own folders.
+  Documents and the person's own folders.
 - **No place here** (a team, Shared with me, the Trash, the Inbox, This Browser, Tags and the other views): the drop
   zone reads "Files can't be added here" and the drop makes nothing. Team folders and team rows are no folder target.
 - **Who may add**: only a person whose own place it is; a folder target is drawn only for a place that takes files.
@@ -54,10 +54,10 @@ dropped, with a progress list while they upload; they are selected, not opened.
 ## While dragging
 
 - A file drag over the page draws the drop zone: an outlined area over the main pane with "Drop files to add them to
-  <place>", where `<place>` is the folder in view or My Documents. It catches no pointer: the folders under it stay
+  <place>", where `<place>` is the folder in view or Documents. It catches no pointer: the folders under it stay
   targets.
-- `<place>` is where the files will be kept, said before they are: for a guest whose drop on My Documents' root keeps
-  them in This Browser, the zone and the My Documents target read "Drop files to add them to This Browser". A
+- `<place>` is where the files will be kept, said before they are: for a guest whose drop on Documents' root keeps
+  them in This Browser, the zone and the Documents target read "Drop files to add them to This Browser". A
   folder is a place on the server, so its target keeps its own name.
 - A file drag over a folder target rings that target as a document drag does, and the drop zone names that folder.
 - Resting on an expandable tree folder opens it, as for a document drag (`DRAG_HOVER_TOGGLE_MS`).
@@ -68,7 +68,7 @@ dropped, with a progress list while they upload; they are selected, not opened.
 ## Pasting files
 
 - **Files pasted on the Explorer page** (⌘V, Ctrl+V off a Mac, with files copied in the computer's file manager) are
-  taken as files dropped anywhere else on the page `(default)`: kept in the folder in view, on My Documents at its
+  taken as files dropped anywhere else on the page `(default)`: kept in the folder in view, on Documents at its
   root, with the same limits, list and refusals; on a view that takes no files, "Files can't be added here".
 - A paste into a field (the search box, a name being typed) stays the field's; a paste that carries no file is left
   to the page, as before.

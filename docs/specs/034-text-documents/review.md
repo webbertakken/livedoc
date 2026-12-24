@@ -567,7 +567,7 @@ document and rejecting them all as the primary, as Google's
   arrived lists once the [summaries are refreshed](../006-document/document-storage.md#refreshing-the-summaries)
   (director, 2026-11-26).
 - **Comparing**: Compare says "Comparing…", reads both documents, makes the comparison and stores it as the person's
-  own document, filed beside the primary where they may file there and else at the root of My Documents, as a copy
+  own document, filed beside the primary where they may file there and else at the root of Documents, as a copy
   is ([Default folders](../013-workspace/default-folders.md)); the dialog then says "Comparison ready" with **Open**
   (the comparison in a new browser tab, as Google's) and **Close** (default). A blank attribution field compares as
   "Guest" (default).

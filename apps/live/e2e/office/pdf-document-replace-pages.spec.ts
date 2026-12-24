@@ -25,7 +25,7 @@ test('Replace gives the page in view another PDF’s page, or a picture, kept wi
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Contract.pdf', await textPdf(3));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -88,7 +88,7 @@ test('Replace takes pages of another PDF document, chosen as a LiveDoc document'
   const owner = await mintSignedGuest(page.request);
   await asGuest(page, owner);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Roadmap.pdf', await textPdf(5), { byAddress: true });
   await pageOneDrawn(page);
   await page.goto('/explorer/all');

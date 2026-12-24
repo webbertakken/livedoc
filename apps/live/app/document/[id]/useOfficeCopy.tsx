@@ -39,7 +39,7 @@ export type OfficeCopySource = {
   // In This Browser: copied there, with no folder row.
   local: boolean;
   isOwner: boolean;
-  // Where a copy goes unless the person picks (`defaultCopyFolder`, worked out once by the page): null, My Documents.
+  // Where a copy goes unless the person picks (`defaultCopyFolder`, worked out once by the page): null, Documents.
   defaultFolderId: string | null;
   // The person's own folders, the only places a copy goes.
   folders: readonly Folder[];
@@ -107,9 +107,7 @@ export function useOfficeCopy(source: OfficeCopySource): {
   };
 
   const folderName =
-    folderId === null
-      ? 'My Documents'
-      : (folders.find((f) => f.id === folderId)?.name ?? 'My Documents');
+    folderId === null ? 'Documents' : (folders.find((f) => f.id === folderId)?.name ?? 'Documents');
   const dialog =
     phase.kind === 'open' ? (
       <>

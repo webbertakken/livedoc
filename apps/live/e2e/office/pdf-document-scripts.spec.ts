@@ -40,7 +40,7 @@ test('a Text in Greek, Cyrillic and Devanagari is drawn and downloaded in Noto S
     if (/\.woff$/.test(new URL(request.url()).pathname)) faces.push(request.url());
   });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(1);
   await dropPdf(page, 'Scripts.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -84,7 +84,7 @@ test('a Text in Hebrew and Arabic is drawn right to left and downloaded in their
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(1);
   await dropPdf(page, 'Right to left.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -135,7 +135,7 @@ test('a Text in Japanese is drawn and downloaded in Noto Sans JP, slice by slice
     if (/\.woff$/.test(new URL(request.url()).pathname)) faces.push(request.url());
   });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(1);
   await dropPdf(page, 'Japanese.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

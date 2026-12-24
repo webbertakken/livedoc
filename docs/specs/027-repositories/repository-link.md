@@ -457,7 +457,7 @@ The code cites each by its id.
   coverage, so no file is removed for a folder the account cannot see (default).
 - **RL7** What "folder path" is, for paths and for `INDEX.md`: Paths: the names of the folders below the covered
   folder down to the document's, each a portable file name ([Native files](native-files.md#names-and-paths)); empty for a listed document outside it.
-  `INDEX.md`: the names from the space (`My Documents`, or the team's name), `/`-joined; `Shared With Me` when the
+  `INDEX.md`: the names from the space (`Documents`, or the team's name), `/`-joined; `Shared With Me` when the
   folder is not visible (default).
 - **RL8** The link id's length, the state dir's discovery and modes: First 16 hex of SHA-256 of the link file's real
   path; `git rev-parse --absolute-git-dir` from the link root (each worktree its own), else `<cacheDir>/links/<link id>/`;

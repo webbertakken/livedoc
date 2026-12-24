@@ -26,7 +26,7 @@ async function openPanel(page: Page, name: string) {
 
 async function opened(page: Page, name: string, bytes: Uint8Array) {
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, name, bytes);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

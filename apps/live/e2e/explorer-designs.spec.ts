@@ -84,9 +84,7 @@ for (const design of ['daybook', 'columns', 'index', 'lightbox'] as const) {
     if (design === 'daybook') await page.getByRole('button', { name: 'Folders' }).first().click();
     else {
       if (design === 'lightbox') await page.getByRole('button', { name: 'Everything' }).click();
-      await page
-        .getByRole('treeitem', { name: 'My Documents' })
-        .click({ position: { x: 90, y: 14 } });
+      await page.getByRole('treeitem', { name: 'Documents' }).click({ position: { x: 90, y: 14 } });
     }
     await expect(page).toHaveURL(/\/explorer\/all$/);
     await expect(entry(page, TOOL[0]!)).toBeVisible();

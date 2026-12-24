@@ -58,7 +58,7 @@ const explorer = {
   moveDocumentTo: vi.fn(),
 } as unknown as ExplorerStateValue;
 
-function setUp(outcomes: DroppedFileOutcome[], paneLabel: string | null = 'My Documents') {
+function setUp(outcomes: DroppedFileOutcome[], paneLabel: string | null = 'Documents') {
   const open = vi.fn(
     async (..._args: unknown[]): Promise<DroppedFileOutcome> =>
       outcomes.shift() ?? { ok: true, documentId: 'dx' },
@@ -114,7 +114,7 @@ describe('dragging files over the Explorer', () => {
     setUp([]);
     expect(screen.queryByTestId('explorer-file-drop-zone')).toBeNull();
     dragOverPage();
-    expect(screen.getByRole('status').textContent).toBe('Drop files to add them to My Documents');
+    expect(screen.getByRole('status').textContent).toBe('Drop files to add them to Documents');
     fireEvent.dragOver(screen.getByTestId('folder-f1'), { dataTransfer: fileTransfer() });
     expect(screen.getByTestId('folder-f1').dataset.over).toBe('true');
     expect(screen.getByRole('status').textContent).toBe('Drop files to add them to Plans');
@@ -274,7 +274,7 @@ describe('the upload list', () => {
 describe('outside the Explorer, and for other drags', () => {
   it('draws nothing and keeps no place without the page controller', () => {
     function Lone() {
-      usePaneFilePlace('My Documents', undefined);
+      usePaneFilePlace('Documents', undefined);
       return null;
     }
     const { container } = render(
@@ -377,7 +377,7 @@ describe('a document dragged onto a folder', () => {
   });
 });
 describe('more places', () => {
-  it('lands files dropped on My Documents at its root, and on a pane showing a folder in it', async () => {
+  it('lands files dropped on Documents at its root, and on a pane showing a folder in it', async () => {
     const open = vi.fn(async (..._args: unknown[]): Promise<DroppedFileOutcome> => ({
       ok: true,
       documentId: 'd',
@@ -396,7 +396,7 @@ describe('more places', () => {
     fireEvent.dragOver(screen.getByTestId('folder-f9'), { dataTransfer: fileTransfer() });
     expect(screen.getByRole('status').textContent).toBe('Drop files to add them to this folder');
     fireEvent.dragOver(screen.getByTestId('folder-root'), { dataTransfer: fileTransfer() });
-    expect(screen.getByRole('status').textContent).toBe('Drop files to add them to My Documents');
+    expect(screen.getByRole('status').textContent).toBe('Drop files to add them to Documents');
     fireEvent.drop(screen.getByTestId('folder-root'), {
       dataTransfer: fileTransfer(files('a.pdf')),
     });
@@ -473,7 +473,7 @@ describe('a guest whose files are kept in This Browser', () => {
     auth.offered = false;
   });
 
-  it('names This Browser on the pane and the My Documents target, and a folder by its own name', () => {
+  it('names This Browser on the pane and the Documents target, and a folder by its own name', () => {
     guest([]);
     dragOverPage();
     expect(screen.getByRole('status').textContent).toBe('Drop files to add them to This Browser');
@@ -529,7 +529,7 @@ describe("the upload list's slot", () => {
     render(
       <ExplorerProvider value={explorer}>
         <FileDropProvider ownerId="ada" signedIn refresh={vi.fn(async () => {})} open={open}>
-          <Pane label="My Documents" />
+          <Pane label="Documents" />
           <UploadListSlot />
         </FileDropProvider>
       </ExplorerProvider>,

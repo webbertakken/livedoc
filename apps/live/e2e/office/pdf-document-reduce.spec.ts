@@ -16,7 +16,7 @@ test('Tools > Reduce file size shows the result first, and Keep makes it the sto
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = duplicatesPdf();
   await dropPdf(page, 'Brochure.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -81,7 +81,7 @@ test('Tools > Reduce file size, Balanced, makes the pictures smaller', async ({
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = balancedPdf();
   await dropPdf(page, 'Photos.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -113,7 +113,7 @@ test('Tools > Reduce file size, Advanced, removes what is ticked', async ({ page
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Annual report.pdf', taggedPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

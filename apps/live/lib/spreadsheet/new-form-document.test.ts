@@ -28,7 +28,7 @@ describe('newFormDocument', () => {
     });
   });
 
-  it('files at the root of My Documents with no copy folder', () => {
+  it('files at the root of Documents with no copy folder', () => {
     expect(
       newFormDocument(
         { documentId: 'F', tabId: 'ft' },

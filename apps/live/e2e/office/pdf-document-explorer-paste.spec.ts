@@ -10,7 +10,7 @@ test('a PDF file pasted on the Explorer becomes a PDF document', async ({ page, 
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Pasted lease.pdf', await textPdf(1), {
     pasted: true,
     beforeOpen: () => page.screenshot({ path: test.info().outputPath('pdf-explorer-paste.png') }),

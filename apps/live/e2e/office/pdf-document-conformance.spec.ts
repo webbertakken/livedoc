@@ -21,7 +21,7 @@ test('a file that claims a conformance keeps it until it is changed, which is sa
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = claimingPdf();
   await dropPdf(page, 'Lease agreement.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

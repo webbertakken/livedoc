@@ -20,7 +20,7 @@ test('the four text marks are made from the menus, the chevron, the keys and a s
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(2);
   await dropPdf(page, 'Lease.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

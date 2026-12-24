@@ -63,7 +63,7 @@ test('signing with a certificate makes the signed bake the stored file, intact a
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await textPdf(2));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);
@@ -304,7 +304,7 @@ test('a Participant signs with a certificate, the room baking what they signed a
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = picturePdf();
   await dropPdf(page, 'Badge form.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
@@ -395,7 +395,7 @@ test('a Participant signs over an edited text box, the room rewriting it as thei
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   const stored = await textPdf(1);
   await dropPdf(page, 'Edited letter.pdf', stored);
   await page.waitForURL(/\/document\//, { timeout: 30_000 });

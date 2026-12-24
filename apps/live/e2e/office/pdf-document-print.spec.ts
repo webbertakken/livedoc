@@ -45,7 +45,7 @@ const printsOf = (page: Page) =>
 async function opened(page: Page, showsPdf: boolean, file?: Uint8Array) {
   await watchPrints(page, showsPdf);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Minutes.pdf', file ?? (await textPdf(3)));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
@@ -158,7 +158,7 @@ test('a comments summary is downloaded as text and as a PDF, and printed after t
   await page.setViewportSize({ width: 1400, height: 900 });
   await watchPrints(page, true);
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Reviewed.pdf', await reviewedPdf());
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);

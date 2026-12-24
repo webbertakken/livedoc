@@ -51,7 +51,7 @@ const placeLabel = (explorer: ExplorerStateValue, folderId: string | null, root:
   folderId ? (explorer.folders.find((f) => f.id === folderId)?.name ?? 'this folder') : root;
 
 // A place on the Explorer page that takes a dragged document (docs/specs/013-workspace/folders.md
-// "Drag-and-drop"): a sidebar folder, My Documents, a team or team folder, a folder row or card in
+// "Drag-and-drop"): a sidebar folder, Documents, a team or team folder, a folder row or card in
 // the pane. The move goes through the move picker's own path (`moveDocumentTo`), so a drop and a
 // pick land identically: optimistic update, rollback and telemetry (`Document·Moved`, `Team·…`).
 // `onLongHover` opens or closes an expandable row while a drag rests on it. Outside the Explorer
@@ -60,7 +60,7 @@ export function useExplorerDropTarget(to: DropPlace, opts: { onLongHover?: () =>
   const explorer = useOptionalExplorer();
 
   // Files from the computer land only in the person's own places, where they may add (explorer-file-drop.md "Where it
-  // lands"): My Documents and its folders, never a team's.
+  // lands"): Documents and its folders, never a team's.
   const files = useFileDrop();
   const takesFiles = !!explorer && !!files && to.teamId === null;
 

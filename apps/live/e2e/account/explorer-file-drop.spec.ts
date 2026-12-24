@@ -30,7 +30,7 @@ test('a .docx and a .xlsx dropped by an account are added, selected, and show th
   });
   await signIn(page.context(), { baseURL: baseURL!, name: 'Dee Rop' });
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible({
     timeout: 30_000,
   });
 
@@ -41,7 +41,7 @@ test('a .docx and a .xlsx dropped by an account are added, selected, and show th
   const pane = page.locator('[data-explorer-pane]');
   await dragOnto(pane, transfer);
   await expect(page.getByTestId('explorer-file-drop-zone')).toContainText(
-    'Drop files to add them to My Documents',
+    'Drop files to add them to Documents',
   );
   await pane.dispatchEvent('drop', { dataTransfer: transfer });
 
@@ -60,7 +60,7 @@ test('a .docx and a .xlsx dropped by an account are added, selected, and show th
   expectNoPageErrors(pageErrors);
 });
 
-// A guest where sign-in is offered keeps a drop on My Documents in This Browser: the zone says so before the drop,
+// A guest where sign-in is offered keeps a drop on Documents in This Browser: the zone says so before the drop,
 // and once the batch is added the Explorer moves there with the arrivals selected (explorer-file-drop.md).
 test('a guest is told the drop goes to This Browser, and is taken there with it selected', async ({
   page,
@@ -71,7 +71,7 @@ test('a guest is told the drop goes to This Browser, and is taken there with it 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.addInitScript(() => localStorage.setItem('livedoc:explorer-view', 'card'));
   await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'Documents' }).first()).toBeVisible({
     timeout: 30_000,
   });
   // The guest the page settled, once it has.
@@ -102,8 +102,8 @@ test('a guest is told the drop goes to This Browser, and is taken there with it 
   await expect(selected.getByRole('link', { name: 'Lease', exact: true })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('explorer-drop-guest-arrived-dark.png') });
 
-  // Back on My Documents, the Explorer stays there: the batch is followed once.
-  await page.getByRole('treeitem', { name: 'My Documents' }).first().click();
+  // Back on Documents, the Explorer stays there: the batch is followed once.
+  await page.getByRole('treeitem', { name: 'Documents' }).first().click();
   await expect(page).toHaveURL(/\/explorer\/all/);
   await page.waitForTimeout(500);
   await expect(page).toHaveURL(/\/explorer\/all/);
