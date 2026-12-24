@@ -59,10 +59,16 @@ for (const design of ['daybook', 'columns', 'index', 'lightbox'] as const) {
     await expect(page.locator('html')).toHaveAttribute('data-explorer-design', design);
 
     // Generated: an MCP and a CLI document, and neither made by hand.
-    if (design === 'columns') await page.getByRole('treeitem', { name: /^Generated/ }).click();
-    else await page.getByRole('radio', { name: /^Generated/ }).click();
+    await page.getByRole('radio', { name: /^Generated/ }).click();
     for (const name of TOOL) await expect(entry(page, name)).toBeVisible();
     for (const name of HAND) await expect(entry(page, name)).toHaveCount(0);
+
+    // In Columns a press shows a document in the preview, and never opens it.
+    if (design === 'columns') {
+      await entry(page, TOOL[1]!).click();
+      await expect(page.getByRole('complementary', { name: 'Preview' })).toContainText(TOOL[1]!);
+      await expect(page).toHaveURL(/\/explorer\/home$/);
+    }
 
     // Space peeks, Escape hands the focus back.
     await entry(page, TOOL[0]!).focus();

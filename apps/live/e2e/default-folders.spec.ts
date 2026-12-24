@@ -8,6 +8,7 @@ import {
   mintSignedGuest,
   ownerHeaders,
   test,
+  withDocumentsOpen,
 } from './fixtures';
 
 // Default folders for a guest, in dark mode (docs/specs/013-workspace/default-folders.md
@@ -84,6 +85,7 @@ test.describe('default folders', () => {
   }) => {
     const s = await guest(page, baseURL!);
     const retros = await folder(page, s, 'Retros');
+    await withDocumentsOpen(page);
     await page.goto('/explorer/all');
     const row = nav(page).getByRole('treeitem', { name: 'Retros' });
     await expect(row).toBeVisible({ timeout: 30_000 });
@@ -128,6 +130,7 @@ test.describe('default folders', () => {
   }) => {
     const s = await guest(page, baseURL!);
     const sheets = await folder(page, s, 'Numbers');
+    await withDocumentsOpen(page);
     await page.goto('/explorer/all');
     const row = nav(page).getByRole('treeitem', { name: 'Numbers' });
     await expect(row).toBeVisible({ timeout: 30_000 });

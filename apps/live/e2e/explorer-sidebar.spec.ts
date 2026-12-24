@@ -7,6 +7,7 @@ import {
   openContextMenuFromKeyboard,
   ownerHeaders,
   test,
+  withDocumentsOpen,
 } from './fixtures';
 
 // The Explorer sidebar for a guest (docs/specs/013-workspace/explorer-structure.md), in dark
@@ -58,9 +59,14 @@ test.describe('explorer sidebar', () => {
     await expect(row(page, 'New Team')).toHaveCount(0);
     // This Browser holds nothing yet, so it is hidden.
     expect(await rowNames(page, 'More')).toEqual(['Library', 'Trash']);
-    // Documents starts open on its root folders: no Unsorted or Generated bucket.
+    // Documents starts closed; opened, it holds the root folders (no Unsorted or Generated bucket) and stays open.
     const myDocuments = row(page, 'Documents');
+    await expect(myDocuments).toHaveAttribute('aria-expanded', 'false');
+    await myDocuments.focus();
+    await page.keyboard.press('ArrowRight');
     await expect(row(page, 'Projects')).toBeVisible();
+    await page.reload();
+    await expect(row(page, 'Projects')).toBeVisible({ timeout: 30_000 });
     await expect(myDocuments).toHaveAttribute('aria-expanded', 'true');
     const children = await myDocuments
       .locator(':scope > [role="group"] > [role="treeitem"]')
@@ -115,6 +121,7 @@ test.describe('explorer sidebar', () => {
     const owner = await mintSignedGuest(page.request);
     await darkVisitor(page, owner);
     await seedFolder(page, owner, new URL(baseURL!).origin, 'Projects');
+    await withDocumentsOpen(page);
     await openExplorer(page);
     const projects = row(page, 'Projects');
     await expect(projects).toBeVisible();
