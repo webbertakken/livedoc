@@ -5,6 +5,20 @@
 // `tagColoursOf`, `readDashboard`, ...); these are the ones read raw.
 import type { Layer } from './layers';
 import { isRecord } from './is-record';
+import { isNum } from './validate-primitives';
+
+/** The tab's own numbers, written into its background's pattern. */
+const TAB_NUMBER_FIELDS = [
+  'backgroundOpacity',
+  'backgroundPatternScale',
+  'backgroundAnimationSpeed',
+] as const;
+
+/** The tab's number fields that hold something else, for the settle here and the validator (./validate). */
+export const malformedTabNumbers = (tab: object) => {
+  const fields = tab as Record<string, unknown>;
+  return TAB_NUMBER_FIELDS.filter((k) => fields[k] !== undefined && !isNum(fields[k]));
+};
 
 type SettledFields = {
   layers?: unknown;
@@ -51,11 +65,11 @@ function layerIsSettled(v: unknown, settled: Layer): boolean {
 }
 
 /** The tab with its raw-read fields settled: `layers` an array of readable layers (absent when
- *  none is), the background and pattern colours strings or absent, a dot vote's tallies lists of ids. The same object when nothing
- *  needed doing, so the common read allocates nothing. */
+ *  none is), the background and pattern colours strings or absent, the background's
+ *  numbers finite or absent, a dot vote's tallies lists of ids. The same object when nothing needed doing, so the common read allocates nothing. */
 export function settleTabFields<T extends object>(tab: T): T {
   const t = tab as T & SettledFields;
-  const drop: (keyof SettledFields)[] = [];
+  const drop: string[] = [...malformedTabNumbers(tab)];
   let layers: Layer[] | undefined;
   if (t.backgroundColor !== undefined && typeof t.backgroundColor !== 'string')
     drop.push('backgroundColor');

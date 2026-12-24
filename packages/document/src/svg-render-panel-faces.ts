@@ -6,6 +6,7 @@
 // the composer's live states are left out, as for every face in a still image
 // (docs/specs/020-import-export/export-fidelity.md). The accent is the element's stroke (collabAccent).
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { COLLAB_DONE_COLOR as DONE } from './colors';
 import type { Comment } from './comments';
 import { elementActions, isClosedAction } from './element-action';
@@ -101,7 +102,7 @@ export function svgCommentPanel(el: Face, title: string, color: string, a: Colla
       const cy = (BODY_TOP + bottom) / 2;
       return (
         out +
-        `<circle cx="${r2(w / 2)}" cy="${r2(cy - 22)}" r="14" fill="${xmlEscape(a.accent)}" fill-opacity="0.14"/>` +
+        markup`<circle cx="${r2(w / 2)}" cy="${r2(cy - 22)}" r="14" fill="${xmlEscape(a.accent)}" fill-opacity="0.14"/>` +
         glyph(w / 2, cy - 22, 14, a.ink, GLYPH.bubble) +
         text(w / 2, cy + 8, 'Start the Conversation', {
           size: 12.5,
@@ -175,7 +176,7 @@ export function svgCommentPanel(el: Face, title: string, color: string, a: Colla
         return part;
       })
       .join('');
-    return out + `<g opacity="${resolved ? 0.55 : 1}">${body}</g>`;
+    return out + markup`<g opacity="${resolved ? 0.55 : 1}">${body}</g>`;
   });
 }
 
@@ -195,7 +196,7 @@ export function svgActionPanel(el: Face, title: string, color: string, a: Collab
         const cy = h / 2 - 6;
         return (
           out +
-          `<circle cx="${r2(w / 2)}" cy="${r2(cy - 28)}" r="14" fill="${xmlEscape(a.accent)}" fill-opacity="0.14"/>` +
+          markup`<circle cx="${r2(w / 2)}" cy="${r2(cy - 28)}" r="14" fill="${xmlEscape(a.accent)}" fill-opacity="0.14"/>` +
           glyph(w / 2, cy - 28, 14, a.ink, GLYPH.clipboard) +
           text(w / 2, cy + 2, 'No Actions Yet', {
             size: 12.5,
@@ -236,12 +237,12 @@ export function svgActionPanel(el: Face, title: string, color: string, a: Collab
         const cx = PAD_X + 8 + 11;
         const cy = y + 9 + 11;
         out += done
-          ? `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="11" fill="${DONE}"/>` +
+          ? markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="11" fill="${DONE}"/>` +
             checkMark(cx, cy, 12, '#ffffff', 1.8)
           : wontDo
-            ? `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="10" fill="none" stroke="${xmlEscape(color)}" stroke-opacity="0.45" stroke-width="2"/>` +
-              `<path d="M${r2(cx - 6.4)} ${r2(cy + 6.4)}L${r2(cx + 6.4)} ${r2(cy - 6.4)}" stroke="${xmlEscape(color)}" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>`
-            : `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="10" fill="none" stroke="${xmlEscape(a.accent)}" stroke-opacity="0.6" stroke-width="2"/>`;
+            ? markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="10" fill="none" stroke="${xmlEscape(color)}" stroke-opacity="0.45" stroke-width="2"/>` +
+              markup`<path d="M${r2(cx - 6.4)} ${r2(cy + 6.4)}L${r2(cx + 6.4)} ${r2(cy - 6.4)}" stroke="${xmlEscape(color)}" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>`
+            : markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="10" fill="none" stroke="${xmlEscape(a.accent)}" stroke-opacity="0.6" stroke-width="2"/>`;
         const nx = PAD_X + 40;
         lines.forEach((line, i) => {
           out += text(nx, y + 21 + i * 17.2, line, {

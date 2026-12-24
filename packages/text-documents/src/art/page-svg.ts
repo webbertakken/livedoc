@@ -2,6 +2,7 @@
 // drawn from the model without layout, for the Explorer's thumbnail and the live image. The page of the first
 // section's paper, its margins, and the paragraphs from the top at their style's size, weight and colour, wrapped at
 // an average character width, until the page is full. Pure: no DOM, no fonts measured.
+import { markup } from '@livedoc/icons/markup-tag';
 import { Paragraph, type Block } from '../model/blocks';
 import { Styles, type StyleRole } from '../model/styles';
 import type { TextDocument } from '../model/text-document';
@@ -89,15 +90,15 @@ export function textDocumentPageSvg(document: TextDocument): string | null {
       if (line === '') continue;
       const weight = look.bold ? ' font-weight="700"' : '';
       lines.push(
-        `<text x="${margins.left}" y="${(y - step * 0.25).toFixed(1)}" font-size="${look.size}" fill="${look.color}"${weight}>${escapeXml(line)}</text>`,
+        markup`<text x="${margins.left}" y="${(y - step * 0.25).toFixed(1)}" font-size="${look.size}" fill="${look.color}"${weight}>${escapeXml(line)}</text>`,
       );
     }
     if (y + step > bottom) break;
     y += look.size * AFTER;
   }
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}">`,
-    `<rect width="${width}" height="${height}" fill="${pageColor ?? '#ffffff'}"/>`,
+    markup`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}">`,
+    markup`<rect width="${width}" height="${height}" fill="${pageColor ?? '#ffffff'}"/>`,
     ...lines,
     '</svg>',
   ].join('');

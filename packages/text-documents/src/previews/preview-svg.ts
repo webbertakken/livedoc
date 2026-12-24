@@ -3,6 +3,7 @@
 // with their grid, inline pictures as grey boxes with their alt text, and "Approximate preview" in the bottom margin.
 // The template gallery draws the same page without the label, in the editor's faces, on light or dark paper
 // (starting-and-finding.md "The template gallery's text documents"). Pure.
+import { markup } from '@livedoc/icons/markup-tag';
 import { escapeXmlAttribute, escapeXmlText } from '@livedoc/office-packages';
 import type { PageFrame } from '../pagination/pagination';
 import { DARK_INK, DARK_PAPER, fillOnDarkPaper, inkOnDarkPaper, LIGHT_PAPER } from '../paper';
@@ -87,20 +88,20 @@ function textPiece(
   const { look } = piece;
   const colour = escapeXmlAttribute(paint.ink(look.color));
   const highlight = look.highlight
-    ? `<rect x="${n(x)}" y="${n(baseline - look.size * HIGHLIGHT_ABOVE)}" width="${n(piece.width)}" height="${n(
+    ? markup`<rect x="${n(x)}" y="${n(baseline - look.size * HIGHLIGHT_ABOVE)}" width="${n(piece.width)}" height="${n(
         look.size * (HIGHLIGHT_ABOVE + HIGHLIGHT_BELOW),
       )}" fill="${escapeXmlAttribute(paint.fill(look.highlight))}"/>`
     : '';
   // Fitted to the width its own face takes, so the words stand where they were broken.
   const fitted =
     look.face && piece.width > 0
-      ? ` textLength="${n(piece.width)}" lengthAdjust="spacingAndGlyphs"`
+      ? markup` textLength="${n(piece.width)}" lengthAdjust="spacingAndGlyphs"`
       : '';
-  const text = `<text x="${n(x)}" y="${n(baseline)}" font-family="${familyOf(look, paint)}" font-size="${n(look.size)}"${
+  const text = markup`<text x="${n(x)}" y="${n(baseline)}" font-family="${familyOf(look, paint)}" font-size="${n(look.size)}"${
     look.bold ? ' font-weight="700"' : ''
   }${look.italic ? ' font-style="italic"' : ''} fill="${colour}"${fitted} xml:space="preserve">${escapeXmlText(piece.text)}</text>`;
   const rule = (y: number) =>
-    `<line x1="${n(x)}" y1="${n(y)}" x2="${n(x + piece.width)}" y2="${n(y)}" stroke="${colour}" stroke-width="${n(
+    markup`<line x1="${n(x)}" y1="${n(y)}" x2="${n(x + piece.width)}" y2="${n(y)}" stroke="${colour}" stroke-width="${n(
       Math.max(1, look.size / 14),
     )}"/>`;
   return (
@@ -120,9 +121,9 @@ function boxPiece(
   const top = bottom - piece.height;
   const alt =
     piece.alt !== '' && piece.height >= 20
-      ? `<text x="${n(x + piece.width / 2)}" y="${n(top + piece.height / 2 + 10 / 3)}" font-family="Inter" font-size="10" fill="${LABEL_COLOUR}" text-anchor="middle">${escapeXmlText(piece.alt)}</text>`
+      ? markup`<text x="${n(x + piece.width / 2)}" y="${n(top + piece.height / 2 + 10 / 3)}" font-family="Inter" font-size="10" fill="${LABEL_COLOUR}" text-anchor="middle">${escapeXmlText(piece.alt)}</text>`
       : '';
-  return `<rect x="${n(x)}" y="${n(top)}" width="${n(piece.width)}" height="${n(piece.height)}" fill="${paint.box}" stroke="${paint.grid}"/>${alt}`;
+  return markup`<rect x="${n(x)}" y="${n(top)}" width="${n(piece.width)}" height="${n(piece.height)}" fill="${paint.box}" stroke="${paint.grid}"/>${alt}`;
 }
 
 function lineSvg(line: DrawnLine, left: number, top: number, paint: Paint): string {
@@ -147,9 +148,9 @@ function markerSvg(
   if (drawn.marker.kind === 'check') {
     const side = drawn.look.size * 0.7;
     const ink = escapeXmlAttribute(paint.ink(undefined));
-    return `<rect x="${n(x)}" y="${n(baseline - side)}" width="${n(side)}" height="${n(side)}" fill="none" stroke="${ink}"/>${
+    return markup`<rect x="${n(x)}" y="${n(baseline - side)}" width="${n(side)}" height="${n(side)}" fill="none" stroke="${ink}"/>${
       drawn.marker.checked
-        ? `<path d="M${n(x + side * 0.2)} ${n(baseline - side * 0.5)}l${n(side * 0.25)} ${n(side * 0.3)}l${n(side * 0.4)} ${n(-side * 0.6)}" fill="none" stroke="${ink}"/>`
+        ? markup`<path d="M${n(x + side * 0.2)} ${n(baseline - side * 0.5)}l${n(side * 0.25)} ${n(side * 0.3)}l${n(side * 0.4)} ${n(-side * 0.6)}" fill="none" stroke="${ink}"/>`
         : ''
     }`;
   }
@@ -162,7 +163,7 @@ function markerSvg(
 }
 
 const borderSvg = (border: DrawnBorder, x: number, width: number, y: number, paint: Paint) =>
-  `<line x1="${n(x)}" y1="${n(y)}" x2="${n(x + width)}" y2="${n(y)}" stroke="${escapeXmlAttribute(
+  markup`<line x1="${n(x)}" y1="${n(y)}" x2="${n(x + width)}" y2="${n(y)}" stroke="${escapeXmlAttribute(
     paint.ink(border.color),
   )}" stroke-width="${n(border.width)}"/>`;
 
@@ -182,7 +183,7 @@ function decorationSvg(
   const lower = top + (last ? last.top + last.height : 0);
   const shading =
     drawn.shading && first
-      ? `<rect x="${n(x)}" y="${n(upper)}" width="${n(box.width)}" height="${n(lower - upper)}" fill="${escapeXmlAttribute(
+      ? markup`<rect x="${n(x)}" y="${n(upper)}" width="${n(box.width)}" height="${n(lower - upper)}" fill="${escapeXmlAttribute(
           paint.fill(drawn.shading),
         )}"/>`
       : '';
@@ -226,7 +227,7 @@ function blockSvg(placedBlock: PlacedBlock, paint: Paint): string {
               .reduce((sum, each) => sum + each.height, 0);
             const x = left + drawn.x + cell.x;
             const y = top + row.top;
-            return `<rect x="${n(x)}" y="${n(y)}" width="${n(cell.width)}" height="${n(height)}" fill="${
+            return markup`<rect x="${n(x)}" y="${n(y)}" width="${n(cell.width)}" height="${n(height)}" fill="${
               cell.background ? escapeXmlAttribute(paint.fill(cell.background)) : 'none'
             }" stroke="${paint.grid}"/>${cell.lines
               // An exact row clips what does not fit, as the editor does.
@@ -250,9 +251,9 @@ export function pageSvg(
 ): string {
   const paint = { ...(paper === 'dark' ? DARK : LIGHT), faces };
   const said = label
-    ? `<text x="${n(frame.width - frame.left)}" y="${n(frame.height - Math.min(frame.bottom, 48) / 2)}" font-family="Inter" font-size="${LABEL_SIZE_PX}" fill="${LABEL_COLOUR}" text-anchor="end">${APPROXIMATE_LABEL}</text>`
+    ? markup`<text x="${n(frame.width - frame.left)}" y="${n(frame.height - Math.min(frame.bottom, 48) / 2)}" font-family="Inter" font-size="${LABEL_SIZE_PX}" fill="${LABEL_COLOUR}" text-anchor="end">${APPROXIMATE_LABEL}</text>`
     : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(frame.width)}" height="${n(frame.height)}" viewBox="0 0 ${n(
+  return markup`<svg xmlns="http://www.w3.org/2000/svg" width="${n(frame.width)}" height="${n(frame.height)}" viewBox="0 0 ${n(
     frame.width,
   )} ${n(frame.height)}"><rect width="100%" height="100%" fill="${escapeXmlAttribute(paint.sheet(pageColor))}"/>${placed
     .map((p) => blockSvg(p, paint))

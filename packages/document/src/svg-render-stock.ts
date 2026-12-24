@@ -1,6 +1,7 @@
 // Candlestick and OHLC charts in the headless render (docs/specs/009-elements/pie-chart.md "Candlestick and OHLC",
 // D322): a line chart's axes, each category's wick and body (or line and ticks) in the first series' colour, a falling
 // body filled and a rising one hollow, Show Values' closes, from the marks the canvas draws too (chart-stock.ts).
+import { markup } from '@livedoc/icons/markup-tag';
 import { chartFrame } from './chart-frame';
 import { stockBody, stockMarks, stockPath, stockValueLabels } from './chart-stock';
 import { chartTypeOf } from './chart-types';
@@ -28,12 +29,12 @@ export function svgStockChart(
   const marks = m.marks
     .map((mark) => {
       if (!mark) return '';
-      const lines = `<path d="${stockPath(mark, candle)}" fill="none" stroke="${color}" stroke-width="1.5"/>`;
+      const lines = markup`<path d="${stockPath(mark, candle)}" fill="none" stroke="${color}" stroke-width="1.5"/>`;
       const body = candle ? stockBody(mark) : null;
       return (
         lines +
         (body
-          ? `<rect x="${r2(body.x)}" y="${r2(body.y)}" width="${r2(body.w)}" height="${r2(body.h)}" fill="${mark.rising ? 'none' : color}" stroke="${color}" stroke-width="1.5"/>`
+          ? markup`<rect x="${r2(body.x)}" y="${r2(body.y)}" width="${r2(body.w)}" height="${r2(body.h)}" fill="${mark.rising ? 'none' : color}" stroke="${color}" stroke-width="1.5"/>`
           : '')
       );
     })

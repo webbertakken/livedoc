@@ -1,6 +1,7 @@
 // The cursor while a whiteboard pen is in hand (docs/specs/023-draw-mode/draw-mode.md "Pens"): it
 // marks exactly where ink lands. Two looks, chosen in the dock's More flyout: a dot of the ink, or
 // a crosshair with a nib and a dot of the pen's colour beside it.
+import { markup } from '@livedoc/icons/markup-tag';
 import { WHITEBOARD_BOARD, type Appearance } from '@livedoc/document';
 
 export type PenCursorVariant = 'dot' | 'nib-crosshair';
@@ -37,8 +38,8 @@ function look(
       size,
       hotspot: [c, c],
       svg:
-        `<circle cx='${c}' cy='${c}' r='${d / 2 + DOT_RIM_PX / 2}' fill='none' stroke='${WHITEBOARD_BOARD[appearance]}' stroke-width='${DOT_RIM_PX}' />` +
-        `<circle cx='${c}' cy='${c}' r='${d / 2}' fill='${colour}' />`,
+        markup`<circle cx='${c}' cy='${c}' r='${d / 2 + DOT_RIM_PX / 2}' fill='none' stroke='${WHITEBOARD_BOARD[appearance]}' stroke-width='${DOT_RIM_PX}' />` +
+        markup`<circle cx='${c}' cy='${c}' r='${d / 2}' fill='${colour}' />`,
     };
   }
   // Black on the light board with a white outline; on the dark board its exact
@@ -53,9 +54,9 @@ function look(
       (dark
         ? ''
         : `<path d='M0 4 H8 M4 0 V8' stroke='white' stroke-width='3' stroke-linecap='round' />`) +
-      `<path d='M0 4 H8 M4 0 V8' stroke='${fg}' stroke-width='1.5' stroke-linecap='round' />` +
-      `<path d='M14 22 L20 16 L23 19 L17 25 Z M20 16 L22 14' stroke='${fg}' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' fill='none' />` +
-      `<circle cx='23.5' cy='12.5' r='3' fill='${colour}' stroke='${bg}' stroke-width='1' />`,
+      markup`<path d='M0 4 H8 M4 0 V8' stroke='${fg}' stroke-width='1.5' stroke-linecap='round' />` +
+      markup`<path d='M14 22 L20 16 L23 19 L17 25 Z M20 16 L22 14' stroke='${fg}' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' fill='none' />` +
+      markup`<circle cx='23.5' cy='12.5' r='3' fill='${colour}' stroke='${bg}' stroke-width='1' />`,
   };
 }
 
@@ -73,7 +74,7 @@ export function penCursorSvg(
   return {
     size,
     hotspot,
-    svg: `<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}' viewBox='0 0 ${size} ${size}'>${svg}</svg>`,
+    svg: markup`<svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}' viewBox='0 0 ${size} ${size}'>${svg}</svg>`,
   };
 }
 

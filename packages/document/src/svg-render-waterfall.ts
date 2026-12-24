@@ -2,6 +2,7 @@
 // axis and baseline, each change a floating column (rises in the series' colour, falls red), the
 // Subtotal column grey, connectors between them, the names under them, Show Values, the three keys, from the marks the
 // canvas draws too (chart-waterfall.ts).
+import { markup } from '@livedoc/icons/markup-tag';
 import { barGroupValueLabels, BAR_GROUP_NAME_FONT_PX } from './chart-bar-groups';
 import { chartFrame } from './chart-frame';
 import { chartValueFontPx } from './chart-values';
@@ -36,7 +37,7 @@ export function svgWaterfallChart(
   const connectors = m.connectors
     .map(
       (c) =>
-        `<path d="M ${r2(c.x1)} ${r2(c.y)} L ${r2(c.x2)} ${r2(c.y)}" stroke="${WATERFALL_CONNECTOR}" stroke-width="1"/>`,
+        markup`<path d="M ${r2(c.x1)} ${r2(c.y)} L ${r2(c.x2)} ${r2(c.y)}" stroke="${WATERFALL_CONNECTOR}" stroke-width="1"/>`,
     )
     .join('');
   const rects = m.bars
@@ -44,7 +45,7 @@ export function svgWaterfallChart(
       row
         .map((bar) =>
           bar
-            ? `<rect x="${r2(bar.x)}" y="${r2(bar.y)}" width="${r2(bar.w)}" height="${r2(Math.max(1, bar.h))}" fill="${xmlEscape(colorAt(k, keys[k]!))}"/>`
+            ? markup`<rect x="${r2(bar.x)}" y="${r2(bar.y)}" width="${r2(bar.w)}" height="${r2(Math.max(1, bar.h))}" fill="${xmlEscape(colorAt(k, keys[k]!))}"/>`
             : '',
         )
         .join(''),

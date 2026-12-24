@@ -3,6 +3,7 @@
 // sent. It is for display only: checked as a JPEG of the sizes allowed, stripped of its metadata, stored apart from
 // the snapshots drawn from it, and placed by this module in an SVG of its own making, so nothing in it reaches a
 // page as markup.
+import { markup } from '@livedoc/icons/markup-tag';
 import { tabKindOf, type Tab } from '@livedoc/document';
 import { pictureHeader } from '@livedoc/office-packages';
 import { PDF_THUMBNAIL_MAX_BYTES, PDF_THUMBNAIL_MAX_SIDE_PX } from '@livedoc/pdf-documents';
@@ -45,11 +46,11 @@ export function checkPdfThumbnail(
 
 /** A white page holding the picture: always light paper. */
 export function pdfThumbnailSvg(jpeg: Uint8Array, width: number, height: number): string {
-  const box = `width="${width}" height="${height}"`;
+  const box = markup`width="${width}" height="${height}"`;
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" ${box}>` +
+    markup`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" ${box}>` +
     `<rect ${box} fill="#ffffff"/>` +
-    `<image ${box} href="data:image/jpeg;base64,${base64OfBytes(jpeg)}"/>` +
+    markup`<image ${box} href="data:image/jpeg;base64,${base64OfBytes(jpeg)}"/>` +
     `</svg>`
   );
 }

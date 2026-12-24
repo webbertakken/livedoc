@@ -2,6 +2,7 @@
 // overlay paints (sketch-element.ts), placed at the element's position. Layers bottom to top: solid fill,
 // pencil shading (the stroke colour, faint), outline, chrome. Marker's felt-tip body (marker-element.ts) goes the same
 // way, its ink in see-through layers.
+import { markup } from '@livedoc/icons/markup-tag';
 import { finishSplitsFace, finishWobblesArt, resolveFinish, type Finish } from './finish';
 import { defaultStrokeColor } from './colors';
 import { handDrawnElementPaint } from './hand-drawn';
@@ -23,24 +24,24 @@ function svgSketchDrawing(
 ): string {
   const fill = xmlEscape(paint.fill);
   const stroke = xmlEscape(paint.stroke);
-  const dash = paint.dash ? ` stroke-dasharray="${paint.dash}"` : '';
+  const dash = paint.dash ? markup` stroke-dasharray="${paint.dash}"` : '';
   const line = ' fill="none" stroke-linecap="round" stroke-linejoin="round"';
-  const parts = [`<g transform="translate(${r2(at.x)} ${r2(at.y)})" data-finish="sketch">`];
+  const parts = [markup`<g transform="translate(${r2(at.x)} ${r2(at.y)})" data-finish="sketch">`];
   if (drawing.solid)
     parts.push(
-      `<path d="${drawing.solid}" fill="${fill}"${drawing.solidEvenOdd ? ' fill-rule="evenodd"' : ''}/>`,
+      markup`<path d="${drawing.solid}" fill="${fill}"${drawing.solidEvenOdd ? ' fill-rule="evenodd"' : ''}/>`,
     );
   if (drawing.hatch)
     parts.push(
-      `<path d="${drawing.hatch}" stroke="${stroke}" stroke-opacity="${SKETCH_HATCH_OPACITY}" stroke-width="${r2(Math.max(1, paint.strokePx / 2))}"${line}/>`,
+      markup`<path d="${drawing.hatch}" stroke="${stroke}" stroke-opacity="${SKETCH_HATCH_OPACITY}" stroke-width="${r2(Math.max(1, paint.strokePx / 2))}"${line}/>`,
     );
   if (drawing.strokes)
     parts.push(
-      `<path d="${drawing.strokes}" stroke="${stroke}" stroke-width="${r2(paint.strokePx)}"${dash}${line}/>`,
+      markup`<path d="${drawing.strokes}" stroke="${stroke}" stroke-width="${r2(paint.strokePx)}"${dash}${line}/>`,
     );
   if (drawing.details)
     parts.push(
-      `<path d="${drawing.details}" stroke="${stroke}" stroke-width="${SHAPE_DETAIL_STROKE_PX}"${line}/>`,
+      markup`<path d="${drawing.details}" stroke="${stroke}" stroke-width="${SHAPE_DETAIL_STROKE_PX}"${line}/>`,
     );
   parts.push('</g>');
   return parts.join('');
@@ -56,26 +57,26 @@ function svgMarkerDrawing(
   paint: BodyPaint,
 ): string {
   const stroke = xmlEscape(paint.stroke);
-  const dash = paint.dash ? ` stroke-dasharray="${paint.dash}"` : '';
+  const dash = paint.dash ? markup` stroke-dasharray="${paint.dash}"` : '';
   const line = ' fill="none" stroke-linecap="round" stroke-linejoin="round"';
-  const parts = [`<g transform="translate(${r2(at.x)} ${r2(at.y)})" data-finish="marker">`];
+  const parts = [markup`<g transform="translate(${r2(at.x)} ${r2(at.y)})" data-finish="marker">`];
   if (drawing.solid)
     parts.push(
-      `<path d="${drawing.solid}" fill="${xmlEscape(paint.fill)}"${drawing.solidEvenOdd ? ' fill-rule="evenodd"' : ''}/>`,
+      markup`<path d="${drawing.solid}" fill="${xmlEscape(paint.fill)}"${drawing.solidEvenOdd ? ' fill-rule="evenodd"' : ''}/>`,
     );
   for (const d of drawing.streaks)
     if (d)
       parts.push(
-        `<path d="${d}" stroke="${stroke}" stroke-opacity="${MARKER_STREAK_OPACITY}" stroke-width="${r2(drawing.nibPx)}"${line}/>`,
+        markup`<path d="${d}" stroke="${stroke}" stroke-opacity="${MARKER_STREAK_OPACITY}" stroke-width="${r2(drawing.nibPx)}"${line}/>`,
       );
   for (const d of drawing.ink)
     if (d)
       parts.push(
-        `<path d="${d}" stroke="${stroke}" stroke-opacity="${MARKER_INK_OPACITY}" stroke-width="${r2(paint.strokePx)}"${dash}${line}/>`,
+        markup`<path d="${d}" stroke="${stroke}" stroke-opacity="${MARKER_INK_OPACITY}" stroke-width="${r2(paint.strokePx)}"${dash}${line}/>`,
       );
   if (drawing.details)
     parts.push(
-      `<path d="${drawing.details}" stroke="${stroke}" stroke-opacity="${MARKER_INK_OPACITY}" stroke-width="${MARKER_DETAIL_PX}"${line}/>`,
+      markup`<path d="${drawing.details}" stroke="${stroke}" stroke-opacity="${MARKER_INK_OPACITY}" stroke-width="${MARKER_DETAIL_PX}"${line}/>`,
     );
   parts.push('</g>');
   return parts.join('');
@@ -156,13 +157,15 @@ function hideInk(markup: string): string {
 /** A face's markup as two layers: the ink copy (words and photos taken out) through the wobble, then the words
  *  copy (every ink tag hidden) over it, so the words keep their place and stay sharp. A sketched body inside is
  *  drawn once, untouched, where it was: under a box's face, over a table's grid. */
-export function svgSketchFace(markup: string): string {
-  const at = markedGroup(markup, SKETCHED_BODY);
-  const body = at ? markup.slice(at[0], at[1]) : '';
-  const face = at ? markup.slice(0, at[0]) + markup.slice(at[1]) : markup;
+export function svgSketchFace(drawn: string): string {
+  const at = markedGroup(drawn, SKETCHED_BODY);
+  const body = at ? drawn.slice(at[0], at[1]) : '';
+  const face = at ? drawn.slice(0, at[0]) + drawn.slice(at[1]) : drawn;
   const ink = face.replace(WORDS, '').replace(PHOTOS, '');
-  const inkLayer = HAS_INK.test(ink) ? `<g filter="url(#${SKETCH_FACE_FILTER.id})">${ink}</g>` : '';
+  const inkLayer = HAS_INK.test(ink)
+    ? markup`<g filter="url(#${SKETCH_FACE_FILTER.id})">${ink}</g>`
+    : '';
   const wordsLayer = HAS_WORDS.test(face) ? hideInk(face) : '';
   const layers = inkLayer + wordsLayer;
-  return body && !markup.startsWith(body) ? layers + body : body + layers;
+  return body && !drawn.startsWith(body) ? layers + body : body + layers;
 }

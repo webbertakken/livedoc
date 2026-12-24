@@ -1,6 +1,7 @@
 // A face's own parts in its element's finish, in the export (docs/specs/008-canvas/finish.md "Faces"): what the
 // canvas does with app/face-finish.css and MarkerFace, done to the face's markup. Markup is rewritten by tag, never
 // parsed, as svgSketchFace does: a face is our own renderers' output, its attributes always double-quoted.
+import { markup } from '@livedoc/icons/markup-tag';
 import { faceAttrs, isPillRect } from './face-finish';
 import {
   MARKER_FACE_MAX_PARTS,
@@ -100,18 +101,18 @@ function partShape(tag: string, a: Record<string, string>): FacePartShape | null
  *  coloured in and outlined, its lines drawn in one marker stroke, each over its own part (markerFacePart); everything
  *  else, and every small part, as drawn. `face` is the element's box. */
 export function svgMarkerFace(
-  markup: string,
+  drawing: string,
   elementId: string,
   face: { width: number; height: number },
   pen: 'marker' | 'pencil' = 'marker',
 ): string {
   const seed = markerFaceSeed(elementId);
   // A hand-drawn body already draws (and shades) the face's box.
-  const box = { ...face, bodyDrawn: /data-finish="(marker|sketch)"/.test(markup) };
+  const box = { ...face, bodyDrawn: /data-finish="(marker|sketch)"/.test(drawing) };
   const drawPart = pen === 'marker' ? markerFacePart : sketchFacePart;
   const held: string[] = [];
   let drawn = 0;
-  return mapTags(holdBlocks(dropStickerShadow(markup), held), SHAPE_TAGS, (t, tag) => {
+  return mapTags(holdBlocks(dropStickerShadow(drawing), held), SHAPE_TAGS, (t, tag) => {
     const { name, attrs } = t;
     if (!t.selfClosing || drawn >= MARKER_FACE_MAX_PARTS) return tag;
     const a = faceAttrs(attrs);
@@ -133,10 +134,12 @@ export function svgMarkerFace(
     drawn += 1;
     // Pencil shading goes over the part as drawn; the face's wobble draws its line by hand.
     if (pen === 'pencil')
-      return tag + (a.transform ? `<g transform="${a.transform}">${part.svg}</g>` : part.svg);
+      return tag + (a.transform ? markup`<g transform="${a.transform}">${part.svg}</g>` : part.svg);
     // The part keeps its solid fill (a line has none); its outline is the marker's.
     const plain = `<${name}${attrs.replace(/\sstroke(-[a-z]+)?="[^"]*"/g, '')}/>`;
-    const transform = a.transform ? `<g transform="${a.transform}">${part.svg}</g>` : part.svg;
+    const transform = a.transform
+      ? markup`<g transform="${a.transform}">${part.svg}</g>`
+      : part.svg;
     return (part.role === 'line' ? '' : plain) + transform;
   }).replace(/<!--lvd-held-(\d+)-->/g, (_, i: string) => held[Number(i)]!);
 }

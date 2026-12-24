@@ -3,6 +3,7 @@
 // (docs/specs/011-theme/canvas-and-theme-dialog.md "Looks"). A card is a static picture, so it shows the motif at rest
 // rather than running the overlay: six moving cards would break the motion budget, and the overlay sizes its motifs in
 // viewport units, which a card cannot.
+import { markup } from '@livedoc/icons/markup-tag';
 import type { BackgroundPattern } from '@livedoc/document';
 
 /** Aurora's glows: the top-left corner of each (percent of the backdrop), its size (vmax), drift (percent) and period
@@ -64,17 +65,17 @@ export function animatedPatternStill(
   if (pattern === 'aurora') {
     const id = `${idPrefix}-aurora`;
     const gradient =
-      `<defs><radialGradient id="${id}">` +
-      `<stop offset="0" stop-color="${color}"/>` +
-      `<stop offset="${AURORA_FADE_STOP}" stop-color="${color}" stop-opacity="0"/>` +
+      markup`<defs><radialGradient id="${id}">` +
+      markup`<stop offset="0" stop-color="${color}"/>` +
+      markup`<stop offset="${AURORA_FADE_STOP}" stop-color="${color}" stop-opacity="0"/>` +
       `</radialGradient></defs>`;
     const glows = AURORA_GLOWS.map((g) => {
       const radius = (g.size * scale * vmax) / 2;
       const cx = box.x + (g.left / 100) * box.w + radius;
       const cy = box.y + (g.top / 100) * box.h + radius;
-      return `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(radius)}" fill="url(#${id})"/>`;
+      return markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(radius)}" fill="url(#${id})"/>`;
     }).join('');
-    return `${gradient}<g opacity="${AURORA_GLOW_OPACITY}">${glows}</g>`;
+    return markup`${gradient}<g opacity="${AURORA_GLOW_OPACITY}">${glows}</g>`;
   }
   if (pattern === 'ripple') {
     const base = (RIPPLE_RING_VMAX * scale * vmax) / 2;
@@ -83,8 +84,8 @@ export function animatedPatternStill(
       const cy = box.y + (o.top / 100) * box.h;
       return RIPPLE_STILL_RINGS.map(
         (ring) =>
-          `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(base * ring.scale)}" fill="none" ` +
-          `stroke="${color}" stroke-width="${RIPPLE_STILL_STROKE}" stroke-opacity="${ring.opacity}"/>`,
+          markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(base * ring.scale)}" fill="none" ` +
+          markup`stroke="${color}" stroke-width="${RIPPLE_STILL_STROKE}" stroke-opacity="${ring.opacity}"/>`,
       );
     }).join('');
     return `<g>${rings}</g>`;

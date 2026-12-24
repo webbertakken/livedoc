@@ -157,15 +157,33 @@ by the room itself, one at a time ([Q&A board](qa-board.md)).
 
 ### A malformed op
 
-The room relays an Editor's op as it was sent and keeps it in the catch-up log, so every receiver checks a
+The room does not judge the envelope of an Editor's op, and keeps the op in the catch-up log, so every receiver checks a
 document-changing op's envelope before applying it (`roomOpIsWellFormed`, `room-op-shape.ts`): a `tab` carries a
 tab with its elements, an `el` an element op (an add or update an element with an id and a type, a remove an id, a
 reorder a list, a patch an id and its fields), an `el-delta` an element id and a delta, a `changeset` a list of
 element ops if any, a `vote` an element and a voter, a `tab-meta` a patch, an `article` a flow, a `document-meta`
 a name and a list of tabs with ids and names; each but `document-meta` names its tab. One that does not is dropped
 and logged (`[room] malformed op dropped`), so it can no longer stop every editor in the room, or each one that
-reconnects, from rendering. What an element or a patch holds is the stored-element migrations' to settle; a kind
+reconnects, from rendering. What an element or a patch holds is held to a save's rules next; a kind
 this build does not apply passes, to be ignored as before.
+
+### Content is held to a save's rules
+
+An element or a tab that arrives live passes the same two steps as a saved one: the migrations settle it, then the
+validator judges it (`settleContentOp`, `packages/api-schema/src/room-op-content.ts`).
+
+- **The room runs it before it relays** an Editor's `tab`, `el` or `tab-meta` op, so every receiver is covered, one
+  that runs an older build included, and the catch-up log holds settled content only.
+- An op that needed settling is relayed settled.
+  An op holding an element or a tab that a save would refuse is relayed to nobody, takes no `seq`, and is logged
+  (`[room] op-content-refused`, with the document and the op's kind).
+- **An editor runs it again** before it applies an op: a log kept from before a deploy may hold content in a former
+  shape.
+- One element is judged without its tab, so a badge, a step or a pointer note keeps the host it names.
+- **A `patch`** of an element's fields is the room's own answer to a Participant's change, which it judged as a whole
+  element ([Share roles](../013-workspace/share-roles.md)). The room drops one from any client.
+- **Cost**: about 5 µs for one element, and about 6 ms for a whole tab at the frame limit of 256 K characters, which an
+  editor sends only for a change to many elements at once.
 
 ### Keepalive
 

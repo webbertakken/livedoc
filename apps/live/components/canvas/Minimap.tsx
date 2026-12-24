@@ -1,5 +1,6 @@
 'use client';
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { mapPictures } from './minimap-pictures';
 import { useCallback, useDeferredValue, useMemo, useRef } from 'react';
 import { watchMapBox } from '@/lib/fit-clear-of-panel';
@@ -119,6 +120,10 @@ const MAP_RATIO: Record<MapSize, number> = {
   tall: 256 / 224,
 };
 
+/** The opening tag of a picture that covers `box`. */
+const openPicture = (box: { x: number; y: number; width: number; height: number }) =>
+  markup`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.width} ${box.height}" width="${box.width}" height="${box.height}">`;
+
 export function Minimap({
   elements: liveElements,
   tabFont,
@@ -230,9 +235,7 @@ export function Minimap({
       width: content.width + 2 * px,
       height: content.height + 2 * py,
     };
-    const open =
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.width} ${box.height}" width="${box.width}" height="${box.height}">` +
-      svgShadowDefs(elements);
+    const open = openPicture(box) + svgShadowDefs(elements);
     // A few pictures, stacked in paint order (minimap-pictures.ts): a change redraws only the ones it touched.
     const sections = [
       { key: 'b', parts: boxedParts },

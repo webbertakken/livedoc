@@ -4,6 +4,7 @@
 // what sits under it (custom fields, labels, the description) and a footer. A field shows only when the card has a
 // value for it. The face measures itself, so a board stacks cards as tall as they need.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   cardFieldsAt,
   checklistProgress,
@@ -298,8 +299,8 @@ export function planCardFace(
   if (measureOnly) return { svg: '', height: h };
   if (ctx.height !== undefined) h = ctx.height;
   const frame =
-    `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="8" fill="${p.card}" stroke="${p.border}" stroke-width="1"/>` +
-    `<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${r2(h)}" rx="2" fill="${type.color}"/>`;
+    markup`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="8" fill="${p.card}" stroke="${p.border}" stroke-width="1"/>` +
+    markup`<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${r2(h)}" rx="2" fill="${type.color}"/>`;
   return { svg: frame + out.join(''), height: h };
 }
 
@@ -324,11 +325,13 @@ function drawBit(
   let tx = x;
   if (b.pill)
     parts.push(
-      `<rect x="${r2(x)}" y="${r2(y + 1)}" width="${r2(w)}" height="18" rx="9" fill="none" stroke="${xmlEscape(border)}" stroke-width="1"/>`,
+      markup`<rect x="${r2(x)}" y="${r2(y + 1)}" width="${r2(w)}" height="18" rx="9" fill="none" stroke="${xmlEscape(border)}" stroke-width="1"/>`,
     );
   if (b.pill) tx += 7;
   if (b.dot) {
-    parts.push(`<circle cx="${r2(tx + 4)}" cy="${r2(y + 10)}" r="4" fill="${xmlEscape(b.dot)}"/>`);
+    parts.push(
+      markup`<circle cx="${r2(tx + 4)}" cy="${r2(y + 10)}" r="4" fill="${xmlEscape(b.dot)}"/>`,
+    );
     tx += 12;
   }
   const room = Math.max(0, w - (tx - x) - (b.pill ? 7 : 0));

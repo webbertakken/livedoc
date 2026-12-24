@@ -2,6 +2,7 @@
 // lines of one notice window, each a writer and where they changed the spreadsheet, or a form and how many responses
 // it received; never a value, a note or a formula (D568). Then the signed link to this spreadsheet's rules. Every
 // name and title is escaped.
+import { markup } from '@livedoc/icons/markup-tag';
 import type { Env } from '../types';
 import type { NoticeLine } from '../sheet-notices/notice-lines';
 import { appBaseUrl } from './client';
@@ -96,11 +97,12 @@ export function spreadsheetNoticeEmail(
   const what = emailOf(input.lines, input.frequency);
   const points = input.lines.map((line) => {
     const { who, what: said } = lineWords(line);
-    return `<span style="color:${MUTED}"><strong>${escapeHtml(who.trim() || 'Someone')}</strong> ${escapeHtml(said)}</span>`;
+    return markup`<span style="color:${MUTED}"><strong>${escapeHtml(who.trim() || 'Someone')}</strong> ${escapeHtml(said)}</span>`;
   });
-  if (input.more > 0) points.push(`<span style="color:${MUTED}">and ${input.more} more</span>`);
+  if (input.more > 0)
+    points.push(markup`<span style="color:${MUTED}">and ${input.more} more</span>`);
   const rules = rulesPage
-    ? ` <a href="${rulesPage}" style="color:#2563eb;text-decoration:underline">Notification rules</a> changes what this spreadsheet emails you.`
+    ? markup` <a href="${rulesPage}" style="color:#2563eb;text-decoration:underline">Notification rules</a> changes what this spreadsheet emails you.`
     : '';
   return {
     kind: what.kind,

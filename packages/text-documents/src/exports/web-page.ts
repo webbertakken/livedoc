@@ -1,5 +1,6 @@
 // Download as Web Page (docs/specs/034-text-documents/files-and-print.md "Downloading"): one HTML page in the document's
 // language, titled with its name and styled from its styles, zipped with an `images/` folder holding its pictures.
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   downloadFileName,
   escapeXmlAttribute,
@@ -44,7 +45,7 @@ export function webPageHtml(document: TextDocument): {
   const notes = writer.notes();
   const html = [
     '<!DOCTYPE html>',
-    `<html xmlns="http://www.w3.org/1999/xhtml" lang="${escapeXmlAttribute(exportLanguage(document))}">`,
+    markup`<html xmlns="http://www.w3.org/1999/xhtml" lang="${escapeXmlAttribute(exportLanguage(document))}">`,
     '<head>',
     '<meta charset="utf-8" />',
     `<title>${escapeXmlText(exportTitle(document))}</title>`,

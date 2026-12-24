@@ -1,6 +1,7 @@
 // The tab window (docs/specs/009-elements/tab-window.md): an element showing another tab of the document, live,
 // zoomed to fit. Pure: which tabs a window may show, its sizes, and its picture in an export (the shown tab's drawing
 // fitted inside a rounded frame, or the frame named for its tab where there is no drawing).
+import { markup } from '@livedoc/icons/markup-tag';
 import type { BoxedElement } from './index';
 import type { CanvasSurface } from './colors';
 import { r2, xmlEscape } from './svg-render-primitives';
@@ -84,30 +85,32 @@ export function svgTabWindow(
   fontFamily = 'system-ui, sans-serif',
 ): string {
   const id = `tw-${el.id}`.replace(/[^a-zA-Z0-9-]/g, '');
-  const box = `x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}"`;
+  const box = markup`x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}"`;
   const radius = Math.min(TAB_WINDOW_RADIUS, el.width / 2, el.height / 2);
   const rect = (fill: string, extra = '') =>
-    `<rect ${box} rx="${r2(radius)}" fill="${xmlEscape(fill)}"${extra}/>`;
+    markup`<rect ${box} rx="${r2(radius)}" fill="${xmlEscape(fill)}"${extra}/>`;
   const hairline = rect(
     'none',
-    ` stroke="${xmlEscape(stroke ?? TAB_WINDOW_HAIRLINE)}" stroke-width="1"`,
+    markup` stroke="${xmlEscape(stroke ?? TAB_WINDOW_HAIRLINE)}" stroke-width="1"`,
   );
-  const edge = sketched ? `<g filter="url(#${SKETCH_FACE_FILTER.id})">${hairline}</g>` : hairline;
+  const edge = sketched
+    ? markup`<g filter="url(#${SKETCH_FACE_FILTER.id})">${hairline}</g>`
+    : hairline;
   const drawing = art?.drawing;
   if (!drawing) {
     const name = art?.name ?? 'Tab Window';
     const size = Math.max(10, Math.min(16, el.height / 6));
     return (
       rect(TAB_WINDOW_EMPTY[surface].fill) +
-      `<text x="${r2(el.x + el.width / 2)}" y="${r2(el.y + el.height / 2)}" font-family="${xmlEscape(fontFamily)}" font-size="${r2(size)}" font-weight="600" fill="${TAB_WINDOW_EMPTY[surface].ink}" text-anchor="middle" dominant-baseline="central">${xmlEscape(name)}</text>` +
+      markup`<text x="${r2(el.x + el.width / 2)}" y="${r2(el.y + el.height / 2)}" font-family="${xmlEscape(fontFamily)}" font-size="${r2(size)}" font-weight="600" fill="${TAB_WINDOW_EMPTY[surface].ink}" text-anchor="middle" dominant-baseline="central">${xmlEscape(name)}</text>` +
       edge
     );
   }
   return (
-    `<clipPath id="${id}-clip"><rect ${box} rx="${r2(radius)}"/></clipPath>` +
-    `<g clip-path="url(#${id}-clip)">` +
+    markup`<clipPath id="${id}-clip"><rect ${box} rx="${r2(radius)}"/></clipPath>` +
+    markup`<g clip-path="url(#${id}-clip)">` +
     rect(drawing.background) +
-    `<svg ${box} viewBox="0 0 ${r2(drawing.width)} ${r2(drawing.height)}" preserveAspectRatio="xMidYMid meet">` +
+    markup`<svg ${box} viewBox="0 0 ${r2(drawing.width)} ${r2(drawing.height)}" preserveAspectRatio="xMidYMid meet">` +
     prefixSvgIds(drawing.markup, `${id}-`) +
     `</svg></g>` +
     edge

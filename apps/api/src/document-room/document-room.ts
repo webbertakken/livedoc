@@ -22,6 +22,7 @@ import {
   ROOM_PING,
   ROOM_PONG,
   roomIsFull,
+  settleContentOp,
   VIEWER_COPY_CHANGED_CLOSE,
   type AccessLevel,
 } from '@livedoc/api-schema';
@@ -1104,14 +1105,24 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
         else void this.liveTabReplacements.get(opKind)!.replace(from, msg.op, msg.ref);
         return;
       }
+      // What an op puts in the document is held to a save's rules before anyone is sent it
+      // (docs/specs/012-collaboration/realtime-conflict-resolution.md "Content is held to a save's rules").
+      const content = gate.presence ? msg.op : settleContentOp(msg.op);
+      if (content === null) {
+        console.warn('[room] op-content-refused', {
+          documentId: session.documentId ?? null,
+          kind: (msg.op as { kind?: unknown }).kind,
+        });
+        return;
+      }
       // A tab-scoped session keeps its tab's structure (room-scoped-structure.ts), judged against the stored tab the op
       // is on: its own, or one of its drawing tabs, which the gate has admitted.
       const admitted = session.tabScope
-        ? this.scopedStructure.admit(msg.op, {
+        ? this.scopedStructure.admit(content, {
             documentId: session.documentId ?? null,
-            tabId: opTabOf(msg.op) ?? session.tabScope,
+            tabId: opTabOf(content) ?? session.tabScope,
           })
-        : { op: msg.op };
+        : { op: content };
       if (!admitted) return;
       const clientOp = admitted.op;
       if (gate.participantAnswers) {

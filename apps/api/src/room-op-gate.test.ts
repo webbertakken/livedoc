@@ -56,6 +56,14 @@ describe('gateClientOp', () => {
     );
   });
 
+  it("drops a patch from every client: it is the room's own answer to a Participant", () => {
+    const patch = { kind: 'el', tabId: 't', op: { kind: 'patch', id: 'a', set: {} } };
+    expect(gateClientOp(patch, as('edit'))).toEqual(DROP);
+    expect(gateClientOp({ ...patch, op: { kind: 'remove', id: 'a' } }, as('edit'))).toEqual(
+      relay(false),
+    );
+  });
+
   it("shows only an editor's drag preview", () => {
     expect(gateClientOp({ kind: 'drag-preview' }, as('edit'))).toEqual(relay(true));
     expect(gateClientOp({ kind: 'drag-preview' }, as('participate'))).toEqual(DROP);

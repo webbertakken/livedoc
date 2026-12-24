@@ -150,11 +150,40 @@ blanked in a room hello) and a custom theme's colours (refused on save).
 ### Styles have their types
 
 An element's style fields are read by name or done arithmetic with: `padding`, `borderRadius`, `strokeStyle`,
-`textAlignX` and `textAlignY` are names, `textSize` a name or a size in px, `rotation` and `opacity` numbers,
-`shadow` its offsets, blur and strength, and `strokeWidth` a named weight (px on an arrow). One of the wrong type
-(`padding: 12`, `opacity: "50%"`) is dropped by the stored-element migrations wherever elements enter, as a colour
-that is no colour is, and the element draws with that style's default. Only the type is checked: a name this build
-does not know is still a name and is kept, so an older browser never drops what a newer one wrote.
+`textAlignX` and `textAlignY` are names, `textSize` a name or a size in px, `shadow` its offsets, blur and strength,
+and `strokeWidth` a named weight (px on an arrow).
+Every other field that holds one number (`rotation`, `opacity`, `fontWeight`, `progress`, ...) holds a finite one.
+The table of fields and types is `STYLE_TYPES` (`packages/document/src/malformed-styles.ts`).
+A number field that an element type declares and the table lacks fails `number-fields.guard.test.ts`.
+
+- **Read**: the stored-element migrations drop a field of the wrong type (`padding: 12`, `opacity: "50%"`) wherever
+  elements enter, as they drop a colour that is no colour, and the element draws with that style's default.
+  A person's tab always opens.
+- **Written**: the validator (`elementValidationIssue`) refuses what a read would drop and names the field.
+  Every api write migrates first, so a save settles such a field too.
+
+Only the type is checked: a name this build does not know is still a name and is kept, so an older browser never
+drops what a newer one wrote.
+A tab's own background numbers (`backgroundOpacity`, `backgroundPatternScale`, `backgroundAnimationSpeed`) follow the
+same two rules (`settleTabFields`, `isValidTab`).
+
+### Markup is written escaped
+
+LiveDoc draws much of a document as SVG or HTML text: thumbnails, exports, tab windows, layer rows, emails.
+A value from a document stays a value there, whatever type it turns out to hold.
+
+- **In an attribute**: every template that puts a value in an attribute is written with the `markup` tag
+  (`@livedoc/icons/markup-tag`). It prints a number, escapes text, and writes nothing for a list or an object.
+- **Between tags**: text goes through `xmlEscape` where it is built; the tag writes markup already built as it is.
+- **The guard**: the lint rule `livedoc/no-untagged-markup` ([Linting](../003-system-architecture/linting.md)) refuses
+  a template that does not use the tag, so it does not depend on each author remembering.
+- **The proof**: `fuzzMarkup` (`@livedoc/icons/markup-fuzz`) watches which fields a renderer reads, gives each one text
+  in turn, and names a field that comes out unescaped.
+  Every renderer has such a test: the headless renderer over every element type and shape, the hand-drawn faces, the
+  sequence diagram, the live app's exports and background patterns, the Plan and Form pictures, a landed board, a
+  copied sheet range, and a text document's Web Page, EPUB and page picture.
+  A new renderer adds its own.
+- An office file's XML parts escape through `@livedoc/office-packages`, which also drops what XML cannot hold.
 
 ### Why element IDs are unique across the whole document, not per tab
 

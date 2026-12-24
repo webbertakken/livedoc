@@ -77,6 +77,12 @@ is the whole of what the repo enforces.
     each add copies the list, so n adds cost n²/2 copies, and a spreadsheet's 200,000 cells grouped that way
     took 102 s to load ([Spreadsheet performance](../029-sheets/performance.md#at-scale-2026-12-05-plan-0020-phase-17)).
     Push onto the list the Map holds instead.
+  - `livedoc/no-untagged-markup`: no SVG or HTML template with a value in an attribute outside the `markup` tag, and no
+    attribute left open at a template's end
+    ([Document structure](../006-document/document-structure.md#markup-is-written-escaped)).
+    Tests, scripts and the writers of office XML parts are exempt (`UNTAGGED_MARKUP_EXEMPT`).
+    A helper that builds markup for a React component lives outside it: the React Compiler does not compile a tagged
+    template with values.
 - **No formatting rules.** Prettier owns formatting.
 
 ## Type-aware rules

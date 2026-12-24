@@ -9,6 +9,7 @@
 // omitted in the visual ones (PNG, PDF) where they have no natural
 // rendering.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import type { Item, ItemTypeDef } from '@livedoc/items';
 import {
   arrowLabelFontStack,
@@ -145,8 +146,8 @@ function backgroundPatternDefs(
   );
   if (!tile) return null;
   const defs =
-    `<defs><pattern id="${BG_PATTERN_ID}" patternUnits="userSpaceOnUse" ` +
-    `width="${r2(tile.width)}" height="${r2(tile.height)}">${tile.content}</pattern></defs>`;
+    markup`<defs><pattern id="${BG_PATTERN_ID}" patternUnits="userSpaceOnUse" ` +
+    markup`width="${r2(tile.width)}" height="${r2(tile.height)}">${tile.content}</pattern></defs>`;
   return { defs, fill: `url(#${BG_PATTERN_ID})`, ...tile };
 }
 
@@ -245,8 +246,8 @@ export async function renderTabToCanvas(
     const wu = w / scale;
     const hu = h / scale;
     const svg =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.floor(w)}" height="${Math.floor(h)}" viewBox="0 0 ${r2(wu)} ${r2(hu)}">` +
-      `${bg.defs}<rect width="${r2(wu)}" height="${r2(hu)}" fill="${bg.fill}"/></svg>`;
+      markup`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.floor(w)}" height="${Math.floor(h)}" viewBox="0 0 ${r2(wu)} ${r2(hu)}">` +
+      markup`${bg.defs}<rect width="${r2(wu)}" height="${r2(hu)}" fill="${bg.fill}"/></svg>`;
     try {
       const img = await svgToImage(svg);
       ctx.drawImage(img, 0, 0, wu, hu);
@@ -311,8 +312,8 @@ export async function renderTabToCanvas(
     const w = el.width + pad * 2;
     const h = el.height + pad * 2;
     const svg =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${r2(w * scale)}" height="${r2(h * scale)}"` +
-      ` viewBox="${r2(el.x - pad)} ${r2(el.y - pad)} ${r2(w)} ${r2(h)}">` +
+      markup`<svg xmlns="http://www.w3.org/2000/svg" width="${r2(w * scale)}" height="${r2(h * scale)}"` +
+      markup` viewBox="${r2(el.x - pad)} ${r2(el.y - pad)} ${r2(w)} ${r2(h)}">` +
       `${fontDefs}${svgShadowDefs([el])}${svgBoxed(el, {
         resolveIconArt: resolveIconArtLoaded,
         resolveStickerArt: resolveStickerArtLoaded,
@@ -351,8 +352,8 @@ export async function renderTabToCanvas(
   const flushArrows = async () => {
     if (arrowRun.length === 0) return;
     const svg =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${r2(aw * scale)}" height="${r2(ah * scale)}"` +
-      ` viewBox="${r2(ax)} ${r2(ay)} ${r2(aw)} ${r2(ah)}">${fontDefs}${arrowRun.join('')}</svg>`;
+      markup`<svg xmlns="http://www.w3.org/2000/svg" width="${r2(aw * scale)}" height="${r2(ah * scale)}"` +
+      markup` viewBox="${r2(ax)} ${r2(ay)} ${r2(aw)} ${r2(ah)}">${fontDefs}${arrowRun.join('')}</svg>`;
     arrowRun = [];
     ctx.drawImage(await svgToImage(svg), ax, ay, aw, ah);
   };
@@ -369,7 +370,7 @@ export async function renderTabToCanvas(
         paper,
         tab.finish,
       );
-      arrowRun.push(alpha < 1 ? `<g opacity="${r2(alpha)}">${svg}</g>` : svg);
+      arrowRun.push(alpha < 1 ? markup`<g opacity="${r2(alpha)}">${svg}</g>` : svg);
       continue;
     }
     await flushArrows();
@@ -423,12 +424,12 @@ function svgSilhouette(
   const cx = x + el.width / 2;
   const cy = y + el.height / 2;
   if (kind === 'ellipse') {
-    return `<ellipse cx="${r2(cx)}" cy="${r2(cy)}" rx="${r2(el.width / 2)}" ry="${r2(el.height / 2)}" fill="${xmlEscape(fill)}"/>`;
+    return markup`<ellipse cx="${r2(cx)}" cy="${r2(cy)}" rx="${r2(el.width / 2)}" ry="${r2(el.height / 2)}" fill="${xmlEscape(fill)}"/>`;
   }
   if (kind === 'diamond') {
-    return `<polygon points="${r2(cx)},${r2(y)} ${r2(x + el.width)},${r2(cy)} ${r2(cx)},${r2(y + el.height)} ${r2(x)},${r2(cy)}" fill="${xmlEscape(fill)}"/>`;
+    return markup`<polygon points="${r2(cx)},${r2(y)} ${r2(x + el.width)},${r2(cy)} ${r2(cx)},${r2(y + el.height)} ${r2(x)},${r2(cy)}" fill="${xmlEscape(fill)}"/>`;
   }
-  return `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="6" fill="${xmlEscape(fill)}"/>`;
+  return markup`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="6" fill="${xmlEscape(fill)}"/>`;
 }
 
 // Isometric extrusion column for one boxed element (docs/specs/008-canvas/isometric-view.md) — the SVG
@@ -446,7 +447,7 @@ function svgBoxedExtrusion(el: BoxedElement, surface: CanvasSurface): string {
   const ox = Math.sin(az);
   const oy = Math.cos(az);
   const layers = isoDepthLayers();
-  const opAttr = opacity !== 1 ? ` opacity="${r2(opacity)}"` : '';
+  const opAttr = opacity !== 1 ? markup` opacity="${r2(opacity)}"` : '';
   const parts = [`<g${opAttr}>`];
   for (let i = layers.length - 1; i >= 0; i--) {
     const z = -layers[i]!;
@@ -465,7 +466,7 @@ function svgBoxedExtrusion(el: BoxedElement, surface: CanvasSurface): string {
 function withMotion(el: BoxedElement, motion: SvgMotion | undefined, svg: string): string {
   const m = motion?.boxed(el);
   if (!m) return svg;
-  return `<g class="lvd-svg-motion ${xmlEscape(m.className)}" style="${xmlEscape(m.style)}">${svg}</g>`;
+  return markup`<g class="lvd-svg-motion ${xmlEscape(m.className)}" style="${xmlEscape(m.style)}">${svg}</g>`;
 }
 
 export function renderTabToSvg(tab: Tab, opts: ImageExportOpts = {}): string {
@@ -483,7 +484,7 @@ export function renderTabToSvg(tab: Tab, opts: ImageExportOpts = {}): string {
   });
   const wrapBand = (layerOpacity: number, inner: string[]): string =>
     layerOpacity < 1
-      ? `<g opacity="${r2(layerOpacity)}">${inner.join('\n')}</g>`
+      ? markup`<g opacity="${r2(layerOpacity)}">${inner.join('\n')}</g>`
       : inner.join('\n');
   const bounds = contentBounds(els, labels);
   const pad = EXPORT_PADDING;
@@ -504,10 +505,10 @@ export function renderTabToSvg(tab: Tab, opts: ImageExportOpts = {}): string {
   const paper = bgColor;
   const parts: string[] = [];
   parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${r2(vbW)}" height="${r2(vbH)}" viewBox="${r2(vbX)} ${r2(vbY)} ${r2(vbW)} ${r2(vbH)}">`,
+    markup`<svg xmlns="http://www.w3.org/2000/svg" width="${r2(vbW)}" height="${r2(vbH)}" viewBox="${r2(vbX)} ${r2(vbY)} ${r2(vbW)} ${r2(vbH)}">`,
   );
   parts.push(
-    `<rect x="${r2(vbX)}" y="${r2(vbY)}" width="${r2(vbW)}" height="${r2(vbH)}" fill="${xmlEscape(bgColor)}"/>`,
+    markup`<rect x="${r2(vbX)}" y="${r2(vbY)}" width="${r2(vbW)}" height="${r2(vbH)}" fill="${xmlEscape(bgColor)}"/>`,
   );
   // Typefaces (docs/specs/004-interface-design/fonts.md): the real bytes when the caller pre-fetched them
   // (a download, which must stand alone), else a declaration of the Google
@@ -528,11 +529,13 @@ export function renderTabToSvg(tab: Tab, opts: ImageExportOpts = {}): string {
   if (bg) {
     parts.push(bg.defs);
     parts.push(
-      `<rect x="${r2(vbX)}" y="${r2(vbY)}" width="${r2(vbW)}" height="${r2(vbH)}" fill="${bg.fill}"/>`,
+      markup`<rect x="${r2(vbX)}" y="${r2(vbY)}" width="${r2(vbW)}" height="${r2(vbH)}" fill="${bg.fill}"/>`,
     );
   }
   if (iso) {
-    parts.push(`<g transform="matrix(${r2(iso.a)} ${r2(iso.b)} ${r2(iso.c)} ${r2(iso.d)} 0 0)">`);
+    parts.push(
+      markup`<g transform="matrix(${r2(iso.a)} ${r2(iso.b)} ${r2(iso.c)} ${r2(iso.d)} 0 0)">`,
+    );
     // All extrusion columns behind all element bodies (matching the canvas).
     for (const band of bands) {
       parts.push(

@@ -1,5 +1,6 @@
 // The time views' still pictures (docs/specs/026-plan/plan-tabs.md "Export"): a Gantt's bars over its weeks and a
 // Calendar's month with the cards on their days, from the live views' models, at the element's box. Pure.
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   WEEKDAY_SHORT,
   calendarModel,
@@ -41,13 +42,13 @@ export function ganttArt({ rect, p, items, data, settings, title }: ViewArtInput
   const at = (day: number) => trackX + ganttAt(model, day) * trackW;
   const parts = [frame.markup];
   parts.push(
-    `<line x1="${r2(trackX)}" y1="${r2(body.y)}" x2="${r2(trackX)}" y2="${r2(body.y + body.height)}" stroke="${xmlEscape(p.border)}" stroke-width="1"/>`,
+    markup`<line x1="${r2(trackX)}" y1="${r2(body.y)}" x2="${r2(trackX)}" y2="${r2(body.y + body.height)}" stroke="${xmlEscape(p.border)}" stroke-width="1"/>`,
   );
   for (const tick of model.ticks) {
     const x = at(tick.day);
     parts.push(line(x + 3, body.y + 15, tick.label, { size: 10, color: p.muted }));
     parts.push(
-      `<line x1="${r2(x)}" y1="${r2(body.y + AXIS_H)}" x2="${r2(x)}" y2="${r2(body.y + body.height)}" stroke="${xmlEscape(p.border)}" stroke-width="1" stroke-opacity="0.6"/>`,
+      markup`<line x1="${r2(x)}" y1="${r2(body.y + AXIS_H)}" x2="${r2(x)}" y2="${r2(body.y + body.height)}" stroke="${xmlEscape(p.border)}" stroke-width="1" stroke-opacity="0.6"/>`,
     );
   }
   const room = Math.max(0, Math.floor((body.height - AXIS_H) / ROW_H));
@@ -82,13 +83,13 @@ export function ganttArt({ rect, p, items, data, settings, title }: ViewArtInput
     } else {
       const cx = (at(row.from) + at(row.from + 1)) / 2;
       parts.push(
-        `<path d="M${r2(cx)} ${r2(y + 6)}l7 8l-7 8l-7 -8z" fill="${xmlEscape(row.overdue ? OVERDUE_RED : colour)}"/>`,
+        markup`<path d="M${r2(cx)} ${r2(y + 6)}l7 8l-7 8l-7 -8z" fill="${xmlEscape(row.overdue ? OVERDUE_RED : colour)}"/>`,
       );
     }
   });
   const today = (at(model.today) + at(model.today + 1)) / 2;
   parts.push(
-    `<line x1="${r2(today)}" y1="${r2(body.y + AXIS_H)}" x2="${r2(today)}" y2="${r2(body.y + body.height)}" stroke="${xmlEscape(OVERDUE_RED)}" stroke-width="1.5"/>`,
+    markup`<line x1="${r2(today)}" y1="${r2(body.y + AXIS_H)}" x2="${r2(today)}" y2="${r2(body.y + body.height)}" stroke="${xmlEscape(OVERDUE_RED)}" stroke-width="1.5"/>`,
   );
   return parts.join('');
 }

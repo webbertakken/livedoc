@@ -1,6 +1,7 @@
 // An equation's maths as MathML Core (docs/specs/034-text-documents/objects.md "Equations in the formats", written;
 // "Equations in the editor"): one tree, which the ODF writer writes as text and the editor builds as elements, so the
 // file and the screen draw the same maths. Marked for the editor, every row is its own `mrow` naming its place.
+import { markup } from '@livedoc/icons/markup-tag';
 import { escapeXmlAttribute, escapeXmlText } from '@livedoc/office-packages';
 import {
   childRowKeys,
@@ -132,4 +133,4 @@ function serialise(e: MathMlElement): string {
 
 /** An equation's maths as a `math` element in the MathML namespace, declaring it itself. */
 export const mathMlXml = (row: MathRow): string =>
-  serialise(mathMlTree(row)).replace(/^<math>/, `<math xmlns="${MATHML_NS}">`);
+  serialise(mathMlTree(row)).replace(/^<math>/, markup`<math xmlns="${MATHML_NS}">`);

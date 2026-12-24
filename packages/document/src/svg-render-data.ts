@@ -12,6 +12,7 @@
 // alone: each one's resting frame is the static element, which is what a still
 // image wants anyway.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { capBandBaselineY } from '@livedoc/icons';
 import { clampPercent, clampRating, RATING_DEFAULT, RATING_MAX } from './data-shapes';
 import type { BoxedElement } from './index';
@@ -23,7 +24,7 @@ type Data = BoxedElement & { type: 'shape' };
 const MUTED_RULE = '#cbd5e1';
 
 const sans = (fontFamily?: string) =>
-  ` font-family="${xmlEscape(fontFamily ?? 'system-ui, sans-serif')}"`;
+  markup` font-family="${xmlEscape(fontFamily ?? 'system-ui, sans-serif')}"`;
 
 /** The percentage label's size, in px; the canvas view draws it at the same size (text-sm). */
 const PROGRESS_LABEL_PX = 14;
@@ -40,9 +41,9 @@ function progressLabel(
 ): string {
   const y = capBandBaselineY(el.y + el.height / 2, PROGRESS_LABEL_PX) - dy;
   return (
-    `<text x="${r2(el.x + el.width / 2 - dx)}" y="${r2(y)}" text-anchor="middle"` +
-    `${sans(fontFamily)} font-size="${PROGRESS_LABEL_PX}" font-weight="600"` +
-    ` fill="${xmlEscape(textColor)}">${pct}%</text>`
+    markup`<text x="${r2(el.x + el.width / 2 - dx)}" y="${r2(y)}" text-anchor="middle"` +
+    markup`${sans(fontFamily)} font-size="${PROGRESS_LABEL_PX}" font-weight="600"` +
+    markup` fill="${xmlEscape(textColor)}">${pct}%</text>`
   );
 }
 
@@ -64,7 +65,7 @@ function progressBarLabel(
   }
   if (fillW >= el.width) return progressLabel(el, pct, ink.onFill, fontFamily);
   const part = (x: number, w: number, colour: string) =>
-    `<svg x="${r2(x)}" y="${r2(el.y)}" width="${r2(w)}" height="${r2(el.height)}" overflow="hidden">` +
+    markup`<svg x="${r2(x)}" y="${r2(el.y)}" width="${r2(w)}" height="${r2(el.height)}" overflow="hidden">` +
     progressLabel(el, pct, colour, fontFamily, x, el.y) +
     `</svg>`;
   return part(el.x, fillW, ink.onFill) + part(el.x + fillW, el.width - fillW, ink.onTrack);
@@ -82,9 +83,9 @@ export function svgProgressBar(
   const r = el.height / 2;
   const fillW = (el.width * pct) / 100;
   return (
-    `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="${r2(r)}" fill="${xmlEscape(track)}" data-marker-shape=""/>` +
+    markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="${r2(r)}" fill="${xmlEscape(track)}" data-marker-shape=""/>` +
     (fillW > 0
-      ? `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(fillW)}" height="${r2(el.height)}" rx="${r2(r)}" fill="${xmlEscape(accent)}" data-marker-shape=""/>`
+      ? markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(fillW)}" height="${r2(el.height)}" rx="${r2(r)}" fill="${xmlEscape(accent)}" data-marker-shape=""/>`
       : '') +
     progressBarLabel(el, pct, fillW, accent, track, textColor, fontFamily)
   );
@@ -104,11 +105,11 @@ export function svgProgressRing(
   // Nested on the canvas view's own 100x100 grid, so the ring keeps its
   // proportions in any box, exactly as the canvas's viewBox does.
   const ring =
-    `<svg x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" overflow="visible">` +
-    `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${xmlEscape(track)}" stroke-width="${STROKE}"/>` +
+    markup`<svg x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" overflow="visible">` +
+    markup`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${xmlEscape(track)}" stroke-width="${STROKE}"/>` +
     (pct > 0
-      ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${xmlEscape(accent)}" stroke-width="${STROKE}"` +
-        ` stroke-linecap="round" pathLength="100" stroke-dasharray="${r2(pct)} ${r2(100 - pct)}"` +
+      ? markup`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${xmlEscape(accent)}" stroke-width="${STROKE}"` +
+        markup` stroke-linecap="round" pathLength="100" stroke-dasharray="${r2(pct)} ${r2(100 - pct)}"` +
         ` transform="rotate(-90 50 50)"/>`
       : '') +
     `</svg>`;
@@ -130,11 +131,11 @@ export function svgRating(el: Data, accent: string): string {
     const filled = i < score;
     const x = x0 + i * (star + gap);
     const paint = filled
-      ? ` fill="${xmlEscape(accent)}" stroke="${xmlEscape(accent)}" stroke-width="0"`
-      : ` fill="none" stroke="${MUTED_RULE}" stroke-width="1.6"`;
+      ? markup` fill="${xmlEscape(accent)}" stroke="${xmlEscape(accent)}" stroke-width="0"`
+      : markup` fill="none" stroke="${MUTED_RULE}" stroke-width="1.6"`;
     return (
-      `<svg x="${r2(x)}" y="${r2(y0)}" width="${r2(star)}" height="${r2(star)}" viewBox="0 0 24 24" overflow="visible">` +
-      `<path d="${STAR_PATH}"${paint} stroke-linejoin="round"/></svg>`
+      markup`<svg x="${r2(x)}" y="${r2(y0)}" width="${r2(star)}" height="${r2(star)}" viewBox="0 0 24 24" overflow="visible">` +
+      markup`<path d="${STAR_PATH}"${paint} stroke-linejoin="round"/></svg>`
     );
   }).join('');
 }

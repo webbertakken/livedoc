@@ -1,6 +1,7 @@
 // Wordmark type in an export (docs/specs/008-canvas/canvas-and-palette.md "Wordmark type"): a text
 // element's tracking, weight and case, flat or along its arc, written into the same SVG the PNG and
 // PDF exports rasterise (boxedNeedsSvgRaster), so every format matches the canvas.
+import { markup } from '@livedoc/icons/markup-tag';
 import type { TextElement } from './element-types';
 import { PADDING_PX } from './index';
 import { defaultPadding } from './colors';
@@ -71,7 +72,7 @@ function decoration(el: TextElement): string {
   const parts = [el.textUnderline ? 'underline' : '', el.textStrikethrough ? 'line-through' : '']
     .filter(Boolean)
     .join(' ');
-  return parts ? ` text-decoration="${parts}"` : '';
+  return parts ? markup` text-decoration="${parts}"` : '';
 }
 
 // Arched text: one line, centred on the arc's midpoint, along a path drawn in the element's box.
@@ -84,14 +85,16 @@ function svgArcLabel(el: TextElement, label: ExportLabel): string {
   );
   const id = xmlEscape(`lvd-arc-${el.id}`);
   const text = wordmarkDisplayText(arcText(label.text), el.textCase);
-  const spacing = el.letterSpacing ? ` letter-spacing="${r2(el.letterSpacing * label.size)}"` : '';
+  const spacing = el.letterSpacing
+    ? markup` letter-spacing="${r2(el.letterSpacing * label.size)}"`
+    : '';
   return (
-    `<g transform="translate(${r2(el.x)} ${r2(el.y)})">` +
-    `<defs><path id="${id}" d="${d}" fill="none"/></defs>` +
-    `<text${svgFontFamilyAttr(label.fontFamily)} font-size="${label.size}"` +
-    ` font-weight="${resolvedFontWeight(el)}"${label.italic ? ' font-style="italic"' : ''}` +
-    `${decoration(el)}${spacing} fill="${xmlEscape(label.color)}">` +
-    `<textPath href="#${id}" startOffset="50%" text-anchor="middle">${xmlEscape(text)}</textPath>` +
+    markup`<g transform="translate(${r2(el.x)} ${r2(el.y)})">` +
+    markup`<defs><path id="${id}" d="${d}" fill="none"/></defs>` +
+    markup`<text${svgFontFamilyAttr(label.fontFamily)} font-size="${label.size}"` +
+    markup` font-weight="${resolvedFontWeight(el)}"${label.italic ? ' font-style="italic"' : ''}` +
+    markup`${decoration(el)}${spacing} fill="${xmlEscape(label.color)}">` +
+    markup`<textPath href="#${id}" startOffset="50%" text-anchor="middle">${xmlEscape(text)}</textPath>` +
     `</text></g>`
   );
 }

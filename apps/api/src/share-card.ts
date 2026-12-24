@@ -2,6 +2,7 @@
 // 1200 x 630 frame every link preview (Slack, Teams, Discord, iMessage, X, LinkedIn) draws at full width. Pure, so
 // the fit is tested without the rasteriser; share-card-png.ts turns the result into a PNG.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import type { Rect } from '@livedoc/document';
 
 // The Open Graph card size. Every preview surface takes 1.91:1 and draws this at full width.
@@ -72,12 +73,12 @@ export function shareCardSvg(svg: string): string | null {
   const body = svg.slice(root.index + root[0].length);
   const fit = shareCardFit(width, height);
   const placed =
-    `<svg${attrs.replace(PLACEMENT_ATTRS, '')} x="${fit.x}" y="${fit.y}" width="${fit.width}" ` +
-    `height="${fit.height}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet">`;
+    markup`<svg${attrs.replace(PLACEMENT_ATTRS, '')} x="${fit.x}" y="${fit.y}" width="${fit.width}" ` +
+    markup`height="${fit.height}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet">`;
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${SHARE_CARD_WIDTH}" height="${SHARE_CARD_HEIGHT}" ` +
-    `viewBox="0 0 ${SHARE_CARD_WIDTH} ${SHARE_CARD_HEIGHT}">` +
-    `<rect width="${SHARE_CARD_WIDTH}" height="${SHARE_CARD_HEIGHT}" fill="${backgroundOf(body)}"/>` +
+    markup`<svg xmlns="http://www.w3.org/2000/svg" width="${SHARE_CARD_WIDTH}" height="${SHARE_CARD_HEIGHT}" ` +
+    markup`viewBox="0 0 ${SHARE_CARD_WIDTH} ${SHARE_CARD_HEIGHT}">` +
+    markup`<rect width="${SHARE_CARD_WIDTH}" height="${SHARE_CARD_HEIGHT}" fill="${backgroundOf(body)}"/>` +
     placed +
     body +
     '</svg>'

@@ -1,6 +1,7 @@
 // Treemap charts in the headless render (docs/specs/009-elements/pie-chart.md "Treemap", D328): each slice a tile in its
 // colour, its name (and with Show Values its value) inside when it fits, the pie's key, from the tiles the canvas draws
 // too (chart-treemap.ts).
+import { markup } from '@livedoc/icons/markup-tag';
 import { chartFrame } from './chart-frame';
 import { treemapLabels, treemapTiles } from './chart-treemap';
 import { chartValueFontPx } from './chart-values';
@@ -19,7 +20,7 @@ export function svgTreemapChart(
   const rects = tiles
     .map((t, i) =>
       t
-        ? `<rect x="${r2(t.x)}" y="${r2(t.y)}" width="${r2(t.w)}" height="${r2(t.h)}" fill="${xmlEscape(colorAt(i, data[i]!))}"/>`
+        ? markup`<rect x="${r2(t.x)}" y="${r2(t.y)}" width="${r2(t.w)}" height="${r2(t.h)}" fill="${xmlEscape(colorAt(i, data[i]!))}"/>`
         : '',
     )
     .join('');

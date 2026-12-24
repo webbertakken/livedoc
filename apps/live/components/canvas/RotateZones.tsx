@@ -4,6 +4,7 @@
 // outside each corner of a selection that can turn, past the corner handle. Hovering one shows the rotate cursor;
 // pressing one starts a turn about the selection's pivot. Rendered BEFORE the corner handles in the same frame, so
 // where a handle and a zone meet the handle wins and still resizes.
+import { markup } from '@livedoc/icons/markup-tag';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { DragMode } from '@/lib/canvas';
 
@@ -42,9 +43,9 @@ export function rotateCursor(corner: Corner, rotation: number): string {
   const turn = Math.round((((CORNER_TURN[corner] + rotation) % 360) + 360) % 360);
   const svg =
     `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'>` +
-    `<g transform='rotate(${turn} 12 12)' fill='none' stroke-linecap='round' stroke-linejoin='round'>` +
-    `<path d='${ARROW_PATH}' stroke='white' stroke-width='4'/>` +
-    `<path d='${ARROW_PATH}' stroke='black' stroke-width='1.6'/></g></svg>`;
+    markup`<g transform='rotate(${turn} 12 12)' fill='none' stroke-linecap='round' stroke-linejoin='round'>` +
+    markup`<path d='${ARROW_PATH}' stroke='white' stroke-width='4'/>` +
+    markup`<path d='${ARROW_PATH}' stroke='black' stroke-width='1.6'/></g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 12 12, grab`;
 }
 

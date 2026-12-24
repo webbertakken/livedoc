@@ -2,6 +2,7 @@
 // its header, column letters and row numbers, and the cells of the top-left
 // window with their formats, from a render model the caller worked out with the sheets engine. The document
 // package never imports the engine: the model's shape is restated here, structurally.
+import { markup } from '@livedoc/icons/markup-tag';
 import type { BoxedElement } from './index';
 import { bestInk } from './colour-math';
 import { type CanvasSurface } from './colors';
@@ -109,8 +110,8 @@ export function sheetChevronPoints(cx: number, cy: number): [number, number][] {
 }
 
 function chevron(cx: number, cy: number, ink: string): string {
-  const [a, b, c] = sheetChevronPoints(cx, cy).map(([x, y]) => `${r2(x)} ${r2(y)}`);
-  return `<path d="M${a} L${b} L${c}" fill="none" stroke="${ink}" stroke-width="${SHEET_CHEVRON_WIDTH}" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>`;
+  const points = sheetChevronPoints(cx, cy).map(([x, y]) => `${r2(x)} ${r2(y)}`);
+  return markup`<path d="M${points.join(' L')}" fill="none" stroke="${ink}" stroke-width="${SHEET_CHEVRON_WIDTH}" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>`;
 }
 
 /** A dropdown chip in its cell's box: the pill, its fill, its text's ink when the fill is its own, where the text
@@ -159,9 +160,9 @@ export function sheetChipPlace(
 
 function dash(s: RenderBorder['s'], w: number): string {
   return s === 'dashed'
-    ? ` stroke-dasharray="${w * 3} ${w * 2}"`
+    ? markup` stroke-dasharray="${w * 3} ${w * 2}"`
     : s === 'dotted'
-      ? ` stroke-dasharray="${w} ${w * 1.5}"`
+      ? markup` stroke-dasharray="${w} ${w * 1.5}"`
       : '';
 }
 
@@ -175,7 +176,7 @@ function line(x1: number, y1: number, x2: number, y2: number, b: RenderBorder): 
       line(x1 + dx, y1 + dy, x2 + dx, y2 + dy, thin)
     );
   }
-  return `<line x1="${r2(x1)}" y1="${r2(y1)}" x2="${r2(x2)}" y2="${r2(y2)}" stroke="${b.c}" stroke-width="${b.w}"${dash(b.s, b.w)}/>`;
+  return markup`<line x1="${r2(x1)}" y1="${r2(y1)}" x2="${r2(x2)}" y2="${r2(y2)}" stroke="${b.c}" stroke-width="${b.w}"${dash(b.s, b.w)}/>`;
 }
 
 export function svgPlanSheet(
@@ -186,11 +187,11 @@ export function svgPlanSheet(
   const p = planPalette(surface, planOwnColoursOf(el));
   const { x, y, width: w, height: h } = el;
   const id = `ps-${el.id.replace(/[^A-Za-z0-9_-]/g, '')}`;
-  let out = `<clipPath id="${id}"><rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="12"/></clipPath>`;
-  out += `<g clip-path="url(#${id})">`;
-  out += `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" fill="${p.surface}"/>`;
+  let out = markup`<clipPath id="${id}"><rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="12"/></clipPath>`;
+  out += markup`<g clip-path="url(#${id})">`;
+  out += markup`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" fill="${p.surface}"/>`;
   const title = model?.title ?? 'Sheet';
-  out += `<text x="${r2(x + PAD)}" y="${r2(y + SHEET_HEADER_H / 2 + 5)}" font-size="14" font-weight="600" fill="${p.text}">${xmlEscape(
+  out += markup`<text x="${r2(x + PAD)}" y="${r2(y + SHEET_HEADER_H / 2 + 5)}" font-size="14" font-weight="600" fill="${p.text}">${xmlEscape(
     wrapLines(title, w - PAD * 2, 14, 1)[0] ?? '',
   )}</text>`;
   // A sheet that hides its row numbers and column letters (Sheet Settings) starts its cells at the edge.
@@ -200,11 +201,11 @@ export function svgPlanSheet(
   const gx = x + headW;
   const gy = y + SHEET_HEADER_H + headH;
   if (heads) {
-    out += `<rect x="${r2(x)}" y="${r2(y + SHEET_HEADER_H)}" width="${r2(w)}" height="${SHEET_COL_HEAD_H}" fill="${p.column}"/>`;
-    out += `<rect x="${r2(x)}" y="${r2(y + SHEET_HEADER_H)}" width="${SHEET_ROW_HEAD_W}" height="${r2(h - SHEET_HEADER_H)}" fill="${p.column}"/>`;
+    out += markup`<rect x="${r2(x)}" y="${r2(y + SHEET_HEADER_H)}" width="${r2(w)}" height="${SHEET_COL_HEAD_H}" fill="${p.column}"/>`;
+    out += markup`<rect x="${r2(x)}" y="${r2(y + SHEET_HEADER_H)}" width="${SHEET_ROW_HEAD_W}" height="${r2(h - SHEET_HEADER_H)}" fill="${p.column}"/>`;
   }
   if (!model)
-    return `<g font-family="${FONT}">${out}</g></g><rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="12" fill="none" stroke="${p.border}"/>`;
+    return markup`<g font-family="${FONT}">${out}</g></g><rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="12" fill="none" stroke="${p.border}"/>`;
   const xs = [gx];
   for (const cw of model.colWidths) xs.push(xs[xs.length - 1]! + cw);
   const ys = [gy];
@@ -212,24 +213,24 @@ export function svgPlanSheet(
   // Headers and grid lines, unless the sheet hides them.
   if (heads)
     model.colLabels.forEach((label, i) => {
-      out += `<text x="${r2((xs[i]! + xs[i + 1]!) / 2)}" y="${r2(y + SHEET_HEADER_H + 15)}" font-size="11" fill="${p.muted}" text-anchor="middle">${label}</text>`;
+      out += markup`<text x="${r2((xs[i]! + xs[i + 1]!) / 2)}" y="${r2(y + SHEET_HEADER_H + 15)}" font-size="11" fill="${p.muted}" text-anchor="middle">${label}</text>`;
     });
   if (heads)
     model.rowLabels.forEach((label, i) => {
-      out += `<text x="${r2(x + SHEET_ROW_HEAD_W - 6)}" y="${r2((ys[i]! + ys[i + 1]!) / 2 + 4)}" font-size="11" fill="${p.muted}" text-anchor="end">${label}</text>`;
+      out += markup`<text x="${r2(x + SHEET_ROW_HEAD_W - 6)}" y="${r2((ys[i]! + ys[i + 1]!) / 2 + 4)}" font-size="11" fill="${p.muted}" text-anchor="end">${label}</text>`;
     });
   const right = Math.min(xs[xs.length - 1]!, x + w);
   const bottom = Math.min(ys[ys.length - 1]!, y + h);
   if (!model.hideGrid)
     for (const gxi of xs)
-      out += `<line x1="${r2(gxi)}" y1="${r2(y + SHEET_HEADER_H)}" x2="${r2(gxi)}" y2="${r2(bottom)}" stroke="${p.cardBorder}" stroke-width="1"/>`;
+      out += markup`<line x1="${r2(gxi)}" y1="${r2(y + SHEET_HEADER_H)}" x2="${r2(gxi)}" y2="${r2(bottom)}" stroke="${p.cardBorder}" stroke-width="1"/>`;
   if (!model.hideGrid)
     for (const gyi of ys)
-      out += `<line x1="${r2(x)}" y1="${r2(gyi)}" x2="${r2(right)}" y2="${r2(gyi)}" stroke="${p.cardBorder}" stroke-width="1"/>`;
+      out += markup`<line x1="${r2(x)}" y1="${r2(gyi)}" x2="${r2(right)}" y2="${r2(gyi)}" stroke="${p.cardBorder}" stroke-width="1"/>`;
   if (model.frozenRows > 0)
-    out += `<line x1="${r2(x)}" y1="${r2(ys[model.frozenRows]!)}" x2="${r2(right)}" y2="${r2(ys[model.frozenRows]!)}" stroke="${p.border}" stroke-width="2"/>`;
+    out += markup`<line x1="${r2(x)}" y1="${r2(ys[model.frozenRows]!)}" x2="${r2(right)}" y2="${r2(ys[model.frozenRows]!)}" stroke="${p.border}" stroke-width="2"/>`;
   if (model.frozenCols > 0)
-    out += `<line x1="${r2(xs[model.frozenCols]!)}" y1="${r2(y + SHEET_HEADER_H)}" x2="${r2(xs[model.frozenCols]!)}" y2="${r2(bottom)}" stroke="${p.border}" stroke-width="2"/>`;
+    out += markup`<line x1="${r2(xs[model.frozenCols]!)}" y1="${r2(y + SHEET_HEADER_H)}" x2="${r2(xs[model.frozenCols]!)}" y2="${r2(bottom)}" stroke="${p.border}" stroke-width="2"/>`;
   // Cells: fills, then text, then borders on top.
   for (const cell of model.cells) {
     const cx = xs[cell.c]!;
@@ -237,7 +238,7 @@ export function svgPlanSheet(
     const cw = (xs[Math.min(cell.c + (cell.colSpan ?? 1), xs.length - 1)] ?? cx) - cx;
     const ch = (ys[Math.min(cell.r + (cell.rowSpan ?? 1), ys.length - 1)] ?? cy) - cy;
     if (cell.fill || cell.colSpan || cell.rowSpan)
-      out += `<rect x="${r2(cx + 0.5)}" y="${r2(cy + 0.5)}" width="${r2(Math.max(0, cw - 1))}" height="${r2(Math.max(0, ch - 1))}" fill="${cell.fill ?? p.surface}"/>`;
+      out += markup`<rect x="${r2(cx + 0.5)}" y="${r2(cy + 0.5)}" width="${r2(Math.max(0, cw - 1))}" height="${r2(Math.max(0, ch - 1))}" fill="${cell.fill ?? p.surface}"/>`;
     if (cell.spark) out += sheetSparkSvg(cell.spark, cx, cy, p.focus, p.muted);
     // A link takes the sheet's accent unless the cell has its own text colour (formulas.md "Text").
     let ink = cell.error ? ERROR_INK : (cell.color ?? (cell.link ? p.focus : p.text));
@@ -250,7 +251,7 @@ export function svgPlanSheet(
         p.column,
       );
       if (chip.ink) ink = chip.ink;
-      out += `<rect x="${r2(chip.x)}" y="${r2(chip.y)}" width="${r2(chip.w)}" height="${r2(chip.h)}" rx="${r2(chip.h / 2)}" fill="${chip.fill}"/>`;
+      out += markup`<rect x="${r2(chip.x)}" y="${r2(chip.y)}" width="${r2(chip.w)}" height="${r2(chip.h)}" rx="${r2(chip.h / 2)}" fill="${chip.fill}"/>`;
       out += chevron(chip.chevron.cx, chip.chevron.cy, ink);
       textX = chip.textX;
     }
@@ -302,9 +303,9 @@ export function svgPlanSheet(
         .join(' ');
       // A cell's own font, else the one its sheet was measured in (an id the editor no longer offers draws in that).
       const stack = resolveFontStack(cell.font) ?? resolveFontStack(model.font);
-      const face = stack ? ` font-family="${xmlEscape(stack)}"` : '';
+      const face = stack ? markup` font-family="${xmlEscape(stack)}"` : '';
       const clip = `${id}-${cell.r}-${cell.c}`;
-      out += `<clipPath id="${clip}"><rect x="${r2(cx)}" y="${r2(cy)}" width="${r2(cell.wrap === 'o' || !cell.wrap ? Math.max(cw, right - cx) : cw)}" height="${r2(ch)}"/></clipPath>`;
+      out += markup`<clipPath id="${clip}"><rect x="${r2(cx)}" y="${r2(cy)}" width="${r2(cell.wrap === 'o' || !cell.wrap ? Math.max(cw, right - cx) : cw)}" height="${r2(ch)}"/></clipPath>`;
       // Several lines: each a tspan, the block placed as one line is (top, middle or bottom of the cell).
       const lines = textX === null && cell.lines && cell.lines.length > 1 ? cell.lines : null;
       const lineH = Math.round(size * LINE_HEIGHT_EM);
@@ -315,7 +316,7 @@ export function svgPlanSheet(
         ? lines
             .map(
               (line, i) =>
-                `<tspan x="${r2(tx)}" y="${r2(firstY + i * lineH)}">${xmlEscape(line)}</tspan>`,
+                markup`<tspan x="${r2(tx)}" y="${r2(firstY + i * lineH)}">${xmlEscape(line)}</tspan>`,
             )
             .join('')
         : xmlEscape(cell.text.split('\n')[0]!);
@@ -323,17 +324,19 @@ export function svgPlanSheet(
       // line wider than the room it was broken for.
       const precise = lines || cell.wrap === 'w' ? ' text-rendering="geometricPrecision"' : '';
       const figures = cell.numeric ? ' font-variant-numeric="tabular-nums"' : '';
-      const turned = turn ? ` transform="rotate(${r2(-turn.deg)} ${r2(turnX)} ${r2(turnY)})"` : '';
+      const turned = turn
+        ? markup` transform="rotate(${r2(-turn.deg)} ${r2(turnX)} ${r2(turnY)})"`
+        : '';
       // A turned text's clip stays the cell's: on a group round it, which the turn does not move.
-      const clipped = turn ? '' : ` clip-path="url(#${clip})"`;
-      const text = `<text${clipped}${turned} x="${r2(tx)}" y="${r2(ty)}" font-size="${size}"${face}${cell.bold ? ' font-weight="700"' : ''}${
+      const clipped = turn ? '' : markup` clip-path="url(#${clip})"`;
+      const text = markup`<text${clipped}${turned} x="${r2(tx)}" y="${r2(ty)}" font-size="${size}"${face}${cell.bold ? ' font-weight="700"' : ''}${
         cell.italic ? ' font-style="italic"' : ''
-      }${deco ? ` text-decoration="${deco}"` : ''} fill="${ink}"${anchor}${precise}${figures}>${body}</text>`;
+      }${deco ? markup` text-decoration="${deco}"` : ''} fill="${ink}"${anchor}${precise}${figures}>${body}</text>`;
       // A link stays one in an SVG export: its target was allow-listed (safeHyperlink), and is escaped like all text.
       const drawn = cell.link
-        ? `<a href="${xmlEscape(cell.link)}" target="_blank" rel="noopener noreferrer">${text}</a>`
+        ? markup`<a href="${xmlEscape(cell.link)}" target="_blank" rel="noopener noreferrer">${text}</a>`
         : text;
-      out += turn ? `<g clip-path="url(#${clip})">${drawn}</g>` : drawn;
+      out += turn ? markup`<g clip-path="url(#${clip})">${drawn}</g>` : drawn;
     }
     const b = cell.borders;
     if (b?.t) out += line(cx, cy, cx + cw, cy, b.t);
@@ -342,8 +345,8 @@ export function svgPlanSheet(
     if (b?.r) out += line(cx + cw, cy, cx + cw, cy + ch, b.r);
   }
   out += '</g>';
-  out += `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="12" fill="none" stroke="${p.border}"/>`;
-  return `<g font-family="${FONT}">${out}</g>`;
+  out += markup`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="12" fill="none" stroke="${p.border}"/>`;
+  return markup`<g font-family="${FONT}">${out}</g>`;
 }
 
 // A sparkline in its cell at (x, y): the paint tokens take the sheet's accent and muted ink; colours are escaped.
@@ -356,11 +359,11 @@ export function sheetSparkSvg(
 ): string {
   const paint = (token: string) =>
     xmlEscape(token === '@accent' ? accent : token === '@muted' ? muted : token);
-  let out = `<g transform="translate(${r2(x)} ${r2(y)})">`;
+  let out = markup`<g transform="translate(${r2(x)} ${r2(y)})">`;
   for (const s of shapes)
     out +=
       s.k === 'path'
-        ? `<path d="${xmlEscape(s.d)}" fill="none" stroke="${paint(s.paint)}" stroke-width="${s.width}" stroke-linejoin="round" stroke-linecap="round"/>`
-        : `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="${paint(s.paint)}"${s.opacity === undefined ? '' : ` fill-opacity="${s.opacity}"`}/>`;
+        ? markup`<path d="${xmlEscape(s.d)}" fill="none" stroke="${paint(s.paint)}" stroke-width="${s.width}" stroke-linejoin="round" stroke-linecap="round"/>`
+        : markup`<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="${paint(s.paint)}"${s.opacity === undefined ? '' : markup` fill-opacity="${s.opacity}"`}/>`;
   return `${out}</g>`;
 }

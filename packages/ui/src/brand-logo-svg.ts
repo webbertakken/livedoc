@@ -1,3 +1,4 @@
+import { markup } from '@livedoc/icons/markup-tag';
 import { BRAND_MARK_VIEWBOX, brandMarkSvg } from './brand-mark-geometry';
 import type { PrismScheme } from './brand-prism';
 
@@ -18,15 +19,15 @@ const FONT_STACK = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
 
 export function brandLogoSvg(scheme: PrismScheme): string {
   const mark = brandMarkSvg({ variant: 'full', scheme, idPrefix: 'm-' }).replace(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BRAND_MARK_VIEWBOX}"`,
-    `<svg x="0" y="0" width="270" height="270" viewBox="${BRAND_MARK_VIEWBOX}"`,
+    markup`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BRAND_MARK_VIEWBOX}"`,
+    markup`<svg x="0" y="0" width="270" height="270" viewBox="${BRAND_MARK_VIEWBOX}"`,
   );
   const { accent, ink } = WORDMARK[scheme];
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BRAND_LOGO_SIZE.width} ${BRAND_LOGO_SIZE.height}">` +
+    markup`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BRAND_LOGO_SIZE.width} ${BRAND_LOGO_SIZE.height}">` +
     mark +
-    `<text x="294" y="178" font-family="${FONT_STACK}" font-size="128" font-weight="600" letter-spacing="-3">` +
-    `<tspan fill="${accent}">Live</tspan><tspan fill="${ink}">Doc</tspan></text>` +
+    markup`<text x="294" y="178" font-family="${FONT_STACK}" font-size="128" font-weight="600" letter-spacing="-3">` +
+    markup`<tspan fill="${accent}">Live</tspan><tspan fill="${ink}">Doc</tspan></text>` +
     `</svg>`
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { SKETCH_ART_FILTER_ID, svgSketchArtFilter } from '@livedoc/document';
 import { watchUntilSettled } from '@/components/canvas/settle-watch';
@@ -76,8 +77,8 @@ export function sketchArtPictureMarkup(live: SVGSVGElement): string | null {
   const dx = w * SKETCH_ART_PICTURE_MARGIN;
   const dy = h * SKETCH_ART_PICTURE_MARGIN;
   return (
-    `<svg xmlns="${SVG_NS}" width="${w + 2 * dx}" height="${h + 2 * dy}" viewBox="${-dx} ${-dy} ${w + 2 * dx} ${h + 2 * dy}">` +
-    `<defs>${svgSketchArtFilter()}</defs><g filter="url(#${SKETCH_ART_FILTER_ID})">` +
+    markup`<svg xmlns="${SVG_NS}" width="${w + 2 * dx}" height="${h + 2 * dy}" viewBox="${-dx} ${-dy} ${w + 2 * dx} ${h + 2 * dy}">` +
+    markup`<defs>${svgSketchArtFilter()}</defs><g filter="url(#${SKETCH_ART_FILTER_ID})">` +
     `${new XMLSerializer().serializeToString(copy)}</g></svg>`
   );
 }

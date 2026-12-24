@@ -1,5 +1,6 @@
 // Table charts in the headless render (docs/specs/009-elements/pie-chart.md "Table", D374): the bands, the header in
 // bold over its line, and each cell, from the marks the canvas draws too (chart-table.ts).
+import { markup } from '@livedoc/icons/markup-tag';
 import { chartFrame } from './chart-frame';
 import { tableMarks, TABLE_BAND, type TableCell } from './chart-table';
 import { chartValueFontPx } from './chart-values';
@@ -25,17 +26,17 @@ export function svgTableChart(el: Chart, labelColor: string, fontFamily?: string
     el.y,
     px,
   );
-  const font = ` font-family="${xmlEscape(fontFamily ?? EXPORT_DEFAULT_FONT)}"`;
+  const font = markup` font-family="${xmlEscape(fontFamily ?? EXPORT_DEFAULT_FONT)}"`;
   const text = (c: TableCell, bold = '') =>
-    `<text x="${r2(c.x)}" y="${r2(c.y)}" text-anchor="${c.anchor}"${font} font-size="${px}"${bold} fill="${ink}">${xmlEscape(c.text)}</text>`;
+    markup`<text x="${r2(c.x)}" y="${r2(c.y)}" text-anchor="${c.anchor}"${font} font-size="${px}"${bold} fill="${ink}">${xmlEscape(c.text)}</text>`;
   return (
     m.bands
       .map(
         (b) =>
-          `<rect x="${r2(b.x)}" y="${r2(b.y)}" width="${r2(b.w)}" height="${r2(b.h)}" fill="${TABLE_BAND}"/>`,
+          markup`<rect x="${r2(b.x)}" y="${r2(b.y)}" width="${r2(b.w)}" height="${r2(b.h)}" fill="${TABLE_BAND}"/>`,
       )
       .join('') +
-    `<line x1="${r2(m.rule.x1)}" y1="${r2(m.rule.y)}" x2="${r2(m.rule.x2)}" y2="${r2(m.rule.y)}" stroke="#cbd5e1" stroke-width="1"/>` +
+    markup`<line x1="${r2(m.rule.x1)}" y1="${r2(m.rule.y)}" x2="${r2(m.rule.x2)}" y2="${r2(m.rule.y)}" stroke="#cbd5e1" stroke-width="1"/>` +
     m.header.map((c) => text(c, ' font-weight="600"')).join('') +
     m.rows.flatMap((r) => r.map((c) => text(c))).join('') +
     svgChartTitles(el, titles, labelColor, fontFamily)

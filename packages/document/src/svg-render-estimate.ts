@@ -6,6 +6,7 @@
 // footer (Reveal with its count, or New round). An estimate stores an opaque
 // key per answer, not a name, so people are neutral discs.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   estimateRank,
   estimateScalePending,
@@ -68,7 +69,7 @@ function roomCard(
           anchor: 'middle',
         })
       : '') +
-    `<circle cx="${r2(x + CARD_W / 2)}" cy="${r2(y + CARD_H)}" r="8" fill="${xmlEscape(color)}" fill-opacity="0.2"/>`
+    markup`<circle cx="${r2(x + CARD_W / 2)}" cy="${r2(y + CARD_H)}" r="8" fill="${xmlEscape(color)}" fill-opacity="0.2"/>`
   );
 }
 

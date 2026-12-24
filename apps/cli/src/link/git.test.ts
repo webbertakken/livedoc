@@ -8,7 +8,7 @@ import {
   writeFileSync,
   existsSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { devNull, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { nodeIo } from '../node-io';
@@ -37,6 +37,8 @@ import { parseLinkFile } from './link-file';
 // (docs/specs/027-repositories/repository-link.md); skipped where git is absent.
 
 const hasGit = spawnSync('git', ['--version']).status === 0;
+// The machine's own git settings (how it signs a commit) stay out of these repositories.
+process.env.GIT_CONFIG_GLOBAL = devNull;
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'livedoc-git-')));
 const sh = (cwd: string, ...args: string[]) => {
   const run = spawnSync('git', args, { cwd, encoding: 'utf8' });

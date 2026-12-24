@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { settleContentOp } from '@livedoc/api-schema';
 import { createShape, type Tab } from '@livedoc/document';
 import { applyRoomOpToTabs } from './room-op-apply';
-import { migrateRoomOp } from './room-op-migrate';
 import { roomOpIsWellFormed } from './room-op-shape';
 
 // A peer's op is applied only when it has its kind's shape
@@ -125,8 +125,8 @@ describe('roomOpIsWellFormed', () => {
       const op = structuredClone(pick(WELL_FORMED.slice(0, 13)));
       const target = rnd() < 0.5 && op.op ? (op.op as Record<string, unknown>) : op;
       target[pick(Object.keys(target))] = pick(JUNK);
-      if (roomOpIsWellFormed(op))
-        expect(() => applyRoomOpToTabs(tabs, migrateRoomOp(op))).not.toThrow();
+      const content = roomOpIsWellFormed(op) ? settleContentOp(op) : null;
+      if (content) expect(() => applyRoomOpToTabs(tabs, content)).not.toThrow();
     }
   });
 });

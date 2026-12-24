@@ -24,6 +24,7 @@
   "dependencies": {
     "@livedoc/api-schema": "workspace:*",
     "@livedoc/document": "workspace:*",
+    "@livedoc/icons": "workspace:*",
     "@livedoc/live-updates": "workspace:*",
     "@livedoc/office-packages": "workspace:*",
     "parse5": "^8.1.1",

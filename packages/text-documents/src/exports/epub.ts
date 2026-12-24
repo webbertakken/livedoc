@@ -2,6 +2,7 @@
 // chapter a Heading 1 (the writing before the first is a chapter of its own; with several document tabs each tab's
 // name opens one), the contents listing the chapters, the Web Page's markup, stylesheet and pictures, and the
 // footnotes in a last chapter of their own.
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   escapeXmlAttribute,
   escapeXmlText,
@@ -65,7 +66,7 @@ function chaptersOf(document: TextDocument): Chapter[] {
 const xhtml = (language: string, title: string, body: string) =>
   [
     XML_DECLARATION,
-    `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXmlAttribute(language)}" xml:lang="${escapeXmlAttribute(language)}">`,
+    markup`<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${escapeXmlAttribute(language)}" xml:lang="${escapeXmlAttribute(language)}">`,
     `<head><meta charset="utf-8" /><title>${escapeXmlText(title)}</title><link rel="stylesheet" type="text/css" href="style.css" /></head>`,
     `<body>${body ? `\n${body}\n` : ''}</body>`,
     '</html>',
@@ -81,10 +82,18 @@ const propertiesOf = (markup: string) =>
 /** `dcterms:modified`: UTC to the second. */
 const modified = (when: Date) => `${when.toISOString().slice(0, 19)}Z`;
 
-export function writeEpub(
+type EpubMaking = { when: Date; identifier: string };
+
+/** The book as one zip, its media type first. */
+export function writeEpub(document: TextDocument, making: EpubMaking): Uint8Array {
+  return writeZip(epubFiles(document, making), making.when);
+}
+
+/** The files of the book, in the order they are zipped. */
+export function epubFiles(
   document: TextDocument,
-  { when, identifier }: { when: Date; identifier: string },
-): Uint8Array {
+  { when, identifier }: EpubMaking,
+): { name: string; data: Uint8Array }[] {
   const language = exportLanguage(document);
   const title = exportTitle(document);
   const chapters = chaptersOf(document).map((chapter, i) => ({
@@ -118,14 +127,14 @@ export function writeEpub(
     language,
     title,
     `<nav epub:type="toc" id="toc"><h1>${escapeXmlText(title)}</h1><ol>${pages
-      .map((page) => `<li><a href="${page.file}">${escapeXmlText(page.title)}</a></li>`)
+      .map((page) => markup`<li><a href="${page.file}">${escapeXmlText(page.title)}</a></li>`)
       .join('')}</ol></nav>`,
   );
   const item = (id: string, href: string, mediaType: string, properties = '') =>
-    `<item id="${id}" href="${href}" media-type="${mediaType}"${properties ? ` properties="${properties}"` : ''} />`;
+    markup`<item id="${id}" href="${href}" media-type="${mediaType}"${properties ? markup` properties="${properties}"` : ''} />`;
   const opf = [
     XML_DECLARATION,
-    `<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id" xml:lang="${escapeXmlAttribute(language)}">`,
+    markup`<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id" xml:lang="${escapeXmlAttribute(language)}">`,
     '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">',
     `<dc:identifier id="id">${escapeXmlText(identifier)}</dc:identifier>`,
     `<dc:title>${escapeXmlText(title)}</dc:title>`,
@@ -145,22 +154,19 @@ export function writeEpub(
     ),
     ...pictures.map((picture, i) => item(`image-${i + 1}`, picture.path, picture.mediaType)),
     '</manifest>',
-    `<spine>${pages.map((page) => `<itemref idref="${page.file.replace('.xhtml', '')}" />`).join('')}</spine>`,
+    `<spine>${pages.map((page) => markup`<itemref idref="${page.file.replace('.xhtml', '')}" />`).join('')}</spine>`,
     '</package>',
     '',
   ].join('\n');
 
   const encode = (s: string) => new TextEncoder().encode(s);
-  return writeZip(
-    [
-      { name: 'mimetype', data: encode(EPUB_MEDIA_TYPE) },
-      { name: 'META-INF/container.xml', data: encode(CONTAINER) },
-      { name: 'OEBPS/content.opf', data: encode(opf) },
-      { name: 'OEBPS/nav.xhtml', data: encode(nav) },
-      { name: 'OEBPS/style.css', data: encode(`${exportStylesheet(document)}\n`) },
-      ...pages.map((page) => ({ name: `OEBPS/${page.file}`, data: encode(page.markup) })),
-      ...pictures.map((picture) => ({ name: `OEBPS/${picture.path}`, data: picture.bytes })),
-    ],
-    when,
-  );
+  return [
+    { name: 'mimetype', data: encode(EPUB_MEDIA_TYPE) },
+    { name: 'META-INF/container.xml', data: encode(CONTAINER) },
+    { name: 'OEBPS/content.opf', data: encode(opf) },
+    { name: 'OEBPS/nav.xhtml', data: encode(nav) },
+    { name: 'OEBPS/style.css', data: encode(`${exportStylesheet(document)}\n`) },
+    ...pages.map((page) => ({ name: `OEBPS/${page.file}`, data: encode(page.markup) })),
+    ...pictures.map((picture) => ({ name: `OEBPS/${picture.path}`, data: picture.bytes })),
+  ];
 }

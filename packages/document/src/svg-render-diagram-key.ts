@@ -2,6 +2,7 @@
 // swatch (a short arrow in the row's pattern, or a card edge in the tag's colour) beside the row's meaning, placed by
 // the same `diagramKeyLayout` the canvas face uses. The box is the ordinary bordered shape's, drawn by the caller.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { BORDER_DASH_ARRAY, type BorderStyle } from './border-style';
 import { KEY_EMPTY_HINT, diagramKeyLayout, meaningOf } from './diagram-key';
 import type { BoxedElement } from './index';
@@ -39,14 +40,14 @@ export function svgDiagramKey(
       const dash = BORDER_DASH_ARRAY[(row.style ?? 'solid') as BorderStyle];
       const midY = r2(y + s.height / 2);
       out +=
-        `<line x1="${r2(x)}" y1="${midY}" x2="${r2(x + s.width - 6)}" y2="${midY}" stroke="${ink}" stroke-width="1.5"` +
-        (dash ? ` stroke-dasharray="${dash}"` : '') +
+        markup`<line x1="${r2(x)}" y1="${midY}" x2="${r2(x + s.width - 6)}" y2="${midY}" stroke="${ink}" stroke-width="1.5"` +
+        (dash ? markup` stroke-dasharray="${dash}"` : '') +
         '/>' +
-        `<polygon points="${r2(x + s.width)},${midY} ${r2(x + s.width - 7)},${r2(y + s.height / 2 - 4)} ${r2(x + s.width - 7)},${r2(y + s.height / 2 + 4)}" fill="${ink}"/>`;
+        markup`<polygon points="${r2(x + s.width)},${midY} ${r2(x + s.width - 7)},${r2(y + s.height / 2 - 4)} ${r2(x + s.width - 7)},${r2(y + s.height / 2 + 4)}" fill="${ink}"/>`;
     } else {
       out +=
-        `<rect x="${r2(x)}" y="${r2(y)}" width="${s.width}" height="${s.height}" rx="3" fill="${xmlEscape(o.fill)}" stroke="${xmlEscape(o.stroke)}" stroke-opacity="0.4"/>` +
-        `<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${s.height}" fill="${xmlEscape(row.color ?? o.stroke)}"/>`;
+        markup`<rect x="${r2(x)}" y="${r2(y)}" width="${s.width}" height="${s.height}" rx="3" fill="${xmlEscape(o.fill)}" stroke="${xmlEscape(o.stroke)}" stroke-opacity="0.4"/>` +
+        markup`<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${s.height}" fill="${xmlEscape(row.color ?? o.stroke)}"/>`;
     }
     out += webLine(el, meaningOf(el, row), meaning, 12, o.labelColor, {
       align: 'start',

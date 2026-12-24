@@ -2,6 +2,7 @@
 // tape of every pivotal event shown, drawn beneath the notes in the ink of the candidate contexts' lines, from the
 // same geometry the canvas draws.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { pivotalTapes } from './event-storming-structure';
 import type { Rect } from './geometry-primitives';
 import type { Element } from './index';
@@ -28,9 +29,9 @@ export function svgPivotalTapes(
     tapes: tapes
       .map(
         (t) =>
-          `<rect data-pivotal-tape="${xmlEscape(t.eventId)}" x="${r2(t.x)}" y="${r2(t.y)}" ` +
-          `width="${r2(t.width)}" height="${r2(t.height)}" rx="${r2(t.width / 2)}" ` +
-          `fill="${ink}" fill-opacity="${PIVOTAL_TAPE_OPACITY}"/>`,
+          markup`<rect data-pivotal-tape="${xmlEscape(t.eventId)}" x="${r2(t.x)}" y="${r2(t.y)}" ` +
+          markup`width="${r2(t.width)}" height="${r2(t.height)}" rx="${r2(t.width / 2)}" ` +
+          markup`fill="${ink}" fill-opacity="${PIVOTAL_TAPE_OPACITY}"/>`,
       )
       .join('\n'),
     bounds: { x: left, y, width: right - left, height },

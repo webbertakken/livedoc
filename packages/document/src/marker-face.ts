@@ -2,6 +2,7 @@
 // part of a face is a frame, a shape or a line, and its marker drawing. Pure; the canvas (MarkerFace, reading the
 // live face) and the export (svgMarkerFace, reading the face's markup) both describe a part and call
 // markerFacePartSvg, so the two draw the same parts the same way.
+import { markup } from '@livedoc/icons/markup-tag';
 import { MARKER_LINE_PX } from './finish';
 import { isPillRect } from './face-finish';
 import {
@@ -316,18 +317,18 @@ export function markerFacePart(
     for (const d of streaks)
       if (d)
         parts.push(
-          `<path d="${d}" stroke="${colour}" stroke-opacity="${streakOpacity}" stroke-width="${nibPx}"${LINE_ATTRS}/>`,
+          markup`<path d="${d}" stroke="${colour}" stroke-opacity="${streakOpacity}" stroke-width="${nibPx}"${LINE_ATTRS}/>`,
         );
   }
   for (const d of markerStrokes(outline, partSeed))
     if (d)
       parts.push(
-        `<path d="${d}" stroke="${colour}" stroke-opacity="${MARKER_INK_OPACITY}" stroke-width="${px}"${LINE_ATTRS}/>`,
+        markup`<path d="${d}" stroke="${colour}" stroke-opacity="${MARKER_INK_OPACITY}" stroke-width="${px}"${LINE_ATTRS}/>`,
       );
   if (parts.length === 0) return null;
   const opacity =
-    paint.opacity !== undefined && paint.opacity < 1 ? ` opacity="${paint.opacity}"` : '';
-  return { role, svg: `<g data-marker-part="${role}"${opacity}>${parts.join('')}</g>` };
+    paint.opacity !== undefined && paint.opacity < 1 ? markup` opacity="${paint.opacity}"` : '';
+  return { role, svg: markup`<g data-marker-part="${role}"${opacity}>${parts.join('')}</g>` };
 }
 
 /** Sketch's shading on a face part with no line of its own, in a deeper shade of its fill: opacity (at most, scaled
@@ -357,7 +358,7 @@ export function sketchFacePart(
   const d = sketchHatching(outline.area, partSeed, strokePx);
   if (!d) return null;
   const opacity =
-    paint.opacity !== undefined && paint.opacity < 1 ? ` opacity="${paint.opacity}"` : '';
+    paint.opacity !== undefined && paint.opacity < 1 ? markup` opacity="${paint.opacity}"` : '';
   // A line colour shades as a shape's body does; a shade of the fill itself needs more weight to show on that fill.
   const hatchOpacity = stroked
     ? SKETCH_HATCH_OPACITY
@@ -367,8 +368,8 @@ export function sketchFacePart(
   return {
     role: 'shape',
     svg:
-      `<g data-marker-part="shape"${opacity}><path d="${d}" stroke="${colour}" stroke-opacity="${hatchOpacity}"` +
-      ` stroke-width="${hatchPx}"${LINE_ATTRS}/></g>`,
+      markup`<g data-marker-part="shape"${opacity}><path d="${d}" stroke="${colour}" stroke-opacity="${hatchOpacity}"` +
+      markup` stroke-width="${hatchPx}"${LINE_ATTRS}/></g>`,
   };
 }
 

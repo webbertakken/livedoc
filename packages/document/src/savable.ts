@@ -3,7 +3,12 @@
 // (`invalid tab`), so an import keeps each valid element, once per id, up to the tab's cap, and counts
 // the rest. Pure.
 import { isValidElement, MAX_ELEMENTS_PER_TAB } from './validate';
+import { isRecord } from './is-record';
+import { dropMalformedStyles } from './malformed-styles';
 import type { Element } from './index';
+
+// A style of the wrong type is settled as every read settles it, so it never costs an import its element.
+const settled = (el: Record<string, unknown>) => dropMalformedStyles([el as unknown as Element])[0];
 
 export function savableElements(elements: readonly unknown[]): {
   elements: Element[];
@@ -11,8 +16,9 @@ export function savableElements(elements: readonly unknown[]): {
 } {
   const ids = new Set<string>();
   const out: Element[] = [];
-  for (const el of elements) {
+  for (const received of elements) {
     if (out.length >= MAX_ELEMENTS_PER_TAB) break;
+    const el = isRecord(received) ? settled(received) : received;
     if (!isValidElement(el) || ids.has(el.id)) continue;
     ids.add(el.id);
     out.push(el);

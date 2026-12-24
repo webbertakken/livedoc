@@ -6,6 +6,7 @@
   "exports": {
     ".": "./index.ts",
     "./copying-append": "./copying-append.ts",
+    "./markup-template": "./markup-template.ts",
     "./native-title": "./native-title.ts",
     "./raw-svg": "./raw-svg.ts"
   },

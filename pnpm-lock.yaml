@@ -1253,6 +1253,9 @@ importers:
         specifier: workspace:*
         version: link:../document
     devDependencies:
+      '@livedoc/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@livedoc/oxlint-config':
         specifier: workspace:*
         version: link:../oxlint-config
@@ -2044,6 +2047,9 @@ importers:
 
   packages/sheets:
     dependencies:
+      '@livedoc/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@livedoc/office-packages':
         specifier: workspace:*
         version: link:../office-packages
@@ -2320,6 +2326,9 @@ importers:
       '@livedoc/document':
         specifier: workspace:*
         version: link:../document
+      '@livedoc/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@livedoc/live-updates':
         specifier: workspace:*
         version: link:../live-updates

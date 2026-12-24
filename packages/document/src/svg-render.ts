@@ -8,6 +8,7 @@
 // Text measurement degrades to a char-width estimate when there's no DOM
 // (Workers / jsdom), so wrapping still works headless.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import type { Item, ItemTypeDef } from '@livedoc/items';
 import { svgPlanSheet, type SheetRenderModel } from './svg-render-plan-sheet';
 import { svgPlanBoard, svgPlanCard, svgPlanView } from './svg-render-plan';
@@ -185,7 +186,7 @@ function svgBoxedFinished(source: BoxedElement, opts: BoxedExportOptions): strin
   // font and finish as on the canvas; a word that names its own face keeps it.
   const face = exportFontFamily(source, opts.tabFont, opts.tabFinish);
   const drawn = svgBoxedFace(source, opts);
-  const out = face ? drawn.replace(/^<g/, `<g font-family="${xmlEscape(face)}"`) : drawn;
+  const out = face ? drawn.replace(/^<g/, markup`<g font-family="${xmlEscape(face)}"`) : drawn;
   // A tab window shows another tab in that tab's own finish: only its frame follows this one.
   if (source.type === 'shape' && source.shape === 'tab-window') return out;
   const finish = faceFinishOf(source, resolveFinish(finishOf(source), opts.tabFinish));
@@ -232,18 +233,18 @@ function svgBoxedFace(source: BoxedElement, opts: BoxedExportOptions): string {
   const sketch = isHandDrawn(finish)
     ? svgSketchedBody(el, shape, finish, !!opts.sketchBackdrop)
     : null;
-  const opAttr = opacity !== 1 ? ` opacity="${r2(opacity)}"` : '';
+  const opAttr = opacity !== 1 ? markup` opacity="${r2(opacity)}"` : '';
   // Rotation applies to the whole element (body + label) about its centre,
   // exactly like the canvas wrapper's CSS rotate.
   const rotation = rotationOf(el);
   const rotAttr = rotation
-    ? ` transform="rotate(${r2(rotation)} ${r2(el.x + el.width / 2)} ${r2(el.y + el.height / 2)})"`
+    ? markup` transform="rotate(${r2(rotation)} ${r2(el.x + el.width / 2)} ${r2(el.y + el.height / 2)})"`
     : '';
   // Drop shadow (docs/specs/008-canvas/element-shadows.md): reference the shared feDropShadow def the
   // document emitter collects via svgShadowDefs (deterministic id, so
   // this stays in lockstep without threading the def through).
   const shadow = supportsShadow(el) ? el.shadow : undefined;
-  const shadowAttr = shadow ? ` filter="url(#${shadowFilterId(shadow)})"` : '';
+  const shadowAttr = shadow ? markup` filter="url(#${shadowFilterId(shadow)})"` : '';
   const cx = el.x + el.width / 2;
   const cy = el.y + el.height / 2;
   let shapeStr = '';
@@ -315,8 +316,8 @@ function svgBoxedFace(source: BoxedElement, opts: BoxedExportOptions): string {
     shapeStr =
       (shape.href
         ? svgImageShape(el, shape.href, shape.objectFit, shape.radius)
-        : `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="6"` +
-          ` fill="${EXPORT_IMAGE_FILL}" stroke="${EXPORT_IMAGE_STROKE}" stroke-width="1.5" stroke-dasharray="4 4"/>`) +
+        : markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="6"` +
+          markup` fill="${EXPORT_IMAGE_FILL}" stroke="${EXPORT_IMAGE_STROKE}" stroke-width="1.5" stroke-dasharray="4 4"/>`) +
       // Its hand-drawn edge (finish.md "Images"), then a hero's caption card
       // (docs/specs/009-elements/web-components-and-no-groups.md), over the image.
       (sketch ?? '') +
@@ -326,7 +327,7 @@ function svgBoxedFace(source: BoxedElement, opts: BoxedExportOptions): string {
   } else if (shape.kind === 'ellipse') {
     // Inset by half the border, as the canvas's CSS border sits inside.
     const b = el.type === 'shape' ? borderOf(el, finish) : { width: 1.5, dash: null };
-    shapeStr = `<ellipse cx="${r2(cx)}" cy="${r2(cy)}" rx="${r2(Math.max(0, el.width / 2 - b.width / 2))}" ry="${r2(Math.max(0, el.height / 2 - b.width / 2))}" fill="${xmlEscape(shape.fill)}"${strokeAttrs(shape.stroke, b.width, b.dash)}/>`;
+    shapeStr = markup`<ellipse cx="${r2(cx)}" cy="${r2(cy)}" rx="${r2(Math.max(0, el.width / 2 - b.width / 2))}" ry="${r2(Math.max(0, el.height / 2 - b.width / 2))}" fill="${xmlEscape(shape.fill)}"${strokeAttrs(shape.stroke, b.width, b.dash)}/>`;
   } else if (shape.kind === 'diamond') {
     // Native at element coordinates, from the shared table's points, inset
     // by half the border so the tips stay inside the box (strokeInside).
@@ -339,7 +340,7 @@ function svgBoxedFace(source: BoxedElement, opts: BoxedExportOptions): string {
       Math.max(0, el.width - b.width),
       Math.max(0, el.height - b.width),
     );
-    shapeStr = `<polygon points="${points}" fill="${xmlEscape(shape.fill)}"${strokeAttrs(shape.stroke, b.width, b.dash)} stroke-linejoin="round"/>`;
+    shapeStr = markup`<polygon points="${points}" fill="${xmlEscape(shape.fill)}"${strokeAttrs(shape.stroke, b.width, b.dash)} stroke-linejoin="round"/>`;
   } else if (shape.kind === 'rect') {
     // Shape silhouettes (hexagon / cylinder / document / devices / actor /
     // frame ...) mirror the editor overlay's geometry; kinds without one
@@ -402,7 +403,7 @@ function svgBoxedFace(source: BoxedElement, opts: BoxedExportOptions): string {
               el.shape === 'stadium' || el.shape === 'mind-node' ? rx : undefined,
               finish,
             )
-          : `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="${r2(rx)}" fill="${xmlEscape(shape.fill)}" stroke="${xmlEscape(shape.stroke)}" stroke-width="1.5"/>`);
+          : markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="${r2(rx)}" fill="${xmlEscape(shape.fill)}" stroke="${xmlEscape(shape.stroke)}" stroke-width="1.5"/>`);
     // What the canvas draws ON the box: a lane's title gutter (docs/specs/009-elements/lane.md) and a
     // browser frame's chrome strip (docs/specs/008-canvas/canvas-and-palette.md).
     const onBox =
@@ -431,8 +432,8 @@ function svgBoxedFace(source: BoxedElement, opts: BoxedExportOptions): string {
     // comes from the builder (square for an emoji, a wide pill for a badge)
     // and `meet` keeps the plate un-warped, matching the canvas.
     shapeStr =
-      `<svg x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}"` +
-      ` viewBox="${shape.art.viewBox}" preserveAspectRatio="xMidYMid meet" overflow="visible">` +
+      markup`<svg x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}"` +
+      markup` viewBox="${shape.art.viewBox}" preserveAspectRatio="xMidYMid meet" overflow="visible">` +
       `${shape.art.markup}</svg>`;
   }
   // Icons and stickers under Sketch draw through the hand-drawn wobble (docs/specs/008-canvas/finish.md), as on the
@@ -442,7 +443,7 @@ function svgBoxedFace(source: BoxedElement, opts: BoxedExportOptions): string {
     finishWobblesArt(el) &&
     (shape.kind === 'icon' || shape.kind === 'sticker')
   )
-    shapeStr = `<g filter="url(#${SKETCH_ART_FILTER_ID})">${shapeStr}</g>`;
+    shapeStr = markup`<g filter="url(#${SKETCH_ART_FILTER_ID})">${shapeStr}</g>`;
   // An inline icon beside the label, as the canvas lays it out (svg-render-inline-icon); it moves the label aside.
   const iconArt =
     el.type === 'shape' &&
@@ -499,7 +500,7 @@ function svgBoxedFace(source: BoxedElement, opts: BoxedExportOptions): string {
   // An upright lane title turns about its frame's corner (docs/specs/009-elements/lane.md).
   const turned =
     labelStr && label?.turnAbout
-      ? `<g transform="rotate(-90 ${r2(label.turnAbout.x)} ${r2(label.turnAbout.y)})">${labelStr}</g>`
+      ? markup`<g transform="rotate(-90 ${r2(label.turnAbout.x)} ${r2(label.turnAbout.y)})">${labelStr}</g>`
       : labelStr;
   return `<g${opAttr}${rotAttr}${shadowAttr}>${shapeStr}${turned}</g>`;
 }
@@ -640,8 +641,8 @@ export function renderElementsToSvg(
   const vbW = bounds.w + padding * 2;
   const vbH = bounds.h + padding * 2;
   const parts: string[] = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${r2(vbW)}" height="${r2(vbH)}" viewBox="${r2(vbX)} ${r2(vbY)} ${r2(vbW)} ${r2(vbH)}">`,
-    `<rect x="${r2(vbX)}" y="${r2(vbY)}" width="${r2(vbW)}" height="${r2(vbH)}" fill="${xmlEscape(bg)}"/>`,
+    markup`<svg xmlns="http://www.w3.org/2000/svg" width="${r2(vbW)}" height="${r2(vbH)}" viewBox="${r2(vbX)} ${r2(vbY)} ${r2(vbW)} ${r2(vbH)}">`,
+    markup`<rect x="${r2(vbX)}" y="${r2(vbY)}" width="${r2(vbW)}" height="${r2(vbH)}" fill="${xmlEscape(bg)}"/>`,
   ];
   // Webfont declarations for the faces this tab uses (docs/specs/004-interface-design/fonts.md), including
   // the one the event-storming notation asks for on its notes.
@@ -696,7 +697,7 @@ export function renderElementsToSvg(
     });
     const opacity = layerOpacityOf(band.layer);
     parts.push(
-      opacity < 1 ? `<g opacity="${r2(opacity)}">${inner.join('\n')}</g>` : inner.join('\n'),
+      opacity < 1 ? markup`<g opacity="${r2(opacity)}">${inner.join('\n')}</g>` : inner.join('\n'),
     );
   }
   // Their names over the notes.

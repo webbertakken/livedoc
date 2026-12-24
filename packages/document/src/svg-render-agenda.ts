@@ -5,6 +5,7 @@
 // large and a drain bar; the rest a hollow ring. Geometry is the canvas's, in
 // the card's design units (CollabPanel's 16/14 padding, 32.5px steps).
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { agendaTotalMinutes, clampAgendaMinutes, type AgendaItem } from './collab-shapes';
 import { SHAPE_DEFAULT_SIZE } from './shape-factory';
 import { r2, xmlEscape } from './svg-render-primitives';
@@ -77,7 +78,7 @@ function formatMinutes(total: number): string {
 }
 
 const rect = (x: number, y: number, w: number, h: number, rx: number, fill: string, op: number) =>
-  `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(Math.max(0, w))}" height="${r2(h)}" rx="${r2(rx)}" fill="${xmlEscape(fill)}" fill-opacity="${op}"/>`;
+  markup`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(Math.max(0, w))}" height="${r2(h)}" rx="${r2(rx)}" fill="${xmlEscape(fill)}" fill-opacity="${op}"/>`;
 
 export function svgAgenda(el: Face, title: string, color: string, a: CollabAccent): string {
   const items = el.agendaItems ?? [];
@@ -133,22 +134,22 @@ export function svgAgenda(el: Face, title: string, color: string, a: CollabAccen
         const cy = y + 16;
         // The rail down to the next step.
         if (i < items.length - 1) {
-          out += `<line x1="${r2(markerX)}" y1="${r2(y + 20)}" x2="${r2(markerX)}" y2="${r2(y + rowH + 6)}" stroke="${xmlEscape(state === 'done' ? a.accent : color)}" stroke-opacity="${state === 'done' ? 0.45 : 0.1}" stroke-width="2" stroke-linecap="round"/>`;
+          out += markup`<line x1="${r2(markerX)}" y1="${r2(y + 20)}" x2="${r2(markerX)}" y2="${r2(y + rowH + 6)}" stroke="${xmlEscape(state === 'done' ? a.accent : color)}" stroke-opacity="${state === 'done' ? 0.45 : 0.1}" stroke-width="2" stroke-linecap="round"/>`;
         }
         if (state === 'current') {
-          out += `<rect x="${r2(PAD_X + 26.5)}" y="${r2(y + 0.5)}" width="${r2(w - PAD_X * 2 - 27)}" height="${r2(rowH - 5)}" rx="12" fill="${xmlEscape(a.accent)}" fill-opacity="0.12" stroke="${xmlEscape(a.accent)}" stroke-opacity="0.35"/>`;
+          out += markup`<rect x="${r2(PAD_X + 26.5)}" y="${r2(y + 0.5)}" width="${r2(w - PAD_X * 2 - 27)}" height="${r2(rowH - 5)}" rx="12" fill="${xmlEscape(a.accent)}" fill-opacity="0.12" stroke="${xmlEscape(a.accent)}" stroke-opacity="0.35"/>`;
         }
         // The marker.
         if (state === 'done') {
           out +=
-            `<circle cx="${r2(markerX)}" cy="${r2(cy)}" r="8" fill="${xmlEscape(a.accent)}" fill-opacity="0.2"/>` +
+            markup`<circle cx="${r2(markerX)}" cy="${r2(cy)}" r="8" fill="${xmlEscape(a.accent)}" fill-opacity="0.2"/>` +
             checkMark(markerX, cy, 9, a.ink, 1.6);
         } else if (state === 'current') {
           out +=
-            `<circle cx="${r2(markerX)}" cy="${r2(cy)}" r="8" fill="${xmlEscape(a.accent)}"/>` +
-            `<circle cx="${r2(markerX)}" cy="${r2(cy)}" r="3" fill="${xmlEscape(a.on)}"/>`;
+            markup`<circle cx="${r2(markerX)}" cy="${r2(cy)}" r="8" fill="${xmlEscape(a.accent)}"/>` +
+            markup`<circle cx="${r2(markerX)}" cy="${r2(cy)}" r="3" fill="${xmlEscape(a.on)}"/>`;
         } else {
-          out += `<circle cx="${r2(markerX)}" cy="${r2(cy)}" r="7" fill="none" stroke="${xmlEscape(color)}" stroke-opacity="0.22" stroke-width="2"/>`;
+          out += markup`<circle cx="${r2(markerX)}" cy="${r2(cy)}" r="7" fill="none" stroke="${xmlEscape(color)}" stroke-opacity="0.22" stroke-width="2"/>`;
         }
         const base = y + 18.5;
         names.forEach((name, n) => {

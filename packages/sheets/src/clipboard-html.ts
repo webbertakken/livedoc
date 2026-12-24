@@ -1,6 +1,7 @@
 // A copied range as an HTML table (docs/specs/029-sheets/grid-and-editing.md "Clipboard", D152 to D154), the form
 // Google Sheets, Excel, documents and emails read: each cell's text with its formats inline as Google writes them, a
 // formula in Google's `data-sheets-formula` (R1C1 from its cell), a merge as one cell spanning its rows and columns.
+import { markup } from '@livedoc/icons/markup-tag';
 import type { SheetClip } from './clipboard';
 import { STANDARD_THEME, themedFormat, type SpreadsheetTheme } from './themes/spreadsheet-theme';
 import { a1ToR1C1 } from './formula/r1c1-text';
@@ -37,7 +38,7 @@ export function styleOf(f: CellFormat | undefined): string {
     const b = f[key];
     if (b) out.push(`border-${side}:${borderCss(b)}`);
   }
-  return out.length ? ` style="${out.join(';')}"` : '';
+  return out.length ? markup` style="${out.join(';')}"` : '';
 }
 
 // `theme`: the workbook's, which a cell's theme colours are drawn in (formatting.md "Themes").
@@ -57,10 +58,10 @@ export function clipToHtml(clip: SheetClip, theme: SpreadsheetTheme = STANDARD_T
       const span = spans.get(key);
       const formula = clip.formulas?.[key];
       const attrs =
-        (span && span.rows > 1 ? ` rowspan="${span.rows}"` : '') +
-        (span && span.cols > 1 ? ` colspan="${span.cols}"` : '') +
+        (span && span.rows > 1 ? markup` rowspan="${span.rows}"` : '') +
+        (span && span.cols > 1 ? markup` colspan="${span.cols}"` : '') +
         (formula
-          ? ` data-sheets-formula="${escapeHtml(a1ToR1C1(formula, { r: clip.from.r + i, c: clip.from.c + j }))}"`
+          ? markup` data-sheets-formula="${escapeHtml(a1ToR1C1(formula, { r: clip.from.r + i, c: clip.from.c + j }))}"`
           : '');
       return [
         `<td${attrs}${styleOf(themedFormat(clip.cells[i]![j]?.format, theme))}>${escapeHtml(v).replace(/\n/g, '<br>')}</td>`,

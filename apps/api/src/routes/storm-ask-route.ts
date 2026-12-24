@@ -14,6 +14,7 @@ import {
   isEventStormingTab,
   isSuggestion,
   isValidTab,
+  migrateIncomingTab,
   withLanePlan,
   type Layer,
   type Tab,
@@ -89,9 +90,11 @@ export async function handleStormAsk(ctx: RouteContext): Promise<Response> {
   } catch {
     // Answered below, as a body that holds no board.
   }
-  if (!isValidTab(body?.tab) || !isEventStormingTab(body.tab))
+  // Settled as a save settles it (docs/specs/006-document/document-structure.md "Styles have their types").
+  const received = migrateIncomingTab(body?.tab);
+  if (!body || !isValidTab(received) || !isEventStormingTab(received))
     return refuse('not_event_storming', 400, 'an ask reads an Event Storming board');
-  const tab = boardOf(body.tab);
+  const tab = boardOf(received);
   const { topic, scope } = body;
   if (!isAskTopic(topic)) return refuse('topic_invalid', 400, 'topic is one of the asks');
   if (!isAskScope(scope) || !askFits(topic, scope) || !askScopeHolds(scope, tab.elements))

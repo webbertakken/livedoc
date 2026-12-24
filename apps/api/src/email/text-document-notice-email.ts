@@ -3,6 +3,7 @@
 // its author, the stretch it is on and its text, and a link to the thread; then the writing others added or removed,
 // each change with who made it, at most TEXT_DOCUMENT_NOTICE_EXCERPTS_MAX of them; the signed link to this document's settings and the
 // account-wide switch. Everything anyone wrote is escaped; nothing goes to someone who cannot comment on or edit it.
+import { markup } from '@livedoc/icons/markup-tag';
 import { cutAtWord } from '@livedoc/document';
 import {
   TEXT_DOCUMENT_NOTICE_CHANGE_CHARS,
@@ -80,15 +81,15 @@ function byThread(comments: readonly NoticeEmailComment[]): NoticeEmailComment[]
 function threadBlock(base: string, input: NoticeEmailInput, thread: NoticeEmailComment[]): string {
   const first = thread[0]!;
   const quote = first.quote.trim()
-    ? `<span style="display:block;margin:0 0 6px;color:${QUOTE};border-left:3px solid #cbd5e1;padding-left:8px">“${escapeHtml(cutAtWord(first.quote.replace(/\s+/g, ' '), TEXT_DOCUMENT_NOTICE_QUOTE_CHARS))}”</span>`
+    ? markup`<span style="display:block;margin:0 0 6px;color:${QUOTE};border-left:3px solid #cbd5e1;padding-left:8px">“${escapeHtml(cutAtWord(first.quote.replace(/\s+/g, ' '), TEXT_DOCUMENT_NOTICE_QUOTE_CHARS))}”</span>`
     : '';
   const lines = thread
     .map(
       (c) =>
-        `<span style="display:block;margin:0 0 4px;color:${MUTED}"><strong>${escapeHtml(c.authorName.trim() || 'Someone')}</strong>: ${escapeHtml(mentionQuote(c.text))}</span>`,
+        markup`<span style="display:block;margin:0 0 4px;color:${MUTED}"><strong>${escapeHtml(c.authorName.trim() || 'Someone')}</strong>: ${escapeHtml(mentionQuote(c.text))}</span>`,
     )
     .join('');
-  const open = `<a href="${threadHref(base, input, first.tabId, first.threadId)}" style="color:#2563eb;text-decoration:underline">Open</a>`;
+  const open = markup`<a href="${threadHref(base, input, first.tabId, first.threadId)}" style="color:#2563eb;text-decoration:underline">Open</a>`;
   return `${quote}${lines}${open}`;
 }
 
@@ -97,7 +98,7 @@ function changeLine(change: NoticeEmailChange): string {
   const text = escapeHtml(
     cutAtWord(change.text.replace(/\s+/g, ' '), TEXT_DOCUMENT_NOTICE_CHANGE_CHARS),
   );
-  return `<span style="color:${MUTED}"><strong>${who}</strong> ${change.kind}: “${text}”</span>`;
+  return markup`<span style="color:${MUTED}"><strong>${who}</strong> ${change.kind}: “${text}”</span>`;
 }
 
 /** The changes shown, and the line saying how many more there are. */
@@ -107,7 +108,7 @@ function changePoints(changes: readonly NoticeEmailChange[]): string[] {
   return more > 0
     ? [
         ...shown,
-        `<span style="color:${MUTED}">and ${more} more ${more === 1 ? 'change' : 'changes'}</span>`,
+        markup`<span style="color:${MUTED}">and ${more} more ${more === 1 ? 'change' : 'changes'}</span>`,
       ]
     : shown;
 }
@@ -144,9 +145,9 @@ export function textDocumentNoticeEmail(env: Env, input: NoticeEmailInput): Noti
     : null;
   const what = emailOf(input.comments.length, input.changes.length);
   const settings = settingsPage
-    ? `<a href="${settingsPage}" style="color:#2563eb;text-decoration:underline">Notification settings</a> changes what this document emails you. `
+    ? markup`<a href="${settingsPage}" style="color:#2563eb;text-decoration:underline">Notification settings</a> changes what this document emails you. `
     : '';
-  const footer = `You’re receiving this because of your notification settings for ${docHtml}. ${settings}<a href="${profilePath(env)}" style="color:#2563eb;text-decoration:underline">Turn off all text document emails</a> in Settings.`;
+  const footer = markup`You’re receiving this because of your notification settings for ${docHtml}. ${settings}<a href="${profilePath(env)}" style="color:#2563eb;text-decoration:underline">Turn off all text document emails</a> in Settings.`;
   return {
     kind: what.kind,
     subject: `${what.subject} ${docText}`,

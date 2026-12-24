@@ -3,6 +3,8 @@
 // so they agree; apart from the hand-drawn drawing itself, which loads only with a hand-drawn board
 // (docs/specs/016-platform/web-performance.md).
 
+import { markup } from '@livedoc/icons/markup-tag';
+
 /** The id of the hand-drawn wobble icons and stickers are drawn through under Sketch, in an export. */
 export const SKETCH_ART_FILTER_ID = 'lvd-sketch-art';
 
@@ -25,9 +27,9 @@ export const SKETCH_FACE_FILTER = {
 export function svgSketchFaceFilter(): string {
   const f = SKETCH_FACE_FILTER;
   return (
-    `<filter id="${f.id}" x="-${f.margin}" y="-${f.margin}" width="${100 + 2 * parseFloat(f.margin)}%" height="${100 + 2 * parseFloat(f.margin)}%">` +
-    `<feTurbulence type="fractalNoise" baseFrequency="${f.baseFrequency}" numOctaves="${f.numOctaves}" seed="${f.seed}" result="n"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="n" scale="${f.scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`
+    markup`<filter id="${f.id}" x="-${f.margin}" y="-${f.margin}" width="${100 + 2 * parseFloat(f.margin)}%" height="${100 + 2 * parseFloat(f.margin)}%">` +
+    markup`<feTurbulence type="fractalNoise" baseFrequency="${f.baseFrequency}" numOctaves="${f.numOctaves}" seed="${f.seed}" result="n"/>` +
+    markup`<feDisplacementMap in="SourceGraphic" in2="n" scale="${f.scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`
   );
 }
 
@@ -35,7 +37,7 @@ export function svgSketchFaceFilter(): string {
  *  export, and in the still pictures WebKit's canvas draws that art into (SketchArtPicture). */
 export function svgSketchArtFilter(): string {
   return (
-    `<filter id="${SKETCH_ART_FILTER_ID}" x="-15%" y="-15%" width="130%" height="130%">` +
+    markup`<filter id="${SKETCH_ART_FILTER_ID}" x="-15%" y="-15%" width="130%" height="130%">` +
     `<feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="2" seed="7" result="n1"/>` +
     `<feDisplacementMap in="SourceGraphic" in2="n1" scale="3" xChannelSelector="R" yChannelSelector="G" result="p1"/>` +
     `<feTurbulence type="fractalNoise" baseFrequency="0.1" numOctaves="2" seed="23" result="n2"/>` +

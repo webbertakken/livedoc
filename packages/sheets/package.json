@@ -23,6 +23,7 @@
     "validate:files": "vitest run --config vitest.validate.config.ts"
   },
   "dependencies": {
+    "@livedoc/icons": "workspace:*",
     "@livedoc/office-packages": "workspace:*"
   },
   "devDependencies": {

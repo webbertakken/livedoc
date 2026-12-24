@@ -6,6 +6,7 @@
 
 // Type-only import from the barrel (no runtime cycle) — the Element
 // union itself lives in index.ts, same pattern as element-types.ts.
+import { markup } from '@livedoc/icons/markup-tag';
 import type { Element } from './index';
 import { clamp } from './geometry-primitives';
 
@@ -101,9 +102,9 @@ export function shadowFilterId(s: ElementShadow): string {
 export function svgShadowFilterDef(s: ElementShadow): string {
   const c = clampShadow(s);
   return (
-    `<filter id="${shadowFilterId(c)}" x="-50%" y="-50%" width="200%" height="200%">` +
-    `<feDropShadow dx="${c.offsetX}" dy="${c.offsetY}" stdDeviation="${c.blur / 2}"` +
-    ` flood-color="rgb(${SHADOW_COLOR_RGB})" flood-opacity="${c.opacity}"/>` +
+    markup`<filter id="${shadowFilterId(c)}" x="-50%" y="-50%" width="200%" height="200%">` +
+    markup`<feDropShadow dx="${c.offsetX}" dy="${c.offsetY}" stdDeviation="${c.blur / 2}"` +
+    markup` flood-color="rgb(${SHADOW_COLOR_RGB})" flood-opacity="${c.opacity}"/>` +
     `</filter>`
   );
 }

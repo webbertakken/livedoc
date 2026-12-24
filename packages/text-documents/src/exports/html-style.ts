@@ -9,8 +9,9 @@ const HEX = /^#[0-9a-f]{6}$/i;
 /** Characters a font name keeps; anything else (quotes, semicolons, angle brackets) is dropped. */
 const FONT_UNSAFE = /[^\p{L}\p{N} _-]/gu;
 
-const pt = (n: number | undefined) =>
-  n !== undefined && Number.isFinite(n) ? `${Math.round(n * 100) / 100}pt` : undefined;
+const finite = (n: number | undefined): n is number => Number.isFinite(n);
+const pt = (n: number | undefined) => (finite(n) ? `${Math.round(n * 100) / 100}pt` : undefined);
+const ratio = (n: number | undefined) => (finite(n) ? String(n) : undefined);
 const colour = (c: string | undefined) => (c && HEX.test(c) ? c.toLowerCase() : undefined);
 const fontName = (f: string | undefined) => {
   const kept = f?.replace(FONT_UNSAFE, '').trim();
@@ -82,7 +83,7 @@ export function exportStylesheet(document: TextDocument): string {
     const paragraph = Styles.paragraphPropsOf(document.styles, document.defaults, id);
     const lineHeight =
       role === 'normal' && paragraph.lineHeight?.rule === 'multiple'
-        ? String(paragraph.lineHeight.value)
+        ? ratio(paragraph.lineHeight.value)
         : undefined;
     const body = [
       ...textDeclarations(text),
