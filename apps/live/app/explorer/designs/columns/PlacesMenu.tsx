@@ -43,8 +43,8 @@ export function PlacesMenu({ onPick }: { onPick: () => void }) {
       data-places=""
       aria-label="Explorer"
       {...keyboard}
-      // Before the row acts: whatever it opens was picked here.
-      onClickCapture={onPick}
+      // After the row acted, so the address names what was picked here.
+      onClick={onPick}
       className="flex min-h-0 flex-1 flex-col"
     >
       <Tree label="Start">
@@ -73,8 +73,8 @@ export function PlacesMenu({ onPick }: { onPick: () => void }) {
         />
         <SidebarRow
           icon={<ShareIcon />}
-          label="Shared"
-          textLabel="Shared"
+          label={SIDEBAR_LABELS.shared}
+          textLabel={SIDEBAR_LABELS.shared}
           selected={selected.kind === 'shared'}
           onActivate={() => {
             trackSidebar('SharedWithMe');

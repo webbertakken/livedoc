@@ -13,7 +13,7 @@ import { useDesignData } from '../kit/DesignData';
 import { DocumentName, DocumentPicture, useDesignEntry } from '../kit/entry';
 import { GeneratedMark, StarMark } from '../kit/Marks';
 import { OriginSwitch } from '../kit/OriginSwitch';
-import { touchedLabel } from '../kit/time-groups';
+import { touchedShort } from '../kit/time-groups';
 import type { DesignList } from '../kit/useDesignList';
 import { ORIGIN_LOOK } from './ListColumn';
 import { useQuickView } from './quick-view';
@@ -63,7 +63,7 @@ export function Home({
                 <QuickTile
                   key={document.id}
                   entry={documentEntryPropsFor(pane.documentViewProps, document)}
-                  when={touchedLabel(at, now)}
+                  when={touchedShort(at, now)}
                 />
               ))
             )}
@@ -116,7 +116,6 @@ export function QuickTile({ entry, when }: { entry: DocumentEntryProps; when?: s
   const { document: doc, ownerId } = entry;
   const { href, root, menu, menuButton } = useDesignEntry({ ...entry, selection: undefined });
   const others = useDesignData().activityOf(doc.id);
-  const who = others?.people[0]?.name?.split(' ')[0];
   return (
     <li {...root} className="group relative min-w-0">
       <DocumentName
@@ -139,7 +138,6 @@ export function QuickTile({ entry, when }: { entry: DocumentEntryProps; when?: s
               <span
                 className={`ml-auto shrink-0 text-supporting tabular-nums ${others?.isNew ? 'text-brand-700 dark:text-brand-300' : 'text-slate-600 dark:text-slate-400'}`}
               >
-                {who ? `${who} ` : ''}
                 {when}
               </span>
             ) : null}

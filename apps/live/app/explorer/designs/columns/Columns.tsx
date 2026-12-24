@@ -55,9 +55,10 @@ export function Columns() {
     () =>
       selected.kind === 'team'
         ? { teamId: selected.id, ...(list.teamFolderId ? { folderId: list.teamFolderId } : {}) }
-        : selected.kind === 'home'
-          ? {}
-          : undefined,
+        : // A folder names its own place; anywhere else a new document goes where new ones go.
+          selected.kind === 'folder'
+          ? undefined
+          : {},
     [selected, list.teamFolderId],
   );
   const pane = usePaneModel({ documents, ...(place ? { place } : {}) });
@@ -160,7 +161,7 @@ export function Columns() {
                 ) : (
                   <ListColumn key={placeKey} list={list} pane={pane} state={state} />
                 )}
-                {home && active === null ? (
+                {home && active === null && !state ? (
                   <div className="hidden min-w-0 flex-1 overflow-y-auto lg:block">
                     <MostUsed documents={quick.mostUsed} pane={pane} look="grid" />
                   </div>
@@ -209,7 +210,7 @@ function folderShownInMenu(
 /** TEMPORARY, until one is chosen: which quick view Home draws. */
 function homeView(): 'pictures' | 'beside' | 'line' {
   const view = window.localStorage.getItem('livedoc:v2:columns-home');
-  return view === 'beside' || view === 'line' ? view : 'pictures';
+  return view === 'pictures' || view === 'line' ? view : 'beside';
 }
 
 function ColumnsBar({ pane }: { pane: PaneModel }) {

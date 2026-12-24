@@ -108,3 +108,9 @@ export function touchedLabel(at: number, now: number): string {
   if (new Date(at).getFullYear() === new Date(now).getFullYear()) return dayAndMonth(at);
   return shortMonthAndYearOf(at);
 }
+
+/** The same as short as it goes, where a name needs the room: yesterday is its weekday too. */
+export function touchedShort(at: number, now: number): string {
+  const label = touchedLabel(at, now);
+  return label === 'Yesterday' ? shortWeekdayOf(at) : label;
+}

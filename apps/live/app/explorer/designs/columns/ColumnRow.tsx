@@ -49,23 +49,26 @@ export function ColumnRow({
     onSelect?.();
     setActiveDocument(doc.id);
   };
+  const picks = (e: MouseEvent) => e.shiftKey || e.ctrlKey || e.metaKey;
+  // On its way down to the link, which would otherwise have opened the document by the time the row heard of it.
+  // Enter on the link (no pointer behind the click) and a touch do open it, as any link does.
+  const onClickCapture = (e: MouseEvent<HTMLElement>) => {
+    if (picks(e) || e.detail === 0 || opensAtOnce()) return;
+    if (!(e.target as Element).closest('a[href^="/document/"]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    show();
+    selection?.only();
+  };
   const onClick = (e: MouseEvent<HTMLElement>) => {
-    const link = (e.target as Element).closest('a[href^="/document/"]');
-    const picks = e.shiftKey || e.ctrlKey || e.metaKey;
-    // Enter on the link (no pointer behind the click) and a touch open it, as any link does.
-    if (link && !picks && e.detail !== 0 && !opensAtOnce()) {
-      e.preventDefault();
-      show();
-      selection?.only();
-      return;
-    }
     select?.(e);
-    if (!picks && !(e.target as Element).closest('button, input, label, a')) show();
+    if (!picks(e) && !(e.target as Element).closest('button, input, label, a')) show();
   };
   const twoLines = place !== undefined;
   return (
     <li
       {...rest}
+      onClickCapture={onClickCapture}
       onClick={onClick}
       onDoubleClick={(e) => {
         if (!(e.target as Element).closest('button, input, label')) assignAppLocation(href);
