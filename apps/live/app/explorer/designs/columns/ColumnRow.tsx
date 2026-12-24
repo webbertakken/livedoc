@@ -10,7 +10,7 @@ import { assignAppLocation } from '@/lib/app-location';
 import { useDesignData } from '../kit/DesignData';
 import { DocumentName, DocumentPicture, useDesignEntry } from '../kit/entry';
 import { DocumentMarks } from '../kit/Marks';
-import { touchedLabel } from '../kit/time-groups';
+import { rowTime, type TimeGroup } from '../kit/time-groups';
 import type { Place } from '../kit/places';
 import { setActiveDocument, useIsActiveDocument } from './active';
 
@@ -23,16 +23,23 @@ export function ColumnRow({
   entry,
   place,
   now,
+  group = null,
+  several,
   onSelect,
 }: {
   entry: DocumentEntryProps;
   /** Where it lives, in a list of many places; none in its own folder's column. */
   place?: Place;
   now: number;
+  /** What heads the row, so its time never repeats it. */
+  group?: TimeGroup['kind'] | null;
+  /** More than one document is selected: the one shown alone wears no check box. */
+  several: boolean;
   /** Before it is shown: a row of an earlier column makes that column the last. */
   onSelect?: () => void;
 }) {
-  const { document: doc, ownerId, selected, selection } = entry;
+  const { document: doc, ownerId, selection } = entry;
+  const selected = several && entry.selected === true;
   const active = useIsActiveDocument(doc.id);
   const others = useDesignData().activityOf(doc.id);
   const { href, root, menu, menuButton } = useDesignEntry(entry);
@@ -81,7 +88,7 @@ export function ColumnRow({
         />
         <SelectionCheckbox
           name={doc.name}
-          selection={selection}
+          selection={selection && { ...selection, selected, anySelected: several }}
           className={`design-check ${twoLines ? '' : '-left-0.5! -top-0.5! max-md:hidden'}`}
         />
       </span>
@@ -110,7 +117,7 @@ export function ColumnRow({
           dateTime={new Date(doc.savedAt).toISOString()}
           className="shrink-0 text-supporting tabular-nums text-slate-600 transition-opacity group-focus-within:opacity-0 group-hover:opacity-0 pointer-coarse:opacity-100! dark:text-slate-400"
         >
-          {touchedLabel(doc.savedAt, now)}
+          {rowTime(doc.savedAt, group, now)}
         </time>
       ) : null}
       {menu}

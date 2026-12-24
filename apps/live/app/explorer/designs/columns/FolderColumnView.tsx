@@ -61,22 +61,17 @@ export function FolderColumnView({
         <span className="truncate">{column.title}</span>
         <span className="tabular-nums">{count}</span>
       </h2>
-      <div
-        ref={scroller}
-        className="relative isolate min-h-0 flex-1 overflow-y-auto px-2 pb-6"
-      >
+      <div ref={scroller} className="relative isolate min-h-0 flex-1 overflow-y-auto px-2 pb-6">
         <span ref={glide} aria-hidden className={COLUMN_MARK} />
         {loading ? <ColumnSkeleton /> : null}
         {!loading && count === 0 ? (
-          <p className="px-2 py-1 text-body text-slate-600 dark:text-slate-400">Nothing here yet.</p>
+          <p className="px-2 py-1 text-body text-slate-600 dark:text-slate-400">
+            Nothing here yet.
+          </p>
         ) : null}
         <ul>
           {column.folders.map((folder) => (
-            <FolderRow
-              key={folder.id}
-              folder={folder}
-              onPath={folder.id === column.openFolderId}
-            />
+            <FolderRow key={folder.id} folder={folder} onPath={folder.id === column.openFolderId} />
           ))}
         </ul>
         {blocks.map((block) => {
@@ -96,6 +91,7 @@ export function FolderColumnView({
                       key={doc.id}
                       entry={documentEntryPropsFor(pane.documentViewProps, doc)}
                       now={now}
+                      several={pane.selection.size > 1}
                       {...(last ? {} : { onSelect: column.open })}
                     />
                   ))}

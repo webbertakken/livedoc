@@ -41,6 +41,7 @@ export function OverviewRows() {
         onActivate={openHome('all')}
         depth={0}
         badge={counts.all}
+        quietBadge
       />
       <SidebarRow
         icon={<PencilIcon />}
@@ -50,6 +51,7 @@ export function OverviewRows() {
         onActivate={openHome('you')}
         depth={0}
         badge={counts.you}
+        quietBadge
       />
       <SidebarRow
         icon={<SparkleIcon />}
@@ -59,6 +61,7 @@ export function OverviewRows() {
         onActivate={openHome('generated')}
         depth={0}
         badge={counts.generated}
+        quietBadge
       />
       <SidebarRow
         icon={<StarIcon />}
@@ -68,6 +71,7 @@ export function OverviewRows() {
         onActivate={() => go({ kind: 'favourites' })}
         depth={0}
         badge={favouriteIds.size || undefined}
+        quietBadge
       />
       <SidebarRow
         icon={<ShareIcon />}
@@ -80,6 +84,7 @@ export function OverviewRows() {
         }}
         depth={0}
         badge={shared.length || undefined}
+        quietBadge
       />
       <SidebarRow
         icon={<InboxIcon />}
@@ -91,7 +96,7 @@ export function OverviewRows() {
           go({ kind: 'inbox' });
         }}
         depth={0}
-        badge={inboxBadge(activity)}
+        badge={inboxBadge(activity) || undefined}
       />
       <SidebarRow
         icon={<TimelineIcon />}

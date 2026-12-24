@@ -42,7 +42,7 @@ export function ListColumn({
   const groups = useMemo(
     () =>
       ranked
-        ? [{ key: 'best', label: 'Best matches', date: null, items: list.documents }]
+        ? [{ key: 'best', kind: null, label: 'Best matches', date: null, items: list.documents }]
         : groupByTime(list.documents, now),
     [ranked, list.documents, now],
   );
@@ -101,6 +101,8 @@ export function ListColumn({
                               entry={documentEntryPropsFor(pane.documentViewProps, doc)}
                               place={placeOf(doc)}
                               now={now}
+                              group={group.kind}
+                              several={pane.selection.size > 1}
                             />
                           ))}
                         </ul>

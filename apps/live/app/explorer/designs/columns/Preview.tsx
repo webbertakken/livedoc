@@ -66,13 +66,17 @@ function ShownDocument({ entry }: { entry: DocumentEntryProps }) {
         <div className="min-w-0 flex-1">
           <h2 className="text-name text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">
             {doc.name}
+            <span className="ml-2 inline-flex translate-y-px items-center gap-2 align-middle">
+              <DocumentMarks document={doc} favourite={entry.favourite === true} words />
+            </span>
           </h2>
-          <span className="mt-1 flex min-h-4 items-center gap-2">
-            <DocumentMarks document={doc} favourite={entry.favourite === true} words />
-          </span>
         </div>
         {doc.shared ? null : (
-          <Button size="sm" variant="secondary" onClick={() => assignAppLocation(`${href}?share=1`)}>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => assignAppLocation(`${href}?share=1`)}
+          >
             <ShareIcon />
             Share
           </Button>

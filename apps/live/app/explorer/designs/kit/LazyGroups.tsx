@@ -3,7 +3,7 @@
 // A long grouped list that draws only the groups near the view (docs/specs/013-workspace/explorer-structure.md "Long
 // lists"): the rest are room of exactly their height, so the scrollbar and a jump to any group are right from the first
 // frame. A group once drawn stays, so focus and pictures are never lost. A big group is cut into blocks.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 /** The most entries of one group drawn as one block. */
 export const BLOCK_ENTRIES = 48;
@@ -29,10 +29,13 @@ export function blocksOf<D>(key: string, items: readonly D[], size = BLOCK_ENTRI
 export function LazyBlock({
   height,
   eager,
+  root,
   children,
   className,
 }: {
   height: number;
+  /** The box the list scrolls in; none is the window. */
+  root?: RefObject<HTMLElement | null>;
   /** In the first screenful: drawn at once. */
   eager: boolean;
   children: () => ReactNode;
@@ -48,11 +51,11 @@ export function LazyBlock({
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) setNear(true);
       },
-      { rootMargin: `${OVERSCAN_PX}px 0px` },
+      { root: root?.current ?? null, rootMargin: `${OVERSCAN_PX}px 0px` },
     );
     seen.observe(el);
     return () => seen.disconnect();
-  }, [drawn]);
+  }, [drawn, root]);
   return (
     <div ref={box} className={className} style={drawn ? undefined : { height }}>
       {drawn ? children() : null}

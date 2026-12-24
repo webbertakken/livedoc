@@ -35,7 +35,9 @@ export function DocumentFacts({ document: doc }: { document: PaneDocument }) {
             {place.label}
           </button>
         </Fact>
-        <Fact name="Changed">{changedLine(doc, activityOf(doc.id), now).replace(/^Changed /, '')}</Fact>
+        <Fact name="Changed">
+          {changedLine(doc, activityOf(doc.id), now).replace(/^Changed /, '')}
+        </Fact>
         {doc.createdAt ? (
           <Fact name="Made">
             {touchedLabel(doc.createdAt, now)}
@@ -84,7 +86,7 @@ function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
     <>
       <dt className="text-slate-600 dark:text-slate-400">{name}</dt>
-      <dd className="min-w-0 truncate text-slate-900 dark:text-slate-50">{children}</dd>
+      <dd className="min-w-0 text-slate-900 dark:text-slate-50">{children}</dd>
     </>
   );
 }

@@ -1,0 +1,25 @@
+/* Columns (docs/specs/013-workspace/explorer-designs.md "Columns"): LiveDoc's own slate and sky, nothing but edges
+ * between one column and the next. */
+.columns-column {
+  animation: columns-enter var(--transition-duration-micro) cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* A folder's column comes out from under the folder it belongs to. */
+@keyframes columns-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+/* The preview changes as the selection does: a short fade, so moving fast down a list never flickers. */
+.columns-preview-body {
+  animation: fade-in var(--transition-duration-micro) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .columns-column,
+  .columns-preview-body {
+    animation: none;
+  }
+}

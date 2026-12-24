@@ -3,7 +3,7 @@
 // One document in the Daybook: its picture, its name, where it lives and what others did, and when.
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { touchedLabel } from '../kit/time-groups';
+import { rowTime } from '../kit/time-groups';
 import { DocumentRowTags } from '@/components/tags/DocumentRowTags';
 import { SELECTED_ROW } from '../../document-row-shared';
 import { SelectionCheckbox } from '../../entry-selection';
@@ -61,7 +61,7 @@ export function DaybookRow({
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-supporting text-slate-500 dark:text-slate-400">
           <span aria-hidden className="shrink-0 tabular-nums sm:hidden">
-            {rowTime(doc.savedAt, group, now)}
+            {rowTime(doc.savedAt, group.kind, now)}
           </span>
           {showPlace ? (
             <button
@@ -92,16 +92,9 @@ export function DaybookRow({
         dateTime={new Date(doc.savedAt).toISOString()}
         className="w-16 shrink-0 text-right text-supporting max-sm:hidden tabular-nums text-slate-500 dark:text-slate-400"
       >
-        {rowTime(doc.savedAt, group, now)}
+        {rowTime(doc.savedAt, group.kind, now)}
       </time>
       {menu}
     </li>
   );
-}
-
-/** What the margin does not already say: a clock time under a day, a date under a week or a month. */
-function rowTime(at: number, group: TimeGroup, now: number): string {
-  if (group.kind === 'day')
-    return new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  return touchedLabel(at, now);
 }

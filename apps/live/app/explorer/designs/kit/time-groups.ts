@@ -75,11 +75,19 @@ export function groupByTime<D extends { savedAt: number }>(
   return groups;
 }
 
+/** What a row's heading does not already say: a clock time under a day, a date under a week or a month. */
+export function rowTime(at: number, kind: TimeGroup['kind'] | null, now: number): string {
+  if (kind === 'day') return clock(at);
+  return touchedLabel(at, now);
+}
+
+const clock = (at: number) =>
+  new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
 /** When a row changed, as short as its heading allows: a clock time today, else the day. */
 export function touchedLabel(at: number, now: number): string {
   const today = startOfDay(now);
-  if (at >= today)
-    return new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  if (at >= today) return clock(at);
   const age = Math.round((today - startOfDay(at)) / DAY_MS);
   if (age === 1) return 'Yesterday';
   if (age < 7) return format(at, { weekday: 'short' });
