@@ -1,3 +1,4 @@
+import { fuzzMarkup } from '@livedoc/icons/markup-fuzz';
 import { describe, expect, it } from 'vitest';
 import {
   ANIMATED_BACKGROUND_PATTERNS,
@@ -240,5 +241,18 @@ describe('pattern colour sanitising', () => {
     const tile = backgroundPatternTile('grid', "x'/><img src=x onerror=alert(1)>");
     expect(tile!.content).not.toContain('<img');
     expect(tile!.content).toContain("fill='transparent'");
+  });
+});
+
+describe('a pattern’s tile', () => {
+  it.each(ALL_PATTERNS)('writes no field of %s as it is', (pattern) => {
+    const look = { colour: '#cbd5e1', opacity: 0.5, scale: 1.5 };
+    const { raw } = fuzzMarkup(
+      look,
+      ({ colour, opacity, scale }) =>
+        backgroundPatternTile(pattern, colour, opacity, scale)?.content ?? '',
+    );
+
+    expect(raw).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 // The marks a Plan tab's still pictures are drawn with (docs/specs/026-plan/plan-tabs.md "Export"): boxes, text and a
 // view's frame (its card, a header of its name and count), in the board's palette, so a picture reads like the live
 // view it stands for. Pure: markup strings at canvas coordinates.
+import { markup } from '@livedoc/icons/markup-tag';
 import { svgFitLine, svgText, type PlanPalette } from '@livedoc/document';
 import { xmlEscape } from '@livedoc/icons';
 
@@ -10,7 +11,7 @@ export const r2 = (n: number) => Math.round(n * 100) / 100;
 
 // The font every Plan picture sets once, as the boards' export does.
 const PLAN_ART_FONT = 'system-ui, sans-serif';
-export const inPlanFont = (body: string) => `<g font-family="${PLAN_ART_FONT}">${body}</g>`;
+export const inPlanFont = (body: string) => markup`<g font-family="${PLAN_ART_FONT}">${body}</g>`;
 
 // The live views' header (view-layout VIEW_HEADER_PX) and padding.
 const ART_HEADER_H = 40;
@@ -21,10 +22,12 @@ export function box(
   o: { fill: string; stroke?: string; rx?: number; opacity?: number; strokeWidth?: number },
 ): string {
   return (
-    `<rect x="${r2(r.x)}" y="${r2(r.y)}" width="${r2(Math.max(0, r.width))}" height="${r2(Math.max(0, r.height))}"` +
-    ` rx="${o.rx ?? 0}" fill="${xmlEscape(o.fill)}"` +
-    (o.opacity !== undefined && o.opacity < 1 ? ` fill-opacity="${r2(o.opacity)}"` : '') +
-    (o.stroke ? ` stroke="${xmlEscape(o.stroke)}" stroke-width="${o.strokeWidth ?? 1}"` : '') +
+    markup`<rect x="${r2(r.x)}" y="${r2(r.y)}" width="${r2(Math.max(0, r.width))}" height="${r2(Math.max(0, r.height))}"` +
+    markup` rx="${o.rx ?? 0}" fill="${xmlEscape(o.fill)}"` +
+    (o.opacity !== undefined && o.opacity < 1 ? markup` fill-opacity="${r2(o.opacity)}"` : '') +
+    (o.stroke
+      ? markup` stroke="${xmlEscape(o.stroke)}" stroke-width="${o.strokeWidth ?? 1}"`
+      : '') +
     '/>'
   );
 }
@@ -55,7 +58,7 @@ export function line(
 }
 
 export const dot = (cx: number, cy: number, r: number, fill: string) =>
-  `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" fill="${xmlEscape(fill)}"/>`;
+  markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" fill="${xmlEscape(fill)}"/>`;
 
 // A view's card and header (view-frame.tsx ViewFrame): its name at the left, its count in a badge after it, a rule
 // under the header. Returns the markup and the body's rect.
@@ -79,7 +82,7 @@ export function viewFrame(
     );
   }
   parts.push(
-    `<line x1="${r2(r.x)}" y1="${r2(r.y + ART_HEADER_H)}" x2="${r2(r.x + r.width)}" y2="${r2(r.y + ART_HEADER_H)}" stroke="${xmlEscape(p.border)}" stroke-width="1"/>`,
+    markup`<line x1="${r2(r.x)}" y1="${r2(r.y + ART_HEADER_H)}" x2="${r2(r.x + r.width)}" y2="${r2(r.y + ART_HEADER_H)}" stroke="${xmlEscape(p.border)}" stroke-width="1"/>`,
   );
   return {
     markup: parts.join(''),

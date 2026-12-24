@@ -33,6 +33,7 @@ import {
   type AvatarPresence,
   type ChangesetRoomOp,
   type LiveTabChangesetRoomOp,
+  settleContentOp,
   type ItemsRoomOp,
   type ItemTypesRoomOp,
   type WorkbookRoomOp,
@@ -57,7 +58,6 @@ import { pruneMapToPresent } from './editor-page-helpers';
 import { applyRoomOpToTabs, type PendingIdeaIds } from './room-op-apply';
 import { keepUnsavedTabChanges, tabsLeft } from './meta-keep-local';
 import { peerModeSwitchOf } from '@/lib/peer-mode-switch';
-import { migrateRoomOp } from './room-op-migrate';
 import { roomOpIsWellFormed } from './room-op-shape';
 import { foldRemoteOpIntoBaseline, type SaveBaselineRefs } from './save-baseline';
 import { isSupersededByOwnWrite, type OwnElementWrites } from './own-element-writes';
@@ -777,15 +777,21 @@ export function useRoomConnection(opts: {
         presence.prune(new Set(participants.map((p) => p.id)));
         roomPresence(participants, agents);
       },
-      // Elements in a former stored shape from a peer loaded before a deploy are migrated
-      // before anything applies them (docs/specs/006-document/stroke-points.md); an op that is not the
-      // shape its kind promises is dropped first (room-op-shape.ts).
+      // An op that is not the shape its kind promises is dropped first (room-op-shape.ts). Then what it holds is
+      // migrated and held to a save's rules, as the room holds it (docs/specs/012-collaboration/
+      // realtime-conflict-resolution.md "Content is held to a save's rules"): a log kept from before a deploy may
+      // still carry a former stored shape.
       onOp: (from, op) => {
         if (!roomOpIsWellFormed(op)) {
           debugLog('[room] malformed op dropped', { kind: (op as { kind?: unknown }).kind });
           return;
         }
-        roomOp(from, migrateRoomOp(op), presence);
+        const content = settleContentOp(op);
+        if (content === null) {
+          debugLog('[room] op with unsavable content dropped', { kind: op.kind });
+          return;
+        }
+        roomOp(from, content, presence);
       },
       onFacilitator: (msg) => roomFacilitator(msg),
       onSelectionReleased: (msg) => roomSelectionReleased(msg),

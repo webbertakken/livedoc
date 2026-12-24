@@ -2,6 +2,7 @@
 // that has a child, so the root reads as the root whatever it looks like. Worked out from the parent pointers each
 // time a map is drawn, never stored. Shared by the canvas and the SVG / PNG export. Pure.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { BORDER_STROKE_PX } from './border-style';
 import { DARK_CANVAS_BACKGROUND_COLOR, DEFAULT_BACKGROUND_COLOR } from './canvas-colors';
 import type { CanvasSurface } from './colors';
@@ -96,8 +97,8 @@ export function svgMindHalo(
 ): string {
   const ring = mindHaloRing(node, radius, finish);
   return (
-    `<rect x="${r2(ring.x)}" y="${r2(ring.y)}" width="${r2(ring.width)}" height="${r2(ring.height)}"` +
-    ` rx="${r2(ring.radius)}" fill="none" stroke="${xmlEscape(mindHaloStroke(stroke, surface))}"` +
-    ` stroke-width="${r2(ring.strokeWidth)}"/>`
+    markup`<rect x="${r2(ring.x)}" y="${r2(ring.y)}" width="${r2(ring.width)}" height="${r2(ring.height)}"` +
+    markup` rx="${r2(ring.radius)}" fill="none" stroke="${xmlEscape(mindHaloStroke(stroke, surface))}"` +
+    markup` stroke-width="${r2(ring.strokeWidth)}"/>`
   );
 }

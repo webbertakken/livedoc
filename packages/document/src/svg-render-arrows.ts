@@ -3,6 +3,7 @@
 // <marker> builder, the per-arrow path + label emitter, and the
 // head-reference resolution that keeps heads tangent to curved / angled
 // paths. svg-render re-exports everything so importers keep resolving.
+import { markup } from '@livedoc/icons/markup-tag';
 import { arrowDashOffset } from './arrow-dash';
 import {
   angledElbow,
@@ -93,7 +94,7 @@ export function svgArrowhead(
   const uy = Math.sin(angle);
   const fill = xmlEscape(color);
   // Hollow variants paint white over the line beneath; `line` is an open V.
-  const hollow = ` fill="${xmlEscape(paper)}" stroke="${fill}" stroke-width="1.5" stroke-linejoin="round"`;
+  const hollow = markup` fill="${xmlEscape(paper)}" stroke="${fill}" stroke-width="1.5" stroke-linejoin="round"`;
   const pt = (x: number, y: number) => `${r2(x)},${r2(y)}`;
   const tip = pt(to.x, to.y);
   const wingA = pt(
@@ -106,18 +107,18 @@ export function svgArrowhead(
   );
   switch (shape) {
     case 'triangle':
-      return `<polygon points="${tip} ${wingA} ${wingB}" fill="${fill}"/>`;
+      return markup`<polygon points="${tip} ${wingA} ${wingB}" fill="${fill}"/>`;
     case 'triangle-hollow':
-      return `<polygon points="${tip} ${wingA} ${wingB}"${hollow}/>`;
+      return markup`<polygon points="${tip} ${wingA} ${wingB}"${hollow}/>`;
     case 'line':
-      return `<polyline points="${wingA} ${tip} ${wingB}" fill="none" stroke="${fill}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return markup`<polyline points="${wingA} ${tip} ${wingB}" fill="none" stroke="${fill}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
     case 'circle':
     case 'circle-hollow': {
       const radius = size * 0.45;
       const c = { x: to.x - radius * ux, y: to.y - radius * uy };
       return shape === 'circle'
-        ? `<circle cx="${r2(c.x)}" cy="${r2(c.y)}" r="${r2(radius)}" fill="${fill}"/>`
-        : `<circle cx="${r2(c.x)}" cy="${r2(c.y)}" r="${r2(radius)}"${hollow}/>`;
+        ? markup`<circle cx="${r2(c.x)}" cy="${r2(c.y)}" r="${r2(radius)}" fill="${fill}"/>`
+        : markup`<circle cx="${r2(c.x)}" cy="${r2(c.y)}" r="${r2(radius)}"${hollow}/>`;
     }
     case 'diamond':
     case 'diamond-hollow': {
@@ -131,8 +132,8 @@ export function svgArrowhead(
         pt(mid.x + (width / 2) * uy, mid.y - (width / 2) * ux),
       ].join(' ');
       return shape === 'diamond'
-        ? `<polygon points="${points}" fill="${fill}"/>`
-        : `<polygon points="${points}"${hollow}/>`;
+        ? markup`<polygon points="${points}" fill="${fill}"/>`
+        : markup`<polygon points="${points}"${hollow}/>`;
     }
     default: {
       // An ER end (er-heads.ts): its strokes mapped from the marker's box onto the line, x along it back from the
@@ -145,17 +146,17 @@ export function svgArrowhead(
           to.x + (x - 10) * k * ux - (y - 5) * k * uy,
           to.y + (x - 10) * k * uy + (y - 5) * k * ux,
         );
-      const stroke = ` stroke="${fill}" stroke-width="1.5" stroke-linecap="round"`;
+      const stroke = markup` stroke="${fill}" stroke-width="1.5" stroke-linecap="round"`;
       const lines = glyph.lines
         .map(([x1, y1, x2, y2]) => {
           const [a, b] = [at(x1, y1), at(x2, y2)];
-          return `<polyline points="${a} ${b}" fill="none"${stroke}/>`;
+          return markup`<polyline points="${a} ${b}" fill="none"${stroke}/>`;
         })
         .join('');
       const rings = glyph.rings
         .map(([cx, cy, rr]) => {
-          const [x, y] = at(cx, cy).split(',');
-          return `<circle cx="${x}" cy="${y}" r="${r2(rr * k)}" fill="${xmlEscape(paper)}"${stroke}/>`;
+          const [x = '', y = ''] = at(cx, cy).split(',');
+          return markup`<circle cx="${x}" cy="${y}" r="${r2(rr * k)}" fill="${xmlEscape(paper)}"${stroke}/>`;
         })
         .join('');
       return lines + rings;
@@ -213,7 +214,7 @@ export function svgArrow(
   const stroke = arrow.strokeColor ?? defaultArrowStrokeColor(surface);
   const lw = finishArrowWidthPx(arrow.strokeWidth, finish);
   const op = arrow.opacity ?? 1;
-  const opAttr = op !== 1 ? ` opacity="${r2(op)}"` : '';
+  const opAttr = op !== 1 ? markup` opacity="${r2(op)}"` : '';
   const parts = [`<g${opAttr}>`];
   const d = arrowPathD(
     style,
@@ -230,14 +231,14 @@ export function svgArrow(
   const dashOffset = arrowDashOffset(arrow, from, to, style);
   // A moving flow marches its own pattern, as ArrowView draws it.
   const dashAttr = lineMotion?.dash
-    ? ` stroke-dasharray="${xmlEscape(lineMotion.dash)}"`
+    ? markup` stroke-dasharray="${xmlEscape(lineMotion.dash)}"`
     : dash
-      ? ` stroke-dasharray="${dash}"${dashOffset ? ` stroke-dashoffset="${dashOffset}"` : ''}`
+      ? markup` stroke-dasharray="${dash}"${dashOffset ? markup` stroke-dashoffset="${dashOffset}"` : ''}`
       : '';
   const motionAttr = lineMotion
-    ? ` class="${xmlEscape(lineMotion.className)}"` +
-      (lineMotion.pathLength ? ` pathLength="${lineMotion.pathLength}"` : '') +
-      (lineMotion.style ? ` style="${xmlEscape(lineMotion.style)}"` : '')
+    ? markup` class="${xmlEscape(lineMotion.className)}"` +
+      (lineMotion.pathLength ? markup` pathLength="${lineMotion.pathLength}"` : '') +
+      (lineMotion.style ? markup` style="${xmlEscape(lineMotion.style)}"` : '')
     : '';
   // The line breaks around unrelated boxes it crosses, as on the canvas
   // (docs/specs/008-canvas/arrow-route-behind.md), and around the label knockouts. Both go in one
@@ -252,7 +253,7 @@ export function svgArrow(
   const maskId =
     holes.length > 0 ? `${maskIdPrefix}${String(arrow.id)}`.replace(/[^a-zA-Z0-9_-]/g, '') : null;
   if (maskId) parts.push(svgArrowMask(maskId, holes));
-  const maskAttr = maskId ? ` mask="url(#${xmlEscape(maskId)})"` : '';
+  const maskAttr = maskId ? markup` mask="url(#${xmlEscape(maskId)})"` : '';
   const ends = arrow.arrowEnds ?? 'to';
   const headShape = arrowheadShapeOf(arrow);
   const startShape = arrowheadStartShapeOf(arrow);
@@ -270,19 +271,22 @@ export function svgArrow(
     flowing: false,
   });
   // Marker's ink is see-through, each layer its own path, so where strokes cross it pools darker.
-  const ink = sketched && sketched.inkOpacity < 1 ? ` stroke-opacity="${sketched.inkOpacity}"` : '';
-  const lineAttrs = ` fill="none" stroke="${xmlEscape(stroke)}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"${ink}`;
-  parts.push(`<path d="${sketched?.line ?? d}"${lineAttrs}${dashAttr}${motionAttr}${maskAttr}/>`);
+  const ink =
+    sketched && sketched.inkOpacity < 1 ? markup` stroke-opacity="${sketched.inkOpacity}"` : '';
+  const lineAttrs = markup` fill="none" stroke="${xmlEscape(stroke)}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"${ink}`;
+  parts.push(
+    markup`<path d="${sketched?.line ?? d}"${lineAttrs}${dashAttr}${motionAttr}${maskAttr}/>`,
+  );
   if (sketched?.lineOver)
-    parts.push(`<path d="${sketched.lineOver}"${lineAttrs}${dashAttr}${maskAttr}/>`);
+    parts.push(markup`<path d="${sketched.lineOver}"${lineAttrs}${dashAttr}${maskAttr}/>`);
   if (sketched?.heads) {
     const headAttrs = sketched.headFill
       ? lineAttrs.replace(
           ' fill="none"',
-          ` fill="${xmlEscape(stroke)}" fill-opacity="${sketched.inkOpacity}"`,
+          markup` fill="${xmlEscape(stroke)}" fill-opacity="${sketched.inkOpacity}"`,
         )
       : lineAttrs;
-    parts.push(`<path d="${sketched.heads}"${headAttrs}/>`);
+    parts.push(markup`<path d="${sketched.heads}"${headAttrs}/>`);
   }
   if (!sketched?.sketchedHeads || mixed) {
     const { toRef, fromRef } = arrowHeadRefs(arrow, style, from, to);
@@ -299,9 +303,9 @@ export function svgArrow(
     const { center, width, height } = layout;
     if (arrow.labelFill && arrow.labelFill !== 'transparent') {
       parts.push(
-        `<rect x="${r2(center.x - width / 2)}" y="${r2(center.y - height / 2)}"` +
-          ` width="${r2(width)}" height="${r2(height)}" rx="${KNOCKOUT_RADIUS_PX}"` +
-          ` fill="${xmlEscape(arrow.labelFill)}"/>`,
+        markup`<rect x="${r2(center.x - width / 2)}" y="${r2(center.y - height / 2)}"` +
+          markup` width="${r2(width)}" height="${r2(height)}" rx="${KNOCKOUT_RADIUS_PX}"` +
+          markup` fill="${xmlEscape(arrow.labelFill)}"/>`,
       );
     }
     parts.push(
@@ -334,12 +338,12 @@ function svgArrowMask(id: string, rects: (Rect & { rx: number })[]): string {
   const holes = rects
     .map(
       (k) =>
-        `<rect x="${r2(k.x)}" y="${r2(k.y)}" width="${r2(k.width)}" height="${r2(k.height)}" rx="${r2(k.rx)}" fill="black"/>`,
+        markup`<rect x="${r2(k.x)}" y="${r2(k.y)}" width="${r2(k.width)}" height="${r2(k.height)}" rx="${r2(k.rx)}" fill="black"/>`,
     )
     .join('');
   return (
-    `<mask id="${xmlEscape(id)}" maskUnits="userSpaceOnUse" x="${MASK_ORIGIN}" y="${MASK_ORIGIN}" width="${MASK_SIZE}" height="${MASK_SIZE}">` +
-    `<rect x="${MASK_ORIGIN}" y="${MASK_ORIGIN}" width="${MASK_SIZE}" height="${MASK_SIZE}" fill="white"/>${holes}</mask>`
+    markup`<mask id="${xmlEscape(id)}" maskUnits="userSpaceOnUse" x="${MASK_ORIGIN}" y="${MASK_ORIGIN}" width="${MASK_SIZE}" height="${MASK_SIZE}">` +
+    markup`<rect x="${MASK_ORIGIN}" y="${MASK_ORIGIN}" width="${MASK_SIZE}" height="${MASK_SIZE}" fill="white"/>${holes}</mask>`
   );
 }
 

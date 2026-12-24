@@ -4,6 +4,7 @@
 // columns with their counts and WIP limits, and the card faces, without the
 // interactive controls. Without items the columns draw empty.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { planOwnColoursOf, planPalette } from './plan-palette';
 import {
   normaliseBoardSetup,
@@ -31,7 +32,7 @@ const PAD = PLAN_BOARD_PAD;
 const ownColours = (el: Shape) => planOwnColoursOf(el);
 
 // The face kit's text marks leave the typeface to their group; every Plan drawing sets it once here.
-const inFont = (body: string) => `<g font-family="${FONT}">${body}</g>`;
+const inFont = (body: string) => markup`<g font-family="${FONT}">${body}</g>`;
 
 function text(
   x: number,
@@ -106,7 +107,7 @@ export function svgPlanBoard(
 ): string {
   const p = planPalette(surface, ownColours(el));
   const parts = [
-    `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="12" fill="${p.surface}" stroke="${p.border}" stroke-width="1.5"/>`,
+    markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="12" fill="${p.surface}" stroke="${p.border}" stroke-width="1.5"/>`,
   ];
   // Each card as tall as its type's Display needs at the board's card size (svg-render-plan-card.ts).
   const faceCtx = boardFaceCtx(el, items, surface, types);
@@ -128,11 +129,11 @@ export function svgPlanBoard(
   for (const col of layout.columns) {
     const { x: cx, y: top, width: colW, height: colH } = col;
     parts.push(
-      `<rect x="${r2(cx)}" y="${r2(top)}" width="${r2(colW)}" height="${r2(colH)}" rx="10" fill="${p.column}"/>`,
+      markup`<rect x="${r2(cx)}" y="${r2(top)}" width="${r2(colW)}" height="${r2(colH)}" rx="10" fill="${p.column}"/>`,
     );
     if (col.column.color) {
       parts.push(
-        `<rect x="${r2(cx)}" y="${r2(top)}" width="${r2(colW)}" height="4" rx="2" fill="${xmlEscape(col.column.color)}"/>`,
+        markup`<rect x="${r2(cx)}" y="${r2(top)}" width="${r2(colW)}" height="4" rx="2" fill="${xmlEscape(col.column.color)}"/>`,
       );
     }
     const count = col.column.wipLimit ? `${col.count} / ${col.column.wipLimit}` : `${col.count}`;
@@ -162,10 +163,10 @@ export function svgPlanBoard(
     const left = el.x + PAD;
     const right = el.x + el.width - PAD;
     parts.push(
-      `<line x1="${r2(left)}" y1="${r2(lane.y)}" x2="${r2(right)}" y2="${r2(lane.y)}" stroke="${p.border}" stroke-width="1"/>`,
+      markup`<line x1="${r2(left)}" y1="${r2(lane.y)}" x2="${r2(right)}" y2="${r2(lane.y)}" stroke="${p.border}" stroke-width="1"/>`,
     );
     const dot = lane.colour
-      ? `<circle cx="${r2(left + 10)}" cy="${r2(lane.y + 15)}" r="4" fill="${xmlEscape(lane.colour)}"/>`
+      ? markup`<circle cx="${r2(left + 10)}" cy="${r2(lane.y + 15)}" r="4" fill="${xmlEscape(lane.colour)}"/>`
       : '';
     parts.push(
       dot +
@@ -199,14 +200,14 @@ export function svgPlanCard(
   if (!items) {
     const p = planPalette(surface, ownColours(el));
     return inFont(
-      `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="8" fill="${p.card}" stroke="${p.border}" stroke-width="1"/>` +
+      markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="8" fill="${p.card}" stroke="${p.border}" stroke-width="1"/>` +
         text(el.x + 12, el.y + el.height / 2 + 4, 12, p.muted, 'Item'),
     );
   }
   const p = planPalette(surface, ownColours(el));
   if (!item) {
     return inFont(
-      `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="8" fill="${p.card}" stroke="${p.border}" stroke-width="1"/>` +
+      markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="8" fill="${p.card}" stroke="${p.border}" stroke-width="1"/>` +
         text(el.x + 12, el.y + el.height / 2 + 4, 12, p.muted, 'Item not found'),
     );
   }
@@ -225,7 +226,7 @@ export function svgPlanView(el: Shape, surface: CanvasSurface): string {
     view && !planViewMetric(view) ? PLAN_VISUALISATION_LABELS[view as PlanVisualisation] : 'Metric';
   const size = Math.min(14, Math.max(10, el.height / 4));
   return inFont(
-    `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="10" fill="${p.surface}" stroke="${p.border}" stroke-width="1"/>` +
+    markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="10" fill="${p.surface}" stroke="${p.border}" stroke-width="1"/>` +
       text(
         el.x + PAD,
         el.y + Math.min(el.height / 2 + 4, PAD + size),

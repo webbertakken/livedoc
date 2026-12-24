@@ -41,7 +41,7 @@ describe('the comments email', () => {
     expect(html.indexOf('Because.')).toBeGreaterThan(html.indexOf('Why &lt;this&gt;?'));
     expect(html.indexOf('Because.')).toBeLessThan(html.indexOf('A point'));
     expect(html).toContain('<strong>Someone</strong>: A point');
-    expect(html).toContain('https://docs.test/document/D%201#t=t&el=th1&open=comments');
+    expect(html).toContain('https://docs.test/document/D%201#t=t&amp;el=th1&amp;open=comments');
   });
 
   it('carries the signed settings link, the account-wide switch, and one-click unsubscribe', () => {
@@ -54,7 +54,7 @@ describe('the comments email', () => {
 
   it('carries the link a visitor reaches it through', () => {
     const { html } = textDocumentNoticeEmail(env, { ...input, shareCode: 'CODE' });
-    expect(html).toContain('/document/D%201?s=CODE#t=t&el=th1');
+    expect(html).toContain('/document/D%201?s=CODE#t=t&amp;el=th1');
     expect(html).toContain('/document/D%201?s=CODE"');
   });
 

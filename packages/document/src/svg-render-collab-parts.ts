@@ -4,6 +4,7 @@
 // the canvas's own sizes, so a card built from them exports the way it looks.
 // Every size here is a canvas class, noted beside it.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import type { QaNote } from './qa-board';
 import { r2, xmlEscape } from './svg-render-primitives';
 import { PAD_Y, personDisc, text, type CollabAccent } from './svg-render-face-kit';
@@ -39,7 +40,7 @@ export const GLYPH = {
 /** A 16-unit stroke glyph centred at (cx, cy), `size` across, 1.5px lines. */
 export function glyph(cx: number, cy: number, size: number, color: string, d: string): string {
   const k = size / 16;
-  return `<path d="${d}" transform="translate(${r2(cx - size / 2)} ${r2(cy - size / 2)}) scale(${r2(k)})" fill="none" stroke="${xmlEscape(color)}" stroke-width="${r2(1.5 / k)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return markup`<path d="${d}" transform="translate(${r2(cx - size / 2)} ${r2(cy - size / 2)}) scale(${r2(k)})" fill="none" stroke="${xmlEscape(color)}" stroke-width="${r2(1.5 / k)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
 export function roundRect(
@@ -53,9 +54,9 @@ export function roundRect(
   stroke?: { color: string; opacity: number; dash?: string },
 ): string {
   return (
-    `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(Math.max(0, w))}" height="${r2(Math.max(0, h))}" rx="${r2(rx)}" fill="${xmlEscape(fill)}" fill-opacity="${opacity}"` +
+    markup`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(Math.max(0, w))}" height="${r2(Math.max(0, h))}" rx="${r2(rx)}" fill="${xmlEscape(fill)}" fill-opacity="${opacity}"` +
     (stroke
-      ? ` stroke="${xmlEscape(stroke.color)}" stroke-opacity="${stroke.opacity}"${stroke.dash ? ` stroke-dasharray="${stroke.dash}"` : ''}`
+      ? markup` stroke="${xmlEscape(stroke.color)}" stroke-opacity="${stroke.opacity}"${stroke.dash ? markup` stroke-dasharray="${stroke.dash}"` : ''}`
       : '') +
     '/>'
   );
@@ -148,7 +149,7 @@ export function composer(
     text(x + 14, y + 25, placeholder, { size: 12, color, opacity: 0.45 }) +
     // The send button as it rests with nothing typed: the whole button at 35%
     // (disabled:opacity-35), arrow included.
-    `<g opacity="0.35"><circle cx="${r2(x + w - 20)}" cy="${r2(y + 20)}" r="14" fill="${xmlEscape(a.accent)}"/>` +
+    markup`<g opacity="0.35"><circle cx="${r2(x + w - 20)}" cy="${r2(y + 20)}" r="14" fill="${xmlEscape(a.accent)}"/>` +
     glyph(x + w - 20, y + 20, 13, a.on, GLYPH.send) +
     '</g>' +
     (meta ?? '')
@@ -184,7 +185,7 @@ export function countBox(x: number, y: number, value: string, color: string, che
 export function authorChip(x: number, cy: number, author: QaNote['author'], color: string) {
   if (!author) {
     return (
-      `<circle cx="${r2(x + 7)}" cy="${r2(cy)}" r="7" fill="${xmlEscape(color)}" fill-opacity="0.1"/>` +
+      markup`<circle cx="${r2(x + 7)}" cy="${r2(cy)}" r="7" fill="${xmlEscape(color)}" fill-opacity="0.1"/>` +
       glyph(x + 7, cy, 10, color, GLYPH.mask) +
       text(x + 18, cy + 3.5, 'Anonymous', { size: 10, color, opacity: 0.6 })
     );

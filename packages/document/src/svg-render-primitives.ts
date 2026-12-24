@@ -2,6 +2,7 @@
 // its per-element emitters: tables, shape silhouettes, freehand). Their own
 // module so the emitters never import from svg-render (which imports THEM),
 // keeping the graph cycle-free.
+import { markup } from '@livedoc/icons/markup-tag';
 import { labelFontPx } from './label-font';
 import type { BoxedElement } from './index';
 
@@ -152,9 +153,9 @@ export function svgIconGlyph(
 ): string {
   const attrs = art.colored
     ? ''
-    : ` fill="none" stroke="${xmlEscape(colour)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
+    : markup` fill="none" stroke="${xmlEscape(colour)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
   return (
-    `<svg x="${r2(el.x + r.x)}" y="${r2(el.y + r.y)}" width="${r2(r.width)}" height="${r2(r.height)}"` +
+    markup`<svg x="${r2(el.x + r.x)}" y="${r2(el.y + r.y)}" width="${r2(r.width)}" height="${r2(r.height)}"` +
     ` viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" overflow="visible"${attrs}>${art.markup}</svg>`
   );
 }

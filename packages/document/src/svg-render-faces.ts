@@ -13,6 +13,7 @@
 // the canvas: a card is composed at its kind's default size and scaled to the
 // box, so a big one has bigger type rather than more padding.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { fenceParts, FENCE_RAIL_OPACITY } from './fence';
 import { avatarPadArtRect, AVATAR_PAD_PARTS } from './avatar-pad';
 import {
@@ -70,9 +71,9 @@ function modeGlyph(mode: string, cx: number, cy: number, color: string): string 
   const prims = g.prims.map((p) => (p.sw !== undefined ? { ...p, sw: toUnits(p.sw) } : p));
   const half = MODE_GLYPH_PX / 2;
   return (
-    `<svg x="${r2(cx - half)}" y="${r2(cy - half)}" width="${MODE_GLYPH_PX}" height="${MODE_GLYPH_PX}"` +
-    ` viewBox="0 0 ${g.units} ${g.units}" color="${xmlEscape(color)}" fill="none" stroke="${xmlEscape(color)}"` +
-    ` stroke-width="${r2(toUnits(glyphStrokePx(MODE_GLYPH_SOURCE_PX)))}" stroke-linecap="round" stroke-linejoin="round">` +
+    markup`<svg x="${r2(cx - half)}" y="${r2(cy - half)}" width="${MODE_GLYPH_PX}" height="${MODE_GLYPH_PX}"` +
+    markup` viewBox="0 0 ${g.units} ${g.units}" color="${xmlEscape(color)}" fill="none" stroke="${xmlEscape(color)}"` +
+    markup` stroke-width="${r2(toUnits(glyphStrokePx(MODE_GLYPH_SOURCE_PX)))}" stroke-linecap="round" stroke-linejoin="round">` +
     iconPrimsMarkup(prims) +
     `</svg>`
   );
@@ -104,15 +105,15 @@ export function svgBehaviourFace(
       // hovered or held.
       const gy = cy - 12;
       return (
-        `<circle cx="${r2(cx)}" cy="${r2(gy)}" r="18" fill="${xmlEscape(color)}" opacity="0.07"/>` +
-        `<circle cx="${r2(cx)}" cy="${r2(gy)}" r="18" fill="none" stroke="${xmlEscape(color)}" stroke-width="1" opacity="0.2"/>` +
+        markup`<circle cx="${r2(cx)}" cy="${r2(gy)}" r="18" fill="${xmlEscape(color)}" opacity="0.07"/>` +
+        markup`<circle cx="${r2(cx)}" cy="${r2(gy)}" r="18" fill="none" stroke="${xmlEscape(color)}" stroke-width="1" opacity="0.2"/>` +
         // The canvas glyph's own 24-unit geometry, dropped in at its size
         // rather than re-derived: a reticle redrawn by hand in a second
         // renderer is a reticle that drifts.
-        `<svg x="${r2(cx - 11)}" y="${r2(gy - 11)}" width="22" height="22" viewBox="0 0 24 24" overflow="visible">` +
-        `<circle cx="12" cy="12" r="7.5" fill="none" stroke="${xmlEscape(color)}" stroke-width="1.8"/>` +
-        `<circle cx="12" cy="12" r="2.2" fill="${xmlEscape(color)}"/>` +
-        `<path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" fill="none" stroke="${xmlEscape(color)}" stroke-width="1.8" stroke-linecap="round"/>` +
+        markup`<svg x="${r2(cx - 11)}" y="${r2(gy - 11)}" width="22" height="22" viewBox="0 0 24 24" overflow="visible">` +
+        markup`<circle cx="12" cy="12" r="7.5" fill="none" stroke="${xmlEscape(color)}" stroke-width="1.8"/>` +
+        markup`<circle cx="12" cy="12" r="2.2" fill="${xmlEscape(color)}"/>` +
+        markup`<path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" fill="none" stroke="${xmlEscape(color)}" stroke-width="1.8" stroke-linecap="round"/>` +
         `</svg>` +
         text(cx, cy + 24, title || 'Bring Focus', {
           size: 12,
@@ -131,7 +132,7 @@ export function svgBehaviourFace(
       const mode = SELECTION_MODE_LABEL[el.mode ?? DEFAULT_BUTTON_MODE];
       return (
         keycapEdge(el, color) +
-        `<circle cx="${r2(cx)}" cy="${r2(chipY)}" r="17.5" fill="${xmlEscape(color)}" fill-opacity="0.055" stroke="${xmlEscape(color)}" stroke-opacity="0.07"/>` +
+        markup`<circle cx="${r2(cx)}" cy="${r2(chipY)}" r="17.5" fill="${xmlEscape(color)}" fill-opacity="0.055" stroke="${xmlEscape(color)}" stroke-opacity="0.07"/>` +
         modeGlyph(el.mode ?? DEFAULT_BUTTON_MODE, cx, chipY, color) +
         (derived
           ? text(cx, cy + 18, 'Switch to', {
@@ -205,7 +206,7 @@ export function svgBehaviourFace(
  */
 export function svgFace(body: string, fontFamily?: string): string {
   if (!body) return '';
-  return `<g font-family="${xmlEscape(fontFamily ?? 'system-ui, sans-serif')}">${body}</g>`;
+  return markup`<g font-family="${xmlEscape(fontFamily ?? 'system-ui, sans-serif')}">${body}</g>`;
 }
 
 // SessionTimerFace idle: DialTicks (24 ticks, every sixth a taller quarter
@@ -215,7 +216,7 @@ function timerFace(el: Face, cx: number, cy: number, color: string): string {
   const ticks = Array.from({ length: DIAL_TICKS }, (_, i) => {
     const quarter = i % 6 === 0;
     const x = el.x + 0.5 + (i / (DIAL_TICKS - 1)) * (el.width - 1);
-    return `<rect x="${r2(x - 0.5)}" y="${r2(el.y)}" width="1" height="${quarter ? 7 : 4}" fill="${xmlEscape(color)}" fill-opacity="${quarter ? 0.3 : 0.16}"/>`;
+    return markup`<rect x="${r2(x - 0.5)}" y="${r2(el.y)}" width="1" height="${quarter ? 7 : 4}" fill="${xmlEscape(color)}" fill-opacity="${quarter ? 0.3 : 0.16}"/>`;
   }).join('');
   const clock = formatTimerClock((el.session?.minutes ?? 5) * 60_000);
   // Kicker ~33px wide, 8px gap, clock at ~8px a digit: the pair centred.
@@ -224,8 +225,8 @@ function timerFace(el: Face, cx: number, cy: number, color: string): string {
   const x0 = cx - (kickerW + 8 + clockW) / 2;
   return (
     // Clipped to the rounded box, as the face's overflow-hidden clips them.
-    `<clipPath id="dial-${xmlEscape(el.id)}"><rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="${r2(borderOf(el).radius)}"/></clipPath>` +
-    `<g clip-path="url(#dial-${xmlEscape(el.id)})">${ticks}</g>` +
+    markup`<clipPath id="dial-${xmlEscape(el.id)}"><rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="${r2(borderOf(el).radius)}"/></clipPath>` +
+    markup`<g clip-path="url(#dial-${xmlEscape(el.id)})">${ticks}</g>` +
     text(x0, cy + 3.5, 'Timer', { size: 10, weight: 500, color, opacity: 0.7, uppercase: true }) +
     text(x0 + kickerW + 8, cy + 5, clock, { size: 14, weight: 600, color })
   );
@@ -240,17 +241,17 @@ function portalArt(el: Face, stroke: string): string {
   const s = xmlEscape(stroke);
   const o = (lit: number, dead: number) => (open ? lit : dead);
   return (
-    `<svg x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" viewBox="0 0 24 36" preserveAspectRatio="xMidYMid meet" overflow="visible">` +
+    markup`<svg x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" viewBox="0 0 24 36" preserveAspectRatio="xMidYMid meet" overflow="visible">` +
     `<defs>` +
-    `<radialGradient id="portal-bloom-${id}"><stop offset="55%" stop-color="${s}" stop-opacity="0"/><stop offset="84%" stop-color="${s}" stop-opacity="${o(0.45, 0.1)}"/><stop offset="100%" stop-color="${s}" stop-opacity="0"/></radialGradient>` +
-    `<linearGradient id="portal-rim-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="${o(0.95, 0.35)}"/><stop offset="35%" stop-color="${s}"/><stop offset="100%" stop-color="${s}" stop-opacity="${o(0.85, 0.5)}"/></linearGradient>` +
-    `<radialGradient id="portal-mouth-${id}"><stop offset="0%" stop-color="#0b1020" stop-opacity="${o(0.92, 0.5)}"/><stop offset="70%" stop-color="#0b1020" stop-opacity="${o(0.72, 0.38)}"/><stop offset="100%" stop-color="${s}" stop-opacity="${o(0.75, 0.25)}"/></radialGradient>` +
+    markup`<radialGradient id="portal-bloom-${id}"><stop offset="55%" stop-color="${s}" stop-opacity="0"/><stop offset="84%" stop-color="${s}" stop-opacity="${o(0.45, 0.1)}"/><stop offset="100%" stop-color="${s}" stop-opacity="0"/></radialGradient>` +
+    markup`<linearGradient id="portal-rim-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="${o(0.95, 0.35)}"/><stop offset="35%" stop-color="${s}"/><stop offset="100%" stop-color="${s}" stop-opacity="${o(0.85, 0.5)}"/></linearGradient>` +
+    markup`<radialGradient id="portal-mouth-${id}"><stop offset="0%" stop-color="#0b1020" stop-opacity="${o(0.92, 0.5)}"/><stop offset="70%" stop-color="#0b1020" stop-opacity="${o(0.72, 0.38)}"/><stop offset="100%" stop-color="${s}" stop-opacity="${o(0.75, 0.25)}"/></radialGradient>` +
     `</defs>` +
-    `<ellipse cx="12" cy="18" rx="11.9" ry="17.9" fill="url(#portal-bloom-${id})"/>` +
-    `<ellipse cx="12" cy="18" rx="7.4" ry="14.9" fill="url(#portal-mouth-${id})"/>` +
-    `<ellipse cx="12" cy="18" rx="8.3" ry="15.8" fill="none" stroke="url(#portal-rim-${id})" stroke-width="2.4"/>` +
-    `<ellipse cx="12" cy="18" rx="6.8" ry="14.1" fill="none" stroke="#ffffff" stroke-opacity="${o(0.32, 0.1)}" stroke-width="0.7"/>` +
-    `<g opacity="${o(1, 0.35)}">` +
+    markup`<ellipse cx="12" cy="18" rx="11.9" ry="17.9" fill="url(#portal-bloom-${id})"/>` +
+    markup`<ellipse cx="12" cy="18" rx="7.4" ry="14.9" fill="url(#portal-mouth-${id})"/>` +
+    markup`<ellipse cx="12" cy="18" rx="8.3" ry="15.8" fill="none" stroke="url(#portal-rim-${id})" stroke-width="2.4"/>` +
+    markup`<ellipse cx="12" cy="18" rx="6.8" ry="14.1" fill="none" stroke="#ffffff" stroke-opacity="${o(0.32, 0.1)}" stroke-width="0.7"/>` +
+    markup`<g opacity="${o(1, 0.35)}">` +
     `<path d="M6.7 12.6 A7.4 14.2 0 0 1 10.8 3.4" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="0.9" stroke-linecap="round"/>` +
     `<circle cx="8.6" cy="11.5" r="0.7" fill="#ffffff" opacity="0.75"/>` +
     `<circle cx="15.4" cy="24.5" r="0.55" fill="#ffffff" opacity="0.55"/>` +
@@ -285,14 +286,14 @@ function reactionPad(
   const chipY = spotY + spotH + 4;
   return (
     `<defs>` +
-    `<radialGradient id="pad-wash-${id}" cx="0.5" cy="0.42" r="0.7"><stop offset="0" stop-color="${from}" stop-opacity="0.28"/><stop offset="0.55" stop-color="${to}" stop-opacity="0.1"/><stop offset="0.8" stop-color="${to}" stop-opacity="0"/></radialGradient>` +
-    `<radialGradient id="pad-spot-${id}"><stop offset="0" stop-color="${from}" stop-opacity="0.55"/><stop offset="0.7" stop-color="${to}" stop-opacity="0.18"/><stop offset="1" stop-color="${to}" stop-opacity="0"/></radialGradient>` +
+    markup`<radialGradient id="pad-wash-${id}" cx="0.5" cy="0.42" r="0.7"><stop offset="0" stop-color="${from}" stop-opacity="0.28"/><stop offset="0.55" stop-color="${to}" stop-opacity="0.1"/><stop offset="0.8" stop-color="${to}" stop-opacity="0"/></radialGradient>` +
+    markup`<radialGradient id="pad-spot-${id}"><stop offset="0" stop-color="${from}" stop-opacity="0.55"/><stop offset="0.7" stop-color="${to}" stop-opacity="0.18"/><stop offset="1" stop-color="${to}" stop-opacity="0"/></radialGradient>` +
     `</defs>` +
-    `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="${r2(borderOf(el).radius)}" fill="url(#pad-wash-${id})"/>` +
-    `<ellipse cx="${r2(cx)}" cy="${r2(spotY + spotH / 2)}" rx="${r2(el.width * 0.23)}" ry="${r2(spotH / 2)}" fill="url(#pad-spot-${id})"/>` +
+    markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" rx="${r2(borderOf(el).radius)}" fill="url(#pad-wash-${id})"/>` +
+    markup`<ellipse cx="${r2(cx)}" cy="${r2(spotY + spotH / 2)}" rx="${r2(el.width * 0.23)}" ry="${r2(spotH / 2)}" fill="url(#pad-spot-${id})"/>` +
     emojiGlyph(REACTION_EMOJI[reaction], cx, top + size / 2, size, resolveEmojiArt) +
     (title
-      ? `<rect x="${r2(cx - chipW / 2)}" y="${r2(chipY)}" width="${r2(chipW)}" height="${chipH}" rx="${chipH / 2}" fill="${xmlEscape(color)}" fill-opacity="0.07"/>` +
+      ? markup`<rect x="${r2(cx - chipW / 2)}" y="${r2(chipY)}" width="${r2(chipW)}" height="${chipH}" rx="${chipH / 2}" fill="${xmlEscape(color)}" fill-opacity="0.07"/>` +
         text(cx, chipY + 12, title, { size: 10.5, weight: 600, color, anchor: 'middle' })
       : '')
   );
@@ -321,10 +322,10 @@ function keycapEdge(el: Face, color: string): string {
   const id = `keycap-${xmlEscape(el.id)}`;
   const c = xmlEscape(color);
   const band = (inner: string, opacity: number) =>
-    `<path d="${box(0, 0)} ${inner}" fill="${c}" fill-opacity="${opacity}" fill-rule="evenodd"/>`;
+    markup`<path d="${box(0, 0)} ${inner}" fill="${c}" fill-opacity="${opacity}" fill-rule="evenodd"/>`;
   return (
-    `<clipPath id="${id}"><path d="${box(0, 0)}"/></clipPath>` +
-    `<g clip-path="url(#${id})">` +
+    markup`<clipPath id="${id}"><path d="${box(0, 0)}"/></clipPath>` +
+    markup`<g clip-path="url(#${id})">` +
     band(box(0, 1), 0.28) +
     band(box(0, -2), 0.14) +
     band(box(0, 0, 1), 0.1) +
@@ -366,18 +367,18 @@ function revealCover(
   const chipW = gesture.length * 5.2 + 20;
   const chipY = top + 73.5;
   return (
-    `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${REVEAL_RADIUS_PX}" fill="${REVEAL_COVER_BASE[surface]}"/>` +
+    markup`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${REVEAL_RADIUS_PX}" fill="${REVEAL_COVER_BASE[surface]}"/>` +
     glow(`reveal-a-${el.id}`, x, y, w, h, stroke, { cx: 0, cy: 0 }, 0.22, REVEAL_RADIUS_PX) +
     glow(`reveal-b-${el.id}`, x, y, w, h, stroke, { cx: 1, cy: 1 }, 0.16, REVEAL_RADIUS_PX) +
-    `<rect x="${r2(x + 0.75)}" y="${r2(y + 0.75)}" width="${r2(w - 1.5)}" height="${r2(h - 1.5)}" rx="${REVEAL_RADIUS_PX - 0.75}" fill="none" stroke="${a}" stroke-opacity="0.55" stroke-width="1.5"/>` +
-    `<circle cx="${r2(cx)}" cy="${r2(discY)}" r="26" fill="${a}" fill-opacity="0.07"/>` +
-    `<circle cx="${r2(cx)}" cy="${r2(discY)}" r="20" fill="${REVEAL_COVER_BASE[surface]}"/>` +
-    `<circle cx="${r2(cx)}" cy="${r2(discY)}" r="20" fill="${a}" fill-opacity="0.14"/>` +
+    markup`<rect x="${r2(x + 0.75)}" y="${r2(y + 0.75)}" width="${r2(w - 1.5)}" height="${r2(h - 1.5)}" rx="${REVEAL_RADIUS_PX - 0.75}" fill="none" stroke="${a}" stroke-opacity="0.55" stroke-width="1.5"/>` +
+    markup`<circle cx="${r2(cx)}" cy="${r2(discY)}" r="26" fill="${a}" fill-opacity="0.07"/>` +
+    markup`<circle cx="${r2(cx)}" cy="${r2(discY)}" r="20" fill="${REVEAL_COVER_BASE[surface]}"/>` +
+    markup`<circle cx="${r2(cx)}" cy="${r2(discY)}" r="20" fill="${a}" fill-opacity="0.14"/>` +
     // qa-parts' LockGlyph, 18px on its 16-unit grid.
-    `<svg x="${r2(cx - 9)}" y="${r2(discY - 9)}" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="${a}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">` +
+    markup`<svg x="${r2(cx - 9)}" y="${r2(discY - 9)}" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="${a}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">` +
     `<rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>` +
     text(cx, top + 59.5, title || 'Hidden', { size: 14, weight: 600, color, anchor: 'middle' }) +
-    `<rect x="${r2(cx - chipW / 2)}" y="${r2(chipY)}" width="${r2(chipW)}" height="21" rx="10.5" fill="${xmlEscape(color)}" fill-opacity="0.07"/>` +
+    markup`<rect x="${r2(cx - chipW / 2)}" y="${r2(chipY)}" width="${r2(chipW)}" height="21" rx="10.5" fill="${xmlEscape(color)}" fill-opacity="0.07"/>` +
     text(cx, chipY + 14.5, gesture, { size: 10.5, weight: 600, color, anchor: 'middle' })
   );
 }
@@ -404,11 +405,11 @@ function picker(
   const top = cy - (title ? 35 : 25);
   const nameY = top + (title ? 19 : 0);
   return (
-    `<defs><linearGradient id="reel-${id}" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0" stop-color="${c}" stop-opacity="0.16"/><stop offset="0.26" stop-color="${c}" stop-opacity="0"/>` +
-    `<stop offset="0.74" stop-color="${c}" stop-opacity="0"/><stop offset="1" stop-color="${c}" stop-opacity="0.16"/>` +
+    markup`<defs><linearGradient id="reel-${id}" x1="0" y1="0" x2="0" y2="1">` +
+    markup`<stop offset="0" stop-color="${c}" stop-opacity="0.16"/><stop offset="0.26" stop-color="${c}" stop-opacity="0"/>` +
+    markup`<stop offset="0.74" stop-color="${c}" stop-opacity="0"/><stop offset="1" stop-color="${c}" stop-opacity="0.16"/>` +
     `</linearGradient></defs>` +
-    `<rect x="${r2(el.x + b.width)}" y="${r2(el.y + b.width)}" width="${r2(el.width - b.width * 2)}" height="${r2(el.height - b.width * 2)}" rx="${r2(Math.max(0, b.radius - b.width))}" fill="url(#reel-${id})"/>` +
+    markup`<rect x="${r2(el.x + b.width)}" y="${r2(el.y + b.width)}" width="${r2(el.width - b.width * 2)}" height="${r2(el.height - b.width * 2)}" rx="${r2(Math.max(0, b.radius - b.width))}" fill="url(#reel-${id})"/>` +
     (title
       ? text(cx, top + 11, title, {
           size: 10,
@@ -431,7 +432,7 @@ function sessionToolGlyph(tool: string | undefined, x: number, y: number, color:
   const ink = xmlEscape(color);
   if (tool === 'vote')
     return [-7, 0, 7]
-      .map((dx) => `<circle cx="${r2(x + dx)}" cy="${r2(y)}" r="3" fill="${ink}"/>`)
+      .map((dx) => markup`<circle cx="${r2(x + dx)}" cy="${r2(y)}" r="3" fill="${ink}"/>`)
       .join('');
   if (tool === 'poll')
     return [
@@ -441,12 +442,12 @@ function sessionToolGlyph(tool: string | undefined, x: number, y: number, color:
     ]
       .map(
         ([dx, top]) =>
-          `<rect x="${r2(x + dx! - 2)}" y="${r2(y + top!)}" width="4" height="${r2(8 - top!)}" rx="1" fill="${ink}"/>`,
+          markup`<rect x="${r2(x + dx! - 2)}" y="${r2(y + top!)}" width="4" height="${r2(8 - top!)}" rx="1" fill="${ink}"/>`,
       )
       .join('');
   return (
-    `<circle cx="${r2(x)}" cy="${r2(y)}" r="10" fill="none" stroke="${ink}" stroke-width="1.5"/>` +
-    `<path d="M ${r2(x)} ${r2(y - 6)} L ${r2(x)} ${r2(y)} L ${r2(x + 5)} ${r2(y + 3)}" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>`
+    markup`<circle cx="${r2(x)}" cy="${r2(y)}" r="10" fill="none" stroke="${ink}" stroke-width="1.5"/>` +
+    markup`<path d="M ${r2(x)} ${r2(y - 6)} L ${r2(x)} ${r2(y)} L ${r2(x + 5)} ${r2(y + 3)}" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>`
   );
 }
 
@@ -494,7 +495,7 @@ function fenceArt(el: Face, stroke: string): string {
   return fenceParts(el.width, el.height)
     .map(
       (p) =>
-        `<rect x="${r2(el.x + p.x)}" y="${r2(el.y + p.y)}" width="${r2(p.width)}" height="${r2(p.height)}" rx="${r2(p.rx)}" fill="${line}"${p.role === 'rail' ? ` opacity="${FENCE_RAIL_OPACITY}"` : ''}/>`,
+        markup`<rect x="${r2(el.x + p.x)}" y="${r2(el.y + p.y)}" width="${r2(p.width)}" height="${r2(p.height)}" rx="${r2(p.rx)}" fill="${line}"${p.role === 'rail' ? markup` opacity="${FENCE_RAIL_OPACITY}"` : ''}/>`,
     )
     .join('');
 }
@@ -511,7 +512,7 @@ function avatarPadArt(el: Face): string {
     `<g shape-rendering="crispEdges">` +
     AVATAR_PAD_PARTS.map(
       (p) =>
-        `<rect x="${r2(ox + p.x * s)}" y="${r2(oy + p.y * s)}" width="${r2(p.width * s)}" height="${r2(s)}" fill="${p.fill}"/>`,
+        markup`<rect x="${r2(ox + p.x * s)}" y="${r2(oy + p.y * s)}" width="${r2(p.width * s)}" height="${r2(s)}" fill="${p.fill}"/>`,
     ).join('') +
     `</g>`
   );
@@ -534,8 +535,8 @@ function furnitureArt(el: Face, seat: string, stroke: string): string {
     .map((p) => furniturePart(p, xmlEscape(seat), xmlEscape(stroke)))
     .join('');
   return (
-    `<svg x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" viewBox="${frame.viewBox}" preserveAspectRatio="xMidYMid meet" overflow="visible">` +
-    (frame.transform ? `<g transform="${frame.transform}">${parts}</g>` : parts) +
+    markup`<svg x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" viewBox="${frame.viewBox}" preserveAspectRatio="xMidYMid meet" overflow="visible">` +
+    (frame.transform ? markup`<g transform="${frame.transform}">${parts}</g>` : parts) +
     `</svg>`
   );
 }
@@ -545,43 +546,43 @@ function roomSvg(el: Face, floor: string, stroke: string): string {
   const parts = roomParts(el.width, el.height, el.roomDoor ?? DEFAULT_ROOM_DOOR)
     .map((p) => furniturePart(p, xmlEscape(floor), xmlEscape(stroke)))
     .join('');
-  return `<g transform="translate(${r2(el.x)} ${r2(el.y)})">${parts}</g>`;
+  return markup`<g transform="translate(${r2(el.x)} ${r2(el.y)})">${parts}</g>`;
 }
 
 function furniturePart(p: FurniturePart, seat: string, line: string): string {
   const paint = (() => {
     switch (p.role) {
       case 'shadow':
-        return `fill="${FURNITURE_SHADOW.fill}" opacity="${FURNITURE_SHADOW.opacity}"`;
+        return markup`fill="${FURNITURE_SHADOW.fill}" opacity="${FURNITURE_SHADOW.opacity}"`;
       case 'panel':
       case 'face':
-        return `fill="${p.fill ? xmlEscape(p.fill) : seat}" stroke="${line}" stroke-width="${FURNITURE_PANEL_STROKE}"`;
+        return markup`fill="${p.fill ? xmlEscape(p.fill) : seat}" stroke="${line}" stroke-width="${FURNITURE_PANEL_STROKE}"`;
       case 'floor':
-        return `fill="${seat}"`;
+        return markup`fill="${seat}"`;
       case 'line':
-        return `fill="none" stroke="${line}" stroke-width="${FURNITURE_LINE_STROKE}" stroke-linecap="round"`;
+        return markup`fill="none" stroke="${line}" stroke-width="${FURNITURE_LINE_STROKE}" stroke-linecap="round"`;
       case 'rail':
-        return `fill="none" stroke="${line}" stroke-width="${FURNITURE_RAIL_STROKE}" opacity="${FURNITURE_RAIL_OPACITY}" stroke-linecap="round"`;
+        return markup`fill="none" stroke="${line}" stroke-width="${FURNITURE_RAIL_STROKE}" opacity="${FURNITURE_RAIL_OPACITY}" stroke-linecap="round"`;
       case 'screen':
-        return `fill="${line}"`;
+        return markup`fill="${line}"`;
       case 'glint':
-        return `fill="none" stroke="${FURNITURE_GLINT.stroke}" stroke-width="${FURNITURE_RAIL_STROKE}" opacity="${FURNITURE_GLINT.opacity}" stroke-linecap="round"`;
+        return markup`fill="none" stroke="${FURNITURE_GLINT.stroke}" stroke-width="${FURNITURE_RAIL_STROKE}" opacity="${FURNITURE_GLINT.opacity}" stroke-linecap="round"`;
     }
   })();
   // A face toward the room is the panel, shaded with its stroke colour.
-  const shade = `fill="${line}" opacity="${FURNITURE_FACE_SHADE}"`;
+  const shade = markup`fill="${line}" opacity="${FURNITURE_FACE_SHADE}"`;
   switch (p.tag) {
     case 'rect':
       return (
-        `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${p.rx}" ${paint}/>` +
+        markup`<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${p.rx}" ${paint}/>` +
         (p.role === 'face'
-          ? `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${p.rx}" ${shade}/>`
+          ? markup`<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${p.rx}" ${shade}/>`
           : '')
       );
     case 'ellipse':
-      return `<ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.rx}" ry="${p.ry}" ${paint}/>`;
+      return markup`<ellipse cx="${p.cx}" cy="${p.cy}" rx="${p.rx}" ry="${p.ry}" ${paint}/>`;
     case 'path':
-      return `<path d="${p.d}" ${paint}/>`;
+      return markup`<path d="${p.d}" ${paint}/>`;
   }
 }
 
@@ -597,11 +598,11 @@ function emojiGlyph(
   const art = resolveEmojiArt?.(glyph);
   if (art)
     return (
-      `<svg x="${r2(cx - size / 2)}" y="${r2(cy - size / 2)}" width="${r2(size)}" height="${r2(size)}"` +
-      ` viewBox="${xmlEscape(art.viewBox)}">${art.markup}</svg>`
+      markup`<svg x="${r2(cx - size / 2)}" y="${r2(cy - size / 2)}" width="${r2(size)}" height="${r2(size)}"` +
+      markup` viewBox="${xmlEscape(art.viewBox)}">${art.markup}</svg>`
     );
   return (
-    `<text x="${r2(cx)}" y="${r2(cy)}" text-anchor="middle" dominant-baseline="central"` +
-    ` font-size="${r2(size)}">${xmlEscape(glyph)}</text>`
+    markup`<text x="${r2(cx)}" y="${r2(cy)}" text-anchor="middle" dominant-baseline="central"` +
+    markup` font-size="${r2(size)}">${xmlEscape(glyph)}</text>`
   );
 }

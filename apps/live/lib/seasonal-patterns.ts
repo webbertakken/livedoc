@@ -2,6 +2,7 @@
 // each, as raw SVG in the tab's pattern colour. canvas-backgrounds.ts draws it twice from this one source: encoded
 // into a CSS `url(...)` for the live canvas, and as an export tile. Every motif sits inside its tile or crosses an
 // edge only where the opposite edge carries the matching half, so the tiles meet seamlessly.
+import { markup } from '@livedoc/icons/markup-tag';
 import type { BackgroundPattern, SeasonalBackgroundPattern } from '@livedoc/document';
 
 /** One tile of a seasonal pattern: its size and inner SVG markup. */
@@ -11,10 +12,10 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 
 // A four-point twinkle centred on (x, y), its points `r` out, its waist pinched by quadratic curves.
 function twinkle(x: number, y: number, r: number, c: string): string {
-  return (
-    `<path d='M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} ` +
-    `Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z' fill='${c}'/>`
-  );
+  const d =
+    `M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} ` +
+    `Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z`;
+  return markup`<path d='${d}' fill='${c}'/>`;
 }
 
 // An egg outline centred on (x, y): narrower at the top, with a zigzag band painted round its middle.
@@ -22,11 +23,13 @@ function egg(x: number, y: number, c: string): string {
   const band = [-3.5, -1.75, 0, 1.75, 3.5]
     .map((dx, i) => `${i ? 'L' : 'M'}${x + dx} ${y + (i % 2 ? -1 : 1)}`)
     .join(' ');
-  return (
-    `<path d='M${x} ${y - 6} C${x + 4} ${y - 6} ${x + 5} ${y + 1} ${x + 4.5} ${y + 3} ` +
+  const shell =
+    `M${x} ${y - 6} C${x + 4} ${y - 6} ${x + 5} ${y + 1} ${x + 4.5} ${y + 3} ` +
     `C${x + 3.5} ${y + 6.5} ${x - 3.5} ${y + 6.5} ${x - 4.5} ${y + 3} ` +
-    `C${x - 5} ${y + 1} ${x - 4} ${y - 6} ${x} ${y - 6} Z' fill='none' stroke='${c}' stroke-width='1'/>` +
-    `<path d='${band}' fill='none' stroke='${c}' stroke-width='0.8'/>`
+    `C${x - 5} ${y + 1} ${x - 4} ${y - 6} ${x} ${y - 6} Z`;
+  return (
+    markup`<path d='${shell}' fill='none' stroke='${c}' stroke-width='1'/>` +
+    markup`<path d='${band}' fill='none' stroke='${c}' stroke-width='0.8'/>`
   );
 }
 
@@ -47,7 +50,7 @@ function snowflake(x: number, y: number, r: number, c: string): string {
       );
     }
   }
-  return `<path d='${parts.join(' ')}' fill='none' stroke='${c}' stroke-width='1' stroke-linecap='round'/>`;
+  return markup`<path d='${parts.join(' ')}' fill='none' stroke='${c}' stroke-width='1' stroke-linecap='round'/>`;
 }
 
 // A quarter web spun from the tile's top-left corner: five spokes and three sagging rings. The neighbouring tiles
@@ -63,7 +66,7 @@ function cobweb(c: string): string {
       parts.push(`M${at(spokes[i - 1]!, r)} Q${at(mid, r * 0.86)} ${at(spokes[i]!, r)}`);
     }
   }
-  return `<path d='${parts.join(' ')}' fill='none' stroke='${c}' stroke-width='0.8'/>`;
+  return markup`<path d='${parts.join(' ')}' fill='none' stroke='${c}' stroke-width='0.8'/>`;
 }
 
 // Built tiles by pattern and colour. The canvas asks again on every pan frame with the same pair, and a snowflake's
@@ -93,8 +96,8 @@ function buildTile(pattern: BackgroundPattern, c: string): MotifTile | null {
           twinkle(14, 14, 6, c) +
           twinkle(40, 34, 4, c) +
           twinkle(20, 44, 2.5, c) +
-          `<circle cx='44' cy='10' r='1' fill='${c}'/>` +
-          `<circle cx='6' cy='32' r='0.8' fill='${c}'/>`,
+          markup`<circle cx='44' cy='10' r='1' fill='${c}'/>` +
+          markup`<circle cx='6' cy='32' r='0.8' fill='${c}'/>`,
       };
     case 'eggs':
       return { w: 48, h: 48, inner: egg(12, 13, c) + egg(36, 37, c) };
@@ -107,15 +110,15 @@ function buildTile(pattern: BackgroundPattern, c: string): MotifTile | null {
         inner:
           snowflake(15, 15, 8, c) +
           snowflake(44, 42, 5, c) +
-          `<circle cx='46' cy='12' r='1.2' fill='${c}'/>` +
-          `<circle cx='12' cy='46' r='1' fill='${c}'/>`,
+          markup`<circle cx='46' cy='12' r='1.2' fill='${c}'/>` +
+          markup`<circle cx='12' cy='46' r='1' fill='${c}'/>`,
       };
     case 'candy-stripes':
       // Thick 45° bands corner to corner (the diagonal pattern's seamless trick), with the two corner halves.
       return {
         w: 24,
         h: 24,
-        inner: `<path d='M-6 6 L6 -6 M0 24 L24 0 M18 30 L30 18' stroke='${c}' stroke-width='5' fill='none'/>`,
+        inner: markup`<path d='M-6 6 L6 -6 M0 24 L24 0 M18 30 L30 18' stroke='${c}' stroke-width='5' fill='none'/>`,
       };
     default:
       return null;

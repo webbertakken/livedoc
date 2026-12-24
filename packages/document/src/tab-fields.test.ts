@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { settleTabFields } from './tab-fields';
+import { isValidTab } from './validate';
 import { migrateIncomingTab } from './stored-tab';
 import { layerBands, visibleLayerElements } from './layers';
 import type { Element, Tab } from './index';
@@ -26,6 +27,18 @@ describe('settleTabFields', () => {
     const out = settleTabFields({ ...base, backgroundColor: true, patternColor: 3 });
     expect('backgroundColor' in out).toBe(false);
     expect('patternColor' in out).toBe(false);
+  });
+
+  it('drops background numbers that are not finite numbers', () => {
+    const numbers = {
+      backgroundOpacity: '0.5',
+      backgroundPatternScale: null,
+      backgroundAnimationSpeed: [1],
+    };
+
+    expect(settleTabFields({ ...base, ...numbers })).toEqual(base);
+    expect(isValidTab({ ...base, elements: [], ...numbers })).toBe(false);
+    expect(isValidTab({ ...base, elements: [], backgroundOpacity: 0.5 })).toBe(true);
   });
 
   it.each([['x'], [0.5], [{}], [null], [[]], [[null, 1, 'a']]])(

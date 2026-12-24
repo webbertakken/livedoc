@@ -1,6 +1,7 @@
 // The worker issue email (docs/specs/016-platform/worker-issues.md "The email"): one to the operator on first sight
 // and on recurrence, naming the error, worker, route, count, first seen and the card. Never the stack, a header or an
 // address. Transactional for the operator, so no unsubscribe: removing the automation or the secret stops it.
+import { markup } from '@livedoc/icons/markup-tag';
 import { workerIssueContextLines, type WorkerIssue } from '@livedoc/api-schema';
 import type { Env } from '../types';
 import { appBaseUrl } from './client';
@@ -65,7 +66,7 @@ export function workerIssueEmail(
       intro: `<strong>${escapeHtml(what)}</strong> ${happened}`,
       points: lines.map((l) => `${escapeHtml(l.label)}: ${escapeHtml(l.value)}`),
       ...(issue.link
-        ? { outro: `<a href="${escapeHtml(issue.link)}">See it in Cloudflare</a>` }
+        ? { outro: markup`<a href="${escapeHtml(issue.link)}">See it in Cloudflare</a>` }
         : {}),
       ...(trackerHref ? { ctaText: 'Open the Bug Tracker', ctaHref: trackerHref } : {}),
       footer: FOOTER,

@@ -5,6 +5,7 @@
 // (svg-shape-fit.ts) with the same fit the canvas uses (stretched for most,
 // `meet` for the proportional actor), so they match it at any aspect ratio
 // without a scaled stroke. A silhouette changes in the table, never here.
+import { markup } from '@livedoc/icons/markup-tag';
 import { BORDER_DASH_ARRAY, BORDER_STROKE_PX } from './border-style';
 import { actorFigureRect } from './actor-figure';
 import { finishBorderStroke, type Finish } from './finish';
@@ -51,17 +52,17 @@ function roleAttrs(
 ): string {
   const f = xmlEscape(fill);
   const s = xmlEscape(stroke);
-  const d = dash ? ` stroke-dasharray="${dash}"` : '';
+  const d = dash ? markup` stroke-dasharray="${dash}"` : '';
   switch (role) {
     case 'main':
-      return ` fill="${f}" stroke="${s}" stroke-width="${strokeWidth}"${d} stroke-linejoin="round" vector-effect="non-scaling-stroke"`;
+      return markup` fill="${f}" stroke="${s}" stroke-width="${strokeWidth}"${d} stroke-linejoin="round" vector-effect="non-scaling-stroke"`;
     case 'outline':
-      return ` fill="${f}" stroke="${s}" stroke-width="${strokeWidth}"${d} vector-effect="non-scaling-stroke"`;
+      return markup` fill="${f}" stroke="${s}" stroke-width="${strokeWidth}"${d} vector-effect="non-scaling-stroke"`;
     case 'detail':
-      return ` fill="none" stroke="${s}" stroke-width="${SHAPE_DETAIL_STROKE_PX}" stroke-linejoin="round" vector-effect="non-scaling-stroke"`;
+      return markup` fill="none" stroke="${s}" stroke-width="${SHAPE_DETAIL_STROKE_PX}" stroke-linejoin="round" vector-effect="non-scaling-stroke"`;
     case 'limb':
     case 'head':
-      return ` fill="${role === 'head' ? f : 'none'}" stroke="${s}" stroke-width="${strokeWidth}"${d} stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"`;
+      return markup` fill="${role === 'head' ? f : 'none'}" stroke="${s}" stroke-width="${strokeWidth}"${d} stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"`;
   }
 }
 
@@ -76,19 +77,19 @@ function svgShapePart(
   const paint = roleAttrs(part.role, fill, stroke, strokeWidth, dash);
   switch (part.tag) {
     case 'path':
-      return `<path d="${part.d}"${paint}/>`;
+      return markup`<path d="${part.d}"${paint}/>`;
     case 'polygon':
-      return `<polygon points="${part.points}"${paint}/>`;
+      return markup`<polygon points="${part.points}"${paint}/>`;
     case 'rect':
       return (
-        `<rect x="${r2(part.x)}" y="${r2(part.y)}" width="${r2(part.width)}" height="${r2(part.height)}"` +
-        `${part.rx !== undefined ? ` rx="${r2(part.rx)}"` : ''}` +
-        `${part.ry !== undefined ? ` ry="${r2(part.ry)}"` : ''}${paint}/>`
+        markup`<rect x="${r2(part.x)}" y="${r2(part.y)}" width="${r2(part.width)}" height="${r2(part.height)}"` +
+        `${part.rx !== undefined ? markup` rx="${r2(part.rx)}"` : ''}` +
+        `${part.ry !== undefined ? markup` ry="${r2(part.ry)}"` : ''}${paint}/>`
       );
     case 'ellipse':
-      return `<ellipse cx="${r2(part.cx)}" cy="${r2(part.cy)}" rx="${r2(part.rx)}" ry="${r2(part.ry)}"${paint}/>`;
+      return markup`<ellipse cx="${r2(part.cx)}" cy="${r2(part.cy)}" rx="${r2(part.rx)}" ry="${r2(part.ry)}"${paint}/>`;
     case 'circle':
-      return `<circle cx="${r2(part.cx)}" cy="${r2(part.cy)}" r="${r2(part.r)}"${paint}/>`;
+      return markup`<circle cx="${r2(part.cx)}" cy="${r2(part.cy)}" r="${r2(part.r)}"${paint}/>`;
   }
 }
 
@@ -138,7 +139,7 @@ export function svgShapeSilhouette(
     width: Math.max(0, area.width - 2 * inset),
     height: Math.max(0, area.height - 2 * inset),
   });
-  return `<g data-silhouette="${el.shape}">${geometry.parts
+  return markup`<g data-silhouette="${el.shape}">${geometry.parts
     .map((part) => svgShapePart(fitShapePart(part, fit), fill, stroke, strokeWidth, dash))
     .join('')}</g>`;
 }
@@ -159,7 +160,7 @@ export function svgFreehandShape(
   // perfect-freehand outline FreehandSvg draws, from the same function (pen-stroke.ts).
   if (isPenStroke(el)) {
     const ink = penStrokePath(freehandPenStroke(el, { x: el.x, y: el.y }), r2);
-    return `<path d="${ink}" fill="${xmlEscape(stroke)}" stroke="none"/>`;
+    return markup`<path d="${ink}" fill="${xmlEscape(stroke)}" stroke="none"/>`;
   }
   const pts = freehandCanvasPoints(el);
   const d = el.straightEdges
@@ -172,7 +173,7 @@ export function svgFreehandShape(
   // thumbnails / MCP renders match the canvas.
   if (el.pen === 'highlighter') {
     return (
-      `<path d="${d}" fill="none" stroke="${xmlEscape(stroke)}" stroke-width="${r2(el.penWidth ?? 14)}"` +
+      markup`<path d="${d}" fill="none" stroke="${xmlEscape(stroke)}" stroke-width="${r2(el.penWidth ?? 14)}"` +
       ` stroke-opacity="0.45" style="mix-blend-mode:multiply"` +
       ` stroke-linecap="round" stroke-linejoin="round"/>`
     );
@@ -192,8 +193,8 @@ export function svgFreehandShape(
     ] ?? undefined;
   const fillAttr = el.closed && fill !== 'transparent' ? xmlEscape(fill) : 'none';
   return (
-    `<path d="${d}" fill="${fillAttr}" stroke="${xmlEscape(stroke)}" stroke-width="${strokeWidth}"` +
-    `${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round" stroke-linejoin="round"/>`
+    markup`<path d="${d}" fill="${fillAttr}" stroke="${xmlEscape(stroke)}" stroke-width="${strokeWidth}"` +
+    `${dash ? markup` stroke-dasharray="${dash}"` : ''} stroke-linecap="round" stroke-linejoin="round"/>`
   );
 }
 
@@ -214,8 +215,8 @@ export function svgPathElementShape(
   // A combined shape's holes show through (docs/specs/023-draw-mode/path-tool.md "The path element").
   const rule = isCompoundPath(el) ? ' fill-rule="evenodd"' : '';
   return (
-    `<path d="${d}" fill="${fillAttr}"${rule} stroke="${xmlEscape(stroke)}" stroke-width="${width}"` +
-    `${dash ? ` stroke-dasharray="${dash}"` : ''} stroke-linecap="round" stroke-linejoin="round"/>`
+    markup`<path d="${d}" fill="${fillAttr}"${rule} stroke="${xmlEscape(stroke)}" stroke-width="${width}"` +
+    `${dash ? markup` stroke-dasharray="${dash}"` : ''} stroke-linecap="round" stroke-linejoin="round"/>`
   );
 }
 
@@ -282,8 +283,8 @@ function firstColumns(line: string, n: number): string {
 export function svgCodeBlockShape(el: BoxedElement & { type: 'shape' }): string {
   const scheme = codeTheme(el.codeTheme);
   const card =
-    `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}"` +
-    ` rx="8" fill="${xmlEscape(scheme.surface)}" stroke="${xmlEscape(scheme.border)}" stroke-width="1.5"/>`;
+    markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}"` +
+    markup` rx="8" fill="${xmlEscape(scheme.surface)}" stroke="${xmlEscape(scheme.border)}" stroke-width="1.5"/>`;
   const code = (el.code ?? '').replace(/\r\n/g, '\n');
   const empty = code.trim().length === 0;
   // Clip to the card: whole lines vertically, a crude char cap horizontally
@@ -301,16 +302,16 @@ export function svgCodeBlockShape(el: BoxedElement & { type: 'shape' }): string 
   const lineStr = lines
     .map(
       (line, i) =>
-        `<text x="${r2(el.x + CODE_PAD)}" y="${r2(el.y + CODE_PAD + CODE_LINE_HEIGHT * i + CODE_FONT_SIZE * 0.85)}"` +
-        ` font-family="${CODE_FONT}" font-size="${CODE_FONT_SIZE}" fill="${textColor}"` +
+        markup`<text x="${r2(el.x + CODE_PAD)}" y="${r2(el.y + CODE_PAD + CODE_LINE_HEIGHT * i + CODE_FONT_SIZE * 0.85)}"` +
+        markup` font-family="${CODE_FONT}" font-size="${CODE_FONT_SIZE}" fill="${textColor}"` +
         ` xml:space="preserve">${xmlEscape(firstColumns(line, maxChars))}</text>`,
     )
     .join('');
   // Language badge, top-right, hidden for 'plain' (docs/specs/009-elements/code-block.md).
   const lang = el.codeLanguage && el.codeLanguage !== 'plain' ? el.codeLanguage : null;
   const badge = lang
-    ? `<text x="${r2(el.x + el.width - CODE_PAD)}" y="${r2(el.y + CODE_PAD + 2)}" font-family="${CODE_FONT}"` +
-      ` font-size="10" fill="${xmlEscape(scheme.muted)}" text-anchor="end">${xmlEscape(lang)}</text>`
+    ? markup`<text x="${r2(el.x + el.width - CODE_PAD)}" y="${r2(el.y + CODE_PAD + 2)}" font-family="${CODE_FONT}"` +
+      markup` font-size="10" fill="${xmlEscape(scheme.muted)}" text-anchor="end">${xmlEscape(lang)}</text>`
     : '';
   return card + lineStr + badge;
 }
@@ -334,8 +335,8 @@ export function svgChecklistShape(
 ): string {
   const face = xmlEscape(fontFamily);
   const card =
-    `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}"` +
-    ` rx="8" fill="${xmlEscape(fill)}" stroke="${xmlEscape(stroke)}" stroke-width="1.5"/>`;
+    markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}"` +
+    markup` rx="8" fill="${xmlEscape(fill)}" stroke="${xmlEscape(stroke)}" stroke-width="1.5"/>`;
   const items = el.checklistItems ?? [];
   const maxRows = Math.max(1, Math.floor((el.height - CHECK_PAD * 2) / CHECK_ROW_HEIGHT));
   const maxChars = Math.max(4, Math.floor((el.width - CHECK_PAD * 3 - CHECK_BOX_SIZE) / 7));
@@ -345,15 +346,15 @@ export function svgChecklistShape(
       const rowY = el.y + CHECK_PAD + CHECK_ROW_HEIGHT * i;
       const boxY = rowY + (CHECK_ROW_HEIGHT - CHECK_BOX_SIZE) / 2 - 2;
       const box = item.done
-        ? `<rect x="${r2(el.x + CHECK_PAD)}" y="${r2(boxY)}" width="${CHECK_BOX_SIZE}" height="${CHECK_BOX_SIZE}"` +
-          ` rx="3" fill="${xmlEscape(stroke)}"/>` +
-          `<path d="M ${r2(el.x + CHECK_PAD + 3.2)} ${r2(boxY + 7.4)} l 2.6 2.6 l 5 -5.4"` +
+        ? markup`<rect x="${r2(el.x + CHECK_PAD)}" y="${r2(boxY)}" width="${CHECK_BOX_SIZE}" height="${CHECK_BOX_SIZE}"` +
+          markup` rx="3" fill="${xmlEscape(stroke)}"/>` +
+          markup`<path d="M ${r2(el.x + CHECK_PAD + 3.2)} ${r2(boxY + 7.4)} l 2.6 2.6 l 5 -5.4"` +
           ` fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
-        : `<rect x="${r2(el.x + CHECK_PAD)}" y="${r2(boxY)}" width="${CHECK_BOX_SIZE}" height="${CHECK_BOX_SIZE}"` +
-          ` rx="3" fill="none" stroke="${xmlEscape(stroke)}" stroke-width="1.5"/>`;
+        : markup`<rect x="${r2(el.x + CHECK_PAD)}" y="${r2(boxY)}" width="${CHECK_BOX_SIZE}" height="${CHECK_BOX_SIZE}"` +
+          markup` rx="3" fill="none" stroke="${xmlEscape(stroke)}" stroke-width="1.5"/>`;
       const text =
-        `<text x="${r2(el.x + CHECK_PAD * 2 + CHECK_BOX_SIZE)}" y="${r2(boxY + CHECK_BOX_SIZE - 3)}"` +
-        ` font-family="${face}" font-size="13" fill="${xmlEscape(textColor)}"` +
+        markup`<text x="${r2(el.x + CHECK_PAD * 2 + CHECK_BOX_SIZE)}" y="${r2(boxY + CHECK_BOX_SIZE - 3)}"` +
+        markup` font-family="${face}" font-size="13" fill="${xmlEscape(textColor)}"` +
         `${item.done ? ' text-decoration="line-through" opacity="0.55"' : ''}>` +
         `${xmlEscape(item.text.slice(0, maxChars))}</text>`;
       return box + text;
@@ -362,8 +363,8 @@ export function svgChecklistShape(
   const doneCount = items.filter((i) => i.done).length;
   const footer =
     doneCount > 0
-      ? `<text x="${r2(el.x + el.width - CHECK_PAD)}" y="${r2(el.y + el.height - 8)}"` +
-        ` font-family="${face}" font-size="10" fill="${xmlEscape(textColor)}"` +
+      ? markup`<text x="${r2(el.x + el.width - CHECK_PAD)}" y="${r2(el.y + el.height - 8)}"` +
+        markup` font-family="${face}" font-size="10" fill="${xmlEscape(textColor)}"` +
         ` opacity="0.6" text-anchor="end">${doneCount}/${items.length}</text>`
       : '';
   return card + rows + footer;
@@ -386,8 +387,8 @@ export function svgLegendShape(
 ): string {
   const face = xmlEscape(fontFamily);
   const card =
-    `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}"` +
-    ` rx="8" fill="${xmlEscape(fill)}" stroke="${xmlEscape(stroke)}" stroke-width="1.5"/>`;
+    markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}"` +
+    markup` rx="8" fill="${xmlEscape(fill)}" stroke="${xmlEscape(stroke)}" stroke-width="1.5"/>`;
   const items = el.legendItems ?? [];
   const colors = chartRamp(el.chartPalette, themeRamp);
   // Text Size (docs/specs/009-elements/pie-chart.md): the row pitch and the dot scale with the words, the
@@ -403,11 +404,11 @@ export function svgLegendShape(
       const rowY = el.y + LEGEND_PAD + rowHeight * i;
       const midY = rowY + rowHeight / 2;
       const dot =
-        `<circle cx="${r2(el.x + LEGEND_PAD + dotPx / 2)}" cy="${r2(midY)}"` +
-        ` r="${dotPx / 2}" fill="${xmlEscape(item.color ?? colors[i % colors.length]!)}"/>`;
+        markup`<circle cx="${r2(el.x + LEGEND_PAD + dotPx / 2)}" cy="${r2(midY)}"` +
+        markup` r="${dotPx / 2}" fill="${xmlEscape(item.color ?? colors[i % colors.length]!)}"/>`;
       const text =
-        `<text x="${r2(el.x + LEGEND_PAD * 2 + dotPx)}" y="${r2(midY + fontPx * 0.35)}"` +
-        ` font-family="${face}" font-size="${fontPx}" fill="${xmlEscape(textColor)}">` +
+        markup`<text x="${r2(el.x + LEGEND_PAD * 2 + dotPx)}" y="${r2(midY + fontPx * 0.35)}"` +
+        markup` font-family="${face}" font-size="${fontPx}" fill="${xmlEscape(textColor)}">` +
         `${xmlEscape(item.label.slice(0, maxChars))}</text>`;
       return dot + text;
     })
@@ -428,9 +429,9 @@ export function svgLaneGutter(el: BoxedElement & { type: 'shape' }, stroke: stri
   const fill = el.headerFill ?? stroke;
   const wash = el.headerFill ? '' : ' opacity="0.1"';
   const strip = (x: number, y: number, w: number, h: number) =>
-    `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" fill="${xmlEscape(fill)}"${wash}/>`;
+    markup`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" fill="${xmlEscape(fill)}"${wash}/>`;
   const rule = (x1: number, y1: number, x2: number, y2: number) =>
-    `<path d="M ${r2(x1)} ${r2(y1)} L ${r2(x2)} ${r2(y2)}" stroke="${xmlEscape(stroke)}" stroke-width="1"/>`;
+    markup`<path d="M ${r2(x1)} ${r2(y1)} L ${r2(x2)} ${r2(y2)}" stroke="${xmlEscape(stroke)}" stroke-width="1"/>`;
   if (edge === 'left')
     return (
       strip(el.x, el.y, size, el.height) + rule(el.x + size, el.y, el.x + size, el.y + el.height)
@@ -471,21 +472,21 @@ export function svgBrowserChrome(el: BoxedElement, stroke: string): string {
   const dots = at.dotX
     .map(
       (dx) =>
-        `<circle cx="${r2(el.x + dx + c.dotPx / 2)}" cy="${r2(midY)}" r="${c.dotPx / 2}" fill="${color}"/>`,
+        markup`<circle cx="${r2(el.x + dx + c.dotPx / 2)}" cy="${r2(midY)}" r="${c.dotPx / 2}" fill="${color}"/>`,
     )
     .join('');
-  const line = ` fill="none" stroke="${color}" stroke-width="${c.nav.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"`;
+  const line = markup` fill="none" stroke="${color}" stroke-width="${c.nav.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"`;
   // The nav group, on its own viewBox grid, sized and centred like the canvas.
   const nav =
-    `<svg x="${r2(el.x + at.navX)}" y="${r2(midY - c.nav.heightPx / 2)}" width="${c.nav.widthPx}" height="${c.nav.heightPx}" viewBox="${c.nav.viewBox}" overflow="visible">` +
-    c.nav.paths.map((d) => `<path d="${d}"${line}/>`).join('') +
+    markup`<svg x="${r2(el.x + at.navX)}" y="${r2(midY - c.nav.heightPx / 2)}" width="${c.nav.widthPx}" height="${c.nav.heightPx}" viewBox="${c.nav.viewBox}" overflow="visible">` +
+    c.nav.paths.map((d) => markup`<path d="${d}"${line}/>`).join('') +
     `</svg>`;
   const pillX = el.x + at.pillX;
   const pillW = Math.max(0, el.x + el.width - c.padXPx - pillX);
   const pill =
     pillW > 8
-      ? `<rect x="${r2(pillX)}" y="${r2(midY - c.pillHeightPx / 2)}" width="${r2(pillW)}" height="${c.pillHeightPx}" rx="${c.pillHeightPx / 2}" fill="none" stroke="${color}" stroke-width="1"/>`
+      ? markup`<rect x="${r2(pillX)}" y="${r2(midY - c.pillHeightPx / 2)}" width="${r2(pillW)}" height="${c.pillHeightPx}" rx="${c.pillHeightPx / 2}" fill="none" stroke="${color}" stroke-width="1"/>`
       : '';
-  const divider = `<path d="M ${r2(el.x)} ${r2(el.y + h)} L ${r2(el.x + el.width)} ${r2(el.y + h)}" stroke="${color}" stroke-width="1"/>`;
+  const divider = markup`<path d="M ${r2(el.x)} ${r2(el.y + h)} L ${r2(el.x + el.width)} ${r2(el.y + h)}" stroke="${color}" stroke-width="1"/>`;
   return dots + nav + pill + divider;
 }

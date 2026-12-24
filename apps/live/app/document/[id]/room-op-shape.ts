@@ -3,7 +3,7 @@
 // it was sent and keeps it in the catch-up log, so an op without its tab list, its element or its patch reached
 // every editor in the room, and every one that reconnected, and threw in the state update that applies it. One
 // that is not well formed is dropped before anything reads it. Only the envelope is checked: what an element or a
-// patch holds is the stored-element migrations' to settle (room-op-migrate.ts), and a kind this build does not
+// patch holds is settled or refused after (settleContentOp, @livedoc/api-schema), and a kind this build does not
 // apply passes, as it always has, to be ignored.
 import { isRecord } from '@livedoc/document';
 import { LIVE_TAB_REFUSAL_NAMES, type RoomOp } from '@livedoc/api-schema';

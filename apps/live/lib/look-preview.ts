@@ -2,6 +2,7 @@
 // diagram with the look applied (theme colours, finish, font, canvas colour and pattern), drawn by the tab exporter so
 // the card shows exactly what the tab will. Several cards share one page, so the exporter's fixed pattern id is made
 // unique per look.
+import { markup } from '@livedoc/icons/markup-tag';
 import type { ArrowElement, Element, Tab } from '@livedoc/document';
 import { animatedPatternStill } from '@/lib/animated-pattern-still';
 import { EXPORT_PATTERN_COLOR, renderTabToSvg } from '@/lib/export-tab';
@@ -98,6 +99,6 @@ function withAnimatedStill(svg: string, tab: Tab, idPrefix: string): string {
   if (!still) return svg;
   const at = paper.index + paper.length;
   const opacity = tab.backgroundOpacity ?? 1;
-  const layer = opacity < 1 ? `<g opacity="${opacity}">${still}</g>` : still;
+  const layer = opacity < 1 ? markup`<g opacity="${opacity}">${still}</g>` : still;
   return svg.slice(0, at) + layer + svg.slice(at);
 }

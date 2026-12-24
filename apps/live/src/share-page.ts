@@ -10,6 +10,7 @@
 // Without the API binding (a self-host that leaves it out), the shell goes out as built. When the api is slow or says
 // no, the head closes with the shell's own title and tags, with the brand card the root layout declares.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   shareCardImagePath,
   sharePreviewCardPath,
@@ -106,7 +107,7 @@ type PreviewMeta = (typeof PREVIEW_META)[number];
 type ShellTags = { title: string | null; meta: { tag: PreviewMeta; content: string }[] };
 
 const metaHtml = ([attr, key]: PreviewMeta, content: string) =>
-  `<meta ${attr}="${key}" content="${content}"/>`;
+  markup`<meta ${attr}="${key}" content="${content}"/>`;
 
 function shellTagsHtml(tags: ShellTags): string {
   const title = tags.title === null ? '' : `<title>${tags.title}</title>`;

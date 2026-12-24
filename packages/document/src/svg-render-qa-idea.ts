@@ -5,6 +5,7 @@
 // composer at the foot. Both reflow (collabCard): a bigger board shows more
 // rows at the same size.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { qaView, type QaNote } from './qa-board';
 import {
   lockMark,
@@ -43,7 +44,7 @@ function discussedDrawer(x: number, y: number, w: number, count: number, color: 
   // Uppercase 10.5px with 0.08em tracking runs about 0.72em a character.
   const textEnd = x + 26 + label.length * 10.5 * 0.72;
   return (
-    `<circle cx="${x + 9}" cy="${cy}" r="8" fill="${color}" fill-opacity="0.1"/>` +
+    markup`<circle cx="${x + 9}" cy="${cy}" r="8" fill="${color}" fill-opacity="0.1"/>` +
     glyph(x + 9, cy, 9, color, GLYPH.check) +
     text(x + 24, cy + 3.7, label, {
       size: 10.5,
@@ -119,7 +120,7 @@ export function svgQaBoard(el: Face, title: string, color: string, a: CollabAcce
       const meta =
         roundRect(x + 6, composerY + 40, 76, 18, 9, color, 0.06) +
         roundRect(x + 8, composerY + 42, 28, 14, 7, color, 0.18) +
-        `<circle cx="${x + 15}" cy="${composerY + 49}" r="5" fill="#ffffff"/>` +
+        markup`<circle cx="${x + 15}" cy="${composerY + 49}" r="5" fill="#ffffff"/>` +
         text(x + 42, composerY + 52.5, 'As you', { size: 10, weight: 600, color, opacity: 0.8 });
       let out = composer(x, composerY, width, 'Add a note…', color, a, meta);
       let y = BODY_TOP;
@@ -210,7 +211,7 @@ export function svgIdeaBox(el: Face, title: string, color: string, a: CollabAcce
         const ph = 138;
         out +=
           roundRect(x, y, width, ph, 12, color, 0.04, { color, opacity: 0.08 }) +
-          `<circle cx="${w / 2}" cy="${y + 31}" r="15" fill="${a.accent}" fill-opacity="0.14"/>` +
+          markup`<circle cx="${w / 2}" cy="${y + 31}" r="15" fill="${a.accent}" fill-opacity="0.14"/>` +
           lockMark(w / 2, y + 31, 15, a.ink) +
           text(w / 2, y + 76, String(count), { size: 26, weight: 700, color, anchor: 'middle' }) +
           text(w / 2, y + 96, count === 1 ? 'idea sealed' : 'ideas sealed', {

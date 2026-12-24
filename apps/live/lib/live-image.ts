@@ -13,6 +13,8 @@
 // default (first tab), which the server serves from its cached snapshot.
 // A supplied id is appended as `?tab=<id>` so the endpoint renders that
 // specific tab.
+import { markup } from '@livedoc/icons/markup-tag';
+
 export function liveImageUrlFor(origin: string, code: string, tabId?: string): string {
   const base = `${origin}/api/share/${encodeURIComponent(code)}/image.svg`;
   return tabId ? `${base}?tab=${encodeURIComponent(tabId)}` : base;
@@ -25,5 +27,5 @@ export function liveImageMarkdown(origin: string, code: string, tabId?: string):
 
 // Plain HTML <img> for wikis / sites that take raw HTML.
 export function liveImageHtml(origin: string, code: string, tabId?: string): string {
-  return `<img src="${liveImageUrlFor(origin, code, tabId)}" alt="diagram" />`;
+  return markup`<img src="${liveImageUrlFor(origin, code, tabId)}" alt="diagram" />`;
 }

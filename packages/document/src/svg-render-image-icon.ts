@@ -1,6 +1,7 @@
 // The two image-like bodies of the export (docs/specs/020-import-export/export-fidelity.md): a bitmap as a
 // clipped <image>, and an icon element's glyph nested over its box.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { techGlyphStrokeUnits } from '@livedoc/icons';
 import { DEFAULT_ICON_SIZE, ICON_SIZE_PX, iconBandBounds, techIconMarkBounds } from './icon-size';
 import { iconWeightPx } from './icon-weight';
@@ -29,10 +30,10 @@ export function svgImageShape(
   // Unique, XML-id-safe clip id per element (element ids are unique per tab).
   const clipId = `lvd-img-${String(el.id).replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
-    `<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr}" ry="${rr}"/></clipPath>` +
-    `<g clip-path="url(#${clipId})">` +
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff"/>` +
-    `<image x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${par}" href="${xmlEscape(href)}"/>` +
+    markup`<clipPath id="${clipId}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rr}" ry="${rr}"/></clipPath>` +
+    markup`<g clip-path="url(#${clipId})">` +
+    markup`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff"/>` +
+    markup`<image x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${par}" href="${xmlEscape(href)}"/>` +
     `</g>`
   );
 }
@@ -59,9 +60,9 @@ export function svgIconShape(el: BoxedElement, art: ExportIconArt, stroke: strin
     const preset = (el.type === 'shape' ? el.iconSize : undefined) ?? DEFAULT_ICON_SIZE;
     const strokeWidth = techGlyphStrokeUnits(ICON_SIZE_PX[preset]);
     return (
-      `<svg x="${r2(mark.x)}" y="${r2(mark.y)}" width="${r2(mark.width)}" height="${r2(mark.height)}"` +
+      markup`<svg x="${r2(mark.x)}" y="${r2(mark.y)}" width="${r2(mark.width)}" height="${r2(mark.height)}"` +
       ` viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" overflow="visible"` +
-      ` stroke-width="${strokeWidth}">${art.markup}</svg>`
+      markup` stroke-width="${strokeWidth}">${art.markup}</svg>`
     );
   }
   const band = iconBandBounds(el);
@@ -69,9 +70,9 @@ export function svgIconShape(el: BoxedElement, art: ExportIconArt, stroke: strin
   const px = iconWeightPx(el.type === 'shape' ? el.iconWeight : undefined);
   const strokeWidth = scale > 0 ? px / scale : px;
   return (
-    `<svg x="${r2(band.x)}" y="${r2(band.y)}" width="${r2(band.width)}" height="${r2(band.height)}"` +
+    markup`<svg x="${r2(band.x)}" y="${r2(band.y)}" width="${r2(band.width)}" height="${r2(band.height)}"` +
     ` viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" overflow="visible"` +
-    ` fill="none" stroke="${xmlEscape(stroke)}" stroke-width="${r2(strokeWidth)}"` +
+    markup` fill="none" stroke="${xmlEscape(stroke)}" stroke-width="${r2(strokeWidth)}"` +
     ` stroke-linecap="round" stroke-linejoin="round">${art.markup}</svg>`
   );
 }

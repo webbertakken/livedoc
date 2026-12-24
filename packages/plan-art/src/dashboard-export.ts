@@ -2,6 +2,7 @@
 // slot a card holding a picture of what it holds, as a tab of elements the image exporters already draw. A board or
 // Sheet (its own, or a tab's) becomes that element at the slot's rect; everything else becomes a placeholder element
 // whose picture (`art`, by its id) the SVG renderer asks for through `resolvePlanArt`. Pure.
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   DASHBOARD_GAP_PX,
   DASHBOARD_SPANS,
@@ -116,8 +117,8 @@ function nestedDiagram(svg: string, r: Rect): string {
   if (!open || !viewBox) return '';
   const pad = 12;
   return (
-    `<svg x="${r2(r.x + pad)}" y="${r2(r.y + pad)}" width="${r2(Math.max(0, r.width - pad * 2))}" height="${r2(Math.max(0, r.height - pad * 2))}"` +
-    ` viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet">${svg.slice(open[0].length)}`
+    markup`<svg x="${r2(r.x + pad)}" y="${r2(r.y + pad)}" width="${r2(Math.max(0, r.width - pad * 2))}" height="${r2(Math.max(0, r.height - pad * 2))}"` +
+    markup` viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet">${svg.slice(open[0].length)}`
   );
 }
 
@@ -132,8 +133,8 @@ function croppedSheet(svg: string, r: Rect): string {
   const w = r2(Math.max(0, r.width - pad * 2));
   const h = r2(Math.max(0, r.height - pad * 2));
   return (
-    `<svg x="${r2(r.x + pad)}" y="${r2(r.y + pad)}" width="${w}" height="${h}"` +
-    ` viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMinYMin slice">${svg.slice(open[0].length)}`
+    markup`<svg x="${r2(r.x + pad)}" y="${r2(r.y + pad)}" width="${w}" height="${h}"` +
+    markup` viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="xMinYMin slice">${svg.slice(open[0].length)}`
   );
 }
 

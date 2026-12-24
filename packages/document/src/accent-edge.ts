@@ -4,6 +4,7 @@
 //
 // A LEAF module (types only from './index'), so the renderers can import it without walking the barrel.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { clamp, type Rect } from './geometry-primitives';
 import type { Element, ShapeElement } from './index';
 import { r2, xmlEscape } from './svg-render-primitives';
@@ -78,9 +79,9 @@ export function svgAccentEdge(
   const bar = accentEdgeRect(edge, w, h, accentEdgeThickness(el.width, el.height));
   const id = `lvd-ae-${el.id.replace(/[^A-Za-z0-9_-]/g, '')}`;
   return (
-    `<clipPath id="${id}"><rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(rx)}"/></clipPath>` +
-    `<rect x="${r2(x + bar.x)}" y="${r2(y + bar.y)}" width="${r2(bar.width)}" height="${r2(bar.height)}"` +
-    ` fill="${xmlEscape(accentEdgeColour(el, o.stroke))}" clip-path="url(#${id})"/>`
+    markup`<clipPath id="${id}"><rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(rx)}"/></clipPath>` +
+    markup`<rect x="${r2(x + bar.x)}" y="${r2(y + bar.y)}" width="${r2(bar.width)}" height="${r2(bar.height)}"` +
+    markup` fill="${xmlEscape(accentEdgeColour(el, o.stroke))}" clip-path="url(#${id})"/>`
   );
 }
 

@@ -9,9 +9,10 @@
 // primitive types, the closed enums that actually matter (endpoint kind,
 // anchor), and BOUNDS on every array so a single payload can't blow up memory
 // or a downstream O(n) pass. It is intentionally LENIENT on cosmetic optionals
-// (colours, text styling, animation, shape KIND): a bad value there is
-// harmless — the renderer defaults / falls back — and pinning every field
-// would be brittle against forward-compatible model additions. Pair this with
+// (colours, animation, shape KIND): an unknown value there is harmless — the
+// renderer defaults / falls back — and pinning every one would be brittle
+// against forward-compatible model additions. A style field's TYPE is held
+// (./malformed-styles): renderers do arithmetic with it. Pair this with
 // the byte-size caps at the API layer (a structurally valid tab can still be
 // too big).
 
@@ -26,9 +27,11 @@ import { ENTITY_MAX_FIELDS, PAGE_HEADING_MAX } from './data-shapes';
 import { isQuickSwatchSlot } from './quick-swatches';
 import { isImageCredit } from './image-credit';
 import { isBendDelta, isCurvePoints, MAX_CURVE_POINTS } from './malformed-bends';
+import { styleTypeIssue } from './malformed-styles';
 import { ELEMENT_KEY_FIELDS, ELEMENT_KEY_MAX, isElementKey } from './malformed-ids';
 import { parseStrokePoints } from './stroke-points';
 import { shapeValidationIssue } from './validate-shape';
+import { malformedTabNumbers } from './tab-fields';
 import { TEXT_DOCUMENT_FORMATS } from './tab-kind';
 import {
   FONT_WEIGHTS,
@@ -508,7 +511,9 @@ export function elementValidationIssue(el: unknown): ElementValidationIssue | nu
   if (typeof el.type !== 'string' || !ELEMENT_TYPES.has(el.type))
     return issue('type', oneOfRule([...ELEMENT_TYPES]));
   return (
-    firstFieldIssue(el, COMMON_FIELD_CHECKS) ?? (el.type === 'arrow' ? arrowIssue : boxedIssue)(el)
+    firstFieldIssue(el, COMMON_FIELD_CHECKS) ??
+    (el.type === 'arrow' ? arrowIssue : boxedIssue)(el) ??
+    styleTypeIssue(el)
   );
 }
 
@@ -521,11 +526,13 @@ export function isValidElement(el: unknown): el is Element {
 // Structural validity of a tab: id + name + a bounded `elements` array of
 // valid elements with unique ids (a duplicate id breaks selection + arrow
 // references downstream, so it's rejected). Other tab fields (theme, font,
-// background) are cosmetic and left unchecked. A text document tab holds no element and a format of its union
+// colours) are cosmetic and left unchecked; the background's numbers are held
+// to being numbers. A text document tab holds no element and a format of its union
 // (docs/specs/034-text-documents/text-document.md "What it holds").
 export function isValidTab(tab: unknown): tab is Tab {
   if (!isRecord(tab) || !isNonEmptyStr(tab.id) || typeof tab.name !== 'string') return false;
   if (!boundedArray(tab.elements, MAX_ELEMENTS_PER_TAB)) return false;
+  if (malformedTabNumbers(tab).length > 0) return false;
   if (tab.kind === 'text-document' && !isValidTextDocumentTab(tab)) return false;
   if (tab.kind === 'pdf' && !isValidPdfTab(tab)) return false;
   const ids = new Set<string>();

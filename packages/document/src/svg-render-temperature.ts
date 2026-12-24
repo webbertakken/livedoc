@@ -5,6 +5,7 @@
 // meter spanning the first column's centre to the last's, with the reading
 // large under it and who it is from.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   TEMPERATURE_COLORS,
   TEMPERATURE_FACE_MOUTHS,
@@ -71,8 +72,8 @@ export function svgTemperature(el: Face, title: string, color: string): string {
             }) +
             roundRect(x, barTop, bw, barH, bw / 2, color, 0.06) +
             (fill
-              ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hue}"/><stop offset="1" stop-color="${hue}" stop-opacity="0.75"/></linearGradient></defs>` +
-                `<rect x="${r2(x)}" y="${r2(barTop + barH - fill)}" width="${r2(bw)}" height="${r2(fill)}" rx="${r2(Math.min(bw / 2, fill / 2))}" fill="url(#${gid})"/>`
+              ? markup`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hue}"/><stop offset="1" stop-color="${hue}" stop-opacity="0.75"/></linearGradient></defs>` +
+                markup`<rect x="${r2(x)}" y="${r2(barTop + barH - fill)}" width="${r2(bw)}" height="${r2(fill)}" rx="${r2(Math.min(bw / 2, fill / 2))}" fill="url(#${gid})"/>`
               : '')
           );
         })
@@ -82,12 +83,12 @@ export function svgTemperature(el: Face, title: string, color: string): string {
       const mx0 = colX(0) + col / 2;
       const mx1 = colX(4) + col / 2;
       const stops = TEMPERATURE_COLORS.map(
-        (c, i) => `<stop offset="${i * 25}%" stop-color="${c}"/>`,
+        (c, i) => markup`<stop offset="${i * 25}%" stop-color="${c}"/>`,
       ).join('');
       const gid = `temp-${xmlEscape(el.id)}`;
       out +=
-        `<defs><linearGradient id="${gid}">${stops}</linearGradient></defs>` +
-        `<rect x="${r2(mx0)}" y="${r2(meterY)}" width="${r2(mx1 - mx0)}" height="10" rx="5" fill="url(#${gid})" opacity="${answered ? 0.9 : 0.25}"/>`;
+        markup`<defs><linearGradient id="${gid}">${stops}</linearGradient></defs>` +
+        markup`<rect x="${r2(mx0)}" y="${r2(meterY)}" width="${r2(mx1 - mx0)}" height="10" rx="5" fill="url(#${gid})" opacity="${answered ? 0.9 : 0.25}"/>`;
       if (stats.average === null || answered === 0) {
         return (
           out +
@@ -104,8 +105,8 @@ export function svgTemperature(el: Face, title: string, color: string): string {
       const mx = mx0 + pos * (mx1 - mx0);
       return (
         out +
-        `<circle cx="${r2(mx)}" cy="${r2(meterY + 5)}" r="12" fill="${hue}" fill-opacity="0.25"/>` +
-        `<circle cx="${r2(mx)}" cy="${r2(meterY + 5)}" r="6.5" fill="#ffffff" stroke="${hue}" stroke-width="3"/>` +
+        markup`<circle cx="${r2(mx)}" cy="${r2(meterY + 5)}" r="12" fill="${hue}" fill-opacity="0.25"/>` +
+        markup`<circle cx="${r2(mx)}" cy="${r2(meterY + 5)}" r="6.5" fill="#ffffff" stroke="${hue}" stroke-width="3"/>` +
         text(PAD_X, meterY + 40, stats.average.toFixed(1), { size: 22, weight: 700, color }) +
         text(w - PAD_X, meterY + 40, `from ${answered} ${answered === 1 ? 'person' : 'people'}`, {
           size: 10.5,

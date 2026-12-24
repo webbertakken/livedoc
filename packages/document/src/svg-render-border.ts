@@ -4,6 +4,7 @@
 // the stroke INSIDE the box as a CSS border sits, rather than a fixed 1.5px
 // line centred on the edge at a fixed 6px radius.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   BORDER_DASH_ARRAY,
   BORDER_RADIUS_PX,
@@ -45,8 +46,8 @@ export function borderOf(
 export function strokeAttrs(stroke: string, width: number, dash: string | null): string {
   if (width <= 0) return ' stroke="none"';
   return (
-    ` stroke="${xmlEscape(stroke)}" stroke-width="${r2(width)}"` +
-    (dash ? ` stroke-dasharray="${dash}"` : '')
+    markup` stroke="${xmlEscape(stroke)}" stroke-width="${r2(width)}"` +
+    (dash ? markup` stroke-dasharray="${dash}"` : '')
   );
 }
 
@@ -62,8 +63,8 @@ export function borderedRect(
   const r = radius ?? b.radius;
   const inset = b.width / 2;
   return (
-    `<rect x="${r2(el.x + inset)}" y="${r2(el.y + inset)}" width="${r2(Math.max(0, el.width - b.width))}"` +
-    ` height="${r2(Math.max(0, el.height - b.width))}" rx="${r2(Math.max(0, r - inset))}"` +
-    ` fill="${xmlEscape(fill)}"${strokeAttrs(stroke, b.width, b.dash)}/>`
+    markup`<rect x="${r2(el.x + inset)}" y="${r2(el.y + inset)}" width="${r2(Math.max(0, el.width - b.width))}"` +
+    markup` height="${r2(Math.max(0, el.height - b.width))}" rx="${r2(Math.max(0, r - inset))}"` +
+    markup` fill="${xmlEscape(fill)}"${strokeAttrs(stroke, b.width, b.dash)}/>`
   );
 }

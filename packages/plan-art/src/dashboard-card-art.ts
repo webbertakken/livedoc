@@ -1,6 +1,7 @@
 // A Dashboard slot's written content as a still picture (docs/specs/026-plan/plan-tabs.md "Export"): a note, Title,
 // Status, Checklist, Key Date, Links or a figure from a Sheet as it reads on the page, without its editing controls;
 // and the quiet line a slot says while it is empty, loading or lost. Pure: markup at the slot's rect.
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   calendarDayAfter,
   daysUntil,
@@ -169,7 +170,7 @@ export function cardArt(content: DashboardContent, input: CardArtInput): string 
         );
         if (it.done)
           parts.push(
-            `<path d="M${r.x + PAD + 3.5} ${y + 7.5}l2.5 2.5l4.5 -5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+            markup`<path d="M${r.x + PAD + 3.5} ${y + 7.5}l2.5 2.5l4.5 -5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
           );
         parts.push(
           line(r.x + PAD + 22, y + 11, it.text, {

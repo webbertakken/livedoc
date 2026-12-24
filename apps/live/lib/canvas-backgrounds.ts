@@ -1,3 +1,4 @@
+import { markup } from '@livedoc/icons/markup-tag';
 import type { BackgroundPattern } from '@livedoc/document';
 import { seasonalPatternTile } from '@/lib/seasonal-patterns';
 
@@ -305,7 +306,7 @@ function svgTileUrl(tile: { w: number; h: number; inner: string }): string {
   let url = tileUrls.get(tile);
   if (!url) {
     url =
-      `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='${tile.w}' height='${tile.h}'>` +
+      markup`url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='${tile.w}' height='${tile.h}'>` +
       `${tile.inner.replace(/#/g, '%23')}</svg>")`;
     tileUrls.set(tile, url);
   }
@@ -319,7 +320,7 @@ function isometricBg(stroke: string): string {
   const enc = stroke.replace(/#/g, '%23');
   return (
     "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='16'>" +
-    `<path d='M0 16 L28 0 M0 0 L28 16' stroke='${enc}' stroke-width='1' fill='none'/>` +
+    markup`<path d='M0 16 L28 0 M0 0 L28 16' stroke='${enc}' stroke-width='1' fill='none'/>` +
     '</svg>")'
   );
 }
@@ -330,7 +331,7 @@ function hexagonBg(fill: string): string {
   const enc = fill.replace(/#/g, '%23');
   return (
     "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='49'>" +
-    `<path d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z' fill='${enc}'/>` +
+    markup`<path d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z' fill='${enc}'/>` +
     '</svg>")'
   );
 }
@@ -343,7 +344,7 @@ function diagonalBg(stroke: string): string {
   const enc = stroke.replace(/#/g, '%23');
   return (
     "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18'>" +
-    `<path d='M0 18 L18 0' stroke='${enc}' stroke-width='1' fill='none'/>` +
+    markup`<path d='M0 18 L18 0' stroke='${enc}' stroke-width='1' fill='none'/>` +
     '</svg>")'
   );
 }
@@ -353,7 +354,7 @@ function crosshatchBg(stroke: string): string {
   // Both diagonals corner-to-corner → a diamond crosshatch grid.
   return (
     "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18'>" +
-    `<path d='M0 18 L18 0 M0 0 L18 18' stroke='${enc}' stroke-width='1' fill='none'/>` +
+    markup`<path d='M0 18 L18 0 M0 0 L18 18' stroke='${enc}' stroke-width='1' fill='none'/>` +
     '</svg>")'
   );
 }
@@ -365,7 +366,7 @@ function wavesBg(stroke: string): string {
   // is intentionally light so the texture stays subtle.
   return (
     "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='24'>" +
-    `<path d='M0 12 Q12 4 24 12 T48 12' fill='none' stroke='${enc}' stroke-width='1'/>` +
+    markup`<path d='M0 12 Q12 4 24 12 T48 12' fill='none' stroke='${enc}' stroke-width='1'/>` +
     '</svg>")'
   );
 }
@@ -416,44 +417,52 @@ export function backgroundPatternTile(
       case 'ribbons':
         return null;
       case 'lines':
-        return { w: 24, h: 24, inner: `<path d='M0 0.5 H24' stroke='${c}' stroke-width='1'/>` };
+        return {
+          w: 24,
+          h: 24,
+          inner: markup`<path d='M0 0.5 H24' stroke='${c}' stroke-width='1'/>`,
+        };
       case 'stripes':
-        return { w: 24, h: 24, inner: `<path d='M0.5 0 V24' stroke='${c}' stroke-width='1'/>` };
+        return {
+          w: 24,
+          h: 24,
+          inner: markup`<path d='M0.5 0 V24' stroke='${c}' stroke-width='1'/>`,
+        };
       case 'graph':
         return {
           w: 24,
           h: 24,
-          inner: `<path d='M0 0.5 H24 M0.5 0 V24' stroke='${c}' stroke-width='1' fill='none'/>`,
+          inner: markup`<path d='M0 0.5 H24 M0.5 0 V24' stroke='${c}' stroke-width='1' fill='none'/>`,
         };
       case 'crosshatch':
         return {
           w: 18,
           h: 18,
-          inner: `<path d='M0 18 L18 0 M0 0 L18 18' stroke='${c}' stroke-width='1' fill='none'/>`,
+          inner: markup`<path d='M0 18 L18 0 M0 0 L18 18' stroke='${c}' stroke-width='1' fill='none'/>`,
         };
       case 'diagonal':
         return {
           w: 18,
           h: 18,
-          inner: `<path d='M0 18 L18 0' stroke='${c}' stroke-width='1' fill='none'/>`,
+          inner: markup`<path d='M0 18 L18 0' stroke='${c}' stroke-width='1' fill='none'/>`,
         };
       case 'waves':
         return {
           w: 48,
           h: 24,
-          inner: `<path d='M0 12 Q12 4 24 12 T48 12' fill='none' stroke='${c}' stroke-width='1'/>`,
+          inner: markup`<path d='M0 12 Q12 4 24 12 T48 12' fill='none' stroke='${c}' stroke-width='1'/>`,
         };
       case 'isometric':
         return {
           w: 28,
           h: 16,
-          inner: `<path d='M0 16 L28 0 M0 0 L28 16' stroke='${c}' stroke-width='1' fill='none'/>`,
+          inner: markup`<path d='M0 16 L28 0 M0 0 L28 16' stroke='${c}' stroke-width='1' fill='none'/>`,
         };
       case 'hexagonal':
         return {
           w: 28,
           h: 49,
-          inner: `<path d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z' fill='${c}'/>`,
+          inner: markup`<path d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.31h-.01L17 6.35V0h-2zm0 49v-8l12.99-7.5H28v2.31h-.01L17 42.15V49h-2z' fill='${c}'/>`,
         };
       case 'confetti':
         return { w: 60, h: 60, inner: confetti };
@@ -461,13 +470,13 @@ export function backgroundPatternTile(
         return {
           w: 24,
           h: 24,
-          inner: `<rect x='12' y='0' width='12' height='12' fill='${c}'/><rect x='0' y='12' width='12' height='12' fill='${c}'/>`,
+          inner: markup`<rect x='12' y='0' width='12' height='12' fill='${c}'/><rect x='0' y='12' width='12' height='12' fill='${c}'/>`,
         };
       case 'bricks':
         return {
           w: 36,
           h: 36,
-          inner: `<path d='M0 0.5 H36 M0 18.5 H36 M0.5 0 V18 M18.5 18 V36' stroke='${c}' stroke-width='1' fill='none'/>`,
+          inner: markup`<path d='M0 0.5 H36 M0 18.5 H36 M0.5 0 V18 M18.5 18 V36' stroke='${c}' stroke-width='1' fill='none'/>`,
         };
       case 'engineering':
         // Fine 24px minor grid (lighter) + a bolder major line every 120px.
@@ -475,18 +484,18 @@ export function backgroundPatternTile(
           w: 120,
           h: 120,
           inner:
-            `<path d='M0 24 H120 M0 48 H120 M0 72 H120 M0 96 H120 M24 0 V120 M48 0 V120 M72 0 V120 M96 0 V120' stroke='${minor}' stroke-width='1' fill='none'/>` +
-            `<path d='M0 0.5 H120 M0.5 0 V120' stroke='${c}' stroke-width='2' fill='none'/>`,
+            markup`<path d='M0 24 H120 M0 48 H120 M0 72 H120 M0 96 H120 M24 0 V120 M48 0 V120 M72 0 V120 M96 0 V120' stroke='${minor}' stroke-width='1' fill='none'/>` +
+            markup`<path d='M0 0.5 H120 M0.5 0 V120' stroke='${c}' stroke-width='2' fill='none'/>`,
         };
       case 'grid':
       default:
-        return { w: 24, h: 24, inner: `<circle cx='12' cy='12' r='1' fill='${c}'/>` };
+        return { w: 24, h: 24, inner: markup`<circle cx='12' cy='12' r='1' fill='${c}'/>` };
     }
   })();
   if (!spec) return null;
   return {
     width: spec.w * scale,
     height: spec.h * scale,
-    content: scale === 1 ? spec.inner : `<g transform='scale(${scale})'>${spec.inner}</g>`,
+    content: scale === 1 ? spec.inner : markup`<g transform='scale(${scale})'>${spec.inner}</g>`,
   };
 }

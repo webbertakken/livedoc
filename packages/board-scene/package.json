@@ -29,6 +29,7 @@
     "@livedoc/document": "workspace:*"
   },
   "devDependencies": {
+    "@livedoc/icons": "workspace:*",
     "@livedoc/oxlint-config": "workspace:*",
     "@livedoc/vitest-config": "workspace:*",
     "@vitest/coverage-v8": "^5.0.5",

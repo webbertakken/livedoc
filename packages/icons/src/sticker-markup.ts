@@ -11,6 +11,7 @@
 // offset rounded rect at low opacity instead, which renders identically in
 // every target including headless ones.
 
+import { markup } from './markup-tag';
 import { STICKER_TONE_COLOR, type StickerDef } from './sticker-types';
 import { capBandBaselineY } from './svg-cap-band';
 import { xmlEscape } from './xml';
@@ -46,8 +47,8 @@ const BADGE_TRACKING = 1.2;
 
 // An emoji sticker's plate: its shadow and its white, hairlined tile.
 const EMOJI_PLATE =
-  `<rect x="8" y="12" width="84" height="84" rx="26" fill="${SHADOW}" opacity="${SHADOW_OPACITY}" ${SHADOW_ATTRS}/>` +
-  `<rect x="8" y="8" width="84" height="84" rx="26" fill="#ffffff" stroke="${PLATE_EDGE}" stroke-width="1.5"/>`;
+  markup`<rect x="8" y="12" width="84" height="84" rx="26" fill="${SHADOW}" opacity="${SHADOW_OPACITY}" ${SHADOW_ATTRS}/>` +
+  markup`<rect x="8" y="8" width="84" height="84" rx="26" fill="#ffffff" stroke="${PLATE_EDGE}" stroke-width="1.5"/>`;
 
 // An emoji's own drawing (its SVG's viewBox and contents), for a render with no emoji font (resolve.ts).
 export type EmojiArt = { viewBox: string; markup: string };
@@ -58,7 +59,7 @@ const STICKER_GLYPH_BOX = { x: 23, y: 23, size: 54 };
 export const ICON_GLYPH_BOX = { x: 2, y: 2, size: 20 };
 
 export function emojiArtMarkup(art: EmojiArt, box: { x: number; y: number; size: number }): string {
-  return `<svg x="${box.x}" y="${box.y}" width="${box.size}" height="${box.size}" viewBox="${art.viewBox}" data-finish-keep="">${art.markup}</svg>`;
+  return markup`<svg x="${box.x}" y="${box.y}" width="${box.size}" height="${box.size}" viewBox="${art.viewBox}" data-finish-keep="">${art.markup}</svg>`;
 }
 
 // An emoji sticker drawn from its emoji's own art rather than a font's glyph: the same plate, the art where the
@@ -79,11 +80,11 @@ export function stickerArt(def: StickerDef): StickerArt {
     return {
       viewBox: '0 0 220 88',
       markup:
-        `<rect x="6" y="10" width="208" height="76" rx="26" fill="${SHADOW}" opacity="${SHADOW_OPACITY}" ${SHADOW_ATTRS}/>` +
-        `<rect x="6" y="6" width="208" height="76" rx="26" fill="#ffffff" stroke="${PLATE_EDGE}" stroke-width="1.5"/>` +
-        `<rect x="${BADGE_PILL.x}" y="${BADGE_PILL.y}" width="${BADGE_PILL.width}" height="${BADGE_PILL.height}" rx="20" fill="${fill}"/>` +
-        `<text x="${num(x)}" y="${num(y)}" font-family="system-ui, sans-serif" font-size="${fs}"` +
-        ` font-weight="800" letter-spacing="${BADGE_TRACKING}" fill="#ffffff" text-anchor="middle">${text}</text>`,
+        markup`<rect x="6" y="10" width="208" height="76" rx="26" fill="${SHADOW}" opacity="${SHADOW_OPACITY}" ${SHADOW_ATTRS}/>` +
+        markup`<rect x="6" y="6" width="208" height="76" rx="26" fill="#ffffff" stroke="${PLATE_EDGE}" stroke-width="1.5"/>` +
+        markup`<rect x="${BADGE_PILL.x}" y="${BADGE_PILL.y}" width="${BADGE_PILL.width}" height="${BADGE_PILL.height}" rx="20" fill="${fill}"/>` +
+        markup`<text x="${num(x)}" y="${num(y)}" font-family="system-ui, sans-serif" font-size="${fs}"` +
+        markup` font-weight="800" letter-spacing="${BADGE_TRACKING}" fill="#ffffff" text-anchor="middle">${text}</text>`,
     };
   }
   return {

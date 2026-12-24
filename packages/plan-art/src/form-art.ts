@@ -1,6 +1,7 @@
 // A Form tab's picture (docs/specs/030-forms/forms.md "Agents": read_form's image): the form as a
 // respondent sees it on its tab's look, every section one after another as Preview scrolls them: the cover band, the
 // heading card, each question's card with its answer control, and the button that ends it. Pure markup, in either half.
+import { markup } from '@livedoc/icons/markup-tag';
 import { svgText, svgWrapLines, type Appearance, type FormLook } from '@livedoc/document';
 import {
   DROPDOWN_AFTER,
@@ -133,7 +134,7 @@ function star(cx: number, cy: number, r: number, fill: string, stroke: string): 
     const len = i % 2 === 0 ? r : r * 0.45;
     pts.push(`${r2(cx + Math.cos(rad) * len)},${r2(cy + Math.sin(rad) * len)}`);
   }
-  return `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${xmlEscape(stroke)}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  return markup`<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${xmlEscape(stroke)}" stroke-width="1.5" stroke-linejoin="round"/>`;
 }
 
 function drawControl(d: Draw, q: FormQuestion, x: number, width: number): void {
@@ -152,7 +153,7 @@ function drawControl(d: Draw, q: FormQuestion, x: number, width: number): void {
         );
         m.push(line(x + 12, top + 25, 'Choose', { size: 14, color: d.ink.muted }));
         m.push(
-          `<path d="M${x + Math.min(width, 280) - 22} ${top + 17} l5 6 l5 -6" fill="none" stroke="${d.ink.muted}" stroke-width="1.6"/>`,
+          markup`<path d="M${x + Math.min(width, 280) - 22} ${top + 17} l5 6 l5 -6" fill="none" stroke="${d.ink.muted}" stroke-width="1.6"/>`,
         );
         break;
       }
@@ -160,7 +161,7 @@ function drawControl(d: Draw, q: FormQuestion, x: number, width: number): void {
         const cy = top + i * OPTION_H + OPTION_H / 2;
         m.push(
           q.type === 'single'
-            ? `<circle cx="${x + 9}" cy="${cy}" r="8" fill="${d.ink.card}" stroke="${d.ink.muted}" stroke-width="1.5"/>`
+            ? markup`<circle cx="${x + 9}" cy="${cy}" r="8" fill="${d.ink.card}" stroke="${d.ink.muted}" stroke-width="1.5"/>`
             : box(
                 { x: x + 1, y: cy - 8, width: 16, height: 16 },
                 { fill: d.ink.card, stroke: d.ink.muted, rx: 3, strokeWidth: 1.5 },
@@ -169,7 +170,7 @@ function drawControl(d: Draw, q: FormQuestion, x: number, width: number): void {
         m.push(line(x + 28, cy + 5, o, { size: 14, color: d.ink.ink, width: width - 28 }));
         if (o === 'Other:')
           m.push(
-            `<line x1="${x + 80}" y1="${cy + 6}" x2="${x + Math.min(width, 320)}" y2="${cy + 6}" stroke="${d.ink.rule}"/>`,
+            markup`<line x1="${x + 80}" y1="${cy + 6}" x2="${x + Math.min(width, 320)}" y2="${cy + 6}" stroke="${d.ink.rule}"/>`,
           );
       });
       break;
@@ -249,9 +250,11 @@ function drawQuestion(d: Draw, q: FormQuestion): void {
     body.y += 22;
     // The required mark rides the prompt's last line, so it sits right after the words whatever their width.
     const mark =
-      q.required && i === lines.length - 1 ? `<tspan fill="${d.ink.required}"> *</tspan>` : '';
+      q.required && i === lines.length - 1
+        ? markup`<tspan fill="${d.ink.required}"> *</tspan>`
+        : '';
     body.markup.push(
-      `<text x="${x + PAD + indent}" y="${body.y - 5}" font-size="16" font-weight="500" fill="${d.ink.ink}">${xmlEscape(l)}${mark}</text>`,
+      markup`<text x="${x + PAD + indent}" y="${body.y - 5}" font-size="16" font-weight="500" fill="${d.ink.ink}">${xmlEscape(l)}${mark}</text>`,
     );
   }
   if (q.help) {
@@ -352,11 +355,11 @@ function coverMarkup(form: FormDefinition, accent: string): { markup: string; he
     const dx = Math.cos(rad) / 2;
     const dy = Math.sin(rad) / 2;
     gradient =
-      `<linearGradient id="form-cover" x1="${r2(0.5 - dx)}" y1="${r2(0.5 - dy)}" x2="${r2(0.5 + dx)}" y2="${r2(0.5 + dy)}">` +
-      `<stop offset="0" stop-color="${xmlEscape(fill.from)}"/><stop offset="1" stop-color="${xmlEscape(fill.to)}"/></linearGradient>`;
+      markup`<linearGradient id="form-cover" x1="${r2(0.5 - dx)}" y1="${r2(0.5 - dy)}" x2="${r2(0.5 + dx)}" y2="${r2(0.5 + dy)}">` +
+      markup`<stop offset="0" stop-color="${xmlEscape(fill.from)}"/><stop offset="1" stop-color="${xmlEscape(fill.to)}"/></linearGradient>`;
   }
   const band = (p: string) =>
-    `<rect x="${GUTTER}" y="0" width="${COLUMN}" height="${COVER_H}" rx="12" fill="${p}"/>`;
+    markup`<rect x="${GUTTER}" y="0" width="${COLUMN}" height="${COVER_H}" rx="12" fill="${p}"/>`;
   return {
     markup:
       `<defs>${gradient}${pattern.defs}</defs>${band(paint)}` +
@@ -463,7 +466,7 @@ export function formArt(
         break;
       }
     }
-    col.markup.push(`<g transform="translate(0 ${r2(col.y)})">${b.markup}</g>`);
+    col.markup.push(markup`<g transform="translate(0 ${r2(col.y)})">${b.markup}</g>`);
     col.y += b.height;
   }
   if (cut) {
@@ -485,11 +488,13 @@ export function formArt(
   const width = FORM_ART_WIDTH * columns.length;
   const height = Math.round(Math.max(...columns.map((c) => c.y)) + 32);
   const body = columns
-    .map((c, i) => `<g transform="translate(${i * FORM_ART_WIDTH} 0)">${c.markup.join('')}</g>`)
+    .map(
+      (c, i) => markup`<g transform="translate(${i * FORM_ART_WIDTH} 0)">${c.markup.join('')}</g>`,
+    )
     .join('');
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
-    `<rect width="100%" height="100%" fill="${xmlEscape(look.backdrop[appearance])}"/>` +
-    `<g font-family="${xmlEscape(d.font)}">${body}</g></svg>`;
+    markup`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+    markup`<rect width="100%" height="100%" fill="${xmlEscape(look.backdrop[appearance])}"/>` +
+    markup`<g font-family="${xmlEscape(d.font)}">${body}</g></svg>`;
   return { svg, width, height };
 }

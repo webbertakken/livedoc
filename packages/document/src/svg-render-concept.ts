@@ -1,6 +1,7 @@
 // A concept graphic in the headless render (docs/specs/009-elements/concept-graphics.md): its rows in the accent ramp,
 // placed from the same layouts the canvas face uses. The rest frame: every row shown, no animation.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   arrowheadPoints,
   chevronLayout,
@@ -48,8 +49,8 @@ export function svgConcept(
           height: b.height,
         };
         let out =
-          `<rect x="${r2(el.x + b.x)}" y="${r2(el.y + b.y)}" width="${r2(b.width)}" height="${r2(b.height)}" rx="8"` +
-          ` fill="${xmlEscape(ramp[i]!.fill)}"/>` +
+          markup`<rect x="${r2(el.x + b.x)}" y="${r2(el.y + b.y)}" width="${r2(b.width)}" height="${r2(b.height)}" rx="8"` +
+          markup` fill="${xmlEscape(ramp[i]!.fill)}"/>` +
           webLine(
             el,
             row.label,
@@ -66,8 +67,8 @@ export function svgConcept(
         const rule = l.rules[i];
         if (note && rule && row.note) {
           out +=
-            `<line x1="${r2(el.x + rule.x1)}" y1="${r2(el.y + rule.y)}" x2="${r2(el.x + rule.x2)}" y2="${r2(el.y + rule.y)}"` +
-            ` stroke="${xmlEscape(o.labelColor)}" stroke-opacity="0.35" stroke-width="1"/>` +
+            markup`<line x1="${r2(el.x + rule.x1)}" y1="${r2(el.y + rule.y)}" x2="${r2(el.x + rule.x2)}" y2="${r2(el.y + rule.y)}"` +
+            markup` stroke="${xmlEscape(o.labelColor)}" stroke-opacity="0.35" stroke-width="1"/>` +
             webLine(
               el,
               row.note,
@@ -95,7 +96,7 @@ export function svgConcept(
         const points = t.points.map((p) => `${r2(el.x + p.x)},${r2(el.y + p.y)}`).join(' ');
         const text = notes && row.note ? `${row.label}  ${row.note}` : row.label;
         return (
-          `<polygon points="${points}" fill="${xmlEscape(ramp[i]!.fill)}" stroke-linejoin="round"/>` +
+          markup`<polygon points="${points}" fill="${xmlEscape(ramp[i]!.fill)}" stroke-linejoin="round"/>` +
           webLine(el, text, t.label, conceptFitPx(text, t.label.width, l.labelPx), ramp[i]!.text, {
             bold: true,
             fontFamily,
@@ -113,13 +114,13 @@ export function svgConcept(
           .slice(0, rows.length)
           .map(
             (sp) =>
-              `<line x1="${r2(el.x + sp.x1)}" y1="${r2(el.y + sp.y1)}" x2="${r2(el.x + sp.x2)}" y2="${r2(el.y + sp.y2)}"` +
-              ` stroke="${xmlEscape(o.stroke)}" stroke-opacity="0.5" stroke-width="2"/>`,
+              markup`<line x1="${r2(el.x + sp.x1)}" y1="${r2(el.y + sp.y1)}" x2="${r2(el.x + sp.x2)}" y2="${r2(el.y + sp.y2)}"` +
+              markup` stroke="${xmlEscape(o.stroke)}" stroke-opacity="0.5" stroke-width="2"/>`,
           )
           .join('')
       : '';
     const hub =
-      `<circle cx="${r2(el.x + l.centre.x)}" cy="${r2(el.y + l.centre.y)}" r="${r2(l.hubR)}" fill="${xmlEscape(o.stroke)}"/>` +
+      markup`<circle cx="${r2(el.x + l.centre.x)}" cy="${r2(el.y + l.centre.y)}" r="${r2(l.hubR)}" fill="${xmlEscape(o.stroke)}"/>` +
       webLabel(el, o.label, l.hubLabel, ramp[0]?.text ?? o.labelColor, fontFamily);
     const sats = rows
       .map((row, i) => {
@@ -131,8 +132,8 @@ export function svgConcept(
           height: l.satR * 2,
         };
         return (
-          `<circle cx="${r2(el.x + d.x)}" cy="${r2(el.y + d.y)}" r="${r2(l.satR)}" fill="${xmlEscape(o.fill)}"` +
-          ` stroke="${xmlEscape(o.stroke)}" stroke-width="2"/>` +
+          markup`<circle cx="${r2(el.x + d.x)}" cy="${r2(el.y + d.y)}" r="${r2(l.satR)}" fill="${xmlEscape(o.fill)}"` +
+          markup` stroke="${xmlEscape(o.stroke)}" stroke-width="2"/>` +
           webLine(el, row.label, rect, conceptFitPx(row.label, rect.width, l.labelPx), discInk, {
             bold: true,
             fontFamily,
@@ -150,7 +151,7 @@ export function svgConcept(
       .reverse()
       .map(
         ({ R, k }) =>
-          `<circle cx="${r2(el.x + l.centre.x)}" cy="${r2(el.y + l.centre.y)}" r="${r2(R)}" fill="${xmlEscape(ramp[k]!.fill)}"/>`,
+          markup`<circle cx="${r2(el.x + l.centre.x)}" cy="${r2(el.y + l.centre.y)}" r="${r2(R)}" fill="${xmlEscape(ramp[k]!.fill)}"/>`,
       )
       .join('');
     const labels = rows
@@ -180,7 +181,7 @@ export function svgConcept(
         const st = l.stages[i]!;
         const points = st.points.map((pt) => `${r2(el.x + pt.x)},${r2(el.y + pt.y)}`).join(' ');
         let out =
-          `<polygon points="${points}" fill="${xmlEscape(ramp[i]!.fill)}" stroke-linejoin="round"/>` +
+          markup`<polygon points="${points}" fill="${xmlEscape(ramp[i]!.fill)}" stroke-linejoin="round"/>` +
           webLine(
             el,
             row.label,
@@ -214,8 +215,8 @@ export function svgConcept(
   const arcs = l.arcs
     .map(
       (a) =>
-        `<path d="${a.d}" transform="translate(${r2(el.x)} ${r2(el.y)})" fill="none" stroke="${xmlEscape(o.stroke)}" stroke-width="2" stroke-linecap="round"/>` +
-        `<polygon points="${arrowheadPoints({ x: el.x + a.end.x, y: el.y + a.end.y }, a.angle, head)}" fill="${xmlEscape(o.stroke)}"/>`,
+        markup`<path d="${a.d}" transform="translate(${r2(el.x)} ${r2(el.y)})" fill="none" stroke="${xmlEscape(o.stroke)}" stroke-width="2" stroke-linecap="round"/>` +
+        markup`<polygon points="${arrowheadPoints({ x: el.x + a.end.x, y: el.y + a.end.y }, a.angle, head)}" fill="${xmlEscape(o.stroke)}"/>`,
     )
     .join('');
   const discs = rows
@@ -229,8 +230,8 @@ export function svgConcept(
         height: l.discR * 2,
       };
       return (
-        `<circle cx="${r2(el.x + d.x)}" cy="${r2(el.y + d.y)}" r="${r2(l.discR)}" fill="${xmlEscape(first ? o.stroke : o.fill)}"` +
-        (first ? '' : ` stroke="${xmlEscape(o.stroke)}" stroke-width="2"`) +
+        markup`<circle cx="${r2(el.x + d.x)}" cy="${r2(el.y + d.y)}" r="${r2(l.discR)}" fill="${xmlEscape(first ? o.stroke : o.fill)}"` +
+        (first ? '' : markup` stroke="${xmlEscape(o.stroke)}" stroke-width="2"`) +
         '/>' +
         webLine(
           el,

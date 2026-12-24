@@ -2,6 +2,7 @@
 // by the headless renderer, nested as an <svg> fitted into the element's box. The canvas face shows the same markup, so
 // the two agree.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import type { Finish } from './finish';
 import type { BoxedElement, Element, ShapeElement } from './index';
 import { sequenceDiagramOf } from './sequence-element';
@@ -85,7 +86,7 @@ export function sequenceDrawing(el: ShapeElement, look: SequenceLook = {}): stri
   ).replace(/^(<svg[^>]*>)<rect [^>]*\/>/, '$1');
   // Every word in the element's face: the renderer writes one `font-family` per run of text, each the default.
   if (look.fontFamily) {
-    const face = ` font-family="${xmlEscape(look.fontFamily)}"`;
+    const face = markup` font-family="${xmlEscape(look.fontFamily)}"`;
     svg = svg.replace(/ font-family="[^"]*"/g, face);
   }
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!);
@@ -103,7 +104,7 @@ export function svgSequencePicture(
   const viewBox = /viewBox="([^"]+)"/.exec(drawing.slice(0, open))?.[1] ?? '0 0 1 1';
   const inner = drawing.slice(open + 1, drawing.lastIndexOf('</svg>'));
   return (
-    `<svg x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" viewBox="${viewBox}"` +
+    markup`<svg x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" viewBox="${viewBox}"` +
     ` preserveAspectRatio="xMidYMid meet">${inner}</svg>`
   );
 }

@@ -833,3 +833,4 @@ export {
 export * from './notebook-origin';
 export * from './remarkable-sync';
 export * from './probe-path';
+export * from './room-op-content';

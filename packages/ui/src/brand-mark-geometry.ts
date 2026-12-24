@@ -1,3 +1,4 @@
+import { markup } from '@livedoc/icons/markup-tag';
 import { PRISM_PALETTES, PRISM_STOPS, type PrismScheme, type PrismStop } from './brand-prism';
 
 // The Page Stack's geometry (docs/specs/004-interface-design/brand-mark.md), shared by the React <BrandMark> and by
@@ -173,12 +174,12 @@ export function brandMarkSvg({
   const detail = full ? BRAND_DETAIL.full : BRAND_DETAIL.compact;
   const id = (key: string) => `${idPrefix}${key}`;
   const svg = (inner: string) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BRAND_MARK_VIEWBOX}" style="isolation:isolate">${inner}</svg>`;
+    markup`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${BRAND_MARK_VIEWBOX}" style="isolation:isolate">${inner}</svg>`;
   const lines = (stroke: string) =>
     detail.lines
       .map(
         (l) =>
-          `<path data-line="" d="${lineD(l)}" stroke="${stroke}" stroke-width="${l.width}" stroke-linecap="round" fill="none"/>`,
+          markup`<path data-line="" d="${lineD(l)}" stroke="${stroke}" stroke-width="${l.width}" stroke-linecap="round" fill="none"/>`,
       )
       .join('');
   const cells = (stroke: string) =>
@@ -186,29 +187,30 @@ export function brandMarkSvg({
       ? BRAND_DETAIL.full.cells
           .map(
             (c) =>
-              `<rect x="${c.x}" y="${c.y}" width="${c.size}" height="${c.size}" rx="${c.radius}" stroke="${stroke}" stroke-width="2" fill="none"/>`,
+              markup`<rect x="${c.x}" y="${c.y}" width="${c.size}" height="${c.size}" rx="${c.radius}" stroke="${stroke}" stroke-width="2" fill="none"/>`,
           )
           .join('')
       : '';
-  const at = (step: number, inner: string) => `<g transform="${sheetTransform(step)}">${inner}</g>`;
+  const at = (step: number, inner: string) =>
+    markup`<g transform="${sheetTransform(step)}">${inner}</g>`;
 
   if (tone === 'mono') {
     const mask = (key: string, cut: string, outline: string) =>
-      `<mask id="${id(key)}" maskUnits="userSpaceOnUse" x="-10" y="-10" width="${W + 20}" height="${H + 20}">` +
-      `<path d="${outline}" fill="#ffffff"/>${cut}</mask>`;
+      markup`<mask id="${id(key)}" maskUnits="userSpaceOnUse" x="-10" y="-10" width="${W + 20}" height="${H + 20}">` +
+      markup`<path d="${outline}" fill="#ffffff"/>${cut}</mask>`;
     const pageCut = mask('page-cut', lines('#000000'), PAGE_OUTLINE);
     const sheetCut = mask('sheet-cut', full ? cells('#000000') : '', SHEET_OUTLINE);
     const body = BRAND_SHEETS.map(({ key, step, monoOpacity }) => {
       if (key === 'page')
         return at(
           step,
-          `<path d="${PAGE_OUTLINE}" fill="${colour}" opacity="${monoOpacity}" mask="url(#${id('page-cut')})"/>` +
-            `<path d="${PAGE_FOLD}" fill="${colour}" opacity="0.5"/>`,
+          markup`<path d="${PAGE_OUTLINE}" fill="${colour}" opacity="${monoOpacity}" mask="url(#${id('page-cut')})"/>` +
+            markup`<path d="${PAGE_FOLD}" fill="${colour}" opacity="0.5"/>`,
         );
-      const cut = key === 'sheet' ? ` mask="url(#${id('sheet-cut')})"` : '';
+      const cut = key === 'sheet' ? markup` mask="url(#${id('sheet-cut')})"` : '';
       return at(
         step,
-        `<path d="${SHEET_OUTLINE}" fill="${colour}" opacity="${monoOpacity}"${cut}/>`,
+        markup`<path d="${SHEET_OUTLINE}" fill="${colour}" opacity="${monoOpacity}"${cut}/>`,
       );
     }).join('');
     return svg(`<defs>${pageCut}${sheetCut}</defs>${body}`);
@@ -216,19 +218,19 @@ export function brandMarkSvg({
 
   const fixed = scheme === 'auto' ? null : PRISM_PALETTES[scheme];
   const stopColour = (stop: PrismStop) =>
-    fixed ? ` stop-color="${fixed[stop]}"` : ` class="s-${stop}"`;
+    fixed ? markup` stop-color="${fixed[stop]}"` : markup` class="s-${stop}"`;
   const gradients = BRAND_GRADIENTS.map(({ key, vector: v, stops }) => {
     const inner = stops
       .map(
         ([stop, offset, opacity]) =>
-          `<stop offset="${offset}%"${stopColour(stop)} stop-opacity="${opacity}"/>`,
+          markup`<stop offset="${offset}%"${stopColour(stop)} stop-opacity="${opacity}"/>`,
       )
       .join('');
-    return `<linearGradient id="${id(key)}" x1="${v.x1}%" y1="${v.y1}%" x2="${v.x2}%" y2="${v.y2}%">${inner}</linearGradient>`;
+    return markup`<linearGradient id="${id(key)}" x1="${v.x1}%" y1="${v.y1}%" x2="${v.x2}%" y2="${v.y2}%">${inner}</linearGradient>`;
   });
   if (full) {
     gradients.push(
-      `<linearGradient id="${id('sheen')}" x1="0%" y1="0%" x2="0%" y2="100%">` +
+      markup`<linearGradient id="${id('sheen')}" x1="0%" y1="0%" x2="0%" y2="100%">` +
         `<stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>` +
         `<stop offset="100%" stop-color="#ffffff" stop-opacity="0.05"/></linearGradient>`,
     );
@@ -245,28 +247,31 @@ export function brandMarkSvg({
   const withInk = (markup: string) =>
     fixed ? markup : markup.replace(/stroke="currentColor"/g, `stroke="currentColor"${inkClass}`);
 
-  const edge = `<path d="${SHEET_EDGE}" stroke="${ink}" stroke-opacity="${detail.edge.opacity}" stroke-width="${detail.edge.width}" fill="none"/>`;
+  const edge = markup`<path d="${SHEET_EDGE}" stroke="${ink}" stroke-opacity="${detail.edge.opacity}" stroke-width="${detail.edge.width}" fill="none"/>`;
   const body = BRAND_SHEETS.map(({ key, step, gradient }) => {
     if (key !== 'page') {
       const grid =
         key === 'sheet' && full
-          ? `<g opacity="${BRAND_DETAIL.full.cellOpacity}">${cells(ink)}</g>`
+          ? markup`<g opacity="${BRAND_DETAIL.full.cellOpacity}">${cells(ink)}</g>`
           : '';
-      return at(step, `<path d="${SHEET_OUTLINE}" fill="url(#${id(gradient)})"/>${edge}${grid}`);
+      return at(
+        step,
+        markup`<path d="${SHEET_OUTLINE}" fill="url(#${id(gradient)})"/>${edge}${grid}`,
+      );
     }
     const sheen = full
       ? BRAND_DETAIL.full.sheen
           .map(
             (s) =>
-              `<path d="${s.d}" stroke="url(#${id('sheen')})" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+              markup`<path d="${s.d}" stroke="url(#${id('sheen')})" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
           )
           .join('')
       : '';
     return at(
       step,
-      `<path d="${PAGE_OUTLINE}" fill="url(#${id(gradient)})"/>` +
-        `<g opacity="${detail.lineOpacity}">${lines(ink)}</g>` +
-        `<path d="${PAGE_FOLD}" fill="url(#${id('fold')})"/>` +
+      markup`<path d="${PAGE_OUTLINE}" fill="url(#${id(gradient)})"/>` +
+        markup`<g opacity="${detail.lineOpacity}">${lines(ink)}</g>` +
+        markup`<path d="${PAGE_FOLD}" fill="url(#${id('fold')})"/>` +
         sheen,
     );
   }).join('');

@@ -1,6 +1,7 @@
 // The card in the headless render (docs/specs/009-elements/card.md). The card's own box is the ordinary bordered
 // rect svgBoxed draws; this is what sits in it, placed from the same cardLayout the canvas face uses.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { capBandBaselineY } from '@livedoc/icons';
 import { cardLayout, cardMediaOf, cardSlotsOf } from './card';
 import { colorWash } from './color-wash';
@@ -43,9 +44,9 @@ export function svgCard(el: Shape, o: WebFaceOptions): string {
     const rx = Math.max(0, Math.min(b.radius - b.width, Math.min(w, h) / 2));
     const id = `lvd-cb-${el.id.replace(/[^A-Za-z0-9_-]/g, '')}`;
     out +=
-      `<clipPath id="${id}"><rect x="${r2(el.x + b.width)}" y="${r2(el.y + b.width)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(rx)}"/></clipPath>` +
-      `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(l.band.height)}"` +
-      ` fill="${xmlEscape(bandFill)}" clip-path="url(#${id})"/>`;
+      markup`<clipPath id="${id}"><rect x="${r2(el.x + b.width)}" y="${r2(el.y + b.width)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(rx)}"/></clipPath>` +
+      markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(l.band.height)}"` +
+      markup` fill="${xmlEscape(bandFill)}" clip-path="url(#${id})"/>`;
   }
 
   if (l.media && media) {
@@ -56,7 +57,7 @@ export function svgCard(el: Shape, o: WebFaceOptions): string {
     const cx = el.x + m.x + m.width / 2;
     const cy = el.y + m.y + m.height / 2;
     if (media === 'badge') {
-      out += `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(m.width / 2)}" fill="${xmlEscape(stroke)}"/>`;
+      out += markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(m.width / 2)}" fill="${xmlEscape(stroke)}"/>`;
       out += art
         ? glyph(el, art, inset(m, 0.22), badgeInk)
         : webLine(el, 'i', m, Math.round(m.width / 2), badgeInk, {
@@ -66,16 +67,16 @@ export function svgCard(el: Shape, o: WebFaceOptions): string {
           });
     } else if (media === 'tile') {
       if (!art?.colored)
-        out += `<rect x="${r2(el.x + m.x)}" y="${r2(el.y + m.y)}" width="${r2(m.width)}" height="${r2(m.height)}" rx="${r2(m.width * 0.24)}" fill="${xmlEscape(colorWash(stroke, 0.16))}"/>`;
+        out += markup`<rect x="${r2(el.x + m.x)}" y="${r2(el.y + m.y)}" width="${r2(m.width)}" height="${r2(m.height)}" rx="${r2(m.width * 0.24)}" fill="${xmlEscape(colorWash(stroke, 0.16))}"/>`;
       if (art) out += glyph(el, art, art.colored ? m : inset(m, 0.2), stroke);
     } else {
       const initial = ((el.pageTitle ?? '').trim()[0] ?? '?').toUpperCase();
       const px = Math.round(m.width * 0.42);
       out +=
-        `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(m.width / 2)}" fill="${xmlEscape(colorWash(stroke, 0.16))}"/>` +
-        `<text x="${r2(cx)}" y="${r2(capBandBaselineY(cy, px))}" text-anchor="middle"` +
-        ` font-family="${xmlEscape(fontFamily ?? 'system-ui, sans-serif')}" font-size="${px}" font-weight="700"` +
-        ` fill="${xmlEscape(stroke)}">${xmlEscape(initial)}</text>`;
+        markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(m.width / 2)}" fill="${xmlEscape(colorWash(stroke, 0.16))}"/>` +
+        markup`<text x="${r2(cx)}" y="${r2(capBandBaselineY(cy, px))}" text-anchor="middle"` +
+        markup` font-family="${xmlEscape(fontFamily ?? 'system-ui, sans-serif')}" font-size="${px}" font-weight="700"` +
+        markup` fill="${xmlEscape(stroke)}">${xmlEscape(initial)}</text>`;
     }
   }
 
@@ -99,9 +100,9 @@ export function svgCard(el: Shape, o: WebFaceOptions): string {
     const tagged = tagColourOf(o.tagColours, t.text);
     const wash = tagged ? colorWash(tagged, TAG_CHIP_WASH) : colorWash(stroke, 0.1);
     out +=
-      `<rect x="${r2(el.x + t.rect.x)}" y="${r2(el.y + t.rect.y)}" width="${r2(t.rect.width)}" height="${r2(t.rect.height)}"` +
-      ` rx="${r2(t.rect.height / 2)}" fill="${xmlEscape(wash)}"` +
-      ` stroke="${xmlEscape(tagged ?? colorWash(stroke, 0.35))}" stroke-width="1"/>` +
+      markup`<rect x="${r2(el.x + t.rect.x)}" y="${r2(el.y + t.rect.y)}" width="${r2(t.rect.width)}" height="${r2(t.rect.height)}"` +
+      markup` rx="${r2(t.rect.height / 2)}" fill="${xmlEscape(wash)}"` +
+      markup` stroke="${xmlEscape(tagged ?? colorWash(stroke, 0.35))}" stroke-width="1"/>` +
       webLine(el, t.text, t.rect, l.tagPx, tagged ?? ink, {
         fontFamily,
         opacity: tagged ? 1 : 0.85,

@@ -1186,6 +1186,33 @@ describe('DocumentRoom op ordering + reconnect catch-up (docs/specs/012-collabor
     expect(cursors(late)).toEqual([{ kind: 'cursor', epoch: room.epoch, seq: 1 }]);
   });
 
+  // Content is held to a save's rules before anyone is sent it
+  // (docs/specs/012-collaboration/realtime-conflict-resolution.md "Content is held to a save's rules").
+  it('relays an element settled, and one that a save would refuse to nobody', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { room } = newRoom();
+    const { editor, peer } = editorAndPeer(room);
+    const text = { id: 'a', type: 'text', x: 0, y: 0, width: 80, height: 20, label: 'Hi' };
+    const change = (element: unknown) => ({
+      kind: 'el',
+      tabId: 't',
+      op: { kind: 'update', element },
+    });
+
+    sendFrame(room, editor, { kind: 'op', op: change({ ...text, fontWeight: '400' }) });
+    sendFrame(room, editor, { kind: 'op', op: change({ ...text, x: '0' }) });
+    const patch = { kind: 'patch', id: 'a', set: { fontWeight: '400' } };
+    sendFrame(room, editor, { kind: 'op', op: { kind: 'el', tabId: 't', op: patch } });
+
+    expect(opFrames(peer).map((frame) => frame.op)).toEqual([change(text)]);
+    expect(room.seq).toBe(1);
+    expect(warn).toHaveBeenCalledWith('[room] op-content-refused', {
+      documentId: null,
+      kind: 'el',
+    });
+    warn.mockRestore();
+  });
+
   // A save waits for its ledger deltas to be sequenced before it writes
   // (docs/specs/012-collaboration/collab-race-hardening.md phase 6): the sender names each op with a
   // `ref`, and the cursor frame answering that op carries it back. Only a positive safe integer.
@@ -2239,12 +2266,13 @@ describe('DocumentRoom tab-scoped sessions', () => {
     scopedSession(state, owner, presence('p-o', 'edit'), null);
     scopedSession(state, scoped, presence('p-s', 'edit'), 't2');
     scopedSession(state, settled, presence('p-t', 'edit'), 't2', null, true);
+    const boardBox = { type: 'shape', shape: 'plan-board', y: 0, width: 400, height: 300 };
     // A real element op carrying a board (moving one), judged by both gates: room-scope.ts refuses it from a session
     // whose tab did not show every card; room-scoped-structure.ts relays an update it cannot judge (no stored tab here).
     const board = {
       kind: 'el',
       tabId: 't2',
-      op: { kind: 'update', element: { id: 'b', type: 'shape', shape: 'plan-board', x: 10, y: 0 } },
+      op: { kind: 'update', element: { ...boardBox, id: 'b', x: 10 } },
     };
     sendFrame(room, scoped, { kind: 'op', op: board });
     expect(ops(owner)).toEqual([]);

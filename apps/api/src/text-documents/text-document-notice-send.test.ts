@@ -145,7 +145,7 @@ describe('a closed window’s emails', () => {
   it('carry a visitor’s link, so the thread opens for them', async () => {
     await send(await threads(['pat', 'owner']));
     expect(sent.map((s) => s.to)).toEqual(['pat@x.test']);
-    expect(sent[0]!.html).toContain('/document/D?s=PART#t=td&el=th&open=comments');
+    expect(sent[0]!.html).toContain('/document/D?s=PART#t=td&amp;el=th&amp;open=comments');
   });
 
   it('never reach a Viewer, whatever they chose', async () => {

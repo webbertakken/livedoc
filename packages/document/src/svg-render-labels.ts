@@ -4,6 +4,7 @@
 // drawer. Split from svg-render.ts alongside the -primitives / -shapes /
 // -table siblings; svg-render re-exports everything so importers keep
 // resolving.
+import { markup } from '@livedoc/icons/markup-tag';
 import { LABEL_LINE_HEIGHT, labelMeasure, r2, xmlEscape } from './svg-render-primitives';
 
 // One resolved span of a rich label (run + element defaults).
@@ -27,7 +28,7 @@ export const EXPORT_DEFAULT_FONT = 'system-ui, sans-serif';
 // `font-family` for a <text>, quoted for XML. Every emitter goes through
 // this so a new one can't quietly hardcode the UI sans again.
 export function svgFontFamilyAttr(fontFamily?: string): string {
-  return ` font-family="${xmlEscape(fontFamily ?? EXPORT_DEFAULT_FONT)}"`;
+  return markup` font-family="${xmlEscape(fontFamily ?? EXPORT_DEFAULT_FONT)}"`;
 }
 
 export type ExportLabel = {
@@ -62,7 +63,7 @@ export type WordmarkAttrs = { letterSpacing?: number; weight?: number; basePx?: 
 
 function trackingAttr(attrs: WordmarkAttrs | undefined, size: number): string {
   return attrs?.letterSpacing
-    ? ` letter-spacing="${r2(attrs.letterSpacing * (attrs.basePx ?? size))}"`
+    ? markup` letter-spacing="${r2(attrs.letterSpacing * (attrs.basePx ?? size))}"`
     : '';
 }
 
@@ -108,14 +109,14 @@ export function svgWrappedLabel(
       // A blank line is a no-break space: an empty <tspan> has no glyph, so SVG
       // drops its dy and the next line moves up into the gap.
       (line, i) =>
-        `<tspan x="${r2(x)}" dy="${i === 0 ? 0 : r2(lineH)}">${xmlEscape(bidiLine(line || BLANK_LINE))}</tspan>`,
+        markup`<tspan x="${r2(x)}" dy="${i === 0 ? 0 : r2(lineH)}">${xmlEscape(bidiLine(line || BLANK_LINE))}</tspan>`,
     )
     .join('');
   return (
-    `<text x="${r2(x)}" y="${r2(firstY)}"${svgFontFamilyAttr(fontFamily)} font-size="${fontSize}"` +
-    ` font-weight="${weightOf(bold, wordmark)}"${italic ? ' font-style="italic"' : ''}` +
+    markup`<text x="${r2(x)}" y="${r2(firstY)}"${svgFontFamilyAttr(fontFamily)} font-size="${fontSize}"` +
+    markup` font-weight="${weightOf(bold, wordmark)}"${italic ? ' font-style="italic"' : ''}` +
     `${trackingAttr(wordmark, fontSize)}` +
-    ` fill="${xmlEscape(color)}" text-anchor="${anchor}" dominant-baseline="central">${tspans}</text>`
+    markup` fill="${xmlEscape(color)}" text-anchor="${anchor}" dominant-baseline="central">${tspans}</text>`
   );
 }
 
@@ -207,18 +208,18 @@ export function svgRichWrappedLabel(
       const frags = line
         .map(
           (run) =>
-            `<tspan fill="${xmlEscape(run.color)}"${run.muted ? ` fill-opacity="${MUTED_RUN_OPACITY}"` : ''} font-size="${run.size}"` +
-            ` font-weight="${run.bold ? 600 : weightOf(false, wordmark)}"${run.italic ? ' font-style="italic"' : ''}>` +
+            markup`<tspan fill="${xmlEscape(run.color)}"${run.muted ? markup` fill-opacity="${MUTED_RUN_OPACITY}"` : ''} font-size="${run.size}"` +
+            markup` font-weight="${run.bold ? 600 : weightOf(false, wordmark)}"${run.italic ? ' font-style="italic"' : ''}>` +
             `${xmlEscape(run.text)}</tspan>`,
         )
         .join('');
       const plain = line.map((run) => run.text).join('');
-      return `<tspan x="${r2(x)}" dy="${i === 0 ? 0 : r2(lineH)}">${frags ? bidiMarkup(frags, plain) : ' '}</tspan>`;
+      return markup`<tspan x="${r2(x)}" dy="${i === 0 ? 0 : r2(lineH)}">${frags ? bidiMarkup(frags, plain) : ' '}</tspan>`;
     })
     .join('');
   return (
-    `<text x="${r2(x)}" y="${r2(firstY)}"${svgFontFamilyAttr(fontFamily)}` +
+    markup`<text x="${r2(x)}" y="${r2(firstY)}"${svgFontFamilyAttr(fontFamily)}` +
     `${trackingAttr(wordmark, maxSize)}` +
-    ` text-anchor="${anchor}" dominant-baseline="central">${body}</text>`
+    markup` text-anchor="${anchor}" dominant-baseline="central">${body}</text>`
   );
 }

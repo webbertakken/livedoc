@@ -1,5 +1,6 @@
 'use client';
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { useMemo } from 'react';
 import {
   contentBounds,
@@ -19,6 +20,10 @@ import { resolveIconArtLoaded, resolveStickerArtLoaded } from '@/lib/icon-regist
 import { useIconCatalogs } from '@/hooks/ui/useIconCatalogs';
 import { useCanvasChartPalette, useCanvasSurface } from '@/components/canvas/CanvasSurfaceContext';
 import { useTabFinish } from '@/components/canvas/CanvasFinishContext';
+
+/** A layer's drawing at the layer's opacity. */
+const dimmed = (drawing: string, opacity: number) =>
+  opacity < 1 ? markup`<g opacity="${r2(opacity)}">${drawing}</g>` : drawing;
 
 // Per-layer preview markup (docs/specs/006-document/layers.md), shared by the Layers panel rows and
 // the context menu's Move-to-layer tiles: the SAME headless renderer the
@@ -52,7 +57,7 @@ export function useLayerThumbnails(
     if (elements.length === 0) {
       return { thumbMarkup: new Map<string, string>(), thumbViewBox: null };
     }
-    const markup = new Map<string, string>();
+    const byLayer = new Map<string, string>();
     const labels = arrowLabelPass(elements, {
       fontFamilyOf: (a) => arrowLabelFontStack(a, tabFont, tabFinish),
     });
@@ -92,15 +97,12 @@ export function useLayerThumbnails(
           );
       }
       const opacity = layerOpacityOf(band.layer);
-      markup.set(
-        band.layer.id,
-        opacity < 1 ? `<g opacity="${r2(opacity)}">${parts.join('')}</g>` : parts.join(''),
-      );
+      byLayer.set(band.layer.id, dimmed(parts.join(''), opacity));
     }
     const b = contentBounds(elements);
     const pad = 8;
     return {
-      thumbMarkup: markup,
+      thumbMarkup: byLayer,
       thumbViewBox: `${r2(b.x - pad)} ${r2(b.y - pad)} ${r2(b.w + pad * 2)} ${r2(b.h + pad * 2)}`,
     };
   }, [elements, layers, tabFont, tabFinish, iconsLoaded, surface, chartPalette]);

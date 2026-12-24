@@ -5,6 +5,7 @@
 // own modules (async chunk in the editor, static import in the workers via
 // ./resolve).
 
+import { markup } from './markup-tag';
 import type { IconPrim, StyledPrim, TechIconDef } from './types';
 import { glyphStrokePx, strokeUnits } from './weight';
 import { xmlEscape } from './xml';
@@ -33,29 +34,29 @@ export function iconPrimMarkup(p: StyledPrim): string {
 function primStyleAttrs(p: StyledPrim): string {
   return (
     (p.fill ? ' fill="currentColor" stroke="none"' : '') +
-    (p.sw !== undefined ? ` stroke-width="${num(p.sw)}"` : '') +
-    (p.opacity !== undefined ? ` opacity="${num(p.opacity)}"` : '')
+    (p.sw !== undefined ? markup` stroke-width="${num(p.sw)}"` : '') +
+    (p.opacity !== undefined ? markup` opacity="${num(p.opacity)}"` : '')
   );
 }
 
 function baseMarkup(p: IconPrim): string {
   switch (p.t) {
     case 'path':
-      return `<path d="${p.d}"/>`;
+      return markup`<path d="${p.d}"/>`;
     case 'circle':
-      return `<circle cx="${num(p.cx)}" cy="${num(p.cy)}" r="${num(p.r)}"/>`;
+      return markup`<circle cx="${num(p.cx)}" cy="${num(p.cy)}" r="${num(p.r)}"/>`;
     case 'line':
-      return `<line x1="${num(p.x1)}" y1="${num(p.y1)}" x2="${num(p.x2)}" y2="${num(p.y2)}"/>`;
+      return markup`<line x1="${num(p.x1)}" y1="${num(p.y1)}" x2="${num(p.x2)}" y2="${num(p.y2)}"/>`;
     case 'rect':
-      return `<rect x="${num(p.x)}" y="${num(p.y)}" width="${num(p.w)}" height="${num(p.h)}"${
-        p.rx !== undefined ? ` rx="${num(p.rx)}"` : ''
+      return markup`<rect x="${num(p.x)}" y="${num(p.y)}" width="${num(p.w)}" height="${num(p.h)}"${
+        p.rx !== undefined ? markup` rx="${num(p.rx)}"` : ''
       }/>`;
     case 'polyline':
-      return `<polyline points="${p.points}"/>`;
+      return markup`<polyline points="${p.points}"/>`;
     case 'polygon':
-      return `<polygon points="${p.points}"/>`;
+      return markup`<polygon points="${p.points}"/>`;
     case 'ellipse':
-      return `<ellipse cx="${num(p.cx)}" cy="${num(p.cy)}" rx="${num(p.rx)}" ry="${num(p.ry)}"/>`;
+      return markup`<ellipse cx="${num(p.cx)}" cy="${num(p.cy)}" rx="${num(p.rx)}" ry="${num(p.ry)}"/>`;
     case 'text':
       // Colour-emoji glyphs (docs/specs/010-palette/emoji-icons.md). Centred anchor + central baseline
       // so the character sits on (x, y). The caller's line-art wrapper
@@ -66,7 +67,7 @@ function baseMarkup(p: IconPrim): string {
       // catalogue data but escape it anyway — this is the one prim
       // carrying a string into markup.
       return (
-        `<text x="${num(p.x)}" y="${num(p.y)}" font-size="${num(p.size)}"` +
+        markup`<text x="${num(p.x)}" y="${num(p.y)}" font-size="${num(p.size)}"` +
         // Same stack as the canvas renderer (icon-glyph.tsx) and the sticker
         // export (sticker-markup.ts). Noto Color Emoji matters: it's the
         // primary emoji font on Linux and Android, so dropping it here made
@@ -101,7 +102,7 @@ export function techGlyphStrokeUnits(sizePx: number): number {
 // our own authored catalogue data, not user content.
 export function techIconArtMarkup(icon: TechIconDef): string {
   return (
-    `<rect x="1.5" y="1.5" width="21" height="21" rx="4.5" fill="${icon.color}"/>` +
+    markup`<rect x="1.5" y="1.5" width="21" height="21" rx="4.5" fill="${icon.color}"/>` +
     `<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${icon.glyph}</g>`
   );
 }

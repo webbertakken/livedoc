@@ -5,6 +5,7 @@
 // Split out of svg-render-faces.ts so the collab and behaviour faces can each
 // live in their own module.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { SHAPE_DEFAULT_SIZE } from './shape-factory';
 import type { BoxedElement } from './index';
 import { r2, xmlEscape } from './svg-render-primitives';
@@ -46,12 +47,12 @@ export const text = (
     tracking?: number;
   },
 ): string =>
-  `<text x="${r2(x)}" y="${r2(y)}" font-size="${o.size ?? BODY_PX}"` +
-  ` font-weight="${o.weight ?? 400}" fill="${xmlEscape(o.color)}"` +
-  `${o.anchor && o.anchor !== 'start' ? ` text-anchor="${o.anchor}"` : ''}` +
-  `${o.opacity !== undefined ? ` opacity="${o.opacity}"` : ''}` +
+  markup`<text x="${r2(x)}" y="${r2(y)}" font-size="${o.size ?? BODY_PX}"` +
+  markup` font-weight="${o.weight ?? 400}" fill="${xmlEscape(o.color)}"` +
+  `${o.anchor && o.anchor !== 'start' ? markup` text-anchor="${o.anchor}"` : ''}` +
+  `${o.opacity !== undefined ? markup` opacity="${o.opacity}"` : ''}` +
   `${o.strike ? ' text-decoration="line-through"' : ''}` +
-  `${o.tracking ? ` letter-spacing="${o.tracking}em"` : ''}>` +
+  `${o.tracking ? markup` letter-spacing="${o.tracking}em"` : ''}>` +
   `${xmlEscape(o.uppercase ? body.toUpperCase() : body)}</text>`;
 
 export const pill = (
@@ -62,10 +63,10 @@ export const pill = (
   color: string,
   opacity = 0.12,
 ): string =>
-  `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(h / 2)}" fill="${xmlEscape(color)}" opacity="${opacity}"/>`;
+  markup`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(h / 2)}" fill="${xmlEscape(color)}" opacity="${opacity}"/>`;
 
 export const rule = (x1: number, y: number, x2: number, color: string, opacity = 0.18): string =>
-  `<path d="M ${r2(x1)} ${r2(y)} L ${r2(x2)} ${r2(y)}" stroke="${xmlEscape(color)}" stroke-width="1" opacity="${opacity}"/>`;
+  markup`<path d="M ${r2(x1)} ${r2(y)} L ${r2(x2)} ${r2(y)}" stroke="${xmlEscape(color)}" stroke-width="1" opacity="${opacity}"/>`;
 
 /** The card frame every Collaborate panel shares: the title, its status line,
  *  and the design-unit box the body is laid out in. */
@@ -108,7 +109,7 @@ export function collabCard(
         })
       : '');
   return (
-    `<g transform="translate(${r2(el.x)} ${r2(el.y)}) scale(${r2(scale)})">` +
+    markup`<g transform="translate(${r2(el.x)} ${r2(el.y)}) scale(${r2(scale)})">` +
     head +
     body(w, h) +
     `</g>`
@@ -129,11 +130,11 @@ export function personDisc(
   ring?: string,
 ): string {
   const edge = ring
-    ? ` stroke="${xmlEscape(ring)}" stroke-width="${r2(Math.max(1.5, r * 0.2))}"`
+    ? markup` stroke="${xmlEscape(ring)}" stroke-width="${r2(Math.max(1.5, r * 0.2))}"`
     : '';
   if (person) {
     return (
-      `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" fill="${xmlEscape(person.fill)}"${edge}/>` +
+      markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" fill="${xmlEscape(person.fill)}"${edge}/>` +
       text(cx, cy + r * 0.36, person.initials, {
         size: r * 0.9,
         weight: 600,
@@ -143,9 +144,9 @@ export function personDisc(
     );
   }
   return (
-    `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" fill="${xmlEscape(color)}" fill-opacity="0.14"${edge}/>` +
-    `<circle cx="${r2(cx)}" cy="${r2(cy - r * 0.22)}" r="${r2(r * 0.3)}" fill="${xmlEscape(color)}" fill-opacity="0.45"/>` +
-    `<path d="M ${r2(cx - r * 0.52)} ${r2(cy + r * 0.62)} a ${r2(r * 0.52)} ${r2(r * 0.46)} 0 0 1 ${r2(r * 1.04)} 0 z" fill="${xmlEscape(color)}" fill-opacity="0.45"/>`
+    markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" fill="${xmlEscape(color)}" fill-opacity="0.14"${edge}/>` +
+    markup`<circle cx="${r2(cx)}" cy="${r2(cy - r * 0.22)}" r="${r2(r * 0.3)}" fill="${xmlEscape(color)}" fill-opacity="0.45"/>` +
+    markup`<path d="M ${r2(cx - r * 0.52)} ${r2(cy + r * 0.62)} a ${r2(r * 0.52)} ${r2(r * 0.46)} 0 0 1 ${r2(r * 1.04)} 0 z" fill="${xmlEscape(color)}" fill-opacity="0.45"/>`
   );
 }
 
@@ -153,7 +154,7 @@ export function personDisc(
 export function checkMark(cx: number, cy: number, size: number, color: string, width = 2): string {
   const u = size / 16;
   const p = (x: number, y: number) => `${r2(cx + (x - 8) * u)} ${r2(cy + (y - 8) * u)}`;
-  return `<path d="M ${p(3.5, 8.5)} L ${p(6.5, 11.5)} L ${p(12.5, 4.5)}" fill="none" stroke="${xmlEscape(color)}" stroke-width="${r2(width)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return markup`<path d="M ${p(3.5, 8.5)} L ${p(6.5, 11.5)} L ${p(12.5, 4.5)}" fill="none" stroke="${xmlEscape(color)}" stroke-width="${r2(width)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
 /** A padlock centred at (cx, cy), `size` across. */
@@ -162,8 +163,8 @@ export function lockMark(cx: number, cy: number, size: number, color: string): s
   const x = (v: number) => r2(cx + (v - 8) * u);
   const y = (v: number) => r2(cy + (v - 8) * u);
   return (
-    `<rect x="${x(3.5)}" y="${y(7)}" width="${r2(9 * u)}" height="${r2(6.5 * u)}" rx="${r2(1.5 * u)}" fill="none" stroke="${xmlEscape(color)}" stroke-width="${r2(1.5 * u)}"/>` +
-    `<path d="M ${x(5.5)} ${y(7)} V ${y(5)} a ${r2(2.5 * u)} ${r2(2.5 * u)} 0 0 1 ${r2(5 * u)} 0 V ${y(7)}" fill="none" stroke="${xmlEscape(color)}" stroke-width="${r2(1.5 * u)}"/>`
+    markup`<rect x="${x(3.5)}" y="${y(7)}" width="${r2(9 * u)}" height="${r2(6.5 * u)}" rx="${r2(1.5 * u)}" fill="none" stroke="${xmlEscape(color)}" stroke-width="${r2(1.5 * u)}"/>` +
+    markup`<path d="M ${x(5.5)} ${y(7)} V ${y(5)} a ${r2(2.5 * u)} ${r2(2.5 * u)} 0 0 1 ${r2(5 * u)} 0 V ${y(7)}" fill="none" stroke="${xmlEscape(color)}" stroke-width="${r2(1.5 * u)}"/>`
   );
 }
 
@@ -180,11 +181,11 @@ export function moodFace(
   const u = size / 16;
   const mouth = mouths[Math.min(4, Math.max(0, value - 1))]!;
   return (
-    `<g transform="translate(${r2(cx - 8 * u)} ${r2(cy - 8 * u)}) scale(${r2(u)})" fill="none" stroke="${xmlEscape(color)}" stroke-width="${r2(1.5 / u)}" stroke-linecap="round" stroke-linejoin="round">` +
+    markup`<g transform="translate(${r2(cx - 8 * u)} ${r2(cy - 8 * u)}) scale(${r2(u)})" fill="none" stroke="${xmlEscape(color)}" stroke-width="${r2(1.5 / u)}" stroke-linecap="round" stroke-linejoin="round">` +
     `<circle cx="8" cy="8" r="6.4"/>` +
-    `<circle cx="5.9" cy="6.6" r=".75" fill="${xmlEscape(color)}" stroke="none"/>` +
-    `<circle cx="10.1" cy="6.6" r=".75" fill="${xmlEscape(color)}" stroke="none"/>` +
-    `<path d="${mouth}"${value === 5 ? ` fill="${xmlEscape(color)}" fill-opacity="0.25"` : ''}/>` +
+    markup`<circle cx="5.9" cy="6.6" r=".75" fill="${xmlEscape(color)}" stroke="none"/>` +
+    markup`<circle cx="10.1" cy="6.6" r=".75" fill="${xmlEscape(color)}" stroke="none"/>` +
+    markup`<path d="${mouth}"${value === 5 ? markup` fill="${xmlEscape(color)}" fill-opacity="0.25"` : ''}/>` +
     `</g>`
   );
 }
@@ -205,11 +206,11 @@ export function glow(
 ): string {
   const gid = `glow-${xmlEscape(id)}`;
   return (
-    `<defs><radialGradient id="${gid}" cx="${at.cx}" cy="${at.cy}" r="1">` +
-    `<stop offset="0" stop-color="${xmlEscape(color)}" stop-opacity="${opacity}"/>` +
-    `<stop offset="0.6" stop-color="${xmlEscape(color)}" stop-opacity="0"/>` +
+    markup`<defs><radialGradient id="${gid}" cx="${at.cx}" cy="${at.cy}" r="1">` +
+    markup`<stop offset="0" stop-color="${xmlEscape(color)}" stop-opacity="${opacity}"/>` +
+    markup`<stop offset="0.6" stop-color="${xmlEscape(color)}" stop-opacity="0"/>` +
     `</radialGradient></defs>` +
-    `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(rx)}" fill="url(#${gid})"/>`
+    markup`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(rx)}" fill="url(#${gid})"/>`
   );
 }
 

@@ -2,6 +2,7 @@
 // "Downloading"): semantic elements, direct formatting on the element, lists nested as drawn, tables with their merged
 // cells, pictures as drawn, equations as MathML and footnotes linking both ways. The markup is well-formed XML, so one
 // writer serves an HTML page and EPUB's XHTML chapters alike.
+import { markup } from '@livedoc/icons/markup-tag';
 import { escapeXmlAttribute as attr, escapeXmlText as text } from '@livedoc/office-packages';
 import type { Block, Inline, Paragraph } from '../model/blocks';
 import { mathMlXml } from '../model/equation-mathml';
@@ -65,7 +66,7 @@ export function bookmarksIn(blocks: readonly Block[], file: string, into: Map<st
 }
 
 const styleAttr = (declarations: readonly string[]) =>
-  declarations.length > 0 ? ` style="${attr(declarations.join('; '))}"` : '';
+  declarations.length > 0 ? markup` style="${attr(declarations.join('; '))}"` : '';
 
 type Marks = {
   readonly bold: boolean;
@@ -89,15 +90,15 @@ const sameMarks = (a: Marks, b: Marks) =>
   (Object.keys(a) as (keyof Marks)[]).every((key) => a[key] === b[key]);
 
 /** Markup wrapped in its marks: the link outermost, then bold, italic, underline, strikethrough, raised or lowered. */
-function marked(markup: string, marks: Marks): string {
-  let out = marks.style ? `<span style="${attr(marks.style)}">${markup}</span>` : markup;
+function marked(content: string, marks: Marks): string {
+  let out = marks.style ? markup`<span style="${attr(marks.style)}">${content}</span>` : content;
   if (marks.vertical === 'super') out = `<sup>${out}</sup>`;
   if (marks.vertical === 'sub') out = `<sub>${out}</sub>`;
   if (marks.strike) out = `<s>${out}</s>`;
   if (marks.underline) out = `<u>${out}</u>`;
   if (marks.italic) out = `<em>${out}</em>`;
   if (marks.bold) out = `<strong>${out}</strong>`;
-  if (marks.href !== null) out = `<a href="${attr(marks.href)}">${out}</a>`;
+  if (marks.href !== null) out = markup`<a href="${attr(marks.href)}">${out}</a>`;
   return out;
 }
 
@@ -170,9 +171,9 @@ export function htmlWriter(document: TextDocument, places: HtmlPlaces): HtmlWrit
         `margin-left: -${Math.round((crop.left * full.width * 4) / 3)}px`,
         `margin-top: -${Math.round((crop.top * full.height * 4) / 3)}px`,
       );
-      img = `<img src="${path}" alt="${attr(alt)}"${styleAttr(imgStyle)} />`;
+      img = markup`<img src="${path}" alt="${attr(alt)}"${styleAttr(imgStyle)} />`;
     } else
-      img = `<img src="${path}" alt="${attr(alt)}" width="${width}" height="${height}"${styleAttr(imgStyle)} />`;
+      img = markup`<img src="${path}" alt="${attr(alt)}" width="${width}" height="${height}"${styleAttr(imgStyle)} />`;
     const turn =
       picture.rotation && Number.isFinite(picture.rotation)
         ? [`transform: rotate(${picture.rotation}deg)`]
@@ -183,7 +184,7 @@ export function htmlWriter(document: TextDocument, places: HtmlPlaces): HtmlWrit
         ? `<span class="turn"${styleAttr(['display: inline-block', ...turn])}>${img}</span>`
         : img;
     const svg = filter
-      ? `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position: absolute" aria-hidden="true"><filter id="${filter}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${matrix!.join(' ')}" /></filter></svg>`
+      ? markup`<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position: absolute" aria-hidden="true"><filter id="${filter}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${matrix!.join(' ')}" /></filter></svg>`
       : '';
     return `${svg}${drawn}`;
   };
@@ -198,14 +199,14 @@ export function htmlWriter(document: TextDocument, places: HtmlPlaces): HtmlWrit
         if (n === undefined) return '';
         noteFiles.set(n, file);
         const to = places.notesFile === file ? '' : places.notesFile;
-        return `<sup><a href="${to}#fn${n}" id="fnref${n}">${n}</a></sup>`;
+        return markup`<sup><a href="${to}#fn${n}" id="fnref${n}">${n}</a></sup>`;
       }
       case 'picture':
         return pictureMarkup(inline);
       case 'equation':
         return mathMlXml(inline.math);
       case 'bookmark':
-        return `<a id="${attr(inline.name)}"></a>`;
+        return markup`<a id="${attr(inline.name)}"></a>`;
       default:
         return '';
     }
@@ -233,7 +234,7 @@ export function htmlWriter(document: TextDocument, places: HtmlPlaces): HtmlWrit
     ]);
     const role = paragraphRole(context, paragraph);
     if (role.kind === 'heading') return `<h${role.level}${style}>${inner}</h${role.level}>`;
-    const cls = role.kind === 'body' ? '' : ` class="${role.kind}"`;
+    const cls = role.kind === 'body' ? '' : markup` class="${role.kind}"`;
     return `<p${cls}${style}>${inner}</p>`;
   };
 
@@ -256,11 +257,11 @@ export function htmlWriter(document: TextDocument, places: HtmlPlaces): HtmlWrit
       if (top?.level === marker.level) {
         out += '</li>';
         if (marker.kind === 'number' && marker.value !== top.next)
-          value = ` value="${marker.value}"`;
+          value = markup` value="${marker.value}"`;
       } else {
         const opening =
           marker.kind === 'number'
-            ? `<ol type="${OL_TYPES[marker.format]}"${marker.value === 1 ? '' : ` start="${marker.value}"`}>`
+            ? markup`<ol type="${OL_TYPES[marker.format]}"${marker.value === 1 ? '' : markup` start="${marker.value}"`}>`
             : '<ul>';
         out += opening;
         open.push({ tag, list, level: marker.level, next: 0 });
@@ -283,14 +284,15 @@ export function htmlWriter(document: TextDocument, places: HtmlPlaces): HtmlWrit
         line.inlines.map((i) => (i.type === 'run' || i.type === 'field' ? i.text : '')).join(''),
       )
       .join('\n');
-    const cls = language ? ` class="language-${attr(language)}"` : '';
+    const cls = language ? markup` class="language-${attr(language)}"` : '';
     return `<pre><code${cls}>${text(body)}</code></pre>`;
   };
 
   const cellMarkup = (cell: TableCell, tag: 'th' | 'td', file: string): string => {
+    const { colSpan = 1, rowSpan = 1 } = cell;
     const spans =
-      ((cell.colSpan ?? 1) > 1 ? ` colspan="${cell.colSpan}"` : '') +
-      ((cell.rowSpan ?? 1) > 1 ? ` rowspan="${cell.rowSpan}"` : '');
+      (colSpan > 1 ? markup` colspan="${colSpan}"` : '') +
+      (rowSpan > 1 ? markup` rowspan="${rowSpan}"` : '');
     const background = cell.props.background;
     const style =
       background && HEX.test(background) ? styleAttr([`background-color: ${background}`]) : '';
@@ -298,7 +300,9 @@ export function htmlWriter(document: TextDocument, places: HtmlPlaces): HtmlWrit
   };
 
   const tableMarkup = (table: Table, file: string): string => {
-    const cols = table.columns.map((w) => `<col style="width: ${Math.round(w * 100) / 100}pt" />`);
+    const cols = table.columns.map(
+      (w) => markup`<col style="width: ${Math.round(w * 100) / 100}pt" />`,
+    );
     const rows = (from: number, to: number, tag: 'th' | 'td') =>
       table.rows
         .slice(from, to)
@@ -362,7 +366,7 @@ export function htmlWriter(document: TextDocument, places: HtmlPlaces): HtmlWrit
     const items = [...context.notes].map(([note, n]) => {
       const home = noteFiles.get(n) ?? '';
       const back = home === places.notesFile ? '' : home;
-      return `<li id="fn${n}">${blocksMarkup(note.blocks, places.notesFile)} <a href="${back}#fnref${n}">↩</a></li>`;
+      return markup`<li id="fn${n}">${blocksMarkup(note.blocks, places.notesFile)} <a href="${back}#fnref${n}">↩</a></li>`;
     });
     return `<section class="footnotes"><ol>${items.join('\n')}</ol></section>`;
   };

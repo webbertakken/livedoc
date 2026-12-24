@@ -3,6 +3,7 @@
 // real colours and at its real scale, laid out in design units and scaled the
 // way CollabScale does on the canvas.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   DECISION_STATUS_HUES,
   DECISION_STATUS_LABELS,
@@ -138,7 +139,7 @@ export function svgCollabFace(
           const reserve = shown + 1 < drivers.length ? DRIVER_PITCH : 0;
           if (y + itemH + reserve > listEnd) break;
           body +=
-            `<circle cx="${r2(PAD_X + 7)}" cy="${r2(y + 10)}" r="7" fill="${xmlEscape(hue)}" fill-opacity="0.16"/>` +
+            markup`<circle cx="${r2(PAD_X + 7)}" cy="${r2(y + 10)}" r="7" fill="${xmlEscape(hue)}" fill-opacity="0.16"/>` +
             text(PAD_X + 7, y + 13, '→', { size: 9, weight: 700, color: ink, anchor: 'middle' }) +
             lines
               .map((line, i) =>
@@ -169,7 +170,7 @@ export function svgCollabFace(
         }
         const date = el.decisionDate
           ? pill(PAD_X, dateY, dateW, 20, color, 0.07) +
-            `<g transform="translate(${r2(PAD_X + 7)} ${r2(dateY + 4.5)}) scale(0.69)" fill="none" stroke="${xmlEscape(color)}" stroke-width="2.2" stroke-linecap="round"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.8h11M5.5 2v3M10.5 2v3"/></g>` +
+            markup`<g transform="translate(${r2(PAD_X + 7)} ${r2(dateY + 4.5)}) scale(0.69)" fill="none" stroke="${xmlEscape(color)}" stroke-width="2.2" stroke-linecap="round"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.8h11M5.5 2v3M10.5 2v3"/></g>` +
             text(PAD_X + 22, dateY + 14, el.decisionDate, { size: 10.5, weight: 500, color })
           : '';
         return (
@@ -197,10 +198,10 @@ export function svgCollabFace(
       const tally = quizTally(el);
       // The disc is the card's own fill, as on the canvas.
       const disc =
-        `<circle cx="${c}" cy="${c}" r="${QUIZ_DISC_RADIUS}" fill="${xmlEscape(fill ?? color)}"${fill ? '' : ' opacity="0.07"'}/>` +
+        markup`<circle cx="${c}" cy="${c}" r="${QUIZ_DISC_RADIUS}" fill="${xmlEscape(fill ?? color)}"${fill ? '' : ' opacity="0.07"'}/>` +
         (el.strokeColor && stroke
-          ? `<circle cx="${c}" cy="${c}" r="${QUIZ_DISC_RADIUS}" fill="none" stroke="${xmlEscape(stroke)}" stroke-width="3"/>`
-          : `<circle cx="${c}" cy="${c}" r="${QUIZ_DISC_RADIUS}" fill="none" stroke="${xmlEscape(color)}" stroke-width="2" opacity="0.3"/>`);
+          ? markup`<circle cx="${c}" cy="${c}" r="${QUIZ_DISC_RADIUS}" fill="none" stroke="${xmlEscape(stroke)}" stroke-width="3"/>`
+          : markup`<circle cx="${c}" cy="${c}" r="${QUIZ_DISC_RADIUS}" fill="none" stroke="${xmlEscape(color)}" stroke-width="2" opacity="0.3"/>`);
       // The question over two lines, as the revealed canvas shows it (QuizCentre), the second one ending in an
       // ellipsis only when it runs on: never cut at a fixed count on one line.
       const asked = wrapLines(title, QUIZ_EXPORT_QUESTION_WIDTH, 13, 2);
@@ -252,8 +253,8 @@ export function svgCollabFace(
               const y = quizOptionTop(p, h);
               const firstBaseline = y + h / 2 - ((lines.length - 1) * QUIZ_EXPORT_LINE_PX) / 2 + 4;
               return (
-                `<rect x="${r2(x)}" y="${r2(y)}" width="${QUIZ_OPTION_WIDTH}" height="${r2(h)}" rx="14"` +
-                ` fill="${right ? QUIZ_CORRECT_GREEN : xmlEscape(color)}" opacity="${right ? 1 : 0.1}"/>` +
+                markup`<rect x="${r2(x)}" y="${r2(y)}" width="${QUIZ_OPTION_WIDTH}" height="${r2(h)}" rx="14"` +
+                markup` fill="${right ? QUIZ_CORRECT_GREEN : xmlEscape(color)}" opacity="${right ? 1 : 0.1}"/>` +
                 lines
                   .map((line, n) =>
                     text(p.x, firstBaseline + n * QUIZ_EXPORT_LINE_PX, line, {
@@ -275,7 +276,7 @@ export function svgCollabFace(
             .join('')
         : '';
       return (
-        `<g transform="translate(${r2(ox)} ${r2(oy)}) scale(${r2(scale)})">` +
+        markup`<g transform="translate(${r2(ox)} ${r2(oy)}) scale(${r2(scale)})">` +
         disc +
         centre +
         answers +
@@ -305,10 +306,10 @@ export function svgCollabFace(
           const cy = (BODY_TOP + btnY - BODY_GAP) / 2;
           const circ = 2 * Math.PI * r;
           const arc = done
-            ? `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r}" fill="none" stroke="#22c55e" stroke-width="7" stroke-linecap="round" stroke-dasharray="${r2(circ)}" stroke-dashoffset="0" transform="rotate(-90 ${r2(cx)} ${r2(cy)})"/>`
+            ? markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r}" fill="none" stroke="#22c55e" stroke-width="7" stroke-linecap="round" stroke-dasharray="${r2(circ)}" stroke-dashoffset="0" transform="rotate(-90 ${r2(cx)} ${r2(cy)})"/>`
             : '';
           return (
-            `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r}" fill="none" stroke="${xmlEscape(color)}" stroke-opacity="0.12" stroke-width="7"/>` +
+            markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r}" fill="none" stroke="${xmlEscape(color)}" stroke-opacity="0.12" stroke-width="7"/>` +
             arc +
             (done
               ? checkMark(cx, cy, 30, '#22c55e', 2.6)
@@ -322,7 +323,7 @@ export function svgCollabFace(
                   const px = cx + r + 30 + i * 26;
                   return (
                     personDisc(px, cy + 6, 10, color) +
-                    `<circle cx="${r2(px + 8)}" cy="${r2(cy + 14)}" r="5" fill="#22c55e"/>` +
+                    markup`<circle cx="${r2(px + 8)}" cy="${r2(cy + 14)}" r="5" fill="#22c55e"/>` +
                     checkMark(px + 8, cy + 14, 7, '#ffffff', 1.6)
                   );
                 }).join('') +
@@ -374,18 +375,18 @@ function quizClosedCentre(c: number, el: Face, color: string): string {
       opacity: 0.6,
       uppercase: true,
     }) +
-    `<rect x="${r2(c - pillW / 2)}" y="${r2(c + 28)}" width="${r2(pillW)}" height="26" rx="13" fill="${xmlEscape(color)}" fill-opacity="0.16"/>` +
+    markup`<rect x="${r2(c - pillW / 2)}" y="${r2(c + 28)}" width="${r2(pillW)}" height="26" rx="13" fill="${xmlEscape(color)}" fill-opacity="0.16"/>` +
     text(c, c + 45, act, { size: 11, weight: 600, color, anchor: 'middle' })
   );
 }
 
 /** The Decision record status glyph (as its badge draws it), centred at (cx, cy). */
 function statusGlyph(status: string, cx: number, cy: number, hue: string): string {
-  const k = `stroke="${xmlEscape(hue)}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+  const k = markup`stroke="${xmlEscape(hue)}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
   if (status === 'accepted') return checkMark(cx, cy, 11, hue, 1.6);
   if (status === 'rejected')
-    return `<path d="M ${r2(cx - 3)} ${r2(cy - 3)} L ${r2(cx + 3)} ${r2(cy + 3)} M ${r2(cx + 3)} ${r2(cy - 3)} L ${r2(cx - 3)} ${r2(cy + 3)}" ${k}/>`;
+    return markup`<path d="M ${r2(cx - 3)} ${r2(cy - 3)} L ${r2(cx + 3)} ${r2(cy + 3)} M ${r2(cx + 3)} ${r2(cy - 3)} L ${r2(cx - 3)} ${r2(cy + 3)}" ${k}/>`;
   if (status === 'superseded')
-    return `<path d="M ${r2(cx - 3.5)} ${r2(cy + 2)} a 3.5 3.5 0 0 1 6 -2.5 M ${r2(cx + 3)} ${r2(cy - 3.5)} v 2.5 h -2.5" ${k}/>`;
-  return `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="3.2" ${k} stroke-dasharray="1.6 1.6"/>`;
+    return markup`<path d="M ${r2(cx - 3.5)} ${r2(cy + 2)} a 3.5 3.5 0 0 1 6 -2.5 M ${r2(cx + 3)} ${r2(cy - 3.5)} v 2.5 h -2.5" ${k}/>`;
+  return markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="3.2" ${k} stroke-dasharray="1.6 1.6"/>`;
 }

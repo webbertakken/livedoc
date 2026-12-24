@@ -3,6 +3,7 @@
 // filled one or the last a chart or an image covers, in lines not hidden, each as the grid draws it; its images over
 // cells and charts placed over the table where they sit; and one style sheet. HTML and CSS alone: every word and
 // attribute escaped, a link only by an allowed scheme, the pictures by the paths the caller gives them. Pure.
+import { markup } from '@livedoc/icons/markup-tag';
 import {
   planPalette,
   resolveFontStack,
@@ -181,23 +182,23 @@ function cellBody(
   if (cell.picture) {
     const src = pictures.get(cell.picture.id);
     return src
-      ? `<img class="picture" src="${escape(src)}" alt="${escape(cell.picture.alt ?? '')}" style="width:${px(box.w - 1)};height:${px(box.h - 1)}">`
+      ? markup`<img class="picture" src="${escape(src)}" alt="${escape(cell.picture.alt ?? '')}" style="width:${px(box.w - 1)};height:${px(box.h - 1)}">`
       : '';
   }
   let body = (cell.lines && cell.lines.length > 1 ? cell.lines : [cell.text])
     .map(escape)
     .join('<br>');
   if (cell.link && SAFE_LINK.test(cell.link))
-    body = `<a href="${escape(cell.link)}" rel="noopener noreferrer">${body}</a>`;
+    body = markup`<a href="${escape(cell.link)}" rel="noopener noreferrer">${body}</a>`;
   if (cell.turn)
-    body = `<span class="turned" style="transform:rotate(${-cell.turn.deg}deg)">${body}</span>`;
+    body = markup`<span class="turned" style="transform:rotate(${-cell.turn.deg}deg)">${body}</span>`;
   if (cell.chip && cell.text) {
     const fill = colour(cell.chip.color) ?? PAPER.column;
-    body = `<span class="chip" style="background-color:${fill}">${body}</span>`;
+    body = markup`<span class="chip" style="background-color:${fill}">${body}</span>`;
   }
   if (cell.spark?.length) {
     const svg = sheetSparkSvg(cell.spark, 0, 0, PAPER.focus, PAPER.muted);
-    body = `<svg class="spark" width="${box.w}" height="${box.h}" viewBox="0 0 ${box.w} ${box.h}" aria-hidden="true">${svg}</svg>${body}`;
+    body = markup`<svg class="spark" width="${box.w}" height="${box.h}" viewBox="0 0 ${box.w} ${box.h}" aria-hidden="true">${svg}</svg>${body}`;
   }
   return body;
 }
@@ -219,7 +220,7 @@ function sheetPage(
         if (r !== cell.r || c !== cell.c) covered.add(`${r},${c}`);
   const sum = (sizes: readonly number[], from: number, to: number) =>
     sizes.slice(from, to).reduce((total, size) => total + size, 0);
-  const cols = model.colWidths.map((w) => `<col style="width:${px(w)}">`).join('');
+  const cols = model.colWidths.map((w) => markup`<col style="width:${px(w)}">`).join('');
   const letters = model.colLabels.map((label) => `<th>${escape(label)}</th>`).join('');
   const rows = model.rowHeights.map((h, r) => {
     const tds: string[] = [];
@@ -231,18 +232,18 @@ function sheetPage(
         tds.push('<td></td>');
         continue;
       }
-      const spans = `${cell.rowSpan && cell.rowSpan > 1 ? ` rowspan="${cell.rowSpan}"` : ''}${
-        cell.colSpan && cell.colSpan > 1 ? ` colspan="${cell.colSpan}"` : ''
+      const spans = `${cell.rowSpan && cell.rowSpan > 1 ? markup` rowspan="${cell.rowSpan}"` : ''}${
+        cell.colSpan && cell.colSpan > 1 ? markup` colspan="${cell.colSpan}"` : ''
       }`;
       const box = {
         w: sum(model.colWidths, c, c + (cell.colSpan ?? 1)),
         h: sum(model.rowHeights, r, r + (cell.rowSpan ?? 1)),
       };
       tds.push(
-        `<td${spans} style="${cellStyle(cell, model)}">${cellBody(cell, box, pictures)}</td>`,
+        markup`<td${spans} style="${cellStyle(cell, model)}">${cellBody(cell, box, pictures)}</td>`,
       );
     }
-    return `<tr style="height:${px(h)}"><th>${escape(model.rowLabels[r]!)}</th>${tds.join('')}</tr>`;
+    return markup`<tr style="height:${px(h)}"><th>${escape(model.rowLabels[r]!)}</th>${tds.join('')}</tr>`;
   });
   const objects: string[] = [];
   const placed = sheetObjectPlacer(wb, sheetId, { font });
@@ -254,31 +255,31 @@ function sheetPage(
     const src = pictures.get(image.imageId);
     if (!where || !src) continue;
     objects.push(
-      `<img class="object" src="${escape(src)}" alt="${escape(image.alt ?? '')}" style="${at(where.x, where.y, image.width, image.height)}">`,
+      markup`<img class="object" src="${escape(src)}" alt="${escape(image.alt ?? '')}" style="${at(where.x, where.y, image.width, image.height)}">`,
     );
   }
   for (const chart of charts) {
     const where = placed?.(chart);
     if (!where) continue;
     objects.push(
-      `<div class="object" role="img" aria-label="${escape(chart.alt ?? chart.title ?? 'Chart')}" style="${at(where.x, where.y, chart.width, chart.height)}">${sheetChartSvg(wb, sheetId, chart)}</div>`,
+      markup`<div class="object" role="img" aria-label="${escape(chart.alt ?? chart.title ?? 'Chart')}" style="${at(where.x, where.y, chart.width, chart.height)}">${sheetChartSvg(wb, sheetId, chart)}</div>`,
     );
   }
   const grid = model.hideGrid ? ' class="no-grid"' : '';
   const stack = resolveFontStack(model.font) ?? 'Arial, sans-serif';
   return [
     '<!DOCTYPE html>',
-    `<html lang="${escape(wb.locale)}">`,
+    markup`<html lang="${escape(wb.locale)}">`,
     '<head>',
     '<meta charset="utf-8">',
     `<title>${escape(sheet.title)}</title>`,
-    `<link rel="stylesheet" href="${WEB_PAGE_RESOURCES}/sheet.css">`,
+    markup`<link rel="stylesheet" href="${WEB_PAGE_RESOURCES}/sheet.css">`,
     '</head>',
-    `<body style="font-family:${escape(stack)}">`,
+    markup`<body style="font-family:${escape(stack)}">`,
     `<h1>${escape(sheet.title)}</h1>`,
     '<div class="sheet">',
-    `<table${grid}><colgroup><col style="width:${px(ROW_HEAD_W)}">${cols}</colgroup>`,
-    `<thead><tr style="height:${px(COL_HEAD_H)}"><th></th>${letters}</tr></thead>`,
+    markup`<table${grid}><colgroup><col style="width:${px(ROW_HEAD_W)}">${cols}</colgroup>`,
+    markup`<thead><tr style="height:${px(COL_HEAD_H)}"><th></th>${letters}</tr></thead>`,
     `<tbody>${rows.join('')}</tbody></table>`,
     ...objects,
     '</div>',

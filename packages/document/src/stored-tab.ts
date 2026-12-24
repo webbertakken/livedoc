@@ -6,7 +6,8 @@ import { upgradeLegacyLinks } from './legacy-links';
 import { migrateWhiteboardKind } from './legacy-whiteboard-tab';
 import { migrateRetiredScheme } from './retired-schemes';
 import { migrateRetiredTheme } from './retired-themes';
-import { migrateStoredElements } from './stored-elements';
+import { migrateStoredElements, migrateStoredElementsUnsettled } from './stored-elements';
+import { isValidElement, isValidTab } from './validate';
 import { settleDiagramKeys } from './diagram-key';
 import { settleStacks } from './stack';
 import { settleTabFields } from './tab-fields';
@@ -54,6 +55,23 @@ export function migrateIncomingTab(tab: unknown): unknown {
 export function migrateIncomingElements(elements: readonly unknown[]): Element[] {
   const records = elements.filter(isRecord) as unknown as Element[];
   return readableOr(records, records.length, () => migrateStoredElements(records));
+}
+
+/**
+ * One untrusted element on its own (a realtime peer's), migrated and held to the validator; null when a save would
+ * refuse it. Its tab is not at hand, so a badge, step or pointer note keeps the host it names.
+ */
+export function settleIncomingElement(element: unknown): Element | null {
+  if (!isRecord(element)) return null;
+  const received = [element as unknown as Element];
+  const [current] = readableOr(received, 1, () => migrateStoredElementsUnsettled(received));
+  return isValidElement(current) ? current : null;
+}
+
+/** A whole untrusted tab, migrated and held to the validator; null when a save would refuse it. */
+export function settleIncomingTab(tab: unknown): Tab | null {
+  const current = migrateIncomingTab(tab);
+  return isValidTab(current) ? current : null;
 }
 
 // The migrations run before validation and read an element's fields as their types (a chip's label as text): a

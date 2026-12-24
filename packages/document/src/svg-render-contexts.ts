@@ -2,6 +2,7 @@
 // every kept context's line drawn beneath the notes from the same outline the canvas draws, and its name over them in
 // the middle of the shape on a pill of the paper, placed as the canvas places it at 100%. A suggested context is a suggestion, and no export shows one.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { isKeptContext, contextNotes, type CandidateContextElement } from './candidate-contexts';
 import {
   CONTEXT_DASH_PX,
@@ -68,16 +69,16 @@ export function svgCandidateContexts(
     });
     const id = xmlEscape(context.id);
     lines.push(
-      `<path data-candidate-context="${id}" d="${outline.path}" fill="none" stroke="${ink.line}" ` +
-        `stroke-width="${CONTEXT_STROKE_PX}" stroke-dasharray="${CONTEXT_DASH_PX} ${CONTEXT_DASH_PX}" ` +
+      markup`<path data-candidate-context="${id}" d="${outline.path}" fill="none" stroke="${ink.line}" ` +
+        markup`stroke-width="${CONTEXT_STROKE_PX}" stroke-dasharray="${CONTEXT_DASH_PX} ${CONTEXT_DASH_PX}" ` +
         `stroke-linecap="round"/>`,
     );
     names.push(
-      `<g data-candidate-context-name="${id}">` +
-        `<rect x="${r2(plate.x)}" y="${r2(plate.y)}" width="${r2(plate.width)}" height="${r2(plate.height)}" ` +
-        `rx="${r2(plate.height / 2)}" fill="${xmlEscape(paper)}"/>` +
-        `<text x="${r2(name.x)}" y="${r2(name.y)}" text-anchor="middle" dominant-baseline="central" ` +
-        `font-family="${CONTEXT_FONT}" font-size="${r2(name.fontPx)}" font-weight="600" fill="${ink.name}">` +
+      markup`<g data-candidate-context-name="${id}">` +
+        markup`<rect x="${r2(plate.x)}" y="${r2(plate.y)}" width="${r2(plate.width)}" height="${r2(plate.height)}" ` +
+        markup`rx="${r2(plate.height / 2)}" fill="${xmlEscape(paper)}"/>` +
+        markup`<text x="${r2(name.x)}" y="${r2(name.y)}" text-anchor="middle" dominant-baseline="central" ` +
+        markup`font-family="${CONTEXT_FONT}" font-size="${r2(name.fontPx)}" font-weight="600" fill="${ink.name}">` +
         `${xmlEscape(context.label)}</text></g>`,
     );
   }

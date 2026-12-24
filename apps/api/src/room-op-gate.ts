@@ -48,6 +48,11 @@ function keepsToItsTab(op: unknown): boolean {
   return true;
 }
 
+// A patch of one element's fields is the room's own answer to a Participant's change, which it has judged as a whole
+// element (docs/specs/013-workspace/share-roles.md "Integrity"): no client sends one.
+const isRoomsOwnPatch = (op: unknown) =>
+  (op as { op?: { kind?: unknown } | null }).op?.kind === 'patch';
+
 /** The sender as the gate needs it: its server-verified role, tab scope and published key. */
 export type GateSender = {
   role: unknown;
@@ -82,6 +87,7 @@ export function gateClientOp(op: unknown, sender: GateSender): OpGate {
   // Nor its tab's name, which is structure too.
   if (scopedRenames(op, sender.tabScope)) return DROP;
   if (!keepsToItsTab(op)) return DROP;
+  if (opKind === 'el' && isRoomsOwnPatch(op)) return DROP;
   const presence = isPresenceOpKind(opKind);
   // The level ladder (docs/specs/013-workspace/share-roles.md): presence from anyone; a Participant's dots,
   // responses and ideas relay like an Editor's; its `el` op goes through the participant content rule and

@@ -2,6 +2,7 @@
 // (PageMasthead, PageCornerFold): the masthead inside the border and the
 // padding, the body label under its rule, and the turned-back corner.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import type { BoxedElement } from './index';
 import { borderOf } from './svg-render-border';
 import { r2, xmlEscape } from './svg-render-primitives';
@@ -17,7 +18,7 @@ const FOLD_PX = 22;
 type Page = BoxedElement & { type: 'shape' };
 
 const family = (fontFamily?: string) =>
-  ` font-family="${xmlEscape(fontFamily ?? 'system-ui, sans-serif')}"`;
+  markup` font-family="${xmlEscape(fontFamily ?? 'system-ui, sans-serif')}"`;
 
 /** Where a page's body starts: under the border, the padding and the rule. */
 export function pageBodyTop(el: Page, padding: number): number {
@@ -33,12 +34,12 @@ export function svgPageMasthead(el: Page, padding: number, fontFamily?: string):
   const ruleY = top + PAGE_MASTHEAD_PX - 0.5;
   return (
     (title
-      ? `<text x="${r2(x)}" y="${r2(top + 18)}"${family(fontFamily)} font-size="19" font-weight="600" fill="#0f172a">${xmlEscape(title)}</text>`
+      ? markup`<text x="${r2(x)}" y="${r2(top + 18)}"${family(fontFamily)} font-size="19" font-weight="600" fill="#0f172a">${xmlEscape(title)}</text>`
       : '') +
     (subtitle
-      ? `<text x="${r2(x)}" y="${r2(top + TITLE_LINE_PX + 2 + 12.5)}"${family(fontFamily)} font-size="12" font-weight="500" fill="#64748b">${xmlEscape(subtitle)}</text>`
+      ? markup`<text x="${r2(x)}" y="${r2(top + TITLE_LINE_PX + 2 + 12.5)}"${family(fontFamily)} font-size="12" font-weight="500" fill="#64748b">${xmlEscape(subtitle)}</text>`
       : '') +
-    `<path d="M ${r2(x)} ${r2(ruleY)} L ${r2(el.x + el.width - inset)} ${r2(ruleY)}" stroke="${xmlEscape(el.strokeColor ?? '#d4d4d8')}" stroke-width="1"/>`
+    markup`<path d="M ${r2(x)} ${r2(ruleY)} L ${r2(el.x + el.width - inset)} ${r2(ruleY)}" stroke="${xmlEscape(el.strokeColor ?? '#d4d4d8')}" stroke-width="1"/>`
   );
 }
 
@@ -51,9 +52,9 @@ export function svgPageFold(el: Page, fill: string, stroke: string, paper: strin
   const y = el.y + el.height - size;
   const leaf = `M ${r2(x + size)} ${r2(y)} L ${r2(x)} ${r2(y + size)} L ${r2(x + size)} ${r2(y + size)} Z`;
   return (
-    `<path d="M ${r2(x + size)} ${r2(y)} L ${r2(x + size)} ${r2(y + size)} L ${r2(x)} ${r2(y + size)} Z" fill="${xmlEscape(paper)}"/>` +
-    `<path d="${leaf}" fill="${xmlEscape(fill)}" stroke="${xmlEscape(stroke)}" stroke-width="1"/>` +
-    `<path d="${leaf}" fill="#0f172a" fill-opacity="0.1"/>` +
-    `<path d="M ${r2(x + size)} ${r2(y)} L ${r2(x)} ${r2(y + size)}" stroke="${xmlEscape(stroke)}" stroke-width="1" fill="none"/>`
+    markup`<path d="M ${r2(x + size)} ${r2(y)} L ${r2(x + size)} ${r2(y + size)} L ${r2(x)} ${r2(y + size)} Z" fill="${xmlEscape(paper)}"/>` +
+    markup`<path d="${leaf}" fill="${xmlEscape(fill)}" stroke="${xmlEscape(stroke)}" stroke-width="1"/>` +
+    markup`<path d="${leaf}" fill="#0f172a" fill-opacity="0.1"/>` +
+    markup`<path d="M ${r2(x + size)} ${r2(y)} L ${r2(x)} ${r2(y + size)}" stroke="${xmlEscape(stroke)}" stroke-width="1" fill="none"/>`
   );
 }

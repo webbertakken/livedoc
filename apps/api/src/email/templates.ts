@@ -4,6 +4,7 @@
 // Content only: never a document's contents, only the user's own account facts
 // plus a team name the inviter already chose.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { xmlEscape } from '@livedoc/icons';
 import type { Env } from '../types';
 import { appBaseUrl } from './client';
@@ -37,7 +38,7 @@ const ACCOUNT_FOOTER =
 // the settings where the recipient can turn the category off in one click.
 export function manageNotificationsFooter(env: Env, reason: string): string {
   const href = profilePath(env);
-  return `${reason} <a href="${href}" style="color:${BRAND};text-decoration:underline">Manage your notifications</a> to turn these off.`;
+  return markup`${reason} <a href="${href}" style="color:${BRAND};text-decoration:underline">Manage your notifications</a> to turn these off.`;
 }
 
 // docs/specs/014-identity/transactional-email.md: every tip / check-in after the welcome (week 1, week 2, the
@@ -124,7 +125,7 @@ export type Section = {
 function lockup(base: string, fontSize: number, centred = false): string {
   const mark = Math.round((LOGO_SIZE * fontSize) / 18);
   const margin = centred ? 'margin:0 auto' : 'margin:0';
-  return `<a href="${base}" style="text-decoration:none"><table role="presentation" cellpadding="0" cellspacing="0" style="${margin}"><tr>
+  return markup`<a href="${base}" style="text-decoration:none"><table role="presentation" cellpadding="0" cellspacing="0" style="${margin}"><tr>
           <td style="padding-right:10px;vertical-align:middle"><img src="${base}${LOGO_PATH}" width="${mark}" height="${mark}" alt="" style="display:block;border:0;outline:none;width:${mark}px;height:${mark}px"></td>
           <td style="vertical-align:middle;font-size:${fontSize}px;font-weight:600;letter-spacing:-0.3px;color:${INK}"><span style="color:${WORDMARK_ACCENT}">Live</span>Doc</td>
         </tr></table></a>`;
@@ -135,22 +136,23 @@ export function shell(env: Env, section: Section): string {
   const preheader = `<span style="display:none!important;visibility:hidden;opacity:0;color:transparent;height:0;width:0;max-height:0;overflow:hidden">${section.preheader ?? section.intro}</span>`;
   const points = (section.points ?? [])
     .map(
-      (p) => `<li style="margin:0 0 10px;color:${MUTED};font-size:15px;line-height:1.6">${p}</li>`,
+      (p) =>
+        markup`<li style="margin:0 0 10px;color:${MUTED};font-size:15px;line-height:1.6">${p}</li>`,
     )
     .join('');
   const list = points ? `<ul style="margin:18px 0 0;padding-left:20px">${points}</ul>` : '';
   const outro = section.outro
-    ? `<p style="margin:20px 0 0;color:${MUTED};font-size:15px;line-height:1.6">${section.outro}</p>`
+    ? markup`<p style="margin:20px 0 0;color:${MUTED};font-size:15px;line-height:1.6">${section.outro}</p>`
     : '';
   const cta =
     section.ctaText && section.ctaHref
-      ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 0">
+      ? markup`<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 0">
            <tr><td style="border-radius:8px;background:${BRAND}">
              <a href="${section.ctaHref}" style="display:inline-block;padding:12px 22px;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;border-radius:8px">${section.ctaText}</a>
            </td></tr>
          </table>`
       : '';
-  return `<!doctype html>
+  return markup`<!doctype html>
 <html><body style="margin:0;background:${CANVAS};padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
   ${preheader}
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
@@ -263,7 +265,7 @@ function teamInviteSection(
   declineToken: string | null,
 ): Section {
   const decline = declineToken
-    ? ` Not for you? <a href="${declineInviteHref(env, declineToken)}" style="color:${BRAND};text-decoration:underline">Decline the invite</a>, no account needed.`
+    ? markup` Not for you? <a href="${declineInviteHref(env, declineToken)}" style="color:${BRAND};text-decoration:underline">Decline the invite</a>, no account needed.`
     : '';
   return {
     ...copy,

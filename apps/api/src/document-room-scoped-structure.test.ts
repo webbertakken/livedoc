@@ -19,7 +19,13 @@ const board = {
   planBoard: presetSetup('kanban'),
 };
 const sticky = { id: 's1', type: 'sticky', x: 0, y: 0, width: 100, height: 80, label: 'hi' };
-const card = { ...sticky, id: 'c9', type: 'shape', shape: 'plan-card', planCard: { itemId: 'i9' } };
+const card = {
+  ...sticky,
+  id: 'c9',
+  type: 'shape',
+  shape: 'plan-card',
+  planCard: { itemId: 'item-nine' },
+};
 const el = (op: unknown) => ({ kind: 'el', tabId: 't1', op });
 
 type Socket = { sent: string[]; attachment: unknown };
@@ -160,7 +166,7 @@ describe('DocumentRoom: a tab-scoped session keeps its tab structure', () => {
     const owner = join('O', null);
     const peer = join('P', null);
     const removal = el({ kind: 'remove', id: 'b1' });
-    const renamed = { kind: 'tab', tabId: 't1', tab: { id: 't1', name: 'Renamed' } };
+    const renamed = { kind: 'tab', tabId: 't1', tab: { id: 't1', name: 'Renamed', elements: [] } };
     send(room, owner, removal);
     send(room, owner, renamed);
     expect(opsOf(peer)).toEqual([removal, renamed]);

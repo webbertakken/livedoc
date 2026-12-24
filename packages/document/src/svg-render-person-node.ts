@@ -1,6 +1,7 @@
 // A person node in the headless render (docs/specs/009-elements/org-chart.md): the initials disc, the name and the role,
 // placed by the same `personNodeLayout` the canvas face uses. The box is the mind node's ordinary bordered one.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { colorWash } from './color-wash';
 import type { BoxedElement } from './index';
 import { labelFontPx } from './label-font';
@@ -20,7 +21,7 @@ export function svgPersonNode(
   const cx = el.x + l.disc.x + r;
   const cy = el.y + l.disc.y + r;
   let out =
-    `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" fill="${xmlEscape(colorWash(o.stroke, 0.16))}"/>` +
+    markup`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" fill="${xmlEscape(colorWash(o.stroke, 0.16))}"/>` +
     webLine(el, personInitials(o.label), l.disc, Math.round(r * 0.75), o.stroke, {
       bold: true,
       fontFamily: o.fontFamily,

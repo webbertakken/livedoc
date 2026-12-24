@@ -6,6 +6,7 @@
 // the editor drew it. The label is drawn here in its region rather than by
 // the generic centred label, which would print it over the whole box.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import { capBandBaselineY } from '@livedoc/icons';
 import { BORDER_RADIUS_PX, cornerRadiusPx } from './border-style';
 import { labelFontPx } from './label-font';
@@ -27,7 +28,7 @@ import {
 type Shape = BoxedElement & { type: 'shape' };
 
 const family = (fontFamily?: string) =>
-  ` font-family="${xmlEscape(fontFamily ?? 'system-ui, sans-serif')}"`;
+  markup` font-family="${xmlEscape(fontFamily ?? 'system-ui, sans-serif')}"`;
 
 // One line of text centred vertically in `r` (element-relative), anchored per
 // `align`. Clipped by character count, since a headless render cannot measure.
@@ -60,11 +61,11 @@ export function line(
   const shown = text.length > maxChars ? `${text.slice(0, Math.max(1, maxChars - 1))}…` : text;
   return (
     (o.onCapBand
-      ? `<text x="${r2(x)}" y="${r2(capBandBaselineY(el.y + r.y + r.height / 2, px))}" text-anchor="${align}"`
-      : `<text x="${r2(x)}" y="${r2(el.y + r.y + r.height / 2)}" text-anchor="${align}" dominant-baseline="central"`) +
-    `${family(o.fontFamily)} font-size="${px}" font-weight="${o.bold ? 600 : 400}"` +
-    (o.opacity !== undefined ? ` opacity="${o.opacity}"` : '') +
-    ` fill="${xmlEscape(color)}">${xmlEscape(shown)}</text>`
+      ? markup`<text x="${r2(x)}" y="${r2(capBandBaselineY(el.y + r.y + r.height / 2, px))}" text-anchor="${align}"`
+      : markup`<text x="${r2(x)}" y="${r2(el.y + r.y + r.height / 2)}" text-anchor="${align}" dominant-baseline="central"`) +
+    markup`${family(o.fontFamily)} font-size="${px}" font-weight="${o.bold ? 600 : 400}"` +
+    (o.opacity !== undefined ? markup` opacity="${o.opacity}"` : '') +
+    markup` fill="${xmlEscape(color)}">${xmlEscape(shown)}</text>`
   );
 }
 
@@ -97,7 +98,7 @@ export function label(
 }
 
 const rect = (el: BoxedElement, r: LayoutRect, rx: number, attrs: string) =>
-  `<rect x="${r2(el.x + r.x)}" y="${r2(el.y + r.y)}" width="${r2(r.width)}" height="${r2(r.height)}" rx="${r2(Math.min(rx, r.width / 2, r.height / 2))}" ${attrs}/>`;
+  markup`<rect x="${r2(el.x + r.x)}" y="${r2(el.y + r.y)}" width="${r2(r.width)}" height="${r2(r.height)}" rx="${r2(Math.min(rx, r.width / 2, r.height / 2))}" ${attrs}/>`;
 
 // The corner of the box `r` it draws (docs/specs/008-canvas/corner-radius.md): a stat row's cards
 // are smaller than the element, so each is capped by its own size. The fallbacks are the canvas
@@ -128,7 +129,12 @@ export function svgWebComponent(el: Shape, o: WebFaceOptions): string {
       const white = el.textColor ?? ACCENT_BAR_TEXT;
       const l = bannerLayout(el.width, el.height);
       return (
-        rect(el, whole, radiusOf(el, BORDER_RADIUS_PX.lg, whole), `fill="${xmlEscape(bar)}"`) +
+        rect(
+          el,
+          whole,
+          radiusOf(el, BORDER_RADIUS_PX.lg, whole),
+          markup`fill="${xmlEscape(bar)}"`,
+        ) +
         label(el, text, l.title, white, fontFamily) +
         line(el, el.pageSubtitle ?? '', l.subtitle, l.subtitlePx, white, {
           opacity: 0.85,
@@ -154,7 +160,7 @@ export function svgWebComponent(el: Shape, o: WebFaceOptions): string {
               el,
               c,
               rx,
-              `fill="${xmlEscape(fill)}" stroke="${xmlEscape(stroke)}" stroke-width="1"`,
+              markup`fill="${xmlEscape(fill)}" stroke="${xmlEscape(stroke)}" stroke-width="1"`,
             ) +
             line(el, st.value, valueBand, l.valuePx, stroke, { bold: true, fontFamily }) +
             line(el, st.caption, captionBand, l.captionPx, ink, { opacity: 0.7, fontFamily })
@@ -171,8 +177,8 @@ export function svgWebComponent(el: Shape, o: WebFaceOptions): string {
           if (c.x2 - c.x1 < 4) return '';
           const y = el.y + c.y;
           return (
-            `<path d="M ${r2(el.x + c.x1)} ${r2(y)} L ${r2(el.x + c.x2 - head)} ${r2(y)}" stroke="${xmlEscape(stroke)}" stroke-width="2"/>` +
-            `<path d="M ${r2(el.x + c.x2 - head)} ${r2(y - head * 0.7)} L ${r2(el.x + c.x2)} ${r2(y)} L ${r2(el.x + c.x2 - head)} ${r2(y + head * 0.7)} Z" fill="${xmlEscape(stroke)}"/>`
+            markup`<path d="M ${r2(el.x + c.x1)} ${r2(y)} L ${r2(el.x + c.x2 - head)} ${r2(y)}" stroke="${xmlEscape(stroke)}" stroke-width="2"/>` +
+            markup`<path d="M ${r2(el.x + c.x2 - head)} ${r2(y - head * 0.7)} L ${r2(el.x + c.x2)} ${r2(y)} L ${r2(el.x + c.x2 - head)} ${r2(y + head * 0.7)} Z" fill="${xmlEscape(stroke)}"/>`
           );
         })
         .join('');
@@ -180,7 +186,7 @@ export function svgWebComponent(el: Shape, o: WebFaceOptions): string {
         .map((s, i) => {
           const num = { x: s.cx - s.r, y: s.cy - s.r, width: s.r * 2, height: s.r * 2 };
           return (
-            `<circle cx="${r2(el.x + s.cx)}" cy="${r2(el.y + s.cy)}" r="${r2(s.r)}" fill="${xmlEscape(stroke)}"/>` +
+            markup`<circle cx="${r2(el.x + s.cx)}" cy="${r2(el.y + s.cy)}" r="${r2(s.r)}" fill="${xmlEscape(stroke)}"/>` +
             line(el, String(i + 1), num, l.numberPx, ACCENT_BAR_TEXT, {
               bold: true,
               fontFamily,
@@ -198,8 +204,13 @@ export function svgWebComponent(el: Shape, o: WebFaceOptions): string {
       const l = headerLayout(el.width, el.height, el.navLinks ?? []);
       const monogram = (text.trim()[0] ?? '').toUpperCase();
       return (
-        rect(el, whole, radiusOf(el, BORDER_RADIUS_PX.md, whole), `fill="${xmlEscape(bar)}"`) +
-        `<circle cx="${r2(el.x + l.logo.cx)}" cy="${r2(el.y + l.logo.cy)}" r="${r2(l.logo.r)}" fill="${xmlEscape(white)}" opacity="0.9"/>` +
+        rect(
+          el,
+          whole,
+          radiusOf(el, BORDER_RADIUS_PX.md, whole),
+          markup`fill="${xmlEscape(bar)}"`,
+        ) +
+        markup`<circle cx="${r2(el.x + l.logo.cx)}" cy="${r2(el.y + l.logo.cy)}" r="${r2(l.logo.r)}" fill="${xmlEscape(white)}" opacity="0.9"/>` +
         line(
           el,
           monogram,
@@ -232,7 +243,7 @@ export function svgHeroCaption(el: ImageElement, fontFamily?: string): string {
   const card = el.fillColor ?? '#0f172a';
   const text = el.textColor ?? ACCENT_BAR_TEXT;
   return (
-    rect(el, l.card, 12, `fill="${xmlEscape(card)}" opacity="0.82"`) +
+    rect(el, l.card, 12, markup`fill="${xmlEscape(card)}" opacity="0.82"`) +
     line(el, cap.title, l.title, l.titlePx, text, { bold: true, fontFamily }) +
     line(el, cap.subtitle, l.subtitle, l.subtitlePx, text, { opacity: 0.92, fontFamily })
   );

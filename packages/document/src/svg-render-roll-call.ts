@@ -5,6 +5,7 @@
 // chip; the Take again bar in the accent at the foot. An empty card shows the
 // EmptyRows invitation instead.
 
+import { markup } from '@livedoc/icons/markup-tag';
 import type { RollCallEntry } from './collab-shapes';
 import { initialsOf } from './names';
 import { r2, xmlEscape } from './svg-render-primitives';
@@ -70,7 +71,7 @@ export function svgRollCall(
       const hint = wrapLines('Take the roll to freeze who is here into the document.', 170, 11, 3);
       const cy = (BODY_TOP + barY - BODY_GAP) / 2 - hint.length * 9;
       return (
-        `<circle cx="${r2(w / 2)}" cy="${r2(cy - 14)}" r="14" fill="${xmlEscape(a.accent)}" fill-opacity="0.14"/>` +
+        markup`<circle cx="${r2(w / 2)}" cy="${r2(cy - 14)}" r="14" fill="${xmlEscape(a.accent)}" fill-opacity="0.14"/>` +
         glyph(w / 2, cy - 14, 14, a.ink, GLYPH.spark) +
         text(w / 2, cy + 20, 'Nobody recorded yet', {
           size: 12.5,
@@ -95,7 +96,7 @@ export function svgRollCall(
     const person = (e: RollCallEntry) => ({ initials: initialsOf(e.name), fill: e.color });
     // The count column is as wide as its tracked PRESENT; the stack follows 12px on.
     let out =
-      `<rect x="${r2(PAD_X)}" y="${r2(top)}" width="${r2(inner)}" height="${BLOCK_H}" rx="12" fill="${xmlEscape(color)}" fill-opacity="0.04"/>` +
+      markup`<rect x="${r2(PAD_X)}" y="${r2(top)}" width="${r2(inner)}" height="${BLOCK_H}" rx="12" fill="${xmlEscape(color)}" fill-opacity="0.04"/>` +
       text(PAD_X + 12, top + 27.5, String(entries.length), { size: 22, weight: 700, color }) +
       text(PAD_X + 12, top + 44, 'Present', {
         size: 10,
@@ -112,14 +113,14 @@ export function svgRollCall(
       // A 2px ring in the card's fill, outside the 24px disc.
       const cx = stackX + 12 + i * 16;
       out +=
-        `<circle cx="${r2(cx)}" cy="${r2(midY)}" r="14" fill="${xmlEscape(surface)}"/>` +
+        markup`<circle cx="${r2(cx)}" cy="${r2(midY)}" r="14" fill="${xmlEscape(surface)}"/>` +
         personDisc(cx, midY, 12, color, person(e));
     });
     if (entries.length > STACK) {
       const cx = stackX + 12 + STACK * 16;
       out +=
-        `<circle cx="${r2(cx)}" cy="${r2(midY)}" r="14" fill="${xmlEscape(surface)}"/>` +
-        `<circle cx="${r2(cx)}" cy="${r2(midY)}" r="12" fill="${xmlEscape(color)}" fill-opacity="0.12"/>` +
+        markup`<circle cx="${r2(cx)}" cy="${r2(midY)}" r="14" fill="${xmlEscape(surface)}"/>` +
+        markup`<circle cx="${r2(cx)}" cy="${r2(midY)}" r="12" fill="${xmlEscape(color)}" fill-opacity="0.12"/>` +
         text(cx, midY + 3.5, `+${entries.length - STACK}`, {
           size: 9.5,
           weight: 700,

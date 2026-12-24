@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'oxlint';
+import { UNTAGGED_MARKUP_EXEMPT } from '@livedoc/oxlint-config/markup-template';
 import { ICON_ART_ALLOWLIST } from '@livedoc/oxlint-config/raw-svg';
 
 // The shared oxlint config every workspace's `oxlint.config.ts` re-exports
@@ -162,6 +163,7 @@ export default defineConfig({
     'livedoc/no-native-title': 'error',
     'livedoc/no-raw-icon-svg': 'error',
     'livedoc/no-copying-append': 'error',
+    'livedoc/no-untagged-markup': 'error',
   },
   overrides: [
     {
@@ -243,6 +245,10 @@ export default defineConfig({
       // Art keeps its own paint; only the title rule applies there.
       files: ICON_ART_ALLOWLIST,
       rules: { 'livedoc/no-raw-icon-svg': 'off' },
+    },
+    {
+      files: UNTAGGED_MARKUP_EXEMPT,
+      rules: { 'livedoc/no-untagged-markup': 'off' },
     },
   ],
 });

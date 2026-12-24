@@ -4,6 +4,7 @@
 // instead of the box-with-nothing the generic renderer used to draw. Shared
 // by the in-app SVG/PNG/PDF export, the api worker's live image / Explorer
 // thumbnail, and the MCP inline render via svgBoxed.
+import { markup } from '@livedoc/icons/markup-tag';
 import { BORDER_DASH_ARRAY, BORDER_STROKE_PX } from './border-style';
 import { defaultStrokeColor, defaultTextColor, type CanvasSurface } from './colors';
 import { PADDING_PX, type TableElement } from './index';
@@ -44,9 +45,9 @@ export function svgTableShape(el: TableElement, surface: CanvasSurface = 'light'
   const headerTextColor = header.ink;
   const borderW = BORDER_STROKE_PX[el.strokeWidth ?? 'thin'];
   const dash = BORDER_DASH_ARRAY[el.strokeStyle ?? 'solid'];
-  const dashAttr = dash ? ` stroke-dasharray="${dash}"` : '';
+  const dashAttr = dash ? markup` stroke-dasharray="${dash}"` : '';
   const lineAttrs =
-    borderW > 0 ? ` stroke="${xmlEscape(stroke)}" stroke-width="${borderW}"${dashAttr}` : '';
+    borderW > 0 ? markup` stroke="${xmlEscape(stroke)}" stroke-width="${borderW}"${dashAttr}` : '';
   const pad = PADDING_PX[el.padding ?? 'sm'];
   const xs = cumulative(tableTrackSizes(el.width, cols, el.colWidths)).map((v) => el.x + v);
   const ys = cumulative(tableTrackSizes(el.height, rows, el.rowHeights)).map((v) => el.y + v);
@@ -59,7 +60,7 @@ export function svgTableShape(el: TableElement, surface: CanvasSurface = 'light'
   // Table body fill (when set — the editor default is transparent).
   if (el.fillColor && el.fillColor !== 'transparent') {
     parts.push(
-      `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" fill="${xmlEscape(el.fillColor)}"/>`,
+      markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" fill="${xmlEscape(el.fillColor)}"/>`,
     );
   }
 
@@ -80,17 +81,17 @@ export function svgTableShape(el: TableElement, surface: CanvasSurface = 'light'
       // matching the editor's #RRGGBB11 tint.
       if (cs?.bg) {
         parts.push(
-          `<rect x="${r2(cx0)}" y="${r2(cy0)}" width="${r2(cw)}" height="${r2(ch)}" fill="${xmlEscape(cs.bg)}"/>`,
+          markup`<rect x="${r2(cx0)}" y="${r2(cy0)}" width="${r2(cw)}" height="${r2(ch)}" fill="${xmlEscape(cs.bg)}"/>`,
         );
       } else if (isHeader) {
         if (header.fill !== 'transparent') {
           parts.push(
-            `<rect x="${r2(cx0)}" y="${r2(cy0)}" width="${r2(cw)}" height="${r2(ch)}" fill="${xmlEscape(header.fill)}"/>`,
+            markup`<rect x="${r2(cx0)}" y="${r2(cy0)}" width="${r2(cw)}" height="${r2(ch)}" fill="${xmlEscape(header.fill)}"/>`,
           );
         }
       } else if (zebra) {
         parts.push(
-          `<rect x="${r2(cx0)}" y="${r2(cy0)}" width="${r2(cw)}" height="${r2(ch)}" fill="${xmlEscape(stroke)}" opacity="0.07"/>`,
+          markup`<rect x="${r2(cx0)}" y="${r2(cy0)}" width="${r2(cw)}" height="${r2(ch)}" fill="${xmlEscape(stroke)}" opacity="0.07"/>`,
         );
       }
 
@@ -126,13 +127,13 @@ export function svgTableShape(el: TableElement, surface: CanvasSurface = 'light'
       const tspans = lines
         .map(
           (line, i) =>
-            `<tspan x="${r2(tx)}" dy="${i === 0 ? 0 : r2(lineH)}">${xmlEscape(bidiLine(line))}</tspan>`,
+            markup`<tspan x="${r2(tx)}" dy="${i === 0 ? 0 : r2(lineH)}">${xmlEscape(bidiLine(line))}</tspan>`,
         )
         .join('');
       parts.push(
-        `<text x="${r2(tx)}" y="${r2(firstY)}" font-family="system-ui, sans-serif" font-size="${fontPx}"` +
-          ` font-weight="${weight}"${italic ? ' font-style="italic"' : ''}` +
-          ` fill="${xmlEscape(colour)}" text-anchor="${anchor}" dominant-baseline="central">${tspans}</text>`,
+        markup`<text x="${r2(tx)}" y="${r2(firstY)}" font-family="system-ui, sans-serif" font-size="${fontPx}"` +
+          markup` font-weight="${weight}"${italic ? ' font-style="italic"' : ''}` +
+          markup` fill="${xmlEscape(colour)}" text-anchor="${anchor}" dominant-baseline="central">${tspans}</text>`,
       );
     }
   }
@@ -141,16 +142,16 @@ export function svgTableShape(el: TableElement, surface: CanvasSurface = 'light'
   if (borderW > 0) {
     for (let c = 1; c < cols; c++) {
       parts.push(
-        `<line x1="${r2(xs[c]!)}" y1="${r2(el.y)}" x2="${r2(xs[c]!)}" y2="${r2(el.y + el.height)}" fill="none"${lineAttrs}/>`,
+        markup`<line x1="${r2(xs[c]!)}" y1="${r2(el.y)}" x2="${r2(xs[c]!)}" y2="${r2(el.y + el.height)}" fill="none"${lineAttrs}/>`,
       );
     }
     for (let r = 1; r < rows; r++) {
       parts.push(
-        `<line x1="${r2(el.x)}" y1="${r2(ys[r]!)}" x2="${r2(el.x + el.width)}" y2="${r2(ys[r]!)}" fill="none"${lineAttrs}/>`,
+        markup`<line x1="${r2(el.x)}" y1="${r2(ys[r]!)}" x2="${r2(el.x + el.width)}" y2="${r2(ys[r]!)}" fill="none"${lineAttrs}/>`,
       );
     }
     parts.push(
-      `<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" fill="none"${lineAttrs}/>`,
+      markup`<rect x="${r2(el.x)}" y="${r2(el.y)}" width="${r2(el.width)}" height="${r2(el.height)}" fill="none"${lineAttrs}/>`,
     );
   }
   return parts.join('');
