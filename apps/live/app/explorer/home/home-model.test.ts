@@ -219,7 +219,7 @@ describe('phoneOrder', () => {
 // explorer-home.md "Unread": the reader's own action is never new to them.
 describe('latestByOthersAt', () => {
   const action = (id: string, personId: string, occurredAt: number) =>
-    ({ id, verb: 'edited', personId, occurredAt, detail: null, automation: false }) as const;
+    ({ id, verb: 'edited', personId, occurredAt, detail: null }) as const;
   const people = [
     { id: 'me', you: true, name: 'Me', color: null, pictureUrl: null },
     { id: 'sam', you: false, name: 'Sam', color: null, pictureUrl: null },

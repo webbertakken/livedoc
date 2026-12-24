@@ -8560,10 +8560,6 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     "additionalProperties": false,
     "description": "One thing somebody did.",
     "properties": {
-      "automation": {
-        "description": "An agent took it with the person's API token (the event's `via`): shown with the Automation label.",
-        "type": "boolean"
-      },
       "detail": {
         "description": "The comment's words, the action's name, or the team's name; null for an edit.",
         "type": [
@@ -8590,8 +8586,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "verb",
       "personId",
       "occurredAt",
-      "detail",
-      "automation"
+      "detail"
     ],
     "type": "object"
   },

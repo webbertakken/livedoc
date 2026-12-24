@@ -62,7 +62,7 @@ export type DocumentListItem = Pick<
 > & {
   // Provenance (docs/specs/013-workspace/folders.md). Present on real list rows from the API; optional
   // so synthetic rows (shared / team placeholders) can omit it. Absent or
-  // null means user-made (no Made by AI badge).
+  // null means user-made (no Generated badge).
   source?: DocumentSummary['source'];
   // Nothing drawn (docs/specs/006-document/document-snapshots.md): the row asks for no thumbnail. Absent on a
   // synthetic row, which asks as before.

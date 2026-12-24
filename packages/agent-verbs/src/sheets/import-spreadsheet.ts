@@ -38,6 +38,8 @@ export type ImportSpreadsheetInput = {
   name?: string;
   /** Where it is filed: a folder of a team (or of the personal library, `teamId` null); the default placement without. */
   placement?: { teamId: string | null; folderId: string };
+  /** A linked folder's file, only mirrored: the person's own, so no tool is recorded as its maker. */
+  mirrored?: true;
 };
 
 export type ImportedSpreadsheetResult =
@@ -62,7 +64,7 @@ function agentPort(
   api: ApiClient,
   client: 'mcp' | 'cli',
   log: (line: string) => void,
-  placement: ImportSpreadsheetInput['placement'],
+  { placement, mirrored }: Pick<ImportSpreadsheetInput, 'placement' | 'mirrored'>,
 ): SpreadsheetFilePort {
   let documentId = '';
   const headers = { [CLIENT_HEADER]: client };
@@ -82,7 +84,7 @@ function agentPort(
           id: made.documentId,
           name: made.name,
           ...placement,
-          source: client,
+          ...(mirrored ? {} : { source: client }),
           tabs,
           intent: creationIntentOf(tabs[0]),
           sheets: made.sheets.map(({ id, tabId, title, layout, cells }) => ({
@@ -149,7 +151,7 @@ export async function importSpreadsheet(
   const opened = await importSpreadsheetFile(
     { fileName: input.fileName, name, bytes: input.bytes },
     WorkbookRecord.create({ locale: AGENT_LOCALE, timeZone: 'UTC' }),
-    agentPort(api, client, log, input.placement),
+    agentPort(api, client, log, input),
   );
   if (!opened.ok) {
     // A request the api refused is named by the api's code and words; anything else not from the api throws.

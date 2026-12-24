@@ -38,8 +38,7 @@ export const fixtureAction = (
   personId: string,
   occurredAt: number,
   detail: string | null = null,
-  automation = false,
-): HomeAction => ({ id, verb, personId, occurredAt, detail, automation });
+): HomeAction => ({ id, verb, personId, occurredAt, detail });
 
 export function fixtureGroup(
   over: Partial<HomeGroup> & Pick<HomeGroup, 'actions' | 'people'>,

@@ -199,7 +199,7 @@ export function readDocumentConversion(value: string | null): DocumentConversion
 export const TIMELINE_VIA = ['person', 'automation'] as const;
 export type TimelineVia = (typeof TIMELINE_VIA)[number];
 
-/** True when an event's snapshot says an agent took it: the Automation label's one source. */
+/** True when an event's snapshot says an agent took it. */
 export function isAutomation(snapshot: Readonly<Record<string, unknown>>): boolean {
   return snapshot.via === 'automation';
 }

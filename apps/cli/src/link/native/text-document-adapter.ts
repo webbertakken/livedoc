@@ -217,7 +217,7 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
   adopt: async (ctx, { fileName, name, bytes, placement }) => {
     const opened = await openTextDocument(
       ctx.api,
-      { fileName, name, bytes, placement, newId: ctx.newId },
+      { fileName, name, bytes, placement, mirrored: true, newId: ctx.newId },
       'cli',
     );
     return opened.ok

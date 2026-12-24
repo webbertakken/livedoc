@@ -546,7 +546,7 @@ function ListRow({
             weight={600}
             className="fill-violet-700 dark:fill-violet-300"
           >
-            Made by AI
+            Generated
           </Label>
         </g>
       )}
@@ -804,14 +804,14 @@ export function ExplorerPanelLayout() {
   );
 }
 
-/** Search results narrowed by a typed Made by AI filter and a word: the pill in the field, the lit
+/** Search results narrowed by a typed Generated filter and a word: the pill in the field, the lit
  *  chip in the row (Space included, as on every gathered list), and the documents that match. */
 export function FilterSearchResults() {
   const chips: { w: number; label: string; set?: boolean }[] = [
     { w: 54, label: 'Opens in' },
     { w: 36, label: 'Kind' },
     { w: 56, label: 'Template' },
-    { w: 78, label: '✓ Made by AI', set: true },
+    { w: 78, label: '✓ Generated', set: true },
     { w: 44, label: 'Edited' },
     { w: 46, label: 'People' },
     { w: 42, label: 'Space' },
@@ -846,7 +846,7 @@ export function FilterSearchResults() {
         strokeWidth={1.2}
       />
       <Label x={239} y={27.5} anchor="middle" size={10} weight={600} tone="accent">
-        Made by AI ×
+        Generated ×
       </Label>
       <Label x={290} y={27.5} size={10} tone="strong">
         payment

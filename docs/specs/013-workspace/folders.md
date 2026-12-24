@@ -113,7 +113,7 @@ folders
 diagrams
   ...
   folder_id   TEXT NULL REFERENCES folders(id) ON DELETE SET NULL
-  source      TEXT NULL   -- provenance: NULL = user-made; 'ai' / 'mcp' = made by AI; 'cli' = the CLI
+  source      TEXT NULL   -- provenance: NULL = made by hand; 'ai' / 'mcp' / 'cli' = Generated, by that tool
 ```
 
 - `folder_id IS NULL` means the document sits at the root of its space
@@ -122,12 +122,13 @@ diagrams
 - `source` records how the document came to exist (migration 0028): NULL
   for one a person made in the editor; `'mcp'` for one an external AI tool
   created through the MCP server ([MCP server](../015-api/mcp-server.md)); `'ai'` reserved for the
-  in-editor AI assistant (no producer today); `'cli'` for one the [CLI](../015-api/cli.md) created, which
-  is a front door for scripts as much as for agents and so does not count as Made by AI
-  (`isMadeByAiSource`). Set once on create and never
+  in-editor AI assistant (no producer today); `'cli'` for one the [CLI](../015-api/cli.md) created.
+  Any of the three is a **Generated** document (`isGeneratedSource`,
+  [Explorer designs](explorer-designs.md#whose-work-it-is)). A file the CLI only mirrors from a linked
+  folder, or a notebook it imports, is the person's own and records no source. Set once on create and never
   rewritten by the metadata upsert (rename / autosave / move can't clear
   it). Provenance is a **filter**, not a place: the `made-by:ai` token of
-  [Explorer filters](explorer-filters.md) finds AI-made documents wherever
+  [Explorer filters](explorer-filters.md) finds Generated documents wherever
   they are filed.
 
 ### The root, and the retired buckets
@@ -137,8 +138,8 @@ The root of a space lists its root folders, then its root documents
 Explorer once split the personal root into two synthetic buckets,
 **Unsorted** (made by a person) and **Generated** (made by AI), under a
 **Dynamic** overview. They are gone; their addresses still answer
-([Explorer routes](#explorer-routes)), and the **Made by AI** filter
-(`made-by:ai`, [Explorer filters](explorer-filters.md)) finds AI-made
+([Explorer routes](#explorer-routes)), and the **Generated** filter
+(`made-by:ai`, [Explorer filters](explorer-filters.md)) finds such
 documents wherever they are filed.
 
 - `parent_id IS NULL` means the folder is at the tree root.

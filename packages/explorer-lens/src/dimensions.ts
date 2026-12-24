@@ -33,7 +33,8 @@ export type KindValue = SpecificTabKind;
 export const TEMPLATE_VALUES = TEMPLATE_FAMILIES;
 export type TemplateValue = TemplateFamily;
 
-export const MADE_BY_VALUES = ['ai'] as const;
+/** Whose hand made a document: the reader's own, or a tool's (`ai`: the assistant, the MCP server or the CLI). */
+export const MADE_BY_VALUES = ['you', 'ai'] as const;
 export type MadeByValue = (typeof MADE_BY_VALUES)[number];
 
 export const EDITED_VALUES = ['today', '7d', '30d', '12m', 'this-year'] as const;
@@ -61,7 +62,7 @@ export const DIMENSION_LABELS: Record<LensDimension, string> = {
   'opens-in': 'Opens in',
   kind: 'Kind',
   template: 'Template',
-  'made-by': 'Made by AI',
+  'made-by': 'Made by',
   edited: 'Edited',
   people: 'People',
   space: 'Space',
@@ -82,7 +83,7 @@ export const VALUE_LABELS = {
     pdf: 'PDF document',
   },
   template: { retrospective: 'Retrospective', kanban: 'Kanban' },
-  'made-by': { ai: 'Made by AI' },
+  'made-by': { you: 'You', ai: 'Generated' },
   edited: {
     today: 'Today',
     '7d': 'Last 7 days',

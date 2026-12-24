@@ -389,8 +389,8 @@ describe('Recent activity', () => {
     expect(recentActivity.map((g) => g.day)).toEqual(['2023-11-15', '2023-11-15', '2023-11-15']);
   });
 
-  // explorer-home.md "Automation speaks for its person"; timeline.md §1 `via`, §4.2.
-  it("labels an agent's edit as automation, leaves a hand edit unlabelled, and keeps a day of both as two", async () => {
+  // explorer-home.md "An agent's work is its person's"; timeline.md §1 `via`, §4.2.
+  it("reads a person's day of edits by hand and by agent as one", async () => {
     at(NOW - 2 * HOUR);
     await recordDocumentEdited(db.env, docs.team1!, 'user_priya', 'automation');
     await recordDocumentEdited(db.env, docs.team1!, 'user_sam', 'person');
@@ -402,30 +402,12 @@ describe('Recent activity', () => {
     await recordDocumentEdited(db.env, docs.team1!, 'user_priya', 'automation');
     at(NOW);
     const [team] = (await home()).recentActivity;
-    expect(team!.actions.map((a) => [a.personId, a.verb, a.automation])).toEqual([
-      ['user_priya', 'edited', true],
-      ['user_priya', 'edited', false],
-      ['user_sam', 'edited', false],
+    expect(team!.actions.map((a) => [a.personId, a.verb])).toEqual([
+      ['user_priya', 'edited'],
+      ['user_sam', 'edited'],
     ]);
     // The agent is never a separate actor.
     expect(team!.people.map((p) => p.id)).toEqual(['user_priya', 'user_sam']);
-  });
-
-  it('leaves an event from before via unlabelled', async () => {
-    const event = db.sql.prepare(
-      `INSERT INTO timeline_events (id, actor_id, source_type, source_id, event_type, title,
-         description, occurred_at, snapshot, created_at)
-       VALUES ('old', 'user_priya', 'document', 'team1', 'document_edited', 'Document Updated', 'x', ?1, '{}', 1)`,
-    );
-    event.run(NOW - 1000);
-    db.sql
-      .prepare(
-        `INSERT INTO timeline_event_scopes (event_id, scope_type, scope_id, added_at)
-         VALUES ('old', 'document', 'team1', 1)`,
-      )
-      .run();
-    const [team] = (await home()).recentActivity;
-    expect(team!.actions.map((a) => [a.id, a.automation])).toEqual([['old', false]]);
   });
 
   it("never shows anyone else the person's opens", async () => {

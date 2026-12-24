@@ -129,8 +129,9 @@ every element, so the api can tell whether what the changeset targets changed si
 **Waiting.** `wait --for change` treats a burst of edits as one change. When `--timeout` passes, `wait` prints that
 nothing new happened and exits 0.
 
-**Provenance.** A document the CLI creates records `source: 'cli'`. Made by AI does not count it: a person directing
-an agent through the CLI is designing their own diagram.
+**Provenance.** A document the CLI creates records `source: 'cli'`, so it is marked Generated
+([Explorer designs](../013-workspace/explorer-designs.md#whose-work-it-is)). A file it mirrors from a linked folder and a
+notebook it imports are the person's own and record no source.
 
 ## Help
 

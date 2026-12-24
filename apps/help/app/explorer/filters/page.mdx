@@ -5,7 +5,7 @@ import { FilterSearchResults } from '@/components/illustrations/explorer-structu
 export const metadata = helpMetadata({
   title: 'Search and Filter Documents',
   description:
-    'Filter Explorer lists with search and chips (Opens in, Kind, Template, Made by AI, Edited, People, Space) or type filters like made-by:ai into the search.',
+    'Filter Explorer lists with search and chips (Opens in, Kind, Template, Made by, Edited, People, Space) or type filters like made-by:ai into the search.',
   path: '/help/explorer/filters/',
 });
 
@@ -27,7 +27,7 @@ Words match the document's name, ignoring capitals and accents ("cafe" finds "Ca
 
 The best matches come first, and the letters that matched are underlined in each name. Without words, a list keeps its own order. Recent shows its 12 newest matches, best first, and the Details view keeps the column you sorted by.
 
-<Figure caption="Search results narrowed by a typed Made by AI filter and a word: the pill sits in the field, its chip is lit, and only matching documents remain.">
+<Figure caption="Search results narrowed by a typed Generated filter and a word: the pill sits in the field, its chip is lit, and only matching documents remain.">
   <FilterSearchResults />
 </Figure>
 
@@ -39,25 +39,25 @@ The best matches come first, and the letters that matched are underlined in each
 
 ## The chips
 
-| Chip       | Keeps documents that                                                                     |
-| ---------- | ---------------------------------------------------------------------------------------- |
-| Opens in   | Were created to open in Sketch, Structured, Workshop or Plan                             |
-| Kind       | Were created as an Event Storming board                                                  |
-| Template   | Were made from a Retrospective or Kanban template                                        |
-| Made by AI | An AI tool made for you; they also carry a **Made by AI** badge wherever they are listed |
-| Edited     | Were last edited today, in the last 7, 30 days or 12 months, or this year                |
-| People     | You own (Me), or someone else owns (Others)                                              |
-| Space      | Live in My Documents, are shared with you, or are in a team (gathered lists only)        |
+| Chip     | Keeps documents that                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Opens in | Were created to open in Sketch, Structured, Workshop or Plan                                                                    |
+| Kind     | Were created as an Event Storming board                                                                                         |
+| Template | Were made from a Retrospective or Kanban template                                                                               |
+| Made by  | **You** made by hand, or **Generated**: an AI tool made for you, which also carries a **Generated** badge wherever it is listed |
+| Edited   | Were last edited today, in the last 7, 30 days or 12 months, or this year                                                       |
+| People   | You own (Me), or someone else owns (Others)                                                                                     |
+| Space    | Live in My Documents, are shared with you, or are in a team (gathered lists only)                                               |
 
-Click a chip to open its list and tick values; **Any** at the top unsets it. **Made by AI** has only one value, so it is a simple on/off toggle. A chip can hold several values: picking Retrospective and Kanban keeps both. Different chips narrow together: Template and Edited keeps the retrospectives you edited in the last 7 days. **Clear** at the end of the row empties the search.
+Click a chip to open its list and tick values; **Any** at the top unsets it. A chip can hold several values: picking Retrospective and Kanban keeps both. Different chips narrow together: Template and Edited keeps the retrospectives you edited in the last 7 days. **Clear** at the end of the row empties the search.
 
-A document made before LiveDoc recorded how it was created has no Opens in, Kind or Template, so setting one of those chips hides it; it shows again once they are back on Any. Documents in **Shared With Me** don't carry that information either, so the Opens in, Kind, Template and Made by AI chips leave them out of a gathered list.
+A document made before LiveDoc recorded how it was created has no Opens in, Kind or Template, so setting one of those chips hides it; it shows again once they are back on Any. Documents in **Shared With Me** don't carry that information either, so the Opens in, Kind, Template and Generated chips leave them out of a gathered list.
 
 ## Typing filters
 
 The field takes filters as words too, the way the chips write them:
 
-- `made-by:ai` keeps what an AI made.
+- `made-by:ai` keeps what an AI tool made for you; `made-by:you` keeps what you made by hand.
 - `template:retrospective,kanban` keeps both template families.
 - `edited:7d` keeps what you edited in the last 7 days; `today`, `30d`, `12m` and `this-year` work too.
 - `opens-in:draw` (or `diagram`, `workshop`, `pages`, `plan`), `kind:event-storming`, `people:me` or `people:others`, and `space:mine` or `space:shared` work the same way. A team is offered by name as you type `space:`.
@@ -71,8 +71,8 @@ A word that looks like a filter but isn't one, such as `colour:red` or `edited:y
 The search lives in the page's address, so copying the link shares exactly what you are looking at. Moving between Recent, Favourites, Shared With Me and Search results keeps your search; opening a folder or a team starts afresh. A search is not remembered for next time.
 
 <Tip>
-  Looking for everything an AI tool made for you? Pick **Made by AI** on Recent or Search results,
-  or type `made-by:ai` into the search on any page.
+  Looking for everything an AI tool made for you? Pick **Generated** under **Made by** on Recent or
+  Search results, or type `made-by:ai` into the search on any page.
 </Tip>
 
 </ArticleLayout>

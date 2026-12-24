@@ -22,7 +22,7 @@ const subject = (overrides: Partial<LensSubject> = {}): LensSubject => ({
   savedAt: now,
   space: 'mine',
   people: 'me',
-  madeByAi: false,
+  madeBy: 'you',
   opensIn: 'diagram',
   kind: null,
   template: null,
@@ -47,7 +47,7 @@ describe('documentSubject', () => {
       savedAt: 5,
       space: 'mine',
       people: 'me',
-      madeByAi: false,
+      madeBy: 'you',
       opensIn: 'draw',
       kind: 'event-storming',
       template: 'retrospective',
@@ -58,12 +58,12 @@ describe('documentSubject', () => {
     expect(documentSubject({ ...summary, teamId: 'T1', source: 'mcp' }, 'other')).toMatchObject({
       space: 'team:T1',
       people: 'others',
-      madeByAi: true,
+      madeBy: 'ai',
     });
   });
 
   it('reads a document the CLI made as made by a person, not by AI', () => {
-    expect(documentSubject({ ...summary, source: 'cli' }, 'me-id').madeByAi).toBe(false);
+    expect(documentSubject({ ...summary, source: 'cli' }, 'me-id').madeBy).toBe('ai');
   });
 
   it('reads a spreadsheet as the sheet kind', () => {
@@ -112,7 +112,7 @@ describe('sharedSubject', () => {
       savedAt: 9,
       space: 'shared',
       people: 'others',
-      madeByAi: null,
+      madeBy: null,
       opensIn: null,
       kind: null,
       template: null,
@@ -136,7 +136,7 @@ describe('matchesLens', () => {
     ['kind:sheet', { kind: 'sheet' }, { kind: 'text-document' }],
     ['kind:pdf', { kind: 'pdf' }, { kind: 'sheet' }],
     ['template:kanban', { template: 'kanban' }, { template: 'retrospective' }],
-    ['made-by:ai', { madeByAi: true }, { madeByAi: false }],
+    ['made-by:ai', { madeBy: 'ai' }, { madeBy: 'you' }],
     ['people:others', { people: 'others' }, { people: 'me' }],
     ['space:team:T1', { space: 'team:T1' }, { space: 'mine' }],
     ['space:shared', { space: 'shared' }, { space: 'team:T1' }],
@@ -156,7 +156,7 @@ describe('matchesLens', () => {
   });
 
   it('matches no value of a dimension the row cannot answer', () => {
-    const unknown = subject({ opensIn: null, kind: null, template: null, madeByAi: null });
+    const unknown = subject({ opensIn: null, kind: null, template: null, madeBy: null });
     expect(matchesLens(unknown, lensOf('opens-in:diagram,draw'), now)).toBe(false);
     expect(matchesLens(unknown, lensOf('kind:event-storming'), now)).toBe(false);
     expect(matchesLens(unknown, lensOf('template:kanban'), now)).toBe(false);

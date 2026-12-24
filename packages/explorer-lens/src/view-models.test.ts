@@ -56,11 +56,12 @@ describe('lensChips', () => {
     expect(kind).toMatchObject({ label: 'Kind', name: 'Kind: Event Storming' });
   });
 
-  it('makes Made by AI a toggle named by itself', () => {
+  it('offers both hands under Made by', () => {
     const off = lensChips(parseLens('', aggregate), aggregate)[3];
     const on = lensChips(parseLens('made-by:ai', aggregate), aggregate)[3];
-    expect(off).toMatchObject({ control: 'toggle', name: 'Made by AI', values: [] });
-    expect(on).toMatchObject({ control: 'toggle', name: 'Made by AI', values: ['ai'] });
+    expect(off).toMatchObject({ label: 'Made by', name: 'Made by, any', values: [] });
+    expect(off?.options.map((o) => o.label)).toEqual(['Any', 'You', 'Generated']);
+    expect(on).toMatchObject({ name: 'Made by: Generated', values: ['ai'] });
   });
 
   it('names a team by its name, never its id', () => {
@@ -99,9 +100,9 @@ describe('lensPills', () => {
         dimension: 'made-by',
         values: ['ai'],
         state: 'applied',
-        label: 'Made by AI',
-        name: 'Filter Made by AI',
-        removeName: 'Remove filter Made by AI',
+        label: 'Made by: Generated',
+        name: 'Filter Made by: Generated',
+        removeName: 'Remove filter Made by: Generated',
         note: null,
       },
     ]);

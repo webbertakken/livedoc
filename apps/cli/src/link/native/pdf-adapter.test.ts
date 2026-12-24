@@ -419,7 +419,6 @@ describe('adopting a `.pdf`', () => {
         name: 'Contract',
         teamId: null,
         folderId: 'f1',
-        source: 'cli',
         tabs: [
           { id: 'id2', name: 'Contract', kind: 'pdf', elements: [], blob, size: OTHER.byteLength },
         ],

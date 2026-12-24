@@ -10,7 +10,7 @@ const subject = (overrides: Partial<LensSubject> = {}): LensSubject => ({
   savedAt: now,
   space: 'mine',
   people: 'me',
-  madeByAi: false,
+  madeBy: 'you',
   opensIn: 'diagram',
   kind: null,
   template: null,

@@ -534,7 +534,7 @@ export const EXPLORER_FILTERS_PICKED = chart(
   'Explorer',
   'Selected',
   'Explorer Filters Used',
-  'A filter reached for in the Explorer, by kind: words, Opens in, Kind, Template, Made by AI, Edited, People or Space, from a chip, a suggestion or a typed token.',
+  'A filter reached for in the Explorer, by kind: words, Opens in, Kind, Template, Made by, Edited, People or Space, from a chip, a suggestion or a typed token.',
   { typeIn: (type) => !(type ?? '').startsWith('Selection.'), rising: 'good' },
 );
 

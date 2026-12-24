@@ -17,8 +17,6 @@ export const HOME_COPY = {
   recentActivity: 'Recent Activity',
   // The reader, in Recent Activity and its summaries.
   you: 'You',
-  // An agent's action, after its person's name (explorer-home.md "Automation speaks for its person").
-  automation: 'Automation',
   seeMore: 'See More',
   seeTimeline: 'See Timeline',
   jumpBackInEmptyTitle: 'No documents yet',

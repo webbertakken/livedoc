@@ -86,9 +86,9 @@ One thing that happened. Carries:
 - `snapshot.via` — how the actor did it: `person` (their own hands, in the editor or the app) or
   `automation` (an [agent](../024-agents/README.md) with their API token: the MCP server, the CLI, a
   script). Decided once, at write time, from whether the request presented an API token, and never
-  changed. The actor is the person either way; `automation` only adds the **Automation** label wherever
-  the action is shown (here and on [Explorer Home](explorer-home.md#recent-activity)). An event written
-  before `via` existed has none and is shown unlabelled; nothing is guessed for it.
+  changed. The actor is the person either way: what an agent does for a person is that
+  person's work and reads as theirs, unmarked ([Explorer designs](explorer-designs.md#whose-work-it-is)). An event
+  written before `via` existed has none; nothing is guessed for it.
 
 ### Scope
 

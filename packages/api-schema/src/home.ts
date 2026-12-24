@@ -120,8 +120,6 @@ export type HomeAction = {
   occurredAt: number;
   /** The comment's words, the action's name, or the team's name; null for an edit. */
   detail: string | null;
-  /** An agent took it with the person's API token (the event's `via`): shown with the Automation label. */
-  automation: boolean;
 };
 
 export type HomeVerbCount = { verb: HomeVerb; count: number };

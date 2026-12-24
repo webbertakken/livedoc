@@ -12,7 +12,7 @@ document **lives**, and which **views** compute lists of documents from wherever
 - **Views.** Everything else (Home, Inbox, Timeline, Shared With Me, Recent, Favourites, Search results, the Library pages,
   Trash) is a computed view. A view never owns a document; it lists documents that live somewhere else.
 - **A space's root holds documents.** A document filed in no folder sits at the root of its space, listed beside the
-  root folders: there is no Unsorted bucket and no Generated bucket. What an AI made is found with the **Made by AI**
+  root folders: there is no Unsorted bucket and no Generated bucket. What a tool made is found with the **Generated**
   filter ([Explorer filters](explorer-filters.md)), wherever it is filed.
 - **Spaces are root folders.** My Documents and each team are root-level folder rows in one tree, with their folders
   beneath them. My Documents maps one to one onto the [Google Drive mirror](../022-drive-mirror/drive-mirror.md)'s root

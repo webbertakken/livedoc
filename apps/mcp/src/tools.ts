@@ -283,7 +283,7 @@ export function registerTools(server: McpServer, env: Env): void {
     // The finish asked for (docs/specs/008-canvas/finish.md) is every new tab's.
     if (args.finish) for (const t of tabs) t.finish = args.finish;
     const id = crypto.randomUUID();
-    // Tag the document as made by AI (docs/specs/013-workspace/folders.md): the Explorer's Made by AI
+    // Mark the document Generated (docs/specs/013-workspace/folders.md): the Explorer's Generated
     // filter and badge read source != null, wherever the document is filed.
     // The creation intent (docs/specs/013-workspace/default-folders.md): with no folder named, the
     // server files the document in the user's default folder for it, when they have one.

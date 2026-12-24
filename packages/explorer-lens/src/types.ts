@@ -100,7 +100,7 @@ export type LensSubject = {
   savedAt: number;
   space: SpaceValue;
   people: PeopleValue;
-  madeByAi: boolean | null;
+  madeBy: MadeByValue | null;
   opensIn: OpensInValue | null;
   kind: KindValue | null;
   template: TemplateValue | null;

@@ -177,14 +177,11 @@ A phone shows the set of 4: its 4 most used and 4 most recent, which the set of 
   shows nothing here: the actions name things on tabs the link does not reach.
 - "Everyone" is every person with access who acted: other people under their names, the person as **You**, under any
   identity they have had (a guest id before sign-up counts as theirs).
-- **Automation speaks for its person.** An action an [agent](../024-agents/README.md) took through the person's API
-  token (the MCP server, the CLI, a script) is that person's action, shown as them with a small **Automation** label
-  after their name; an agent is never a separate actor ([Domain language](../003-system-architecture/domain-language.md#agents)).
-  - The label is the event's own record of how it was written (`via`, [Timeline](timeline.md) §1); an event
-    recorded before `via` existed carries no label, and none is guessed.
-  - A day of automation edits is its own **edited** action beside the person's own day of edits: one person
-    editing a document by hand and through an agent on one day is two actions, the second labelled.
-  - The label is a word, never colour alone; its accessible text is "Automation".
+- **An agent's work is its person's.** An action an [agent](../024-agents/README.md) took through the person's API
+  token (the MCP server, the CLI, a script) is that person's action and carries no mark
+  ([Explorer designs](explorer-designs.md#whose-work-it-is)); an agent is never a separate actor
+  ([Domain language](../003-system-architecture/domain-language.md#agents)).
+  - A person's day of edits is one **edited** action, whether by hand, through an agent or both: the time is the latest's.
 - The actions and their verbs are a closed set, in this order wherever several are named:
 
   | Action                                         | Verb phrase            |
@@ -208,7 +205,7 @@ A phone shows the set of 4: its 4 most used and 4 most recent, which the set of 
   has an entry (not while it loads, not when it is empty), where
   everything that happened, account and team events included, can be filtered and paged.
 - Every entry is **spot on**. It names:
-  - who acted (**You** for the person), with the **Automation** label for an agent's action;
+  - who acted (**You** for the person);
   - what they did, as a plain verb phrase (commented, replied, resolved a thread, edited, assigned you an action,
     shared);
   - which document;
@@ -407,5 +404,4 @@ The code cites each by its id.
 - **D515** Whether Home's Recent Activity read keeps `whatHappened` as its wire field: No: the field is
   `recentActivity`, one name for one section (default).
 - **D516** How the person's own actions are named in Recent Activity: **You**, as the Timeline's renderer does ([Timeline](timeline.md) §4.2) (default).
-- **D517** Where the Automation label sits: After the person's name, a small muted pill with the word, in one-person
-  entries and in each expanded action; a summary sentence names the person once, unlabelled (default).
+- **D517** Where the Automation label sits: Retired: an agent's work is its person's and carries no label (default).

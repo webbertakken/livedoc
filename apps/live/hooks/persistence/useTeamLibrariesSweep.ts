@@ -96,7 +96,7 @@ export function useTeamLibrariesSweep(
               empty: d.empty,
               shareCode: d.shareCode,
               ownerId: d.ownerId,
-              // What the Explorer filters and the Made by AI badge read (explorer-filters.md).
+              // What the Explorer filters and the Generated badge read (explorer-filters.md).
               source: d.source,
               opensIn: d.opensIn,
               tabKind: d.tabKind,

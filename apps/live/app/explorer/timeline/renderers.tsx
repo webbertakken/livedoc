@@ -24,7 +24,6 @@ import type {
   TimelineRendererRegistry,
 } from '@livedoc/ui';
 import { SourceTypeIcon } from '@livedoc/ui';
-import { isAutomation } from '@livedoc/api-schema';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
 import { EVENT_ICONS } from './icons';
 import { requestOpenSettings } from '@/lib/open-settings';
@@ -36,13 +35,8 @@ function icon(event: TimelineEvent) {
   return EVENT_ICONS[event.eventType] ?? <SourceTypeIcon sourceType={event.sourceType} />;
 }
 
-// An agent's action names its person, then the Automation label (docs/specs/013-workspace/timeline.md §1 `via`).
-function withAutomation(meta: string, event: TimelineEvent): string {
-  return isAutomation(event.snapshot) ? `${meta} · Automation` : meta;
-}
-
 function byActor(event: TimelineEvent, ctx: TimelineRendererContext): string {
-  return withAutomation(isMine(event, ctx) ? 'by you' : `by ${actorName(event, ctx)}`, event);
+  return isMine(event, ctx) ? 'by you' : `by ${actorName(event, ctx)}`;
 }
 
 // The document's snapshot, filling the card's preview box. Reuses the
@@ -117,7 +111,7 @@ const documentRenderer: TimelineRenderer = (event, ctx) => {
       // knowing.
       return {
         ...base,
-        meta: withAutomation(actorName(event, ctx), event),
+        meta: actorName(event, ctx),
         description: undefined,
       };
     case 'action_assigned': {

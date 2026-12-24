@@ -75,40 +75,35 @@ describe('RecentActivity', () => {
     expect(track).toHaveBeenCalledWith('Home', 'Selected', 'WhatHappened');
   });
 
-  // explorer-home.md "Automation speaks for its person", "Unread".
-  it("shows an agent's action as its person with the Automation label, and the reader's own as You, never new", () => {
+  // explorer-home.md "Recent Activity", "Unread".
+  it("names the reader You for an agent's action as for their own, never new", () => {
     const mine = fixtureGroup({
       id: 'd3:day',
       day: todayKey(),
       documentId: 'd3',
       name: 'Roadmap',
       people: [fixturePerson('me', 'Me', true)],
-      actions: [
-        fixtureAction('m2', 'edited', 'me', today(13), null, true),
-        fixtureAction('m1', 'edited', 'me', today(12)),
-      ],
+      actions: [fixtureAction('m2', 'edited', 'me', today(13))],
     });
     renderIt([mine], vi.fn(), today(8));
-    const agent = screen.getByRole('link', { name: /You\s*Automation edited Roadmap/ });
-    expect(within(agent).getByText('Automation')).toBeTruthy();
-    const hand = screen.getByRole('link', { name: /^You edited Roadmap/ });
-    expect(hand.querySelector('[data-automation-label]')).toBeNull();
+    expect(screen.getByRole('link', { name: /^You edited Roadmap/ })).toBeTruthy();
+    expect(screen.queryByText('Automation')).toBeNull();
     expect(screen.queryByText('New')).toBeNull();
   });
 
-  it('labels an agent action in an expanded summary, by name', () => {
+  it('names each action of an expanded summary by its person', () => {
     const group = fixtureGroup({
       id: 'd4:day',
       day: todayKey(),
       people: [fixturePerson('priya', 'Priya'), fixturePerson('sam', 'Sam')],
       actions: [
-        fixtureAction('x2', 'edited', 'priya', today(13), null, true),
+        fixtureAction('x2', 'edited', 'priya', today(13)),
         fixtureAction('x1', 'edited', 'sam', today(12)),
       ],
     });
     renderIt([group]);
     fireEvent.click(screen.getByRole('button', { name: /Priya and Sam edited/ }));
-    expect(screen.getByRole('link', { name: /^Priya \(Automation\) edited/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Priya edited/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: /^Sam edited/ })).toBeTruthy();
   });
 

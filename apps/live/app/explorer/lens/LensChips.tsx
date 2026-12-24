@@ -3,13 +3,11 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { LensChip, LensDimension, LensIssue } from '@livedoc/explorer-lens';
 import { CheckIcon, ChevronDownIcon, Portal } from '@livedoc/ui';
-import { SparkleIcon } from '@/components/primitives/explorer-icons';
 import { useReposition } from '@/hooks/canvas/useReposition';
 import { LensIssues } from './LensStates';
 
 // The chip row (docs/specs/013-workspace/explorer-filters.md "The chip row"): one chip per
-// dimension, each writing its token into the one lens string. A chip with several values opens a
-// multi-select listbox; Made by AI, a dimension of one value, is a toggle. Clear empties the lens.
+// dimension, each writing its token into the one lens string through a multi-select listbox. Clear empties the lens.
 
 const CHIP =
   'optical-edges inline-flex h-chip shrink-0 items-center gap-2 rounded-full px-3 text-body ring-1 transition pointer-coarse:h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500';
@@ -39,13 +37,9 @@ export function LensChips({
         aria-label="Filters"
         className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 py-1"
       >
-        {chips.map((chip) =>
-          chip.control === 'toggle' ? (
-            <ToggleChip key={chip.dimension} chip={chip} onChoose={onChoose} />
-          ) : (
-            <MultipleChip key={chip.dimension} chip={chip} onChoose={onChoose} />
-          ),
-        )}
+        {chips.map((chip) => (
+          <MultipleChip key={chip.dimension} chip={chip} onChoose={onChoose} />
+        ))}
         <button
           type="button"
           onClick={onClear}
@@ -59,28 +53,6 @@ export function LensChips({
       </div>
       <LensIssues issues={issues} />
     </div>
-  );
-}
-
-function ToggleChip({
-  chip,
-  onChoose,
-}: {
-  chip: LensChip;
-  onChoose: (dimension: LensDimension, value: string | null) => void;
-}) {
-  const on = chip.values.length > 0;
-  const value = chip.options.find((option) => option.value !== null)?.value ?? null;
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={() => onChoose(chip.dimension, on ? null : value)}
-      className={`${CHIP} ${on ? CHIP_SET : CHIP_UNSET}`}
-    >
-      {on ? <CheckIcon size={12} /> : <SparkleIcon size={12} />}
-      {chip.label}
-    </button>
   );
 }
 

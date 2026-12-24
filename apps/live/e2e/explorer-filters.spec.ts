@@ -71,7 +71,7 @@ test.describe('explorer filters', () => {
     await expect(page.getByText('Generated', { exact: true })).toHaveCount(0);
     // What lives in a folder stays there until a lens reaches for it.
     await expect(docLink(page, 'AI payment flow')).toHaveCount(0);
-    await expect(pane(page).locator('[data-made-by-ai]')).toHaveCount(1);
+    await expect(pane(page).locator('[data-generated]')).toHaveCount(1);
     await page.screenshot({ path: test.info().outputPath('my-documents-root.png') });
     // The chip row: no Space chip on a scoped view.
     await expect(filters(page).getByRole('button', { name: 'Opens in, any' })).toBeVisible();
@@ -90,17 +90,18 @@ test.describe('explorer filters', () => {
     await arrive(page, '/explorer/all');
     await expect(docLink(page, 'Roadmap')).toBeVisible({ timeout: 30_000 });
 
-    await filters(page).getByRole('button', { name: 'Made by AI' }).click();
+    await filters(page).getByRole('button', { name: 'Made by, any' }).click();
+    await page.getByRole('option', { name: 'Generated' }).click();
+    await page.keyboard.press('Escape');
     await expect(page).toHaveURL(/\/explorer\/all\?q=made-by%3Aai$/);
-    await expect(filters(page).getByRole('button', { name: 'Made by AI' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(filters(page).getByRole('button', { name: 'Made by: Generated' })).toBeVisible();
     // The lens reaches into Projects; the folder rows step aside.
     await expect(docLink(page, 'AI payment flow')).toBeVisible();
     await expect(docLink(page, 'Architecture by AI')).toBeVisible();
     await expect(docLink(page, 'Roadmap')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Remove filter Made by AI' })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Remove filter Made by: Generated' }),
+    ).toBeVisible();
     // The live region counts what is left once the lens settles.
     await expect(page.getByRole('status').filter({ hasText: 'documents' })).toHaveText(
       '2 of 5 documents',
@@ -246,13 +247,15 @@ test.describe('explorer filters', () => {
     expectNoPageErrors(pageErrors);
   });
 
-  test('the retired Generated address opens Made by AI', async ({ page, pageErrors, baseURL }) => {
+  test('the retired Generated address opens Generated', async ({ page, pageErrors, baseURL }) => {
     const owner = await mintSignedGuest(page.request);
     await darkVisitor(page, owner);
     await seed(page, owner, new URL(baseURL!).origin);
     await page.goto('/explorer/generated');
     await expect(page).toHaveURL(/\/explorer\/search\?q=made-by%3Aai$/);
-    await expect(page.getByRole('button', { name: 'Remove filter Made by AI' })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Remove filter Made by: Generated' }),
+    ).toBeVisible();
     await expect(docLink(page, 'AI payment flow')).toBeVisible({ timeout: 30_000 });
     await expect(docLink(page, 'Roadmap')).toHaveCount(0);
     expectNoPageErrors(pageErrors);
@@ -271,9 +274,11 @@ test.describe('explorer filters', () => {
     await expect(page.getByRole('heading', { name: 'My Documents', level: 1 })).toBeVisible();
     const box = await field(page).boundingBox();
     expect(box!.width).toBeGreaterThan(250);
-    await filters(page).getByRole('button', { name: 'Made by AI' }).click();
+    await filters(page).getByRole('button', { name: 'Made by, any' }).click();
+    await page.getByRole('option', { name: 'Generated' }).click();
+    await page.keyboard.press('Escape');
     await expect(docLink(page, 'AI payment flow')).toBeVisible({ timeout: 30_000 });
-    await page.screenshot({ path: test.info().outputPath('phone-made-by-ai.png') });
+    await page.screenshot({ path: test.info().outputPath('phone-generated.png') });
     expectNoPageErrors(pageErrors);
   });
 });

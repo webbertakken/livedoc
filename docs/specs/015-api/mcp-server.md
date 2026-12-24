@@ -268,12 +268,12 @@ canvas overrides; the model then personalises labels via `update_document`'s
    Layout only ever arranges the **connected graph** — edgeless content (titles,
    per-node descriptions, captions) passes through at its given position rather
    than being raked into a disconnected-component column.
-3. **Tags it as made by AI.** The create sends `source: 'mcp'`, which the
-   Explorer's **Made by AI** filter (`made-by:ai`,
+3. **Marks it Generated.** The create sends `source: 'mcp'`, which the
+   Explorer's **Generated** filter (`made-by:ai`,
    [Explorer filters](../013-workspace/explorer-filters.md)) reads, so a user's
    own work and AI-made documents can be told apart wherever either is filed.
    Unfiled, it sits at the root of My Documents like any other document,
-   with its **Made by AI** badge. (Earlier this find-or-created a real
+   with its **Generated** badge. (Earlier this find-or-created a real
    "Generated" folder, then the Explorer showed a Generated view;
    provenance is a filter, not a place.)
    The create also sends the creation `intent` of the first tab it built and the

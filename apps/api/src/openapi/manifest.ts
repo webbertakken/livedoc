@@ -429,7 +429,8 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
         },
         source: {
           anyOf: [ref('DocumentSource'), { type: 'null' }],
-          description: 'The agent front door that made it; `ai` and `mcp` count as Made by AI.',
+          description:
+            'The tool that made it, so the Explorer marks it Generated; null when made by hand.',
         },
         // Placement (docs/specs/013-workspace/folders.md "Placement on create").
         teamId: {
