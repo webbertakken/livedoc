@@ -57,7 +57,7 @@ export async function handleTrash(ctx: RouteContext): Promise<Response> {
     await restoreDocument(env, id, Date.now());
     const liveDoc = await getDocument(env, id);
     console.info('[trash] restored', id);
-    return json({ document: liveDoc ? redactDocumentForReader(liveDoc, owner) : null });
+    return json({ document: liveDoc ? redactDocumentForReader(liveDoc, ctx) : null });
   }
 
   await purgeDocuments(env, [id]);

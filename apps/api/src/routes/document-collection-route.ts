@@ -76,6 +76,7 @@ import {
   placementScope,
 } from '../placement/placement-log';
 import { intentRejected, placementRejected } from '../placement/placement-response';
+import { withoutShareCodes } from '../auth/read-only-caller';
 import type { DocumentDTO } from '../types';
 import { ownsDocument, requireOwner, type RouteContext, readBody } from './context';
 import { answerNotebookListing, readNotebookRecord } from './notebook-origin-route';
@@ -103,10 +104,13 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
             ? listRecentTeamDocuments(env, ctx.verifiedAccountId, TEAM_RECENT_LIMIT)
             : [],
         ]);
-        return json({ documents: liveDocs, teamRecent });
+        return json({
+          documents: withoutShareCodes(ctx, liveDocs),
+          teamRecent: withoutShareCodes(ctx, teamRecent),
+        });
       }
       const liveDocs = await listDocumentsByOwner(env, owner);
-      return json({ documents: liveDocs });
+      return json({ documents: withoutShareCodes(ctx, liveDocs) });
     }
     if (request.method === 'POST') {
       const read = await readBody(ctx);

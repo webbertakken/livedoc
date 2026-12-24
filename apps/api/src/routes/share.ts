@@ -123,7 +123,7 @@ export async function handleShare(ctx: RouteContext): Promise<Response> {
       // owner id would otherwise turn a view link into that edit link. The
       // visitor already holds the code they arrived with.
       const liveDoc = redactDocumentForScope(
-        { ...redactDocumentForReader(d, visitor), shareCode: null },
+        { ...redactDocumentForReader(d, ctx), shareCode: null },
         link.tabId,
       );
       // A protected document's grant, for the browser to keep instead of the password it typed.

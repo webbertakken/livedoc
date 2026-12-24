@@ -4,6 +4,7 @@
 // rule, and it gets a suite of its own rather than living inside one route's.
 import { describe, expect, it } from 'vitest';
 import { redactDocumentForReader, redactDocumentForScope } from './redact-document';
+import type { RouteContext, WorkbenchContext } from './routes/context';
 import type { DocumentDTO } from './types';
 
 // A guest-owned document: the owner id is the UUID that identifies that
@@ -16,15 +17,20 @@ const liveDoc = {
   shareCode: 'EDITCODE',
 } as DocumentDTO;
 
+const by = (caller: string | null, told: Partial<RouteContext> = {}) => ({
+  resolveOwner: () => caller,
+  ...told,
+});
+
 describe('redactDocumentForReader', () => {
   it('hands the owner their own id back untouched', () => {
     // Same object, not a copy: the owner path is the hot one (every editor
     // load) and there is nothing to rewrite.
-    expect(redactDocumentForReader(liveDoc, GUEST_OWNER)).toBe(liveDoc);
+    expect(redactDocumentForReader(liveDoc, by(GUEST_OWNER))).toBe(liveDoc);
   });
 
   it('blanks it for a share-link visitor', () => {
-    const out = redactDocumentForReader(liveDoc, 'some-other-guest');
+    const out = redactDocumentForReader(liveDoc, by('some-other-guest'));
     expect(out.ownerId).toBe('');
     // Everything else survives — the visitor still needs the document.
     expect(out.id).toBe('d1');
@@ -34,20 +40,32 @@ describe('redactDocumentForReader', () => {
   // The primary share code is the document's OLDEST link, of any role. Handing
   // it to a view-link visitor handed them an edit link.
   it('withholds the primary share code from a share-link visitor', () => {
-    expect(redactDocumentForReader(liveDoc, 'some-other-guest').shareCode).toBeNull();
-    expect(redactDocumentForReader(liveDoc, null).shareCode).toBeNull();
+    expect(redactDocumentForReader(liveDoc, by('some-other-guest')).shareCode).toBeNull();
+    expect(redactDocumentForReader(liveDoc, by(null)).shareCode).toBeNull();
   });
 
   it('hands the owner their primary share code', () => {
-    expect(redactDocumentForReader(liveDoc, GUEST_OWNER).shareCode).toBe('EDITCODE');
+    expect(redactDocumentForReader(liveDoc, by(GUEST_OWNER)).shareCode).toBe('EDITCODE');
+  });
+
+  it('withholds it from a caller of the owner that may only read', () => {
+    const token = { id: 'tok-1', readOnly: true };
+    const workbench = { level: 'view' } as WorkbenchContext;
+    for (const told of [{ token }, { workbench }]) {
+      const out = redactDocumentForReader(liveDoc, by(GUEST_OWNER, told));
+      expect(out.shareCode).toBeNull();
+      expect(out.ownerId).toBe(GUEST_OWNER);
+    }
+    const full = { token: { id: 'tok-1', readOnly: false } };
+    expect(redactDocumentForReader(liveDoc, by(GUEST_OWNER, full)).shareCode).toBe('EDITCODE');
   });
 
   it('blanks it for an unidentified caller', () => {
-    expect(redactDocumentForReader(liveDoc, null).ownerId).toBe('');
+    expect(redactDocumentForReader(liveDoc, by(null)).ownerId).toBe('');
   });
 
   it('never mutates the row it was handed', () => {
-    redactDocumentForReader(liveDoc, null);
+    redactDocumentForReader(liveDoc, by(null));
     expect(liveDoc.ownerId).toBe(GUEST_OWNER);
   });
 
@@ -56,13 +74,13 @@ describe('redactDocumentForReader', () => {
     // read as "this caller is the owner" for a caller with no identity, which
     // a bare `caller === ownerId` would.
     const blanked = { ...liveDoc, ownerId: '' } as DocumentDTO;
-    expect(redactDocumentForReader(blanked, '').ownerId).toBe('');
-    expect(redactDocumentForReader(blanked, null).ownerId).toBe('');
+    expect(redactDocumentForReader(blanked, by('')).ownerId).toBe('');
+    expect(redactDocumentForReader(blanked, by(null)).ownerId).toBe('');
   });
 
   it('blanks a string that is merely similar', () => {
-    expect(redactDocumentForReader(liveDoc, `${GUEST_OWNER} `).ownerId).toBe('');
-    expect(redactDocumentForReader(liveDoc, GUEST_OWNER.toUpperCase()).ownerId).toBe('');
+    expect(redactDocumentForReader(liveDoc, by(`${GUEST_OWNER} `)).ownerId).toBe('');
+    expect(redactDocumentForReader(liveDoc, by(GUEST_OWNER.toUpperCase())).ownerId).toBe('');
   });
 });
 

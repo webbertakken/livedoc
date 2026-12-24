@@ -90,7 +90,7 @@ describe('recordSharedAccess (docs/specs/014-identity/profile-and-email-notifica
 
 describe('hasSharedAccess (docs/specs/012-collaboration/assigned-actions.md access leg)', () => {
   it('is true when a row exists and false when it does not', async () => {
-    const present = fakeD1(() => ({ first: { one: 1 } }));
+    const present = fakeD1(() => ({ first: { code: 'code-1' } }));
     expect(await hasSharedAccess(present.env, 'visitor-1', 'diag-1')).toBe(true);
     const absent = fakeD1(() => ({ first: null }));
     expect(await hasSharedAccess(absent.env, 'visitor-1', 'diag-1')).toBe(false);

@@ -112,6 +112,7 @@ import { retryRoomPurges, roomCallBudget } from './room-purge-client';
 import { handleDrive } from './routes/drive';
 import { handleWorkbench } from './routes/workbench';
 import { resolveWorkbenchSession } from './auth/workbench-session';
+import { isShareLinkList, withVisitOpened } from './auth/read-only-caller';
 import { workbenchRefusal } from './auth/workbench-confinement';
 import { sweepWorkbench } from './db/workbench';
 import { withServerRelease } from './server-release-header';
@@ -303,9 +304,7 @@ async function routeApiRequest(
   // One read is a credential, not content: the share-link list carries every
   // code (edit links included), so a read-only token that could list it could
   // promote itself to edit by opening a link.
-  const isShareLinkList =
-    segments[1] === 'documents' && segments.length === 4 && segments[3] === 'share';
-  if (tokenAuth?.readOnly && isShareLinkList) {
+  if (tokenAuth?.readOnly && isShareLinkList(segments)) {
     console.warn('[read-only-token] share-link list refused', { tokenId: tokenAuth.tokenId });
     return forbidden('read_only_token');
   }
@@ -401,16 +400,21 @@ async function routeApiRequest(
     if (!(await env.SHARE_RATE_LIMITER.limit({ key })).success) return rateLimited();
   }
 
+  // A caller that may only read holds visit handles where others hold share codes (auth/read-only-caller.ts): from here
+  // on a handle is the code of the visit's live link.
+  const opened = await withVisitOpened(env, request, verifiedAccountId);
+  const openedUrl = opened === request ? url : new URL(opened.url);
+
   // Dispatch on the resource segment to its route module. Each
   // handler owns every request for its segment and returns
   // notFound() for sub-paths / methods it doesn't recognise, so an
   // unmatched resource OR an unmatched sub-route both fall through
   // to the final notFound() (preserving the original behaviour).
   const ctx: RouteContext = {
-    request,
+    request: opened,
     env,
-    url,
-    segments,
+    url: openedUrl,
+    segments: openedUrl.pathname.replace(/^\//, '').split('/'),
     sessionAccountId,
     verifiedAccountId,
     accountEmail,

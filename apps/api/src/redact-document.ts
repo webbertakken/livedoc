@@ -30,19 +30,28 @@
 // visitor always has their own code already (the one they arrived with), and
 // only the owner manages links, so nobody else needs it.
 
+//
+// Nor does an owner's caller that may only read: the code opens a document to anyone, editing included, so a
+// read-only token told it could write without itself (auth/read-only-caller.ts).
+
+import { withoutShareCodes } from './auth/read-only-caller';
+import type { RouteContext } from './routes/context';
 import type { DocumentDTO } from './types';
 
-// `caller` is the resolved owner of the request (account id, API-token owner,
+// The caller is the resolved owner of the request (account id, API-token owner,
 // or the guest header) — the same value the access gates compare against.
 //
 // Returns the DTO untouched for the owner, and a copy with `ownerId` blanked
 // and `shareCode` nulled for everyone else, including a null caller. Blank
 // rather than absent so the wire type stays `ownerId: string` and no client
 // has to handle `undefined`; null is the type's existing "no link" value.
-export function redactDocumentForReader(liveDoc: DocumentDTO, caller: string | null): DocumentDTO {
-  return caller && caller === liveDoc.ownerId
-    ? liveDoc
-    : { ...liveDoc, ownerId: '', shareCode: null };
+export function redactDocumentForReader(
+  liveDoc: DocumentDTO,
+  ctx: Pick<RouteContext, 'resolveOwner' | 'token' | 'workbench'>,
+): DocumentDTO {
+  const caller = ctx.resolveOwner();
+  if (!caller || caller !== liveDoc.ownerId) return { ...liveDoc, ownerId: '', shareCode: null };
+  return withoutShareCodes(ctx, [liveDoc])[0]!;
 }
 
 // A tab-scoped visitor's copy (docs/specs/013-workspace/tab-scoped-share-links.md). Every other tab keeps

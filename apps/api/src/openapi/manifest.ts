@@ -3093,7 +3093,9 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/shared',
     segment: 'shared',
     tag: 'Sharing',
-    summary: 'List documents shared with the caller.',
+    summary:
+      'List documents shared with the caller. `shareCode` opens each, in `X-Share-Code` or as `/share/{code}`. ' +
+      'A read-only token gets a handle there instead, which opens the document for its own account only.',
     auth: 'guest-or-session',
     tokenUsable: true,
     responseSchema: listOf('shared', 'SharedWithItem'),

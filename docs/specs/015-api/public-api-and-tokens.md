@@ -182,8 +182,8 @@ exists): a `read_only` column (migration 0039) that, when set, restricts the
 token to reading; the api worker rejects every write it presents at a
 single dispatch choke point with `403 read_only_token`
 ([MCP server §4.11](mcp-server.md)). The same choke point refuses it the one read that is a
-credential rather than content: `GET /api/documents/:id/share`, whose links and password would let it
-open an edit link. Read-only tokens are minted through the MCP
+credential rather than content: `GET /api/documents/:id/share`, the list of a document's share links.
+Every other read answers it without the codes the content carries (below). Read-only tokens are minted through the MCP
 consent screen (a "read-only access" checkbox), giving a cautious user a way to
 let an AI tool VIEW their documents without granting edit. There is still no
 finer-grained scope vocabulary (per-resource, per-verb); that remains deferred
@@ -201,6 +201,29 @@ scopes system.
   it caps to view. No other write passes.
 - A test walks every published route with a read-only token, so a new route or method is held without a test of its
   own.
+
+**A caller that may only read is told no share code.**
+
+A share code works for whoever holds it, with no token beside it.
+One that opens editing would lift a reader to an editor, and one that opens reading outlives the token's revocation.
+
+- Two callers may only read: a read-only token, and a workbench session at level `view`
+  ([Workbench embeds](../013-workspace/workbench-embeds.md)).
+- One module names them and what they are told: `apps/api/src/auth/read-only-caller.ts`.
+- Their owner's own and team documents carry `shareCode: null`, in every list and read: these open without a code.
+- A document shared with their owner (Shared with you, Home, the Inbox) carries a **visit handle** in `shareCode`:
+  `visit_` and the document's id.
+- A handle goes where a share code goes, in `X-Share-Code` and in `/api/share/<code>`.
+- It opens what the live link of the owner's recorded visit opens: its role, its one tab, its password.
+- It opens for the verified account whose visit it is, by any of its credentials, and is an unknown code to anyone else.
+- So a program that read what was shared with its owner still does, by the same two steps, and a
+  `/document/shared?s=<handle>` link it gives its person opens in their signed-in browser.
+- A revoked, expired or rescoped link ends its handles with it, as it ends the visit.
+- A form link's code takes responses, which write to the document: such a caller sees the link as a Viewer does
+  ([Forms](../030-forms/forms.md#who-may-do-what)).
+- A full token, a session and a guest owner are told the codes themselves.
+- A test plants a secret wherever one is stored and walks every published read as such a caller
+  (`apps/api/src/openapi/read-only-codes.test.ts`), so a new read is held without a test of its own.
 
 **A read-only token's read leaves its owner's account as it was.** A program reading is not its owner having looked,
 so neither of these moves:

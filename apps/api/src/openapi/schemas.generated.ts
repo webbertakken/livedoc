@@ -8659,7 +8659,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
         "type": "number"
       },
       "shareCode": {
-        "description": "The live share code that opens it; set for `shared` only.",
+        "description": "The live share code that opens it, or a read-only caller's visit handle; set for `shared` only.",
         "type": [
           "string",
           "null"
@@ -8781,7 +8781,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
         "type": "number"
       },
       "shareCode": {
-        "description": "The live share code that opens it; set for `shared` only.",
+        "description": "The live share code that opens it, or a read-only caller's visit handle; set for `shared` only.",
         "type": [
           "string",
           "null"

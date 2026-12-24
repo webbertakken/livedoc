@@ -13,6 +13,7 @@
 import { ACTIVITY_LIST_MAX } from '@livedoc/api-schema';
 import { readActivity } from '../db';
 import { json, missingAuth, notFound } from '../responses';
+import { withVisitHandles } from '../auth/read-only-caller';
 import type { RouteContext } from './context';
 
 export async function handleActivity(ctx: RouteContext): Promise<Response> {
@@ -23,7 +24,15 @@ export async function handleActivity(ctx: RouteContext): Promise<Response> {
 
   if (segments.length === 2 && request.method === 'GET') {
     const result = await readActivity(env, ownerId, { limit: ACTIVITY_LIST_MAX });
-    return json(result);
+    const told = <T extends { documentId: string; shareCode: string | null }>(places: T[]) =>
+      withVisitHandles(ctx, places, (place) => place.documentId);
+    return json({
+      ...result,
+      actions: told(result.actions),
+      threads: told(result.threads),
+      cards: told(result.cards),
+      cardThreads: told(result.cardThreads),
+    });
   }
 
   return notFound();

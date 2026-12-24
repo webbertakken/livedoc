@@ -51,6 +51,7 @@ import { followerIdsOf, followTargetOf } from '../room-follows';
 import { opForScope, opTabOf, type DrawingOf } from '../room-scope';
 import { storedDrawingOf } from './room-drawing-of';
 import { recheckAdmittedLink } from '../room-link-recheck';
+import { isShareLinkOp, linkOpFor } from '../room-link-op';
 import { gateClientOp } from '../room-op-gate';
 import { LIVE_TAB_KINDS } from '../live-tabs/live-tab-kinds';
 import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
@@ -177,8 +178,6 @@ const OP_LOG_LIMIT = 256;
 // identity across a hibernation wake (docs/specs/012-collaboration/resync-without-reload.md).
 const ORDER_STATE_KEY = 'order-state';
 
-// Share-link ops that end the sessions their code admitted.
-const SHARE_LINK_OPS = new Set(['share-revoked', 'share-rescoped']);
 // Close code for a socket whose share link was revoked or rescoped. In the
 // 4000-4999 application range; the client reloads or leaves on the op itself.
 const SHARE_LINK_CHANGED_CLOSE = 4003;
@@ -653,7 +652,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     }
     if (!op) return;
     console.info('[room-link] joined on a changed link', { kind: op.kind });
-    this.sendTo(ws, { kind: 'op', from: 'system', op });
+    const told = linkOpFor(op, session, this.isViewer(ws));
+    if (told) this.sendTo(ws, { kind: 'op', from: 'system', op: told });
     this.closeSockets((each) => (each === ws ? [SHARE_LINK_CHANGED_CLOSE, op.kind] : null));
   }
 
@@ -789,6 +789,10 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     drawingOf: DrawingOf,
   ): string | null {
     if (payload.kind !== 'op') return serialized;
+    if (isShareLinkOp(payload.op)) {
+      const told = linkOpFor(payload.op, this.readSession(ws), this.isViewer(ws));
+      return told && JSON.stringify({ ...payload, op: told });
+    }
     // A Viewer receives a text document's copy, never the document (room-viewer-ops.ts).
     const seen = this.isViewer(ws) ? viewerOpOf(payload.op, this.viewerOps, 'drop') : payload.op;
     if (seen === null) return null;
@@ -832,8 +836,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // its code admitted: its holders must stop receiving ops whether or not
   // their client honours the op (docs/specs/013-workspace/tab-scoped-share-links.md).
   private closeSessionsOfChangedLink(op: unknown): void {
-    const { kind, code } = (op ?? {}) as { kind?: unknown; code?: unknown };
-    if (typeof kind !== 'string' || !SHARE_LINK_OPS.has(kind) || typeof code !== 'string') return;
+    if (!isShareLinkOp(op)) return;
+    const { kind, code } = op;
     this.closeSockets((ws) =>
       this.readSession(ws)?.shareCode === code ? [SHARE_LINK_CHANGED_CLOSE, kind] : null,
     );

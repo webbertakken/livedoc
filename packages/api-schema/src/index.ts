@@ -39,7 +39,8 @@ export type LiveDoc = {
   // Sharing state. `shareable` is the on/off switch the owner toggles
   // via POST/DELETE /api/documents/:id/share. `shareCode` is the short
   // code that goes into the share URL; null when never shared,
-  // rotated when re-shared after a revoke.
+  // rotated when re-shared after a revoke. Null too for anyone but the owner, and for a caller of theirs that may only
+  // read (docs/specs/015-api/public-api-and-tokens.md §3.4).
   shareable: boolean;
   shareCode: string | null;
   // Folder placement. null means the document sits at the root of its
@@ -173,6 +174,8 @@ export type SharedWithItem = {
   // the openable `/document/<id>?s=<code>` URL — without it the link
   // lands on the owner-only path and 404s. The worker filters out rows
   // whose share was revoked (no code left), so this is never null here.
+  // A caller that may only read gets a visit handle, which goes where the
+  // code goes (docs/specs/015-api/public-api-and-tokens.md §3.4).
   shareCode: string;
   // The scope the visitor was granted (docs/specs/013-workspace/tab-scoped-share-links.md); null = All tabs.
   // `shareCode` always carries this same scope, never a broader one.
