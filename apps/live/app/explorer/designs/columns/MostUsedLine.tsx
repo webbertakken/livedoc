@@ -2,7 +2,7 @@
 
 // The most used documents on Home (docs/specs/013-workspace/explorer-designs.md "Columns"): one line of pictures over
 // the recent list and its preview, as many as the width holds; on a phone it scrolls sideways.
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { isGenerated } from '@/components/primitives/GeneratedPill';
 import { useIsMobileViewport } from '@/hooks/ui/useIsMobileViewport';
 import { useExplorer } from '../../ExplorerContext';
@@ -12,6 +12,7 @@ import type { PaneDocument } from '../../views';
 import { useDesignData } from '../kit/DesignData';
 import { DocumentName, DocumentPicture, useDesignEntry } from '../kit/entry';
 import { GeneratedMark } from '../kit/Marks';
+import { openPeek } from '../kit/peek-store';
 import { GAP_PX, mostUsedOf, picturesAcross, PHONE_PICTURES } from './most-used';
 
 const PICTURE = 'block aspect-[16/10] w-full overflow-hidden rounded-control border';
@@ -90,8 +91,14 @@ function Tile({ entry }: { entry: DocumentEntryProps }) {
   const { document: doc, ownerId } = entry;
   // Not in the selection: the same document stands in the list below, where it is selected.
   const { href, root, menu, menuButton } = useDesignEntry({ ...entry, selection: undefined });
+  // No entry of the list: the arrows, Peek's steps and the selection belong to the rows below.
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== ' ' || !(e.target as Element).matches('a')) return;
+    e.preventDefault();
+    openPeek(doc.id);
+  };
   return (
-    <li {...root} className={TILE}>
+    <li onContextMenu={root.onContextMenu} onKeyDown={onKeyDown} className={TILE}>
       <DocumentName
         entry={entry}
         href={href}
