@@ -140,8 +140,8 @@ describe('isLibraryView', () => {
 });
 
 describe('initialExpanded', () => {
-  it('opens My Documents by default', () => {
-    expect([...initialExpanded({ kind: 'timeline' })]).toEqual([MY_DOCUMENTS_EXPAND_KEY]);
+  it('opens nothing by default', () => {
+    expect([...initialExpanded({ kind: 'timeline' })]).toEqual([]);
   });
 
   it('also opens Library when a Library page is the current view', () => {

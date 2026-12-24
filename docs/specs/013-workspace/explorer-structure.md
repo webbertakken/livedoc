@@ -178,11 +178,13 @@ its own (**Timeline**).
 
 ## Expansion
 
-- **My Documents** starts expanded, so its root folders stay one click away.
+- **Every space starts collapsed**, Documents among them, so the tree is as long as the person makes it
+  (Webber, 2026-12-24).
 - **Library** starts collapsed, and expands by itself when one of its pages is the current view (on arrival and on
   navigating to one), so the highlighted row is always visible.
-- **Teams and folders** start collapsed. My Documents, a team or a folder with no subfolders shows no chevron.
-- Expansion is session-local (a reload starts afresh) and shared between the desktop sidebar and the mobile drawer.
+- My Documents, a team or a folder with no subfolders shows no chevron.
+- What a person opens stays open in this browser (`livedoc:v2:explorer-expanded`, default), shared between the desktop
+  sidebar and the mobile drawer.
 
 ## Group titles and separators
 

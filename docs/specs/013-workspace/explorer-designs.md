@@ -140,16 +140,29 @@ One stream of days.
 
 Everything on one screen, nothing scrolls but the columns.
 
-- **Frame.** Places at the left; then one column for the place, one for each folder opened in it; then the preview.
-- **Places** are Recent, By You, Generated, Favourites, Shared With Me, Inbox and Timeline; the spaces; and the rest.
+- **Frame.** The menu at the left; then the columns; then the preview.
+- **The menu** is short, so the person's own folders have the room (Webber, 2026-12-24).
+  - At its top: Home, Inbox with its count, Shared With Me.
+  - In the middle, scrolling by itself: **Documents** and each team, collapsed until opened, their folders under them.
+  - At its foot: Library and Trash.
+  - Invites shows while one is pending, New Team while there is no team (after that it is in More), and This Browser
+    while it holds a document.
+  - A chevron stands at the end of its row, so every icon starts at one edge.
+- **Library** opens a column of its own: Favourites, Tags, Timeline, Image Gallery, Themes and Shape Libraries.
+- **Home** is the quick view: the documents touched last beside the ones used most.
+  - Touched last counts a change by anyone, an agent among them, and the person's own opens.
+  - Most used is the use days of [Jump Back In](explorer-home.md#jump-back-in).
+  - A picture there opens its document: it is the preview already.
+- **The first column is the place picked in the menu**; one more opens for each folder opened in a column.
 - **A press selects** a document and shows it in the preview; a double press, Enter or the picture opens it.
   On touch a press opens it.
-- **The preview** holds the picture, the name (rename in place), where it is, when it changed and by whom, when it was
-  made and how, what is in it, its tags and what happened lately.
+- **The preview** holds the picture, the name, where it is, when it changed and by whom, when it was made and how, what
+  is in it, its tags and what happened lately.
+- **The origin switch** stands over every list; folder columns always show all they hold.
 - **Keys** follow the platform's own column browsers: up and down in a column, right into a folder, left out of it,
   a letter to the next name that starts with it.
 - With nothing selected the preview says what the place holds.
-- On a phone one column shows at a time, with the way back at its top.
+- On a phone one column shows at a time, with the way back at its top, and the menu is a drawer.
 - Without room for the preview (under 1024 px) a press opens the document.
 - **Its move**: a folder's column slides in from the folder, and the selection glides between rows.
 
