@@ -38,14 +38,16 @@ These hold in Daybook, Columns, Index and Lightbox alike.
 - **What an agent does for a person is that person's work.**
   An edit through the MCP server, the CLI or a token moves the document to the top of the person's lists as their own
   edit does, reads **You**, and carries no mark.
-- **A document an agent or a script made is marked Generated.**
-  It counts whoever asked for it: the AI assistant, the MCP server or the CLI (`source` of `ai`, `mcp` or `cli`).
+- **A document a tool made for a person is marked Generated**: the AI assistant, the MCP server or the CLI
+  (`source` of `ai`, `mcp` or `cli`) (default for the CLI).
+- A file the CLI only mirrors from a linked folder, or a notebook it imports, is the person's own and is not Generated.
 - The mark is a sparkle, with the word **Generated** wherever there is room for words.
 - The mark says who made it, for good: editing it by hand never takes the mark away.
 - **The origin switch** splits every list of documents in one press: **All**, **By You**, **Generated**, **Others**.
   Each names its count, and an origin with nothing in it is dimmed, never hidden.
-- By You is a document the person owns, or made in a team, that no tool made.
-- Others is a document someone else owns: shared with the person, or a teammate's.
+- By You is a document the person owns, in My Documents, a team or this browser, that no tool made.
+- Generated is a document the person owns that a tool made.
+- Others is a document someone else owns, shared or in a team, whether or not a tool made it.
 - The switch is a view of the list, so it never leaves the place; it stays as the person moves between places.
 
 ### One list, not three
@@ -72,6 +74,8 @@ These hold in Daybook, Columns, Index and Lightbox alike.
 
 - Selection, its bar and its keys are the Explorer's ([Selection](explorer-selection.md)), except that Space peeks and
   **X** selects.
+- The bar docks over the list, so nothing moves for it.
+- On a phone no check box waits on a row: **Select** in the document's menu begins a selection.
 - In a design with no places on screen, picking up a document raises the **drop shelf** from the bottom edge:
   My Documents, the folders and teams, and the Trash.
 - Files from the computer drop as in Classic ([File drop](explorer-file-drop.md)).
@@ -83,6 +87,11 @@ These hold in Daybook, Columns, Index and Lightbox alike.
 - Motion shows where something went, inside the budget ([Motion](../004-interface-design/motion.md)).
   Each design has one move of its own; everything else is a short fade.
 - Reduced motion keeps every state change and drops every movement.
+
+### A team
+
+A team opens on its folders and documents, listed as the design lists any place.
+**Members and Settings** opens the team's own page, and **Documents** leads back.
 
 ### Pages with no list of documents
 
@@ -123,7 +132,8 @@ One stream of days.
   for work by hand and pale for generated.
   Pressing a week goes to it; a bracket follows the part of the stream on screen.
 - **Folders** is a contents page: each space, its folders and their subfolders with their counts, then the documents
-  filed nowhere.
+  not in a folder.
+- Words in the search order the list by match, so it stands under **Best matches** and not under days.
 - **Its move**: the bracket glides along the ribbon as the days pass.
 
 ## Columns
@@ -140,6 +150,7 @@ Everything on one screen, nothing scrolls but the columns.
   a letter to the next name that starts with it.
 - With nothing selected the preview says what the place holds.
 - On a phone one column shows at a time, with the way back at its top.
+- Without room for the preview (under 1024 px) a press opens the document.
 - **Its move**: a folder's column slides in from the folder, and the selection glides between rows.
 
 ## Index
@@ -162,7 +173,8 @@ A wall of pictures.
 
 - **Frame.** One toolbar: the mark, the place, the origin switch, search, the size slider, New, More and the account.
   The place opens the list of places.
-- **The wall** runs edge to edge, newest first, in groups named as Daybook's are.
+- **The wall** runs edge to edge and unbroken, newest first; the day, week or month is written over the first picture it
+  holds, as on the edge of a contact sheet.
 - **The size slider** has five steps, from a contact sheet with no names to two pictures across.
   Ctrl or Cmd with the wheel, and `+` and `-`, move it; the step is kept in this browser.
 - **The readout** is one line at the bottom edge: how many documents there are, and the name, place, change and maker of

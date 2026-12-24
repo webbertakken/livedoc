@@ -75,8 +75,10 @@ export function AccessMark({ document: doc }: { document: PaneDocument }) {
 
 export function StarMark() {
   return (
-    <span className="inline-flex shrink-0 items-center text-amber-600 dark:text-amber-400 [&_svg]:size-3.5">
-      <StarIcon filled />
+    <span className="inline-flex shrink-0 items-center">
+      <span aria-hidden className="text-amber-600 dark:text-amber-400 [&_svg]:size-3.5">
+        <StarIcon filled />
+      </span>
       <span className="sr-only">Favourite</span>
     </span>
   );

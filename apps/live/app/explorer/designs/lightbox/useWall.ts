@@ -46,7 +46,7 @@ export function useWall(wall: RefObject<HTMLDivElement | null>): {
   useLayoutEffect(() => {
     const el = wall.current;
     if (!el) return;
-    setWidth(el.clientWidth);
+    // Told once at the start too, before the first paint.
     const resized = new ResizeObserver(() => setWidth(el.clientWidth));
     resized.observe(el);
     return () => resized.disconnect();

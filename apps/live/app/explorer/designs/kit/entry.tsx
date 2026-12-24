@@ -3,7 +3,7 @@
 // One document in a drawn design, whatever it looks like (docs/specs/013-workspace/explorer-designs.md): its link, its
 // menu, its rename field, its part in the selection and the drag, and the keys that work on it.
 import Link from 'next/link';
-import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerButton';
 import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { useRowMenu } from '@/components/primitives/useRowMenu';
@@ -82,7 +82,7 @@ export function useDesignEntry(
     /** Spread on the entry's root. */
     root: {
       ...documentEntryAttributes(doc.id, selected),
-      onClick: select.onClick as ((e: MouseEvent<HTMLElement>) => void) | undefined,
+      onClick: select.onClick,
       onKeyDown: entryKeys(entry, select, arrows),
       onContextMenu: menu.onContextMenu,
       ...documentDragProps(doc, renaming, selection?.together),

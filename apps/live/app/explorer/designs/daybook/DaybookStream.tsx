@@ -8,7 +8,7 @@ import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
 import type { PaneDocument } from '../../views';
-import { blocksOf, LazyBlock } from '../kit/LazyGroups';
+import { blocksOf, LazyBlock, startsOf } from '../kit/LazyGroups';
 import { useListState } from '../kit/ListState';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
 import { OriginSwitch } from '../kit/OriginSwitch';
@@ -81,7 +81,7 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
     [groups],
   );
 
-  let row = 0;
+  const starts = useMemo(() => startsOf(groups), [groups]);
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--daybook-ribbon)] lg:gap-10">
       <div>
@@ -112,9 +112,8 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
           <StreamSkeleton />
         ) : (
           <div ref={stream} className="daybook-stream">
-            {groups.map((group) => {
-              const start = row;
-              row += group.items.length;
+            {groups.map((group, g) => {
+              const start = starts[g]!;
               return (
                 <section
                   key={group.key}
@@ -124,11 +123,11 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
                 >
                   <MarginLabel group={group} />
                   <div data-rows="">
-                    {blocksOf(group.key, group.items).map((block, b) => (
+                    {blocksOf(group.key, group.items, { start }).map((block) => (
                       <LazyBlock
                         key={block.key}
                         height={block.items.length * DAYBOOK_ROW_PX}
-                        eager={start + b * block.items.length < FIRST_ROWS}
+                        eager={block.start < FIRST_ROWS}
                       >
                         {() => (
                           <ul>

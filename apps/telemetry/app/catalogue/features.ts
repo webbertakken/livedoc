@@ -535,7 +535,55 @@ export const EXPLORER_FILTERS_PICKED = chart(
   'Selected',
   'Explorer Filters Used',
   'A filter reached for in the Explorer, by kind: words, Opens in, Kind, Template, Made by, Edited, People or Space, from a chip, a suggestion or a typed token.',
-  { typeIn: (type) => !(type ?? '').startsWith('Selection.'), rising: 'good' },
+  {
+    typeIn: (type) => !/^(Selection|Design|Origin)\.|^RibbonWeek$/.test(type ?? ''),
+    rising: 'good',
+  },
+);
+
+// The Explorer's designs (docs/specs/013-workspace/explorer-designs.md "Telemetry"): Explorer·Selected·Design.<Name>
+// when one is picked, and what each is used for once it is.
+export const EXPLORER_DESIGNS_PICKED = chart(
+  'Explorer',
+  'Selected',
+  'Explorer Designs Picked',
+  'A design chosen for the Explorer: Classic, Daybook, Columns, Index or Lightbox.',
+  { typeIn: (type) => (type ?? '').startsWith('Design.'), rising: 'good' },
+);
+export const EXPLORER_ORIGINS_PICKED = chart(
+  'Explorer',
+  'Selected',
+  'Whose Documents Shown',
+  'A list split by whose hand made its documents: All, By You, Generated or Others.',
+  { typeIn: (type) => (type ?? '').startsWith('Origin.'), rising: 'good' },
+);
+export const EXPLORER_PEEKED = chart(
+  'Explorer',
+  'Opened',
+  'Documents Peeked',
+  'A large picture of a document opened over the list, without leaving it.',
+  { types: ['Peek'], rising: 'good' },
+);
+export const EXPLORER_RIBBON_USED = chart(
+  'Explorer',
+  'Selected',
+  'Year Ribbon Jumps',
+  "A week pressed on the Daybook's year ribbon.",
+  { types: ['RibbonWeek'], rising: 'good' },
+);
+export const EXPLORER_WALL_RESIZED = chart(
+  'Explorer',
+  'Changed',
+  'Wall Resized',
+  "The Lightbox's pictures made larger or smaller.",
+  { types: ['WallSize'], rising: 'good' },
+);
+export const EXPLORER_SHELF_USED = chart(
+  'Explorer',
+  'Used',
+  'Drop Shelf Raised',
+  'A document picked up in a design with no places on screen, raising the shelf it can be dropped on.',
+  { types: ['DropShelf'], rising: 'good' },
 );
 
 // Files dropped from the computer (docs/specs/013-workspace/explorer-file-drop.md "Telemetry"): Explorer·Imported·
@@ -645,6 +693,12 @@ export const ORGANISATION: MetricStack = {
     EXPLORER_FILES_DROPPED,
     EXPLORER_SELECTIONS,
     EXPLORER_FIND_OPENED,
+    EXPLORER_DESIGNS_PICKED,
+    EXPLORER_ORIGINS_PICKED,
+    EXPLORER_PEEKED,
+    EXPLORER_RIBBON_USED,
+    EXPLORER_WALL_RESIZED,
+    EXPLORER_SHELF_USED,
     TAGS_CREATED,
     TAGS_APPLIED,
     TAGS_EDITED,

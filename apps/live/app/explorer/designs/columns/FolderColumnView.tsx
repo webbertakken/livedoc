@@ -41,12 +41,14 @@ export function FolderColumnView({
     '[data-current="true"]',
     `${active} ${column.openFolderId} ${column.documents.length} ${column.folders.length}`,
   );
-  const blocks = useMemo(() => blocksOf(column.key, column.documents), [column]);
+  const blocks = useMemo(
+    () => blocksOf(column.key, column.documents, { start: column.folders.length }),
+    [column],
+  );
   const teamId = selected.kind === 'team' ? selected.id : null;
   const own = column.key === 'root' || column.key === teamId ? null : column.key;
   const drop = useExplorerDropTarget({ teamId, folderId: own });
   const count = column.folders.length + column.documents.length;
-  let row = column.folders.length;
   return (
     <section
       data-column=""
@@ -75,14 +77,12 @@ export function FolderColumnView({
           ))}
         </ul>
         {blocks.map((block) => {
-          const start = row;
-          row += block.items.length;
           return (
             <LazyBlock
               key={block.key}
               root={scroller}
               height={block.items.length * COLUMN_ROW_PX}
-              eager={start < FIRST_ROWS}
+              eager={block.start < FIRST_ROWS}
             >
               {() => (
                 <ul>

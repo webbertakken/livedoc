@@ -61,7 +61,6 @@ export function Wall({
   const idOf = (e: PointerEvent) =>
     (e.target as Element).closest(`[${ENTRY_ATTRIBUTE}]`)?.getAttribute(ENTRY_ATTRIBUTE) ?? null;
   if (loading) return <WallSkeleton grid={grid} style={style} />;
-  let from = 0;
   return (
     <div
       onPointerOver={(e) => readOut(idOf(e))}
@@ -83,14 +82,12 @@ export function Wall({
           ))}
         </ul>
       ) : null}
-      {blocksOf('wall', prints, size).map((block) => {
-        const start = from;
-        from += block.items.length;
+      {blocksOf('wall', prints, { size }).map((block) => {
         return (
           <LazyBlock
             key={block.key}
             height={wallHeight(block.items.length, grid)}
-            eager={start < FIRST_TILES}
+            eager={block.start < FIRST_TILES}
           >
             {() => (
               <ul aria-label="Documents" style={style}>

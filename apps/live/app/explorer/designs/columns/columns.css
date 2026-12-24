@@ -12,6 +12,14 @@
   }
 }
 
+/* Every place is flat here, so no row keeps room for a chevron. */
+[data-places] [data-tree-toggle] {
+  display: none;
+}
+[data-places] [data-tree-row] {
+  padding-inline-start: 0.5rem !important;
+}
+
 /* The preview changes as the selection does: a short fade, so moving fast down a list never flickers. */
 .columns-preview-body {
   animation: fade-in var(--transition-duration-micro) ease-out;

@@ -10,18 +10,32 @@ export const BLOCK_ENTRIES = 48;
 /** Room past each edge of the view in which blocks are drawn. */
 const OVERSCAN_PX = 900;
 
-export type Block<D> = { key: string; items: D[]; first: boolean; last: boolean };
+export type Block<D> = {
+  key: string;
+  items: D[];
+  /** Where its first entry stands in the whole list. */
+  start: number;
+};
+
+/** Where each group's first entry stands in the whole list. */
+export function startsOf(groups: readonly { items: readonly unknown[] }[]): number[] {
+  let at = 0;
+  return groups.map((group) => {
+    const start = at;
+    at += group.items.length;
+    return start;
+  });
+}
 
 /** A group's entries as blocks of at most `size`, so one busy month never draws all at once. */
-export function blocksOf<D>(key: string, items: readonly D[], size = BLOCK_ENTRIES): Block<D>[] {
+export function blocksOf<D>(
+  key: string,
+  items: readonly D[],
+  { size = BLOCK_ENTRIES, start = 0 }: { size?: number; start?: number } = {},
+): Block<D>[] {
   const blocks: Block<D>[] = [];
   for (let i = 0; i < items.length; i += size)
-    blocks.push({
-      key: `${key}:${i / size}`,
-      items: items.slice(i, i + size),
-      first: i === 0,
-      last: i + size >= items.length,
-    });
+    blocks.push({ key: `${key}:${i / size}`, items: items.slice(i, i + size), start: start + i });
   return blocks;
 }
 

@@ -90,10 +90,7 @@ function Ring({ height }: { height: number }) {
       className="lightbox-ring pointer-events-none absolute -left-2 -right-2 w-[calc(100%+1rem)]"
       style={{ top: EDGE_PX - 8, height: height + 16 }}
     >
-      <path
-        pathLength={1}
-        d="M10 7C34 2 74 1 94 7C99 26 99 72 95 93C72 99 27 99 5 94C1 72 1 27 6 9C14 4 32 4 46 5"
-      />
+      <path d="M10 7C34 2 74 1 94 7C99 26 99 72 95 93C72 99 27 99 5 94C1 72 1 27 6 9C14 4 32 4 46 5" />
     </svg>
   );
 }

@@ -62,7 +62,6 @@ export function IndexTable({
   const { rows, active, sort } = index;
   useGlidingRows(body, index.documents);
   const blocks = useMemo(() => blocksOf('rows', rows), [rows]);
-  let start = 0;
   return (
     <>
       <div className="pt-2">
@@ -132,13 +131,11 @@ export function IndexTable({
       {!loading && !state ? (
         <div ref={body} data-index-rows="">
           {blocks.map((block) => {
-            const from = start;
-            start += block.items.length;
             return (
               <LazyBlock
                 key={block.key}
                 height={block.items.length * INDEX_ROW_PX}
-                eager={from < FIRST_ROWS}
+                eager={block.start < FIRST_ROWS}
               >
                 {() => (
                   <ul>

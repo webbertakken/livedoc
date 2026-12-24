@@ -4,6 +4,9 @@ Status: shipped
 
 ## What
 
+This is the Explorer's **Classic** design; the others draw the same places and state
+([Explorer designs](explorer-designs.md)).
+
 The Explorer's sidebar is one navigation tree in three **groups**. It answers two questions at once: where a
 document **lives**, and which **views** compute lists of documents from wherever they live.
 

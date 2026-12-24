@@ -3,6 +3,7 @@
 // One line of the Index: picture, name, place, whose hand, when.
 import Link from 'next/link';
 import { memo } from 'react';
+import { HoverCard } from '@livedoc/ui';
 import { SparkleIcon } from '@/components/primitives/explorer-icons';
 import { isGenerated } from '@/components/primitives/GeneratedPill';
 import { SELECTED_ROW } from '../../document-row-shared';
@@ -90,13 +91,19 @@ export const IndexRowView = memo(function IndexRowView({
         {isGenerated(doc) ? <SparkleIcon size={12} /> : null}
         <span className="truncate">{row.maker}</span>
       </span>
-      <span
-        className={`truncate text-right text-supporting tabular-nums ${others?.isNew ? 'font-medium text-slate-900 dark:text-slate-50' : 'text-slate-600 dark:text-slate-300'}`}
-        title={others ? others.sentence : undefined}
+      <HoverCard
+        title="Changed"
+        description={others?.sentence ?? ''}
+        disabled={!others}
+        className="min-w-0 justify-self-end"
       >
-        {who ? `${who} ` : ''}
-        {touchedLabel(doc.savedAt, now)}
-      </span>
+        <span
+          className={`block truncate text-right text-supporting tabular-nums ${others?.isNew ? 'font-medium text-slate-900 dark:text-slate-50' : 'text-slate-600 dark:text-slate-300'}`}
+        >
+          {who ? `${who} ` : ''}
+          {touchedLabel(doc.savedAt, now)}
+        </span>
+      </HoverCard>
       {menu}
     </li>
   );

@@ -8,7 +8,7 @@ import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
-import { blocksOf, LazyBlock } from '../kit/LazyGroups';
+import { blocksOf, LazyBlock, startsOf } from '../kit/LazyGroups';
 import { ORIGIN_LABELS } from '../kit/origin';
 import { usePlaceOf } from '../kit/places';
 import { groupByTime } from '../kit/time-groups';
@@ -46,7 +46,7 @@ export function ListColumn({
         : groupByTime(list.documents, now),
     [ranked, list.documents, now],
   );
-  let row = 0;
+  const starts = useMemo(() => startsOf(groups), [groups]);
   return (
     <section
       data-column=""
@@ -77,21 +77,19 @@ export function ListColumn({
         {state ? <div className="p-4">{state}</div> : null}
         {state || loading
           ? null
-          : groups.map((group) => (
+          : groups.map((group, g) => (
               <section key={group.key} aria-label={group.label}>
                 <h2 className="sticky top-0 z-10 flex h-8 items-center gap-2 bg-white px-2 text-supporting text-slate-600 dark:bg-slate-900 dark:text-slate-400">
                   {group.label}
                   {group.date ? <span className="tabular-nums">{group.date}</span> : null}
                 </h2>
-                {blocksOf(group.key, group.items).map((block) => {
-                  const start = row;
-                  row += block.items.length;
+                {blocksOf(group.key, group.items, { start: starts[g]! }).map((block) => {
                   return (
                     <LazyBlock
                       key={block.key}
                       root={scroller}
                       height={block.items.length * LIST_ROW_PX}
-                      eager={start < FIRST_ROWS}
+                      eager={block.start < FIRST_ROWS}
                     >
                       {() => (
                         <ul>
