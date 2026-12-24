@@ -61,7 +61,7 @@ export function IndexRail({ list }: { list: DesignList }) {
                   >
                     <span
                       aria-hidden
-                      className={`flex size-4 items-center justify-center rounded-sm border ${on ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-600 dark:bg-brand-600' : 'border-slate-400 dark:border-slate-500'}`}
+                      className={`flex size-icon-row items-center justify-center rounded-control border ${on ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-600 dark:bg-brand-600' : 'border-slate-400 dark:border-slate-500'}`}
                     >
                       {on ? <CheckIcon size={10} /> : null}
                     </span>

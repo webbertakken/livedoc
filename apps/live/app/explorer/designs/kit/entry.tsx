@@ -184,7 +184,7 @@ export function DocumentName({
   return (
     <Link href={href} className={className} {...(tabIndex === undefined ? {} : { tabIndex })}>
       {before}
-      <span className={`flex min-w-0 items-center gap-1.5 ${nameClassName}`} style={nameStyle}>
+      <span className={`flex min-w-0 items-center gap-2 ${nameClassName}`} style={nameStyle}>
         <span className="truncate">
           <HighlightedTitle name={doc.name} />
         </span>

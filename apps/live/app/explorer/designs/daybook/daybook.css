@@ -59,6 +59,13 @@
   --daybook-ribbon: 9rem;
 }
 
+/* What the margin does not name keeps clear of it, by the margin and the gap beside it. */
+@media (min-width: 40rem) {
+  .daybook-indent {
+    padding-inline-start: calc(var(--daybook-margin) + 1.5rem);
+  }
+}
+
 /* The date is the page's title, a step over any other title on the page. */
 .daybook-title {
   font-size: 1.75rem;

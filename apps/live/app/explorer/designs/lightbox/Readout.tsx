@@ -33,7 +33,7 @@ export function Readout({
   return (
     <div
       data-toast-floor=""
-      className="fixed inset-x-0 bottom-0 z-[var(--z-chrome)] flex h-9 items-center gap-4 border-t border-slate-200 bg-slate-100 px-6 text-supporting text-slate-600 max-md:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+      className="fixed inset-x-0 bottom-0 z-[var(--z-chrome)] flex h-prominent items-center gap-4 border-t border-slate-200 bg-slate-100 px-6 text-supporting text-slate-600 max-md:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
     >
       <span className="w-28 shrink-0 tabular-nums">
         {loading

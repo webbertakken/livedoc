@@ -143,7 +143,7 @@ export function SidebarRow({
           <span className="shrink-0 text-slate-400 pointer-coarse:[&_svg]:size-[17px]">{icon}</span>
           <span className="min-w-0 flex-1 truncate">{label}</span>
           {badge === undefined ? null : quietBadge ? (
-            <span className="pr-1.5 text-supporting font-normal tabular-nums text-slate-600 dark:text-slate-400">
+            <span className="pr-1 text-supporting font-normal tabular-nums text-slate-600 dark:text-slate-400">
               {badge}
             </span>
           ) : (

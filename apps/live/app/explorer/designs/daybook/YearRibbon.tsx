@@ -50,7 +50,7 @@ export function YearRibbon({
   return (
     <aside aria-label="The past year" className="hidden lg:block">
       <div className="sticky top-22 pt-1">
-        <p className="mb-3 h-4 truncate text-supporting tabular-nums text-slate-500 dark:text-slate-400">
+        <p className="mb-3 h-icon-row truncate text-supporting tabular-nums text-slate-500 dark:text-slate-400">
           {hovered === null ? 'The past year' : readout(weeks[hovered]!)}
         </p>
         <div
@@ -118,7 +118,7 @@ function Bar({ week, most, hovered }: { week: RibbonWeek; most: number; hovered:
     <span className="size-0.5 rounded-full bg-slate-300 dark:bg-slate-600" />
   ) : (
     <span
-      className={`flex gap-px overflow-hidden rounded-full ${height}`}
+      className={`flex gap-0.5 overflow-hidden rounded-full ${height}`}
       style={{ width: Math.max(4, length) }}
     >
       {hand > 0 ? (

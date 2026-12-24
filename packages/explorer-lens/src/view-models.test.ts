@@ -25,7 +25,6 @@ describe('lensChips', () => {
     expect(template).toEqual({
       dimension: 'template',
       label: 'Template',
-      control: 'multiple',
       values: ['retrospective', 'kanban'],
       valueLabels: ['Retrospective', 'Kanban'],
       name: 'Template: Retrospective, Kanban',

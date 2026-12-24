@@ -95,7 +95,7 @@ export function Columns() {
           <AreaErrorBoundary area="ExplorerPane" fallback="panel" resetKey={placeKey}>
             {!list.lists ? (
               <div className="min-w-0 flex-1 overflow-y-auto">
-                <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8">
+                <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
                   <SectionPage pane={pane} />
                 </div>
               </div>

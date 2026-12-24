@@ -77,7 +77,7 @@ export function ColumnRow({
       data-name={doc.name}
       data-current={active}
       style={{ height: twoLines ? LIST_ROW_PX : COLUMN_ROW_PX }}
-      className={`group relative flex cursor-default items-center gap-2.5 rounded-control px-2 ${
+      className={`group relative flex cursor-default items-center gap-3 rounded-control px-2 ${
         active ? '' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
       } ${selected && !active ? SELECTED_ROW : ''}`}
     >
@@ -85,7 +85,7 @@ export function ColumnRow({
         <DocumentPicture
           document={doc}
           ownerId={ownerId}
-          className={`${twoLines ? 'h-9 w-14' : 'h-5 w-8'} block overflow-hidden rounded-sm border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950`}
+          className={`${twoLines ? 'h-prominent w-14' : 'h-icon-title w-8'} block overflow-hidden rounded-control border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950`}
         />
         <SelectionCheckbox
           name={doc.name}
@@ -94,7 +94,7 @@ export function ColumnRow({
         />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className="flex min-w-0 items-center gap-2">
           <DocumentName
             entry={entry}
             href={href}

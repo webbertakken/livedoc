@@ -52,7 +52,7 @@ export const IndexRowView = memo(function IndexRowView({
             <DocumentPicture
               document={doc}
               ownerId={ownerId}
-              className="block h-6 w-9 overflow-hidden rounded-sm border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950"
+              className="block h-chip w-9 overflow-hidden rounded-control border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950"
             />
           </Link>
           <SelectionCheckbox
@@ -87,7 +87,7 @@ export const IndexRowView = memo(function IndexRowView({
       >
         {row.place}
       </button>
-      <span className="flex min-w-0 items-center gap-1.5 text-body text-slate-600 max-md:hidden dark:text-slate-300">
+      <span className="flex min-w-0 items-center gap-2 text-body text-slate-600 max-md:hidden dark:text-slate-300">
         {isGenerated(doc) ? <SparkleIcon size={12} /> : null}
         <span className="truncate">{row.maker}</span>
       </span>

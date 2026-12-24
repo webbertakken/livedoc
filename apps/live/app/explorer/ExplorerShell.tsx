@@ -22,7 +22,6 @@ import { explorerSurfaceFlags, useExplorerSurface } from './explorer-surface';
 import { bindNewDocumentCreator } from '@/lib/new-document/new-document-creator';
 
 const DesignSurface = dynamic(loadDesignSurface, { ssr: false });
-if (typeof window !== 'undefined') fetchDesignCode(currentExplorerDesign());
 
 // The Explorer's shell (docs/specs/013-workspace/folders.md): the state every design draws from
 // (docs/specs/013-workspace/explorer-designs.md), the frame of the design in use, and the
@@ -33,6 +32,8 @@ if (typeof window !== 'undefined') fetchDesignCode(currentExplorerDesign());
 export function ExplorerShell({ children }: { children: ReactNode }) {
   const state = useExplorerState();
   const surface = explorerSurfaceFlags(useExplorerSurface());
+  // Asked for before the account settles, so a drawn design is there by the time it does.
+  useEffect(() => fetchDesignCode(currentExplorerDesign()), []);
   // Who the New Document menu makes documents as (new-document-creator.ts): the person this shell has settled.
   const { ownerId, accountId } = state;
   useEffect(

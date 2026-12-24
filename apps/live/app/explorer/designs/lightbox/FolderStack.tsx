@@ -47,7 +47,7 @@ export function FolderStack({
         ) : (
           <span
             aria-hidden
-            className="absolute inset-[6%] flex items-center justify-center rounded-control border border-dashed border-slate-400 text-slate-500 dark:border-slate-500 dark:text-slate-400 [&_svg]:size-6"
+            className="absolute inset-[6%] flex items-center justify-center rounded-control border border-dashed border-slate-400 text-slate-500 dark:border-slate-500 dark:text-slate-400 [&_svg]:size-chip"
           >
             <FolderOutlineIcon />
           </span>

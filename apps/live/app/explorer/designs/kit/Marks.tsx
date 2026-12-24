@@ -65,7 +65,7 @@ export function AccessMark({ document: doc }: { document: PaneDocument }) {
   const Icon = access.icon;
   return (
     <HoverCard title={access.label} description={access.description}>
-      <span className="inline-flex shrink-0 items-center text-slate-500 dark:text-slate-400 [&_svg]:size-3.5">
+      <span className="inline-flex shrink-0 items-center text-slate-500 dark:text-slate-400 [&_svg]:size-icon-row">
         <Icon />
         <span className="sr-only">{access.label}</span>
       </span>
@@ -76,7 +76,7 @@ export function AccessMark({ document: doc }: { document: PaneDocument }) {
 export function StarMark() {
   return (
     <span className="inline-flex shrink-0 items-center">
-      <span aria-hidden className="text-amber-600 dark:text-amber-400 [&_svg]:size-3.5">
+      <span aria-hidden className="text-amber-600 dark:text-amber-400 [&_svg]:size-icon-row">
         <StarIcon filled />
       </span>
       <span className="sr-only">Favourite</span>

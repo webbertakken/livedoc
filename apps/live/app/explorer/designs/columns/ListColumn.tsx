@@ -77,7 +77,7 @@ export function ListColumn({
           ? null
           : groups.map((group, g) => (
               <section key={group.key} aria-label={group.label}>
-                <h2 className="sticky top-0 z-10 flex h-8 items-center gap-2 bg-white px-2 text-supporting text-slate-600 dark:bg-slate-900 dark:text-slate-400">
+                <h2 className="sticky top-0 z-10 flex h-field items-center gap-2 bg-white px-2 text-supporting text-slate-600 dark:bg-slate-900 dark:text-slate-400">
                   {group.label}
                   {group.date ? <span className="tabular-nums">{group.date}</span> : null}
                 </h2>

@@ -81,7 +81,7 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
 
   const starts = useMemo(() => startsOf(groups), [groups]);
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--daybook-ribbon)] lg:gap-10">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_var(--daybook-ribbon)] lg:gap-6">
       <div>
         <Margin>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -117,7 +117,7 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
                   key={group.key}
                   data-group={group.key}
                   aria-label={group.date ? `${group.label}, ${group.date}` : group.label}
-                  className="pb-4 sm:grid sm:grid-cols-[var(--daybook-margin)_minmax(0,1fr)] sm:gap-x-8"
+                  className="pb-4 sm:grid sm:grid-cols-[var(--daybook-margin)_minmax(0,1fr)] sm:gap-x-6"
                 >
                   <MarginLabel group={group} />
                   <div data-rows="">
@@ -160,7 +160,7 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
 
 /** Content that keeps clear of the margin, where nothing is named in it. */
 export function Margin({ children }: { children: ReactNode }) {
-  return <div className="sm:pl-[calc(var(--daybook-margin)+2rem)]">{children}</div>;
+  return <div className="daybook-indent">{children}</div>;
 }
 
 const LABEL =
@@ -202,7 +202,7 @@ export function MarginSection({
   return (
     <section
       aria-label={label}
-      className="pb-8 sm:grid sm:grid-cols-[var(--daybook-margin)_minmax(0,1fr)] sm:gap-x-8"
+      className="pb-8 sm:grid sm:grid-cols-[var(--daybook-margin)_minmax(0,1fr)] sm:gap-x-6"
     >
       <div className={`${LABEL.replace('sm:pt-2.5', '')} max-sm:mb-2`}>
         <h2 className="text-body text-slate-900 dark:text-slate-50">
@@ -226,13 +226,13 @@ export function MarginSection({
 
 function StreamSkeleton() {
   return (
-    <div aria-hidden className="sm:pl-[calc(var(--daybook-margin)+2rem)]">
+    <div aria-hidden className="daybook-indent">
       {Array.from({ length: 9 }, (_, i) => (
         <div key={i} className="flex h-[60px] items-center gap-4 px-2">
           <span className="h-11 w-[4.5rem] rounded-control bg-slate-200/70 motion-safe:animate-pulse dark:bg-slate-800" />
           <span className="flex flex-1 flex-col gap-2">
             <span
-              className="h-3 rounded-full bg-slate-200/70 motion-safe:animate-pulse dark:bg-slate-800"
+              className="h-icon-chevron rounded-full bg-slate-200/70 motion-safe:animate-pulse dark:bg-slate-800"
               style={{ width: `${32 + ((i * 17) % 30)}%` }}
             />
             <span className="h-2.5 w-1/5 rounded-full bg-slate-200/50 dark:bg-slate-800/60" />

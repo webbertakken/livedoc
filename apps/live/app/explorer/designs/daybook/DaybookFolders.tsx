@@ -11,7 +11,7 @@ import { useOpenTeamFolder } from '../useOpenTeamFolder';
 import { MarginSection } from './DaybookStream';
 
 type Inner = { id: string; name: string; open: () => void };
-const GRID = 'grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2 xl:grid-cols-3';
+const GRID = 'grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3';
 
 export function DaybookFolders({ list }: { list: DesignList }) {
   const {
@@ -46,6 +46,10 @@ export function DaybookFolders({ list }: { list: DesignList }) {
         : [],
     [root, teams, teamFolders, teamDocuments, openTeamFolder],
   );
+  const loose = (teamId: string) => {
+    const count = teamDocuments.filter((d) => d.team.id === teamId).length;
+    return `${count} ${count === 1 ? 'document' : 'documents'}`;
+  };
   const inner = (folder: ListedFolder): Inner[] =>
     folder.teamId === null
       ? (childrenByParent.get(folder.id) ?? []).map((f) => ({
@@ -84,7 +88,9 @@ export function DaybookFolders({ list }: { list: DesignList }) {
               ))}
             </ul>
           ) : (
-            <p className="py-1 text-body text-slate-500 dark:text-slate-400">No folders yet.</p>
+            <p className="py-1 text-body text-slate-500 dark:text-slate-400">
+              {`${loose(team.id)} not in a folder`}
+            </p>
           )}
         </MarginSection>
       ))}
@@ -112,7 +118,10 @@ function FolderBlock({ folder, inner }: { folder: ListedFolder; inner: Inner[] }
       className={`group -mx-2 min-w-0 rounded-menu px-2 py-1.5 transition-colors hover:bg-white dark:hover:bg-slate-800 ${isDragOver ? 'bg-white ring-2 ring-brand-500 dark:bg-slate-800' : ''}`}
     >
       <div className="flex min-h-row items-center gap-2">
-        <span aria-hidden className="shrink-0 text-brand-700 dark:text-brand-400 [&_svg]:size-4">
+        <span
+          aria-hidden
+          className="shrink-0 text-brand-700 dark:text-brand-400 [&_svg]:size-icon-row"
+        >
           <FolderSolidIcon />
         </span>
         {rename ?? (

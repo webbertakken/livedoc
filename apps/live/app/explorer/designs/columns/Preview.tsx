@@ -39,7 +39,7 @@ export function Preview({
   return (
     <aside
       aria-label="Preview"
-      className="hidden min-w-[22rem] flex-1 overflow-y-auto bg-white px-8 py-6 lg:block dark:bg-slate-900"
+      className="hidden min-w-[22rem] flex-1 overflow-y-auto bg-white px-6 py-6 lg:block dark:bg-slate-900"
     >
       {doc ? (
         <ShownDocument key={doc.id} entry={documentEntryPropsFor(pane.documentViewProps, doc)} />

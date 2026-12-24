@@ -69,7 +69,7 @@ export function Print({
 export function EdgeLine({ edge }: { edge: Edge | null }) {
   return (
     <span
-      className="flex items-center gap-1.5 whitespace-nowrap text-supporting text-slate-900 dark:text-slate-50"
+      className="flex items-center gap-2 whitespace-nowrap text-supporting text-slate-900 dark:text-slate-50"
       style={{ height: EDGE_PX }}
     >
       {edge?.label}

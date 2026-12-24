@@ -65,9 +65,9 @@ export function IndexTable({
     <>
       <div className="pt-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-2">
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-baseline gap-1.5">
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-baseline gap-2">
             {crumbs.map((crumb) => (
-              <span key={crumb.name} className="flex items-baseline gap-1.5 text-body">
+              <span key={crumb.name} className="flex items-baseline gap-2 text-body">
                 <button
                   type="button"
                   onClick={crumb.open}
@@ -194,9 +194,9 @@ function TableSkeleton() {
     <div aria-hidden>
       {Array.from({ length: 14 }, (_, i) => (
         <span key={i} className="flex h-10 items-center gap-3 px-2">
-          <span className="h-6 w-9 rounded-sm bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800" />
+          <span className="h-chip w-9 rounded-control bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800" />
           <span
-            className="h-3 rounded-full bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800"
+            className="h-icon-chevron rounded-full bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800"
             style={{ width: `${22 + ((i * 19) % 26)}%` }}
           />
         </span>

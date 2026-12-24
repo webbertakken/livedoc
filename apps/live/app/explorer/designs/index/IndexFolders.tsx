@@ -29,7 +29,7 @@ function FolderLink({ folder }: { folder: ListedFolder }) {
           onClick={folder.open}
           className="flex items-center gap-2 rounded-control text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
         >
-          <span aria-hidden className="text-slate-500 dark:text-slate-400 [&_svg]:size-4">
+          <span aria-hidden className="text-slate-500 dark:text-slate-400 [&_svg]:size-icon-row">
             <FolderSolidIcon />
           </span>
           {folder.name}

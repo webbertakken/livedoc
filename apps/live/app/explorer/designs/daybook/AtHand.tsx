@@ -30,7 +30,7 @@ export function AtHand({ pane }: { pane: PaneModel }) {
                 <span
                   className={`${PICTURE} border-transparent bg-slate-200/70! motion-safe:animate-pulse dark:bg-slate-800!`}
                 />
-                <span className="mt-1.5 block h-5" />
+                <span className="mt-1.5 block h-icon-title" />
               </li>
             ))}
       </ul>
@@ -48,7 +48,7 @@ function AtHandTile({ entry }: { entry: DocumentEntryProps }) {
       <DocumentName
         entry={entry}
         href={href}
-        className="flex min-w-0 flex-col gap-1.5 rounded-control text-body text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:text-slate-100"
+        className="flex min-w-0 flex-col gap-2 rounded-control text-body text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:text-slate-100"
         before={
           <DocumentPicture
             document={doc}

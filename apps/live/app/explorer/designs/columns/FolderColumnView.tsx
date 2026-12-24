@@ -58,7 +58,7 @@ export function FolderColumnView({
       } ${drop.isDragOver ? 'bg-brand-50 dark:bg-brand-500/10' : ''}`}
     >
       {last ? <ColumnBack list={{ teamFolderId: teamId ? own : null, narrowed: false }} /> : null}
-      <h2 className="flex h-9 shrink-0 items-center gap-2 px-4 text-supporting text-slate-600 dark:text-slate-400">
+      <h2 className="flex h-prominent shrink-0 items-center gap-2 px-4 text-supporting text-slate-600 dark:text-slate-400">
         <span className="truncate">{column.title}</span>
         <span className="tabular-nums">{count}</span>
       </h2>
@@ -115,13 +115,13 @@ function FolderRow({ folder, onPath }: { folder: ListedFolder; onPath: boolean }
       data-on-path={onPath}
       data-current={onPath}
       style={{ height: COLUMN_ROW_PX }}
-      className={`group relative flex items-center gap-2.5 rounded-control px-2 ${
+      className={`group relative flex items-center gap-3 rounded-control px-2 ${
         onPath ? '' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
       } ${isDragOver ? 'ring-2 ring-brand-500' : ''}`}
     >
       <span
         aria-hidden
-        className="flex w-8 shrink-0 justify-center text-brand-700 dark:text-brand-400 [&_svg]:size-4"
+        className="flex w-8 shrink-0 justify-center text-brand-700 dark:text-brand-400 [&_svg]:size-icon-row"
       >
         <FolderSolidIcon open={onPath} />
       </span>
@@ -156,10 +156,10 @@ export function ColumnSkeleton({ height = COLUMN_ROW_PX }: { height?: number }) 
   return (
     <div aria-hidden>
       {Array.from({ length: 9 }, (_, i) => (
-        <span key={i} className="flex items-center gap-2.5 px-2" style={{ height }}>
-          <span className="h-5 w-8 rounded-sm bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800" />
+        <span key={i} className="flex items-center gap-3 px-2" style={{ height }}>
+          <span className="h-icon-title w-8 rounded-control bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800" />
           <span
-            className="h-3 rounded-full bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800"
+            className="h-icon-chevron rounded-full bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800"
             style={{ width: `${35 + ((i * 23) % 40)}%` }}
           />
         </span>

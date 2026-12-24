@@ -98,7 +98,7 @@ export function IndexDesign() {
       {pane.imports.dialogs}
       {pane.tagsPage.dialog}
       <IndexBar pane={pane} />
-      <div className="mx-auto flex max-w-[92rem] gap-8 px-4 sm:px-6">
+      <div className="mx-auto flex max-w-[92rem] gap-6 px-4 sm:px-6">
         <IndexRail list={list} />
         <main data-explorer-pane="" className="relative min-w-0 flex-1 pt-4">
           <AreaErrorBoundary area="ExplorerPane" fallback="panel" resetKey={placeKey}>
@@ -125,7 +125,7 @@ function IndexBar({ pane }: { pane: PaneModel }) {
   // The caret waits in the field where there is a keyboard; on a phone that would raise one over the list.
   return (
     <header className="sticky top-0 z-[var(--z-chrome)] bg-white dark:bg-slate-900">
-      <div className="mx-auto flex max-w-[92rem] flex-wrap items-center gap-x-2 px-4 pt-2 sm:gap-x-8 sm:px-6 md:flex-nowrap">
+      <div className="mx-auto flex max-w-[92rem] flex-wrap items-center gap-x-2 px-4 pt-2 sm:gap-x-6 sm:px-6 md:flex-nowrap">
         <div className="flex h-12 shrink-0 items-center gap-1 lg:w-52">
           <button
             type="button"

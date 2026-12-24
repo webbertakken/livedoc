@@ -87,7 +87,7 @@ export function DaybookBar({ pane }: { pane: PaneModel }) {
   const glide = useGlide(nav, '[aria-current="page"]', at);
   return (
     <header className="sticky top-0 z-[var(--z-chrome)] border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
-      <div className="mx-auto flex h-14 max-w-[80rem] items-center gap-3 px-4 sm:px-8">
+      <div className="mx-auto flex h-14 max-w-[80rem] items-center gap-3 px-4 sm:px-6">
         <Brand href="/" size="md" />
         <nav
           ref={nav}
@@ -133,7 +133,7 @@ export function DaybookBar({ pane }: { pane: PaneModel }) {
         </div>
       </div>
       {/* Below a desktop the field has a line of its own, so the bar never squeezes it. */}
-      <div className="px-4 pb-2 sm:px-8 lg:hidden">
+      <div className="px-4 pb-2 sm:px-6 lg:hidden">
         <BarSearch />
       </div>
     </header>
@@ -141,7 +141,7 @@ export function DaybookBar({ pane }: { pane: PaneModel }) {
 }
 
 const TAB =
-  'inline-flex items-center gap-1.5 whitespace-nowrap px-3 text-body transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-brand-500';
+  'inline-flex items-center gap-2 whitespace-nowrap px-3 text-body transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-brand-500';
 const TAB_CURRENT = 'font-medium text-slate-900 dark:text-slate-50';
 const TAB_RESTING =
   'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-50';
@@ -213,7 +213,7 @@ export function DaybookTabs() {
           onClick={() => go(tab.to)}
           className={`${PHONE_TAB} ${tab.current ? 'text-brand-700 dark:text-brand-300' : 'text-slate-600 dark:text-slate-300'}`}
         >
-          <span className="relative [&_svg]:size-5">
+          <span className="relative [&_svg]:size-icon-title">
             {tab.icon}
             {tab.count ? (
               <CountBadge count={tab.count} tone="brand" className="absolute -right-3 -top-2" />
@@ -227,7 +227,7 @@ export function DaybookTabs() {
         onClick={() => setMobileNavOpen(true)}
         className={`${PHONE_TAB} text-slate-600 dark:text-slate-300`}
       >
-        <span className="[&_svg]:size-5">
+        <span className="[&_svg]:size-icon-title">
           <LibraryIcon />
         </span>
         Places

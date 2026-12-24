@@ -20,7 +20,7 @@ import { WallSlider } from './WallSlider';
 
 const ORIGIN_LOOK = {
   host: 'h-field gap-0.5 rounded-control bg-slate-200 p-0.5 dark:bg-slate-950',
-  choice: 'h-full rounded-control px-2.5',
+  choice: 'h-full rounded-control px-2',
   chosen: 'text-slate-900 dark:text-slate-50',
   mark: 'rounded-control bg-white shadow-sm dark:bg-slate-700',
   count: 'text-supporting text-slate-600 dark:text-slate-300',
@@ -117,7 +117,7 @@ function PlaceMenu({ list }: { list: DesignList }) {
           >
             {crumb.name}
           </button>
-          <span aria-hidden className="px-1.5 text-slate-400">
+          <span aria-hidden className="px-1 text-slate-400">
             /
           </span>
         </span>

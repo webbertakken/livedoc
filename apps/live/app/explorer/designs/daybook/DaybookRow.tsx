@@ -63,7 +63,7 @@ export function DaybookRow({
           <DocumentMarks document={doc} favourite={entry.favourite === true} words />
           <DocumentRowTags documentId={doc.id} compactOnPhone />
         </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-supporting text-slate-500 dark:text-slate-400">
+        <span className="flex min-w-0 items-center gap-2 text-supporting text-slate-500 dark:text-slate-400">
           <span aria-hidden className="shrink-0 tabular-nums sm:hidden">
             {rowTime(doc.savedAt, group.kind, now)}
           </span>

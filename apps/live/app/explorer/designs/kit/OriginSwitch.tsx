@@ -66,7 +66,7 @@ export function OriginSwitch({
             aria-checked={chosen}
             tabIndex={chosen ? 0 : -1}
             onClick={() => setOrigin(choice)}
-            className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-body transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 pointer-coarse:min-h-11 ${look.choice} ${
+            className={`relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-body transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 pointer-coarse:min-h-11 ${look.choice} ${
               chosen
                 ? look.chosen
                 : none

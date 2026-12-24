@@ -36,12 +36,12 @@ export function Daybook() {
       {pane.imports.dialogs}
       {pane.tagsPage.dialog}
       <DaybookBar pane={pane} />
-      <main className="relative mx-auto max-w-[80rem] px-4 pt-8 sm:px-8" data-explorer-pane="">
+      <main className="relative mx-auto max-w-[80rem] px-4 pt-8 sm:px-6" data-explorer-pane="">
         <AreaErrorBoundary area="ExplorerPane" fallback="panel" resetKey={placeKey}>
           {list.lists ? (
             <DaybookStream key={placeKey} list={list} pane={pane} />
           ) : (
-            <div className="lg:pl-[calc(var(--daybook-margin)+2rem)]">
+            <div className="daybook-indent">
               <SectionPage pane={pane} />
             </div>
           )}
