@@ -87,7 +87,7 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
       <div>
         <Margin>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <DaybookTitle list={list} pane={pane} />
+            <DaybookTitle list={list} />
             <div className="flex items-center gap-3">
               <OriginSwitch origin={list.origin} counts={list.counts} look={ORIGIN_LOOK} />
               <FilterToggle open={filters.open} onToggle={filters.toggle} />

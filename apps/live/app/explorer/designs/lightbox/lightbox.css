@@ -1,0 +1,146 @@
+/* Lightbox (docs/specs/013-workspace/explorer-designs.md "Lightbox"): a photographer's light table. A grey with no hue
+ * of its own, so nothing on the page colours the pictures, and the orange of a grease pencil. */
+:root[data-explorer-design='lightbox'] {
+  --color-slate-50: #f4f4f3;
+  --color-slate-100: #e9e9e7;
+  --color-slate-200: #dadad7;
+  --color-slate-300: #bebeba;
+  --color-slate-400: #8f8f8a;
+  --color-slate-500: #62625e;
+  --color-slate-600: #4a4a47;
+  --color-slate-700: #363634;
+  --color-slate-800: #252524;
+  --color-slate-900: #181817;
+  --color-slate-950: #0f0f0e;
+  --color-brand-50: #fdf0e8;
+  --color-brand-100: #fadfcf;
+  --color-brand-200: #f3bd9f;
+  --color-brand-300: #ea966b;
+  --color-brand-400: #dc7441;
+  --color-brand-500: #c45a26;
+  --color-brand-600: #4a4a47;
+  --color-brand-700: #2f2f2d;
+  --color-brand-800: #1b1b1a;
+  --color-brand-900: #121211;
+  --color-brand-950: #0a0a09;
+}
+
+.dark[data-explorer-design='lightbox'] {
+  --color-slate-950: #111110;
+  --color-slate-900: #1a1a19;
+  --color-slate-800: #252523;
+  --color-slate-700: #363633;
+  --color-slate-600: #50504c;
+  --color-slate-500: #7e7e78;
+  --color-slate-400: #a8a8a2;
+  --color-slate-300: #cacac5;
+  --color-slate-200: #dfdfdb;
+  --color-slate-100: #eeeeeb;
+  --color-slate-50: #f6f6f4;
+  --color-brand-50: #fef4ee;
+  --color-brand-100: #fce3d5;
+  --color-brand-200: #f8c8ad;
+  --color-brand-300: #f4ae87;
+  --color-brand-400: #ee955f;
+  --color-brand-500: #d8743c;
+  --color-brand-600: #64645f;
+  --color-brand-700: #54544f;
+  --color-brand-800: #43433f;
+  --color-brand-900: #33332f;
+  --color-brand-950: #232320;
+}
+
+/* The readout stands at the bottom edge, so what docks there stands on it. */
+[data-explorer-design='lightbox'] {
+  --design-floor: 3.25rem;
+}
+
+/* The grease pencil's ring, drawn once round the picture it picks. */
+.lightbox-ring path {
+  fill: none;
+  stroke: var(--color-brand-500);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  animation: lightbox-draw var(--transition-duration-long) ease-out;
+}
+
+@keyframes lightbox-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Over the picture's corner, under the edge line. */
+.lightbox-check {
+  top: 1.75rem;
+  left: 0.25rem;
+}
+
+/* A folder's pictures lie in a stack, and fan under the pointer. */
+.lightbox-print {
+  transition: transform var(--transition-duration-short) cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lightbox-print:nth-last-child(2) {
+  transform: rotate(-2.5deg) translate(-2%, 1%);
+}
+.lightbox-print:nth-last-child(3) {
+  transform: rotate(3deg) translate(2.5%, -1%);
+}
+.lightbox-stack:is(:hover, :focus-within) .lightbox-print:nth-last-child(2) {
+  transform: rotate(-6deg) translate(-7%, 2%);
+}
+.lightbox-stack:is(:hover, :focus-within) .lightbox-print:nth-last-child(3) {
+  transform: rotate(6.5deg) translate(8%, -1%);
+}
+
+/* The slider: a hairline track and a square-shouldered thumb, in the page's ink. */
+.lightbox-zoom {
+  appearance: none;
+  height: 1.5rem;
+  background: transparent;
+  cursor: pointer;
+}
+.lightbox-zoom::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-slate-400);
+}
+.lightbox-zoom::-moz-range-track {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-slate-400);
+}
+.lightbox-zoom::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.625rem;
+  height: 1rem;
+  margin-top: calc(1px - 0.5rem);
+  border-radius: 0.1875rem;
+  background: var(--color-slate-700);
+}
+.lightbox-zoom::-moz-range-thumb {
+  width: 0.625rem;
+  height: 1rem;
+  border: 0;
+  border-radius: 0.1875rem;
+  background: var(--color-slate-700);
+}
+.dark .lightbox-zoom::-webkit-slider-thumb {
+  background: var(--color-slate-200);
+}
+.dark .lightbox-zoom::-moz-range-thumb {
+  background: var(--color-slate-200);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-ring path,
+  .lightbox-print {
+    animation: none;
+    transition: none;
+  }
+}

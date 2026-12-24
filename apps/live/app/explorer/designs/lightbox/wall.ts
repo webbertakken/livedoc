@@ -1,0 +1,44 @@
+// The wall's arithmetic (docs/specs/013-workspace/explorer-designs.md "Lightbox"): from the room there is and the
+// slider's step, how many pictures stand in a row and how tall each is, so every height is known before it is drawn.
+
+/** The least a picture is wide at each step, in px: a contact sheet first, two across a desktop last. */
+export const WALL_STEPS = [104, 156, 236, 348, 560] as const;
+export const WALL_GAP_PX = 16;
+/** A picture is as wide as a screen is. */
+const PICTURE_RATIO = 10 / 16;
+/** The name's line under a picture. */
+export const CAPTION_PX = 28;
+/** The line over a picture, where a day, week or month is written on the first it holds. */
+export const EDGE_PX = 24;
+
+export type WallGrid = {
+  columns: number;
+  tile: number;
+  picture: number;
+  /** Names are drawn from the second step on. */
+  captions: boolean;
+  /** A row of tiles, its edge line and the gap under it. */
+  row: number;
+};
+
+export function wallGrid(width: number, step: number): WallGrid {
+  const least = WALL_STEPS[step] ?? WALL_STEPS[2];
+  const gap = gapAt(step);
+  const columns = Math.max(1, Math.floor((width + gap) / (least + gap)));
+  const tile = Math.max(1, (width - gap * (columns - 1)) / columns);
+  const picture = Math.round(tile * PICTURE_RATIO);
+  const captions = step > 0;
+  return {
+    columns,
+    tile,
+    picture,
+    captions,
+    row: EDGE_PX + picture + (captions ? CAPTION_PX : 0) + gap,
+  };
+}
+
+export const gapAt = (step: number) => (step === 0 ? 8 : WALL_GAP_PX);
+
+/** How tall a run of `count` tiles stands. */
+export const wallHeight = (count: number, grid: WallGrid) =>
+  Math.ceil(count / grid.columns) * grid.row;

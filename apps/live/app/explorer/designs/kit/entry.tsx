@@ -3,7 +3,7 @@
 // One document in a drawn design, whatever it looks like (docs/specs/013-workspace/explorer-designs.md): its link, its
 // menu, its rename field, its part in the selection and the drag, and the keys that work on it.
 import Link from 'next/link';
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerButton';
 import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { useRowMenu } from '@/components/primitives/useRowMenu';
@@ -99,12 +99,15 @@ export function DocumentPicture({
   document: doc,
   ownerId,
   className,
+  style,
 }: {
   document: PaneDocument;
   ownerId: string | null;
   className: string;
+  /** A size worked out rather than named. */
+  style?: CSSProperties;
 }) {
-  return (
+  const picture = (
     <DocumentThumbnail
       ownerId={ownerId}
       documentId={doc.id}
@@ -113,8 +116,15 @@ export function DocumentPicture({
       glyph={documentGlyphOf(doc)}
       shareCode={doc.shared?.shareCode}
       offline={doc.ownerId === OFFLINE_OWNER_ID}
-      className={className}
+      className={style ? `${className} h-full` : className}
     />
+  );
+  return style ? (
+    <span className="block" style={style}>
+      {picture}
+    </span>
+  ) : (
+    picture
   );
 }
 
@@ -125,6 +135,8 @@ export function DocumentName({
   className,
   before,
   mark,
+  nameClassName = '',
+  nameStyle,
   tabIndex,
 }: {
   entry: DocumentEntryProps;
@@ -132,6 +144,9 @@ export function DocumentName({
   className: string;
   /** The document's picture, when the link holds it too. */
   before?: ReactNode;
+  /** The name's own line, when the picture is in the link too. */
+  nameClassName?: string;
+  nameStyle?: CSSProperties | undefined;
   /** What stands beside the name, inside the link. */
   mark?: ReactNode;
   tabIndex?: number;
@@ -150,18 +165,12 @@ export function DocumentName({
   return (
     <Link href={href} className={className} {...(tabIndex === undefined ? {} : { tabIndex })}>
       {before}
-      {mark ? (
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate">
-            <HighlightedTitle name={doc.name} />
-          </span>
-          {mark}
-        </span>
-      ) : (
+      <span className={`flex min-w-0 items-center gap-1.5 ${nameClassName}`} style={nameStyle}>
         <span className="truncate">
           <HighlightedTitle name={doc.name} />
         </span>
-      )}
+        {mark}
+      </span>
     </Link>
   );
 }

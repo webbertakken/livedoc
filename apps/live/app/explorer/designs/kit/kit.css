@@ -8,6 +8,11 @@
   color: var(--color-slate-400);
 }
 
+/* The mark keeps its own prism; its word is ink here, or it would change colour with the palette. */
+[data-explorer-design] header a[href='/'] span {
+  color: inherit;
+}
+
 /* Over a picture's corner, on a ground of its own; on touch it always shows, so it costs the row no width. */
 .design-check {
   position: absolute;

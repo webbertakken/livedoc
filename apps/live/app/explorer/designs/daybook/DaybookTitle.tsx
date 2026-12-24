@@ -4,11 +4,11 @@
 import { ChevronRightIcon } from '@livedoc/ui';
 import { useRelativeNow } from '@/lib/relative-time';
 import { useExplorer } from '../../ExplorerContext';
-import type { PaneModel } from '../../usePaneModel';
+import { TeamPageLink } from '../kit/TeamPageLink';
 import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
 import type { DesignList } from '../kit/useDesignList';
 
-export function DaybookTitle({ list, pane }: { list: DesignList; pane: PaneModel }) {
+export function DaybookTitle({ list }: { list: DesignList }) {
   const { selected } = useExplorer();
   const now = useRelativeNow();
   const { title, crumbs } = usePlaceCrumbs(list);
@@ -45,7 +45,9 @@ export function DaybookTitle({ list, pane }: { list: DesignList; pane: PaneModel
       <h1 className="daybook-title min-w-0 truncate text-slate-900 dark:text-slate-50">
         {heading}
       </h1>
-      {pane.tagsPage.headerActions}
+      <span className="ml-2 empty:hidden">
+        <TeamPageLink />
+      </span>
     </div>
   );
 }

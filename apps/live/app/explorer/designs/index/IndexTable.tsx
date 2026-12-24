@@ -12,6 +12,7 @@ import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
 import { blocksOf, LazyBlock } from '../kit/LazyGroups';
 import { OriginSwitch } from '../kit/OriginSwitch';
 import type { DesignList } from '../kit/useDesignList';
+import { TeamPageLink } from '../kit/TeamPageLink';
 import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
 import { IndexFolders } from './IndexFolders';
 import { IndexRowView } from './IndexRowView';
@@ -83,6 +84,7 @@ export function IndexTable({
             ))}
             <h1 className="truncate text-panel-title">{title}</h1>
           </nav>
+          <TeamPageLink />
           <div className="ml-auto flex min-w-0 items-center gap-2 overflow-x-auto max-sm:ml-0 max-sm:w-full">
             <OriginSwitch origin={list.origin} counts={list.counts} look={ORIGIN_LOOK} />
             <span className="lg:hidden">

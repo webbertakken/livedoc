@@ -7,6 +7,7 @@ import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
 import { ListView } from '../../views';
 import { PaneSections } from '../../PaneSections';
 import { useExplorer } from '../../ExplorerContext';
+import { TeamPageLink } from './TeamPageLink';
 import type { PaneModel } from '../../usePaneModel';
 
 export function SectionPage({ pane, titled = true }: { pane: PaneModel; titled?: boolean }) {
@@ -27,6 +28,7 @@ export function SectionPage({ pane, titled = true }: { pane: PaneModel; titled?:
             <TimelineControls controls={pane.timeline.controls} />
           ) : null}
           {tagsPage.headerActions}
+          <TeamPageLink onPage />
           {pane.sectionHelp ? (
             <HelpArticleLink article={pane.sectionHelp} variant="button" />
           ) : null}

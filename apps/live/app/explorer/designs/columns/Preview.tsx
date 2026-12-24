@@ -18,6 +18,7 @@ import { DocumentPicture, useDesignEntry } from '../kit/entry';
 import { DocumentMarks } from '../kit/Marks';
 import { countOrigins } from '../kit/origin';
 import type { DesignList } from '../kit/useDesignList';
+import { TeamPageLink } from '../kit/TeamPageLink';
 import { useActiveDocument } from './active';
 import type { FolderColumn } from './useColumns';
 
@@ -126,9 +127,12 @@ function ShownPlace({
             </div>
           ))}
       </dl>
-      {pane.newDocumentPlace && list.lists ? (
-        <NewDocumentButton place={pane.newDocumentPlace} />
-      ) : null}
+      <div className="flex flex-col items-center gap-3">
+        {pane.newDocumentPlace && list.lists ? (
+          <NewDocumentButton place={pane.newDocumentPlace} />
+        ) : null}
+        <TeamPageLink />
+      </div>
     </div>
   );
 }
