@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
+import { load as parse } from 'js-yaml';
 
 // docs/specs/002-project-scope/secrets-policy.md "A key belongs to main": a job that uses a key names an environment
 // that accepts `main` alone, and nothing that runs for a pull request asks for one.
