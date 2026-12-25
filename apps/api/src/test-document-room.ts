@@ -196,13 +196,23 @@ export function testDocumentRoom(
     // A socket the room accepts is listed until a test takes it away, as the runtime lists a live one.
     acceptWebSocket: (ws: WebSocket) => void sockets.push(ws),
   } as unknown as DurableObjectState;
+  // A fired alarm is spent before its handler runs, as the runtime has it.
+  const made = (): DocumentRoom => {
+    const room = new DocumentRoom(state, env);
+    const ring = room.alarm.bind(room);
+    room.alarm = () => {
+      alarm = null;
+      return ring();
+    };
+    return room;
+  };
   return {
-    room: new DocumentRoom(state, env),
+    room: made(),
     sockets,
     sql,
     alarms: () => alarm,
     kv,
-    wake: () => new DocumentRoom(state, env),
+    wake: made,
     storageWrites: () => writes,
     storage,
   };
