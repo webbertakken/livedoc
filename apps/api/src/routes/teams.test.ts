@@ -561,7 +561,10 @@ describe('POST /api/teams/:id/members (invite)', () => {
       makeCtx('POST', '/api/teams/t1/members', { body: { email: ' New@Example.COM ' } }),
     );
     expect(res.status).toBe(201);
-    expect(db.addTeamMember).toHaveBeenCalledWith({}, { teamId: 't1', email: 'new@example.com' });
+    expect(db.addTeamMember).toHaveBeenCalledWith(
+      {},
+      { teamId: 't1', email: 'new@example.com', invitedBy: 'user-1' },
+    );
   });
 
   it('409 already_member on a duplicate address', async () => {

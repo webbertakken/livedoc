@@ -2,12 +2,14 @@
 // (email/transport.ts: the outbox, Cloudflare Email Service, or Resend): with none, every send is a no-op and the
 // lifecycle table is never touched, so a deployment with email off does zero extra work. `sendEmail` is
 // best-effort and never throws, so a failure can't fail or delay the request that triggered it (callers run it in
-// ctx.waitUntil or the daily cron). `sendEmailNow` is for sign-in codes, whose failure the person must see.
+// ctx.waitUntil or the daily cron), and it goes only while its ceilings hold room (ceilings.ts). `sendSignInCodeEmail`
+// is for sign-in codes alone, whose failure the person must see and which no other email may crowd out.
 
 import type { Env } from '../types';
 import { reportServerEvent } from '../server-telemetry';
 import type { EmailKind } from './templates';
 import { deliver, emailTransportKind, type SendOutcome } from './transport';
+import { takeEmailRoom, type AddressFrom } from './ceilings';
 
 export { EMAIL_SEND_TIMEOUT_MS } from './transport';
 
@@ -34,7 +36,7 @@ export function appBaseUrl(env: Env): string {
 
 const SLASH = '/'.charCodeAt(0);
 
-type EmailMessage = {
+type EmailContent = {
   // Which template this is, for the docs/specs/017-telemetry/telemetry.md 'Email' telemetry below. Comes
   // from the builder's own return, so callers never spell it out.
   kind: EmailKind;
@@ -54,7 +56,15 @@ type EmailMessage = {
   oneClickUrl?: string | null;
 };
 
-function unsubscribeHeaders(msg: EmailMessage): { headers?: Record<string, string> } {
+// Every best-effort email says where its address comes from, which decides the ceilings it counts against.
+type EmailMessage = EmailContent & { addressFrom: AddressFrom };
+
+// `off`: the deployment sends no email. `held`: a ceiling is reached, or could not be counted. `sending`: it is on
+// its way, and `sent` tells whether the provider took it.
+export type StartedEmail =
+  { state: 'off' } | { state: 'held' } | { state: 'sending'; sent: Promise<boolean> };
+
+function unsubscribeHeaders(msg: EmailContent): { headers?: Record<string, string> } {
   if (msg.oneClickUrl)
     return {
       headers: {
@@ -65,15 +75,32 @@ function unsubscribeHeaders(msg: EmailMessage): { headers?: Record<string, strin
   return msg.unsubscribeUrl ? { headers: { 'List-Unsubscribe': `<${msg.unsubscribeUrl}>` } } : {};
 }
 
-// Best-effort send: logs and counts a failure, never throws.
-export async function sendEmail(env: Env, msg: EmailMessage): Promise<{ sent: boolean }> {
-  if (!emailEnabled(env)) return { sent: false };
-  const outcome = await sendEmailNow(env, msg);
-  return { sent: outcome.ok };
+// Takes the email's place under its ceilings and starts sending it, for a caller that must say whether it goes without
+// waiting for the provider. Never throws.
+export async function startEmail(env: Env, msg: EmailMessage): Promise<StartedEmail> {
+  if (!emailEnabled(env)) return { state: 'off' };
+  if (!(await takeEmailRoom(env, msg.to, msg.addressFrom))) return { state: 'held' };
+  return { state: 'sending', sent: dispatch(env, msg).then((outcome) => outcome.ok) };
 }
 
-// Send and answer how it went, for a caller that must tell the person (a sign-in code). Never throws either.
-export async function sendEmailNow(env: Env, msg: EmailMessage): Promise<SendOutcome> {
+// Best-effort send: logs and counts a failure, never throws. `held` is an email that never left for want of room,
+// which says nothing against its address.
+export async function sendEmail(
+  env: Env,
+  msg: EmailMessage,
+): Promise<{ sent: boolean; held: boolean }> {
+  const started = await startEmail(env, msg);
+  if (started.state !== 'sending') return { sent: false, held: started.state === 'held' };
+  return { sent: await started.sent, held: false };
+}
+
+// Send a sign-in code past the ceilings here (sign-in counts its own) and answer how it went. Never throws either.
+export const sendSignInCodeEmail = (
+  env: Env,
+  msg: EmailContent & { kind: 'SignInCode' },
+): Promise<SendOutcome> => dispatch(env, msg);
+
+async function dispatch(env: Env, msg: EmailContent): Promise<SendOutcome> {
   const provider = emailTransportKind(env);
   const outcome = await deliver(env, {
     from: env.EMAIL_FROM ?? DEFAULT_FROM,

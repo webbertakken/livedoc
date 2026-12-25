@@ -7,12 +7,14 @@
 // UI has to message them ("Already on this team") rather than treat
 // them as transport failures.
 import type {
+  InvitationEmail,
   Team,
   TeamInvite,
   TeamInviteDecline,
   TeamInviteLink,
   TeamInviteLinkInfo,
   TeamInviteLinkJoin,
+  TeamInvited,
   TeamLibraryResponse,
   TeamListItem,
   TeamMember,
@@ -130,7 +132,8 @@ export async function apiDeleteTeam(ownerId: string, id: string): Promise<void> 
 }
 
 type InviteTeamMemberResult =
-  { ok: true; member: TeamMember } | { ok: false; reason: 'already_member' | 'invalid_email' };
+  | { ok: true; member: TeamMember; invitationEmail: InvitationEmail }
+  | { ok: false; reason: 'already_member' | 'invalid_email' };
 
 export async function apiInviteTeamMember(
   ownerId: string,
@@ -144,8 +147,7 @@ export async function apiInviteTeamMember(
   });
   if (res.status === 409) return { ok: false, reason: 'already_member' };
   if (res.status === 400) return { ok: false, reason: 'invalid_email' };
-  const { member } = await expectOk<TeamMemberResponse>(res, 'invite team member');
-  return { ok: true, member };
+  return { ok: true, ...(await expectOk<TeamInvited>(res, 'invite team member')) };
 }
 
 type TeamMemberMutationResult = { ok: true } | { ok: false; reason: 'last_admin' };

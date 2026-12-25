@@ -3,7 +3,6 @@ import {
   ABUSE_REPORT_LIMITS,
   ABUSE_REPORT_REASONS,
   abuseReasonLabel,
-  isAbuseReportEmail,
   parseAbuseReportSubmission,
 } from './abuse-report';
 
@@ -44,24 +43,6 @@ describe('ABUSE_REPORT_REASONS', () => {
   it('names each by its label', () => {
     expect(abuseReasonLabel('child-abuse')).toBe('Child sexual abuse material');
     expect(abuseReasonLabel('other')).toBe('Other illegal content');
-  });
-});
-
-describe('isAbuseReportEmail', () => {
-  it.each(['ada@example.com', 'a.b+c@mail.example.org'])('takes %s', (email) => {
-    expect(isAbuseReportEmail(email)).toBe(true);
-  });
-
-  it.each(['ada', 'ada@example', 'a@b@c.com', '@example.com', 'ada@.com', 'ada@example.', ''])(
-    'refuses %j',
-    (email) => {
-      expect(isAbuseReportEmail(email)).toBe(false);
-    },
-  );
-
-  it('refuses an address over 254 characters', () => {
-    expect(isAbuseReportEmail(`${'a'.repeat(243)}@example.com`)).toBe(false);
-    expect(isAbuseReportEmail(`${'a'.repeat(242)}@example.com`)).toBe(true);
   });
 });
 

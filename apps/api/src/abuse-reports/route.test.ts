@@ -168,6 +168,23 @@ describe('POST /api/abuse-reports', () => {
     expect(outbox()).toEqual([]);
   });
 
+  it('sends one address three receipts a day, whoever types it, and files every report', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 10, 12) });
+    Object.assign(db.env, { EMAIL_OUTBOX: '1' });
+    const answers = [];
+    for (const email of ['ada@x.test', 'Ada@x.test', 'ada+1@x.test', 'ada+2@x.test'])
+      answers.push(await post(report({ email })));
+    vi.useRealTimers();
+    expect(answers.map((a) => a.status)).toEqual([201, 201, 201, 201]);
+    expect(answers.map((a) => (a.body as { emailed: boolean }).emailed)).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(outbox()).toHaveLength(3);
+  });
+
   it('files the report though the receipt fails to send', async () => {
     Object.assign(db.env, { EMAIL_OUTBOX: '1' });
     db.sql.exec('DROP TABLE email_outbox');

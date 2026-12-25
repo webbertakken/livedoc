@@ -54,6 +54,7 @@ describe('/api/teams/invite-decline/:token', () => {
     const { member, declineToken } = await addTeamMember(db.env, {
       teamId: 't',
       email: 'a@x.test',
+      invitedBy: 'acct_admin',
     });
     for (let i = 0; i < 3; i++) {
       const res = await call('GET', declineToken);
@@ -68,6 +69,7 @@ describe('/api/teams/invite-decline/:token', () => {
     const { member, declineToken } = await addTeamMember(db.env, {
       teamId: 't',
       email: 'a@x.test',
+      invitedBy: 'acct_admin',
     });
     const first = await call('POST', declineToken);
     expect(first.status).toBe(200);
@@ -104,6 +106,7 @@ describe('/api/teams/invite-decline/:token', () => {
     const { member, declineToken } = await addTeamMember(db.env, {
       teamId: 't',
       email: 'a@x.test',
+      invitedBy: 'acct_admin',
     });
     db.sql.prepare(`UPDATE team_members SET status = 'expired' WHERE id = ?`).run(member.id);
     const res = await call('POST', declineToken);
@@ -117,6 +120,7 @@ describe('/api/teams/invite-decline/:token', () => {
     const { member, declineToken } = await addTeamMember(db.env, {
       teamId: 't',
       email: 'a@x.test',
+      invitedBy: 'acct_admin',
     });
     db.sql
       .prepare(`UPDATE team_members SET status = 'joined', user_id = 'user-a' WHERE id = ?`)
@@ -133,7 +137,11 @@ describe('/api/teams/invite-decline/:token', () => {
 
   it('404 invite_not_found for a wrong, malformed or stale token, without saying which', async () => {
     const { db, call } = setup();
-    const { member } = await addTeamMember(db.env, { teamId: 't', email: 'a@x.test' });
+    const { member } = await addTeamMember(db.env, {
+      teamId: 't',
+      email: 'a@x.test',
+      invitedBy: 'acct_admin',
+    });
     const wrong = (await mintDeclineToken(member.id)).token;
     for (const token of [wrong, 'garbage', (await mintDeclineToken('admin')).token]) {
       for (const method of ['GET', 'POST']) {
@@ -147,7 +155,11 @@ describe('/api/teams/invite-decline/:token', () => {
 
   it('serves only GET and POST', async () => {
     const { db, call } = setup();
-    const { declineToken } = await addTeamMember(db.env, { teamId: 't', email: 'a@x.test' });
+    const { declineToken } = await addTeamMember(db.env, {
+      teamId: 't',
+      email: 'a@x.test',
+      invitedBy: 'acct_admin',
+    });
     expect((await call('DELETE', declineToken)).status).toBe(404);
   });
 });

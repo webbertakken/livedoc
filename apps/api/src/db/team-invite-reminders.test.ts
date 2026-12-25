@@ -59,14 +59,16 @@ describe('dueForInviteReminder', () => {
     expect(ids(await dueForInviteReminder(db.env, 3, NOW, 100))).toEqual(['d27', 'd21']);
   });
 
-  it('carries the address and team name, oldest first, bounded', async () => {
+  it('carries the address, the team name and whose ceilings it counts against, oldest first, bounded', async () => {
     const { db } = setup([
       { id: 'a', ageDays: 2 },
       { id: 'b', ageDays: 3 },
     ]);
     expect(await dueForInviteReminder(db.env, 1, NOW, 1)).toEqual([
-      { memberId: 'b', email: 'b@x.test', teamName: 'Design' },
+      { memberId: 'b', email: 'b@x.test', teamName: 'Design', sender: 'team:t' },
     ]);
+    db.sql.prepare(`UPDATE team_members SET invited_by = 'acct_a' WHERE id = 'b'`).run();
+    expect((await dueForInviteReminder(db.env, 1, NOW, 1))[0]!.sender).toBe('acct_a');
   });
 
   it('skips anything not pending, already stamped, addressless, or past the attempt cap', async () => {

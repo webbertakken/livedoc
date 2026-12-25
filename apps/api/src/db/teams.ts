@@ -393,6 +393,11 @@ export async function detachUserFromTeams(env: Env, userId: string): Promise<voi
     }
   }
   await dropDeclinedInvitesTo(env, userId);
+  // The invites they sent stay with their teams, without naming who sent them. A whole-table write, once per account
+  // closed.
+  await env.DB.prepare('UPDATE team_members SET invited_by = NULL WHERE invited_by = ?')
+    .bind(userId)
+    .run();
 }
 
 // The invitations a closing account turned down from the email, before it ever claimed them, are rows keyed by its
