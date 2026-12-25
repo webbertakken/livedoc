@@ -69,6 +69,7 @@ These hold in Daybook, Columns, Index and Lightbox alike.
 - **Space** on a document opens a large picture of it with its facts, without leaving the list.
 - Arrows move to the next document while it is open, Enter opens the document, Escape or Space closes it.
 - Peek is a dialog named by the document; focus returns to the document it came from, or the one arrowed to.
+- Every move of the focus lands on a document's name, never on its picture, which assistive technology is not told of.
 
 ### Selecting, dragging, dropping
 
