@@ -51,7 +51,7 @@ function grep(args: string[]): string[] {
     return execFileSync('git', ['grep', '--untracked', '-I', ...args, '--', ...SOURCES], {
       cwd: ROOT,
       encoding: 'utf8',
-      maxBuffer: 16 * 1024 * 1024,
+      maxBuffer: 64 * 1024 * 1024,
     })
       .split('\n')
       .filter((line) => line !== '');
@@ -63,17 +63,33 @@ function grep(args: string[]): string[] {
 }
 
 /**
- * The pattern of a source logging the fingerprint: after the kind's tag as written (`[pdf] `), after a tag a shared
- * module was handed (`${kind.tag} `), or as the start of a line a module hands the room to log.
+ * What stands before a fingerprint a source logs: the kind's tag as written (`[pdf] `), the tag a shared module was
+ * handed (`${kind.tag} `), or the start of a line a module hands the room to log.
  */
-const logging = (name: string): string => `(\\[pdf\\] |[tT]ag\\} |[\`'"])${name}([ \`'"$]|$)`;
+const BEFORE = `(\\[pdf\\] |[tT]ag\\} |[\`'"])`;
 
-/** Which of the fingerprints a source logs: one read of the sources for them all. */
+/** The words behind it, and what ends them: a value, the end of the text, or anything else. */
+const LOGGED = new RegExp(`${BEFORE}(?=([a-z][a-z -]*)([\`'"$]|$)?)`, 'g');
+
+/**
+ * Which of the fingerprints a source logs. Git is asked for every line that may log one, with a single pattern: it
+ * tries each pattern on every line, so one for each fingerprint took it ten minutes.
+ */
 function loggedAmong(names: readonly string[]): Set<string> {
-  const lines = grep(['-h', '-E', ...names.flatMap((name) => ['-e', logging(name)])]);
-  return new Set(
-    names.filter((name) => lines.some((line) => new RegExp(logging(name)).test(line))),
-  );
+  const asked = new Set(names);
+  const logged = new Set<string>();
+  for (const line of grep(['-h', '-E', '-e', `${BEFORE}[a-z]`])) {
+    for (const [, , text = '', end] of line.matchAll(LOGGED)) {
+      const words = text.split(' ');
+      // The last word may go on in letters no name has, so it counts only with an end behind it.
+      if (end === undefined) words.pop();
+      for (let count = 1; count <= words.length; count += 1) {
+        const name = words.slice(0, count).join(' ');
+        if (asked.has(name)) logged.add(name);
+      }
+    }
+  }
+  return logged;
 }
 
 /** Every fingerprint the code writes after `[pdf] `. */
