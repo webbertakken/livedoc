@@ -15,7 +15,7 @@ import { FolderStack } from './FolderStack';
 import { Print, type Edge } from './Print';
 import { readOut } from './readout';
 import type { PaneDocument } from '../../views';
-import { EDGE_PX, gapAt, ROW_GAP_PX, wallHeight, type WallGrid } from './wall';
+import { gapAt, ROW_GAP_PX, wallHeight, type WallGrid } from './wall';
 
 export function Wall({
   list,
@@ -113,7 +113,7 @@ function WallSkeleton({ grid, style }: { grid: WallGrid; style: React.CSSPropert
           <span
             key={i}
             className="block"
-            style={{ height: grid.row - ROW_GAP_PX, paddingTop: EDGE_PX }}
+            style={{ height: grid.row - ROW_GAP_PX, paddingTop: grid.edge }}
           >
             <span
               className="block rounded-control bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800"

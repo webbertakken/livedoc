@@ -12,6 +12,7 @@ import { useExplorerDropTarget } from '../../useExplorerDropTarget';
 import { useExplorer } from '../../ExplorerContext';
 import { useDesignFolder } from '../kit/folder-entry';
 import { blocksOf, inFirstScreen, LazyBlock } from '../kit/LazyGroups';
+import { rem } from '../kit/text-size';
 import type { ListedFolder } from '../kit/useDesignList';
 import { useGlide } from '../kit/useGlide';
 import { useActiveDocument } from './active';
@@ -86,7 +87,7 @@ export function FolderColumnView({
             <LazyBlock
               key={block.key}
               root={scroller}
-              height={block.items.length * rowPx}
+              height={rem(block.items.length * rowPx)}
               eager={inFirstScreen(block.start, rowPx)}
             >
               {() => (
@@ -129,7 +130,7 @@ function FolderRow({
       data-name={folder.name}
       data-on-path={onPath}
       data-current={onPath}
-      style={{ height }}
+      style={{ height: rem(height) }}
       className={`group relative flex items-center gap-3 rounded-control px-2 ${
         onPath ? '' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
       } ${isDragOver ? 'ring-2 ring-brand-500' : ''}`}
@@ -171,7 +172,7 @@ export function ColumnSkeleton({ height = 32 }: { height?: number }) {
   return (
     <div aria-hidden>
       {Array.from({ length: 9 }, (_, i) => (
-        <span key={i} className="flex items-center gap-3 px-2" style={{ height }}>
+        <span key={i} className="flex items-center gap-3 px-2" style={{ height: rem(height) }}>
           <span className="h-icon-title w-8 rounded-control bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800" />
           <span
             className="h-icon-chevron rounded-full bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800"

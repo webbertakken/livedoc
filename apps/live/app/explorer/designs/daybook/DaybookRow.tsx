@@ -37,7 +37,7 @@ export function DaybookRow({
     <li
       {...root}
       style={style}
-      className={`daybook-row group -mx-2 flex h-[60px] items-center gap-3 rounded-menu px-2 transition-colors hover:bg-white focus-within:bg-white dark:hover:bg-slate-800 dark:focus-within:bg-slate-800 ${selected ? SELECTED_ROW : ''}`}
+      className={`daybook-row group -mx-2 flex h-[3.75rem] items-center gap-3 rounded-menu px-2 transition-colors hover:bg-white focus-within:bg-white dark:hover:bg-slate-800 dark:focus-within:bg-slate-800 ${selected ? SELECTED_ROW : ''}`}
     >
       <span className="relative shrink-0">
         <Link href={href} aria-hidden="true" tabIndex={-1}>

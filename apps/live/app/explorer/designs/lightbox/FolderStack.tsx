@@ -6,7 +6,7 @@ import { DocumentPicture } from '../kit/entry';
 import { useDesignFolder } from '../kit/folder-entry';
 import type { ListedFolder } from '../kit/useDesignList';
 import { EdgeLine, type Edge } from './Print';
-import { CAPTION_PX, type WallGrid } from './wall';
+import type { WallGrid } from './wall';
 
 export function FolderStack({
   folder,
@@ -24,7 +24,7 @@ export function FolderStack({
   const prints = [...folder.latest].reverse();
   return (
     <li {...root} className="lightbox-stack group relative min-w-0">
-      <EdgeLine edge={edge} />
+      <EdgeLine edge={edge} height={grid.edge} />
       <button
         type="button"
         aria-label={`${folder.name}, ${folder.count}`}
@@ -55,7 +55,7 @@ export function FolderStack({
       </button>
       <span
         className={`flex min-w-0 items-center gap-2 text-body ${grid.captions ? '' : 'text-supporting'}`}
-        style={{ height: CAPTION_PX }}
+        style={{ height: grid.caption }}
       >
         <span aria-hidden className="shrink-0 text-slate-500 dark:text-slate-400">
           <FolderSolidIcon />

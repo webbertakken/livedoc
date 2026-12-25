@@ -15,6 +15,13 @@ describe('wallGrid', () => {
     expect(wallGrid(300, 4).columns).toBe(1);
   });
 
+  it('makes room for larger text, and leaves the pictures as they are', () => {
+    const normal = wallGrid(1392, 2);
+    const larger = wallGrid(1392, 2, 2);
+    expect(larger.picture).toBe(normal.picture);
+    expect(larger.row - normal.row).toBe(normal.edge + normal.caption);
+  });
+
   it('knows a run’s height before it is drawn', () => {
     const grid = wallGrid(1392, 2);
     expect(wallHeight(11, grid)).toBe(3 * grid.row);

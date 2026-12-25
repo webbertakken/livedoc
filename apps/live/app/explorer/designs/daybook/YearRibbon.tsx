@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { track } from '@/lib/telemetry';
 import type { PaneDocument } from '../../views';
 import { barShare, RIBBON_WEEKS, ribbonWeeks, weekIndexOf, type RibbonWeek } from './year';
+import { textPx } from '../kit/text-size';
 import { DAYBOOK_ROW_PX } from './DaybookStream';
 
 const WEEK_PX = 9;
@@ -146,18 +147,16 @@ function useBracket(
       const mark = bracket.current;
       const rows = stream.current?.querySelectorAll<HTMLElement>('[data-rows]');
       if (!mark || !rows) return;
+      const rowPx = textPx(DAYBOOK_ROW_PX);
       let index = 0;
       let first = -1;
       let last = -1;
       for (const group of rows) {
         const box = group.getBoundingClientRect();
-        const count = Math.round(box.height / DAYBOOK_ROW_PX);
+        const count = Math.round(box.height / rowPx);
         if (box.bottom > 64 && box.top < window.innerHeight) {
-          const from = Math.max(0, Math.floor((64 - box.top) / DAYBOOK_ROW_PX));
-          const to = Math.min(
-            count - 1,
-            Math.floor((window.innerHeight - box.top) / DAYBOOK_ROW_PX),
-          );
+          const from = Math.max(0, Math.floor((64 - box.top) / rowPx));
+          const to = Math.min(count - 1, Math.floor((window.innerHeight - box.top) / rowPx));
           if (first === -1) first = index + from;
           last = index + to;
         } else if (first !== -1) break;

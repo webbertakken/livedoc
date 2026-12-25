@@ -11,6 +11,7 @@ import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
 import { blocksOf, inFirstScreen, LazyBlock, startsOf } from '../kit/LazyGroups';
 import { OriginSwitch } from '../kit/OriginSwitch';
 import { usePlaceOf } from '../kit/places';
+import { rem } from '../kit/text-size';
 import { groupByTime } from '../kit/time-groups';
 import type { DesignList } from '../kit/useDesignList';
 import { useGlide } from '../kit/useGlide';
@@ -96,7 +97,7 @@ export function ListColumn({
                     <LazyBlock
                       key={block.key}
                       root={scroller}
-                      height={block.items.length * LIST_ROW_PX}
+                      height={rem(block.items.length * LIST_ROW_PX)}
                       eager={inFirstScreen(block.start, LIST_ROW_PX)}
                     >
                       {() => (

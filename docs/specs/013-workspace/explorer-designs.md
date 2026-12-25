@@ -112,6 +112,10 @@ white text at 4.5:1, marks at 3:1, in light and dark.
 | Index    | White paper       | Ink, with a marker's yellow for matches |
 | Lightbox | Photographic grey | Grease-pencil orange                    |
 
+### Text size
+
+- A row, a caption and the room kept for rows not drawn yet grow with the reader's text: nothing overlaps at 200 %.
+
 ### Everyone else
 
 - The Explorer is the person's own page: no share role reaches it.

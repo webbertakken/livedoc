@@ -13,6 +13,7 @@ import { useListState } from '../kit/ListState';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
 import { OriginSwitch } from '../kit/OriginSwitch';
 import { usePlaceOf } from '../kit/places';
+import { rem, textPx } from '../kit/text-size';
 import { groupByTime, type TimeGroup } from '../kit/time-groups';
 import type { DesignList } from '../kit/useDesignList';
 import { AtHand } from './AtHand';
@@ -71,7 +72,8 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
         group && stream.current?.querySelector<HTMLElement>(`[data-group="${group.key}"]`);
       if (!group || !section) return;
       const rows = section.querySelector<HTMLElement>('[data-rows]') ?? section;
-      const top = rows.getBoundingClientRect().top + window.scrollY + index * DAYBOOK_ROW_PX;
+      const top =
+        rows.getBoundingClientRect().top + window.scrollY + index * textPx(DAYBOOK_ROW_PX);
       window.scrollTo(0, Math.max(0, top - 96));
       // Drawn by now or on the next frame: the jump brought it near.
       const id = group.items[index]!.id;
@@ -130,7 +132,7 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
                     {blocksOf(group.key, group.items, { start }).map((block) => (
                       <LazyBlock
                         key={block.key}
-                        height={block.items.length * DAYBOOK_ROW_PX}
+                        height={rem(block.items.length * DAYBOOK_ROW_PX)}
                         eager={inFirstScreen(block.start, DAYBOOK_ROW_PX)}
                       >
                         {() => (

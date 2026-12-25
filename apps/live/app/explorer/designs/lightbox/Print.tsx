@@ -6,7 +6,7 @@ import { isGenerated } from '@/components/primitives/GeneratedPill';
 import type { DocumentEntryProps } from '../../explorer-view-props';
 import { DocumentName, DocumentPicture, useDesignEntry } from '../kit/entry';
 import { GeneratedMark, StarMark } from '../kit/Marks';
-import { CAPTION_PX, EDGE_PX, type WallGrid } from './wall';
+import type { WallGrid } from './wall';
 
 export type Edge = { label: string; date: string | null };
 
@@ -24,13 +24,13 @@ export function Print({
   const { href, root, menu, menuButton } = useDesignEntry(entry);
   return (
     <li {...root} className="group relative min-w-0">
-      <EdgeLine edge={edge} />
+      <EdgeLine edge={edge} height={grid.edge} />
       <DocumentName
         entry={entry}
         href={href}
         className="lightbox-print-link flex min-w-0 flex-col rounded-control text-body text-slate-800 outline-none dark:text-slate-100 [&>span:last-child]:truncate"
         nameClassName={grid.captions ? 'flex items-center' : 'sr-only'}
-        nameStyle={grid.captions ? { height: CAPTION_PX } : undefined}
+        nameStyle={grid.captions ? { height: grid.caption } : undefined}
         before={
           <DocumentPicture
             document={doc}
@@ -48,14 +48,14 @@ export function Print({
           ) : null
         }
       />
-      {selected ? <Ring height={grid.picture} /> : null}
+      {selected ? <Ring grid={grid} /> : null}
       <SelectionCheckbox
         name={doc.name}
         selection={selection}
         className={`lightbox-check design-check ${selection?.anySelected ? '' : 'max-sm:hidden'} ${grid.captions ? '' : 'max-md:hidden'}`}
       />
       <span
-        style={{ top: EDGE_PX + 4 }}
+        style={{ top: grid.edge + 4 }}
         className="absolute right-1 rounded-control bg-white/90 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:opacity-100 dark:bg-slate-900/90"
       >
         {menuButton}
@@ -66,11 +66,11 @@ export function Print({
 }
 
 /** What is written on the sheet's edge over a picture; the line is there whether or not anything is. */
-export function EdgeLine({ edge }: { edge: Edge | null }) {
+export function EdgeLine({ edge, height }: { edge: Edge | null; height: number }) {
   return (
     <span
       className="flex items-center gap-2 whitespace-nowrap text-supporting text-slate-900 dark:text-slate-50"
-      style={{ height: EDGE_PX }}
+      style={{ height }}
     >
       {edge?.label}
       {edge?.date ? (
@@ -81,14 +81,14 @@ export function EdgeLine({ edge }: { edge: Edge | null }) {
 }
 
 /** A grease pencil's ring round the picture, never quite closed on itself. */
-function Ring({ height }: { height: number }) {
+function Ring({ grid }: { grid: WallGrid }) {
   return (
     <svg
       aria-hidden
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
       className="lightbox-ring pointer-events-none absolute -left-2 -right-2 w-[calc(100%+1rem)]"
-      style={{ top: EDGE_PX - 8, height: height + 16 }}
+      style={{ top: grid.edge - 8, height: grid.picture + 16 }}
     >
       <path d="M10 7C34 2 74 1 94 7C99 26 99 72 95 93C72 99 27 99 5 94C1 72 1 27 6 9C14 4 32 4 46 5" />
     </svg>

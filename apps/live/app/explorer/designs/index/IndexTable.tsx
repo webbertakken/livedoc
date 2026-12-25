@@ -11,6 +11,7 @@ import type { PaneModel } from '../../usePaneModel';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
 import { blocksOf, inFirstScreen, LazyBlock } from '../kit/LazyGroups';
 import { OriginSwitch } from '../kit/OriginSwitch';
+import { rem } from '../kit/text-size';
 import type { DesignList } from '../kit/useDesignList';
 import { TeamPageLink } from '../kit/TeamPageLink';
 import { usePlaceCrumbs } from '../kit/usePlaceCrumbs';
@@ -133,7 +134,7 @@ export function IndexTable({
             return (
               <LazyBlock
                 key={block.key}
-                height={block.items.length * INDEX_ROW_PX}
+                height={rem(block.items.length * INDEX_ROW_PX)}
                 eager={inFirstScreen(block.start, INDEX_ROW_PX)}
               >
                 {() => (
@@ -182,7 +183,10 @@ function useGlidingRows(
       row.animate(
         far
           ? [{ opacity: 0 }, { opacity: 1 }]
-          : [{ transform: `translateY(${(from - to) * INDEX_ROW_PX}px)` }, { transform: 'none' }],
+          : [
+              { transform: `translateY(${rem((from - to) * INDEX_ROW_PX)})` },
+              { transform: 'none' },
+            ],
         { duration: GLIDE_MS, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
       );
     }

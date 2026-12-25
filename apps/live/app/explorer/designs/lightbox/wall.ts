@@ -8,34 +8,41 @@ export const WALL_GAP_PX = 16;
 export const ROW_GAP_PX = 6;
 /** A picture is as wide as a screen is. */
 const PICTURE_RATIO = 10 / 16;
-/** The name's line under a picture. */
-export const CAPTION_PX = 28;
+/** The name's line under a picture, at normal text. */
+const CAPTION_PX = 28;
 /** The line over a picture, where a day, week or month is written on the first it holds. */
-export const EDGE_PX = 24;
+const EDGE_PX = 24;
 
 export type WallGrid = {
   columns: number;
   tile: number;
   picture: number;
+  /** The line over a picture, and the one under it, as tall as the text in them. */
+  edge: number;
+  caption: number;
   /** Names are drawn from the second step on. */
   captions: boolean;
   /** A row of tiles, its edge line and the gap under it. */
   row: number;
 };
 
-export function wallGrid(width: number, step: number): WallGrid {
+export function wallGrid(width: number, step: number, textScale = 1): WallGrid {
   const least = WALL_STEPS[step] ?? WALL_STEPS[2];
   const gap = gapAt(step);
   const columns = Math.max(1, Math.floor((width + gap) / (least + gap)));
   const tile = Math.max(1, (width - gap * (columns - 1)) / columns);
   const picture = Math.round(tile * PICTURE_RATIO);
   const captions = step > 0;
+  const edge = EDGE_PX * textScale;
+  const caption = CAPTION_PX * textScale;
   return {
     columns,
     tile,
     picture,
+    edge,
+    caption,
     captions,
-    row: EDGE_PX + picture + (captions ? CAPTION_PX : 0) + gap,
+    row: edge + picture + (captions ? caption : 0) + gap,
   };
 }
 

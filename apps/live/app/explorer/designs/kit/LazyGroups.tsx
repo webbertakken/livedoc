@@ -43,7 +43,7 @@ export function blocksOf<D>(
 export const inFirstScreen = (start: number, entryPx: number, perRow = 1) =>
   Math.floor(start / perRow) * entryPx < window.innerHeight;
 
-/** Draws `children` once near the view; until then, room of `height` px. */
+/** Draws `children` once near the view; until then, room of `height`. */
 export function LazyBlock({
   height,
   eager,
@@ -51,7 +51,8 @@ export function LazyBlock({
   children,
   className,
 }: {
-  height: number;
+  /** As drawn: px, or a length that grows with the text (`rem`). */
+  height: number | string;
   /** The box the list scrolls in; none is the window. */
   root?: RefObject<HTMLElement | null>;
   /** In the first screenful: drawn at once. */

@@ -14,6 +14,7 @@ import {
 } from 'react';
 import { track } from '@/lib/telemetry';
 import { ENTRY_ATTRIBUTE } from '../../useExplorerSelection';
+import { textScale } from '../kit/text-size';
 import { WALL_STEPS, wallGrid, type WallGrid } from './wall';
 
 const STORAGE_KEY = 'livedoc:v2:explorer-wall';
@@ -121,7 +122,10 @@ export function useWall(wall: RefObject<HTMLDivElement | null>): {
     };
   }, [step, setStep, wall]);
 
-  const grid = useMemo(() => (width > 0 ? wallGrid(width, step) : null), [width, step]);
+  const grid = useMemo(
+    () => (width > 0 ? wallGrid(width, step, textScale()) : null),
+    [width, step],
+  );
   return { grid, step, setStep };
 }
 

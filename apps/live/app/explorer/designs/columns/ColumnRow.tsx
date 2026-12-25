@@ -13,6 +13,7 @@ import { DocumentName, DocumentPicture, useDesignEntry } from '../kit/entry';
 import { DocumentMarks } from '../kit/Marks';
 import { rowTime, type TimeGroup } from '../kit/time-groups';
 import type { Place } from '../kit/places';
+import { rem } from '../kit/text-size';
 import { hasPreview, setActiveDocument, useIsActiveDocument } from './active';
 
 const COLUMN_ROW_PX = 32;
@@ -90,7 +91,7 @@ export function ColumnRow({
       data-column-row=""
       data-name={doc.name}
       data-current={active}
-      style={{ height }}
+      style={{ height: rem(height) }}
       className={`group relative flex cursor-default items-center gap-3 rounded-control px-2 ${
         active ? '' : 'hover:bg-slate-100 dark:hover:bg-slate-800'
       } ${selected && !active ? SELECTED_ROW : ''}`}

@@ -12,6 +12,7 @@ import { ORIGIN_LABELS, originOf } from '../kit/origin';
 import { openPeek } from '../kit/peek-store';
 import { usePlaceOf, type Place } from '../kit/places';
 import type { DesignList } from '../kit/useDesignList';
+import { textPx } from '../kit/text-size';
 import { INDEX_ROW_PX } from './IndexTable';
 import { nextSort, sortRows, type IndexColumn, type IndexSort } from './table';
 
@@ -96,9 +97,10 @@ export function useIndexRows(list: DesignList): IndexRows {
 function bringIntoView(index: number): void {
   const table = document.querySelector('[data-index-rows]');
   if (!table) return;
-  const top = table.getBoundingClientRect().top + index * INDEX_ROW_PX;
+  const rowPx = textPx(INDEX_ROW_PX);
+  const top = table.getBoundingClientRect().top + index * rowPx;
   const header = 168;
   const floor = window.innerHeight - 24;
   if (top < header) window.scrollBy(0, top - header);
-  else if (top + INDEX_ROW_PX > floor) window.scrollBy(0, top + INDEX_ROW_PX - floor);
+  else if (top + rowPx > floor) window.scrollBy(0, top + rowPx - floor);
 }
