@@ -118,19 +118,18 @@ export function layoutSequence(
   // A plain call activates its callee only when a reply comes back to the caller later (before the caller calls
   // that callee again): then the bar runs from the call to that reply. A call nothing answers opens no bar, as Mermaid
   // draws one only when told (`+`, `activate`).
+  // Read from the end, so what comes next between a caller and its callee is known when their call is reached.
   const answered = new Set<number>();
-  items.forEach((it, i) => {
-    if (it.kind !== 'message' || it.style !== 'call' || it.from === it.to) return;
-    for (let j = i + 1; j < items.length; j++) {
-      const later = items[j]!;
-      if (later.kind !== 'message') continue;
-      if (later.from === it.from && later.to === it.to && later.style === 'call') return;
-      if (later.from === it.to && later.to === it.from && later.style === 'reply') {
-        answered.add(i);
-        return;
-      }
-    }
-  });
+  const next = new Map<string, 'call' | 'reply'>();
+  const between = (caller: string, callee: string) => JSON.stringify([caller, callee]);
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i]!;
+    if (it.kind !== 'message') continue;
+    if (it.style === 'reply') next.set(between(it.to, it.from), 'reply');
+    if (it.style !== 'call' || it.from === it.to) continue;
+    if (next.get(between(it.from, it.to)) === 'reply') answered.add(i);
+    next.set(between(it.from, it.to), 'call');
+  }
   // A diagram that activates anything itself (`activate`, `+`, `-`) draws its bars as told, as Mermaid does: answered
   // calls add none of their own, which would stack a second bar on each the author drew.
   const explicit = items.some(

@@ -1,81 +1,112 @@
 // Word wrapping for arrow labels (docs/specs/008-canvas/arrow-labels.md).
 //
-// Works on per-word widths rather than measuring joined strings, so a layout
-// pass that re-wraps the same label at several widths measures each word once
-// (the caller hands in a cached measure).
+// A layout wraps the same label at many widths before it settles on one. So a text is measured once, word by word
+// (measuredText), every trial wrap only adds widths up, and the lines are written for the wrap that is kept.
 
 export type TextMeasure = (s: string) => number;
 
 type WrappedText = { lines: string[]; width: number };
 
+/** A wrap of a measured text: how wide and how many lines it is, and its lines when they are asked for. */
+export type MeasuredWrap = { width: number; lineCount: number; lines: () => string[] };
+
+export type MeasuredText = {
+  longestWord: number;
+  /** Greedy wrap at `maxWidth`, keeping the author's explicit line breaks. A word wider than `maxWidth` sits on its
+   *  own line unbroken. */
+  greedy: (maxWidth: number) => MeasuredWrap;
+  /** The narrowest wrap with the same line count as the greedy wrap at `maxWidth`, so a two-line label splits evenly
+   *  instead of stranding a word. */
+  balanced: (maxWidth: number) => MeasuredWrap;
+};
+
 // Binary-search steps for the balanced width; 8 halvings of a <= 320px range
 // land within about a pixel.
 const BALANCE_STEPS = 8;
 
-function words(line: string): string[] {
-  return line.split(/\s+/).filter(Boolean);
-}
-
-export function longestWordWidth(text: string, measure: TextMeasure): number {
-  let widest = 0;
-  for (const w of words(text)) widest = Math.max(widest, measure(w));
-  return widest;
-}
-
-// Greedy wrap at `maxWidth`, keeping the author's explicit line breaks. A word
-// wider than `maxWidth` sits on its own line unbroken.
-export function wrapGreedy(text: string, maxWidth: number, measure: TextMeasure): WrappedText {
+export function measuredText(text: string, measure: TextMeasure): MeasuredText {
   const space = measure(' ');
-  const lines: string[] = [];
-  let width = 0;
-  for (const para of text.split('\n')) {
-    const ws = words(para);
-    if (ws.length === 0) {
-      lines.push('');
-      continue;
+  const paragraphs = text.split('\n').map((line) => {
+    const words = line.split(/\s+/).filter(Boolean);
+    return { words, widths: words.map(measure) };
+  });
+  const longestWord = paragraphs.reduce(
+    (widest, p) => p.widths.reduce((most, w) => Math.max(most, w), widest),
+    0,
+  );
+
+  // Every line of the greedy wrap, as the words of its paragraph it takes and its width.
+  const eachLine = (
+    maxWidth: number,
+    line: (words: readonly string[], from: number, to: number, width: number) => void,
+  ) => {
+    for (const { words, widths } of paragraphs) {
+      let from = 0;
+      let width = widths[0] ?? 0;
+      for (let i = 1; i < widths.length; i++) {
+        const next = width + space + widths[i]!;
+        if (next <= maxWidth) width = next;
+        else {
+          line(words, from, i, width);
+          from = i;
+          width = widths[i]!;
+        }
+      }
+      line(words, from, words.length, width);
     }
-    let cur = ws[0]!;
-    let curW = measure(cur);
-    for (let i = 1; i < ws.length; i++) {
-      const w = ws[i]!;
-      const wW = measure(w);
-      if (curW + space + wW <= maxWidth) {
-        cur += ` ${w}`;
-        curW += space + wW;
+  };
+
+  const greedy = (maxWidth: number): MeasuredWrap => {
+    let lineCount = 0;
+    let widest = 0;
+    eachLine(maxWidth, (_words, _from, _to, width) => {
+      lineCount++;
+      widest = Math.max(widest, width);
+    });
+    const lines = () => {
+      const out: string[] = [];
+      eachLine(maxWidth, (words, from, to) => out.push(words.slice(from, to).join(' ')));
+      return out;
+    };
+    return { width: widest, lineCount, lines };
+  };
+
+  const balance = (maxWidth: number): MeasuredWrap => {
+    const first = greedy(maxWidth);
+    if (first.lineCount <= 1) return first;
+    let lo = longestWord;
+    let hi = first.width;
+    let best = first;
+    for (let i = 0; i < BALANCE_STEPS && lo < hi; i++) {
+      const mid = (lo + hi) / 2;
+      const trial = greedy(mid);
+      if (trial.lineCount <= first.lineCount) {
+        best = trial;
+        hi = trial.width;
       } else {
-        lines.push(cur);
-        width = Math.max(width, curW);
-        cur = w;
-        curW = wW;
+        lo = mid + 0.01;
       }
     }
-    lines.push(cur);
-    width = Math.max(width, curW);
-  }
-  return { lines, width };
+    // The search stops within a pixel of the optimum; one wrap at the exact
+    // lower bound catches the case where it is reachable.
+    const floor = greedy(lo);
+    if (floor.lineCount <= first.lineCount && floor.width < best.width) best = floor;
+    return best;
+  };
+  const balancedAt = new Map<number, MeasuredWrap>();
+  return {
+    longestWord,
+    greedy,
+    balanced: (maxWidth) => {
+      const known = balancedAt.get(maxWidth) ?? balance(maxWidth);
+      balancedAt.set(maxWidth, known);
+      return known;
+    },
+  };
 }
 
-// The narrowest wrap with the same line count as the greedy wrap at
-// `maxWidth`, so a two-line label splits evenly instead of stranding a word.
+/** `MeasuredText.balanced`, for a text wrapped once. */
 export function wrapBalanced(text: string, maxWidth: number, measure: TextMeasure): WrappedText {
-  const greedy = wrapGreedy(text, maxWidth, measure);
-  if (greedy.lines.length <= 1) return greedy;
-  let lo = longestWordWidth(text, measure);
-  let hi = greedy.width;
-  let best = greedy;
-  for (let i = 0; i < BALANCE_STEPS && lo < hi; i++) {
-    const mid = (lo + hi) / 2;
-    const trial = wrapGreedy(text, mid, measure);
-    if (trial.lines.length <= greedy.lines.length) {
-      best = trial;
-      hi = trial.width;
-    } else {
-      lo = mid + 0.01;
-    }
-  }
-  // The search stops within a pixel of the optimum; one wrap at the exact
-  // lower bound catches the case where it is reachable.
-  const floor = wrapGreedy(text, lo, measure);
-  if (floor.lines.length <= greedy.lines.length && floor.width < best.width) best = floor;
-  return best;
+  const wrap = measuredText(text, measure).balanced(maxWidth);
+  return { lines: wrap.lines(), width: wrap.width };
 }

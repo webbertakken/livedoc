@@ -12,7 +12,7 @@
 import { isContainerKind } from './containment';
 import { arrowEndpointSpread } from './arrow-endpoint-spread';
 import { arrowLabelFontSize } from './arrow-label';
-import { longestWordWidth, wrapBalanced, type TextMeasure } from './arrow-label-wrap';
+import { measuredText, type MeasuredText, type TextMeasure } from './arrow-label-wrap';
 import { arrowLabelAnchor, arrowPathPolyline } from './arrow-path';
 import {
   ARROWHEAD_SIZE_PX,
@@ -89,7 +89,8 @@ export type ArrowLabelLayout = {
   knockout: Rect | null;
 };
 
-type Block = { lines: string[]; width: number; height: number };
+// Its lines are written only for the block that is kept.
+type Block = { lines: () => string[]; width: number; height: number };
 
 // ---------------------------------------------------------------------
 // Measuring
@@ -213,12 +214,12 @@ function capFor(u: Pt, o: ArrowLabelLayoutOptions, own?: number): number {
   return own ?? o.crossCapPx + (o.alongCapPx - o.crossCapPx) * u.x * u.x;
 }
 
-function blockOf(text: string, width: number, measure: TextMeasure, lineHeight: number): Block {
-  const wrapped = wrapBalanced(text, width, measure);
+function blockOf(text: MeasuredText, width: number, lineHeight: number): Block {
+  const wrapped = text.balanced(width);
   return {
     lines: wrapped.lines,
     width: wrapped.width + LABEL_PAD_X_PX * 2,
-    height: wrapped.lines.length * lineHeight + LABEL_PAD_Y_PX * 2,
+    height: wrapped.lineCount * lineHeight + LABEL_PAD_Y_PX * 2,
   };
 }
 
@@ -237,19 +238,18 @@ function footprintAlong(b: Block, u: Pt): number {
 // The widest block, at most `cap`, whose footprint fits `room`; null when not
 // even one word per line fits.
 function fittingBlock(
-  text: string,
+  text: MeasuredText,
   cap: number,
   u: Pt,
   room: number,
-  measure: TextMeasure,
   lineHeight: number,
   // An arrow's own label width is never narrowed: a label that does not fit at it moves beside.
   fixed = false,
 ): Block | null {
-  const floor = longestWordWidth(text, measure);
+  const floor = text.longestWord;
   let width = Math.max(cap, floor);
   for (;;) {
-    const b = blockOf(text, width, measure, lineHeight);
+    const b = blockOf(text, width, lineHeight);
     if (footprintAlong(b, u) <= room) return b;
     if (fixed) return null;
     const textWidth = b.width - LABEL_PAD_X_PX * 2;
@@ -376,6 +376,7 @@ export function layoutArrowLabel(
     (o.measureFor ?? defaultMeasureFor)(fontPx, !!arrow.textBold, !!arrow.textItalic, family),
     fontPx,
   );
+  const words = measuredText(text, measure);
   const obstacles = obstacleTreeFor(ctx.elements);
   const hitsAny = (rect: Rect) => obstacles.meetsAny(rect) || ctx.claimed.meetsAny(rect);
   const { route, from, to } = arrowRoute(arrow, ctx.elements);
@@ -395,13 +396,13 @@ export function layoutArrowLabel(
       arrow.curvePoints,
     );
     const u = directionAt(route, arrow.labelOffset.t * route.length);
-    const b = blockOf(text, capFor(u, o, arrow.labelMaxWidth), measure, lineHeightPx);
+    const b = blockOf(words, capFor(u, o, arrow.labelMaxWidth), lineHeightPx);
     const reach = Math.abs(u.y) * (b.width / 2) + Math.abs(u.x) * (b.height / 2);
     return {
       ...base,
       mode: 'placed',
       center,
-      lines: b.lines,
+      lines: b.lines(),
       width: b.width,
       height: b.height,
       knockout:
@@ -422,12 +423,12 @@ export function layoutArrowLabel(
       const d = Math.abs(n.x) * (b.width / 2) + Math.abs(n.y) * (b.height / 2) + BESIDE_GAP_PX;
       return { x: p.x + n.x * d * sign, y: p.y + n.y * d * sign };
     };
-    const floor = longestWordWidth(text, measure);
+    const floor = words.longestWord;
     let width = Math.max(capFor(u, o, arrow.labelMaxWidth), floor);
-    const first = blockOf(text, width, measure, lineHeightPx);
+    const first = blockOf(words, width, lineHeightPx);
     let chosen: { b: Block; c: Pt } = { b: first, c: place(first, 1) };
     search: for (;;) {
-      const b = blockOf(text, width, measure, lineHeightPx);
+      const b = blockOf(words, width, lineHeightPx);
       for (const sign of [1, -1]) {
         const c = place(b, sign);
         if (!hitsAny(rectAround(c, b.width, b.height))) {
@@ -445,7 +446,7 @@ export function layoutArrowLabel(
       ...base,
       mode: 'beside',
       center,
-      lines: blk.lines,
+      lines: blk.lines(),
       width: blk.width,
       height: blk.height,
       knockout: null,
@@ -461,11 +462,10 @@ export function layoutArrowLabel(
     if (run[1] <= run[0]) return null;
     const u = directionAt(route, (run[0] + run[1]) / 2);
     const block = fittingBlock(
-      text,
+      words,
       capFor(u, o, arrow.labelMaxWidth),
       u,
       run[1] - run[0],
-      measure,
       lineHeightPx,
       arrow.labelMaxWidth !== undefined,
     );
@@ -496,7 +496,7 @@ export function layoutArrowLabel(
       ...base,
       mode: 'on-line',
       center,
-      lines: block.lines,
+      lines: block.lines(),
       width: block.width,
       height: block.height,
       knockout,
@@ -507,7 +507,7 @@ export function layoutArrowLabel(
     ...base,
     mode: 'on-line',
     center,
-    lines: block.lines,
+    lines: block.lines(),
     width: block.width,
     height: block.height,
     knockout: rectAround(center, block.width, block.height, KNOCKOUT_MARGIN_PX),

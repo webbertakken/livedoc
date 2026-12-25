@@ -1,3 +1,4 @@
+import { cpuBudgetMs, cpuMsOf } from '@livedoc/vitest-config/cpu-time';
 import { describe, expect, it } from 'vitest';
 import {
   COMPONENT_SIZE,
@@ -161,6 +162,10 @@ describe('layouts re-flow with the box (docs/specs/009-elements/web-components-a
   it('header links drop from the end when the bar is too narrow, never over the brand', () => {
     const links = ['Home', 'About', 'Pricing', 'Contact'];
     const wide = headerLayout(900, 84, links);
+    // However many links it holds, it looks at those that fit.
+    expect(cpuMsOf(() => headerLayout(900, 84, Array(50_000).fill('Link')))).toBeLessThan(
+      cpuBudgetMs(100),
+    );
     const narrow = headerLayout(320, 84, links);
     expect(wide.links.map((l) => l.text)).toEqual(links);
     expect(narrow.links.length).toBeLessThan(links.length);
