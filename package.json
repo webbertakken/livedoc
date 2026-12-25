@@ -11,7 +11,8 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
-    "typecheck": "turbo run typecheck",
+    "typecheck": "node scripts/typecheck.mjs",
+    "typecheck:reference": "node scripts/typecheck.mjs --reference",
     "deploy:check": "turbo run deploy:check",
     "licences": "pnpm --filter @livedoc/marketing licences",
     "bench:asks": "tsx scripts/ask-bench.mts",
@@ -34,6 +35,7 @@
     "oxlint-tsgolint": "^7.0.2004",
     "prettier": "^3.9.9",
     "smol-toml": "^1.9.1",
+    "tsrs": "7.1.0",
     "turbo": "^2.11.7",
     "typescript": "^7.0.2",
     "wrangler": "^4.148.0"
