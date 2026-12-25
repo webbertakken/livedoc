@@ -471,6 +471,12 @@ the file>`, `{ name }`. An added link to a place holds `to` `{ place: <id> }` `(
   before and after; any other is refused whole with `not_your_mark` ([Marks](marks.md#share-roles)); one that adds,
   changes or deletes a redaction mark, theirs or not, asks an Editor
   ([Redaction](redaction-and-protection.md#a-redaction-mark)).
+- **An entry is judged as the map it is**: one taken out and written again with the same values is another one, so it
+  counts as changed; a change on its way to the old one is lost with it, and values that stand in no map are read by
+  nobody.
+- **An entry is judged by its reader**: what a Participant leaves in `marks`, `fieldValues` or `recognised` reads,
+  under its own name, as a mark, a field's value or a page's words; anything else is refused whole with
+  `level_too_low`. Every reader passes over an entry that is none, so one never keeps a document from being read.
 - **`stored`**: a Participant's update may name the stored file once, where the state names none: its `blob` must
   be the tab's own and its `pages` a page count; after that, `stored` must read as it did.
 - **An update that stands on changes the room lacks** (a change sent after one that was refused, before its sender

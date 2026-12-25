@@ -71,7 +71,8 @@ A PDF's range anchor is a mark, of three shapes:
   key added, edited or deleted (the first deleting its thread), threads begun with only their own comments, open,
   any thread resolved or reopened, states given under their own key on any thread (the oldest let go past the cap,
   none other changed), and their own key added to or taken from a reaction; anything else is refused
-  whole with `level_too_low`. A thread past `PDF_THREAD_MAX_COMMENTS` comments, a comment past LiveDoc's comments'
+  whole with `level_too_low`, as is somebody else's thread or comment taken out and written again with the same words,
+  and a thread said to stand on flattened content. A thread past `PDF_THREAD_MAX_COMMENTS` comments, a comment past LiveDoc's comments'
   length, or more threads than `PDF_MAX_MARKS` are refused the same way.
 
 ## Threads

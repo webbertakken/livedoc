@@ -152,7 +152,8 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
   Ada, 14:02"); the file has no place for it.
 - A value filled also carries **the filler's key**, the adder key their session holds, as a mark does
   ([Marks](marks.md#share-roles)), kept in the live changes alone `(default)`: what makes the value theirs to clear.
-  A value with none is nobody's own. The room does not check it: anyone who fills may write over any value.
+  A value with none is nobody's own. The room does not check it: anyone who fills may write over any value, and an
+  undo gives a field its last value back under the key of who filled it.
 
 ## The Fields panel
 

@@ -150,6 +150,9 @@ kind**. The room stores each one the same way, the kind declaring only what is i
   that it cannot be read yet, because it stands on changes the room lacks. A kind that declares no such reading asks
   `edit` for every update. A Viewer's update is
   never read.
+- **Reading the same is not being the same**: a kind compares what is not the sender's by Yjs' own identity as well as
+  by its words or values, since what is taken out and written again loses the changes on their way to it; and it takes
+  nothing from a Participant that its own readers do not read.
 - **A refusal reaches its sender alone**, as `<op kind>-refused` naming the tab and why: `limit` (the limit
   passed) or `name` (`level_too_low`, `not_your_mark`). Nothing of a refused update is stored or relayed. An update that cannot be
   read yet is refused untold: it follows one the room refused, whose sender has been told already. The door answers
