@@ -66,9 +66,11 @@ test.describe('explorer filters', () => {
     await expect(docLink(page, 'Roadmap')).toBeVisible({ timeout: 30_000 });
     await expect(docLink(page, 'Architecture by AI')).toBeVisible();
     await expect(pane(page).getByText('Projects', { exact: true }).first()).toBeVisible();
-    // No Unsorted or Generated bucket anywhere.
+    // No Unsorted or Generated bucket anywhere: the word Generated is the one badge's.
     await expect(page.getByText('Unsorted', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Generated', { exact: true })).toHaveCount(0);
+    const generated = page.getByText('Generated', { exact: true });
+    await expect(generated).toHaveCount(1);
+    await expect(pane(page).locator('[data-generated]').filter({ has: generated })).toHaveCount(1);
     // What lives in a folder stays there until a lens reaches for it.
     await expect(docLink(page, 'AI payment flow')).toHaveCount(0);
     await expect(pane(page).locator('[data-generated]')).toHaveCount(1);

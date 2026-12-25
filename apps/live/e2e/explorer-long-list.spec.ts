@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { apiBase, darkVisitor } from './audit-screens';
-import { expect, expectNoPageErrors, mintSignedGuest, ownerHeaders, test } from './fixtures';
+import {
+  expect,
+  expectNoPageErrors,
+  mintSignedGuest,
+  ownerHeaders,
+  test,
+  withDocumentsOpen,
+} from './fixtures';
 
 // A long folder (docs/specs/013-workspace/explorer-structure.md "Long lists"): only the rows near the view are drawn,
 // each saying its place; Ctrl F finds a row not drawn; scrolling reaches the end; Back lands on the row it left.
@@ -48,6 +55,7 @@ test('a long folder draws its rows as they come into view, finds any, and Back l
   await page.emulateMedia({ colorScheme: 'dark' });
   const owner = await mintSignedGuest(page.request);
   await darkVisitor(page, owner);
+  await withDocumentsOpen(page);
   await page.addInitScript(() => localStorage.setItem('livedoc:explorer-view', 'list'));
   await seedLongFolder(page, owner, new URL(baseURL!).origin);
 

@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { apiBase, darkVisitor } from './audit-screens';
-import { expect, expectNoPageErrors, mintSignedGuest, ownerHeaders, test } from './fixtures';
+import {
+  expect,
+  expectNoPageErrors,
+  mintSignedGuest,
+  ownerHeaders,
+  test,
+  withDocumentsOpen,
+} from './fixtures';
 
 // A move that fails says so (docs/specs/013-workspace/folders.md "A move that fails says so"): the api
 // refuses a folder move, and the Explorer shows the error toast and leaves the folder where it was.
@@ -17,6 +24,7 @@ test('a folder move the api refuses says so', async ({ page, pageErrors, baseURL
   await page.emulateMedia({ colorScheme: 'dark' });
   const owner = await mintSignedGuest(page.request);
   await darkVisitor(page, owner);
+  await withDocumentsOpen(page);
   const origin = new URL(baseURL!).origin;
   await seedFolder(page, owner, origin, 'Archive');
   await seedFolder(page, owner, origin, 'Projects');
