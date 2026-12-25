@@ -4202,10 +4202,11 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/telemetry/summary',
     segment: 'telemetry',
     tag: 'Telemetry',
-    summary: 'Public usage summary that powers the /telemetry dashboard.',
+    summary:
+      'Public usage summary that powers the /telemetry dashboard, renewed every five minutes. 503 summary_not_ready until the first one is stored.',
     auth: 'public',
     responseSchema: 'TelemetrySummary',
-    statuses: [200],
+    statuses: [200, 503],
   },
 
   // ---- Workbench (docs/specs/013-workspace/workbench-embeds.md) ----

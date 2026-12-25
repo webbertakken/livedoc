@@ -414,7 +414,11 @@ it. Not `no-store`: the browser's cache drains a stored answer's body, and witho
 whose caller never reads the body holds its request open. Images and SVG snapshots set their own
 policies.
 
-The public telemetry summary keeps a few minutes in the edge cache. Storing it is best effort: a
+A cache key holds only what changes the answer: a route builds it from the values it reads, never from the
+address as it was asked, so an unknown parameter is no new entry and reaches nothing behind the cache.
+
+The public telemetry summary keeps a minute in the edge cache
+([Telemetry](../017-telemetry/telemetry.md), "The stored summary"). Storing it there is best effort: a
 put that fails logs `[telemetry] summary cache put failed` and the summary still answers.
 
 ## Background work
