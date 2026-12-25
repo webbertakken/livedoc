@@ -51,6 +51,13 @@ No version younger than three days enters `pnpm-lock.yaml`, direct or indirect, 
 - The shared Renovate preset (`webbertakken/.github`) waits as long, and gives the reason.
 - A security fix that cannot wait is the operator's to let in: `minimumReleaseAgeExclude` then names its exact version, and that of each young version it needs, in the same pull request. pnpm drops the entry once the lock file has moved on.
 
+### A package nobody installed
+
+A package comes in by an install that somebody asked for, and `pnpm-lock.yaml` names it.
+
+- Bun would run a script that imports a missing package with the newest one npm has under that name, whoever put it there. `auto = "disable"` in `bunfig.toml` makes it an error. Bun reads that file from the folder it runs in alone, so `apps/api` has its own.
+- No workflow, manifest or shell script starts a program in its newest version: `pnpm exec` runs the installed one, and anything else names an exact version.
+
 ### Security alerts and pnpm `overrides`
 
 A Dependabot alert is fixed by upgrading the direct dependency that pulls the vulnerable package in. An entry in the root `pnpm-workspace.yaml` `overrides` is for when no upstream release fixes it; each such entry is listed here with its alert:

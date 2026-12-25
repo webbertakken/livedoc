@@ -386,7 +386,7 @@ These come from npm's [trusted publishing](https://docs.npmjs.com/trusted-publis
 - A new trusted publisher must complete a successful publish within 2 days, or it expires and must be deleted and created again.
 - Publishers created since 3 September 2026 allow only `npm stage publish` by default. `cli-publish.yml` runs `npm publish`, so **npm publish** must be ticked under allowed actions.
 - The fields are case-sensitive and fixed once created; to change one, delete the publisher and add it again. Renaming `cli-publish.yml` or the repository breaks it.
-- Trusted publishing needs npm 11.5 or later (the workflow updates npm itself) and GitHub-hosted runners, with `id-token: write` on the job.
+- Trusted publishing needs npm 11.5 or later (the one Node 26 brings) and GitHub-hosted runners, with `id-token: write` on the job.
 - Provenance checks that the published `package.json`'s `repository.url` is this repository, `https://github.com/webbertakken/livedoc`; `apps/cli/scripts/build.mjs` writes it.
 
 ### Set up the package
