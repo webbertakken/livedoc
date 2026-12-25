@@ -93,6 +93,13 @@ their name until they are written again (`clearOldestSearchTexts`).
 What a guest keeps passes to the account whatever the account's ceilings, in the one batch that moves it, and counts
 for no day: it was counted as it came.
 
+## What a read writes
+
+A read writes a little by the way: when somebody last looked, what they opened.
+It counts as any other row, for a guest's network too, which is written down before the first of them
+(`apps/api/src/kept-bytes/read-writes.ts`).
+A row there is no room for is left out, and the read is answered: reading always goes on.
+
 ## A database that fills
 
 The size comes with every answer of D1, and the scheduled run looks at it each minute.
@@ -133,6 +140,7 @@ can be done; the editor shows it as a toast whichever request met it.
 ## Observability
 
 - `[kept-bytes] refused reason=<reason> guest=<bool> path=<path>`: a write there was no room for.
+- `[kept-bytes] read_write_left_out reason=<reason>`: a read's own row there was no room for.
 - `[kept-bytes] unit_refused id=<document> units=<units>`: what a room could not tell.
 - `[kept-bytes] search_cleared document=<id> units=<n>`: older words made way.
 - `[kept-bytes] limits_set store=<store> closed_to=<whom>`: the ceilings or a closing changed.
