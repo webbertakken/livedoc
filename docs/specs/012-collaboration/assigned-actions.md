@@ -203,6 +203,9 @@ state; nothing is added to `useEditorState.ts` beyond the wiring call.
 
 ## 4. Email notification
 
+An assignee who has not accepted their team invite gets none of what follows, only that something is waiting for them
+([Before they accept](../014-identity/transactional-email.md#before-they-accept)).
+
 A new **signed-in-only** endpoint on the api worker (session token required,
 401 otherwise):
 

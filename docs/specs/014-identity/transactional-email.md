@@ -67,7 +67,9 @@ invite** — read from the [User preferences](../007-editor/user-preferences.md)
     opt-out: the recipient may have no account to hold a preference, and the
     Decline link is the one-click way to stop them. Stamps on the invite's own
     `team_members` row (`reminder1_sent_at` to `reminder3_sent_at`, `reminder_attempts`, `clock_started_at`, migration 0095); see [Teams → Reminders and expiry](../013-workspace/teams.md#reminders-and-expiry).
-14. **Worker issue** (transactional, operator only, kind `WorkerIssue`): a new or returning worker error, to the
+14. **Something is waiting** (transactional, kind `InviteeWaiting`): a teammate assigned an action to, or mentioned,
+    someone who has not answered their team invite. See [Before they accept](#before-they-accept).
+15. **Worker issue** (transactional, operator only, kind `WorkerIssue`): a new or returning worker error, to the
     Bug Tracker's owner, at most 10 an hour. Not opt-out: it stops when the Issues automations or the webhook secret
     go. See [Worker issues](../016-platform/worker-issues.md#the-email).
 
@@ -100,7 +102,7 @@ With none, `emailEnabled(env)` is false and every send is a no-op; no `email_lif
 - `EMAIL_FROM` (plain var, optional): the From identity, `LiveDoc <hello@docs.nu>` by default.
 - `APP_BASE_URL` (plain var, optional): public origin for links in emails, `https://docs.nu` by default.
 - Every send but a sign-in code is best-effort (`sendEmail` never throws). A sign-in code's failure is the
-  person's to see (`sendEmailNow`, [Auth + guest access](auth-and-guest-access.md#email-for-sign-in)).
+  person's to see (`sendSignInCodeEmail`, [Auth + guest access](auth-and-guest-access.md#email-for-sign-in)).
 
 ### Ceilings
 
@@ -114,6 +116,46 @@ A ceiling on emails is counted in one place, `apps/api/src/email/mail-allowance.
 - **An email that cannot be counted does not leave.**
 - **Storage.** `mail_allowance (bucket, ends_at, count)`, migration 0137. The bucket is the SHA-256 of what is counted,
   so no address, account or network is stored in the clear. The daily cron deletes every window that has ended.
+
+**What counts against what** (`apps/api/src/email/ceilings.ts`). Every email names where its address comes from.
+
+| Counted                                     | Hour | UTC day               | UTC month |
+| ------------------------------------------- | ---- | --------------------- | --------- |
+| The account that typed the address          | 40   | 60                    |           |
+| The mailbox, for emails to typed addresses  |      | 3                     | 8         |
+| All emails to typed addresses together      |      | 20% of the provider's |           |
+| Everything but sign-in codes and operator's |      | 35% of the provider's |           |
+
+- **A typed address** is one that somebody entered and whose owner has agreed to nothing: a team invite, its
+  reminders, what a teammate sends an invitee, and the receipt of an abuse report. They share one count.
+- **The account is counted**, whatever session, token, team or workbench asks. A reminder counts for whoever sent the
+  invite. A visitor who reports abuse has no account, so only the mailbox and the totals count.
+- **A sign-in code always finds room.** The provider's day may touch two UTC days, and twice 35% is still less than it
+  sends. Sign-in codes take nothing from these ceilings.
+- **The provider's day** is `EMAIL_DAILY_LIMIT`, 1000 when unset, which is what Cloudflare Email Service gives a new
+  account. A deployment whose provider sends fewer sets it.
+- **Over a ceiling the email is not sent, and what it was about still stands.** It is not queued, and it is no failure
+  of the address. The log says `[email] held` with the kind of ceiling, never the person or the mailbox.
+- **The operator's own email** ([Worker issues](../016-platform/worker-issues.md#the-email)) is not counted here: it must
+  leave when D1 is what broke, and it has a cap of its own.
+
+### Words a person typed
+
+A name or a comment reaches an email as words, never as an address to follow.
+
+- **Taken apart.** A space goes in after each dot of a domain and before the slashes of a scheme, in the subject, the
+  text and the HTML, so no mail program makes a link of it. "evil.example/pay" reads "evil. example/pay".
+- **Left out.** An email to an invitee says "a team" when the team's name holds such an address.
+- **Characters nobody sees** (zero-width spaces, direction marks) are dropped from typed words.
+- **Who answered an invite** keeps their email address whole: they proved it theirs.
+- Every template puts typed words through `apps/api/src/email/typed-words.ts`.
+
+### Before they accept
+
+Someone invited to a team who has not said yes gets none of a teammate's words. When a teammate assigns them an action
+or mentions them, they are told that something is waiting in a team that invited them, and nothing more: no team name,
+document, sender or text. One sender causes at most one such email a day to the same address. Once they have accepted,
+they get what every teammate gets.
 
 ## 3. Data model
 
@@ -218,10 +260,9 @@ name, or a recipient count.
 
 ## 7. Privacy / security
 
-- Authenticated-only; the address is the verified token claim, never input.
-- No document content, names, or anything the user typed is ever in an email
-  beyond the team name (already known to the invitee's inviter) and the user's
-  own email.
+- The address is the account's verified one, except where §2 "Ceilings" names a typed address.
+- Words a person typed appear only where a message is about them, and never as an address to follow
+  ([Words a person typed](#words-a-person-typed)).
 - The team invite and its reminders go to an address an Admin typed, which may
   have no account: that is why they carry no account footer, and why their only
   credential is the single-purpose decline token, stored hashed
