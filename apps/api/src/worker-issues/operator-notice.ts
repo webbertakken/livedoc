@@ -20,7 +20,11 @@ export async function tellOperator(
       console.warn('[operator-notice] no_operator', { subject: notice.subject });
       return true;
     }
-    const { sent } = await sendEmail(env, { to, ...operatorNoticeEmail(env, notice) });
+    const { sent } = await sendEmail(env, {
+      to,
+      addressFrom: 'operator',
+      ...operatorNoticeEmail(env, notice),
+    });
     if (sent) console.info('[operator-notice] sent', { subject: notice.subject });
     else console.error('[operator-notice] failed', { subject: notice.subject });
     return sent;
