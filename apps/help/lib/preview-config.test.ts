@@ -179,7 +179,7 @@ describe('previewConfig', () => {
     };
     expect(previewConfig(source, { ...opts, app: 'live', built: '/build/live' })).toEqual({
       name: 'docs-nu-pr-12-live',
-      main: '/build/live/worker/index.js',
+      main: '/build/live/worker/worker.js',
       no_bundle: true,
       compatibility_date: '2026-05-29',
       workers_dev: false,

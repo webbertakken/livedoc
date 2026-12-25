@@ -50,6 +50,14 @@ export function previewWorker(name, prefix) {
 }
 
 /**
+ * The bundled worker in an app's folder of the build: wrangler names a bundle after its source file.
+ * @param {string} built @param {Record<string, any>} config
+ */
+export function workerEntry(built, config) {
+  return path.join(built, 'worker', `${path.parse(config.main).name}.js`);
+}
+
+/**
  * The named settings of a table, and no other: one outside the list is refused by name.
  * @param {string} what the table, as an error names it
  * @param {Record<string, any>} table
@@ -123,7 +131,7 @@ export function previewConfig(config, { app, names, d1Id, built }) {
   };
   if (config.main) {
     // The build bundled the worker already: deployed as it is, so wrangler runs no build of the pull request's.
-    out.main = path.join(built, 'worker', 'index.js');
+    out.main = workerEntry(built, config);
     out.no_bundle = true;
   }
   if (config.rules) out.rules = config.rules.map((rule) => previewRule(app, rule));

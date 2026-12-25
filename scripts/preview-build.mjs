@@ -9,11 +9,19 @@
 //   <folder>/api/migrations/                     the D1 migrations
 
 import { spawnSync } from 'node:child_process';
-import { cpSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'smol-toml';
-import { PREVIEW_APPS } from './preview-config.mjs';
+import { PREVIEW_APPS, workerEntry } from './preview-config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = 'wrangler.toml';
@@ -36,6 +44,8 @@ function pack(folder) {
         { cwd: source, stdio: 'inherit' },
       );
       if (status !== 0) throw new Error(`preview: bundling ${app} failed`);
+      const entry = workerEntry(built, config);
+      if (!existsSync(entry)) throw new Error(`preview: bundling ${app} made no ${entry}`);
       rmSync(path.join(worker, 'README.md'), { force: true });
     }
     // After the bundle: the api's assets are made by its own build command.
