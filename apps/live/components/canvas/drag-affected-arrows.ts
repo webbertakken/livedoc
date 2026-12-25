@@ -100,5 +100,5 @@ export function previewArrowGeometry(
     (el) => !overlay.changed.has(el.id) && !overlay.removed.has(el.id),
   );
   const moved = [...overlay.changed.values(), ...overlay.added.map((a) => a.el)].filter(isBoxed);
-  return { frame, holes: routeBehindHoles(arrow, frame.from, frame.to, [...still, ...moved]) };
+  return { frame, holes: routeBehindHoles(arrow, frame, [...still, ...moved]) };
 }

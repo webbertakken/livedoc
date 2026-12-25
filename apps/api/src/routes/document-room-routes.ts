@@ -22,6 +22,8 @@ import { forbidden, json, notFound } from '../responses';
 import { gateGrant, missingDocument, ownsDocument, type RouteContext } from './context';
 import { personTagFor } from '../person-tag';
 import { networkTagFor } from '../vote-integrity';
+import { SESSION_PAYER_HEADER } from '../written-rows/payer';
+import { writtenPayer } from '../written-rows/tally';
 
 // Returns null when the request isn't a room route.
 export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Response | null> {
@@ -80,6 +82,7 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
       // The owner bit rides the ticket (docs/specs/012-collaboration/facilitator.md): every editor joins through
       // one, so this is the only place the room can learn that a session is the owner's.
       owner: await ownsDocument(ctx, liveDoc),
+      payer: writtenPayer(),
     });
     // A workspace session joins many rooms; each is recorded so ending its access closes them all (WB55).
     if (workbench?.scope === 'workspace')
@@ -232,6 +235,9 @@ export async function handleDocumentRoomRoutes(ctx: RouteContext): Promise<Respo
     // The document this room serves, so a Participant's write knows its row; the room is named after it, and the
     // header is set on every path for the same reason as the headers above.
     forwarded.headers.set('X-Verified-Document', id);
+    // Who pays for the rows this session's changes write (docs/specs/016-platform/written-rows.md "Who pays"): whoever
+    // minted the ticket, else the network it comes from. Set on every path as the headers above.
+    forwarded.headers.set(SESSION_PAYER_HEADER, admission?.payer ?? writtenPayer() ?? '');
     // The caller's network, hashed with the document id (docs/specs/012-collaboration/vote-integrity.md): what
     // caps a poll's answers from one network. Set on every path for the same reason as the headers above.
     forwarded.headers.set('X-Verified-Network', await networkTagFor(id, clientRateKey(request)));

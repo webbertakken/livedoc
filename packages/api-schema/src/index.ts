@@ -605,6 +605,12 @@ export { objectOrEmpty } from './request-body';
 export { DOCUMENT_FORMAT, DOCUMENT_FORMAT_HEADER, parseDocumentFormat } from './document-format';
 // The live build id a running editor compares (docs/specs/016-platform/stale-builds.md).
 export { BUILD_ID_HEADER, parseBuildId } from './build-id';
+export {
+  WRITES_PAUSED,
+  WRITES_PAUSED_UNTIL_HEADER,
+  writesPausedUntil,
+  type WritesPausedMessage,
+} from './writes-paused';
 
 // Bearer-token and loopback-host reading, shared by the api and mcp workers
 // so the two can't disagree on what a request presented (see ./request-auth.ts).

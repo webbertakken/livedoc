@@ -2,6 +2,8 @@
 
 import { useOnline } from '@/hooks/ui/useOnline';
 import { useSaveFailing } from '@/lib/save-health';
+import { useWritesPausedUntil } from '@/hooks/ui/useWritesPausedUntil';
+import { pausedUntilTime } from '@/lib/writes-paused';
 import { TopCenterBanner, TopCenterRow } from './TopCenter';
 
 // The editor's offline banner (docs/specs/007-editor/load-recovery.md "Offline"), first in the
@@ -11,14 +13,17 @@ import { TopCenterBanner, TopCenterRow } from './TopCenter';
 export function OfflineBanner({ readOnly }: { readOnly: boolean }) {
   const online = useOnline();
   const saveFailing = useSaveFailing();
-  if (online && (readOnly || !saveFailing)) return null;
+  const pausedUntil = useWritesPausedUntil();
+  if (online && (readOnly || !(saveFailing || pausedUntil !== null))) return null;
   return (
     <TopCenterRow>
       <TopCenterBanner tone="neutral" className="gap-2 px-3 py-1 text-supporting">
         <span role="status" className="flex items-center gap-2">
           <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
           {online
-            ? 'Couldn’t save your changes. Retrying, so keep this tab open.'
+            ? pausedUntil === null
+              ? 'Couldn’t save your changes. Retrying, so keep this tab open.'
+              : `Saving is paused until ${pausedUntilTime(pausedUntil)}. Keep this tab open and your changes are saved then.`
             : readOnly
               ? 'You’re offline. You’ll see changes when you reconnect.'
               : 'You’re offline. Changes stay in this tab and save when you reconnect.'}

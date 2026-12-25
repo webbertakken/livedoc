@@ -12,6 +12,7 @@ import {
   DEFAULT_ARROW_LABEL_LAYOUT_OPTIONS,
   arrowLabelFontStack,
   arrowLabelPass,
+  createRectTree,
   layoutArrowLabel,
   type ArrowElement,
   type Finish,
@@ -90,9 +91,13 @@ export function useArrowLabelLayouts(
   // as placed, so the editor sits and wraps where the label will land.
   const latestDraftLayout = useMemo(() => {
     const claimed = (id: ElementId) =>
-      [...renders]
-        .filter(([other]) => other !== id)
-        .flatMap(([, r]) => (r.layout ? [r.layout.knockout ?? labelPlate(r.layout)] : []));
+      createRectTree(
+        [...renders].flatMap(([other, r]) =>
+          r.layout && other !== id
+            ? [[other, r.layout.knockout ?? labelPlate(r.layout)] as const]
+            : [],
+        ),
+      );
     // `over`: the elements as a drag preview draws them (docs/specs/008-canvas/drag-preview.md), for a
     // previewed arrow's label.
     return (arrow: ArrowElement, text: string, over?: Element[]): ArrowLabelLayout | null =>

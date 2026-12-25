@@ -225,6 +225,17 @@ Setting it up, once, after the deploy that ships the receiver:
 Cards and emails stop when the automations are disabled or the secret is deleted
 (`pnpm exec wrangler secret delete WORKER_ISSUES_WEBHOOK_SECRET`).
 
+## What a day may cost
+
+The ceilings on written rows ([Written rows](../specs/016-platform/written-rows.md)) come with the deploy: the Durable
+Object `WrittenRowsLedger`, one for each payer, and two rate limiters (namespaces `7030` and `7031`).
+
+- Past a ceiling the operator gets an email, and the api logs `[written-rows] ceiling-met`.
+- A refusal is logged as `[written-rows] refused`, with the ceiling, the group and the count.
+- To raise a ceiling, change `apps/api/src/written-rows/ceilings.ts` and deploy.
+- The last line is Cloudflare's own spending limit for Durable Objects, set by hand:
+  [The last line](../specs/016-platform/written-rows.md#the-last-line).
+
 ## Vulnerability scans
 
 Bots probing for `.env`, `.git`, WordPress and the like are blocked at the edge, so they never invoke a worker

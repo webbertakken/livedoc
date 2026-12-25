@@ -83,11 +83,24 @@ makes a long break by being wide, so scaling on top over-cuts the line.
 
 ## How (packages/document/src/arrow-behind.ts + ArrowView)
 
-`routeBehindHoles(arrow, from, to, elements)` returns the margin-inflated
-rects, filtered by the rules above and by intersection with the arrow's padded
-bounding box. It deliberately does **not** work out where the path actually
-crosses: a mask hole over a box the arrow misses changes nothing on screen, so
-sampling the curve would buy precision nobody can see.
+`routeBehindHoles(arrow, line, boxes)` returns the margin-inflated rects,
+filtered by the rules above, by intersection with the arrow's padded bounding
+box, and by **the drawn line itself**: a box cuts only when the line comes
+within `ROUTE_BEHIND_REACH` (16 canvas units, past half the stroke) of its
+hole, or a head does.
+
+- A hole the line never reaches changes nothing on screen, yet it is written,
+  read and painted. One for every arrow and every box in its rectangle makes a
+  drawing grow with the square of its tab
+  ([A drawing grows in step with its tab](canvas-performance.md)).
+- The line is read off its own path (`path-stretches.ts`): its straight parts,
+  and its curves as short chords that each know how far the curve strays from
+  them. So the test holds for every arrow style and finish, and it only ever
+  errs towards keeping a hole.
+- The reach covers what a hand-drawn line strays, the selection halo, and a
+  pixel of a view zoomed far out.
+- An export asks a tree of the tab's boxes (`rect-tree.ts`); the canvas asks
+  the element grid it already keeps for its neighbours.
 
 `ArrowView` renders them as an **SVG mask** (white paints, black cuts) applied
 to the visible path and the selection halo:
@@ -144,7 +157,5 @@ interaction.
 - **Breaking around non-box elements** (freehand strokes, other arrows). Arrow
   crossings are a different problem — a jump/hop notation — and freehand has
   no rectangle to break around.
-- **Path-accurate holes.** The mask cuts the arrow's bounding-box neighbours,
-  not the exact crossings. Invisible in practice, per the note above.
 - **Choosing which of two crossing arrows breaks.** Both cut around boxes;
   neither cuts around the other.

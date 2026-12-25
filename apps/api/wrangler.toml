@@ -195,6 +195,30 @@ new_sqlite_classes = ["DocumentRoom"]
 tag = "v5"
 new_sqlite_classes = ["WorkerIssuesLedger"]
 
+# The counters of written rows (docs/specs/016-platform/written-rows.md): one instance for each payer and one for
+# everybody, which hold the day's ceilings. Without the binding nothing is counted and nobody is stopped.
+[[durable_objects.bindings]]
+name = "WRITTEN_ROWS_LEDGER"
+class_name = "WrittenRowsLedger"
+
+[[migrations]]
+tag = "v6"
+new_sqlite_classes = ["WrittenRowsLedger"]
+
+# Beside every limit that goes by a guest's id, one for the guest's whole network, as new ids cost nothing
+# (guest-network-limit.ts): 3,000 changes or reads of a kind a minute, and 120 fetches from elsewhere.
+[[unsafe.bindings]]
+name = "GUEST_NETWORK_RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "7030"
+simple = { limit = 3000, period = 60 }
+
+[[unsafe.bindings]]
+name = "GUEST_NETWORK_FETCH_RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "7031"
+simple = { limit = 120, period = 60 }
+
 # Scheduled jobs the worker handles via the `scheduled` export. One
 # entry per cron; each fires the same handler with `event.cron` set
 # to the matching pattern so the body can dispatch.

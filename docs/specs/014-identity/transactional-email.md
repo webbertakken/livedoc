@@ -74,7 +74,7 @@ invite** — read from the [User preferences](../007-editor/user-preferences.md)
     go. See [Worker issues](../016-platform/worker-issues.md#the-email).
 16. **Operator notice** (transactional, operator only, kind `OperatorNotice`): this host tells the Bug Tracker's owner
     something about itself, such as a ceiling met. Whoever sends one says how often. See
-    [Kept bytes](../016-platform/kept-bytes.md#webber-hears-of-it).
+    [Written rows](../016-platform/written-rows.md#webber-hears-of-it).
 
 The three opt-out lifecycle/notification categories (`notifyComments`,
 `notifyTips`, `notifyMilestones`) join the [Account settings & email notifications](profile-and-email-notifications.md) pair in `getNotificationPrefs`

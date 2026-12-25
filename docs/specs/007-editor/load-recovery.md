@@ -217,6 +217,9 @@ the server, which the rest of this spec covers.
   the canvas stack shows "Couldn’t save your changes. Retrying, so keep this tab open." in the offline banner's
   place, so the gaps between the failure toasts are not silent. It goes as soon as a save lands. Offline, the
   offline banner says it instead. Viewers never see it (they save nothing).
+- **A pause of saving is said as one.** While the server takes no changes for now
+  ([Written rows](../016-platform/written-rows.md#what-a-person-reads)), the banner says until when, and to keep the
+  tab open; every edit waits, and the last of them is saved once changes are taken again.
 - **A document that did not load is never written.** The load-error and Not
   found paths still hand the editor the document id, and its empty default tab
   used to look like an unsaved change: on reconnect it was saved into the real

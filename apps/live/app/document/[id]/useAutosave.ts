@@ -39,6 +39,7 @@ import { createTabSaveQueue, type TabSaveQueue } from './tab-save-queue';
 import { useUnloadFlush } from './useUnloadFlush';
 import { sampleSaveTiming, startEditorTiming } from '@/lib/timing';
 import { noteSaveFailing, noteTabTooLarge } from '@/lib/save-health';
+import { noteWritesTaken, writesHeldForMs } from '@/lib/writes-paused';
 
 // Per-tab autosave (docs/specs/006-document/per-tab-storage.md), lifted out of editor-page.tsx. Two effects:
 // a debounced (600ms) save and a beforeunload flush so a fast edit ->
@@ -269,213 +270,225 @@ export function useAutosave(opts: {
     // op is folded into the baseline as well as the screen, so it simply
     // isn't a difference. The skip it replaced cancelled any local save still
     // waiting out its debounce when a peer's op arrived.
-    const handle = window.setTimeout(() => {
-      if (remoteOpJournalRef.current.next !== opsInRender) return;
-      // Bail if the document was just deleted (the debounce can still be
-      // pending when the delete fires) so we don't re-create it.
-      if (isDocumentDeleted(documentId)) return;
-      const { changedTabs, deletedIds, orderChanged, nameChanged, hasChanges } = computeTabSaveDiff(
-        lastSavedTabsRef.current,
-        tabs,
-        lastSavedNameRef.current,
-        documentName,
-        loadedTabIdsRef.current,
-      );
-      // The tabs to write again: the same content as the baseline, so they send no ops, only the PUT.
-      const changedIds = new Set(changedTabs.map((t) => t.id));
-      const resaveTabs = participant
-        ? []
-        : tabs.filter(
-            (t) =>
-              resaveTabIdsRef.current.has(t.id) &&
-              !changedIds.has(t.id) &&
-              loadedTabIdsRef.current.has(t.id),
+    const handle = window.setTimeout(
+      () => {
+        if (remoteOpJournalRef.current.next !== opsInRender) return;
+        // Bail if the document was just deleted (the debounce can still be
+        // pending when the delete fires) so we don't re-create it.
+        if (isDocumentDeleted(documentId)) return;
+        const { changedTabs, deletedIds, orderChanged, nameChanged, hasChanges } =
+          computeTabSaveDiff(
+            lastSavedTabsRef.current,
+            tabs,
+            lastSavedNameRef.current,
+            documentName,
+            loadedTabIdsRef.current,
           );
-      resaveTabIdsRef.current.clear();
-      if (!hasChanges && resaveTabs.length === 0) {
-        // Same content, different objects (a peer's op applied to both
-        // sides): adopt ours so the next diff is an identity check again.
-        lastSavedTabsRef.current = tabs;
-        return;
-      }
-      if (resaveTabs.length > 0) {
-        debugLog('[autosave] writing again over a peer change', { tabs: resaveTabs.length });
-      }
-
-      setSaveStatus('saving');
-      savesInFlightRef.current++;
-      // How long the save took, Saving to Saved (docs/specs/017-telemetry/timing-telemetry.md), sampled
-      // to one per page per minute. A failed save records nothing; the Error category counts it.
-      const timing = startEditorTiming('Save');
-      const journal = remoteOpJournalRef.current;
-      const mark = openSaveWindow(journal);
-      let windowHeld = false;
-      const savedTabIds = new Set([...changedTabs, ...resaveTabs].map((t) => t.id));
-      const gen = ++saveGenRef.current;
-      // What this client had seen of the room at the snapshot (docs/specs/012-collaboration/collab-race-hardening.md phase
-      // 3): the api merges in only the answers and ticks it hadn't.
-      const roomCursor = roomRef.current?.cursor() ?? null;
-      const writes: Promise<unknown>[] = [];
-      // The saves of tabs the last save did not have: the tab order waits for them (below).
-      const newTabWrites: Promise<unknown>[] = [];
-      const savedIds = new Set(lastSavedTabsRef.current.map((t) => t.id));
-      for (const t of [...changedTabs, ...resaveTabs]) {
-        // Granular ops (docs/specs/012-collaboration/realtime-conflict-resolution.md, Level 0), derived from the last state
-        // peers saw, so concurrent different-element edits merge instead of the whole tab clobbering.
-        const before = lastSavedTabsRef.current.find((s) => s.id === t.id);
-        if (participant) {
-          writes.push(relayParticipantChanges(before, t, () => roomRef.current, ownWrites));
-          continue;
+        // The tabs to write again: the same content as the baseline, so they send no ops, only the PUT.
+        const changedIds = new Set(changedTabs.map((t) => t.id));
+        const resaveTabs = participant
+          ? []
+          : tabs.filter(
+              (t) =>
+                resaveTabIdsRef.current.has(t.id) &&
+                !changedIds.has(t.id) &&
+                loadedTabIdsRef.current.has(t.id),
+            );
+        resaveTabIdsRef.current.clear();
+        if (!hasChanges && resaveTabs.length === 0) {
+          // Same content, different objects (a peer's op applied to both
+          // sides): adopt ours so the next diff is an identity check again.
+          lastSavedTabsRef.current = tabs;
+          return;
         }
-        // Derived and held now, at the snapshot, though the queue may run the save later.
-        const prepared = prepareTabSave(before, t, ownWrites);
-        const write = saveQueueRef
-          .current!.run(t.id, () =>
-            saveTabAndRelay(
-              before,
-              t,
-              () => roomRef.current,
-              () =>
-                apiSaveTab(selfId, documentId, t, sessionShareCode, {
-                  // A loaded tab's content is authoritative, so an empty body is
-                  // an intentional clear (reset-canvas / delete-all) the server
-                  // backstop should accept; an unloaded placeholder is never in
-                  // the set, so it can't authorise its own wipe (docs/specs/006-document/per-tab-storage.md).
-                  allowEmpty: loadedTabIdsRef.current.has(t.id),
-                  roomCursor,
-                  // From the same render as `t`, never ahead of it (useChangesetSeen).
-                  ...(changesetSeen.has(t.id) ? { changesetSeen: changesetSeen.get(t.id) } : {}),
-                }),
-              prepared,
-            ),
-          )
-          .then((rev) => {
-            if (rev !== null) noteRevision(t.id, rev);
-          });
-        writes.push(write);
-        if (!savedIds.has(t.id)) newTabWrites.push(write);
-      }
-      // A Participant never deletes a tab or changes the document's metadata.
-      for (const tabId of participant ? [] : deletedIds) {
-        writes.push(
-          saveQueueRef.current!.run(tabId, () =>
-            apiDeleteTab(selfId, documentId, tabId, sessionShareCode),
-          ),
-        );
-      }
-      if (!participant && (orderChanged || nameChanged)) {
-        // The order only places tab rows that exist (docs/specs/006-document/per-tab-storage.md "New tabs and the
-        // tab order"): written beside the saves that create them, as a template's several tabs are, it could land
-        // first, and the new tabs then sat at the end in id order. Settled, not succeeded: a failed new tab is
-        // retried with the next save, which writes the order again.
-        writes.push(
-          Promise.allSettled(newTabWrites)
-            .then(() =>
-              apiSaveDocumentMeta(
-                selfId,
-                {
-                  id: documentId,
-                  name: documentName,
-                  tabs: tabs.map((t) => ({ id: t.id, folder: t.folder })),
-                },
-                sessionShareCode,
+        if (resaveTabs.length > 0) {
+          debugLog('[autosave] writing again over a peer change', { tabs: resaveTabs.length });
+        }
+
+        setSaveStatus('saving');
+        savesInFlightRef.current++;
+        // How long the save took, Saving to Saved (docs/specs/017-telemetry/timing-telemetry.md), sampled
+        // to one per page per minute. A failed save records nothing; the Error category counts it.
+        const timing = startEditorTiming('Save');
+        const journal = remoteOpJournalRef.current;
+        const mark = openSaveWindow(journal);
+        let windowHeld = false;
+        const savedTabIds = new Set([...changedTabs, ...resaveTabs].map((t) => t.id));
+        const gen = ++saveGenRef.current;
+        // What this client had seen of the room at the snapshot (docs/specs/012-collaboration/collab-race-hardening.md phase
+        // 3): the api merges in only the answers and ticks it hadn't.
+        const roomCursor = roomRef.current?.cursor() ?? null;
+        const writes: Promise<unknown>[] = [];
+        // The saves of tabs the last save did not have: the tab order waits for them (below).
+        const newTabWrites: Promise<unknown>[] = [];
+        const savedIds = new Set(lastSavedTabsRef.current.map((t) => t.id));
+        for (const t of [...changedTabs, ...resaveTabs]) {
+          // Granular ops (docs/specs/012-collaboration/realtime-conflict-resolution.md, Level 0), derived from the last state
+          // peers saw, so concurrent different-element edits merge instead of the whole tab clobbering.
+          const before = lastSavedTabsRef.current.find((s) => s.id === t.id);
+          if (participant) {
+            writes.push(relayParticipantChanges(before, t, () => roomRef.current, ownWrites));
+            continue;
+          }
+          // Derived and held now, at the snapshot, though the queue may run the save later.
+          const prepared = prepareTabSave(before, t, ownWrites);
+          const write = saveQueueRef
+            .current!.run(t.id, () =>
+              saveTabAndRelay(
+                before,
+                t,
+                () => roomRef.current,
+                () =>
+                  apiSaveTab(selfId, documentId, t, sessionShareCode, {
+                    // A loaded tab's content is authoritative, so an empty body is
+                    // an intentional clear (reset-canvas / delete-all) the server
+                    // backstop should accept; an unloaded placeholder is never in
+                    // the set, so it can't authorise its own wipe (docs/specs/006-document/per-tab-storage.md).
+                    allowEmpty: loadedTabIdsRef.current.has(t.id),
+                    roomCursor,
+                    // From the same render as `t`, never ahead of it (useChangesetSeen).
+                    ...(changesetSeen.has(t.id) ? { changesetSeen: changesetSeen.get(t.id) } : {}),
+                  }),
+                prepared,
               ),
             )
-            .then(() => {
-              roomRef.current?.send({
-                kind: 'op',
-                op: {
-                  kind: 'document-meta',
-                  name: documentName,
-                  tabs: tabs.map((t, i) => ({
-                    id: t.id,
-                    name: t.name,
-                    orderIndex: i,
-                    folder: t.folder,
-                    ...(t.drawingOf ? { drawingOf: t.drawingOf } : {}),
-                  })),
-                },
-              });
-            }),
-        );
-      }
-      Promise.all(writes)
-        .then(() => {
-          // The snapshot is saved; peers' ops that arrived since go back on
-          // top of it (docs/specs/012-collaboration/collab-race-hardening.md). An older save landing after a newer one
-          // leaves the baseline alone.
-          if (gen > baselineGenRef.current) {
-            baselineGenRef.current = gen;
-            const next = baselineAfterSave(journal, mark, tabs, documentName);
-            lastSavedTabsRef.current = next.tabs;
-            lastSavedNameRef.current = next.name;
-          }
-          // Peers' element changes to what we just wrote, from the snapshot to a moment after the write: ours may
-          // have landed over theirs in D1, so those tabs are written again with what is on screen.
-          windowHeld = true;
-          const timer = window.setTimeout(() => {
-            resaveTimersRef.current.delete(timer);
-            const touched = participant ? [] : tabsChangedByPeersSince(journal, mark, savedTabIds);
-            closeSaveWindow(journal);
-            if (touched.length === 0) return;
-            for (const id of touched) resaveTabIdsRef.current.add(id);
-            setResaveTick((t) => t + 1);
-          }, SAVE_RESAVE_GRACE_MS);
-          resaveTimersRef.current.add(timer);
-          setSaveStatus('saved');
-          noteSaveFailing(false);
-          noteTabTooLarge(false);
-          if (sampleSaveTiming()) timing.end();
-          else timing.cancel();
-          retryAttemptsRef.current = 0;
-          const now = Date.now();
-          setSavedAt(now);
-          // Bump the current document's row locally so the Explorer's
-          // "Updated X ago" stays fresh — used to refetch the whole
-          // list here, which hit /api/documents on every autosave.
-          setDocumentList((prev) =>
-            prev.map((d) =>
-              d.id === documentId
-                ? {
-                    ...d,
-                    savedAt: now,
-                    name: documentName,
-                    empty: emptyAfterSave(tabs, loadedTabIdsRef.current, d.empty),
-                  }
-                : d,
+            .then((rev) => {
+              if (rev !== null) noteRevision(t.id, rev);
+            });
+          writes.push(write);
+          if (!savedIds.has(t.id)) newTabWrites.push(write);
+        }
+        // A Participant never deletes a tab or changes the document's metadata.
+        for (const tabId of participant ? [] : deletedIds) {
+          writes.push(
+            saveQueueRef.current!.run(tabId, () =>
+              apiDeleteTab(selfId, documentId, tabId, sessionShareCode),
             ),
           );
-        })
-        .catch((err: unknown) => {
-          timing.cancel();
-          // What was to be written again still is.
-          for (const t of resaveTabs) resaveTabIdsRef.current.add(t.id);
-          if (isDocumentTrashedError(err)) {
-            writesForbiddenRef.current = true;
-            reportTrashed();
-            return;
-          }
-          reportSaveFailure(err);
-          const status = saveFailureStatus(err);
-          if (status === 'forbidden') writesForbiddenRef.current = true;
-          setSaveStatus(status);
-          // A failure the retry may fix keeps the banner up and the leave prompt armed (lib/save-health.ts).
-          noteSaveFailing(status === 'error');
-          noteTabTooLarge(status === 'tooLarge');
-          if (status === 'error' && retryTimerRef.current === null) {
-            const delay = saveRetryDelayMs(retryAttemptsRef.current++);
-            retryTimerRef.current = window.setTimeout(() => {
-              retryTimerRef.current = null;
-              setRetryTick((t) => t + 1);
-            }, delay);
-          }
-        })
-        .finally(() => {
-          savesInFlightRef.current--;
-          // A save that landed keeps its window open a little longer (above).
-          if (!windowHeld) closeSaveWindow(journal);
-        });
-    }, saveDelayMs());
+        }
+        if (!participant && (orderChanged || nameChanged)) {
+          // The order only places tab rows that exist (docs/specs/006-document/per-tab-storage.md "New tabs and the
+          // tab order"): written beside the saves that create them, as a template's several tabs are, it could land
+          // first, and the new tabs then sat at the end in id order. Settled, not succeeded: a failed new tab is
+          // retried with the next save, which writes the order again.
+          writes.push(
+            Promise.allSettled(newTabWrites)
+              .then(() =>
+                apiSaveDocumentMeta(
+                  selfId,
+                  {
+                    id: documentId,
+                    name: documentName,
+                    tabs: tabs.map((t) => ({ id: t.id, folder: t.folder })),
+                  },
+                  sessionShareCode,
+                ),
+              )
+              .then(() => {
+                roomRef.current?.send({
+                  kind: 'op',
+                  op: {
+                    kind: 'document-meta',
+                    name: documentName,
+                    tabs: tabs.map((t, i) => ({
+                      id: t.id,
+                      name: t.name,
+                      orderIndex: i,
+                      folder: t.folder,
+                      ...(t.drawingOf ? { drawingOf: t.drawingOf } : {}),
+                    })),
+                  },
+                });
+              }),
+          );
+        }
+        Promise.all(writes)
+          .then(() => {
+            // The snapshot is saved; peers' ops that arrived since go back on
+            // top of it (docs/specs/012-collaboration/collab-race-hardening.md). An older save landing after a newer one
+            // leaves the baseline alone.
+            if (gen > baselineGenRef.current) {
+              baselineGenRef.current = gen;
+              const next = baselineAfterSave(journal, mark, tabs, documentName);
+              lastSavedTabsRef.current = next.tabs;
+              lastSavedNameRef.current = next.name;
+            }
+            // Peers' element changes to what we just wrote, from the snapshot to a moment after the write: ours may
+            // have landed over theirs in D1, so those tabs are written again with what is on screen.
+            windowHeld = true;
+            const timer = window.setTimeout(() => {
+              resaveTimersRef.current.delete(timer);
+              const touched = participant
+                ? []
+                : tabsChangedByPeersSince(journal, mark, savedTabIds);
+              closeSaveWindow(journal);
+              if (touched.length === 0) return;
+              for (const id of touched) resaveTabIdsRef.current.add(id);
+              setResaveTick((t) => t + 1);
+            }, SAVE_RESAVE_GRACE_MS);
+            resaveTimersRef.current.add(timer);
+            setSaveStatus('saved');
+            noteWritesTaken();
+            noteSaveFailing(false);
+            noteTabTooLarge(false);
+            if (sampleSaveTiming()) timing.end();
+            else timing.cancel();
+            retryAttemptsRef.current = 0;
+            const now = Date.now();
+            setSavedAt(now);
+            // Bump the current document's row locally so the Explorer's
+            // "Updated X ago" stays fresh — used to refetch the whole
+            // list here, which hit /api/documents on every autosave.
+            setDocumentList((prev) =>
+              prev.map((d) =>
+                d.id === documentId
+                  ? {
+                      ...d,
+                      savedAt: now,
+                      name: documentName,
+                      empty: emptyAfterSave(tabs, loadedTabIdsRef.current, d.empty),
+                    }
+                  : d,
+              ),
+            );
+          })
+          .catch((err: unknown) => {
+            timing.cancel();
+            // What was to be written again still is.
+            for (const t of resaveTabs) resaveTabIdsRef.current.add(t.id);
+            if (isDocumentTrashedError(err)) {
+              writesForbiddenRef.current = true;
+              reportTrashed();
+              return;
+            }
+            reportSaveFailure(err);
+            const status = saveFailureStatus(err);
+            if (status === 'forbidden') writesForbiddenRef.current = true;
+            setSaveStatus(status);
+            // A failure the retry may fix keeps the banner up and the leave prompt armed (lib/save-health.ts).
+            noteSaveFailing(status === 'error');
+            noteTabTooLarge(status === 'tooLarge');
+            if (status === 'error' && retryTimerRef.current === null) {
+              // Refused for the day's ceiling: not before changes are taken again.
+              const delay = Math.max(
+                saveRetryDelayMs(retryAttemptsRef.current++),
+                writesHeldForMs(),
+              );
+              retryTimerRef.current = window.setTimeout(() => {
+                retryTimerRef.current = null;
+                setRetryTick((t) => t + 1);
+              }, delay);
+            }
+          })
+          .finally(() => {
+            savesInFlightRef.current--;
+            // A save that landed keeps its window open a little longer (above).
+            if (!windowHeld) closeSaveWindow(journal);
+          });
+        // While the server takes no changes, an edit waits with the ones before it.
+      },
+      Math.max(saveDelayMs(), writesHeldForMs()),
+    );
     return () => window.clearTimeout(handle);
   }, [
     hydrated,

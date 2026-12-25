@@ -1,11 +1,13 @@
 'use client';
 
 // The save status in the office title row (docs/specs/034-text-documents/editing-surface.md "The title row"): its
-// glyph, its words while something is not yet safe, and a press for what it means. Offline and Failed are announced
+// glyph, its words while something is not yet safe, and a press for what it means. Offline, Paused and Failed are announced
 // as they begin; the rest change too often to be worth a word.
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { HoverCard, useClickOutside, useEscape } from '@livedoc/ui';
 import { afterNextPaint } from '@/lib/after-next-paint';
+import { useWritesPausedUntil } from '@/hooks/ui/useWritesPausedUntil';
+import { pausedUntilTime } from '@/lib/writes-paused';
 import { OfficeSaveIcons } from './office-icons';
 import {
   isUnsettled,
@@ -14,7 +16,7 @@ import {
   type OfficeSaveStatusSource,
 } from './office-save-status';
 
-const ANNOUNCED: readonly OfficeSaveStatus[] = ['offline', 'failed'];
+const ANNOUNCED: readonly OfficeSaveStatus[] = ['offline', 'paused', 'failed'];
 
 export function OfficeSaveStatusButton({
   status,
@@ -27,7 +29,12 @@ export function OfficeSaveStatusButton({
   const box = useRef<HTMLDivElement>(null);
   useClickOutside(box, () => setOpen(false), open);
   useEscape(() => setOpen(false), { enabled: open });
-  const { words, meaning } = OFFICE_SAVE_STATUS[status];
+  const { words: said, meaning } = OFFICE_SAVE_STATUS[status];
+  const pausedUntil = useWritesPausedUntil();
+  const words =
+    status === 'paused' && pausedUntil !== null
+      ? `${said} until ${pausedUntilTime(pausedUntil)}`
+      : said;
   const Icon = OfficeSaveIcons[status];
   const failed = status === 'failed';
   const tone = failed ? 'text-(--office-error)' : 'text-(--office-muted)';

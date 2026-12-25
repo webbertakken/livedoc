@@ -13,6 +13,7 @@ Follow the references below only as needed; never upfront.
 - ./trusted-types.md - when adding `dangerouslySetInnerHTML`, an inline script, a third-party script or a response header: the enforced Trusted Types header, the two policies, third parties and violations
 - ./abuse-reports.md - when working on Report abuse: the DSA Art. 16 notice form in Help, its own private Abuse Reports board, the receipt, hosted only
 - ./bug-reports.md - when working on Report a Bug: the one form and its entries, the context and opt-in screenshot, filing a report as a card on the private Bug Tracker board, the D1 fallback and refile, screenshots served to the owner only
+- ./written-rows.md - when anything writes to D1 or a room, or working on what a day may cost: who pays, the ceilings, what goes on past them
 - ./worker-logs.md - when adding or reading a worker log line, or changing what the workers keep: Workers Logs on the api, mcp, router and live, their own lines only, no request URLs, 3 to 7 days
 - ./kept-bytes.md - when a table, a route or a room keeps something new in D1 or object storage, or on the ceilings in bytes, what a person reads when there is no room, or the size of the database
 - ./worker-issues.md - when working on how a new kind of worker error reaches the operator: Cloudflare Workers Issues, the webhook receiver, the issue card on the Bug Tracker, the email, the ledger that outlives a D1 outage

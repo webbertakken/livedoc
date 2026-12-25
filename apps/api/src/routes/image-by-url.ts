@@ -2,6 +2,7 @@
 // fetches one picture of the public web with public-fetch.ts's guards, https only, checks its type and first bytes
 // agree, and answers the bytes for the browser to upload into the gallery through POST /api/images. Never the whole
 // address in a log: it may carry a token in its query.
+import { isCallerLimited } from '../caller-limit';
 import { fetchPublicBytes } from '../public-fetch';
 import { ACCEPTED_IMAGE_TYPES, sniffImageType } from '../image-sniff';
 import { MAX_IMAGE_BYTES } from '../limits';
@@ -93,7 +94,7 @@ export async function fetchImageByUrl(ctx: RouteContext): Promise<Response> {
   if (!address) return refuse('url_refused');
   host = address.hostname;
   const limiter = env.IMAGE_URL_RATE_LIMITER;
-  if (limiter && !(await limiter.limit({ key: `image-url:${owner}` })).success)
+  if (await isCallerLimited(ctx, limiter, { name: 'image-url', id: owner, fetches: true }))
     return refuse('rate_limited');
   const started = Date.now();
   const got = await fetchPublicBytes(address.href, {

@@ -11,6 +11,8 @@ import { storageFullResponse } from '../kept-bytes/storage-full';
 import { json } from '../responses';
 import { roomFailureMarks } from '../safe-read-retry';
 import type { DocumentEnv } from '../types';
+import { writesPaused } from '../written-rows/answer';
+import { pausedUntilOf } from '../written-rows/tally';
 
 // The caller as the worker resolved it: plain data, so it crosses the RPC boundary.
 export type RouteIdentity = {
@@ -86,11 +88,13 @@ export function answerDocumentRequest(
 export const RETRY_AFTER_S = 5;
 
 // What a document request answers when its room throws or cannot be reached: 503 `room_unavailable`, logged with
-// the document's id, the path and the error (D16). A write there is no room for says so instead. A create names the id it was making (`documentId`): its path,
-// `POST /api/documents`, holds none.
+// the document's id, the path and the error (D16). A create names the id it was making (`documentId`): its path,
+// `POST /api/documents`, holds none. A write there is no room for says so instead.
 export function roomUnavailable(request: Request, error: unknown, documentId?: string): Response {
   const full = storageFullResponse(error, request);
   if (full) return full;
+  const paused = pausedUntilOf(error);
+  if (paused !== null) return writesPaused(paused);
   const url = new URL(request.url);
   const id = documentId ?? url.pathname.split('/')[3] ?? '';
   const name = error instanceof Error ? error.name : typeof error;

@@ -207,7 +207,7 @@ export const WORKER_ISSUE_EMAILS = email(
   'bad',
 );
 
-// docs/specs/016-platform/kept-bytes.md "Webber hears of it": the host tells its operator something about itself.
+// docs/specs/016-platform/written-rows.md "Webber hears of it": the host tells its operator something about itself.
 export const OPERATOR_NOTICE_EMAILS = email(
   'OperatorNotice',
   'Operator Notice Emails',

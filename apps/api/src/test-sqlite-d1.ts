@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { DocumentDb } from './document-room/document-db';
 import { migrateDocumentSchema } from './document-room/document-schema';
 import { assertD1Compound } from './test-d1-compound';
-import { nodeDocumentSql, nodeTransaction } from './test-document-sql';
+import { nodeDocumentSql, nodeTransaction, totalChanges } from './test-document-sql';
 import { withTestDocumentRooms } from './test-document-room';
 import type { DocumentEnv, Env } from './types';
 
@@ -188,32 +188,56 @@ export function sqliteD1(base: Partial<Env> = {}, opts: SqliteD1Options = {}): S
       all: async () => {
         await flush();
         const prepared = sql.prepare(query);
-        if (prepared.columns().length > 0)
-          return { results: rows(), success: true, meta: { size_after: databaseBytes() } };
+        const before = totalChanges(sql);
+        if (prepared.columns().length > 0) {
+          const results = rows();
+          return {
+            results,
+            success: true,
+            meta: { rows_written: totalChanges(sql) - before, size_after: databaseBytes() },
+          };
+        }
         const res = prepared.run(...args);
         return {
           results: [],
           success: true,
-          meta: { changes: Number(res.changes), last_row_id: Number(res.lastInsertRowid) },
+          meta: {
+            changes: Number(res.changes),
+            last_row_id: Number(res.lastInsertRowid),
+            rows_written: totalChanges(sql) - before,
+          },
         };
+      },
+      raw: async () => {
+        await flush();
+        return rows().map((row) => Object.values(row));
       },
       run: async () => {
         await flush();
+        const before = totalChanges(sql);
         const res = sql.prepare(query).run(...args);
         return {
           success: true,
-          meta: { changes: Number(res.changes), last_row_id: Number(res.lastInsertRowid) },
+          meta: {
+            changes: Number(res.changes),
+            last_row_id: Number(res.lastInsertRowid),
+            rows_written: totalChanges(sql) - before,
+          },
         };
       },
       // What D1's batch hands back per statement: a read's rows, a write's
       // change count. Synchronous, so nothing interleaves inside a batch.
       batchResult: () => {
         const prepared = sql.prepare(query);
+        const before = totalChanges(sql);
+        const written = () => ({ rows_written: totalChanges(sql) - before });
         if (prepared.columns().length > 0) {
-          return { results: rows(), success: true, meta: { changes: 0 } };
+          const results = rows();
+          return { results, success: true, meta: { changes: 0, ...written() } };
         }
         const res = prepared.run(...args);
-        return { results: [], success: true, meta: { changes: Number(res.changes) } };
+        const changes = Number(res.changes);
+        return { results: [], success: true, meta: { changes, ...written() } };
       },
     };
   };

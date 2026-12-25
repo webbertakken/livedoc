@@ -103,6 +103,10 @@ import type { ImportAnswer } from '@livedoc/sheets';
 import type { RangeReadQuery } from '../routes/sheet-range-read';
 import type { PdfInsertRead } from '../pdf-documents/pdf-insert-read';
 import { RoomWake } from './room-wake';
+import { rowLedger } from '../written-rows/ledger-client';
+import { withMeteredRows } from '../written-rows/metered-d1';
+import { Payer, PAYER_HEADER } from '../written-rows/payer';
+import { meteredStorage, overlay, RoomRows } from '../written-rows/room-rows';
 import { roomIsolate, ServerTiming, withServerTiming } from '../server-timing';
 import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
 import type { SheetRoomRestore } from '../sheets-migration/sheet-migration-restore';
@@ -181,6 +185,9 @@ const ORDER_STATE_KEY = 'order-state';
 // Close code for a socket whose share link was revoked or rescoped. In the
 // 4000-4999 application range; the client reloads or leaves on the op itself.
 const SHARE_LINK_CHANGED_CLOSE = 4003;
+
+const payerOfSession = (session: SessionAttachment): Payer =>
+  Payer.read(session.payer) ?? Payer.unnamed;
 
 export class DocumentRoom extends DurableObject<Env | undefined> {
   state: DurableObjectState;
@@ -269,6 +276,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   private readonly viewerSockets = new WeakMap<WebSocket, boolean>();
   // The same, by the op kind a kind's replacement is asked with.
   private readonly liveTabReplacements: ReadonlyMap<string, RoomLiveTabs>;
+  // Whom the rows written here are charged to, and whether they may write more (written-rows/room-rows.ts).
+  readonly rows: RoomRows;
   // The document's content in this room's SQLite (room-content.ts).
   private readonly content: RoomContent;
   // A tab-scoped session's structure check (docs/specs/013-workspace/tab-scoped-share-links.md "Structure").
@@ -276,13 +285,22 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
 
   // The worker env is optional so unit tests can build a room from a fake state alone; without it the telemetry
   // emit (Document·Used·Multiplayer) is skipped.
-  constructor(state: DurableObjectState, env?: Env) {
-    super(state, env);
+  constructor(given: DurableObjectState, bindings?: Env) {
+    // Everything this room writes is counted (docs/specs/016-platform/written-rows.md "In a room"): its D1 calls by
+    // the env it works with, its own storage by the state it works with. Nothing here holds either uncounted.
+    const env = bindings && withMeteredRows(bindings);
+    super(given, env);
+    const rows = new RoomRows(env ? rowLedger(env) : null, given.storage);
+    const state = env?.WRITTEN_ROWS_LEDGER
+      ? overlay(given, { storage: meteredStorage(given.storage, (written) => rows.add(written)) })
+      : given;
+    this.rows = rows;
     this.state = state;
     this.ledger = new RoomLedgerStore(state.storage);
     this.content = new RoomContent(state, env, this, {
       armAlarm: () => this.armAlarm(),
       prepare: (documentId) => this.prepareForRpc(documentId),
+      beforeWrite: () => (rows.owesMuch ? rows.ready() : null),
     });
     this.participantWrites = new RoomParticipantWrites({
       env: this.content.env,
@@ -470,7 +488,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     // Restore before any request can observe `epoch`/`seq`. A wake re-runs
     // the constructor, so without this gate a socket could be handed the
     // freshly-minted field values above and defeat the whole point.
-    void state.blockConcurrencyWhile(() => this.restoreState());
+    void state.blockConcurrencyWhile(() => rows.runAfterWork(() => this.restoreState()));
   }
 
   // The room's durable state into memory: on every wake, and again after a legacy handover replaced it.
@@ -589,7 +607,21 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     void this.state.storage.put(ORDER_STATE_KEY, { epoch: this.epoch, seq: this.seq });
   }
 
-  override async fetch(request: Request): Promise<Response> {
+  // Any RPC below, its rows charged to `payer` (document-client.ts sends every one this way where rows are counted).
+  async paidBy(payer: string, method: string, ...args: unknown[]): Promise<unknown> {
+    const rpc = (this as unknown as Record<string, ((...a: unknown[]) => unknown) | undefined>)[
+      method
+    ];
+    if (typeof rpc !== 'function') throw new TypeError(`no room RPC ${method}`);
+    return this.rows.run(Payer.read(payer) ?? Payer.unnamed, () => rpc.apply(this, args));
+  }
+
+  override fetch(request: Request): Promise<Response> {
+    const payer = Payer.read(request.headers.get(PAYER_HEADER)) ?? Payer.unnamed;
+    return this.rows.run(payer, () => this.answerFetch(request));
+  }
+
+  private async answerFetch(request: Request): Promise<Response> {
     this.wake.take();
     const notReady = await this.ensureReady(request);
     if (notReady) return notReady;
@@ -625,6 +657,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       v.adderKey,
       v.documentId,
       tabShowsAll,
+      v.payer ?? null,
     );
     // A share session whose link changed while it was joining is told now (room-link-recheck.ts).
     this.state.waitUntil(this.recheckJoinedLink(server));
@@ -700,7 +733,10 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     adderKey: string | null = null,
     documentId: string | null = null,
     tabShowsAll = false,
+    payer: string | null = null,
   ): void {
+    // Asked now, so the first change is judged by an answer.
+    this.rows.pausedUntil(Payer.read(payer) ?? Payer.unnamed);
     ws.serializeAttachment(
       newSessionAttachment(
         {
@@ -715,6 +751,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
           adderKey,
           documentId,
           tabShowsAll,
+          payer,
         },
         crypto.randomUUID(),
       ),
@@ -943,6 +980,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return this.queueTabWrite(() => copies.state(place, reader));
   }
 
+  /** Once every write asked for so far has landed. */
+  async settledWrites(): Promise<void> {
+    await this.tabWriteQueue;
+  }
+
   // One step on the tab write queue (SR2), after every step before it. A failed step must not wedge
   // every write after it.
   private queueTabWrite<T>(step: () => Promise<T>): Promise<T> {
@@ -1016,6 +1058,20 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     if (!decision.admit) return;
     const session = this.readSession(ws);
     if (!session) return;
+    this.rows.run(payerOfSession(session), () => this.take(ws, session, msg));
+  }
+
+  // Whether this session's changes are stored now; told when they wait otherwise
+  // (docs/specs/016-platform/written-rows.md "In a room").
+  private mayChange(ws: WebSocket, session: SessionAttachment): boolean {
+    const until = this.rows.pausedUntil(payerOfSession(session));
+    if (until === null) return true;
+    this.sendTo(ws, { kind: 'writes-paused', until });
+    return false;
+  }
+
+  // One frame of an admitted session, its rows charged to that session's payer.
+  private take(ws: WebSocket, session: SessionAttachment, msg: ClientMessage): void {
     if (msg.kind === 'identity') {
       // An identity update (docs/specs/014-identity/profile-picture.md §4): the hello rules again,
       // keeping the tab this session is on, then a fresh roster. Not a join, so none of the join's
@@ -1051,9 +1107,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       this.broadcastPresence();
       this.noteMultiplayer();
       this.baton.welcome(ws, session, presence.id, msg.facilitatorToken);
+      this.mayChange(ws, session);
       return;
     }
     if (msg.kind === 'facilitator') {
+      if (!this.mayChange(ws, session)) return;
       this.baton.handle(msg, session);
       return;
     }
@@ -1078,6 +1136,9 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
         ...(drawingOf ? { drawingOf } : {}),
       });
       if (gate.kind === 'drop') return;
+      // Pointers and the like go on; a change waits in the page that made it until its payer may write again.
+      const isPresence = gate.kind === 'relay' && gate.presence;
+      if (!isPresence && !this.mayChange(ws, session)) return;
       if (gate.kind === 'participant-content') {
         void this.participantWrites.applyContentOp(
           {
@@ -1158,7 +1219,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       // the sessions that may change the content (liveSessions, docs/specs/024-agents/agent-changesets.md
       // "Held elements"). The DO's output gate holds
       // what follows until the write lands.
-      if (opKind === 'select') {
+      if (opKind === 'select' && this.rows.pausedUntil(payerOfSession(session)) === null) {
         void this.selections.note(sender.id, selectionFromOp(clientOp)).catch(() => {});
       }
       if (opKind === 'tab-focus') {
@@ -1362,6 +1423,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     const at = deadlines.length === 0 ? null : Math.min(...deadlines);
     if (at === this.armedAt) return;
     this.armedAt = at;
+    if (at !== null) this.rows.rememberPayer();
     const asked = at === null ? this.state.storage.deleteAlarm() : this.state.storage.setAlarm(at);
     // Refused, it is not held: the next write or wake asks again (R4).
     void asked.catch((error: unknown) => {
@@ -1372,7 +1434,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
 
   /** Agent entries past their expiry go; then the grace clock ran out (or did not, if they came back). */
   // Each part runs whatever another threw, and the next alarm is set whatever failed (document-storage.md R4).
-  override async alarm(): Promise<void> {
+  override alarm(): Promise<void> {
+    return this.rows.runAfterWork(() => this.runAlarm());
+  }
+
+  private async runAlarm(): Promise<void> {
     this.wake.take();
     // A fired alarm is spent: none is set until this sets the next.
     this.armedAt = null;
@@ -1411,11 +1477,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // the socket from getWebSockets() itself; our job is only to shed the
   // rate window (so the map can't leak) and re-announce the roster.
   override webSocketClose(ws: WebSocket): void {
-    this.dropSession(ws);
+    this.rows.runAfterWork(() => this.dropSession(ws));
   }
 
   override webSocketError(ws: WebSocket): void {
-    this.dropSession(ws);
+    this.rows.runAfterWork(() => this.dropSession(ws));
   }
 
   private dropSession(ws: WebSocket): void {

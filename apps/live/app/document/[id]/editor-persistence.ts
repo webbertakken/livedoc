@@ -1,6 +1,7 @@
 import type { WorkbookRecord } from '@livedoc/sheets';
 import type { SavedItemTypes } from '@/lib/api/item-types';
 import { getOnline } from '@/lib/online-status';
+import { writesPausedUntil } from '@/lib/writes-paused';
 import { useEffect, useState } from 'react';
 import type { EditorSeed } from './seed-pending-document';
 
@@ -97,7 +98,8 @@ export function useEditorPersistence({
   // gets the bottom-centre toast. Fires on the transition into 'error';
   // the toast layer dedupes a streak of retries while one is still on screen.
   useEffect(() => {
-    if (saveStatus === 'error') {
+    // Paused, the notice says so and until when (WritesPausedNotice): the connection is fine.
+    if (saveStatus === 'error' && writesPausedUntil() === null) {
       // Offline, the cause is known and so is the way out (docs/specs/007-editor/load-recovery.md
       // "Offline"): the changes are only in this tab until the connection is back.
       toast.error(

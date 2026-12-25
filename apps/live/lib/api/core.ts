@@ -16,7 +16,10 @@ import {
   DOCUMENT_FORMAT_HEADER,
   isAccountIdShape,
   readErrorCode,
+  WRITES_PAUSED_UNTIL_HEADER,
+  writesPausedUntil,
 } from '@livedoc/api-schema';
+import { noteWritesPaused } from '../writes-paused';
 import { noteServerBuild, noteServerDocumentFormat } from '../server-release';
 import { stampTabKind, type Tab } from '@livedoc/document';
 import type { Participant } from '../identity';
@@ -147,6 +150,9 @@ export async function apiFetch(input: string, init?: RequestInit): Promise<Respo
   // id (docs/specs/016-platform/new-version-prompt.md, docs/specs/016-platform/stale-builds.md).
   noteServerDocumentFormat(res.headers?.get(DOCUMENT_FORMAT_HEADER));
   noteServerBuild(res.headers?.get(BUILD_ID_HEADER));
+  // A change refused for the day's ceiling (docs/specs/016-platform/written-rows.md "What a person reads").
+  const pausedUntil = writesPausedUntil(res.headers?.get(WRITES_PAUSED_UNTIL_HEADER));
+  if (pausedUntil !== null) noteWritesPaused(pausedUntil);
   return res;
 }
 

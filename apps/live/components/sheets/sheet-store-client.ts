@@ -65,6 +65,7 @@ import type { SheetsBridge } from '@/hooks/sheets/useSheetsBridge';
 import { ApiError } from '@/lib/api/core';
 import { reportLoadFailure } from '@/lib/api/error-report';
 import { errorStatus, isTransientWriteError, sheetWriteRetryMs } from './sheet-write-retry';
+import { noteWritesTaken, writesHeldForMs, writesPausedUntil } from '@/lib/writes-paused';
 import {
   createSheet,
   deleteSheet,
@@ -675,7 +676,7 @@ export class SheetStore {
     for (const entry of this.entries.values()) for (const p of entry.pending) wids.add(p.wid);
     const waiting = new Set<SheetWriteWait>();
     for (const [wid, why] of this.waiting) if (wids.has(wid)) waiting.add(why);
-    return sheetSaveStatus({ unsent: wids.size, waiting });
+    return sheetSaveStatus({ unsent: wids.size, waiting, paused: writesPausedUntil() !== null });
   }
 
   // A sheet made in the room on a loaded tab is fetched; on a tab still loading, once that load lands, as its answer
@@ -1069,7 +1070,7 @@ export class SheetStore {
         debugLog('[sheets] sheets.write.retrying', { attempt, status: errorStatus(e) });
         this.waiting.set(wid, errorStatus(e) === 0 ? 'offline' : 'server');
         this.notify();
-        await this.wait(sheetWriteRetryMs(attempt));
+        await this.wait(Math.max(sheetWriteRetryMs(attempt), writesHeldForMs()));
         if (!this.entries.get(sheetId)?.pending.some((p) => p.wid === wid)) return;
         return this.send(sheetId, wid, write, flags, attempt + 1);
       }
@@ -1081,6 +1082,7 @@ export class SheetStore {
       return;
     }
     this.waiting.delete(wid);
+    noteWritesTaken();
     this.landed(sheetId, wid, answer.rev, answer.applied);
   }
 

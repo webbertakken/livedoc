@@ -9,6 +9,7 @@ import {
   TextDocumentState,
 } from '@livedoc/text-documents';
 import { openRoomYjs, type RoomYjsBinding, type TextDocumentFrame } from './room-yjs-provider';
+import { noteWritesPaused, noteWritesTaken } from '@/lib/writes-paused';
 import { TextDocumentBus } from './text-document-bus';
 import type { CopyKey, TextDocumentCopy } from './text-document-copies';
 
@@ -104,6 +105,24 @@ describe('openRoomYjs', () => {
     await tick();
     await binding.settled();
     expect(h.roomBody()).toEqual(Body.of('Written offline'));
+    expect(h.copies.size).toBe(0);
+  });
+
+  // docs/specs/016-platform/written-rows.md "In a room": nothing typed while saving is paused is lost.
+  it('sends nothing while changes are paused, keeps a copy, and sends all of it once they are taken', async () => {
+    const h = harness();
+    const binding = await opened(h.deps);
+    noteWritesPaused(Date.now() + 3_600_000);
+    type(binding, 'Written while paused');
+    await tick();
+    expect(h.sequence).not.toHaveBeenCalled();
+    expect(h.copies.size).toBe(1);
+
+    noteWritesTaken();
+    await tick();
+    await binding.settled();
+
+    expect(h.roomBody()).toEqual(Body.of('Written while paused'));
     expect(h.copies.size).toBe(0);
   });
 
