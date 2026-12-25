@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { textDocumentLevelAsked } from './level-asked';
+import { LiveThreads } from './live/live-threads';
 
 const ADA = { key: 'k-ada', name: 'Ada', colour: '#0284c7' };
 const BEN = { key: 'k-ben', name: 'Ben', colour: '#16a34a' };
@@ -225,5 +226,57 @@ describe('textDocumentLevelAsked on what is not the sender’s own', () => {
       const update = Y.encodeStateAsUpdate(doc, vector);
       expect(textDocumentLevelAsked([before], update, ADA.key)).toBe('participate');
     });
+  });
+
+  it('refuses another’s thread or comment written again with the same words', () => {
+    const threadsOf = (doc: Y.Doc) => doc.getMap<Y.Map<unknown>>('threads');
+    const begun = (doc: Y.Doc, key: string) => {
+      const said = (id: string) => ({
+        id,
+        text: 'too much',
+        at: 1,
+        author: { key, name: key, colour: '#0284c7' },
+      });
+      const run = runOf(doc.getXmlFragment('body'), 1);
+      const anchor = LiveThreads.anchorFor(run, 0, 2);
+      const comment = said('c1');
+      LiveThreads.begin(doc, { id: 't', tab: 't.0', ...anchor, quote: 'We', comment }, 'x');
+      LiveThreads.reply(doc, 't', said('c2'), 'x');
+      return doc;
+    };
+    const levelOf = (key: string, change: (doc: Y.Doc) => void) => {
+      const doc = new Y.Doc();
+      Y.applyUpdate(doc, stored());
+      const before = Y.encodeStateAsUpdate(begun(doc, key));
+      const vector = Y.encodeStateVector(doc);
+      doc.transact(() => change(doc));
+      return textDocumentLevelAsked([before], Y.encodeStateAsUpdate(doc, vector), ADA.key);
+    };
+    const thread = (doc: Y.Doc) => threadsOf(doc).set('t', threadsOf(doc).get('t')!.clone());
+    const comment = (doc: Y.Doc) => {
+      const comments = threadsOf(doc).get('t')!.get('comments') as Y.Map<Y.Map<unknown>>;
+      comments.set('c1', comments.get('c1')!.clone());
+    };
+    const odd = (doc: Y.Doc) => threadsOf(doc).set('odd', 5 as unknown as Y.Map<unknown>);
+    expect([thread, comment, odd].map((change) => levelOf(BEN.key, change))).toEqual([
+      'edit',
+      'edit',
+      'edit',
+    ]);
+    expect([thread, comment].map((change) => levelOf(ADA.key, change))).toEqual([
+      'participate',
+      'participate',
+    ]);
+  });
+
+  it('refuses a suggestion whose time no date can say', () => {
+    const dated = (at: number) => (body: Y.XmlFragment) =>
+      runOf(body, 1).insert(0, 'Maybe ', { insertion: { ...mark('ada-1'), at } });
+    expect(one(dated(1_795_000_000_000))).toBe('participate');
+    expect([1e300, -9e15, Number.NaN].map((at) => one(dated(at)))).toEqual([
+      'edit',
+      'edit',
+      'edit',
+    ]);
   });
 });

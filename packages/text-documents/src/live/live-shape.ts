@@ -3,6 +3,7 @@
 // types make the list: a field added to them has no shape until it is given one here. What a Participant's update
 // brings and is not on it asks for Editing (review.md "How a suggestion is kept").
 import * as Y from 'yjs';
+import { isDateTime } from '@livedoc/document';
 import type { KeptXml } from '@livedoc/office-packages';
 import { Equations } from '../model/equations';
 import type { ContentsLook } from '../model/contents';
@@ -241,7 +242,7 @@ const author = object<TextDocumentCommentAuthor>({
   fromFile: optional(oneOf(true)),
   fromComparison: optional(oneOf(true)),
 });
-const mark = object<SuggestionMark>({ id: text, at: number, author });
+const mark = object<SuggestionMark>({ id: text, at: isDateTime, author });
 
 /** A mark that names what stood before it: only what Reject puts back, each as it was or none, and all of `every`. */
 const markBefore =

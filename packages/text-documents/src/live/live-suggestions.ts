@@ -4,6 +4,7 @@
 // paragraph format (`formatChange`). A suggestion is every part with one id. Read, accepted and rejected here; the
 // room's judge reads the writing with one person's suggestions rejected (`rejectOwn`).
 import * as Y from 'yjs';
+import { isDateTime } from '@livedoc/document';
 import {
   CELL_MERGE,
   CELL_SPLIT,
@@ -249,7 +250,7 @@ function read(doc: Y.Doc): TextDocumentSuggestion[] {
   }
   return [...found.entries()].map(([id, { mark, tab, story, parts }]) => ({
     id,
-    at: mark.at,
+    at: isDateTime(mark.at) ? mark.at : 0,
     author: mark.author,
     tab,
     ...(story === undefined ? {} : { story }),

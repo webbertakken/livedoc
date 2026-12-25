@@ -2,6 +2,7 @@
 // part carries, how a value reads as one, the limits a person's editor keeps, and reading the elements and text runs
 // that hold them. Shared by settling suggestions and by the room's judge reading.
 import * as Y from 'yjs';
+import { isDateTime } from '@livedoc/document';
 import { TABLE, TABLE_ROW } from './live-names';
 import type { TextDocumentCommentAuthor } from './live-threads';
 
@@ -63,7 +64,7 @@ export function isWellFormedMark(value: unknown): boolean {
   const { id, at, author } = value;
   return (
     id.length <= SUGGESTION_ID_MAX &&
-    Number.isFinite(at) &&
+    isDateTime(at) &&
     typeof author.key === 'string' &&
     author.name.length <= SUGGESTION_AUTHOR_NAME_MAX &&
     typeof author.colour === 'string' &&

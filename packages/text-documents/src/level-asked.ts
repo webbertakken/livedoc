@@ -7,7 +7,13 @@
 // state, the threads, bodies and media before against after.
 import * as Y from 'yjs';
 import { MAX_IMAGE_BYTES } from '@livedoc/api-schema';
-import { ownThreadChange, ownThreadStart, touchedRoots } from '@livedoc/live-updates';
+import {
+  ownThreadChange,
+  ownThreadStart,
+  ThreadPlaces,
+  touchedRoots,
+  type CommentThreadsRoot,
+} from '@livedoc/live-updates';
 import {
   LiveThreads,
   TEXT_DOCUMENT_THREADS_MAX,
@@ -60,6 +66,8 @@ export function textDocumentLevelAsked(
 ): TextDocumentLevelAsked {
   const doc = TextDocumentState.load(stored);
   const before = new Map(LiveThreads.read(doc).map((t) => [t.id, t]));
+  const threads: CommentThreadsRoot = doc.getMap(THREADS_MAP);
+  const places = ThreadPlaces.of(threads);
   const bodies = new Set(liveTabIds(doc).map(tabFragmentName)).add(BODY_FRAGMENT);
   const touched = touchedRoots(doc, update);
   if (touched === 'unreadable') return 'unreadable';
@@ -70,7 +78,13 @@ export function textDocumentLevelAsked(
     return 'edit';
   if (adderKey === null) return 'edit';
   if (touched.has(MEDIA_MAP) && !ownMedia(stored, update, doc, bodies, adderKey)) return 'edit';
-  if (touched.has(THREADS_MAP) && !ownThreads(before, LiveThreads.read(doc), adderKey))
+  if (
+    touched.has(THREADS_MAP) &&
+    !(
+      ThreadPlaces.kept(places, threads, adderKey) &&
+      ownThreads(before, LiveThreads.read(doc), adderKey)
+    )
+  )
     return 'edit';
   const writing = [...touched].filter((root) => bodies.has(root));
   if (writing.length > 0 && !ownSuggestions(stored, update, doc, writing, adderKey)) return 'edit';
