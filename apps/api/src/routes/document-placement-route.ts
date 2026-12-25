@@ -12,6 +12,7 @@ import {
   setDocumentFolder,
 } from '../db';
 import { badRequest, forbidden, noContent, notFound } from '../responses';
+import { closeFormerPeopleSessions } from '../room-access-client';
 import {
   audienceForDocument,
   recordDocumentMoved,
@@ -148,6 +149,9 @@ export async function handleDocumentPlacement(ctx: DocumentRouteContext): Promis
       // tidying. Re-read the document so the audience resolves against
       // its NEW team, not the one it just left.
       const moved = await getDocument(env, id);
+      // Out of a team, or into another: whoever may no longer open it leaves its room (docs/specs/015-api/api.md).
+      if (moved && existing.teamId !== null && moved.teamId !== existing.teamId)
+        ctx.waitUntil?.(closeFormerPeopleSessions(env, moved));
       if (moved) {
         if (teamId !== null && teamId !== existing.teamId) {
           const destination = await getTeam(env, teamId);

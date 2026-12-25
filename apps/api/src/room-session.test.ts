@@ -33,6 +33,7 @@ describe('verifiedSessionOf', () => {
       adderKey: 'a',
       documentId: 'd',
       payer: 'account:k',
+      until: null,
     });
   });
 

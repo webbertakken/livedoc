@@ -2261,14 +2261,14 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Documents',
     summary:
-      'Mint a one-time ticket for opening the realtime room: pass it to the WebSocket upgrade as `?t=`. Same access policy as a read, share password included. Exempt from the write rate limit.',
+      'Mint a one-time ticket for opening the realtime room: pass it to the WebSocket upgrade as `?t=`. Same access policy as a read, share password included. Exempt from the write rate limit. With `renew`, the ask of a `renew` frame, it renews the admission of the socket that received it and mints no ticket.',
     auth: 'guest-or-session',
+    requestSchema: { type: 'object', properties: { renew: { type: 'string' } } },
     responseSchema: {
       type: 'object',
-      properties: { ticket: { type: 'string' } },
-      required: ['ticket'],
+      properties: { ticket: { type: 'string' }, renewed: { type: 'boolean' } },
     },
-    statuses: [200, 404, 410],
+    statuses: [200, 400, 404, 409, 410],
   },
   {
     method: 'GET',

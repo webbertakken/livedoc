@@ -30,6 +30,8 @@ export type AccountSession = {
   emailVerified: boolean;
   // When the session was created (seconds): how fresh a sign-in is.
   authTime: number | null;
+  // When the token itself ends (ms).
+  endsAt: number | null;
 };
 
 type KeyCache = { keys: JSONWebKeySet; readAt: number };
@@ -108,6 +110,7 @@ export async function getAccountSession(
       email,
       emailVerified: payload.email_verified === true,
       authTime,
+      endsAt: typeof payload.exp === 'number' ? payload.exp * 1000 : null,
     };
   } catch (err) {
     console.warn(`[auth] session_token_rejected reason=${rejectionReason(err)}`);

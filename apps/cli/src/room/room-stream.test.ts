@@ -63,6 +63,24 @@ describe('openRoomStream', () => {
     expect(logs).toContain('room open');
   });
 
+  // docs/specs/015-api/api.md "An admission has an end".
+  it('shows its access again when the room asks, over the same socket', async () => {
+    const bodies: unknown[] = [];
+    const { io, logs } = setUp(async (request, url) => {
+      const body = await request.clone().text();
+      if (body) bodies.push(JSON.parse(body));
+      return body ? Response.json({ renewed: true }) : ticketing(request, url);
+    });
+    await tick();
+    io.sockets[0]!.open();
+    io.sockets[0]!.send({ kind: 'renew', ask: 'A1' });
+    await tick();
+    await tick();
+    expect(bodies).toEqual([{ renew: 'A1' }]);
+    expect(logs).toContain('room access renewed');
+    expect(io.sockets).toHaveLength(1);
+  });
+
   it('logs a frame that is not JSON and carries on', async () => {
     const { io, logs } = setUp(ticketing);
     await tick();

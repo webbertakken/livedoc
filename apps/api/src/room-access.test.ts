@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { parseAccessCloseMatch, sessionMatchesAccessClose } from './room-access';
 
 const TAG = 'f'.repeat(64);
+const KEY = 'f'.repeat(32);
 
 describe('parseAccessCloseMatch', () => {
-  it('reads the two matches the room knows', () => {
+  it('reads the matches the room knows', () => {
     expect(parseAccessCloseMatch({ match: 'share-code' })).toEqual({ match: 'share-code' });
-    expect(parseAccessCloseMatch({ match: 'person', personTag: TAG })).toEqual({
-      match: 'person',
-      personTag: TAG,
-    });
+    const person = { match: 'person', personTag: TAG, adderKey: KEY };
+    expect(parseAccessCloseMatch(person)).toEqual(person);
+    const people = { match: 'people', people: [{ personTag: TAG, adderKey: KEY, owner: true }] };
+    expect(parseAccessCloseMatch(people)).toEqual(people);
   });
 
   it.each([
@@ -19,6 +20,10 @@ describe('parseAccessCloseMatch', () => {
     { match: 'all' },
     { match: 'person' },
     { match: 'person', personTag: 'x' },
+    { match: 'person', personTag: TAG },
+    { match: 'people' },
+    // One unreadable name would close that person's session, so the whole list is refused.
+    { match: 'people', people: [{ personTag: TAG, adderKey: KEY }, { personTag: 'x' }] },
   ])('refuses %j', (body) => {
     expect(parseAccessCloseMatch(body)).toBeNull();
   });
@@ -26,7 +31,7 @@ describe('parseAccessCloseMatch', () => {
 
 describe('sessionMatchesAccessClose', () => {
   const shareCode = { match: 'share-code' } as const;
-  const person = { match: 'person', personTag: TAG } as const;
+  const person = { match: 'person', personTag: TAG, adderKey: KEY } as const;
 
   it('matches every session a code admitted, and no owner or team session', () => {
     expect(sessionMatchesAccessClose({ shareCode: 'CODE2345' }, shareCode)).toBe(true);
@@ -38,6 +43,34 @@ describe('sessionMatchesAccessClose', () => {
     expect(sessionMatchesAccessClose({ personTag: TAG }, person)).toBe(true);
     expect(sessionMatchesAccessClose({ personTag: 'e'.repeat(64) }, person)).toBe(false);
     expect(sessionMatchesAccessClose({ personTag: null }, person)).toBe(false);
+  });
+
+  // An API token's session and a guest's carry no person tag, and are somebody's all the same.
+  it('knows a person by the adder key too', () => {
+    expect(sessionMatchesAccessClose({ personTag: null, adderKey: KEY }, person)).toBe(true);
+    expect(sessionMatchesAccessClose({ personTag: null, adderKey: 'e'.repeat(32) }, person)).toBe(
+      false,
+    );
+  });
+
+  it('leaves the session a link admitted to a person who also was a member', () => {
+    expect(sessionMatchesAccessClose({ shareCode: 'CODE2345', personTag: TAG }, person)).toBe(
+      false,
+    );
+  });
+
+  it('ends every session of nobody named, but for those a link admitted', () => {
+    const people = {
+      match: 'people',
+      people: [{ personTag: TAG, adderKey: KEY, owner: false }],
+    } as const;
+    const close = { ...people, people: [...people.people] };
+    expect(sessionMatchesAccessClose({ personTag: TAG }, close)).toBe(false);
+    expect(sessionMatchesAccessClose({ adderKey: KEY }, close)).toBe(false);
+    expect(sessionMatchesAccessClose({ shareCode: 'CODE2345' }, close)).toBe(false);
+    expect(sessionMatchesAccessClose({ personTag: 'e'.repeat(64) }, close)).toBe(true);
+    // Known by nothing at all: not known to be allowed.
+    expect(sessionMatchesAccessClose({}, close)).toBe(true);
   });
 
   it('matches nothing for a socket with no session', () => {
