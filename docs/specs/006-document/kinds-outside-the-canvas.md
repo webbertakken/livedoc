@@ -231,6 +231,7 @@ with the text document):
   - A catch-up sends, beside what the room lacks, what was written here and never confirmed, so the room can tell
     whether it holds just that. A local copy is read beside the state before it is merged, and made again too where
     the state holds something else under its ids.
+  - A local copy names what of it was written here, so what it holds of somebody else's is never made again.
   - The person is told nothing: nothing of theirs is lost.
 - **What lies beyond the room**: a kind whose state stands on something its tab's row names may declare how it reads,
   in its own terms, what this browser holds beyond what the room is known to hold. The binding then keeps what the
