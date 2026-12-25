@@ -3,6 +3,7 @@
 // A document in Split's list (docs/specs/013-workspace/explorer-designs.md "Split"): one line in its own folder, two in
 // a list of many places. A press shows it in the preview; a double press, Enter, or a touch opens it.
 import type { MouseEvent } from 'react';
+import { DocumentRowTags } from '@/components/tags/DocumentRowTags';
 import { SELECTED_ROW } from '../../document-row-shared';
 import { SelectionCheckbox } from '../../entry-selection';
 import type { DocumentEntryProps } from '../../explorer-view-props';
@@ -118,6 +119,7 @@ export function DocumentRow({
             className={`flex min-w-0 text-body outline-none ${active ? 'text-brand-800 dark:text-brand-50' : 'text-slate-900 dark:text-slate-50'}`}
           />
           <DocumentMarks document={doc} favourite={entry.favourite === true} />
+          <DocumentRowTags documentId={doc.id} dots />
         </span>
         {place ? (
           <span

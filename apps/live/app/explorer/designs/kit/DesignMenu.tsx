@@ -24,12 +24,7 @@ import { helpArticleHref } from '@/lib/help-articles';
 import { assignAppLocation } from '@/lib/app-location';
 import { useExplorer } from '../../ExplorerContext';
 import type { PaneModel } from '../../usePaneModel';
-import {
-  DESIGN_LABELS,
-  EXPLORER_DESIGNS,
-  pickExplorerDesign,
-  useExplorerDesign,
-} from '../explorer-design';
+import { DesignChoices } from '../DesignChoices';
 
 export const BAR_BUTTON =
   'inline-flex size-field shrink-0 items-center justify-center rounded-control text-slate-600 transition-colors hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-500 aria-expanded:bg-slate-200/70 pointer-coarse:size-11 dark:text-slate-300 dark:hover:bg-slate-700/70 dark:hover:text-slate-50 dark:aria-expanded:bg-slate-700/70';
@@ -39,7 +34,6 @@ export function DesignMenu({ pane }: { pane: PaneModel }) {
     useExplorer();
   const openBugReport = useOpenBugReport();
   const { setting, cycle } = useAppearance();
-  const design = useExplorerDesign();
   // In state, so the menu anchors to the button on the render that opens it.
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -118,21 +112,13 @@ export function DesignMenu({ pane }: { pane: PaneModel }) {
             open={section === 'design'}
             onToggle={() => setSection((s) => (s === 'design' ? null : 'design'))}
           >
-            {EXPLORER_DESIGNS.map((choice) => (
-              <MenuActionRow
-                key={choice}
-                icon={null}
-                label={DESIGN_LABELS[choice]}
-                checked={choice === design}
-                onClick={run(() => pickExplorerDesign(choice))}
-              />
-            ))}
+            <DesignChoices onPicked={close} />
           </MenuAccordionSection>
           <MenuGroupSeparator />
           <MenuActionRow
             icon={<HelpMarkIcon />}
             label="Help"
-            onClick={run(() => assignAppLocation(helpArticleHref('folders')))}
+            onClick={run(() => assignAppLocation(helpArticleHref(pane.sectionHelp ?? 'folders')))}
           />
           <MenuActionRow
             icon={<BugIcon />}

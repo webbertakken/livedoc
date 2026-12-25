@@ -7,11 +7,12 @@ import { useMemo, useRef } from 'react';
 import { AreaErrorBoundary } from '@/components/primitives/AreaErrorBoundary';
 import { useExplorer } from '../../ExplorerContext';
 import { FileDropZone } from '../../file-drop/FileDropZone';
-import { PaneHistoryDialog } from '../../PaneSections';
+import { PaneHistoryDialog } from '../../PaneHistoryDialog';
 import { usePaneModel } from '../../usePaneModel';
+import { ViewInfo } from '../../ViewInfo';
 import { DropShelf } from '../kit/DropShelf';
 import { useListState } from '../kit/ListState';
-import { SectionPage } from '../kit/SectionPage';
+import { SectionPage } from '../kit/LazySectionPage';
 import { SelectionDock } from '../kit/SelectionDock';
 import { useDesignList } from '../kit/useDesignList';
 import { useScrollPlaces } from '../kit/useScrollPlaces';
@@ -54,7 +55,10 @@ export function Lightbox() {
             ) : state ? (
               <div className="mx-auto max-w-4xl pt-10">{state}</div>
             ) : size.grid ? (
-              <Wall key={placeKey} list={list} pane={pane} grid={size.grid} step={size.step} />
+              <>
+                <ViewInfo selected={selected} />
+                <Wall key={placeKey} list={list} pane={pane} grid={size.grid} step={size.step} />
+              </>
             ) : null}
           </AreaErrorBoundary>
         </div>

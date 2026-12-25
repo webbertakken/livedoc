@@ -21,7 +21,7 @@ import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { isOfflineIdSync } from '@/lib/offline/offline-store';
 import { track } from '@/lib/telemetry';
 import { useExplorer } from '../ExplorerContext';
-import { folderMenuHandlers } from '../views';
+import { menuHandlers as folderMenuHandlers } from '../folder-menu-handlers';
 import { useExplorerDocumentsById } from '../useDocumentEntryFor';
 import { TimelineCardMenu } from './TimelineCardMenu';
 import type { TimelineEntityMenuFor } from './useTimelineEntityMenus';

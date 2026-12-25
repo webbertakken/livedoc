@@ -9,6 +9,7 @@ import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
 import { useExplorerDropTarget } from '../../useExplorerDropTarget';
 import type { PaneModel } from '../../usePaneModel';
+import { ViewInfo } from '../../ViewInfo';
 import { FilterChips, FilterToggle, useFilters } from '../kit/Filters';
 import { blocksOf, inFirstScreen, LazyBlock, startsOf } from '../kit/LazyGroups';
 import { OriginSwitch } from '../kit/OriginSwitch';
@@ -160,6 +161,11 @@ export function ContentsList({
           <FilterChips open wrap />
         </div>
       ) : null}
+      {bare || selected.kind !== 'offline' ? null : (
+        <div className="shrink-0 px-3">
+          <ViewInfo selected={selected} />
+        </div>
+      )}
       <div ref={scroller} className="relative isolate min-h-0 flex-1 overflow-y-auto px-2 pb-6">
         <span
           ref={glide}

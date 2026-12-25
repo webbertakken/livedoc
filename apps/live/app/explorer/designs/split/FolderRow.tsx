@@ -20,7 +20,7 @@ export function FolderRow({
   now: number;
   onOpen: () => void;
 }) {
-  const { root, isDragOver, rename, menuButton, menu } = useDesignFolder(folder);
+  const { root, isDragOver, rename, marks, menuButton, menu } = useDesignFolder(folder);
   const latest = folder.latest[0]?.savedAt;
   return (
     <li
@@ -51,6 +51,7 @@ export function FolderRow({
             {folder.count}
             <span className="sr-only">{folder.count === 1 ? ' item' : ' items'}</span>
           </span>
+          {marks}
         </button>
       )}
       <span className="absolute right-1.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:static pointer-coarse:opacity-100">

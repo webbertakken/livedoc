@@ -5,6 +5,7 @@ import { useRowMenu } from '@/components/primitives/useRowMenu';
 import type { Folder } from '@/lib/api-client';
 import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { FolderActionsMenu } from './folder-actions-menu';
+import { menuHandlers } from './folder-menu-handlers';
 import { RelativeTimeChip } from '@/components/primitives/RelativeTimeChip';
 import type { FolderActionBundle } from './explorer-view-props';
 import { DefaultFolderMarker } from '@/components/placement/DefaultFolderMarker';
@@ -103,16 +104,4 @@ export function FolderRow({
       ) : null}
     </li>
   );
-}
-
-// The page's action bundle, as the shared menu's optional handlers.
-export function menuHandlers(actions: FolderActionBundle) {
-  return {
-    onRename: actions.rename,
-    onNewSubfolder: actions.newSubfolder,
-    onMove: actions.move,
-    onDelete: actions.delete,
-    defaults: actions.defaults,
-    syncToRemarkable: actions.syncToRemarkable,
-  };
 }

@@ -2,8 +2,8 @@
 
 An **Explorer design** is a complete way to draw the Explorer page: its frame, its landing, how it lists documents and
 how it moves.
-There are five: **Classic** ([Explorer structure](explorer-structure.md)), **Daybook**, **Split**, **Index** and
-**Lightbox**.
+There are five: **Split**, which everyone gets, **Classic** ([Explorer structure](explorer-structure.md)),
+**Daybook**, **Index** and **Lightbox**.
 They share one state, one set of routes and one set of actions; only the drawing differs.
 
 ## Why four
@@ -20,14 +20,19 @@ Each design makes one of them the fastest way in, and keeps the other three one 
 
 ## Choosing one
 
-- Classic is the design until a person picks another.
+- **Split** is the design until a person picks another (Webber, 2026-12-25: Split for everyone, Classic stays a choice).
+- A person who picked a design keeps it: the default only draws for a browser that never picked.
 - `?design=<name>` on any Explorer address picks a design for this browser and leaves the address.
-- `?design=classic` goes back.
 - The choice is kept in this browser (`livedoc:v2:explorer-design`), never in the synced preferences (default).
-- Every design but Classic lists the five in its More menu, under **Design**; the pick redraws the page in place.
-- Classic's own chrome never mentions designs (default).
-- A design's code loads only for a person who uses it, so Classic weighs what it weighed.
-- A workspace frame ([Workbench embeds](workbench-embeds.md)) always draws Classic (default).
+- Every design offers all five, so nobody is stuck in one; the pick redraws the page in place.
+  - Under **Design** in a drawn design's More menu.
+  - Behind the **Design** button in Classic's bottom bar (default).
+  - The list opens with Split, then Classic, then the others.
+- **Split's code comes with the page.** Every other design's loads for the person who uses it, asked for as the page
+  starts.
+- A workspace frame ([Workbench embeds](workbench-embeds.md)) always draws Classic (default), and offers no designs.
+- A page that sends its visitor on does so in every design: `/explorer` itself, a retired address
+  ([Explorer filters](explorer-filters.md)), and Invites for someone signed out.
 
 ## Shared rules
 

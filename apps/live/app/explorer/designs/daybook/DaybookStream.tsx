@@ -7,6 +7,7 @@ import { useRelativeNow } from '@/lib/relative-time';
 import { useExplorer } from '../../ExplorerContext';
 import { documentEntryPropsFor } from '../../explorer-view-props';
 import type { PaneModel } from '../../usePaneModel';
+import { ViewInfo } from '../../ViewInfo';
 import type { PaneDocument } from '../../views';
 import { blocksOf, inFirstScreen, LazyBlock, startsOf } from '../kit/LazyGroups';
 import { useListState } from '../kit/ListState';
@@ -100,6 +101,7 @@ export function DaybookStream({ list, pane }: { list: DesignList; pane: PaneMode
             </div>
           </div>
           <FilterChips open={filters.open} />
+          <ViewInfo selected={selected} />
         </Margin>
         {landing && !state && list.origin === 'all' && !list.narrowed ? (
           <AtHand pane={pane} />
