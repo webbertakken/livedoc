@@ -9,7 +9,8 @@ export const MASK_LAYER_PIXELS_MAX = 8_000_000;
 // A mask of no size still sets a layer up: a quarter of a millisecond, in the same measure.
 const MASK_BASE_PIXELS = 4_000;
 
-const MASKED_PATH = /<path d="([^"]*)"([^>]*?) mask="url\(#[^"]*\)"/g;
+const PATH_START = '<path d="';
+const MASK_START = ' mask="url(#';
 const NUMBER = /-?\d*\.?\d+(?:e[+-]?\d+)?/gi;
 
 function layerPixels(d: string, pixelsPerUnit: number): number {
@@ -25,25 +26,50 @@ function layerPixels(d: string, pixelsPerUnit: number): number {
   return MASK_BASE_PIXELS + area;
 }
 
+type MaskedLine = { maskFrom: number; maskTo: number; cost: number };
+
+// Every path that wears a mask, in one walk from tag to tag: a tag that never ends ends the walk.
+function maskedLines(svg: string, pixelsPerUnit: number): MaskedLine[] {
+  const lines: MaskedLine[] = [];
+  let from = svg.indexOf(PATH_START);
+  while (from >= 0) {
+    const end = svg.indexOf('>', from);
+    if (end < 0) break;
+    const tag = svg.slice(from, end);
+    const mask = tag.indexOf(MASK_START);
+    if (mask >= 0) {
+      const d = tag.slice(PATH_START.length, tag.indexOf('"', PATH_START.length));
+      lines.push({
+        maskFrom: from + mask,
+        maskTo: from + tag.indexOf('"', mask + MASK_START.length) + 1,
+        cost: layerPixels(d, pixelsPerUnit),
+      });
+    }
+    from = svg.indexOf(PATH_START, end);
+  }
+  return lines;
+}
+
 /** The drawing with as many of its lines' breaks as `most` layer pixels pay for, at `pixelsPerUnit`. */
 export function withAffordableMasks(
   svg: string,
   pixelsPerUnit: number,
   most: number = MASK_LAYER_PIXELS_MAX,
 ): string {
-  const costs = Array.from(svg.matchAll(MASKED_PATH), (m) => layerPixels(m[1]!, pixelsPerUnit));
-  if (costs.reduce((sum, cost) => sum + cost, 0) <= most) return svg;
+  const lines = maskedLines(svg, pixelsPerUnit);
+  if (lines.reduce((sum, { cost }) => sum + cost, 0) <= most) return svg;
   let spent = 0;
   const paid = new Set(
-    costs
-      .map((cost, line) => ({ cost, line }))
-      .sort((a, b) => a.cost - b.cost)
-      .filter(({ cost }) => (spent += cost) <= most)
-      .map(({ line }) => line),
+    lines.toSorted((a, b) => a.cost - b.cost).filter(({ cost }) => (spent += cost) <= most),
   );
-  console.info('[render-png] lines drawn whole', { lines: costs.length, broken: paid.size });
-  let line = 0;
-  return svg.replace(MASKED_PATH, (whole) =>
-    paid.has(line++) ? whole : whole.slice(0, whole.lastIndexOf(' mask="')),
-  );
+  console.info('[render-png] lines drawn whole', { lines: lines.length, broken: paid.size });
+  let at = 0;
+  const kept = lines
+    .filter((line) => !paid.has(line))
+    .map(({ maskFrom, maskTo }) => {
+      const before = svg.slice(at, maskFrom);
+      at = maskTo;
+      return before;
+    });
+  return kept.join('') + svg.slice(at);
 }
