@@ -1,13 +1,13 @@
-import { ArticleLayout } from '@/components/ArticleLayout';
-import { getSubArticles } from '@/lib/articles';
-import { helpMetadata } from '@/lib/seo';
-import { ImageElement, ImagePicker } from '@/components/illustrations/palette-tools';
+import { ArticleLayout } from "@/components/ArticleLayout";
+import { getSubArticles } from "@/lib/articles";
+import { helpMetadata } from "@/lib/seo";
+import { ImageElement, ImagePicker } from "@/components/illustrations/palette-tools";
 
 export const metadata = helpMetadata({
-  title: 'Images',
+  title: "Images",
   description:
-    'Drop an image onto the canvas, upload the file once or search for an openly licensed one, and reuse anything from your personal gallery.',
-  path: '/help/palette/tools/images/',
+    "Drop an image onto the canvas, upload the file once or search for an openly licensed one, and reuse anything from your personal gallery.",
+  path: "/help/palette/tools/images/",
 });
 
 <ArticleLayout title="Images" description="Add screenshots, photos, and mockups to a diagram. Upload a file once, then reuse it across documents from your personal gallery." categoryTitle="Palette" categorySlug="palette" parentArticle={{ title: "Tools", slug: "tools" }} subArticles={getSubArticles("images")}>
@@ -19,19 +19,18 @@ Images bring screenshots, photos, logos, and mockups onto the canvas alongside y
 The Image tool drops an image element you then attach a file to.
 
 <Step n={1}>
-  Open the **Media** category on the palette strip and pick **Image** (or press `9`). Tap the canvas
-  to drop a default-size image, or drag to size it as you place it.
+  Open the **Media** category on the palette strip and pick **Image** (or press `9`). Tap the canvas to drop a
+  default-size image, or drag to size it as you place it.
 </Step>
 
 <Step n={2}>
-  The image lands as an empty placeholder reading "No image yet", selected so you can move and
-  resize it first. When you are ready, press its **Select Image** button (or double-click the
-  placeholder) to open the **Image** picker.
+  The image lands as an empty placeholder reading "No image yet", selected so you can move and resize it first. When you
+  are ready, press its **Select Image** button (or double-click the placeholder) to open the **Image** picker.
 </Step>
 
 <Step n={3}>
-  On the **Upload** tab, drop a file in, click to browse, or paste from your clipboard. The image
-  attaches and the placeholder becomes the picture.
+  On the **Upload** tab, drop a file in, click to browse, or paste from your clipboard. The image attaches and the
+  placeholder becomes the picture.
 </Step>
 
 You can also paste an image straight onto the canvas with `⌘V` or `Ctrl+V`, and it lands as a new image element.
@@ -51,13 +50,11 @@ Don't have the picture you need? The image picker's **Search** tab finds openly 
 <Step n={1}>Open the **Image** picker and choose the **Search** tab.</Step>
 
 <Step n={2}>
-  Type what you're looking for, such as "server rack" or "team meeting", and press Enter. Hover a
-  result to see who made it and its licence, and use **Load more** for further results.
+  Type what you're looking for, such as "server rack" or "team meeting", and press Enter. Hover a result to see who made
+  it and its licence, and use **Load more** for further results.
 </Step>
 
-<Step n={3}>
-  Click a picture. It is added to your gallery and attached to the image, just like an upload.
-</Step>
+<Step n={3}>Click a picture. It is added to your gallery and attached to the image, just like an upload.</Step>
 
 - **Safe to reuse.** Search only shows pictures whose licence allows both commercial use and changes (CC0, public domain, CC BY and CC BY-SA), so you can use them in a diagram for work and crop or resize them freely.
 - **The credit comes with it.** Many of these licences ask you to credit the creator. The **Image** section of the picture's right-click menu shows the credit, with links to the picture's source and its licence, so you can copy it into your diagram wherever you share it.
@@ -70,7 +67,7 @@ The picker accepts the formats that display reliably in every browser:
 - **PNG**, **JPEG**, **WebP**, and **GIF** (animated GIFs play automatically).
 - The per-file limit is **10 MB**, comfortably above a typical phone photo or 4K screenshot.
 
-Other formats are turned away with a message listing the accepted ones. SVG is refused for safety; for an iPhone HEIC photo, save or export it as JPEG first. For privacy, identifying metadata such as GPS location and camera details is stripped from JPEG uploads before the file is stored, so it never reaches anyone you share the document with.
+Other formats are turned away with a message listing the accepted ones. SVG is refused for safety; for an iPhone HEIC photo, save or export it as JPEG first. For privacy, only the picture itself is stored. Where a photo was taken, its camera's details, and the film and sound behind a motion photo are removed first, so they never reach anyone you share the document with. A photo taken with the phone held upright stands upright.
 
 ## Avatars
 
@@ -91,14 +88,13 @@ Every image you upload is indexed in a personal gallery, shared across all your 
 - **Unused uploads are cleared automatically.** Once a day, LiveDoc removes images that are both more than 30 days old and used in no document, so abandoned uploads do not pile up. An image any document still uses is kept no matter its age, and recent uploads are left alone until the 30-day window passes.
 
 <Note>
-  Image uploads rely on storage that a self-hosted deployment may not have configured. When uploads
-  are not available, the Image and Avatar tiles are hidden, and an upload attempt explains that
-  uploads are not available on that server.
+  Image uploads rely on storage that a self-hosted deployment may not have configured. When uploads are not available,
+  the Image and Avatar tiles are hidden, and an upload attempt explains that uploads are not available on that server.
 </Note>
 
 <Tip>
-  Before deleting from the gallery, open the "Used in N documents" badge to see exactly where an
-  image is referenced. It saves you from breaking a picture you forgot was in use.
+  Before deleting from the gallery, open the "Used in N documents" badge to see exactly where an image is referenced. It
+  saves you from breaking a picture you forgot was in use.
 </Tip>
 
 </ArticleLayout>

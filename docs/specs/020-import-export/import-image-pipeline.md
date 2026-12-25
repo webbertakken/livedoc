@@ -46,7 +46,9 @@ and dedupes (hosted is free for everyone; server cost stays near zero).
 - **WebP at quality 0.85** is the output format. Re-encoding through a canvas also drops every
   metadata block (EXIF, GPS, ICC, XMP), whatever the source format.
 - **Keep the original when it is already good.** A PNG or JPEG within 2048 px is re-encoded, and
-  the smaller of the two is uploaded. A WebP within 2048 px is kept as-is (a second lossy pass
+  the smaller of the two is uploaded, the original with its picture alone
+  ([What a stored picture holds](../009-elements/images.md#what-a-stored-picture-holds)); a photo that only its camera's
+  note turns upright is always taken re-encoded, so it stands upright. A WebP within 2048 px is kept as-is (a second lossy pass
   gains little).
 - **GIF keeps its animation when it can.** A GIF within 2048 px and within the 10 MB per-file cap
   is uploaded unchanged, so an animated GIF stays animated. A larger one is flattened to its first
@@ -105,15 +107,15 @@ differ, and the second copy is stored once more.
 
 ## Named failures
 
-| Failure              | When                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `missing-bytes`      | The file names an image but does not carry its bytes (an Excalidraw `fileId` absent from `files`).           |
-| `unsupported`        | The browser cannot decode the bytes, or the gallery refuses the type (`unsupported_type`, `malformed_jpeg`). |
-| `too-large`          | The source is over 50 MB, or the encoded image is over the 10 MB per-file cap (`file_too_large`).            |
-| `gallery-full`       | The owner's gallery is at its image-count or byte cap (`gallery_full`, 100 images / 100 MB hosted).          |
-| `images-unavailable` | The deployment stores no images (`images_unavailable`: a self-host without R2).                              |
-| `offline-budget`     | An Offline Mode import has already embedded 8 MB of images.                                                  |
-| `upload-failed`      | Anything else: the network dropped, the server erred.                                                        |
+| Failure              | When                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `missing-bytes`      | The file names an image but does not carry its bytes (an Excalidraw `fileId` absent from `files`).            |
+| `unsupported`        | The browser cannot decode the bytes, or the gallery refuses the type (`unsupported_type`, `malformed_image`). |
+| `too-large`          | The source is over 50 MB, or the encoded image is over the 10 MB per-file cap (`file_too_large`).             |
+| `gallery-full`       | The owner's gallery is at its image-count or byte cap (`gallery_full`, 100 images / 100 MB hosted).           |
+| `images-unavailable` | The deployment stores no images (`images_unavailable`: a self-host without R2).                               |
+| `offline-budget`     | An Offline Mode import has already embedded 8 MB of images.                                                   |
+| `upload-failed`      | Anything else: the network dropped, the server erred.                                                         |
 
 - **After `images-unavailable`** every later image in the same import fails the same way at
   once, without work: the deployment will not change its mind mid-import.

@@ -75,8 +75,11 @@ The pieces of a PDF page's content other than its text: **pictures**, **shapes**
 | **Delete**           | Removes it from the page                                                                                                                                                                                 |
 
 - **A picture is kept as it came**: a JPEG stays a JPEG, never re-encoded by moving, resizing, rotating or cropping,
-  which change only how it is placed. A picture added is stored in its own encoding where the format allows one
-  (a JPEG as is, its colour profile within it; a PNG as is); a GIF (its first frame), a WebP, an AVIF and an SVG are
+  which change only how it is placed. A picture added is stored in its own encoding where the format allows one: a JPEG
+  or a PNG with its picture alone, its colours within it
+  ([What a stored picture holds](../009-elements/images.md#what-a-stored-picture-holds)), so a photo's place and camera
+  never go into the file, and the writer strips a JPEG again as it writes it, whatever door it came in by. A photo that
+  only its camera's note turns upright is drawn upright by the browser, as a PDF draws the pixels as they lie. A GIF (its first frame), a WebP, an AVIF and an SVG are
   drawn by the browser into a PNG, losslessly from what it decoded `(default)`. An SVG is drawn as a picture: none of
   its scripts run and nothing it names is fetched.
 - A picture added is a blob named in the change ([Live editing and storage](live-editing-and-storage.md#storage)),
@@ -509,7 +512,7 @@ its catalogue's `Dests`; LiveDoc reads both, the tree winning where a name is in
 ## Telemetry and observability
 
 - `Pdf · Added · <Picture|Shape|Link>`, `Pdf · Changed · Object.<Moved|Resized|Rotated|Flipped|Cropped|Restyled|
-Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`,
+  Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Shape|Link>`, `Pdf · Changed · AltText`,
   `Pdf · Exported · Picture`. Never an address or a description.
 - A link is counted by where it goes `(default)`: `Pdf · Added · Link.<Page|Address|Document>`, and
   `Pdf · Changed · Link.<Page|Address|Document>` when where it goes is changed,
@@ -527,7 +530,7 @@ Replaced|Arranged|Aligned|Distributed|Matched>`, `Pdf · Deleted · <Picture|Sha
   `[pdf] objects page=<n> count=<n> cut=<bool>`, `[pdf] objects-failed page=<n>`,
   `[pdf] object-edits count=<n> removed=<n>`, `[pdf] object-edit-failed page=<n> reason=<engine|refusal>`,
   `[pdf] object-edit count=<n> lost=<n>`, `[pdf] edit-guard failed reason=<pixels|colours|readback>`, `[pdf] picture-added bytes=<n>
-type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|failed>`,
+  type=<type>`, `[pdf] picture-refused reason=<unreadable|too_large|files_full|failed>`,
   `[pdf] picture-saved type=<jpeg|png>`, `[pdf] shape-added kind=<line|rectangle|ellipse|polygon>`,
   `[pdf] picture-save-failed`, `[pdf] object-pictures-missing count=<n>`,
   `[pdf] link-address-refused reason=<scheme|length|place>`, `[pdf] link-added page=<n> to=<page|place|address|document>`,

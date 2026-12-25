@@ -9,7 +9,7 @@ An element kind alongside `ShapeElement` / `TextElement` / `StickyElement` / `Ar
 ```ts
 type ImageElement = {
   id: ElementId;
-  type: 'image';
+  type: "image";
   x: number;
   y: number;
   width: number;
@@ -63,7 +63,37 @@ Resizing aspect-locks by default (the image's `naturalWidth:naturalHeight` ratio
   ```
   Per-owner sha index drives dedupe: a second upload of the same bytes by the same owner reuses the existing row without touching R2.
 - **R2 object lifecycle:** the object key matches `images.id` so the API layer can read+delete without a separate lookup. Object metadata carries `owner_id` and `content_type` so a future garbage collector can verify orphans without joining D1.
-- **EXIF stripping on upload.** The api worker walks the JPEG byte stream and drops every APP1 (Exif), APP0 (JFIF metadata blob), APP2 (ICC profile), and COM (comment) marker segment before writing to R2. Strips GPS coordinates, camera serial, original-filename / software fields, and any other identifying metadata a phone may have embedded. Pure byte-level rewrite (no JPEG decode required): the image content stays bit-identical, only the metadata segments are removed. PNG / WebP / GIF aren't currently stripped (they carry less identifying metadata by convention; revisit if a real-world leak shows up).
+- **Stripped on upload.** What is stored is the picture alone ([What a stored picture holds](#what-a-stored-picture-holds)).
+
+### What a stored picture holds
+
+A photo tells where it was taken, with what and by whom, and a phone's motion photo carries seconds of film with sound
+behind it. Whoever may see a picture may download it, so none of that is kept. One rule, `strippedImage`
+(`packages/api-schema/src/image-strip`), is what every door a picture comes in by asks: the gallery's api, a picture kept
+in a document of This Browser, a picture put into a PDF and a bug report's screenshot. It decodes no picture: what
+draws one is copied byte for byte, and everything it does not know goes.
+
+| Format | Kept                                                                                                                                        | Goes                                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| JPEG   | Its tables, frames and scans, up to its end; written anew and small: JFIF's density, the colour profile's colours, Adobe's colour transform | Exif, XMP, IPTC, comments, thumbnails, every other segment, and all behind its end (a film, a second picture, a trailer) |
+| PNG    | The chunks that draw it, its frames where it moves, the colour profile's colours, and which way up it lies                                  | Texts, dates, the rest of Exif, a drawing program's own copy of the drawing, and all behind its end                      |
+| WebP   | Its picture, its frames where it moves, the colour profile's colours, and which way up it lies                                              | The rest of Exif, XMP, and all behind its end                                                                            |
+| GIF    | Its frames, their timing and its loop                                                                                                       | Comments, other programs' blocks, and all behind its end                                                                 |
+
+- **A photo stands as it is seen.** A phone held upright stores its photo on its side and notes the turn in Exif. The
+  browser draws such a JPEG upright as it comes in (`uprightPhoto`: at most 16.7 megapixels, what a phone's canvas
+  takes, at quality 0.92 `(default)`), so it stands upright on the screen and in every file the document is downloaded
+  as. The api cannot draw: a JPEG that comes in by a token, or lies in an Office file, whose programs draw the pixels as
+  they lie, stands as its pixels do.
+- **Colours stay.** A colour profile keeps the tags that make its colours and loses its names, its maker's words and its
+  own metadata; one that cannot be read goes.
+- **A picture cut off** in its pixels is kept as far as it goes; one without any is refused as `malformed_image`.
+- **What is stored already** follows the rule. A picture's row names the rule its bytes passed (`images.strip_rule`), and
+  each minute the api reads `IMAGE_STRIP_BATCH` of those behind it, strips them and puts them back in their place
+  under the same id, only over the bytes it read. It logs numbers alone (`[images] strip.swept`). A stricter rule raises
+  `IMAGE_STRIP_RULE`, and reaches every stored picture the same way.
+- **A file somebody opens is theirs.** An Office file's pictures land in the gallery by this rule; a PDF is kept byte for
+  byte, whatever its pictures hold ([Objects](../035-pdf-documents/objects.md#pictures)).
 
 ## Accepted formats and limits
 
@@ -72,7 +102,7 @@ Resizing aspect-locks by default (the image's `naturalWidth:naturalHeight` ratio
 | MIME                                     | Verdict | Why                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `image/png`                              | ✓       | Canonical for screenshots + UI mocks + anything needing transparency. Universal browser support in `<img>`.                                                                                                                                                                                                                                                                                          |
-| `image/jpeg`                             | ✓       | Phone photos + any user export from another tool. Universal browser support in `<img>`. EXIF / JFIF / ICC / comment markers are stripped server-side before R2 write (see [Storage](#storage)) so GPS + camera-serial metadata never leaks to share-link visitors.                                                                                                                                   |
+| `image/jpeg`                             | ✓       | Phone photos + any user export from another tool. Universal browser support in `<img>`. Only the picture is stored ([What a stored picture holds](#what-a-stored-picture-holds)).                                                                                                                                                                                                                    |
 | `image/webp`                             | ✓       | Modern format the user might paste straight from a screenshot tool; ~30 % smaller than PNG / JPEG at the same quality. Supported in every browser LiveDoc targets (Chrome 32+, Firefox 65+, Safari 14+).                                                                                                                                                                                             |
 | `image/gif`                              | ✓       | Animated screen recordings + diagrams referencing existing memes / annotations. Renders fine via `<img>`; animation plays automatically. No special handling.                                                                                                                                                                                                                                        |
 | `image/svg+xml`                          | ✗       | SVG is XML and can carry inline `<script>`, `foreignObject`, external `<image href>`, and `xlink:href` payloads that bypass `<img>`'s sandbox or fire side-effect network requests. Serving user-uploaded SVG would be an XSS / SSRF surface unless every upload were sanitised server-side, which is out of scope. Rejected with a "convert to PNG and re-upload" hint in the picker error message. |
@@ -108,12 +138,12 @@ Extends the routes in [API app](../015-api/api.md). All JSON except where noted.
 Insert > Image > By URL ([Objects](../034-text-documents/objects.md#inserting)) brings a picture from the public web into
 the person's gallery, fetched once by the api and never hot-linked (director, 2026-11-29: specified as a security
 surface before it is built). The api only fetches and checks; the browser then uploads the bytes it was answered
-through `POST /api/images`, so the gallery's own checks, caps, EXIF stripping and dedupe apply unchanged.
+through `POST /api/images`, so the gallery's own checks, caps, stripping and dedupe apply unchanged.
 
 `GET /api/images/by-url?url=<address>` answers the picture's bytes, or a refusal `{ error }`:
 
 - **Where**: only where the deployment sets `IMAGES_BY_URL = "on"` (the hosted profile does); elsewhere `404
-not_enabled`, as a spreadsheet's imports are off until `SHEET_IMPORTS` (a self-hosted api may sit on a private
+  not_enabled`, as a spreadsheet's imports are off until `SHEET_IMPORTS` (a self-hosted api may sit on a private
   network the checks alone guard).
 - **Who**: an owner (a signed-in person or a guest), as `POST /api/images`; an API token or a workbench session is
   refused `403 forbidden` (D661): By URL is a person's menu item. Without the `IMAGES` bucket it answers
@@ -136,12 +166,12 @@ not_enabled`, as a spreadsheet's imports are off until `SHEET_IMPORTS` (a self-h
 - **Sent**: no cookie, no credential and no referrer of the caller; `User-Agent: livedoc-image/1.0 (+https://docs.nu)`
   and `Accept` naming the four types (D665).
 - **Rate**: 30 fetches a minute per owner (`IMAGE_URL_RATE_LIMITER`, keyed `image-url:<owner>`) (D666): `429
-rate_limited`. A deployment without the binding has no limit, as every limiter.
+  rate_limited`. A deployment without the binding has no limit, as every limiter.
 - **Answered** as `rasterImage` answers a picture: its type, `nosniff`, a policy that runs and loads nothing, and
   `Cache-Control: no-store`; with `X-Image-Original-Name` the address's last path segment, decoded, at most 255
   characters, else `image`.
 - **Logged**: `[image-url] refused { reason, host, owner }` for every refusal and failure, `[image-url] fetched { host,
-type, bytes, ms, hops }` for each picture; never the whole address, which may carry a token in its query.
+  type, bytes, ms, hops }` for each picture; never the whole address, which may carry a token in its query.
 - **Its limit**: the name is resolved again by the Worker's own fetch, so a host that answers differently in between
   (DNS rebinding) passes the check alone. A Cloudflare Worker reaches no private network, which is the guard behind it;
   a self-hosted api on a private network relies on the check alone ([Self-hosting](../../operations/self-hosting.md)).
@@ -331,7 +361,7 @@ An assistant places the user's own pictures through the MCP and the CLI; it neve
   that takes elements (`create_document`, `add_tab`, `update_document`, a changeset). Before writing, the MCP checks
   every `imageId` the elements carry against the caller's gallery, in one gallery read for the whole call, and
   refuses one that is not there, naming the element and `list_images` (`imageId "…" on element "hero" is not in
-your image gallery: list_images lists the pictures you can place`). That keeps the [placement
+  your image gallery: list_images lists the pictures you can place`). That keeps the [placement
   grant](#placement-grants) rule honest: an id read from someone else's document would only draw a placeholder for
   everyone, so it is refused where it was typed rather than discovered later as a dashed box.
 - **A placeholder on purpose.** An `image` element without `imageId` is the empty "pick an image" placeholder, which
@@ -346,7 +376,6 @@ your image gallery: list_images lists the pictures you can place`). That keeps t
 
 ## Out of scope
 
-- **EXIF on non-JPEG formats.** PNG / WebP / GIF can technically embed XMP / EXIF chunks too. Only JPEG metadata is stripped, because that's where ~all real-world leaks come from (phone-camera output). Stripping the other formats would require per-format chunk parsers; revisit if a leak case surfaces.
 - **Image cropping / rotation.** The picker accepts the file as-is. Resize works via the existing canvas handles.
 - **Per-image share links.** The same image can be referenced by multiple documents of the same owner; the document-scoped `GET /api/images/:id?d=<documentId>` read endpoint covers cross-document sharing for visitors holding a share code, without any per-image plumbing.
 - **CDN / image-optimisation.** Cloudflare's edge cache (via the `immutable` Cache-Control) is the only transform layer. No on-the-fly resize / format conversion. Future: Cloudflare Image Resizing or a custom transform Worker.
@@ -358,7 +387,7 @@ your image gallery: list_images lists the pictures you can place`). That keeps t
 The invariants and edge cases the code and its tests cite by id.
 
 - **E1** SVG, HTML or other bytes declared as PNG: Sniff mismatch, 415 `unsupported_type`.
-- **E2** Truncated or malformed JPEG: 415 `malformed_jpeg`; nothing written.
+- **E2** A picture whose bytes hold none that can be read: 415 `malformed_image`; nothing written.
 - **E3** Lying `Content-Length`: Body re-checked after read, 413.
 
 ## Defaults
@@ -382,7 +411,7 @@ The code cites each by its id.
 - **D34** Deleting a missing / someone else's image: Missing: 200 `{ ok: true }`; other owner: 403 (default).
 - **D35** Cap comparison: Early check: refuse when `count >= limit` or `bytes + Content-Length > limit`; the insert
   repeats both against the stored size (default).
-- **D36** Malformed JPEG: 415 `malformed_jpeg`, nothing stored (default).
+- **D36** A malformed picture: 415 `malformed_image`, nothing stored (default).
 - **D37** Hash before or after the strip: Dedupe hash over original bytes; `byte_size` is the stored (stripped) size
   (default).
 - **D38** Declared width / height: Trusted after a finite-and-positive check; never decoded server-side (default).

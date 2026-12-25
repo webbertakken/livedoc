@@ -1,23 +1,22 @@
-import { ArticleLayout } from '@/components/ArticleLayout';
-import { helpMetadata } from '@/lib/seo';
+import { ArticleLayout } from "@/components/ArticleLayout";
+import { helpMetadata } from "@/lib/seo";
 
 export const metadata = helpMetadata({
-  title: 'Privacy Policy',
-  description:
-    'The privacy policy for the hosted LiveDoc service: what it does, and does not do, with your data.',
-  path: '/help/policies/privacy-policy/',
+  title: "Privacy Policy",
+  description: "The privacy policy for the hosted LiveDoc service: what it does, and does not do, with your data.",
+  path: "/help/policies/privacy-policy/",
 });
 
 <ArticleLayout title="Privacy Policy" description="What the hosted LiveDoc service does, and does not do, with your data." categoryTitle="Policies" categorySlug="policies">
 
-_Last updated: 29 November 2026._
+_Last updated: 25 December 2026._
 
 LiveDoc is built to need as little of your data as possible, and the whole codebase is public so you can check that for yourself. This policy explains what the hosted service at **docs.nu** does with your data. It sits alongside our [Terms of Service](/help/policies/terms/). If you self-host LiveDoc, you are responsible for your own deployment and this policy does not apply to it.
 
 ## What we store
 
 - **Your documents.** The content you create is saved so it is there when you come back, and so the people you share it with can see it. It is stored in our database on Cloudflare. A document you create in [Offline Mode](/help/privacy-and-security/offline-mode/) is the exception: it stays in your browser and never reaches our servers, unless you ask the AI assistant about it, read sticky notes from a photo (see **AI features**), or add a web link to it (our server fetches the link's preview).
-- **Images you upload.** Images placed in a document are kept in Cloudflare object storage and served back through the same API. Before a JPEG is stored, identifying metadata such as GPS location and camera details is stripped from it, so it never reaches anyone you share the document with.
+- **Images you upload.** Images placed in a document are kept in Cloudflare object storage and served back through the same API. Before one is stored, everything but the picture itself is removed from it: where a photo was taken, its camera's details, and the film and sound behind a motion photo. So they never reach anyone you share the document with, and neither do those of a picture you add to a PDF. A PDF you open is kept as it is, with whatever its own pictures hold.
 - **A browser id.** If you use LiveDoc without an account, we keep a random identifier in your browser's local storage to link documents to your browser. It is not tied to your name or email.
 - **Your display name and colour.** The name and cursor colour collaborators see are stored on our server against your browser id or account.
 - **Account details, if you sign in.** We run sign-in ourselves and keep your account in our own database: your name, your email address and whether it is verified, and, if you choose Google sign-in, your Google account's id and basic profile details from Google (never access to your Google account). For each signed-in browser we keep when the session ends and the browser and system it runs on; not your IP address. We use these to identify your account and to send you the account and onboarding emails described under **Emails we send** below.
