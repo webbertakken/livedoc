@@ -696,3 +696,19 @@ describe('a text document update, for its notification window', () => {
     expect(calls).toEqual(['t1 stored=0', 't1 stored=1']);
   });
 });
+
+describe('what a room gathered', () => {
+  it('is let go where no store is bound', async () => {
+    const enqueue = vi.fn();
+    const room = new RoomLiveTabs(TEXT_DOCUMENT_LIVE_TAB, {
+      env: undefined,
+      enqueue,
+      sequence: vi.fn(() => 1),
+      sendTo: vi.fn(),
+      position: () => ({ epoch: 'e', seq: 0 }),
+    });
+    await room.storeGathered();
+    expect(room.isGathering).toBe(false);
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+});
