@@ -36,6 +36,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { compressedFile, isCompressible, pickEncoding } from './e2e-compression.mjs';
 import { renameChunkReferences } from './e2e-deploy-rewrite.mjs';
+import { fileWithin, listenOnLoopback } from './loopback-server.mjs';
 // The caching rules production's router applies (docs/specs/016-platform/stale-builds.md), run from
 // the same file: type-only TypeScript, which Node runs as is.
 import {
@@ -369,15 +370,7 @@ function resolveStatic(pathname, out) {
   // So does every place inside a workspace frame, as the live worker serves them (lib/workbench/workbench-frame-path.ts).
   if (isWorkspaceFramePath(p)) p = WORKSPACE_FRAME_PAGE;
   if (p === '/') p = '/index';
-  const candidates = [
-    path.join(out, p), // exact file (assets)
-    path.join(out, `${p}.html`), // clean route → new.html
-    path.join(out, p, 'index.html'),
-  ];
-  for (const c of candidates) {
-    if (existsSync(c) && statSync(c).isFile()) return c;
-  }
-  return null;
+  return resolveIn(out, p);
 }
 
 // A basePath site's file for a request under its prefix, or null. A missing build is not an
@@ -393,14 +386,7 @@ function resolveSite(pathname) {
 
 // A clean-route static file in `dir`: the exact file, `<p>.html`, or `<p>/index.html`.
 function resolveIn(dir, p) {
-  for (const c of [
-    path.join(dir, p),
-    path.join(dir, `${p}.html`),
-    path.join(dir, p, 'index.html'),
-  ]) {
-    if (existsSync(c) && statSync(c).isFile()) return c;
-  }
-  return null;
+  return fileWithin(dir, p, `${p}.html`, path.join(p, 'index.html'));
 }
 
 // The client address a request's browser context named (CLIENT_ADDRESS_COOKIE), as Cloudflare's
@@ -443,8 +429,7 @@ function proxyApi(req, res) {
 // the upgrade through the router like any other /api request; without this the
 // browser's socket was never answered here, so no e2e test could see a room op.
 // Relays the raw upgrade to the api worker and pipes both directions.
-function proxyApiUpgrade(req, socket, head) {
-  const pathname = new URL(req.url, 'http://localhost').pathname;
+function proxyApiUpgrade(req, socket, head, pathname) {
   if (!pathname.startsWith('/api/')) {
     socket.destroy();
     return;
@@ -464,9 +449,8 @@ function proxyApiUpgrade(req, socket, head) {
   socket.on('error', () => upstream.destroy());
 }
 
-function startLiveServer() {
-  const server = http.createServer((req, res) => {
-    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+async function startLiveServer() {
+  const onRequest = (req, res, pathname) => {
     const liveOut = buildFor(req);
     if (NO_AI && pathname === '/api/capabilities') {
       // Everything else about the real answer stands; only the AI is off.
@@ -541,7 +525,7 @@ function startLiveServer() {
     // this the stack answered 404, the page recovered client-side without its
     // query string, and `?truth=1` typed on `/new/` armed nothing.
     const bare = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : null;
-    if (bare && !bare.startsWith('/document') && existsSync(path.join(liveOut, `${bare}.html`))) {
+    if (bare && !bare.startsWith('/document') && fileWithin(liveOut, `${bare}.html`)) {
       const search = new URL(req.url, 'http://localhost').search;
       res.writeHead(307, { Location: `${bare}${search}` });
       res.end();
@@ -558,28 +542,26 @@ function startLiveServer() {
     const file = resolveStatic(pathname, liveOut);
     if (file) return serveFile(req, res, file, pathname);
     serveNotFound(req, res, pathname, path.join(liveOut, '404.html'));
-  });
-  server.on('upgrade', proxyApiUpgrade);
-  server.listen(LIVE_PORT, () => console.log(`[e2e] live static server on :${LIVE_PORT}`));
-  startMarketingServer();
+  };
+  await listenOnLoopback({ port: LIVE_PORT, onRequest, onUpgrade: proxyApiUpgrade });
+  console.log(`[e2e] live static server on :${LIVE_PORT}`);
+  await startMarketingServer();
 }
 
 // Marketing on its own port, clean routes, the same caching as production. Absent build: a logged 404.
-function startMarketingServer() {
+async function startMarketingServer() {
   if (!existsSync(MARKETING_DIR)) {
     console.warn(`[e2e] marketing not built (${MARKETING_DIR}); :${MARKETING_PORT} answers 404`);
   }
-  const server = http.createServer((req, res) => {
-    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  const onRequest = (req, res, pathname) => {
     const p = pathname === '/' ? '/index' : pathname.replace(/\/$/, '');
     const file = existsSync(MARKETING_DIR) ? resolveIn(MARKETING_DIR, p) : null;
     if (file) return serveFile(req, res, file, pathname);
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end(existsSync(MARKETING_DIR) ? 'Not found' : `Not built: ${MARKETING_DIR}`);
-  });
-  server.listen(MARKETING_PORT, () =>
-    console.log(`[e2e] marketing static server on :${MARKETING_PORT}`),
-  );
+  };
+  await listenOnLoopback({ port: MARKETING_PORT, onRequest });
+  console.log(`[e2e] marketing static server on :${MARKETING_PORT}`);
 }
 
 // --- Boot ---------------------------------------------------------------
@@ -592,7 +574,7 @@ async function main() {
     console.log(
       `[e2e] static editor only, proxying to the api on :${API_PORT}${NO_AI ? ', AI reported off' : ''}${AI_BUDGET_SPENT ? ', AI budget spent' : ''}`,
     );
-    startLiveServer();
+    await startLiveServer();
     return;
   }
   console.log('[e2e] applying local D1 migrations…');
@@ -641,7 +623,7 @@ async function main() {
   );
   await waitForPort(API_PORT, 'api worker');
   console.log('[e2e] api worker up; starting live static server…');
-  startLiveServer();
+  await startLiveServer();
 }
 
 main().catch((err) => {

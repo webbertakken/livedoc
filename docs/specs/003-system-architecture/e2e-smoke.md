@@ -210,6 +210,18 @@ developer with `pnpm dev` already running (live :4002 + api :8787) runs
 `pnpm --filter @livedoc/live test:e2e` against that stack with no
 extra boot.
 
+## Where the stack listens and what it serves
+
+- The stack's own servers (the editor's and marketing's) and its api worker listen on `127.0.0.1` alone.
+- No other device reaches them, and no setting opens them to the network.
+- The editor's and marketing's servers answer a request, or a WebSocket, only under a loopback name.
+- A loopback name is `localhost`, an address in `127.0.0.0/8` or `[::1]`, with any port; any other `Host` gets a 403.
+- They serve files of the built sites only: a request is decoded once, and the file it names is judged by its real path.
+- A path that leaves the site's folder, by `..` in any spelling or through a link, is answered as a missing file.
+- A path that does not decode, or that holds a NUL, gets a 400, and the stack keeps running.
+- Every refusal is logged with what was asked for.
+- `scripts/loopback-server.mjs` holds these rules, for every script of the repository that serves files over HTTP.
+
 ## Signed-in specs
 
 Sign-in is the api's answer at runtime ([Auth + guest access](../014-identity/auth-and-guest-access.md)
